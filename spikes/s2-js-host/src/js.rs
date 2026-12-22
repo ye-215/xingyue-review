@@ -41,6 +41,9 @@ const PRELUDE: &str = r#"
     return o;
   };
   function javaBytes(b){ return { __jbytes: b, length: b.length, toString: function(){ return __call('bytes_to_str', [b, 'utf-8']); } }; }
+  Array.prototype.toArray = function(){ return this; };
+  Array.prototype.size = function(){ return this.length; };
+  Array.prototype.get = function(i){ return this[i]; };
   const J = {};
   J.javax = {
     crypto: {
@@ -75,7 +78,10 @@ const PRELUDE: &str = r#"
       }
     }
   };
-  J.java = { lang: { String: function(x){ return String(x); } } };
+  J.java = { lang: { String: function(x){ return String(x); } },
+    net: { URLEncoder: { encode: function(s, enc){ return call('encode_uri', [String(s), enc || 'utf-8']).replace(/\+/g, '%20'); } } },
+    util: { ArrayList: function(){ const a=[]; a.add=function(x){a.push(x); return true;}; a.size=function(){return a.length;}; a.get=function(i){return a[i];}; return a; } }
+  };
   globalThis.JavaImporter = function(){
     return { packages: [], importPackage: function(){ for (let i=0;i<arguments.length;i++) this.packages.push(arguments[i]); } };
   };
@@ -198,12 +204,45 @@ const PRELUDE: &str = r#"
     putVariable: function(k,v){ call('put',[k,v]); return v; },
     setVariable: function(k,v){ call('put',[k,v]); }
   };
-  globalThis.cookie = { removeCookie: function(url){ return call('cookie_remove',[url||'']); } };
+  globalThis.cookie = {
+    removeCookie: function(url){ call('cookie_remove',[url||'']); return ''; },
+    setCookie: function(url, value){ return ''; }
+  };
   globalThis.cache = {
     get: function(k){ return call('cache_get',[k]); },
     put: function(k,v){ call('cache_put',[k,v]); return v; },
     delete: function(k){ call('cache_delete',[k]); }
   };
+  // org.jsoup 最小互操作：Jsoup.parse(html, base).select(css) -> Elements
+  function JsoupEl(html, base){ this._html = html; this._base = base || ''; }
+  JsoupEl.prototype.attr = function(n){ return call('jsoup_attr', [this._html, String(n), this._base]); };
+  JsoupEl.prototype.text = function(){ return call('jsoup_text', [this._html]); };
+  JsoupEl.prototype.html = function(){ return this._html; };
+  JsoupEl.prototype.outerHtml = function(){ return this._html; };
+  JsoupEl.prototype.select = function(css){ return new JsoupEls(call('jsoup_select', [this._html, String(css), this._base]), this._base); };
+  function JsoupEls(arrJson, base){
+    var arr = [];
+    try { arr = JSON.parse(arrJson) || []; } catch(e){ arr = []; }
+    this._arr = arr.map(function(h){ return new JsoupEl(h, base); });
+    this._base = base || '';
+  }
+  JsoupEls.prototype.size = function(){ return this._arr.length; };
+  JsoupEls.prototype.get = function(i){ return this._arr[i]; };
+  JsoupEls.prototype.first = function(){ return this._arr.length ? this._arr[0] : null; };
+  JsoupEls.prototype.text = function(){ return this._arr.map(function(e){ return e.text(); }).join(' '); };
+  JsoupEls.prototype.attr = function(n){ return this._arr.length ? this._arr[0].attr(n) : ''; };
+  JsoupEls.prototype.select = function(css){
+    var all = [];
+    for (var i = 0; i < this._arr.length; i++) {
+      var sub = this._arr[i].select(css);
+      for (var j = 0; j < sub.size(); j++) all.push(sub.get(j)._html);
+    }
+    var o = new JsoupEls('[]', this._base);
+    o._arr = all.map(function(h){ return new JsoupEl(h, this._base); }, this);
+    return o;
+  };
+  globalThis.org = { jsoup: { Jsoup: { parse: function(html, base){ return new JsoupEl(String(html == null ? '' : html), base == null ? '' : String(base)); } } } };
+  J.org = globalThis.org;
 })();
 "#;
 

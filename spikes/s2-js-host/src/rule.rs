@@ -421,8 +421,8 @@ fn eval_string_inner(
     if base.is_empty() {
         return Ok(String::new());
     }
-    // 1) 纯 JS：@js:... 或 <js>...</js>
-    if let Some(code) = base.strip_prefix("@js:") {
+    // 1) 纯 JS：@js:... / js:... / <js>...</js>
+    if let Some(code) = base.strip_prefix("@js:").or_else(|| base.strip_prefix("js:")) {
         let result_val = if kind == ContentKind::Json {
             serde_json::from_str::<Value>(content.trim()).unwrap_or(Value::String(content.to_string()))
         } else {
@@ -527,8 +527,51 @@ pub fn eval_list(
     if rule.is_empty() {
         return Err("empty_list_rule".to_string());
     }
+    // 正则列表规则：以 ':' 开头（非 ://），每个匹配项转为捕获组对象
+    if rule.starts_with(':') && !rule.starts_with("://") {
+        let pat = &rule[1..];
+        let re = Regex::new(pat).map_err(|e| format!("regex_parse: {e} ({pat})"))?;
+        let mut out = Vec::new();
+        for caps in re.captures_iter(content) {
+            let mut m = serde_json::Map::new();
+            for (i, g) in caps.iter().enumerate() {
+                let key = if i == 0 { "$0".to_string() } else { format!("${i}") };
+                m.insert(key, Value::String(g.map(|x| x.as_str().to_string()).unwrap_or_default()));
+            }
+            out.push(Item::Json(Value::Object(m)));
+        }
+        return Ok(out);
+    }
+    // 列表中段 <js>：selector<js>code</js>
+    if let Some(js_pos) = rule.find("<js>") {
+        if let Some(end_rel) = rule[js_pos..].find("</js>") {
+            let selector = rule[..js_pos].trim();
+            let code = &rule[js_pos + 4..js_pos + end_rel];
+            let tail = rule[js_pos + end_rel + 5..].trim();
+            let items = if selector.is_empty() {
+                Vec::new()
+            } else {
+                eval_list(env, selector, content, kind, base_url)?
+            };
+            let arr: Vec<Value> = items
+                .iter()
+                .map(|it| match it {
+                    Item::Html(h) => Value::String(h.clone()),
+                    Item::Json(v) => v.clone(),
+                })
+                .collect();
+            let v = js::eval_js(env, code, Value::Array(arr), js::DEFAULT_TIMEOUT_MS)?;
+            let out = js_value_to_items(env, v, content, base_url)?;
+            if tail.is_empty() {
+                return Ok(out);
+            }
+            // 尾部继续按字符串规则处理
+            let s0 = out.iter().map(|i| i.content_string()).collect::<Vec<_>>().join("\n");
+            return eval_list(env, tail, &s0, ContentKind::Html, base_url);
+        }
+    }
     // JS 前缀
-    if let Some(code) = rule.strip_prefix("@js:") {
+    if let Some(code) = rule.strip_prefix("@js:").or_else(|| rule.strip_prefix("js:")) {
         let result_val = Value::String(content.to_string());
         let v = js::eval_js(env, code, result_val, js::DEFAULT_TIMEOUT_MS)?;
         return js_value_to_items(env, v, content, base_url);
@@ -642,6 +685,21 @@ pub fn eval_field(
     match item {
         Item::Html(h) => eval_string(env, rule, h, ContentKind::Html, base_url),
         Item::Json(v) => {
+            // 正则捕获项：支持 `$1`、`$1.html` 等引用
+            if let Value::Object(map) = v {
+                if map.keys().any(|k| k.starts_with('$')) {
+                    let r = rule.trim();
+                    if r.starts_with('$') || r.contains('$') {
+                        let mut out = r.to_string();
+                        for n in (0..10).rev() {
+                            if let Some(Value::String(val)) = map.get(&format!("${n}")) {
+                                out = out.replace(&format!("${n}"), val);
+                            }
+                        }
+                        return Ok(out);
+                    }
+                }
+            }
             // 当前项作为 env.content，供 java.getString('$...') 等使用
             let old_content = std::mem::replace(&mut env.borrow_mut().content, {
                 match v {

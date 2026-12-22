@@ -1,5 +1,6 @@
 use crate::http::{self, FetchSpec};
 use crate::rule;
+use crate::html_dom;
 use crate::state::{self, ContentKind, Env};
 use aes::cipher::block_padding::{NoPadding, Pkcs7};
 use aes::cipher::{BlockDecrypt, BlockEncrypt, BlockDecryptMut, BlockEncryptMut, KeyIvInit};
@@ -776,6 +777,15 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
             Ok(Value::String(found))
         }
         "cookie_remove" => Ok(Value::Null),
+        "jsoup_select" => {
+            let html = arg_str(args, 0);
+            let css = arg_str(args, 1);
+            let base = arg_str(args, 2);
+            let v = html_dom::jsoup_select(&html, &css, &base)?;
+            Ok(Value::String(serde_json::to_string(&v).unwrap_or_else(|_| "[]".to_string())))
+        }
+        "jsoup_text" => Ok(Value::String(html_dom::jsoup_text(&arg_str(args, 0)))),
+        "jsoup_attr" => Ok(Value::String(html_dom::jsoup_attr(&arg_str(args, 0), &arg_str(args, 1), &arg_str(args, 2)))),
         "webview_ua" => Ok(Value::String(http::DEFAULT_UA.to_string())),
         "base64_decode" => {
             let s = arg_str(args, 0);

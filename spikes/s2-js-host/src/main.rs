@@ -195,7 +195,7 @@ fn render_search_template(
                     .replace("searchKey", &json!(key_raw).to_string())
                     .replace("page", &page.to_string())
                     .replace("searchPage", &page.to_string());
-                let script = format!("String({expr_js})");
+                let script = format!("(function(){{var v=({expr_js});return (v==null)?'':String(v);}})()");
                 match js::eval_js(env, &script, Value::Null, 1000) {
                     Ok(Value::String(s)) => s,
                     Ok(other) => state::value_to_string(&other),

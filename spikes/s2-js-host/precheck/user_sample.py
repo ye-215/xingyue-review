@@ -22,8 +22,17 @@ def main():
     ap.add_argument("--out-dir", default="corpus/reports/s2-user")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--exclude", default="", help="已有预检结果 JSON，跳过其中 id")
+    ap.add_argument("--fast", action="store_true")
     a = ap.parse_args()
     out = Path(a.out_dir); out.mkdir(parents=True, exist_ok=True)
+    if a.fast:
+        P.TIMEOUT = 5.0
+        P.MIN_HOST_INTERVAL = 0.35
+    excluded = set()
+    if a.exclude:
+        for r in json.load(open(a.exclude, encoding="utf-8")):
+            excluded.add((r.get("url") or "").strip())
     raw = json.load(open(a.input, encoding="utf-8-sig"))
     items = []
     seen = set()
@@ -37,6 +46,8 @@ def main():
         if not (s.get("searchUrl") or "").strip() and not (s.get("exploreUrl") or "").strip(): continue
         seen.add(url)
         items.append((name or url, url, grp, s))
+    if excluded:
+        items = [(n, u, g, s) for (n, u, g, s) in items if u not in excluded]
     if a.limit and len(items) > a.limit:
         step = max(1, len(items) // a.limit)
         items = items[::step][:a.limit]
