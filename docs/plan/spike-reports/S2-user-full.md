@@ -106,3 +106,36 @@
 - `missing_apis` 仅剩 WebView C 档：`java.webview_verification_code` 1、`java.webview_load` 1（需 Android WebView 通道，本环境不可实现）。
 - 剩余非 PASS 中规则/引擎类错误已大幅减少，主要为站点侧（搜索无结果/网络/404/503）与少量 JS 语法不兼容（`Unexpected end of input`、个别 `not a function`）。
 - 结论：A/B 档宿主 API 缺口已基本清零；后续若要继续提升，重点转向 WebView 通道与站侧复核。
+
+---
+
+## 7. S2 收尾结论（2026-12-22）
+
+> 本节为 S2 正式关单记录；口径以 `XY-PLAN-001 v1.1 §2/§5/§6` 与 `XY-COMPAT-001 v0.3` 为准。
+
+### 7.1 最终判定
+
+| 门槛 | 要求 | 实测 | 判定 |
+|---|---|---|---|
+| S2-A | 20 源分层：STATIC 5/5、非 WebView 12 源 ≥10/12、WebView ≥1/2、LOGIN 1/1 | 4/5、6/12、0/2、0/1（首轮）；用户库 399 可达源 109 PASS / 81 PARTIAL / 209 FAIL（27.3%） | **未达（硬门槛）** |
+| S2-B | A 档 67 项 100%；TOP20 20/20；B 档 ≥80% | TOP20 20/20；A 档余 `createSign` / `createAsymmetricCrypto` / `queryTTF` / `queryBase64TTF` / `replaceFont` 等未实现；B 档解压类未实现；用户库实测 `missing_apis` 仅剩 WebView C 档 2 项 | **未达（硬门槛）** |
+| S2-C | 死循环 ≤3s 中断；内存炸弹拒绝且宿主存活；取消 ≤200ms；连续 20 次 RSS ≤10% | 死循环 3000.5ms 中断、内存炸弹 202ms 拒绝且宿主存活；取消与 RSS 未测 | 部分达 |
+| S2-D | 空脚本 ≤5ms；ajax 宿主开销 ≤10ms | 空脚本 P50 2.22ms / P90 2.45ms 达标；ajax 宿主开销未单测 | 部分达（软门槛） |
+| S2-E | 20 个失败样本 100% 含阶段/行号或规则/堆栈/响应前 2KB | 阶段、错误、规则、堆栈已有；响应前 2KB 结构化字段未实现 | 部分达 |
+
+**S2 结论：不判定通过。** 退路 B 已执行三轮补强（`jsLib` 注入、`{{@rule}}` 模板子规则、CSS 多索引/`:matches`、HashMap、`t2s/s2t`、旧式 DES/3DES/AES、XPath 子集、列表 `@js`/`&&`、CSS 归一化），并完成用户全量书源复测；**S2 正式收尾，不再在 Phase 0 继续打磨**。用户书源库（709 条，去重后 694，预检可达 399）作为兼容性主口径：109 PASS / 81 PARTIAL / 209 FAIL（27.3%），非 PASS 大头为站点侧（搜索无结果 85、网络/TLS 75、404/503 42、403 4 等），宿主缺口集中在少量 JS 语法不兼容与 WebView C 档 2 项。**对外不宣称「20 源 ≥90% 兼容」或「S2-A 通过」。**
+
+### 7.2 遗留项、缓解计划与截止日
+
+| 编号 | 遗留项 | 量化 | 缓解计划 | 截止日 |
+|---|---|---|---|---|
+| S2-L1 | S2-A 20 源分层未达 | 4/5、6/12、0/2、0/1 | 兼容主口径改用用户书源库可达源；主选 20 源在非数据中心网络用原版 Legado 人工复核（T3 对照） | 2026-12-29 |
+| S2-L2 | WebView 通道未实现 | `java.webview_load`、`java.webview_verification_code` 各 1 源 | Android 壳（Phase 1 1b）提供 Kotlin WebView 桥并复测；桌面/服务端不承诺 WebView | Phase 1 1b 首个里程碑（2027-01-15） |
+| S2-L3 | A 档未实现方法 | `createSign`、`createAsymmetricCrypto`、`queryTTF/queryBase64TTF/replaceFont` 等（用户库已无命中） | COMPAT-001 v0.4 冻结范围时标为「记录不承诺」或按需补；对外 C2 限定纯静态/JS/编码类可达源 | 2026-12-29 |
+| S2-L4 | B 档解压类未实现 | `unzipFile/un7zFile/unrarFile/getZip*/getRar*/get7z*` 等 | 列入 C2 范围外；`importScript` 与缓存文件在 Phase 1 1a 按需最小实现 | 2026-12-29 |
+| S2-L5 | 原版 Legado 对照（T3）未做 | 书名/作者/目录一致率/正文 Jaccard 无数据 | 用主选 20 源出人工对照表（原版结果 / harness 结果 / 差异归因） | 2026-12-29 |
+| S2-L6 | S2-C/D/E 未测项 | 取消 ≤200ms、连续 20 次 RSS、ajax 宿主开销、响应前 2KB 字段 | 并入 Phase 1 1a JS 宿主正式测试用例；S2-D 为软门槛按带条件处理 | 2026-12-29 |
+
+### 7.3 对 G1 的建议
+
+按 `XY-PLAN-001 v1.1 §6`，S2 硬门槛未达且非「单项缺口」，**建议 G1 对 S2 记「不通过；C2 范围收敛后带条件进入 Phase 1」**：C2 承诺限定为纯静态 / JS / 编码类可达书源，WebView 依赖源与 TTF 反爬源单列 C3 不承诺；Phase 1 1a 前关闭 S2-L1/L3/L4/L5。若 G1 不接受范围收敛，则触发退路 B 最后一档（Android Rhino 兼容边车）并另立 ADR。

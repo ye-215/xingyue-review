@@ -951,6 +951,89 @@ fn place_paragraph(
     *y
 }
 
+
+/// Phase 0 真机统一验收用的样例文档（与 `spikes/s3-render` 曾用的 sample_doc 一致）。
+pub fn phase0_sample_doc() -> ChapterDoc {
+    let mut blocks = vec![Block::Heading {
+        level: 1,
+        text: RichText::plain("第一章 星阅排版验证"),
+    }];
+    let paragraphs = [
+        "星阅是一款兼容 Legado 生态的跨平台阅读软件。本段用于验证中文断行、首行缩进、标点挤压与两端对齐。“避头尾”规则要求行首不能出现句号、逗号等停顿标点，行尾不能出现前引号或前括号。",
+        "第二段继续测试：数字 3.14159 与英文 XingYue Reader 不应被拆开；连续标点（如“。”）应当可以压缩。在较长段落中，排版引擎需要把剩余宽度均匀分配到行内字间，保持左右边缘整齐。",
+        "标题、图片、分隔线、页码都与 Block 模型一一对应。每一行都会记录字符区间，供后续进度锚点、划词与笔记定位使用。",
+        "当一段文字接近页面底部时，引擎必须避免标题单独留在页尾，也要避免段落的最后一行孤零零落到下一页。若整段放不下，宁可把整段挪到下一页，也不留下孤行。",
+        "这一页之后的图片与分隔线用于验证非文本块的分页行为：图片整块移动，若本页剩余空间不足则另起一页，不会从中间截断。",
+        "最后一段用来填满页面。中文排版里，两端对齐会拉伸字与字之间的空隙，而不是拉伸标点内部的空白；句号、逗号与前引号之间的挤压可以腾出半字宽度，让行尾更稳定。",
+        "再补一些测试文本以便触发第二页。星阅的排版管线分为归一化、样式、字体回退、整形、断行与分页六段；本切片实现的是其中最小但可验证的闭环。",
+        "同一段文字在不同平台上必须得到完全一致的断行点与每页字符区间，因此行宽、字距、缩进和避头尾规则都要以确定性的浮点预算固定下来。",
+        "这一段继续延长，确保示例文档至少跨两页，方便肉眼检查分页锚点与页首页尾的标点。",
+    ];
+    for p in paragraphs {
+        blocks.push(Block::Paragraph(RichText::plain(p)));
+    }
+    blocks.push(Block::Divider);
+    blocks.push(Block::Image {
+        id: "cover-placeholder".into(),
+        width_ratio: 0.8,
+        height_over_width: 0.5,
+    });
+    blocks.push(Block::Paragraph(RichText::plain(
+        "图片之后应当继续正常排版。",
+    )));
+    ChapterDoc { blocks }
+}
+
+/// 性能基准用长文（3000 字 / 20 万字等）。
+pub fn long_doc(chars: usize) -> ChapterDoc {
+    let base = "星阅排版引擎最小纵向切片用于验证中文断行首行缩进标点挤压两端对齐避头尾规则与分页锚点映射。";
+    let unit: String = base.chars().cycle().take(100).collect();
+    let n = chars.div_ceil(100);
+    let mut blocks = Vec::with_capacity(n + 1);
+    blocks.push(Block::Heading {
+        level: 1,
+        text: RichText::plain("性能基准：三千字"),
+    });
+    for i in 0..n {
+        blocks.push(Block::Paragraph(RichText::plain(format!(
+            "{}{}",
+            i % 97,
+            unit
+        ))));
+    }
+    ChapterDoc { blocks }
+}
+
+/// 跨端一致性指纹（S3-E）：对每页字符区间与每一行的字符范围/文本做 SHA-256。
+/// 不含平台有关的像素/字形指标，专门验证 Windows/Android/Linux 的断行点与分页一致。
+pub fn layout_fingerprint_sha256(res: &LayoutResult) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    for p in &res.pages {
+        h.update(format!(
+            "P{}|{}:{}|{}:{}|L{}\n",
+            p.page, p.first.block_idx, p.first.char_offset, p.last.block_idx, p.last.char_offset, p.line_count
+        ).as_bytes());
+    }
+    for scene in &res.scenes {
+        for item in &scene.items {
+            if let PageItem::Line(line) = item {
+                h.update(format!(
+                    "L{}|{}|{}:{}|{}:{}\n",
+                    scene.page, line.block_idx, line.start_char, line.end_char, line.line_idx, line.text
+                ).as_bytes());
+            }
+        }
+    }
+    let digest = h.finalize();
+    let mut out = String::with_capacity(64);
+    for b in digest {
+        use std::fmt::Write;
+        let _ = write!(&mut out, "{b:02x}");
+    }
+    out
+}
+
 /// 简单工厂：给测试和示例用
 pub fn sample_chapter() -> ChapterDoc {
     ChapterDoc {

@@ -1,6 +1,10 @@
 #[cfg(target_os = "android")]
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
 slint::include_modules!();
 
 #[cfg(target_os = "android")]
@@ -9,12 +13,22 @@ static PAUSE_COUNT: AtomicUsize = AtomicUsize::new(0);
 static RESUME_COUNT: AtomicUsize = AtomicUsize::new(0);
 #[cfg(target_os = "android")]
 static CONFIG_COUNT: AtomicUsize = AtomicUsize::new(0);
+/// Android Activity 的 jobject 指针（仅进程生命周期内有效）；桌面为 0。
+static ACTIVITY_ADDR: AtomicUsize = AtomicUsize::new(0);
+static IME_REQUEST_COUNT: AtomicUsize = AtomicUsize::new(0);
+
+/// Linux x86_64 用同一份 `XingYueDeviceSans.otf` + 默认 LayoutOptions 算出的
+/// `phase0_sample_doc()` 断行/分页指纹（S3-E 跨端对照基准）。
+const EXPECTED_LAYOUT_FP: &str =
+    "e7b294a6d938d4de5d72a540d7cd3b0fc125cc9412214ce0a005b3c4fa829d1c";
+const DEVICE_FONT: &[u8] = include_bytes!("../../../assets/fonts/XingYueDeviceSans.otf");
 
 struct UiState {
     current: usize,
     flips: usize,
     flip_ms: Vec<f64>,
     data_dir: Option<std::path::PathBuf>,
+    last_back_at: Option<Instant>,
 }
 
 fn saved_file(data_dir: &Option<std::path::PathBuf>) -> Option<std::path::PathBuf> {
@@ -49,6 +63,276 @@ fn stats_text(samples: &[f64]) -> String {
     )
 }
 
+fn percentile(sorted: &[f64], p: usize) -> f64 {
+    if sorted.is_empty() {
+        return 0.0;
+    }
+    sorted[(sorted.len() - 1) * p / 100]
+}
+
+fn sorted(v: &mut [f64]) -> &[f64] {
+    v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    v
+}
+
+// ── Android 软键盘兜底（JNI）──────────────────────────────────────────────
+#[cfg(target_os = "android")]
+mod android_ime {
+    use jni::objects::{JObject, JValue};
+    use jni::{jni_sig, jni_str, JavaVM};
+
+    /// 在 UI 线程调用：优先对当前焦点 View 调 `InputMethodManager.showSoftInput`，
+    /// 焦点为空时退回对 DecorView 调用。用于 MIUI 上 Slint 默认 requestFocus+showSoftInput
+    /// 同帧执行偶尔不弹键盘的问题（由 Slint 侧延迟 Timer 重试）。
+    pub fn show_soft_keyboard(activity_addr: usize) {
+        let Ok(vm) = JavaVM::singleton() else {
+            return;
+        };
+        let _ = vm.attach_current_thread(|env| -> jni::errors::Result<()> {
+            let ptr = activity_addr as jni::sys::jobject;
+            let activity = unsafe { env.as_cast_raw::<JObject>(&ptr)? };
+            let activity_ref: &JObject = &activity;
+            let window = env
+                .call_method(activity_ref, jni_str!("getWindow"), jni_sig!(() -> JObject), &[])?
+                .l()?;
+            let decor = env
+                .call_method(&window, jni_str!("getDecorView"), jni_sig!(() -> JObject), &[])?
+                .l()?;
+            let focus = env
+                .call_method(
+                    activity_ref,
+                    jni_str!("getCurrentFocus"),
+                    jni_sig!(() -> JObject),
+                    &[],
+                )?
+                .l()?;
+            let target = if focus.is_null() { decor } else { focus };
+            let service_name = env.new_string("input_method")?;
+            let imm = env
+                .call_method(
+                    activity_ref,
+                    jni_str!("getSystemService"),
+                    jni_sig!((name: JString) -> JObject),
+                    &[JValue::Object(&service_name)],
+                )?
+                .l()?;
+            let _ = env.call_method(
+                &imm,
+                jni_str!("showSoftInput"),
+                jni_sig!((view: JObject, flags: jint) -> jboolean),
+                &[JValue::Object(&target), JValue::Int(0)],
+            )?;
+            Ok(())
+        });
+    }
+}
+
+#[cfg(target_os = "android")]
+fn request_show_keyboard() {
+    let addr = ACTIVITY_ADDR.load(Ordering::Relaxed);
+    if addr == 0 {
+        return;
+    }
+    let _ = std::panic::catch_unwind(|| android_ime::show_soft_keyboard(addr));
+}
+
+#[cfg(not(target_os = "android"))]
+fn request_show_keyboard() {}
+
+// ── S3 真机基准（排版 + vello_cpu 光栅 + 跨端指纹）────────────────────────
+struct S3Output {
+    layout3000_p50_ms: f64,
+    layout3000_p90_ms: f64,
+    pages3000: usize,
+    raster_p50_ms: f64,
+    raster_p90_ms: f64,
+    layout200k_ms: f64,
+    pages200k: usize,
+    index200k_kb: f64,
+    scenes200k_mb: f64,
+    fingerprint: String,
+    rgba: Vec<u8>,
+    width: u32,
+    height: u32,
+}
+
+fn run_s3_bench() -> Result<S3Output, String> {
+    use vello_cpu::kurbo::{Affine, Rect as VRect};
+    use vello_cpu::peniko::{Blob, Color as VColor, FontData};
+    use vello_cpu::{Glyph as VGlyph, Pixmap as VPixmap, RenderContext, Resources};
+    use xy_text::{LayoutEngine, LayoutOptions, PageItem, PageScene};
+
+    const BG: (u8, u8, u8) = (0xF5, 0xEF, 0xE3);
+    const INK: (u8, u8, u8) = (0x2B, 0x2B, 0x2B);
+    const IMG_FILL: (u8, u8, u8) = (0xC9, 0xD7, 0xE6);
+    const IMG_STROKE: (u8, u8, u8) = (0x8A, 0xA4, 0xC0);
+
+    fn vr(x: f32, y: f32, w: f32, h: f32) -> VRect {
+        let (x, y, w, h) = (x as f64, y as f64, w as f64, h as f64);
+        VRect::new(x, y, x + w, y + h)
+    }
+    fn paint(rgb: (u8, u8, u8)) -> VColor {
+        VColor::from_rgba8(rgb.0, rgb.1, rgb.2, 255)
+    }
+    fn render(scene: &PageScene, font: &FontData) -> VPixmap {
+        let w = scene.width as u16;
+        let h = scene.height as u16;
+        let mut ctx = RenderContext::new(w, h);
+        let mut resources = Resources::new();
+        ctx.set_transform(Affine::IDENTITY);
+        ctx.set_paint(paint(BG));
+        ctx.fill_rect(&vr(0.0, 0.0, scene.width, scene.height));
+        for item in &scene.items {
+            match item {
+                PageItem::Divider(d) => {
+                    ctx.set_paint(paint((0x88, 0x88, 0x88)));
+                    ctx.fill_rect(&vr(
+                        d.x,
+                        d.y - d.thickness / 2.0,
+                        d.width,
+                        d.thickness.max(1.0),
+                    ));
+                }
+                PageItem::Image(im) => {
+                    ctx.set_paint(paint(IMG_FILL));
+                    ctx.fill_rect(&vr(im.x, im.y, im.width, im.height));
+                    ctx.set_paint(paint(IMG_STROKE));
+                    let t = 1.5f32;
+                    ctx.fill_rect(&vr(im.x, im.y, im.width, t));
+                    ctx.fill_rect(&vr(im.x, im.y + im.height - t, im.width, t));
+                    ctx.fill_rect(&vr(im.x, im.y, t, im.height));
+                    ctx.fill_rect(&vr(im.x + im.width - t, im.y, t, im.height));
+                }
+                PageItem::Line(line) => {
+                    ctx.set_paint(paint(INK));
+                    let glyphs: Vec<VGlyph> = line
+                        .glyphs
+                        .iter()
+                        .map(|g| VGlyph {
+                            id: g.glyph_id,
+                            x: g.x,
+                            y: g.y,
+                        })
+                        .collect();
+                    let _ = ctx
+                        .glyph_run(&mut resources, font)
+                        .font_size(line.font_size)
+                        .hint(true)
+                        .fill_glyphs(glyphs.into_iter());
+                }
+            }
+        }
+        let mut pixmap = VPixmap::new(w, h);
+        ctx.render(&mut pixmap, &mut resources);
+        pixmap
+    }
+
+    let mut engine =
+        LayoutEngine::new(DEVICE_FONT).map_err(|e| format!("字体/引擎初始化失败：{e}"))?;
+    let opts = LayoutOptions::default();
+
+    // 1) 跨端指纹（与 Linux 参考同一份文档、同一字体、默认参数）
+    let sample = engine.layout(&xy_text::phase0_sample_doc(), &opts);
+    let fingerprint = xy_text::layout_fingerprint_sha256(&sample);
+
+    // 2) 3000 字布局：30 次取 P50/P90（与 PLAN-001 采样口径一致）
+    let long3000 = xy_text::long_doc(3000);
+    let mut ltimes = Vec::new();
+    let mut r3000 = None;
+    for _ in 0..30 {
+        let t = Instant::now();
+        let r = engine.layout(&long3000, &opts);
+        ltimes.push(t.elapsed().as_secs_f64() * 1000.0);
+        r3000 = Some(r);
+    }
+    let r3000 = r3000.ok_or_else(|| "3000 字布局无结果".to_string())?;
+
+    // 3) 单页 1080×2400 光栅（vello_cpu）：预热 1 次 + 30 次取 P50/P90
+    let vfont = FontData::new(Blob::new(std::sync::Arc::new(DEVICE_FONT.to_vec())), 0);
+    let scene0 = sample.scenes.first().ok_or_else(|| "示例无场景".to_string())?;
+    let _ = render(scene0, &vfont);
+    let mut rtimes = Vec::new();
+    let mut last_pixmap = None;
+    for _ in 0..30 {
+        let t = Instant::now();
+        let pix = render(scene0, &vfont);
+        rtimes.push(t.elapsed().as_secs_f64() * 1000.0);
+        last_pixmap = Some(pix);
+    }
+    let pixmap = last_pixmap.ok_or_else(|| "光栅无结果".to_string())?;
+    let width = pixmap.width() as u32;
+    let height = pixmap.height() as u32;
+    let rgba = pixmap.data_as_u8_slice().to_vec();
+
+    // 4) 20 万字布局 + 序列化上界（替代 /proc/self/statm RSS 读数）
+    let huge = xy_text::long_doc(200_000);
+    let t = Instant::now();
+    let rh = engine.layout(&huge, &opts);
+    let layout200k_ms = t.elapsed().as_secs_f64() * 1000.0;
+    let index200k_kb = rh.page_index_json().len() as f64 / 1024.0;
+    let scenes200k_mb = serde_json::to_string(&rh.scenes)
+        .map(|s| s.len() as f64 / 1048576.0)
+        .unwrap_or(0.0);
+
+    let ltimes_sorted = sorted(&mut ltimes);
+    let rtimes_sorted = sorted(&mut rtimes);
+    Ok(S3Output {
+        layout3000_p50_ms: percentile(ltimes_sorted, 50),
+        layout3000_p90_ms: percentile(ltimes_sorted, 90),
+        pages3000: r3000.page_count(),
+        raster_p50_ms: percentile(rtimes_sorted, 50),
+        raster_p90_ms: percentile(rtimes_sorted, 90),
+        layout200k_ms,
+        pages200k: rh.page_count(),
+        index200k_kb,
+        scenes200k_mb,
+        fingerprint,
+        rgba,
+        width,
+        height,
+    })
+}
+
+fn format_s3_result(r: &S3Output) -> (String, String, String, String, String, String) {
+    let layout = format!(
+        "3000 字布局：P50 {:.1} / P90 {:.1} ms（{} 页，门槛 P90 ≤ 250 ms）",
+        r.layout3000_p50_ms, r.layout3000_p90_ms, r.pages3000
+    );
+    let raster = format!(
+        "单页光栅 vello_cpu 1080×2400：P50 {:.1} / P90 {:.1} ms（门槛 P90 ≤ 30 ms）",
+        r.raster_p50_ms, r.raster_p90_ms
+    );
+    let mem: String = format!(
+        "20 万字：布局 {:.0} ms / {} 页；PageIndex {:.1} KB；PageScene 上界 {:.1} MB（门槛 ≤ 60 MB）",
+        r.layout200k_ms, r.pages200k, r.index200k_kb, r.scenes200k_mb
+    );
+    let fp_ok = r.fingerprint == EXPECTED_LAYOUT_FP;
+    let fingerprint = format!(
+        "跨端指纹：{}（{}）\n实际 {}… / Linux {}…",
+        if fp_ok { "一致 ✓" } else { "不一致 ✗" },
+        if fp_ok { "S3-E 通过" } else { "请回报下方实际值" },
+        &r.fingerprint[..16],
+        &EXPECTED_LAYOUT_FP[..16]
+    );
+    let verdict = if r.layout3000_p90_ms <= 250.0
+        && r.raster_p90_ms <= 30.0
+        && r.scenes200k_mb <= 60.0
+        && fp_ok
+    {
+        "S3-B/C/D/E 真机项：全部达标 ✓"
+    } else {
+        "S3-B/C/D/E 真机项：存在未达标项，请截图回报 ✗"
+    };
+    (
+        layout,
+        raster,
+        mem,
+        fingerprint,
+        verdict.to_string(),
+        format!("运行完成：共 {} 页示例 / {} 页 20 万字", r.pages3000, r.pages200k),
+    )
+}
+
 fn run_ui(data_dir: Option<std::path::PathBuf>) {
     let ui = AppWindow::new().unwrap();
 
@@ -65,11 +349,12 @@ fn run_ui(data_dir: Option<std::path::PathBuf>) {
 
     let saved = load_saved(&data_dir);
     let initial_page = saved.unwrap_or(0);
-    let state = std::rc::Rc::new(std::cell::RefCell::new(UiState {
+    let state = Rc::new(RefCell::new(UiState {
         current: initial_page,
         flips: 0,
         flip_ms: Vec::new(),
         data_dir,
+        last_back_at: None,
     }));
 
     let mut items = Vec::with_capacity(40);
@@ -92,6 +377,12 @@ fn run_ui(data_dir: Option<std::path::PathBuf>) {
     );
     ui.set_lifecycle_info("暂停/恢复/配置变化：0/0/0".into());
     ui.set_last_event("等待操作".into());
+    ui.set_ime_info("键盘请求：尚未触发（点输入框后此处会显示请求次数）".into());
+
+    let hint_timer = Rc::new(slint::Timer::default());
+    let auto_timer = Rc::new(slint::Timer::default());
+    let ime_timer_a = Rc::new(slint::Timer::default());
+    let ime_timer_b = Rc::new(slint::Timer::default());
 
     {
         let ui_weak = ui.as_weak();
@@ -155,6 +446,183 @@ fn run_ui(data_dir: Option<std::path::PathBuf>) {
             }
         });
     }
+    // 输入框获得焦点：立即请求一次软键盘，并在 120ms / 280ms 各重试一次
+    {
+        let ui_weak = ui.as_weak();
+        let timer_a = ime_timer_a.clone();
+        let timer_b = ime_timer_b.clone();
+        ui.on_search_focus(move || {
+            let n = IME_REQUEST_COUNT.fetch_add(1, Ordering::Relaxed) + 1;
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_ime_info(format!("键盘请求：第 {n} 次触发，正在唤起…").into());
+            }
+            request_show_keyboard();
+            let ui_a = ui_weak.clone();
+            let n_a = n;
+            timer_a.start(
+                slint::TimerMode::SingleShot,
+                Duration::from_millis(120),
+                move || {
+                    request_show_keyboard();
+                    if let Some(ui) = ui_a.upgrade() {
+                        ui.set_ime_info(format!("键盘请求：第 {n_a} 次（已执行 120ms 延迟重试）").into());
+                    }
+                },
+            );
+            let ui_b = ui_weak.clone();
+            let n_b = n;
+            timer_b.start(
+                slint::TimerMode::SingleShot,
+                Duration::from_millis(280),
+                move || {
+                    request_show_keyboard();
+                    if let Some(ui) = ui_b.upgrade() {
+                        ui.set_ime_info(format!("键盘请求：第 {n_b} 次（已执行 280ms 延迟重试）").into());
+                    }
+                },
+            );
+        });
+    }
+    // 返回手势：浮层打开→只关浮层；阅读页→首次拦截提示，2.5s 内再按回书架；其它页签→回书架；书架页→不拦截（退出）
+    {
+        let ui_weak = ui.as_weak();
+        let state = state.clone();
+        let hint_timer = hint_timer.clone();
+        ui.on_back_requested(move || -> bool {
+            let Some(ui) = ui_weak.upgrade() else {
+                return false;
+            };
+            if ui.get_menu_open() {
+                ui.set_menu_open(false);
+                ui.set_last_event("返回手势：已关闭浮层（仍在阅读页）".into());
+                return true;
+            }
+            let tab = ui.get_tab_index();
+            if tab == 1 {
+                let second = {
+                    let mut s = state.borrow_mut();
+                    let now = Instant::now();
+                    let second = s
+                        .last_back_at
+                        .map(|t| now.duration_since(t) < Duration::from_millis(2500))
+                        .unwrap_or(false);
+                    s.last_back_at = if second { None } else { Some(now) };
+                    second
+                };
+                if second {
+                    ui.set_tab_index(0);
+                    ui.set_back_hint_visible(false);
+                    ui.set_last_event("返回手势：回到书架（未退出 App）".into());
+                } else {
+                    ui.set_back_hint_visible(true);
+                    ui.set_back_hint_text(
+                        "已拦截返回：阅读页不退出；2.5 秒内再按一次回到书架".into(),
+                    );
+                    ui.set_last_event("返回手势：已拦截（停留在阅读页）".into());
+                    let ui_t = ui_weak.clone();
+                    hint_timer.start(
+                        slint::TimerMode::SingleShot,
+                        Duration::from_millis(2500),
+                        move || {
+                            if let Some(ui) = ui_t.upgrade() {
+                                ui.set_back_hint_visible(false);
+                            }
+                        },
+                    );
+                }
+                return true;
+            }
+            if tab != 0 {
+                ui.set_tab_index(0);
+                ui.set_last_event(format!("返回手势：页签 {tab} → 书架（未退出）").into());
+                return true;
+            }
+            false
+        });
+    }
+    // 自动翻页 50 次（S1-B 预检：切图请求 P50/P95 + 无崩溃）
+    {
+        let ui_weak = ui.as_weak();
+        let state = state.clone();
+        let pages = pages.clone();
+        let timer = auto_timer.clone();
+        let counter = Rc::new(RefCell::new(0usize));
+        ui.on_auto_flip(move || {
+            if ui_weak.upgrade().is_none() {
+                return;
+            }
+            *counter.borrow_mut() = 0;
+            {
+                let mut s = state.borrow_mut();
+                s.flips = 0;
+                s.flip_ms.clear();
+            }
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_flip_count(0);
+                ui.set_flip_stats(stats_text(&[]).into());
+                ui.set_last_event("开始自动翻页 50 次…".into());
+            }
+            let ui_t = ui_weak.clone();
+            let state_t = state.clone();
+            let pages_t = pages.clone();
+            let counter_t = counter.clone();
+            let timer_inner = timer.clone();
+            timer.start(
+                slint::TimerMode::Repeated,
+                Duration::from_millis(25),
+                move || {
+                    let Some(ui) = ui_t.upgrade() else {
+                        timer_inner.stop();
+                        return;
+                    };
+                    do_flip(&ui, &state_t, &pages_t, 1);
+                    let mut c = counter_t.borrow_mut();
+                    *c += 1;
+                    if *c >= 50 {
+                        drop(c);
+                        timer_inner.stop();
+                        ui.set_last_event("自动翻页 50 次完成（统计已更新）".into());
+                    }
+                },
+            );
+        });
+    }
+    // S3 真机基准
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_run_s3(move || {
+            let Some(ui) = ui_weak.upgrade() else {
+                return;
+            };
+            ui.set_s3_status("正在运行 S3 基准（3000 字布局、单页光栅、20 万字）…".into());
+            ui.set_last_event("开始运行 S3 真机基准".into());
+            match run_s3_bench() {
+                Ok(r) => {
+                    let (layout, raster, mem, fp, verdict, status) = format_s3_result(&r);
+                    let mut buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(
+                        r.width, r.height,
+                    );
+                    let dst = buf.make_mut_bytes();
+                    if dst.len() == r.rgba.len() {
+                        dst.copy_from_slice(&r.rgba);
+                        ui.set_s3_preview(slint::Image::from_rgba8(buf));
+                    }
+                    ui.set_s3_layout(layout.into());
+                    ui.set_s3_raster(raster.into());
+                    ui.set_s3_mem(mem.into());
+                    ui.set_s3_fingerprint(fp.into());
+                    ui.set_s3_verdict(verdict.into());
+                    ui.set_s3_status(status.into());
+                    ui.set_last_event("S3 真机基准完成（结果见基准页）".into());
+                }
+                Err(e) => {
+                    ui.set_s3_status(format!("S3 基准失败：{e}").into());
+                    ui.set_s3_verdict("S3 真机门槛：运行失败 ✗".into());
+                    ui.set_last_event("S3 真机基准失败".into());
+                }
+            }
+        });
+    }
 
     // 周期刷新生命周期计数
     let timer = slint::Timer::default();
@@ -162,7 +630,7 @@ fn run_ui(data_dir: Option<std::path::PathBuf>) {
         let ui_weak = ui.as_weak();
         timer.start(
             slint::TimerMode::Repeated,
-            std::time::Duration::from_millis(250),
+            Duration::from_millis(250),
             move || {
                 if let Some(ui) = ui_weak.upgrade() {
                     ui.set_lifecycle_info(
@@ -184,11 +652,11 @@ fn run_ui(data_dir: Option<std::path::PathBuf>) {
 
 fn do_flip(
     ui: &AppWindow,
-    state: &std::rc::Rc<std::cell::RefCell<UiState>>,
+    state: &Rc<RefCell<UiState>>,
     pages: &[slint::Image],
     delta: i32,
 ) {
-    let t0 = std::time::Instant::now();
+    let t0 = Instant::now();
     let (page, flips, data_dir) = {
         let mut s = state.borrow_mut();
         let n = pages.len() as i32;
@@ -226,6 +694,7 @@ fn do_flip(
 #[unsafe(no_mangle)]
 fn android_main(app: slint::android::AndroidApp) {
     let data_dir = app.internal_data_path();
+    ACTIVITY_ADDR.store(app.activity_as_ptr() as usize, Ordering::Relaxed);
     slint::android::init_with_event_listener(app, |event| {
         use slint::android::android_activity::{MainEvent, PollEvent};
         if let PollEvent::Main(ev) = event {

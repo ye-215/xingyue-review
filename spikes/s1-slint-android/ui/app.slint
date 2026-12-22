@@ -11,7 +11,7 @@ component NavButton inherits Rectangle {
     Text {
         text: root.title;
         color: root.active ? #1a73e8 : #5f6368;
-        font-size: 15px;
+        font-size: 14px;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -25,14 +25,14 @@ component ActionButton inherits Rectangle {
     in property <string> title;
     callback clicked;
 
-    height: 52px;
+    height: 50px;
     background: #1a73e8;
     border-radius: 10px;
 
     Text {
         text: root.title;
         color: #ffffff;
-        font-size: 17px;
+        font-size: 16px;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -43,10 +43,11 @@ component ActionButton inherits Rectangle {
 }
 
 export component AppWindow inherits Window {
-    title: "星阅 S1 原型";
+    title: "星阅 Phase 0 真机验收";
     background: #0f1216;
+    forward-focus: key-handler;
 
-    property <int> tab-index: 0;
+    in-out property <int> tab-index: 0;
 
     in property <image> page-image;
     in property <int> page-number: 1;
@@ -59,288 +60,403 @@ export component AppWindow inherits Window {
     in-out property <string> search-text: "";
     in-out property <bool> menu-open: false;
 
+    in property <bool> back-hint-visible: false;
+    in property <string> back-hint-text: "";
+    in property <string> ime-info: "键盘请求：尚未触发";
+
+    in property <image> s3-preview;
+    in property <string> s3-status: "尚未运行（点击下方按钮，约 1–3 秒）";
+    in property <string> s3-layout: "3000 字布局：待测";
+    in property <string> s3-raster: "单页光栅 vello_cpu：待测";
+    in property <string> s3-mem: "20 万字布局与序列化：待测";
+    in property <string> s3-fingerprint: "跨端指纹：待测";
+    in property <string> s3-verdict: "S3 真机门槛：待测";
+
     callback flip-next();
     callback flip-prev();
     callback toggle-menu();
     callback reset-stats();
     callback tab-changed(int);
     callback search-submitted(string);
+    callback search-focus();
+    callback auto-flip();
+    callback run-s3();
+    callback back-requested() -> bool;
 
-    // ── 书架页 ────────────────────────────────────────────────
-    if root.tab-index == 0 : Rectangle {
+    key-handler := FocusScope {
         x: 0;
         y: 0;
         width: root.width;
-        height: root.height - 64px;
-        background: #f6f7fb;
+        height: root.height;
+        focus-on-click: false;
 
-        VerticalLayout {
-            padding: 20px;
-            spacing: 14px;
-
-            Text { text: "星阅 · S1 真机原型"; font-size: 26px; color: #1f2937; font-weight: 700; }
-            Text { text: "只验证 Slint 页图阅读链路：翻页 / 输入法 / 生命周期 / 返回手势"; font-size: 14px; color: #5b6472; }
-
-            for i in 3 : Rectangle {
-                height: 92px;
-                background: #ffffff;
-                border-radius: 12px;
-
-                HorizontalLayout {
-                    padding: 14px;
-                    spacing: 14px;
-
-                    Rectangle {
-                        width: 45px;
-                        height: 64px;
-                        border-radius: 6px;
-                        background: i == 0 ? #c0392b : (i == 1 ? #2980b9 : #27ae60);
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 4px;
-                        Text { text: i == 0 ? "星阅测试书 · 第一册" : (i == 1 ? "测试书 · 第二册" : "测试书 · 第三册"); font-size: 17px; color: #1f2937; }
-                        Text { text: "点击进入阅读页（1080×2400 测试页图）"; font-size: 13px; color: #6b7280; }
-                    }
-                }
-
-                TouchArea {
-                    clicked => {
-                        root.tab-index = 1;
-                        root.tab-changed(1);
-                    }
-                }
+        key-pressed(event) => {
+            if (event.text == Key.Back) {
+                if (root.back-requested()) { accept } else { reject }
+            } else {
+                reject
             }
-
-            Text { text: "提示：先点开任意书籍，再按屏幕底部「测试」查看结果汇总。"; font-size: 13px; color: #6b7280; }
         }
-    }
 
-    // ── 阅读页 ────────────────────────────────────────────────
-    if root.tab-index == 1 : Rectangle {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height - 64px;
-        background: #000000;
-
-        Image {
+        // ── 书架页 ────────────────────────────────────────────────
+        if root.tab-index == 0 : Rectangle {
             x: 0;
             y: 0;
             width: root.width;
             height: root.height - 64px;
-            source: root.page-image;
-            image-fit: contain;
-        }
-
-        // 顶部信息条
-        Rectangle {
-            x: 12px;
-            y: 12px;
-            width: root.width - 24px;
-            height: 66px;
-            background: #b3000000;
-            border-radius: 10px;
+            background: #f6f7fb;
 
             VerticalLayout {
-                padding: 8px;
-                spacing: 2px;
-                Text { text: "第 " + root.page-number + " / 4 页 · 已翻 " + root.flip-count + " 次"; font-size: 14px; color: #ffffff; }
-                Text { text: root.flip-stats; font-size: 12px; color: #cfe3ff; wrap: word-wrap; }
+                padding: 20px;
+                spacing: 14px;
+
+                Text { text: "星阅 · Phase 0 真机验收"; font-size: 25px; color: #1f2937; font-weight: 700; }
+                Text { text: "一次安装测完：S1 翻页/输入法/生命周期/返回 + S3 排版与光栅"; font-size: 13px; color: #5b6472; wrap: word-wrap; }
+
+                for i in 3 : Rectangle {
+                    height: 92px;
+                    background: #ffffff;
+                    border-radius: 12px;
+
+                    HorizontalLayout {
+                        padding: 14px;
+                        spacing: 14px;
+
+                        Rectangle {
+                            width: 45px;
+                            height: 64px;
+                            border-radius: 6px;
+                            background: i == 0 ? #c0392b : (i == 1 ? #2980b9 : #27ae60);
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 4px;
+                            Text { text: i == 0 ? "星阅测试书 · 第一册" : (i == 1 ? "测试书 · 第二册" : "测试书 · 第三册"); font-size: 17px; color: #1f2937; }
+                            Text { text: "点击进入阅读页（1080×2400 测试页图）"; font-size: 13px; color: #6b7280; }
+                        }
+                    }
+
+                    TouchArea {
+                        clicked => {
+                            root.tab-index = 1; key-handler.focus();
+                            root.tab-changed(1);
+                        }
+                    }
+                }
+
+                Text { text: "提示：底部「基准」运行 S3；「测试」核对结果并截图回传。"; font-size: 13px; color: #6b7280; wrap: word-wrap; }
             }
         }
 
-        // 中央测试浮层
-        if root.menu-open : Rectangle {
-            x: (root.width - 290px) / 2;
-            y: (root.height - 64px - 200px) / 2;
-            width: 290px;
-            height: 200px;
-            background: #f2f5fa;
-            border-radius: 16px;
-            border-width: 2px;
-            border-color: #1a73e8;
-
-            VerticalLayout {
-                padding: 18px;
-                spacing: 10px;
-                Text { text: "测试浮层已打开"; font-size: 20px; color: #1f2937; horizontal-alignment: center; }
-                Text { text: "按系统返回键：应只关闭浮层，不退出阅读页"; font-size: 14px; color: #374151; horizontal-alignment: center; wrap: word-wrap; }
-                Text { text: "浮层关闭后再按返回：才应退出阅读页"; font-size: 14px; color: #374151; horizontal-alignment: center; wrap: word-wrap; }
-                Text { text: "（点屏幕中间也可关闭）"; font-size: 12px; color: #6b7280; horizontal-alignment: center; }
-            }
-        }
-
-        // 手势区：左 1/3 上一页，右 1/3 下一页，中间开关浮层；支持左右滑动
-        TouchArea {
+        // ── 阅读页 ────────────────────────────────────────────────
+        if root.tab-index == 1 : Rectangle {
             x: 0;
             y: 0;
             width: root.width;
             height: root.height - 64px;
+            background: #000000;
 
-            pointer-event(pe) => {
-                if (pe.kind == PointerEventKind.up) {
-                    if (self.mouse-x < self.pressed-x - 70px) {
-                        root.flip-next();
-                    } else if (self.mouse-x > self.pressed-x + 70px) {
-                        root.flip-prev();
-                    } else if (self.mouse-x > self.pressed-x - 24px && self.mouse-x < self.pressed-x + 24px) {
-                        if (self.mouse-x < root.width / 3) {
-                            root.flip-prev();
-                        } else if (self.mouse-x > root.width * 2 / 3) {
+            Image {
+                x: 0;
+                y: 0;
+                width: root.width;
+                height: root.height - 64px;
+                source: root.page-image;
+                image-fit: contain;
+            }
+
+            // 顶部信息条
+            Rectangle {
+                x: 12px;
+                y: 12px;
+                width: root.width - 24px;
+                height: 66px;
+                background: #b3000000;
+                border-radius: 10px;
+
+                VerticalLayout {
+                    padding: 8px;
+                    spacing: 2px;
+                    Text { text: "第 " + root.page-number + " / 4 页 · 已翻 " + root.flip-count + " 次"; font-size: 14px; color: #ffffff; }
+                    Text { text: root.flip-stats; font-size: 12px; color: #cfe3ff; wrap: word-wrap; }
+                }
+            }
+
+            // 中央测试浮层
+            if root.menu-open : Rectangle {
+                x: (root.width - 300px) / 2;
+                y: (root.height - 64px - 220px) / 2;
+                width: 300px;
+                height: 220px;
+                background: #f2f5fa;
+                border-radius: 16px;
+                border-width: 2px;
+                border-color: #1a73e8;
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 8px;
+                    Text { text: "测试浮层已打开"; font-size: 20px; color: #1f2937; horizontal-alignment: center; }
+                    Text { text: "按返回手势：只关闭浮层，停留在阅读页"; font-size: 14px; color: #374151; horizontal-alignment: center; wrap: word-wrap; }
+                    Text { text: "浮层关闭后按返回：拦截并提示，不直接退出"; font-size: 14px; color: #374151; horizontal-alignment: center; wrap: word-wrap; }
+                    Text { text: "（点屏幕中间也可开关浮层）"; font-size: 12px; color: #6b7280; horizontal-alignment: center; }
+                }
+            }
+
+            // 返回拦截提示
+            if root.back-hint-visible : Rectangle {
+                x: 16px;
+                y: root.height - 64px - 72px;
+                width: root.width - 32px;
+                height: 52px;
+                background: #e6000000;
+                border-radius: 10px;
+
+                Text {
+                    text: root.back-hint-text;
+                    font-size: 13px;
+                    color: #ffffff;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+
+            // 手势区：左 1/3 上一页，右 1/3 下一页，中间开关浮层；支持左右滑动
+            TouchArea {
+                x: 0;
+                y: 0;
+                width: root.width;
+                height: root.height - 64px;
+
+                pointer-event(pe) => {
+                    if (pe.kind == PointerEventKind.up) {
+                        if (self.mouse-x < self.pressed-x - 70px) {
                             root.flip-next();
-                        } else {
-                            root.toggle-menu();
+                        } else if (self.mouse-x > self.pressed-x + 70px) {
+                            root.flip-prev();
+                        } else if (self.mouse-x > self.pressed-x - 24px && self.mouse-x < self.pressed-x + 24px) {
+                            if (self.mouse-x < root.width / 3) {
+                                root.flip-prev();
+                            } else if (self.mouse-x > root.width * 2 / 3) {
+                                root.flip-next();
+                            } else {
+                                root.toggle-menu();
+                            }
                         }
                     }
                 }
             }
         }
-    }
 
-    // ── 搜索 / 输入法页 ───────────────────────────────────────
-    if root.tab-index == 2 : Rectangle {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height - 64px;
-        background: #f6f3ec;
+        // ── 搜索 / 输入法页 ───────────────────────────────────────
+        if root.tab-index == 2 : Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height - 64px;
+            background: #f6f3ec;
 
-        VerticalLayout {
-            padding: 16px;
-            spacing: 10px;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 9px;
 
-            Text { text: "搜索 · 输入法测试"; font-size: 22px; color: #1f2937; font-weight: 700; }
-            LineEdit {
-                height: 52px;
-                placeholder-text: "点这里：弹出输入法，输入中文、删除、移动光标…";
-                text <=> root.search-text;
-            }
-            Text { text: "当前输入内容：" + root.search-text; font-size: 13px; color: #4b5563; wrap: word-wrap; }
-            Text { text: "下方列表在键盘弹出时应仍可上下滚动："; font-size: 13px; color: #4b5563; }
-
-            ListView {
-                min-height: 120px;
-                vertical-stretch: 1;
-
-                for item[idx] in root.list-items : Rectangle {
-                    height: 54px;
-                    background: (idx / 2) * 2 == idx ? #ffffff : #eef2f7;
-
-                    Text {
-                        x: 12px;
-                        vertical-alignment: center;
-                        text: item;
-                        font-size: 15px;
-                        color: #374151;
+                Text { text: "搜索 · 输入法测试"; font-size: 22px; color: #1f2937; font-weight: 700; }
+                Text { text: root.ime-info; font-size: 12px; color: #1d4ed8; wrap: word-wrap; }
+                search-input := LineEdit {
+                    height: 52px;
+                    placeholder-text: "点这里：弹出输入法，输入中文、删除、移动光标…";
+                    text <=> root.search-text;
+                    changed has-focus => {
+                        if (self.has-focus) { root.search-focus(); }
                     }
                 }
-            }
+                Text { text: "当前输入内容：" + root.search-text; font-size: 13px; color: #4b5563; wrap: word-wrap; }
+                Text { text: "下方列表在键盘弹出时应仍可上下滚动："; font-size: 13px; color: #4b5563; }
 
-            ActionButton {
-                title: "记录本次输入文字";
-                clicked => { root.search-submitted(root.search-text); }
+                ListView {
+                    min-height: 100px;
+                    vertical-stretch: 1;
+
+                    for item[idx] in root.list-items : Rectangle {
+                        height: 52px;
+                        background: (idx / 2) * 2 == idx ? #ffffff : #eef2f7;
+
+                        Text {
+                            x: 12px;
+                            vertical-alignment: center;
+                            text: item;
+                            font-size: 15px;
+                            color: #374151;
+                        }
+                    }
+                }
+
+                ActionButton {
+                    title: "记录本次输入文字";
+                    clicked => { root.search-submitted(root.search-text); }
+                }
+                ActionButton {
+                    title: "键盘未弹出？点这里强制唤起（兜底）";
+                    clicked => { search-input.focus(); root.search-focus(); }
+                }
             }
         }
-    }
 
-    // ── 测试结果页 ────────────────────────────────────────────
-    if root.tab-index == 3 : Rectangle {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height - 64px;
-        background: #f6f7fb;
+        // ── 测试结果页 ────────────────────────────────────────────
+        if root.tab-index == 3 : Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height - 64px;
+            background: #f6f7fb;
 
-        VerticalLayout {
-            padding: 18px;
-            spacing: 10px;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 8px;
 
-            Text { text: "S1 测试结果汇总"; font-size: 24px; color: #1f2937; font-weight: 700; }
-            Text { text: "把本页截图发回即可（含下方数据）。"; font-size: 13px; color: #6b7280; }
+                Text { text: "Phase 0 测试结果汇总"; font-size: 22px; color: #1f2937; font-weight: 700; }
+                Text { text: "把本页截图发回即可（含下方数据）。"; font-size: 12px; color: #6b7280; }
 
-            Rectangle {
-                height: 150px;
-                background: #ffffff;
-                border-radius: 12px;
-                VerticalLayout {
-                    padding: 14px;
-                    spacing: 6px;
-                    Text { text: "阅读进度"; font-size: 14px; color: #6b7280; }
-                    Text { text: "当前第 " + root.page-number + " / 4 页 · 已翻 " + root.flip-count + " 次"; font-size: 18px; color: #111827; }
-                    Text { text: root.flip-stats; font-size: 13px; color: #1d4ed8; wrap: word-wrap; }
-                    Text { text: root.saved-info; font-size: 13px; color: #374151; }
+                Rectangle {
+                    height: 132px;
+                    background: #ffffff;
+                    border-radius: 12px;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 4px;
+                        Text { text: "S1 阅读进度"; font-size: 13px; color: #6b7280; }
+                        Text { text: "当前第 " + root.page-number + " / 4 页 · 已翻 " + root.flip-count + " 次"; font-size: 17px; color: #111827; }
+                        Text { text: root.flip-stats; font-size: 12px; color: #1d4ed8; wrap: word-wrap; }
+                        Text { text: root.saved-info; font-size: 12px; color: #374151; }
+                    }
                 }
-            }
 
-            Rectangle {
-                height: 120px;
-                background: #ffffff;
-                border-radius: 12px;
-                VerticalLayout {
-                    padding: 14px;
-                    spacing: 6px;
-                    Text { text: "生命周期"; font-size: 14px; color: #6b7280; }
-                    Text { text: root.lifecycle-info; font-size: 16px; color: #111827; }
-                    Text { text: root.last-event; font-size: 13px; color: #374151; wrap: word-wrap; }
+                Rectangle {
+                    height: 104px;
+                    background: #ffffff;
+                    border-radius: 12px;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 4px;
+                        Text { text: "生命周期 / 最近事件"; font-size: 13px; color: #6b7280; }
+                        Text { text: root.lifecycle-info; font-size: 15px; color: #111827; }
+                        Text { text: root.last-event; font-size: 12px; color: #374151; wrap: word-wrap; }
+                    }
                 }
-            }
 
-            Rectangle {
-                height: 130px;
-                background: #ffffff;
-                border-radius: 12px;
-                VerticalLayout {
-                    padding: 14px;
-                    spacing: 6px;
-                    Text { text: "手工检查项（截图即可）"; font-size: 14px; color: #6b7280; }
-                    Text { text: "翻页 50 次；输入法 8 项；切后台/旋转 5 次；杀进程重开；返回手势/浮层。"; font-size: 13px; color: #374151; wrap: word-wrap; }
-                    Text { text: "详细步骤见随包附带的 S1-测试清单.md"; font-size: 12px; color: #6b7280; }
+                Rectangle {
+                    height: 112px;
+                    background: #ffffff;
+                    border-radius: 12px;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 4px;
+                        Text { text: "手工检查项（截图即可）"; font-size: 13px; color: #6b7280; }
+                        Text { text: "输入法 8 项；切后台/旋转 5 次；杀进程重开；返回手势/浮层；「基准」页运行 S3。"; font-size: 12px; color: #374151; wrap: word-wrap; }
+                        Text { text: "详细步骤见随包附带的 Phase0-真机验收清单.md"; font-size: 11px; color: #6b7280; }
+                    }
                 }
-            }
 
-            ActionButton {
-                title: "回到阅读页继续翻页";
-                clicked => { root.tab-index = 1; root.tab-changed(1); }
-            }
-            ActionButton {
-                title: "清零翻页统计";
-                clicked => { root.reset-stats(); }
+                ActionButton {
+                    title: "自动翻页 50 次（约 1 秒）";
+                    clicked => { root.auto-flip(); }
+                }
+                ActionButton {
+                    title: "回到阅读页继续翻页";
+                    clicked => { root.tab-index = 1; key-handler.focus(); root.tab-changed(1); }
+                }
+                ActionButton {
+                    title: "清零翻页统计";
+                    clicked => { root.reset-stats(); }
+                }
             }
         }
-    }
 
-    // ── 底部导航 ──────────────────────────────────────────────
-    Rectangle {
-        x: 0;
-        y: root.height - 64px;
-        width: root.width;
-        height: 64px;
-        background: #ffffff;
+        // ── S3 基准页 ─────────────────────────────────────────────
+        if root.tab-index == 4 : Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height - 64px;
+            background: #f6f7fb;
 
-        HorizontalLayout {
-            padding: 6px;
-            spacing: 6px;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 8px;
 
-            NavButton {
-                title: "书架";
-                active: root.tab-index == 0;
-                clicked => { root.tab-index = 0; root.tab-changed(0); }
+                Text { text: "S3 排版 / 光栅真机基准"; font-size: 22px; color: #1f2937; font-weight: 700; }
+                Text { text: root.s3-status; font-size: 13px; color: #1d4ed8; wrap: word-wrap; }
+
+                Image {
+                    height: 220px;
+                    source: root.s3-preview;
+                    image-fit: contain;
+                }
+
+                Rectangle {
+                    height: 188px;
+                    background: #ffffff;
+                    border-radius: 12px;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 4px;
+                        Text { text: root.s3-layout; font-size: 13px; color: #111827; wrap: word-wrap; }
+                        Text { text: root.s3-raster; font-size: 13px; color: #111827; wrap: word-wrap; }
+                        Text { text: root.s3-mem; font-size: 13px; color: #111827; wrap: word-wrap; }
+                        Text { text: root.s3-fingerprint; font-size: 12px; color: #374151; wrap: word-wrap; }
+                        Text { text: root.s3-verdict; font-size: 14px; color: #1a7f37; font-weight: 700; wrap: word-wrap; }
+                    }
+                }
+
+                ActionButton {
+                    title: "运行 S3 真机基准（约 1–3 秒）";
+                    clicked => { root.run-s3(); }
+                }
+                ActionButton {
+                    title: "查看测试结果汇总";
+                    clicked => { root.tab-index = 3; key-handler.focus(); root.tab-changed(3); }
+                }
             }
-            NavButton {
-                title: "阅读";
-                active: root.tab-index == 1;
-                clicked => { root.tab-index = 1; root.tab-changed(1); }
-            }
-            NavButton {
-                title: "搜索";
-                active: root.tab-index == 2;
-                clicked => { root.tab-index = 2; root.tab-changed(2); }
-            }
-            NavButton {
-                title: "测试";
-                active: root.tab-index == 3;
-                clicked => { root.tab-index = 3; root.tab-changed(3); }
+        }
+
+        // ── 底部导航 ──────────────────────────────────────────────
+        Rectangle {
+            x: 0;
+            y: root.height - 64px;
+            width: root.width;
+            height: 64px;
+            background: #ffffff;
+
+            HorizontalLayout {
+                padding: 5px;
+                spacing: 4px;
+
+                NavButton {
+                    title: "书架";
+                    active: root.tab-index == 0;
+                    clicked => { root.tab-index = 0; key-handler.focus(); root.tab-changed(0); }
+                }
+                NavButton {
+                    title: "阅读";
+                    active: root.tab-index == 1;
+                    clicked => { root.tab-index = 1; key-handler.focus(); root.tab-changed(1); }
+                }
+                NavButton {
+                    title: "搜索";
+                    active: root.tab-index == 2;
+                    clicked => { root.tab-index = 2; key-handler.focus(); root.tab-changed(2); }
+                }
+                NavButton {
+                    title: "测试";
+                    active: root.tab-index == 3;
+                    clicked => { root.tab-index = 3; key-handler.focus(); root.tab-changed(3); }
+                }
+                NavButton {
+                    title: "基准";
+                    active: root.tab-index == 4;
+                    clicked => { root.tab-index = 4; key-handler.focus(); root.tab-changed(4); }
+                }
             }
         }
     }
