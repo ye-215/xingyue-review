@@ -171,6 +171,17 @@ fn render_one_expr(
     {
         return p[1..p.len() - 1].to_string();
     }
+    // {{@rule}} / {{@@rule}}：按规则在当前内容/当前项上求值
+    if p.starts_with('@') && !p.starts_with("@js:") && !p.starts_with("@json:") {
+        let sub = if let Some(rest) = p.strip_prefix("@@") {
+            rest.to_string()
+        } else {
+            p.to_string()
+        };
+        let base_url = env.borrow().base_url.clone();
+        let r = eval_string(env, sub.trim(), content, kind, &base_url).unwrap_or_default();
+        return apply_replacements(&r, &exp_repls);
+    }
     // 其余按 JS 表达式求值
     let result_val = if kind == ContentKind::Json {
         serde_json::from_str::<Value>(content.trim()).unwrap_or(Value::String(content.to_string()))

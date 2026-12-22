@@ -80,7 +80,8 @@ const PRELUDE: &str = r#"
   };
   J.java = { lang: { String: function(x){ return String(x); } },
     net: { URLEncoder: { encode: function(s, enc){ return call('encode_uri', [String(s), enc || 'utf-8']).replace(/\+/g, '%20'); } } },
-    util: { ArrayList: function(){ const a=[]; a.add=function(x){a.push(x); return true;}; a.size=function(){return a.length;}; a.get=function(i){return a[i];}; return a; } }
+    util: { ArrayList: function(){ const a=[]; a.add=function(x){a.push(x); return true;}; a.size=function(){return a.length;}; a.get=function(i){return a[i];}; return a; },
+      HashMap: function(){ const m={}; m.put=function(k,v){m[String(k)]=v; return v;}; m.get=function(k){return m[String(k)];}; m.containsKey=function(k){return String(k) in m;}; m.remove=function(k){delete m[String(k)];}; return m; } }
   };
   globalThis.JavaImporter = function(){
     return { packages: [], importPackage: function(){ for (let i=0;i<arguments.length;i++) this.packages.push(arguments[i]); } };
@@ -336,6 +337,15 @@ pub fn eval_js(
             let mut __opts = EvalOptions::default();
             __opts.strict = false;
             ctx.eval_with_options::<(), _>(PRELUDE, __opts).map_err(map_js)?;
+            let jslib = env.borrow().js_lib.clone();
+            if !jslib.trim().is_empty() {
+                let mut lo = EvalOptions::default();
+                lo.strict = false;
+                if let Err(e) = ctx.eval_with_options::<(), _>(jslib, lo) {
+                    let _ = ctx.catch();
+                    let _ = e;
+                }
+            }
 
             // 顶层 return 兼容：SyntaxError 时用函数包裹重试
             let mut opts = EvalOptions::default();

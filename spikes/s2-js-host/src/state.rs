@@ -26,6 +26,7 @@ pub struct Env {
     pub missing: Vec<String>,
     pub refresh_toc: bool,
     pub webview_calls: Vec<String>,
+    pub js_lib: String,
 }
 
 impl Env {
@@ -60,6 +61,7 @@ impl Env {
             missing: Vec::new(),
             refresh_toc: false,
             webview_calls: Vec::new(),
+            js_lib: String::new(),
         }
     }
 

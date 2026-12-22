@@ -16,6 +16,7 @@ enum Step {
     Sel {
         css: String,
         text_contains: Option<String>,
+        regex_text: Option<String>,
         idx: Idx,
     },
     Prop(String),
@@ -56,7 +57,8 @@ fn parse_index_suffix(tok: &str) -> (String, Idx) {
     if let Some(pos) = tok.rfind('!') {
         let (head, tail) = tok.split_at(pos);
         let num = &tail[1..];
-        if !head.is_empty() && !num.is_empty() && num.chars().all(|c| c.is_ascii_digit()) {
+        let num_clean = num.strip_prefix('-').unwrap_or(num);
+        if !head.is_empty() && !num_clean.is_empty() && num_clean.chars().all(|c| c.is_ascii_digit()) {
             if let Ok(n) = num.parse::<i64>() {
                 return (head.to_string(), Idx::Exclude(n));
             }
@@ -160,10 +162,12 @@ fn parse_steps(rule: &str) -> Result<Vec<Step>, String> {
             continue;
         }
         let (head, idx) = parse_index_suffix(tok);
-        let (css, text_contains) = css_of(&head);
+        let (head2, regex_text) = extract_matches_pseudo(&head);
+        let (css, text_contains) = css_of(&head2);
         steps.push(Step::Sel {
             css,
             text_contains,
+            regex_text,
             idx,
         });
     }
@@ -318,6 +322,7 @@ fn run(html: &str, rule: &str, base: &str, list_mode: bool) -> Result<Vec<String
             Step::Sel {
                 css,
                 text_contains,
+                regex_text,
                 idx,
             } => {
                 let mut next: Vec<ElementRef> = Vec::new();
@@ -359,6 +364,15 @@ fn run(html: &str, rule: &str, base: &str, list_mode: bool) -> Result<Vec<String
                                 next.push(el);
                             }
                         }
+                    }
+                }
+                if let Some(rx) = regex_text {
+                    if let Ok(re) = regex::Regex::new(rx) {
+                        next.retain(|el| {
+                            let txt = norm_ws(&el.text().collect::<String>());
+                            let href = el.value().attr("href").unwrap_or("");
+                            re.is_match(&txt) || re.is_match(href)
+                        });
                     }
                 }
                 cur = apply_idx(next, idx);
@@ -408,7 +422,7 @@ pub fn outer_to_text(outer: &str) -> String {
 pub fn jsoup_select(html: &str, css: &str, base: &str) -> Result<Vec<String>, String> {
     let _ = base;
     let doc = Html::parse_document(html);
-    let sel = Selector::parse(&normalize_jsoup_selector(css))
+    let sel = Selector::parse(&normalize_css_attr(css))
         .map_err(|e| format!("css_parse: {css}: {e:?}"))?;
     Ok(doc.select(&sel).map(|e| e.html()).collect())
 }
@@ -448,6 +462,12 @@ fn normalize_jsoup_selector(css: &str) -> String {
 
 
 fn normalize_css_attr(css: &str) -> String {
+    let trimmed = css.trim();
+    let css = if trimmed.starts_with('>') || trimmed.starts_with('+') || trimmed.starts_with('~') {
+        trimmed[1..].trim()
+    } else {
+        trimmed
+    };
     let re = regex::Regex::new(r#"(\[[A-Za-z0-9_-]+\s*[~|^$*]?=\s*)([^"'\]\s][^\]]*?)(\s*\])"#).unwrap();
     re.replace_all(css, |caps: &regex::Captures| {
         let val = caps[2].trim();
@@ -458,4 +478,30 @@ fn normalize_css_attr(css: &str) -> String {
         }
     })
     .to_string()
+}
+
+
+fn extract_matches_pseudo(css: &str) -> (String, Option<String>) {
+    if let Some(pos) = css.find(":matches(") {
+        let rest = &css[pos + 9..];
+        let mut depth = 1i32;
+        let mut end = None;
+        for (i, ch) in rest.char_indices() {
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 { end = Some(i); break; }
+                }
+                _ => {}
+            }
+        }
+        if let Some(e) = end {
+            let regex = rest[..e].to_string();
+            let mut base = css[..pos].to_string();
+            base.push_str(&rest[e + 1..]);
+            return (base.trim().to_string(), Some(regex));
+        }
+    }
+    (css.to_string(), None)
 }

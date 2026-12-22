@@ -461,7 +461,9 @@ fn run_source(
     let mut env0 = Env::new(source);
     env0.search_key = keys.first().cloned().unwrap_or_default();
     env0.page = 1;
+    env0.js_lib = source.get("jsLib").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let env = Rc::new(RefCell::new(env0));
+
     let mut warnings: Vec<String> = Vec::new();
 
     let t_all = Instant::now();
