@@ -5,7 +5,7 @@
 | 编号 | XY-SPEC-003 |
 | 版本 | v0.5（Phase 1a 1a-1 冻结草案） |
 | 状态 | 评审中 |
-| 关联 | XY-DESIGN-001 §3.2/§3.3/§3.5/§4；XY-COMPAT-001 v0.4；XY-SPEC-001；XY-PLAN-004 |
+| 关联 | XY-DESIGN-001 §3.2/§3.3/§3.5/§4；XY-COMPAT-001 v0.4；XY-SPEC-001；XY-PLAN-004 v1.1（Android 优先） |
 
 ## 1. 边界与依赖方向
 
@@ -139,11 +139,12 @@ pub enum XyError {
 
 ## 6. FFI / 平台边界
 
-- Android（Phase 1b）：Rust `cdylib` 经 JNI 暴露最小 `nativeInit/nativeCommand/nativePollEvent`；复杂对象用 JSON 字符串传递，避免跨语言布局耦合；`PlatformBridge` 的 SAF/剪贴板/WebView 由 Kotlin 实现回传。
-- Windows/Linux 桌面（Phase 1a）：Rust 单进程，`PlatformBridge` 用桌面实现（rfd/文件系统）；暂不引入 WebView2（C3 源在 Windows 显示「不支持」，不阻塞 1a）。
+- **Android（Phase 1a 主目标）**：Slint Android 活动内直接承载 Rust 核心（沿用 Phase 0 `spikes/s1-slint-android` 的 NativeActivity + `cargo-apk2`/NDK r30 流水线）；Rust `cdylib` 经 JNI 暴露最小 `nativeInit/nativeCommand/nativePollEvent`，复杂对象用 JSON 字符串传递；`PlatformBridge` 的 SAF、剪贴板、文件选择由 Kotlin helper 实现回传；无 WebView 时依赖 C3 的源返回可解释错误。
+- Linux 主机（仅开发/测试/CLI 冒烟）：Rust 单进程，用文件系统实现 `PlatformBridge`；不交付桌面安装包。
+- Windows 桌面壳：**延后至 Phase 1b/后续 backlog**（用户 2026-12-22 决定 Android 优先）；届时实现 `PlatformBridge` 桌面版，暂不引入 WebView2。
 - 所有 FFI 函数 `catch_unwind`，panic 转为 `XyError::Platform`，不允许跨 FFI  unwind。
 
 ## 7. 冻结范围与待定
 
-- **冻结（1a-1）**：`XyError`、`JsEvaluator`、`PlatformBridge`（不含 WebView）、`ReaderSurface`、`Command/Event` 最小集、线程与取消规则。
+- **冻结（1a-1，Android 优先）**：`XyError`、`JsEvaluator`、`PlatformBridge`（不含 WebView）、`ReaderSurface`、`Command/Event` 最小集、线程与取消规则；核心 crate 以 `aarch64-linux-android` 为第一构建目标（Linux 主机仅测试/CLI）。
 - **待定**：`xy-rule` 内部结构（XY-IR 实施时点待定，先用现有规则子集迁入 `crates/xy-rule`）；`TtsEngine` 字段细节（Phase 2 前评审）；GPU `ReaderSurface` 纹理句柄（Phase 3）。

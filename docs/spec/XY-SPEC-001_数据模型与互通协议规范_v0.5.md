@@ -91,4 +91,4 @@
 
 - 封面存储：`cover_path` 外置文件 + 哈希命名（默认）；是否缓存原图二进制进库待实测体积后决定。
 - 在线书正文缓存上限与清理策略（Phase 1 先按每书最近 N 章可配，默认 20）。
-- FTS5 在 Windows 内置构建与 Android NDK 的可用性验证（1a-2 首日冒烟）。
+- FTS5 在 Android NDK 构建（rusqlite bundled）的可用性验证（1a-2 首日冒烟）；桌面端延后。
