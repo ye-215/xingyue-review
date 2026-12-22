@@ -1,0 +1,3251 @@
+{
+  "generated_at": "2026-12-22T16:29:19+08:00",
+  "search_key": "剑来",
+  "quota": {
+    "STATIC": 5,
+    "JS": 8,
+    "JSON": 3,
+    "ENCODING": 1,
+    "WEBVIEW": 2,
+    "LOGIN": 1
+  },
+  "pool_sizes": {
+    "STATIC": 15,
+    "JS": 24,
+    "JSON": 7,
+    "ENCODING": 3,
+    "WEBVIEW": 7,
+    "LOGIN": 3
+  },
+  "selection_method": "可达性预检（OK > HOME_ONLY、文本源优先）+ 人工复核剔除（成人向/无关站点）",
+  "curated": true,
+  "shortfalls": {},
+  "primary": [
+    {
+      "id": "SRC-0272",
+      "name": "📚 古龙武侠网",
+      "url": "http://m.gulongbbs.com",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0553",
+      "name": "123言情网",
+      "url": "http://www.123yqw.com/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0607",
+      "name": "三九阅读",
+      "url": "http://www.39yd.com",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2325",
+      "name": "书海阁③",
+      "url": "https://m.shuhaige.net/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3850",
+      "name": "格格党④[rdq]",
+      "url": "https://www.rdqsdy.net/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0009",
+      "name": "QB女生",
+      "url": "DragonQuestQBkd1",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0118",
+      "name": "中文万维",
+      "url": "http://cread.com",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0840",
+      "name": "👍 八一中文⑪[仅发现]",
+      "url": "http://www.blxs.la",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0966",
+      "name": "♜飞速小说 #破冰1101",
+      "url": "http://www.feisuwx.org/#pb1101",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1146",
+      "name": "🌐 读书阁网",
+      "url": "http://www.lianjianxsw.com/",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1301",
+      "name": "群小说网",
+      "url": "http://www.qunxs.com",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1462",
+      "name": "女生文学 a",
+      "url": "http://www.wenxuem.com#yc1101",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1760",
+      "name": "米读小说",
+      "url": "https://api.midukanshu.com/",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0236",
+      "name": "笔书阁❶",
+      "url": "http://m.damaoli.com/",
+      "stratum": "JSON",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0327",
+      "name": "文趣阁",
+      "url": "http://m.nshkedu.com/",
+      "stratum": "JSON",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2584",
+      "name": "小说大全",
+      "url": "https://sou.jiaston.com",
+      "stratum": "JSON",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3164",
+      "name": "笔仙阁",
+      "url": "https://www.bixiange.top/",
+      "stratum": "ENCODING",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1946",
+      "name": "123读书",
+      "url": "https://m.123du.vip#",
+      "stratum": "WEBVIEW",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1274",
+      "name": "奇米动漫",
+      "url": "http://www.qimiqimi.net/",
+      "stratum": "WEBVIEW",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 2
+    },
+    {
+      "id": "SRC-2651",
+      "name": "咪咕阅读",
+      "url": "https://wap.cmread.com/",
+      "stratum": "LOGIN",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    }
+  ],
+  "backups": [
+    {
+      "id": "SRC-0516",
+      "name": "🚬 神书网",
+      "url": "http://wap.shenshu.info",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1360",
+      "name": "🚬 书书屋",
+      "url": "http://www.shushuwu123.net",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1545",
+      "name": "🎉 奇书网",
+      "url": "http://www.xqishuta.com",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1870",
+      "name": "🎉 疯读小说",
+      "url": "https://fiction.fengduxiaoshuo.com/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2339",
+      "name": "🍺 搜小说",
+      "url": "https://m.soxscc.net",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2711",
+      "name": "💰爱奇艺文学",
+      "url": "https://wenxue.iqiyi.com/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3055",
+      "name": "🔞 白马楼小说④",
+      "url": "https://www.baimalou123.com/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3373",
+      "name": "肉文屋3",
+      "url": "https://www.gb84.com/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3834",
+      "name": "👍 去读读",
+      "url": "https://www.qvdudu.com",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3889",
+      "name": "🎉 手机小说",
+      "url": "https://www.shoujixs.net",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3973",
+      "name": "天籁小说网",
+      "url": "https://www.tianlai01.com",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2148",
+      "name": "🎨 韩漫吧",
+      "url": "https://m.hmba.vip",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 3
+    },
+    {
+      "id": "SRC-0228",
+      "name": "笔尖小说[m]",
+      "url": "http://m.bjcan8.com/",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1023",
+      "name": "🎉 黑道小说",
+      "url": "http://www.heidaoxs.com",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1143",
+      "name": "🎉 零点中文[lgaa]",
+      "url": "http://www.lgaa.net",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1411",
+      "name": "🎉天天中文网",
+      "url": "http://www.ttzw.tv/",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1424",
+      "name": "🔖多多书院①",
+      "url": "http://www.txtduo.com#♤guaner",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1952",
+      "name": "笔趣阁1-1",
+      "url": "https://m.1biqug.com/",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3702",
+      "name": "泡泡小说",
+      "url": "https://www.paopaoxs.cn/",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4177",
+      "name": "♛笔趣阁③",
+      "url": "https://www.xsbiquge.net#guaner1",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4372",
+      "name": "新ak小说网",
+      "url": "https://xakxsw.com",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0162",
+      "name": "💊 115文学",
+      "url": "http://m.115wx.cc",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0216",
+      "name": "布咕阅读",
+      "url": "http://m.bgwxc.com/",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0467",
+      "name": "美酷小说",
+      "url": "http://s.meiku123.com",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0508",
+      "name": "天籁小说",
+      "url": "http://wap.hsjsby.com/",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0524",
+      "name": "望书阁网",
+      "url": "http://wap.wangshuge.la/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0564",
+      "name": "🎉 一六文学网",
+      "url": "http://www.16wxw.com",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0596",
+      "name": "🎉31小说网～b",
+      "url": "http://www.31xs.net",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0702",
+      "name": "🎉 八二文学网",
+      "url": "http://www.82wxw.com",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0760",
+      "name": "🎉 零点看书",
+      "url": "http://www.axeslide.com",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0792",
+      "name": "笔趣阁⑤",
+      "url": "http://www.biqu.ge",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0935",
+      "name": "🚬 都市言情dsyq.org",
+      "url": "http://www.dsyq.org",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1005",
+      "name": "中文圣经在线",
+      "url": "http://www.godcom.net",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1342",
+      "name": "💬双语小说",
+      "url": "http://www.shubang.net/book/",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1528",
+      "name": "🚬 羞涩小说",
+      "url": "http://www.xiusexx.xyz",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1724",
+      "name": "🚬 疯情阅读③",
+      "url": "https://aaread.space",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1824",
+      "name": "bookset",
+      "url": "https://bookset.me",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1961",
+      "name": "⚡ 天籁小说",
+      "url": "https://m.23sk.com",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2072",
+      "name": "笔趣阁网",
+      "url": "https://m.bqg.fun",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2152",
+      "name": "皇帝之家",
+      "url": "https://m.huangdizhijia.com/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2154",
+      "name": "爱笔楼/笔趣阁",
+      "url": "https://m.ibiquge.info/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2273",
+      "name": "🚬 情豆书坊",
+      "url": "https://m.qd9.net",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2288",
+      "name": "笔趣阁quge9",
+      "url": "https://m.quge9.cc",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2600",
+      "name": "⚠️ハーメルン(R18)",
+      "url": "https://syosetu.org/?r18",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2673",
+      "name": "☘️顶点小说☘️",
+      "url": "https://wap.maxreader.net##响海",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2675",
+      "name": "🎉 梦远书城③",
+      "url": "https://wap.mengyuanshucheng.com",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2995",
+      "name": "🚬 八叉书库",
+      "url": "https://www.8xsk.com",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3043",
+      "name": "🍺 爱心9999",
+      "url": "https://www.ax999.org",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3068",
+      "name": "笔趣阁⑤",
+      "url": "https://www.bbtxt8.com",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3282",
+      "name": "🎉东流小说",
+      "url": "https://www.dongliuxiaoshuo.com/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3654",
+      "name": "免费小说阅读网",
+      "url": "https://www.mianfeixiaoshuoyueduwang.com/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4042",
+      "name": "无限小说",
+      "url": "https://www.wenxuesk.net/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4065",
+      "name": "🎉 无错小说",
+      "url": "https://www.wucuoxs.com",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4070",
+      "name": "💯4020电子书",
+      "url": "https://www.wurexs.com/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4422",
+      "name": "👍 新笔趣阁",
+      "url": "www.xbiquge.la",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2582",
+      "name": "🎶 听蛙",
+      "url": "https://so.itingwa.com#芜恙",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 1
+    },
+    {
+      "id": "SRC-0006",
+      "name": "📚A P I-2",
+      "url": "API-2",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0371",
+      "name": "🌐 英语资源技巧",
+      "url": "http://m.tingroom.com",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0737",
+      "name": "🚬 疯情书库",
+      "url": "http://www.aastory.space",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1911",
+      "name": "🔎百度图片",
+      "url": "https://image.baidu.com",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3147",
+      "name": "🍺 笔趣阁⑪⑥",
+      "url": "https://www.biqusan.com",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3942",
+      "name": "小刀阅读#💎 搜小说",
+      "url": "https://www.soxscc.org",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0640",
+      "name": "无限小说",
+      "url": "http://www.555x.org",
+      "stratum": "JS",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1179",
+      "name": "🔞 绿竹小说",
+      "url": "http://www.lvzhu.cc",
+      "stratum": "JS",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2926",
+      "name": "🎉六零文学②",
+      "url": "https://www.60355.net/",
+      "stratum": "JS",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3518",
+      "name": "📥鸠摩搜书",
+      "url": "https://www.jiumodiary.com#关耳",
+      "stratum": "JS",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4314",
+      "name": "🍑 镇魂小说[仅发现]",
+      "url": "https://www.zhenhunxiaoshuo.com",
+      "stratum": "JS",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0005",
+      "name": "笔趣阁API",
+      "url": "API-1#渊呀edit",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0058",
+      "name": "🎨亲亲漫画 #Haxc🔞",
+      "url": "http://api.acg.gd#Haxc1107",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0069",
+      "name": "快读全本小说②™墨",
+      "url": "http://api.gdugm.cn/book",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0136",
+      "name": "读一读[duyidu]",
+      "url": "http://duyidu.net/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0678",
+      "name": "✐   七七读书",
+      "url": "http://www.77dushu.com",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0755",
+      "name": "顶点小说",
+      "url": "http://www.anshuge.com",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0821",
+      "name": "🎉 笔趣库",
+      "url": "http://www.biquku.la/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0944",
+      "name": "🐑读万卷书",
+      "url": "http://www.duwanjuan.com",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1359",
+      "name": "思路客①",
+      "url": "http://www.shuquzw.info/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1437",
+      "name": "武道文学",
+      "url": "http://www.umiwx.com",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1521",
+      "name": "笔趣阁㉒",
+      "url": "http://www.xinbqg.com/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1522",
+      "name": "笔趣阁A19",
+      "url": "http://www.xinbqg.com/#",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1552",
+      "name": "🌸 小说楼",
+      "url": "http://www.xs6.cc",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1674",
+      "name": "✾♜ 八一中文② #一程  正文为空时刷新",
+      "url": "http://www.zwduxs.com#yc1101",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1757",
+      "name": "📚 猴子阅读",
+      "url": "https://api.leeyegy.com/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1765",
+      "name": "📓UAA·小说",
+      "url": "https://api.uaa.com##旅途",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1944",
+      "name": "⚡一读小说",
+      "url": "https://m.121du.net/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2166",
+      "name": "4020电子书②",
+      "url": "https://m.iwurexs.com",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2207",
+      "name": "☘️灵域小说☘️",
+      "url": "https://m.lingyutxt.net#响海",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2268",
+      "name": "👔 佩蒲斐榕",
+      "url": "https://m.popofree.com",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2340",
+      "name": "随心看",
+      "url": "https://m.suixkan.com",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2589",
+      "name": "🌾色彩夏书",
+      "url": "https://souxs.leeyegy.com##目录分卷",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2634",
+      "name": "🍺 2K中文",
+      "url": "https://wap.2kzw.com",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2804",
+      "name": "顶点小说",
+      "url": "https://www.23us.tw/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2911",
+      "name": "五六书库",
+      "url": "https://www.56shuku.la",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2969",
+      "name": "奇快中文[7kwx]",
+      "url": "https://www.7kwx.com/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3019",
+      "name": "轮回小说网",
+      "url": "https://www.9xs.org",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3052",
+      "name": "㊕ 白马楼 #一程",
+      "url": "https://www.baimalou.com#♤yc",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3126",
+      "name": "biqugeabc",
+      "url": "https://www.biqugeabc.com",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3137",
+      "name": "🍁笔趣阁⑮③",
+      "url": "https://www.biqugexx.net/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3145",
+      "name": "🍁 笔趣阁⑨③ #破冰1101",
+      "url": "https://www.biqusa.com/#pb1101",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3301",
+      "name": "🐑独步书阁",
+      "url": "https://www.dubu123.com",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3631",
+      "name": "蚂蚁文学2",
+      "url": "https://www.mayiwxw.com#仅搜索",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3795",
+      "name": "奇书②[ta]",
+      "url": "https://www.qishuta.info/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3808",
+      "name": "顶点小说36",
+      "url": "https://www.qklady.com/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3884",
+      "name": "深夜看书",
+      "url": "https://www.shenyekanshu.com/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4022",
+      "name": "🔰 U A A",
+      "url": "https://www.uaa.com/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4038",
+      "name": "🌸 文学34",
+      "url": "https://www.wenxue34.net",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4040",
+      "name": "文学吧",
+      "url": "https://www.wenxue88.com/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4172",
+      "name": "🎉七四小说",
+      "url": "https://www.xs74w.com/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4343",
+      "name": "天域小说网",
+      "url": "https://www.zmccx.com/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0480",
+      "name": "小说大全",
+      "url": "http://sou.jiaston.com",
+      "stratum": "JSON",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4387",
+      "name": "🚬 肉肉阅读",
+      "url": "https://xxread.club",
+      "stratum": "JSON",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0095",
+      "name": "🐳有兔听书",
+      "url": "http://app1.youzibank.com/",
+      "stratum": "JSON",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 1
+    },
+    {
+      "id": "SRC-1758",
+      "name": "动漫之家₁-M",
+      "url": "https://api.m.dmzj.com",
+      "stratum": "JSON",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 2
+    },
+    {
+      "id": "SRC-0479",
+      "name": "3Q读书",
+      "url": "http://sk.3qdu.com",
+      "stratum": "ENCODING",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0608",
+      "name": "🚬 第3",
+      "url": "http://www.3diyibanzhu.xyz",
+      "stratum": "ENCODING",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0948",
+      "name": "🚬 第一版主⑥[仅发现]",
+      "url": "http://www.dybz9.net",
+      "stratum": "ENCODING",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1282",
+      "name": "🎉 棋子小说网[仅发现]",
+      "url": "http://www.qizi.la",
+      "stratum": "ENCODING",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2973",
+      "name": "🎉800文学网①",
+      "url": "https://www.800wenxue.com/",
+      "stratum": "ENCODING",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3717",
+      "name": "品文吧",
+      "url": "https://www.pinwen8.com",
+      "stratum": "ENCODING",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3824",
+      "name": "🎉全本小说⑨",
+      "url": "https://www.quanben.la/",
+      "stratum": "ENCODING",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4140",
+      "name": "🎉 心情小说②",
+      "url": "https://www.xinqingxiaoshuo.com",
+      "stratum": "ENCODING",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4202",
+      "name": "🎉星月书吧②",
+      "url": "https://www.xy48.net/",
+      "stratum": "ENCODING",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4259",
+      "name": "💦柚子小说",
+      "url": "https://www.youzibook.cc/",
+      "stratum": "ENCODING",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0274",
+      "name": "🎉 好书网",
+      "url": "http://m.hbook.cc",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0342",
+      "name": "燃文小说网.ranwen-me",
+      "url": "http://m.ranwen.me！",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0411",
+      "name": "🔥耽美小说",
+      "url": "http://m.yjzhy.com",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0525",
+      "name": "🔖万书屋",
+      "url": "http://wap.wanshuwu.com",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0758",
+      "name": "爱尚小说",
+      "url": "http://www.aslwx.com/",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0985",
+      "name": "芙蓉小说",
+      "url": "http://www.frtxt.com/",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1064",
+      "name": "爱小说网",
+      "url": "http://www.ireadxs.com",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1281",
+      "name": "🎉秋语阁",
+      "url": "http://www.qiuyuwu.com/",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1308",
+      "name": "🚬 肉电子书-δ",
+      "url": "http://www.rstxt.com",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1601",
+      "name": "🎋 夜天连看",
+      "url": "http://www.yetianlian.la/",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1875",
+      "name": "狂人小说网",
+      "url": "https://g.dushu.kr",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2124",
+      "name": "飞速中文",
+      "url": "https://m.feibzw.com",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2293",
+      "name": "燃文小说网",
+      "url": "https://m.ranwenxs.cc/",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2917",
+      "name": "58看书",
+      "url": "https://www.58kanshu.cc/",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2955",
+      "name": "🌸 麒麟中文",
+      "url": "https://www.70zw.com",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3413",
+      "name": "#有意思书院~heihei66.com",
+      "url": "https://www.heihei66.com",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3422",
+      "name": "红甘泉26",
+      "url": "https://www.hgq26.com",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3543",
+      "name": "🍁笔趣阁⑪⑥",
+      "url": "https://www.kbwang.org/",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3859",
+      "name": "🚬 肉书屋",
+      "url": "https://www.roushuwu.me",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4315",
+      "name": "🍑 指尖豆蔻文学网",
+      "url": "https://www.zhijiandoukou.com",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4317",
+      "name": "🎉指尖豆蔻",
+      "url": "https://www.zhijiandoukou.net/",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0291",
+      "name": "海棠书屋2",
+      "url": "http://m.jmshuwu.net",
+      "stratum": "WEBVIEW",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1979",
+      "name": "武林中文网",
+      "url": "https://m.50zww.net",
+      "stratum": "WEBVIEW",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2367",
+      "name": "🎉玩吧小说",
+      "url": "https://m.wanbar.net",
+      "stratum": "WEBVIEW",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2920",
+      "name": "我爱电影(搜索+发现)",
+      "url": "https://www.5imv.com",
+      "stratum": "WEBVIEW",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4350",
+      "name": "🚬 秋日蝉鸣",
+      "url": "https://www.ztgauntong.com",
+      "stratum": "WEBVIEW",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0355",
+      "name": "💰书耽",
+      "url": "http://m.shubl.com",
+      "stratum": "LOGIN",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0393",
+      "name": "💵 香网排行",
+      "url": "http://m.xiang5.com/",
+      "stratum": "LOGIN",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0806",
+      "name": "笔趣阁⑤",
+      "url": "http://www.biquge5200.com",
+      "stratum": "LOGIN",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3416",
+      "name": "㊣ 黑岩阅读 #一程1101",
+      "url": "https://www.heiyan.com#yc1101",
+      "stratum": "LOGIN",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3473",
+      "name": "㊣ 话本小说 #一程1101",
+      "url": "https://www.ihuaben.com#yc1101",
+      "stratum": "LOGIN",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0324",
+      "name": "移动阅读",
+      "url": "http://m.ndlib.cn/",
+      "stratum": "LOGIN",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1476",
+      "name": "无cp交流网",
+      "url": "http://www.wu-cp.com/",
+      "stratum": "LOGIN",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3105",
+      "name": "笔趣阁⑨⑧",
+      "url": "https://www.biquge123.cc",
+      "stratum": "LOGIN",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1867",
+      "name": "💵 海棠文学",
+      "url": "https://ebook.lmbooks.com",
+      "stratum": "LOGIN",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2797",
+      "name": "铅笔小说",
+      "url": "https://www.23qb.net",
+      "stratum": "LOGIN",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3768",
+      "name": "a💰起点🌸♀女频▪流▪❤️❤️🔎",
+      "url": "https://www.qidian.com#namo-gl",
+      "stratum": "LOGIN",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    }
+  ],
+  "all": [
+    {
+      "id": "SRC-0162",
+      "name": "💊 115文学",
+      "url": "http://m.115wx.cc",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0216",
+      "name": "布咕阅读",
+      "url": "http://m.bgwxc.com/",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0228",
+      "name": "笔尖小说[m]",
+      "url": "http://m.bjcan8.com/",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0272",
+      "name": "📚 古龙武侠网",
+      "url": "http://m.gulongbbs.com",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0467",
+      "name": "美酷小说",
+      "url": "http://s.meiku123.com",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0508",
+      "name": "天籁小说",
+      "url": "http://wap.hsjsby.com/",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0516",
+      "name": "🚬 神书网",
+      "url": "http://wap.shenshu.info",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0524",
+      "name": "望书阁网",
+      "url": "http://wap.wangshuge.la/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0553",
+      "name": "123言情网",
+      "url": "http://www.123yqw.com/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0564",
+      "name": "🎉 一六文学网",
+      "url": "http://www.16wxw.com",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0596",
+      "name": "🎉31小说网～b",
+      "url": "http://www.31xs.net",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0607",
+      "name": "三九阅读",
+      "url": "http://www.39yd.com",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0702",
+      "name": "🎉 八二文学网",
+      "url": "http://www.82wxw.com",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0760",
+      "name": "🎉 零点看书",
+      "url": "http://www.axeslide.com",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0792",
+      "name": "笔趣阁⑤",
+      "url": "http://www.biqu.ge",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0935",
+      "name": "🚬 都市言情dsyq.org",
+      "url": "http://www.dsyq.org",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1005",
+      "name": "中文圣经在线",
+      "url": "http://www.godcom.net",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1023",
+      "name": "🎉 黑道小说",
+      "url": "http://www.heidaoxs.com",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1143",
+      "name": "🎉 零点中文[lgaa]",
+      "url": "http://www.lgaa.net",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1342",
+      "name": "💬双语小说",
+      "url": "http://www.shubang.net/book/",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1360",
+      "name": "🚬 书书屋",
+      "url": "http://www.shushuwu123.net",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1411",
+      "name": "🎉天天中文网",
+      "url": "http://www.ttzw.tv/",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1424",
+      "name": "🔖多多书院①",
+      "url": "http://www.txtduo.com#♤guaner",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1528",
+      "name": "🚬 羞涩小说",
+      "url": "http://www.xiusexx.xyz",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1545",
+      "name": "🎉 奇书网",
+      "url": "http://www.xqishuta.com",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1724",
+      "name": "🚬 疯情阅读③",
+      "url": "https://aaread.space",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1824",
+      "name": "bookset",
+      "url": "https://bookset.me",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1870",
+      "name": "🎉 疯读小说",
+      "url": "https://fiction.fengduxiaoshuo.com/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1952",
+      "name": "笔趣阁1-1",
+      "url": "https://m.1biqug.com/",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1961",
+      "name": "⚡ 天籁小说",
+      "url": "https://m.23sk.com",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2072",
+      "name": "笔趣阁网",
+      "url": "https://m.bqg.fun",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2148",
+      "name": "🎨 韩漫吧",
+      "url": "https://m.hmba.vip",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 3
+    },
+    {
+      "id": "SRC-2152",
+      "name": "皇帝之家",
+      "url": "https://m.huangdizhijia.com/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2154",
+      "name": "爱笔楼/笔趣阁",
+      "url": "https://m.ibiquge.info/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2273",
+      "name": "🚬 情豆书坊",
+      "url": "https://m.qd9.net",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2288",
+      "name": "笔趣阁quge9",
+      "url": "https://m.quge9.cc",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2325",
+      "name": "书海阁③",
+      "url": "https://m.shuhaige.net/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2339",
+      "name": "🍺 搜小说",
+      "url": "https://m.soxscc.net",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2582",
+      "name": "🎶 听蛙",
+      "url": "https://so.itingwa.com#芜恙",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 1
+    },
+    {
+      "id": "SRC-2600",
+      "name": "⚠️ハーメルン(R18)",
+      "url": "https://syosetu.org/?r18",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2673",
+      "name": "☘️顶点小说☘️",
+      "url": "https://wap.maxreader.net##响海",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2675",
+      "name": "🎉 梦远书城③",
+      "url": "https://wap.mengyuanshucheng.com",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2711",
+      "name": "💰爱奇艺文学",
+      "url": "https://wenxue.iqiyi.com/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2995",
+      "name": "🚬 八叉书库",
+      "url": "https://www.8xsk.com",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3043",
+      "name": "🍺 爱心9999",
+      "url": "https://www.ax999.org",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3055",
+      "name": "🔞 白马楼小说④",
+      "url": "https://www.baimalou123.com/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3068",
+      "name": "笔趣阁⑤",
+      "url": "https://www.bbtxt8.com",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3282",
+      "name": "🎉东流小说",
+      "url": "https://www.dongliuxiaoshuo.com/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3373",
+      "name": "肉文屋3",
+      "url": "https://www.gb84.com/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3654",
+      "name": "免费小说阅读网",
+      "url": "https://www.mianfeixiaoshuoyueduwang.com/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3702",
+      "name": "泡泡小说",
+      "url": "https://www.paopaoxs.cn/",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3834",
+      "name": "👍 去读读",
+      "url": "https://www.qvdudu.com",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3850",
+      "name": "格格党④[rdq]",
+      "url": "https://www.rdqsdy.net/",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3889",
+      "name": "🎉 手机小说",
+      "url": "https://www.shoujixs.net",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3973",
+      "name": "天籁小说网",
+      "url": "https://www.tianlai01.com",
+      "stratum": "STATIC",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4042",
+      "name": "无限小说",
+      "url": "https://www.wenxuesk.net/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4065",
+      "name": "🎉 无错小说",
+      "url": "https://www.wucuoxs.com",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4070",
+      "name": "💯4020电子书",
+      "url": "https://www.wurexs.com/",
+      "stratum": "STATIC",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4177",
+      "name": "♛笔趣阁③",
+      "url": "https://www.xsbiquge.net#guaner1",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4372",
+      "name": "新ak小说网",
+      "url": "https://xakxsw.com",
+      "stratum": "STATIC",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4422",
+      "name": "👍 新笔趣阁",
+      "url": "www.xbiquge.la",
+      "stratum": "STATIC",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0005",
+      "name": "笔趣阁API",
+      "url": "API-1#渊呀edit",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0006",
+      "name": "📚A P I-2",
+      "url": "API-2",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0009",
+      "name": "QB女生",
+      "url": "DragonQuestQBkd1",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0058",
+      "name": "🎨亲亲漫画 #Haxc🔞",
+      "url": "http://api.acg.gd#Haxc1107",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0069",
+      "name": "快读全本小说②™墨",
+      "url": "http://api.gdugm.cn/book",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0118",
+      "name": "中文万维",
+      "url": "http://cread.com",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0136",
+      "name": "读一读[duyidu]",
+      "url": "http://duyidu.net/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0371",
+      "name": "🌐 英语资源技巧",
+      "url": "http://m.tingroom.com",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0640",
+      "name": "无限小说",
+      "url": "http://www.555x.org",
+      "stratum": "JS",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0678",
+      "name": "✐   七七读书",
+      "url": "http://www.77dushu.com",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0737",
+      "name": "🚬 疯情书库",
+      "url": "http://www.aastory.space",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0755",
+      "name": "顶点小说",
+      "url": "http://www.anshuge.com",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0821",
+      "name": "🎉 笔趣库",
+      "url": "http://www.biquku.la/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0840",
+      "name": "👍 八一中文⑪[仅发现]",
+      "url": "http://www.blxs.la",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0944",
+      "name": "🐑读万卷书",
+      "url": "http://www.duwanjuan.com",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0966",
+      "name": "♜飞速小说 #破冰1101",
+      "url": "http://www.feisuwx.org/#pb1101",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1146",
+      "name": "🌐 读书阁网",
+      "url": "http://www.lianjianxsw.com/",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1179",
+      "name": "🔞 绿竹小说",
+      "url": "http://www.lvzhu.cc",
+      "stratum": "JS",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1301",
+      "name": "群小说网",
+      "url": "http://www.qunxs.com",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1359",
+      "name": "思路客①",
+      "url": "http://www.shuquzw.info/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1437",
+      "name": "武道文学",
+      "url": "http://www.umiwx.com",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1462",
+      "name": "女生文学 a",
+      "url": "http://www.wenxuem.com#yc1101",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1521",
+      "name": "笔趣阁㉒",
+      "url": "http://www.xinbqg.com/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1522",
+      "name": "笔趣阁A19",
+      "url": "http://www.xinbqg.com/#",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1552",
+      "name": "🌸 小说楼",
+      "url": "http://www.xs6.cc",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1674",
+      "name": "✾♜ 八一中文② #一程  正文为空时刷新",
+      "url": "http://www.zwduxs.com#yc1101",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1757",
+      "name": "📚 猴子阅读",
+      "url": "https://api.leeyegy.com/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1760",
+      "name": "米读小说",
+      "url": "https://api.midukanshu.com/",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1765",
+      "name": "📓UAA·小说",
+      "url": "https://api.uaa.com##旅途",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1911",
+      "name": "🔎百度图片",
+      "url": "https://image.baidu.com",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1944",
+      "name": "⚡一读小说",
+      "url": "https://m.121du.net/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2166",
+      "name": "4020电子书②",
+      "url": "https://m.iwurexs.com",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2207",
+      "name": "☘️灵域小说☘️",
+      "url": "https://m.lingyutxt.net#响海",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2268",
+      "name": "👔 佩蒲斐榕",
+      "url": "https://m.popofree.com",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2340",
+      "name": "随心看",
+      "url": "https://m.suixkan.com",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2589",
+      "name": "🌾色彩夏书",
+      "url": "https://souxs.leeyegy.com##目录分卷",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2634",
+      "name": "🍺 2K中文",
+      "url": "https://wap.2kzw.com",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2804",
+      "name": "顶点小说",
+      "url": "https://www.23us.tw/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2911",
+      "name": "五六书库",
+      "url": "https://www.56shuku.la",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2926",
+      "name": "🎉六零文学②",
+      "url": "https://www.60355.net/",
+      "stratum": "JS",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2969",
+      "name": "奇快中文[7kwx]",
+      "url": "https://www.7kwx.com/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3019",
+      "name": "轮回小说网",
+      "url": "https://www.9xs.org",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3052",
+      "name": "㊕ 白马楼 #一程",
+      "url": "https://www.baimalou.com#♤yc",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3126",
+      "name": "biqugeabc",
+      "url": "https://www.biqugeabc.com",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3137",
+      "name": "🍁笔趣阁⑮③",
+      "url": "https://www.biqugexx.net/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3145",
+      "name": "🍁 笔趣阁⑨③ #破冰1101",
+      "url": "https://www.biqusa.com/#pb1101",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3147",
+      "name": "🍺 笔趣阁⑪⑥",
+      "url": "https://www.biqusan.com",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3301",
+      "name": "🐑独步书阁",
+      "url": "https://www.dubu123.com",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3518",
+      "name": "📥鸠摩搜书",
+      "url": "https://www.jiumodiary.com#关耳",
+      "stratum": "JS",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3631",
+      "name": "蚂蚁文学2",
+      "url": "https://www.mayiwxw.com#仅搜索",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3795",
+      "name": "奇书②[ta]",
+      "url": "https://www.qishuta.info/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3808",
+      "name": "顶点小说36",
+      "url": "https://www.qklady.com/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3884",
+      "name": "深夜看书",
+      "url": "https://www.shenyekanshu.com/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3942",
+      "name": "小刀阅读#💎 搜小说",
+      "url": "https://www.soxscc.org",
+      "stratum": "JS",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4022",
+      "name": "🔰 U A A",
+      "url": "https://www.uaa.com/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4038",
+      "name": "🌸 文学34",
+      "url": "https://www.wenxue34.net",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4040",
+      "name": "文学吧",
+      "url": "https://www.wenxue88.com/",
+      "stratum": "JS",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4172",
+      "name": "🎉七四小说",
+      "url": "https://www.xs74w.com/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4314",
+      "name": "🍑 镇魂小说[仅发现]",
+      "url": "https://www.zhenhunxiaoshuo.com",
+      "stratum": "JS",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4343",
+      "name": "天域小说网",
+      "url": "https://www.zmccx.com/",
+      "stratum": "JS",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0095",
+      "name": "🐳有兔听书",
+      "url": "http://app1.youzibank.com/",
+      "stratum": "JSON",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 1
+    },
+    {
+      "id": "SRC-0236",
+      "name": "笔书阁❶",
+      "url": "http://m.damaoli.com/",
+      "stratum": "JSON",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0327",
+      "name": "文趣阁",
+      "url": "http://m.nshkedu.com/",
+      "stratum": "JSON",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0480",
+      "name": "小说大全",
+      "url": "http://sou.jiaston.com",
+      "stratum": "JSON",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1758",
+      "name": "动漫之家₁-M",
+      "url": "https://api.m.dmzj.com",
+      "stratum": "JSON",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 2
+    },
+    {
+      "id": "SRC-2584",
+      "name": "小说大全",
+      "url": "https://sou.jiaston.com",
+      "stratum": "JSON",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4387",
+      "name": "🚬 肉肉阅读",
+      "url": "https://xxread.club",
+      "stratum": "JSON",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0274",
+      "name": "🎉 好书网",
+      "url": "http://m.hbook.cc",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0342",
+      "name": "燃文小说网.ranwen-me",
+      "url": "http://m.ranwen.me！",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0411",
+      "name": "🔥耽美小说",
+      "url": "http://m.yjzhy.com",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0479",
+      "name": "3Q读书",
+      "url": "http://sk.3qdu.com",
+      "stratum": "ENCODING",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0525",
+      "name": "🔖万书屋",
+      "url": "http://wap.wanshuwu.com",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0608",
+      "name": "🚬 第3",
+      "url": "http://www.3diyibanzhu.xyz",
+      "stratum": "ENCODING",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0758",
+      "name": "爱尚小说",
+      "url": "http://www.aslwx.com/",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0948",
+      "name": "🚬 第一版主⑥[仅发现]",
+      "url": "http://www.dybz9.net",
+      "stratum": "ENCODING",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0985",
+      "name": "芙蓉小说",
+      "url": "http://www.frtxt.com/",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1064",
+      "name": "爱小说网",
+      "url": "http://www.ireadxs.com",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1281",
+      "name": "🎉秋语阁",
+      "url": "http://www.qiuyuwu.com/",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1282",
+      "name": "🎉 棋子小说网[仅发现]",
+      "url": "http://www.qizi.la",
+      "stratum": "ENCODING",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1308",
+      "name": "🚬 肉电子书-δ",
+      "url": "http://www.rstxt.com",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1601",
+      "name": "🎋 夜天连看",
+      "url": "http://www.yetianlian.la/",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1875",
+      "name": "狂人小说网",
+      "url": "https://g.dushu.kr",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2124",
+      "name": "飞速中文",
+      "url": "https://m.feibzw.com",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2293",
+      "name": "燃文小说网",
+      "url": "https://m.ranwenxs.cc/",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2917",
+      "name": "58看书",
+      "url": "https://www.58kanshu.cc/",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2955",
+      "name": "🌸 麒麟中文",
+      "url": "https://www.70zw.com",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2973",
+      "name": "🎉800文学网①",
+      "url": "https://www.800wenxue.com/",
+      "stratum": "ENCODING",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3164",
+      "name": "笔仙阁",
+      "url": "https://www.bixiange.top/",
+      "stratum": "ENCODING",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3413",
+      "name": "#有意思书院~heihei66.com",
+      "url": "https://www.heihei66.com",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3422",
+      "name": "红甘泉26",
+      "url": "https://www.hgq26.com",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3543",
+      "name": "🍁笔趣阁⑪⑥",
+      "url": "https://www.kbwang.org/",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3717",
+      "name": "品文吧",
+      "url": "https://www.pinwen8.com",
+      "stratum": "ENCODING",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3824",
+      "name": "🎉全本小说⑨",
+      "url": "https://www.quanben.la/",
+      "stratum": "ENCODING",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3859",
+      "name": "🚬 肉书屋",
+      "url": "https://www.roushuwu.me",
+      "stratum": "ENCODING",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4140",
+      "name": "🎉 心情小说②",
+      "url": "https://www.xinqingxiaoshuo.com",
+      "stratum": "ENCODING",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4202",
+      "name": "🎉星月书吧②",
+      "url": "https://www.xy48.net/",
+      "stratum": "ENCODING",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4259",
+      "name": "💦柚子小说",
+      "url": "https://www.youzibook.cc/",
+      "stratum": "ENCODING",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4315",
+      "name": "🍑 指尖豆蔻文学网",
+      "url": "https://www.zhijiandoukou.com",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4317",
+      "name": "🎉指尖豆蔻",
+      "url": "https://www.zhijiandoukou.net/",
+      "stratum": "ENCODING",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0291",
+      "name": "海棠书屋2",
+      "url": "http://m.jmshuwu.net",
+      "stratum": "WEBVIEW",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1274",
+      "name": "奇米动漫",
+      "url": "http://www.qimiqimi.net/",
+      "stratum": "WEBVIEW",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 2
+    },
+    {
+      "id": "SRC-1946",
+      "name": "123读书",
+      "url": "https://m.123du.vip#",
+      "stratum": "WEBVIEW",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1979",
+      "name": "武林中文网",
+      "url": "https://m.50zww.net",
+      "stratum": "WEBVIEW",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2367",
+      "name": "🎉玩吧小说",
+      "url": "https://m.wanbar.net",
+      "stratum": "WEBVIEW",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2920",
+      "name": "我爱电影(搜索+发现)",
+      "url": "https://www.5imv.com",
+      "stratum": "WEBVIEW",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-4350",
+      "name": "🚬 秋日蝉鸣",
+      "url": "https://www.ztgauntong.com",
+      "stratum": "WEBVIEW",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0324",
+      "name": "移动阅读",
+      "url": "http://m.ndlib.cn/",
+      "stratum": "LOGIN",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0355",
+      "name": "💰书耽",
+      "url": "http://m.shubl.com",
+      "stratum": "LOGIN",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0393",
+      "name": "💵 香网排行",
+      "url": "http://m.xiang5.com/",
+      "stratum": "LOGIN",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-0806",
+      "name": "笔趣阁⑤",
+      "url": "http://www.biquge5200.com",
+      "stratum": "LOGIN",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1476",
+      "name": "无cp交流网",
+      "url": "http://www.wu-cp.com/",
+      "stratum": "LOGIN",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-1867",
+      "name": "💵 海棠文学",
+      "url": "https://ebook.lmbooks.com",
+      "stratum": "LOGIN",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2651",
+      "name": "咪咕阅读",
+      "url": "https://wap.cmread.com/",
+      "stratum": "LOGIN",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-2797",
+      "name": "铅笔小说",
+      "url": "https://www.23qb.net",
+      "stratum": "LOGIN",
+      "result": "BLOCKED",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3105",
+      "name": "笔趣阁⑨⑧",
+      "url": "https://www.biquge123.cc",
+      "stratum": "LOGIN",
+      "result": "HOME_ONLY",
+      "via": null,
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3416",
+      "name": "㊣ 黑岩阅读 #一程1101",
+      "url": "https://www.heiyan.com#yc1101",
+      "stratum": "LOGIN",
+      "result": "OK",
+      "via": "search",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3473",
+      "name": "㊣ 话本小说 #一程1101",
+      "url": "https://www.ihuaben.com#yc1101",
+      "stratum": "LOGIN",
+      "result": "OK",
+      "via": "explore",
+      "book_source_type": 0
+    },
+    {
+      "id": "SRC-3768",
+      "name": "a💰起点🌸♀女频▪流▪❤️❤️🔎",
+      "url": "https://www.qidian.com#namo-gl",
+      "stratum": "LOGIN",
+      "result": "DEAD",
+      "via": null,
+      "book_source_type": 0
+    }
+  ]
+}
