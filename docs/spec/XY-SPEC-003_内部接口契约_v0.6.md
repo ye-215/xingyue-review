@@ -1,9 +1,9 @@
-# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v0.5 草案
+# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v0.6
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-003 |
-| 版本 | v0.5（Phase 1a 1a-1 冻结草案） |
+| 版本 | v0.6（Phase 1a 1a-2 实现同步修订） |
 | 状态 | 评审中 |
 | 关联 | XY-DESIGN-001 §3.2/§3.3/§3.5/§4；XY-COMPAT-001 v0.4；XY-SPEC-001；XY-PLAN-004 v1.1（Android 优先） |
 
@@ -20,6 +20,7 @@ xy-text / xy-render 仅依赖 xy-domain；xy-net 不懂书源语义
 - `xy-domain` 不依赖 UI、网络、存储实现；所有 trait 对象安全（`Send + Sync`，除 `ReaderSurface` 绑定 UI 线程的约束另注）。
 - 跨 FFI/跨进程只传可序列化 DTO（`serde`），不传 trait 对象与 `anyhow`。
 - `xy-rule` 的 XY-IR 方案实施待定（ADR-0008 v1.1）；本契约只冻结 `JsEvaluator` 抽象与规则阶段输入/输出，不绑定内部规则实现。
+- 1a-2 实现说明：为支持规则内嵌 JS（`@js:` / `<js>` / `getString` 递归）并避免 `xy-rule` ↔ `xy-js` 循环依赖，`xy-rule` 暴露进程级 `install_js_hook` 钩子，由 `xy-js::install_js_hook()` 安装；对外统一通过 `xy-domain::JsEvaluator`（默认实现 `xy-js::QuickJsEvaluator`）调用。
 
 ## 2. 核心 trait
 
@@ -94,7 +95,13 @@ pub trait TtsEngine: Send + Sync {
 pub enum XyError {
     Network { status: Option<u16>, url: String, message: String, retryable: bool },
     Rule { stage: SourcePhase, field: String, rule: String, message: String, response_snippet: String },
-    Script { phase: SourcePhase, message: String, stack: String },
+    Script {
+        phase: SourcePhase,
+        message: String,
+        stack: String,
+        rule: String,                 // 1a-2：触发脚本错误/URL 模板 JS 的原文
+        response_snippet: String,     // 1a-2：响应前 2048 字符（无响应时为空）
+    },
     Parse { message: String },
     Storage { message: String },
     Platform { message: String },
@@ -103,7 +110,7 @@ pub enum XyError {
 }
 ```
 
-- `Rule/Network/Script` 位于书源阶段失败时必须填 `stage/field/rule/response_snippet(≤2048 字符)`（沿用 S2 诊断口径）。
+- `Rule/Script` 位于书源阶段失败时必须填 `stage/field/rule/response_snippet(≤2048 字符)`（沿用 S2 诊断口径）；`Script` 的 `rule` 存脚本原文，`response_snippet` 存触发时响应正文（新建 `XyError::script(...)` 自动按 2048 字符截断）。`Network` 保留 `status/url/message/retryable`，由上层附带阶段与字段上下文。
 - `XyError` 可序列化；UI 只展示用户文案 + 「复制诊断」按钮，技术细节进调试日志。
 
 ## 4. 命令与事件协议（UI ↔ 核心）
@@ -148,3 +155,10 @@ pub enum XyError {
 
 - **冻结（1a-1，Android 优先）**：`XyError`、`JsEvaluator`、`PlatformBridge`（不含 WebView）、`ReaderSurface`、`Command/Event` 最小集、线程与取消规则；核心 crate 以 `aarch64-linux-android` 为第一构建目标（Linux 主机仅测试/CLI）。
 - **待定**：`xy-rule` 内部结构（XY-IR 实施时点待定，先用现有规则子集迁入 `crates/xy-rule`）；`TtsEngine` 字段细节（Phase 2 前评审）；GPU `ReaderSurface` 纹理句柄（Phase 3）。
+
+## 8. 修订记录
+
+| 日期 | 版本 | 变更 |
+|---|---|---|
+| 2026-12-22 | v0.5 | Phase 1a 1a-1 冻结草案（Android 优先修订） |
+| 2026-12-22 | v0.6 | 1a-2 实现同步：`XyError::Script` 补 `rule`/`response_snippet` 字段（与代码一致）；记录 `xy-rule` JS 钩子与 `JsEvaluator` 实现关系；明确 `Rule/Script` 诊断字段与 `Network` 上下文分工 |

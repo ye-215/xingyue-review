@@ -13,7 +13,7 @@ use serde_json::Value;
 use xy_domain::{CancelToken, JsEvaluator, JsRequest, JsResponse, XyError};
 use xy_rule::Env;
 
-pub use js::{eval_js, eval_js_with_cancel, DEFAULT_TIMEOUT_MS};
+pub use js::{eval_js, eval_js_with_cancel, eval_js_with_limits, DEFAULT_TIMEOUT_MS, MEMORY_LIMIT_BYTES};
 
 /// 规则引擎钩子实现：桥接 `xy-rule` 的 `@js:` 调用到本 crate。
 fn rule_js_hook(
@@ -22,12 +22,8 @@ fn rule_js_hook(
     result: Value,
     timeout_ms: u64,
 ) -> Result<Value, String> {
-    let lib = env.borrow().js_lib.clone();
-    if lib.trim().is_empty() {
-        return js::eval_js(env, script, result, timeout_ms);
-    }
-    let wrapped = format!("{lib}\n{script}");
-    js::eval_js(env, &wrapped, result, timeout_ms)
+    // js::eval_js 内部已按 env.js_lib 注入一次，这里不再重复拼接。
+    js::eval_js(env, script, result, timeout_ms)
 }
 
 /// 安装 `xy-rule` 的 JS 钩子（幂等）。
@@ -89,11 +85,13 @@ impl JsEvaluator for QuickJsEvaluator {
         }
         let env = Rc::new(RefCell::new(env));
         let timeout = if req.timeout_ms == 0 { DEFAULT_TIMEOUT_MS } else { req.timeout_ms };
-        match js::eval_js_with_cancel(
+        let memory = if req.memory_limit_bytes == 0 { js::MEMORY_LIMIT_BYTES as u64 } else { req.memory_limit_bytes };
+        match js::eval_js_with_limits(
             &env,
             &req.script,
             req.bindings.get("result").cloned().unwrap_or(Value::Null),
             timeout,
+            memory as usize,
             Some(req.cancel.clone()),
         ) {
             Ok(value) => {

@@ -1,0 +1,18 @@
+[package]
+name = "xy-source"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅书源阶段基座：SourcePhase 上下文、变量注入、AnalyzeUrl 与正文清洗（XY-PLAN-004 T10）"
+
+[dependencies]
+xy-domain = { path = "../xy-domain" }
+xy-rule = { path = "../xy-rule" }
+xy-net = { path = "../xy-net" }
+serde_json = "1"
+encoding_rs = "0.8"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+xy-js = { path = "../xy-js" }

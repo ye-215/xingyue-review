@@ -299,8 +299,20 @@ pub fn eval_js_with_cancel(
     timeout_ms: u64,
     cancel: Option<xy_domain::CancelToken>,
 ) -> Result<Value, String> {
+    eval_js_with_limits(env, script, result, timeout_ms, MEMORY_LIMIT_BYTES, cancel)
+}
+
+/// 同时指定超时、内存上限与取消令牌的完整入口（`JsRequest.memory_limit_bytes` 由此生效）。
+pub fn eval_js_with_limits(
+    env: &Rc<RefCell<Env>>,
+    script: &str,
+    result: Value,
+    timeout_ms: u64,
+    memory_limit_bytes: usize,
+    cancel: Option<xy_domain::CancelToken>,
+) -> Result<Value, String> {
     let rt = Runtime::new().map_err(|e| format!("runtime_new: {e}"))?;
-    rt.set_memory_limit(MEMORY_LIMIT_BYTES);
+    rt.set_memory_limit(memory_limit_bytes.max(256 * 1024));
     let _ = rt.set_max_stack_size(1024 * 1024);
     let deadline = Rc::new(Cell::new(Instant::now() + Duration::from_millis(timeout_ms)));
     let dl = deadline.clone();

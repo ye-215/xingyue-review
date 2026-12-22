@@ -160,3 +160,13 @@ fn script_error_carries_phase_rule_snippet() {
         other => panic!("unexpected error: {other:?}"),
     }
 }
+
+#[test]
+fn memory_limit_bytes_from_request_is_enforced() {
+    use xy_domain::{JsEvaluator, JsRequest, SourcePhase};
+    let ev = xy_js::QuickJsEvaluator::new();
+    let mut req = JsRequest::new("'x'.repeat(8 * 1024 * 1024).length", SourcePhase::Content, json!({}));
+    req.memory_limit_bytes = 2 * 1024 * 1024;
+    let res = ev.eval(req);
+    assert!(matches!(res, Err(xy_domain::XyError::Script { .. })), "expected memory error, got {res:?}");
+}

@@ -34,7 +34,7 @@ impl HttpRequest {
             charset_hint: None,
             timeout_secs: 20,
             max_bytes: DEFAULT_MAX_BYTES,
-            max_attempts: 2,
+            max_attempts: 3,
             cancel: None,
         }
     }
@@ -200,7 +200,7 @@ impl HttpClient {
 }
 
 fn charset_from_content_type(ct: &str) -> Option<String> {
-    let low = ct.to_lowercase();
+    let low = ct.to_ascii_lowercase();
     let idx = low.find("charset=")?;
     let rest = &ct[idx + 8..];
     let end = rest.find(|c| c == ';' || c == ' ').unwrap_or(rest.len());
