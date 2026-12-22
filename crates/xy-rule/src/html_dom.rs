@@ -273,11 +273,23 @@ fn attr_of(el: &ElementRef, name: &str, base: &str) -> String {
         "href" | "src" | "data-src" | "data-original" | "data-url" => {
             if raw.starts_with("javascript:") || raw.starts_with("#") || raw.starts_with("mailto:") {
                 raw.to_string()
+            } else if let Some((url_part, opts_part)) = split_trailing_json_options(raw) {
+                // Legado 章节 URL 可带 `,{options}`；只解析 URL 部分，避免 url::Url 把 JSON 百分号编码
+                format!("{}{}", resolve_url(base, url_part), opts_part)
             } else {
                 resolve_url(base, raw)
             }
         }
         _ => raw.to_string(),
+    }
+}
+
+fn split_trailing_json_options(raw: &str) -> Option<(&str, &str)> {
+    let pos = raw.rfind(",{")?;
+    let tail = &raw[pos + 1..];
+    match serde_json::from_str::<serde_json::Value>(tail) {
+        Ok(serde_json::Value::Object(_)) => Some((&raw[..pos], &raw[pos..])),
+        _ => None,
     }
 }
 

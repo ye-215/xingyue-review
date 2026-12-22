@@ -5,10 +5,14 @@
 
 pub mod content;
 pub mod context;
+pub mod engine;
+pub mod rules;
 pub mod url;
 
 pub use content::{clean_content, decode_entities, effective_char_count, ensure_min_content, MIN_CONTENT_CHARS};
 pub use context::{normalize_page, source_json, StageContext};
+pub use engine::{DetailOutcome, SearchOutcome, SearchVia, SourceEngine, TocOutcome};
+pub use rules::{BookInfoRule, ContentRule, SearchRule, TocRule};
 pub use url::{
     analyze_explore_url, analyze_search_url, analyze_url, eval_arith, java_url_encode,
     split_url_and_options, AnalyzedUrl, UrlVars,

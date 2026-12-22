@@ -1,0 +1,486 @@
+//! 书源链路执行器（T11 Search/Explore、T12 Detail/Toc）：网络 → 解码 → 规则求值 → DTO 输出。
+
+use std::collections::HashSet;
+use std::sync::Arc;
+
+use serde_json::Value;
+use xy_domain::{
+    Book, BookOrigin, BookSource, CancelToken, Chapter, JsEvaluator, SearchItem, SourcePhase, XyError,
+};
+use xy_net::{HttpClient, HttpRequest, HttpResponse};
+use xy_rule::{eval_field, eval_list, eval_string, Item};
+
+use crate::content::clean_content;
+use crate::context::StageContext;
+use crate::rules::{BookInfoRule, SearchRule, TocRule};
+use crate::url::{
+    analyze_explore_url, analyze_search_url, split_url_and_options, AnalyzedUrl,
+};
+
+/// 单次列表解析最多返回条目，防止异常书源拖垮内存。
+pub const SEARCH_RESULT_LIMIT: usize = 100;
+/// 目录分页最大页数保护。
+pub const TOC_MAX_PAGES: usize = 5;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SearchVia {
+    Search,
+    Explore,
+    ExploreFallback,
+}
+
+#[derive(Debug, Clone)]
+pub struct SearchOutcome {
+    pub items: Vec<SearchItem>,
+    pub via: SearchVia,
+    pub used_key: Option<String>,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct DetailOutcome {
+    pub book: Book,
+    pub toc_url: String,
+    pub cover_url: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TocOutcome {
+    pub toc_url: String,
+    pub chapters: Vec<Chapter>,
+    /// 与 `chapters` 一一对应的 `chapterUrl` 内联 options（供正文阶段透传）。
+    pub chapter_options: Vec<Value>,
+}
+
+pub struct SourceEngine {
+    http: HttpClient,
+    js: Option<Arc<dyn JsEvaluator>>,
+}
+
+impl SourceEngine {
+    pub fn new(http: HttpClient, js: Option<Arc<dyn JsEvaluator>>) -> Self {
+        Self { http, js }
+    }
+
+    /// 书源兼容模式客户端（忽略书源站点的自签/过期证书）+ 可选 JS 求值器。
+    pub fn permissive(js: Option<Arc<dyn JsEvaluator>>) -> Result<Self, XyError> {
+        Ok(Self { http: HttpClient::permissive()?, js })
+    }
+
+    fn js_ref(&self) -> Option<&dyn JsEvaluator> {
+        self.js.as_deref()
+    }
+
+    fn fetch_analyzed(&self, a: &AnalyzedUrl, cancel: &CancelToken) -> Result<HttpResponse, XyError> {
+        if cancel.is_cancelled() { return Err(XyError::Cancelled); }
+        let mut req = HttpRequest::get(&a.url);
+        req.method = a.method.clone();
+        req.headers = a.headers.clone();
+        req.body = a.body.clone();
+        req.charset_hint = Some(a.charset.clone());
+        if let Some(t) = a.timeout_secs { req.timeout_secs = t; }
+        if let Some(n) = a.max_attempts { req.max_attempts = n; }
+        req.cancel = Some(cancel.clone());
+        let resp = self.http.fetch(&req)?;
+        if cancel.is_cancelled() { return Err(XyError::Cancelled); }
+        if resp.status >= 400 {
+            return Err(XyError::Network {
+                status: Some(resp.status),
+                url: resp.final_url.clone(),
+                message: format!("http_status_{}", resp.status),
+                retryable: false,
+            });
+        }
+        Ok(resp)
+    }
+
+    fn fetch_get(&self, url: &str, headers: &[(String, String)], cancel: &CancelToken) -> Result<HttpResponse, XyError> {
+        if cancel.is_cancelled() { return Err(XyError::Cancelled); }
+        let mut req = HttpRequest::get(url);
+        req.headers = headers.to_vec();
+        req.cancel = Some(cancel.clone());
+        // 单个直接请求默认 20s，继承 HttpClient 默认重试次数
+        let resp = self.http.fetch(&req)?;
+        if cancel.is_cancelled() { return Err(XyError::Cancelled); }
+        if resp.status >= 400 {
+            return Err(XyError::Network {
+                status: Some(resp.status),
+                url: resp.final_url.clone(),
+                message: format!("http_status_{}", resp.status),
+                retryable: false,
+            });
+        }
+        Ok(resp)
+    }
+
+    fn error_snippet(&self, resp: &HttpResponse) -> String {
+        xy_domain::truncate_snippet(&resp.text)
+    }
+
+    fn prepare_env(&self, ctx: &StageContext, resp: &HttpResponse, headers: Option<&[(String, String)]>) {
+        ctx.set_content(&resp.text, None);
+        let mut g = ctx.env.borrow_mut();
+        g.base_url = resp.final_url.clone();
+        if let Some(h) = headers { g.headers = h.to_vec(); }
+    }
+
+    // ---------- T11：搜索 / 发现 ----------
+
+    /// 搜索单关键词单页。
+    pub fn search(&self, source: &BookSource, key: &str, page: i64, cancel: CancelToken) -> Result<SearchOutcome, XyError> {
+        let analyzed = analyze_search_url(source, key, page, self.js_ref(), Some(&cancel))?;
+        let ctx = StageContext::for_search(source, key, page, cancel);
+        let resp = self.fetch_analyzed(&analyzed, &ctx.cancel)?;
+        self.prepare_env(&ctx, &resp, Some(&analyzed.headers));
+        let rules = SearchRule::for_search(source);
+        let mut out = self.parse_list(&ctx, &rules, &resp)?;
+        out.via = SearchVia::Search;
+        out.used_key = Some(key.to_string());
+        Ok(out)
+    }
+
+    /// 搜索（含关键词回退；全部失败且配置了 exploreUrl 时按发现页首条回退，`via=ExploreFallback`）。
+    pub fn search_with_fallback(
+        &self,
+        source: &BookSource,
+        key: &str,
+        fallback_keys: &[String],
+        page: i64,
+        cancel: CancelToken,
+    ) -> Result<SearchOutcome, XyError> {
+        let mut keys = Vec::new();
+        for k in std::iter::once(key.to_string()).chain(fallback_keys.iter().cloned()) {
+            let t = k.trim().to_string();
+            if !t.is_empty() && !keys.contains(&t) { keys.push(t); }
+        }
+        if keys.is_empty() {
+            return Err(XyError::rule(SourcePhase::Search, "key", "", "搜索词为空", ""));
+        }
+        let mut last_err: Option<XyError> = None;
+        for k in &keys {
+            if cancel.is_cancelled() { return Err(XyError::Cancelled); }
+            match self.search(source, k, page, cancel.clone()) {
+                Ok(mut out) if !out.items.is_empty() => {
+                    out.used_key = Some(k.clone());
+                    return Ok(out);
+                }
+                Ok(_) => {
+                    last_err = Some(XyError::rule(SourcePhase::Search, "bookList", "", "搜索未命中", ""));
+                }
+                Err(XyError::Cancelled) => return Err(XyError::Cancelled),
+                Err(e) => {
+                    // 网络错误/站点限流（403/429/404）不换词重试，避免加剧封禁
+                    let network = matches!(e, XyError::Network { .. });
+                    last_err = Some(e);
+                    if network { break; }
+                }
+            }
+        }
+        let has_explore = source.explore_url.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false);
+        if has_explore {
+            match self.explore(source, page, 0, cancel.clone()) {
+                Ok(mut out) if !out.items.is_empty() => {
+                    out.via = SearchVia::ExploreFallback;
+                    out.used_key = None;
+                    return Ok(out);
+                }
+                Err(XyError::Cancelled) => return Err(XyError::Cancelled),
+                Err(e) => {
+                    if last_err.is_none() { last_err = Some(e); }
+                }
+                _ => {}
+            }
+        }
+        Err(last_err.unwrap_or_else(|| XyError::rule(SourcePhase::Search, "searchUrl", "", "搜索失败", "")))
+    }
+
+    /// 发现页：解析 `exploreUrl` 第 `entry_index` 个分类（page 默认 1）。
+    pub fn explore(
+        &self,
+        source: &BookSource,
+        page: i64,
+        entry_index: usize,
+        cancel: CancelToken,
+    ) -> Result<SearchOutcome, XyError> {
+        let raw = source.explore_url.as_deref().unwrap_or("");
+        let entries = crate::parse_explore_entries(raw);
+        if entries.is_empty() {
+            return Err(XyError::rule(SourcePhase::Explore, "exploreUrl", raw, "exploreUrl 为空或无法解析", ""));
+        }
+        let entry = entries.get(entry_index).ok_or_else(|| {
+            XyError::rule(SourcePhase::Explore, "exploreUrl", raw, format!("发现分类索引越界: {entry_index}"), "")
+        })?;
+        let analyzed = analyze_explore_url(source, Some(&entry.url), page, self.js_ref(), Some(&cancel))?;
+        let ctx = StageContext::for_explore(source, page, cancel);
+        let resp = self.fetch_analyzed(&analyzed, &ctx.cancel)?;
+        self.prepare_env(&ctx, &resp, Some(&analyzed.headers));
+        let rules = SearchRule::for_explore(source);
+        let mut out = self.parse_list(&ctx, &rules, &resp)?;
+        out.via = SearchVia::Explore;
+        out.used_key = None;
+        Ok(out)
+    }
+
+    fn parse_list(&self, ctx: &StageContext, rules: &SearchRule, resp: &HttpResponse) -> Result<SearchOutcome, XyError> {
+        let field_rule = rules.book_list.clone();
+        if field_rule.trim().is_empty() {
+            return Err(XyError::rule(ctx.phase, "bookList", "", "ruleSearch/ruleExplore 未配置 bookList", &self.error_snippet(resp)));
+        }
+        let base = resp.final_url.clone();
+        let (content, kind) = { let g = ctx.env.borrow(); (g.content.clone(), g.content_kind) };
+        let items = eval_list(&ctx.env, &field_rule, &content, kind, &base).map_err(|e| {
+            XyError::rule(ctx.phase, "bookList", &field_rule, e, &self.error_snippet(resp))
+        })?;
+
+        let mut out = Vec::new();
+        let mut warnings = Vec::new();
+        let mut seen = HashSet::new();
+        let mut first_field_err: Option<XyError> = None;
+        for it in items.iter().take(SEARCH_RESULT_LIMIT) {
+            let mut eval = |rule: &str, field: &str| -> String {
+                if rule.trim().is_empty() { return String::new(); }
+                match eval_field(&ctx.env, rule, it, &base) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if first_field_err.is_none() {
+                            first_field_err = Some(XyError::rule(ctx.phase, field, rule, &e, &self.error_snippet(resp)));
+                        }
+                        warnings.push(format!("{field}: {e}"));
+                        String::new()
+                    }
+                }
+            };
+            let name = eval(&rules.name, "name").trim().to_string();
+            let author = eval(&rules.author, "author").trim().to_string();
+            let raw_url = eval(&rules.book_url, "bookUrl");
+            let kind_text = eval(&rules.kind, "kind").trim().to_string();
+            let last = eval(&rules.last_chapter, "lastChapter").trim().to_string();
+            let (url_base, _opts) = split_url_and_options(&raw_url);
+            if name.is_empty() || url_base.trim().is_empty() { continue; }
+            let book_url = xy_net::resolve_url(&base, url_base.trim());
+            if !seen.insert(book_url.clone()) { continue; }
+            out.push(SearchItem {
+                source_key: ctx.source.url.clone(),
+                name,
+                author,
+                book_url,
+                kind: if kind_text.is_empty() { None } else { Some(kind_text) },
+                latest_chapter_title: if last.is_empty() { None } else { Some(last) },
+            });
+        }
+        if out.is_empty() {
+            if let Some(e) = first_field_err { return Err(e); }
+            return Err(XyError::rule(
+                ctx.phase, "bookList", &field_rule,
+                format!("未解析到有效书籍（原始条目 {}）", items.len()),
+                &self.error_snippet(resp),
+            ));
+        }
+        Ok(SearchOutcome { items: out, via: SearchVia::Search, used_key: None, warnings })
+    }
+
+    // ---------- T12：详情 / 目录 ----------
+
+    pub fn detail(&self, source: &BookSource, book_url: &str, cancel: CancelToken) -> Result<DetailOutcome, XyError> {
+        let level_url = xy_net::resolve_url(&source.url, book_url);
+        let ctx = StageContext::for_detail(source, &level_url, cancel);
+        let headers = ctx.env.borrow().headers.clone();
+        let resp = self.fetch_get(&level_url, &headers, &ctx.cancel)?;
+        self.prepare_env(&ctx, &resp, None);
+
+        let rules = BookInfoRule::for_source(source);
+        let (mut content, mut kind, mut base) = {
+            let g = ctx.env.borrow();
+            (g.content.clone(), g.content_kind, g.base_url.clone())
+        };
+        let init_ok = if !rules.init.trim().is_empty() {
+            let v = eval_string(&ctx.env, &rules.init, &content, kind, &base).map_err(|e| {
+                XyError::rule(SourcePhase::Detail, "init", &rules.init, e, &self.error_snippet(&resp))
+            })?;
+            if !v.trim().is_empty() {
+                ctx.set_content(&v, None);
+                let g = ctx.env.borrow();
+                content = g.content.clone();
+                kind = g.content_kind;
+                base = g.base_url.clone();
+                true
+            } else { false }
+        } else { false };
+
+        let eval = |rule: &str, field: &str| -> Result<String, XyError> {
+            if rule.trim().is_empty() { return Ok(String::new()); }
+            eval_string(&ctx.env, rule, &content, kind, &base)
+                .map_err(|e| XyError::rule(SourcePhase::Detail, field, rule, e, &self.error_snippet(&resp)))
+        };
+        let name = eval(&rules.name, "name")?.trim().to_string();
+        let author = eval(&rules.author, "author")?.trim().to_string();
+        let kind_text = eval(&rules.kind, "kind")?.trim().to_string();
+        let intro = eval(&rules.intro, "intro")?.trim().to_string();
+        let last = eval(&rules.last_chapter, "lastChapter")?.trim().to_string();
+        let cover = eval(&rules.cover_url, "coverUrl")?.trim().to_string();
+        let toc_raw = eval(&rules.toc_url, "tocUrl")?;
+        let word_count_raw = eval(&rules.word_count, "wordCount")?;
+
+        let (toc_base, _) = split_url_and_options(&toc_raw);
+        let toc_line = toc_base.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+        let toc_url = if toc_line.is_empty() {
+            resp.final_url.clone()
+        } else {
+            xy_net::resolve_url(&resp.final_url, toc_line)
+        };
+        let word_count = parse_word_count(&word_count_raw);
+
+        let book = Book {
+            id: None,
+            source_url: source.url.clone(),
+            book_url: level_url,
+            name,
+            author,
+            kind: if kind_text.is_empty() { None } else { Some(kind_text) },
+            intro: if intro.is_empty() { None } else { Some(intro) },
+            cover_path: None,
+            toc_url: Some(toc_url.clone()),
+            latest_chapter_title: if last.is_empty() { None } else { Some(last) },
+            word_count,
+            origin: BookOrigin::Online,
+            local_path: None,
+            local_format: None,
+            group_id: None,
+            total_chapters: 0,
+            last_refresh: 0,
+        };
+        let _ = init_ok;
+        Ok(DetailOutcome {
+            book,
+            toc_url,
+            cover_url: if cover.is_empty() { None } else { Some(xy_net::resolve_url(&resp.final_url, &cover)) },
+        })
+    }
+
+    /// 目录解析：`toc_url` 缺省时回退 `book_url`；支持 `nextTocUrl` 最多 [`TOC_MAX_PAGES`] 页。
+    pub fn toc(
+        &self,
+        source: &BookSource,
+        book_url: &str,
+        toc_url: Option<&str>,
+        cancel: CancelToken,
+    ) -> Result<TocOutcome, XyError> {
+        let raw_target = toc_url.unwrap_or(book_url);
+        let initial = xy_net::resolve_url(&source.url, raw_target);
+        let ctx = StageContext::for_toc(source, book_url, &initial, cancel);
+        let headers = ctx.env.borrow().headers.clone();
+        let rules = TocRule::for_source(source);
+        if rules.chapter_list.trim().is_empty() {
+            return Err(XyError::rule(SourcePhase::Toc, "chapterList", "", "ruleToc 未配置 chapterList", ""));
+        }
+
+        let mut chapters: Vec<Chapter> = Vec::new();
+        let mut chapter_options: Vec<Value> = Vec::new();
+        let mut seen_pages: HashSet<String> = HashSet::new();
+        let mut current = initial.clone();
+        let mut last_resp: Option<HttpResponse> = None;
+        let mut pages = 0usize;
+
+        while pages < TOC_MAX_PAGES && seen_pages.insert(current.clone()) {
+            if ctx.cancel.is_cancelled() { return Err(XyError::Cancelled); }
+            let resp = self.fetch_get(&current, &headers, &ctx.cancel)?;
+            ctx.set_content(&resp.text, None);
+            ctx.env.borrow_mut().base_url = resp.final_url.clone();
+            let page_base = resp.final_url.clone();
+            let (content, kind) = { let g = ctx.env.borrow(); (g.content.clone(), g.content_kind) };
+            let items = eval_list(&ctx.env, &rules.chapter_list, &content, kind, &page_base).map_err(|e| {
+                XyError::rule(SourcePhase::Toc, "chapterList", &rules.chapter_list, e, &self.error_snippet(&resp))
+            })?;
+
+            for it in items {
+                let title = if rules.chapter_name.trim().is_empty() {
+                    match &it {
+                        Item::Html(h) => clean_content(h),
+                        Item::Json(v) => xy_rule::value_to_string(v).trim().to_string(),
+                    }
+                } else {
+                    eval_field(&ctx.env, &rules.chapter_name, &it, &page_base).map_err(|e| {
+                        XyError::rule(SourcePhase::Toc, "chapterName", &rules.chapter_name, e, &self.error_snippet(&resp))
+                    })?.trim().to_string()
+                };
+                let raw_url = if rules.chapter_url.trim().is_empty() {
+                    match &it {
+                        Item::Html(_) => eval_field(&ctx.env, "tag.a@href", &it, &page_base).unwrap_or_default(),
+                        Item::Json(v) => v.get("url").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                    }
+                } else {
+                    eval_field(&ctx.env, &rules.chapter_url, &it, &page_base).map_err(|e| {
+                        XyError::rule(SourcePhase::Toc, "chapterUrl", &rules.chapter_url, e, &self.error_snippet(&resp))
+                    })?
+                };
+                let (url_base, opts) = split_url_and_options(&raw_url);
+                let url_base = url_base.trim();
+                if url_base.is_empty() { continue; }
+                let url = xy_net::resolve_url(&page_base, url_base);
+                let is_volume = truthy_rule(&ctx, &rules.is_volume, &it, &page_base, "isVolume", &resp)?;
+                let is_vip = truthy_rule(&ctx, &rules.is_vip, &it, &page_base, "isVip", &resp)?;
+                let idx = chapters.len();
+                chapters.push(Chapter {
+                    book_id: 0,
+                    idx,
+                    title,
+                    url,
+                    base_url: Some(page_base.clone()),
+                    is_volume,
+                    is_vip,
+                    cached: false,
+                });
+                chapter_options.push(opts.unwrap_or(Value::Null));
+            }
+
+            pages += 1;
+            last_resp = Some(resp);
+            let page_html = ctx.env.borrow().content.clone();
+            let page_kind = ctx.env.borrow().content_kind;
+            let page_final = ctx.env.borrow().base_url.clone();
+            if rules.next_toc_url.trim().is_empty() { break; }
+            let next_raw = eval_string(&ctx.env, &rules.next_toc_url, &page_html, page_kind, &page_final).map_err(|e| {
+                let snippet = last_resp.as_ref().map(|r| self.error_snippet(r)).unwrap_or_default();
+                XyError::rule(SourcePhase::Toc, "nextTocUrl", &rules.next_toc_url, e, &snippet)
+            })?;
+            let (next_base, _) = split_url_and_options(&next_raw);
+            let next_line = next_base.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+            if next_line.is_empty() { break; }
+            let next_url = xy_net::resolve_url(&page_final, next_line);
+            if seen_pages.contains(&next_url) || next_url == current { break; }
+            current = next_url;
+        }
+
+        if chapters.is_empty() {
+            let snippet = last_resp.as_ref().map(|r| self.error_snippet(r)).unwrap_or_default();
+            return Err(XyError::rule(
+                SourcePhase::Toc, "chapterList", &rules.chapter_list,
+                format!("目录为空（已解析 {pages} 页）"), &snippet,
+            ));
+        }
+        Ok(TocOutcome { toc_url: initial, chapters, chapter_options })
+    }
+}
+
+fn truthy_rule(ctx: &StageContext, rule: &str, item: &Item, base: &str, field: &str, resp: &HttpResponse) -> Result<bool, XyError> {
+    if rule.trim().is_empty() { return Ok(false); }
+    let v = eval_field(&ctx.env, rule, item, base).map_err(|e| {
+        XyError::rule(SourcePhase::Toc, field, rule, e, &xy_domain::truncate_snippet(&resp.text))
+    })?;
+    let t = v.trim().to_ascii_lowercase();
+    Ok(!t.is_empty() && !matches!(t.as_str(), "false" | "0" | "0.0" | "null" | "no"))
+}
+
+/// 提取字数（容忍千分位、`万` 单位与文本混合）。
+pub fn parse_word_count(raw: &str) -> Option<i64> {
+    let s = raw.trim();
+    if s.is_empty() { return None; }
+    let mut num = String::new();
+    for c in s.chars() {
+        if c.is_ascii_digit() || c == '.' { num.push(c); }
+        else if !num.is_empty() { break; }
+    }
+    let v: f64 = num.parse().ok()?;
+    if v < 0.0 || !v.is_finite() { return None; }
+    if s.contains('万') { Some((v * 10_000.0).round() as i64) } else { Some(v.round() as i64) }
+}
