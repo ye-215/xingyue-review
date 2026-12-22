@@ -1,0 +1,270 @@
+# 星阅排版引擎规格书（草案）
+
+| 项目 | 内容 |
+|---|---|
+| 文档编号 | XY-SPEC-002 |
+| 版本 | v0.1（草案） |
+| 日期 | 2026-12-22 |
+| 状态 | 评审中（Phase 0 / S3 纵向切片输出，待 G1 评审） |
+| 关联文档 | XY-DESIGN-001 v2.1 §4.3 / §4.4；XY-PLAN-001 v1.1 §2 S3、§3 S3；XY-ADR-0005；XY-SPIKE-S3 |
+| 参考实现 | `crates/xy-text`（排版） + `spikes/s3-render`（CPU 光栅对比） |
+| 黄金用例 | `crates/xy-text/tests/golden.rs`（G01–G25，25 条） |
+
+---
+
+## 1. 目的与范围
+
+本文档把 S3 验证中跑通的排版规则固化为可执行规格：输入是章节 `ChapterDoc`，输出是与设备无关的 `PageIndex`（锚点）和 `PageScene`（绝对坐标绘制指令）。
+
+**本版范围（Phase 0 最小闭环）**
+
+- Block：`Paragraph`、`Heading{level}`、`Image{id,width_ratio,height_over_width}`、`Divider`。
+- 样式：字号、行高（倍数）、段距（em）、首行缩进（em）、对齐（Left / Justify）、字距（em）。
+- 中文断行：UAX #14 基础上叠加避头尾、英文单词/数字不拆、标点挤压、两端对齐。
+- 分页：标题不落页尾、段末行不孤行、段距不跨页首、图片/分隔线整块挪页。
+- 锚点：`(block_idx, char_offset)`，每页记录首/尾锚点；支持“锚点 → 页码”。
+- 双后端光栅化对比：`tiny-skia + swash` 与 `vello_cpu`（见 XY-ADR-0005）。
+
+**明确不做（后续版本）**
+
+- EPUB HTML/CSS 解析与选择器样式、内联图片环绕、表格、脚注、竖排、多栏（`columns` 暂固定为 1）。
+- 字体回退链（当前仅单字体）、字形级主题缓存、选区/高亮命中、翻页动画。
+- 完整的 JIS X 4051 / CLREQ 标点挤压（当前仅常见成对挤压）、西文断词（hyphenation）。
+
+---
+
+## 2. 度量、坐标与锚点约定
+
+| 项 | 规则 |
+|---|---|
+| 单位 | 逻辑像素（CSS px，等价 `f32`），不随 DPI 变化；设备像素由光栅后端按比例处理 |
+| 坐标系 | 原点在页面左上角，x 向右，y 向下；`baseline` 为基线 y 坐标 |
+| 字号 | `LayoutOptions.font_size_px`；标题按 §3 计算 |
+| 章节文本长度 | 按块内 Unicode 标量字符（`char`）计数，不是 UTF-8 字节 |
+| `TextLine.start_char` / `end_char` | 半开区间 `[start_char, end_char)`，以块内字符偏移计 |
+| 锚点 `Anchor` | `{block_idx, char_offset}`；`block_idx` 为 `ChapterDoc.blocks` 下标 |
+| `PageIndex.first` | 本页第一个文本行/图片/分隔线的起始锚点（闭） |
+| `PageIndex.last` | 本页最后文本行的**最后一个字符**偏移（闭）；图片/分隔线为 `(block_idx, 0)`；空页为 `(0,0)` |
+| 锚点查页 `page_for_anchor` | 返回第一个满足 `anchor <= page.last` 的页；超出末页返回最后一页；空文档返回唯一空页 |
+| 页边界语义 | 因 `last` 为闭区间末字符，下一页首行 `start_char` 必大于上一页 `last`，页边界不会串页 |
+
+> 进度记录推荐使用 `(block_idx, char_offset)` 的起始位置；恢复阅读时取“最后一个 `<=` 锚点的字符所在页”。
+
+---
+
+## 3. 数据模型与样式规则
+
+### 3.1 输入模型
+
+| 类型 | 字段 | 说明 |
+|---|---|---|
+| `ChapterDoc` | `blocks: Vec<Block>` | 一章/一个排版单元 |
+| `Block::Paragraph` | `RichText` | 正文段落 |
+| `Block::Heading` | `level: u8`, `text: RichText` | 标题；`level` 从 1 起 |
+| `Block::Image` | `id: String`, `width_ratio: f32`, `height_over_width: f32` | 宽度 = 内容宽 × `width_ratio`（钳制到 0.05–1.0），高度 = 宽 × 高宽比（下限 0.05） |
+| `Block::Divider` | — | 全内容宽、1px 细线，占位高度 24px |
+| `RichText` | `spans: Vec<Span>` | `Span{text, style{bold}}`；`bold` 目前映射为字重 700（单字重测试字体时由合成/回退处理） |
+
+### 3.2 版面参数（`LayoutOptions` 默认值）
+
+| 参数 | 默认 | 规则 |
+|---|---|---|
+| `viewport` | `1080 × 2400` | 页面逻辑尺寸 |
+| `margins` | 上 120 / 右 90 / 下 150 / 左 90 | 内容区 = `(left, top, w−l−r, h−t−b)` |
+| `font_family` | `Noto Sans CJK SC` | 单字体；暂不做回退链 |
+| `font_size_px` | 44 | 正文字号 |
+| `line_height` | 1.75 | 行高 = `font_size × line_height`（倍数） |
+| `paragraph_spacing_em` | 0.8 | 段距 = `em × LayoutOptions.font_size_px`；**页首块前不加段距** |
+| `first_line_indent_em` | 2.0 | 段落首行缩进 = `em × 本块字号`；**标题不缩进** |
+| `alignment` | `Justify` | `Left` 或 `Justify` |
+| `letter_spacing_em` | 0.0 | 字距 = `em × 本块字号`，通过 Parley `LetterSpacing` 应用 |
+| `columns` | 1 | Phase 0 固定单栏（暂不实现多栏） |
+| `kinsoku` | true | 是否启用避头尾 |
+| `punctuation_compression` | true | 是否启用成对标点挤压 |
+| `widow_control` | true | 段末行不孤行 |
+| `keep_heading_with_next` | true | 标题不落页尾 |
+| `heading_scale` | 1.0 | 标题整体缩放系数 |
+
+### 3.3 标题字号公式
+
+\[
+\text{heading\_size} = \text{font\_size\_px} \times \text{heading\_scale} \times \max\left(1.0,\; 1.5 - 0.12 \times (level - 1)\right)
+\]
+
+- `level=1` → 1.5×；`level=2` → 1.38×；随级别递减，不低于正文字号。
+- 标题字重 700；首行缩进为 0；默认参与两端对齐（单行标题不受影响）。
+
+### 3.4 `PageScene` / `PageIndex` 输出
+
+| 类型 | 字段 | 说明 |
+|---|---|---|
+| `LayoutResult` | `pages: Vec<PageIndex>`, `scenes: Vec<PageScene>` | 页数一致；`page` 从 0 计 |
+| `PageIndex` | `page, first, last, line_count, y_start, y_end` | 轻量页索引，可单独 JSON 导出 |
+| `PageScene` | `page, width, height, items` | 绘制指令列表 |
+| `PageItem::Line` | `block_idx, line_idx, x, y, width, height, baseline, start_char, end_char, text, font_size, glyphs` | `glyphs: Vec<PositionedGlyph{glyph_id, x, y, advance}>`，坐标已含缩进与两端对齐字间增量 |
+| `PageItem::Image` | `block_idx, id, x, y, width, height` | 居中放置 |
+| `PageItem::Divider` | `block_idx, x, y, width, thickness` | `y` 为线中心 |
+
+> `glyph_id` 为字体内部字形索引（非 Unicode）；光栅后端必须使用同一字体与字号，不能跨字体复用字形 id。
+
+---
+
+## 4. 整形规则
+
+1. 使用 Parley 0.14（HarfRust 整形 + fontique 字体集合）；`Collection` 关闭系统字体、仅注册内嵌测试字体，保证跨平台一致。
+2. 用 `ranged_builder` 构造单个段落的 `Layout`，设置字体族、字号、行高、字重（标题/加粗 span 700）、字距；`break_all_lines(None)` 只做“不换行整形”，**不使用 Parley 自带断行**，断行由本规格 §5 实现。
+3. 以 Parley `Cluster` 为最小度量单位（通常 1 个汉字/标点 = 1 cluster；英文按整形簇），记录：
+   - `text`、块内字符起止 `[char_start, char_end)`；
+   - `advance`（含字距）；
+   - 字形列表（字形 id、相对簇内偏移、基线偏移、advance）。
+4. 行内单字形水平定位：`x = 行起点 + 簇前累计 advance（含两端对齐分摊） + 簇内字形偏移`；基线：`baseline = line_y + (line_height − (ascent + descent)) / 2 + ascent`。
+5. 字体指标取该段所有 glyph run 的 `ascent` / `descent` 最大值；无字形时退化为 `0.88em / 0.12em`。
+
+---
+
+## 5. 断行规则（Deterministic）
+
+给定一段已整形 clusters `C[0..n]`，内容宽 `W`，首行缩进 `I`（仅段落首行；标题 `I=0`）。采用贪心装箱 + 向前回退到合法断点；所有判断按以下顺序执行。
+
+### 5.1 标点挤压（先于测宽）
+
+若 `punctuation_compression = true`，对 `i ≥ 1`，令 `p = C[i−1].last_char`、`c = C[i].first_char`：
+
+| `p` 类别 | `c` 类别 | 处理 |
+|---|---|---|
+| 停顿标点 `。，、；：？！` | 停顿标点 或 闭合标点 `」』）》】”’` | `advance[i] −= 0.5 × font_size`（不小于 0） |
+| 闭合标点 `」』）》】”’` | 停顿标点 | 同上 |
+
+其他组合（包括 `“。` 这类开启标点 + 停顿）不挤压。
+
+### 5.2 断点合法性 `can_break_between(prev, next)`
+
+按顺序判断，命中即返回：
+
+| 序号 | 条件 | 结果 |
+|---|---|---|
+| B1 | `prev` 或 `next` 为空白（空格/不换行空格/其它 `char::is_whitespace`） | 可断 |
+| B2 | `prev` 与 `next` 都是拉丁词字符（ASCII 字母数字、`_`、`'`） | **不可断**（英文单词不拆） |
+| B3 | `prev` 是词字符且 `next ∈ . , : ; ! ? % ) ] }` | **不可断**（数字/缩写如 `3.14159` 不拆） |
+| B4 | `next` 是词字符且 `prev ∈ ( [ { $` | **不可断** |
+| B5 | `kinsoku=true` 且 `next ∈ 行首禁则` | **不可断** |
+| B6 | `kinsoku=true` 且 `prev ∈ 行尾禁则` | **不可断** |
+| B7 | 其他 | 可断（CJK 字间默认可断） |
+
+**字符表（v0.1）**
+
+- 行首禁则 `NO_LINE_START`：`，。、；：？！）】》」』〉…—～·,.;:?!)]}%％”’`
+- 行尾禁则 `NO_LINE_END`：`（【《「『〈([{“‘`
+- 停顿标点 `STOP_PUNCT`：`。，、；：？！`
+- 闭合标点 `CLOSE_PUNCT`：`」』）》】”’`
+
+### 5.3 行装箱算法
+
+对每段从 `i = 0` 开始，`first_line = true`：
+
+1. `avail = W − (first_line ? I : 0)`。
+2. 从 `j = i` 起累加 `advance[j]`，直到加入下一个簇会超过 `avail + 0.01` 或到达段尾；得到贪心上界 `end = j`。
+3. 若 `end < n`（不是段尾）：
+   - 从 `k = end` 向前找第一个满足 `can_break_between(C[k−1], C[k])` 的 `k`；
+   - 若一直退到 `k = i`，强制断行：`k = (end > i + 1) ? end − 1 : end`（至少保留一个簇，尽量不把最后一个簇甩到下一行）。
+   - 行结束位置取 `end = k`。
+4. 去掉本行尾部空白：`line_end` 从 `end` 向前跳过 `is_space`（若整行都是空白则保留原 `end`）；被跳过的空白不进入下一行字符区间（下一行起点再跳过前导空白）。
+5. 记录行范围 `[i, line_end)`；`i = end`；若 `i < n` 则跳过前导空白；`first_line = false`；重复直到 `i = n`。
+
+**结果保证**：除“单行可用宽度小于一个字符 + 必要标点”这种极端窄宽外，行首不出现 `NO_LINE_START`，行尾不出现 `NO_LINE_END`；英文单词、数字串不被拆开。
+
+### 5.4 两端对齐
+
+仅当 `alignment = Justify` 且**不是段落最后一行**且行内簇数 `m = line_end − start ≥ 2`：
+
+\[
+gaps = m - 1,\quad extra = \frac{avail - \sum_{i=start}^{line\_end-1} advance\_eff[i]}{gaps}
+\]
+
+- 每个簇后（除最后一个）在绘制/后续定位时加 `extra`；行宽记为 `avail`（满足右缘贴齐）。
+- 段落最后一行不拉伸，行 `x = content_x (+ 首行缩进)`，行宽为自然宽。
+- `alignment = Left` 时不加 `extra`，行宽为自然宽。
+
+---
+
+## 6. 分页规则
+
+页面内容区：`x0 = margins.left`，`y0 = margins.top`，`content_w`，`content_h`，`content_bottom = y0 + content_h`。游标 `y` 初始为 `y0`。
+
+| 编号 | 规则 | 行为 |
+|---|---|---|
+| P1 | 段前距 | 仅当当前页已有内容时，块前加 `paragraph_spacing_em × font_size_px`；**页首第一块前不加**；页尾不额外留段后距 |
+| P2 | 标题不落页尾（`keep_heading_with_next`） | 在放标题前，若当前页已有内容，且 `y + spacing + 标题总高 + 下一块最小高度 > content_bottom`，则先换页。下一块最小高度：段落/标题为首行行高；图片为其高度；分隔线 24px；无下一块为 0 |
+| P3 | 段末不孤行（`widow_control`） | 段落行数 `n ≥ 2` 且当前页已有内容时，若“整段放不下（`y + spacing + n×line_h > content_bottom`）”但“除末行外都放得下（`y + spacing + (n−1)×line_h ≤ content_bottom`）”，则整段先换页（段首距归零） |
+| P4 | 行级换页 | 逐行放置；若 `y + line_h > content_bottom + 0.01`，先结束当前页（`y = y0`）再放该行 |
+| P5 | 块间距 | 段落/标题/图片/分隔线之间由 P1 统一加段距；标题与下一段同样按 P1 |
+| P6 | 图片 | 宽 = `content_w × clamp(width_ratio, 0.05, 1.0)`，高 = 宽 × `max(height_over_width, 0.05)`；水平居中；若当前页已有内容且 `y + spacing + h > content_bottom`，整块换页，**绝不在中间截断** |
+| P7 | 分隔线 | 占位高 24px；线宽 = `content_w`，粗细 1px，`y = 块顶 + 12`；放不下则整块换页 |
+| P8 | 收尾 | 循环结束或文档为空时，若当前页有内容或尚无任何页，则封存当前页；空文档产出 1 个空页 |
+
+> **已知边界**：S3 的最小“孤行控制”只处理“末行将单独落到下一页”的典型情况（P3）；若段落跨越多页，不追踪“段首仅剩一行在上一页”的寡行（orphan）。见 §9。
+
+---
+
+## 7. 锚点与进度换算
+
+1. 每行记录 `start_char` / `end_char`（块内字符偏移，半开区间）；`PageIndex.first/last` 由页内首个/最后一个 item 推导，文本行 `last = max(start_char, end_char − 1)`。
+2. `page_for_anchor(A)`：在 `pages` 中顺序查找首个 `A <= last` 的页；全部不满足时返回末页；无页返回 `None`。
+3. 锚点 JSON 导出：`LayoutResult::page_index_json()` 输出 `Vec<PageIndex>`，用于跨端一致性比对和后续进度存储（Phase 1 的 `XY-SPEC-001` 数据模型将引用此结构）。
+4. 跨端一致性的判定字段：页数、每页 `first/last`、`line_count`、以及每行 `start_char/end_char` 与 `text`；浮点几何字段作为调试参考，允许 ±0.01 误差。
+
+---
+
+## 8. 黄金用例（S3-A，25 条全部通过）
+
+实现：`crates/xy-text/tests/golden.rs`；命令：`cargo test -p xy-text --test golden`。
+
+| 编号 | 规则 | 输入/条件 | 期望 | 测试 |
+|---|---|---|---|---|
+| G01 | 首行缩进 | 正文段落，600px 宽，2em 缩进 | 首行 x=内容左+2×字号；次行顶格 | `g01_first_line_indent` |
+| G02 | 行高 | 默认 1.5 倍字号 | 行高=字号×倍数；相邻行 y 差=行高 | `g02_line_height` |
+| G03 | 两端对齐 | Justify 长段 | 所有非末行 `x+width ≈` 内容右缘（±0.05） | `g03_justify_non_last_line` |
+| G04 | 末行不拉伸 | Justify 段落 | 最后一行右缘明显小于内容右缘 | `g04_justify_last_line_not_stretched` |
+| G05 | 行首禁则 | 含 `，。、；：？！）】”’…—` 的多行文本 | 任何行首非 `NO_LINE_START` | `g05_no_line_start_punctuation` |
+| G06 | 行尾禁则 | 含 `（《「“` 等多行文本 | 任何行尾非 `NO_LINE_END` | `g06_no_line_end_opening_punctuation` |
+| G07 | 标点挤压 | `“你好。”` 开启 vs 关闭压缩 | 开启后行宽减少 ≈ 0.5×字号（±0.6） | `g07_punctuation_compression` |
+| G08 | 英文不拆 | 250px 宽含 `XingYue Reader Legado` | 三词完整，不被换行拆开 | `g08_latin_words_not_split` |
+| G09 | 数字不拆 | 220px 宽含 `3.14159` | 数字串完整 | `g09_numbers_not_split` |
+| G10 | 段距 | 两段 1.2em 段距 | 两段间空隙 = 1.2×字号（±0.01） | `g10_paragraph_spacing` |
+| G11 | 标题不落页尾 | 标题位于页尾且下一段首行放不下 | 标题与下一段首行同页（整体推到下一页） | `g11_heading_not_orphaned_at_page_bottom` |
+| G12 | 段末不孤行 | 次段 n 行，页面恰好只差末行放不下 | 次段所有行同页（整段挪到下一页） | `g12_widow_control` |
+| G13 | 图片整块挪页 | 页尾剩余不足放 400×200 图 | 图片只出现一次、整块在第 2 页、尺寸不变 | `g13_image_moves_as_whole_block` |
+| G14 | 分隔线 | 段-线-段 | 线宽=内容宽，x≥内容左 | `g14_divider_geometry` |
+| G15 | 锚点→页码 | 多页多段 | 每个行首锚点映射回本页；每页 `first` 映射回本页 | `g15_anchor_to_page_roundtrip` |
+| G16 | 页索引单调 | 10 段长文 | `first ≤ last`；后页 `first ≥` 前页 `last` | `g16_page_index_monotonic` |
+| G17 | PageIndex JSON | 示例章节 | 可解析，字段 `page/first/last/line_count/y_start/y_end` 齐全 | `g17_page_index_json_export` |
+| G18 | 确定性 | 两次独立引擎排版同一文档 | `PageIndex` 与 `PageScene` JSON 完全一致 | `g18_layout_deterministic` |
+| G19 | 字距 | `letter_spacing_em=0.25` vs 0 | 每行字数减少、总行数增加 | `g19_letter_spacing` |
+| G20 | 内容区约束 | 示例章节 | 页面尺寸匹配；所有行在内容区内（容差 0.6px） | `g20_content_within_margins` |
+| G21 | 文本完整性 | 示例章节（含标题/段落/图/线） | 拼接各页文本去空白后 = 原文去空白 | `g21_page_text_integrity` |
+| G22 | 长文字符区间 | 3000+ 字多段 | 多页；每段各行字符区间首尾相接、长度=行文本字符数 | `g22_long_document_char_ranges` |
+| G23 | 空/非文本文档 | 空文档；仅线与图 | 不崩溃，至少 1 页 | `g23_empty_and_non_text_document` |
+| G24 | 压缩开关反向 | 关闭压缩 + 左对齐 | 行宽 = 字形 advance 之和 | `g24_compression_switch` |
+| G25 | 场景/索引一致 | 示例章节 | `PageIndex.line_count` = 场景文本行数 | `g25_scene_index_consistent` |
+
+---
+
+## 9. 待定项与后续版本
+
+| 项 | 现状 | 计划 |
+|---|---|---|
+| 字体回退链 | 单内嵌字体；缺字无回退 | Phase 1 接 fontique 回退与按字符 fallback，补缺字豆腐块用例 |
+| 标点挤压全集 | 仅 STOP/CLOSE 成对压缩 | 评估 CLREQ / 简化挤压算法（行末标点悬挂或半角化） |
+| 寡行（orphan）控制 | 仅防末行孤行 | 增加“段首不单行留在页尾”规则，并列入黄金用例 |
+| 标题落在空页边界 | 空页时即便标题+下一行放不下也不换页（无处可换） | 允许标题缩小/强制与下一块同页策略，写入 Phase 1 |
+| 空白与西文断词 | 空格断行；无 hyphenation | 接 `unicode-linebreak` 完整 UAX #14 的其余规则并补西文用例 |
+| 多栏、主题烘焙、选区命中 | 未实现 | 分别归入 Phase 1 排版增强与 S4/S5 |
+| 跨端（Windows/Android）一致性 | Linux 同进程/跨进程结果一致；跨 OS 实测待补 | 在 Windows 与 Android 各跑一次 `s3-render`，对比 `page-index-sample.json` 的 SHA-256（见 S3 报告） |
+
+---
+
+## 10. 版本记录
+
+| 版本 | 日期 | 说明 |
+|---|---|---|
+| v0.1 | 2026-12-22 | 初稿：基于 S3 最小实现与 25 条黄金用例固化规则；待 G1 评审后升 v1.0 |

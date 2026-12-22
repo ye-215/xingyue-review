@@ -66,6 +66,7 @@
 |---|---|---|---|---|---|
 | XY-ADR-0001 | 项目许可：GPL-3.0-or-later | 已接受 | 2026-12-22 | `XY-ADR-0001_项目许可_GPL-3.0-or-later_v1.0.md` | XY-DESIGN-001 §9；XY-DOC-00 |
 | XY-ADR-0002 | 核心语言路线：全 Rust 核心 + Go 仅用于兼容性工具链 | 已接受 | 2026-12-22 | `XY-ADR-0002_核心语言路线_全Rust核心与Go工具链_v1.0.md` | XY-DESIGN-001 §3；XY-PLAN-002 |
+| XY-ADR-0005 | 排版与渲染后端：Parley/HarfRust 整形 + vello_cpu 优先，tiny-skia+swash 回退 | 提议中 | 2026-12-22 | `XY-ADR-0005_排版与渲染后端_Parley与vello_cpu优先_v1.0.md` | XY-DESIGN-001 §4.3/§5；XY-PLAN-001 S3；XY-SPEC-002 v0.1 |
 
 ### 3.1 规划中、待触发时撰写的 ADR
 
@@ -73,7 +74,7 @@
 |---|---|---|---|
 | XY-ADR-0003 | UI 框架确认/切换（Slint 1.19 按决策执行；Phase 0 S1 失败时评估 Android UI 改 Kotlin/Compose） | G1 评审（PLAN-001 退路 A） | XY-PLAN-001 §5 |
 | XY-ADR-0004 | JS 运行时确认（rquickjs / QuickJS-NG；S2 失败时评估 Rhino 边车） | G1 评审（PLAN-001 退路 B） | XY-DESIGN-001 §4.1 |
-| XY-ADR-0005 | 排版与渲染后端（Parley + HarfRust + CPU 光栅路线；S3 失败时追加 GPU 或收敛范围） | G1 评审（PLAN-001 退路 C） | XY-DESIGN-001 §5 |
+| ~~XY-ADR-0005~~ | 已由 2026-12-22 提议中的 XY-ADR-0005 占用（排版与渲染后端）；待 G1 评审转已接受或拒绝 | G1 评审（PLAN-001 退路 C） | XY-DESIGN-001 §5 |
 | XY-ADR-0006 | EPUB 解析路线（自研 / `ebook-rs`） | S4 结束前 | XY-PLAN-001 S4 |
 | XY-ADR-0007 | 性能目标修订（若 S5 基线差距超阈值） | G1 评审（PLAN-001 退路 E） | XY-PLAN-001 §5 |
 

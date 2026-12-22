@@ -1,0 +1,30 @@
+[
+  {
+    "page": 0,
+    "first": {
+      "block_idx": 0,
+      "char_offset": 0
+    },
+    "last": {
+      "block_idx": 5,
+      "char_offset": 55
+    },
+    "line_count": 21,
+    "y_start": 120.0,
+    "y_end": 1951.4999
+  },
+  {
+    "page": 1,
+    "first": {
+      "block_idx": 6,
+      "char_offset": 0
+    },
+    "last": {
+      "block_idx": 12,
+      "char_offset": 12
+    },
+    "line_count": 16,
+    "y_start": 120.0,
+    "y_end": 1947.1998
+  }
+]

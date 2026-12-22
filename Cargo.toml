@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["crates/xy-text", "spikes/s3-render"]
+exclude = ["spikes/s1-slint-android", "spikes/s2-js-host"]
+
+[workspace.package]
+edition = "2021"
+license = "GPL-3.0-or-later"
+version = "0.0.1"
+
+[profile.release]
+opt-level = 3

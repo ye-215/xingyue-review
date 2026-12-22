@@ -1,0 +1,19 @@
+[package]
+name = "s3-render"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+xy-text = { path = "../../crates/xy-text" }
+tiny-skia = "0.12"
+swash = "0.2.11"
+vello_cpu = { version = "0.5.0", features = ["text"] }
+png = "0.17"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[[bin]]
+name = "s3-render"
+path = "src/main.rs"

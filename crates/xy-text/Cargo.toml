@@ -1,0 +1,12 @@
+[package]
+name = "xy-text"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅自研中文排版引擎最小纵向切片（Phase 0 / S3）"
+
+[dependencies]
+parley = { version = "0.14.0", default-features = false, features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
