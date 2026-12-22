@@ -42,6 +42,13 @@ fn parse_args() -> Args {
         timeout: 20,
         bench: false,
     };
+    if let Ok(keys) = std::env::var("S2_KEYS") {
+        let ks: Vec<String> = keys.split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect();
+        if !ks.is_empty() {
+            a.key = ks[0].clone();
+            a.fallback_keys = ks;
+        }
+    }
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < argv.len() {
@@ -591,6 +598,9 @@ fn run_source(
                 break;
             }
             let _ = ki;
+            if std::env::var("S2_FAST").map(|v| v == "1").unwrap_or(false) {
+                break;
+            }
             std::thread::sleep(std::time::Duration::from_millis(300));
         }
         // 关键词均未命中且书源有 exploreUrl：用发现页首条回退（记录 via=explore_fallback）

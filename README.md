@@ -15,7 +15,7 @@
 
 ## 2. 文档入口
 
-**唯一入口：[00-项目文档总索引](00-项目文档总索引.md)（XY-DOC-00，v1.8）** —— 查文档、看状态、追溯变更都从这里开始。
+**唯一入口：[00-项目文档总索引](00-项目文档总索引.md)（XY-DOC-00，v1.9）** —— 查文档、看状态、追溯变更都从这里开始。
 
 | 编号 | 文档 | 说明 |
 |---|---|---|
@@ -27,6 +27,7 @@
 | XY-SPIKE-S0 | [S0 简报：语料流水线与静态兼容扫描](docs/plan/spike-reports/S0.md) | 4458 条语料统计、200 条快照、API TOP20、Rhino/WebView/登录/编码发现、验收 PASS、复现命令 |
 | XY-S2-PRE | [S2 选源预检报告](docs/plan/spike-reports/S2-precheck.md) | 179 源可达性预检；锁定 20 主选 + 候补 |
 | XY-SPIKE-S2 | [S2 简报：JS 宿主与 20 源实测](docs/plan/spike-reports/S2.md) | 10 PASS/10 FAIL；S2-A 未达（4/5、6/12、0/2、0/1）→ 退路 B；S2-B–E 对照；失败归因与局限 |
+| XY-SPIKE-S2-EXP | [S2 扩大抽样实测报告](docs/plan/spike-reports/S2-expanded.md) | 120 源分层抽样预检（OK 29/HOME_ONLY 15）；44 可达源实测 5 PASS/4 PARTIAL/35 FAIL，失败以站点/出口环境为主 |
 | XY-ADR-0000 | [ADR 模板与决策索引 v1.0](docs/adr/XY-ADR-0000_ADR模板与决策索引_v1.0.md) | 决策记录规则与台账 |
 | XY-ADR-0001 | [项目许可 GPL-3.0-or-later](docs/adr/XY-ADR-0001_项目许可_GPL-3.0-or-later_v1.0.md) | 许可决策 |
 | XY-ADR-0002 | [核心语言路线](docs/adr/XY-ADR-0002_核心语言路线_全Rust核心与Go工具链_v1.0.md) | 全 Rust 核心；Go 仅用于不进安装包的兼容性工具链 |
@@ -35,7 +36,7 @@
 
 ```
 .
-├── 00-项目文档总索引.md          # XY-DOC-00，唯一文档入口（v1.8）
+├── 00-项目文档总索引.md          # XY-DOC-00，唯一文档入口（v1.9）
 ├── LICENSE  NOTICE               # GPL-3.0-or-later 许可与第三方声明
 ├── docs/
 │   ├── design/   plan/   compat/  spec/  adr/  test/  runbook/  guide/

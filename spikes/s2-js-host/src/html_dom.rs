@@ -7,6 +7,7 @@ enum Idx {
     Single(i64),
     Range(i64, i64),
     Exclude(i64),
+    ExcludeMany(Vec<i64>),
 }
 
 #[derive(Debug, Clone)]
@@ -44,6 +45,14 @@ fn parse_index_suffix(tok: &str) -> (String, Idx) {
         if !head.is_empty() && !num.is_empty() && num.chars().all(|c| c.is_ascii_digit()) {
             if let Ok(n) = num.parse::<i64>() {
                 return (head.to_string(), Idx::Exclude(n));
+            }
+        }
+        // Legado 扩展：`sel!-1:-2:-3` 排除多个负索引
+        if !head.is_empty() && num.contains(':') {
+            let nums: Vec<i64> = num.split(':').filter_map(|x| x.parse::<i64>().ok()).collect();
+            let parts = num.split(':').count();
+            if parts > 1 && nums.len() == parts {
+                return (head.to_string(), Idx::ExcludeMany(nums));
             }
         }
     }
@@ -197,6 +206,16 @@ fn apply_idx<'a>(items: Vec<ElementRef<'a>>, idx: &Idx) -> Vec<ElementRef<'a>> {
                 .into_iter()
                 .enumerate()
                 .filter(|(i, _)| *i as i64 != real)
+                .map(|(_, e)| e)
+                .collect()
+        }
+        Idx::ExcludeMany(ns) => {
+            let len = items.len() as i64;
+            let reals: Vec<i64> = ns.iter().map(|n| if *n < 0 { len + *n } else { *n }).collect();
+            items
+                .into_iter()
+                .enumerate()
+                .filter(|(i, _)| !reals.contains(&(*i as i64)))
                 .map(|(_, e)| e)
                 .collect()
         }

@@ -140,7 +140,8 @@ fn decode_bytes(bytes: &[u8], declared: Option<&str>, hint: Option<&str>) -> (St
 
 pub fn fetch(spec: &FetchSpec) -> Result<HttpResponse, String> {
     let mut last_err = String::new();
-    for attempt in 0..3 {
+    let max_attempts: usize = std::env::var("S2_HTTP_ATTEMPTS").ok().and_then(|v| v.parse().ok()).filter(|n| *n >= 1 && *n <= 5).unwrap_or(3);
+    for attempt in 0..max_attempts {
         let agent = ureq::AgentBuilder::new()
             .timeout(Duration::from_secs(spec.timeout_secs))
             .redirects(5)
@@ -177,7 +178,7 @@ pub fn fetch(spec: &FetchSpec) -> Result<HttpResponse, String> {
             }
             Err(ureq::Error::Status(code, r)) => {
                 // 503（上游连接失败/瞬断）重试；其它非 2xx 直接读取响应体交给上层判定
-                if code == 503 && attempt < 2 {
+                if code == 503 && attempt + 1 < max_attempts {
                     last_err = format!("http_status_503");
                     std::thread::sleep(Duration::from_millis(400));
                     continue;
@@ -186,7 +187,7 @@ pub fn fetch(spec: &FetchSpec) -> Result<HttpResponse, String> {
             }
             Err(e) => {
                 last_err = format!("http_error: {e}");
-                if attempt < 2 {
+                if attempt + 1 < max_attempts {
                     std::thread::sleep(Duration::from_millis(350));
                     continue;
                 }
