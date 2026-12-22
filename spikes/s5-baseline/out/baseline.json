@@ -1,0 +1,137 @@
+{
+  "generated": "2026-12-22",
+  "commit": "2bbb465 (S4) + 本报告提交",
+  "linux_env": {
+    "os": "Linux 6.6.95 x86_64 (VM)",
+    "cpu_cores": 2,
+    "ram_mb": 4032,
+    "rustc": "1.100.1"
+  },
+  "android_device": {
+    "model": "Redmi K40",
+    "android": "12–13 (SDK 34+ 回调已实现)",
+    "arch": "arm64-v8a",
+    "apk": "星阅Phase0.apk v2",
+    "apk_sha256_16": "2111f4e8854ed77b",
+    "apk_bytes": 11059951
+  },
+  "metrics": [
+    {
+      "id": "M1",
+      "name": "冷启动（到书架可交互）",
+      "target": "Windows ≤600ms；Android ≤800ms（30 次 P50/P90）",
+      "status": "未采集",
+      "measured": null,
+      "n": 0,
+      "gap": "未在红米 K40 执行 30 次 am start -W；无 Windows 参考机",
+      "action": "A1/A3"
+    },
+    {
+      "id": "M2",
+      "name": "阅读内存（30 分钟 20 万字）",
+      "target": "Android PSS 峰值 ≤180MB；Windows 工作集 ≤150MB",
+      "status": "部分（仅代理值）",
+      "measured": {
+        "android_pss_30min_peak_mb": null,
+        "k40_page_scene_200k_upper_mb": 14.1,
+        "k40_page_index_200k_kb": 113.3,
+        "linux_s3render_proc_peak_rss_kb": 76000,
+        "linux_s3render_peak_note": "含 11MB 测试字体、20 万字 500 页布局 + PNG 编码"
+      },
+      "n": 0,
+      "gap": "缺 K40 30 分钟 PSS 曲线与 Windows 工作集",
+      "action": "A1/A3"
+    },
+    {
+      "id": "M3",
+      "name": "翻页响应",
+      "target": "预渲染命中 P95 ≤16.7ms；未命中（需光栅化）≤50ms（手势抬起→上屏）",
+      "status": "部分（分段指标）",
+      "measured": {
+        "k40_flip_request_p50_ms": 0.3,
+        "k40_flip_request_p95_ms": 0.6,
+        "k40_flip_request_n": 55,
+        "k40_flip_request_note": "切图请求耗时，不含上屏",
+        "k40_raster_vello_p50_ms": 10.1,
+        "k40_raster_vello_p90_ms": 10.2,
+        "k40_raster_n": 30,
+        "linux_raster_vello_median_ms": 4.42
+      },
+      "n": 55,
+      "gap": "缺手势抬起→新页图上屏端到端 tracing span（S1-B 硬门槛未实测）",
+      "action": "A1"
+    },
+    {
+      "id": "M4",
+      "name": "章节首屏排版（3000 字）",
+      "target": "Windows ≤150ms；Android ≤250ms",
+      "status": "Android 通过；Linux 通过；Windows 未测",
+      "measured": {
+        "k40_p50_ms": 2.8,
+        "k40_p90_ms": 5.4,
+        "k40_n": 30,
+        "linux_median_ms": 1.35,
+        "linux_pages": 8,
+        "linux_n": 7
+      },
+      "n": 30,
+      "gap": "无 Windows 参考机数据",
+      "action": "A3"
+    },
+    {
+      "id": "M5",
+      "name": "JS 宿主开销",
+      "target": "空脚本启动 ≤5ms；典型 java.ajax 脚本额外开销 ≤10ms（除网络）",
+      "status": "空脚本通过；ajax 未测",
+      "measured": {
+        "empty_script_p50_ms": 2.22,
+        "empty_script_p90_ms": 2.45,
+        "empty_script_max_ms": 2.53,
+        "empty_script_n": 30,
+        "java_ajax_extra_ms": null
+      },
+      "n": 30,
+      "gap": "java.ajax 除网络外宿主开销未单测",
+      "action": "A4"
+    },
+    {
+      "id": "M6",
+      "name": "多源搜索",
+      "target": "10 源并发搜索 P90 ≤6s（视网络）",
+      "status": "未采集",
+      "measured": {
+        "concurrent_10_sources_p90_s": null
+      },
+      "n": 0,
+      "gap": "S2 只做了 20 源单源 harness 通过/失败统计，未实现 10 源并发埋点",
+      "action": "A5"
+    },
+    {
+      "id": "M7",
+      "name": "包体",
+      "target": "Android arm64 APK ≤25MB；Windows 安装包 ≤20MB",
+      "status": "Android 通过；Windows 未测",
+      "measured": {
+        "android_apk_bytes": 11059951,
+        "android_apk_mb": 11.06,
+        "windows_installer_mb": null
+      },
+      "n": 1,
+      "gap": "尚无 Windows 打包产物与安装器",
+      "action": "A3"
+    },
+    {
+      "id": "M8",
+      "name": "帧率",
+      "target": "滚动/动画期间 ≥60fps（低端机可降级无动画）",
+      "status": "未采集",
+      "measured": {
+        "fps_p50": null,
+        "fps_p90": null
+      },
+      "n": 0,
+      "gap": "未抓取 dumpsys gfxinfo framestats/Perfetto；自动翻页 50 次仅确认完成，无帧时间数据",
+      "action": "A1"
+    }
+  ]
+}
