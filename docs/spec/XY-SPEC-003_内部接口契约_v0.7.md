@@ -1,9 +1,9 @@
-# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v0.6
+# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v0.7
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-003 |
-| 版本 | v0.6（Phase 1a 1a-2 实现同步修订） |
+| 版本 | v0.7（Phase 1a 1a-2 实现同步修订：T13 正文缓存接口） |
 | 状态 | 评审中 |
 | 关联 | XY-DESIGN-001 §3.2/§3.3/§3.5/§4；XY-COMPAT-001 v0.4；XY-SPEC-001；XY-PLAN-004 v1.1（Android 优先） |
 
@@ -89,6 +89,29 @@ pub trait TtsEngine: Send + Sync {
 }
 ```
 
+### 2.5 `ContentCache` 与 `SourceEngine::content`（xy-source，T13）
+
+```rust
+pub fn content_cache_key(book_url: &str, chapter_url: &str) -> String;
+
+pub trait ContentCache: Send + Sync {
+    fn get(&self, key: &str) -> Result<Option<String>, XyError>;
+    fn put(&self, key: &str, content: &str) -> Result<(), XyError>;
+}
+
+pub struct ContentOutcome {
+    pub title: String,
+    pub content: String,
+    pub from_cache: bool,
+    pub pages: usize,
+}
+```
+
+- 缓存键为 `book_url + "\n" + chapter_url`（规范化后的章节 URL）；只缓存成功清洗并通过 50 字阈值的正文。命中时 `from_cache=true`、`pages=0`，不发起网络请求。
+- `MemoryContentCache` 为进程内实现（测试/CLI 冒烟）；持久化由上层在 `xy-storage` 按 `chapter_cache(book_id, idx, content)` 适配，`xy-source` 不反向依赖存储。
+- `SourceEngine::content(source, book_url, chapter_url, chapter_title, chapter_options, cancel)` 支持 `ruleContent.title/content/nextContentUrl`、章节 `,{options}`（headers/charset 等）透传、多页正文拼接（上限 `CONTENT_MAX_PAGES = 10`）、去脚本/样式/注释/标签与块级换行、实体解码、有效正文 ≥50 字校验；错误统一带 `stage=content`、`field`、`rule` 与 2KB `response_snippet`。
+- 正文下一页沿用前页请求头与非显式覆盖时的 charset；循环 URL 去重；`chapter_options` 中的 headers 优先于书源默认 header。
+
 ## 3. 错误模型（xy-domain）
 
 ```rust
@@ -162,3 +185,4 @@ pub enum XyError {
 |---|---|---|
 | 2026-12-22 | v0.5 | Phase 1a 1a-1 冻结草案（Android 优先修订） |
 | 2026-12-22 | v0.6 | 1a-2 实现同步：`XyError::Script` 补 `rule`/`response_snippet` 字段（与代码一致）；记录 `xy-rule` JS 钩子与 `JsEvaluator` 实现关系；明确 `Rule/Script` 诊断字段与 `Network` 上下文分工 |
+| 2026-12-22 | v0.7 | T13 实现同步：新增 `ContentCache` trait、`MemoryContentCache`、`content_cache_key` 与 `ContentOutcome`；记录 `SourceEngine::content` 的正文分页/清洗/50 字阈值/缓存命中语义 |

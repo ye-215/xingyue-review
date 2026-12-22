@@ -1,12 +1,15 @@
 //! T11/T12 离线 fixture 端到端：本地 HTTP stub → 解码 → 规则/JS → DTO。
 use std::io::{Read, Write};
 use std::net::TcpListener;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::thread;
 
 use serde_json::json;
 use xy_domain::{BookSource, CancelToken, SourcePhase, XyError};
-use xy_source::{SearchVia, SourceEngine};
+use xy_source::{MemoryContentCache, SearchVia, SourceEngine};
+
+static STATIC_CACHE_HITS: AtomicUsize = AtomicUsize::new(0);
 
 fn gbk(s: &str) -> Vec<u8> {
     let (cow, _, _) = encoding_rs::GB18030.encode(s);
@@ -53,6 +56,22 @@ fn base_url() -> &'static str {
                     "/gbk/explore/1" => (200, "text/html; charset=gbk", gbk(&gbk_search_html())),
                     "/gbk/book/1" => (200, "text/html; charset=gbk", gbk(&gbk_detail_html())),
                     "/gbk/toc/1" => (200, "text/html; charset=gbk", gbk(&gbk_toc_html())),
+                    "/static/ch/1" => (200, "text/html; charset=utf-8", static_ch1_html().into_bytes()),
+                    "/static/ch/2" => (200, "text/html; charset=utf-8", static_ch2_html().into_bytes()),
+                    "/static/ch/short" => (200, "text/html; charset=utf-8", "<div class=\"content\">太短了</div>".as_bytes().to_vec()),
+                    "/static/ch/cache" => {
+                        STATIC_CACHE_HITS.fetch_add(1, Ordering::SeqCst);
+                        (200, "text/html; charset=utf-8", static_cache_html().into_bytes())
+                    }
+                    "/static/ch/opt" => {
+                        if req.to_ascii_lowercase().contains("referer: r") {
+                            (200, "text/html; charset=utf-8", static_opt_html().into_bytes())
+                        } else {
+                            (403, "text/plain; charset=utf-8", b"missing referer".to_vec())
+                        }
+                    }
+                    "/js/ch/1" => (200, "application/json; charset=utf-8", js_chapter().to_string().into_bytes()),
+                    "/gbk/ch/1" => (200, "text/html; charset=gbk", gbk(&gbk_content_html())),
                     "/empty/toc" => (200, "text/html; charset=utf-8", "<div class=\"nothing\">空目录页</div>".as_bytes().to_vec()),
                     _ => (404, "text/plain; charset=utf-8", b"not found".to_vec()),
                 };
@@ -104,6 +123,31 @@ fn js_detail() -> serde_json::Value {
 fn js_toc() -> serde_json::Value {
     json!({"chapters":[{"title":"J章1","url":"/js/ch/1"},{"title":"J章2","url":"/js/ch/2"}]})
 }
+fn static_ch1_html() -> String {
+    r#"<html><body><h1 class="ctitle">第一章 标题</h1>
+    <div class="content"><p>山雨欲来风满楼，少年提剑出江南。长街灯火照归人，一夜春风吹又生。</p>
+    <p>第一行<br/>第二行 R&amp;D 实体解码测试，正文内容需要足够长以通过五十字阈值校验。</p>
+    <script>alert("x")</script><style>.x{color:red}</style><!-- comment -->
+    </div><a class="next" href="/static/ch/2">下一页</a></body></html>"#.to_string()
+}
+fn static_ch2_html() -> String {
+    r#"<html><body><div class="content"><p>第二页内容在此继续展开，风吹过山岗与河流，故事仍未结束。</p>
+    <p>补充后续段落，确保多页正文拼接后的清洗结果自然连贯且不含标签。</p></div></body></html>"#.to_string()
+}
+fn static_cache_html() -> String {
+    r#"<html><body><div class="content"><p>缓存章节正文内容，用于验证第二次请求直接命中缓存而不再访问网络。</p>
+    <p>这里还有第二段文字，保证有效字数超过五十个字符的阈值要求。</p></div></body></html>"#.to_string()
+}
+fn static_opt_html() -> String {
+    r#"<html><body><div class="content"><p>请求头透传测试正文，章节 options 中的 Referer 应当随请求发出。</p>
+    <p>如果没有携带正确的请求头，本地桩服务器会返回四零三错误。</p></div></body></html>"#.to_string()
+}
+fn js_chapter() -> serde_json::Value {
+    json!({"chapter":{"title":"J章1 标题","content":"<p>JSON接口返回的第一段正文内容，测试正文链路清洗与实体解码R&amp;D。</p><p>第二段内容继续补充字数，确保有效正文超过五十个字符的阈值要求。</p>"}})
+}
+fn gbk_content_html() -> String {
+    r#"<html><body><h1 class="ct">中文章节一</h1><div class="content"><p>这是GBK编码的正文第一段内容，用来验证章节正文链路的编码解码与清洗。</p><p>第二段正文继续补充字数，确保清洗之后的有效正文超过五十个字符。</p></div></body></html>"#.to_string()
+}
 fn gbk_search_html() -> String {
     r#"<html><body><div class="b"><a href="/gbk/book/1">中文书</a><span class="au">作者甲</span></div></body></html>"#.to_string()
 }
@@ -139,7 +183,9 @@ fn static_source() -> BookSource {
             "chapterList":"class.chapter","chapterName":"tag.a@text","chapterUrl":"tag.a@href",
             "nextTocUrl":"class.next@href"
         }).to_string(),
-        rule_content_json: String::new(),
+        rule_content_json: json!({
+            "content":"class.content@html","title":"class.ctitle@text","nextContentUrl":"class.next@href"
+        }).to_string(),
         ..Default::default()
     }
 }
@@ -167,7 +213,9 @@ fn js_source() -> BookSource {
         rule_toc_json: json!({
             "chapterList":"@json:$.chapters[*]","chapterName":"@json:$.title","chapterUrl":"@json:$.url"
         }).to_string(),
-        rule_content_json: String::new(),
+        rule_content_json: json!({
+            "content":"@json:$.chapter.content","title":"@json:$.chapter.title"
+        }).to_string(),
         ..Default::default()
     }
 }
@@ -186,6 +234,9 @@ fn gbk_source() -> BookSource {
         rule_book_info_json: json!({"name":"class.t@text","author":"class.a@text","tocUrl":"class.c@href"}).to_string(),
         rule_toc_json: json!({
             "chapterList":"class.ch","chapterName":"tag.a@text","chapterUrl":"tag.a@href"
+        }).to_string(),
+        rule_content_json: json!({
+            "content":"class.content@html","title":"class.ct@text"
         }).to_string(),
         ..Default::default()
     }
@@ -354,5 +405,111 @@ fn cancelled_stage_short_circuits() {
     tok.cancel();
     assert!(matches!(e.search(&src, "k", 1, tok.clone()), Err(XyError::Cancelled)));
     assert!(matches!(e.detail(&src, &format!("{}/static/book/1", base_url()), tok.clone()), Err(XyError::Cancelled)));
-    assert!(matches!(e.toc(&src, "book", Some(&format!("{}/static/toc/1", base_url())), tok), Err(XyError::Cancelled)));
+    assert!(matches!(e.toc(&src, "book", Some(&format!("{}/static/toc/1", base_url())), tok.clone()), Err(XyError::Cancelled)));
+    assert!(matches!(
+        e.content(&src, &format!("{}/static/book/1", base_url()), &format!("{}/static/ch/1", base_url()), "第一章", None, tok),
+        Err(XyError::Cancelled)
+    ));
+}
+
+#[test]
+fn three_fixture_sources_content_and_pagination() {
+    let e = engine();
+    let b = base_url();
+
+    let src = static_source();
+    let out = e.content(&src, &format!("{b}/static/book/1"), &format!("{b}/static/ch/1"), "第一章 惊蛰", None, CancelToken::new()).unwrap();
+    assert_eq!(out.title, "第一章 标题");
+    assert_eq!(out.pages, 2, "nextContentUrl 应拼接连载第二页");
+    assert!(!out.from_cache);
+    assert!(out.content.contains("山雨欲来风满楼"));
+    assert!(out.content.contains("第二页内容"));
+    assert!(out.content.contains("R&D"), "HTML 实体应解码");
+    assert!(out.content.contains('\n'), "块级标签应保留段落换行");
+    assert!(!out.content.contains("alert"), "script 应被移除");
+    assert!(!out.content.contains("color:red"), "style 应被移除");
+    assert!(!out.content.contains("<p>"), "标签应被去除");
+
+    let src = js_source();
+    let out = e.content(&src, &format!("{b}/js/book/1"), &format!("{b}/js/ch/1"), "回退标题", None, CancelToken::new()).unwrap();
+    assert_eq!(out.title, "J章1 标题");
+    assert_eq!(out.pages, 1);
+    assert!(out.content.contains("JSON接口返回"));
+    assert!(out.content.contains("R&D"));
+    assert!(!out.content.contains("<p>"));
+
+    let src = gbk_source();
+    let out = e.content(&src, &format!("{b}/gbk/book/1"), &format!("{b}/gbk/ch/1"), "第一章", None, CancelToken::new()).unwrap();
+    assert_eq!(out.title, "中文章节一");
+    assert_eq!(out.pages, 1);
+    assert!(out.content.contains("GBK编码的正文"));
+    assert!(out.content.contains("超过五十个字符"));
+}
+
+#[test]
+fn content_cache_hit_avoids_second_request() {
+    STATIC_CACHE_HITS.store(0, Ordering::SeqCst);
+    let cache = Arc::new(MemoryContentCache::new());
+    let e = SourceEngine::permissive(Some(Arc::new(xy_js::QuickJsEvaluator::new()))).unwrap().with_cache(cache.clone());
+    let src = static_source();
+    let b = base_url();
+    let book = format!("{b}/static/book/1");
+    let ch = format!("{b}/static/ch/cache");
+
+    let first = e.content(&src, &book, &ch, "缓存章节", None, CancelToken::new()).unwrap();
+    assert!(!first.from_cache);
+    assert_eq!(first.pages, 1);
+    assert_eq!(first.title, "缓存章节", "无 title 规则命中时回退章节标题");
+    assert!(first.content.contains("缓存章节正文"));
+
+    let second = e.content(&src, &book, &ch, "缓存章节", None, CancelToken::new()).unwrap();
+    assert!(second.from_cache);
+    assert_eq!(second.pages, 0);
+    assert_eq!(second.content, first.content);
+    assert_eq!(STATIC_CACHE_HITS.load(Ordering::SeqCst), 1, "缓存命中不得重复请求");
+    assert_eq!(cache.hits(), 1);
+    assert_eq!(cache.misses(), 1);
+    assert_eq!(cache.puts(), 1);
+    assert_eq!(cache.len(), 1);
+}
+
+#[test]
+fn content_passes_chapter_options_headers() {
+    let e = engine();
+    let src = static_source();
+    let b = base_url();
+    let opts = json!({"headers":{"Referer":"r"}});
+    let out = e.content(&src, &format!("{b}/static/book/1"), &format!("{b}/static/ch/opt"), "带选项章节", Some(&opts), CancelToken::new())
+        .expect("chapter options 中的 Referer 应随正文请求发送");
+    assert!(out.content.contains("请求头透传测试正文"));
+}
+
+#[test]
+fn content_short_or_missing_rule_is_diagnosable() {
+    let e = engine();
+    let src = static_source();
+    let b = base_url();
+    let err = e.content(&src, &format!("{b}/static/book/1"), &format!("{b}/static/ch/short"), "短章", None, CancelToken::new()).unwrap_err();
+    match &err {
+        XyError::Rule { stage, field, rule, message, response_snippet } => {
+            assert_eq!(*stage, SourcePhase::Content);
+            assert_eq!(field, "content");
+            assert_eq!(rule, "clean_content");
+            assert!(message.contains("有效正文过短"));
+            assert!(response_snippet.contains("太短了"));
+        }
+        other => panic!("unexpected: {other:?}"),
+    }
+
+    let mut no_rule = src.clone();
+    no_rule.rule_content_json = String::new();
+    let err = e.content(&no_rule, &format!("{b}/static/book/1"), &format!("{b}/static/ch/1"), "第一章", None, CancelToken::new()).unwrap_err();
+    match err {
+        XyError::Rule { stage, field, message, .. } => {
+            assert_eq!(stage, SourcePhase::Content);
+            assert_eq!(field, "content");
+            assert!(message.contains("未配置 content"));
+        }
+        other => panic!("unexpected: {other:?}"),
+    }
 }

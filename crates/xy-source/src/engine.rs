@@ -1,26 +1,29 @@
-//! 书源链路执行器（T11 Search/Explore、T12 Detail/Toc）：网络 → 解码 → 规则求值 → DTO 输出。
+//! 书源链路执行器（T11 Search/Explore、T12 Detail/Toc、T13 Content）：网络 → 解码 → 规则求值 → DTO 输出。
 
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use serde_json::Value;
+use serde_json::{json, Map, Value};
 use xy_domain::{
     Book, BookOrigin, BookSource, CancelToken, Chapter, JsEvaluator, SearchItem, SourcePhase, XyError,
 };
 use xy_net::{HttpClient, HttpRequest, HttpResponse};
 use xy_rule::{eval_field, eval_list, eval_string, Item};
 
-use crate::content::clean_content;
+use crate::cache::{content_cache_key, ContentCache};
+use crate::content::{clean_content, ensure_min_content, MIN_CONTENT_CHARS};
 use crate::context::StageContext;
-use crate::rules::{BookInfoRule, SearchRule, TocRule};
+use crate::rules::{BookInfoRule, ContentRule, SearchRule, TocRule};
 use crate::url::{
-    analyze_explore_url, analyze_search_url, split_url_and_options, AnalyzedUrl,
+    analyze_explore_url, analyze_search_url, analyze_url, split_url_and_options, AnalyzedUrl, UrlVars,
 };
 
 /// 单次列表解析最多返回条目，防止异常书源拖垮内存。
 pub const SEARCH_RESULT_LIMIT: usize = 100;
 /// 目录分页最大页数保护。
 pub const TOC_MAX_PAGES: usize = 5;
+/// 正文下一页最大页数保护（`ruleContent.nextContentUrl`）。
+pub const CONTENT_MAX_PAGES: usize = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SearchVia {
@@ -52,19 +55,37 @@ pub struct TocOutcome {
     pub chapter_options: Vec<Value>,
 }
 
+#[derive(Debug, Clone)]
+pub struct ContentOutcome {
+    /// 优先取 `ruleContent.title`，缺失/为空时回退调用方传入的章节标题。
+    pub title: String,
+    /// 已清洗并拼接的正文（正文分页以 `\n` 连接）。
+    pub content: String,
+    pub from_cache: bool,
+    /// 实际抓取的正文页数；缓存命中时为 0。
+    pub pages: usize,
+}
+
 pub struct SourceEngine {
     http: HttpClient,
     js: Option<Arc<dyn JsEvaluator>>,
+    cache: Option<Arc<dyn ContentCache>>,
 }
 
 impl SourceEngine {
     pub fn new(http: HttpClient, js: Option<Arc<dyn JsEvaluator>>) -> Self {
-        Self { http, js }
+        Self { http, js, cache: None }
     }
 
     /// 书源兼容模式客户端（忽略书源站点的自签/过期证书）+ 可选 JS 求值器。
     pub fn permissive(js: Option<Arc<dyn JsEvaluator>>) -> Result<Self, XyError> {
-        Ok(Self { http: HttpClient::permissive()?, js })
+        Ok(Self { http: HttpClient::permissive()?, js, cache: None })
+    }
+
+    /// 挂接正文缓存；命中时直接返回缓存正文且不发网络请求。
+    pub fn with_cache(mut self, cache: Arc<dyn ContentCache>) -> Self {
+        self.cache = Some(cache);
+        self
     }
 
     fn js_ref(&self) -> Option<&dyn JsEvaluator> {
@@ -185,9 +206,7 @@ impl SourceEngine {
                     return Ok(out);
                 }
                 Err(XyError::Cancelled) => return Err(XyError::Cancelled),
-                Err(e) => {
-                    if last_err.is_none() { last_err = Some(e); }
-                }
+                Err(e) if last_err.is_none() => last_err = Some(e),
                 _ => {}
             }
         }
@@ -460,6 +479,148 @@ impl SourceEngine {
         }
         Ok(TocOutcome { toc_url: initial, chapters, chapter_options })
     }
+
+    // ---------- T13：正文 / 正文缓存 ----------
+
+    /// 正文抓取（T13）：支持 `ruleContent.title/content/nextContentUrl`、章节 options 透传、
+    /// 多页正文拼接（上限 [`CONTENT_MAX_PAGES`]）、清洗与 50 字阈值校验，并接入可选正文缓存。
+    ///
+    /// 缓存命中时直接返回已清洗正文（`from_cache=true`、`pages=0`），不发起网络请求。
+    pub fn content(
+        &self,
+        source: &BookSource,
+        book_url: &str,
+        chapter_url: &str,
+        chapter_title: &str,
+        chapter_options: Option<&Value>,
+        cancel: CancelToken,
+    ) -> Result<ContentOutcome, XyError> {
+        if cancel.is_cancelled() { return Err(XyError::Cancelled); }
+        let book_url = xy_net::resolve_url(&source.url, book_url.trim());
+        let (raw_base, embedded_opts) = split_url_and_options(chapter_url);
+        if raw_base.trim().is_empty() {
+            return Err(XyError::rule(SourcePhase::Content, "chapterUrl", "", "章节 URL 为空", ""));
+        }
+        let initial_abs = xy_net::resolve_url(&source.url, raw_base.trim());
+        let merged_opts = merge_options(embedded_opts, chapter_options);
+        let initial_analyzed = analyze_content_url(
+            &initial_abs, merged_opts.as_ref(), source,
+            &UrlVars { key: String::new(), search_key: String::new(), page: 1, base_url: initial_abs.clone() },
+            self.js_ref(), &cancel,
+        )?;
+        let cache_key = content_cache_key(&book_url, &initial_analyzed.url);
+        if let Some(cache) = &self.cache {
+            if let Some(cached) = cache.get(&cache_key)? {
+                return Ok(ContentOutcome {
+                    title: chapter_title.trim().to_string(),
+                    content: cached,
+                    from_cache: true,
+                    pages: 0,
+                });
+            }
+        }
+
+        let rules = ContentRule::for_source(source);
+        if rules.content.trim().is_empty() {
+            return Err(XyError::rule(SourcePhase::Content, "content", "", "ruleContent 未配置 content", ""));
+        }
+
+        let book_json = json!({"bookUrl": book_url, "book_url": book_url});
+        let chapter_json = json!({"title": chapter_title, "url": initial_abs.clone(), "chapterUrl": initial_abs.clone()});
+        let ctx = StageContext::for_content(source, &initial_abs, chapter_title, book_json, chapter_json, cancel);
+        let mut current_resp = self.fetch_analyzed(&initial_analyzed, &ctx.cancel)?;
+        self.prepare_env(&ctx, &current_resp, Some(&initial_analyzed.headers));
+        let mut prev_headers = initial_analyzed.headers.clone();
+        let mut prev_charset = initial_analyzed.charset.clone();
+
+        let mut title = chapter_title.trim().to_string();
+        let mut pages_content: Vec<String> = Vec::new();
+        let mut seen: HashSet<String> = HashSet::new();
+        seen.insert(ctx.env.borrow().base_url.clone());
+        let mut pages = 0usize;
+
+        loop {
+            if ctx.cancel.is_cancelled() { return Err(XyError::Cancelled); }
+            pages += 1;
+            let (html, kind, base) = {
+                let g = ctx.env.borrow();
+                (g.content.clone(), g.content_kind, g.base_url.clone())
+            };
+
+            if pages == 1 && !rules.title.trim().is_empty() {
+                let t = eval_string(&ctx.env, &rules.title, &html, kind, &base)
+                    .map_err(|e| XyError::rule(SourcePhase::Content, "title", &rules.title, e, &self.error_snippet(&current_resp)))?
+                    .trim().to_string();
+                if !t.is_empty() { title = t; }
+            }
+
+            let extracted = eval_string(&ctx.env, &rules.content, &html, kind, &base)
+                .map_err(|e| XyError::rule(SourcePhase::Content, "content", &rules.content, e, &self.error_snippet(&current_resp)))?;
+            let cleaned = clean_content(&extracted);
+            if !cleaned.is_empty() { pages_content.push(cleaned); }
+
+            if pages >= CONTENT_MAX_PAGES || rules.next_content_url.trim().is_empty() { break; }
+            let next_raw = eval_string(&ctx.env, &rules.next_content_url, &html, kind, &base)
+                .map_err(|e| XyError::rule(SourcePhase::Content, "nextContentUrl", &rules.next_content_url, e, &self.error_snippet(&current_resp)))?;
+            let (next_base, _) = split_url_and_options(&next_raw);
+            let next_line = next_base.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+            if next_line.is_empty() { break; }
+            let next_url = xy_net::resolve_url(&base, next_line);
+            if !seen.insert(next_url.clone()) { break; }
+            let (_, next_opts) = split_url_and_options(&next_raw);
+            let next_has_charset = next_opts.as_ref().and_then(|v| v.get("charset")).is_some();
+            let mut next_analyzed = analyze_content_url(
+                &next_url, next_opts.as_ref(), source,
+                &UrlVars { key: String::new(), search_key: String::new(), page: pages as i64, base_url: base.clone() },
+                self.js_ref(), &ctx.cancel,
+            )?;
+            let mut merged_headers = prev_headers.clone();
+            for (k, v) in next_analyzed.headers.drain(..) {
+                merged_headers.retain(|(ek, _)| !ek.eq_ignore_ascii_case(&k));
+                merged_headers.push((k, v));
+            }
+            next_analyzed.headers = merged_headers;
+            if !next_has_charset { next_analyzed.charset = prev_charset.clone(); }
+            let resp = self.fetch_analyzed(&next_analyzed, &ctx.cancel)?;
+            self.prepare_env(&ctx, &resp, Some(&next_analyzed.headers));
+            prev_headers = next_analyzed.headers.clone();
+            prev_charset = next_analyzed.charset.clone();
+            current_resp = resp;
+        }
+
+        let content = pages_content.join("\n");
+        ensure_min_content(&content, &current_resp.text, MIN_CONTENT_CHARS)?;
+        if let Some(cache) = &self.cache {
+            cache.put(&cache_key, &content)?;
+        }
+        Ok(ContentOutcome { title, content, from_cache: false, pages })
+    }
+}
+
+fn merge_options(embedded: Option<Value>, explicit: Option<&Value>) -> Option<Value> {
+    let mut base: Map<String, Value> = match embedded {
+        Some(Value::Object(m)) => m,
+        _ => Map::new(),
+    };
+    if let Some(Value::Object(extra)) = explicit {
+        for (k, v) in extra { base.insert(k.clone(), v.clone()); }
+    }
+    if base.is_empty() { None } else { Some(Value::Object(base)) }
+}
+
+fn analyze_content_url(
+    url: &str,
+    options: Option<&Value>,
+    source: &BookSource,
+    vars: &UrlVars,
+    js: Option<&dyn JsEvaluator>,
+    cancel: &CancelToken,
+) -> Result<AnalyzedUrl, XyError> {
+    let raw = match options {
+        Some(v) if v.is_object() => format!("{},{}", url, serde_json::to_string(v).unwrap_or_default()),
+        _ => url.to_string(),
+    };
+    analyze_url(&raw, source, SourcePhase::Content, vars, js, Some(cancel))
 }
 
 fn truthy_rule(ctx: &StageContext, rule: &str, item: &Item, base: &str, field: &str, resp: &HttpResponse) -> Result<bool, XyError> {

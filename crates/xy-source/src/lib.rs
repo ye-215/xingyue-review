@@ -1,8 +1,9 @@
-//! 星阅书源阶段基座（XY-PLAN-004 T10）。
+//! 星阅书源阶段基座与链路执行器（XY-PLAN-004 T10–T13）。
 //! - [`StageContext`]：五阶段默认变量注入（COMPAT v0.4 §10.7）与 JS bindings；
 //! - [`url`]：`AnalyzeUrl` 子集（搜索词按 charset 编码、模板算术/JS 求值、`,{options}`）；
 //! - [`content`]：正文清洗最小集与 50 字阈值校验。
 
+pub mod cache;
 pub mod content;
 pub mod context;
 pub mod engine;
@@ -10,8 +11,9 @@ pub mod rules;
 pub mod url;
 
 pub use content::{clean_content, decode_entities, effective_char_count, ensure_min_content, MIN_CONTENT_CHARS};
+pub use cache::{content_cache_key, shared_memory_cache, ContentCache, MemoryContentCache};
 pub use context::{normalize_page, source_json, StageContext};
-pub use engine::{DetailOutcome, SearchOutcome, SearchVia, SourceEngine, TocOutcome};
+pub use engine::{ContentOutcome, DetailOutcome, SearchOutcome, SearchVia, SourceEngine, TocOutcome, CONTENT_MAX_PAGES};
 pub use rules::{BookInfoRule, ContentRule, SearchRule, TocRule};
 pub use url::{
     analyze_explore_url, analyze_search_url, analyze_url, eval_arith, java_url_encode,
