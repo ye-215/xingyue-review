@@ -356,7 +356,7 @@ impl Storage {
         for s in sources {
             match serde_json::from_str::<Value>(&s.raw_json) {
                 Ok(v) if v.is_object() => arr.push(v),
-                _ => arr.push(serde_json::json!({ "bookSourceUrl": s.url, "bookSourceName": s.name })),
+                _ => arr.push(export_source_fields(&s)),
             }
         }
         serde_json::to_string(&arr).map_err(|e| XyError::storage(format!("export: {e}")))
@@ -581,4 +581,45 @@ pub fn parse_legado_source(v: &Value) -> Result<BookSource> {
         last_update_time: i64v(v, "lastUpdateTime").unwrap_or(0),
         raw_json: serde_json::to_string(v).map_err(|e| XyError::parse(format!("raw_json: {e}")))?,
     })
+}
+
+/// 手工 UPSERT 且未保留 raw_json 时的导出重建：按 Legado 字段名回填全部已知字段。
+fn export_source_fields(s: &BookSource) -> Value {
+    fn put_json_str(obj: &mut serde_json::Map<String, Value>, key: &str, raw: &str) {
+        if raw.trim().is_empty() {
+            return;
+        }
+        match serde_json::from_str::<Value>(raw) {
+            Ok(v) => { obj.insert(key.to_string(), v); }
+            Err(_) => { obj.insert(key.to_string(), Value::String(raw.to_string())); }
+        }
+    }
+    let mut o = serde_json::Map::new();
+    o.insert("bookSourceUrl".into(), Value::String(s.url.clone()));
+    o.insert("bookSourceName".into(), Value::String(s.name.clone()));
+    if let Some(v) = &s.group_name { o.insert("bookSourceGroup".into(), Value::String(v.clone())); }
+    o.insert("bookSourceType".into(), serde_json::json!(s.source_type));
+    o.insert("enabled".into(), Value::Bool(s.enabled));
+    o.insert("enabledExplore".into(), Value::Bool(s.enabled_explore));
+    o.insert("enabledCookieJar".into(), Value::Bool(s.enabled_cookie_jar));
+    o.insert("customOrder".into(), serde_json::json!(s.sort_order));
+    put_json_str(&mut o, "header", &s.header_json);
+    for (key, v) in [
+        ("loginUrl", &s.login_url), ("loginUi", &s.login_ui), ("loginCheckJs", &s.login_check_js),
+        ("coverDecodeJs", &s.cover_decode_js), ("bookUrlPattern", &s.book_url_pattern),
+        ("searchUrl", &s.search_url), ("exploreUrl", &s.explore_url),
+        ("comment", &s.comment),
+    ] {
+        if let Some(v) = v { o.insert(key.into(), Value::String(v.clone())); }
+    }
+    if !s.js_lib.trim().is_empty() { o.insert("jsLib".into(), Value::String(s.js_lib.clone())); }
+    put_json_str(&mut o, "ruleSearch", &s.rule_search_json);
+    put_json_str(&mut o, "ruleExplore", &s.rule_explore_json);
+    put_json_str(&mut o, "ruleBookInfo", &s.rule_book_info_json);
+    put_json_str(&mut o, "ruleToc", &s.rule_toc_json);
+    put_json_str(&mut o, "ruleContent", &s.rule_content_json);
+    if let Some(v) = s.respond_time { o.insert("respondTime".into(), serde_json::json!(v)); }
+    if s.weight != 0.0 { o.insert("weight".into(), serde_json::json!(s.weight)); }
+    if s.last_update_time != 0 { o.insert("lastUpdateTime".into(), serde_json::json!(s.last_update_time)); }
+    Value::Object(o)
 }

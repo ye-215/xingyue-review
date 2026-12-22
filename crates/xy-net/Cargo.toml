@@ -1,0 +1,12 @@
+[package]
+name = "xy-net"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅 HTTP 网络层：rustls、重定向、字符集解码、大小上限、超时重试（XY-PLAN-004 T06）"
+
+[dependencies]
+xy-domain = { path = "../xy-domain" }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls", "gzip", "cookies"] }
+encoding_rs = "0.8"
+url = "2"

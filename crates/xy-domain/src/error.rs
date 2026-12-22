@@ -30,6 +30,10 @@ pub enum XyError {
         phase: SourcePhase,
         message: String,
         stack: String,
+        #[serde(default)]
+        rule: String,
+        #[serde(default)]
+        response_snippet: String,
     },
     #[error("parse error: {message}")]
     Parse { message: String },
@@ -71,6 +75,22 @@ impl XyError {
             url: url.into(),
             message: message.into(),
             retryable,
+        }
+    }
+
+    pub fn script(
+        phase: SourcePhase,
+        message: impl Into<String>,
+        stack: impl Into<String>,
+        rule: impl Into<String>,
+        response_body: &str,
+    ) -> Self {
+        XyError::Script {
+            phase,
+            message: message.into(),
+            stack: stack.into(),
+            rule: rule.into(),
+            response_snippet: truncate_snippet(response_body),
         }
     }
 
