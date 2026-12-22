@@ -9,9 +9,12 @@ use crate::error::XyError;
 use crate::model::SourcePhase;
 
 /// 取消令牌：所有异步阶段共享；置位后各等待点返回 `XyError::Cancelled`。
+/// `child()` 生成单向继承的子令牌：取消父令牌会同时取消子令牌，取消子令牌不影响父令牌
+/// （编排器用于单源超时隔离）。
 #[derive(Debug, Clone, Default)]
 pub struct CancelToken {
     flag: Arc<AtomicBool>,
+    parent_flag: Option<Arc<AtomicBool>>,
 }
 
 impl CancelToken {
@@ -23,6 +26,14 @@ impl CancelToken {
     }
     pub fn is_cancelled(&self) -> bool {
         self.flag.load(Ordering::SeqCst)
+            || self.parent_flag.as_ref().map(|p| p.load(Ordering::SeqCst)).unwrap_or(false)
+    }
+    /// 生成子令牌：父令牌取消时自动生效；子令牌取消不会反向影响父令牌。
+    pub fn child(&self) -> Self {
+        Self {
+            flag: Arc::new(AtomicBool::new(false)),
+            parent_flag: Some(self.flag.clone()),
+        }
     }
 }
 

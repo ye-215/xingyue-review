@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 use std::thread;
 
 use serde_json::json;
-use xy_domain::{BookSource, CancelToken, SourcePhase, XyError};
+use xy_domain::{BookSource, CancelToken, ReplaceRule, ReplaceScope, SourcePhase, XyError};
 use xy_source::{MemoryContentCache, SearchVia, SourceEngine};
 
 static STATIC_CACHE_HITS: AtomicUsize = AtomicUsize::new(0);
@@ -512,4 +512,65 @@ fn content_short_or_missing_rule_is_diagnosable() {
         }
         other => panic!("unexpected: {other:?}"),
     }
+}
+
+fn replace_rule(name: &str, pattern: &str, replacement: &str, is_regex: bool, scope: ReplaceScope, sort_order: i64, enabled: bool) -> ReplaceRule {
+    ReplaceRule {
+        id: None,
+        name: name.into(),
+        group_name: None,
+        pattern: pattern.into(),
+        replacement: replacement.into(),
+        is_regex,
+        scope,
+        enabled,
+        sort_order,
+        raw_json: "{}".into(),
+    }
+}
+
+#[test]
+fn content_applies_source_replace_regex_and_global_rules() {
+    let b = base_url();
+    let mut src = static_source();
+    src.rule_content_json = json!({
+        "content": "class.content@html",
+        "title": "class.ctitle@text",
+        "nextContentUrl": "class.next@href",
+        "replaceRegex": r"##山雨欲来风满楼##晴空万里##R&D##研发"
+    })
+    .to_string();
+    let rules = vec![
+        replace_rule("标题", "标题", "终章", false, ReplaceScope::Title, 0, true),
+        replace_rule("正文", "晴空", "长空", false, ReplaceScope::Content, 1, true),
+        replace_rule("全部", "研发", "研究", false, ReplaceScope::All, 2, true),
+        replace_rule("停用", "长空", "不应生效", false, ReplaceScope::Content, 3, false),
+    ];
+    let e = engine().with_replace_rules(rules);
+    let out = e
+        .content(&src, &format!("{b}/static/book/1"), &format!("{b}/static/ch/1"), "第一章 惊蛰", None, CancelToken::new())
+        .unwrap();
+    assert_eq!(out.title, "第一章 终章");
+    assert!(!out.content.contains("山雨欲来风满楼"), "被 replaceRegex 命中的原文应删除");
+    assert!(!out.content.contains("晴空万里"), "source replaceRegex 产物应继续被全局正文规则替换");
+    assert!(out.content.contains("长空万里"), "source replaceRegex + 全局正文替换应生效");
+    assert!(!out.content.contains("R&D") && !out.content.contains("研发"), "source replaceRegex 与全局 All 规则应替换 R&D");
+    assert!(out.content.contains("研究"), "全局 All 替换应对正文生效");
+    assert!(!out.content.contains("不应生效"), "禁用规则不得生效");
+    assert!(out.content.contains("第二页内容"), "多页拼接仍应正常");
+
+    // @js: 形式的 source replaceRegex
+    let mut jsrep = static_source();
+    jsrep.rule_content_json = json!({
+        "content": "class.content@html",
+        "title": "class.ctitle@text",
+        "nextContentUrl": "class.next@href",
+        "replaceRegex": "@js:result.replace(/山雨欲来/g,'脚本净化')"
+    })
+    .to_string();
+    let out = engine()
+        .content(&jsrep, &format!("{b}/static/book/1"), &format!("{b}/static/ch/1"), "第一章", None, CancelToken::new())
+        .unwrap();
+    assert!(out.content.contains("脚本净化风满楼"));
+    assert!(!out.content.contains("山雨欲来"));
 }

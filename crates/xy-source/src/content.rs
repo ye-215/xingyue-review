@@ -74,17 +74,21 @@ pub fn decode_entities(input: &str) -> String {
     out
 }
 
-/// 正文清洗：不依赖 DOM，保留段落换行；返回规范化文本（`\n` 分隔、无空行、首尾去空白）。
-pub fn clean_content(html: &str) -> String {
+/// HTML 规范化：去脚本/样式/注释/标签、块级换行、实体解码；保留原始空白/换行供 `replaceRegex` 匹配。
+pub fn html_to_text(html: &str) -> String {
     let no_blocks = re_script().replace_all(html, "");
     let no_comments = re_comment().replace_all(&no_blocks, "");
     let with_br = re_br().replace_all(&no_comments, "\n");
     let with_blocks = re_block().replace_all(&with_br, "\n");
     let no_tags = re_tag().replace_all(&with_blocks, "");
     let decoded = decode_entities(&no_tags);
-    let unified = decoded.replace("\r\n", "\n").replace('\r', "\n");
+    decoded.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+/// 段落清理：行内空白折叠、去空行、首尾去空白，返回 `\n` 分隔的规范化正文。
+pub fn normalize_paragraphs(text: &str) -> String {
     let mut lines = Vec::new();
-    for line in unified.split('\n') {
+    for line in text.split('\n') {
         let collapsed = re_inline_ws().replace_all(line, " ");
         let t = collapsed.trim().trim_matches('\u{3000}').trim();
         if !t.is_empty() {
@@ -92,6 +96,11 @@ pub fn clean_content(html: &str) -> String {
         }
     }
     lines.join("\n")
+}
+
+/// 正文清洗：不依赖 DOM，保留段落换行；返回规范化文本（`\n` 分隔、无空行、首尾去空白）。
+pub fn clean_content(html: &str) -> String {
+    normalize_paragraphs(&html_to_text(html))
 }
 
 /// 有效字数：去除所有空白后的 Unicode 标量数量。

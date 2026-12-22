@@ -73,6 +73,17 @@ fn cancel_registry_and_token() {
     reg.finish(2);
     assert!(!reg.cancel(2));
     assert!(!reg.cancel(999));
+
+    // 子令牌：父取消传导给子，子取消不反向影响父
+    let parent = CancelToken::new();
+    let child = parent.child();
+    let sibling = parent.child();
+    child.cancel();
+    assert!(child.is_cancelled());
+    assert!(!parent.is_cancelled());
+    assert!(!sibling.is_cancelled());
+    parent.cancel();
+    assert!(sibling.is_cancelled());
 }
 
 #[test]

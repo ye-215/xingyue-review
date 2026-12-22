@@ -1,18 +1,21 @@
-//! 书源链路执行器（T11 Search/Explore、T12 Detail/Toc、T13 Content）：网络 → 解码 → 规则求值 → DTO 输出。
+//! 书源链路执行器（T11 Search/Explore、T12 Detail/Toc、T13 Content、T14 替换净化）：网络 → 解码 → 规则求值 → DTO 输出。
 
 use std::collections::HashSet;
 use std::sync::Arc;
 
 use serde_json::{json, Map, Value};
 use xy_domain::{
-    Book, BookOrigin, BookSource, CancelToken, Chapter, JsEvaluator, SearchItem, SourcePhase, XyError,
+    Book, BookOrigin, BookSource, CancelToken, Chapter, JsEvaluator, JsRequest, ReplaceRule,
+    ReplaceScope, SearchItem, SourcePhase, XyError,
 };
 use xy_net::{HttpClient, HttpRequest, HttpResponse};
-use xy_rule::{eval_field, eval_list, eval_string, Item};
+use xy_rule::{eval_field, eval_list, eval_string, value_to_string, Item};
 
 use crate::cache::{content_cache_key, ContentCache};
-use crate::content::{clean_content, ensure_min_content, MIN_CONTENT_CHARS};
+use crate::content::{clean_content, html_to_text, normalize_paragraphs, ensure_min_content, MIN_CONTENT_CHARS};
 use crate::context::StageContext;
+use crate::fetcher::HttpFetcher;
+use crate::replace::{apply_legacy_replace_regex, apply_replace_rules};
 use crate::rules::{BookInfoRule, ContentRule, SearchRule, TocRule};
 use crate::url::{
     analyze_explore_url, analyze_search_url, analyze_url, split_url_and_options, AnalyzedUrl, UrlVars,
@@ -25,14 +28,15 @@ pub const TOC_MAX_PAGES: usize = 5;
 /// 正文下一页最大页数保护（`ruleContent.nextContentUrl`）。
 pub const CONTENT_MAX_PAGES: usize = 10;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum SearchVia {
     Search,
     Explore,
     ExploreFallback,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SearchOutcome {
     pub items: Vec<SearchItem>,
     pub via: SearchVia,
@@ -40,14 +44,14 @@ pub struct SearchOutcome {
     pub warnings: Vec<String>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct DetailOutcome {
     pub book: Book,
     pub toc_url: String,
     pub cover_url: Option<String>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TocOutcome {
     pub toc_url: String,
     pub chapters: Vec<Chapter>,
@@ -55,7 +59,7 @@ pub struct TocOutcome {
     pub chapter_options: Vec<Value>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ContentOutcome {
     /// 优先取 `ruleContent.title`，缺失/为空时回退调用方传入的章节标题。
     pub title: String,
@@ -66,25 +70,38 @@ pub struct ContentOutcome {
     pub pages: usize,
 }
 
+#[derive(Clone)]
 pub struct SourceEngine {
-    http: HttpClient,
+    fetcher: Arc<dyn HttpFetcher>,
     js: Option<Arc<dyn JsEvaluator>>,
     cache: Option<Arc<dyn ContentCache>>,
+    replace_rules: Vec<ReplaceRule>,
 }
 
 impl SourceEngine {
     pub fn new(http: HttpClient, js: Option<Arc<dyn JsEvaluator>>) -> Self {
-        Self { http, js, cache: None }
+        Self::with_fetcher(Arc::new(http), js)
     }
 
     /// 书源兼容模式客户端（忽略书源站点的自签/过期证书）+ 可选 JS 求值器。
     pub fn permissive(js: Option<Arc<dyn JsEvaluator>>) -> Result<Self, XyError> {
-        Ok(Self { http: HttpClient::permissive()?, js, cache: None })
+        Ok(Self::with_fetcher(Arc::new(HttpClient::permissive()?), js))
+    }
+
+    /// 注入自定义 HTTP 取回实现（离线回放/测试使用）；生产路径使用 [`SourceEngine::new`] / [`SourceEngine::permissive`]。
+    pub fn with_fetcher(fetcher: Arc<dyn HttpFetcher>, js: Option<Arc<dyn JsEvaluator>>) -> Self {
+        Self { fetcher, js, cache: None, replace_rules: Vec::new() }
     }
 
     /// 挂接正文缓存；命中时直接返回缓存正文且不发网络请求。
     pub fn with_cache(mut self, cache: Arc<dyn ContentCache>) -> Self {
         self.cache = Some(cache);
+        self
+    }
+
+    /// 配置全局替换净化规则（标题/正文/全部，正则或字面量）；正文阶段按顺序应用。
+    pub fn with_replace_rules(mut self, rules: Vec<ReplaceRule>) -> Self {
+        self.replace_rules = rules;
         self
     }
 
@@ -102,7 +119,7 @@ impl SourceEngine {
         if let Some(t) = a.timeout_secs { req.timeout_secs = t; }
         if let Some(n) = a.max_attempts { req.max_attempts = n; }
         req.cancel = Some(cancel.clone());
-        let resp = self.http.fetch(&req)?;
+        let resp = self.fetcher.fetch(&req)?;
         if cancel.is_cancelled() { return Err(XyError::Cancelled); }
         if resp.status >= 400 {
             return Err(XyError::Network {
@@ -121,7 +138,7 @@ impl SourceEngine {
         req.headers = headers.to_vec();
         req.cancel = Some(cancel.clone());
         // 单个直接请求默认 20s，继承 HttpClient 默认重试次数
-        let resp = self.http.fetch(&req)?;
+        let resp = self.fetcher.fetch(&req)?;
         if cancel.is_cancelled() { return Err(XyError::Cancelled); }
         if resp.status >= 400 {
             return Err(XyError::Network {
@@ -160,8 +177,8 @@ impl SourceEngine {
         Ok(out)
     }
 
-    /// 搜索（含关键词回退；全部失败且配置了 exploreUrl 时按发现页首条回退，`via=ExploreFallback`）。
-    pub fn search_with_fallback(
+    /// 仅按「首词 + 备用词」顺序重试搜索，不回退发现页；网络错误/限流（403/429/404）不换词。
+    pub fn search_keys(
         &self,
         source: &BookSource,
         key: &str,
@@ -197,20 +214,36 @@ impl SourceEngine {
                 }
             }
         }
+        Err(last_err.unwrap_or_else(|| XyError::rule(SourcePhase::Search, "searchUrl", "", "搜索失败", "")))
+    }
+
+    /// 搜索（含关键词回退；全部失败且配置了 exploreUrl 时按发现页首条回退，`via=ExploreFallback`）。
+    pub fn search_with_fallback(
+        &self,
+        source: &BookSource,
+        key: &str,
+        fallback_keys: &[String],
+        page: i64,
+        cancel: CancelToken,
+    ) -> Result<SearchOutcome, XyError> {
+        let key_err = match self.search_keys(source, key, fallback_keys, page, cancel.clone()) {
+            Ok(out) => return Ok(out),
+            Err(XyError::Cancelled) => return Err(XyError::Cancelled),
+            Err(e) => e,
+        };
         let has_explore = source.explore_url.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false);
         if has_explore {
-            match self.explore(source, page, 0, cancel.clone()) {
+            match self.explore(source, page, 0, cancel) {
                 Ok(mut out) if !out.items.is_empty() => {
                     out.via = SearchVia::ExploreFallback;
                     out.used_key = None;
                     return Ok(out);
                 }
                 Err(XyError::Cancelled) => return Err(XyError::Cancelled),
-                Err(e) if last_err.is_none() => last_err = Some(e),
                 _ => {}
             }
         }
-        Err(last_err.unwrap_or_else(|| XyError::rule(SourcePhase::Search, "searchUrl", "", "搜索失败", "")))
+        Err(key_err)
     }
 
     /// 发现页：解析 `exploreUrl` 第 `entry_index` 个分类（page 默认 1）。
@@ -510,9 +543,11 @@ impl SourceEngine {
         )?;
         let cache_key = content_cache_key(&book_url, &initial_analyzed.url);
         if let Some(cache) = &self.cache {
-            if let Some(cached) = cache.get(&cache_key)? {
+            // 缓存读写属尽力而为：存储层异常不应阻断在线正文获取。
+            if let Ok(Some(cached)) = cache.get(&cache_key) {
+                let title = apply_replace_rules(chapter_title.trim(), &self.replace_rules, ReplaceScope::Title)?;
                 return Ok(ContentOutcome {
-                    title: chapter_title.trim().to_string(),
+                    title,
                     content: cached,
                     from_cache: true,
                     pages: 0,
@@ -536,6 +571,7 @@ impl SourceEngine {
         let mut title = chapter_title.trim().to_string();
         let mut pages_content: Vec<String> = Vec::new();
         let mut seen: HashSet<String> = HashSet::new();
+        seen.insert(current_resp.final_url.clone());
         seen.insert(ctx.env.borrow().base_url.clone());
         let mut pages = 0usize;
 
@@ -556,7 +592,8 @@ impl SourceEngine {
 
             let extracted = eval_string(&ctx.env, &rules.content, &html, kind, &base)
                 .map_err(|e| XyError::rule(SourcePhase::Content, "content", &rules.content, e, &self.error_snippet(&current_resp)))?;
-            let cleaned = clean_content(&extracted);
+            let extracted = self.apply_source_replace_regex(&rules.replace_regex, &extracted, &ctx, &current_resp)?;
+            let cleaned = normalize_paragraphs(&extracted);
             if !cleaned.is_empty() { pages_content.push(cleaned); }
 
             if pages >= CONTENT_MAX_PAGES || rules.next_content_url.trim().is_empty() { break; }
@@ -583,17 +620,77 @@ impl SourceEngine {
             if !next_has_charset { next_analyzed.charset = prev_charset.clone(); }
             let resp = self.fetch_analyzed(&next_analyzed, &ctx.cancel)?;
             self.prepare_env(&ctx, &resp, Some(&next_analyzed.headers));
+            seen.insert(resp.final_url.clone());
+            seen.insert(ctx.env.borrow().base_url.clone());
             prev_headers = next_analyzed.headers.clone();
             prev_charset = next_analyzed.charset.clone();
             current_resp = resp;
         }
 
         let content = pages_content.join("\n");
+        let content = apply_replace_rules(&content, &self.replace_rules, ReplaceScope::Content)?;
+        let title = apply_replace_rules(&title, &self.replace_rules, ReplaceScope::Title)?;
         ensure_min_content(&content, &current_resp.text, MIN_CONTENT_CHARS)?;
         if let Some(cache) = &self.cache {
-            cache.put(&cache_key, &content)?;
+            let _ = cache.put(&cache_key, &content);
         }
         Ok(ContentOutcome { title, content, from_cache: false, pages })
+    }
+
+    /// 应用书源 `ruleContent.replaceRegex` 并完成 HTML 规范化：
+    /// `##` 规则作用于已解码实体的规范化文本（保留原始空白/换行），JS 规则以原始提取内容为 `result`。
+    fn apply_source_replace_regex(
+        &self,
+        raw_rule: &str,
+        extracted_html: &str,
+        ctx: &StageContext,
+        resp: &HttpResponse,
+    ) -> Result<String, XyError> {
+        let raw = raw_rule.trim();
+        if raw.is_empty() {
+            return Ok(html_to_text(extracted_html));
+        }
+        if let Some(script) = raw.strip_prefix("@js:") {
+            let out = self.eval_replace_js(script, extracted_html, ctx, resp, raw)?;
+            return Ok(html_to_text(&out));
+        }
+        if raw.starts_with("<js>") {
+            if let Some(end) = raw.rfind("</js>") {
+                if end > 4 {
+                    let code = &raw[4..end];
+                    let out = self.eval_replace_js(code, extracted_html, ctx, resp, raw)?;
+                    let tail = raw[end + 5..].trim();
+                    let plain = html_to_text(&out);
+                    if tail.starts_with("##") {
+                        return Ok(apply_legacy_replace_regex(&plain, tail));
+                    }
+                    return Ok(plain);
+                }
+            }
+        }
+        let plain = html_to_text(extracted_html);
+        Ok(apply_legacy_replace_regex(&plain, raw))
+    }
+
+    fn eval_replace_js(
+        &self,
+        script: &str,
+        text: &str,
+        ctx: &StageContext,
+        resp: &HttpResponse,
+        raw_rule: &str,
+    ) -> Result<String, XyError> {
+        let Some(js) = self.js_ref() else {
+            return Err(ctx.rule_error("replaceRegex", raw_rule, "replaceRegex 含 JS 但未注入 JS 求值器", &resp.text));
+        };
+        let mut bindings = ctx.bindings();
+        if let Some(map) = bindings.as_object_mut() {
+            map.insert("result".into(), Value::String(text.to_string()));
+        }
+        let mut req = JsRequest::new(script, SourcePhase::Content, bindings);
+        req.cancel = ctx.cancel.clone();
+        let evaluated = js.eval(req)?;
+        Ok(value_to_string(&evaluated.value))
     }
 }
 

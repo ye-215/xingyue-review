@@ -3198,6 +3198,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
+name = "xy-cli"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "xy-domain",
+ "xy-js",
+ "xy-net",
+ "xy-source",
+ "xy-storage",
+]
+
+[[package]]
 name = "xy-domain"
 version = "0.0.1"
 dependencies = [

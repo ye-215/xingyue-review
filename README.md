@@ -2,7 +2,7 @@
 
 兼容 Legado 生态的跨平台原生阅读器：**Rust 核心 + Slint UI + 自研中文排版 + Material 3**，Android / Windows 双端，当前先以 Android 为主。
 
-> 当前状态（2026-12-22）：**Phase 1a「Android 核心闭环」1a-2 进行中**。Phase 0 已收口（G1 带条件通过）；1a-1 文档完成；已落地 `xy-domain`、`xy-storage`、`xy-net`、`xy-rule`、`xy-js`、`xy-source`（搜索/发现/详情/目录/正文与缓存链路）并通过 `aarch64-linux-android` check。下一步：T14 编排器与替换净化。XY-IR 规则引擎待定，项目完成后实施。
+> 当前状态（2026-12-23）：**Phase 1a「Android 核心闭环」1a-2 进行中**。Phase 0 已收口（G1 带条件通过）；1a-1 文档完成；已落地 `xy-domain`、`xy-storage`、`xy-net`、`xy-rule`、`xy-js`、`xy-source`（搜索/发现/详情/目录/正文与缓存、多源编排与替换净化）与调试 CLI `xy-cli`，并通过 `aarch64-linux-android` check。下一步：T15 `xy-local` TXT。XY-IR 规则引擎待定，项目完成后实施。
 
 ## 1. 定位（摘要）
 
@@ -15,7 +15,7 @@
 
 ## 2. 文档入口
 
-**唯一入口：[00-项目文档总索引](00-项目文档总索引.md)（XY-DOC-00，v1.32）** —— 查文档、看状态、追溯变更都从这里开始。
+**唯一入口：[00-项目文档总索引](00-项目文档总索引.md)（XY-DOC-00，v1.33）** —— 查文档、看状态、追溯变更都从这里开始。
 
 | 编号 | 文档 | 说明 |
 |---|---|---|
@@ -27,7 +27,7 @@
 | XY-COMPAT-001 | [Legado 兼容性契约 v0.4](docs/compat/XY-COMPAT-001_Legado兼容性契约_v0.4.md) | JS 宿主 API 矩阵、C2 承诺范围、规则用例集与阶段默认值 |
 | XY-SPEC-001 | [数据模型与互通协议规范 v0.5](docs/spec/XY-SPEC-001_数据模型与互通协议规范_v0.5.md) | SQLite DDL、FTS5、锚点与备份映射 |
 | XY-SPEC-002 | [排版引擎规格书 v0.1](docs/spec/XY-SPEC-002_排版引擎规格书_v0.1.md) | 排版模型、分页规则与 25 条黄金用例 |
-| XY-SPEC-003 | [内部接口契约 v0.7](docs/spec/XY-SPEC-003_内部接口契约_v0.7.md) | trait、命令/事件、线程模型、正文缓存与错误诊断 |
+| XY-SPEC-003 | [内部接口契约 v0.8](docs/spec/XY-SPEC-003_内部接口契约_v0.8.md) | trait、命令/事件、线程模型、正文缓存、编排/替换净化、调试 CLI 与错误诊断 |
 | XY-ADR-0000 | [ADR 模板与决策索引 v1.2](docs/adr/XY-ADR-0000_ADR模板与决策索引_v1.2.md) | 决策记录规则与台账 |
 | XY-SPIKE-S2 | [S2 简报](docs/plan/spike-reports/S2.md) | JS 宿主与 20 源实测；最终通过（C2 范围收敛）见 §13 |
 | XY-SPIKE-S4 | [S4 简报](docs/plan/spike-reports/S4.md) | TXT/EPUB 本地书解析与 `ebook-rs` 对照；含 K40 100MB 结果 |
@@ -37,7 +37,7 @@
 
 ```
 .
-├── 00-项目文档总索引.md          # XY-DOC-00，唯一文档入口（v1.32）
+├── 00-项目文档总索引.md          # XY-DOC-00，唯一文档入口（v1.33）
 ├── LICENSE  NOTICE               # GPL-3.0-or-later 许可与第三方声明
 ├── Cargo.toml / Cargo.lock       # Rust workspace
 ├── crates/
@@ -46,7 +46,8 @@
 │   ├── xy-net/                   # reqwest+rustls、编码回退、重试、取消
 │   ├── xy-rule/                  # Legado 规则子集、DOM/JSONPath、JS 钩子
 │   ├── xy-js/                    # rquickjs 宿主、取消与内存上限
-│   ├── xy-source/                # 阶段基座、AnalyzeUrl、搜索/发现/详情/目录/正文与缓存
+│   ├── xy-source/                # 阶段基座、AnalyzeUrl、搜索/发现/详情/目录/正文与缓存、编排/替换净化
+│   ├── xy-cli/                   # 调试 CLI：5 链路 + chain + 离线回放 manifest
 │   └── xy-text/                  # S3 排版最小实现（25 条黄金用例）
 ├── docs/
 │   ├── design/  plan/  compat/  spec/  adr/  test/  runbook/  guide/
@@ -62,8 +63,8 @@
 
 ## 4. 当前下一步（按 XY-DOC-00 §0/§4）
 
-1. **T14 编排器与替换净化**：统一五链路编排、每源/全局限流、错误归因与取消；接入替换规则。
-2. **T15–T18**：`xy-local` TXT、`xy-text` 锚点、`xy-render`、阅读服务与进度。
+1. **T15**：`xy-local` 迁入 TXT（编码检测、流式索引、分章、100MB 样本；EPUB 留接口不实现）。
+2. **T16–T18**：`xy-text` 锚点、`xy-render`、阅读服务与进度。
 3. **T19–T21**：Android Slint 壳、K40 alpha APK（≤25MB）、50 源冒烟 G2a；真机项合并单 APK/单清单一次验收。
 
 ### S0 关键数字（速览）

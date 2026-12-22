@@ -1,9 +1,9 @@
-# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v0.7
+# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v0.8
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-003 |
-| 版本 | v0.7（Phase 1a 1a-2 实现同步修订：T13 正文缓存接口） |
+| 版本 | v0.8（Phase 1a 1a-2 实现同步修订：T14 编排器与替换净化接口） |
 | 状态 | 评审中 |
 | 关联 | XY-DESIGN-001 §3.2/§3.3/§3.5/§4；XY-COMPAT-001 v0.4；XY-SPEC-001；XY-PLAN-004 v1.1（Android 优先） |
 
@@ -107,10 +107,61 @@ pub struct ContentOutcome {
 }
 ```
 
-- 缓存键为 `book_url + "\n" + chapter_url`（规范化后的章节 URL）；只缓存成功清洗并通过 50 字阈值的正文。命中时 `from_cache=true`、`pages=0`，不发起网络请求。
+- 缓存键为 `book_url + "\n" + chapter_url`（规范化后的章节 URL）；只缓存成功清洗并通过 50 字阈值的正文。命中时 `from_cache=true`、`pages=0`，不发起网络请求。缓存读写属尽力而为：存储层异常不阻断在线正文获取。
 - `MemoryContentCache` 为进程内实现（测试/CLI 冒烟）；持久化由上层在 `xy-storage` 按 `chapter_cache(book_id, idx, content)` 适配，`xy-source` 不反向依赖存储。
 - `SourceEngine::content(source, book_url, chapter_url, chapter_title, chapter_options, cancel)` 支持 `ruleContent.title/content/nextContentUrl`、章节 `,{options}`（headers/charset 等）透传、多页正文拼接（上限 `CONTENT_MAX_PAGES = 10`）、去脚本/样式/注释/标签与块级换行、实体解码、有效正文 ≥50 字校验；错误统一带 `stage=content`、`field`、`rule` 与 2KB `response_snippet`。
-- 正文下一页沿用前页请求头与非显式覆盖时的 charset；循环 URL 去重；`chapter_options` 中的 headers 优先于书源默认 header。
+- 正文下一页沿用前页请求头与非显式覆盖时的 charset；循环 URL 去重（记录每页最终重定向 URL）；`chapter_options` 中的 headers 优先于书源默认 header。
+- T14 正文净化顺序：提取规则结果 → HTML 规范化（去脚本/样式/注释/标签、块级换行、实体解码，保留原始空白）→ 书源 `ruleContent.replaceRegex`（`##` 或 `@js:`/`<js>`）→ 段落清理 → 全局替换规则 → 50 字阈值校验并写入缓存。
+- 注意：缓存的是替换后的正文；全局替换规则变更时由上层负责清空/失效章节缓存（`xy-source` 不感知规则版本）。
+
+### 2.6 编排器、取回抽象与替换净化（xy-source，T14）
+
+```rust
+// xy-domain：取消令牌（T14 增加单向继承子令牌）
+impl CancelToken {
+    pub fn child(&self) -> CancelToken; // 父取消 → 子生效；子取消不反向影响父
+}
+
+// xy-source：HTTP 取回抽象（生产默认 HttpClient；离线回放/测试可注入）
+pub trait HttpFetcher: Send + Sync {
+    fn fetch(&self, req: &HttpRequest) -> Result<HttpResponse, XyError>;
+}
+impl SourceEngine {
+    pub fn with_fetcher(fetcher: Arc<dyn HttpFetcher>, js: Option<Arc<dyn JsEvaluator>>) -> Self;
+    pub fn with_replace_rules(self, rules: Vec<ReplaceRule>) -> Self;
+    pub fn search_keys(&self, source: &BookSource, key: &str, fallback_keys: &[String], page: i64, cancel: CancelToken) -> Result<SearchOutcome, XyError>;
+    pub fn search_with_fallback(&self, source: &BookSource, key: &str, fallback_keys: &[String], page: i64, cancel: CancelToken) -> Result<SearchOutcome, XyError>;
+    pub fn search_batch(&self, sources: &[BookSource], key: &str, page: i64, options: &SearchBatchOptions, cancel: CancelToken) -> Result<SearchBatchOutcome, XyError>;
+    pub fn search_batch_default(&self, sources: &[BookSource], key: &str, page: i64, cancel: CancelToken) -> Result<SearchBatchOutcome, XyError>;
+}
+
+pub struct SearchBatchOptions {
+    pub max_concurrency: usize,          // 默认 4
+    pub per_source_timeout: Duration,    // 默认 30s
+    pub fallback_keys: Vec<String>,      // 备用关键词
+    pub explore_fallback: bool,          // 关键词全部失败后是否回退 exploreUrl 首分类（默认 true）
+}
+pub struct SourceSearchResult { source_url, source_name, ok, items, via, used_key, warnings, error, timed_out, elapsed_ms }
+pub struct SearchBatchOutcome { items, sources, succeeded_sources, failed_sources, deduped_count, elapsed_ms }
+
+// 替换净化
+pub fn parse_legacy_replace_rule(raw: &str) -> Vec<(String, Option<String>)>;
+pub fn apply_legacy_replace_regex(text: &str, raw_rule: &str) -> String;
+pub fn apply_replace_rules(text: &str, rules: &[ReplaceRule], target: ReplaceScope) -> Result<String, XyError>;
+```
+
+- 单源/多源统一走 `search_batch`：按 `max_concurrency` 控制在途源数量；每源独立子 `CancelToken` 与 wall-clock 超时；父令牌取消时整体返回 `Err(XyError::Cancelled)`；单源失败/超时记录在 `sources[*]`，不中断其他源。
+- 结果合并：按输入源顺序收集成功源条目，按 `book_url` 去重并保留首次出现；`deduped_count` 记录去重条数。
+- 超时错误口径：`XyError::Network { status: None, url: source.url, message: "source_timeout_<ms>ms", retryable: true }`，`timed_out=true`。
+- 书源 `ruleContent.replaceRegex`：支持 `##pattern##replacement`（多段连续 `##`、单段删除、非法正则退化为字面量）以及 `@js:` / `<js>...</js>`（`result` 为提取内容，JS 环境保留 `src`/书源变量）；`<js>` 后可跟尾部 `##` 规则。
+- 全局替换规则：仅启用项生效；`ReplaceScope` 为 `title`/`content`/`all`；按 `sort_order` 稳定排序；`is_regex=true` 走 Rust `regex`（无效正则返回 `XyError::Parse`），否则字面量替换；空 pattern 忽略。书源 `replaceRegex` 先执行，全局规则后执行。
+- `sourceRegex` 暂未进入 T14 最小集（保留字段，后续正文/资源阶段再定）。
+
+### 2.7 调试 CLI（xy-cli，T14）
+
+- 子命令：`search`、`explore`、`detail`、`toc`、`content`、`chain`（串联 5 链路并输出 JSON 报告）；`chain` 支持多候选书详情重试（`--detail-attempts`，默认 3）。
+- 离线模式：`--replay <manifest.json>` 注入 `ReplayFetcher`，manifest 条目按 URL 精确匹配优先、前缀匹配其次返回录制响应；不访问网络。`--replace-rules <json>` 加载全局替换规则。
+- 用途：开发调试、真机外冒烟与 S2 录制语料离线回放回归；不进入 Android APK。
 
 ## 3. 错误模型（xy-domain）
 
@@ -159,12 +210,12 @@ pub enum XyError {
 | 工作 | 所在线程/池 | 规则 |
 |---|---|---|
 | UI 事件循环 | 主线程 | 禁止阻塞、禁止同步 I/O/HTTP/JS |
-| 书源编排 | tokio 多线程 | 每源并发上限可配（默认 4）；单请求不持锁跨 await |
+| 书源编排 | 受控工作线程（当前阻塞 HTTP/JS 实现；T14） | 在途源上限可配（默认 4）；单源独立超时与子取消令牌；后续可替换为 tokio 实现而不改对外契约 |
 | JS 评估 | JS 工作池（默认 3 线程） | 每任务独立 QuickJS；超时 3s、取消、内存 64MB、递归/栈上限 |
 | SQLite | 单写连接 + 读连接池 | 写经 mpsc 命令串行；WAL；busy_timeout 5s |
 | 排版/光栅 | 排版线程池 + 渲染线程 | `generation` 版本号，过期结果丢弃；预取窗口当前+下一章 |
 
-- `CancelToken`：`Arc<AtomicBool>` + 通知；打开新书/切章/退出时触发；取消后所有阶段停止发起新请求。
+- `CancelToken`：`Arc<AtomicBool>`（可带父令牌）+ 子令牌单向继承；打开新书/切章/退出时触发；取消后所有阶段停止发起新请求。
 - 背压：搜索/目录任务队列有界（默认 64）；章节预取最多 1；进度写合并队列上限 1（只保留最新）。
 
 ## 6. FFI / 平台边界
@@ -186,3 +237,4 @@ pub enum XyError {
 | 2026-12-22 | v0.5 | Phase 1a 1a-1 冻结草案（Android 优先修订） |
 | 2026-12-22 | v0.6 | 1a-2 实现同步：`XyError::Script` 补 `rule`/`response_snippet` 字段（与代码一致）；记录 `xy-rule` JS 钩子与 `JsEvaluator` 实现关系；明确 `Rule/Script` 诊断字段与 `Network` 上下文分工 |
 | 2026-12-22 | v0.7 | T13 实现同步：新增 `ContentCache` trait、`MemoryContentCache`、`content_cache_key` 与 `ContentOutcome`；记录 `SourceEngine::content` 的正文分页/清洗/50 字阈值/缓存命中语义 |
+| 2026-12-23 | v0.8 | T14 实现同步：新增 `CancelToken::child`、`HttpFetcher`/`with_fetcher`、`with_replace_rules`、`search_keys`/`search_batch` 与多源编排 DTO；新增 replace 模块与正文净化顺序；记录 `xy-cli` 调试入口与离线回放 manifest；补充缓存尽力而为/重定向 URL 去重说明 |
