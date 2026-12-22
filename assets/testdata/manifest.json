@@ -1,0 +1,505 @@
+{
+  "txt": [
+    {
+      "id": "txt-01",
+      "file": "txt/txt-01-utf8-cn.txt",
+      "encoding": "UTF-8",
+      "plain_sha256": "56f72650aff5e3c63c346c8e0cc636958c9916b95ffbfb02fb9683564a783348",
+      "chapters": [
+        "第一章 第1夜",
+        "第二章 第2夜",
+        "第三章 第3夜",
+        "第四章 第4夜",
+        "第五章 第5夜"
+      ],
+      "chapter_count": 5,
+      "large": false
+    },
+    {
+      "id": "txt-02",
+      "file": "txt/txt-02-utf8-bom-crlf.txt",
+      "encoding": "UTF-8",
+      "plain_sha256": "75c36979b47fb0bf890dbfe0fbda483b85207773679db991e357237797e37b78",
+      "chapters": [
+        "第1章 第1夜",
+        "第2章 第2夜",
+        "第3章 第3夜",
+        "第4章 第4夜",
+        "第5章 第5夜",
+        "第6章 第6夜"
+      ],
+      "chapter_count": 6,
+      "large": false
+    },
+    {
+      "id": "txt-03",
+      "file": "txt/txt-03-utf16le-bom.txt",
+      "encoding": "UTF-16LE",
+      "plain_sha256": "88602d53890ba186b145ddaf1ad72439dd5cce97b0c6c70f55945ed414603d16",
+      "chapters": [
+        "第一章 第1夜",
+        "第二章 第2夜",
+        "第三章 第3夜",
+        "第四章 第4夜"
+      ],
+      "chapter_count": 4,
+      "large": false
+    },
+    {
+      "id": "txt-04",
+      "file": "txt/txt-04-utf16be-bom.txt",
+      "encoding": "UTF-16BE",
+      "plain_sha256": "996e8eeee074714ffa910a56d7515fcf25b7c0a8d6e62c20ddb3f4be5164fb9f",
+      "chapters": [
+        "序章",
+        "第一章 灯下客",
+        "第二章 远行人"
+      ],
+      "chapter_count": 3,
+      "large": false
+    },
+    {
+      "id": "txt-05",
+      "file": "txt/txt-05-gb18030-bomless.txt",
+      "encoding": "GB18030",
+      "plain_sha256": "090e1ca17bbc7e195918f9e8a6fde3f648e1ccbe1bdb710553752ea46bfcd462",
+      "chapters": [
+        "第一章 第1夜",
+        "第二章 第2夜",
+        "第三章 第3夜",
+        "第四章 第4夜",
+        "第五章 第5夜"
+      ],
+      "chapter_count": 5,
+      "large": false
+    },
+    {
+      "id": "txt-06",
+      "file": "txt/txt-06-gb18030-alt.txt",
+      "encoding": "GB18030",
+      "plain_sha256": "acc8ac96c603fd295984201ce1f61d480dbb7fd01d3f801253878802ed594d07",
+      "chapters": [
+        "第一章 第1夜",
+        "第二章 第2夜",
+        "第三章 第3夜",
+        "第四章 第4夜"
+      ],
+      "chapter_count": 4,
+      "large": false
+    },
+    {
+      "id": "txt-07",
+      "file": "txt/txt-07-big5-tw.txt",
+      "encoding": "Big5",
+      "plain_sha256": "64fcdd1ef45293b41e3d3fe199cf71e2b9d1e065abb2b3ad24441fc46d207290",
+      "chapters": [
+        "第一章 第1夜",
+        "第二章 第2夜",
+        "第三章 第3夜",
+        "第四章 第4夜"
+      ],
+      "chapter_count": 4,
+      "large": false
+    },
+    {
+      "id": "txt-08",
+      "file": "txt/txt-08-big5-alt.txt",
+      "encoding": "Big5",
+      "plain_sha256": "be2e3833cb33d75718af606b4a9cedbe70024cb161f4285ffd770b2e05377ad9",
+      "chapters": [
+        "第一章 第1夜",
+        "第二章 第2夜",
+        "第三章 第3夜"
+      ],
+      "chapter_count": 3,
+      "large": false
+    },
+    {
+      "id": "txt-09",
+      "file": "txt/txt-09-utf8-nochapter.txt",
+      "encoding": "UTF-8",
+      "plain_sha256": "3c3b394e0d77ba598ca374a4f5a0f265cc2ee8bc1ae205945bb4c71c1d5bf072",
+      "chapters": [],
+      "chapter_count": 0,
+      "large": false
+    },
+    {
+      "id": "txt-10",
+      "file": "txt/txt-10-gb18030-nochapter.txt",
+      "encoding": "GB18030",
+      "plain_sha256": "1871f3b609564f7da9fbbd142421c09071d284c58eff1a9b870e0847a7ad859e",
+      "chapters": [],
+      "chapter_count": 0,
+      "large": false
+    },
+    {
+      "id": "txt-11",
+      "file": "txt/txt-11-utf8-english.txt",
+      "encoding": "UTF-8",
+      "plain_sha256": "da1b0259f02b6e74760ca0459b3b8c0a89f70d7ad0827e7362aa1e1e523d9c2c",
+      "chapters": [
+        "Chapter 1 The Arrival",
+        "Chapter 2 The Letter",
+        "Chapter 3 The Departure"
+      ],
+      "chapter_count": 3,
+      "large": false
+    },
+    {
+      "id": "txt-12",
+      "file": "txt/txt-12-utf8-indented.txt",
+      "encoding": "UTF-8",
+      "plain_sha256": "aa005a40e2ca0cfe63322f32fd1e2b68615166297d2f5442fef11f03cd89891c",
+      "chapters": [
+        "第1章 第1夜",
+        "第2章 第2夜",
+        "第3章 第3夜",
+        "第4章 第4夜"
+      ],
+      "chapter_count": 4,
+      "large": false
+    },
+    {
+      "id": "txt-13",
+      "file": "txt/txt-13-utf8-custom-rule.txt",
+      "encoding": "UTF-8",
+      "plain_sha256": "4a0d25bbe3197c8efa07da4cf4811596b25ebbb8673dd76642f6bc3fa27d8313",
+      "chapters": [
+        "【第一幕】启程",
+        "【第二幕】相逢",
+        "【第三幕】别离"
+      ],
+      "chapter_count": 3,
+      "large": false,
+      "custom_rule": "^\\s*【第[一二三四五六七八九十0-9]+幕】.*$"
+    },
+    {
+      "id": "txt-14",
+      "file": "txt/txt-14-utf8-mixed-headings.txt",
+      "encoding": "UTF-8",
+      "plain_sha256": "a582f930d05afa64bf68a21a2b916c6f22abaae2d30dde80ac0546363135f2e1",
+      "chapters": [
+        "第1章 起",
+        "第二章 承",
+        "第三回 转",
+        "第４章 合"
+      ],
+      "chapter_count": 4,
+      "large": false
+    },
+    {
+      "id": "txt-15",
+      "file": "txt/txt-15-utf8-special-headings.txt",
+      "encoding": "UTF-8",
+      "plain_sha256": "cd9dab74d6b816adca0fa0d2c3884989ea2d6f10c3b86f196c88c8d06fc18743",
+      "chapters": [
+        "楔子",
+        "第一章 初见",
+        "尾声"
+      ],
+      "chapter_count": 3,
+      "large": false
+    },
+    {
+      "id": "txt-16",
+      "file": "txt/txt-16-gb18030-long.txt",
+      "encoding": "GB18030",
+      "plain_sha256": "2fdfe7b4cd8890c96285c05278496394d3a2e2413d0a9f7d91c0be0821184388",
+      "chapters": [
+        "第一章 第1夜",
+        "第二章 第2夜",
+        "第三章 第3夜",
+        "第四章 第4夜",
+        "第五章 第5夜",
+        "第一章 第1夜",
+        "第二章 第2夜",
+        "第三章 第3夜",
+        "第四章 第4夜",
+        "第五章 第5夜"
+      ],
+      "chapter_count": 10,
+      "large": false
+    },
+    {
+      "id": "txt-17",
+      "file": "txt/txt-17-big5-long.txt",
+      "encoding": "Big5",
+      "plain_sha256": "09d111e0add52e6f137266918d8df13818378c6fbecce229f2824024e1455af0",
+      "chapters": [
+        "第一章 第1夜",
+        "第二章 第2夜",
+        "第三章 第3夜",
+        "第四章 第4夜"
+      ],
+      "chapter_count": 4,
+      "large": false
+    },
+    {
+      "id": "txt-18",
+      "file": "txt/txt-18-utf8-single-chapter.txt",
+      "encoding": "UTF-8",
+      "plain_sha256": "6490ffff44f8d817d588704046e3cbcc6be17489f3717f57ffd26dfb45106804",
+      "chapters": [
+        "第一章 唯一一章"
+      ],
+      "chapter_count": 1,
+      "large": false
+    },
+    {
+      "id": "txt-19",
+      "file": "txt/txt-19-utf8-blank-lines.txt",
+      "encoding": "UTF-8",
+      "plain_sha256": "52f8d625bad19341b568c523558ec29f81d6a6cfd0595e914a48b3011b9917e4",
+      "chapters": [
+        "第1章 第1夜",
+        "第2章 第2夜",
+        "第3章 第3夜"
+      ],
+      "chapter_count": 3,
+      "large": false
+    },
+    {
+      "id": "txt-20",
+      "file": "txt/txt-20-large-100mb.txt",
+      "encoding": "UTF-8",
+      "plain_sha256": "e099509b8c12713dbdbd73a85bcf44e4fa4329ef9d4758dd71dc3769ae1a27a4",
+      "chapters": [
+        "第1章 长卷之1",
+        "第1200章 长卷之1200"
+      ],
+      "chapter_count": 1200,
+      "large": true,
+      "size_bytes": 104857620
+    }
+  ],
+  "epub": [
+    {
+      "id": "epub-01",
+      "file": "epub/epub-01-epub2-ncx.epub",
+      "valid": true,
+      "title": "星野旧事",
+      "author": "林川",
+      "toc": [
+        "第一章 星野",
+        "第二章 旧事",
+        "第三章 来客",
+        "第四章 归途"
+      ],
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml",
+        "Text/ch3.xhtml",
+        "Text/ch4.xhtml"
+      ],
+      "cover": null,
+      "text_must_contain": [
+        "这是第1章的正文。窗外天色渐暗，桌上的茶已经凉了。",
+        "这是第2章的正文。窗外天色渐暗，桌上的茶已经凉了。"
+      ]
+    },
+    {
+      "id": "epub-02",
+      "file": "epub/epub-02-epub3-nav.epub",
+      "valid": true,
+      "title": "长夜将明",
+      "author": "沈青",
+      "toc": [
+        "第一章 起风",
+        "第二章 渡口",
+        "第三章 天明"
+      ],
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml",
+        "Text/ch3.xhtml"
+      ],
+      "cover": null,
+      "text_must_contain": [
+        "这是第1章的正文。窗外天色渐暗，桌上的茶已经凉了。",
+        "这是第2章的正文。窗外天色渐暗，桌上的茶已经凉了。"
+      ]
+    },
+    {
+      "id": "epub-03",
+      "file": "epub/epub-03-epub3-dual.epub",
+      "valid": true,
+      "title": "双目录之书",
+      "author": "顾北",
+      "toc": [
+        "第1章 双1",
+        "第2章 双2",
+        "第3章 双3",
+        "第4章 双4",
+        "第5章 双5"
+      ],
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml",
+        "Text/ch3.xhtml",
+        "Text/ch4.xhtml",
+        "Text/ch5.xhtml"
+      ],
+      "cover": null,
+      "text_must_contain": [
+        "这是第1章的正文。窗外天色渐暗，桌上的茶已经凉了。",
+        "这是第2章的正文。窗外天色渐暗，桌上的茶已经凉了。"
+      ]
+    },
+    {
+      "id": "epub-04",
+      "file": "epub/epub-04-plain-ascii.epub",
+      "valid": true,
+      "title": "The Quiet Road",
+      "author": "A. Writer",
+      "toc": [
+        "Chapter 1 Morning",
+        "Chapter 2 Evening",
+        "Chapter 3 Night"
+      ],
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml",
+        "Text/ch3.xhtml"
+      ],
+      "cover": null,
+      "text_must_contain": [
+        "The road was quiet in the morning.",
+        "Evening came with a soft rain."
+      ]
+    },
+    {
+      "id": "epub-05",
+      "file": "epub/epub-05-illustrated-cover.epub",
+      "valid": true,
+      "title": "有封面的书",
+      "author": "苏禾",
+      "toc": [
+        "第1章 图文1",
+        "第2章 图文2"
+      ],
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml"
+      ],
+      "cover": "images/cover.png",
+      "text_must_contain": [
+        "这是第1章的正文。窗外天色渐暗，桌上的茶已经凉了。",
+        "这是第2章的正文。窗外天色渐暗，桌上的茶已经凉了。"
+      ]
+    },
+    {
+      "id": "epub-06",
+      "file": "epub/epub-06-entities-css.epub",
+      "valid": true,
+      "title": "实体与样式",
+      "author": "周南",
+      "toc": [
+        "第1章 实体",
+        "第2章 实体",
+        "第3章 实体",
+        "第4章 实体"
+      ],
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml",
+        "Text/ch3.xhtml",
+        "Text/ch4.xhtml"
+      ],
+      "cover": null,
+      "text_must_contain": [
+        "第一段含实体 & 与 中",
+        "第二段"
+      ]
+    },
+    {
+      "id": "epub-07",
+      "file": "epub/epub-07-single-chapter.epub",
+      "valid": true,
+      "title": "单章小书",
+      "author": "白露",
+      "toc": [
+        "第1章 单1"
+      ],
+      "spine_hrefs": [
+        "Text/ch1.xhtml"
+      ],
+      "cover": null,
+      "text_must_contain": [
+        "这是第1章的正文。窗外天色渐暗，桌上的茶已经凉了。"
+      ]
+    },
+    {
+      "id": "epub-08",
+      "file": "epub/epub-08-nested-ncx.epub",
+      "valid": true,
+      "title": "上下卷",
+      "author": "陈舟",
+      "toc": [
+        "上卷",
+        "第一章 上卷一",
+        "第二章 上卷二",
+        "下卷",
+        "第三章 下卷一",
+        "第四章 下卷二"
+      ],
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml",
+        "Text/ch3.xhtml",
+        "Text/ch4.xhtml"
+      ],
+      "cover": null,
+      "text_must_contain": [
+        "这是第1章的正文。窗外天色渐暗，桌上的茶已经凉了。",
+        "这是第2章的正文。窗外天色渐暗，桌上的茶已经凉了。"
+      ]
+    },
+    {
+      "id": "epub-09",
+      "file": "epub/epub-09-spine-order-css.epub",
+      "valid": true,
+      "title": "样式与顺序",
+      "author": "叶迟",
+      "toc": [
+        "第一章 甲",
+        "第二章 乙",
+        "第三章 丙",
+        "第四章 丁"
+      ],
+      "spine_hrefs": [
+        "Text/ch3.xhtml",
+        "Text/ch1.xhtml",
+        "Text/ch4.xhtml",
+        "Text/ch2.xhtml"
+      ],
+      "cover": null,
+      "text_must_contain": [
+        "这是第1章的正文。窗外天色渐暗，桌上的茶已经凉了。",
+        "这是第2章的正文。窗外天色渐暗，桌上的茶已经凉了。"
+      ]
+    },
+    {
+      "id": "epub-10",
+      "file": "epub/epub-10-invalid-missing-opf.epub",
+      "valid": false,
+      "expect_error": "OPF_NOT_FOUND"
+    }
+  ],
+  "epub_security": [
+    {
+      "id": "security-01",
+      "file": "epub-security/security-01-zip-bomb.epub",
+      "expect_error": "ZIP_BOMB_LIMIT"
+    },
+    {
+      "id": "security-02",
+      "file": "epub-security/security-02-path-traversal.epub",
+      "expect_error": "ZIP_PATH_TRAVERSAL"
+    },
+    {
+      "id": "security-03",
+      "file": "epub-security/security-03-xxe.epub",
+      "expect_error": "DTD_ENTITY_FORBIDDEN"
+    }
+  ]
+}

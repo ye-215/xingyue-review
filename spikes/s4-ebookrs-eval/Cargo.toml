@@ -1,0 +1,11 @@
+[workspace]
+
+[package]
+name = "s4-ebookrs-eval"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+ebook-rs = { version = "0.23.1", default-features = false }
+serde_json = "1"

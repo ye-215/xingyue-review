@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["crates/xy-text", "spikes/s3-render"]
-exclude = ["spikes/s1-slint-android", "spikes/s2-js-host"]
+members = ["crates/xy-text", "spikes/s3-render", "spikes/s4-local-books"]
+exclude = ["spikes/s1-slint-android", "spikes/s2-js-host", "spikes/s4-ebookrs-eval"]
 
 [workspace.package]
 edition = "2021"

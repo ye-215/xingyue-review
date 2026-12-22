@@ -1,0 +1,378 @@
+{
+  "crate": "ebook-rs",
+  "features": "default-features=false",
+  "results": [
+    {
+      "accepted": true,
+      "author": "林川",
+      "author_ok": true,
+      "file": "epub/epub-01-epub2-ncx.epub",
+      "id": "epub-01",
+      "ms": 8.481344,
+      "ok": true,
+      "sections": 4,
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml",
+        "Text/ch3.xhtml",
+        "Text/ch4.xhtml"
+      ],
+      "spine_ok": true,
+      "text_chars": 216,
+      "text_ok": true,
+      "title": "星野旧事",
+      "title_ok": true,
+      "toc": [
+        "第一章 星野",
+        "第二章 旧事",
+        "第三章 来客",
+        "第四章 归途"
+      ],
+      "toc_ok": true,
+      "valid_expected": true
+    },
+    {
+      "accepted": true,
+      "author": "沈青",
+      "author_ok": true,
+      "file": "epub/epub-02-epub3-nav.epub",
+      "id": "epub-02",
+      "ms": 6.1725579999999995,
+      "ok": true,
+      "sections": 3,
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml",
+        "Text/ch3.xhtml"
+      ],
+      "spine_ok": true,
+      "text_chars": 162,
+      "text_ok": true,
+      "title": "长夜将明",
+      "title_ok": true,
+      "toc": [
+        "第一章 起风",
+        "第二章 渡口",
+        "第三章 天明"
+      ],
+      "toc_ok": true,
+      "valid_expected": true
+    },
+    {
+      "accepted": true,
+      "author": "顾北",
+      "author_ok": true,
+      "file": "epub/epub-03-epub3-dual.epub",
+      "id": "epub-03",
+      "ms": 5.439821,
+      "ok": true,
+      "sections": 5,
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml",
+        "Text/ch3.xhtml",
+        "Text/ch4.xhtml",
+        "Text/ch5.xhtml"
+      ],
+      "spine_ok": true,
+      "text_chars": 270,
+      "text_ok": true,
+      "title": "双目录之书",
+      "title_ok": true,
+      "toc": [
+        "第1章 双1",
+        "第2章 双2",
+        "第3章 双3",
+        "第4章 双4",
+        "第5章 双5"
+      ],
+      "toc_ok": true,
+      "valid_expected": true
+    },
+    {
+      "accepted": true,
+      "author": "A. Writer",
+      "author_ok": true,
+      "file": "epub/epub-04-plain-ascii.epub",
+      "id": "epub-04",
+      "ms": 5.770752,
+      "ok": true,
+      "sections": 3,
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml",
+        "Text/ch3.xhtml"
+      ],
+      "spine_ok": true,
+      "text_chars": 218,
+      "text_ok": true,
+      "title": "The Quiet Road",
+      "title_ok": true,
+      "toc": [
+        "Chapter 1 Morning",
+        "Chapter 2 Evening",
+        "Chapter 3 Night"
+      ],
+      "toc_ok": true,
+      "valid_expected": true
+    },
+    {
+      "accepted": true,
+      "author": "苏禾",
+      "author_ok": true,
+      "file": "epub/epub-05-illustrated-cover.epub",
+      "id": "epub-05",
+      "ms": 7.06386,
+      "ok": true,
+      "sections": 2,
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml"
+      ],
+      "spine_ok": true,
+      "text_chars": 110,
+      "text_ok": true,
+      "title": "有封面的书",
+      "title_ok": true,
+      "toc": [
+        "第1章 图文1",
+        "第2章 图文2"
+      ],
+      "toc_ok": true,
+      "valid_expected": true
+    },
+    {
+      "accepted": true,
+      "author": "周南",
+      "author_ok": true,
+      "file": "epub/epub-06-entities-css.epub",
+      "id": "epub-06",
+      "ms": 5.407053,
+      "ok": true,
+      "sections": 4,
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml",
+        "Text/ch3.xhtml",
+        "Text/ch4.xhtml"
+      ],
+      "spine_ok": true,
+      "text_chars": 160,
+      "text_ok": true,
+      "title": "实体与样式",
+      "title_ok": true,
+      "toc": [
+        "第1章 实体",
+        "第2章 实体",
+        "第3章 实体",
+        "第4章 实体"
+      ],
+      "toc_ok": true,
+      "valid_expected": true
+    },
+    {
+      "accepted": true,
+      "author": "白露",
+      "author_ok": true,
+      "file": "epub/epub-07-single-chapter.epub",
+      "id": "epub-07",
+      "ms": 5.031285,
+      "ok": true,
+      "sections": 1,
+      "spine_hrefs": [
+        "Text/ch1.xhtml"
+      ],
+      "spine_ok": true,
+      "text_chars": 54,
+      "text_ok": true,
+      "title": "单章小书",
+      "title_ok": true,
+      "toc": [
+        "第1章 单1"
+      ],
+      "toc_ok": true,
+      "valid_expected": true
+    },
+    {
+      "accepted": true,
+      "author": "陈舟",
+      "author_ok": true,
+      "file": "epub/epub-08-nested-ncx.epub",
+      "id": "epub-08",
+      "ms": 5.272583,
+      "ok": true,
+      "sections": 4,
+      "spine_hrefs": [
+        "Text/ch1.xhtml",
+        "Text/ch2.xhtml",
+        "Text/ch3.xhtml",
+        "Text/ch4.xhtml"
+      ],
+      "spine_ok": true,
+      "text_chars": 220,
+      "text_ok": true,
+      "title": "上下卷",
+      "title_ok": true,
+      "toc": [
+        "上卷",
+        "第一章 上卷一",
+        "第二章 上卷二",
+        "下卷",
+        "第三章 下卷一",
+        "第四章 下卷二"
+      ],
+      "toc_ok": true,
+      "valid_expected": true
+    },
+    {
+      "accepted": true,
+      "author": "叶迟",
+      "author_ok": true,
+      "file": "epub/epub-09-spine-order-css.epub",
+      "id": "epub-09",
+      "ms": 5.231572,
+      "ok": true,
+      "sections": 4,
+      "spine_hrefs": [
+        "Text/ch3.xhtml",
+        "Text/ch1.xhtml",
+        "Text/ch4.xhtml",
+        "Text/ch2.xhtml"
+      ],
+      "spine_ok": true,
+      "text_chars": 212,
+      "text_ok": true,
+      "title": "样式与顺序",
+      "title_ok": true,
+      "toc": [
+        "第一章 甲",
+        "第二章 乙",
+        "第三章 丙",
+        "第四章 丁"
+      ],
+      "toc_ok": true,
+      "valid_expected": true
+    },
+    {
+      "accepted": false,
+      "error": "not found: File not found in archive: OEBPS/content.opf",
+      "file": "epub/epub-10-invalid-missing-opf.epub",
+      "id": "epub-10",
+      "ms": 5.298431,
+      "ok": true,
+      "valid_expected": false
+    },
+    {
+      "blocked": true,
+      "error": "invalid format: Unsupported or corrupted eBook format",
+      "file": "epub-security/security-01-zip-bomb.epub",
+      "id": "security-01",
+      "security": true
+    },
+    {
+      "blocked": false,
+      "file": "epub-security/security-02-path-traversal.epub",
+      "id": "security-02",
+      "security": true
+    },
+    {
+      "blocked": false,
+      "file": "epub-security/security-03-xxe.epub",
+      "id": "security-03",
+      "security": true
+    },
+    {
+      "accepted": true,
+      "expect_chapters": [
+        "第一章 第1夜",
+        "第二章 第2夜",
+        "第三章 第3夜",
+        "第四章 第4夜",
+        "第五章 第5夜"
+      ],
+      "file": "txt/txt-01-utf8-cn.txt",
+      "id": "txt-01",
+      "ms": 6.408729,
+      "sections": 1,
+      "text_chars": 1322,
+      "title": "txt-01-utf8-cn",
+      "toc": [
+        "eBook"
+      ],
+      "txt": true
+    },
+    {
+      "accepted": true,
+      "expect_chapters": [
+        "第1章 第1夜",
+        "第2章 第2夜",
+        "第3章 第3夜",
+        "第4章 第4夜",
+        "第5章 第5夜",
+        "第6章 第6夜"
+      ],
+      "file": "txt/txt-02-utf8-bom-crlf.txt",
+      "id": "txt-02",
+      "ms": 5.255998,
+      "sections": 1,
+      "text_chars": 1655,
+      "title": "txt-02-utf8-bom-crlf",
+      "toc": [
+        "eBook"
+      ],
+      "txt": true
+    },
+    {
+      "accepted": false,
+      "error": "invalid format: Unsupported or corrupted eBook format",
+      "file": "txt/txt-05-gb18030-bomless.txt",
+      "id": "txt-05",
+      "ms": 4.9017729999999995,
+      "txt": true
+    },
+    {
+      "accepted": false,
+      "error": "invalid format: Unsupported or corrupted eBook format",
+      "file": "txt/txt-07-big5-tw.txt",
+      "id": "txt-07",
+      "ms": 5.1493,
+      "txt": true
+    },
+    {
+      "accepted": true,
+      "expect_chapters": [
+        "Chapter 1 The Arrival",
+        "Chapter 2 The Letter",
+        "Chapter 3 The Departure"
+      ],
+      "file": "txt/txt-11-utf8-english.txt",
+      "id": "txt-11",
+      "ms": 5.299843,
+      "sections": 1,
+      "text_chars": 160,
+      "title": "txt-11-utf8-english",
+      "toc": [
+        "eBook"
+      ],
+      "txt": true
+    },
+    {
+      "accepted": true,
+      "expect_chapters": [
+        "第1章 长卷之1",
+        "第1200章 长卷之1200"
+      ],
+      "file": "txt/txt-20-large-100mb.txt",
+      "id": "txt-20",
+      "ms": 6555.47457,
+      "sections": 1,
+      "text_chars": 40902541,
+      "title": "txt-20-large-100mb",
+      "toc": [
+        "eBook"
+      ],
+      "txt": true
+    }
+  ],
+  "version": "0.23.1"
+}
