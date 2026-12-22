@@ -1,11 +1,11 @@
-# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v0.9
+# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v1.0
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-003 |
-| 版本 | v0.9（Phase 1a 1a-2 实现同步修订：T15 本地书 TXT 接口） |
+| 版本 | v1.0（Phase 1a 1a-2 实现同步修订：T17 页面光栅与 ReaderSurface 实现） |
 | 状态 | 评审中 |
-| 关联 | XY-DESIGN-001 §3.2/§3.3/§3.5/§4/§4.5；XY-COMPAT-001 v0.4；XY-SPEC-001；XY-PLAN-004 v1.1（Android 优先） |
+| 关联 | XY-DESIGN-001 §3.2/§3.3/§3.5/§4/§4.4/§4.5；XY-COMPAT-001 v0.4；XY-SPEC-001；XY-SPEC-002 v0.2；XY-PLAN-004 v1.1（Android 优先） |
 
 ## 1. 边界与依赖方向
 
@@ -14,10 +14,12 @@ xy-app ──► xy-ui ──► ViewModel ──► xy-source / xy-library / xy
              │                         │
              └── PlatformBridge ◄──────┤（trait 定义放 xy-domain，由 xy-platform 实现）
 xy-rule ──► JsEvaluator (trait, xy-domain) ◄── xy-js
-xy-text / xy-render 仅依赖 xy-domain；xy-net 不懂书源语义
+xy-render ──► xy-text（PageScene）+ xy-domain（PageFrame / ReaderSurface）
+xy-text 不依赖 UI/渲染/网络/存储；xy-net 不懂书源语义
 ```
 
 - `xy-domain` 不依赖 UI、网络、存储实现；所有 trait 对象安全（`Send + Sync`，除 `ReaderSurface` 绑定 UI 线程的约束另注）。
+- 依赖方向实现说明（T17）：`PageScene` 当前定义在 `xy-text`，因此 `xy-render` 单向依赖 `xy-text`（取 `PageScene`）与 `xy-domain`（`PageFrame`/`ReaderSurface`）；`xy-text` 不依赖 `xy-render`，`xy-render` 不依赖 Slint 与任何 `spikes/*`。后续若把 `PageScene` 迁入 `xy-domain`，可去掉 `xy-render → xy-text` 边。
 - 跨 FFI/跨进程只传可序列化 DTO（`serde`），不传 trait 对象与 `anyhow`。
 - `xy-rule` 的 XY-IR 方案实施待定（ADR-0008 v1.1）；本契约只冻结 `JsEvaluator` 抽象与规则阶段输入/输出，不绑定内部规则实现。
 - 1a-2 实现说明：为支持规则内嵌 JS（`@js:` / `<js>` / `getString` 递归）并避免 `xy-rule` ↔ `xy-js` 循环依赖，`xy-rule` 暴露进程级 `install_js_hook` 钩子，由 `xy-js::install_js_hook()` 安装；对外统一通过 `xy-domain::JsEvaluator`（默认实现 `xy-js::QuickJsEvaluator`）调用。
@@ -71,12 +73,13 @@ pub trait PlatformBridge: Send + Sync {
 ```rust
 pub trait ReaderSurface {
     fn resize(&mut self, width_px: u32, height_px: u32, scale: f32);
-    fn present(&mut self, frame: &PageFrame);   // CPU 后端：RGBA/BGRA 缓冲；GPU 后端可走纹理句柄
+    fn present(&mut self, frame: &PageFrame);   // CPU 后端：RGBA8 缓冲；GPU 后端可走纹理句柄
     fn clear(&mut self);
 }
 ```
 
 - `xy-render` 只输出页图/场景，不依赖 Slint；Slint 通过 `slint::Image` 显示。页面 LRU 见设计 §4.4。
+- T17 实现：`xy_render::CpuReaderSurface`（CPU 表面）实现本 trait：`resize` 记录视口/缩放并清空上一帧；`present` 保存 `PageFrame` 克隆并累计 `present_count`；`clear` 丢弃上一帧；`last_frame()`/`dimensions()`/`scale()` 供 UI/测试读取。`PageFrame` 像素为 RGBA8（不透明背景，alpha=255），与 `slint::Image::from_rgba8` 对齐。
 
 ### 2.4 `TtsEngine`（Phase 2 实现，先冻结）
 
@@ -239,6 +242,65 @@ pub fn normalize_newlines(s: &str) -> String;
 - **EPUB**：`EpubParser::open` 固定返回 `LocalError::Unsupported { format: "EPUB", ... }`，不读文件；后续实现替换占位即可，`LocalParser` 与 `LocalDocument` 接口不变。
 - **实现验收（T15）**：S4 黄金样本 TXT 19/19 编码与解码 SHA-256 一致、69/69 分章一致；`xy-local` 15 项测试（黄金 2 + 接口/错误 6 + 流式/大文件 7）；Linux release 100MB UTF-8 流式索引 394.3ms / 1200 章（目标 ≤3000ms）；`aarch64-linux-android` check 通过。K40 真机耗时沿用 S4 基线，T15 不新增真机结论。
 
+### 2.9 页面光栅与缓存（`xy-render`，T17）
+
+```rust
+pub const DEFAULT_PAGE_CACHE_BYTES: usize = 40 * 1024 * 1024; // 约 4 张 1080×2400 RGBA
+
+pub enum RenderError { EmptyFont, InvalidDimensions { width: f32, height: f32 },
+                       GlyphRun(String), InvalidFrame { expected: usize, actual: usize } }
+
+pub struct RenderTheme { pub background: [u8; 3], pub ink: [u8; 3], pub divider: [u8; 3],
+                         pub image_fill: [u8; 3], pub image_stroke: [u8; 3] }
+impl RenderTheme { pub const fn paper() -> Self; pub const fn sepia() -> Self; pub const fn dark() -> Self; }
+impl Default for RenderTheme { /* paper */ }
+
+pub struct PageRenderer; // 单字体；内部复用 RenderContext / Resources / Pixmap
+impl PageRenderer {
+    pub fn new(font_data: &[u8]) -> Result<Self, RenderError>;
+    pub fn font_bytes(&self) -> usize;
+    pub fn render_scene(&mut self, scene: &PageScene, theme: &RenderTheme)
+        -> Result<PageFrame, RenderError>;
+}
+pub fn render_single_page(font_data: &[u8], scene: &PageScene, theme: &RenderTheme)
+    -> Result<PageFrame, RenderError>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PageCacheKey { pub scene_hash: u64, pub theme_hash: u64, pub page: usize }
+pub fn cache_key(scene: &PageScene, theme: &RenderTheme) -> PageCacheKey;
+pub fn scene_fingerprint(scene: &PageScene) -> u64; // FNV-1a，覆盖视觉字段
+pub fn theme_fingerprint(theme: &RenderTheme) -> u64;
+
+pub struct PageCache;
+impl PageCache {
+    pub fn new(capacity_bytes: usize) -> Self; // Default = 40 MiB
+    pub fn get(&mut self, key: PageCacheKey) -> Option<&PageFrame>; // 命中即刷新 LRU
+    pub fn insert(&mut self, key: PageCacheKey, frame: PageFrame) -> bool; // 超容量淘汰 LRU；单页过大不缓存
+    pub fn get_or_render<F>(&mut self, key: PageCacheKey, render: F) -> Result<CachedFrame<'_>, RenderError>
+        where F: FnOnce() -> Result<PageFrame, RenderError>;
+    pub fn remove(&mut self, key: PageCacheKey) -> Option<PageFrame>;
+    pub fn clear(&mut self);
+    pub fn len(&self) -> usize; pub fn used_bytes(&self) -> usize; pub fn capacity_bytes(&self) -> usize;
+}
+pub enum CachedFrame<'a> { Cached(&'a PageFrame), Rendered(PageFrame) } // Deref<Target=PageFrame>
+
+pub struct CpuReaderSurface; // 实现 xy_domain::ReaderSurface（见 §2.3）
+impl CpuReaderSurface {
+    pub fn new() -> Self; pub fn with_viewport(width_px: u32, height_px: u32, scale: f32) -> Self;
+    pub fn dimensions(&self) -> (u32, u32); pub fn scale(&self) -> f32;
+    pub fn last_frame(&self) -> Option<&PageFrame>; pub fn present_count(&self) -> u64;
+}
+```
+
+- **光栅**：`vello_cpu 0.5`（`features=["text"]`）直接消费 `xy-text::PageScene`；`PageRenderer` 复用 `RenderContext`/`Resources`/像素缓冲，页面尺寸变化（四舍五入到 `u16`，要求 1..=65535）时重建缓冲。输出 RGBA8、背景整页重绘，重复渲染逐字节一致。
+- **主题**：颜色在光栅阶段烘焙；默认 `paper()` 与 S3 / Phase 0 参考配色一致（背景 `#F5EFE3`、正文 `#2B2B2B`、分隔线 `#888888`、图片占位 `#C9D7E6` / `#8AA4C0`）；同时提供 `sepia()` 与 `dark()`。
+- **内容限制**：当前单字体（与 `xy-text` 一致）；图片块只画占位框与描边，真实图片解码/裁剪留待后续任务；未实现 GPU 纹理句柄（Phase 3）。
+- **页面缓存**：键 = 场景视觉指纹（含几何、字形 id/位置、字号、文本、图片 id、分隔线）+ 主题指纹 + 页码；按字节容量 LRU 淘汰，默认 40 MiB（可容纳 4 张 1080×2400 页图）；单页超过总容量时 `insert` 返回 `false`，`get_or_render` 返回 `CachedFrame::Rendered` 且不缓存。
+- **T17 验证**：
+  - `crates/xy-render/tests/render.rs` 10 项通过：Phase 0 布局指纹 `e7b294a6d938d4de5d72a540d7cd3b0fc125cc9412214ce0a005b3c4fa829d1c` 与 S3 参考一致；Phase 0 样本第 1/2 页渲染像素 SHA-256 与 S3 `vello_cpu` 参考逐字节一致（`7a4e29e8…f75c` / `163c51a4…7a86`）；主题/图片/分隔线、输入校验、`CpuReaderSurface` 生命周期、LRU 淘汰与 `get_or_render`、缓存键变化、尺寸切换复现。
+  - Linux release 1080×2400 单页 30 次：P50 **3.74 ms**、P90 **3.79 ms**、max 4.04 ms（门槛 P90 ≤30ms；`cargo run --release -p xy-render --example bench`）。
+  - `aarch64-linux-android` check 通过；无 Slint/`spikes/*` 依赖。
+
 ## 3. 错误模型（xy-domain）
 
 ```rust
@@ -305,7 +367,7 @@ pub enum XyError {
 ## 7. 冻结范围与待定
 
 - **冻结（1a-1，Android 优先）**：`XyError`、`JsEvaluator`、`PlatformBridge`（不含 WebView）、`ReaderSurface`、`Command/Event` 最小集、线程与取消规则；核心 crate 以 `aarch64-linux-android` 为第一构建目标（Linux 主机仅测试/CLI）。
-- **待定**：`xy-rule` 内部结构（XY-IR 实施时点待定，先用现有规则子集迁入 `crates/xy-rule`）；EPUB 解析实现（T15 已冻结 `LocalParser`/`LocalDocument` 接口，占位返回 `Unsupported`，实现排期后续任务）；`TtsEngine` 字段细节（Phase 2 前评审）；GPU `ReaderSurface` 纹理句柄（Phase 3）。
+- **待定**：`xy-rule` 内部结构（XY-IR 实施时点待定，先用现有规则子集迁入 `crates/xy-rule`）；EPUB 解析实现（T15 已冻结 `LocalParser`/`LocalDocument` 接口，占位返回 `Unsupported`，实现排期后续任务）；`TtsEngine` 字段细节（Phase 2 前评审）；GPU `ReaderSurface` 纹理句柄（Phase 3）；`xy-render` 真实图片解码与裁剪、字形/图集缓存上限（T17 复用 vello `Resources`，尚未做独立 8–16MB LRU）与多字体回退（随 `xy-text` 字体回退链推进）。
 
 ## 8. 修订记录
 
@@ -316,3 +378,4 @@ pub enum XyError {
 | 2026-12-22 | v0.7 | T13 实现同步：新增 `ContentCache` trait、`MemoryContentCache`、`content_cache_key` 与 `ContentOutcome`；记录 `SourceEngine::content` 的正文分页/清洗/50 字阈值/缓存命中语义 |
 | 2026-12-23 | v0.8 | T14 实现同步：新增 `CancelToken::child`、`HttpFetcher`/`with_fetcher`、`with_replace_rules`、`search_keys`/`search_batch` 与多源编排 DTO；新增 replace 模块与正文净化顺序；记录 `xy-cli` 调试入口与离线回放 manifest；补充缓存尽力而为/重定向 URL 去重说明 |
 | 2026-12-23 | v0.9 | T15 实现同步：新增 §2.8 `xy-local`（`LocalFormat`/`LocalOpenOptions`/`TxtBook`/`TxtIndex`/`TxtChapter`/`LocalBookIndex`/`LocalDocument`/`LocalParser`/`TxtParser`/`EpubParser` 占位、`LocalError` 与 TXT 工具函数）；记录编码检测、分章规则、2MiB 流式阈值、有界分块扫描/偏移语义/读章与区间上限；§5 补本地书工作线程口径；§7 记录 EPUB 接口冻结但实现待定。另 T14 复查修正 `search_batch` 超时源迟到结果覆盖超时报告的问题，并补回归测试 |
+| 2026-12-23 | v1.0 | T17 实现同步：新增 §2.9 `xy-render`（`PageRenderer`/`render_single_page`/`RenderTheme`/`RenderError`、`PageCacheKey`/`cache_key`/`scene_fingerprint`/`theme_fingerprint`、`PageCache` LRU 与 `CachedFrame`、`CpuReaderSurface`）；§2.3 补 `CpuReaderSurface` 实现语义与 RGBA8 口径；§1 明确 `xy-render → xy-text + xy-domain` 单向依赖（无 Slint/无 spike）；§7 记录图片解码/字形缓存上限/多字体回退待定；记录 T17 像素与布局指纹、Linux P90 3.79ms 与 Android check 结果 |

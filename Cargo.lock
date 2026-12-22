@@ -3270,6 +3270,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "xy-render"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "vello_cpu",
+ "xy-domain",
+ "xy-text",
+]
+
+[[package]]
 name = "xy-rule"
 version = "0.0.1"
 dependencies = [
