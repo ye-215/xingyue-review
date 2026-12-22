@@ -1,0 +1,19 @@
+[package]
+name = "xy-reader"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅阅读服务：章节打开→排版→分页→光栅事件流、进度节流与保存/恢复、测试用 ViewModel"
+
+[dependencies]
+xy-domain = { path = "../xy-domain" }
+xy-local = { path = "../xy-local" }
+xy-storage = { path = "../xy-storage" }
+xy-text = { path = "../xy-text" }
+xy-render = { path = "../xy-render" }
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"
+serde_json = "1"

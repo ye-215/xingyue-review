@@ -45,7 +45,7 @@ impl ParsedArgs {
                 return Err(format!("无法识别的参数: {a}"));
             }
             let key = a.trim_start_matches("--").to_string();
-            if matches!(key.as_str(), "no-explore-fallback" | "help") {
+            if matches!(key.as_str(), "no-explore-fallback" | "resume" | "help") {
                 bools.insert(key, true);
                 i += 1;
                 continue;
@@ -300,6 +300,9 @@ fn run() -> Result<(Value, bool), String> {
     if args.flag("help") {
         return Ok((json!({"usage": usage()}), true));
     }
+    if cmd == "read" {
+        return run_read(&args);
+    }
     let engine = build_engine(&args)?;
     match cmd.as_str() {
         "search" => {
@@ -355,7 +358,115 @@ fn run() -> Result<(Value, bool), String> {
 }
 
 fn usage() -> String {
-    "xy-cli <search|explore|detail|toc|content|chain> --source <file> [--source-index N] [--key K] [--fallback a,b] [--page N] [--timeout-ms MS] [--concurrency N] [--no-explore-fallback] [--book-url URL] [--toc-url URL] [--chapter-url URL] [--title T] [--chapter-options JSON] [--detail-attempts N] [--replace-rules FILE] [--replay MANIFEST]".into()
+    "xy-cli <search|explore|detail|toc|content|chain|read> --source <file> [--source-index N] [--key K] [--fallback a,b] [--page N] [--timeout-ms MS] [--concurrency N] [--no-explore-fallback] [--book-url URL] [--toc-url URL] [--chapter-url URL] [--title T] [--chapter-options JSON] [--detail-attempts N] [--replace-rules FILE] [--replay MANIFEST] | read --txt <file> --db <sqlite> [--font FILE] [--resume] [--chapter N] [--offset N] [--pages N] [--theme paper|sepia|dark] [--width W] [--height H]".into()
+}
+
+
+/// T18 阅读服务 CLI：本地 TXT 打开→布局→分页→光栅事件流，并读写 SQLite 进度。
+/// 每次进程退出都会 shutdown flush；`--resume` 从上次进度恢复，用于跨进程验证。
+fn run_read(args: &ParsedArgs) -> Result<(Value, bool), String> {
+    let txt = args.req("txt")?;
+    let db = args.req("db")?;
+    let font_path = args
+        .get("font")
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("{}/../../assets/fonts/XingYueTestSans.otf", env!("CARGO_MANIFEST_DIR")));
+    let font = fs::read(&font_path).map_err(|e| format!("读取字体 {font_path} 失败: {e}"))?;
+
+    let storage = xy_storage::Storage::open(db).map_err(|e| format!("打开数据库失败: {e}"))?;
+    let source = xy_reader::LocalBookSource::open(txt, &xy_local::LocalOpenOptions::default())
+        .map_err(|e| format!("打开本地书失败: {e}"))?;
+    let title = source.title();
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    let book_id = source
+        .register_in_storage(&storage, now_ms)
+        .map_err(|e| format!("本地书入库失败: {e}"))?;
+
+    let mut layout = xy_reader::LayoutOptions::default();
+    if let Some(w) = args.get("width") {
+        let width: f32 = w.parse().map_err(|_| "--width 必须是数字".to_string())?;
+        let height: f32 = args
+            .get("height")
+            .map(|h| h.parse().map_err(|_| "--height 必须是数字".to_string()))
+            .transpose()?
+            .unwrap_or(layout.viewport.1);
+        layout = layout.with_viewport(width, height);
+    }
+    let theme = match args.get("theme").unwrap_or("paper") {
+        "paper" => xy_reader::RenderTheme::paper(),
+        "sepia" => xy_reader::RenderTheme::sepia(),
+        "dark" => xy_reader::RenderTheme::dark(),
+        other => return Err(format!("未知主题 {other}（可选 paper/sepia/dark）")),
+    };
+
+    let mut service = xy_reader::ReadingService::new(
+        &font,
+        Box::new(source),
+        xy_reader::ReaderConfig::new(book_id, title)
+            .with_device_id("xy-cli")
+            .with_layout(layout)
+            .with_theme(theme),
+        Box::new(storage),
+    )
+    .map_err(|e| format!("创建阅读服务失败: {e}"))?;
+
+    let resumed = args.flag("resume");
+    let opened = if resumed {
+        service.open_resumed()
+    } else {
+        let chapter = parse_num(args, "chapter", 0)?;
+        let offset = parse_num(args, "offset", 0)?;
+        service.open_chapter(chapter, offset)
+    }
+    .map_err(|e| format!("打开章节失败: {e}"))?;
+
+    let pages = parse_num(args, "pages", 1)?;
+    let mut events = vec![json!({
+        "kind": "chapter_opened",
+        "chapter_idx": opened.chapter_idx,
+        "title": opened.title,
+        "page": opened.page,
+        "page_count": opened.page_count,
+        "char_count": opened.char_count,
+    })];
+    let remaining = opened.page_count.saturating_sub(opened.page);
+    for page in opened.page..opened.page + pages.min(remaining) {
+        let rendered = service
+            .render_page(page)
+            .map_err(|e| format!("渲染第 {page} 页失败: {e}"))?;
+        events.push(json!({
+            "kind": "page_rendered",
+            "chapter_idx": rendered.chapter_idx,
+            "page": rendered.page,
+            "page_count": rendered.page_count,
+            "char_offset": rendered.char_offset,
+            "cached": rendered.cached,
+            "frame_width": rendered.frame.width,
+            "frame_height": rendered.frame.height,
+            "frame_bytes": rendered.frame.rgba.len(),
+        }));
+    }
+    let view_model = service.view_model();
+    let saved = service
+        .shutdown()
+        .map_err(|e| format!("退出 flush 失败: {e}"))?;
+    Ok((
+        json!({
+            "ok": true,
+            "data": {
+                "book_id": book_id,
+                "resumed": resumed,
+                "opened": opened,
+                "view_model": view_model,
+                "events": events,
+                "progress_saved": saved,
+            }
+        }),
+        true,
+    ))
 }
 
 fn wrap_outcome<T: Serialize>(out: Result<T, XyError>) -> (Value, bool) {

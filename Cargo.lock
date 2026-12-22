@@ -3206,7 +3206,9 @@ dependencies = [
  "tempfile",
  "xy-domain",
  "xy-js",
+ "xy-local",
  "xy-net",
+ "xy-reader",
  "xy-source",
  "xy-storage",
 ]
@@ -3267,6 +3269,21 @@ dependencies = [
  "reqwest",
  "url",
  "xy-domain",
+]
+
+[[package]]
+name = "xy-reader"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "xy-domain",
+ "xy-local",
+ "xy-render",
+ "xy-storage",
+ "xy-text",
 ]
 
 [[package]]
