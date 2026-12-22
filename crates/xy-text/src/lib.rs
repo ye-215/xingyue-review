@@ -9,7 +9,7 @@
 use std::borrow::Cow;
 use std::sync::Arc;
 
-use parley::fontique::{Blob, Collection, CollectionOptions, SourceCache};
+use parley::fontique::{Blob, Collection, CollectionOptions, FontInfoOverride, SourceCache};
 use parley::style::{FontFamily, FontFamilyName, FontWeight, LineHeight};
 use parley::{FontContext, LayoutContext, PositionedLayoutItem, StyleProperty};
 use serde::{Deserialize, Serialize};
@@ -28,6 +28,8 @@ const CLOSE_PUNCT: &str = "」』）》】”’";
 pub enum LayoutError {
     #[error("font data is empty")]
     EmptyFont,
+    #[error("invalid layout options: {0}")]
+    InvalidOptions(String),
     #[error("layout failed: {0}")]
     Internal(String),
 }
@@ -117,6 +119,112 @@ impl LayoutOptions {
         let h = (self.viewport.1 - self.margins.top - self.margins.bottom).max(1.0);
         (x, y, w, h)
     }
+
+    /// 基本设置：页面逻辑尺寸（双端按同一 CSS px 口径）。
+    pub fn with_viewport(mut self, width: f32, height: f32) -> Self {
+        self.viewport = (width, height);
+        self
+    }
+
+    pub fn with_margins(mut self, margins: EdgeInsets) -> Self {
+        self.margins = margins;
+        self
+    }
+
+    /// 基本设置：正文字号（逻辑像素）。标题字号按 `heading_scale` 与级别推导。
+    pub fn with_font_size(mut self, px: f32) -> Self {
+        self.font_size_px = px;
+        self
+    }
+
+    /// 基本设置：行高倍数（相对字号）。
+    pub fn with_line_height(mut self, multiplier: f32) -> Self {
+        self.line_height = multiplier;
+        self
+    }
+
+    /// 基本设置：字体族名。当前单字体引擎仅注册一个字体，见 [`LayoutEngine::with_family`]。
+    pub fn with_font_family(mut self, family: impl Into<String>) -> Self {
+        self.font_family = family.into();
+        self
+    }
+
+    pub fn with_alignment(mut self, alignment: TextAlign) -> Self {
+        self.alignment = alignment;
+        self
+    }
+
+    /// 校验版面参数；服务层应在布局前调用，避免非法值产生退化布局或 panic。
+    pub fn validate(&self) -> Result<(), LayoutError> {
+        let finite = |v: f32| v.is_finite();
+        if !finite(self.viewport.0)
+            || !finite(self.viewport.1)
+            || self.viewport.0 <= 0.0
+            || self.viewport.1 <= 0.0
+        {
+            return Err(LayoutError::InvalidOptions(format!(
+                "viewport 必须为正有限值，实际 {:?}",
+                self.viewport
+            )));
+        }
+        let m = self.margins;
+        if ![m.top, m.right, m.bottom, m.left]
+            .iter()
+            .all(|v| finite(*v) && *v >= 0.0)
+        {
+            return Err(LayoutError::InvalidOptions(format!(
+                "margins 必须为非负有限值，实际 {m:?}"
+            )));
+        }
+        if self.viewport.0 - m.left - m.right <= 0.0 || self.viewport.1 - m.top - m.bottom <= 0.0 {
+            return Err(LayoutError::InvalidOptions(
+                "viewport 减去边距后内容区必须大于 0".to_string(),
+            ));
+        }
+        if !finite(self.font_size_px) || self.font_size_px <= 0.0 {
+            return Err(LayoutError::InvalidOptions(format!(
+                "font_size_px 必须为正有限值，实际 {}",
+                self.font_size_px
+            )));
+        }
+        if !finite(self.line_height) || self.line_height <= 0.0 {
+            return Err(LayoutError::InvalidOptions(format!(
+                "line_height 必须为正有限值，实际 {}",
+                self.line_height
+            )));
+        }
+        if !finite(self.paragraph_spacing_em) || self.paragraph_spacing_em < 0.0 {
+            return Err(LayoutError::InvalidOptions(format!(
+                "paragraph_spacing_em 必须为非负有限值，实际 {}",
+                self.paragraph_spacing_em
+            )));
+        }
+        if !finite(self.first_line_indent_em) || self.first_line_indent_em < 0.0 {
+            return Err(LayoutError::InvalidOptions(format!(
+                "first_line_indent_em 必须为非负有限值，实际 {}",
+                self.first_line_indent_em
+            )));
+        }
+        if !finite(self.letter_spacing_em) {
+            return Err(LayoutError::InvalidOptions(format!(
+                "letter_spacing_em 必须为有限值，实际 {}",
+                self.letter_spacing_em
+            )));
+        }
+        if !finite(self.heading_scale) || self.heading_scale <= 0.0 {
+            return Err(LayoutError::InvalidOptions(format!(
+                "heading_scale 必须为正有限值，实际 {}",
+                self.heading_scale
+            )));
+        }
+        if self.columns != 1 {
+            return Err(LayoutError::InvalidOptions(format!(
+                "暂仅支持单栏（columns=1），实际 {}",
+                self.columns
+            )));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -145,8 +253,14 @@ impl RichText {
             }],
         }
     }
+
     pub fn text(&self) -> String {
         self.spans.iter().map(|s| s.text.as_str()).collect()
+    }
+
+    /// 块内字符数（Unicode 标量，非 UTF-8 字节），与锚点偏移口径一致。
+    pub fn char_len(&self) -> usize {
+        self.spans.iter().map(|s| s.text.chars().count()).sum()
     }
 }
 
@@ -178,9 +292,95 @@ pub enum Block {
     Divider,
 }
 
+impl Block {
+    /// 文本块的富文本内容；图片/分隔线返回 `None`。
+    pub fn text(&self) -> Option<&RichText> {
+        match self {
+            Block::Paragraph(text) => Some(text),
+            Block::Heading { text, .. } => Some(text),
+            Block::Image { .. } | Block::Divider => None,
+        }
+    }
+
+    /// 块内字符数（非文本块为 0）。
+    pub fn char_len(&self) -> usize {
+        self.text().map(RichText::char_len).unwrap_or(0)
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct ChapterDoc {
     pub blocks: Vec<Block>,
+}
+
+impl ChapterDoc {
+    /// 章节可定位文本的总字符数（仅文本块，按块顺序拼接；非文本块贡献 0）。
+    pub fn char_len(&self) -> usize {
+        self.blocks.iter().map(Block::char_len).sum()
+    }
+
+    /// 仅文本块拼接后的纯文本（用于章节字符偏移投影，不插入块间分隔符）。
+    pub fn plain_text(&self) -> String {
+        let mut out = String::new();
+        for block in &self.blocks {
+            if let Some(text) = block.text() {
+                out.push_str(&text.text());
+            }
+        }
+        out
+    }
+
+    /// 章节级字符偏移 → 排版块锚点。
+    ///
+    /// - 偏移夹到 `[0, char_len()]`；
+    /// - 恰好落在文本块边界时归属下一个文本块起点（跳过中间的图片/分隔线/空块）；
+    /// - 等于章节长度时返回最后一个文本块的块末偏移；无文本块返回 `(0, 0)`。
+    pub fn anchor_for_char_offset(&self, char_offset: usize) -> Anchor {
+        let total = self.char_len();
+        let off = char_offset.min(total);
+        let mut acc = 0usize;
+        let mut last_text: Option<(usize, usize)> = None;
+        for (block_idx, block) in self.blocks.iter().enumerate() {
+            let len = block.char_len();
+            if len == 0 {
+                continue;
+            }
+            last_text = Some((block_idx, len));
+            if off < acc + len {
+                return Anchor {
+                    block_idx,
+                    char_offset: off - acc,
+                };
+            }
+            acc += len;
+        }
+        match last_text {
+            Some((block_idx, len)) => Anchor {
+                block_idx,
+                char_offset: len,
+            },
+            None => Anchor::new(0, 0),
+        }
+    }
+
+    /// 排版块锚点 → 章节级字符偏移（块内偏移夹到块文本长度；越界块返回 `None`）。
+    pub fn char_offset_for_anchor(&self, anchor: Anchor) -> Option<usize> {
+        if self.blocks.is_empty() {
+            return (anchor == Anchor::new(0, 0)).then_some(0);
+        }
+        if anchor.block_idx >= self.blocks.len() {
+            return None;
+        }
+        let mut acc = 0usize;
+        for (idx, block) in self.blocks.iter().enumerate() {
+            if idx == anchor.block_idx {
+                let local = anchor.char_offset.min(block.char_len());
+                return Some(acc + local);
+            }
+            acc += block.char_len();
+        }
+        None
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -188,6 +388,64 @@ pub struct Anchor {
     pub block_idx: usize,
     /// 块内 Unicode 标量字符偏移（非字节）
     pub char_offset: usize,
+}
+
+impl Anchor {
+    pub const fn new(block_idx: usize, char_offset: usize) -> Self {
+        Self {
+            block_idx,
+            char_offset,
+        }
+    }
+}
+
+/// 行级定位结果（锚点恢复/命中测试使用；坐标为页面逻辑像素）。
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LineLocation {
+    pub page: usize,
+    pub block_idx: usize,
+    pub line_idx: usize,
+    /// 行内字符半开区间 `[start_char, end_char)`（块内偏移）
+    pub start_char: usize,
+    pub end_char: usize,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub baseline: f32,
+}
+
+impl LineLocation {
+    fn from_line(page: usize, line: &TextLine) -> Self {
+        Self {
+            page,
+            block_idx: line.block_idx,
+            line_idx: line.line_idx,
+            start_char: line.start_char,
+            end_char: line.end_char,
+            x: line.x,
+            y: line.y,
+            width: line.width,
+            height: line.height,
+            baseline: line.baseline,
+        }
+    }
+
+    pub fn line_anchor(&self) -> Anchor {
+        Anchor::new(self.block_idx, self.start_char)
+    }
+}
+
+/// 锚点定位结果：同时给出章节级字符偏移、块锚点、页码与所在行。
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AnchorLocation {
+    /// 章节级字符偏移（可由 `ChapterDoc::char_offset_for_anchor` 往返）
+    pub chapter_char_offset: usize,
+    /// 块内锚点（保持调用方语义；块末偏移按块内最后一个字符定位页面）
+    pub anchor: Anchor,
+    pub page: usize,
+    /// 锚点所在文本行；非文本块或空页为 `None`
+    pub line: Option<LineLocation>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -271,6 +529,10 @@ impl LayoutResult {
     }
 
     /// 找到包含锚点的页；超出末尾时返回最后一页。
+    ///
+    /// 低层规则与 XY-SPEC-002 §7 一致：返回首个 `anchor <= page.last` 的页。
+    /// 块末/章末等边界锚点需要归一化时请使用 [`LayoutResult::locate_anchor`] 或
+    /// [`LayoutResult::locate_char_offset`]。
     pub fn page_for_anchor(&self, anchor: Anchor) -> Option<usize> {
         if self.pages.is_empty() {
             return None;
@@ -280,6 +542,147 @@ impl LayoutResult {
             .find(|p| anchor <= p.last)
             .map(|p| p.page)
             .or_else(|| self.pages.last().map(|p| p.page))
+    }
+
+    /// 按章节级字符偏移恢复阅读位置（0-based；允许等于 `doc.char_len()` 表示章末）。
+    ///
+    /// 普通偏移映射到包含该字符的页与行；章末偏移落到最后一页（若末页有文本则附最后一行）。
+    /// 空文档/无文本块返回第 1 页且 `line=None`。
+    pub fn locate_char_offset(
+        &self,
+        doc: &ChapterDoc,
+        char_offset: usize,
+    ) -> Option<AnchorLocation> {
+        let first_page = self.pages.first()?.page;
+        let total = doc.char_len();
+        if total == 0 {
+            return Some(AnchorLocation {
+                chapter_char_offset: 0,
+                anchor: Anchor::new(0, 0),
+                page: first_page,
+                line: None,
+            });
+        }
+        if char_offset >= total {
+            let page = self.pages.last()?.page;
+            let line = self.last_text_line_on_page(page);
+            return Some(AnchorLocation {
+                chapter_char_offset: total,
+                anchor: doc.anchor_for_char_offset(total),
+                page,
+                line,
+            });
+        }
+        let anchor = doc.anchor_for_char_offset(char_offset);
+        let page = self.page_for_anchor(anchor)?;
+        let line = self
+            .line_in_page(page, anchor.block_idx, Some(anchor.char_offset))
+            .or_else(|| self.line_anywhere(anchor.block_idx, Some(anchor.char_offset)));
+        Some(AnchorLocation {
+            chapter_char_offset: char_offset,
+            anchor,
+            page,
+            line,
+        })
+    }
+
+    /// 按块锚点恢复阅读位置；块下标越界返回 `None`，块内偏移夹到块文本长度。
+    ///
+    /// 块末偏移（`char_offset == block.char_len()`）按该块最后一个字符定位页面；
+    /// 若块是全文最后一个文本块，则与章末一致落到最后一页。
+    pub fn locate_anchor(&self, doc: &ChapterDoc, anchor: Anchor) -> Option<AnchorLocation> {
+        let first_page = self.pages.first()?.page;
+        if doc.blocks.is_empty() {
+            return (anchor == Anchor::new(0, 0)).then_some(AnchorLocation {
+                chapter_char_offset: 0,
+                anchor: Anchor::new(0, 0),
+                page: first_page,
+                line: None,
+            });
+        }
+        let block = doc.blocks.get(anchor.block_idx)?;
+        let block_len = block.char_len();
+        let local = anchor.char_offset.min(block_len);
+        let clamped = Anchor::new(anchor.block_idx, local);
+        let chapter_off = doc.char_offset_for_anchor(clamped)?;
+        let total = doc.char_len();
+        if total > 0 && block_len > 0 && local >= block_len && chapter_off >= total {
+            let page = self.pages.last()?.page;
+            return Some(AnchorLocation {
+                chapter_char_offset: total,
+                anchor: clamped,
+                page,
+                line: self.last_text_line_on_page(page),
+            });
+        }
+        let lookup = if block_len > 0 && local >= block_len {
+            block_len - 1
+        } else {
+            local
+        };
+        let lookup_anchor = Anchor::new(anchor.block_idx, lookup);
+        let page = self.page_for_anchor(lookup_anchor)?;
+        let line = self
+            .line_in_page(page, anchor.block_idx, Some(lookup))
+            .or_else(|| self.line_anywhere(anchor.block_idx, Some(lookup)));
+        Some(AnchorLocation {
+            chapter_char_offset: chapter_off,
+            anchor: clamped,
+            page,
+            line,
+        })
+    }
+
+    fn line_in_page(
+        &self,
+        page: usize,
+        block_idx: usize,
+        char_offset: Option<usize>,
+    ) -> Option<LineLocation> {
+        let scene = self.scenes.iter().find(|s| s.page == page)?;
+        let mut last = None;
+        for item in &scene.items {
+            if let PageItem::Line(line) = item {
+                if line.block_idx != block_idx {
+                    continue;
+                }
+                if let Some(off) = char_offset {
+                    if line.start_char <= off && off < line.end_char {
+                        return Some(LineLocation::from_line(page, line));
+                    }
+                }
+                last = Some(LineLocation::from_line(page, line));
+            }
+        }
+        last
+    }
+
+    fn line_anywhere(&self, block_idx: usize, char_offset: Option<usize>) -> Option<LineLocation> {
+        let mut last = None;
+        for scene in &self.scenes {
+            for item in &scene.items {
+                if let PageItem::Line(line) = item {
+                    if line.block_idx != block_idx {
+                        continue;
+                    }
+                    if let Some(off) = char_offset {
+                        if line.start_char <= off && off < line.end_char {
+                            return Some(LineLocation::from_line(scene.page, line));
+                        }
+                    }
+                    last = Some(LineLocation::from_line(scene.page, line));
+                }
+            }
+        }
+        last
+    }
+
+    fn last_text_line_on_page(&self, page: usize) -> Option<LineLocation> {
+        let scene = self.scenes.iter().find(|s| s.page == page)?;
+        scene.items.iter().rev().find_map(|item| match item {
+            PageItem::Line(line) => Some(LineLocation::from_line(page, line)),
+            _ => None,
+        })
     }
 
     /// 页内所有文本行的字符范围（供选区/命中测试扩展）
@@ -301,6 +704,8 @@ impl LayoutResult {
 
 /// 排版引擎：持有一个不可变的 FontContext（单字体）和可复用的 LayoutContext。
 pub struct LayoutEngine {
+    /// 已注册字体的默认字体族名（`with_family` 通过 FontInfoOverride 覆盖注册）。
+    font_family: String,
     font_cx: FontContext,
     layout_cx: LayoutContext,
 }
@@ -310,7 +715,14 @@ impl LayoutEngine {
         Self::with_family(font_data, DEFAULT_FONT_FAMILY)
     }
 
+    /// 以指定字体族名注册单个字体（当前不做字体回退链）。
     pub fn with_family(font_data: &[u8], family: impl Into<String>) -> Result<Self, LayoutError> {
+        let family = family.into();
+        if family.trim().is_empty() {
+            return Err(LayoutError::InvalidOptions(
+                "font_family 不能为空".to_string(),
+            ));
+        }
         if font_data.is_empty() {
             return Err(LayoutError::EmptyFont);
         }
@@ -318,9 +730,15 @@ impl LayoutEngine {
             shared: false,
             system_fonts: false,
         });
-        collection.register_fonts(Blob::new(Arc::new(font_data.to_vec())), None);
-        let _ = family.into();
+        collection.register_fonts(
+            Blob::new(Arc::new(font_data.to_vec())),
+            Some(FontInfoOverride {
+                family_name: Some(family.as_str()),
+                ..Default::default()
+            }),
+        );
         Ok(Self {
+            font_family: family,
             font_cx: FontContext {
                 collection,
                 source_cache: SourceCache::default(),
@@ -329,8 +747,24 @@ impl LayoutEngine {
         })
     }
 
-    pub fn layout(&mut self, doc: &ChapterDoc, opts: &LayoutOptions) -> LayoutResult {
+    /// 引擎已注册的默认字体族名。
+    pub fn font_family(&self) -> &str {
+        &self.font_family
+    }
+
+    /// 可失败的公共排版入口：校验选项后布局，供服务层/FFI 安全调用。
+    pub fn try_layout(
+        &mut self,
+        doc: &ChapterDoc,
+        opts: &LayoutOptions,
+    ) -> Result<LayoutResult, LayoutError> {
+        opts.validate()?;
         self.layout_inner(doc, opts)
+    }
+
+    /// S3 原型沿用的便捷入口：内部错误/非法选项会 panic；服务层请使用 [`Self::try_layout`]。
+    pub fn layout(&mut self, doc: &ChapterDoc, opts: &LayoutOptions) -> LayoutResult {
+        self.try_layout(doc, opts)
             .unwrap_or_else(|e| panic!("layout failed: {e}"))
     }
 
@@ -494,9 +928,14 @@ impl LayoutEngine {
         opts: &LayoutOptions,
     ) -> ShapedParagraph {
         let text = rich.text();
-        let families = vec![FontFamilyName::Named(Cow::Borrowed(
-            opts.font_family.as_str(),
-        ))];
+        let effective_family: &str = if opts.font_family.trim().is_empty()
+            || (opts.font_family == DEFAULT_FONT_FAMILY && self.font_family != DEFAULT_FONT_FAMILY)
+        {
+            self.font_family.as_str()
+        } else {
+            opts.font_family.as_str()
+        };
+        let families = vec![FontFamilyName::Named(Cow::Borrowed(effective_family))];
         let mut builder = self
             .layout_cx
             .ranged_builder(&mut self.font_cx, &text, 1.0, true);
@@ -951,6 +1390,23 @@ fn place_paragraph(
     *y
 }
 
+/// S3 原型用法固化的一次性排版入口：用 `opts.font_family` 注册字体并布局。
+///
+/// 适合 T18/T19 与测试直接调用；需要反复排版时请复用 [`LayoutEngine`]。
+pub fn layout_chapter(
+    font_data: &[u8],
+    doc: &ChapterDoc,
+    opts: &LayoutOptions,
+) -> Result<LayoutResult, LayoutError> {
+    opts.validate()?;
+    let family = if opts.font_family.trim().is_empty() {
+        DEFAULT_FONT_FAMILY
+    } else {
+        opts.font_family.as_str()
+    };
+    let mut engine = LayoutEngine::with_family(font_data, family)?;
+    engine.try_layout(doc, opts)
+}
 
 /// Phase 0 真机统一验收用的样例文档（与 `spikes/s3-render` 曾用的 sample_doc 一致）。
 pub fn phase0_sample_doc() -> ChapterDoc {
@@ -1010,18 +1466,34 @@ pub fn layout_fingerprint_sha256(res: &LayoutResult) -> String {
     use sha2::{Digest, Sha256};
     let mut h = Sha256::new();
     for p in &res.pages {
-        h.update(format!(
-            "P{}|{}:{}|{}:{}|L{}\n",
-            p.page, p.first.block_idx, p.first.char_offset, p.last.block_idx, p.last.char_offset, p.line_count
-        ).as_bytes());
+        h.update(
+            format!(
+                "P{}|{}:{}|{}:{}|L{}\n",
+                p.page,
+                p.first.block_idx,
+                p.first.char_offset,
+                p.last.block_idx,
+                p.last.char_offset,
+                p.line_count
+            )
+            .as_bytes(),
+        );
     }
     for scene in &res.scenes {
         for item in &scene.items {
             if let PageItem::Line(line) = item {
-                h.update(format!(
-                    "L{}|{}|{}:{}|{}:{}\n",
-                    scene.page, line.block_idx, line.start_char, line.end_char, line.line_idx, line.text
-                ).as_bytes());
+                h.update(
+                    format!(
+                        "L{}|{}|{}:{}|{}:{}\n",
+                        scene.page,
+                        line.block_idx,
+                        line.start_char,
+                        line.end_char,
+                        line.line_idx,
+                        line.text
+                    )
+                    .as_bytes(),
+                );
             }
         }
     }

@@ -3,12 +3,12 @@
 | 项目 | 内容 |
 |---|---|
 | 文档编号 | XY-SPEC-002 |
-| 版本 | v0.1（草案） |
-| 日期 | 2026-12-22 |
-| 状态 | 评审中（Phase 0 / S3 纵向切片输出；G1 已带条件通过，S3 真机达标） |
-| 关联文档 | XY-DESIGN-001 v2.1 §4.3 / §4.4；XY-PLAN-001 v1.1 §2 S3、§3 S3；XY-ADR-0005；XY-SPIKE-S3 |
+| 版本 | v0.2（T16 `xy-text` 公共 API 与章节锚点同步） |
+| 日期 | 2026-12-23 |
+| 状态 | 评审中（Phase 1a T16 实现同步；S3 真机达标，G01–G25 保持通过） |
+| 关联文档 | XY-DESIGN-001 v2.1 §4.3 / §4.4 / §4.6；XY-PLAN-001 v1.1 §2 S3；XY-PLAN-004 v1.1 T16/T18；XY-SPEC-001 v0.5 §3；XY-ADR-0005；XY-SPIKE-S3 |
 | 参考实现 | `crates/xy-text`（排版） + `spikes/s3-render`（CPU 光栅对比） |
-| 黄金用例 | `crates/xy-text/tests/golden.rs`（G01–G25，25 条） |
+| 黄金用例 | `crates/xy-text/tests/golden.rs`（G01–G25，25 条）+ `crates/xy-text/tests/anchors.rs`（T16 锚点/公共 API 5 条） |
 
 ---
 
@@ -22,7 +22,8 @@
 - 样式：字号、行高（倍数）、段距（em）、首行缩进（em）、对齐（Left / Justify）、字距（em）。
 - 中文断行：UAX #14 基础上叠加避头尾、英文单词/数字不拆、标点挤压、两端对齐。
 - 分页：标题不落页尾、段末行不孤行、段距不跨页首、图片/分隔线整块挪页。
-- 锚点：`(block_idx, char_offset)`，每页记录首/尾锚点；支持“锚点 → 页码”。
+- 锚点：排版层 `Anchor { block_idx, char_offset }`，每页记录首/尾锚点；支持“锚点 → 页码”；T16 增加章节级 `char_offset` ↔ 块锚点映射与 `locate_char_offset` / `locate_anchor` 定位（页码 + 行框）。
+- 公共 API（T16）：`LayoutEngine::try_layout`/`layout`、一次性 `layout_chapter`、`LayoutOptions` 字号/行距/字体设置与参数校验、`LayoutResult` 锚点定位；保持 `spikes/s3-render` 既有调用方式兼容。
 - 双后端光栅化对比：`tiny-skia + swash` 与 `vello_cpu`（见 XY-ADR-0005）。
 
 **明确不做（后续版本）**
@@ -111,7 +112,7 @@
 
 ## 4. 整形规则
 
-1. 使用 Parley 0.14（HarfRust 整形 + fontique 字体集合）；`Collection` 关闭系统字体、仅注册内嵌测试字体，保证跨平台一致。
+1. 使用 Parley 0.14（HarfRust 整形 + fontique 字体集合）；`Collection` 关闭系统字体、仅注册内嵌测试字体，保证跨平台一致。T16 起 `LayoutEngine::with_family(font_data, family)` 通过 `FontInfoOverride{family_name: Some(family)}` 将单字体注册到指定族名；`layout_chapter(font_data, doc, opts)` 以 `opts.font_family` 注册并排版。当前仍为单字体（无回退链）：`LayoutOptions.font_family` 为空或默认值且引擎已注册其他族时使用引擎字体族；其他非空值按选项族名查找，未注册会缺字，属于后续字体回退项。
 2. 用 `ranged_builder` 构造单个段落的 `Layout`，设置字体族、字号、行高、字重（标题/加粗 span 700）、字距；`break_all_lines(None)` 只做“不换行整形”，**不使用 Parley 自带断行**，断行由本规格 §5 实现。
 3. 以 Parley `Cluster` 为最小度量单位（通常 1 个汉字/标点 = 1 cluster；英文按整形簇），记录：
    - `text`、块内字符起止 `[char_start, char_end)`；
@@ -213,9 +214,54 @@ gaps = m - 1,\quad extra = \frac{avail - \sum_{i=start}^{line\_end-1} advance\_e
 3. 锚点 JSON 导出：`LayoutResult::page_index_json()` 输出 `Vec<PageIndex>`，用于跨端一致性比对和后续进度存储（Phase 1 的 `XY-SPEC-001` 数据模型将引用此结构）。
 4. 跨端一致性的判定字段：页数、每页 `first/last`、`line_count`、以及每行 `start_char/end_char` 与 `text`；浮点几何字段作为调试参考，允许 ±0.01 误差。
 
+### 7.1 章节级字符偏移映射（T16）
+
+`ChapterDoc::char_len()` 统计全部文本块（`Paragraph`/`Heading`）的 Unicode 标量字符数，非文本块（`Image`/`Divider`）贡献 0；`ChapterDoc::plain_text()` 按块顺序拼接文本（不插入分隔符），与 `char_len()` 同口径。
+
+- `ChapterDoc::anchor_for_char_offset(offset) -> Anchor`：偏移夹到 `[0, char_len()]`；普通偏移映射到所在文本块的 `(block_idx, 块内偏移)`；恰好落在文本块边界时归属下一个文本块起点（跳过其间的图片/分隔线/空块）；等于章节长度时返回最后一个文本块的块末偏移 `(last_block, block_len)`；没有文本块时返回 `(0,0)`。
+- `ChapterDoc::char_offset_for_anchor(anchor) -> Option<usize>`：块内偏移夹到该块文本长度；`block_idx` 越界返回 `None`；空文档仅 `(0,0)` 返回 `Some(0)`；与 `anchor_for_char_offset` 对所有 `offset ∈ [0, char_len()]` 可往返。
+- `Anchor::new(block_idx, char_offset)` 为常量构造；`Anchor` 的 `Ord` 仍按 `(block_idx, char_offset)` 字典序，与页索引单调性配合。
+
+### 7.2 锚点恢复/定位 API（T16）
+
+```rust
+pub struct LineLocation {
+    pub page: usize, pub block_idx: usize, pub line_idx: usize,
+    pub start_char: usize, pub end_char: usize,       // 块内字符 [start, end)
+    pub x: f32, pub y: f32, pub width: f32, pub height: f32, pub baseline: f32,
+}
+impl LineLocation { pub fn line_anchor(&self) -> Anchor; }
+
+pub struct AnchorLocation {
+    pub chapter_char_offset: usize,   // 章节级偏移（可回写进度）
+    pub anchor: Anchor,               // 块锚点（保持调用方语义，块内偏移已夹取）
+    pub page: usize,
+    pub line: Option<LineLocation>,   // 非文本块/空页/无文本时为 None
+}
+
+impl LayoutResult {
+    pub fn locate_char_offset(&self, doc: &ChapterDoc, char_offset: usize) -> Option<AnchorLocation>;
+    pub fn locate_anchor(&self, doc: &ChapterDoc, anchor: Anchor) -> Option<AnchorLocation>;
+}
+```
+
+- `locate_char_offset(doc, off)`：`off < char_len` 时映射到包含该字符的页与行（`line.page == page`，且 `line.start_char <= local < line.end_char`）；`off >= char_len` 表示章末，落到最后一页（若末页有文本则附最后一行，`chapter_char_offset == char_len`）；无文本文档/空文档返回第 0 页、`line=None`；文档至少有一页，空文档也有一页（与 P8 一致）。
+- `locate_anchor(doc, anchor)`：`block_idx` 越界返回 `None`；块内偏移夹到块文本长度；非末文本块的块末偏移按该块最后一个字符定位页面（不会串到下一页）；最后一个文本块的块末偏移与章末一致落到最后一页；非文本块可返回页码但 `line=None`。
+- 换字号/换行距/换页尺寸重排后，保存的 `(chapter_idx, chapter_char_offset)` 直接经 `locate_char_offset` 落到新页/新行；无需像素或行号，保证不漂移。
+- 既有 `page_for_anchor` 保留“首个 `anchor <= page.last`”低层规则，仅建议用于在范围内的字符锚点或页索引本身；边界归一化使用 `locate_char_offset` / `locate_anchor`。
+
+### 7.3 版面设置与公共入口（T16）
+
+- `LayoutOptions` 基本设置构造器（链式）：`with_viewport(w,h)`、`with_margins(EdgeInsets)`、`with_font_size(px)`、`with_line_height(multiplier)`、`with_font_family(name)`、`with_alignment(TextAlign)`；字段保持公开以兼容既有调用。
+- `LayoutOptions::validate() -> Result<(), LayoutError>`：校验 viewport 正有限、边距非负有限且内容区 >0、`font_size_px > 0`、`line_height > 0`、`paragraph_spacing_em`/`first_line_indent_em` 非负有限、`letter_spacing_em`/`heading_scale` 合法、`columns == 1`；非法返回 `LayoutError::InvalidOptions(reason)`。
+- `LayoutEngine`：`new(font_data)`（默认族 `DEFAULT_FONT_FAMILY`）、`with_family(font_data, family)`（空族名返回 `InvalidOptions`，空字体返回 `EmptyFont`）、`font_family()`；`try_layout(doc, opts) -> Result<LayoutResult, LayoutError>` 为可失败公共入口；`layout(doc, opts) -> LayoutResult` 保留 S3/黄金用例便捷签名（内部调用 `try_layout`，失败 panic，服务层/FFI 不得直接使用 panic 路径）。
+- `layout_chapter(font_data, doc, opts) -> Result<LayoutResult, LayoutError>`：一次性入口；按 `opts.font_family`（为空则默认族）注册字体并完成校验与布局；结果与复用引擎在相同选项下确定性一致。
+- `LayoutError`：`EmptyFont`、`InvalidOptions(String)`、`Internal(String)`。
+- T16 实测：`crates/xy-text/tests/golden.rs` 25/25 通过；`crates/xy-text/tests/anchors.rs` 5/5 通过（全偏移锚点往返、逐行/行内 offset 定位、块末/章末/空文档边界、换字号与行距恢复、`LayoutOptions` 校验与字体族/一次性入口）；`aarch64-linux-android` check 通过。
+
 ---
 
-## 8. 黄金用例（S3-A，25 条全部通过）
+## 8. 黄金用例（S3-A，25 条全部通过；T16 追加 5 条锚点/API 测试）
 
 实现：`crates/xy-text/tests/golden.rs`；命令：`cargo test -p xy-text --test golden`。
 
@@ -247,13 +293,23 @@ gaps = m - 1,\quad extra = \frac{avail - \sum_{i=start}^{line\_end-1} advance\_e
 | G24 | 压缩开关反向 | 关闭压缩 + 左对齐 | 行宽 = 字形 advance 之和 | `g24_compression_switch` |
 | G25 | 场景/索引一致 | 示例章节 | `PageIndex.line_count` = 场景文本行数 | `g25_scene_index_consistent` |
 
+### 8.1 T16 锚点与公共 API 测试（`crates/xy-text/tests/anchors.rs`，5 条）
+
+| 用例 | 覆盖 |
+|---|---|
+| `chapter_anchor_roundtrip_covers_all_offsets` | 章节全偏移 `0..=char_len` 与块锚点往返；块边界归属下一文本块；非文本块 0 字符；越界夹取 |
+| `locate_char_offset_hits_expected_line_and_page_for_line_starts_and_interior` | 每行首/中/末字符偏移定位到原页、原行，且落在该行字符区间 |
+| `locate_anchor_normalizes_block_end_chapter_end_and_empty_docs` | 非末块块末、章末最后页、空文档第 0 页、越界块、非文本块 |
+| `anchor_survives_font_size_and_line_height_change_and_roundtrips_same_layout` | 32px/1.5× → 44px/1.9× 重排后按同一章节 offset 恢复页/行；恢复原设置后定位完全一致 |
+| `layout_options_builders_validation_and_single_shot_layout_api` | `with_font_size/with_line_height/with_font_family` 与 viewport/margins/alignment；非法参数 `InvalidOptions`；`with_family` 字体族注册；`layout_chapter` 与 `try_layout` |
+
 ---
 
 ## 9. 待定项与后续版本
 
 | 项 | 现状 | 计划 |
 |---|---|---|
-| 字体回退链 | 单内嵌字体；缺字无回退 | Phase 1 接 fontique 回退与按字符 fallback，补缺字豆腐块用例 |
+| 字体回退链 | 单内嵌字体；T16 已支持 `with_family` 覆盖族名与 `LayoutOptions` 字体设置校验，但仍缺字无回退 | Phase 1 接 fontique 回退与按字符 fallback，补缺字豆腐块用例 |
 | 标点挤压全集 | 仅 STOP/CLOSE 成对压缩 | 评估 CLREQ / 简化挤压算法（行末标点悬挂或半角化） |
 | 寡行（orphan）控制 | 仅防末行孤行 | 增加“段首不单行留在页尾”规则，并列入黄金用例 |
 | 标题落在空页边界 | 空页时即便标题+下一行放不下也不换页（无处可换） | 允许标题缩小/强制与下一块同页策略，写入 Phase 1 |
@@ -268,3 +324,4 @@ gaps = m - 1,\quad extra = \frac{avail - \sum_{i=start}^{line\_end-1} advance\_e
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v0.1 | 2026-12-22 | 初稿：基于 S3 最小实现与 25 条黄金用例固化规则；待 G1 评审后升 v1.0 |
+| v0.2 | 2026-12-23 | T16 `xy-text` 迁移同步：新增 §7.1 章节级 `char_offset` ↔ 块锚点映射、§7.2 `locate_char_offset`/`locate_anchor` 与 `AnchorLocation`/`LineLocation`、§7.3 `LayoutOptions` 构造器/校验与 `LayoutEngine::try_layout`/`layout_chapter`、单字体族注册（`FontInfoOverride`）与 `LayoutError::InvalidOptions`；记录 `anchors.rs` 5 条 T16 用例；黄金用例 G01–G25 保持通过 |
