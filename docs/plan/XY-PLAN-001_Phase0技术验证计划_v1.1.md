@@ -3,11 +3,12 @@
 | 项目 | 内容 |
 |---|---|
 | 文档编号 | XY-PLAN-001 |
-| 版本 | v1.0 |
+| 版本 | v1.1（S0 反馈修订版） |
 | 日期 | 2026-12-22 |
-| 状态 | 评审中 |
+| 状态 | 已定稿（v1.1 修订项已确认；v1.0 评审通过） |
 | 周期 | 15 个工作日（2–3 周，含缓冲） |
-| 关联文档 | XY-DESIGN-001 §7.1 / §8 / §9；XY-PLAN-003 §2.2；XY-COMPAT-001；XY-PLAN-002；XY-DOC-00 |
+| 关联文档 | XY-DESIGN-001 §7.1 / §8 / §9；XY-PLAN-003 §2.2；XY-SPIKE-S0；XY-COMPAT-001 v0.2；XY-PLAN-002；XY-DOC-00 |
+| v1.1 变更 | 按 S0 实测（XY-SPIKE-S0、XY-COMPAT-001 v0.2）修订 S2：① 语料配额 JSON/WEBVIEW 目标由 ≥25/≥20 下调为 ≥5/≥5（全量各仅 7 条，S2 所需 3/2 条可满足）；② S2-B 的 TOP20 名单锁定为 COMPAT-001 v0.2 §2.3 实测名单（含 7 个 AnalyzeRule 上下文方法与 4 个原 P2 方法），B 档 `importScript` 可后置；③ S2 最小实现范围补"上下文扩展"（`java` 按阶段绑定 AnalyzeRule / AnalyzeUrl，同名 `get` 分派）；④ S2 选源排除 `no_search_and_explore` 警告源（347 条）并给候选；⑤ S0 产出路径与实际工具对齐（`tools/cmd`、`tools/internal`，仅标准库），标注 S0 已完成 |
 | 用法 | 每个 Spike 的通过标准都已量化。评审通过后即按本计划执行；任何阈值变更需按 PLAN-003 §3.4 走变更并记录 |
 
 ---
@@ -40,8 +41,8 @@ Phase 0 不交付产品功能，只回答"这套架构能不能成立、代价�
 | **S1-E** | 返回与手势 | 5 个用例全部通过：返回手势不退出阅读页；有浮层时先关浮层；书架页返回退出；预测性返回预览正常（Android 13+）；侧边返回不误触翻页 | 真机手工用例表 |
 | **S1-F** | 原型启动与内存（记录项，软门槛） | 冷启动到首帧 ≤ 1.5s；原型 PSS ≤ 80MB | `am start -W`；`adb shell dumpsys meminfo` |
 | **S1-G** | 原型包体（记录项，软门槛） | arm64 release APK ≤ 15MB | 构建产物 |
-| **S2-A** | 语料分层通过数 | 20 源：纯静态规则 5 源 ≥ 5/5 通过；非 WebView JS/JSON/编码源 12 源 ≥ 10/12 通过；WebView 依赖源 2 源 ≥ 1/2（Android 回退通道，Windows 只记录）；登录/Cookie 源 1 源通过 | 每源执行"搜索 → 详情 → 目录 → 正文前 3 段"，对照原版 Legado 结果人工判定 |
-| **S2-B** | API 覆盖 | A 档清单实现率 100%；S0 统计出的 TOP20 高频 `java.*` 方法可用率 20/20；B 档清单实现率 ≥ 80% | 清单逐项勾选 + 单测 |
+| **S2-A** | 语料分层通过数 | 20 源（5 STATIC + 8 JS + 3 JSON + 1 ENCODING + 2 WEBVIEW + 1 LOGIN）：纯静态规则 5 源 ≥ 5/5 通过；非 WebView JS/JSON/编码源 12 源 ≥ 10/12 通过；WebView 依赖源 2 源 ≥ 1/2（Android 回退通道，Windows 只记录）；登录/Cookie 源 1 源通过。**v1.1 注**：语料配额目标 JSON/WEBVIEW 下调为各 ≥5（S0 全量各 7 条）；20 源构成不变 | 每源执行"搜索 → 详情 → 目录 → 正文前 3 段"，对照原版 Legado 结果人工判定 |
+| **S2-B** | API 覆盖 | A 档 API（67 项；全清单 92 项 = A 67 / B 18 / C 7，见 `docs/compat/api-list.json`）实现率 100%；S0 统计出的 TOP20 高频 `java.*` 方法可用率 20/20（名单 = XY-COMPAT-001 v0.2 §2.3：`ajax`、`put`、`get`、`getString`、`timeFormat`、`log`、`getElements`、`base64Decode`、`md5Encode`、`aesBase64DecodeToString`、`setContent`、`getElement`、`encodeURI`、`getStringList`、`base64DecodeToByteArray`、`base64Encode`、`toast`、`post`、`refreshTocUrl`、`toNumChapter`）；B 档清单实现率 ≥ 80%（`importScript` S0 语料 0 源，可后置验证） | 清单逐项勾选 + 单测 |
 | **S2-C** | 配额与取消 | 死循环脚本 ≤ 3s 被中断；内存炸弹脚本被内存上限拒绝且宿主存活；取消任务 ≤ 200ms 生效；连续 20 次执行后宿主进程 RSS 增长 ≤ 10% | 自动化用例 |
 | **S2-D** | 宿主开销 | 空脚本启动+执行 ≤ 5ms；典型 `java.ajax` 脚本除网络外的宿主开销 ≤ 10ms（桌面参考机） | criterion 微基准 |
 | **S2-E** | 失败可解释性 | 20 个失败样本（人为构造 + 真实失败）100% 能返回：失败阶段、脚本行号或规则原文、堆栈、原始响应摘要（前 2KB） | 用例检查输出结构 |
@@ -73,8 +74,9 @@ Phase 0 不交付产品功能，只回答"这套架构能不能成立、代价�
 ### S2 · JS 宿主 20 源验证
 
 - **做**：Rust CLI harness：读入书源 JSON + 目标（搜索词/书 URL）→ 最小规则求值（默认规则的 `class./id./tag./text/textNodes/href/src/ownText/html` 与索引、`!` 排除、`%` 末项；`@js` 与 `<js>` 直出；`@json` 简单路径）→ `rquickjs` 运行时池（超时/内存/中断）→ A 档 API 实现 + TOP20 高频方法 → `java.ajax/ajaxAll/connect` 同步桥 → 文件缓存 API（仅沙箱）→ WebView 回退接口（Android 真机走 Kotlin WebView 壳；Windows 走 WebView2）。
+- **上下文扩展（v1.1，按 COMPAT-001 §3.8）**：`java` 按阶段注入——规则求值时绑定 `AnalyzeRule` 上下文（`put`、`getString`、`getElements`、`getElement`、`getStringList`、`setContent`、`refreshTocUrl`、`get`），`searchUrl`/`exploreUrl` 求值时绑定 `AnalyzeUrl` 上下文（`put`/`get`）；同名 `get` 按参数形态分派（1 参取变量、2 参 HTTP）。
 - **不做**：完整 `@css` / `@xpath`、图片解密、TTF 反爬、账号登录 UI、书源编辑器。
-- **语料**：按 §2 的 S2-A 分层取 20 源（优先从 S0 的分层快照中抽），记录其 URL、类型、用到的 API 与语法特征；随报告一并提交清单。
+- **语料（v1.1）**：从 S0 快照 `20261222-200` 中按 S2-A 分层取 20 源（5 STATIC + 8 JS + 3 JSON + 1 ENCODING + 2 WEBVIEW + 1 LOGIN）；**配额目标**：JSON、WEBVIEW 各 ≥5（S0 全量各 7 条，原 ≥25/≥20 不可达，对应快照 `shortfalls` JSON 18 / WEBVIEW 13）；**排除 `no_search_and_explore` 警告源（347 条）**；候选参考：WEBVIEW——SRC-4350、SRC-1946、SRC-0291，Rhino——SRC-4451。记录其 URL、类型、用到的 API 与语法特征；随报告一并提交清单。
 - **产出**：`spikes/s2-js-host/` + `spike-reports/S2.md`（20 源结果表、API 覆盖表、失败归因、配额用例结果）。
 
 ### S3 · 排版纵向切片
@@ -94,7 +96,7 @@ Phase 0 不交付产品功能，只回答"这套架构能不能成立、代价�
 
 - **做**：语料采集/抽样 CLI：读取公开可获取的书源清单（遵循来源站点规则，限速、不绕过任何访问控制），按"纯静态 / 含 JS / 含 `java.webView` 或 `startBrowser` / 是否依赖登录 / 编码特征 / JSON API"打标并分层抽样 ≥200 条，输出快照（文件 + 哈希 + manifest）；静态兼容扫描器 v0：提取 `java.*` 调用频次、Rhino 扩展语法命中、脚本长度，输出 JSON 与 Markdown 报告。
 - **不做**：差分回归器、批量校验器的完整版（归 PLAN-002 后续迭代）；不把语料库提交进仓库（只提交快照清单与哈希）。
-- **产出**：`tools/corpus/`、`tools/compat-scan/`、语料快照 v0（≥200 条）、API 频次表（回填 `XY-COMPAT-001` v0.1 的优先级）。
+- **产出**：`tools/cmd/corpus/`、`tools/cmd/compat-scan/`（实现位于 `tools/internal/corpus/`、`tools/internal/scan/`，仅 Go 标准库）、语料快照 v0（≥200 条）、API 频次表（回填 `XY-COMPAT-001` v0.2 的优先级与上下文方法）。**状态：已完成（2026-12-22，见 XY-SPIKE-S0，验收 PASS）。**
 
 ---
 
@@ -175,13 +177,13 @@ Phase 0 不交付产品功能，只回答"这套架构能不能成立、代价�
 
 | 交付物 | 位置 | 验收 |
 |---|---|---|
-| S0 工具与语料快照 v0（≥200 条，哈希 + manifest） | `tools/corpus/`、`tools/compat-scan/`、`docs/compat/corpus/` | 可复现采样；扫描报告可读 |
+| S0 工具与语料快照 v0（≥200 条，哈希 + manifest） | `tools/cmd/{corpus,compat-scan}/`、`tools/internal/{corpus,scan}/`、`docs/compat/corpus/20261222-200/` | ✅ 已完成（XY-SPIKE-S0）：可复现采样（seed 20261222，`valid: true`）；扫描 0.06 s；扫描报告可读 |
 | S1 原型与报告 | `spikes/s1-slint-android/`、`docs/plan/spike-reports/S1.md` | 用例表 + 性能数据齐全 |
 | S2 原型与报告 | `spikes/s2-js-host/`、`docs/plan/spike-reports/S2.md` | 20 源结果表 + API 覆盖表 |
 | S3 切片、对比原型与报告 | `crates/xy-text/`（初版）、`spikes/s3-render/`、`docs/plan/spike-reports/S3.md` | 黄金用例 20 条 + 跨端一致性证据 |
 | S4 原型与报告 | `spikes/s4-local-books/`、`docs/plan/spike-reports/S4.md`、`assets/testdata/` | 样本集结果 + 安全样本结果 |
 | S5 基线报告 | `docs/plan/spike-reports/S5-baseline.md` | 覆盖 §7.1 全部指标 + 差距归因 |
-| 更新文档 | `XY-DESIGN-001` §7.1；`XY-COMPAT-001` v0.1（A 档清单 + 频次优先级）；`XY-SPEC-002` 草案；`XY-ADR`（Slint、JS 引擎/垫片、渲染后端、EPUB 路线）；`XY-DOC-00` §5/§6 | 与代码一致 |
+| 更新文档 | `XY-DESIGN-001` §7.1；`XY-COMPAT-001` v0.2（API 全清单 92 项 = A 67 / B 18 / C 7 + 频次 TOP20 + §3.8 上下文语义；S2 后升 v0.3）；`XY-SPEC-002` 草案；`XY-ADR`（Slint、JS 引擎/垫片、渲染后端、EPUB 路线）；`XY-DOC-00` §5/§6 | 与代码一致 |
 | G1 评审表 | `XY-DOC-00` §5 | 结论明确，退路（如有）已记录 |
 
 ---
@@ -191,3 +193,4 @@ Phase 0 不交付产品功能，只回答"这套架构能不能成立、代价�
 | 日期 | 版本 | 变更内容 | 变更人 |
 |---|---|---|---|
 | 2026-12-22 | v1.0 | 初版：6 个假设、S0–S5 量化通过标准、最小实现范围、设备清单、15 日日程、G1 评审表与退路矩阵、Phase 0 风险、交付物清单 | 项目负责人 |
+| 2026-12-22 | v1.1 | 按 S0 反馈修订（已确认）：S2 语料配额 JSON/WEBVIEW ≥25/≥20 → ≥5/≥5；S2-B 锁定 TOP20 实测名单（4 个原 P2 方法进入必测）与 A 档 67 项（全清单 92 项），`importScript` 可后置；S2 最小实现补上下文扩展（AnalyzeRule / AnalyzeUrl）与同名 `get` 分派；选源排除 `no_search_and_explore` 并给候选；S0 产出路径对齐实际 tools 结构并标注已完成 | 项目负责人 |

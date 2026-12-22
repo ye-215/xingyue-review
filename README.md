@@ -15,15 +15,15 @@
 
 ## 2. 文档入口
 
-**唯一入口：[00-项目文档总索引](00-项目文档总索引.md)（XY-DOC-00，v1.5）** —— 查文档、看状态、追溯变更都从这里开始。
+**唯一入口：[00-项目文档总索引](00-项目文档总索引.md)（XY-DOC-00，v1.6）** —— 查文档、看状态、追溯变更都从这里开始。
 
 | 编号 | 文档 | 说明 |
 |---|---|---|
 | XY-DESIGN-001 | [设计文档 v2.1](docs/design/星阅跨平台阅读器-项目设计文档-v2.1.md) | 10 章 + 3 附录：竞品、兼容契约、架构、子系统、MD3、工程、性能/安全/许可、路线图、风险 |
 | XY-PLAN-003 | [项目流程与文档地图 v1.1](docs/plan/XY-PLAN-003_项目流程与文档地图_v1.1.md) | 阶段 0–4 每步做什么、需要哪些文档、门禁与自检 |
-| XY-PLAN-001 | [Phase 0 技术验证计划 v1.0](docs/plan/XY-PLAN-001_Phase0技术验证计划_v1.0.md) | S0–S5 量化通过标准、15 日日程、G1 评审与退路 |
-| XY-PLAN-002 | [Go 兼容性工具链规划 v1.0](docs/plan/XY-PLAN-002_Go兼容性工具链规划_v1.0.md) | T1–T5 工具：语料、静态扫描、差分回归、批量校验、规则调试 |
-| XY-COMPAT-001 | [Legado 兼容性契约 v0.2](docs/compat/XY-COMPAT-001_Legado兼容性契约_v0.2.md) | JS 宿主 API 矩阵（A 档 92 项，`docs/compat/api-list.json`）、**S0 回填的分层与 TOP20 频次**、**§3.8 上下文绑定语义**（`java` = AnalyzeRule/AnalyzeUrl 实例）、规则用例骨架、20 源登记模板 |
+| XY-PLAN-001 | [Phase 0 技术验证计划 v1.1](docs/plan/XY-PLAN-001_Phase0技术验证计划_v1.1.md) | S0–S5 量化通过标准、15 日日程、G1 评审与退路；v1.1 按 S0 修订 S2（配额 ≥5/≥5、TOP20 锁定、上下文扩展、选源排除） |
+| XY-PLAN-002 | [Go 兼容性工具链规划 v1.1](docs/plan/XY-PLAN-002_Go兼容性工具链规划_v1.1.md) | T1–T5 工具职责与约定；v1.1 回填 S0 结果（T1/T2 最小版完成，仅标准库） |
+| XY-COMPAT-001 | [Legado 兼容性契约 v0.2](docs/compat/XY-COMPAT-001_Legado兼容性契约_v0.2.md) | JS 宿主 API 矩阵（全清单 92 项：A 67 / B 18 / C 7，`docs/compat/api-list.json`）、**S0 回填的分层与 TOP20 频次**、**§3.8 上下文绑定语义**（`java` = AnalyzeRule/AnalyzeUrl 实例）、规则用例骨架、20 源登记模板 |
 | XY-SPIKE-S0 | [S0 简报：语料流水线与静态兼容扫描](docs/plan/spike-reports/S0.md) | 4458 条语料统计、200 条快照、API TOP20、Rhino/WebView/登录/编码发现、验收 PASS、复现命令 |
 | XY-ADR-0000 | [ADR 模板与决策索引 v1.0](docs/adr/XY-ADR-0000_ADR模板与决策索引_v1.0.md) | 决策记录规则与台账 |
 | XY-ADR-0001 | [项目许可 GPL-3.0-or-later](docs/adr/XY-ADR-0001_项目许可_GPL-3.0-or-later_v1.0.md) | 许可决策 |
@@ -33,7 +33,7 @@
 
 ```
 .
-├── 00-项目文档总索引.md          # XY-DOC-00，唯一文档入口（v1.5）
+├── 00-项目文档总索引.md          # XY-DOC-00，唯一文档入口（v1.6）
 ├── LICENSE  NOTICE               # GPL-3.0-or-later 许可与第三方声明
 ├── docs/
 │   ├── design/   plan/   compat/  spec/  adr/  test/  runbook/  guide/
@@ -54,9 +54,10 @@
 
 ## 4. 当前下一步（按 XY-DOC-00 §4）
 
-1. **S1（下一项）**：Slint Android 真机原型——页图展示、翻页手势、输入法、返回键/预测性返回、生命周期；需在可连接目标设备的环境进行。
-2. **S2 准备**：按 S0 结论确认 PLAN-001 配额调整（JSON/WEBVIEW 全量各仅 7 条，建议目标 ≥5；`importScript` 可后置；排除 347 条 `no_search_and_explore`），锁定 20 源候选（WebView：SRC-4350/1946/0291；Rhino：SRC-4451 等）。
-3. **后续**：S3 排版纵向切片、S4 本地书解析、S5 基线与 D15 G1 评审；S2 后 COMPAT-001 升 v0.3。
+1. **S2 验证准备（可先在本机做）**：从快照 `20261222-200` 锁定 20 源候选（5 STATIC + 8 JS + 3 JSON + 1 ENCODING + 2 WEBVIEW + 1 LOGIN，排除 `no_search_and_explore`），预检可达性与测试目标，产出候选清单与候补。
+2. **S2 实现与验证（按 PLAN-001 v1.1 §2/§3）**：Rust CLI harness + `rquickjs` + A 档 67 项（全清单 92 项）与 TOP20 20/20 + 上下文扩展；20 源四环节对照原版 Legado 判定；写 S2 简报，COMPAT-001 升 v0.3。
+3. **S1（需真机环境）**：Slint Android 真机原型——页图展示、翻页手势、输入法、返回键/预测性返回、生命周期。
+4. **后续**：S3 排版纵向切片、S4 本地书解析、S5 基线与 D15 G1 评审。
 
 ### S0 关键数字（速览）
 

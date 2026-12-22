@@ -3,10 +3,11 @@
 | 项目 | 内容 |
 |---|---|
 | 文档编号 | XY-PLAN-002 |
-| 版本 | v1.0 |
+| 版本 | v1.1（S0 完成回填版） |
 | 日期 | 2026-12-22 |
-| 状态 | 评审中 |
-| 关联文档 | XY-DESIGN-001 §2.6、§4.9；XY-PLAN-001 S0 / S2；XY-COMPAT-001；XY-ADR-0002（Go 只用于工具链） |
+| 状态 | 已定稿（v1.0 评审通过；v1.1 仅回填 S0 执行结果，不改规划口径） |
+| 关联文档 | XY-DESIGN-001 §2.6、§4.9；XY-PLAN-001 v1.1 S0 / S2；XY-SPIKE-S0；XY-COMPAT-001 v0.2；XY-ADR-0002（Go 只用于工具链） |
+| v1.1 变更 | ① §2 增补进度列：T1、T2 的 S0 最小版已完成（2026-12-22，PASS），T3–T5 未开始；② §3.1 目录树改为 S0 实际结构（`tools/cmd/{corpus,compat-scan}`、`tools/internal/{corpus,scan}`，无第三方依赖）；③ §5.1 补实际可用参数（`--classified`/`--manifest`/`--emit-api-freq`/`--dump-api-list`），导出 `docs/compat/api-list.json`（92 项）；④ §10 依赖改为"当前仅标准库"；⑤ §9 标注 D1–D5 全部完成 |
 | 定位 | 规定用 Go 编写、**不进入 App 产物**的兼容性工具链：语料采集/抽样、静态兼容扫描、差分回归、批量校验、规则调试 CLI |
 
 ---
@@ -33,13 +34,13 @@
 
 ## 2. 工具清单与职责
 
-| 编号 | 工具 | 职责 | 交付阶段 | 关键产出 |
-|---|---|---|---|---|
-| T1 | `corpus` 语料采集与抽样 | 从公开可获取的源清单抓取、打标、分层抽样、生成快照 manifest | S0（D1–D5） | `manifest.json`（≥200 条；1.0 前扩到 1000）、分层统计 |
-| T2 | `compat-scan` 静态兼容扫描 | 解析每条源 JSON：提取 `java.*` 调用、规则特性、Rhino 扩展语法，估算兼容级别，统计 API 频次 | S0（D1–D5） | `scan-report.json` + `scan-report.md`、API 频次表 |
-| T3 | `diff-runner` 差分回归 | 对同一输入，比较星阅调试 CLI 的输出与基准快照（由原版 Legado 采集或历史基准），归一化后判定 PASS/DIFF/FAIL | Phase 1 | `diff-report.md`（周报）、差异归因清单 |
-| T4 | `validator` 批量校验 | 并发校验一批书源可用性（搜索/目录/正文抽检），限速、超时、重试策略统一 | Phase 1 | 校验报告（可用/部分可用/失效+原因） |
-| T5 | `playground` 规则调试 CLI | 给定 URL/本地 HTML + 规则，打印中间 DOM/JSON 摘要、规则输出与耗时；输出格式与 Rust 调试台对齐 | Phase 1 | 终端/Markdown/JSON 输出 |
+| 编号 | 工具 | 职责 | 交付阶段 | 关键产出 | 进度（2026-12-22） |
+|---|---|---|---|---|---|
+| T1 | `corpus` 语料采集与抽样 | 从公开可获取的源清单抓取、打标、分层抽样、生成快照 manifest | S0（D1–D5） | `manifest.json`（≥200 条；1.0 前扩到 1000）、分层统计 | **S0 最小版完成**（v0.1.0；快照 20261222-200，`valid: true`） |
+| T2 | `compat-scan` 静态兼容扫描 | 解析每条源 JSON：提取 `java.*` 调用、规则特性、Rhino 扩展语法，估算兼容级别，统计 API 频次 | S0（D1–D5） | `scan-report.json` + `scan-report.md`、API 频次表 | **S0 最小版完成**（v0.1.0；输出 `scan.json`/`scan.md`/`api-freq.json`，新增 `--dump-api-list`） |
+| T3 | `diff-runner` 差分回归 | 对同一输入，比较星阅调试 CLI 的输出与基准快照（由原版 Legado 采集或历史基准），归一化后判定 PASS/DIFF/FAIL | Phase 1 | `diff-report.md`（周报）、差异归因清单 | 未开始 |
+| T4 | `validator` 批量校验 | 并发校验一批书源可用性（搜索/目录/正文抽检），限速、超时、重试策略统一 | Phase 1 | 校验报告（可用/部分可用/失效+原因） | 未开始 |
+| T5 | `playground` 规则调试 CLI | 给定 URL/本地 HTML + 规则，打印中间 DOM/JSON 摘要、规则输出与耗时；输出格式与 Rust 调试台对齐 | Phase 1 | 终端/Markdown/JSON 输出 | 未开始 |
 
 **为什么用 Go**：单文件静态二进制、跨平台交叉编译零负担、goroutine 适合并发跑源、`net/http` + `golang.org/x/net/html`（或 `goquery`）适合解析与抓取、`go test -race` 方便验证并发安全；工具不涉及 UI 与 FFI，收益最大、风险最低（见 XY-ADR-0002）。
 
@@ -51,26 +52,27 @@
 
 ```
 tools/
-  go.mod                      # module xingyue-tools
-  internal/
-    corpus/                   # T1 逻辑（抓取、打标、抽样）
-    scan/                     # T2 扫描规则与统计
-    diff/                     # T3 归一化与比较
-    validate/                 # T4 并发校验
-    ruleeval/                 # T5 极简规则求值（仅供调试对照）
-    report/                   # JSON/Markdown 报告渲染
+  go.mod                      # module xingyue-tools（go 1.23，无第三方依赖）
+  README.md                   # 命令、口径与构建说明
   cmd/
-    corpus/main.go
-    compat-scan/main.go
-    diff-runner/main.go
-    validator/main.go
-    playground/main.go
-  testdata/                   # 小样本 HTML/JSON/源 JSON（可公开分发）
+    corpus/main.go            # T1 入口（fetch / classify / sample / manifest）
+    compat-scan/main.go       # T2 入口（--dump-api-list / --emit-api-freq）
+    diff-runner/main.go       # T3（Phase 1 新建）
+    validator/main.go         # T4（Phase 1 新建）
+    playground/main.go        # T5（Phase 1 新建）
+  internal/
+    corpus/                   # T1 实现与单测（corpus.go / classify.go / sample.go / corpus_test.go）
+    scan/                     # T2 实现与单测（apilist.go / scan.go / report.go / scan_test.go）
+    diff/  validate/  ruleeval/   # T3–T5（Phase 1 新建）
+  bin/                        # 构建产物（gitignore）
+  testdata/                   # 小样本 HTML/JSON/源 JSON（Phase 1 按需新增）
 corpus/                       # 本地数据目录（gitignore）
   private/sources/            # 原始书源 JSON
-  snapshots/<snapshot_id>/    # manifest.json, items/（gitignore）
-  reports/
-docs/compat/corpus/           # 只放可提交的 manifest 与统计（无书源正文）
+  private/unique.json         # fetch 输出（去重语料）
+  work/classified.json        # classify 输出（按源明细）
+  snapshots/<snapshot_id>/    # manifest.json（可提交副本放 docs/compat/corpus/<id>/）
+  reports/                    # fetch-stats、<snapshot_id>/{scan.json,scan.md,api-freq.json}
+docs/compat/corpus/<id>/      # 只放可提交的 manifest 摘要与统计（无书源正文）
 ```
 
 ### 3.2 输出与退出码
@@ -156,8 +158,9 @@ docs/compat/corpus/           # 只放可提交的 manifest 与统计（无书�
 
 ### 5.1 输入 / 命令
 
-- `compat-scan --snapshot corpus/snapshots/<id> --out corpus/reports/<id>/scan`
-- 可选：`--api-list docs/compat/api-list.json`（由 XY-COMPAT-001 §3 导出，字段：`name`、`tier`、`priority`、`status`）；缺失时使用内置清单。
+- 实际命令（S0）：`compat-scan --classified corpus/work/classified.json --manifest corpus/snapshots/<id>/manifest.json --out corpus/reports/<id> --emit-api-freq corpus/reports/<id>/api-freq.json --top 20`
+- 可选：`--api-list docs/compat/api-list.json`（由 `compat-scan --dump-api-list` 从内置清单导出，字段：`name`、`tier`、`priority`）；缺失时使用内置清单。当前导出 92 项（A 67 / B 18 / C 7），含 S0 新增的 AnalyzeRule 上下文方法（见 COMPAT-001 §3.8）与 `queryBase64TTF`。
+- 说明：S0 实现中 `scan.json` 的 per-source 结果留在 `classified.json`（含 `apis_used`/`rule_features`/`warnings`），`scan.json` 输出聚合统计与 TOP N 明细；T1/T2 的其他子命令与参数见 `tools/README.md`。
 
 ### 5.2 检测项
 
@@ -254,11 +257,13 @@ docs/compat/corpus/           # 只放可提交的 manifest 与统计（无书�
 | D3–D5 | `compat-scan` 完成：`java.*`、脚本、Rhino 扩展、规则特征、汇总报告 | `scan.json`、`scan.md`、`api-freq.json` | 报告含 API 频次 TOP20；耗时 <60s |
 | D5 | 输出 S0 简报；把 TOP20 API 与缺失 API 回填 `XY-COMPAT-001` v0.2 | `docs/plan/spike-reports/S0.md` | 与 PLAN-001 S0 验收一致 |
 
+**执行结果（2026-12-22）**：D1–D5 全部完成并通过验收（XY-SPIKE-S0）。语料 3 文件 → 去重 4458 条；快照 `20261222-200` 200 条（seed 20261222，manifest `valid: true`）；扫描耗时 classify 1.43 s + scan 0.06 s；输出 `scan.json`/`scan.md`/`api-freq.json`；`api-list.json` 92 项；COMPAT-001 升至 v0.2。实现与规划的偏差：仅用 Go 标准库（未引入 `golang.org/x/net`、`rate`）；无 `tools/testdata/`（单测用内联 fixture）；新增 `--dump-api-list`。
+
 ---
 
 ## 10. 依赖与不变量
 
-- Lua/JS 之类的第三方重量依赖能不用就不用：核心只用 Go 标准库 + `golang.org/x/net/html`（或 `goquery`）+ `golang.org/x/time/rate`（限速）；不引入 cgo。
+- 依赖现状（v1.1）：**T1/T2 仅使用 Go 标准库**（未引入 `golang.org/x/net`、`golang.org/x/time/rate`），不引入 cgo；T3–T5 若需 HTML 解析再评估 `golang.org/x/net/html`。
 - Go 版本：以 Phase 0 启动时最新稳定版为准，写入 `go.mod` 与 `docs/runbook`（XY-RUNBOOK-001）。
 - 工具不读取 App 的 SQLite 数据库（只读写文件与 JSON/命令接口），避免与主程序耦合。
 
@@ -281,3 +286,4 @@ docs/compat/corpus/           # 只放可提交的 manifest 与统计（无书�
 | 日期 | 版本 | 变更内容 | 变更人 |
 |---|---|---|---|
 | 2026-12-22 | v1.0 | 初版：T1–T5 工具职责、目录与输出约定、网络合规默认值、T1 manifest schema 与分层判定、T2 检测项与报告、T3 差分判定、T4 校验分类、T5 调试 CLI、S0 D1–D5 交付计划、风险 | 项目负责人 |
+| 2026-12-22 | v1.1 | 回填 S0 执行结果：T1/T2 最小版完成、T3–T5 未开始；目录树与命令对齐实际实现；依赖改为仅标准库；§9 标注完成并记录与规划的偏差；关联更新为 PLAN-001 v1.1 / XY-SPIKE-S0 / COMPAT-001 v0.2 | 项目负责人 |
