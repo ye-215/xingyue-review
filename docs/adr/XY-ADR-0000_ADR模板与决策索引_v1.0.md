@@ -66,17 +66,20 @@
 |---|---|---|---|---|---|
 | XY-ADR-0001 | 项目许可：GPL-3.0-or-later | 已接受 | 2026-12-22 | `XY-ADR-0001_项目许可_GPL-3.0-or-later_v1.0.md` | XY-DESIGN-001 §9；XY-DOC-00 |
 | XY-ADR-0002 | 核心语言路线：全 Rust 核心 + Go 仅用于兼容性工具链 | 已接受 | 2026-12-22 | `XY-ADR-0002_核心语言路线_全Rust核心与Go工具链_v1.0.md` | XY-DESIGN-001 §3；XY-PLAN-002 |
-| XY-ADR-0005 | 排版与渲染后端：Parley/HarfRust 整形 + vello_cpu 优先，tiny-skia+swash 回退 | 提议中 | 2026-12-22 | `XY-ADR-0005_排版与渲染后端_Parley与vello_cpu优先_v1.0.md` | XY-DESIGN-001 §4.3/§5；XY-PLAN-001 S3；XY-SPEC-002 v0.1 |
+| XY-ADR-0005 | 排版与渲染后端：Parley/HarfRust 整形 + vello_cpu 优先，tiny-skia+swash 回退 | 已接受（K40 v2 达标） | 2026-12-22 | `XY-ADR-0005_排版与渲染后端_Parley与vello_cpu优先_v1.0.md` | XY-DESIGN-001 §4.3/§5；XY-PLAN-001 S3；XY-SPEC-002 v0.1 |
+| XY-ADR-0006 | EPUB 解析路线：自研受控最小解析器，不引入 ebook-rs | 已接受（待 G1 确认） | 2026-12-22 | `XY-ADR-0006_EPUB解析路线_受控最小解析器_v1.0.md` | XY-PLAN-001 S4；XY-SPIKE-S4 |
+| XY-ADR-0008 | 书源规则引擎：外部保留 Legado 方言，内部引入 XY-IR（Phase 1 实施） | 已接受 | 2026-12-22 | `XY-ADR-0008_规则引擎_外部Legado与内部XY-IR_v1.0.md` | XY-DESIGN-001 §4.1；XY-COMPAT-001 v0.4；XY-SPEC-005 |
+| XY-ADR-0009 | S2 验收口径修订：C2 范围收敛 + 引擎确定性/站点观察双层判定 | 已接受 | 2026-12-22 | `XY-ADR-0009_S2验收口径修订_C2范围收敛_v1.0.md` | XY-PLAN-001 §2/§6；XY-COMPAT-001 v0.4；XY-SPIKE-S2 §13 |
 
 ### 3.1 规划中、待触发时撰写的 ADR
 
 | 编号（预留） | 主题 | 触发时点 | 关联文档 |
 |---|---|---|---|
 | XY-ADR-0003 | UI 框架确认/切换（Slint 1.19 按决策执行；Phase 0 S1 失败时评估 Android UI 改 Kotlin/Compose） | G1 评审（PLAN-001 退路 A） | XY-PLAN-001 §5 |
-| XY-ADR-0004 | JS 运行时确认（rquickjs / QuickJS-NG；S2 失败时评估 Rhino 边车） | G1 评审（PLAN-001 退路 B） | XY-DESIGN-001 §4.1 |
+| XY-ADR-0004 | JS 运行时确认（rquickjs + Rhino-lite 已实测；Rhino 边车未触发，按 ADR-0009 关闭） | G1 评审（PLAN-001 退路 B） | XY-DESIGN-001 §4.1 |
 | ~~XY-ADR-0005~~ | 已由 2026-12-22 提议中的 XY-ADR-0005 占用（排版与渲染后端）；待 G1 评审转已接受或拒绝 | G1 评审（PLAN-001 退路 C） | XY-DESIGN-001 §5 |
 | XY-ADR-0006 | EPUB 解析路线（自研 / `ebook-rs`） | S4 结束前 | XY-PLAN-001 S4 |
-| XY-ADR-0007 | 性能目标修订（若 S5 基线差距超阈值） | G1 评审（PLAN-001 退路 E） | XY-PLAN-001 §5 |
+| XY-ADR-0007 | 性能目标修订（若 S5 基线差距超阈值，仍预留） | G1 评审（PLAN-001 退路 E） | XY-PLAN-001 §5 |
 
 > 若某次评审未改变既定路线，可将对应 ADR 记为"按原定方案确认"并归档，保持决策台账完整；编号按实际撰写顺序占用。
 
@@ -87,3 +90,4 @@
 | 日期 | 版本 | 变更内容 | 变更人 |
 |---|---|---|---|
 | 2026-12-22 | v1.0 | 初版：ADR 规则、模板、索引（含 0001/0002 与 0003–0007 预留）、维护规则 | 项目负责人 |
+| 2026-12-22 | v1.1 | 补登已接受的 ADR-0005/0006/0008/0009；0004 记录 rquickjs + Rhino-lite 方案；0007 继续预留 | 项目负责人 |

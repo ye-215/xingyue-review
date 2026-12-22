@@ -1,0 +1,88 @@
+{
+  "meta": {
+    "bench": {
+      "ajax_host": {
+        "host_overhead_ms": {
+          "p50": 2.974974,
+          "p90": 3.03267
+        },
+        "n": 30,
+        "pass": true,
+        "rust_http_baseline_ms": {
+          "ok": 30,
+          "p50": 0.199536,
+          "p90": 0.274547
+        },
+        "stub_total_ms": {
+          "ok": 30,
+          "p50": 3.17451,
+          "p90": 3.307217
+        },
+        "threshold_ms": 10.0
+      },
+      "cancel_200ms": {
+        "error": "js_exception: interrupted |     at <eval> (eval_script:1:1)\n",
+        "interrupted": true,
+        "latency_ms": 0.21257500000000001,
+        "measured": true,
+        "pass": true,
+        "threshold_ms": 200.0
+      },
+      "dead_loop": {
+        "elapsed_ms": 3000.6453770000003,
+        "error": "js_exception: interrupted |     at <eval> (eval_script:1:1)\n",
+        "interrupted": true,
+        "pass": true
+      },
+      "empty_script_ms": {
+        "max": 4.600606,
+        "n": 30,
+        "p50": 2.758623,
+        "p90": 2.9895460000000003
+      },
+      "memory_bomb": {
+        "elapsed_ms": 403.788001,
+        "error": "js_exception: out of memory |     at <eval> (eval_script:1:51)\n",
+        "host_alive_after": true,
+        "pass": true,
+        "rejected": true
+      },
+      "rss_20_runs": {
+        "after_kb": 80252,
+        "before_kb": 80124,
+        "growth_kb": 128,
+        "growth_pct": 0.16,
+        "measured": true,
+        "note": "Linux VmRSS 采样（≈进程驻留内存）；真机 PSS 由 Android 验收包另行采集",
+        "pass": true,
+        "series_kb": [
+          80252,
+          80252
+        ],
+        "threshold_pct": 10.0
+      }
+    },
+    "fallback_keys": [
+      "剑来",
+      "诛仙",
+      "多情剑客无情剑",
+      "斗破苍穹",
+      "凡人修仙传"
+    ],
+    "generated_at": "2026-12-22 22:07:35",
+    "js_engine": "rquickjs 0.9 (QuickJS)",
+    "js_memory_limit_bytes": 67108864,
+    "js_timeout_ms": 3000,
+    "note": "本工具为 XingYue S2 最小 JS 宿主，不是原版 Legado 运行时；PASS/失败归因均基于本 harness 实际结果。",
+    "search_key": "剑来",
+    "summary": {
+      "fail": 0,
+      "partial": 0,
+      "pass": 0,
+      "total": 0
+    },
+    "timeout_secs": 20,
+    "tool": "xingyue s2-js-host"
+  },
+  "results": []
+}

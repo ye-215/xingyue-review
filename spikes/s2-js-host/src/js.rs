@@ -433,3 +433,42 @@ pub fn bench_overhead(env: &Rc<RefCell<Env>>, n: usize) -> (f64, f64, f64) {
     let max = *times.last().unwrap();
     (p50, p90, max)
 }
+/// S2-C：在独立线程中执行死循环脚本，主线程置取消标志后测量中断延迟（ms）。
+pub fn cancel_probe(cancel_after_ms: u64, timeout_ms: u64) -> Result<(String, f64), String> {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    let flag = Arc::new(AtomicBool::new(false));
+    let flag_t = flag.clone();
+    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+    let handle = std::thread::spawn(move || {
+        let rt = match Runtime::new() {
+            Ok(r) => r,
+            Err(e) => { let _ = tx.send(Err(format!("runtime_new: {e}"))); return; }
+        };
+        rt.set_memory_limit(MEMORY_LIMIT_BYTES);
+        let deadline = Instant::now() + Duration::from_millis(timeout_ms);
+        rt.set_interrupt_handler(Some(Box::new(move || flag_t.load(Ordering::Relaxed) || Instant::now() > deadline)));
+        let ctx = match Context::full(&rt) {
+            Ok(c) => c,
+            Err(e) => { let _ = tx.send(Err(format!("context_new: {e}"))); return; }
+        };
+        let res: Result<(), String> = ctx.with(|ctx| {
+            let mut opts = EvalOptions::default();
+            opts.strict = false;
+            ctx.eval_with_options::<(), _>("while(true){}", opts)
+                .map_err(|e| js_error_to_string(&ctx, e))
+        });
+        match res {
+            Ok(()) => { let _ = tx.send(Ok("unexpected_completion".into())); }
+            Err(e) => { let _ = tx.send(Ok(e)); }
+        }
+    });
+    std::thread::sleep(Duration::from_millis(cancel_after_ms));
+    let t_cancel = Instant::now();
+    flag.store(true, Ordering::Relaxed);
+    let outcome = rx.recv_timeout(Duration::from_millis(timeout_ms.max(cancel_after_ms) + 2000))
+        .map_err(|e| format!("cancel_probe_timeout: {e}"))?;
+    let latency_ms = t_cancel.elapsed().as_secs_f64() * 1000.0;
+    let _ = handle.join();
+    outcome.map(|msg| (msg, latency_ms))
+}

@@ -351,6 +351,87 @@ fn format_s3_result(r: &S3Output) -> (String, String, String, String, String, St
     )
 }
 
+
+struct S5Hold {
+    _layout: xy_text::LayoutResult,
+    started: Instant,
+    pages: usize,
+}
+
+fn proc_mem_kb() -> (Option<u64>, Option<u64>) {
+    let Ok(status) = std::fs::read_to_string("/proc/self/status") else {
+        return (None, None);
+    };
+    let mut rss = None;
+    let mut hwm = None;
+    for line in status.lines() {
+        if line.starts_with("VmRSS:") {
+            rss = line.split_whitespace().nth(1).and_then(|v| v.parse().ok());
+        } else if line.starts_with("VmHWM:") {
+            hwm = line.split_whitespace().nth(1).and_then(|v| v.parse().ok());
+        }
+    }
+    (rss, hwm)
+}
+
+struct S4Outcome {
+    gen_ms: f64,
+    index_ms: f64,
+    chapters: usize,
+    index_kb: f64,
+    file_mb: f64,
+    enc: &'static str,
+    pass: bool,
+}
+
+fn run_s4_100mb_bench(base_dir: Option<std::path::PathBuf>) -> Result<S4Outcome, String> {
+    use std::io::{BufWriter, Write};
+    let dir = base_dir.unwrap_or_else(std::env::temp_dir);
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("s4_100mb_bench.txt");
+    let target: u64 = 100 * 1024 * 1024;
+    let gen_t = Instant::now();
+    {
+        let f = std::fs::File::create(&path).map_err(|e| format!("创建临时文件失败：{e}"))?;
+        let mut w = BufWriter::with_capacity(256 * 1024, f);
+        let filler = "这是一段用于测试大文件流式分章与按需读取的正文内容星阅本地书基准。\n";
+        let chapters_target: u64 = 500;
+        let body_target = target / chapters_target;
+        let mut written: u64 = 0;
+        let mut ci: u64 = 1;
+        while written < target {
+            let head = format!("第{ci}章 测试章节{ci}\n");
+            w.write_all(head.as_bytes()).map_err(|e| format!("写文件失败：{e}"))?;
+            written += head.len() as u64;
+            let mut body: u64 = 0;
+            while body < body_target && written < target {
+                w.write_all(filler.as_bytes()).map_err(|e| format!("写文件失败：{e}"))?;
+                written += filler.len() as u64;
+                body += filler.len() as u64;
+            }
+            ci += 1;
+        }
+        w.flush().map_err(|e| format!("刷新文件失败：{e}"))?;
+    }
+    let gen_ms = gen_t.elapsed().as_secs_f64() * 1000.0;
+    let t = Instant::now();
+    let res = s4_local_books::index_txt_streaming(&path, None);
+    let index_ms = t.elapsed().as_secs_f64() * 1000.0;
+    let (_, enc, chapters, file_len) = res.map_err(|e| format!("S4 流式索引失败：{e}"))?;
+    let index_kb = serde_json::to_vec(&chapters).map(|v| v.len()).unwrap_or(0) as f64 / 1024.0;
+    let _ = std::fs::remove_file(&path);
+    let file_mb = file_len as f64 / 1048576.0;
+    Ok(S4Outcome {
+        gen_ms,
+        index_ms,
+        chapters: chapters.len(),
+        index_kb,
+        file_mb,
+        enc,
+        pass: index_ms <= 3000.0,
+    })
+}
+
 fn run_ui(data_dir: Option<std::path::PathBuf>) {
     let ui = AppWindow::new().unwrap();
 
@@ -367,6 +448,8 @@ fn run_ui(data_dir: Option<std::path::PathBuf>) {
 
     let saved = load_saved(&data_dir);
     let initial_page = saved.unwrap_or(0);
+    let s4_dir = data_dir.clone();
+    let s5_hold: Rc<RefCell<Option<S5Hold>>> = Rc::new(RefCell::new(None));
     let state = Rc::new(RefCell::new(UiState {
         current: initial_page,
         flips: 0,
@@ -637,6 +720,107 @@ fn run_ui(data_dir: Option<std::path::PathBuf>) {
                     ui.set_s3_status(format!("S3 基准失败：{e}").into());
                     ui.set_s3_verdict("S3 真机门槛：运行失败 ✗".into());
                     ui.set_last_event("S3 真机基准失败".into());
+                }
+            }
+        });
+    }
+
+    // S4 100MB 流式索引真机测试
+    {
+        let ui_weak = ui.as_weak();
+        let s4_dir = s4_dir.clone();
+        ui.on_run_s4(move || {
+            let Some(ui) = ui_weak.upgrade() else { return; };
+            ui.set_s4_status("正在准备 100MB 临时文件并流式索引…".into());
+            ui.set_last_event("开始运行 S4 100MB 真机测试".into());
+            match run_s4_100mb_bench(s4_dir.clone()) {
+                Ok(r) => {
+                    ui.set_s4_line1(format!(
+                        "S4-A 100MB TXT 流式索引：{:.1} ms（门槛 ≤ 3000 ms）{}",
+                        r.index_ms,
+                        if r.pass { " ✓" } else { " ✗" }
+                    ).into());
+                    ui.set_s4_line2(format!(
+                        "文件 {:.1} MB · 编码 {} · 章节 {} · 索引 {:.1} KB · 造数 {:.0} ms（已清理临时文件）",
+                        r.file_mb, r.enc, r.chapters, r.index_kb, r.gen_ms
+                    ).into());
+                    ui.set_s4_verdict(if r.pass {
+                        "S4-A Android 真机项：达标 ✓（请截图回报）".into()
+                    } else {
+                        "S4-A Android 真机项：未达标 ✗（请截图回报）".into()
+                    });
+                    ui.set_s4_status(format!("运行完成：索引 {:.1} ms / {} 章", r.index_ms, r.chapters).into());
+                    ui.set_last_event("S4 100MB 真机测试完成".into());
+                }
+                Err(e) => {
+                    ui.set_s4_status(format!("S4 测试失败：{e}").into());
+                    ui.set_s4_verdict("S4-A Android 真机项：运行失败 ✗".into());
+                    ui.set_last_event("S4 100MB 真机测试失败".into());
+                }
+            }
+        });
+    }
+    // S5：保持 20 万字布局，供 30 分钟内存采样 / adb PSS 采集
+    {
+        let ui_weak = ui.as_weak();
+        let hold = s5_hold.clone();
+        ui.on_start_s5(move || {
+            let Some(ui) = ui_weak.upgrade() else { return; };
+            ui.set_s5_verdict("正在构建并保留 20 万字布局…".into());
+            let t = Instant::now();
+            let mut engine = match xy_text::LayoutEngine::new(DEVICE_FONT) {
+                Ok(e) => e,
+                Err(e) => { ui.set_s5_verdict(format!("S5 初始化失败：{e}").into()); return; }
+            };
+            let huge = xy_text::long_doc(200_000);
+            let layout = engine.layout(&huge, &xy_text::LayoutOptions::default());
+            let pages = layout.page_count();
+            let ms = t.elapsed().as_secs_f64() * 1000.0;
+            *hold.borrow_mut() = Some(S5Hold { _layout: layout, started: Instant::now(), pages });
+            ui.set_s5_hold_info(format!(
+                "S5 内存保持：已开始（{} 页 / 20 万字，首次构建 {:.0} ms），已保持 0 秒",
+                pages, ms
+            ).into());
+            ui.set_s5_verdict("S5-M2 30 分钟内存稳定性：进行中（请保持停留 30 分钟并截图）".into());
+            ui.set_last_event("S5 内存保持已启动".into());
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let hold = s5_hold.clone();
+        ui.on_stop_s5(move || {
+            let was = hold.borrow_mut().take();
+            if let Some(ui) = ui_weak.upgrade() {
+                let msg = match was {
+                    Some(h) => format!("S5 内存保持已停止（保持 {:.1} 分钟）", h.started.elapsed().as_secs_f64() / 60.0),
+                    None => "S5 内存保持：当前未运行".to_string(),
+                };
+                ui.set_s5_hold_info(msg.into());
+                ui.set_last_event("S5 内存保持已停止".into());
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let hold = s5_hold.clone();
+        let s5_timer = slint::Timer::default();
+        s5_timer.start(slint::TimerMode::Repeated, Duration::from_millis(500), move || {
+            let Some(ui) = ui_weak.upgrade() else { return; };
+            let (rss, hwm) = proc_mem_kb();
+            let mem = match (rss, hwm) {
+                (Some(r), Some(h)) => format!("当前进程 VmRSS {:.1} MB · VmHWM {:.1} MB", r as f64 / 1024.0, h as f64 / 1024.0),
+                _ => "进程内存：系统未开放 /proc/self/status 读取（PSS 请用 adb dumpsys meminfo）".to_string(),
+            };
+            ui.set_s5_mem_info(mem.into());
+            if let Some(h) = hold.borrow().as_ref() {
+                let secs = h.started.elapsed().as_secs();
+                let info = format!(
+                    "S5 内存保持：{} 页 / 20 万字，已保持 {} 分 {} 秒（目标 30 分钟）",
+                    h.pages, secs / 60, secs % 60
+                );
+                ui.set_s5_hold_info(info.into());
+                if secs >= 1800 {
+                    ui.set_s5_verdict("S5-M2：已保持满 30 分钟 ✓（请截图；PSS 稳定性以 adb 采集结果为准）".into());
                 }
             }
         });

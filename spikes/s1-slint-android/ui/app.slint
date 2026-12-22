@@ -80,6 +80,14 @@ export component AppWindow inherits Window {
     in property <string> s3-fingerprint: "跨端指纹：待测";
     in property <string> s3-verdict: "S3 真机门槛：待测";
 
+    in property <string> s4-status: "尚未运行（首次会生成 100MB 临时测试文件）";
+    in property <string> s4-line1: "S4-A 100MB TXT 流式索引：待测（目标 ≤ 3000 ms）";
+    in property <string> s4-line2: "章节数 / 索引大小 / 编码：待测";
+    in property <string> s4-verdict: "S4-A Android 真机项：待测";
+    in property <string> s5-mem-info: "进程内存：待采样";
+    in property <string> s5-hold-info: "S5 内存保持：未开始（20 万字布局保留 30 分钟）";
+    in property <string> s5-verdict: "S5-M2 30 分钟内存稳定性：待测（需配合 adb 采集 PSS）";
+
     callback flip-next();
     callback flip-prev();
     callback toggle-menu();
@@ -89,6 +97,9 @@ export component AppWindow inherits Window {
     callback search-focus();
     callback auto-flip();
     callback run-s3();
+    callback run-s4();
+    callback start-s5();
+    callback stop-s5();
     callback back-requested() -> bool;
 
     key-handler := FocusScope {
@@ -119,7 +130,7 @@ export component AppWindow inherits Window {
                 spacing: 14px;
 
                 Text { text: "星阅 · Phase 0 真机验收"; font-size: 25px; color: #1f2937; font-weight: 700; }
-                Text { text: "一次安装测完：S1 翻页/输入法/生命周期/返回 + S3 排版与光栅"; font-size: 13px; color: #5b6472; wrap: word-wrap; }
+                Text { text: "一次安装测完：S1 翻页/输入法/生命周期/返回 + S3 排版光栅 + S4 100MB + S5 内存探针"; font-size: 13px; color: #5b6472; wrap: word-wrap; }
 
                 for i in 3 : Rectangle {
                     height: 92px;
@@ -152,7 +163,7 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                Text { text: "提示：底部「基准」运行 S3；「测试」核对结果并截图回传。"; font-size: 13px; color: #6b7280; wrap: word-wrap; }
+                Text { text: "提示：底部「基准」运行 S3；「本地」运行 S4/S5；「测试」核对结果并截图回传。"; font-size: 13px; color: #6b7280; wrap: word-wrap; }
             }
         }
 
@@ -428,6 +439,64 @@ export component AppWindow inherits Window {
             }
         }
 
+        // ── S4 / S5 本地基线与内存页 ───────────────────────────────
+        if root.tab-index == 5 : Rectangle {
+            x: 0;
+            y: root.safe-top;
+            width: root.width;
+            height: root.page-height;
+            background: #f6f7fb;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+
+                Text { text: "S4 本地书 / S5 内存真机基准"; font-size: 22px; color: #1f2937; font-weight: 700; }
+                Text { text: root.s4-status; font-size: 13px; color: #1d4ed8; wrap: word-wrap; }
+
+                Rectangle {
+                    height: 176px;
+                    background: #ffffff;
+                    border-radius: 12px;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 6px;
+                        Text { text: root.s4-line1; font-size: 13px; color: #111827; wrap: word-wrap; }
+                        Text { text: root.s4-line2; font-size: 12px; color: #374151; wrap: word-wrap; }
+                        Text { text: root.s4-verdict; font-size: 13px; color: #1a7f37; font-weight: 700; wrap: word-wrap; }
+                    }
+                }
+
+                Rectangle {
+                    height: 196px;
+                    background: #ffffff;
+                    border-radius: 12px;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 6px;
+                        Text { text: "S5 内存探针（Android /proc/self/status + adb PSS）"; font-size: 13px; color: #6b7280; wrap: word-wrap; }
+                        Text { text: root.s5-mem-info; font-size: 14px; color: #111827; wrap: word-wrap; }
+                        Text { text: root.s5-hold-info; font-size: 13px; color: #111827; wrap: word-wrap; }
+                        Text { text: root.s5-verdict; font-size: 12px; color: #1d4ed8; wrap: word-wrap; }
+                    }
+                }
+
+                ActionButton {
+                    title: "运行 S4 100MB 本地书测试（约 1–3 秒）";
+                    clicked => { root.run-s4(); }
+                }
+                ActionButton {
+                    title: "开始 / 重启 S5 内存保持（20 万字，保留 30 分钟）";
+                    clicked => { root.start-s5(); }
+                }
+                ActionButton {
+                    title: "停止 S5 内存保持";
+                    clicked => { root.stop-s5(); }
+                }
+                Text { text: "保持期间请保持屏幕常亮并停留在本页；30 分钟后截图，或用 adb 运行 collect_android.sh 采样 PSS。"; font-size: 11px; color: #6b7280; wrap: word-wrap; }
+            }
+        }
+
         // ── 底部导航 ──────────────────────────────────────────────
         Rectangle {
             x: 0;
@@ -465,6 +534,11 @@ export component AppWindow inherits Window {
                     title: "基准";
                     active: root.tab-index == 4;
                     clicked => { root.tab-index = 4; key-handler.focus(); root.tab-changed(4); }
+                }
+                NavButton {
+                    title: "本地";
+                    active: root.tab-index == 5;
+                    clicked => { root.tab-index = 5; key-handler.focus(); root.tab-changed(5); }
                 }
             }
         }

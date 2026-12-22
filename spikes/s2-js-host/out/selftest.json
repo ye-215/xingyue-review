@@ -1,0 +1,116 @@
+{
+  "case_count": 19,
+  "cases": [
+    {
+      "actual": "剑来\n诛仙",
+      "expected": "剑来\n诛仙",
+      "name": "legacy_class_select_text",
+      "pass": true
+    },
+    {
+      "actual": "https://example.invalid/b/1",
+      "expected": "https://example.invalid/b/1",
+      "name": "legacy_index_attr",
+      "pass": true
+    },
+    {
+      "actual": "剑来",
+      "expected": "剑来",
+      "name": "css_selector",
+      "pass": true
+    },
+    {
+      "actual": "烽火戏诸侯",
+      "expected": "烽火戏诸侯",
+      "name": "xpath_selector",
+      "pass": true
+    },
+    {
+      "actual": "B",
+      "expected": "B",
+      "name": "json_path",
+      "pass": true
+    },
+    {
+      "actual": "测试\n诛仙",
+      "expected": "测试\n诛仙",
+      "name": "regex_replace",
+      "pass": true
+    },
+    {
+      "actual": "诛仙",
+      "expected": "诛仙",
+      "name": "alt_operator",
+      "pass": true
+    },
+    {
+      "actual": "900150983cd24fb0d6963f7d28e17f72",
+      "expected": "900150983cd24fb0d6963f7d28e17f72",
+      "name": "host_md5",
+      "pass": true
+    },
+    {
+      "actual": "a+b",
+      "expected": "a+b",
+      "name": "host_encode_uri",
+      "pass": true
+    },
+    {
+      "actual": "aGVsbG8=",
+      "expected": "aGVsbG8=",
+      "name": "host_base64",
+      "pass": true
+    },
+    {
+      "actual": "汉测试",
+      "expected": "汉测试",
+      "name": "host_t2s",
+      "pass": true
+    },
+    {
+      "detail": "put=Some(\"v\"), rule_eval_present=true",
+      "name": "host_vars_put_get",
+      "pass": true
+    },
+    {
+      "actual": "剑来\n诛仙",
+      "expected": "剑来\n诛仙",
+      "name": "host_get_string",
+      "pass": true
+    },
+    {
+      "detail": "err=Some(\"js_exception: interrupted |     at <eval> (eval_script:1:1)\\n\"), ms=302.7",
+      "name": "sandbox_dead_loop",
+      "pass": true
+    },
+    {
+      "detail": "err=Some(\"js_exception: out of memory |     at <eval> (eval_script:1:34)\\n\")",
+      "name": "sandbox_memory_bomb",
+      "pass": true
+    },
+    {
+      "actual": "hello zip",
+      "expected": "hello zip",
+      "name": "archive_zip_read",
+      "pass": true
+    },
+    {
+      "actual": "selftest.zip_x",
+      "expected": "selftest.zip_x",
+      "name": "archive_zip_extract",
+      "pass": true
+    },
+    {
+      "actual": "hello zip\n",
+      "expected": "hello zip\n",
+      "name": "archive_folder_txt",
+      "pass": true
+    },
+    {
+      "detail": "chars=2048",
+      "name": "response_snippet_2kb",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

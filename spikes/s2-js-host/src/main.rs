@@ -6,6 +6,7 @@ mod jsonpath;
 mod js;
 mod rule;
 mod state;
+mod selftest;
 
 use crate::state::Env;
 use regex::Regex;
@@ -24,6 +25,7 @@ struct Args {
     fallback_keys: Vec<String>,
     timeout: u64,
     bench: bool,
+    selftest: bool,
 }
 
 fn parse_args() -> Args {
@@ -42,6 +44,7 @@ fn parse_args() -> Args {
         ],
         timeout: 20,
         bench: false,
+        selftest: false,
     };
     if let Ok(keys) = std::env::var("S2_KEYS") {
         let ks: Vec<String> = keys.split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect();
@@ -84,6 +87,10 @@ fn parse_args() -> Args {
             }
             "--bench" => {
                 a.bench = true;
+                i += 1;
+            }
+            "--selftest" => {
+                a.selftest = true;
                 i += 1;
             }
             _ => i += 1,
@@ -466,6 +473,10 @@ fn run_source(
     let env = Rc::new(RefCell::new(env0));
 
     let mut warnings: Vec<String> = Vec::new();
+    let mut search_snippet = String::new();
+    let mut info_snippet = String::new();
+    let mut toc_snippet = String::new();
+    let mut content_snippet = String::new();
 
     let t_all = Instant::now();
     let rule_search = source.get("ruleSearch").cloned().unwrap_or(Value::Null);
@@ -509,6 +520,7 @@ fn run_source(
                         Ok(resp) => {
                             let status = resp.status;
                             maybe_save(id, &format!("search_{}", ki), &resp.text);
+                            search_snippet = response_snippet(&resp.text);
                             set_page_env(&env, &resp.text, &resp.final_url);
                             let book_list_rule = sfield(&rule_search, "bookList");
                             let mut books: Vec<Value> = Vec::new();
@@ -789,6 +801,7 @@ fn run_source(
             }
             Ok(resp) => {
                 maybe_save(id, "info", &resp.text);
+                info_snippet = response_snippet(&resp.text);
                 set_page_env(&env, &resp.text, &resp.final_url);
                 cached_page = Some((resp.final_url.clone(), resp.text.clone()));
                 let init_rule = sfield(&rule_info, "init");
@@ -902,6 +915,7 @@ fn run_source(
             }
             Ok(text) => {
                 maybe_save(id, "toc", &text);
+                toc_snippet = response_snippet(&text);
                 set_page_env(&env, &text, &page_url);
                 let list_rule = sfield(&rule_toc, "chapterList");
                 let kind = env.borrow().content_kind;
@@ -1000,6 +1014,7 @@ fn run_source(
             }
             Ok(resp) => {
                 maybe_save(id, "content", &resp.text);
+                content_snippet = response_snippet(&resp.text);
                 set_page_env(&env, &resp.text, &resp.final_url);
                 let rule_str = sfield(&rule_content, "content");
                 let kind = env.borrow().content_kind;
@@ -1033,6 +1048,20 @@ fn run_source(
                         });
                     }
                 }
+            }
+        }
+    }
+
+    // S2-E：失败阶段附带原始响应前 2KB 摘要（无响应则不加）
+    for (stage, snippet) in [
+        (&mut search_res, &search_snippet),
+        (&mut info_res, &info_snippet),
+        (&mut toc_res, &toc_snippet),
+        (&mut content_res, &content_snippet),
+    ] {
+        if stage.get("ok").and_then(|v| v.as_bool()) != Some(true) && !snippet.is_empty() {
+            if let Some(o) = stage.as_object_mut() {
+                o.insert("response_snippet".to_string(), json!(snippet));
             }
         }
     }
@@ -1080,6 +1109,84 @@ fn run_source(
     })
 }
 
+fn response_snippet(s: &str) -> String {
+    s.chars().take(2048).collect()
+}
+
+fn rss_kb() -> Option<u64> {
+    let status = std::fs::read_to_string("/proc/self/status").ok()?;
+    for line in status.lines() {
+        if line.starts_with("VmRSS:") {
+            return line.split_whitespace().nth(1).and_then(|v| v.parse().ok());
+        }
+    }
+    None
+}
+
+fn pct(v: &mut Vec<f64>, q: f64) -> f64 {
+    if v.is_empty() { return 0.0; }
+    v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let idx = ((v.len() as f64 - 1.0) * q).round() as usize;
+    v[idx.min(v.len() - 1)]
+}
+
+fn spawn_local_http(n: usize) -> (String, std::thread::JoinHandle<()>) {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind local stub");
+    let addr = listener.local_addr().expect("local addr");
+    let handle = std::thread::spawn(move || {
+        for _ in 0..n {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(500)));
+                let mut buf = [0u8; 2048];
+                let _ = stream.read(&mut buf);
+                let _ = stream.write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
+                );
+                let _ = stream.flush();
+            }
+        }
+    });
+    (format!("http://{addr}/"), handle)
+}
+
+fn run_ajax_bench(env: &Rc<RefCell<Env>>, n: usize) -> Value {
+    // JS 侧 java.ajax + 本机 stub HTTP（不含外网波动）
+    let (url, handle) = spawn_local_http(n);
+    let mut js_ms = Vec::new();
+    for _ in 0..n {
+        let script = format!("java.ajax('{url}')");
+        let t = Instant::now();
+        let r = js::eval_js(env, &script, Value::Null, js::DEFAULT_TIMEOUT_MS);
+        let ms = t.elapsed().as_secs_f64() * 1000.0;
+        if r.is_ok() { js_ms.push(ms); }
+    }
+    let _ = handle.join();
+
+    // Rust/ureq 直连同一类本机 stub，作为网络与 TLS 之外的基线
+    let (url2, handle2) = spawn_local_http(n);
+    let mut raw_ms = Vec::new();
+    for _ in 0..n {
+        let t = Instant::now();
+        if ureq::get(&url2).call().is_ok() {
+            raw_ms.push(t.elapsed().as_secs_f64() * 1000.0);
+        }
+    }
+    let _ = handle2.join();
+    let js_p50 = pct(&mut js_ms, 0.50);
+    let js_p90 = pct(&mut js_ms, 0.90);
+    let raw_p50 = pct(&mut raw_ms, 0.50);
+    let raw_p90 = pct(&mut raw_ms, 0.90);
+    json!({
+        "n": n,
+        "stub_total_ms": {"p50": js_p50, "p90": js_p90, "ok": js_ms.len()},
+        "rust_http_baseline_ms": {"p50": raw_p50, "p90": raw_p90, "ok": raw_ms.len()},
+        "host_overhead_ms": {"p50": (js_p50 - raw_p50).max(0.0), "p90": (js_p90 - raw_p90).max(0.0)},
+        "threshold_ms": 10.0,
+        "pass": !js_ms.is_empty() && (js_p90 - raw_p90).max(0.0) <= 10.0,
+    })
+}
+
 fn run_bench() -> Value {
     let dummy_source = json!({"bookSourceUrl": "https://example.invalid", "bookSourceName": "bench"});
     let env = Rc::new(RefCell::new(Env::new(&dummy_source)));
@@ -1119,17 +1226,55 @@ fn run_bench() -> Value {
         .map(|v| v == json!(2))
         .unwrap_or(false);
 
+    let cancel = match js::cancel_probe(100, 3000) {
+        Ok((msg, ms)) => json!({"measured": true, "interrupted": true, "latency_ms": ms, "error": msg, "threshold_ms": 200.0, "pass": ms <= 200.0}),
+        Err(e) => json!({"measured": false, "pass": false, "error": e}),
+    };
+
+    // RSS：预热后测 20 次空脚本执行的前后 VmRSS
+    for _ in 0..3 { let _ = js::eval_js(&env, "1 + 1", Value::Null, js::DEFAULT_TIMEOUT_MS); }
+    let before = rss_kb();
+    let mut rss_series = Vec::new();
+    for i in 0..20 {
+        let _ = js::eval_js(&env, "1 + 1", Value::Null, js::DEFAULT_TIMEOUT_MS);
+        if i == 9 || i == 19 {
+            if let Some(v) = rss_kb() { rss_series.push(v); }
+        }
+    }
+    let after = rss_kb();
+    let growth_kb = match (before, after) { (Some(b), Some(a)) => Some(a as i64 - b as i64), _ => None };
+    let growth_pct = match (before, after) {
+        (Some(b), Some(a)) if b > 0 => Some(((a as f64 - b as f64) / b as f64 * 100.0 * 100.0).round() / 100.0),
+        _ => None,
+    };
+    let rss_pass = growth_pct.map(|p| p <= 10.0).unwrap_or(false);
+
+    let ajax = run_ajax_bench(&env, 30);
+
     json!({
         "empty_script_ms": {"n": times.len(), "p50": p50, "p90": p90, "max": max},
-        "dead_loop": {"interrupted": loop_interrupted, "elapsed_ms": loop_ms, "error": loop_res.err()},
-        "memory_bomb": {"rejected": bomb_rejected, "elapsed_ms": bomb_ms, "error": bomb_res.err(), "host_alive_after": alive},
-        "cancel_200ms": {"measured": false, "note": "同步 CLI 单线程执行，未实现跨线程取消；记为未测"},
-        "rss_20_runs": {"measured": false, "note": "未自动采样 RSS；记为未测"},
+        "dead_loop": {"interrupted": loop_interrupted, "elapsed_ms": loop_ms, "error": loop_res.err(), "pass": loop_interrupted && loop_ms <= 5000.0},
+        "memory_bomb": {"rejected": bomb_rejected, "elapsed_ms": bomb_ms, "error": bomb_res.err(), "host_alive_after": alive, "pass": bomb_rejected && alive},
+        "cancel_200ms": cancel,
+        "rss_20_runs": {
+            "measured": before.is_some() && after.is_some(),
+            "before_kb": before, "after_kb": after, "series_kb": rss_series,
+            "growth_kb": growth_kb, "growth_pct": growth_pct,
+            "threshold_pct": 10.0, "pass": rss_pass,
+            "note": "Linux VmRSS 采样（≈进程驻留内存）；真机 PSS 由 Android 验收包另行采集"
+        },
+        "ajax_host": ajax,
     })
 }
 
 fn main() {
     let args = parse_args();
+    if args.selftest {
+        let r = selftest::run();
+        println!("{}", serde_json::to_string_pretty(&r).unwrap());
+        if r.get("pass").and_then(|v| v.as_bool()) != Some(true) { std::process::exit(1); }
+        return;
+    }
     let unique_text = match std::fs::read_to_string(&args.unique) {
         Ok(t) => t,
         Err(e) => {
