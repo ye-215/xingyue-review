@@ -1,0 +1,29 @@
+# Rust / Cargo
+/target/
+**/*.rs.bk
+Cargo.lock.bak
+
+# Go 工具链产物
+tools/bin/
+tools/out/
+
+# 本地语料与快照（只提交 manifest 与统计副本，不提交书源正文；见 docs/plan/XY-PLAN-002）
+/corpus/
+
+# 工具临时输出与日志
+.tmp-tool-results/
+*.log
+
+# 本地环境与密钥
+.env
+.env.*
+
+# IDE / 编辑器
+.idea/
+.vscode/
+*.swp
+*~
+
+# 系统文件
+.DS_Store
+Thumbs.db

@@ -1,0 +1,44 @@
+星阅 XingYue
+Copyright (C) 2026 XingYue contributors
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+====================================================================
+NOTICE —— 第三方组件、参考资料与合规声明
+====================================================================
+
+一、项目许可
+  星阅（XingYue）采用 GPL-3.0-or-later，全文见根目录 LICENSE。
+  决策记录见 docs/adr/XY-ADR-0001_项目许可_GPL-3.0-or-later_v1.0.md。
+
+二、参考与借鉴的开源项目（不直接构成衍生代码的部分仅作行为/接口参考）
+  - Legado（开源阅读，gedoor/legado 及社区分支），GPL-3.0
+    星阅的书源 JSON 字段、规则表达式语义与 JS 宿主 API 行为以其公开源码与文档为兼容基准；
+    当前仓库未复制原版实现代码，仅以接口签名与行为说明作为兼容性契约（见 docs/compat/）。
+  - Slint（Rust 声明式 GUI 框架），GPLv3 / Royalty-free / Commercial 三选一
+  - QuickJS-NG 与 rquickjs，MIT
+  - Parley / HarfRust / swash / fontique / tiny-skia / rusqlite / reqwest / axum / tokio 等 Rust 生态组件
+    其许可分别以各 crate 的 Cargo.toml 与随附 LICENSE 为准。
+
+三、随附依赖清单
+  实际随版本二进制分发或静态链接的第三方组件及其许可，以对应发布版本的
+  Cargo.lock / SBOM 与发布说明为准；CI 使用 cargo-deny 做许可白名单检查。
+
+四、内容与合规声明
+  星阅不提供、不内置任何书源、书城内容或受版权保护的作品。
+  用户自行导入的书源与访问的内容由用户自行负责；项目不提供绕过付费墙、
+  DRM、验证码或其他访问控制的功能。
+
+五、联系方式
+  问题反馈与许可合规咨询请通过项目仓库的 Issue 渠道提出。
