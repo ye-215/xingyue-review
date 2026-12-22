@@ -5,7 +5,7 @@
 | 文档编号 | XY-SPEC-002 |
 | 版本 | v0.1（草案） |
 | 日期 | 2026-12-22 |
-| 状态 | 评审中（Phase 0 / S3 纵向切片输出，待 G1 评审） |
+| 状态 | 评审中（Phase 0 / S3 纵向切片输出；G1 已带条件通过，S3 真机达标） |
 | 关联文档 | XY-DESIGN-001 v2.1 §4.3 / §4.4；XY-PLAN-001 v1.1 §2 S3、§3 S3；XY-ADR-0005；XY-SPIKE-S3 |
 | 参考实现 | `crates/xy-text`（排版） + `spikes/s3-render`（CPU 光栅对比） |
 | 黄金用例 | `crates/xy-text/tests/golden.rs`（G01–G25，25 条） |

@@ -4,15 +4,17 @@
 |---|---|
 | 日期 | 2026-12-22 |
 | 设备 | 红米 K40（Android 12–13，arm64-v8a，8GB 档）；Linux x86_64 VM（2 核 / 4GB，仅作桌面代理，不等同 Windows 参考机）；Windows 参考机**缺失** |
-| 构建 | `星阅Phase0.apk` v2，11,059,951 字节，sha256 `2111f4e8854ed77b…`，release（opt-level=s，strip）；Rust 1.100.1 |
+| 构建 | 初版 §1–§7：`星阅Phase0.apk` v2，11,059,951 字节，sha256 `2111f4e8854ed77b…`，release（opt-level=s，strip）；**当前基线（§8/§9）：v4 APK，11,674,351 字节，sha256 `8b0602dff3dbff216e50c5276538af63737b3391e25b5e140def940e01d3b40b`**；Rust 1.100.1 |
 | 复现 | `bash spikes/s5-baseline/scripts/collect_desktop.sh`；Android：`bash spikes/s5-baseline/scripts/collect_android.sh`（需 adb）；结构化数据 `spikes/s5-baseline/out/baseline.json` |
 | 关联 | XY-PLAN-001 v1.1 S5；XY-DESIGN-001 §7.1；S1/S2/S3/S4 报告；XY-DOC-00 §5.7/§5.8 |
 
-## 1. 结论
+> **现行口径（2026-12-22）**：§1–§7 为首版完整基线历史记录；负责人已决定采用 **§8/§9 的 v4 短时探针基线**（VmRSS 186.4MB / VmHWM 194.4MB，保持 2.1 分钟）作为当前内存基线，不宣称 S5-M2 通过；30 分钟 PSS、M1/M3/M6/M8 延后至 Phase 1 入口/首轮回归补齐。
+
+## 1. 结论（首版完整基线结论，历史记录）
 
 - **S5-A 基线完整性：未通过（当前不完整）**。设计 §7.1 的 8 项指标中：2 项完整达标（章节首屏排版 Android、包体 Android），3 项仅部分/代理数据（阅读内存、翻页响应、JS 宿主开销），3 项未采集（冷启动、多源搜索、帧率）；Windows 侧全部 4 项（冷启动、内存、安装包、排版）无参考机数据。
 - **S5-B 差距归因：已完成**。每项缺口均有归因、行动项、负责人与截止日（§3）。
-- **S5-C G1 评审表：已填写（见 §4 与 XY-DOC-00 §5.8）**。当前结论：**不通过（暂缓进入 Phase 1）**；补齐 §5 条件后可复评。
+- **S5-C G1 评审表：最终结论为 G1 带条件通过（见 XY-DOC-00 §5.8）；补齐 30 分钟 PSS 等指标前不宣称 S5-M2 通过。**
 
 ## 2. 8 项指标基线（对照设计 §7.1）
 
