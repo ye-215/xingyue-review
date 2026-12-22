@@ -69,3 +69,12 @@
 | 结构化基线 | `spikes/s5-baseline/out/baseline.json` |
 | 桌面采集脚本/快照 | `spikes/s5-baseline/scripts/collect_desktop.sh`、`out/{env.txt,s3-render-linux.json,s4-report.json,apk-size.txt,apk-sha256.txt}` |
 | Android 采集脚本 | `spikes/s5-baseline/scripts/collect_android.sh` |
+
+
+## 7. 真机回传记录（2026-12-22，K40，v3 统一验收包）
+
+- **S4-A（同包顺带）**：100MB TXT 流式索引 1953.5 ms / 500 章 / 33.9KB（≤3000ms 达标）；已回填 `S4.md §8`。
+- **S5-M2（30 分钟内存保持）**：**未通过（未完成采集）**。操作记录显示 22:30 启动页面、22:32 已停止，保持 **0.3 分钟**；`进程内存：待采样`，无 adb PSS 采样，不满足 30 分钟保持与 PSS 稳定性判定条件。
+- **发现的实现缺陷（已修）**：S5 的 500ms 刷新 `slint::Timer` 原为局部变量，初始化函数返回时即被 `Drop`，导致 `VmRSS/VmHWM` 与已保持时长从不刷新（页面一直显示「待采样 / 未开始」）；同时「停止」后判定文案未回到未通过状态。修复：Timer 改为进程生命周期常驻（`Box::leak`），停止时按实际保持分钟数写入「已停止（未满 30 分钟，不计通过）」或「已满 30 分钟 ✓」。修复包 v4（sha256 `8b0602df…`）。
+- **同一批截图中的回归观察**：阅读页完整（第 1/4 页，已翻 52 次，切图 P50 0.33 / P95 0.49 ms）；测试页 3/4 页、已翻 50 次、P50 0.33 / P95 0.45 ms、恢复第 3 页、生命周期 7/8/0。S3 截图为 21:07（v2 旧结果），本批未重新运行 v3 的 S3 基准。
+- **下一步**：用 v4 APK 重新启动 S5 并保持 ≥30 分钟（屏幕常亮、停留本页；有 adb 时同步执行 `spikes/s5-baseline/scripts/collect_android.sh` 采 PSS/冷启动/gfxinfo），截图回传后方可判定 M2/M1/M8。

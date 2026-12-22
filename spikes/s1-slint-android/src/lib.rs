@@ -791,10 +791,17 @@ fn run_ui(data_dir: Option<std::path::PathBuf>) {
         ui.on_stop_s5(move || {
             let was = hold.borrow_mut().take();
             if let Some(ui) = ui_weak.upgrade() {
-                let msg = match was {
-                    Some(h) => format!("S5 内存保持已停止（保持 {:.1} 分钟）", h.started.elapsed().as_secs_f64() / 60.0),
+                let mins = was.as_ref().map(|h| h.started.elapsed().as_secs_f64() / 60.0);
+                let msg = match mins {
+                    Some(m) => format!("S5 内存保持已停止（保持 {:.1} 分钟）", m),
                     None => "S5 内存保持：当前未运行".to_string(),
                 };
+                let verdict = match mins {
+                    Some(m) if m >= 30.0 => "S5-M2：已保持满 30 分钟 ✓（保持已停止；PSS 稳定性以 adb 采集结果为准）".to_string(),
+                    Some(m) => format!("S5-M2：已停止（保持 {:.1} 分钟，未满 30 分钟，不计通过）", m),
+                    None => "S5-M2：当前未运行".to_string(),
+                };
+                ui.set_s5_verdict(verdict.into());
                 ui.set_s5_hold_info(msg.into());
                 ui.set_last_event("S5 内存保持已停止".into());
             }
@@ -803,7 +810,8 @@ fn run_ui(data_dir: Option<std::path::PathBuf>) {
     {
         let ui_weak = ui.as_weak();
         let hold = s5_hold.clone();
-        let s5_timer = slint::Timer::default();
+        // 必须常驻：局部 Timer 在闭包结束时会被 Drop，导致 500ms 刷新从未触发、VmRSS 一直“待采样”。
+        let s5_timer: &'static slint::Timer = Box::leak(Box::new(slint::Timer::default()));
         s5_timer.start(slint::TimerMode::Repeated, Duration::from_millis(500), move || {
             let Some(ui) = ui_weak.upgrade() else { return; };
             let (rss, hwm) = proc_mem_kb();
