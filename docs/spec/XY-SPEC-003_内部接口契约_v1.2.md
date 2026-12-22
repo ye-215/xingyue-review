@@ -1,9 +1,9 @@
-# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v1.1
+# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v1.2
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-003 |
-| 版本 | v1.1（Phase 1a 1a-2 实现同步修订：T18 阅读/排版服务与进度实现） |
+| 版本 | v1.2（Phase 1a 1a-2 实现同步修订：T19 Android 最小壳；T18 复查记录） |
 | 状态 | 评审中 |
 | 关联 | XY-DESIGN-001 §3.2/§3.3/§3.5/§4/§4.4/§4.5；XY-COMPAT-001 v0.4；XY-SPEC-001；XY-SPEC-002 v0.2；XY-PLAN-004 v1.1（Android 优先） |
 
@@ -17,6 +17,7 @@ xy-rule ──► JsEvaluator (trait, xy-domain) ◄── xy-js
 xy-render ──► xy-text（PageScene）+ xy-domain（PageFrame / ReaderSurface）
 xy-reader ──► xy-local（章节源）+ xy-text（排版）+ xy-render（光栅）+ xy-storage（进度）+ xy-domain（实体）
 xy-cli（read 子命令）──► xy-reader
+apps/android（Slint 同进程壳）──► xy-storage / xy-local / xy-reader / xy-source / xy-net / xy-js
 xy-text 不依赖 UI/渲染/网络/存储；xy-net 不懂书源语义
 ```
 
@@ -26,6 +27,7 @@ xy-text 不依赖 UI/渲染/网络/存储；xy-net 不懂书源语义
 - `xy-rule` 的 XY-IR 方案实施待定（ADR-0008 v1.1）；本契约只冻结 `JsEvaluator` 抽象与规则阶段输入/输出，不绑定内部规则实现。
 - 1a-2 实现说明：为支持规则内嵌 JS（`@js:` / `<js>` / `getString` 递归）并避免 `xy-rule` ↔ `xy-js` 循环依赖，`xy-rule` 暴露进程级 `install_js_hook` 钩子，由 `xy-js::install_js_hook()` 安装；对外统一通过 `xy-domain::JsEvaluator`（默认实现 `xy-js::QuickJsEvaluator`）调用。
 - T18 实现说明：`xy-reader` 是阅读编排层，单向依赖本地书/排版/光栅/存储/领域实体，不反向依赖 UI；`xy-local`/`xy-text`/`xy-render` 均不感知 `xy-reader`。
+- T19 实现说明：`apps/android`（独立 `[workspace]`，crate `xingyue-android`）是 Slint + 核心同进程壳；UI 层不持有核心 trait 对象，通过 `app_core`/`UiContext` 调用 `xy-reader`/`xy-storage`/`xy-source`；搜索 HTTP/JS 在后台线程，结果经 `mpsc` 回 UI；不改变核心 crate 依赖方向。
 
 ## 2. 核心 trait
 
@@ -391,6 +393,34 @@ pub struct ReaderViewModel { // 纯数据、可序列化；另有 ReaderViewMode
   - workspace 全量 **129** 测试通过（原 116 + `xy-reader` 12 + `xy-cli` 1）；`aarch64-linux-android` check（`-p xy-reader -p xy-cli`）通过；`cargo clippy --no-deps -D warnings` 对两 crate 通过（既有 `xy-net`/`xy-storage`/`xy-domain` 告警不在本轮修改范围）。
 - **当前限制**：在线正文→章节源适配器尚未接入（`ChapterSource` trait 已留口，`xy-source::ContentCache` 后续可适配）；仅本地 TXT/内存来源；单字体与图片占位框沿用 T15/T17；无跨章预取；无真机 RSS/PSS 结论（环境无 adb，结构化缓存上限与状态替换已验证）。
 
+### 2.11 Android 最小壳（`apps/android`，T19）
+
+- **工程形态**：独立 `[workspace]`（不进入根 workspace、不参与根 `cargo test`）；crate `xingyue-android`（`crate-type=["cdylib","rlib"]`，`lib name = xingyue_android`）；`build.rs` 调 `slint_build::compile("ui/app.slint")`；包名 `com.xingyue.reader`，应用名「星阅」，`minSdk 26 / targetSdk 35`，`has_code=false`，`uses_cleartext_traffic=true`，`INTERNET` 权限，`android.app.NativeActivity` + `windowSoftInputMode="adjustResize"` + `config_changes=orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|density`；release `opt-level="s"` / `strip=true`，debug 签名（`~/.android/debug.keystore`）。
+- **依赖**：`slint = "=1.19.1"`（feature `backend-android-activity-06`）、`jni = "0.22.5"`（仅 Android）、`slint-build = "=1.19.1"`；核心 `xy-domain`/`xy-storage`/`xy-local`/`xy-reader`/`xy-source`/`xy-net`/`xy-js` 以 path 依赖；测试用 `tempfile`。
+- **模块边界**：
+  - `src/app_core.rs`：无 Slint/Android 依赖，可在 Linux 主机运行单测；包含 `ensure_sample_book`、`load_shelf`、`import_sources_json`、`perform_search`、主题读写、`NavState`、`ReaderSession`（封装 `ReadingService` + `LocalBookSource` + `open_resumed`）与 `FONT_DATA`（`include_bytes!("../../../assets/fonts/XingYueTestSans.otf")`）。
+  - `src/lib.rs`：`UiContext`（UI 线程状态：`Storage`、`ReaderSession`、`NavState`、主题、搜索 `mpsc::Receiver`）、Slint 属性/回调绑定、Android IME JNI、`android_main`、`run_ui`。
+  - `ui/app.slint`：5 页签（书架/阅读/搜索/书源/设置）；只接收 `BookItem`/`SearchItem`/`image`/字符串等纯数据 property，核心对象不进 Slint。
+- **核心接口（app_core）**：
+  - 示例书：`ensure_sample_book(&Storage, data_dir) -> Result<i64,String>` 首次写 `星阅示例书.txt`（`include_str!`，3 章，约 2.2k 字），每次启动复用 `LocalBookSource::register_in_storage` upsert；`load_shelf(&Storage) -> Vec<ShelfBook{id,title,subtitle,progress,local_path}>`。
+  - 阅读：`ReaderSession::open(db_path, &Book, RenderTheme)` 打开独立 `Storage` 进度连接、`LocalBookSource`、`ReadingService`（`device_id="android"`、默认 `LayoutOptions`、`open_resumed`）；`render_current() -> Result<PageFrame,String>`；`next_page/prev_page` 在章末/章首返回 `false` 时自动切到下一章开头/上一章末页（`open_chapter(idx±1, 0|usize::MAX)`）；`next_chapter/prev_chapter`、`set_theme`、`tick_progress`、`flush_progress`、`shutdown`。`ReaderUi{frame,vm}` 经 `SharedPixelBuffer<Rgba8Pixel>` 拷贝转 `slint::Image::from_rgba8`（RGBA8 1080×2400）。
+  - 搜索：`perform_search(&[BookSource], query) -> Result<SearchReport,String>` 校验空关键词/空源；后台线程内构造 `SourceEngine::permissive(Some(Arc::new(QuickJsEvaluator::new())))`，`SearchBatchOptions{max_concurrency:2}` 调 `search_batch(..., CancelToken::new())`；输出 `SearchReport{items:Vec<SearchItemView{title,subtitle,book_url}>, succeeded_sources, failed_sources, message}`。`UiContext::start_search` 禁止并发搜索（`search_busy`），UI 200ms `Timer` 轮询 `poll_search`；错误（含线程断连）转为状态文字。
+  - 书源导入：`import_sources_json(&Storage, &str) -> Result<ImportReport,String>`；`ImportReport{added,updated,failed,enabled,total,message}`；空文本与非法 JSON 返回中文可读错误；示例 JSON 为 `example.invalid` 占位源，仅验证导入链路。
+  - 设置：`THEME_SETTING_KEY="reader_theme"`；`load_theme`/`save_theme` 仅接受 `paper/sepia/dark`（未知值读取回退 paper、写入报错）；`theme_name(theme)` 反向映射；`settings_message` 输出版本、数据目录、DB、当前主题、书架/书源计数；`UiContext::set_theme` 写入 `app_settings`，若存在阅读会话则立即 `set_theme` + 重绘当前页并返回新 `PageFrame`。
+- **返回手势（`NavState`）**：`tab: i32`（0 书架/1 阅读/2 搜索/3 书源/4 设置）、`overlay_open: bool`、`last_back_at: Option<Instant>`；`on_back(now) -> BackAction`：
+  1. `overlay_open` → 置 false，`CloseOverlay`；
+  2. `tab==1` → 距上次 ≤ `BACK_CONFIRM_WINDOW_MS=2500ms` 则 `GoShelf`（tab=0），否则记录 `now` 并 `InterceptAndHint`；
+  3. `tab!=0` → tab=0，`GoShelf`；
+  4. `tab==0` → `Exit`（不拦截，允许系统退出）。
+  - UI 侧 `FocusScope` 拦截 `Key.Back`；`GoShelf`/`Exit` 前 flush/关闭阅读会话；`InterceptAndHint` 显示红色提示并由 2.5s 单次 Timer 自动隐藏。
+- **生命周期与线程**：`android_main` 保存 `app.activity_as_ptr()` 到 `static AtomicUsize`（必须 `static`，不能 `const`），`internal_data_path` 作为数据目录；`slint::android::init_with_event_listener` 监听 `Pause`（flush 进度）与 `Destroy`（flush + 关闭会话）；`ui.run()` 返回后再 flush 兜底。IME：`InputMethodManager.showSoftInput` 对当前焦点 View（空则 DecorView）；`search-focus` 立即发起并 120ms/280ms 两次重试；`Palette.color-scheme = ColorScheme.light` 避免浅底白字。
+- **T19 验证（Linux 开发机）**：
+  - `apps/android` 主机 `cargo test --lib` **10 passed**：示例书注册与 `ReadingService` 阅读/页图/进度恢复；书架进度；书源示例导入/重复导入/非法输入；搜索空输入/空源前置校验；主题持久化与非法值；返回手势状态机（浮层/首次拦截/2.5s 内回书架/超时/其它页签/书架退出）；设置信息；页图转换（2×2 RGBA）；`UiContext` 主链路（打开→翻页→切主题→返回拦截→回书架保存）与导入/搜索前置。
+  - `cargo clippy --all-targets --no-deps -- -D warnings` 通过；`cargo check --lib --target aarch64-linux-android` 通过；`cargo apk2 build --target aarch64-linux-android --lib --release` 产出 `dist/星阅T19-shell.apk`（21,484,004 字节 / 约 20.5 MiB，sha256 `def54f8884c954769a8a2bc80019c021940e8183498f40a7ab19747a9ab3a37b`，apksigner v2/v3 通过，arm64-v8a）。
+  - 根 workspace 129 测试保持通过（T19 未改核心 crates）。
+- **当前限制（1a 最小）**：仅本地 TXT/内置示例书可读，无 SAF 文件选择器；搜索仅显示结果，不落库/不打开在线书（在线 `ChapterSource` 适配器仍待后续）；单字体 `XingYueTestSans.otf`（约 11MB 全字库，未子集化）；未接入应用图标（三张候选在 `assets/icons/`）；排版/光栅与轻量 SQLite 读写仍在 UI 线程同步执行（示例书规模可接受），未引入渲染线程池/跨章预取；K40 真机未验证（环境无 adb），已提供单 APK + `PHASE1A-T19-DEVICE-CHECKLIST.md`。
+- **T18 复查记录**：`XY-SPEC-001 §2` 的「本地书 `source_url` 存 `local://<id>`」与 T18 实现/本契约 §2.10 的固定 `local://local` 文案不一致；本地书以 `(source_url="local://local", book_url=规范化路径)` 唯一，功能与测试无影响，待下一次 `XY-SPEC-001` 修订统一为 `local://local` 口径（本轮不改核心 crate 以免影响已验证产物）。
+
 ## 3. 错误模型（xy-domain）
 
 ```rust
@@ -437,7 +467,7 @@ pub enum XyError {
 
 | 工作 | 所在线程/池 | 规则 |
 |---|---|---|
-| UI 事件循环 | 主线程 | 禁止阻塞、禁止同步 I/O/HTTP/JS |
+| UI 事件循环 | 主线程 | 禁止阻塞网络/JS；T19 最小壳的示例书排版/光栅与轻量 SQLite 读写同步执行（后续迁移排版/渲染线程池）；搜索 HTTP/JS 已放后台线程 |
 | 书源编排 | 受控工作线程（当前阻塞 HTTP/JS 实现；T14） | 在途源上限可配（默认 4）；单源独立超时与子取消令牌；后续可替换为 tokio 实现而不改对外契约 |
 | JS 评估 | JS 工作池（默认 3 线程） | 每任务独立 QuickJS；超时 3s、取消、内存 64MB、递归/栈上限 |
 | SQLite | 单写连接 + 读连接池 | 写经 mpsc 命令串行；WAL；busy_timeout 5s |
@@ -449,7 +479,7 @@ pub enum XyError {
 
 ## 6. FFI / 平台边界
 
-- **Android（Phase 1a 主目标）**：Slint Android 活动内直接承载 Rust 核心（沿用 Phase 0 `spikes/s1-slint-android` 的 NativeActivity + `cargo-apk2`/NDK r30 流水线）；Rust `cdylib` 经 JNI 暴露最小 `nativeInit/nativeCommand/nativePollEvent`，复杂对象用 JSON 字符串传递；`PlatformBridge` 的 SAF、剪贴板、文件选择由 Kotlin helper 实现回传；无 WebView 时依赖 C3 的源返回可解释错误。
+- **Android（Phase 1a 主目标）**：Slint Android 活动内直接承载 Rust 核心（NativeActivity + `cargo-apk2`/NDK r30 流水线）。T19 当前实现：核心与 Slint 同处 `xingyue-android` `cdylib`，UI 状态在 `UiContext`，搜索 HTTP/JS 走后台线程 + `mpsc`；JNI 目前仅用于 IME 兜底（`InputMethodManager.showSoftInput`）。原设想的 `nativeInit/nativeCommand/nativePollEvent` 命令桥与 Kotlin helper（`PlatformBridge` 的 SAF、剪贴板、文件选择）尚未实现，待需要时再补；复杂对象跨 FFI 仍只传可序列化 DTO/JSON。无 WebView 时依赖 C3 的源返回可解释错误。
 - Linux 主机（仅开发/测试/CLI 冒烟）：Rust 单进程，用文件系统实现 `PlatformBridge`；不交付桌面安装包。
 - Windows 桌面壳：**延后至 Phase 1b/后续 backlog**（用户 2026-12-22 决定 Android 优先）；届时实现 `PlatformBridge` 桌面版，暂不引入 WebView2。
 - 所有 FFI 函数 `catch_unwind`，panic 转为 `XyError::Platform`，不允许跨 FFI  unwind。
@@ -457,7 +487,7 @@ pub enum XyError {
 ## 7. 冻结范围与待定
 
 - **冻结（1a-1，Android 优先）**：`XyError`、`JsEvaluator`、`PlatformBridge`（不含 WebView）、`ReaderSurface`、`Command/Event` 最小集、线程与取消规则；核心 crate 以 `aarch64-linux-android` 为第一构建目标（Linux 主机仅测试/CLI）。
-- **待定**：`xy-rule` 内部结构（XY-IR 实施时点待定，先用现有规则子集迁入 `crates/xy-rule`）；EPUB 解析实现（T15 已冻结 `LocalParser`/`LocalDocument` 接口，占位返回 `Unsupported`，实现排期后续任务）；`TtsEngine` 字段细节（Phase 2 前评审）；GPU `ReaderSurface` 纹理句柄（Phase 3）；`xy-render` 真实图片解码与裁剪、字形/图集缓存上限（T17 复用 vello `Resources`，尚未做独立 8–16MB LRU）与多字体回退（随 `xy-text` 字体回退链推进）；`xy-reader` 在线章节源适配器（`ChapterSource` 已留口，后续接 `xy-source::ContentCache`）、跨章预取与跨端同步（Phase 3）。
+- **待定**：`xy-rule` 内部结构（XY-IR 实施时点待定，先用现有规则子集迁入 `crates/xy-rule`）；EPUB 解析实现（T15 已冻结 `LocalParser`/`LocalDocument` 接口，占位返回 `Unsupported`，实现排期后续任务）；`TtsEngine` 字段细节（Phase 2 前评审）；GPU `ReaderSurface` 纹理句柄（Phase 3）；`xy-render` 真实图片解码与裁剪、字形/图集缓存上限（T17 复用 vello `Resources`，尚未做独立 8–16MB LRU）与多字体回退（随 `xy-text` 字体回退链推进）；`xy-reader` 在线章节源适配器（`ChapterSource` 已留口，后续接 `xy-source::ContentCache`）、跨章预取与跨端同步（Phase 3）；T19 Android 壳的 SAF 文件选择器、在线书详情/目录/正文落库、应用图标定稿、字体子集化、排版/渲染线程池、T20 构建脚本/NOTICE/`XY-RUNBOOK-001`。
 
 ## 8. 修订记录
 
@@ -470,3 +500,4 @@ pub enum XyError {
 | 2026-12-23 | v0.9 | T15 实现同步：新增 §2.8 `xy-local`（`LocalFormat`/`LocalOpenOptions`/`TxtBook`/`TxtIndex`/`TxtChapter`/`LocalBookIndex`/`LocalDocument`/`LocalParser`/`TxtParser`/`EpubParser` 占位、`LocalError` 与 TXT 工具函数）；记录编码检测、分章规则、2MiB 流式阈值、有界分块扫描/偏移语义/读章与区间上限；§5 补本地书工作线程口径；§7 记录 EPUB 接口冻结但实现待定。另 T14 复查修正 `search_batch` 超时源迟到结果覆盖超时报告的问题，并补回归测试 |
 | 2026-12-23 | v1.0 | T17 实现同步：新增 §2.9 `xy-render`（`PageRenderer`/`render_single_page`/`RenderTheme`/`RenderError`、`PageCacheKey`/`cache_key`/`scene_fingerprint`/`theme_fingerprint`、`PageCache` LRU 与 `CachedFrame`、`CpuReaderSurface`）；§2.3 补 `CpuReaderSurface` 实现语义与 RGBA8 口径；§1 明确 `xy-render → xy-text + xy-domain` 单向依赖（无 Slint/无 spike）；§7 记录图片解码/字形缓存上限/多字体回退待定；记录 T17 像素与布局指纹、Linux P90 3.79ms 与 Android check 结果 |
 | 2026-12-23 | v1.1 | T18 实现同步：新增 §2.10 `xy-reader`（`ChapterSource`/`LocalBookSource`/`MemoryBook`、`chapter_doc_from_text`、`ProgressStore`/`MemoryProgressStore`/`ProgressManager`、`ReaderConfig`/`ReadingService`、`ChapterOpened`/`PageRendered`/`ReaderEvent`/`ReaderViewModel` fixture）；明确 500ms trailing debounce 与切章/退出/Drop flush、Unix 毫秒 `updated_at`、本地书入库约定与 0 章兜底；§2.7 新增 `xy-cli read`；§1 补 `xy-reader`/`xy-cli` 依赖方向；§7 记录在线章节源适配器/跨章预取/跨端同步待定；记录 T18 12+1 测试、20 万字缓存有界与真实双进程进度恢复 |
+| 2026-12-23 | v1.2 | T19 实现同步：新增 §2.11 `apps/android` Android 最小壳（独立 workspace、5 页签、`app_core` 纯逻辑/`UiContext`/Slint 绑定/Android IME JNI、`NavState` 返回手势、示例书/书架/阅读/搜索后台线程/书源导入/主题、验证与限制）；修正 §6 Android FFI 说明（当前同进程 `cdylib` + 仅 IME JNI，命令桥/Kotlin helper 未实现）；§5 更新 UI 线程口径；§7 补 T19/T20 待定；§1 补 `apps/android` 依赖方向；记录 T18 复查发现（SPEC-001 的 `local://<id>` 与实现 `local://local` 文案不一致，非阻断，待 SPEC-001 下版统一） |

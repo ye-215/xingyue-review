@@ -1,0 +1,897 @@
+//! 星阅 T19 Android 最小可运行壳（Slint UI + xy-reader / xy-storage / xy-source）。
+//!
+//! 页面：书架 / 阅读 / 搜索 / 书源导入 / 设置；纯逻辑在 `app_core`，可 Linux 主机测试。
+
+#![cfg_attr(not(target_os = "android"), allow(dead_code))]
+
+mod app_core;
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
+
+use app_core::{
+    BackAction, ImportReport, NavState, ReaderSession, ReaderViewModel, RenderTheme, SearchReport,
+    ShelfBook,
+};
+use xy_domain::{Book, PageFrame};
+
+slint::include_modules!();
+
+static ACTIVITY_ADDR: AtomicUsize = AtomicUsize::new(0);
+static IME_REQUEST_COUNT: AtomicUsize = AtomicUsize::new(0);
+
+// ── Android 软键盘兜底（JNI，沿用 S1 修复）────────────────────────────────
+#[cfg(target_os = "android")]
+mod android_ime {
+    use jni::objects::{JObject, JValue};
+    use jni::{jni_sig, jni_str, JavaVM};
+
+    /// 在 UI 线程调用：优先对当前焦点 View 调 `InputMethodManager.showSoftInput`，
+    /// 焦点为空时退回对 DecorView 调用。用于 MIUI 上 Slint 默认 requestFocus+showSoftInput
+    /// 同帧执行偶尔不弹键盘的问题（由 Slint 侧延迟 Timer 重试）。
+    pub fn show_soft_keyboard(activity_addr: usize) {
+        let Ok(vm) = JavaVM::singleton() else {
+            return;
+        };
+        let _ = vm.attach_current_thread(|env| -> jni::errors::Result<()> {
+            let ptr = activity_addr as jni::sys::jobject;
+            let activity = unsafe { env.as_cast_raw::<JObject>(&ptr)? };
+            let activity_ref: &JObject = &activity;
+            let window = env
+                .call_method(activity_ref, jni_str!("getWindow"), jni_sig!(() -> JObject), &[])?
+                .l()?;
+            let decor = env
+                .call_method(&window, jni_str!("getDecorView"), jni_sig!(() -> JObject), &[])?
+                .l()?;
+            let focus = env
+                .call_method(
+                    activity_ref,
+                    jni_str!("getCurrentFocus"),
+                    jni_sig!(() -> JObject),
+                    &[],
+                )?
+                .l()?;
+            let target = if focus.is_null() { decor } else { focus };
+            let service_name = env.new_string("input_method")?;
+            let imm = env
+                .call_method(
+                    activity_ref,
+                    jni_str!("getSystemService"),
+                    jni_sig!((name: JString) -> JObject),
+                    &[JValue::Object(&service_name)],
+                )?
+                .l()?;
+            let _ = env.call_method(
+                &imm,
+                jni_str!("showSoftInput"),
+                jni_sig!((view: JObject, flags: jint) -> jboolean),
+                &[JValue::Object(&target), JValue::Int(0)],
+            )?;
+            Ok(())
+        });
+    }
+}
+
+#[cfg(target_os = "android")]
+fn request_show_keyboard() {
+    let addr = ACTIVITY_ADDR.load(Ordering::Relaxed);
+    if addr == 0 {
+        return;
+    }
+    let _ = std::panic::catch_unwind(|| android_ime::show_soft_keyboard(addr));
+}
+
+#[cfg(not(target_os = "android"))]
+fn request_show_keyboard() {}
+
+// ── 运行时上下文（UI 线程持有，纯数据/服务均不进入 Slint）────────────────
+
+struct UiContext {
+    data_dir: PathBuf,
+    storage: Option<xy_storage::Storage>,
+    startup_error: Option<String>,
+    nav: NavState,
+    theme_name: String,
+    theme: RenderTheme,
+    reader: Option<ReaderSession>,
+    search_rx: Option<mpsc::Receiver<Result<SearchReport, String>>>,
+    search_busy: bool,
+}
+
+#[derive(Clone, Copy, Debug)]
+enum ReaderNav {
+    PrevChapter,
+    PrevPage,
+    NextPage,
+    NextChapter,
+}
+
+impl ReaderNav {
+    fn ok_message(self) -> &'static str {
+        match self {
+            ReaderNav::PrevChapter => "已回到上一章开头",
+            ReaderNav::PrevPage => "已翻到上一页",
+            ReaderNav::NextPage => "已翻到下一页",
+            ReaderNav::NextChapter => "已进入下一章",
+        }
+    }
+
+    fn edge_message(self) -> &'static str {
+        match self {
+            ReaderNav::PrevChapter => "已经是第一章",
+            ReaderNav::PrevPage => "已经是第一页",
+            ReaderNav::NextPage => "已经是最后一页",
+            ReaderNav::NextChapter => "已经是最后一章",
+        }
+    }
+}
+
+struct ReaderUi {
+    frame: PageFrame,
+    vm: ReaderViewModel,
+}
+
+impl UiContext {
+    fn new(data_dir: PathBuf) -> Self {
+        let mut ctx = Self {
+            data_dir: data_dir.clone(),
+            storage: None,
+            startup_error: None,
+            nav: NavState::default(),
+            theme_name: "paper".to_string(),
+            theme: RenderTheme::paper(),
+            reader: None,
+            search_rx: None,
+            search_busy: false,
+        };
+        if let Err(e) = std::fs::create_dir_all(&data_dir) {
+            ctx.startup_error = Some(format!("创建数据目录失败：{e}"));
+            return ctx;
+        }
+        match xy_storage::Storage::open(app_core::db_path(&data_dir)) {
+            Ok(st) => {
+                if let Err(e) = app_core::ensure_sample_book(&st, &data_dir) {
+                    ctx.startup_error = Some(e);
+                }
+                let (theme_name, theme) = app_core::load_theme(&st);
+                ctx.theme_name = theme_name;
+                ctx.theme = theme;
+                ctx.storage = Some(st);
+            }
+            Err(e) => {
+                ctx.startup_error = Some(format!("打开数据库失败：{e}"));
+            }
+        }
+        ctx
+    }
+
+    fn shelf(&mut self) -> (Vec<ShelfBook>, String) {
+        let Some(storage) = self.storage.as_ref() else {
+            return (
+                Vec::new(),
+                self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()),
+            );
+        };
+        let books = app_core::load_shelf(storage);
+        let status = if let Some(err) = &self.startup_error {
+            format!("示例书初始化失败：{err}")
+        } else if books.is_empty() {
+            "书架为空。示例书会在启动时自动生成；也可以先到「书源」页导入书源。".to_string()
+        } else {
+            format!("共 {} 本 · 本地示例书与阅读进度均保存在应用私有目录", books.len())
+        };
+        (books, status)
+    }
+
+    fn open_book(&mut self, book_id: i64) -> Result<ReaderUi, String> {
+        let storage = self.storage.as_ref().ok_or_else(|| "存储不可用".to_string())?;
+        let book: Book = storage
+            .get_book(book_id)
+            .map_err(|e| format!("读取书籍失败：{e}"))?
+            .ok_or_else(|| "书籍不存在".to_string())?;
+        self.close_reader();
+        let db_path = app_core::db_path(&self.data_dir);
+        let mut session = ReaderSession::open(&db_path, &book, self.theme)?;
+        let vm = session.view_model().ok_or_else(|| "阅读服务没有返回视图".to_string())?;
+        let frame = session.render_current()?;
+        self.reader = Some(session);
+        self.nav.set_tab(1);
+        Ok(ReaderUi { frame, vm })
+    }
+
+    fn reader_ui(&mut self) -> Option<ReaderUi> {
+        let reader = self.reader.as_mut()?;
+        let vm = reader.view_model()?;
+        let frame = reader.render_current().ok()?;
+        Some(ReaderUi { frame, vm })
+    }
+
+    fn navigate_reader(&mut self, nav: ReaderNav) -> Result<Option<ReaderUi>, String> {
+        let Some(reader) = self.reader.as_mut() else {
+            return Ok(None);
+        };
+        let moved = match nav {
+            ReaderNav::PrevChapter => reader.prev_chapter()?,
+            ReaderNav::PrevPage => reader.prev_page()?,
+            ReaderNav::NextPage => reader.next_page()?,
+            ReaderNav::NextChapter => reader.next_chapter()?,
+        };
+        if !moved {
+            return Ok(None);
+        }
+        let vm = reader.view_model().ok_or_else(|| "阅读服务没有返回视图".to_string())?;
+        let frame = reader.render_current()?;
+        Ok(Some(ReaderUi { frame, vm }))
+    }
+
+    fn flush_reader(&mut self) {
+        if let Some(reader) = self.reader.as_mut() {
+            reader.tick_progress();
+            reader.flush_progress();
+        }
+    }
+
+    fn close_reader(&mut self) {
+        if let Some(mut reader) = self.reader.take() {
+            reader.flush_progress();
+            reader.shutdown();
+        }
+    }
+
+    fn on_pause(&mut self) {
+        self.flush_reader();
+    }
+
+    fn tick_reader(&mut self) {
+        if let Some(reader) = self.reader.as_mut() {
+            reader.tick_progress();
+        }
+    }
+
+    fn on_back(&mut self) -> BackAction {
+        let action = self.nav.on_back(Instant::now());
+        match action {
+            BackAction::GoShelf => {
+                self.close_reader();
+            }
+            BackAction::Exit => {
+                self.close_reader();
+            }
+            _ => {}
+        }
+        action
+    }
+
+    fn set_tab(&mut self, tab: i32) {
+        let old = self.nav.tab;
+        if old == 1 && tab != 1 {
+            self.flush_reader();
+        }
+        if tab == 0 && old != 0 {
+            self.close_reader();
+        }
+        self.nav.set_tab(tab);
+    }
+
+    fn start_search(&mut self, query: &str) -> Result<(), String> {
+        let Some(storage) = self.storage.as_ref() else {
+            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+        };
+        let key = query.trim();
+        if key.is_empty() {
+            return Err("请输入搜索关键词".to_string());
+        }
+        if self.search_busy {
+            return Err("搜索进行中，请稍候…".to_string());
+        }
+        let sources = storage
+            .list_book_sources(true)
+            .map_err(|e| format!("读取书源失败：{e}"))?;
+        if sources.is_empty() {
+            return Err("尚未导入启用的书源，请先到「书源」页导入".to_string());
+        }
+        let (tx, rx) = mpsc::channel();
+        self.search_rx = Some(rx);
+        self.search_busy = true;
+        let key = key.to_string();
+        std::thread::spawn(move || {
+            let result = app_core::perform_search(&sources, &key);
+            let _ = tx.send(result);
+        });
+        Ok(())
+    }
+
+    fn poll_search(&mut self) -> Option<Result<SearchReport, String>> {
+        let rx = self.search_rx.as_ref()?;
+        match rx.try_recv() {
+            Ok(result) => {
+                self.search_rx = None;
+                self.search_busy = false;
+                Some(result)
+            }
+            Err(mpsc::TryRecvError::Empty) => None,
+            Err(mpsc::TryRecvError::Disconnected) => {
+                self.search_rx = None;
+                self.search_busy = false;
+                Some(Err("搜索线程意外结束（可能发生内部错误）".to_string()))
+            }
+        }
+    }
+
+    fn import_sources(&mut self, json: &str) -> Result<ImportReport, String> {
+        let Some(storage) = self.storage.as_ref() else {
+            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+        };
+        app_core::import_sources_json(storage, json)
+    }
+
+    fn set_theme(&mut self, name: &str) -> Result<Option<ReaderUi>, String> {
+        let Some(storage) = self.storage.as_ref() else {
+            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+        };
+        let theme = app_core::save_theme(storage, name)?;
+        let theme_name = app_core::theme_name(theme).to_string();
+        self.theme = theme;
+        self.theme_name = theme_name;
+        if let Some(reader) = self.reader.as_mut() {
+            reader.set_theme(theme);
+            reader.tick_progress();
+            let vm = reader.view_model().ok_or_else(|| "阅读服务没有返回视图".to_string())?;
+            let frame = reader.render_current()?;
+            return Ok(Some(ReaderUi { frame, vm }));
+        }
+        Ok(None)
+    }
+
+    fn settings_info(&self) -> String {
+        app_core::settings_message(self.storage.as_ref(), &self.data_dir, &self.theme_name)
+    }
+}
+
+// ── ViewModel ↔ Slint 适配 ────────────────────────────────────────────────
+
+fn page_frame_to_slint(frame: &PageFrame) -> slint::Image {
+    let mut buffer =
+        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(frame.width, frame.height);
+    let dst = buffer.make_mut_bytes();
+    if dst.len() == frame.rgba.len() {
+        dst.copy_from_slice(&frame.rgba);
+    }
+    slint::Image::from_rgba8(buffer)
+}
+
+fn to_book_items(books: Vec<ShelfBook>) -> Vec<BookItem> {
+    books
+        .into_iter()
+        .map(|b| BookItem {
+            id: b.id as i32,
+            title: b.title.into(),
+            subtitle: b.subtitle.into(),
+            progress: b.progress.into(),
+        })
+        .collect()
+}
+
+fn to_search_items(report: &SearchReport) -> Vec<SearchItem> {
+    report
+        .items
+        .iter()
+        .map(|item| SearchItem {
+            title: item.title.clone().into(),
+            subtitle: item.subtitle.clone().into(),
+        })
+        .collect()
+}
+
+fn apply_reader(ui: &AppWindow, reader: &ReaderUi) {
+    let vm = &reader.vm;
+    ui.set_reader_image(page_frame_to_slint(&reader.frame));
+    ui.set_reader_has_book(true);
+    ui.set_reader_book_title(vm.book_title.clone().into());
+    ui.set_reader_chapter_title(
+        format!(
+            "第 {}/{} 章 · {}",
+            vm.chapter_idx + 1,
+            vm.chapter_count,
+            vm.chapter_title
+        )
+        .into(),
+    );
+    ui.set_reader_page_info(
+        format!(
+            "第 {}/{} 页 · 已读 {:.0}% · 本书共 {} 章",
+            vm.page + 1,
+            vm.page_count,
+            vm.percent * 100.0,
+            vm.chapter_count
+        )
+        .into(),
+    );
+}
+
+fn refresh_shelf_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
+    let (books, status) = ctx.borrow_mut().shelf();
+    ui.set_books(slint::ModelRc::new(slint::VecModel::from(to_book_items(books))));
+    ui.set_shelf_status(status.into());
+}
+
+fn handle_reader_nav(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>, nav: ReaderNav) {
+    let result = { ctx.borrow_mut().navigate_reader(nav) };
+    match result {
+        Ok(Some(reader)) => {
+            apply_reader(ui, &reader);
+            ui.set_reader_status(nav.ok_message().into());
+        }
+        Ok(None) => {
+            ui.set_reader_status(nav.edge_message().into());
+        }
+        Err(e) => {
+            ui.set_reader_status(e.into());
+        }
+    }
+}
+
+fn run_ui(ctx: Rc<RefCell<UiContext>>) {
+    let ui = AppWindow::new().expect("failed to create AppWindow");
+    ui.set_tab_index(0);
+    refresh_shelf_into(&ui, &ctx);
+    {
+        let c = ctx.borrow();
+        ui.set_theme_current(c.theme_name.clone().into());
+        ui.set_settings_info(c.settings_info().into());
+        ui.set_source_status(
+            format!(
+                "当前启用书源 {} 条；可粘贴 Legado JSON 导入",
+                c.storage
+                    .as_ref()
+                    .and_then(|s| s.list_book_sources(true).ok())
+                    .map(|v| v.len())
+                    .unwrap_or(0)
+            )
+            .into(),
+        );
+    }
+
+    let hint_timer = Rc::new(slint::Timer::default());
+    let ime_timer_a = Rc::new(slint::Timer::default());
+    let ime_timer_b = Rc::new(slint::Timer::default());
+
+    // 书架：刷新
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_refresh_shelf(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                refresh_shelf_into(&ui, &ctx);
+            }
+        });
+    }
+
+    // 书架：打开本地书 → 进入阅读页并恢复进度
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_open_book(move |book_id| {
+            let result = { ctx.borrow_mut().open_book(book_id as i64) };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(reader) => {
+                    ui.set_tab_index(1);
+                    ui.set_back_hint_visible(false);
+                    apply_reader(&ui, &reader);
+                    ui.set_reader_status("点击下方按钮翻页/切章；返回键先拦截再按回书架".into());
+                }
+                Err(e) => {
+                    ui.set_shelf_status(format!("打开失败：{e}").into());
+                }
+            }
+        });
+    }
+
+    // 阅读：翻页 / 切章
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_reader_prev_chapter(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                handle_reader_nav(&ui, &ctx, ReaderNav::PrevChapter);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_reader_prev_page(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                handle_reader_nav(&ui, &ctx, ReaderNav::PrevPage);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_reader_next_page(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                handle_reader_nav(&ui, &ctx, ReaderNav::NextPage);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_reader_next_chapter(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                handle_reader_nav(&ui, &ctx, ReaderNav::NextChapter);
+            }
+        });
+    }
+
+    // 搜索：输入框聚焦时立即唤起 IME，并在 120ms / 280ms 重试（MIUI 兜底）
+    {
+        let ui_weak = ui.as_weak();
+        let timer_a = ime_timer_a.clone();
+        let timer_b = ime_timer_b.clone();
+        ui.on_search_focus(move || {
+            let n = IME_REQUEST_COUNT.fetch_add(1, Ordering::Relaxed) + 1;
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_ime_info(format!("键盘请求：第 {n} 次触发，正在唤起…").into());
+            }
+            request_show_keyboard();
+            let ui_a = ui_weak.clone();
+            let n_a = n;
+            timer_a.start(
+                slint::TimerMode::SingleShot,
+                Duration::from_millis(120),
+                move || {
+                    request_show_keyboard();
+                    if let Some(ui) = ui_a.upgrade() {
+                        ui.set_ime_info(
+                            format!("键盘请求：第 {n_a} 次（已执行 120ms 延迟重试）").into(),
+                        );
+                    }
+                },
+            );
+            let ui_b = ui_weak.clone();
+            let n_b = n;
+            timer_b.start(
+                slint::TimerMode::SingleShot,
+                Duration::from_millis(280),
+                move || {
+                    request_show_keyboard();
+                    if let Some(ui) = ui_b.upgrade() {
+                        ui.set_ime_info(
+                            format!("键盘请求：第 {n_b} 次（已执行 280ms 延迟重试）").into(),
+                        );
+                    }
+                },
+            );
+        });
+    }
+
+    // 搜索：提交后后台线程执行，UI 线程用 200ms timer 轮询结果
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_search_submit(move |text| {
+            let result = { ctx.borrow_mut().start_search(text.as_str()) };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(()) => {
+                    ui.set_search_status("搜索中…（后台线程执行多源搜索）".into());
+                    ui.set_search_results(slint::ModelRc::new(slint::VecModel::from(
+                        Vec::<SearchItem>::new(),
+                    )));
+                }
+                Err(e) => {
+                    ui.set_search_status(e.into());
+                }
+            }
+        });
+    }
+
+    // 书源导入
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_import_sources(move |text| {
+            let result = { ctx.borrow_mut().import_sources(text.as_str()) };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(report) => {
+                    ui.set_source_status(report.message.clone().into());
+                    ui.set_settings_info(ctx.borrow().settings_info().into());
+                }
+                Err(e) => {
+                    ui.set_source_status(e.into());
+                }
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_fill_demo_source(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_source_json(app_core::sample_source_json().into());
+                ui.set_source_status("已填入示例书源 JSON，点击「导入书源」入库".into());
+            }
+        });
+    }
+
+    // 设置：主题切换（持久化 + 若阅读会话存在则重绘当前页）
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_set_theme(move |name| {
+            let result = { ctx.borrow_mut().set_theme(name.as_str()) };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(frame) => {
+                    {
+                        let c = ctx.borrow();
+                        ui.set_theme_current(c.theme_name.clone().into());
+                        ui.set_settings_info(c.settings_info().into());
+                    }
+                    if let Some(reader) = frame {
+                        apply_reader(&ui, &reader);
+                        ui.set_reader_status("主题已切换，当前页已重绘".into());
+                    }
+                }
+                Err(e) => {
+                    ui.set_settings_info(format!("切换主题失败：{e}").into());
+                }
+            }
+        });
+    }
+
+    // 页签切换：刷新当前页数据、flush 进度
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_tab_changed(move |tab| {
+            {
+                ctx.borrow_mut().set_tab(tab);
+            }
+            let Some(ui) = ui_weak.upgrade() else { return };
+            ui.set_back_hint_visible(false);
+            match tab {
+                0 => refresh_shelf_into(&ui, &ctx),
+                1 => {
+                    let reader = ctx.borrow_mut().reader_ui();
+                    match reader {
+                        Some(reader) => apply_reader(&ui, &reader),
+                        None => {
+                            ui.set_reader_has_book(false);
+                            ui.set_reader_book_title("".into());
+                            ui.set_reader_chapter_title("".into());
+                            ui.set_reader_page_info("".into());
+                            ui.set_reader_status("请从书架选择一本书开始阅读".into());
+                        }
+                    }
+                }
+                3 => {
+                    let count = ctx
+                        .borrow()
+                        .storage
+                        .as_ref()
+                        .and_then(|s| s.list_book_sources(true).ok())
+                        .map(|v| v.len())
+                        .unwrap_or(0);
+                    ui.set_source_status(
+                        format!("当前启用书源 {} 条；可粘贴 Legado JSON 导入", count).into(),
+                    );
+                }
+                4 => {
+                    let c = ctx.borrow();
+                    ui.set_theme_current(c.theme_name.clone().into());
+                    ui.set_settings_info(c.settings_info().into());
+                }
+                _ => {}
+            }
+        });
+    }
+
+    // 返回手势：复用 NavState（浮层→阅读首次拦截→2.5s 内再按回书架→书架退出）
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        let hint_timer = hint_timer.clone();
+        ui.on_back_requested(move || -> bool {
+            let action = { ctx.borrow_mut().on_back() };
+            let Some(ui) = ui_weak.upgrade() else { return false };
+            match action {
+                BackAction::CloseOverlay => {
+                    ui.set_back_hint_visible(false);
+                    true
+                }
+                BackAction::InterceptAndHint => {
+                    ui.set_back_hint_visible(true);
+                    ui.set_back_hint_text("阅读页不退出：2.5 秒内再按一次返回书架".into());
+                    let ui_hide = ui.as_weak();
+                    let timer = hint_timer.clone();
+                    timer.start(
+                        slint::TimerMode::SingleShot,
+                        Duration::from_millis(app_core::BACK_CONFIRM_WINDOW_MS),
+                        move || {
+                            if let Some(ui) = ui_hide.upgrade() {
+                                if ui.get_tab_index() == 1 {
+                                    ui.set_back_hint_visible(false);
+                                }
+                            }
+                        },
+                    );
+                    true
+                }
+                BackAction::GoShelf => {
+                    ui.set_back_hint_visible(false);
+                    ui.set_tab_index(0);
+                    ui.set_reader_has_book(false);
+                    ui.set_reader_status("请从书架选择一本书开始阅读".into());
+                    refresh_shelf_into(&ui, &ctx);
+                    true
+                }
+                BackAction::Exit => {
+                    ui.set_back_hint_visible(false);
+                    false
+                }
+            }
+        });
+    }
+
+    // 搜索/进度轮询 timer（Slint 要求 Timer 在 run 期间保持存活）
+    let poll_timer = slint::Timer::default();
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        poll_timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(200),
+            move || {
+                let result = { ctx.borrow_mut().poll_search() };
+                if let Some(result) = result {
+                    if let Some(ui) = ui_weak.upgrade() {
+                        match result {
+                            Ok(report) => {
+                                ui.set_search_results(slint::ModelRc::new(slint::VecModel::from(
+                                    to_search_items(&report),
+                                )));
+                                ui.set_search_status(report.message.into());
+                            }
+                            Err(e) => {
+                                ui.set_search_status(e.into());
+                            }
+                        }
+                    }
+                }
+            },
+        );
+    }
+    let progress_timer = slint::Timer::default();
+    {
+        let ctx = ctx.clone();
+        progress_timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(500),
+            move || {
+                ctx.borrow_mut().tick_reader();
+            },
+        );
+    }
+
+    let _ = ui.run();
+
+    // 退出兜底：flush 阅读进度
+    {
+        let mut c = ctx.borrow_mut();
+        c.flush_reader();
+        c.close_reader();
+    }
+    drop(poll_timer);
+    drop(progress_timer);
+}
+
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+fn android_main(app: slint::android::AndroidApp) {
+    let data_dir = app
+        .internal_data_path()
+        .unwrap_or_else(|| PathBuf::from("/data/local/tmp"));
+    ACTIVITY_ADDR.store(app.activity_as_ptr() as usize, Ordering::Relaxed);
+    let shared = Rc::new(RefCell::new(UiContext::new(data_dir)));
+    let listener_ctx = shared.clone();
+    slint::android::init_with_event_listener(app, move |event| {
+        use slint::android::android_activity::{MainEvent, PollEvent};
+        if let PollEvent::Main(ev) = event {
+            match ev {
+                MainEvent::Pause => {
+                    listener_ctx.borrow_mut().on_pause();
+                }
+                MainEvent::Destroy => {
+                    let mut c = listener_ctx.borrow_mut();
+                    c.flush_reader();
+                    c.close_reader();
+                }
+                _ => {}
+            }
+        }
+    })
+    .expect("failed to init Slint Android backend");
+    run_ui(shared);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frame_conversion_copies_rgba_pixels() {
+        let frame = PageFrame {
+            width: 2,
+            height: 2,
+            rgba: vec![255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 1, 2, 3, 4],
+        };
+        let image = page_frame_to_slint(&frame);
+        // Slint Image 不暴露内部像素，仅验证转换不崩溃且尺寸保留
+        assert_eq!(image.size().width, 2);
+        assert_eq!(image.size().height, 2);
+    }
+
+    #[test]
+    fn ui_context_open_read_theme_and_back_flow() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut ctx = UiContext::new(tmp.path().to_path_buf());
+        let (books, status) = ctx.shelf();
+        assert_eq!(books.len(), 1, "首次启动应生成示例书：{status}");
+        assert!(!status.contains("失败"), "{status}");
+        let id = books[0].id;
+
+        let opened = ctx.open_book(id).unwrap();
+        assert_eq!(opened.vm.chapter_idx, 0);
+        assert_eq!((opened.frame.width, opened.frame.height), (1080, 2400));
+        assert_eq!(ctx.nav.tab, 1);
+
+        let moved = ctx.navigate_reader(ReaderNav::NextPage).unwrap();
+        assert!(moved.is_some(), "示例书第一章应至少有两页");
+
+        // 设置页切换主题：已有阅读会话应返回重绘后的页图
+        let changed = ctx.set_theme("sepia").unwrap();
+        assert!(changed.is_some());
+        assert_eq!(ctx.theme_name, "sepia");
+
+        // 阅读页首次返回：只拦截提示，不关会话、不离开阅读页
+        assert_eq!(ctx.on_back(), BackAction::InterceptAndHint);
+        assert!(ctx.reader.is_some());
+        assert_eq!(ctx.nav.tab, 1);
+        // 2.5 秒内再次返回：回书架并关闭/保存会话
+        assert_eq!(ctx.on_back(), BackAction::GoShelf);
+        assert!(ctx.reader.is_none());
+        assert_eq!(ctx.nav.tab, 0);
+
+        let (books, _) = ctx.shelf();
+        assert!(books[0].progress.starts_with("已读 "), "实际：{}", books[0].progress);
+        // 书架返回允许退出
+        assert_eq!(ctx.on_back(), BackAction::Exit);
+    }
+
+    #[test]
+    fn ui_context_import_and_search_preconditions() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut ctx = UiContext::new(tmp.path().to_path_buf());
+        assert!(ctx.start_search("星").unwrap_err().contains("尚未导入启用"));
+
+        assert!(ctx.import_sources("{bad").is_err());
+        let report = ctx.import_sources(app_core::sample_source_json()).unwrap();
+        assert_eq!((report.added, report.enabled, report.total), (1, 1, 1));
+        assert_eq!(ctx.start_search("  ").unwrap_err(), "请输入搜索关键词");
+
+        // 切到设置页再切回书架：不改变 tab 状态；非阅读页返回直接回书架
+        ctx.set_tab(4);
+        assert_eq!(ctx.nav.tab, 4);
+        assert_eq!(ctx.on_back(), BackAction::GoShelf);
+        assert_eq!(ctx.nav.tab, 0);
+        assert_eq!(ctx.on_back(), BackAction::Exit);
+    }
+}

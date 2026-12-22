@@ -1,0 +1,487 @@
+import { LineEdit, ListView, Palette, TextEdit } from "std-widgets.slint";
+
+struct BookItem {
+    id: int,
+    title: string,
+    subtitle: string,
+    progress: string,
+}
+
+struct SearchItem {
+    title: string,
+    subtitle: string,
+}
+
+component NavButton inherits Rectangle {
+    in property <string> title;
+    in property <bool> active;
+    callback clicked;
+
+    background: root.active ? #e8f0fe : #ffffff;
+    border-radius: 8px;
+
+    Text {
+        text: root.title;
+        color: root.active ? #1a73e8 : #5f6368;
+        font-size: 14px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component PrimaryButton inherits Rectangle {
+    in property <string> title;
+    in property <bool> enabled: true;
+    callback clicked;
+
+    height: 46px;
+    background: root.enabled ? #1a73e8 : #9aa7b8;
+    border-radius: 10px;
+
+    Text {
+        text: root.title;
+        color: #ffffff;
+        font-size: 15px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => { if (root.enabled) { root.clicked(); } }
+    }
+}
+
+component SecondaryButton inherits Rectangle {
+    in property <string> title;
+    in property <bool> enabled: true;
+    callback clicked;
+
+    height: 42px;
+    background: root.enabled ? #ffffff : #e5e7eb;
+    border-width: 1px;
+    border-color: #d0d5dd;
+    border-radius: 9px;
+
+    Text {
+        text: root.title;
+        color: root.enabled ? #344054 : #98a2b3;
+        font-size: 13px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => { if (root.enabled) { root.clicked(); } }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "星阅";
+    background: #f6f7fb;
+    forward-focus: key-handler;
+
+    in-out property <int> tab-index: 0;
+    property <length> safe-top: root.safe-area-insets.top;
+    property <length> safe-bottom: root.safe-area-insets.bottom;
+    property <length> page-height: root.height - root.safe-area-insets.top - root.safe-area-insets.bottom - 64px;
+
+    init => {
+        // 强制浅色配色，避免 Android 深色主题下 LineEdit/TextEdit 继承白色前景导致浅底白字
+        Palette.color-scheme = ColorScheme.light;
+    }
+
+    // 书架
+    in property <[BookItem]> books;
+    in property <string> shelf-status: "初始化中…";
+    callback refresh-shelf();
+    callback open-book(int);
+
+    // 阅读
+    in property <image> reader-image;
+    in property <bool> reader-has-book: false;
+    in property <string> reader-book-title: "";
+    in property <string> reader-chapter-title: "";
+    in property <string> reader-page-info: "";
+    in property <string> reader-progress: "";
+    in property <string> reader-status: "请从书架选择一本书开始阅读";
+    callback reader-prev-chapter();
+    callback reader-prev-page();
+    callback reader-next-page();
+    callback reader-next-chapter();
+
+    // 搜索
+    in-out property <string> search-text: "";
+    in property <string> search-status: "输入关键词后点击搜索；结果来自已启用的书源";
+    in property <[SearchItem]> search-results;
+    in property <string> ime-info: "键盘请求：尚未触发";
+    callback search-focus();
+    callback search-submit(string);
+
+    // 书源导入
+    in-out property <string> source-json: "";
+    in property <string> source-status: "粘贴 Legado 书源 JSON 后点击导入";
+    callback import-sources(string);
+    callback fill-demo-source();
+
+    // 设置
+    in property <string> settings-info: "读取中…";
+    in property <string> theme-current: "paper";
+    callback set-theme(string);
+
+    // 返回
+    in property <bool> back-hint-visible: false;
+    in property <string> back-hint-text: "";
+    callback back-requested() -> bool;
+    callback tab-changed(int);
+
+    key-handler := FocusScope {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        focus-on-click: false;
+
+        key-pressed(event) => {
+            if (event.text == Key.Back) {
+                if (root.back-requested()) { accept } else { reject }
+            } else {
+                reject
+            }
+        }
+
+        // ── 书架页 ────────────────────────────────────────────────
+        if root.tab-index == 0 : Rectangle {
+            x: 0;
+            y: root.safe-top;
+            width: root.width;
+            height: root.page-height;
+            background: #f6f7fb;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+
+                Text { text: "星阅 · 书架"; font-size: 24px; color: #1f2937; font-weight: 700; }
+                Text { text: root.shelf-status; font-size: 12px; color: #5b6472; wrap: word-wrap; }
+
+                ListView {
+                    min-height: 140px;
+                    vertical-stretch: 1;
+
+                    for book in root.books : Rectangle {
+                        height: 88px;
+                        background: #ffffff;
+                        border-radius: 12px;
+                        border-width: 1px;
+    border-color: #e5e7eb;
+
+                        TouchArea {
+                            clicked => { root.open-book(book.id); }
+                        }
+
+                        VerticalLayout {
+                            padding: 12px;
+                            spacing: 4px;
+
+                            Text { text: book.title; font-size: 17px; color: #111827; font-weight: 600; }
+                            Text { text: book.subtitle; font-size: 12px; color: #6b7280; }
+                            Text { text: book.progress; font-size: 12px; color: #1d4ed8; }
+                        }
+                    }
+                }
+
+                PrimaryButton {
+                    title: "刷新书架";
+                    clicked => { root.refresh-shelf(); }
+                }
+            }
+        }
+
+        // ── 阅读页 ────────────────────────────────────────────────
+        if root.tab-index == 1 : Rectangle {
+            x: 0;
+            y: root.safe-top;
+            width: root.width;
+            height: root.page-height;
+            background: #111318;
+
+            // 阅读页图（每页由 xy-render 光栅，Slint 只负责显示）
+            if root.reader-has-book : Image {
+                x: 0;
+                y: 64px;
+                width: root.width;
+                height: max(40px, root.page-height - 160px);
+                source: root.reader-image;
+                image-fit: contain;
+            }
+
+            if !root.reader-has-book : Text {
+                x: 16px;
+                y: 64px;
+                width: root.width - 32px;
+                height: max(40px, root.page-height - 160px);
+                text: root.reader-status;
+                color: #d1d5db;
+                font-size: 14px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+
+            // 顶部信息条
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: root.width;
+                height: 64px;
+                background: #1f2937;
+
+                VerticalLayout {
+                    padding: 6px;
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 1px;
+
+                    Text { text: root.reader-book-title; font-size: 14px; color: #ffffff; font-weight: 600; overflow: elide; }
+                    Text { text: root.reader-chapter-title; font-size: 12px; color: #cbd5e1; overflow: elide; }
+                    Text { text: root.reader-page-info; font-size: 11px; color: #93c5fd; }
+                }
+            }
+
+            // 底部翻页控制
+            Rectangle {
+                x: 0;
+                y: root.page-height - 96px;
+                width: root.width;
+                height: 96px;
+                background: #1f2937;
+
+                VerticalLayout {
+                    padding: 6px;
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 4px;
+
+                    HorizontalLayout {
+                        spacing: 6px;
+
+                        SecondaryButton { title: "上一章"; enabled: root.reader-has-book; clicked => { root.reader-prev-chapter(); } }
+                        SecondaryButton { title: "上一页"; enabled: root.reader-has-book; clicked => { root.reader-prev-page(); } }
+                        SecondaryButton { title: "下一页"; enabled: root.reader-has-book; clicked => { root.reader-next-page(); } }
+                        SecondaryButton { title: "下一章"; enabled: root.reader-has-book; clicked => { root.reader-next-chapter(); } }
+                    }
+
+                    Text { text: root.reader-status; font-size: 12px; color: #e5e7eb; overflow: elide; }
+                }
+            }
+
+            // 返回拦截提示
+            if root.back-hint-visible : Rectangle {
+                x: 12px;
+                y: root.page-height - 144px;
+                width: root.width - 24px;
+                height: 40px;
+                background: #b91c1c;
+                border-radius: 10px;
+
+                Text {
+                    text: root.back-hint-text;
+                    color: #ffffff;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        // ── 搜索页 ────────────────────────────────────────────────
+        if root.tab-index == 2 : Rectangle {
+            x: 0;
+            y: root.safe-top;
+            width: root.width;
+            height: root.page-height;
+            background: #f6f3ec;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 9px;
+
+                Text { text: "搜索书源"; font-size: 22px; color: #1f2937; font-weight: 700; }
+                Text { text: root.ime-info; font-size: 12px; color: #1d4ed8; wrap: word-wrap; }
+
+                search-input := LineEdit {
+                    height: 52px;
+                    placeholder-text: "输入书名或关键词…";
+                    text <=> root.search-text;
+                    changed has-focus => {
+                        if (self.has-focus) { root.search-focus(); }
+                    }
+                }
+
+                PrimaryButton {
+                    title: "搜索";
+                    clicked => { root.search-submit(root.search-text); }
+                }
+
+                SecondaryButton {
+                    title: "键盘未弹出？点此重新唤起";
+                    clicked => { search-input.focus(); root.search-focus(); }
+                }
+
+                Text { text: root.search-status; font-size: 13px; color: #4b5563; wrap: word-wrap; }
+
+                ListView {
+                    min-height: 100px;
+                    vertical-stretch: 1;
+
+                    for item[idx] in root.search-results : Rectangle {
+                        height: 64px;
+                        background: (idx / 2) * 2 == idx ? #ffffff : #eef2f7;
+
+                        VerticalLayout {
+                            padding: 7px;
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 2px;
+
+                            Text { text: item.title; font-size: 15px; color: #1f2937; font-weight: 600; overflow: elide; }
+                            Text { text: item.subtitle; font-size: 11px; color: #6b7280; overflow: elide; }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── 书源导入页 ────────────────────────────────────────────
+        if root.tab-index == 3 : Rectangle {
+            x: 0;
+            y: root.safe-top;
+            width: root.width;
+            height: root.page-height;
+            background: #f6f7fb;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 9px;
+
+                Text { text: "书源导入"; font-size: 22px; color: #1f2937; font-weight: 700; }
+                Text { text: root.source-status; font-size: 12px; color: #4b5563; wrap: word-wrap; }
+
+                TextEdit {
+                    min-height: 150px;
+                    vertical-stretch: 1;
+                    text <=> root.source-json;
+                    placeholder-text: "粘贴 Legado 书源 JSON（数组或 {\"bookSource\":[...]}）";
+                }
+
+                PrimaryButton {
+                    title: "导入书源";
+                    clicked => { root.import-sources(root.source-json); }
+                }
+                SecondaryButton {
+                    title: "填入示例 JSON";
+                    clicked => { root.fill-demo-source(); }
+                }
+            }
+        }
+
+        // ── 设置页 ────────────────────────────────────────────────
+        if root.tab-index == 4 : Rectangle {
+            x: 0;
+            y: root.safe-top;
+            width: root.width;
+            height: root.page-height;
+            background: #f6f7fb;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 12px;
+
+                Text { text: "设置"; font-size: 22px; color: #1f2937; font-weight: 700; }
+
+                Rectangle {
+                    min-height: 180px;
+                    background: #ffffff;
+                    border-radius: 12px;
+                    border-width: 1px;
+    border-color: #e5e7eb;
+
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 6px;
+
+                        Text {
+                            text: root.settings-info;
+                            font-size: 13px;
+                            color: #374151;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                Text { text: "阅读主题（当前：" + root.theme-current + "）"; font-size: 15px; color: #1f2937; font-weight: 600; }
+
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    SecondaryButton { title: "纸张 paper"; clicked => { root.set-theme("paper"); } }
+                    SecondaryButton { title: "护眼 sepia"; clicked => { root.set-theme("sepia"); } }
+                    SecondaryButton { title: "深色 dark"; clicked => { root.set-theme("dark"); } }
+                }
+
+                Text {
+                    text: "Phase 1a 最小壳：示例 TXT 与导入的中文书源已接入真实 SQLite / 排版 / 光栅；阅读主题写入 app_settings。";
+                    font-size: 12px;
+                    color: #6b7280;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        // ── 底部导航 ──────────────────────────────────────────────
+        Rectangle {
+            x: 0;
+            y: root.safe-top + root.page-height;
+            width: root.width;
+            height: 64px + root.safe-bottom;
+            background: #ffffff;
+
+            HorizontalLayout {
+                padding: 5px;
+                padding-bottom: 5px + root.safe-bottom;
+                spacing: 4px;
+
+                NavButton {
+                    title: "书架";
+                    active: root.tab-index == 0;
+                    clicked => { root.tab-index = 0; key-handler.focus(); root.tab-changed(0); }
+                }
+                NavButton {
+                    title: "阅读";
+                    active: root.tab-index == 1;
+                    clicked => { root.tab-index = 1; key-handler.focus(); root.tab-changed(1); }
+                }
+                NavButton {
+                    title: "搜索";
+                    active: root.tab-index == 2;
+                    clicked => { root.tab-index = 2; key-handler.focus(); root.tab-changed(2); }
+                }
+                NavButton {
+                    title: "书源";
+                    active: root.tab-index == 3;
+                    clicked => { root.tab-index = 3; key-handler.focus(); root.tab-changed(3); }
+                }
+                NavButton {
+                    title: "设置";
+                    active: root.tab-index == 4;
+                    clicked => { root.tab-index = 4; key-handler.focus(); root.tab-changed(4); }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,68 @@
+[package]
+name = "xingyue-android"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+publish = false
+
+[lib]
+name = "xingyue_android"
+crate-type = ["cdylib", "rlib"]
+
+[workspace]
+
+[dependencies]
+slint = { version = "=1.19.1", features = ["backend-android-activity-06"] }
+xy-domain = { path = "../../crates/xy-domain" }
+xy-storage = { path = "../../crates/xy-storage" }
+xy-local = { path = "../../crates/xy-local" }
+xy-reader = { path = "../../crates/xy-reader" }
+xy-source = { path = "../../crates/xy-source" }
+xy-net = { path = "../../crates/xy-net" }
+xy-js = { path = "../../crates/xy-js" }
+serde_json = "1"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22.5"
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+opt-level = "s"
+strip = true
+
+[package.metadata.android]
+package = "com.xingyue.reader"
+use_aapt2 = true
+
+[package.metadata.android.sdk]
+min_sdk_version = 26
+target_sdk_version = 35
+
+[package.metadata.android.application]
+label = "星阅"
+has_code = false
+uses_cleartext_traffic = true
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.INTERNET"
+
+[[package.metadata.android.application.activity]]
+name = "android.app.NativeActivity"
+config_changes = "orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|density"
+window_soft_input_mode = "adjustResize"
+
+[[package.metadata.android.application.activity.meta_data]]
+name = "android.app.lib_name"
+value = "xingyue_android"
+
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]

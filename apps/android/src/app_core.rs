@@ -1,0 +1,602 @@
+//! T19 Android 壳的 UI 无关核心逻辑：书架/本地示例书、书源导入、搜索装配、主题与返回手势状态机。
+//!
+//! 不依赖 Slint，可在 Linux 主机用 `cargo test --manifest-path apps/android/Cargo.toml` 回归。
+
+#![cfg_attr(not(target_os = "android"), allow(dead_code))]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+use xy_domain::{Book, BookSource, CancelToken, JsEvaluator, PageFrame};
+use xy_js::QuickJsEvaluator;
+use xy_local::LocalOpenOptions;
+pub use xy_reader::{ReaderViewModel, RenderTheme};
+use xy_reader::{LayoutOptions, LocalBookSource, ReaderConfig, ReadingService};
+use xy_source::{SearchBatchOptions, SourceEngine};
+use xy_storage::Storage;
+
+pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const DEVICE_ID: &str = "android";
+pub const SAMPLE_BOOK_FILENAME: &str = "星阅示例书.txt";
+pub const DB_FILENAME: &str = "xingyue.db";
+pub const THEME_SETTING_KEY: &str = "reader_theme";
+pub const BACK_CONFIRM_WINDOW_MS: u64 = 2500;
+pub const SAMPLE_BOOK_TEXT: &str = include_str!("../assets/sample_book.txt");
+/// 与 T17/T18 验证一致的全字库测试字体；单字体限制沿用 xy-text / xy-render。
+pub const FONT_DATA: &[u8] = include_bytes!("../../../assets/fonts/XingYueTestSans.otf");
+
+const SAMPLE_SOURCES_JSON: &str = r#"[
+  {
+    "bookSourceUrl": "https://example.invalid",
+    "bookSourceName": "示例书源（占位）",
+    "enabled": true,
+    "searchUrl": "https://example.invalid/search?q={{key}}",
+    "ruleSearch": {
+      "bookList": "",
+      "name": "",
+      "author": "",
+      "bookUrl": ""
+    }
+  }
+]"#;
+
+pub fn db_path(data_dir: &Path) -> PathBuf {
+    data_dir.join(DB_FILENAME)
+}
+
+pub fn sample_book_path(data_dir: &Path) -> PathBuf {
+    data_dir.join(SAMPLE_BOOK_FILENAME)
+}
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+/// 首次启动写入内置示例书并登记到 SQLite（已存在则重复 upsert，保持同一 book_id）。
+pub fn ensure_sample_book(storage: &Storage, data_dir: &Path) -> Result<i64, String> {
+    fs::create_dir_all(data_dir).map_err(|e| format!("创建数据目录失败：{e}"))?;
+    let path = sample_book_path(data_dir);
+    if !path.exists() {
+        fs::write(&path, SAMPLE_BOOK_TEXT).map_err(|e| format!("写入示例书失败：{e}"))?;
+    }
+    let source = LocalBookSource::open(&path, &LocalOpenOptions::default())
+        .map_err(|e| format!("打开示例书失败：{e}"))?;
+    source
+        .register_in_storage(storage, now_ms())
+        .map_err(|e| format!("示例书入库失败：{e}"))
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ShelfBook {
+    pub id: i64,
+    pub title: String,
+    pub subtitle: String,
+    pub progress: String,
+    pub local_path: Option<String>,
+}
+
+/// 读取书架：书名/来源/章数/进度；按 storage 返回顺序（last_refresh DESC）。
+pub fn load_shelf(storage: &Storage) -> Vec<ShelfBook> {
+    let mut out = Vec::new();
+    let books = match storage.list_books() {
+        Ok(b) => b,
+        Err(_) => return out,
+    };
+    for book in books {
+        let Some(id) = book.id else { continue };
+        let progress = storage.get_progress(id).ok().flatten();
+        let origin = match book.origin {
+            xy_domain::BookOrigin::Local => "本地",
+            xy_domain::BookOrigin::Online => "在线",
+        };
+        let subtitle = format!("{} · {} 章 · {}", origin, book.total_chapters, book.author);
+        let progress_text = match progress {
+            Some(p) => {
+                let title = p.chapter_title.unwrap_or_else(|| format!("第 {} 章", p.anchor.chapter_idx + 1));
+                format!("已读 {:.0}% · {}", (p.percent * 100.0).clamp(0.0, 100.0), title)
+            }
+            None => "未读".to_string(),
+        };
+        out.push(ShelfBook {
+            id,
+            title: book.name,
+            subtitle,
+            progress: progress_text,
+            local_path: book.local_path,
+        });
+    }
+    out
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImportReport {
+    pub added: usize,
+    pub updated: usize,
+    pub failed: usize,
+    pub enabled: usize,
+    pub total: usize,
+    pub message: String,
+}
+
+/// 导入 Legado 书源 JSON（数组或 `{"bookSource":[...]}`），返回可读摘要。
+pub fn import_sources_json(storage: &Storage, json: &str) -> Result<ImportReport, String> {
+    let json = json.trim();
+    if json.is_empty() {
+        return Err("请粘贴书源 JSON（数组或 {\"bookSource\":[...]}）".to_string());
+    }
+    let summary = storage
+        .import_book_sources_json(json)
+        .map_err(|e| format!("导入失败：{}", friendly_error(&e)))?;
+    let all = storage.list_book_sources(false).map_err(|e| format!("读取书源列表失败：{e}"))?;
+    let enabled = all.iter().filter(|s| s.enabled).count();
+    let total = all.len();
+    let message = format!(
+        "导入完成：新增 {} / 更新 {} / 失败 {}；当前启用 {} / 共 {} 条书源",
+        summary.added, summary.updated, summary.failed, enabled, total
+    );
+    Ok(ImportReport {
+        added: summary.added,
+        updated: summary.updated,
+        failed: summary.failed,
+        enabled,
+        total,
+        message,
+    })
+}
+
+fn friendly_error(e: &xy_domain::XyError) -> String {
+    match e {
+        xy_domain::XyError::Parse { message } => message.clone(),
+        other => other.to_string(),
+    }
+}
+
+pub fn sample_source_json() -> &'static str {
+    SAMPLE_SOURCES_JSON
+}
+
+/// 解析主题名（paper/sepia/dark），未知值回退 paper。
+pub fn parse_theme(name: &str) -> RenderTheme {
+    match name.trim() {
+        "sepia" => RenderTheme::sepia(),
+        "dark" => RenderTheme::dark(),
+        _ => RenderTheme::paper(),
+    }
+}
+
+pub fn theme_name(theme: RenderTheme) -> &'static str {
+    if theme == RenderTheme::sepia() {
+        "sepia"
+    } else if theme == RenderTheme::dark() {
+        "dark"
+    } else {
+        "paper"
+    }
+}
+
+/// 从 `app_settings.reader_theme` 读取主题；无记录或非法值回退 paper。
+pub fn load_theme(storage: &Storage) -> (String, RenderTheme) {
+    let name = storage
+        .get_setting(THEME_SETTING_KEY)
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| "paper".to_string());
+    let normalized = match name.as_str() {
+        "sepia" | "dark" | "paper" => name.as_str(),
+        _ => "paper",
+    }
+    .to_string();
+    (normalized.clone(), parse_theme(&normalized))
+}
+
+/// 保存阅读主题到 `app_settings`。
+pub fn save_theme(storage: &Storage, name: &str) -> Result<RenderTheme, String> {
+    let normalized = match name.trim() {
+        "sepia" => "sepia",
+        "dark" => "dark",
+        "paper" => "paper",
+        other => return Err(format!("未知主题：{other}（可选 paper/sepia/dark）")),
+    };
+    storage
+        .set_setting(THEME_SETTING_KEY, normalized)
+        .map_err(|e| format!("保存主题失败：{e}"))?;
+    Ok(parse_theme(normalized))
+}
+
+pub fn settings_message(storage: Option<&Storage>, data_dir: &Path, theme: &str) -> String {
+    let db = db_path(data_dir);
+    let mut lines = vec![
+        format!("星阅 Android 最小壳 v{}（Phase 1a T19）", APP_VERSION),
+        format!("数据目录：{}", data_dir.display()),
+        format!("数据库：{}", db.display()),
+        format!("当前阅读主题：{}", theme),
+    ];
+    if let Some(st) = storage {
+        let books = st.list_books().map(|b| b.len()).unwrap_or(0);
+        let (enabled, total) = match st.list_book_sources(false) {
+            Ok(list) => (list.iter().filter(|s| s.enabled).count(), list.len()),
+            Err(_) => (0, 0),
+        };
+        lines.push(format!("书架：{} 本 · 书源：启用 {} / 共 {}", books, enabled, total));
+    } else {
+        lines.push("存储尚未就绪".to_string());
+    }
+    lines.push("阅读进度：500ms 合并写库，切章/切后台/返回书架立即 flush。".to_string());
+    lines.join("\n")
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SearchItemView {
+    pub title: String,
+    pub subtitle: String,
+    pub book_url: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SearchReport {
+    pub items: Vec<SearchItemView>,
+    pub succeeded_sources: usize,
+    pub failed_sources: usize,
+    pub message: String,
+}
+
+/// 执行多源搜索（在后台线程调用；UI 线程只更新 ViewModel）。
+pub fn perform_search(sources: &[BookSource], query: &str) -> Result<SearchReport, String> {
+    let key = query.trim();
+    if key.is_empty() {
+        return Err("请输入搜索关键词".to_string());
+    }
+    if sources.is_empty() {
+        return Err("尚未导入启用的书源，请先到「书源」页导入".to_string());
+    }
+    let js: Option<std::sync::Arc<dyn JsEvaluator>> = Some(std::sync::Arc::new(QuickJsEvaluator::new()));
+    let engine = SourceEngine::permissive(js).map_err(|e| format!("初始化网络客户端失败：{e}"))?;
+    let options = SearchBatchOptions {
+        max_concurrency: 2,
+        ..Default::default()
+    };
+    let outcome = engine
+        .search_batch(sources, key, 1, &options, CancelToken::new())
+        .map_err(|e| format!("搜索失败：{}", friendly_error(&e)))?;
+    let items: Vec<SearchItemView> = outcome
+        .items
+        .into_iter()
+        .map(|item| SearchItemView {
+            title: item.name,
+            subtitle: if item.author.trim().is_empty() {
+                item.book_url.clone()
+            } else {
+                format!("{} · {}", item.author, item.book_url)
+            },
+            book_url: item.book_url,
+        })
+        .collect();
+    let message = if items.is_empty() {
+        format!(
+            "「{}」未找到结果（成功 {} 源 / 失败 {} 源）",
+            key, outcome.succeeded_sources, outcome.failed_sources
+        )
+    } else {
+        format!(
+            "「{}」共 {} 条结果（成功 {} 源 / 失败 {} 源，耗时 {} ms）",
+            key,
+            items.len(),
+            outcome.succeeded_sources,
+            outcome.failed_sources,
+            outcome.elapsed_ms
+        )
+    };
+    Ok(SearchReport {
+        items,
+        succeeded_sources: outcome.succeeded_sources,
+        failed_sources: outcome.failed_sources,
+        message,
+    })
+}
+
+// ── 返回手势状态机（沿用 S1 规则）─────────────────────────────────────────
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BackAction {
+    /// 关闭浮层/工具栏，仍停留当前页
+    CloseOverlay,
+    /// 首次在阅读页按返回：拦截并提示，不退出
+    InterceptAndHint,
+    /// 回到书架（不退出 App）
+    GoShelf,
+    /// 书架再按返回：允许退出
+    Exit,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct NavState {
+    pub tab: i32,
+    pub overlay_open: bool,
+    pub last_back_at: Option<Instant>,
+}
+
+impl NavState {
+    /// 返回手势规则：
+    /// 1) 浮层打开 → 只关浮层；
+    /// 2) 阅读页 → 首次拦截提示，2.5 秒内再按回书架（不退出 App）；
+    /// 3) 其它页签 → 回书架；
+    /// 4) 书架 → 不拦截（退出）。
+    pub fn on_back(&mut self, now: Instant) -> BackAction {
+        if self.overlay_open {
+            self.overlay_open = false;
+            return BackAction::CloseOverlay;
+        }
+        if self.tab == 1 {
+            let within_window = self
+                .last_back_at
+                .map(|t| now.duration_since(t) <= std::time::Duration::from_millis(BACK_CONFIRM_WINDOW_MS))
+                .unwrap_or(false);
+            if within_window {
+                self.tab = 0;
+                self.last_back_at = None;
+                return BackAction::GoShelf;
+            }
+            self.last_back_at = Some(now);
+            return BackAction::InterceptAndHint;
+        }
+        if self.tab != 0 {
+            self.tab = 0;
+            self.last_back_at = None;
+            return BackAction::GoShelf;
+        }
+        BackAction::Exit
+    }
+
+    pub fn set_tab(&mut self, tab: i32) {
+        if tab != self.tab {
+            self.tab = tab;
+            self.last_back_at = None;
+        }
+    }
+}
+
+// ── 阅读会话（ReadingService 包装，供 UI 层逐页取图）────────────────────
+
+pub struct ReaderSession {
+    service: ReadingService,
+}
+
+impl ReaderSession {
+    /// 打开本地书并恢复上次进度；`book.local_path` 必须指向可读 TXT。
+    pub fn open(db_path: &Path, book: &Book, theme: RenderTheme) -> Result<Self, String> {
+        let book_id = book.id.ok_or_else(|| "书籍缺少 id".to_string())?;
+        let local_path = book
+            .local_path
+            .as_deref()
+            .ok_or_else(|| "当前仅支持本地 TXT 书（缺少 local_path）".to_string())?;
+        let source = LocalBookSource::open(local_path, &LocalOpenOptions::default())
+            .map_err(|e| format!("打开本地书失败：{e}"))?;
+        let store = Storage::open(db_path).map_err(|e| format!("打开进度数据库失败：{e}"))?;
+        let config = ReaderConfig::new(book_id, &book.name)
+            .with_device_id(DEVICE_ID)
+            .with_theme(theme)
+            .with_layout(LayoutOptions::default());
+        let mut service = ReadingService::new(FONT_DATA, Box::new(source), config, Box::new(store))
+            .map_err(|e| format!("初始化阅读服务失败：{e}"))?;
+        service.open_resumed().map_err(|e| format!("恢复阅读进度失败：{e}"))?;
+        Ok(Self { service })
+    }
+
+    pub fn view_model(&self) -> Option<ReaderViewModel> {
+        self.service.view_model()
+    }
+
+    /// 渲染当前页为 RGBA8 页图（命中缓存时不重复光栅）。
+    pub fn render_current(&mut self) -> Result<PageFrame, String> {
+        let vm = self.service.view_model().ok_or_else(|| "当前没有打开的章节".to_string())?;
+        let rendered = self
+            .service
+            .render_page(vm.page)
+            .map_err(|e| format!("渲染第 {} 页失败：{e}", vm.page + 1))?;
+        Ok(rendered.frame)
+    }
+
+    pub fn next_page(&mut self) -> Result<bool, String> {
+        match self.service.next_page().map_err(|e| format!("翻页失败：{e}"))? {
+            Some(_) => Ok(true),
+            None => self.next_chapter(),
+        }
+    }
+
+    pub fn prev_page(&mut self) -> Result<bool, String> {
+        match self.service.prev_page().map_err(|e| format!("翻页失败：{e}"))? {
+            Some(_) => Ok(true),
+            None => self.prev_chapter(),
+        }
+    }
+
+    pub fn next_chapter(&mut self) -> Result<bool, String> {
+        let Some(vm) = self.service.view_model() else { return Ok(false) };
+        if vm.chapter_idx + 1 >= vm.chapter_count {
+            return Ok(false);
+        }
+        self.service
+            .open_chapter(vm.chapter_idx + 1, 0)
+            .map_err(|e| format!("打开下一章失败：{e}"))?;
+        Ok(true)
+    }
+
+    pub fn prev_chapter(&mut self) -> Result<bool, String> {
+        let Some(vm) = self.service.view_model() else { return Ok(false) };
+        if vm.chapter_idx == 0 {
+            return Ok(false);
+        }
+        self.service
+            .open_chapter(vm.chapter_idx - 1, usize::MAX)
+            .map_err(|e| format!("打开上一章失败：{e}"))?;
+        Ok(true)
+    }
+
+    pub fn set_theme(&mut self, theme: RenderTheme) {
+        self.service.set_theme(theme);
+    }
+
+    pub fn tick_progress(&mut self) {
+        let _ = self.service.tick_progress();
+    }
+
+    pub fn flush_progress(&mut self) {
+        let _ = self.service.flush_progress();
+    }
+
+    pub fn shutdown(self) {
+        let _ = self.service.shutdown();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn sample_book_registers_and_reads_with_reader_service() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db = db_path(tmp.path());
+        let storage = Storage::open(&db).unwrap();
+        let id = ensure_sample_book(&storage, tmp.path()).unwrap();
+        let book = storage.get_book(id).unwrap().unwrap();
+        assert_eq!(book.name, "星阅示例书");
+        assert_eq!(book.origin, xy_domain::BookOrigin::Local);
+        assert_eq!(book.total_chapters, 3, "示例书应分为 3 章");
+        assert!(book.local_path.is_some());
+
+        let mut session = ReaderSession::open(&db, &book, RenderTheme::paper()).unwrap();
+        let vm0 = session.view_model().unwrap();
+        assert_eq!(vm0.book_id, id);
+        assert_eq!(vm0.chapter_idx, 0);
+        assert_eq!(vm0.chapter_count, 3);
+        let frame = session.render_current().unwrap();
+        assert_eq!((frame.width, frame.height), (1080, 2400));
+        assert_eq!(frame.rgba.len(), 1080 * 2400 * 4);
+
+        // 至少可以翻到下一页（示例书每章内容足够分页）
+        assert!(session.next_page().unwrap(), "示例书第一章应可翻到下一页");
+        let vm1 = session.view_model().unwrap();
+        assert_ne!((vm1.chapter_idx, vm1.page), (vm0.chapter_idx, vm0.page));
+        session.flush_progress();
+        let saved = session.view_model().unwrap();
+        session.shutdown();
+
+        // 重新打开：open_resumed 恢复到上次页首锚点
+        let resumed = ReaderSession::open(&db, &book, RenderTheme::paper()).unwrap();
+        let vm_r = resumed.view_model().unwrap();
+        assert_eq!(vm_r.anchor, saved.anchor);
+        assert_eq!(vm_r.chapter_idx, vm1.chapter_idx);
+        resumed.shutdown();
+    }
+
+    #[test]
+    fn shelf_books_show_progress_after_reading() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db = db_path(tmp.path());
+        let storage = Storage::open(&db).unwrap();
+        let id = ensure_sample_book(&storage, tmp.path()).unwrap();
+        let before = load_shelf(&storage);
+        assert_eq!(before.len(), 1);
+        assert_eq!(before[0].id, id);
+        assert_eq!(before[0].progress, "未读");
+
+        let book = storage.get_book(id).unwrap().unwrap();
+        let mut session = ReaderSession::open(&db, &book, RenderTheme::paper()).unwrap();
+        assert!(session.next_page().unwrap());
+        session.flush_progress();
+        session.shutdown();
+
+        let after = load_shelf(&storage);
+        assert!(after[0].progress.starts_with("已读 "), "实际：{}", after[0].progress);
+        assert!(after[0].subtitle.contains("本地 · 3 章"));
+    }
+
+    #[test]
+    fn source_import_handles_demo_json_and_errors() {
+        let storage = Storage::open_in_memory().unwrap();
+        assert!(import_sources_json(&storage, "   ").is_err());
+        assert!(import_sources_json(&storage, "{not-json").is_err());
+        let report = import_sources_json(&storage, sample_source_json()).unwrap();
+        assert_eq!((report.added, report.updated, report.failed), (1, 0, 0));
+        assert_eq!((report.enabled, report.total), (1, 1));
+        assert!(report.message.contains("新增 1"));
+        // 再导入同一条：更新而非新增
+        let again = import_sources_json(&storage, sample_source_json()).unwrap();
+        assert_eq!((again.added, again.updated, again.failed), (0, 1, 0));
+        let sources = storage.list_book_sources(true).unwrap();
+        assert_eq!(sources.len(), 1);
+        assert_eq!(sources[0].name, "示例书源（占位）");
+    }
+
+    #[test]
+    fn search_requires_query_and_sources_before_network() {
+        assert_eq!(perform_search(&[], "  ").unwrap_err(), "请输入搜索关键词");
+        assert_eq!(
+            perform_search(&[], "星").unwrap_err(),
+            "尚未导入启用的书源，请先到「书源」页导入"
+        );
+    }
+
+    #[test]
+    fn theme_setting_persists_and_validates() {
+        let storage = Storage::open_in_memory().unwrap();
+        let (name, theme) = load_theme(&storage);
+        assert_eq!(name, "paper");
+        assert_eq!(theme, RenderTheme::paper());
+
+        let sepia = save_theme(&storage, "sepia").unwrap();
+        assert_eq!(sepia, RenderTheme::sepia());
+        let (name2, theme2) = load_theme(&storage);
+        assert_eq!(name2, "sepia");
+        assert_eq!(theme2, RenderTheme::sepia());
+        assert!(save_theme(&storage, "blue").is_err());
+    }
+
+    #[test]
+    fn back_gesture_follows_s1_rules() {
+        let t0 = Instant::now();
+        let mut nav = NavState { tab: 1, ..Default::default() };
+        nav.overlay_open = true;
+        assert_eq!(nav.on_back(t0), BackAction::CloseOverlay);
+        assert!(!nav.overlay_open);
+        assert_eq!(nav.tab, 1);
+
+        assert_eq!(nav.on_back(t0 + Duration::from_millis(100)), BackAction::InterceptAndHint);
+        assert_eq!(nav.tab, 1, "首次返回应停留在阅读页");
+        // 2.5 秒内再次返回 → 回书架，不退出
+        assert_eq!(nav.on_back(t0 + Duration::from_millis(2000)), BackAction::GoShelf);
+        assert_eq!(nav.tab, 0);
+        // 书架返回 → 允许退出
+        assert_eq!(nav.on_back(t0 + Duration::from_millis(2100)), BackAction::Exit);
+
+        // 超时后重新拦截
+        let t1 = t0 + Duration::from_millis(3000);
+        nav.set_tab(1);
+        assert_eq!(nav.on_back(t1), BackAction::InterceptAndHint);
+        assert_eq!(nav.on_back(t1 + Duration::from_millis(3000)), BackAction::InterceptAndHint);
+        assert_eq!(nav.tab, 1);
+
+        // 其它页签返回 → 回书架
+        nav.set_tab(3);
+        assert_eq!(nav.on_back(t1 + Duration::from_millis(4000)), BackAction::GoShelf);
+        assert_eq!(nav.tab, 0);
+    }
+
+    #[test]
+    fn settings_message_reports_counts_and_theme() {
+        let tmp = tempfile::tempdir().unwrap();
+        let storage = Storage::open(db_path(tmp.path())).unwrap();
+        ensure_sample_book(&storage, tmp.path()).unwrap();
+        import_sources_json(&storage, sample_source_json()).unwrap();
+        let msg = settings_message(Some(&storage), tmp.path(), "dark");
+        assert!(msg.contains("书架：1 本"), "{msg}");
+        assert!(msg.contains("书源：启用 1 / 共 1"), "{msg}");
+        assert!(msg.contains("当前阅读主题：dark"), "{msg}");
+    }
+}
