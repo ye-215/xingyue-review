@@ -350,6 +350,7 @@ fn render_vello(scene: &PageScene, font_data: &FontData) -> VelloPixmap {
         }
     }
     let mut pixmap = VelloPixmap::new(w, h);
+    ctx.flush();
     ctx.render(&mut pixmap, &mut resources);
     pixmap
 }

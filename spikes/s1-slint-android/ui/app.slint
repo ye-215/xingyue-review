@@ -1,4 +1,4 @@
-import { LineEdit, ListView } from "std-widgets.slint";
+import { LineEdit, ListView, Palette } from "std-widgets.slint";
 
 component NavButton inherits Rectangle {
     in property <string> title;
@@ -48,6 +48,14 @@ export component AppWindow inherits Window {
     forward-focus: key-handler;
 
     in-out property <int> tab-index: 0;
+    property <length> safe-top: root.safe-area-insets.top;
+    property <length> safe-bottom: root.safe-area-insets.bottom;
+    property <length> page-height: root.height - root.safe-area-insets.top - root.safe-area-insets.bottom - 64px;
+
+    init => {
+        // 强制浅色配色，避免 Android 深色主题下 LineEdit 继承白色前景导致浅底白字
+        Palette.color-scheme = ColorScheme.light;
+    }
 
     in property <image> page-image;
     in property <int> page-number: 1;
@@ -101,9 +109,9 @@ export component AppWindow inherits Window {
         // ── 书架页 ────────────────────────────────────────────────
         if root.tab-index == 0 : Rectangle {
             x: 0;
-            y: 0;
+            y: root.safe-top;
             width: root.width;
-            height: root.height - 64px;
+            height: root.page-height;
             background: #f6f7fb;
 
             VerticalLayout {
@@ -151,16 +159,16 @@ export component AppWindow inherits Window {
         // ── 阅读页 ────────────────────────────────────────────────
         if root.tab-index == 1 : Rectangle {
             x: 0;
-            y: 0;
+            y: root.safe-top;
             width: root.width;
-            height: root.height - 64px;
+            height: root.page-height;
             background: #000000;
 
             Image {
                 x: 0;
-                y: 0;
+                y: 76px;
                 width: root.width;
-                height: root.height - 64px;
+                height: root.page-height - 76px;
                 source: root.page-image;
                 image-fit: contain;
             }
@@ -168,24 +176,24 @@ export component AppWindow inherits Window {
             // 顶部信息条
             Rectangle {
                 x: 12px;
-                y: 12px;
+                y: 8px;
                 width: root.width - 24px;
-                height: 66px;
+                height: 60px;
                 background: #b3000000;
                 border-radius: 10px;
 
                 VerticalLayout {
-                    padding: 8px;
+                    padding: 6px;
                     spacing: 2px;
-                    Text { text: "第 " + root.page-number + " / 4 页 · 已翻 " + root.flip-count + " 次"; font-size: 14px; color: #ffffff; }
-                    Text { text: root.flip-stats; font-size: 12px; color: #cfe3ff; wrap: word-wrap; }
+                    Text { text: "第 " + root.page-number + " / 4 页 · 已翻 " + root.flip-count + " 次"; font-size: 13px; color: #ffffff; }
+                    Text { text: root.flip-stats; font-size: 11px; color: #cfe3ff; wrap: word-wrap; }
                 }
             }
 
             // 中央测试浮层
             if root.menu-open : Rectangle {
                 x: (root.width - 300px) / 2;
-                y: (root.height - 64px - 220px) / 2;
+                y: (root.page-height - 220px) / 2;
                 width: 300px;
                 height: 220px;
                 background: #f2f5fa;
@@ -206,7 +214,7 @@ export component AppWindow inherits Window {
             // 返回拦截提示
             if root.back-hint-visible : Rectangle {
                 x: 16px;
-                y: root.height - 64px - 72px;
+                y: root.page-height - 72px;
                 width: root.width - 32px;
                 height: 52px;
                 background: #e6000000;
@@ -227,7 +235,7 @@ export component AppWindow inherits Window {
                 x: 0;
                 y: 0;
                 width: root.width;
-                height: root.height - 64px;
+                height: root.page-height;
 
                 pointer-event(pe) => {
                     if (pe.kind == PointerEventKind.up) {
@@ -252,9 +260,9 @@ export component AppWindow inherits Window {
         // ── 搜索 / 输入法页 ───────────────────────────────────────
         if root.tab-index == 2 : Rectangle {
             x: 0;
-            y: 0;
+            y: root.safe-top;
             width: root.width;
-            height: root.height - 64px;
+            height: root.page-height;
             background: #f6f3ec;
 
             VerticalLayout {
@@ -306,9 +314,9 @@ export component AppWindow inherits Window {
         // ── 测试结果页 ────────────────────────────────────────────
         if root.tab-index == 3 : Rectangle {
             x: 0;
-            y: 0;
+            y: root.safe-top;
             width: root.width;
-            height: root.height - 64px;
+            height: root.page-height;
             background: #f6f7fb;
 
             VerticalLayout {
@@ -376,9 +384,9 @@ export component AppWindow inherits Window {
         // ── S3 基准页 ─────────────────────────────────────────────
         if root.tab-index == 4 : Rectangle {
             x: 0;
-            y: 0;
+            y: root.safe-top;
             width: root.width;
-            height: root.height - 64px;
+            height: root.page-height;
             background: #f6f7fb;
 
             VerticalLayout {
@@ -389,23 +397,23 @@ export component AppWindow inherits Window {
                 Text { text: root.s3-status; font-size: 13px; color: #1d4ed8; wrap: word-wrap; }
 
                 Image {
-                    height: 220px;
+                    height: 180px;
                     source: root.s3-preview;
                     image-fit: contain;
                 }
 
                 Rectangle {
-                    height: 188px;
+                    height: 236px;
                     background: #ffffff;
                     border-radius: 12px;
                     VerticalLayout {
-                        padding: 12px;
-                        spacing: 4px;
-                        Text { text: root.s3-layout; font-size: 13px; color: #111827; wrap: word-wrap; }
-                        Text { text: root.s3-raster; font-size: 13px; color: #111827; wrap: word-wrap; }
-                        Text { text: root.s3-mem; font-size: 13px; color: #111827; wrap: word-wrap; }
-                        Text { text: root.s3-fingerprint; font-size: 12px; color: #374151; wrap: word-wrap; }
-                        Text { text: root.s3-verdict; font-size: 14px; color: #1a7f37; font-weight: 700; wrap: word-wrap; }
+                        padding: 10px;
+                        spacing: 3px;
+                        Text { text: root.s3-layout; font-size: 12px; color: #111827; wrap: word-wrap; }
+                        Text { text: root.s3-raster; font-size: 12px; color: #111827; wrap: word-wrap; }
+                        Text { text: root.s3-mem; font-size: 12px; color: #111827; wrap: word-wrap; }
+                        Text { text: root.s3-fingerprint; font-size: 11px; color: #374151; wrap: word-wrap; }
+                        Text { text: root.s3-verdict; font-size: 13px; color: #1a7f37; font-weight: 700; wrap: word-wrap; }
                     }
                 }
 
@@ -423,13 +431,14 @@ export component AppWindow inherits Window {
         // ── 底部导航 ──────────────────────────────────────────────
         Rectangle {
             x: 0;
-            y: root.height - 64px;
+            y: root.safe-top + root.page-height;
             width: root.width;
-            height: 64px;
+            height: 64px + root.safe-bottom;
             background: #ffffff;
 
             HorizontalLayout {
                 padding: 5px;
+                padding-bottom: 5px + root.safe-bottom;
                 spacing: 4px;
 
                 NavButton {

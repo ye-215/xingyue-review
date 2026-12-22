@@ -146,6 +146,8 @@ struct S3Output {
     pages3000: usize,
     raster_p50_ms: f64,
     raster_p90_ms: f64,
+    raster075_p50_ms: f64,
+    raster075_p90_ms: f64,
     layout200k_ms: f64,
     pages200k: usize,
     index200k_kb: f64,
@@ -174,12 +176,12 @@ fn run_s3_bench() -> Result<S3Output, String> {
     fn paint(rgb: (u8, u8, u8)) -> VColor {
         VColor::from_rgba8(rgb.0, rgb.1, rgb.2, 255)
     }
-    fn render(scene: &PageScene, font: &FontData) -> VPixmap {
-        let w = scene.width as u16;
-        let h = scene.height as u16;
+    fn render(scene: &PageScene, font: &FontData, scale: f32) -> VPixmap {
+        let w = (scene.width * scale).round() as u16;
+        let h = (scene.height * scale).round() as u16;
         let mut ctx = RenderContext::new(w, h);
         let mut resources = Resources::new();
-        ctx.set_transform(Affine::IDENTITY);
+        ctx.set_transform(Affine::scale(scale as f64));
         ctx.set_paint(paint(BG));
         ctx.fill_rect(&vr(0.0, 0.0, scene.width, scene.height));
         for item in &scene.items {
@@ -223,6 +225,7 @@ fn run_s3_bench() -> Result<S3Output, String> {
             }
         }
         let mut pixmap = VPixmap::new(w, h);
+        ctx.flush();
         ctx.render(&mut pixmap, &mut resources);
         pixmap
     }
@@ -250,16 +253,24 @@ fn run_s3_bench() -> Result<S3Output, String> {
     // 3) 单页 1080×2400 光栅（vello_cpu）：预热 1 次 + 30 次取 P50/P90
     let vfont = FontData::new(Blob::new(std::sync::Arc::new(DEVICE_FONT.to_vec())), 0);
     let scene0 = sample.scenes.first().ok_or_else(|| "示例无场景".to_string())?;
-    let _ = render(scene0, &vfont);
+    let _ = render(scene0, &vfont, 1.0);
     let mut rtimes = Vec::new();
     let mut last_pixmap = None;
     for _ in 0..30 {
         let t = Instant::now();
-        let pix = render(scene0, &vfont);
+        let pix = render(scene0, &vfont, 1.0);
         rtimes.push(t.elapsed().as_secs_f64() * 1000.0);
         last_pixmap = Some(pix);
     }
     let pixmap = last_pixmap.ok_or_else(|| "光栅无结果".to_string())?;
+    // 3b) 退路 C 备选：0.75x 离屏分辨率（810×1800）光栅，Slint 显示时上采样到 1080×2400
+    let _ = render(scene0, &vfont, 0.75);
+    let mut r075times = Vec::new();
+    for _ in 0..30 {
+        let t = Instant::now();
+        let _ = render(scene0, &vfont, 0.75);
+        r075times.push(t.elapsed().as_secs_f64() * 1000.0);
+    }
     let width = pixmap.width() as u32;
     let height = pixmap.height() as u32;
     let rgba = pixmap.data_as_u8_slice().to_vec();
@@ -276,12 +287,15 @@ fn run_s3_bench() -> Result<S3Output, String> {
 
     let ltimes_sorted = sorted(&mut ltimes);
     let rtimes_sorted = sorted(&mut rtimes);
+    let r075_sorted = sorted(&mut r075times);
     Ok(S3Output {
         layout3000_p50_ms: percentile(ltimes_sorted, 50),
         layout3000_p90_ms: percentile(ltimes_sorted, 90),
         pages3000: r3000.page_count(),
         raster_p50_ms: percentile(rtimes_sorted, 50),
         raster_p90_ms: percentile(rtimes_sorted, 90),
+        raster075_p50_ms: percentile(r075_sorted, 50),
+        raster075_p90_ms: percentile(r075_sorted, 90),
         layout200k_ms,
         pages200k: rh.page_count(),
         index200k_kb,
@@ -299,8 +313,11 @@ fn format_s3_result(r: &S3Output) -> (String, String, String, String, String, St
         r.layout3000_p50_ms, r.layout3000_p90_ms, r.pages3000
     );
     let raster = format!(
-        "单页光栅 vello_cpu 1080×2400：P50 {:.1} / P90 {:.1} ms（门槛 P90 ≤ 30 ms）",
-        r.raster_p50_ms, r.raster_p90_ms
+        "光栅 vello_cpu 1080×2400：P50 {:.1} / P90 {:.1} ms（门槛 P90 ≤ 30 ms）{}\n备选 0.75x（810×1800 上采样）：P50 {:.1} / P90 {:.1} ms（目标 ≤ 30 ms）{}",
+        r.raster_p50_ms, r.raster_p90_ms,
+        if r.raster_p90_ms <= 30.0 { " ✓" } else { " ✗" },
+        r.raster075_p50_ms, r.raster075_p90_ms,
+        if r.raster075_p90_ms <= 30.0 { " ✓" } else { " ✗" }
     );
     let mem: String = format!(
         "20 万字：布局 {:.0} ms / {} 页；PageIndex {:.1} KB；PageScene 上界 {:.1} MB（门槛 ≤ 60 MB）",
@@ -314,21 +331,22 @@ fn format_s3_result(r: &S3Output) -> (String, String, String, String, String, St
         &r.fingerprint[..16],
         &EXPECTED_LAYOUT_FP[..16]
     );
-    let verdict = if r.layout3000_p90_ms <= 250.0
-        && r.raster_p90_ms <= 30.0
-        && r.scenes200k_mb <= 60.0
-        && fp_ok
-    {
-        "S3-B/C/D/E 真机项：全部达标 ✓"
+    let base_ok = r.layout3000_p90_ms <= 250.0 && r.scenes200k_mb <= 60.0 && fp_ok;
+    let std_ok = r.raster_p90_ms <= 30.0;
+    let alt_ok = r.raster075_p90_ms <= 30.0;
+    let verdict = if base_ok && std_ok {
+        "S3-B/C/D/E 真机项：全部达标 ✓".to_string()
+    } else if base_ok && !std_ok && alt_ok {
+        "S3-B/D/E 达标；S3-C 标准 1080×2400 未达标 ✗，0.75x 备选达标（待 G1/ADR 决策）".to_string()
     } else {
-        "S3-B/C/D/E 真机项：存在未达标项，请截图回报 ✗"
+        "S3-B/C/D/E 真机项：存在未达标项，请截图回报 ✗".to_string()
     };
     (
         layout,
         raster,
         mem,
         fingerprint,
-        verdict.to_string(),
+        verdict,
         format!("运行完成：共 {} 页示例 / {} 页 20 万字", r.pages3000, r.pages200k),
     )
 }
