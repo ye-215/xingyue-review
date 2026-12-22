@@ -3249,6 +3249,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "xy-local"
+version = "0.0.1"
+dependencies = [
+ "encoding_rs",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "xy-net"
 version = "0.0.1"
 dependencies = [

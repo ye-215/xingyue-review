@@ -1,11 +1,11 @@
-# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v0.8
+# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v0.9
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-003 |
-| 版本 | v0.8（Phase 1a 1a-2 实现同步修订：T14 编排器与替换净化接口） |
+| 版本 | v0.9（Phase 1a 1a-2 实现同步修订：T15 本地书 TXT 接口） |
 | 状态 | 评审中 |
-| 关联 | XY-DESIGN-001 §3.2/§3.3/§3.5/§4；XY-COMPAT-001 v0.4；XY-SPEC-001；XY-PLAN-004 v1.1（Android 优先） |
+| 关联 | XY-DESIGN-001 §3.2/§3.3/§3.5/§4/§4.5；XY-COMPAT-001 v0.4；XY-SPEC-001；XY-PLAN-004 v1.1（Android 优先） |
 
 ## 1. 边界与依赖方向
 
@@ -163,6 +163,82 @@ pub fn apply_replace_rules(text: &str, rules: &[ReplaceRule], target: ReplaceSco
 - 离线模式：`--replay <manifest.json>` 注入 `ReplayFetcher`，manifest 条目按 URL 精确匹配优先、前缀匹配其次返回录制响应；不访问网络。`--replace-rules <json>` 加载全局替换规则。
 - 用途：开发调试、真机外冒烟与 S2 录制语料离线回放回归；不进入 Android APK。
 
+### 2.8 本地书（`xy-local`，T15）
+
+`crates/xy-local` 迁入 Phase 0 S4 的 TXT 能力；EPUB 只冻结接口，当前返回 `Unsupported`。依赖仅 `encoding_rs` / `regex` / `serde`（不引入 zip/XML 依赖）。
+
+```rust
+pub enum LocalFormat { Txt, Epub }                     // from_path() 大小写不敏感
+pub struct LocalOpenOptions { pub custom_toc_rule: Option<String> }
+
+pub struct TxtChapter { pub title: String, pub start: u64, pub end: u64 }
+pub struct TxtIndex {
+    pub encoding: String,
+    pub file_len: u64,
+    pub streaming: bool,
+    pub chapters: Vec<TxtChapter>,
+}
+pub struct LocalBookIndex {                            // 统一 DTO（format + TxtIndex 字段）
+    pub format: LocalFormat,
+    pub encoding: String,
+    pub file_len: u64,
+    pub streaming: bool,
+    pub chapters: Vec<TxtChapter>,
+}
+
+pub struct TxtBook { /* 内存模式 text: Some；流式模式 path: Some + text: None */ }
+impl TxtBook {
+    pub fn from_bytes(bytes: &[u8], custom_toc_rule: Option<&str>) -> Result<Self, LocalError>;
+    pub fn open(path: &Path, custom_toc_rule: Option<&str>) -> Result<Self, LocalError>;
+    pub fn encoding(&self) -> &str;
+    pub fn file_len(&self) -> u64;
+    pub fn is_streaming(&self) -> bool;
+    pub fn path(&self) -> Option<&Path>;
+    pub fn chapters(&self) -> &[TxtChapter];
+    pub fn decoded_text(&self) -> Option<&str>;         // 仅内存模式有值
+    pub fn index(&self) -> TxtIndex;
+    pub fn chapter_text(&self, index: usize) -> Result<String, LocalError>; // 换行规范化为 \n
+}
+
+pub enum LocalDocument { Txt(TxtBook) }                // 后续可扩展 Epub 变体
+impl LocalDocument {
+    pub fn format(&self) -> LocalFormat;
+    pub fn index(&self) -> LocalBookIndex;
+    pub fn chapters(&self) -> &[TxtChapter];
+    pub fn chapter_text(&self, index: usize) -> Result<String, LocalError>;
+}
+
+pub trait LocalParser: Send + Sync {
+    fn format(&self) -> LocalFormat;
+    fn open(&self, path: &Path, options: &LocalOpenOptions) -> Result<LocalDocument, LocalError>;
+}
+pub struct TxtParser;                                  // 已实现
+pub struct EpubParser;                                 // 占位：open 返回 Unsupported
+pub fn parser_for(format: LocalFormat) -> Box<dyn LocalParser>;
+pub fn open_local(path: &Path, options: &LocalOpenOptions) -> Result<LocalDocument, LocalError>;
+
+pub enum LocalError {
+    Io(String), Decode(String), Rule(String),
+    Unsupported { format: String, message: String },
+    OutOfRange { index: usize, len: usize },
+}
+
+pub fn decode_text(bytes: &[u8]) -> Result<(String, &'static str), LocalError>;
+pub fn index_chapters_str(text: &str, rule: Option<&str>) -> Result<Vec<TxtChapter>, LocalError>;
+pub fn index_txt_streaming(path: &Path, rule: Option<&str>) -> Result<TxtIndex, LocalError>;
+pub fn read_txt_range(path: &Path, start: u64, end: u64) -> Result<String, LocalError>;
+pub fn normalize_newlines(s: &str) -> String;
+```
+
+- **编码检测**：BOM（UTF-8 / UTF-16LE / UTF-16BE）优先 → 严格 UTF-8 → GB18030 与 Big5 严格解码候选按常用字比例择优；全失败返回 `LocalError::Decode`。BOM 不包含在解码文本内。
+- **分章**：内置规则支持中文 `第N章/回/节/卷/部/集/篇`、`序章/楔子/引子/前言/尾声/后记/番外`、英文 `Chapter N`；标题行 trim 后 ≤60 字符。`custom_toc_rule` 为额外正则，空白视为未设置；非法正则返回 `LocalError::Rule`（不 panic）。无标题行与空文件返回 0 章（与 S4 黄金口径一致，兜底展示由阅读服务决定）。
+- **打开策略**：文件 ≤ `DEFAULT_STREAM_THRESHOLD`（2MiB）或非 UTF-8 大文件走全量解码内存模式；>2MiB 的 UTF-8 文件优先流式索引（仅按行扫描，不载入正文）。非 UTF-8 大文件在流式检测到非 UTF-8 后回退全量解码，保证 GBK/UTF-16 可读。
+- **流式索引**：固定 64KiB 块读取，逐块严格校验 UTF-8（跨块多字节序列拼接到下一块校验），单行缓存上限 512 字节（超长行不可能是标题，直接跳过）；支持标题行跨块边界。偏移为原始文件字节偏移（UTF-8 BOM 计入，首章 `start` 可为 3）。
+- **读章**：`chapter_text` 小文件从解码文本切片，大文件按 `start..end` seek 读取；统一把 `\r\n`/`\r` 规范化为 `\n`，会保留章节标题行。流式区间严格要求为合法 UTF-8。`read_txt_range` 返回原始换行、校验 `start ≤ end`、不越界且单次 ≤ `MAX_READ_RANGE_BYTES`（256MiB）。
+- **TXT 偏移语义**：内存模式的 `start/end` 是解码后 UTF-8 文本的字节偏移；流式模式是原文件字节偏移。持久化 `TxtIndex` 时需同时保存 `streaming` 与文件路径，不可混用。
+- **EPUB**：`EpubParser::open` 固定返回 `LocalError::Unsupported { format: "EPUB", ... }`，不读文件；后续实现替换占位即可，`LocalParser` 与 `LocalDocument` 接口不变。
+- **实现验收（T15）**：S4 黄金样本 TXT 19/19 编码与解码 SHA-256 一致、69/69 分章一致；`xy-local` 15 项测试（黄金 2 + 接口/错误 6 + 流式/大文件 7）；Linux release 100MB UTF-8 流式索引 394.3ms / 1200 章（目标 ≤3000ms）；`aarch64-linux-android` check 通过。K40 真机耗时沿用 S4 基线，T15 不新增真机结论。
+
 ## 3. 错误模型（xy-domain）
 
 ```rust
@@ -214,6 +290,7 @@ pub enum XyError {
 | JS 评估 | JS 工作池（默认 3 线程） | 每任务独立 QuickJS；超时 3s、取消、内存 64MB、递归/栈上限 |
 | SQLite | 单写连接 + 读连接池 | 写经 mpsc 命令串行；WAL；busy_timeout 5s |
 | 排版/光栅 | 排版线程池 + 渲染线程 | `generation` 版本号，过期结果丢弃；预取窗口当前+下一章 |
+| 本地书索引/读取 | 工作线程（T15 契约） | 打开 TXT、100MB 流式扫描与章节区间读取可阻塞，禁止在 UI 线程直接调用；EPUB 占位直接返回 `Unsupported` |
 
 - `CancelToken`：`Arc<AtomicBool>`（可带父令牌）+ 子令牌单向继承；打开新书/切章/退出时触发；取消后所有阶段停止发起新请求。
 - 背压：搜索/目录任务队列有界（默认 64）；章节预取最多 1；进度写合并队列上限 1（只保留最新）。
@@ -228,7 +305,7 @@ pub enum XyError {
 ## 7. 冻结范围与待定
 
 - **冻结（1a-1，Android 优先）**：`XyError`、`JsEvaluator`、`PlatformBridge`（不含 WebView）、`ReaderSurface`、`Command/Event` 最小集、线程与取消规则；核心 crate 以 `aarch64-linux-android` 为第一构建目标（Linux 主机仅测试/CLI）。
-- **待定**：`xy-rule` 内部结构（XY-IR 实施时点待定，先用现有规则子集迁入 `crates/xy-rule`）；`TtsEngine` 字段细节（Phase 2 前评审）；GPU `ReaderSurface` 纹理句柄（Phase 3）。
+- **待定**：`xy-rule` 内部结构（XY-IR 实施时点待定，先用现有规则子集迁入 `crates/xy-rule`）；EPUB 解析实现（T15 已冻结 `LocalParser`/`LocalDocument` 接口，占位返回 `Unsupported`，实现排期后续任务）；`TtsEngine` 字段细节（Phase 2 前评审）；GPU `ReaderSurface` 纹理句柄（Phase 3）。
 
 ## 8. 修订记录
 
@@ -238,3 +315,4 @@ pub enum XyError {
 | 2026-12-22 | v0.6 | 1a-2 实现同步：`XyError::Script` 补 `rule`/`response_snippet` 字段（与代码一致）；记录 `xy-rule` JS 钩子与 `JsEvaluator` 实现关系；明确 `Rule/Script` 诊断字段与 `Network` 上下文分工 |
 | 2026-12-22 | v0.7 | T13 实现同步：新增 `ContentCache` trait、`MemoryContentCache`、`content_cache_key` 与 `ContentOutcome`；记录 `SourceEngine::content` 的正文分页/清洗/50 字阈值/缓存命中语义 |
 | 2026-12-23 | v0.8 | T14 实现同步：新增 `CancelToken::child`、`HttpFetcher`/`with_fetcher`、`with_replace_rules`、`search_keys`/`search_batch` 与多源编排 DTO；新增 replace 模块与正文净化顺序；记录 `xy-cli` 调试入口与离线回放 manifest；补充缓存尽力而为/重定向 URL 去重说明 |
+| 2026-12-23 | v0.9 | T15 实现同步：新增 §2.8 `xy-local`（`LocalFormat`/`LocalOpenOptions`/`TxtBook`/`TxtIndex`/`TxtChapter`/`LocalBookIndex`/`LocalDocument`/`LocalParser`/`TxtParser`/`EpubParser` 占位、`LocalError` 与 TXT 工具函数）；记录编码检测、分章规则、2MiB 流式阈值、有界分块扫描/偏移语义/读章与区间上限；§5 补本地书工作线程口径；§7 记录 EPUB 接口冻结但实现待定。另 T14 复查修正 `search_batch` 超时源迟到结果覆盖超时报告的问题，并补回归测试 |

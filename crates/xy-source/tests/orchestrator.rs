@@ -222,3 +222,27 @@ fn fallback_keys_and_explore_fallback_options() {
     assert_eq!(out.sources[0].via, Some(SearchVia::ExploreFallback));
     assert_eq!(out.items[0].name, "ExploreBook");
 }
+
+#[test]
+fn late_completion_after_timeout_does_not_overwrite_timeout_report() {
+    // max_concurrency=1：A 先超时，B 随后启动；A 的迟到成功结果不得覆盖 A 的超时报告。
+    let base = spawn_server(Arc::new(|target: &str| {
+        if target.starts_with("/slow-a") {
+            thread::sleep(Duration::from_millis(550));
+            (200, "text/html; charset=utf-8", book_html(&[("LateA", "/book/a")]))
+        } else {
+            thread::sleep(Duration::from_millis(300));
+            (200, "text/html; charset=utf-8", book_html(&[("B", "/book/b")]))
+        }
+    }));
+    let sources = vec![source(&base, "A", "/slow-a"), source(&base, "B", "/fast-b")];
+    let opts = SearchBatchOptions::default()
+        .with_concurrency(1)
+        .with_timeout(Duration::from_millis(400))
+        .with_explore_fallback(false);
+    let out = engine().search_batch(&sources, "k", 1, &opts, CancelToken::new()).unwrap();
+    assert!(out.sources[0].timed_out && !out.sources[0].ok, "迟到结果不得覆盖超时: {:?}", out.sources[0]);
+    assert!(out.sources[1].ok, "B 应正常成功: {:?}", out.sources[1]);
+    assert_eq!(out.items.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(), vec!["B"]);
+}
+

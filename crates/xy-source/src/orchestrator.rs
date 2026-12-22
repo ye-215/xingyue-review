@@ -188,11 +188,12 @@ impl SourceEngine {
             let wait = earliest_deadline.saturating_duration_since(now).min(Duration::from_millis(50));
             match rx.recv_timeout(wait) {
                 Ok((idx, result, elapsed_ms)) => {
+                    // 仅接受仍在途任务的结果；已超时任务的迟到消息不得覆盖超时报告。
                     if let Some(pos) = active.iter().position(|t| t.index == idx) {
                         active.remove(pos);
+                        let source = &sources[idx];
+                        slots[idx] = Some(to_report(source, result, elapsed_ms, false));
                     }
-                    let source = &sources[idx];
-                    slots[idx] = Some(to_report(source, result, elapsed_ms, false));
                 }
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => {
