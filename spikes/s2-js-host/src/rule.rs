@@ -611,6 +611,33 @@ pub fn eval_list(
             return js_value_to_items(env, v, content, base_url);
         }
     }
+    // 列表中段/尾部 @js:：selector@js:code
+    if let Some(pos) = rule.find("@js:") {
+        if pos > 0 {
+            let selector = rule[..pos].trim();
+            let code = &rule[pos + 4..];
+            let items = eval_list(env, selector, content, kind, base_url)?;
+            let arr: Vec<Value> = items.iter().map(|it| match it {
+                Item::Html(h) => Value::String(h.clone()),
+                Item::Json(v) => v.clone(),
+            }).collect();
+            let v = js::eval_js(env, code, Value::Array(arr), js::DEFAULT_TIMEOUT_MS)?;
+            return js_value_to_items(env, v, content, base_url);
+        }
+    }
+    // && 组合：按顺序拼接多个规则的结果
+    let and_parts = split_top(rule, "&&");
+    if and_parts.len() > 1 {
+        let mut out = Vec::new();
+        for p in &and_parts {
+            if let Ok(mut items) = eval_list(env, p.trim(), content, kind, base_url) {
+                out.append(&mut items);
+            }
+        }
+        if !out.is_empty() {
+            return Ok(out);
+        }
+    }
     // || 分支
     let or_parts = split_top(rule, "||");
     if or_parts.len() > 1 {

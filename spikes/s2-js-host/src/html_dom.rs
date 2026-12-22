@@ -120,9 +120,7 @@ fn is_prop(tok: &str) -> bool {
 fn parse_steps(rule: &str) -> Result<Vec<Step>, String> {
     let rule = rule.trim();
     let rule = rule.strip_prefix("@css:").unwrap_or(rule);
-    if rule.starts_with("//") || rule.starts_with("@xpath:") {
-        return Err(format!("xpath_unsupported: {rule}"));
-    }
+
     let mut tokens: Vec<String> = Vec::new();
     let mut cur = String::new();
     let mut depth = 0i32;
@@ -303,6 +301,10 @@ fn extract_prop(el: &ElementRef, prop: &str, base: &str) -> String {
 }
 
 fn run(html: &str, rule: &str, base: &str, list_mode: bool) -> Result<Vec<String>, String> {
+    let rtrim = rule.trim();
+    if rtrim.starts_with("//") || rtrim.starts_with("@xpath:") {
+        return run_xpath(html, rtrim.trim_start_matches("@xpath:").trim(), base, list_mode);
+    }
     let doc = Html::parse_document(html);
     let steps = parse_steps(rule)?;
     // 规则本身是单个属性时，作用于片段根元素（parse_document 后位于 body 下）
@@ -327,7 +329,7 @@ fn run(html: &str, rule: &str, base: &str, list_mode: bool) -> Result<Vec<String
             } => {
                 let mut next: Vec<ElementRef> = Vec::new();
                 if first {
-                    let sel = Selector::parse(css)
+                    let sel = Selector::parse(&normalize_css_attr(css))
                         .map_err(|e| format!("css_parse: {css}: {e:?}"))?;
                     for el in doc.select(&sel) {
                         if let Some(tc) = text_contains {
@@ -347,7 +349,7 @@ fn run(html: &str, rule: &str, base: &str, list_mode: bool) -> Result<Vec<String
                     first = false;
                 } else {
                     for parent in &cur {
-                        let sel = Selector::parse(css)
+                        let sel = Selector::parse(&normalize_css_attr(css))
                             .map_err(|e| format!("css_parse: {css}: {e:?}"))?;
                         for el in parent.select(&sel) {
                             if let Some(tc) = text_contains {
@@ -463,7 +465,7 @@ fn normalize_jsoup_selector(css: &str) -> String {
 
 fn normalize_css_attr(css: &str) -> String {
     let trimmed = css.trim();
-    let css = if trimmed.starts_with('>') || trimmed.starts_with('+') || trimmed.starts_with('~') {
+    let css = if trimmed.starts_with('>') || trimmed.starts_with('+') || trimmed.starts_with('~') || trimmed.starts_with('-') {
         trimmed[1..].trim()
     } else {
         trimmed
@@ -504,4 +506,105 @@ fn extract_matches_pseudo(css: &str) -> (String, Option<String>) {
         }
     }
     (css.to_string(), None)
+}
+
+
+/// 简化 XPath 子集：`//tag[@attr="v"]`, `/child`, `[tag]`, `[-1]`, `following-sibling::tag`。
+fn run_xpath(html: &str, xp: &str, base: &str, list_mode: bool) -> Result<Vec<String>, String> {
+    let doc = Html::parse_document(html);
+    let root = doc.root_element();
+    let xp = xp.trim();
+    let mut rest = xp;
+    let mut cur: Vec<ElementRef> = Vec::new();
+    let mut first = true;
+    while !rest.is_empty() {
+        let (descendant, r2) = if let Some(r) = rest.strip_prefix("//") {
+            (true, r)
+        } else if let Some(r) = rest.strip_prefix('/') {
+            (false, r)
+        } else {
+            (true, rest)
+        };
+        rest = r2;
+        let mut depth = 0i32;
+        let mut cut = rest.len();
+        for (i, ch) in rest.char_indices() {
+            match ch {
+                '[' => depth += 1,
+                ']' => depth -= 1,
+                '/' if depth == 0 => { cut = i; break; }
+                _ => {}
+            }
+        }
+        let seg = &rest[..cut];
+        rest = &rest[cut..];
+        let seg = seg.trim();
+        if seg.is_empty() { continue; }
+        let (axis, seg) = if let Some(p) = seg.find("::") {
+            (&seg[..p], &seg[p + 2..])
+        } else { ("", seg) };
+        let (name, pred) = if let Some(open) = seg.find('[') {
+            if let Some(close) = seg.rfind(']') {
+                (&seg[..open], Some(&seg[open + 1..close]))
+            } else { (seg, None) }
+        } else { (seg, None) };
+        let name = name.trim();
+        let mut next: Vec<ElementRef> = Vec::new();
+        if first {
+            let iter_desc = descendant || axis.is_empty();
+            if iter_desc {
+                for el in root.descendants().filter_map(|n| ElementRef::wrap(n)) {
+                    if name == "*" || el.value().name() == name { next.push(el); }
+                }
+            } else {
+                for el in root.children().filter_map(|n| ElementRef::wrap(n)) {
+                    if name == "*" || el.value().name() == name { next.push(el); }
+                }
+            }
+            first = false;
+        } else {
+            for el in &cur {
+                if axis == "following-sibling" {
+                    for sib in el.next_siblings() {
+                        if let Some(s) = ElementRef::wrap(sib) {
+                            if name == "*" || s.value().name() == name { next.push(s); }
+                        }
+                    }
+                } else if descendant {
+                    for d in el.descendants().filter_map(|n| ElementRef::wrap(n)) {
+                        if name == "*" || d.value().name() == name { next.push(d); }
+                    }
+                } else {
+                    for c in el.children().filter_map(|n| ElementRef::wrap(n)) {
+                        if name == "*" || c.value().name() == name { next.push(c); }
+                    }
+                }
+            }
+        }
+        if let Some(p) = pred {
+            let p = p.trim();
+            if let Some(attr) = p.strip_prefix('@') {
+                if let Some((k, v)) = attr.split_once('=') {
+                    let k = k.trim();
+                    let v = v.trim().trim_matches('"').trim_matches('\'');
+                    next.retain(|e| e.value().attr(k) == Some(v));
+                } else {
+                    next.retain(|e| e.value().attr(attr.trim()).is_some());
+                }
+            } else if let Ok(idx) = p.parse::<i64>() {
+                let len = next.len() as i64;
+                let real = if idx < 0 { len + idx } else { idx };
+                next = if real >= 0 && real < len { vec![next[real as usize]] } else { vec![] };
+            } else if !p.is_empty() && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '*' || c == '-') {
+                next.retain(|e| e.children().filter_map(|n| ElementRef::wrap(n)).any(|c| c.value().name() == p));
+            }
+        }
+        cur = next;
+        if cur.is_empty() { break; }
+    }
+    if list_mode {
+        Ok(cur.iter().map(|e| e.html()).collect())
+    } else {
+        Ok(cur.first().map(|e| vec![norm_ws(&e.text().collect::<String>())]).unwrap_or_default())
+    }
 }

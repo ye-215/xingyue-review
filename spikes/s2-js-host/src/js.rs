@@ -66,6 +66,11 @@ const PRELUDE: &str = r#"
     }
   };
   J.android = {
+    text: { TextUtils: {
+      isEmpty: function(s){ return s === null || s === undefined || String(s).length === 0; },
+      equals: function(a, b){ return String(a) === String(b); },
+      join: function(delim, it){ try { return Array.prototype.slice.call(it).join(delim); } catch(e){ return String(it); } }
+    } },
     util: {
       Base64: {
         decode: function(str, flags){
@@ -244,6 +249,15 @@ const PRELUDE: &str = r#"
   };
   globalThis.org = { jsoup: { Jsoup: { parse: function(html, base){ return new JsoupEl(String(html == null ? '' : html), base == null ? '' : String(base)); } } } };
   J.org = globalThis.org;
+  if (Array.isArray(globalThis.result)) {
+    globalThis.result = globalThis.result.map(function(h){ return new JsoupEl(String(h), typeof baseUrl !== 'undefined' ? String(baseUrl) : ''); });
+  }
+  globalThis.__unwrap = function(v){
+    if (v && typeof v === 'object' && typeof v._html === 'string') return v._html;
+    if (Array.isArray(v)) return v.map(__unwrap);
+    if (v && typeof v === 'object') { var o = {}; for (var k in v) { if (k !== '_html' && k !== '_base') o[k] = __unwrap(v[k]); } return o; }
+    return v;
+  };
 })();
 "#;
 
@@ -376,6 +390,13 @@ pub fn eval_js(
         };
         match run() {
             Ok(v) => {
+                let v = {
+                    let _ = ctx.globals().set("__rv", v.clone());
+                    match ctx.eval::<JsValue, _>("__unwrap(__rv)") {
+                        Ok(x) => x,
+                        Err(_) => { let _ = ctx.catch(); v }
+                    }
+                };
                 let s = ctx
                     .json_stringify(v)
                     .map_err(|e| format!("js_stringify: {e}"))

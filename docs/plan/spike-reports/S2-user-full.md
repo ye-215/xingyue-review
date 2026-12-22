@@ -81,3 +81,28 @@
 
 - 非 PASS 归因：搜索无结果/选择器未命中 85、网络/TLS/超时 75、规则/引擎缺口 36、目录未解析 34、404 30、正文过短 12、503 12、403 4、其他 3。
 - 仍存在的 `missing_apis`：`java.t2s` 3、`java.tripleDESEncodeBase64Str` 2、`java.webview_verification_code` 1。规则缺口余项主要为 XPath、`@css:` 组合、`jsLib` 内自定义方法与少量 CSS 扩展。
+
+---
+
+## 6. 第三轮补强与复测（v3，2026-12-22）
+
+### 6.1 本轮补强
+
+- **简繁转换**：内嵌 2607 对简→繁 + 4048 反查表，实现 `java.t2s` / `java.s2t`（不再报 unsupported）。
+- **旧式加解密补全**：`tripleDESEncodeBase64Str` / `tripleDESDecodeStr` / `tripleDESEncodeArgsBase64Str` / `tripleDESDecodeArgsBase64Str`、`desEncodeToString` / `desEncodeToBase64String` / `desDecodeToString` / `desBase64DecodeToString`、`aesEncodeToBase64String` / `aesEncodeToString` / `aesEncodeArgsBase64Str`（3DES/DES CBC&ECB PKCS7/NoPadding）。
+- **XPath 子集**：支持 `//tag[@attr="v"]`、`/child`、`[tag]`、`[-1]`、`following-sibling::tag`（用于目录/书列表规则）。
+- **规则与 JS 细节**：列表中段/尾部 `selector@js:code`、`&&` 多规则拼接、结果数组包装为可 `.text()/.select()/.attr()` 的 jsoup 风格对象；`java.android.text.TextUtils`、`java.lang`/`java.util` 补充。
+- **CSS 归一化**：所有 HTML 选择器统一处理未加引号属性值（`table[width=100%]`）、前缀 `+`/`-`/`>`/`~` 相对选择器；`:matches(...)` 过滤已生效。
+
+### 6.2 399 可达源复测（v3）
+
+| 分层 | 可达 | PASS | PARTIAL | FAIL | PASS 率 |
+|---|---|---|---|---|---|
+| JS | 211 | 52 | 55 | 104 | 25% |
+| STATIC | 137 | 40 | 18 | 79 | 29% |
+| ENCODING | 51 | 17 | 8 | 26 | 33% |
+| **合计** | **399** | **109** | **81** | **209** | **27.3%** |
+
+- `missing_apis` 仅剩 WebView C 档：`java.webview_verification_code` 1、`java.webview_load` 1（需 Android WebView 通道，本环境不可实现）。
+- 剩余非 PASS 中规则/引擎类错误已大幅减少，主要为站点侧（搜索无结果/网络/404/503）与少量 JS 语法不兼容（`Unexpected end of input`、个别 `not a function`）。
+- 结论：A/B 档宿主 API 缺口已基本清零；后续若要继续提升，重点转向 WebView 通道与站侧复核。

@@ -1,6 +1,21 @@
 use crate::http::{self, FetchSpec};
 use crate::rule;
 use crate::html_dom;
+use crate::t2s_data;
+use std::collections::HashMap;
+use std::sync::OnceLock;
+fn t2s_map() -> &'static HashMap<char, char> {
+    static M: OnceLock<HashMap<char, char>> = OnceLock::new();
+    M.get_or_init(|| t2s_data::S2T.iter().copied().collect())
+}
+fn s2t_map() -> &'static HashMap<char, char> {
+    static M: OnceLock<HashMap<char, char>> = OnceLock::new();
+    M.get_or_init(|| {
+        let mut m: HashMap<char, char> = t2s_data::T2S.iter().map(|(t, s)| (*s, *t)).collect();
+        for (a, b) in t2s_data::S2T.iter() { m.insert(*a, *b); }
+        m
+    })
+}
 use crate::state::{self, ContentKind, Env};
 use aes::cipher::block_padding::{NoPadding, Pkcs7};
 use aes::cipher::{BlockDecrypt, BlockEncrypt, BlockDecryptMut, BlockEncryptMut, KeyIvInit};
@@ -648,6 +663,66 @@ const UNSUPPORTED_APIS: &[&str] = &[
     "get_7z_byte_array_content",
 ];
 
+
+fn tdes_key24(key: &[u8]) -> Vec<u8> {
+    let mut k = key.to_vec();
+    if k.len() > 24 { k.truncate(24); }
+    if k.is_empty() { return k; }
+    while k.len() < 24 { let n = k.len(); k.push(key[n % key.len()]); }
+    k
+}
+fn tdes_crypt(key: &[u8], iv: &[u8], data: &[u8], mode: AesMode, pkcs: bool, encrypt: bool) -> Result<Vec<u8>, String> {
+    use aes::cipher::{BlockDecryptMut, BlockEncryptMut};
+    let k = tdes_key24(key);
+    let ivv = if iv.is_empty() { vec![0u8; 8] } else { iv.to_vec() };
+    let mut buf = data.to_vec();
+    match (mode, encrypt) {
+        (AesMode::Cbc, true) => {
+            let mut out = vec![0u8; data.len() + 16];
+            out[..data.len()].copy_from_slice(data);
+            let enc = cbc::Encryptor::<des::TdesEde3>::new_from_slices(&k, &ivv).map_err(|e| e.to_string())?;
+            let ct = if pkcs { enc.encrypt_padded_mut::<Pkcs7>(&mut out, data.len()).map_err(|e| e.to_string())?.to_vec() }
+                     else { enc.encrypt_padded_mut::<NoPadding>(&mut out, data.len()).map_err(|e| e.to_string())?.to_vec() };
+            Ok(ct)
+        }
+        (AesMode::Cbc, false) => {
+            let dec = cbc::Decryptor::<des::TdesEde3>::new_from_slices(&k, &ivv).map_err(|e| e.to_string())?;
+            let mut pt = if pkcs { dec.decrypt_padded_mut::<Pkcs7>(&mut buf).map_err(|e| e.to_string())?.to_vec() }
+                         else { dec.decrypt_padded_mut::<NoPadding>(&mut buf).map_err(|e| e.to_string())?.to_vec() };
+            while pt.last() == Some(&0) { pt.pop(); }
+            Ok(pt)
+        }
+        (AesMode::Ecb, true) => ecb_enc!(des::TdesEde3, &k, &buf, pkcs),
+        (AesMode::Ecb, false) => ecb_dec!(des::TdesEde3, &k, &buf, pkcs),
+    }
+}
+fn des_crypt(key: &[u8], iv: &[u8], data: &[u8], mode: AesMode, pkcs: bool, encrypt: bool) -> Result<Vec<u8>, String> {
+    let mut k = key.to_vec();
+    if k.is_empty() { return Err("des_key_empty".into()); }
+    if k.len() > 8 { k.truncate(8); }
+    while k.len() < 8 { let n = k.len(); k.push(key[n % key.len()]); }
+    let ivv = if iv.is_empty() { vec![0u8; 8] } else { iv.to_vec() };
+    let mut buf = data.to_vec();
+    match (mode, encrypt) {
+        (AesMode::Cbc, true) => {
+            let mut out = vec![0u8; data.len() + 16];
+            out[..data.len()].copy_from_slice(data);
+            let enc = cbc::Encryptor::<des::Des>::new_from_slices(&k, &ivv).map_err(|e| e.to_string())?;
+            let ct = if pkcs { enc.encrypt_padded_mut::<Pkcs7>(&mut out, data.len()).map_err(|e| e.to_string())?.to_vec() }
+                     else { enc.encrypt_padded_mut::<NoPadding>(&mut out, data.len()).map_err(|e| e.to_string())?.to_vec() };
+            Ok(ct)
+        }
+        (AesMode::Cbc, false) => {
+            let dec = cbc::Decryptor::<des::Des>::new_from_slices(&k, &ivv).map_err(|e| e.to_string())?;
+            let mut pt = if pkcs { dec.decrypt_padded_mut::<Pkcs7>(&mut buf).map_err(|e| e.to_string())?.to_vec() }
+                         else { dec.decrypt_padded_mut::<NoPadding>(&mut buf).map_err(|e| e.to_string())?.to_vec() };
+            while pt.last() == Some(&0) { pt.pop(); }
+            Ok(pt)
+        }
+        (AesMode::Ecb, _) => Err("des_ecb_unsupported".into()),
+    }
+}
+
 pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value, String> {
     match name {
         "ajax" => {
@@ -1032,11 +1107,73 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
                     let pt = aes_decrypt(&key, iv.as_bytes(), &data, mode, pkcs)?;
                     Ok(Value::Array(pt.into_iter().map(|b| json!(b)).collect()))
                 }
+                "tripleDESEncodeBase64Str" | "tripleDESEncodeArgsBase64Str" => {
+                    let data = bytes_of_str(&arg_str(rest, 0), "utf-8");
+                    let key = arg_bytes(rest, 1);
+                    let mode_s = arg_str(rest, 2);
+                    let pad_s = arg_str(rest, 3);
+                    let iv = arg_str(rest, 4);
+                    let (_, mode, pkcs, _) = parse_transformation(&format!("DESede/{}/{}", if mode_s.is_empty() { "CBC".to_string() } else { mode_s }, if pad_s.is_empty() { "PKCS5Padding".to_string() } else { pad_s }))?;
+                    let ct = tdes_crypt(&key, iv.as_bytes(), &data, mode, pkcs, true)?;
+                    Ok(Value::String(b64_encode(&ct, false)))
+                }
+                "tripleDESDecodeStr" | "tripleDESDecodeArgsBase64Str" => {
+                    let raw = arg_str(rest, 0);
+                    let key = arg_bytes(rest, 1);
+                    let mode_s = arg_str(rest, 2);
+                    let pad_s = arg_str(rest, 3);
+                    let iv = arg_str(rest, 4);
+                    let (_, mode, pkcs, _) = parse_transformation(&format!("DESede/{}/{}", if mode_s.is_empty() { "CBC".to_string() } else { mode_s }, if pad_s.is_empty() { "PKCS5Padding".to_string() } else { pad_s }))?;
+                    let data = b64_decode(&raw, false)?;
+                    let pt = tdes_crypt(&key, iv.as_bytes(), &data, mode, pkcs, false)?;
+                    Ok(Value::String(String::from_utf8_lossy(&pt).into_owned()))
+                }
+                "desEncodeToString" | "desEncodeToBase64String" => {
+                    let data = bytes_of_str(&arg_str(rest, 0), "utf-8");
+                    let key = arg_bytes(rest, 1);
+                    let mode_s = arg_str(rest, 2);
+                    let pad_s = arg_str(rest, 3);
+                    let iv = arg_str(rest, 4);
+                    let (_, mode, pkcs, _) = parse_transformation(&format!("DES/{}/{}", if mode_s.is_empty() { "CBC".to_string() } else { mode_s }, if pad_s.is_empty() { "PKCS5Padding".to_string() } else { pad_s }))?;
+                    let ct = des_crypt(&key, iv.as_bytes(), &data, mode, pkcs, true)?;
+                    if op.contains("Base64") { Ok(Value::String(b64_encode(&ct, false))) } else { Ok(Value::String(String::from_utf8_lossy(&ct).into_owned())) }
+                }
+                "desDecodeToString" | "desBase64DecodeToString" => {
+                    let raw = arg_str(rest, 0);
+                    let key = arg_bytes(rest, 1);
+                    let mode_s = arg_str(rest, 2);
+                    let pad_s = arg_str(rest, 3);
+                    let iv = arg_str(rest, 4);
+                    let (_, mode, pkcs, _) = parse_transformation(&format!("DES/{}/{}", if mode_s.is_empty() { "CBC".to_string() } else { mode_s }, if pad_s.is_empty() { "PKCS5Padding".to_string() } else { pad_s }))?;
+                    let data = b64_decode(&raw, false)?;
+                    let pt = des_crypt(&key, iv.as_bytes(), &data, mode, pkcs, false)?;
+                    Ok(Value::String(String::from_utf8_lossy(&pt).into_owned()))
+                }
+                "aesEncodeToBase64String" | "aesEncodeToString" | "aesEncodeArgsBase64Str" => {
+                    let data = bytes_of_str(&arg_str(rest, 0), "utf-8");
+                    let key = arg_bytes(rest, 1);
+                    let mode_s = arg_str(rest, 2);
+                    let pad_s = arg_str(rest, 3);
+                    let iv = arg_str(rest, 4);
+                    let (_, mode, pkcs, _) = parse_transformation(&format!("AES/{}/{}", if mode_s.is_empty() { "CBC".to_string() } else { mode_s }, if pad_s.is_empty() { "PKCS5Padding".to_string() } else { pad_s }))?;
+                    let ct = aes_encrypt(&key, iv.as_bytes(), &data, mode, pkcs)?;
+                    if op.contains("Base64") { Ok(Value::String(b64_encode(&ct, false))) } else { Ok(Value::String(String::from_utf8_lossy(&ct).into_owned())) }
+                }
                 other => {
                     env.borrow_mut().note_missing(&format!("java.{other}"));
                     Err(format!("unsupported_api: java.{other} (DES/3DES/旧式 AES 未实现)"))
                 }
             }
+        }
+        "t2s" => {
+            let s = arg_str(args, 0);
+            let m = t2s_map();
+            Ok(Value::String(s.chars().map(|c| *m.get(&c).unwrap_or(&c)).collect()))
+        }
+        "s2t" => {
+            let s = arg_str(args, 0);
+            let m = s2t_map();
+            Ok(Value::String(s.chars().map(|c| *m.get(&c).unwrap_or(&c)).collect()))
         }
         "get_string" => {
             let rule = arg_str(args, 0);
