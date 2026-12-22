@@ -1,0 +1,4912 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "20261222-200",
+  "created_at": "2026-12-22T16:06:59+08:00",
+  "seed": 20261222,
+  "source_origin": "AOAOSTAR 公开书源（aoaostar/legado 公开仓库）",
+  "totals": {
+    "fetched": 7568,
+    "valid_json": 4458,
+    "deduped": 3109,
+    "sampled": 200
+  },
+  "strata": {
+    "ENCODING": 32,
+    "JS": 69,
+    "JSON": 7,
+    "LOGIN": 13,
+    "STATIC": 72,
+    "WEBVIEW": 7
+  },
+  "strata_available": {
+    "ENCODING": 989,
+    "JS": 1229,
+    "JSON": 7,
+    "LOGIN": 465,
+    "STATIC": 1761,
+    "WEBVIEW": 7
+  },
+  "shortfalls": {
+    "JSON": 18,
+    "WEBVIEW": 13
+  },
+  "items": [
+    {
+      "id": "SRC-1360",
+      "name": "🚬 书书屋",
+      "url": "http://www.shushuwu123.net",
+      "group": "🚬刘备",
+      "hash": "sha256:abd3b696ee698603a6532196a2717a5d1f96e8a7c26c714dffdb99079d004d0a",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3055",
+      "name": "🔞 白马楼小说④",
+      "url": "https://www.baimalou123.com/",
+      "group": "🔞",
+      "hash": "sha256:62b3958d0bbae9b53a27b0e8d4b4c84cf0ba3f512845fbee2a1cebb9998b7850",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-4070",
+      "name": "💯4020电子书",
+      "url": "https://www.wurexs.com/",
+      "group": "💯 精品 💯",
+      "hash": "sha256:e58e2634970e79c03204fe2148e389d9c808fa21d3c257e6a33702a84b29651b",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1014",
+      "name": "🪔️ 笔趣阁🔸gxyh",
+      "url": "http://www.gxyh.org/##@遇知",
+      "group": "校验可用",
+      "hash": "sha256:3c6cd3a64f4e9996f90d6d0526876225ec0a55ad263330d64af2c5bbf3823531",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0596",
+      "name": "🎉31小说网～b",
+      "url": "http://www.31xs.net",
+      "group": "校验可用",
+      "hash": "sha256:cf06ff7f91ca2228868b1b882354e96946293d9063e6afd104a1cdfa7e8371d8",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3654",
+      "name": "免费小说阅读网",
+      "url": "https://www.mianfeixiaoshuoyueduwang.com/",
+      "group": "校验可用",
+      "hash": "sha256:d202b46bf9d644c4711f60779ae50cdf860a807fdd86358a7d473ee42be64040",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1833",
+      "name": "🔞 九妖漫画",
+      "url": "https://ciyuanrukou.com",
+      "group": "搜索链接规则为空,兔兔兔",
+      "hash": "sha256:15fb18738ac741f4e0f42cbc9b35593a0cb7d1f08d0d3a27b6b5e90a39c93a65",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2995",
+      "name": "🚬 八叉书库",
+      "url": "https://www.8xsk.com",
+      "group": "🚬刘备",
+      "hash": "sha256:4a650966230a27bfc5eeef8f8eb205c1510d0db423c50230757a2ceba4ef8faa",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1411",
+      "name": "🎉天天中文网",
+      "url": "http://www.ttzw.tv/",
+      "group": "🎉 精选 🎉",
+      "hash": "sha256:c7a66171b62b91f61c16f3085c9be76b99e0040aa705044e4894631ccaf6ef1b",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0246",
+      "name": "第一版主",
+      "url": "http://m.diyibanzhu.tw",
+      "group": "",
+      "hash": "sha256:6c6edd624da27f628a83c07e370b8ad2b3979ba6a374b05b5c234e0f7827f67b",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2675",
+      "name": "🎉 梦远书城③",
+      "url": "https://wap.mengyuanshucheng.com",
+      "group": "",
+      "hash": "sha256:dd43e2c9ad34d24a263d2e48347230a90ce4cfffcbbd7505625bdbe954abc64e",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0228",
+      "name": "笔尖小说[m]",
+      "url": "http://m.bjcan8.com/",
+      "group": "水幽临渊0905",
+      "hash": "sha256:c4a7eeabc863fe4dc2336de4b1a807b272b6c57ea0b3ca4dbeac597c84a2a0c0",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2600",
+      "name": "⚠️ハーメルン(R18)",
+      "url": "https://syosetu.org/?r18",
+      "group": "校验可用",
+      "hash": "sha256:047e36c5c7420e7b9e560055cbcf4dcabd122aabc083d1df3dafd8bd7e276ed8",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0674",
+      "name": "💗 静芮小说",
+      "url": "http://www.766665.com",
+      "group": "搜索链接规则为空,兔兔兔",
+      "hash": "sha256:5923c497086c7a6a84332809df19b5cf3cfaa96573dd5663afb2e138b7eaccb6",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2152",
+      "name": "皇帝之家",
+      "url": "https://m.huangdizhijia.com/",
+      "group": "校验可用",
+      "hash": "sha256:1e7654e5c8530430bbfc5a4578184991949bebf788be1956146fbaffd242b04c",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1952",
+      "name": "笔趣阁1-1",
+      "url": "https://m.1biqug.com/",
+      "group": "",
+      "hash": "sha256:b92e9d21106771846718d8327341bed9c17937b16a920028f6f4ac8763588ec4",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0564",
+      "name": "🎉 一六文学网",
+      "url": "http://www.16wxw.com",
+      "group": "",
+      "hash": "sha256:a474f0bc439ad593b31e3a9bf02b8908163d96a55c8c61c007b492c807b05cd8",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1424",
+      "name": "🔖多多书院①",
+      "url": "http://www.txtduo.com#♤guaner",
+      "group": "校验可用",
+      "hash": "sha256:ff3b9eb309592771552b5115bb39bb9e87566b485cba54f03f94e387a785c7c9",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2273",
+      "name": "🚬 情豆书坊",
+      "url": "https://m.qd9.net",
+      "group": "🚬刘备,🚀VPN",
+      "hash": "sha256:0848cf9010292717319ad12a999c2b62ed9dfddd99c2213748ae98aa5b0b5a9d",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1143",
+      "name": "🎉 零点中文[lgaa]",
+      "url": "http://www.lgaa.net",
+      "group": "",
+      "hash": "sha256:c170a9f16d79ca08fb9d2491548ea7e101b0da5c2bcd1916847a0c6a671061bb",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3850",
+      "name": "格格党④[rdq]",
+      "url": "https://www.rdqsdy.net/",
+      "group": "水幽临渊0905",
+      "hash": "sha256:991a876054a7dde2a2407edd51876f9e21a40517315d862751a0549761b13550",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1528",
+      "name": "🚬 羞涩小说",
+      "url": "http://www.xiusexx.xyz",
+      "group": "🚬刘备,🚀VPN",
+      "hash": "sha256:1b4940070ccadb423d87d5cce34305b33eafec3846dc467356823efb7770f576",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0001",
+      "name": "谨慎导入，部分发现仅适用于070914及以后版本的阅读，",
+      "url": "1",
+      "group": "搜索链接规则为空,天龙",
+      "hash": "sha256:d2f873667777bd6cfdbf53242ea358f71d7d91df98dead4f20b129117f970b10",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3568",
+      "name": "笔趣阁[lashenkaiguan]",
+      "url": "https://www.lashenkaiguan.com/",
+      "group": "校验可用",
+      "hash": "sha256:13abe7d3213dc10bd9caeba76db0fbeae8aa333124a200f344bd0eeb8062dade",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0792",
+      "name": "笔趣阁⑤",
+      "url": "http://www.biqu.ge",
+      "group": "笔趣阁0905",
+      "hash": "sha256:c35b7c21e8ed0f961a680baf4ec2e3107861198b3d77c2e5524f833096ac81cd",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0272",
+      "name": "📚 古龙武侠网",
+      "url": "http://m.gulongbbs.com",
+      "group": "",
+      "hash": "sha256:09f766611fd31310a6e86b409bbca8884b734c0a1a8088d5ec09b6ef056fd060",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2154",
+      "name": "爱笔楼/笔趣阁",
+      "url": "https://m.ibiquge.info/",
+      "group": "校验可用",
+      "hash": "sha256:d29567fb9503e1d049d3d25e71764ed60fbdcc1cb00938e615d465db8655b596",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2711",
+      "name": "💰爱奇艺文学",
+      "url": "https://wenxue.iqiyi.com/",
+      "group": "校验可用",
+      "hash": "sha256:6d2c6bb675de1374c63d77650b299e24ddeb26f2c9829c6a4b32310612554023",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-4177",
+      "name": "♛笔趣阁③",
+      "url": "https://www.xsbiquge.net#guaner1",
+      "group": "2023.7.20效验",
+      "hash": "sha256:d8b7e7739ad60bcbc3a20bfc49f86bf4077c75aa73d7e696a4ce4b042ad923a9",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-4422",
+      "name": "👍 新笔趣阁",
+      "url": "www.xbiquge.la",
+      "group": "👍 优质",
+      "hash": "sha256:d05dbeec7c9da7931461c3ce677d099bd440a4ef89f0a82356327a07a753ea22",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3973",
+      "name": "天籁小说网",
+      "url": "https://www.tianlai01.com",
+      "group": "校验可用",
+      "hash": "sha256:42c3b8cb6848df8aad84362ae9b6c5ed6bbf24a053446b4d03de15ec6533e4f2",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2673",
+      "name": "☘️顶点小说☘️",
+      "url": "https://wap.maxreader.net##响海",
+      "group": "校验可用",
+      "hash": "sha256:8aae936eb26225dfd1ac2bf6327b6a98ac4fc6fdacb2fe82c640ad02aeb3d4a5",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0553",
+      "name": "123言情网",
+      "url": "http://www.123yqw.com/",
+      "group": "校验可用",
+      "hash": "sha256:dcc50c2f83412e75da8a3207ae950508806752ab536c6858ad1f40a38b93bcbf",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3889",
+      "name": "🎉 手机小说",
+      "url": "https://www.shoujixs.net",
+      "group": "🎉 精选",
+      "hash": "sha256:5b227949adf99625ec2f89b37c44a52d1adade83fd0038f2318e4cf1b106ccb3",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1342",
+      "name": "💬双语小说",
+      "url": "http://www.shubang.net/book/",
+      "group": "校验可用",
+      "hash": "sha256:b7a72bfdf181b23237d856f93da60d967c1b0e6b687626bbbc74b3d416399932",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-4042",
+      "name": "无限小说",
+      "url": "https://www.wenxuesk.net/",
+      "group": "校验可用",
+      "hash": "sha256:5a7b3c95d9b5801e0af06d1b1bdd4e74a9f293b3c9d96b98d43d41d90c61bf13",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2072",
+      "name": "笔趣阁网",
+      "url": "https://m.bqg.fun",
+      "group": "笔趣阁0905",
+      "hash": "sha256:c674fad5abac5df317c445d977d0cec99e1cdcfd25594097b3929ae61e8e2159",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2325",
+      "name": "书海阁③",
+      "url": "https://m.shuhaige.net/",
+      "group": "0905校验",
+      "hash": "sha256:42fac9c24e7a1c9e385136d88c242fe9ebe91fa0a9ab1150ae12d7ea39ccc320",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-4372",
+      "name": "新ak小说网",
+      "url": "https://xakxsw.com",
+      "group": "校验可用",
+      "hash": "sha256:3cb72975af9f032d84f4b0c971670dea2ecf04496d50e5fdd7890be44cf04c47",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1062",
+      "name": "奇书网",
+      "url": "http://www.iqishu.la",
+      "group": "校验可用",
+      "hash": "sha256:6a9558a5ccb57beffac761b18d1ac338e71853041fab32b5258dffc2d304874f",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0524",
+      "name": "望书阁网",
+      "url": "http://wap.wangshuge.la/",
+      "group": "水幽临渊0905",
+      "hash": "sha256:0a1089ba035e38e4586760800cd901e72db29c6f2fc9eaf1360e0cb1d100c5cc",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0935",
+      "name": "🚬 都市言情dsyq.org",
+      "url": "http://www.dsyq.org",
+      "group": "🚬刘备",
+      "hash": "sha256:155d0232400d76d8b3eeb482579f933205dc9b77ee1bdc35c01b7c3dcdf4fa54",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0467",
+      "name": "美酷小说",
+      "url": "http://s.meiku123.com",
+      "group": "",
+      "hash": "sha256:00a386b228d8094331ead5d214034b050c95712c100676c1523e0af317755f35",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2582",
+      "name": "🎶 听蛙",
+      "url": "https://so.itingwa.com#芜恙",
+      "group": "有声",
+      "hash": "sha256:552148e1264567c697cb2f7424e1a3c51e87182cc1561f7395bbb0fdf6b519da",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0162",
+      "name": "💊 115文学",
+      "url": "http://m.115wx.cc",
+      "group": "",
+      "hash": "sha256:38072af593457da33ddb846dd690c11490aea4227ced69493865a201ec9fc6cf",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0516",
+      "name": "🚬 神书网",
+      "url": "http://wap.shenshu.info",
+      "group": "🍊女频,🚬刘备,💊无搜",
+      "hash": "sha256:344c646e4a67327879d88dbbcc0514e12a201ec52c71f568ee9cf8eb7f2f1159",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0760",
+      "name": "🎉 零点看书",
+      "url": "http://www.axeslide.com",
+      "group": "校验可用",
+      "hash": "sha256:e25751118cee9e866427ae58858df82d7b8c4b02abc71fd651ec15dbc8ebc2f5",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2288",
+      "name": "笔趣阁quge9",
+      "url": "https://m.quge9.cc",
+      "group": "笔趣阁0905",
+      "hash": "sha256:78ea595073c8966d95ac96d0ffbbd76f564c3a44b1c3cd2229ca69c366fb9eeb",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1355",
+      "name": "🪔️ 书籍阁",
+      "url": "http://www.shujige.cc/##@遇知",
+      "group": "校验可用",
+      "hash": "sha256:a64cba00bf6cb006b7a1710104058420eb7b0ad65cdb9c1deba9594465a29745",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3702",
+      "name": "泡泡小说",
+      "url": "https://www.paopaoxs.cn/",
+      "group": "校验可用",
+      "hash": "sha256:bd9df1d33b54a6380cbea1f54f3019703bf8c17e6d9ad52ff5a7332c6c6dc3c1",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1005",
+      "name": "中文圣经在线",
+      "url": "http://www.godcom.net",
+      "group": "校验可用",
+      "hash": "sha256:49318e28ab95625eb120a6588baea428f07caeb271b16052238f5d47e47392a3",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0572",
+      "name": "🔖爱你中文网",
+      "url": "http://www.20zw.com",
+      "group": "校验可用",
+      "hash": "sha256:eb36368d5175af05267b6fb93001364d91de1701bab610f922c962a4a9561562",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1870",
+      "name": "🎉 疯读小说",
+      "url": "https://fiction.fengduxiaoshuo.com/",
+      "group": "校验可用",
+      "hash": "sha256:1db5240c88f435e34c9ccb18aaff36600a88223ea773df3975272605f52b49ae",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-4065",
+      "name": "🎉 无错小说",
+      "url": "https://www.wucuoxs.com",
+      "group": "🎉 精选",
+      "hash": "sha256:a63bc8ee56c0e9febeaf81e6a26be49abc0ca8672e0dadf51ea9a8bc9a1f39cf",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0702",
+      "name": "🎉 八二文学网",
+      "url": "http://www.82wxw.com",
+      "group": "",
+      "hash": "sha256:dc21dc3d9aa2f5f30f613c6be45be24f3e542f6e0c83ac3e64b01e68992ee482",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0216",
+      "name": "布咕阅读",
+      "url": "http://m.bgwxc.com/",
+      "group": "天龙",
+      "hash": "sha256:7d903ab720e0f0790e56cfa7c1c945cb53634114a869199398e37e956bfd338f",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1824",
+      "name": "bookset",
+      "url": "https://bookset.me",
+      "group": "",
+      "hash": "sha256:d7f2fbf4ef1e74cebcba62f56a8958175fc5ad7957ad9e920ac5b68147c35a40",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1545",
+      "name": "🎉 奇书网",
+      "url": "http://www.xqishuta.com",
+      "group": "校验可用",
+      "hash": "sha256:1f730f43ad755315ab93c84e7b569ea9c14e9192cba75ee3257730ac4914013d",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2148",
+      "name": "🎨 韩漫吧",
+      "url": "https://m.hmba.vip",
+      "group": "动漫",
+      "hash": "sha256:a7a1481946ddcfb7c6d6f0f5111131401d966661c5201568b67186072d1a82bc",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3837",
+      "name": "🔞 雨枫轩",
+      "url": "https://www.rain8.com/",
+      "group": "🔞",
+      "hash": "sha256:41a7c3d74138a99f760bb4d81592e737e1aa2aaf5beb13216bfd4b4b3379683a",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3052",
+      "name": "㊕ 白马楼 #一程",
+      "url": "https://www.baimalou.com#♤yc",
+      "group": "",
+      "hash": "sha256:b342e02ad5a4dac74fcb9f6a8cab4cb13ba4e9c331f39e7f58f72d8eb2363d49",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 568
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3538",
+      "name": "卡夜阁",
+      "url": "https://www.kayege.co",
+      "group": "",
+      "hash": "sha256:95dac4cb17081682ed28ac8a072c2e1a257f857915ac223f79b850a93a8f2995",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 114
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2804",
+      "name": "顶点小说",
+      "url": "https://www.23us.tw/",
+      "group": "0905校验",
+      "hash": "sha256:5cd2ebf1b302ded3ec061dbadc7762e72f9c97ecc9136929b5964ccb4e634d67",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 170
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1674",
+      "name": "✾♜ 八一中文② #一程  正文为空时刷新",
+      "url": "http://www.zwduxs.com#yc1101",
+      "group": "校验可用",
+      "hash": "sha256:7ac9dedff6b2414cdd4c594a4edaf8f17d2cc0e35efeda4da425a4cfcc1b5a38",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 316
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3884",
+      "name": "深夜看书",
+      "url": "https://www.shenyekanshu.com/",
+      "group": "⛱️免费书源",
+      "hash": "sha256:df20317f7df7e1a86975eb644c140875d495bf6c3761506a8f2d76509583baa2",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "aesBase64DecodeToString",
+          "ajax",
+          "md5Encode"
+        ],
+        "api_calls": {
+          "aesBase64DecodeToString": 1,
+          "ajax": 1,
+          "md5Encode": 1
+        },
+        "rhino_ext_hits": 1,
+        "rhino_ext_patterns": {
+          "importClass": 1
+        },
+        "js_blocks": 2,
+        "js_bytes": 542
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3147",
+      "name": "🍺 笔趣阁⑪⑥",
+      "url": "https://www.biqusan.com",
+      "group": "",
+      "hash": "sha256:1f0f8a121db76f9094f862e036c2009df9d869240145b799034eb8c20e5fc58a",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax"
+        ],
+        "api_calls": {
+          "ajax": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 86
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1462",
+      "name": "女生文学 a",
+      "url": "http://www.wenxuem.com#yc1101",
+      "group": "校验可用",
+      "hash": "sha256:dc16ce42ef5c0da54ee5c42acff93fde7ecefad8c28d183e0e8da08c8986c22c",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 172
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-4040",
+      "name": "文学吧",
+      "url": "https://www.wenxue88.com/",
+      "group": "0905校验",
+      "hash": "sha256:7d39ed2b0d3b13f70d20e28079117d90469fb137a4148f23a93a1534c34f8417",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax",
+          "get",
+          "put"
+        ],
+        "api_calls": {
+          "ajax": 1,
+          "get": 1,
+          "put": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 248
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0966",
+      "name": "♜飞速小说 #破冰1101",
+      "url": "http://www.feisuwx.org/#pb1101",
+      "group": "",
+      "hash": "sha256:060d3f503304be7115a7e3fac53a2f2d3f18007ee068016e41228f73cff82878",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 328
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1301",
+      "name": "群小说网",
+      "url": "http://www.qunxs.com",
+      "group": "校验可用",
+      "hash": "sha256:62b4d5b316e7ef254f2f83fc1e40dd379fc4d6fb6c75b69ad3e1ed47ef7f508a",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax",
+          "log"
+        ],
+        "api_calls": {
+          "ajax": 1,
+          "log": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 360
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3647",
+      "name": "📻 芒果听书",
+      "url": "https://www.mgting.com",
+      "group": "",
+      "hash": "sha256:1233b9cdecda752d213596239162266f4d0bee79897af01a3a50e32ea96dfd49",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax"
+        ],
+        "api_calls": {
+          "ajax": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 3,
+        "js_bytes": 162
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3631",
+      "name": "蚂蚁文学2",
+      "url": "https://www.mayiwxw.com#仅搜索",
+      "group": "校验可用",
+      "hash": "sha256:dbada69a667ce10f01972723e296dbd08ca24acc7df575d44c61249d6acd0e2b",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 171
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2624",
+      "name": "webtoon📱💡",
+      "url": "https://us-m.webtoons.com",
+      "group": "",
+      "hash": "sha256:4d8b2a4df22e558aa45f5d705961434068214e8c4acacbe3590d1ffa06b423a2",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 76
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0840",
+      "name": "👍 八一中文⑪[仅发现]",
+      "url": "http://www.blxs.la",
+      "group": "",
+      "hash": "sha256:bc9b8459051853fc3d25864c06b8653f0b8eed7112a6df68be8024bfe05c6f05",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 309
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1765",
+      "name": "📓UAA·小说",
+      "url": "https://api.uaa.com##旅途",
+      "group": "校验可用",
+      "hash": "sha256:7a3bf72e114b0f0bd338411cb34d2d4849ed7e2dfde55d44df19f25fb33af410",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 183
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1757",
+      "name": "📚 猴子阅读",
+      "url": "https://api.leeyegy.com/",
+      "group": "校验可用",
+      "hash": "sha256:bd88dff1a256d23933b1de4d717625e0d13cc1107e203c130cc4368dc202775f",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "put"
+        ],
+        "api_calls": {
+          "put": 3
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 3,
+        "js_bytes": 371
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-4172",
+      "name": "🎉七四小说",
+      "url": "https://www.xs74w.com/",
+      "group": "",
+      "hash": "sha256:dbc776dff678636199e85d110c2b73e02dbf67e0fa8e17ef64e0535c9ab718c5",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 38
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1522",
+      "name": "笔趣阁A19",
+      "url": "http://www.xinbqg.com/#",
+      "group": "校验可用",
+      "hash": "sha256:defcb8312645b1bef848bbbea2b28a4c2f419f57108cbe5d2635ab15e6ca340e",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 334
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3518",
+      "name": "📥鸠摩搜书",
+      "url": "https://www.jiumodiary.com#关耳",
+      "group": "天龙",
+      "hash": "sha256:337ba1a674718e3db080a6e781b0680b3713ba9d5f84095fdcabf037a3c1484f",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax",
+          "get",
+          "put"
+        ],
+        "api_calls": {
+          "ajax": 1,
+          "get": 1,
+          "put": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 4,
+        "js_bytes": 715
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1359",
+      "name": "思路客①",
+      "url": "http://www.shuquzw.info/",
+      "group": "校验可用",
+      "hash": "sha256:05f550cd8b3650e0356cee3af9ed4e16c9aa3d28088d8fe04d96d602c62603eb",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 134
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-4131",
+      "name": "📻 喜马拉雅",
+      "url": "https://www.ximalaya.com/",
+      "group": "音频",
+      "hash": "sha256:872b6d9cbdb2a3c031e5453de569131dee59bf2d610c97ff80568e0a535c4ea4",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 5,
+        "js_bytes": 530
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-4343",
+      "name": "天域小说网",
+      "url": "https://www.zmccx.com/",
+      "group": "校验可用",
+      "hash": "sha256:c0a2d3f09291c8318ad017c34a2146122f46544e98119414d8d3b3d307541552",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 292
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1944",
+      "name": "⚡一读小说",
+      "url": "https://m.121du.net/",
+      "group": "校验可用",
+      "hash": "sha256:ab9cca1a8b0ebaa3b225f4c5eaf5276bc84714d14144e1087f55464da8db46f8",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax"
+        ],
+        "api_calls": {
+          "ajax": 3
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 3,
+        "js_bytes": 327
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0494",
+      "name": "🎨 爱看漫画",
+      "url": "http://wap.65dm.com",
+      "group": "🎨漫画,☣️漫画lateral",
+      "hash": "sha256:0d3658385e1fd9a87fc1e9eff31682fb95c3e4670af2fc43c0eb441181d152c3",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "base64Decode"
+        ],
+        "api_calls": {
+          "base64Decode": 2
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 929
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1179",
+      "name": "🔞 绿竹小说",
+      "url": "http://www.lvzhu.cc",
+      "group": "🔞",
+      "hash": "sha256:08ee2c79f3cdfafa71087e3c83db59751ba8d06e8c9d2ab6b9712f83def05a04",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 181
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3795",
+      "name": "奇书②[ta]",
+      "url": "https://www.qishuta.info/",
+      "group": "合集0905",
+      "hash": "sha256:872d200740bb0640fead91e88444a91d9d70020f6c0b9a85a737cebfbcaf5636",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 173
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1552",
+      "name": "🌸 小说楼",
+      "url": "http://www.xs6.cc",
+      "group": "🌸常用",
+      "hash": "sha256:d8966caf2ddb1e6386530902c6c34310620c77cc2a72c896747a3e257cfc1e63",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 34
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3145",
+      "name": "🍁 笔趣阁⑨③ #破冰1101",
+      "url": "https://www.biqusa.com/#pb1101",
+      "group": "校验可用",
+      "hash": "sha256:cdbc3b9557610f24e32f0877aeb6d23739f434d91bac6979ffd1b065f8db556d",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 340
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0371",
+      "name": "🌐 英语资源技巧",
+      "url": "http://m.tingroom.com",
+      "group": "校验可用",
+      "hash": "sha256:86ac47c1b5deb3129065a095c2d7b8cf58d9f40389af4d077e8750e43e22bd3d",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 86
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3407",
+      "name": "韩漫大全",
+      "url": "https://www.hanmandq.com/",
+      "group": "动漫",
+      "hash": "sha256:e5860c4b5cd327e92133b78abca790f5f5ac48c37154dd32fddf4654b0711bc5",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 94
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-4038",
+      "name": "🌸 文学34",
+      "url": "https://www.wenxue34.net",
+      "group": "",
+      "hash": "sha256:d7ed7b0a2cb12d4d6ec0bf74f541e1ace393d76346fd69416a7d367be262e118",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 45
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0678",
+      "name": "✐   七七读书",
+      "url": "http://www.77dushu.com",
+      "group": "校验可用",
+      "hash": "sha256:cff7da1294ce3f0c288c9d900970db54f3479ea4e7719e6679aaf3df6ce76623",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 141
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1911",
+      "name": "🔎百度图片",
+      "url": "https://image.baidu.com",
+      "group": "校验可用",
+      "hash": "sha256:806d556fe44b649af6c436b8e840e5640c3f026ba5184d6795d1ecbf03638262",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "get"
+        ],
+        "api_calls": {
+          "get": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 3,
+        "js_bytes": 424
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0821",
+      "name": "🎉 笔趣库",
+      "url": "http://www.biquku.la/",
+      "group": "",
+      "hash": "sha256:387e9a9737ce4810e005dd675736ea315b82563f8c73bedf80a72a87ea726a9b",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 229
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2268",
+      "name": "👔 佩蒲斐榕",
+      "url": "https://m.popofree.com",
+      "group": "校验可用",
+      "hash": "sha256:0a5b11b8f83b0954b3c26c0182e776869c22cafdd5522804100be54b70da707e",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 112
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0136",
+      "name": "读一读[duyidu]",
+      "url": "http://duyidu.net/",
+      "group": "⛱️免费",
+      "hash": "sha256:7b2350c5e7b687c9cc488695f05948c35efd34bffae5c94d7e54a2dedef12c14",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 64
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2207",
+      "name": "☘️灵域小说☘️",
+      "url": "https://m.lingyutxt.net#响海",
+      "group": "",
+      "hash": "sha256:497abdd9351edd8f3b6e4907ba1e9a48dad1b829a00e62ea154529edc01893f0",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 53
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0058",
+      "name": "🎨亲亲漫画 #Haxc🔞",
+      "url": "http://api.acg.gd#Haxc1107",
+      "group": "🍉漫画",
+      "hash": "sha256:61b61b5e535c336c83897b6d52a1f4e5f437f9347acbe561f1e23b09cfe99089",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 402
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3069",
+      "name": "1359漫画",
+      "url": "https://www.bdido.com",
+      "group": "",
+      "hash": "sha256:bec0eedb9442840d143eb5e58258412218b2a53f24c7c26dcb47e6b825e0f311",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 241
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0944",
+      "name": "🐑读万卷书",
+      "url": "http://www.duwanjuan.com",
+      "group": "🐑 普通,✉️  网络文学",
+      "hash": "sha256:44bb8e12b804a63eb5b8d73ad7e9c7b570c74bb558ab9c36ff27f88a72454ec9",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 4,
+        "js_bytes": 605
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0069",
+      "name": "快读全本小说②™墨",
+      "url": "http://api.gdugm.cn/book",
+      "group": "",
+      "hash": "sha256:a256f7ebc9cbc8b82dd63387f9b9d90c3774f364cbc12fac7e564b5169602ca3",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 71
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3854",
+      "name": "🎨 日韩漫画",
+      "url": "https://www.rihanmh.cc",
+      "group": "🎨漫画,🚬刘备,🚀VPN",
+      "hash": "sha256:a6472ce4b55f86ae1879cd1241c090dd361a84e5dc439eeebcfaebf333c01b6f",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 7,
+        "js_bytes": 3656
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1521",
+      "name": "笔趣阁㉒",
+      "url": "http://www.xinbqg.com/",
+      "group": "校验可用",
+      "hash": "sha256:a5511acaf05cb58269c72eabaadf62d9250c60e5c1dfdc234608988ec452ced0",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 334
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3137",
+      "name": "🍁笔趣阁⑮③",
+      "url": "https://www.biqugexx.net/",
+      "group": "🍁 笔趣 🍁",
+      "hash": "sha256:53d3c1a9f16e44084726f9be9252d5354a343f322dab91ffbfb0256a74e9e0b7",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax"
+        ],
+        "api_calls": {
+          "ajax": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 90
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1146",
+      "name": "🌐 读书阁网",
+      "url": "http://www.lianjianxsw.com/",
+      "group": "校验可用",
+      "hash": "sha256:f46414e7236fb152110f9452211ac66c945db33bb1f33d03142ab1d6df12dd49",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "aesBase64DecodeToString"
+        ],
+        "api_calls": {
+          "aesBase64DecodeToString": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 262
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0737",
+      "name": "🚬 疯情书库",
+      "url": "http://www.aastory.space",
+      "group": "🚬刘备",
+      "hash": "sha256:651abb5013b2a6f6364241dfa55ffb1869785ce3c1ec672eca9f0a9960a844b8",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax"
+        ],
+        "api_calls": {
+          "ajax": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 210
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2911",
+      "name": "五六书库",
+      "url": "https://www.56shuku.la",
+      "group": "⛱️免费书源",
+      "hash": "sha256:037363dc94c5410ae66a22197a9d91b0804a1d287005f455fc956181465b938b",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 59
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2166",
+      "name": "4020电子书②",
+      "url": "https://m.iwurexs.com",
+      "group": "合集0905",
+      "hash": "sha256:91e49a9c95288948fb80b2abc9881c8aec01ce411d0ba9829827979ebdf576e4",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 139
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-4022",
+      "name": "🔰 U A A",
+      "url": "https://www.uaa.com/",
+      "group": "🔞",
+      "hash": "sha256:1071d0ecc259e7702742b671429caae279a27ac27e6583dbd2a79555b0348dd3",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 122
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3126",
+      "name": "biqugeabc",
+      "url": "https://www.biqugeabc.com",
+      "group": "源仓库",
+      "hash": "sha256:cab08fea5ee91674157118815403fec37f97799cdc4bb095ebe2e7f93df1feac",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "getElements",
+          "getString"
+        ],
+        "api_calls": {
+          "getElements": 2,
+          "getString": 2
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 754
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2926",
+      "name": "🎉六零文学②",
+      "url": "https://www.60355.net/",
+      "group": "🎉 精选 🎉",
+      "hash": "sha256:554e2c8db40d71d3b9f0082f4dfa01ed70a84c28769d01610193c7c005b477a7",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax"
+        ],
+        "api_calls": {
+          "ajax": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 87
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0118",
+      "name": "中文万维",
+      "url": "http://cread.com",
+      "group": "校验可用",
+      "hash": "sha256:0236723cbe254d8060da360c850a5024c931867053348e23f655ba66249a5963",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 536
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2634",
+      "name": "🍺 2K中文",
+      "url": "https://wap.2kzw.com",
+      "group": "",
+      "hash": "sha256:1bb4d207b297b245faa35458e1752f022668f479b48dc12816f5f65b18cd9939",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax"
+        ],
+        "api_calls": {
+          "ajax": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 211
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0005",
+      "name": "笔趣阁API",
+      "url": "API-1#渊呀edit",
+      "group": "笔趣阁0905",
+      "hash": "sha256:da448aa2728c093614e8024ecae11a307e1c1d4a972dfdbd4931ce3f8a353f0c",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "put"
+        ],
+        "api_calls": {
+          "put": 2
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 246
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0640",
+      "name": "无限小说",
+      "url": "http://www.555x.org",
+      "group": "",
+      "hash": "sha256:baf120fb7ad592fb121d4c67d70cd457684f6bd86e15977e1ccc22966b5feaae",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 227
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0006",
+      "name": "📚A P I-2",
+      "url": "API-2",
+      "group": "",
+      "hash": "sha256:9eb5e6e85fb730c4ab273fe0def955c9df4ac909b971be185dd6dda15f2b9fcb",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 118
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3942",
+      "name": "小刀阅读#💎 搜小说",
+      "url": "https://www.soxscc.org",
+      "group": "",
+      "hash": "sha256:9f9fcedbe17de30bfced84050199c972243544edcbb7eb809ac2a9b39ad309bd",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 76
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0009",
+      "name": "QB女生",
+      "url": "DragonQuestQBkd1",
+      "group": "0905校验",
+      "hash": "sha256:ed21d479619e897989d9537d1d6d3627a25dce7dfe7ef54b952f2e943362b48d",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "get",
+          "getString",
+          "put",
+          "timeFormat"
+        ],
+        "api_calls": {
+          "get": 1,
+          "getString": 6,
+          "put": 1,
+          "timeFormat": 2
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2589",
+      "name": "🌾色彩夏书",
+      "url": "https://souxs.leeyegy.com##目录分卷",
+      "group": "校验可用",
+      "hash": "sha256:a1befa9f36e9ddc4631a6e09d26f0e22eecbc78f92b3e8778d7c727f7850bd0e",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "get",
+          "getString",
+          "put"
+        ],
+        "api_calls": {
+          "get": 3,
+          "getString": 1,
+          "put": 3
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 11,
+        "js_bytes": 2384
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3301",
+      "name": "🐑独步书阁",
+      "url": "https://www.dubu123.com",
+      "group": "🐑 普通,✉️  网络文学,校验超时",
+      "hash": "sha256:990785df0c88506589bb2cc9dea0da807f0ff570c5ba53f64cca818e5af85311",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax",
+          "toNumChapter"
+        ],
+        "api_calls": {
+          "ajax": 1,
+          "toNumChapter": 3
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 10,
+        "js_bytes": 1798
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1758",
+      "name": "动漫之家₁-M",
+      "url": "https://api.m.dmzj.com",
+      "group": "🎨漫画,JSON",
+      "hash": "sha256:ee8ff1040cc466f3fe013a284c70ad98508038240c72d36e1ab7ae19deb33e4a",
+      "stratum": "JSON",
+      "strata_all": [
+        "JSON",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "log",
+          "timeFormat"
+        ],
+        "api_calls": {
+          "log": 1,
+          "timeFormat": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 5,
+        "js_bytes": 599
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2584",
+      "name": "小说大全",
+      "url": "https://sou.jiaston.com",
+      "group": "",
+      "hash": "sha256:fcd32defe32e1777dd08f3920fd00b074f9243609cfa8f27795f3ac09c11a03b",
+      "stratum": "JSON",
+      "strata_all": [
+        "JSON",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 307
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0480",
+      "name": "小说大全",
+      "url": "http://sou.jiaston.com",
+      "group": "",
+      "hash": "sha256:b2b6b073fa57561bf1e96c69962ffec2c1002014e737515094e3e2c0fc60c409",
+      "stratum": "JSON",
+      "strata_all": [
+        "JSON",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "get",
+          "put"
+        ],
+        "api_calls": {
+          "get": 1,
+          "put": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 4,
+        "js_bytes": 376
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0327",
+      "name": "文趣阁",
+      "url": "http://m.nshkedu.com/",
+      "group": "校验可用",
+      "hash": "sha256:0012506625e7a55d8b285c64c3f3f478579f334a8adca133f6615a8a95f18794",
+      "stratum": "JSON",
+      "strata_all": [
+        "JSON",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "getString",
+          "timeFormat"
+        ],
+        "api_calls": {
+          "getString": 6,
+          "timeFormat": 3
+        },
+        "rhino_ext_hits": 20,
+        "rhino_ext_patterns": {
+          "Packages": 20
+        },
+        "js_blocks": 9,
+        "js_bytes": 3842
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0236",
+      "name": "笔书阁❶",
+      "url": "http://m.damaoli.com/",
+      "group": "校验可用",
+      "hash": "sha256:e102409b5f49b81221b42cba4f7c2af39ccd8fc295f6d43e8025660bf9e1bd60",
+      "stratum": "JSON",
+      "strata_all": [
+        "JSON",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "getString",
+          "timeFormat"
+        ],
+        "api_calls": {
+          "getString": 6,
+          "timeFormat": 3
+        },
+        "rhino_ext_hits": 20,
+        "rhino_ext_patterns": {
+          "Packages": 20
+        },
+        "js_blocks": 9,
+        "js_bytes": 3830
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-4387",
+      "name": "🚬 肉肉阅读",
+      "url": "https://xxread.club",
+      "group": "🍊女频,🚬刘备,💊无搜,🚀VPN",
+      "hash": "sha256:bfe46b93f4bc7f92242384d434bd90663fc0edee11d9a528d61030d3c782f1a2",
+      "stratum": "JSON",
+      "strata_all": [
+        "JSON",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "base64Decode"
+        ],
+        "api_calls": {
+          "base64Decode": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 38
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0095",
+      "name": "🐳有兔听书",
+      "url": "http://app1.youzibank.com/",
+      "group": "🐳 有声 🐳",
+      "hash": "sha256:17635a7641a1ea1026abac9f65cb567be9286ba3999f88758c4f435efaa8fe90",
+      "stratum": "JSON",
+      "strata_all": [
+        "JSON",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax"
+        ],
+        "api_calls": {
+          "ajax": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 116
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1282",
+      "name": "🎉 棋子小说网[仅发现]",
+      "url": "http://www.qizi.la",
+      "group": "",
+      "hash": "sha256:2233d4b0b86717a3c745da41040df126548e2343191bf31116eade583662e177",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3543",
+      "name": "🍁笔趣阁⑪⑥",
+      "url": "https://www.kbwang.org/",
+      "group": "🍁 笔趣 🍁",
+      "hash": "sha256:e69b0252f7452cd1d03c937d639a9953aaed14d91b97072cc99da1e8ff4ecf21",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 332,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-4259",
+      "name": "💦柚子小说",
+      "url": "https://www.youzibook.cc/",
+      "group": "",
+      "hash": "sha256:7721493ff5d3adab8c68ec00b6bfaa5ed9036b8865816134f2ba68c2affc83e2",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0948",
+      "name": "🚬 第一版主⑥[仅发现]",
+      "url": "http://www.dybz9.net",
+      "group": "",
+      "hash": "sha256:00c353b92633b3340292ac1b6d999f6ddda43a924b6699b4a90a942701f50b9d",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-4140",
+      "name": "🎉 心情小说②",
+      "url": "https://www.xinqingxiaoshuo.com",
+      "group": "",
+      "hash": "sha256:0f223906fa96e69748a7f811a1485949704779a1e85c02ae128ae4cd1b8c517c",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1875",
+      "name": "狂人小说网",
+      "url": "https://g.dushu.kr",
+      "group": "",
+      "hash": "sha256:090c105fc6dd293e89772ccd9ed8da6527ca938d5801da6b9cea5d3f3f2674b5",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0758",
+      "name": "爱尚小说",
+      "url": "http://www.aslwx.com/",
+      "group": "校验可用",
+      "hash": "sha256:6aced084762dba66662bbf95e9304d19913c2560092457366fac75ef99b905d5",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 144,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0342",
+      "name": "燃文小说网.ranwen-me",
+      "url": "http://m.ranwen.me！",
+      "group": "校验可用",
+      "hash": "sha256:194951852a2ac59883f47ce0680640d479a3b0142d72faba075a0e3dba4b89ca",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1601",
+      "name": "🎋 夜天连看",
+      "url": "http://www.yetianlian.la/",
+      "group": "校验可用",
+      "hash": "sha256:62c6c63af16e79ee8b945b3679ea9bf5624d48d7ba812cfd14926513a370c8a7",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2124",
+      "name": "飞速中文",
+      "url": "https://m.feibzw.com",
+      "group": "合集0905",
+      "hash": "sha256:50cbe2343761f8436ebeb97157632c1ff95aa4af43d070fbccc63d1c9a71b059",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [
+          "ajax",
+          "get",
+          "log",
+          "put"
+        ],
+        "api_calls": {
+          "ajax": 5,
+          "get": 1,
+          "log": 10,
+          "put": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 6,
+        "js_bytes": 5738,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2917",
+      "name": "58看书",
+      "url": "https://www.58kanshu.cc/",
+      "group": "校验可用",
+      "hash": "sha256:79e05e35cae61ce9e558fa43c88616c4a8ba8134b3cfc3f893c169d7af94a082",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 338,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2293",
+      "name": "燃文小说网",
+      "url": "https://m.ranwenxs.cc/",
+      "group": "校验可用",
+      "hash": "sha256:4048062511e7ad172b594fb0b89a2e230ba9b231517101a67b3cd0673d7b2486",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3164",
+      "name": "笔仙阁",
+      "url": "https://www.bixiange.top/",
+      "group": "校验可用",
+      "hash": "sha256:9419b65b122079ee4ce5e298d36c53fe251528353675044bdc582a88b93ad40a",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gb2312"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3422",
+      "name": "红甘泉26",
+      "url": "https://www.hgq26.com",
+      "group": "⛱️免费书源",
+      "hash": "sha256:0705bc060ec9c1a39e3c6d46a1387152bd35458a04962ce3eaa39b8f2dc90572",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3717",
+      "name": "品文吧",
+      "url": "https://www.pinwen8.com",
+      "group": "",
+      "hash": "sha256:531879e76a5a41a2bc7b7f93ff52e977acea039d2a20c3ffb884ccab8611ae1f",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3824",
+      "name": "🎉全本小说⑨",
+      "url": "https://www.quanben.la/",
+      "group": "",
+      "hash": "sha256:7703d4bac1a42dcba700da1bb876978b6b41fec2e398097dec13ba83c164d3e2",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 76,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3413",
+      "name": "#有意思书院~heihei66.com",
+      "url": "https://www.heihei66.com",
+      "group": "",
+      "hash": "sha256:cd569f2a6a81995cbdea6e80109534901fa291712ccb787aee0f1c005f724781",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0479",
+      "name": "3Q读书",
+      "url": "http://sk.3qdu.com",
+      "group": "",
+      "hash": "sha256:378e6a10b62345c36bcddfd61c3301c1c58ccdbcd45b94497f624516d656a33b",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [
+          "ajax"
+        ],
+        "api_calls": {
+          "ajax": 2
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 5,
+        "js_bytes": 1550,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2955",
+      "name": "🌸 麒麟中文",
+      "url": "https://www.70zw.com",
+      "group": "",
+      "hash": "sha256:3c63ea83419a1f1d919f0e41d332e7d78038d7bb708cf8018b37d31ea13e7f7c",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 332,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1281",
+      "name": "🎉秋语阁",
+      "url": "http://www.qiuyuwu.com/",
+      "group": "",
+      "hash": "sha256:3629eab4369cc77395e9258c48a43efbc16aea161698b5dc4bc9b595f96a7268",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-4315",
+      "name": "🍑 指尖豆蔻文学网",
+      "url": "https://www.zhijiandoukou.com",
+      "group": "",
+      "hash": "sha256:645f3ee217637e79e8c789b7c368184e84f997507a56078dcc42d13d6957a7da",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 56,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0608",
+      "name": "🚬 第3",
+      "url": "http://www.3diyibanzhu.xyz",
+      "group": "🚬刘备,💊无搜",
+      "hash": "sha256:cc90bb2889f76bcd57c9971bbc4038cecd1475b81027eb0e7133bf7dede4666c",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 12357,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0525",
+      "name": "🔖万书屋",
+      "url": "http://wap.wanshuwu.com",
+      "group": "校验可用",
+      "hash": "sha256:c764a276a0a730f7508a7e97ac5d5c93ce836605420e78265205148d690eb486",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1308",
+      "name": "🚬 肉电子书-δ",
+      "url": "http://www.rstxt.com",
+      "group": "🚬刘备",
+      "hash": "sha256:7fe7cb878af68ec7540db82394bd909abb4f3cb0c6b293e1f5106b8cb331a003",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-4317",
+      "name": "🎉指尖豆蔻",
+      "url": "https://www.zhijiandoukou.net/",
+      "group": "🎉 精选 🎉",
+      "hash": "sha256:c53a66d13ac3b3300aa120e1809005db34a255bf5e1242f557120f211abf9000",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 346,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-4350",
+      "name": "🚬 秋日蝉鸣",
+      "url": "https://www.ztgauntong.com",
+      "group": "🚬刘备,🍊女频",
+      "hash": "sha256:dd7e16724a574aab4a8019a1e2b04b6466c64ce3d7971e6775f71e7d5b015cae",
+      "stratum": "WEBVIEW",
+      "strata_all": [
+        "WEBVIEW",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": true,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax",
+          "base64Decode",
+          "getElement",
+          "getElements",
+          "getString",
+          "getVerificationCode",
+          "setContent"
+        ],
+        "api_calls": {
+          "ajax": 2,
+          "base64Decode": 1,
+          "getElement": 1,
+          "getElements": 3,
+          "getString": 1,
+          "getVerificationCode": 1,
+          "setContent": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 17,
+        "js_bytes": 8787
+      },
+      "estimated_level": "C3"
+    },
+    {
+      "id": "SRC-2920",
+      "name": "我爱电影(搜索+发现)",
+      "url": "https://www.5imv.com",
+      "group": "🔞",
+      "hash": "sha256:ccf8a1d582fcae49758e397608f1c5b82684e4ac0d1da5be5039fd8dbc19636d",
+      "stratum": "WEBVIEW",
+      "strata_all": [
+        "WEBVIEW",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": true,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "startBrowser",
+          "toast"
+        ],
+        "api_calls": {
+          "startBrowser": 1,
+          "toast": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 623
+      },
+      "estimated_level": "C3"
+    },
+    {
+      "id": "SRC-1274",
+      "name": "奇米动漫",
+      "url": "http://www.qimiqimi.net/",
+      "group": "🎨漫画,☣️漫画lateral",
+      "hash": "sha256:e4ed5ee72e54dc72a3a45e96a4845d21d0620cfbdba72a19d873cf36779a38c9",
+      "stratum": "WEBVIEW",
+      "strata_all": [
+        "WEBVIEW",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": true,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "base64Decode",
+          "getElements",
+          "startBrowser",
+          "toast"
+        ],
+        "api_calls": {
+          "base64Decode": 1,
+          "getElements": 3,
+          "startBrowser": 1,
+          "toast": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 804
+      },
+      "estimated_level": "C3"
+    },
+    {
+      "id": "SRC-1946",
+      "name": "123读书",
+      "url": "https://m.123du.vip#",
+      "group": "合集0905",
+      "hash": "sha256:af286f14b3a36f8feab1f823c5520910d37a640a80a0890990fc2a28123e72cf",
+      "stratum": "WEBVIEW",
+      "strata_all": [
+        "WEBVIEW",
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": true,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [
+          "ajax",
+          "encodeURI",
+          "get",
+          "getCookie",
+          "getVerificationCode",
+          "log",
+          "longToast",
+          "post",
+          "put",
+          "setContent"
+        ],
+        "api_calls": {
+          "ajax": 5,
+          "encodeURI": 1,
+          "get": 2,
+          "getCookie": 1,
+          "getVerificationCode": 1,
+          "log": 1,
+          "longToast": 2,
+          "post": 1,
+          "put": 2,
+          "setContent": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 5,
+        "js_bytes": 2419,
+        "charset_hits": [
+          "gb2312",
+          "gbk"
+        ]
+      },
+      "estimated_level": "C3"
+    },
+    {
+      "id": "SRC-0291",
+      "name": "海棠书屋2",
+      "url": "http://m.jmshuwu.net",
+      "group": "天龙",
+      "hash": "sha256:3f5ff2e05a60b04c2b2dcc33e54bde75d7fdf9d85f293118091f4b41c93545ee",
+      "stratum": "WEBVIEW",
+      "strata_all": [
+        "WEBVIEW",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": true,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "base64Decode",
+          "getElement",
+          "getElements",
+          "getString",
+          "getVerificationCode",
+          "setContent"
+        ],
+        "api_calls": {
+          "base64Decode": 1,
+          "getElement": 1,
+          "getElements": 2,
+          "getString": 1,
+          "getVerificationCode": 1,
+          "setContent": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 5,
+        "js_bytes": 1967
+      },
+      "estimated_level": "C3"
+    },
+    {
+      "id": "SRC-2367",
+      "name": "🎉玩吧小说",
+      "url": "https://m.wanbar.net",
+      "group": "",
+      "hash": "sha256:65a6d25992b53ef462d26cb4a9344a9821c434bf7373c2d6d636792c05dabac6",
+      "stratum": "WEBVIEW",
+      "strata_all": [
+        "WEBVIEW",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": true,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "webView"
+        ],
+        "api_calls": {
+          "webView": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C3"
+    },
+    {
+      "id": "SRC-1979",
+      "name": "武林中文网",
+      "url": "https://m.50zww.net",
+      "group": "校验可用",
+      "hash": "sha256:3d30edeb670e7b98b4de9d0f9ed98db0ed13fe8a6d487f442f4336cee167e84c",
+      "stratum": "WEBVIEW",
+      "strata_all": [
+        "WEBVIEW",
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": true,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [
+          "ajax",
+          "encodeURI",
+          "get",
+          "put",
+          "startBrowserAwait"
+        ],
+        "api_calls": {
+          "ajax": 1,
+          "encodeURI": 1,
+          "get": 1,
+          "put": 1,
+          "startBrowserAwait": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 613,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C3"
+    },
+    {
+      "id": "SRC-3768",
+      "name": "a💰起点🌸♀女频▪流▪❤️❤️🔎",
+      "url": "https://www.qidian.com#namo-gl",
+      "group": "2023.7.4验证777书源,a",
+      "hash": "sha256:d068d1dc63e323d4970237aef3dc75c8714b1c59a2da10ce314d38783667eb06",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": true,
+        "apis_used": [
+          "put"
+        ],
+        "api_calls": {
+          "put": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 151
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2651",
+      "name": "咪咕阅读",
+      "url": "https://wap.cmread.com/",
+      "group": "水幽临渊0905",
+      "hash": "sha256:f7c65c2b7aadbd62e5ddaac2ba28c53ddd930efb45a92222275091a06a28d5be",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 5,
+        "js_bytes": 474
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1867",
+      "name": "💵 海棠文学",
+      "url": "https://ebook.lmbooks.com",
+      "group": "💵正版,🍊女频,🆔登录,🚬刘备",
+      "hash": "sha256:b5b61b4ea5b00e57dea577c76219601707efa415cac5649d45a1d54dd8157a04",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax",
+          "getString",
+          "put"
+        ],
+        "api_calls": {
+          "ajax": 1,
+          "getString": 5,
+          "put": 2
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 13,
+        "js_bytes": 4814
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0355",
+      "name": "💰书耽",
+      "url": "http://m.shubl.com",
+      "group": "💸正版书源",
+      "hash": "sha256:d2b6c31138f023dd9a2d44da57a4bb4c81e640f48ed22f927d69d6740ced5c5f",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0806",
+      "name": "笔趣阁⑤",
+      "url": "http://www.biquge5200.com",
+      "group": "",
+      "hash": "sha256:65bfaaf01474e918a56790618604d2a8052d0b28bd1d485ef3a26c71aa8bd53c",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 101
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2797",
+      "name": "铅笔小说",
+      "url": "https://www.23qb.net",
+      "group": "你就像人间的四月天",
+      "hash": "sha256:6794b5b4c2aa2d963da043833b2dd06561cdfce29ee7062407cac7ebfd908823",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN",
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0393",
+      "name": "💵 香网排行",
+      "url": "http://m.xiang5.com/",
+      "group": "💵正版",
+      "hash": "sha256:2a978b1e4ba39700d215f73fbcf7113ba0f114718c968452d84cf74a83b29671",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 4,
+        "js_bytes": 292
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1476",
+      "name": "无cp交流网",
+      "url": "http://www.wu-cp.com/",
+      "group": "0905校验",
+      "hash": "sha256:c94d46b367d571b2506cbde91ae0df950da38571e0e3d1b80a089162b63f4f94",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN",
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": false,
+        "apis_used": [
+          "post"
+        ],
+        "api_calls": {
+          "post": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 544,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-4115",
+      "name": "🎉 逍遥文学",
+      "url": "https://www.xiaoyaowx.com",
+      "group": "搜索链接规则为空,兔兔兔",
+      "hash": "sha256:49ebffd8ca9672254cbf5baac51ba8e43a93e3ed24a6567272065ca91c1f8bd0",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0324",
+      "name": "移动阅读",
+      "url": "http://m.ndlib.cn/",
+      "group": "水幽临渊0905",
+      "hash": "sha256:0106e142634d545f7e7338fc7a7a9a4be1e21251ad267115ef53c8222fc412c1",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax",
+          "get",
+          "log",
+          "put"
+        ],
+        "api_calls": {
+          "ajax": 1,
+          "get": 3,
+          "log": 1,
+          "put": 51
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 5,
+        "js_bytes": 2098
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0755",
+      "name": "顶点小说",
+      "url": "http://www.anshuge.com",
+      "group": "0905校验",
+      "hash": "sha256:f47b43958715fff450c7dce7b79dd12c1440215e69e97fcb03b3c6b270a36e65",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 103
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1023",
+      "name": "🎉 黑道小说",
+      "url": "http://www.heidaoxs.com",
+      "group": "",
+      "hash": "sha256:80cfaac9e1515e9decb9cb3a258a5ffdbb34a428356e356d0f6029e99a27004b",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3373",
+      "name": "肉文屋3",
+      "url": "https://www.gb84.com/",
+      "group": "po",
+      "hash": "sha256:a2503e228f7bc2261f7f3a546c1f3eca6d48a60a84d4086325754d6fbe8bc7de",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-4202",
+      "name": "🎉星月书吧②",
+      "url": "https://www.xy48.net/",
+      "group": "",
+      "hash": "sha256:13265bf3fcc1e1a972f51740ac1dcafbd7b1e57b3a6ea6fa0305ecfddcbccd4c",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 97,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1760",
+      "name": "米读小说",
+      "url": "https://api.midukanshu.com/",
+      "group": "校验可用",
+      "hash": "sha256:0aed8fd43d568040b6d33722ec4e1121b803e2e91dfb705747baaf357fd8d480",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 83
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0607",
+      "name": "三九阅读",
+      "url": "http://www.39yd.com",
+      "group": "校验可用",
+      "hash": "sha256:a18c08cab49ae89b6941ceb30267a85906bae4e746041fe8acb383fa8df85bb9",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3043",
+      "name": "🍺 爱心9999",
+      "url": "https://www.ax999.org",
+      "group": "",
+      "hash": "sha256:1b60de5e1b54bc6a33557f6db5cffaa3734564f23f89cd9420f3d183aa93d206",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0274",
+      "name": "🎉 好书网",
+      "url": "http://m.hbook.cc",
+      "group": "",
+      "hash": "sha256:874d9b3f9c4cbc1b93d10326ec8bfd2d31fd52cfeda1095183ab0d6afaa0ad57",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [
+          "encodeURI"
+        ],
+        "api_calls": {
+          "encodeURI": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 229,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2973",
+      "name": "🎉800文学网①",
+      "url": "https://www.800wenxue.com/",
+      "group": "",
+      "hash": "sha256:804e7243999eb8a231ec1a428ff2a47e4d62288a8667b154559d3b2e0a952530",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 105,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-4314",
+      "name": "🍑 镇魂小说[仅发现]",
+      "url": "https://www.zhenhunxiaoshuo.com",
+      "group": "",
+      "hash": "sha256:dbed3f861059b2d54ab6a7728bf9de7490dcd5be6a584ed8011be0f055a52ca7",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 206
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3473",
+      "name": "㊣ 话本小说 #一程1101",
+      "url": "https://www.ihuaben.com#yc1101",
+      "group": "📖小说",
+      "hash": "sha256:f9f6ec7a4c0701c46df937e9a6c1e2cd5911cdeed2bef61ec4ed554ff1c82bb5",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3523",
+      "name": "👍 精品小说",
+      "url": "https://www.jpxs123.com",
+      "group": "搜索链接规则为空,22小说",
+      "hash": "sha256:4c8336cbc83366413bec17348112be55dfbfb5257fb62e460e92ad90998ad360",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2339",
+      "name": "🍺 搜小说",
+      "url": "https://m.soxscc.net",
+      "group": "",
+      "hash": "sha256:55b792414ffad10100d39ba853deb496020e6158fb8c7a4e8333474b365cdb59",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0411",
+      "name": "🔥耽美小说",
+      "url": "http://m.yjzhy.com",
+      "group": "🪃其他",
+      "hash": "sha256:bf9a9fdb1f4afad6010cbea447db02772a1af4e922f9a66c673a2de75a811e1f",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1437",
+      "name": "武道文学",
+      "url": "http://www.umiwx.com",
+      "group": "合集0905",
+      "hash": "sha256:b4cfa229d928ea953c6a56656dd8ee24dfdf4512bdbf820b68056d29ca3ebc44",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 113
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-1064",
+      "name": "爱小说网",
+      "url": "http://www.ireadxs.com",
+      "group": "",
+      "hash": "sha256:eaadd27108b2ddef763fbb9a2545272ec529549b1a5b0f4707a8c43f7bf81a0e",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3019",
+      "name": "轮回小说网",
+      "url": "https://www.9xs.org",
+      "group": "0905校验",
+      "hash": "sha256:3831f31039a6218e6d070f7a7114297fe8ead2539c749ef55b6d113b2436f581",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 1,
+        "js_bytes": 82
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3105",
+      "name": "笔趣阁⑨⑧",
+      "url": "https://www.biquge123.cc",
+      "group": "笔趣阁0905,校验超时",
+      "hash": "sha256:560cdbfb8c1791ffd4a4ad5617932637799f3a67cf21f29b7686831b56adb9a5",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3282",
+      "name": "🎉东流小说",
+      "url": "https://www.dongliuxiaoshuo.com/",
+      "group": "🎉 精选 🎉",
+      "hash": "sha256:9109f476749f5f13d521289ec662a907418e4b37537df5014ebe74da36006fff",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1724",
+      "name": "🚬 疯情阅读③",
+      "url": "https://aaread.space",
+      "group": "",
+      "hash": "sha256:ecc7a1cbd4e2e3eb044ff0f73afe981c49c89c8c702acf24f94bcdbdf3f54ab1",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-1961",
+      "name": "⚡ 天籁小说",
+      "url": "https://m.23sk.com",
+      "group": "⚡ 优质",
+      "hash": "sha256:c6691fadace35b3dfb442d96883b27fb596ad1925ed4a47fa30ffc71e98ece3b",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2609",
+      "name": "恋听网",
+      "url": "https://ting55.com/",
+      "group": "校验可用",
+      "hash": "sha256:ec459bf24d6a0ea4dcbda37ee5ffcd1ccd5c7d5a441b95e2748ffe6c7418dfbc",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 59
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-2340",
+      "name": "随心看",
+      "url": "https://m.suixkan.com",
+      "group": "校验可用",
+      "hash": "sha256:9c1e5274294ab3ce5de83215de56ae958982d8e73ad8d9f1b56863151f82fefc",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [
+          "ajax",
+          "get",
+          "put"
+        ],
+        "api_calls": {
+          "ajax": 1,
+          "get": 1,
+          "put": 1
+        },
+        "rhino_ext_hits": 0,
+        "js_blocks": 3,
+        "js_bytes": 375
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3808",
+      "name": "顶点小说36",
+      "url": "https://www.qklady.com/",
+      "group": "天龙",
+      "hash": "sha256:9932bb063251fd500e126e77f9bcb63623d3fc14b2dc189732ce76f36575a796",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 6,
+        "rhino_ext_patterns": {
+          "Packages": 6
+        },
+        "js_blocks": 5,
+        "js_bytes": 1749
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-3859",
+      "name": "🚬 肉书屋",
+      "url": "https://www.roushuwu.me",
+      "group": "🚬刘备",
+      "hash": "sha256:4463c3a2deb8df2bcfef601cc4ccff2735df032b3e356bf4c5923f2e66639e19",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3834",
+      "name": "👍 去读读",
+      "url": "https://www.qvdudu.com",
+      "group": "👍 优质,校验超时,搜索失效",
+      "hash": "sha256:e18140c5aa458d89cb5863984112c2b34fb12e30e0ad981da23d598b10382953",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-0985",
+      "name": "芙蓉小说",
+      "url": "http://www.frtxt.com/",
+      "group": "",
+      "hash": "sha256:10c1dc8c50f3696bdce7068d7efb2dd35c69cb489d1c4640713e94cbfad6553d",
+      "stratum": "ENCODING",
+      "strata_all": [
+        "ENCODING"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": false,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0,
+        "charset_hits": [
+          "gbk"
+        ]
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3068",
+      "name": "笔趣阁⑤",
+      "url": "https://www.bbtxt8.com",
+      "group": "",
+      "hash": "sha256:6fc8476a7cf912f1e0eb4ffd23ffd853884a94ebea87f67823f8e3552f00ca4f",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-2969",
+      "name": "奇快中文[7kwx]",
+      "url": "https://www.7kwx.com/",
+      "group": "⛱️免费",
+      "hash": "sha256:914c4a5ae878e0a6d52930b7c433bd302d0f22f6fe49c38c23559c90473dcfa5",
+      "stratum": "JS",
+      "strata_all": [
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 2,
+        "js_bytes": 336
+      },
+      "estimated_level": "C2"
+    },
+    {
+      "id": "SRC-0508",
+      "name": "天籁小说",
+      "url": "http://wap.hsjsby.com/",
+      "group": "水幽临渊0905",
+      "hash": "sha256:e3329bda56eeb5e8bc42e14c68cef620c54cf3534e0215c6f8a1c37cac70d789",
+      "stratum": "STATIC",
+      "strata_all": [
+        "STATIC"
+      ],
+      "features": {
+        "has_js": false,
+        "uses_webview": false,
+        "needs_login": false,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 0,
+        "js_bytes": 0
+      },
+      "estimated_level": "C1"
+    },
+    {
+      "id": "SRC-3416",
+      "name": "㊣ 黑岩阅读 #一程1101",
+      "url": "https://www.heiyan.com#yc1101",
+      "group": "已检验",
+      "hash": "sha256:15e4dbbafb4dd2cd6f6ab812978c8bf28aa5fa75d9c908ae35106a210c0ab6db",
+      "stratum": "LOGIN",
+      "strata_all": [
+        "LOGIN",
+        "JS"
+      ],
+      "features": {
+        "has_js": true,
+        "uses_webview": false,
+        "needs_login": true,
+        "utf8_ok": true,
+        "apis_used": [],
+        "rhino_ext_hits": 0,
+        "js_blocks": 4,
+        "js_bytes": 298
+      },
+      "estimated_level": "C2"
+    }
+  ]
+}

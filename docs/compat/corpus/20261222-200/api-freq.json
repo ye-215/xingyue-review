@@ -1,0 +1,1498 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-22T16:06:59+08:00",
+  "snapshot_id": "20261222-200",
+  "total_sources": 4458,
+  "top_n": 20,
+  "top": [
+    {
+      "api": "ajax",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 792,
+      "sources_with_call": 401,
+      "sources_pct": 9,
+      "stratum_breakdown": {
+        "ENCODING": 57,
+        "JS": 274,
+        "JSON": 1,
+        "LOGIN": 66,
+        "WEBVIEW": 3
+      }
+    },
+    {
+      "api": "put",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 723,
+      "sources_with_call": 230,
+      "sources_pct": 5.16,
+      "stratum_breakdown": {
+        "ENCODING": 11,
+        "JS": 154,
+        "JSON": 1,
+        "LOGIN": 62,
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "get",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 801,
+      "sources_with_call": 200,
+      "sources_pct": 4.49,
+      "stratum_breakdown": {
+        "ENCODING": 9,
+        "JS": 145,
+        "JSON": 1,
+        "LOGIN": 43,
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "getString",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 393,
+      "sources_with_call": 162,
+      "sources_pct": 3.63,
+      "stratum_breakdown": {
+        "ENCODING": 9,
+        "JS": 115,
+        "JSON": 2,
+        "LOGIN": 34,
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "timeFormat",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 192,
+      "sources_with_call": 111,
+      "sources_pct": 2.49,
+      "stratum_breakdown": {
+        "JS": 79,
+        "JSON": 3,
+        "LOGIN": 29
+      }
+    },
+    {
+      "api": "log",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 163,
+      "sources_with_call": 69,
+      "sources_pct": 1.55,
+      "stratum_breakdown": {
+        "ENCODING": 11,
+        "JS": 47,
+        "JSON": 1,
+        "LOGIN": 9,
+        "WEBVIEW": 1
+      }
+    },
+    {
+      "api": "getElements",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 98,
+      "sources_with_call": 61,
+      "sources_pct": 1.37,
+      "stratum_breakdown": {
+        "ENCODING": 7,
+        "JS": 41,
+        "LOGIN": 10,
+        "WEBVIEW": 3
+      }
+    },
+    {
+      "api": "base64Decode",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 64,
+      "sources_with_call": 47,
+      "sources_pct": 1.05,
+      "stratum_breakdown": {
+        "ENCODING": 1,
+        "JS": 35,
+        "JSON": 1,
+        "LOGIN": 7,
+        "WEBVIEW": 3
+      }
+    },
+    {
+      "api": "md5Encode",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 598,
+      "sources_with_call": 46,
+      "sources_pct": 1.03,
+      "stratum_breakdown": {
+        "JS": 45,
+        "LOGIN": 1
+      }
+    },
+    {
+      "api": "aesBase64DecodeToString",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 51,
+      "sources_with_call": 33,
+      "sources_pct": 0.74,
+      "stratum_breakdown": {
+        "JS": 32,
+        "LOGIN": 1
+      }
+    },
+    {
+      "api": "setContent",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 47,
+      "sources_with_call": 31,
+      "sources_pct": 0.7,
+      "stratum_breakdown": {
+        "ENCODING": 6,
+        "JS": 9,
+        "LOGIN": 13,
+        "WEBVIEW": 3
+      }
+    },
+    {
+      "api": "getElement",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 40,
+      "sources_with_call": 24,
+      "sources_pct": 0.54,
+      "stratum_breakdown": {
+        "ENCODING": 5,
+        "JS": 8,
+        "LOGIN": 9,
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "encodeURI",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 65,
+      "sources_with_call": 20,
+      "sources_pct": 0.45,
+      "stratum_breakdown": {
+        "ENCODING": 4,
+        "JS": 14,
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "getStringList",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 36,
+      "sources_with_call": 19,
+      "sources_pct": 0.43,
+      "stratum_breakdown": {
+        "ENCODING": 3,
+        "JS": 7,
+        "LOGIN": 9
+      }
+    },
+    {
+      "api": "base64DecodeToByteArray",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 172,
+      "sources_with_call": 12,
+      "sources_pct": 0.27,
+      "stratum_breakdown": {
+        "JS": 12
+      }
+    },
+    {
+      "api": "base64Encode",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 36,
+      "sources_with_call": 12,
+      "sources_pct": 0.27,
+      "stratum_breakdown": {
+        "ENCODING": 3,
+        "JS": 5,
+        "LOGIN": 4
+      }
+    },
+    {
+      "api": "toast",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 22,
+      "sources_with_call": 12,
+      "sources_pct": 0.27,
+      "stratum_breakdown": {
+        "ENCODING": 1,
+        "JS": 7,
+        "LOGIN": 2,
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "post",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 9,
+      "sources_with_call": 9,
+      "sources_pct": 0.2,
+      "stratum_breakdown": {
+        "JS": 4,
+        "LOGIN": 4,
+        "WEBVIEW": 1
+      }
+    },
+    {
+      "api": "refreshTocUrl",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 9,
+      "sources_with_call": 9,
+      "sources_pct": 0.2,
+      "stratum_breakdown": {
+        "JS": 3,
+        "LOGIN": 6
+      }
+    },
+    {
+      "api": "toNumChapter",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 18,
+      "sources_with_call": 7,
+      "sources_pct": 0.16,
+      "stratum_breakdown": {
+        "ENCODING": 2,
+        "JS": 5
+      }
+    }
+  ],
+  "apis": [
+    {
+      "api": "ajax",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 792,
+      "sources_with_call": 401,
+      "sources_pct": 9,
+      "stratum_breakdown": {
+        "ENCODING": 57,
+        "JS": 274,
+        "JSON": 1,
+        "LOGIN": 66,
+        "WEBVIEW": 3
+      }
+    },
+    {
+      "api": "put",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 723,
+      "sources_with_call": 230,
+      "sources_pct": 5.16,
+      "stratum_breakdown": {
+        "ENCODING": 11,
+        "JS": 154,
+        "JSON": 1,
+        "LOGIN": 62,
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "get",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 801,
+      "sources_with_call": 200,
+      "sources_pct": 4.49,
+      "stratum_breakdown": {
+        "ENCODING": 9,
+        "JS": 145,
+        "JSON": 1,
+        "LOGIN": 43,
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "getString",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 393,
+      "sources_with_call": 162,
+      "sources_pct": 3.63,
+      "stratum_breakdown": {
+        "ENCODING": 9,
+        "JS": 115,
+        "JSON": 2,
+        "LOGIN": 34,
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "timeFormat",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 192,
+      "sources_with_call": 111,
+      "sources_pct": 2.49,
+      "stratum_breakdown": {
+        "JS": 79,
+        "JSON": 3,
+        "LOGIN": 29
+      }
+    },
+    {
+      "api": "log",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 163,
+      "sources_with_call": 69,
+      "sources_pct": 1.55,
+      "stratum_breakdown": {
+        "ENCODING": 11,
+        "JS": 47,
+        "JSON": 1,
+        "LOGIN": 9,
+        "WEBVIEW": 1
+      }
+    },
+    {
+      "api": "getElements",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 98,
+      "sources_with_call": 61,
+      "sources_pct": 1.37,
+      "stratum_breakdown": {
+        "ENCODING": 7,
+        "JS": 41,
+        "LOGIN": 10,
+        "WEBVIEW": 3
+      }
+    },
+    {
+      "api": "base64Decode",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 64,
+      "sources_with_call": 47,
+      "sources_pct": 1.05,
+      "stratum_breakdown": {
+        "ENCODING": 1,
+        "JS": 35,
+        "JSON": 1,
+        "LOGIN": 7,
+        "WEBVIEW": 3
+      }
+    },
+    {
+      "api": "md5Encode",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 598,
+      "sources_with_call": 46,
+      "sources_pct": 1.03,
+      "stratum_breakdown": {
+        "JS": 45,
+        "LOGIN": 1
+      }
+    },
+    {
+      "api": "aesBase64DecodeToString",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 51,
+      "sources_with_call": 33,
+      "sources_pct": 0.74,
+      "stratum_breakdown": {
+        "JS": 32,
+        "LOGIN": 1
+      }
+    },
+    {
+      "api": "setContent",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 47,
+      "sources_with_call": 31,
+      "sources_pct": 0.7,
+      "stratum_breakdown": {
+        "ENCODING": 6,
+        "JS": 9,
+        "LOGIN": 13,
+        "WEBVIEW": 3
+      }
+    },
+    {
+      "api": "getElement",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 40,
+      "sources_with_call": 24,
+      "sources_pct": 0.54,
+      "stratum_breakdown": {
+        "ENCODING": 5,
+        "JS": 8,
+        "LOGIN": 9,
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "encodeURI",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 65,
+      "sources_with_call": 20,
+      "sources_pct": 0.45,
+      "stratum_breakdown": {
+        "ENCODING": 4,
+        "JS": 14,
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "getStringList",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 36,
+      "sources_with_call": 19,
+      "sources_pct": 0.43,
+      "stratum_breakdown": {
+        "ENCODING": 3,
+        "JS": 7,
+        "LOGIN": 9
+      }
+    },
+    {
+      "api": "base64DecodeToByteArray",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 172,
+      "sources_with_call": 12,
+      "sources_pct": 0.27,
+      "stratum_breakdown": {
+        "JS": 12
+      }
+    },
+    {
+      "api": "base64Encode",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 36,
+      "sources_with_call": 12,
+      "sources_pct": 0.27,
+      "stratum_breakdown": {
+        "ENCODING": 3,
+        "JS": 5,
+        "LOGIN": 4
+      }
+    },
+    {
+      "api": "toast",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 22,
+      "sources_with_call": 12,
+      "sources_pct": 0.27,
+      "stratum_breakdown": {
+        "ENCODING": 1,
+        "JS": 7,
+        "LOGIN": 2,
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "post",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 9,
+      "sources_with_call": 9,
+      "sources_pct": 0.2,
+      "stratum_breakdown": {
+        "JS": 4,
+        "LOGIN": 4,
+        "WEBVIEW": 1
+      }
+    },
+    {
+      "api": "refreshTocUrl",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 9,
+      "sources_with_call": 9,
+      "sources_pct": 0.2,
+      "stratum_breakdown": {
+        "JS": 3,
+        "LOGIN": 6
+      }
+    },
+    {
+      "api": "toNumChapter",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 18,
+      "sources_with_call": 7,
+      "sources_pct": 0.16,
+      "stratum_breakdown": {
+        "ENCODING": 2,
+        "JS": 5
+      }
+    },
+    {
+      "api": "getCookie",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 7,
+      "sources_with_call": 7,
+      "sources_pct": 0.16,
+      "stratum_breakdown": {
+        "ENCODING": 2,
+        "LOGIN": 4,
+        "WEBVIEW": 1
+      }
+    },
+    {
+      "api": "head",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 6,
+      "sources_with_call": 6,
+      "sources_pct": 0.13,
+      "stratum_breakdown": {
+        "JS": 6
+      }
+    },
+    {
+      "api": "queryTTF",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 5,
+      "sources_with_call": 4,
+      "sources_pct": 0.09,
+      "stratum_breakdown": {
+        "JS": 1,
+        "LOGIN": 3
+      }
+    },
+    {
+      "api": "connect",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 4,
+      "sources_with_call": 4,
+      "sources_pct": 0.09,
+      "stratum_breakdown": {
+        "ENCODING": 2,
+        "JS": 2
+      }
+    },
+    {
+      "api": "replaceFont",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 4,
+      "sources_with_call": 4,
+      "sources_pct": 0.09,
+      "stratum_breakdown": {
+        "JS": 1,
+        "LOGIN": 3
+      }
+    },
+    {
+      "api": "createSymmetricCrypto",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 6,
+      "sources_with_call": 3,
+      "sources_pct": 0.07,
+      "stratum_breakdown": {
+        "JS": 2,
+        "LOGIN": 1
+      }
+    },
+    {
+      "api": "getVerificationCode",
+      "tier": "C",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 3,
+      "sources_with_call": 3,
+      "sources_pct": 0.07,
+      "stratum_breakdown": {
+        "WEBVIEW": 3
+      }
+    },
+    {
+      "api": "queryBase64TTF",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 3,
+      "sources_with_call": 3,
+      "sources_pct": 0.07,
+      "stratum_breakdown": {
+        "LOGIN": 3
+      }
+    },
+    {
+      "api": "randomUUID",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 3,
+      "sources_with_call": 3,
+      "sources_pct": 0.07,
+      "stratum_breakdown": {
+        "JS": 3
+      }
+    },
+    {
+      "api": "HMacHex",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 16,
+      "sources_with_call": 2,
+      "sources_pct": 0.04,
+      "stratum_breakdown": {
+        "JS": 2
+      }
+    },
+    {
+      "api": "desEncodeToBase64String",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 8,
+      "sources_with_call": 2,
+      "sources_pct": 0.04,
+      "stratum_breakdown": {
+        "JS": 2
+      }
+    },
+    {
+      "api": "timeFormatUTC",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 8,
+      "sources_with_call": 2,
+      "sources_pct": 0.04,
+      "stratum_breakdown": {
+        "JS": 2
+      }
+    },
+    {
+      "api": "longToast",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 3,
+      "sources_with_call": 2,
+      "sources_pct": 0.04,
+      "stratum_breakdown": {
+        "JS": 1,
+        "WEBVIEW": 1
+      }
+    },
+    {
+      "api": "md5Encode16",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 2,
+      "sources_with_call": 2,
+      "sources_pct": 0.04,
+      "stratum_breakdown": {
+        "LOGIN": 2
+      }
+    },
+    {
+      "api": "startBrowser",
+      "tier": "C",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 2,
+      "sources_with_call": 2,
+      "sources_pct": 0.04,
+      "stratum_breakdown": {
+        "WEBVIEW": 2
+      }
+    },
+    {
+      "api": "digestHex",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 2,
+      "sources_with_call": 1,
+      "sources_pct": 0.02,
+      "stratum_breakdown": {
+        "JS": 1
+      }
+    },
+    {
+      "api": "aesEncodeToBase64String",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 1,
+      "sources_with_call": 1,
+      "sources_pct": 0.02,
+      "stratum_breakdown": {
+        "JS": 1
+      }
+    },
+    {
+      "api": "ajaxAll",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 1,
+      "sources_with_call": 1,
+      "sources_pct": 0.02,
+      "stratum_breakdown": {
+        "JS": 1
+      }
+    },
+    {
+      "api": "getZipStringContent",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 1,
+      "sources_with_call": 1,
+      "sources_pct": 0.02,
+      "stratum_breakdown": {
+        "JS": 1
+      }
+    },
+    {
+      "api": "htmlFormat",
+      "tier": "A",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 1,
+      "sources_with_call": 1,
+      "sources_pct": 0.02,
+      "stratum_breakdown": {
+        "JS": 1
+      }
+    },
+    {
+      "api": "s2t",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 1,
+      "sources_with_call": 1,
+      "sources_pct": 0.02,
+      "stratum_breakdown": {
+        "ENCODING": 1
+      }
+    },
+    {
+      "api": "startBrowserAwait",
+      "tier": "C",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 1,
+      "sources_with_call": 1,
+      "sources_pct": 0.02,
+      "stratum_breakdown": {
+        "WEBVIEW": 1
+      }
+    },
+    {
+      "api": "webView",
+      "tier": "C",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 1,
+      "sources_with_call": 1,
+      "sources_pct": 0.02,
+      "stratum_breakdown": {
+        "WEBVIEW": 1
+      }
+    },
+    {
+      "api": "HMacBase64",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "aesBase64DecodeToByteArray",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "aesDecodeArgsBase64Str",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "aesDecodeToByteArray",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "aesDecodeToString",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "aesEncodeArgsBase64Str",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "aesEncodeToBase64ByteArray",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "aesEncodeToByteArray",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "aesEncodeToString",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "androidId",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "bytesToStr",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "cacheFile",
+      "tier": "B",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "createAsymmetricCrypto",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "createSign",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "deleteFile",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "desBase64DecodeToString",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "desDecodeToString",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "desEncodeToString",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "digestBase64Str",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "downloadFile",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "get7zByteArrayContent",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "get7zStringContent",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "getFile",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "getRarByteArrayContent",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "getRarStringContent",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "getTxtInFolder",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "getWebViewUA",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "getZipByteArrayContent",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "hexDecodeToByteArray",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "hexDecodeToString",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "hexEncodeToString",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "importScript",
+      "tier": "B",
+      "priority": "P0",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "logType",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "openUrl",
+      "tier": "C",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "readFile",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "readTxtFile",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "strToBytes",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "t2s",
+      "tier": "A",
+      "priority": "P1",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "toURL",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "tripleDESDecodeArgsBase64Str",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "tripleDESDecodeStr",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "tripleDESEncodeArgsBase64Str",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "tripleDESEncodeBase64Str",
+      "tier": "A",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "un7zFile",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "unArchiveFile",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "unrarFile",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "unzipFile",
+      "tier": "B",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "webViewGetOverrideUrl",
+      "tier": "C",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    },
+    {
+      "api": "webViewGetSource",
+      "tier": "C",
+      "priority": "P2",
+      "status": "planned",
+      "listed": true,
+      "call_sites": 0,
+      "sources_with_call": 0,
+      "sources_pct": 0,
+      "stratum_breakdown": {}
+    }
+  ],
+  "unlisted_apis": [
+    {
+      "api": "base64Decoder",
+      "listed": false,
+      "call_sites": 1,
+      "sources_with_call": 1,
+      "sources_pct": 0.02,
+      "stratum_breakdown": {
+        "JS": 1
+      }
+    },
+    {
+      "api": "refreshBookUrl",
+      "listed": false,
+      "call_sites": 1,
+      "sources_with_call": 1,
+      "sources_pct": 0.02,
+      "stratum_breakdown": {
+        "ENCODING": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+# xingyue-tools：星阅兼容性工具链（Go，仅标准库）
+
+本目录实现 XY-PLAN-002 的工具：**不进入 App 安装包**，只用于 Phase 0/1 的兼容性统计、回归与验证。要求 Go 1.23+（开发时使用 go1.23.0 linux/amd64），无第三方依赖。
+
+```bash
+cd tools
+go vet ./... && go test ./...
+go build -o bin/corpus ./cmd/corpus
+go build -o bin/compat-scan ./cmd/compat-scan
+```
+
+## T1 `corpus`：语料采集 / 分类 / 抽样 / manifest 校验
+
+```text
+corpus fetch    --out <unique.json> (--from-dir <dir> | --from-list <urls.txt>) [--stats <fetch-stats.json>] [--timeout 20s] [--rate 500ms] [--concurrency 4]
+corpus classify --in <unique.json> --out <classified.json>
+corpus sample   --classified <classified.json> --out <manifest.json> [--size 200] [--seed 20261222] [--quotas STATIC:60,JS:60,JSON:25,ENCODING:25,WEBVIEW:20,LOGIN:10] [--fetched N] [--deduped N]
+corpus manifest --manifest <manifest.json>
+```
+
+- `fetch`：读取书源 JSON（单个对象或数组），统计原始条数/无效条数/去重条数，按 `bookSourceUrl` 去重后写 `unique.json`。
+- `classify`：按静态特征给每条源打主标签（最高依赖层优先：`STATIC < JS < JSON < ENCODING < WEBVIEW < LOGIN`）、重叠标签、特征、规则特征、预计兼容级别（C1/C2/C3）、原因与警告。
+- `sample`：按配额分层抽样；某层不足时记录 `shortfalls` 并用剩余语料确定性补齐；同一 `--seed` 结果完全一致。
+- `manifest`：校验快照 manifest（条数、分层合计、字段完整性），`valid: true` 即通过，非零退出码表示失败。
+
+## T2 `compat-scan`：书源静态兼容扫描
+
+```text
+compat-scan --classified <classified.json> --manifest <manifest.json> --out <dir> \
+            [--api-list <api-list.json>] [--emit-api-freq <api-freq.json>] [--top 20]
+compat-scan --dump-api-list > api-list.json      # 导出内置 API 清单（XY-COMPAT-001 §3）
+```
+
+- 扫描规则文本中的 `java.<method>(` 调用与 Rhino 扩展（`Packages.`、`importClass`、`for each`、`Java.type`、E4X）。
+- 输出 `scan.json`、`scan.md`（总览、分层、级别、API TOP N、未列明方法、按档位汇总、Rhino、高风险源、警告、回填建议）与可选 `api-freq.json`。
+- 口径：静态正则初筛，只用于归因与优先级排序；是否兼容以 S2 真实执行结果为准。
+
+## 约定
+
+- `corpus/`（仓库根）为本地语料与快照工作区，已 `.gitignore`；**只把 manifest 摘要与统计报告副本提交到 `docs/compat/corpus/<snapshot-id>/`**，不提交书源正文。
+- `tools/bin/` 已忽略，不入库。
+- 当前版本：corpus v0.1.0、compat-scan v0.1.0（2026-12-22，S0）。

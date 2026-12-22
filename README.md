@@ -2,7 +2,7 @@
 
 兼容 Legado 生态的跨平台原生阅读器：**Rust 核心 + Slint UI + 自研中文排版 + Material 3**，Windows / Android 双端优先。
 
-> 当前状态：**阶段 0（准备）收尾**。文档基线、ADR 与仓库骨架已就位；Phase 0 技术验证（S0 工具链与语料、S1 Slint Android 真机原型、S2 JS 宿主 20 源、S3 排版纵向切片、S4 本地书解析、S5 基线与 G1 评审）待启动。仓库尚无业务代码。
+> 当前状态：**Phase 0 技术验证进行中**。阶段 0 文档基线、ADR 与仓库骨架已就位；**S0 已完成并通过验收**（Go 语料/静态扫描工具链 `tools/`、4458 条真实书源统计、200 条快照 `20261222-200`、S0 简报、COMPAT-001 v0.2）。下一步：S1（Slint Android 真机原型）与 S2（JS 宿主 20 源）准备。仓库尚无业务代码（G1 前不写 Phase 1 业务代码）。
 
 ## 1. 定位（摘要）
 
@@ -15,7 +15,7 @@
 
 ## 2. 文档入口
 
-**唯一入口：[00-项目文档总索引](00-项目文档总索引.md)（XY-DOC-00，v1.4）** —— 查文档、看状态、追溯变更都从这里开始。
+**唯一入口：[00-项目文档总索引](00-项目文档总索引.md)（XY-DOC-00，v1.5）** —— 查文档、看状态、追溯变更都从这里开始。
 
 | 编号 | 文档 | 说明 |
 |---|---|---|
@@ -23,7 +23,8 @@
 | XY-PLAN-003 | [项目流程与文档地图 v1.1](docs/plan/XY-PLAN-003_项目流程与文档地图_v1.1.md) | 阶段 0–4 每步做什么、需要哪些文档、门禁与自检 |
 | XY-PLAN-001 | [Phase 0 技术验证计划 v1.0](docs/plan/XY-PLAN-001_Phase0技术验证计划_v1.0.md) | S0–S5 量化通过标准、15 日日程、G1 评审与退路 |
 | XY-PLAN-002 | [Go 兼容性工具链规划 v1.0](docs/plan/XY-PLAN-002_Go兼容性工具链规划_v1.0.md) | T1–T5 工具：语料、静态扫描、差分回归、批量校验、规则调试 |
-| XY-COMPAT-001 | [Legado 兼容性契约 v0.1](docs/compat/XY-COMPAT-001_Legado兼容性契约_v0.1.md) | JS 宿主 API 矩阵（A 档）、规则用例骨架、20 源登记模板 |
+| XY-COMPAT-001 | [Legado 兼容性契约 v0.2](docs/compat/XY-COMPAT-001_Legado兼容性契约_v0.2.md) | JS 宿主 API 矩阵（A 档 92 项，`docs/compat/api-list.json`）、**S0 回填的分层与 TOP20 频次**、**§3.8 上下文绑定语义**（`java` = AnalyzeRule/AnalyzeUrl 实例）、规则用例骨架、20 源登记模板 |
+| XY-SPIKE-S0 | [S0 简报：语料流水线与静态兼容扫描](docs/plan/spike-reports/S0.md) | 4458 条语料统计、200 条快照、API TOP20、Rhino/WebView/登录/编码发现、验收 PASS、复现命令 |
 | XY-ADR-0000 | [ADR 模板与决策索引 v1.0](docs/adr/XY-ADR-0000_ADR模板与决策索引_v1.0.md) | 决策记录规则与台账 |
 | XY-ADR-0001 | [项目许可 GPL-3.0-or-later](docs/adr/XY-ADR-0001_项目许可_GPL-3.0-or-later_v1.0.md) | 许可决策 |
 | XY-ADR-0002 | [核心语言路线](docs/adr/XY-ADR-0002_核心语言路线_全Rust核心与Go工具链_v1.0.md) | 全 Rust 核心；Go 仅用于不进安装包的兼容性工具链 |
@@ -32,22 +33,38 @@
 
 ```
 .
-├── 00-项目文档总索引.md          # XY-DOC-00，唯一文档入口
+├── 00-项目文档总索引.md          # XY-DOC-00，唯一文档入口（v1.5）
 ├── LICENSE  NOTICE               # GPL-3.0-or-later 许可与第三方声明
 ├── docs/
 │   ├── design/   plan/   compat/  spec/  adr/  test/  runbook/  guide/
-│   └── plan/spike-reports/       # S0–S5 验证简报（Phase 0 产出）
+│   ├── plan/spike-reports/S0.md  # S0 简报（S1–S5 后续在此目录新增）
+│   └── compat/
+│       ├── XY-COMPAT-001_Legado兼容性契约_v0.2.md
+│       ├── api-list.json         # API 清单 92 项（compat-scan --dump-api-list）
+│       └── corpus/20261222-200/  # 快照 manifest + fetch-stats + scan.md/json + api-freq.json（无书源正文）
 ├── assets/testdata/rules/        # 规则表达式用例（RULE-xxx，Phase 0 起填充）
-└── tools/                        # Go 兼容性工具链（Phase 0 S0 起创建，见 XY-PLAN-002）
+├── tools/                        # Go 兼容性工具链（module xingyue-tools，Go 1.23，仅标准库；不进入安装包）
+│   ├── cmd/{corpus,compat-scan}/ # T1 语料工具、T2 静态扫描器（S0 已完成）
+│   ├── internal/{corpus,scan}/   # 实现与单测
+│   └── README.md                 # 命令与口径
+└── corpus/                       # 本地语料工作区（gitignored：原始书源、classified、工作快照与报告）
 ```
 
 > Rust workspace（`crates/xy-*`、`apps/`）与 Slint UI 将在 Phase 1a 按设计文档 §6.1 创建；G1 通过前不写 Phase 1 业务代码。
 
 ## 4. 当前下一步（按 XY-DOC-00 §4）
 
-1. 启动 Phase 0：S0（`tools/` 下 T1 语料 / T2 静态扫描最小版，D1–D5）与 S1（Slint Android 真机原型）并行。
-2. D5：S0 简报与 API 频次表回填 XY-COMPAT-001 v0.2。
-3. D7 / D10：S1、S2 关单；D15：S5 汇总与 G1 评审（Go/No-Go 或退路）。
+1. **S1（下一项）**：Slint Android 真机原型——页图展示、翻页手势、输入法、返回键/预测性返回、生命周期；需在可连接目标设备的环境进行。
+2. **S2 准备**：按 S0 结论确认 PLAN-001 配额调整（JSON/WEBVIEW 全量各仅 7 条，建议目标 ≥5；`importScript` 可后置；排除 347 条 `no_search_and_explore`），锁定 20 源候选（WebView：SRC-4350/1946/0291；Rhino：SRC-4451 等）。
+3. **后续**：S3 排版纵向切片、S4 本地书解析、S5 基线与 D15 G1 评审；S2 后 COMPAT-001 升 v0.3。
+
+### S0 关键数字（速览）
+
+- 语料：3 文件 → 原始 7568 → 去重 **4458**；快照 200（seed 20261222，`valid: true`）。
+- 分层：STATIC 1761 · JS 1229 · JSON 7 · ENCODING 989 · WEBVIEW 7 · LOGIN 465；预计 C1 2559 / C2 1892 / C3 7。
+- API TOP5：`ajax` 401 源 · `put` 230 · `get` 200 · `getString` 162 · `timeFormat` 111；A 档 P0 12/12 出现。
+- 重要发现：`java` 是上下文门面（`AnalyzeRule` / `AnalyzeUrl` 实例），`put/getString/getElements/...` 并非 `JsExtensions` 固定成员 → 已写入 COMPAT-001 v0.2 §3.8。
+- 耗时：classify 1.43 s + scan 0.06 s（门槛 <60 s）。
 
 ## 5. 许可与合规
 

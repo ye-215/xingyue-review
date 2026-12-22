@@ -1,0 +1,646 @@
+[
+  {
+    "name": "ajax",
+    "tier": "A",
+    "priority": "P0",
+    "status": "planned",
+    "note": "网络"
+  },
+  {
+    "name": "ajaxAll",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "网络"
+  },
+  {
+    "name": "connect",
+    "tier": "A",
+    "priority": "P0",
+    "status": "planned",
+    "note": "网络"
+  },
+  {
+    "name": "get",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "网络"
+  },
+  {
+    "name": "head",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "网络"
+  },
+  {
+    "name": "post",
+    "tier": "A",
+    "priority": "P0",
+    "status": "planned",
+    "note": "网络"
+  },
+  {
+    "name": "getCookie",
+    "tier": "A",
+    "priority": "P0",
+    "status": "planned",
+    "note": "网络"
+  },
+  {
+    "name": "getWebViewUA",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "网络"
+  },
+  {
+    "name": "base64Decode",
+    "tier": "A",
+    "priority": "P0",
+    "status": "planned",
+    "note": "编码"
+  },
+  {
+    "name": "base64DecodeToByteArray",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "编码"
+  },
+  {
+    "name": "base64Encode",
+    "tier": "A",
+    "priority": "P0",
+    "status": "planned",
+    "note": "编码"
+  },
+  {
+    "name": "hexDecodeToByteArray",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "编码"
+  },
+  {
+    "name": "hexDecodeToString",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "编码"
+  },
+  {
+    "name": "hexEncodeToString",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "编码"
+  },
+  {
+    "name": "strToBytes",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "编码"
+  },
+  {
+    "name": "bytesToStr",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "编码"
+  },
+  {
+    "name": "encodeURI",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "编码"
+  },
+  {
+    "name": "htmlFormat",
+    "tier": "A",
+    "priority": "P0",
+    "status": "planned",
+    "note": "编码"
+  },
+  {
+    "name": "t2s",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "文本"
+  },
+  {
+    "name": "s2t",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "文本"
+  },
+  {
+    "name": "timeFormatUTC",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "时间"
+  },
+  {
+    "name": "timeFormat",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "时间（S0 复核上调：覆盖 111 源）"
+  },
+  {
+    "name": "toNumChapter",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "文本"
+  },
+  {
+    "name": "randomUUID",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "标识"
+  },
+  {
+    "name": "androidId",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "标识"
+  },
+  {
+    "name": "md5Encode",
+    "tier": "A",
+    "priority": "P0",
+    "status": "planned",
+    "note": "摘要"
+  },
+  {
+    "name": "md5Encode16",
+    "tier": "A",
+    "priority": "P0",
+    "status": "planned",
+    "note": "摘要"
+  },
+  {
+    "name": "digestHex",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "摘要"
+  },
+  {
+    "name": "digestBase64Str",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "摘要"
+  },
+  {
+    "name": "HMacHex",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "摘要"
+  },
+  {
+    "name": "HMacBase64",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "摘要"
+  },
+  {
+    "name": "createSymmetricCrypto",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "加密"
+  },
+  {
+    "name": "createAsymmetricCrypto",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "加密"
+  },
+  {
+    "name": "createSign",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "加密"
+  },
+  {
+    "name": "aesDecodeToByteArray",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "aesDecodeToString",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "aesDecodeArgsBase64Str",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "aesBase64DecodeToByteArray",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "aesBase64DecodeToString",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "aesEncodeToByteArray",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "aesEncodeToString",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "aesEncodeToBase64ByteArray",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "aesEncodeToBase64String",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "aesEncodeArgsBase64Str",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "desDecodeToString",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "desBase64DecodeToString",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "desEncodeToString",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "desEncodeToBase64String",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "tripleDESDecodeStr",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "tripleDESDecodeArgsBase64Str",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "tripleDESEncodeBase64Str",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "tripleDESEncodeArgsBase64Str",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "弃用"
+  },
+  {
+    "name": "queryTTF",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "字体"
+  },
+  {
+    "name": "queryBase64TTF",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "字体"
+  },
+  {
+    "name": "replaceFont",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "字体"
+  },
+  {
+    "name": "put",
+    "tier": "A",
+    "priority": "P0",
+    "status": "planned",
+    "note": "AnalyzeRule 上下文"
+  },
+  {
+    "name": "getString",
+    "tier": "A",
+    "priority": "P0",
+    "status": "planned",
+    "note": "AnalyzeRule 上下文"
+  },
+  {
+    "name": "getStringList",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "AnalyzeRule 上下文"
+  },
+  {
+    "name": "getElement",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "AnalyzeRule 上下文"
+  },
+  {
+    "name": "getElements",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "AnalyzeRule 上下文"
+  },
+  {
+    "name": "setContent",
+    "tier": "A",
+    "priority": "P1",
+    "status": "planned",
+    "note": "AnalyzeRule 上下文"
+  },
+  {
+    "name": "refreshTocUrl",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "AnalyzeRule 上下文"
+  },
+  {
+    "name": "toURL",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "URL"
+  },
+  {
+    "name": "log",
+    "tier": "A",
+    "priority": "P0",
+    "status": "planned",
+    "note": "调试"
+  },
+  {
+    "name": "logType",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "调试"
+  },
+  {
+    "name": "toast",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "调试"
+  },
+  {
+    "name": "longToast",
+    "tier": "A",
+    "priority": "P2",
+    "status": "planned",
+    "note": "调试"
+  },
+  {
+    "name": "importScript",
+    "tier": "B",
+    "priority": "P0",
+    "status": "planned",
+    "note": "脚本"
+  },
+  {
+    "name": "cacheFile",
+    "tier": "B",
+    "priority": "P1",
+    "status": "planned",
+    "note": "缓存"
+  },
+  {
+    "name": "downloadFile",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "缓存"
+  },
+  {
+    "name": "getFile",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "文件"
+  },
+  {
+    "name": "readFile",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "文件"
+  },
+  {
+    "name": "readTxtFile",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "文件"
+  },
+  {
+    "name": "deleteFile",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "文件"
+  },
+  {
+    "name": "unzipFile",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "压缩"
+  },
+  {
+    "name": "un7zFile",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "压缩"
+  },
+  {
+    "name": "unrarFile",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "压缩"
+  },
+  {
+    "name": "unArchiveFile",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "压缩"
+  },
+  {
+    "name": "getTxtInFolder",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "压缩"
+  },
+  {
+    "name": "getZipStringContent",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "压缩"
+  },
+  {
+    "name": "getZipByteArrayContent",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "压缩"
+  },
+  {
+    "name": "getRarStringContent",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "压缩"
+  },
+  {
+    "name": "getRarByteArrayContent",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "压缩"
+  },
+  {
+    "name": "get7zStringContent",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "压缩"
+  },
+  {
+    "name": "get7zByteArrayContent",
+    "tier": "B",
+    "priority": "P2",
+    "status": "planned",
+    "note": "压缩"
+  },
+  {
+    "name": "webView",
+    "tier": "C",
+    "priority": "P1",
+    "status": "planned",
+    "note": "浏览器"
+  },
+  {
+    "name": "webViewGetSource",
+    "tier": "C",
+    "priority": "P2",
+    "status": "planned",
+    "note": "浏览器"
+  },
+  {
+    "name": "webViewGetOverrideUrl",
+    "tier": "C",
+    "priority": "P2",
+    "status": "planned",
+    "note": "浏览器"
+  },
+  {
+    "name": "startBrowser",
+    "tier": "C",
+    "priority": "P2",
+    "status": "planned",
+    "note": "浏览器"
+  },
+  {
+    "name": "startBrowserAwait",
+    "tier": "C",
+    "priority": "P2",
+    "status": "planned",
+    "note": "浏览器"
+  },
+  {
+    "name": "getVerificationCode",
+    "tier": "C",
+    "priority": "P2",
+    "status": "planned",
+    "note": "浏览器"
+  },
+  {
+    "name": "openUrl",
+    "tier": "C",
+    "priority": "P2",
+    "status": "planned",
+    "note": "浏览器"
+  }
+]

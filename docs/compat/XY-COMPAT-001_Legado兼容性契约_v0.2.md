@@ -3,13 +3,14 @@
 | 项目 | 内容 |
 |---|---|
 | 文档编号 | XY-COMPAT-001 |
-| 版本 | v0.1（Phase 0 专用草案） |
+| 版本 | v0.2（S0 语料与静态扫描回填版） |
 | 日期 | 2026-12-22 |
-| 状态 | 起草中 |
-| 关联文档 | XY-DESIGN-001 §2、§4.1–§4.2；XY-PLAN-001 S2；XY-PLAN-002（S0 语料/扫描统计回填本文件） |
-| v0.1 范围 | ① 分层语料与统计口径；② **A 档 `java.*` API 清单（S2 实现范围）**；③ 规则表达式用例骨架（S2 最小集）；④ 20 源登记模板与判定口径。B/C 档完整语义、Rhino 差异全量用例、C0–C4 验收清单在 v0.2 / v1.0 补齐 |
+| 状态 | 评审中（供 S2 使用；v0.1 草案已评审通过） |
+| 关联文档 | XY-DESIGN-001 §2、§4.1–§4.2；XY-PLAN-001 S2；XY-PLAN-002（S0 语料/扫描统计回填本文件）；S0 简报 `docs/plan/spike-reports/S0.md`；语料快照 `docs/compat/corpus/20261222-200/`；API 清单 `docs/compat/api-list.json` |
+| v0.1 范围 | ① 分层语料与统计口径；② **A 档 `java.*` API 清单（S2 实现范围）**；③ 规则表达式用例骨架（S2 最小集）；④ 20 源登记模板与判定口径 |
+| v0.2 变更 | 以 S0 语料快照 `20261222-200`（去重后全量 4458 条）回填：§2.1 分层实际数量、§2.3 API 频次 TOP20、§3.7 待核对清单更新；**新增 §3.8 上下文绑定语义**（`java` 在 `AnalyzeRule.evalJS` 中绑定为 AnalyzeRule 实例，实现 `JsExtensions` 并额外提供 `put/getString/getElements/getElement/getStringList/setContent/refreshTocUrl`）；A 档补 `queryBase64TTF` 与上下文方法；`timeFormat` 优先级 P2→P1；`Packages.java.*` 计入 Rhino 包对象访问而非宿主 API |
 
-> 依据：原版 `JsExtensions.kt`、`JsEncodeUtils.kt` 与规则实体类（见 §8）。文中"行为要点"是从源码摘录的**必须对齐的语义**；标注"待核对"的条目在 v0.2 前对照原版源码与真机行为补齐。
+> 依据：原版 `JsExtensions.kt`、`JsEncodeUtils.kt`、`AnalyzeRule.kt`、`AnalyzeUrl.kt` 与规则实体类（见 §8）。文中"行为要点"是从源码摘录的**必须对齐的语义**；标注"待核对"的条目对照原版源码与真机行为补齐。
 
 ---
 
@@ -19,7 +20,7 @@
 |---|---|---|---|
 | C0 | 数据互通 | 书源字段、规则组字段（见 DESIGN-001 §2.2） | v0.1 仅引用，详细映射在 XY-SPEC-001 |
 | C1 | 规则执行 | 规则表达式用例骨架（本文件 §4） | v0.1 骨架 |
-| C2 | 脚本执行 | `java.*` API 矩阵分级（本文件 §3） | **v0.1 重点：A 档** |
+| C2 | 脚本执行 | `java.*` API 矩阵分级（本文件 §3）＋上下文门面（§3.8） | **v0.2：A 档已按 S0 频次复核** |
 | C3 | 动态页面回退 | C 档 API 清单（本文件 §3.6） | v0.1 列清单，用例 v0.2 |
 | C4 | 外围互通 | 深链/WebDAV/Web 服务 | 不在本文件（XY-SPEC-001 负责） |
 
@@ -29,17 +30,21 @@
 
 ### 2.1 分层定义
 
-| 层 | 标签 | 判定条件（静态扫描 + 人工复核） | S0 快照数量 | S2 抽样数量 |
-|---|---|---|---|---|
-| 纯静态规则 | `STATIC` | 无 `<js>`/`@js:`，无 `java.` 调用 | ≥60 | 5 |
-| 含 JS 脚本 | `JS` | 含 `@js:` 或 `<js>`，使用 `java.*`（网络/编码类） | ≥60 | 8 |
-| JSON API | `JSON` | `searchUrl`/`exploreUrl` 指向 JSON 接口 + `@json:` 规则 | ≥25 | 3 |
-| 特殊编码 | `ENCODING` | 声明或检测到 GBK/GB18030/Big5 等非 UTF-8 | ≥25 | 1 |
-| WebView 依赖 | `WEBVIEW` | 使用 `java.webView*` / `startBrowser*` / `getVerificationCode` | ≥20 | 2 |
-| 登录/Cookie | `LOGIN` | `loginUrl` 非空或依赖 `java.getCookie` 且需持久化 | ≥10 | 1 |
-| 合计 | — | — | **≥200** | **20** |
+S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 7568 条 → 有效 7567 → 去重 4458 条）：
 
-> 分层可重叠；抽样时按"最高依赖层"归一（优先级 STATIC < JS < JSON < ENCODING < WEBVIEW < LOGIN）。S2 的 20 源构成必须与 PLAN-001 S2-A 一致（5 + 12 + 2 + 1 = 20，其中 12 = 8 JS + 3 JSON + 1 编码）。
+| 层 | 标签 | 判定条件（静态扫描 + 人工复核） | 全量可用 | 快照 200 条中的数量 | S2 抽样数量 |
+|---|---|---|---|---|---|
+| 纯静态规则 | `STATIC` | 无 `<js>`/`@js:`，无 `java.*` 调用 | 1761（39.50%） | 72 | 5 |
+| 含 JS 脚本 | `JS` | 含 `@js:` 或 `<js>`，或调用 `java.*`（非 WebView 类） | 1229（27.57%） | 69 | 8 |
+| JSON API | `JSON` | `searchUrl`/`exploreUrl` 指向 JSON 接口 + `@json:` 规则 | 7（0.16%） | 7 | 3 |
+| 特殊编码 | `ENCODING` | 声明或检测到 GBK/GB18030/Big5 等非 UTF-8 | 989（22.18%） | 32 | 1 |
+| WebView 依赖 | `WEBVIEW` | 使用 `java.webView*` / `startBrowser*` / `getVerificationCode` | 7（0.16%） | 7 | 2 |
+| 登录/Cookie | `LOGIN` | `loginUrl` 非空或 `loginUi` 非空；或依赖 `java.getCookie` 且需持久化 | 465（10.43%） | 13 | 1 |
+| 合计 | — | — | **4458** | **200** | **20** |
+
+> 分层可重叠；主标签按"最高依赖层"归一（优先级 STATIC < JS < JSON < ENCODING < WEBVIEW < LOGIN），`strata_all` 保留全部命中。S2 的 20 源构成必须与 PLAN-001 S2-A 一致（5 + 12 + 2 + 1 = 20，其中 12 = 8 JS + 3 JSON + 1 编码）。
+>
+> **S0 发现**：JSON 与 WEBVIEW 在真实语料中极稀缺（各 7 条，0.16%），沙盒配额 `JSON:25 / WEBVIEW:20` 无法满足，manifest 的 `shortfalls` 记为 JSON 18、WEBVIEW 13，由剩余语料确定性补齐；S2 所需 JSON 3 条、WEBVIEW 2 条在 7 条中可满足。另：含 JS 的源 1899 条（42.6%）但**调用 `java.*` 的仅 720 条（16.2%）**——多数 JS 只做字符串/JSON 处理，宿主 API 面比预期窄。
 
 ### 2.2 每条源登记字段（快照 manifest 与 S2 报告共用）
 
@@ -59,8 +64,35 @@
 
 字段：`api_name`、`sources_total`、`sources_with_call`、`call_sites`、`stratum_breakdown`、`priority`（P0/P1/P2，按覆盖源数排序）。
 
-- 覆盖源数 TOP20 的方法 → 在 S2 中必须全部实现（PLAN-001 S2-B 的 20/20 门槛）。
-- 本文件 §3 的"优先级"列在 S0 数据回来后按此表复核一次（允许上调，不上调实现范围）。
+**S0 实测 TOP20（全量 4458 条；完整表见 `docs/compat/corpus/20261222-200/scan.md` §4 与 `api-freq.json`）**
+
+| # | API | 覆盖源数 | 调用点 | 档位/优先级 | 备注 |
+|---|---|---|---|---|---|
+| 1 | `ajax` | 401 | 792 | A / P0 | |
+| 2 | `put` | 230 | 723 | A / P0 | **AnalyzeRule 上下文方法**（§3.8） |
+| 3 | `get` | 200 | 801 | A / P1 | 名字合并：网络 `get(url, headers)` 与 `AnalyzeRule.get(key)` |
+| 4 | `getString` | 162 | 393 | A / P0 | AnalyzeRule 上下文 |
+| 5 | `timeFormat` | 111 | 192 | A / P1（P2 上调） | |
+| 6 | `log` | 69 | 163 | A / P0 | |
+| 7 | `getElements` | 61 | 98 | A / P1 | AnalyzeRule 上下文 |
+| 8 | `base64Decode` | 47 | 64 | A / P0 | |
+| 9 | `md5Encode` | 46 | 598 | A / P0 | |
+| 10 | `aesBase64DecodeToString` | 33 | 51 | A / P2（已弃用） | 存量源仍在用，S2 需实现 |
+| 11 | `setContent` | 31 | 47 | A / P1 | AnalyzeRule 上下文 |
+| 12 | `getElement` | 24 | 40 | A / P1 | AnalyzeRule 上下文 |
+| 13 | `encodeURI` | 20 | 65 | A / P1 | |
+| 14 | `getStringList` | 19 | 36 | A / P1 | AnalyzeRule 上下文 |
+| 15 | `base64DecodeToByteArray` | 12 | 172 | A / P1 | |
+| 16 | `base64Encode` | 12 | 36 | A / P0 | |
+| 17 | `toast` | 12 | 22 | A / P2 | |
+| 18 | `post` | 9 | 9 | A / P0 | |
+| 19 | `refreshTocUrl` | 9 | 9 | A / P2 | AnalyzeRule 上下文 |
+| 20 | `toNumChapter` | 7 | 18 | A / P2 | |
+
+- 覆盖源数 TOP20 的方法 → 在 S2 中必须全部实现（PLAN-001 S2-B 的 20/20 门槛）；其中 `aesBase64DecodeToString`、`toast`、`refreshTocUrl`、`toNumChapter` 原为 P2，S0 后进入必测清单。
+- A 档 P0 12/12 全部出现；B 档 P0 仅 `importScript` 未出现（0 源），S2 可后置验证。未列入契约的 `java.*` 名 2 个：`base64Decoder`（1 源）、`refreshBookUrl`（1 源）——低频，留待 S2 抽到再核对。
+- Rhino 包对象访问：`Packages.java.*` 命中 512 处、`importClass` 7 处，共 43 源（0.96%）；未见直接 `java.<pkg>.*`（不带 `Packages.` 前缀）的用法。`java.util/lang/security/io/net` 等包名不再计为宿主 API。
+- 优先级复核只上调 `timeFormat`（P2→P1）；新增 API 见 §3.5 与 §3.8，并同步到 `docs/compat/api-list.json`（92 项）。
 
 ---
 
@@ -73,7 +105,7 @@
 | A-N1 | `java.ajax(url)` | `ajax(url: Any): String?` | 入参若为 List 取首元素；走 `AnalyzeUrl`（带当前书源 header/cookie）；**成功返回 body，失败返回异常堆栈字符串而不抛出** | P0 | JS-001 |
 | A-N2 | `java.ajaxAll(urlList)` | `ajaxAll(Array<String>): Array<StrResponse>` | 按全局线程数并发请求；返回 `StrResponse` 数组；元素字段至少含 `body`、`url`（完整字段 v0.2 核对） | P1 | JS-002 |
 | A-N3 | `java.connect(url)` / `java.connect(url, headerJson)` | `connect(String): StrResponse`；`connect(String, String?): StrResponse` | 第二个参数是 JSON 字符串形式的 header Map；失败同样返回带异常信息的响应对象 | P0 | JS-003 |
-| A-N4 | `java.get(url, headers)` | `get(String, Map): Connection.Response` | 基于 Jsoup：**不跟随重定向、忽略 Content-Type、宽松 SSL、受源限速**；用于拦截 302/Location 与取原始响应头 | P1 | JS-004 |
+| A-N4 | `java.get(url, headers)` | `get(String, Map): Connection.Response` | 基于 Jsoup：**不跟随重定向、忽略 Content-Type、宽松 SSL、受源限速**；用于拦截 302/Location 与取原始响应头。**同名分派**：`AnalyzeRule.get(key)`（1 参）返回变量，见 §3.8 | P1 | JS-004 |
 | A-N5 | `java.head(url, headers)` | `head(String, Map): Connection.Response` | 同 A-N4，HEAD 方法，无 body | P2 | JS-005 |
 | A-N6 | `java.post(url, body, headers)` | `post(String, String, Map): Connection.Response` | 同 A-N4，POST + 请求体 | P0 | JS-006 |
 | A-N7 | `java.getCookie(tag)` / `java.getCookie(tag, key)` | `getCookie(String, String?): String` | 按源 key（tag）读持久 Cookie；带 key 读单项；与 `enabledCookieJar` 联动 | P0 | JS-007 |
@@ -93,7 +125,7 @@
 | A-E6 | `java.encodeURI(str)` / `(str, enc)` | `String` | URLEncoder 语义（空格→`+`）；失败返回空串 | P1 | JS-015 |
 | A-E7 | `java.htmlFormat(str)` | `String` | 保图格式化：保留段落/图片，去脚本样式，转纯文本 | P0 | JS-016 |
 | A-E8 | `java.t2s(text)` / `java.s2t(text)` | `String` | 简繁互转 | P1 | JS-017 |
-| A-E9 | `java.timeFormat(time)` / `java.timeFormatUTC(time, format, sh)` | `String` | 毫秒时间戳格式化；UTC 版本带时区偏移小时数 `sh` | P2 | JS-018 |
+| A-E9 | `java.timeFormat(time)` / `java.timeFormatUTC(time, format, sh)` | `String` | 毫秒时间戳格式化；UTC 版本带时区偏移小时数 `sh` | P1（S0 上调：覆盖 111 源） | JS-018 |
 | A-E10 | `java.toNumChapter(s)` | `String?` | 章节数字规范化（如"第1234章"→数字不转换，仅规范化数字串；按原版 `toNumChapter` 行为） | P2 | JS-019 |
 | A-E11 | `java.randomUUID()` / `java.androidId()` | `String` | 平台标识；`androidId` 在桌面端返回稳定设备标识（迁移策略 v0.2） | P2 | JS-020 |
 
@@ -123,7 +155,7 @@
 
 | # | 方法 | 行为要点 | 优先级 | S2 |
 |---|---|---|---|---|
-| A-F1 | `java.queryTTF(data[, useCache])` / `java.replaceFont(text, errorTTF, correctTTF[, filter])` | 解析 TTF 字形映射并替换错字；`filter=true` 删除错误字体中不存在的字符 | P2 | 记录，不强制 |
+| A-F1 | `java.queryTTF(data[, useCache])` / `java.queryBase64TTF(data)` / `java.replaceFont(text, errorTTF, correctTTF[, filter])` | 解析 TTF 字形映射并替换错字；`queryBase64TTF` 为 base64 编码字体的入口（S0 在 `JsExtensions.kt` 第 802 行核对到）；`filter=true` 删除错误字体中不存在的字符 | P2 | 记录，不强制 |
 | A-F2 | `java.toURL(url[, baseUrl])` | 返回 JsURL 对象（相对路径解析；具体方法 v0.2 核对） | P2 | 记录 |
 | A-F3 | `java.log(msg)` / `java.logType(any)` / `java.toast(msg)` / `java.longToast(msg)` | 日志写入调试记录并返回 `msg`；`logType` 输出类型名；toast 回传 UI | P0（log）/P2（其余） | JS-027 |
 
@@ -138,16 +170,38 @@
 | `java.getVerificationCode(imageUrl)` | 弹图片验证码等待输入 | v0.2（需 UI） |
 | `java.openUrl(url[, mimeType])` | 经确认弹窗后打开外部链接 | v0.2 |
 
-### 3.7 待核对清单（v0.2 完成，负责人：兼容性规格维护）
+### 3.7 待核对清单（状态更新于 v0.2，负责人：兼容性规格维护）
 
-| 项 | 说明 | 完成时点 |
+| 项 | 说明 | 状态 / 完成时点 |
 |---|---|---|
-| 宿主全局对象 | `source`、`book`、`chapter`、`cache`、`cookie` 的精确属性/方法（如源级变量 `putVariable/getVariable`、`book.name/author/bookUrl`） | S2 前（对照原版 `JsRuntime`/实体与真机打印） |
-| `StrResponse` / `Connection.Response` JS 可见接口 | 属性与方法列表、`headers` 的形态 | S2 中 |
-| `JsURL` 对象方法 | 属性（`url`/`path`/`query` 等） | v0.2 |
-| `bookSource` 上下文注入 | `searchKey`、`searchPage`、`page`、`result`、`title`、`src`、`baseUrl` 在各阶段的注入时点与默认值 | S2 中 |
-| Rhino 扩展语法 | `for each`、`importClass`、`Packages.`、`Java.type`、E4X 的语料命中统计与改写规则 | v0.2（取 S0 统计） |
-| `jsLib` 与脚本拼接 | 预置库的加载顺序与作用域 | S2 中 |
+| 宿主全局对象 | `source`、`book`、`chapter`、`cache`、`cookie` 的精确属性/方法（如源级变量 `putVariable/getVariable`、`book.name/author/bookUrl`） | ◐ S0 已核对上下文绑定名（§3.8）；剩余逐个对象的属性/方法 → S2 前 |
+| `StrResponse` / `Connection.Response` JS 可见接口 | 属性与方法列表、`headers` 的形态 | ☐ S2 中 |
+| `JsURL` 对象方法 | 属性（`url`/`path`/`query` 等） | ☐ S2 中 |
+| 各阶段上下文注入 | `searchKey`、`searchPage`、`page`、`result`、`title`、`src`、`baseUrl` 在各阶段的注入时点与默认值 | ◐ 绑定名已核对（§3.8）；各阶段默认值 → S2 中 |
+| Rhino 扩展语法 | `for each`、`importClass`、`Packages.`、`Java.type`、E4X 的语料命中统计与改写规则 | ◐ 已统计：43 源、519 处（`Packages.` 512、`importClass` 7；`for_each` / `Java.type` / E4X 0 处）；改写策略 → S2 验证 |
+| `jsLib` 与脚本拼接 | 预置库的加载顺序与作用域 | ☐ S2 中 |
+| 未列明方法 | `base64Decoder`（1 源）、`refreshBookUrl`（1 源） | ☐ 低频；S2 抽到再核对，暂不纳入 api-list |
+
+### 3.8 上下文绑定语义（S0 核对原版源码的发现，重要）
+
+原版 `AnalyzeRule.evalJS` 中：`bindings["java"] = this`（`AnalyzeRule` 实例，声明为 `class AnalyzeRule(...) : JsExtensions`），同时绑定 `cookie`、`cache`、`source`、`book`、`result`、`baseUrl`、`chapter`、`title`、`src`、`nextChapterUrl`、`rssArticle`。`AnalyzeUrl.evalJS` 同样把 `java` 绑定为自身（`AnalyzeUrl` 也实现 `JsExtensions`，并提供 `put/get`）。因此：
+
+- **`java` 不是固定的工具对象，而是按阶段注入的上下文门面**：`@js:` 规则求值时 `java` = `AnalyzeRule`（`JsExtensions` 全部方法 + `put` `get` `getString` `getStringList` `getElement` `getElements` `setContent` `refreshTocUrl` 等，定义在 `AnalyzeRule.kt`）；`searchUrl`/`exploreUrl` 求值时 `java` = `AnalyzeUrl`（`JsExtensions` + `put/get`）；其他入口（登录校验、封面解密等）的绑定需在 S2 逐个打印确认。
+- 对 `xy-js` 的要求：宿主按两层实现——基础 `JsExtensions` 垫片 + 各阶段上下文扩展；`put`（230 源，第 2 高）与 `getString`（162 源，第 4 高）为 S2 必做。
+- 同名 `get`：`AnalyzeRule.get(key)`（1 参，取变量）与 `JsExtensions.get(url, headers)`（2 参，HTTP）按参数形态分派；静态扫描按名字合并统计（200 源）。
+- Rhino JDK 包访问（`Packages.java.lang.*` 等，43 源）不是宿主 API：最小兼容策略（少量等价内建或预处理改写）在 S2 验证。
+
+#### 3.8.1 AnalyzeRule 上下文方法（S0 新增，已核对 `AnalyzeRule.kt` / `AnalyzeUrl.kt`）
+
+| # | 方法 | 原版签名（摘要） | 行为要点 | 优先级 | 覆盖源数（S0） |
+|---|---|---|---|---|---|
+| A-X1 | `java.put(key, value)` | `put(key: String, value: String): String` | 依次写 `chapter` → `book` → `ruleData` → `source` 变量（取首个非空对象）；返回 `value` | P0 | 230 |
+| A-X2 | `java.getString(rule[, mContent, isUrl])` | `fun getString(ruleStr: String?, mContent: Any? = null, isUrl: Boolean = false): String` | 用当前 `AnalyzeRule` 求值一条规则并返回字符串 | P0 | 162 |
+| A-X3 | `java.getElements(rule)` / `java.getElement(rule)` | 返回 `List<Any>` / `Any?` | 求值规则返回节点/元素列表或单个元素 | P1 | 61 / 24 |
+| A-X4 | `java.getStringList(rule[, mContent, isUrl])` | 返回 `List<String>?` | 求值规则返回字符串列表 | P1 | 19 |
+| A-X5 | `java.setContent(content[, baseUrl])` | `setContent(content: Any?, baseUrl: String? = null): AnalyzeRule` | 重设当前解析内容与 baseUrl，返回自身可链式调用 | P1 | 31 |
+| A-X6 | `java.refreshTocUrl()` | `fun refreshTocUrl()` | 刷新目录地址（`AnalyzeRule` 上下文） | P2 | 9 |
+| A-X7 | 变量读取 `java.get(key)` | `get(key: String): String` | 特例：`"bookName"` → 书名、`"title"` → 章节标题；否则依次查 chapter/book/ruleData/source 变量 | P1 | 与网络 `get` 合并统计（200） |
 
 ---
 
@@ -204,8 +258,8 @@
 
 | 版本 | 触发时点 | 增加内容 |
 |---|---|---|
-| v0.2 | S0 快照与频次表交付后（D5–D7） | 补齐 §3.7 待核对表；更新优先级；补全 B 档与 C 档的签名/语义表；R 系列用例的 `@css`/`@xpath`/`@put@get` 等 |
-| v0.2 | S2 结束后（D10–D12） | 写入 20 源结果与失败归因；补充实测发现的 Rhino 差异；确认 C2 实现清单冻结 |
+| v0.2 ✅ | S0 快照与频次表交付后（D5） | **已完成（本版）**：§2.1 分层实际数量；§2.3 TOP20 频次与优先级复核；§3.7 待核对更新；§3.8 上下文绑定语义与 AnalyzeRule 上下文方法；A 档补 `queryBase64TTF`；`api-list.json` 92 项 |
+| v0.3 | S2 结束后（D10–D12） | 写入 20 源结果与失败归因；补充 `source/book/chapter/cache/cookie` 精确方法、`StrResponse`/`JsURL` 接口、各阶段注入默认值；Rhino 改写结论；冻结 C2 实现清单；R 系列用例 fixture（`@css`/`@xpath`/`@put@get`） |
 | v1.0 | Phase 1a 前 | 完整 A/B/C 档矩阵 + 规则 BNF + C0–C4 验收用例清单 + 语料统计附录 |
 
 ---
@@ -220,9 +274,13 @@
 1. `JsExtensions.kt`（网络、编码、文件、字体、浏览器交互 API 的权威定义）：https://github.com/Rimchars/legado/blob/master/app/src/main/java/io/legado/app/help/JsExtensions.kt
 2. `JsEncodeUtils.kt`（摘要、HMAC、对称/非对称加密、签名）：https://github.com/Rimchars/legado/blob/master/app/src/main/java/io/legado/app/help/JsEncodeUtils.kt
 3. 规则实体类（SearchRule / ExploreRule / BookInfoRule / TocRule / ContentRule）：https://github.com/Rimchars/legado/tree/master/app/src/main/java/io/legado/app/data/entities/rule
+4. `AnalyzeRule.kt`（`java` 上下文绑定、`put/getString/getElements/getElement/getStringList/setContent/refreshTocUrl`）：https://github.com/Rimchars/legado/blob/master/app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeRule.kt
+5. `AnalyzeUrl.kt`（`searchUrl`/`exploreUrl` 场景的 `java` 绑定与 `evalJS`）：https://github.com/Rimchars/legado/blob/master/app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt
+6. 本项目产物：`docs/compat/api-list.json`（API 清单 92 项）、`docs/compat/corpus/20261222-200/`（快照 manifest + 扫描报告 + API 频次）、`docs/plan/spike-reports/S0.md`（S0 简报）
 
 ## 9. 变更记录
 
 | 日期 | 版本 | 变更内容 | 变更人 |
 |---|---|---|---|
 | 2026-12-22 | v0.1 | 初版：分层语料口径、A 档 API 矩阵（网络/编码/摘要加密/字体/日志）、B 档最小集、C 档清单、20 条规则用例骨架、20 源登记模板、v0.2 待办 | 项目负责人 |
+| 2026-12-22 | v0.2 | S0 回填：全量 4458 条语料的分层实际数量与 TOP20 API 频次；新增 §3.8 上下文绑定语义与 7 个 AnalyzeRule 上下文方法（put/getString 等进入 A 档 P0/P1）；补 `queryBase64TTF`；`timeFormat` 上调 P1；Rhino `Packages.java.*` 与宿主 API 分离统计；待核对清单更新；v0.3 待办 | 项目负责人 |
