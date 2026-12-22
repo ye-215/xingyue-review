@@ -68,7 +68,7 @@
 | XY-ADR-0002 | 核心语言路线：全 Rust 核心 + Go 仅用于兼容性工具链 | 已接受 | 2026-12-22 | `XY-ADR-0002_核心语言路线_全Rust核心与Go工具链_v1.0.md` | XY-DESIGN-001 §3；XY-PLAN-002 |
 | XY-ADR-0005 | 排版与渲染后端：Parley/HarfRust 整形 + vello_cpu 优先，tiny-skia+swash 回退 | 已接受（K40 v2 达标） | 2026-12-22 | `XY-ADR-0005_排版与渲染后端_Parley与vello_cpu优先_v1.0.md` | XY-DESIGN-001 §4.3/§5；XY-PLAN-001 S3；XY-SPEC-002 v0.1 |
 | XY-ADR-0006 | EPUB 解析路线：自研受控最小解析器，不引入 ebook-rs | 已接受（待 G1 确认） | 2026-12-22 | `XY-ADR-0006_EPUB解析路线_受控最小解析器_v1.0.md` | XY-PLAN-001 S4；XY-SPIKE-S4 |
-| XY-ADR-0008 | 书源规则引擎：外部保留 Legado 方言，内部引入 XY-IR（Phase 1 实施） | 已接受 | 2026-12-22 | `XY-ADR-0008_规则引擎_外部Legado与内部XY-IR_v1.0.md` | XY-DESIGN-001 §4.1；XY-COMPAT-001 v0.4；XY-SPEC-005 |
+| XY-ADR-0008 | 书源规则引擎：外部保留 Legado 方言，内部引入 XY-IR（方向已接受；实施待定，项目完成后） | 已接受（实施待定） | 2026-12-22 | `XY-ADR-0008_规则引擎_外部Legado与内部XY-IR_v1.0.md` | XY-DESIGN-001 §4.1；XY-COMPAT-001 v0.4；XY-SPEC-005 |
 | XY-ADR-0009 | S2 验收口径修订：C2 范围收敛 + 引擎确定性/站点观察双层判定 | 已接受 | 2026-12-22 | `XY-ADR-0009_S2验收口径修订_C2范围收敛_v1.0.md` | XY-PLAN-001 §2/§6；XY-COMPAT-001 v0.4；XY-SPIKE-S2 §13 |
 
 ### 3.1 规划中、待触发时撰写的 ADR

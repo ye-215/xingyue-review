@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-SPEC-005 |
 | 版本 | v0.1（Phase 1 实施基线草案） |
-| 状态 | 评审中（ADR-0008 已接受） |
+| 状态 | 待定（方向已接受；项目完成后实施，用户 2026-12-22 决定） |
 | 关联 | XY-ADR-0008；XY-COMPAT-001 v0.4；XY-SPIKE-S2；XY-SPIKE-S2-USER-FULL |
 
 ## 1. 目标与范围
@@ -72,10 +72,12 @@ XY YAML/JSON pipeline（可选、后置）─► XyNativeFront ─────�
 
 | 阶段 | 内容 | 验收 |
 |---|---|---|
-| M1（Phase 1 1a） | `crates/xy-rule` IR 模型 + LegadoFront 主体（Select/Replace/Alt/Concat/Template/Js/Put/Get） | 通过 R-01–R-08 与 S2 selftest 等价用例 |
+| M1（项目完成后） | `crates/xy-rule` IR 模型 + LegadoFront 主体（Select/Replace/Alt/Concat/Template/Js/Put/Get） | 通过 R-01–R-08 与 S2 selftest 等价用例 |
 | M2 | 类型化执行器 + 选择器缓存 + 诊断 + 预算 | 399 源离线回放有阶段归因；性能不劣于基线 |
 | M3 | 影子运行 + 回退开关 | 灰度可回退，差异可追踪 |
 | M4（可选） | XyNativeFront（YAML/JSON pipeline） | 单独评审，不影响 Legado 承诺 |
+
+> 实施时点：**待定，项目完成后启动**；当前规范冻结备查，不进入 Phase 1 计划。
 
 ## 8. 待定项
 

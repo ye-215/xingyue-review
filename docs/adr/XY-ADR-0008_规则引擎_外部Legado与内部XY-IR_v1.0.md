@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-ADR-0008 |
 | 日期 | 2026-12-22 |
-| 状态 | 已接受（Phase 1 实施，当前阶段先落规范与兼容基线） |
+| 状态 | 已接受（方向）；**实施时点待定——项目完成后实现**（用户 2026-12-22 决定，当前仅保留规范与兼容基线，不占用 Phase 1） |
 | 决策者 | 项目负责人 |
 | 关联文档 | XY-DESIGN-001 §4.1；XY-COMPAT-001 v0.4；XY-SPEC-005 v0.1；XY-SPIKE-S2；XY-SPIKE-S2-USER-FULL |
 
@@ -27,13 +27,13 @@
 ## 决策
 
 1. **外部兼容不变**：Legado 3.x 书源 JSON 与规则方言（`@css`/`@xpath`/`@json`/默认 Jsoup 语法、`##替换`、`||` 回退、`&&` 合并、模板 `{{}}`、`@js:`/`<js>`、`@put/@get` 等）作为**长期稳定的一等输入**，不要求用户改源。
-2. **内部新增 XY-IR（`xy-rule` crate，Phase 1 落地）**：多前端 → 统一 IR → 类型化执行器。
+2. **内部新增 XY-IR（`xy-rule` crate，项目完成后实施，当前待定）**：多前端 → 统一 IR → 类型化执行器。
    - 前端：`LegadoFront`（唯一承诺兼容的前端）；`XyNativeFront`（YAML/JSON pipeline，**可选**，仅在 IR/执行器稳定后提供，不作为存量替代）。
    - IR 节点：`Pipeline`、`Step::{Select,Prop,Map,Filter,Alt,Concat,Replace,Template,Js,Put,Get}`、`GroupPlan`（列表/目录/正文/搜索的字段分组与阶段默认值）。
    - 值模型：`Value::{Text,Json,Nodes,Html,List,Bytes}`；`Select` 支持 Css/XPath/JsonPath/LegacyDom/RegexList；一次响应只解析一次 DOM/JSON，选择器预编译并缓存。
    - 执行上下文带阶段（search/explore/detail/toc/content）、变量表、取消令牌、超时与资源预算；错误模型保留 Legado 兼容的可观察结果，同时附结构化诊断（阶段/字段/规则片段/响应前 2KB）。
 3. **可用性保障（验收门槛）**：
-   - Phase 1 只上线「Legado 前端 + XY-IR 执行器」；以**原版 Legado（K40/桌面）为 oracle** + 离线 fixtures 做差分（R-01–R-08 扩展），差异逐项归因。
+   - 实施时（项目完成后）只上线「Legado 前端 + XY-IR 执行器」；以**原版 Legado（K40/桌面）为 oracle** + 离线 fixtures 做差分（R-01–R-08 扩展），差异逐项归因。
    - S2 harness 保留为参考实现；XY-IR 先影子运行，不一致时回退旧路径并记录诊断；稳定后再切换主路径。
    - 性能门禁沿用 S2 实测基线（空脚本/典型规则 P90、取消延迟、RSS、ajax 宿主开销），不得回退。
    - 静态能力分析标注 `JS`/`WebView`/`TTF` 等风险，源诊断可直接展示"失效原因 + 可修字段"。
@@ -48,14 +48,15 @@
 ## 后果
 
 - **正面**：一份引擎同时承接存量与未来原生规则；诊断与测试可复用；性能优化有统一入口；书源失效排查成本下降。
-- **负面 / 成本**：Phase 1 1a 需投入 Legado 前端编译器、IR 执行器、差分 fixtures 与回退开关；需维护原版 Legado oracle 对比环境。
+- **负面 / 成本**：项目完成后需投入 Legado 前端编译器、IR 执行器、差分 fixtures 与回退开关；需维护原版 Legado oracle 对比环境；在此之前规则能力沿用现有 Legado 兼容实现。
 - **后续行动**：
-  - Phase 1 1a：落地 `crates/xy-rule`（XY-IR 模型 + Legado 前端 + 执行器 + 缓存/诊断），先通过 R-01–R-08 扩展 fixture 与 S2 自测等价用例。
-  - Phase 1 1a：接入 S2 用户库可达源离线回放，报告 PASS/PARTIAL/FAIL 与失败阶段分布；影子运行 + 回退。
-  - Phase 1 1b：接入 WebView 桥后补 C3；原生 YAML 前端在设计稳定后另行评审。
+  - **待定（项目完成后）**：落地 `crates/xy-rule`（XY-IR 模型 + Legado 前端 + 执行器 + 缓存/诊断），先通过 R-01–R-08 扩展 fixture 与 S2 自测等价用例。
+  - **待定（项目完成后）**：接入 S2 用户库可达源离线回放，报告 PASS/PARTIAL/FAIL 与失败阶段分布；影子运行 + 回退。
+  - C3（WebView 等）与原生 YAML 前端按各自条件另行评审。
 
 ## 修订记录
 
 | 日期 | 说明 |
 |---|---|
-| 2026-12-22 | v1.0 初版并接受（用户确认加入项目，后续阶段实现） |
+| 2026-12-22 | v1.0 初版并接受方向（用户确认加入项目） |
+| 2026-12-22 | v1.1 按用户决定：实施时点待定，项目完成后实现，不占用 Phase 1 |

@@ -427,5 +427,5 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 
 ### 11.5 后续
 
-- XY-IR 落地后以本契约为差分基线；R-02 XPath 与 `js_template_expr` 为 Phase 1 1a 必测项。
+- XY-IR 实施时点待定（项目完成后，见 ADR-0008 v1.1）；落地后以本契约为差分基线；R-02 XPath 与 `js_template_expr` 列入后续规则测试项。
 - T3 原版 Legado 对照（2026-12-29 前）保留为 Phase 1 兼容性验证行动项。
