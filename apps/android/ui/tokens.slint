@@ -1,38 +1,46 @@
-// 星阅 UI Token（对齐 XY-DESIGN-002 v0.2 / 原型 v0.7 暖纸色系）
-// Slint 侧只读使用；阅读正文色板仍由 xy-render 独立管理。
+// 星阅 UI Token（对齐 XY-DESIGN-003 v0.4 MD3 浅色角色；阅读正文色板由 xy-render 独立管理）
 export global XyTokens {
-    // MD3 语义色（浅色）
-    out property <color> primary: #355685;
+    // 主色与强调（种子 #3F5F90）
+    out property <color> primary: #3f5f90;
     out property <color> on-primary: #ffffff;
-    out property <color> primary-container: #d7e3f8;
-    out property <color> on-primary-container: #16325b;
-    out property <color> secondary: #7c5c2f;
-    out property <color> secondary-container: #f2e1c2;
-    out property <color> tertiary: #4b6657;
-    out property <color> tertiary-container: #cde9d8;
-    out property <color> error-container: #f9dedc;
-    out property <color> on-error-container: #410e0b;
+    out property <color> primary-container: #d7e3ff;
+    out property <color> on-primary-container: #0b1e3a;
+    out property <color> secondary: #565e71;
+    out property <color> secondary-container: #dae2f9;
+    out property <color> on-secondary-container: #131c2b;
+    out property <color> tertiary: #715573;
+    out property <color> tertiary-container: #fbd8fb;
+    out property <color> on-tertiary-container: #2a172d;
+    out property <color> error: #ba1a1a;
+    out property <color> error-container: #ffdad6;
+    out property <color> on-error-container: #410002;
     out property <color> success: #2e6b4f;
 
-    // 表面阶梯
-    out property <color> surface: #f7f4ee;
-    out property <color> on-surface: #23221e;
-    out property <color> surface-lowest: #fffdf9;
-    out property <color> surface-low: #f1ece4;
-    out property <color> surface-container: #ece7dd;
-    out property <color> surface-high: #ece6db;
-    out property <color> surface-highest: #e5ded1;
-    out property <color> on-surface-variant: #5f5a50;
-    out property <color> outline: #8e877a;
-    out property <color> outline-variant: #d7d0c2;
+    // 表面阶梯（暖纸中性）
+    out property <color> surface: #fbf8f5;
+    out property <color> on-surface: #1b1c1e;
+    out property <color> surface-lowest: #ffffff;
+    out property <color> surface-low: #f5f2ef;
+    out property <color> surface-container: #efece8;
+    out property <color> surface-high: #e9e6e2;
+    out property <color> surface-highest: #e4e1dd;
+    out property <color> on-surface-variant: #43474e;
+    out property <color> outline: #73777f;
+    out property <color> outline-variant: #c3c7cf;
+    out property <color> inverse-surface: #303033;
+    out property <color> inverse-on-surface: #f2f0f4;
+    out property <color> scrim: #52000000;
 
     // 阅读外壳（阅读页由 xy-render 页图负责正文配色）
     out property <color> reader-chrome: #1a1917;
     out property <color> reader-chrome-2: #24221f;
 
-    // 形状与尺寸
-    out property <length> nav-height: 72px;
+    // 形状与尺寸（MD3 规范）
+    out property <length> nav-height: 80px;
+    out property <length> radius-small: 8px;
     out property <length> radius-card: 16px;
+    out property <length> radius-group: 20px;
+    out property <length> radius-sheet: 28px;
     out property <length> radius-control: 12px;
     out property <length> page-padding: 16px;
 }

@@ -11,8 +11,8 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use xy_domain::{Book, BookSource, CancelToken, JsEvaluator, PageFrame};
 use xy_js::QuickJsEvaluator;
 use xy_local::LocalOpenOptions;
-pub use xy_reader::{ReaderViewModel, RenderTheme};
 use xy_reader::{LayoutOptions, LocalBookSource, ReaderConfig, ReadingService};
+pub use xy_reader::{ReaderViewModel, RenderTheme};
 use xy_source::{SearchBatchOptions, SourceEngine};
 use xy_storage::Storage;
 
@@ -23,12 +23,15 @@ pub const DB_FILENAME: &str = "xingyue.db";
 pub const THEME_SETTING_KEY: &str = "reader_theme";
 pub const BACK_CONFIRM_WINDOW_MS: u64 = 2500;
 pub const SHOW_HOME_SETTING_KEY: &str = "ui_show_home";
+pub const SHELF_PREFS_SETTING_KEY: &str = "ui_shelf_prefs";
+pub const WEB_SERVICE_SETTING_KEY: &str = "ui_web_service";
 /// 主页面索引（与 Slint `tab-index` 对应；阅读页不是页签）
+/// 顺序固定：书架 / 发现 / 订阅 / 首页（可隐藏）/ 我的
 pub const TAB_SHELF: i32 = 0;
 pub const TAB_DISCOVER: i32 = 1;
 pub const TAB_SUBSCRIBE: i32 = 2;
-pub const TAB_SETTINGS: i32 = 3;
-pub const TAB_HOME: i32 = 4;
+pub const TAB_HOME: i32 = 3;
+pub const TAB_MINE: i32 = 4;
 pub const SAMPLE_BOOK_TEXT: &str = include_str!("../assets/sample_book.txt");
 /// 与 T17/T18 验证一致的全字库测试字体；单字体限制沿用 xy-text / xy-render。
 pub const FONT_DATA: &[u8] = include_bytes!("../../../assets/fonts/XingYueTestSans.otf");
@@ -84,6 +87,8 @@ pub struct ShelfBook {
     pub subtitle: String,
     pub progress: String,
     pub local_path: Option<String>,
+    /// 未读章节提示：尚无进度且书本有章节时为 1，否则 0（后续接入章节级未读后细化）。
+    pub unread: i32,
 }
 
 /// 读取书架：书名/来源/章数/进度；按 storage 返回顺序（last_refresh DESC）。
@@ -101,10 +106,21 @@ pub fn load_shelf(storage: &Storage) -> Vec<ShelfBook> {
             xy_domain::BookOrigin::Online => "在线",
         };
         let subtitle = format!("{} · {} 章 · {}", origin, book.total_chapters, book.author);
+        let unread = if progress.is_none() && book.total_chapters > 0 {
+            1
+        } else {
+            0
+        };
         let progress_text = match progress {
             Some(p) => {
-                let title = p.chapter_title.unwrap_or_else(|| format!("第 {} 章", p.anchor.chapter_idx + 1));
-                format!("已读 {:.0}% · {}", (p.percent * 100.0).clamp(0.0, 100.0), title)
+                let title = p
+                    .chapter_title
+                    .unwrap_or_else(|| format!("第 {} 章", p.anchor.chapter_idx + 1));
+                format!(
+                    "已读 {:.0}% · {}",
+                    (p.percent * 100.0).clamp(0.0, 100.0),
+                    title
+                )
             }
             None => "未读".to_string(),
         };
@@ -114,6 +130,7 @@ pub fn load_shelf(storage: &Storage) -> Vec<ShelfBook> {
             subtitle,
             progress: progress_text,
             local_path: book.local_path,
+            unread,
         });
     }
     out
@@ -138,7 +155,9 @@ pub fn import_sources_json(storage: &Storage, json: &str) -> Result<ImportReport
     let summary = storage
         .import_book_sources_json(json)
         .map_err(|e| format!("导入失败：{}", friendly_error(&e)))?;
-    let all = storage.list_book_sources(false).map_err(|e| format!("读取书源列表失败：{e}"))?;
+    let all = storage
+        .list_book_sources(false)
+        .map_err(|e| format!("读取书源列表失败：{e}"))?;
     let enabled = all.iter().filter(|s| s.enabled).count();
     let total = all.len();
     let message = format!(
@@ -222,6 +241,179 @@ pub fn load_show_home(storage: &Storage) -> bool {
     }
 }
 
+/// 书架布局/分组偏好（对应 M2 五项 + 当前分组 + 分组列表），持久化到 app_settings。
+#[derive(Clone, Debug, PartialEq)]
+pub struct ShelfPrefs {
+    pub view: String,
+    pub columns: i32,
+    pub cover_ratio: String,
+    pub sort: String,
+    pub show_badges: bool,
+    pub group: String,
+    pub groups: Vec<String>,
+}
+
+impl Default for ShelfPrefs {
+    fn default() -> Self {
+        Self {
+            view: "list".to_string(),
+            columns: 3,
+            cover_ratio: "3:4".to_string(),
+            sort: "最近阅读".to_string(),
+            show_badges: true,
+            group: "全部".to_string(),
+            groups: vec![
+                "全部".into(),
+                "默认".into(),
+                "玄幻".into(),
+                "文学".into(),
+                "科幻".into(),
+            ],
+        }
+    }
+}
+
+impl ShelfPrefs {
+    /// 校验并回退非法值，保证 UI 不会进入未定义布局。
+    pub fn normalized(mut self) -> Self {
+        let d = Self::default();
+        if self.view != "list" && self.view != "grid" {
+            self.view = d.view;
+        }
+        if !(2..=4).contains(&self.columns) {
+            self.columns = d.columns;
+        }
+        if !matches!(self.cover_ratio.as_str(), "3:4" | "2:3" | "1:1") {
+            self.cover_ratio = d.cover_ratio;
+        }
+        if !matches!(
+            self.sort.as_str(),
+            "最近阅读" | "添加时间" | "书名" | "作者" | "更新"
+        ) {
+            self.sort = d.sort;
+        }
+        let mut groups = vec!["全部".to_string()];
+        for g in self.groups.iter().map(|g| g.trim()) {
+            if !g.is_empty() && !groups.iter().any(|x| x == g) {
+                groups.push(g.to_string());
+            }
+        }
+        if !groups.iter().any(|g| g == "默认") {
+            groups.push("默认".to_string());
+        }
+        if !groups.iter().any(|g| g == &self.group) {
+            self.group = "全部".to_string();
+        }
+        self.groups = groups;
+        self
+    }
+
+    /// 新建分组：去空白、判重、限制长度；成功返回 true。
+    pub fn add_group(&mut self, name: &str) -> bool {
+        let name = name.trim();
+        if name.is_empty() || name.chars().count() > 12 || self.groups.iter().any(|g| g == name) {
+            return false;
+        }
+        self.groups.push(name.to_string());
+        true
+    }
+
+    /// 删除自定义分组；内置「全部」「默认」不可删，删除当前分组后回退「全部」。
+    pub fn remove_group(&mut self, name: &str) -> bool {
+        if name == "全部" || name == "默认" || !self.groups.iter().any(|g| g == name) {
+            return false;
+        }
+        self.groups.retain(|g| g != name);
+        if self.group == name {
+            self.group = "全部".to_string();
+        }
+        true
+    }
+}
+
+pub fn load_shelf_prefs(storage: &Storage) -> ShelfPrefs {
+    let Some(raw) = storage.get_setting(SHELF_PREFS_SETTING_KEY).ok().flatten() else {
+        return ShelfPrefs::default();
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return ShelfPrefs::default();
+    };
+    let d = ShelfPrefs::default();
+    let mut prefs = ShelfPrefs {
+        view: v
+            .get("view")
+            .and_then(|x| x.as_str())
+            .unwrap_or(&d.view)
+            .to_string(),
+        columns: v
+            .get("columns")
+            .and_then(|x| x.as_i64())
+            .unwrap_or(d.columns as i64) as i32,
+        cover_ratio: v
+            .get("coverRatio")
+            .and_then(|x| x.as_str())
+            .unwrap_or(&d.cover_ratio)
+            .to_string(),
+        sort: v
+            .get("sort")
+            .and_then(|x| x.as_str())
+            .unwrap_or(&d.sort)
+            .to_string(),
+        show_badges: v
+            .get("showBadges")
+            .and_then(|x| x.as_bool())
+            .unwrap_or(d.show_badges),
+        group: v
+            .get("group")
+            .and_then(|x| x.as_str())
+            .unwrap_or(&d.group)
+            .to_string(),
+        groups: v
+            .get("groups")
+            .and_then(|x| x.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|x| x.as_str().map(str::to_string))
+                    .collect::<Vec<_>>()
+            })
+            .filter(|g| !g.is_empty())
+            .unwrap_or(d.groups.clone()),
+    };
+    prefs = prefs.normalized();
+    prefs
+}
+
+pub fn save_shelf_prefs(storage: &Storage, prefs: &ShelfPrefs) -> Result<(), String> {
+    let p = prefs.clone().normalized();
+    let json = serde_json::json!({
+        "view": p.view,
+        "columns": p.columns,
+        "coverRatio": p.cover_ratio,
+        "sort": p.sort,
+        "showBadges": p.show_badges,
+        "group": p.group,
+        "groups": p.groups,
+    });
+    storage
+        .set_setting(SHELF_PREFS_SETTING_KEY, &json.to_string())
+        .map_err(|e| format!("保存书架设置失败：{e}"))
+}
+
+pub fn load_web_service(storage: &Storage) -> bool {
+    storage
+        .get_setting(WEB_SERVICE_SETTING_KEY)
+        .ok()
+        .flatten()
+        .map(|v| matches!(v.trim(), "true" | "1" | "on"))
+        .unwrap_or(false)
+}
+
+pub fn save_web_service(storage: &Storage, on: bool) -> Result<(), String> {
+    storage
+        .set_setting(WEB_SERVICE_SETTING_KEY, if on { "true" } else { "false" })
+        .map_err(|e| format!("保存 Web 服务设置失败：{e}"))
+}
+
 /// 保存「显示首页」开关；隐藏时由 NavState 负责从 home 回退到书架。
 pub fn save_show_home(storage: &Storage, show: bool) -> Result<(), String> {
     storage
@@ -237,7 +429,10 @@ pub fn settings_message(storage: Option<&Storage>, _data_dir: &Path, theme: &str
             Ok(list) => (list.iter().filter(|s| s.enabled).count(), list.len()),
             Err(_) => (0, 0),
         };
-        lines.push(format!("书架：{} 本 · 书源：启用 {} / 共 {}", books, enabled, total));
+        lines.push(format!(
+            "书架：{} 本 · 书源：启用 {} / 共 {}",
+            books, enabled, total
+        ));
     } else {
         lines.push("存储尚未就绪".to_string());
     }
@@ -323,7 +518,11 @@ impl SourceItemView {
     }
 }
 
-pub fn toggle_source_enabled(storage: &Storage, url: &str, enabled: bool) -> Result<String, String> {
+pub fn toggle_source_enabled(
+    storage: &Storage,
+    url: &str,
+    enabled: bool,
+) -> Result<String, String> {
     let changed = storage
         .set_book_source_enabled(url, enabled)
         .map_err(|e| format!("更新书源状态失败：{e}"))?;
@@ -334,7 +533,10 @@ pub fn toggle_source_enabled(storage: &Storage, url: &str, enabled: bool) -> Res
         .list_book_sources(true)
         .map(|v| v.len())
         .unwrap_or(0);
-    let total = storage.list_book_sources(false).map(|v| v.len()).unwrap_or(0);
+    let total = storage
+        .list_book_sources(false)
+        .map(|v| v.len())
+        .unwrap_or(0);
     Ok(format!(
         "已{}书源；当前启用 {} / 共 {}",
         if enabled { "启用" } else { "停用" },
@@ -395,7 +597,8 @@ pub fn perform_search(sources: &[BookSource], query: &str) -> Result<SearchRepor
     if sources.is_empty() {
         return Err("尚未导入启用的书源，请先在设置页导入".to_string());
     }
-    let js: Option<std::sync::Arc<dyn JsEvaluator>> = Some(std::sync::Arc::new(QuickJsEvaluator::new()));
+    let js: Option<std::sync::Arc<dyn JsEvaluator>> =
+        Some(std::sync::Arc::new(QuickJsEvaluator::new()));
     let engine = SourceEngine::permissive(js).map_err(|e| format!("初始化网络客户端失败：{e}"))?;
     let options = SearchBatchOptions {
         max_concurrency: 2,
@@ -456,7 +659,7 @@ pub enum BackAction {
 
 #[derive(Clone, Debug)]
 pub struct NavState {
-    /// 主页面索引（0 书架 / 1 发现 / 2 订阅 / 3 设置 / 4 首页）
+    /// 主页面索引（0 书架 / 1 发现 / 2 订阅 / 3 首页 / 4 我的）
     pub tab: i32,
     /// 阅读页是独立全屏页面，不占底栏页签
     pub reader_open: bool,
@@ -491,7 +694,10 @@ impl NavState {
         if self.reader_open {
             let within_window = self
                 .last_back_at
-                .map(|t| now.duration_since(t) <= std::time::Duration::from_millis(BACK_CONFIRM_WINDOW_MS))
+                .map(|t| {
+                    now.duration_since(t)
+                        <= std::time::Duration::from_millis(BACK_CONFIRM_WINDOW_MS)
+                })
                 .unwrap_or(false);
             if within_window {
                 self.reader_open = false;
@@ -512,7 +718,11 @@ impl NavState {
 
     /// 切换主页面；隐藏首页时强制 home 回退到书架（非法值同样回退）。
     pub fn set_tab(&mut self, tab: i32) {
-        let mut target = if (TAB_SHELF..=TAB_HOME).contains(&tab) { tab } else { TAB_SHELF };
+        let mut target = if (TAB_SHELF..=TAB_MINE).contains(&tab) {
+            tab
+        } else {
+            TAB_SHELF
+        };
         if target == TAB_HOME && !self.show_home {
             target = TAB_SHELF;
         }
@@ -557,7 +767,9 @@ impl ReaderSession {
             .with_layout(LayoutOptions::default());
         let mut service = ReadingService::new(FONT_DATA, Box::new(source), config, Box::new(store))
             .map_err(|e| format!("初始化阅读服务失败：{e}"))?;
-        service.open_resumed().map_err(|e| format!("恢复阅读进度失败：{e}"))?;
+        service
+            .open_resumed()
+            .map_err(|e| format!("恢复阅读进度失败：{e}"))?;
         Ok(Self { service })
     }
 
@@ -567,7 +779,10 @@ impl ReaderSession {
 
     /// 渲染当前页为 RGBA8 页图（命中缓存时不重复光栅）。
     pub fn render_current(&mut self) -> Result<PageFrame, String> {
-        let vm = self.service.view_model().ok_or_else(|| "当前没有打开的章节".to_string())?;
+        let vm = self
+            .service
+            .view_model()
+            .ok_or_else(|| "当前没有打开的章节".to_string())?;
         let rendered = self
             .service
             .render_page(vm.page)
@@ -576,21 +791,31 @@ impl ReaderSession {
     }
 
     pub fn next_page(&mut self) -> Result<bool, String> {
-        match self.service.next_page().map_err(|e| format!("翻页失败：{e}"))? {
+        match self
+            .service
+            .next_page()
+            .map_err(|e| format!("翻页失败：{e}"))?
+        {
             Some(_) => Ok(true),
             None => self.next_chapter(),
         }
     }
 
     pub fn prev_page(&mut self) -> Result<bool, String> {
-        match self.service.prev_page().map_err(|e| format!("翻页失败：{e}"))? {
+        match self
+            .service
+            .prev_page()
+            .map_err(|e| format!("翻页失败：{e}"))?
+        {
             Some(_) => Ok(true),
             None => self.prev_chapter(),
         }
     }
 
     pub fn next_chapter(&mut self) -> Result<bool, String> {
-        let Some(vm) = self.service.view_model() else { return Ok(false) };
+        let Some(vm) = self.service.view_model() else {
+            return Ok(false);
+        };
         if vm.chapter_idx + 1 >= vm.chapter_count {
             return Ok(false);
         }
@@ -601,7 +826,9 @@ impl ReaderSession {
     }
 
     pub fn prev_chapter(&mut self) -> Result<bool, String> {
-        let Some(vm) = self.service.view_model() else { return Ok(false) };
+        let Some(vm) = self.service.view_model() else {
+            return Ok(false);
+        };
         if vm.chapter_idx == 0 {
             return Ok(false);
         }
@@ -688,7 +915,11 @@ mod tests {
         session.shutdown();
 
         let after = load_shelf(&storage);
-        assert!(after[0].progress.starts_with("已读 "), "实际：{}", after[0].progress);
+        assert!(
+            after[0].progress.starts_with("已读 "),
+            "实际：{}",
+            after[0].progress
+        );
         assert!(after[0].subtitle.contains("本地 · 3 章"));
     }
 
@@ -716,8 +947,16 @@ mod tests {
         let items = load_source_items(&storage);
         assert_eq!(items.len(), 1);
         assert!(items[0].enabled);
-        assert!(items[0].subtitle.contains("占位源"), "{}", items[0].subtitle);
-        assert!(items[0].subtitle.contains("无搜索规则"), "{}", items[0].subtitle);
+        assert!(
+            items[0].subtitle.contains("占位源"),
+            "{}",
+            items[0].subtitle
+        );
+        assert!(
+            items[0].subtitle.contains("无搜索规则"),
+            "{}",
+            items[0].subtitle
+        );
 
         let msg = toggle_source_enabled(&storage, &items[0].url, false).unwrap();
         assert!(msg.contains("启用 0 / 共 1"), "{msg}");
@@ -757,7 +996,11 @@ mod tests {
         let vm = session.view_model().unwrap();
         assert_eq!(vm.chapter_idx + 1, vm.chapter_count);
         assert!(!vm.can_next_page);
-        assert!(vm.percent >= 0.999, "末页进度应到 100%，实际 {}", vm.percent);
+        assert!(
+            vm.percent >= 0.999,
+            "末页进度应到 100%，实际 {}",
+            vm.percent
+        );
         session.flush_progress();
         session.shutdown();
     }
@@ -789,32 +1032,50 @@ mod tests {
     #[test]
     fn back_gesture_follows_s1_rules() {
         let t0 = Instant::now();
-        let mut nav = NavState { reader_open: true, ..Default::default() };
+        let mut nav = NavState {
+            reader_open: true,
+            ..Default::default()
+        };
         nav.overlay_open = true;
         assert_eq!(nav.on_back(t0), BackAction::CloseOverlay);
         assert!(!nav.overlay_open);
         assert!(nav.reader_open);
 
-        assert_eq!(nav.on_back(t0 + Duration::from_millis(100)), BackAction::InterceptAndHint);
+        assert_eq!(
+            nav.on_back(t0 + Duration::from_millis(100)),
+            BackAction::InterceptAndHint
+        );
         assert!(nav.reader_open, "首次返回应停留在阅读页");
         // 2.5 秒内再次返回 → 回书架，不退出
-        assert_eq!(nav.on_back(t0 + Duration::from_millis(2000)), BackAction::GoShelf);
+        assert_eq!(
+            nav.on_back(t0 + Duration::from_millis(2000)),
+            BackAction::GoShelf
+        );
         assert!(!nav.reader_open);
         assert_eq!(nav.tab, TAB_SHELF);
         // 书架返回 → 允许退出
-        assert_eq!(nav.on_back(t0 + Duration::from_millis(2100)), BackAction::Exit);
+        assert_eq!(
+            nav.on_back(t0 + Duration::from_millis(2100)),
+            BackAction::Exit
+        );
 
         // 超时后重新拦截
         let t1 = t0 + Duration::from_millis(3000);
         nav.reader_open = true;
         assert_eq!(nav.on_back(t1), BackAction::InterceptAndHint);
-        assert_eq!(nav.on_back(t1 + Duration::from_millis(3000)), BackAction::InterceptAndHint);
+        assert_eq!(
+            nav.on_back(t1 + Duration::from_millis(3000)),
+            BackAction::InterceptAndHint
+        );
         assert!(nav.reader_open);
 
         // 其它页签返回 → 回书架
         nav.reader_open = false;
         nav.set_tab(TAB_DISCOVER);
-        assert_eq!(nav.on_back(t1 + Duration::from_millis(4000)), BackAction::GoShelf);
+        assert_eq!(
+            nav.on_back(t1 + Duration::from_millis(4000)),
+            BackAction::GoShelf
+        );
         assert_eq!(nav.tab, TAB_SHELF);
     }
 
@@ -823,7 +1084,7 @@ mod tests {
         let mut nav = NavState::default();
         assert!(nav.show_home);
         nav.set_tab(TAB_HOME);
-        assert_eq!(nav.tab, TAB_HOME, "首页为第 5 页签");
+        assert_eq!(nav.tab, TAB_HOME, "首页为第 4 页签");
 
         // 关闭首页：当前在首页则回退书架；之后 set_tab(home) 也被强制回退
         nav.set_show_home(false);
@@ -860,5 +1121,52 @@ mod tests {
         assert!(msg.contains("书架：1 本"), "{msg}");
         assert!(msg.contains("书源：启用 1 / 共 1"), "{msg}");
         assert!(msg.contains("当前阅读主题：dark"), "{msg}");
+    }
+    #[test]
+    fn shelf_prefs_roundtrip_and_normalize() {
+        let storage = Storage::open_in_memory().unwrap();
+        assert_eq!(load_shelf_prefs(&storage), ShelfPrefs::default());
+        let mut prefs = ShelfPrefs {
+            view: "grid".into(),
+            columns: 4,
+            cover_ratio: "2:3".into(),
+            sort: "书名".into(),
+            show_badges: false,
+            group: "玄幻".into(),
+            ..ShelfPrefs::default()
+        };
+        assert!(prefs.add_group("历史"));
+        assert!(!prefs.add_group("历史"), "重名分组应被拒绝");
+        assert!(!prefs.add_group("  "), "空白分组应被拒绝");
+        assert!(!prefs.remove_group("全部"));
+        assert!(!prefs.remove_group("默认"));
+        save_shelf_prefs(&storage, &prefs).unwrap();
+        let loaded = load_shelf_prefs(&storage);
+        assert_eq!(loaded.view, "grid");
+        assert_eq!(loaded.columns, 4);
+        assert_eq!(loaded.group, "玄幻");
+        assert!(loaded.groups.contains(&"历史".to_string()));
+        assert!(!loaded.show_badges);
+
+        // 非法值回退默认，不产生未定义布局
+        storage
+            .set_setting(SHELF_PREFS_SETTING_KEY, r#"{"view":"masonry","columns":9,"coverRatio":"16:9","sort":"乱序","group":"不存在"}"#)
+            .unwrap();
+        let fixed = load_shelf_prefs(&storage);
+        assert_eq!(fixed.view, "list");
+        assert_eq!(fixed.columns, 3);
+        assert_eq!(fixed.cover_ratio, "3:4");
+        assert_eq!(fixed.sort, "最近阅读");
+        assert_eq!(fixed.group, "全部");
+
+        // 删除当前分组回退全部；Web 服务默认关闭并持久化
+        let mut p = loaded;
+        assert!(p.remove_group("玄幻"));
+        assert_eq!(p.group, "全部");
+        assert!(!load_web_service(&storage));
+        save_web_service(&storage, true).unwrap();
+        assert!(load_web_service(&storage));
+        save_web_service(&storage, false).unwrap();
+        assert!(!load_web_service(&storage));
     }
 }

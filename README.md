@@ -2,13 +2,13 @@
 
 兼容 Legado 生态的跨平台原生阅读器：**Rust 核心 + Slint UI + 自研中文排版 + Material 3**，Android 优先，Windows 桌面壳延期。项目不内置任何书源或书籍内容。
 
-> **当前状态（2026-12-23）**：Phase 1a 完成，G2a 带条件通过；**Phase 1b 进行中**。Alpha.3（`0.1.0-alpha.3`，20.82 MiB）已交付，等待 K40 按清单确认。根 workspace **131 测试通过**（11 个 crate），`apps/android` 主机 **14 测试通过**。现有 UI 仍是 v0.7 暖纸五页签壳；MD3 全界面重设计 `XY-DESIGN-003 v0.4`（5 主 + 19 二级 + 4 三级 = 28 全屏界面 + 13 类浮层）与可交互原型 v0.4 已交付，**待确认 6 项默认后**进入 T23–T38 落地（在线书源闭环 → MD3 核心界面 → 发现/书源管理 → 订阅/统计/我的 → 1.0 RC）。
+> **当前状态（2026-12-23）**：Phase 1a 完成，G2a 带条件通过；**Phase 1b 进行中**。设计已冻结：`XY-DESIGN-003 v0.4` 生效，6 项默认已由用户确认，T23 完成。**Alpha.4（`0.1.0-alpha.4`，21.13 MiB）** 已构建，覆盖 T26 MD3 导航壳/「我的」与 T27 书架 v2（无续读卡/FAB/管理入口、下划线分组 Tabs、列表/网格、5 项布局设置、分组管理、选择模式、偏好持久化），待 K40 按 `apps/android/PHASE1B-ALPHA4-T26-T27-DEVICE-CHECKLIST.md` 验收。根 workspace 131 测试通过；`apps/android` 主机 **17 测试通过**。下一步：T24→T25 在线书源闭环，以及 T28/T29 完成 B2。
 
 ## 1. 当前进展
 
-- **已有能力**：本地 TXT 示例书阅读、翻页/切章/进度恢复；Legado 书源 JSON 导入、启停/删除/导出、多源搜索（仅结果列表）；设置页可切阅读主题与「显示首页」。
-- **尚未完成（按 `XY-PLAN-005` 排期）**：在线搜索→详情→目录→正文→加入书架/阅读（T25）；MD3 新壳与「我的」（T26）；书架/发现/搜索详情/阅读页重做（T27–T30）；书源管理 v2（T31）；RSS/Atom 订阅（T32–T33）；阅读统计（T34）；本地备份与规则页（T35）；引擎 200 源回归与 1.0 RC（T36–T38）。
-- **当前待办（B0）**：K40 验收 `dist/星阅Alpha-v0.1.0-alpha.3-arm64.apk`；确认 `XY-DESIGN-003 v0.4 §9` 的 6 项推荐默认。
+- **已有能力**：本地 TXT 示例书阅读、翻页/切章/进度恢复；Legado 书源 JSON 导入、启停/删除/导出、多源搜索（仅结果列表）；MD3 五页签（书架/发现/订阅/首页/我的）、「我的」Web 服务卡与规则/设置/其它分组；书架列表/网格、分组 Tabs、布局设置、分组管理与选择模式（本地持久化）。
+- **尚未完成（按 `XY-PLAN-005` 排期）**：引擎缺口第一批与在线搜索→详情→目录→正文→加入书架/阅读（T24–T25）；搜索/详情/换源（T28）；阅读 chrome 与 Aa（T29）；发现/分类书单（T30）；书源管理 v2 与详情（T31）；RSS/Atom 订阅（T32–T33）；阅读统计（T34）；我的二三级页全量功能与备份（T35）；引擎 200 源回归与 1.0 RC（T36–T38）。
+- **当前待办**：K40 验收 `dist/星阅Alpha-v0.1.0-alpha.4-arm64.apk`（T26/T27 阶段预览）；随后继续 T24→T25 在线书源闭环与 T28/T29。
 
 ## 2. 文档入口
 
@@ -19,13 +19,14 @@
 | [`XY-PLAN-005 v1.2`](docs/plan/XY-PLAN-005_Phase1b与1.0总计划_v1.2.md) | **唯一执行计划**：现状、1.0 范围、T23–T38、B0–B5 里程碑、DoD 与流程清理 |
 | [`XY-OVERVIEW-001 v1.6`](docs/guide/XY-OVERVIEW-001_项目总览_架构流程与文档地图_v1.6.md) | 项目总览：定位、已确认决策、真实状态、架构、流程、文档地图 |
 | [`XY-DESIGN-003 v0.4`](docs/design/XY-DESIGN-003_MD3重设计_全界面规范_v0.4.md) · [原型 v0.4](docs/design/ui-prototype-md3-v1.html) | MD3 重设计：5 主页面 + 19 二级页 + 4 三级页 + 13 类浮层；书架无续读卡/FAB/管理入口、分组下划线 Tabs；「我的」按 MD3 重做；每个界面/菜单/选项的布局、样式、功能与交互 |
-| [`XY-DESIGN-002 v0.2`](docs/design/XY-DESIGN-002_UI视觉与交互规范_v0.2.md) · [原型 v0.7](docs/design/ui-prototype-phase1b.html) | 当前 Alpha.3 实现基线（v0.7 暖纸五页签）；MD3 生效后归档 |
+| [`XY-SPEC-004 v0.1`](docs/spec/XY-SPEC-004_功能验收清单_v0.1.md) | 28 个全屏界面 + S17 + 13 类浮层的功能验收清单（T23 建立） |
+| `XY-DESIGN-002 v0.2`（已归档） · `ui-prototype-phase1b.html`（历史原型） | 旧版暖纸 UI 基线，仅作对照 |
 | [`XY-DESIGN-001 v2.2`](docs/design/星阅跨平台阅读器-项目设计文档-v2.2.md) | 总体设计（定位、兼容契约、架构、子系统、路线图） |
-| [`XY-SPEC-001 v0.6`](docs/spec/XY-SPEC-001_数据模型与互通协议规范_v0.6.md) / [`002 v0.2`](docs/spec/XY-SPEC-002_排版引擎规格书_v0.2.md) / [`003 v1.2`](docs/spec/XY-SPEC-003_内部接口契约_v1.2.md) | 数据模型 / 排版引擎 / 内部接口契约 |
+| [`XY-SPEC-001 v0.7`](docs/spec/XY-SPEC-001_数据模型与互通协议规范_v0.7.md) / [`002 v0.2`](docs/spec/XY-SPEC-002_排版引擎规格书_v0.2.md) / [`003 v1.2`](docs/spec/XY-SPEC-003_内部接口契约_v1.2.md) | 数据模型（含 RSS/文章/统计表草案）/ 排版引擎 / 内部接口契约 |
 | [`XY-COMPAT-001 v0.4`](docs/compat/XY-COMPAT-001_Legado兼容性契约_v0.4.md) | Legado 兼容性契约（JS API 矩阵与 C2 范围） |
 | [`XY-AUDIT-001 v1.1`](docs/test/XY-AUDIT-001_项目全面复核报告_v1.1.md) · [`XY-TEST-001 v0.3`](docs/test/XY-TEST-001_测试计划与兼容性周报模板_v0.3.md) · [`XY-TEST-002 v1.0`](docs/test/XY-TEST-002_T21_50源冒烟与G2a评审报告_v1.0.md) | 本轮复核与问题清单 / 测试分层与门禁 / T21 50 源报告 |
 | [`XY-RUNBOOK-001 v0.2`](docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.2.md) | 构建、签名、体积校验、安装交付与故障处置 |
-| [`docs/archive/`](docs/archive/README.md) | 被替代历史文档（只读）：PLAN-001–004 与 PLAN-005 v1.0/v1.1、DESIGN-003 v0.1–v0.3、OVERVIEW v1.3–v1.5、COMPAT v0.2/v0.3、旧原型、旧索引、旧 RUNBOOK/TEST |
+| [`docs/archive/`](docs/archive/README.md) | 被替代历史文档（只读）：PLAN-001–004 与 PLAN-005 v1.0/v1.1、DESIGN-003 v0.1–v0.3、DESIGN-002 v0.2、SPEC-001 v0.6、OVERVIEW v1.3–v1.5、COMPAT v0.2/v0.3、旧原型、旧索引、旧 RUNBOOK/TEST |
 
 ## 3. 快速开始（开发/构建）
 

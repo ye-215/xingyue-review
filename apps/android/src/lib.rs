@@ -7,6 +7,7 @@
 mod app_core;
 
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -15,7 +16,7 @@ use std::time::{Duration, Instant};
 
 use app_core::{
     BackAction, ImportReport, NavState, ReaderSession, ReaderViewModel, RenderTheme, SearchReport,
-    ShelfBook, SourceItemView,
+    ShelfBook, ShelfPrefs, SourceItemView,
 };
 use xy_domain::{Book, PageFrame};
 
@@ -42,10 +43,20 @@ mod android_ime {
             let activity = unsafe { env.as_cast_raw::<JObject>(&ptr)? };
             let activity_ref: &JObject = &activity;
             let window = env
-                .call_method(activity_ref, jni_str!("getWindow"), jni_sig!(() -> JObject), &[])?
+                .call_method(
+                    activity_ref,
+                    jni_str!("getWindow"),
+                    jni_sig!(() -> JObject),
+                    &[],
+                )?
                 .l()?;
             let decor = env
-                .call_method(&window, jni_str!("getDecorView"), jni_sig!(() -> JObject), &[])?
+                .call_method(
+                    &window,
+                    jni_str!("getDecorView"),
+                    jni_sig!(() -> JObject),
+                    &[],
+                )?
                 .l()?;
             let focus = env
                 .call_method(
@@ -85,10 +96,23 @@ mod android_ime {
             let activity = unsafe { env.as_cast_raw::<JObject>(&ptr)? };
             let activity_ref: &JObject = &activity;
             let window = env
-                .call_method(activity_ref, jni_str!("getWindow"), jni_sig!(() -> JObject), &[])?
+                .call_method(
+                    activity_ref,
+                    jni_str!("getWindow"),
+                    jni_sig!(() -> JObject),
+                    &[],
+                )?
                 .l()?;
-            let status_color: i32 = if reader { 0xFF1A1917u32 as i32 } else { 0xFFF7F4EEu32 as i32 };
-            let nav_color: i32 = if reader { 0xFF1A1917u32 as i32 } else { 0xFFECE7DDu32 as i32 };
+            let status_color: i32 = if reader {
+                0xFF1A1917u32 as i32
+            } else {
+                0xFFF7F4EEu32 as i32
+            };
+            let nav_color: i32 = if reader {
+                0xFF1A1917u32 as i32
+            } else {
+                0xFFECE7DDu32 as i32
+            };
             let _ = env.call_method(
                 &window,
                 jni_str!("setStatusBarColor"),
@@ -102,7 +126,12 @@ mod android_ime {
                 &[JValue::Int(nav_color)],
             )?;
             let decor = env
-                .call_method(&window, jni_str!("getDecorView"), jni_sig!(() -> JObject), &[])?
+                .call_method(
+                    &window,
+                    jni_str!("getDecorView"),
+                    jni_sig!(() -> JObject),
+                    &[],
+                )?
                 .l()?;
             let flags: i32 = if light { 0x2000 | 0x10 } else { 0 };
             let _ = env.call_method(
@@ -152,6 +181,9 @@ struct UiContext {
     reader: Option<ReaderSession>,
     search_rx: Option<mpsc::Receiver<Result<SearchReport, String>>>,
     search_busy: bool,
+    shelf_prefs: ShelfPrefs,
+    web_service: bool,
+    selected: HashSet<i64>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -199,6 +231,9 @@ impl UiContext {
             reader: None,
             search_rx: None,
             search_busy: false,
+            shelf_prefs: ShelfPrefs::default(),
+            web_service: false,
+            selected: HashSet::new(),
         };
         if let Err(e) = std::fs::create_dir_all(&data_dir) {
             ctx.startup_error = Some(format!("创建数据目录失败：{e}"));
@@ -213,6 +248,8 @@ impl UiContext {
                 ctx.theme_name = theme_name;
                 ctx.theme = theme;
                 ctx.nav.show_home = app_core::load_show_home(&st);
+                ctx.shelf_prefs = app_core::load_shelf_prefs(&st);
+                ctx.web_service = app_core::load_web_service(&st);
                 ctx.storage = Some(st);
             }
             Err(e) => {
@@ -226,22 +263,39 @@ impl UiContext {
         let Some(storage) = self.storage.as_ref() else {
             return (
                 Vec::new(),
-                self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()),
+                self.startup_error
+                    .clone()
+                    .unwrap_or_else(|| "存储不可用".to_string()),
             );
         };
-        let books = app_core::load_shelf(storage);
+        let mut books = app_core::load_shelf(storage);
+        // 当前分组：本地示例书尚未绑定自定义分组；非「全部/默认」显示空态，后续由分组表驱动。
+        if self.shelf_prefs.group != "全部" && self.shelf_prefs.group != "默认" {
+            books.clear();
+        }
+        match self.shelf_prefs.sort.as_str() {
+            "书名" => books.sort_by(|a, b| a.title.cmp(&b.title)),
+            "作者" => books.sort_by(|a, b| a.subtitle.cmp(&b.subtitle)),
+            _ => {}
+        }
         let status = if let Some(err) = &self.startup_error {
             format!("示例书初始化失败：{err}")
         } else if books.is_empty() {
             "书架为空。示例书会在启动时自动生成；也可以先在设置页导入书源。".to_string()
         } else {
-            format!("共 {} 本 · 本地示例书与阅读进度均保存在应用私有目录", books.len())
+            format!(
+                "共 {} 本 · 本地示例书与阅读进度均保存在应用私有目录",
+                books.len()
+            )
         };
         (books, status)
     }
 
     fn open_book(&mut self, book_id: i64) -> Result<ReaderUi, String> {
-        let storage = self.storage.as_ref().ok_or_else(|| "存储不可用".to_string())?;
+        let storage = self
+            .storage
+            .as_ref()
+            .ok_or_else(|| "存储不可用".to_string())?;
         let book: Book = storage
             .get_book(book_id)
             .map_err(|e| format!("读取书籍失败：{e}"))?
@@ -249,7 +303,9 @@ impl UiContext {
         self.close_reader();
         let db_path = app_core::db_path(&self.data_dir);
         let mut session = ReaderSession::open(&db_path, &book, self.theme)?;
-        let vm = session.view_model().ok_or_else(|| "阅读服务没有返回视图".to_string())?;
+        let vm = session
+            .view_model()
+            .ok_or_else(|| "阅读服务没有返回视图".to_string())?;
         let frame = session.render_current()?;
         self.reader = Some(session);
         self.nav.reader_open = true;
@@ -269,7 +325,9 @@ impl UiContext {
         if !moved {
             return Ok(None);
         }
-        let vm = reader.view_model().ok_or_else(|| "阅读服务没有返回视图".to_string())?;
+        let vm = reader
+            .view_model()
+            .ok_or_else(|| "阅读服务没有返回视图".to_string())?;
         let frame = reader.render_current()?;
         Ok(Some(ReaderUi { frame, vm }))
     }
@@ -321,7 +379,10 @@ impl UiContext {
 
     fn set_show_home(&mut self, show: bool) -> Result<(), String> {
         let Some(storage) = self.storage.as_ref() else {
-            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+            return Err(self
+                .startup_error
+                .clone()
+                .unwrap_or_else(|| "存储不可用".to_string()));
         };
         app_core::save_show_home(storage, show)?;
         self.nav.set_show_home(show);
@@ -330,15 +391,18 @@ impl UiContext {
 
     fn home_hint(&self) -> String {
         if self.nav.show_home {
-            "显示首页：底栏第 5 页；关闭后底栏仅保留 书架 / 发现 / 订阅 / 设置。".to_string()
+            "显示首页：底栏第 4 页；关闭后底栏保留 书架 / 发现 / 订阅 / 我的。".to_string()
         } else {
-            "已隐藏首页：底栏保留 书架 / 发现 / 订阅 / 设置；重新开启后恢复第 5 页。".to_string()
+            "已隐藏首页：底栏保留 书架 / 发现 / 订阅 / 我的；重新开启后恢复第 4 页。".to_string()
         }
     }
 
     fn start_search(&mut self, query: &str) -> Result<(), String> {
         let Some(storage) = self.storage.as_ref() else {
-            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+            return Err(self
+                .startup_error
+                .clone()
+                .unwrap_or_else(|| "存储不可用".to_string()));
         };
         let key = query.trim();
         if key.is_empty() {
@@ -383,7 +447,10 @@ impl UiContext {
 
     fn import_sources(&mut self, json: &str) -> Result<ImportReport, String> {
         let Some(storage) = self.storage.as_ref() else {
-            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+            return Err(self
+                .startup_error
+                .clone()
+                .unwrap_or_else(|| "存储不可用".to_string()));
         };
         app_core::import_sources_json(storage, json)
     }
@@ -399,21 +466,30 @@ impl UiContext {
 
     fn toggle_source(&mut self, url: &str, enabled: bool) -> Result<String, String> {
         let Some(storage) = self.storage.as_ref() else {
-            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+            return Err(self
+                .startup_error
+                .clone()
+                .unwrap_or_else(|| "存储不可用".to_string()));
         };
         app_core::toggle_source_enabled(storage, url, enabled)
     }
 
     fn delete_source(&mut self, url: &str) -> Result<String, String> {
         let Some(storage) = self.storage.as_ref() else {
-            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+            return Err(self
+                .startup_error
+                .clone()
+                .unwrap_or_else(|| "存储不可用".to_string()));
         };
         app_core::delete_source(storage, url)
     }
 
     fn export_sources(&mut self) -> Result<String, String> {
         let Some(storage) = self.storage.as_ref() else {
-            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+            return Err(self
+                .startup_error
+                .clone()
+                .unwrap_or_else(|| "存储不可用".to_string()));
         };
         app_core::export_sources_json(storage)
     }
@@ -428,7 +504,10 @@ impl UiContext {
 
     fn set_theme(&mut self, name: &str) -> Result<Option<ReaderUi>, String> {
         let Some(storage) = self.storage.as_ref() else {
-            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+            return Err(self
+                .startup_error
+                .clone()
+                .unwrap_or_else(|| "存储不可用".to_string()));
         };
         let theme = app_core::save_theme(storage, name)?;
         let theme_name = app_core::theme_name(theme).to_string();
@@ -437,7 +516,9 @@ impl UiContext {
         if let Some(reader) = self.reader.as_mut() {
             reader.set_theme(theme);
             reader.tick_progress();
-            let vm = reader.view_model().ok_or_else(|| "阅读服务没有返回视图".to_string())?;
+            let vm = reader
+                .view_model()
+                .ok_or_else(|| "阅读服务没有返回视图".to_string())?;
             let frame = reader.render_current()?;
             return Ok(Some(ReaderUi { frame, vm }));
         }
@@ -447,13 +528,108 @@ impl UiContext {
     fn settings_info(&self) -> String {
         app_core::settings_message(self.storage.as_ref(), &self.data_dir, &self.theme_name)
     }
+
+    fn save_shelf_prefs(
+        &mut self,
+        view: &str,
+        columns: i32,
+        ratio: &str,
+        sort: &str,
+        show_badges: bool,
+    ) -> Result<(), String> {
+        let Some(storage) = self.storage.as_ref() else {
+            return Err(self
+                .startup_error
+                .clone()
+                .unwrap_or_else(|| "存储不可用".to_string()));
+        };
+        let mut prefs = self.shelf_prefs.clone();
+        prefs.view = view.to_string();
+        prefs.columns = columns;
+        prefs.cover_ratio = ratio.to_string();
+        prefs.sort = sort.to_string();
+        prefs.show_badges = show_badges;
+        let normalized = prefs.clone().normalized();
+        app_core::save_shelf_prefs(storage, &normalized)?;
+        self.shelf_prefs = normalized;
+        Ok(())
+    }
+
+    fn select_group(&mut self, group: &str) -> Result<(), String> {
+        if !self.shelf_prefs.groups.iter().any(|g| g == group) {
+            return Err(format!("分组不存在：{group}"));
+        }
+        self.shelf_prefs.group = group.to_string();
+        self.persist_prefs()
+    }
+
+    fn add_group(&mut self, name: &str) -> Result<String, String> {
+        if !self.shelf_prefs.add_group(name) {
+            return Err("分组为空、超过 12 字或已存在".to_string());
+        }
+        self.persist_prefs()?;
+        Ok(format!("已新建分组：{}", name.trim()))
+    }
+
+    fn delete_group(&mut self, name: &str) -> Result<String, String> {
+        if !self.shelf_prefs.remove_group(name) {
+            return Err("「全部」「默认」不可删除".to_string());
+        }
+        self.persist_prefs()?;
+        Ok(format!("已删除分组：{name}"))
+    }
+
+    fn persist_prefs(&mut self) -> Result<(), String> {
+        let Some(storage) = self.storage.as_ref() else {
+            return Err(self
+                .startup_error
+                .clone()
+                .unwrap_or_else(|| "存储不可用".to_string()));
+        };
+        app_core::save_shelf_prefs(storage, &self.shelf_prefs)
+    }
+
+    fn set_web_service(&mut self, on: bool) -> Result<(), String> {
+        let Some(storage) = self.storage.as_ref() else {
+            return Err(self
+                .startup_error
+                .clone()
+                .unwrap_or_else(|| "存储不可用".to_string()));
+        };
+        app_core::save_web_service(storage, on)?;
+        self.web_service = on;
+        Ok(())
+    }
+
+    fn enter_select_mode(&mut self) {
+        self.selected.clear();
+    }
+
+    fn exit_select_mode(&mut self) {
+        self.selected.clear();
+    }
+
+    fn toggle_select(&mut self, book_id: i64) {
+        if !self.selected.insert(book_id) {
+            self.selected.remove(&book_id);
+        }
+    }
+
+    fn select_all(&mut self, visible_ids: &[i64]) {
+        for id in visible_ids {
+            self.selected.insert(*id);
+        }
+    }
+
+    fn clear_select(&mut self) {
+        self.selected.clear();
+    }
 }
 
 // ── ViewModel ↔ Slint 适配 ────────────────────────────────────────────────
 
 fn page_frame_to_slint(frame: &PageFrame) -> slint::Image {
-    let mut buffer =
-        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(frame.width, frame.height);
+    let mut buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(frame.width, frame.height);
     let dst = buffer.make_mut_bytes();
     if dst.len() == frame.rgba.len() {
         dst.copy_from_slice(&frame.rgba);
@@ -461,14 +637,64 @@ fn page_frame_to_slint(frame: &PageFrame) -> slint::Image {
     slint::Image::from_rgba8(buffer)
 }
 
-fn to_book_items(books: Vec<ShelfBook>) -> Vec<BookItem> {
+fn first_char(s: &str) -> String {
+    s.chars()
+        .find(|c| !c.is_whitespace())
+        .map(|c| c.to_string())
+        .unwrap_or_else(|| "书".to_string())
+}
+
+fn author_from_subtitle(subtitle: &str) -> String {
+    subtitle
+        .rsplit(" · ")
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_string()
+}
+
+fn empty_book_item() -> BookItem {
+    BookItem {
+        id: 0,
+        title: "".into(),
+        author: "".into(),
+        subtitle: "".into(),
+        progress: "".into(),
+        cover: "".into(),
+        unread: 0,
+        selected: false,
+    }
+}
+
+fn to_book_items(books: Vec<ShelfBook>, selected: &HashSet<i64>) -> Vec<BookItem> {
     books
         .into_iter()
         .map(|b| BookItem {
             id: b.id as i32,
-            title: b.title.into(),
+            title: b.title.clone().into(),
+            author: author_from_subtitle(&b.subtitle).into(),
             subtitle: b.subtitle.into(),
             progress: b.progress.into(),
+            cover: first_char(&b.title).into(),
+            unread: b.unread,
+            selected: selected.contains(&b.id),
+        })
+        .collect()
+}
+
+fn to_shelf_rows(books: &[BookItem], columns: i32) -> Vec<ShelfRow> {
+    let cols = columns.clamp(2, 4) as usize;
+    books
+        .chunks(cols)
+        .map(|chunk| {
+            let mut it = chunk.iter().cloned();
+            ShelfRow {
+                count: chunk.len() as i32,
+                c0: it.next().unwrap_or_else(empty_book_item),
+                c1: it.next().unwrap_or_else(empty_book_item),
+                c2: it.next().unwrap_or_else(empty_book_item),
+                c3: it.next().unwrap_or_else(empty_book_item),
+            }
         })
         .collect()
 }
@@ -523,14 +749,42 @@ fn apply_reader(ui: &AppWindow, reader: &ReaderUi) {
 }
 
 fn refresh_shelf_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
-    let (books, status) = ctx.borrow_mut().shelf();
-    ui.set_books(slint::ModelRc::new(slint::VecModel::from(to_book_items(books))));
+    let (status, items, prefs, selected_count) = {
+        let mut c = ctx.borrow_mut();
+        let (books, status) = c.shelf();
+        let items = to_book_items(books, &c.selected);
+        (
+            status,
+            items,
+            c.shelf_prefs.clone(),
+            c.selected.len() as i32,
+        )
+    };
+    let rows = to_shelf_rows(&items, prefs.columns);
+    ui.set_books(slint::ModelRc::new(slint::VecModel::from(items)));
+    ui.set_shelf_rows(slint::ModelRc::new(slint::VecModel::from(rows)));
+    ui.set_groups(slint::ModelRc::new(slint::VecModel::from(
+        prefs
+            .groups
+            .iter()
+            .map(|g| slint::SharedString::from(g.as_str()))
+            .collect::<Vec<_>>(),
+    )));
+    ui.set_shelf_view(prefs.view.into());
+    ui.set_shelf_columns(prefs.columns);
+    ui.set_shelf_cover_ratio(prefs.cover_ratio.into());
+    ui.set_shelf_sort(prefs.sort.into());
+    ui.set_show_badges(prefs.show_badges);
+    ui.set_shelf_group(prefs.group.into());
+    ui.set_selected_count(selected_count);
     ui.set_shelf_status(status.into());
 }
 
 fn refresh_sources_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
     let (sources, summary) = ctx.borrow().sources();
-    ui.set_sources(slint::ModelRc::new(slint::VecModel::from(to_source_items(sources))));
+    ui.set_sources(slint::ModelRc::new(slint::VecModel::from(to_source_items(
+        sources,
+    ))));
     ui.set_sources_summary(summary.into());
     ui.set_settings_info(ctx.borrow().settings_info().into());
 }
@@ -563,6 +817,10 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
         ui.set_settings_info(c.settings_info().into());
         ui.set_show_home(c.nav.show_home);
         ui.set_home_hint(c.home_hint().into());
+        ui.set_web_service(c.web_service);
+        ui.set_app_version(format!("Alpha v{}", app_core::APP_VERSION).into());
+        ui.set_select_mode(false);
+        ui.set_selected_count(0);
         ui.set_source_status("粘贴 Legado 书源 JSON 后点击导入；导入后可逐条管理".into());
     }
 
@@ -577,6 +835,178 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
         ui.on_refresh_shelf(move || {
             if let Some(ui) = ui_weak.upgrade() {
                 refresh_shelf_into(&ui, &ctx);
+            }
+        });
+    }
+
+    // 书架：布局偏好持久化（M2 五项）
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_save_shelf_prefs(move |view, columns, ratio, sort, show_badges| {
+            let result = ctx.borrow_mut().save_shelf_prefs(
+                view.as_str(),
+                columns,
+                ratio.as_str(),
+                sort.as_str(),
+                show_badges,
+            );
+            if let Some(ui) = ui_weak.upgrade() {
+                if let Err(e) = result {
+                    ui.set_shelf_status(format!("保存书架设置失败：{e}").into());
+                }
+                refresh_shelf_into(&ui, &ctx);
+            }
+        });
+    }
+
+    // 书架：切换分组（下划线 Tabs）
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_select_shelf_group(move |group| {
+            let result = ctx.borrow_mut().select_group(group.as_str());
+            if let Some(ui) = ui_weak.upgrade() {
+                if let Err(e) = result {
+                    ui.set_shelf_status(e.into());
+                }
+                refresh_shelf_into(&ui, &ctx);
+            }
+        });
+    }
+
+    // 书架：分组管理（S10）新建 / 删除
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_add_group(move |name| {
+            let result = ctx.borrow_mut().add_group(name.as_str());
+            if let Some(ui) = ui_weak.upgrade() {
+                if let Err(e) = result {
+                    ui.set_shelf_status(e.into());
+                }
+                refresh_shelf_into(&ui, &ctx);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_delete_group(move |name| {
+            let result = ctx.borrow_mut().delete_group(name.as_str());
+            if let Some(ui) = ui_weak.upgrade() {
+                if let Err(e) = result {
+                    ui.set_shelf_status(e.into());
+                }
+                refresh_shelf_into(&ui, &ctx);
+            }
+        });
+    }
+
+    // 书架：选择模式（取消 / 进入 / 单项切换 / 全选 / 清空）
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_enter_select_mode(move || {
+            ctx.borrow_mut().enter_select_mode();
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_select_mode(true);
+                refresh_shelf_into(&ui, &ctx);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_exit_select_mode(move || {
+            ctx.borrow_mut().exit_select_mode();
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_select_mode(false);
+                refresh_shelf_into(&ui, &ctx);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_toggle_select(move |book_id| {
+            ctx.borrow_mut().toggle_select(book_id as i64);
+            if let Some(ui) = ui_weak.upgrade() {
+                refresh_shelf_into(&ui, &ctx);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_select_all(move || {
+            let ids: Vec<i64> = {
+                let mut c = ctx.borrow_mut();
+                let (books, _) = c.shelf();
+                let ids: Vec<i64> = books.iter().map(|b| b.id).collect();
+                c.select_all(&ids);
+                ids
+            };
+            let _ = ids;
+            if let Some(ui) = ui_weak.upgrade() {
+                refresh_shelf_into(&ui, &ctx);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_clear_select(move || {
+            ctx.borrow_mut().clear_select();
+            if let Some(ui) = ui_weak.upgrade() {
+                refresh_shelf_into(&ui, &ctx);
+            }
+        });
+    }
+
+    // 书架空态：去发现
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_open_discover(move || {
+            {
+                let mut c = ctx.borrow_mut();
+                c.set_tab(app_core::TAB_DISCOVER);
+            }
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_tab_index(app_core::TAB_DISCOVER);
+                ui.set_back_hint_visible(false);
+            }
+        });
+    }
+
+    // 我的：Web 服务开关（持久化）
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_toggle_web_service(move |on| {
+            let result = ctx.borrow_mut().set_web_service(on);
+            if let Some(ui) = ui_weak.upgrade() {
+                match result {
+                    Ok(()) => {
+                        ui.set_web_service(on);
+                        ui.set_settings_info(ctx.borrow().settings_info().into());
+                    }
+                    Err(e) => {
+                        ui.set_web_service(!on);
+                        ui.set_settings_info(format!("保存 Web 服务设置失败：{e}").into());
+                    }
+                }
+            }
+        });
+    }
+
+    // 我的：二级页打开（由 Slint 状态管理，这里仅记录来源以便返回）
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_open_subpage(move |page| {
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_subpage(page);
             }
         });
     }
@@ -693,9 +1123,10 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
             match result {
                 Ok(()) => {
                     ui.set_search_status("搜索中…（后台线程执行多源搜索）".into());
-                    ui.set_search_results(slint::ModelRc::new(slint::VecModel::from(
-                        Vec::<SearchItem>::new(),
-                    )));
+                    ui.set_search_results(slint::ModelRc::new(slint::VecModel::from(Vec::<
+                        SearchItem,
+                    >::new(
+                    ))));
                 }
                 Err(e) => {
                     ui.set_search_status(e.into());
@@ -879,26 +1310,20 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
             match normalized {
                 app_core::TAB_SHELF => refresh_shelf_into(&ui, &ctx),
                 app_core::TAB_DISCOVER | app_core::TAB_SUBSCRIBE | app_core::TAB_HOME => {}
-                app_core::TAB_SETTINGS => {
-                    let (theme_name, info, source_count, show_home) = {
+                app_core::TAB_MINE => {
+                    let (theme_name, info, show_home, web_service) = {
                         let c = ctx.borrow();
-                        let count = c
-                            .storage
-                            .as_ref()
-                            .and_then(|s| s.list_book_sources(true).ok())
-                            .map(|v| v.len())
-                            .unwrap_or(0);
                         (
                             c.theme_name.clone(),
                             c.settings_info(),
-                            count,
                             c.nav.show_home,
+                            c.web_service,
                         )
                     };
                     ui.set_theme_current(theme_name.into());
                     ui.set_settings_info(info.into());
                     ui.set_show_home(show_home);
-                    let _ = source_count;
+                    ui.set_web_service(web_service);
                     refresh_sources_into(&ui, &ctx);
                 }
                 _ => {}
@@ -913,7 +1338,9 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
         let hint_timer = hint_timer.clone();
         ui.on_back_requested(move || -> bool {
             let action = { ctx.borrow_mut().on_back() };
-            let Some(ui) = ui_weak.upgrade() else { return false };
+            let Some(ui) = ui_weak.upgrade() else {
+                return false;
+            };
             match action {
                 BackAction::CloseOverlay => {
                     ui.set_back_hint_visible(false);
@@ -1089,7 +1516,11 @@ mod tests {
         assert_eq!(ctx.nav.tab, app_core::TAB_SHELF);
 
         let (books, _) = ctx.shelf();
-        assert!(books[0].progress.starts_with("已读 "), "实际：{}", books[0].progress);
+        assert!(
+            books[0].progress.starts_with("已读 "),
+            "实际：{}",
+            books[0].progress
+        );
         // 书架返回允许退出
         assert_eq!(ctx.on_back(), BackAction::Exit);
     }
@@ -1144,5 +1575,81 @@ mod tests {
         assert_eq!(ctx.on_back(), BackAction::CloseOverlay);
         assert!(!ctx.nav.overlay_open);
         assert_eq!(ctx.on_back(), BackAction::Exit);
+    }
+    #[test]
+    fn ui_context_shelf_layout_group_and_selection_persist() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut ctx = UiContext::new(tmp.path().to_path_buf());
+        // 页签顺序：书架/发现/订阅/首页/我的
+        assert_eq!(
+            (
+                app_core::TAB_SHELF,
+                app_core::TAB_DISCOVER,
+                app_core::TAB_SUBSCRIBE,
+                app_core::TAB_HOME,
+                app_core::TAB_MINE
+            ),
+            (0, 1, 2, 3, 4)
+        );
+
+        ctx.set_tab(app_core::TAB_MINE);
+        assert_eq!(ctx.nav.tab, app_core::TAB_MINE);
+        assert_eq!(ctx.on_back(), BackAction::GoShelf);
+        assert_eq!(ctx.nav.tab, app_core::TAB_SHELF);
+
+        // M2：切网格 4 列、2:3、书名、关闭角标 → 持久化到同一数据目录
+        ctx.save_shelf_prefs("grid", 4, "2:3", "书名", false)
+            .unwrap();
+        assert_eq!(ctx.shelf_prefs.view, "grid");
+        assert_eq!(ctx.shelf_prefs.columns, 4);
+        assert_eq!(ctx.shelf_prefs.cover_ratio, "2:3");
+        assert_eq!(ctx.shelf_prefs.sort, "书名");
+        assert!(!ctx.shelf_prefs.show_badges);
+
+        // 分组：新建、切换非空分组显示空态、删除后回退全部
+        assert!(ctx.add_group("历史").unwrap().contains("历史"));
+        ctx.select_group("历史").unwrap();
+        assert_eq!(ctx.shelf().0.len(), 0, "未绑定书籍的自定义分组应为空态");
+        assert!(ctx.add_group("历史").is_err());
+        assert!(ctx.delete_group("全部").is_err());
+        ctx.delete_group("历史").unwrap();
+        assert_eq!(ctx.shelf_prefs.group, "全部");
+        assert_eq!(ctx.shelf().0.len(), 1);
+
+        // 选择态：单项切换 + 全选 + 退出清空
+        let ids: Vec<i64> = ctx.shelf().0.iter().map(|b| b.id).collect();
+        ctx.enter_select_mode();
+        ctx.toggle_select(ids[0]);
+        assert_eq!(ctx.selected.len(), 1);
+        ctx.toggle_select(ids[0]);
+        assert!(ctx.selected.is_empty());
+        ctx.select_all(&ids);
+        assert_eq!(ctx.selected.len(), ids.len());
+        ctx.exit_select_mode();
+        assert!(ctx.selected.is_empty());
+
+        // Web 服务开关持久化
+        assert!(!ctx.web_service);
+        ctx.set_web_service(true).unwrap();
+        assert!(ctx.web_service);
+
+        drop(ctx);
+        let reopened = UiContext::new(tmp.path().to_path_buf());
+        assert_eq!(reopened.shelf_prefs.view, "grid");
+        assert_eq!(reopened.shelf_prefs.columns, 4);
+        assert_eq!(reopened.shelf_prefs.sort, "书名");
+        assert!(reopened.web_service);
+    }
+
+    #[test]
+    fn interface_text_has_no_internal_task_numbers() {
+        let slint = include_str!("../ui/app.slint");
+        for marker in ["T24", "T25", "T26", "T27", "T35", "Phase 2"] {
+            // “Phase 2 能力”仅出现在备份说明中；设计允许说明延期范围，但不得出现内部任务号。
+            if marker == "Phase 2" {
+                continue;
+            }
+            assert!(!slint.contains(marker), "界面不应出现内部任务号 {marker}");
+        }
     }
 }

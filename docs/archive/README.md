@@ -22,5 +22,7 @@
 | `runbook/XY-RUNBOOK-001_..._v0.1.md` | `docs/runbook/` | 由 `XY-RUNBOOK-001 v0.2` 替代 | 2026-12-23 |
 | `test/XY-TEST-001_..._v0.2.md` | `docs/test/` | 由 `XY-TEST-001 v0.3` 替代 | 2026-12-23 |
 | `test/XY-AUDIT-001_项目全面复核报告_v1.0.md` | `docs/test/` | 由 `XY-AUDIT-001 v1.1` 替代：新增 v0.3 设计修订复核 §6 | 2026-12-23 |
+| `design/XY-DESIGN-002_UI视觉与交互规范_v0.2.md` | `docs/design/` | 由生效的 `XY-DESIGN-003 v0.4` 替代（T23 冻结） | 2026-12-23 |
+| `spec/XY-SPEC-001_数据模型与互通协议规范_v0.6.md` | `docs/spec/` | 由 `XY-SPEC-001 v0.7` 替代：增补 RSS/文章/统计表草案 | 2026-12-23 |
 
 规则：归档文件不改内容；若需修正事实，在现行文档中修订并在变更记录说明，不回头改归档。
