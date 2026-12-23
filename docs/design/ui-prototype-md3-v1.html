@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>星阅 · MD3 重设计交互原型 v0.2</title>
+<title>星阅 · MD3 重设计交互原型 v0.3</title>
 <style>
 :root{
   --primary:#3f5f90;--on-primary:#fff;--primary-container:#d7e3ff;--on-primary-container:#0b1e3a;
@@ -205,6 +205,24 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .hint{font-size:12px;color:#625e56;text-align:center;line-height:1.6;max-width:560px}
 .legend{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
 .legend span{font-size:11px;color:#5d5a54;background:#f4f1ec;border:1px solid #d8d2c9;border-radius:999px;padding:4px 9px}
+.web-card{display:flex;align-items:center;gap:12px;padding:16px;border-radius:20px;background:var(--surface-low);margin-bottom:6px}
+.web-icon{width:44px;height:44px;border-radius:14px;background:var(--surface-high);display:grid;place-items:center;flex:0 0 44px;color:var(--on-surface-variant)}
+.section-label{font-size:12px;font-weight:700;letter-spacing:.05em;color:var(--primary);margin:18px 4px 8px}
+.list-card.plain{background:transparent;border-radius:0;overflow:visible}
+.setting-row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface-low);border-radius:14px;margin-bottom:8px;min-height:60px}
+.setting-row .li-icon{width:40px;height:40px;border-radius:12px;background:var(--surface-high);display:grid;place-items:center;flex:0 0 40px;color:var(--on-surface-variant)}
+.theme-preview{border-radius:20px;padding:16px;background:var(--surface-low);margin-bottom:12px}
+.preview-mini{background:var(--surface);border:1px solid var(--outline-variant);border-radius:16px;padding:12px;margin-top:10px}
+.preview-bar{height:8px;border-radius:999px;background:var(--primary-container);margin-bottom:8px}
+.preview-line{height:6px;border-radius:999px;background:var(--surface-highest);margin-bottom:6px}
+.preview-actions{display:flex;gap:8px;margin-top:10px}
+.preview-btn{height:34px;border-radius:999px;flex:1;background:var(--primary);color:var(--on-primary);font-size:12px;font-weight:700;display:grid;place-items:center}
+.preview-btn.tonal{background:var(--primary-container);color:var(--on-primary-container)}
+.swatches{display:flex;gap:14px;flex-wrap:wrap;padding:8px 4px 4px}
+.swatch{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--on-surface-variant)}
+.swatch i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;border:3px solid transparent;box-shadow:0 0 0 1px var(--outline-variant)}
+.swatch.active i{border-color:var(--on-surface);box-shadow:none}
+.field-label{font-size:12px;font-weight:600;color:var(--on-surface-variant);margin:10px 2px 5px}
 @media(max-width:760px){.rail{display:none}.stage{padding:14px 8px}.phone{transform:scale(.86);transform-origin:top center;margin-bottom:-100px}}
 </style>
 </head>
@@ -212,13 +230,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 <div class="board">
   <aside class="rail">
     <h1>星阅 · MD3 重设计</h1>
-    <p class="sub">v0.2 交互原型 · 5 主页面 / 16 二级页 / 13 类菜单浮层<br>点击左侧页面，再点手机里的按钮 / 菜单 / 开关体验。</p>
+    <p class="sub">v0.3 交互原型 · 5 主页面 / 19 二级页 / 4 三级页 / 13 类菜单浮层<br>点击左侧页面，再点手机里的按钮 / 菜单 / 开关体验。</p>
     <h2>底栏主页面</h2>
     <button data-screen="shelf"><span class="dot"></span>P1 书架</button>
     <button data-screen="discover"><span class="dot"></span>P2 发现</button>
     <button data-screen="subscribe"><span class="dot"></span>P3 订阅</button>
     <button data-screen="home"><span class="dot"></span>P4 首页</button>
-    <button data-screen="mine"><span class="dot"></span>P5 我的</button>
+    <button data-screen="mine"><span class="dot"></span>P5 我的（重做）</button>
     <h2>二级页面</h2>
     <button data-screen="search"><span class="dot"></span>S1 搜索</button>
     <button data-screen="explore"><span class="dot"></span>S2 分类书单</button>
@@ -233,9 +251,20 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     <button data-screen="replace"><span class="dot"></span>S11 替换净化</button>
     <button data-screen="txt"><span class="dot"></span>S12 TXT 目录规则</button>
     <button data-screen="dict"><span class="dot"></span>S13 字典规则</button>
-    <button data-screen="appearance"><span class="dot"></span>S14 外观与阅读</button>
-    <button data-screen="sync"><span class="dot"></span>S15 同步与备份</button>
+    <button data-screen="appearance"><span class="dot"></span>S14 外观</button>
+    <button data-screen="sync"><span class="dot"></span>S15 备份与恢复</button>
     <button data-screen="about"><span class="dot"></span>S16 关于</button>
+    <button data-screen="tagRules"><span class="dot"></span>S18 标签规则</button>
+    <button data-screen="readingPrefs"><span class="dot"></span>S19 阅读设置</button>
+    <button data-screen="advanced"><span class="dot"></span>S20 高级</button>
+    <h2>三级页面（我的 → 设置）</h2>
+    <button data-screen="themeColor"><span class="dot"></span>S21 主题与颜色</button>
+    <button data-screen="ruleEdit" data-kind="replace"><span class="dot"></span>S22 规则编辑</button>
+    <button data-screen="ruleEdit" data-kind="txt"><span class="dot"></span>S22b TXT 规则编辑</button>
+    <button data-screen="ruleEdit" data-kind="dict"><span class="dot"></span>S22c 字典规则编辑</button>
+    <button data-screen="ruleEdit" data-kind="tag"><span class="dot"></span>S22d 标签规则编辑</button>
+    <button data-screen="webdav"><span class="dot"></span>S23 WebDAV 设置</button>
+    <button data-screen="sourceRules"><span class="dot"></span>S24 书源规则字段</button>
     <h2>菜单 / 浮层预览</h2>
     <button data-screen="shelf" data-sheet="shelfMore"><span class="dot"></span>M1 书架更多菜单</button>
     <button data-screen="shelf" data-sheet="layout"><span class="dot"></span>M2 书架布局设置</button>
@@ -256,7 +285,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
         <div class="snackbar" id="snackbar"><span id="snackText"></span><button class="sact" id="snackAct" hidden></button></div>
       </div>
       <div class="hint">原型用示例数据演示布局与交互；真实功能按规范文档接入 Rust 核心。<br>点击手机中间可切换阅读页 chrome，书源开关/删除/导入均可操作。</div>
-      <div class="legend"><span>5 主页面</span><span>16 二级页</span><span>13 类菜单/浮层</span><span>MD3 Light / Dark</span></div>
+      <div class="legend"><span>5 主页面</span><span>19 二级页</span><span>4 三级页</span><span>13 类菜单/浮层</span></div>
     </div>
   </main>
 </div>
@@ -277,6 +306,8 @@ const I = {
   folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   refresh:'<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>',
   link:'<path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4 2c-.9.7-1.6 1.2-1.6 2.3"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/>',
+  palette:'<path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 0-4H12a2 2 0 0 1 0-4h5a4 4 0 0 0 4-4c0-3.3-4-6-9-6z"/><circle cx="7.5" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="10" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7" r="1" fill="currentColor" stroke="none"/>',
   check:'<path d="m5 12 4 4L19 6"/>',
   close:'<path d="M6 6l12 12M18 6 6 18"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/>',
@@ -323,7 +354,7 @@ const SOURCES = [
   {name:'轻小说机翻（示例）',url:'https://neoshu.example',group:'轻小说',enabled:false,tags:['已停用','需登录']},
   {name:'茶杯狐资源（示例）',url:'https://www.cupfox.example',group:'影视',enabled:true,tags:['已启用','快速','视频']}
 ];
-const state={screen:'shelf',sheet:null,layout:'list',shelfGroup:'全部',discoverFilter:'全部',readerChrome:false,font:17,readerTheme:'paper',sourceTab:'overview',showHome:true,themeMode:'跟随系统',sourceFilter:'全部',sources:SOURCES.map(x=>({...x})),dialog:null,readerTool:null,notesTab:'书签',articleFav:false,subscriptions:[{n:'笔趣阁',c:'#3f5f90'},{n:'轻小说',c:'#715573'},{n:'茶杯狐',c:'#4b6657'},{n:'ESJ',c:'#8a5a35'},{n:'豆瓣读书',c:'#2f5f5a'},{n:'少数派',c:'#6b4d8a'}]};
+const state={screen:'shelf',sheet:null,layout:'list',shelfGroup:'全部',discoverFilter:'全部',readerChrome:false,font:17,readerTheme:'paper',sourceTab:'overview',showHome:true,themeMode:'跟随系统',accent:'默认蓝',sourceFilter:'全部',ruleKind:'replace',sourceRuleMode:'form',helpOpen:false,webService:false,sources:SOURCES.map(x=>({...x})),dialog:null,readerTool:null,notesTab:'书签',articleFav:false,subscriptions:[{n:'笔趣阁',c:'#3f5f90'},{n:'轻小说',c:'#715573'},{n:'茶杯狐',c:'#4b6657'},{n:'ESJ',c:'#8a5a35'},{n:'豆瓣读书',c:'#2f5f5a'},{n:'少数派',c:'#6b4d8a'}]};
 const primaryScreens=['shelf','discover','subscribe','home','mine'];
 const tabs=[['shelf','书架','book'],['discover','发现','compass'],['subscribe','订阅','rss'],['home','首页','home'],['mine','我的','person']];
 
@@ -331,7 +362,7 @@ function navHtml(){ if(!primaryScreens.includes(state.screen)) return '';
   return `<div class="bottom-nav">${tabs.filter(t=>t[0]!=='home'||state.showHome).map(t=>`<button class="nav-item ${state.screen===t[0]?'active':''}" data-action="tab" data-tab="${t[0]}"><span class="nav-pill">${icon(t[2],22)}</span><span>${t[1]}</span></button>`).join('')}</div>`;
 }
 function appbar(title,right=''){return `<div class="appbar"><h1>${title}</h1>${right}</div>`;}
-function subbar(title,right='',sub=''){return `<div class="appbar secondary"><button class="icon-btn" data-action="back">${icon('back')}</button><div style="flex:1;min-width:0"><h2>${title}</h2>${sub?`<div class="tiny" style="margin-top:-2px">${sub}</div>`:''}</div>${right}</div>`;}
+function subbar(title,right='',sub=''){right=right||'';return `<div class="appbar secondary"><button class="icon-btn" data-action="back">${icon('back')}</button><div style="flex:1;min-width:0"><h2>${title}</h2>${sub?`<div class="tiny" style="margin-top:-2px">${sub}</div>`:''}</div>${right}</div>`;}
 function searchIcon(){return `<button class="icon-btn" data-action="go" data-screen="search">${icon('search')}</button>`;}
 function moreIcon(action='shelfMore'){return `<button class="icon-btn" data-action="sheet" data-sheet="${action}">${icon('more')}</button>`;}
 function cover(text,cls='c1',extra=''){return `<div class="cover ${cls}" style="${extra}">${text}</div>`;}
@@ -345,7 +376,7 @@ function screenShelf(){
   return `<div class="appbar"><h1>书架</h1>${searchIcon()}${moreIcon()}</div>
   <div class="content">
     <div class="hero-card" data-action="go" data-screen="reader">${cover('星阅示例', 'c1','width:48px;height:64px;font-size:10px')}<div class="hero-info"><div class="t">继续阅读 · 星阅示例书</div><div class="s">第 3 章 · 归途 · 已读 100%</div><div class="progress"><i style="width:100%"></i></div></div><div class="hero-go">${icon('play',18)}</div></div>
-    <div class="chips">${groups.map(g=>`<button class="chip ${state.shelfGroup===g?'active':''}" data-action="shelfGroup" data-group="${g}">${g}</button>`).join('')}<button class="chip" data-action="go" data-screen="groups">${icon('tag',14)}管理</button></div>
+    <div class="chips">${groups.map(g=>`<button class="chip ${state.shelfGroup===g?'active':''}" data-action="shelfGroup" data-group="${g}">${g}</button>`).join('')}</div>
     ${books.length?(state.layout==='list'?books.map(bookRow).join(''):`<div class="grid-books">${books.map(gridBook).join('')}</div>`):`<div class="empty"><div class="face">(>﹏<)</div><div class="empty-title">这个分组还没有书</div><div class="empty-sub">切换分组或去发现页找书</div><button class="btn tonal" data-action="go" data-screen="discover">去发现</button></div>`}
     <button class="fab" data-action="sheet" data-sheet="shelfMore">${icon('plus',26)}</button>
   </div>`;
@@ -395,25 +426,28 @@ function screenStats(){return `${subbar('阅读统计',`<button class="icon-btn"
   <div class="card"><div style="font-size:13px;font-weight:600;margin-bottom:4px">最近 7 天</div><div class="vertical-bars">${[['一',45],['二',62],['三',38],['四',80],['五',55],['六',92],['日',70]].map((d,i)=>`<div class="vbar ${i===6?'today':''}" data-action="snack" data-msg="周${d[0]}：${Math.round(d[1]*.4)} 分钟"><i style="height:${d[1]}%"></i><span>${d[0]}</span></div>`).join('')}</div><div class="tiny">今日 32 分钟 · 字数 1.2 万</div></div>
   <div class="section-label">按书</div>${BOOKS.slice(0,3).map(b=>`<div class="book-row" data-action="go" data-screen="detail"><div class="cover ${b.cover}" style="width:40px;height:52px;font-size:9px">${b.title.slice(0,2)}</div><div class="book-meta"><div class="name" style="font-size:14px">${b.title}</div><div class="author">${b.progress}</div><div class="progress" style="margin-top:4px"><i style="width:${b.pct}%"></i></div></div></div>`).join('')}
   <div class="tiny" style="text-align:center;padding:6px 0 14px">统计仅保存在本地，不上传</div></div>`;}
-function screenMine(){return `${appbar('我的')}<div class="content">
-  <div class="list-card"><div class="list-item"><div class="li-icon">${icon('wifi')}</div><div class="li-body"><div class="li-title">Web 服务</div><div class="li-sub">局域网导入/导出与浏览 · 关闭</div></div><button class="switch" data-action="toggle" data-msg="Web 服务已切换（演示）"></button></div></div>
+function screenMine(){return `${appbar('我的',`<button class="icon-btn" data-action="sheet" data-sheet="helpSheet">${icon('help')}</button>`)}<div class="content">
+  <div class="web-card"><div class="web-icon">${icon('wifi',22)}</div><div style="flex:1;min-width:0"><div class="li-title">Web 服务</div><div class="li-sub">用浏览器写源或看书 · 关闭</div></div><button class="switch" data-action="toggle" data-msg="Web 服务已切换（演示）"></button></div>
   <div class="section-label">规则</div>
   <div class="list-card">${[
     ['sources','book','书源管理','新建、导入、编辑或管理书源'],
     ['replace','refresh','替换净化','正文广告、错别字与屏蔽词'],
     ['txt','file','TXT 目录规则','本地 TXT 章节识别'],
-    ['dict','note','字典规则','取字、释义与百科查询']
+    ['dict','note','字典规则','取字、释义与百科查询'],
+    ['tagRules','tag','标签规则','按进度、状态或来源自动打标签']
   ].map(x=>`<button class="list-item" data-action="go" data-screen="${x[0]}"><div class="li-icon">${icon(x[1])}</div><div class="li-body"><div class="li-title">${x[2]}</div><div class="li-sub">${x[3]}</div></div><span class="chev">${icon('arrow',18)}</span></button>`).join('')}</div>
-  <div class="section-label">阅读与外观</div>
+  <div class="section-label">设置</div>
   <div class="list-card">${[
-    ['appearance','sun','外观与阅读','显示首页、主题、字体与动效'],
-    ['stats','sliders','阅读统计','时长、字数与阅读记录']
+    ['sync','cloud','备份与恢复','WebDAV 设置 · 导入旧版本数据'],
+    ['appearance','palette','外观','主题 · 深色模式 · 界面设置'],
+    ['readingPrefs','book','阅读','阅读显示 · 漫画相关'],
+    ['advanced','sliders','高级','语言 · 其他设置']
   ].map(x=>`<button class="list-item" data-action="go" data-screen="${x[0]}"><div class="li-icon">${icon(x[1])}</div><div class="li-body"><div class="li-title">${x[2]}</div><div class="li-sub">${x[3]}</div></div><span class="chev">${icon('arrow',18)}</span></button>`).join('')}</div>
-  <div class="section-label">数据与同步</div>
-  <div class="list-card"><button class="list-item" data-action="go" data-screen="sync"><div class="li-icon">${icon('cloud')}</div><div class="li-body"><div class="li-title">同步与备份</div><div class="li-sub">WebDAV、本地备份与恢复</div></div><span class="chev">${icon('arrow',18)}</span></button></div>
-  <div class="section-label">其他</div>
+  <div class="section-label">其它</div>
   <div class="list-card"><button class="list-item" data-action="go" data-screen="about"><div class="li-icon">${icon('info')}</div><div class="li-body"><div class="li-title">关于</div><div class="li-sub">版本、更新日志、开源许可</div></div><span class="chev">${icon('arrow',18)}</span></button></div>
+  <div class="tiny" style="text-align:center;padding:10px 0 4px">星阅 · 本地优先的阅读器</div>
 </div>`;}
+
 function screenSources(){
   const searchOk=s=>s.enabled&&!s.tags.some(t=>t.includes('无搜索')||t==='占位源');
   const discoverOk=s=>s.enabled&&!s.tags.some(t=>t.includes('无发现')||t.includes('发现失效')||t==='占位源');
@@ -430,7 +464,7 @@ function screenSourceDetail(){
   <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">快速测试</div><div class="muted" style="margin-bottom:10px">按「搜索 → 详情 → 目录 → 正文」逐阶段执行，显示耗时与失败原因。</div><div style="display:flex;gap:8px"><input class="field" style="flex:1" value="星" placeholder="测试关键词"><button class="btn" data-action="snack" data-msg="测试完成：搜索失败（ruleSearch 为空）">测试</button></div></div>`;
   else if(tab==='rules') body=`
   <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">请求地址</div><div class="kv"><b>搜索 URL</b><span>https://example.invalid/search?q={{"{{key}}"}}</span><b>发现 URL</b><span>未配置</span></div></div>
-  <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">规则字段</div><div class="kv"><b>ruleSearch</b><span>bookList / name / author / bookUrl 均为空</span><b>ruleBookInfo</b><span>未配置</span><b>ruleToc</b><span>未配置</span><b>ruleContent</b><span>未配置</span></div><div class="tiny" style="margin-top:10px">支持只读查看各字段；高级编辑可修改原始 JSON。</div><button class="btn outline block" style="margin-top:10px" data-action="snack" data-msg="打开高级 JSON 编辑（演示）">高级编辑 JSON</button></div>`;
+  <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">规则字段</div><div class="kv"><b>ruleSearch</b><span>bookList / name / author / bookUrl 均为空</span><b>ruleBookInfo</b><span>未配置</span><b>ruleToc</b><span>未配置</span><b>ruleContent</b><span>未配置</span></div><div class="tiny" style="margin-top:10px">支持只读查看各字段；高级编辑可修改原始 JSON。</div><button class="btn outline block" style="margin-top:10px" data-action="go" data-screen="sourceRules">高级编辑 JSON</button></div>`;
   else body=`
   <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">逐阶段测试</div>${[['搜索','未运行','—'],['详情','未运行','—'],['目录','未运行','—'],['正文','未运行','—']].map((x,i)=>`<div class="list-item" style="padding:10px 0;border-top:${i?'1px solid var(--outline-variant)':'0'}"><div class="li-icon">${icon('play',18)}</div><div class="li-body"><div class="li-title" style="font-size:14px">${x[0]}</div><div class="li-sub">${x[1]}</div></div><span class="tiny">${x[2]}</span></div>`).join('')}<button class="btn block" style="margin-top:10px" data-action="snack" data-msg="一键测试需先补全搜索规则">一键测试</button></div>`;
   return `${subbar('示例书源（格式演示）',`<button class="btn text" data-action="snack" data-msg="已保存书源（演示）">保存</button><button class="icon-btn" data-action="sheet" data-sheet="sourceDetailMore">${icon('more')}</button>`,'书源详情')}
@@ -445,21 +479,130 @@ function ruleScreen(kind){const data={
   txt:{title:'TXT 目录规则',items:[['默认目录规则','第[零一二三四五六七八九十百千万0-9]+章.*','匹配常见章节标题',true],['卷章混合规则','第.*卷.*章.*','匹配卷+章标题',false]]},
   dict:{title:'字典规则',items:[['汉典','https://www.zdic.net/hans/{{key}}','取字/释义',true],['百科','https://baike.example/{{key}}','百科摘要',false]]}
 }[kind];
-return `${subbar(data.title,`<button class="icon-btn" data-action="snack" data-msg="新建规则（演示）">${icon('plus')}</button><button class="icon-btn" data-action="sheet" data-sheet="ruleMore">${icon('more')}</button>`)}
+return `${subbar(data.title,`<button class="icon-btn" data-action="editRule" data-kind="${kind}">${icon('plus')}</button><button class="icon-btn" data-action="sheet" data-sheet="ruleMore">${icon('more')}</button>`,`我的 · 规则`)}
 <div class="content"><div class="chips"><button class="chip active">全部</button><button class="chip">已启用</button><button class="chip">已停用</button></div>
-${data.items.map(it=>`<div class="source-card"><div class="source-head"><div style="flex:1;min-width:0"><div class="source-name">${it[0]}</div><div class="muted">${it[1]}</div><div class="tiny">${it[2]}</div></div><button class="switch ${it[3]?'on':''}" data-action="toggle" data-msg="规则开关已切换（演示）"></button></div><div class="source-actions"><button class="mini-btn" data-action="snack" data-msg="编辑规则（演示）">编辑</button><button class="mini-btn" data-action="snack" data-msg="已测试规则（演示）">测试</button></div></div>`).join('')}
-<button class="btn tonal block" data-action="snack" data-msg="局部导入 / 导出（演示）">${icon('plus',18)}新建或导入</button></div>`;}
-function screenAppearance(){return `${subbar('外观与阅读')}<div class="content">
-  <div class="list-card"><div class="list-item"><div class="li-body"><div class="li-title">显示首页</div><div class="li-sub">底栏第 4 页；关闭后底栏保留 4 项</div></div><button class="switch ${state.showHome?'on':''}" data-action="toggleHome"></button></div></div>
-  <div class="section-label">主题模式</div><div class="card"><div class="seg" style="margin:0">${['跟随系统','浅色','深色'].map(m=>`<button class="${state.themeMode===m?'active':''}" data-action="themeMode" data-mode="${m}">${m}</button>`).join('')}</div><div class="tiny" style="margin-top:10px">Android 12+ 可由 Material You 动态取色覆盖 UI 壳；阅读正文主题独立。</div></div>
-  <div class="section-label">强调色</div><div class="card"><div class="chips" style="padding:0">${['默认蓝','动态色','暖棕','青绿','紫'].map((c,i)=>`<button class="chip ${i===0?'active':''}" data-action="snack" data-msg="强调色：${c}（演示）">${c}</button>`).join('')}</div></div>
-  <div class="section-label">字体与动效</div><div class="list-card"><button class="list-item" data-action="go" data-screen="reader"><div class="li-body"><div class="li-title">阅读字号与排版</div><div class="li-sub">字体、字号、行距、段距与缩进</div></div><span class="chev">${icon('arrow',18)}</span></button><div class="list-item"><div class="li-body"><div class="li-title">减少动态效果</div><div class="li-sub">关闭非必要位移动画</div></div><button class="switch" data-action="toggle" data-msg="减少动态效果已切换（演示）"></button></div></div>
+${data.items.map(it=>`<div class="source-card"><div class="source-head"><div style="flex:1;min-width:0"><div class="source-name">${it[0]}</div><div class="muted">${it[1]}</div><div class="tiny">${it[2]}</div></div><button class="switch ${it[3]?'on':''}" data-action="toggle" data-msg="规则开关已切换（演示）"></button></div><div class="source-actions"><button class="mini-btn" data-action="editRule" data-kind="${kind}">编辑</button><button class="mini-btn" data-action="snack" data-msg="已测试规则（演示）">测试</button></div></div>`).join('')}
+<button class="btn tonal block" data-action="editRule" data-kind="${kind}">${icon('plus',18)}新建规则</button></div>`;}
+
+function screenAppearance(){return `${subbar('外观',null,'我的 · 设置')}<div class="content">
+  <div class="list-card">
+    <button class="list-item" data-action="go" data-screen="themeColor"><div class="li-icon">${icon('palette')}</div><div class="li-body"><div class="li-title">主题与颜色</div><div class="li-sub">${state.themeMode} · ${state.accent}</div></div><span class="chev">${icon('arrow',18)}</span></button>
+    <div class="list-item"><div class="li-icon">${icon('sun')}</div><div class="li-body"><div class="li-title">显示首页</div><div class="li-sub">底栏第 4 页；关闭后底栏保留 4 项</div></div><button class="switch ${state.showHome?'on':''}" data-action="toggleHome"></button></div>
+  </div>
+  <div class="section-label">界面</div>
+  <div class="list-card">
+    <button class="list-item" data-action="go" data-screen="readingPrefs"><div class="li-body"><div class="li-title">字体与排版</div><div class="li-sub">字号、行距、段距、首行缩进与字体</div></div><span class="chev">${icon('arrow',18)}</span></button>
+    <div class="list-item"><div class="li-body"><div class="li-title">界面密度</div><div class="li-sub">标准</div></div><div class="opt-choices"><button class="choice active" data-action="snack" data-msg="界面密度：标准（演示）">标准</button><button class="choice" data-action="snack" data-msg="界面密度：紧凑（演示）">紧凑</button></div></div>
+    <div class="list-item"><div class="li-body"><div class="li-title">底部导航标签</div><div class="li-sub">显示文字标签</div></div><button class="switch on" data-action="toggle" data-msg="底部导航标签已切换（演示）"></button></div>
+    <div class="list-item"><div class="li-body"><div class="li-title">减少动态效果</div><div class="li-sub">关闭非必要位移动画</div></div><button class="switch" data-action="toggle" data-msg="减少动态效果已切换（演示）"></button></div>
+  </div>
+  <div class="section-label">预览</div>
+  <div class="theme-preview"><div class="tiny" style="margin-bottom:7px">Material You 主题预览</div><div class="preview-mini"><div class="preview-bar" style="width:62%"></div><div class="preview-line"></div><div class="preview-line" style="width:88%"></div><div class="preview-line" style="width:72%"></div><div class="preview-actions"><div class="preview-btn">主按钮</div><div class="preview-btn tonal">次按钮</div></div></div></div>
   <button class="btn text" data-action="snack" data-msg="已恢复默认外观（演示）">恢复默认外观</button></div>`;}
-function screenSync(){return `${subbar('同步与备份')}<div class="content">
-  <div class="card"><div style="font-size:15px;font-weight:600;margin-bottom:10px">WebDAV 配置</div><input class="field" placeholder="服务器地址 https://…" style="margin-bottom:8px"><input class="field" placeholder="账号" style="margin-bottom:8px"><input class="field" placeholder="密码 / 应用专用密码" style="margin-bottom:10px"><button class="btn tonal" data-action="snack" data-msg="连接成功（演示）">测试连接</button></div>
-  <div class="section-label">同步范围</div><div class="list-card">${['阅读进度','书源','书架','订阅','替换净化'].map((x,i)=>`<div class="list-item"><div class="li-body"><div class="li-title">${x}</div></div><button class="switch ${i<2?'on':''}" data-action="toggle" data-msg="${x}同步已切换（演示）"></button></div>`).join('')}</div>
-  <button class="btn block" data-action="snack" data-msg="开始同步…（演示）">立即同步</button><div class="tiny" style="text-align:center;margin:8px 0 16px">上次同步：尚未同步</div>
-  <div class="section-label">本地备份</div><div class="btn-row"><button class="btn outline" data-action="snack" data-msg="导出备份文件（演示）">导出备份</button><button class="btn outline" data-action="snack" data-msg="选择备份文件恢复（演示）">从文件恢复</button></div><div class="tiny" style="margin-top:10px">同步凭据仅保存在应用私有存储。</div></div>`;}
+
+function screenSync(){return `${subbar('备份与恢复',null,'我的 · 设置')}<div class="content">
+  <div class="card tonal"><div class="tiny">上次备份</div><div style="font-size:17px;font-weight:700;margin:5px 0 2px">尚未备份</div><div class="tiny">备份包含书架、书源、订阅、阅读进度与规则；不包含书籍正文文件。</div><div class="btn-row" style="margin-top:12px"><button class="btn tonal" data-action="snack" data-msg="导出本地备份（演示）">${icon('file',18)}导出备份</button><button class="btn outline" data-action="snack" data-msg="选择备份文件恢复（演示）">从文件恢复</button></div></div>
+  <div class="section-label">同步</div>
+  <div class="list-card">
+    <button class="list-item" data-action="go" data-screen="webdav"><div class="li-icon">${icon('cloud')}</div><div class="li-body"><div class="li-title">WebDAV 设置</div><div class="li-sub">服务器、账号与远端目录 · 未配置</div></div><span class="chev">${icon('arrow',18)}</span></button>
+  </div>
+  <div class="section-label">同步范围</div>
+  <div class="list-card">${['阅读进度','书源','书架','订阅','替换净化'].map((x,i)=>`<div class="list-item"><div class="li-body"><div class="li-title">${x}</div></div><button class="switch ${i<2?'on':''}" data-action="toggle" data-msg="${x}同步已切换（演示）"></button></div>`).join('')}</div>
+  <button class="btn block" data-action="snack" data-msg="尚未配置 WebDAV，请先完成设置">立即同步</button>
+  <div class="section-label">旧版本数据</div>
+  <div class="list-card"><button class="list-item" data-action="snack" data-msg="选择 Legado 备份文件（演示）"><div class="li-icon">${icon('refresh')}</div><div class="li-body"><div class="li-title">导入旧版本数据</div><div class="li-sub">从 Legado 备份 ZIP 导入书源、书架与进度</div></div><span class="chev">${icon('arrow',18)}</span></button></div>
+  <div class="tiny" style="text-align:center;margin:12px 0 16px">同步凭据仅保存在应用私有存储。</div></div>`;}
+
+function screenThemeColor(){const accents=[['默认蓝','#3f5f90'],['紫罗兰','#6b4d8a'],['青绿','#2f6b61'],['琥珀','#8a5a35'],['玫瑰','#8a4b5f'],['石墨','#5c6570']];return `${subbar('主题与颜色',null,'我的 · 外观')}<div class="content">
+  <div class="theme-preview"><div class="tiny" style="margin-bottom:7px">实时预览 · ${state.themeMode} / ${state.accent}</div><div class="preview-mini"><div class="preview-bar" style="width:58%"></div><div class="preview-line"></div><div class="preview-line" style="width:86%"></div><div class="preview-line" style="width:70%"></div><div class="preview-actions"><div class="preview-btn">开始阅读</div><div class="preview-btn tonal">加入书架</div></div></div></div>
+  <div class="section-label">主题模式</div>
+  <div class="card"><div class="seg" style="margin:0">${['跟随系统','浅色','深色'].map(m=>`<button class="${state.themeMode===m?'active':''}" data-action="themeMode" data-mode="${m}">${m}</button>`).join('')}</div><div class="tiny" style="margin-top:10px">深色模式仅改变应用界面；阅读页纸张、护眼、深色主题独立设置。</div></div>
+  <div class="section-label">动态取色</div>
+  <div class="list-card"><div class="list-item"><div class="li-body"><div class="li-title">使用系统壁纸取色</div><div class="li-sub">Android 12+ 由 Material You 动态生成配色</div></div><button class="switch" data-action="toggle" data-msg="动态取色已切换（演示）"></button></div></div>
+  <div class="section-label">强调色</div>
+  <div class="card"><div class="swatches">${accents.map(a=>`<button class="swatch ${state.accent===a[0]?'active':''}" data-action="setAccent" data-accent="${a[0]}"><i style="background:${a[1]}">${state.accent===a[0]?icon('check',18):''}</i><span>${a[0]}</span></button>`).join('')}</div><div class="tiny" style="margin-top:8px">强调色用于主按钮、选中态、分页指示与 Fab。</div></div>
+  <div class="section-label">对比度</div>
+  <div class="card"><div class="seg" style="margin:0">${['标准','中等','高'].map((m,i)=>`<button class="${i===0?'active':''}" data-action="snack" data-msg="对比度：${m}（演示）">${m}</button>`).join('')}</div></div>
+</div>`;}
+function screenReadingPrefs(){return `${subbar('阅读',null,'我的 · 设置')}<div class="content">
+  <div class="section-label">阅读显示</div>
+  <div class="list-card">
+    <div class="list-item"><div class="li-body"><div class="li-title">字号</div><div class="li-sub">当前 ${state.font}px</div></div><div class="opt-choices"><button class="choice" data-action="fontMinus">A-</button><button class="choice active" data-action="snack" data-msg="当前字号 ${state.font}px（演示）">${state.font}px</button><button class="choice" data-action="fontPlus">A+</button></div></div>
+    <div class="list-item"><div class="li-body"><div class="li-title">行距</div><div class="li-sub">正文行与行之间的距离</div></div><div class="opt-choices">${['1.4','1.6','1.8','2.0'].map((x,i)=>`<button class="choice ${i===1?'active':''}" data-action="snack" data-msg="行距：${x}（演示）">${x}</button>`).join('')}</div></div>
+    <div class="list-item"><div class="li-body"><div class="li-title">段距</div><div class="li-sub">段落之间的留白</div></div><div class="opt-choices">${['小','中','大'].map((x,i)=>`<button class="choice ${i===1?'active':''}" data-action="snack" data-msg="段距：${x}（演示）">${x}</button>`).join('')}</div></div>
+    <div class="list-item"><div class="li-body"><div class="li-title">首行缩进</div><div class="li-sub">中文正文默认缩进两字</div></div><div class="opt-choices">${['无','2 字'].map((x,i)=>`<button class="choice ${i===1?'active':''}" data-action="snack" data-msg="首行缩进：${x}（演示）">${x}</button>`).join('')}</div></div>
+    <div class="list-item"><div class="li-body"><div class="li-title">字体</div><div class="li-sub">系统默认</div></div><div class="opt-choices"><button class="choice active" data-action="snack" data-msg="字体：系统默认（演示）">默认</button><button class="choice" data-action="snack" data-msg="字体：思源宋体（演示）">宋体</button></div></div>
+  </div>
+  <div class="section-label">翻页与操作</div>
+  <div class="list-card">
+    <div class="list-item"><div class="li-body"><div class="li-title">翻页模式</div><div class="li-sub">点击、滑动与滚动阅读</div></div><div class="opt-choices">${['覆盖','滑动','滚动'].map((x,i)=>`<button class="choice ${i===0?'active':''}" data-action="snack" data-msg="翻页模式：${x}（演示）">${x}</button>`).join('')}</div></div>
+    <div class="list-item"><div class="li-body"><div class="li-title">音量键翻页</div><div class="li-sub">音量上/下键上一页/下一页</div></div><button class="switch" data-action="toggle" data-msg="音量键翻页已切换（演示）"></button></div>
+    <div class="list-item"><div class="li-body"><div class="li-title">全屏阅读</div><div class="li-sub">阅读时隐藏状态栏</div></div><button class="switch on" data-action="toggle" data-msg="全屏阅读已切换（演示）"></button></div>
+  </div>
+  <div class="section-label">内容与辅助</div>
+  <div class="list-card">
+    <div class="list-item"><div class="li-body"><div class="li-title">简繁转换</div><div class="li-sub">关闭</div></div><div class="opt-choices">${['关闭','简转繁','繁转简'].map((x,i)=>`<button class="choice ${i===0?'active':''}" data-action="snack" data-msg="简繁转换：${x}（演示）">${x}</button>`).join('')}</div></div>
+    <button class="list-item" data-action="go" data-screen="stats"><div class="li-icon">${icon('sliders')}</div><div class="li-body"><div class="li-title">阅读统计</div><div class="li-sub">时长、字数与阅读记录</div></div><span class="chev">${icon('arrow',18)}</span></button>
+  </div>
+  <div class="section-label">漫画</div>
+  <div class="list-card">
+    <div class="list-item"><div class="li-body"><div class="li-title">横屏阅读</div><div class="li-sub">进入漫画时自动旋转</div></div><button class="switch" data-action="toggle" data-msg="漫画横屏已切换（演示）"></button></div>
+    <div class="list-item"><div class="li-body"><div class="li-title">双页模式</div><div class="li-sub">平板与横屏时并排显示两页</div></div><button class="switch" data-action="toggle" data-msg="漫画双页已切换（演示）"></button></div>
+  </div>
+</div>`;}
+function screenAdvanced(){return `${subbar('高级',null,'我的 · 设置')}<div class="content">
+  <div class="section-label">语言与地区</div>
+  <div class="list-card">
+    <button class="list-item" data-action="snack" data-msg="语言：跟随系统（演示）"><div class="li-icon">${icon('globe')}</div><div class="li-body"><div class="li-title">语言</div><div class="li-sub">跟随系统</div></div><span class="chev">${icon('arrow',18)}</span></button>
+    <button class="list-item" data-action="snack" data-msg="地区格式：简体中文（演示）"><div class="li-icon">${icon('note')}</div><div class="li-body"><div class="li-title">地区格式</div><div class="li-sub">简体中文 · 年/月/日</div></div><span class="chev">${icon('arrow',18)}</span></button>
+  </div>
+  <div class="section-label">其他设置</div>
+  <div class="list-card">
+    <button class="list-item" data-action="snack" data-msg="日志级别：信息（演示）"><div class="li-body"><div class="li-title">日志级别</div><div class="li-sub">信息（默认）</div></div><span class="chev">${icon('arrow',18)}</span></button>
+    <button class="list-item" data-action="snack" data-msg="已导出诊断日志（演示）"><div class="li-body"><div class="li-title">导出诊断日志</div><div class="li-sub">排查书源与网络问题时使用</div></div><span class="chev">${icon('arrow',18)}</span></button>
+    <button class="list-item" data-action="snack" data-msg="已清理缓存（演示）"><div class="li-body"><div class="li-title">清理缓存</div><div class="li-sub">封面与临时文件 · 0 B</div></div><span class="chev">${icon('arrow',18)}</span></button>
+    <button class="list-item" data-action="snack" data-msg="当前已是最新版本（演示）"><div class="li-body"><div class="li-title">检查更新</div><div class="li-sub">当前 Alpha 版本</div></div><span class="chev">${icon('arrow',18)}</span></button>
+  </div>
+  <div class="section-label">关于</div>
+  <div class="list-card"><button class="list-item" data-action="go" data-screen="about"><div class="li-icon">${icon('info')}</div><div class="li-body"><div class="li-title">关于星阅</div><div class="li-sub">版本、更新日志与开源许可</div></div><span class="chev">${icon('arrow',18)}</span></button></div>
+  <div class="tiny" style="text-align:center;padding:12px 0">恢复默认设置与清除数据请谨慎操作。</div>
+</div>`;}
+function screenTagRules(){const tags=[['已读','阅读进度 = 100%','自动归入「已读」分组',true],['未读','阅读进度 < 100%','书架显示未读角标',true],['连载中','书籍状态 = 连载','详情页显示连载标签',true],['已完结','书籍状态 = 完结','详情页显示完结标签',false],['本地书','来源 = 本地文件','自动归入「本地」分组',true]];return `${subbar('标签规则',`<button class="icon-btn" data-action="editRule" data-kind="tag">${icon('plus')}</button>`,`我的 · 规则`)}<div class="content">
+  <div class="card tonal tiny" style="margin-bottom:6px">标签规则按阅读进度、连载状态或来源自动给书籍打标签；只影响书架分组与筛选，不修改书源内容。</div>
+  <div class="chips"><button class="chip active">全部</button><button class="chip">已启用</button><button class="chip">已停用</button></div>
+  <div class="list-card">${tags.map(t=>`<div class="list-item" data-action="editRule" data-kind="tag" style="cursor:pointer"><div class="li-icon">${icon('tag')}</div><div class="li-body"><div class="li-title">${t[0]}</div><div class="li-sub">${t[1]} · ${t[2]}</div></div><button class="switch ${t[3]?'on':''}" data-action="toggle" data-msg="标签规则已切换（演示）"></button><span class="chev">${icon('arrow',18)}</span></div>`).join('')}</div>
+  <button class="btn tonal block" data-action="editRule" data-kind="tag">${icon('plus',18)}新建标签规则</button></div>`;}
+function screenWebdav(){return `${subbar('WebDAV 设置',`<button class="btn text" data-action="snack" data-msg="连接成功（演示）">测试连接</button>`,`我的 · 备份与恢复`)}<div class="content">
+  <div class="card">
+    <div class="field-label">服务器地址</div><input class="field" placeholder="https://dav.example.com/" value="https://dav.example.com/">
+    <div class="field-label">账号</div><input class="field" placeholder="name@example.com">
+    <div class="field-label">密码 / 应用专用密码</div><input class="field" type="password" placeholder="••••••••">
+    <div class="field-label">远端目录</div><input class="field" value="/xingyue/backup/">
+    <div class="btn-row" style="margin-top:12px"><button class="btn tonal" data-action="snack" data-msg="连接成功（演示）">测试连接</button><button class="btn" data-action="snack" data-msg="WebDAV 已保存并启用（演示）">保存并启用</button></div>
+  </div>
+  <div class="section-label">同步策略</div>
+  <div class="list-card">
+    <div class="list-item"><div class="li-body"><div class="li-title">仅 Wi-Fi 同步</div><div class="li-sub">移动网络下不自动上传</div></div><button class="switch on" data-action="toggle" data-msg="仅 Wi-Fi 同步已切换（演示）"></button></div>
+    <div class="list-item"><div class="li-body"><div class="li-title">启动时同步</div><div class="li-sub">打开应用后检查远端变更</div></div><button class="switch" data-action="toggle" data-msg="启动时同步已切换（演示）"></button></div>
+  </div>
+  <div class="card tonal tiny" style="padding:12px;border-radius:14px;background:var(--surface-low);line-height:1.6">安全提示：密码保存在系统安全存储中，不会写入日志或备份文件。同步冲突时优先保留最近修改的本地记录。</div>
+  <div class="tiny" style="text-align:center;padding:12px 0">上次同步：尚未同步</div></div>`;}
+function screenRuleEdit(){const kind=state.ruleKind||'replace';const meta={replace:['替换规则编辑','广告关键词过滤','替换净化'],txt:['TXT 规则编辑','默认目录规则','TXT 目录规则'],dict:['字典规则编辑','汉典','字典规则'],tag:['标签规则编辑','已读','标签规则']}[kind];let fields='';
+  if(kind==='replace') fields=`<div class="field-label">匹配模式</div><div class="chips"><button class="chip active" data-action="snack" data-msg="匹配模式：正则（演示）">正则</button><button class="chip" data-action="snack" data-msg="匹配模式：文本（演示）">文本</button></div><div class="field-label">匹配内容</div><textarea class="textarea" style="min-height:84px">(广告|推广|请收藏本站).*</textarea><div class="field-label">替换为</div><input class="field" placeholder="留空表示删除"><div class="field-label">作用范围</div><div class="chips"><button class="chip active">正文</button><button class="chip">标题</button><button class="chip">全部</button></div>`;
+  else if(kind==='txt') fields=`<div class="field-label">目录正则</div><textarea class="textarea" style="min-height:84px">第[零一二三四五六七八九十百千万0-9]+章.*</textarea><div class="field-label">示例输入</div><textarea class="textarea" style="min-height:64px">第一章 雨夜\n第二章 归途\n第三卷 星火</textarea><button class="btn tonal block" style="margin-top:8px" data-action="snack" data-msg="识别到 3 个章节（演示）">测试识别</button>`;
+  else if(kind==='dict') fields=`<div class="field-label">查询 URL 模板</div><input class="field" value="https://www.zdic.net/hans/{{key}}"><div class="field-label">提取规则（JSON）</div><textarea class="textarea" style="min-height:110px">{"rule":"<div class=\\"means\\">(.*?)</div>","title":"字源"}</textarea><div class="list-item" style="padding-left:0"><div class="li-body"><div class="li-title">启用该字典</div><div class="li-sub">长按正文选字时出现在候选列表</div></div><button class="switch on" data-action="toggle" data-msg="字典已启用（演示）"></button></div>`;
+  else fields=`<div class="field-label">标签名称</div><input class="field" value="已读"><div class="field-label">匹配条件</div><textarea class="textarea" style="min-height:76px">阅读进度 = 100%</textarea><div class="field-label">标签颜色</div><div class="chips"><button class="chip active">默认蓝</button><button class="chip">青绿</button><button class="chip">琥珀</button><button class="chip">玫瑰</button></div><div class="list-item" style="padding-left:0"><div class="li-body"><div class="li-title">自动应用</div><div class="li-sub">满足条件时自动加入对应书架分组</div></div><button class="switch on" data-action="toggle" data-msg="自动应用已切换（演示）"></button></div>`;
+  return `${subbar(meta[0],`<button class="btn text" data-action="saveRule">保存</button>`,`我的 · ${meta[2]} · 三级`)}<div class="content">
+  <div class="card"><div style="font-size:11px;color:var(--primary);font-weight:700;letter-spacing:.06em;margin-bottom:8px">${kind.toUpperCase()} RULE · 编辑</div><div class="field-label" style="margin-top:0">名称</div><input class="field" value="${meta[1]}">${fields}</div>
+  <div class="card tonal tiny" style="line-height:1.6">更改会在保存后立即作用于新解析的章节；已缓存的正文可到「替换净化」中手动重新净化。</div>
+  <div class="btn-row"><button class="btn outline" data-action="snack" data-msg="测试通过（演示）">${icon('check',18)}测试规则</button><button class="btn" data-action="saveRule">保存规则</button></div>
+</div>`;}
+function screenSourceRules(){const mode=state.sourceRuleMode||'form';return `${subbar('书源规则字段',`<button class="btn text" data-action="snack" data-msg="已校验书源规则（演示）">校验</button>`,`我的 · 书源 · 三级`)}<div class="content">
+  <div class="seg"><button class="${mode==='form'?'active':''}" data-action="sourceRuleMode" data-mode="form">表单</button><button class="${mode==='json'?'active':''}" data-action="sourceRuleMode" data-mode="json">JSON</button></div>
+  <div class="card">${mode==='form'?`<div class="field-label" style="margin-top:0">搜索 URL</div><input class="field" value="https://example.com/search?q={{key}}"><div class="field-label">目录 URL</div><input class="field" value="https://example.com/book/{{id}}"><div class="field-label">章节 URL</div><input class="field" value="https://example.com/chapter/{{id}}"><div class="field-label">正文规则</div><textarea class="textarea" style="min-height:72px">class.bookname@text</textarea>`:`<div class="field-label" style="margin-top:0">书源 JSON（只读预览）</div><textarea class="textarea" style="min-height:300px;font-family:ui-monospace,monospace;font-size:12px">{\n  "bookSourceName": "示例书源",\n  "bookSourceUrl": "https://example.invalid",\n  "enabled": true,\n  "ruleSearch": {\n    "bookList": "class.book-list@tag.a",\n    "name": "class.name@text",\n    "author": "class.author@text",\n    "bookUrl": "tag.a@href"\n  },\n  "ruleBookInfo": {\n    "name": "class.title@text"\n  },\n  "ruleToc": {\n    "chapterList": "class.chapter@tag.a",\n    "chapterName": "text",\n    "chapterUrl": "href"\n  }\n}</textarea>`}</div>
+  <div class="card tonal tiny" style="line-height:1.6">表单编辑适合常规字段；JSON 模式用于批量调整或粘贴完整规则。保存前会执行语法与必填字段校验。</div>
+  <div class="btn-row"><button class="btn outline" data-action="snack" data-msg="已校验：格式正确（演示）">校验规则</button><button class="btn" data-action="snack" data-msg="书源规则已保存（演示）">保存规则</button></div>
+</div>`;}
 function screenAbout(){return `${subbar('关于')}<div class="content"><div class="card" style="text-align:center;padding:26px 14px"><div style="width:72px;height:72px;border-radius:20px;background:#1f2a3a;color:#fff;display:grid;place-items:center;margin:0 auto 12px;font-weight:800;font-size:22px">阅</div><div style="font-size:19px;font-weight:700">星阅</div><div class="tiny" style="margin-top:4px">Alpha v0.1.0（MD3 重设计预览）</div></div><div class="list-card">${['更新日志','开源许可（GPL-3.0-or-later）','隐私说明：统计仅本地保存，不上传','检查更新'].map(x=>`<button class="list-item" data-action="snack" data-msg="${x}（演示）"><div class="li-body"><div class="li-title">${x.split('：')[0]}</div></div><span class="chev">${icon('arrow',18)}</span></button>`).join('')}</div><div class="tiny" style="text-align:center">不内置任何书源与书籍内容</div></div>`;}
 function screenSearch(){return `${subbar('搜索')}<div class="content"><div class="query-row"><div class="searchbar" style="flex:1"><span>${icon('search',20)}</span><input id="searchInput" placeholder="搜索书名、作者或关键词" value="剑来"></div><button class="btn text" data-action="doSearch">搜索</button></div><div class="chips"><button class="chip active">全部书源</button><button class="chip">仅书架</button><button class="chip">当前分组</button></div>
   <div class="section-label">搜索历史 <button class="btn text" data-action="snack" data-msg="搜索历史已清空（演示）">清空</button></div><div class="chips">${['剑来','诡秘之主','三体','江湖'].map(k=>`<button class="chip" data-action="snack" data-msg="搜索：${k}">${k}</button>`).join('')}</div>
@@ -516,12 +659,20 @@ function renderScreen(){
     case 'appearance':return screenAppearance();
     case 'sync':return screenSync();
     case 'about':return screenAbout();
+    case 'tagRules':return screenTagRules();
+    case 'readingPrefs':return screenReadingPrefs();
+    case 'advanced':return screenAdvanced();
+    case 'themeColor':return screenThemeColor();
+    case 'ruleEdit':return screenRuleEdit();
+    case 'webdav':return screenWebdav();
+    case 'sourceRules':return screenSourceRules();
     default:return screenShelf()+navHtml();
   }
 }
 function renderNav(){
   document.querySelectorAll('.rail button').forEach(b=>{
-    const active=b.dataset.screen===state.screen && ((b.dataset.sheet&&b.dataset.sheet===state.sheet)||(!b.dataset.sheet&&!state.sheet));
+    const kindOk=!b.dataset.kind || b.dataset.kind===(state.ruleKind||'replace');
+    const active=b.dataset.screen===state.screen && kindOk && ((b.dataset.sheet&&b.dataset.sheet===state.sheet)||(!b.dataset.sheet&&!state.sheet));
     b.classList.toggle('active',active);
   });
 }
@@ -550,8 +701,7 @@ function sheetHtml(){
     item('layout','布局设置','列表 / 网格、列数、封面与排序','sheetAction','data-next="layout"')+
     item('tag','分组管理','新建、重命名、排序与删除分组','sheetAction','data-next="groups"')+
     item('link','添加网址','输入书籍详情页 URL 解析入库','sheetAction','data-next="addUrl"')+
-    item('check','选择模式','批量分组、缓存或删除书籍','sheetAction','data-next="select"')+
-    item('sliders','书架管理','刷新时机、点击行为与显示项','sheetAction','data-next="shelfManage"');
+    item('check','选择模式','批量分组、缓存或删除书籍','sheetAction','data-next="select"');
   if(s==='layout') return handle+'<div class="sheet-title">布局设置</div>'+
     `<div class="opt-row"><span class="opt-label">视图模式</span><div class="opt-choices"><button class="choice ${state.layout==='list'?'active':''}" data-action="setLayout" data-layout="list">列表</button><button class="choice ${state.layout==='grid'?'active':''}" data-action="setLayout" data-layout="grid">网格</button></div></div>`+
     `<div class="opt-row"><span class="opt-label">网格列数</span><div class="opt-choices">${[2,3,4].map(n=>`<button class="choice ${n===3?'active':''}" data-action="snack" data-msg="网格列数：${n}（演示）">${n} 列</button>`).join('')}</div></div>`+
@@ -599,6 +749,10 @@ function sheetHtml(){
   if(s==='readerSearch') return handle+'<div class="sheet-title">书内搜索</div><div style="padding:0 12px 10px"><input class="field" id="readerSearchInput" placeholder="输入关键词，如：渡口"><div class="btn-row" style="margin-top:8px"><button class="btn tonal" style="flex:1" data-action="snack" data-msg="找到 2 处：第 3 章 · 渡口边停着一条小船">搜索</button><button class="btn outline" data-action="closeSheet">取消</button></div></div>';
   if(s==='pasteJson') return handle+'<div class="sheet-title">粘贴书源 JSON</div><div style="padding:0 12px"><textarea class="textarea" id="pasteBox" placeholder=\'[{"bookSourceUrl":"https://example.invalid","bookSourceName":"示例书源"}]\'></textarea><div class="btn-row" style="margin-top:10px"><button class="btn" style="flex:1" data-action="pasteImport">导入</button><button class="btn outline" data-action="closeSheet">取消</button></div><div class="tiny" style="margin-top:8px">支持数组或 {"bookSource":[...]}；不会内置书源。</div></div>';
   if(s==='networkImport') return handle+'<div class="sheet-title">网络导入</div><div style="padding:0 12px"><input class="field" id="netUrl" placeholder="https://example.com/sources.json"><div class="btn-row" style="margin-top:10px"><button class="btn" style="flex:1" data-action="networkImport">下载并导入</button><button class="btn outline" data-action="closeSheet">取消</button></div></div>';
+  if(s==='helpSheet') return handle+'<div class="sheet-title">帮助与关于</div>'+
+    item('help','使用帮助','书源、订阅、备份与常见问题','sheetAction','data-next="helpDoc"')+
+    item('refresh','检查更新','检查是否有新版本','sheetAction','data-next="checkUpdate"')+
+    item('info','关于星阅','版本、更新日志与开源许可','snackAbout');
   if(s==='sourceDetailMore') return handle+'<div class="sheet-title">书源操作</div>'+item('link','复制 URL','','sheetAction','data-next="copySource"')+item('file','导出该源 JSON','','sheetAction','data-next="exportSource"')+item('trash','删除书源','删除后不可恢复','sheetAction','data-next="deleteSource"');
   return '';
 }
@@ -614,20 +768,21 @@ function snack(msg,actionLabel=''){
   t.textContent=msg;a.hidden=!actionLabel;a.textContent=actionLabel;
   el.classList.add('show');clearTimeout(snack._t);snack._t=setTimeout(()=>el.classList.remove('show'),2600);
 }
-function go(screen,sheet=null){if(screen==='reader'&&state.screen!=='reader'){state.readerChrome=false;}if(screen==='sourceDetail'){state.sourceTab='overview';}state.screen=screen;state.sheet=sheet;state.dialog=null;render();}
+function go(screen,sheet=null){if(screen==='reader'&&state.screen!=='reader'){state.readerChrome=false;}if(screen==='sourceDetail'){state.sourceTab='overview';}if(screen==='sourceRules'){state.sourceRuleMode='form';}if(screen==='ruleEdit'&&!state.ruleKind){state.ruleKind='replace';}state.screen=screen;state.sheet=sheet;state.dialog=null;render();}
 // ---------- global clicks ----------
 document.addEventListener('click',e=>{
-  const rail=e.target.closest('.rail button'); if(rail){go(rail.dataset.screen,rail.dataset.sheet||null);return;}
+  const rail=e.target.closest('.rail button'); if(rail){if(rail.dataset.kind){state.ruleKind=rail.dataset.kind;}go(rail.dataset.screen,rail.dataset.sheet||null);return;}
   if(e.target.id==='scrim'){closeSheet();return;}
   const act=e.target.closest('[data-action]'); if(!act) return;
   const a=act.dataset.action;
   if(a==='tab'){go(act.dataset.tab);return;}
   if(a==='go'){go(act.dataset.screen);return;}
-  if(a==='back'){const map={search:'shelf',explore:'discover',detail:'shelf',sources:'mine',sourceDetail:'sources',articles:'subscribe',article:'articles',stats:'home',groups:'shelf',replace:'mine',txt:'mine',dict:'mine',appearance:'mine',sync:'mine',about:'mine',reader:'shelf'};go(map[state.screen]||'shelf');return;}
+  if(a==='back'){const ruleOrigin={replace:'replace',txt:'txt',dict:'dict',tag:'tagRules'};const map={search:'shelf',explore:'discover',detail:'shelf',sources:'mine',sourceDetail:'sources',sourceRules:'sourceDetail',articles:'subscribe',article:'articles',stats:'home',groups:'shelf',replace:'mine',txt:'mine',dict:'mine',tagRules:'mine',appearance:'mine',sync:'mine',webdav:'sync',about:'mine',readingPrefs:'mine',advanced:'mine',themeColor:'appearance',reader:'shelf'};go(state.screen==='ruleEdit'?(ruleOrigin[state.ruleKind]||'replace'):(map[state.screen]||'shelf'));return;}
   if(a==='sheet'){state.sheet=act.dataset.sheet;render();return;}
   if(a==='closeSheet'){closeSheet();return;}
   if(a==='closeDialog'){state.dialog=null;render();return;}
   if(a==='snack'){snack(act.dataset.msg||'完成');return;}
+  if(a==='snackAbout'){state.sheet=null;state.screen='about';render();return;}
   if(a==='toggle'||a==='toggleHome'){if(a==='toggleHome'){state.showHome=!state.showHome;if(!state.showHome&&state.screen==='home'){state.screen='shelf';}render();snack(state.showHome?'首页已显示':'首页已隐藏，底栏保留 4 项');}else{act.classList.toggle('on');snack(act.dataset.msg||'已切换');}return;}
   if(a==='shelfGroup'){state.shelfGroup=act.dataset.group;render();return;}
   if(a==='accordion'){const item=act.closest('.discover-item');const body=item.querySelector('.acc-body');const open=body.style.display==='flex';body.style.display=open?'none':'flex';return;}
@@ -635,6 +790,10 @@ document.addEventListener('click',e=>{
   if(a==='setDiscoverFilter'){state.discoverFilter=act.dataset.filter;state.sheet=null;render();return;}
   if(a==='sourceFilter'){state.sourceFilter=act.dataset.filter;render();return;}
   if(a==='sourceTab'){state.sourceTab=act.dataset.tab;render();return;}
+  if(a==='editRule'){state.ruleKind=act.dataset.kind||'replace';state.screen='ruleEdit';state.sheet=null;render();return;}
+  if(a==='saveRule'){const origin={replace:'replace',txt:'txt',dict:'dict',tag:'tagRules'}[state.ruleKind||'replace'];state.screen=origin;render();snack('规则已保存');return;}
+  if(a==='sourceRuleMode'){state.sourceRuleMode=act.dataset.mode;render();return;}
+  if(a==='setAccent'){state.accent=act.dataset.accent;render();snack('强调色：'+state.accent+'（演示）');return;}
   if(a==='sourceToggle'){const s=state.sources[+act.dataset.idx];s.enabled=!s.enabled;s.tags=s.tags.filter(t=>t!=='已启用'&&t!=='已停用');s.tags.unshift(s.enabled?'已启用':'已停用');render();snack((s.enabled?'已启用':'已停用')+'：'+s.name);return;}
   if(a==='sourceDelete'){state.deleteIdx=+act.dataset.idx;state.dialog='deleteSource';render();return;}
   if(a==='sourceDeleteConfirm'){if(state.deleteIdx!=null){const s=state.sources[state.deleteIdx];state.sources.splice(state.deleteIdx,1);snack('已删除书源：'+s.name,'撤销');state.deleteIdx=null;}state.dialog=null;render();return;}
@@ -655,6 +814,8 @@ document.addEventListener('click',e=>{
     if(next==='pickSource'){state.sheet=null;render();snack('已切换书源并重新加载（演示）');return;}
     if(next==='addLocal'||next==='qrImport'){state.sheet=null;render();snack('已打开系统文件/扫码入口（演示）');return;}
     if(next==='select'){state.sheet=null;render();snack('已进入选择模式（演示）');return;}
+    if(next==='helpDoc'){state.sheet=null;render();snack('帮助文档入口（演示）');return;}
+    if(next==='checkUpdate'){state.sheet=null;render();snack('当前已是最新版本（演示）');return;}
     state.sheet=null;render();snack('已执行：'+act.querySelector('.si-title')?.textContent||'完成');return;
   }
   if(a==='doSearch'){const res=document.getElementById('searchResults'), emp=document.getElementById('searchEmpty');if(res){res.style.display='block';emp.style.display='none';}return;}

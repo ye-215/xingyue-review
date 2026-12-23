@@ -11,9 +11,13 @@
 | `plan/XY-PLAN-004_Phase1迭代计划与任务拆解_v1.5.md` | `docs/plan/` | 由 `XY-PLAN-005 v1.0`（T23–T38）替代 | 2026-12-23 |
 | `compat/XY-COMPAT-001_..._v0.2.md` / `_v0.3.md` | `docs/compat/` | 由 `XY-COMPAT-001 v0.4` 替代 | 2026-12-23 |
 | `design/ui-prototype.html` | `docs/design/` | 早期原型，由 `ui-prototype-phase1b.html` v0.7 / `ui-prototype-md3-v1.html` 替代 | 2026-12-23 |
-| `design/XY-DESIGN-003_..._v0.1.md` | `docs/design/` | 由 `XY-DESIGN-003 v0.2` 替代 | 2026-12-23 |
-| `guide/XY-OVERVIEW-001_..._v1.3.md` | `docs/guide/` | 由 `XY-OVERVIEW-001 v1.4` 替代 | 2026-12-23 |
+| `design/XY-DESIGN-003_..._v0.1.md` | `docs/design/` | 由 `XY-DESIGN-003 v0.2` 替代（现行为 v0.3） | 2026-12-23 |
+| `design/XY-DESIGN-003_..._v0.2.md` | `docs/design/` | 由 `XY-DESIGN-003 v0.3` 替代：删除书架管理、重做我的、新增二三级页 | 2026-12-23 |
+| `plan/XY-PLAN-005_..._v1.0.md` | `docs/plan/` | 由 `XY-PLAN-005 v1.1` 替代：同步 DESIGN-003 v0.3 与 28 全屏口径 | 2026-12-23 |
+| `guide/XY-OVERVIEW-001_..._v1.3.md` | `docs/guide/` | 由 `XY-OVERVIEW-001 v1.4` 替代（现行为 v1.5） | 2026-12-23 |
+| `guide/XY-OVERVIEW-001_..._v1.4.md` | `docs/guide/` | 由 `XY-OVERVIEW-001 v1.5` 替代：同步 DESIGN-003 v0.3 / PLAN-005 v1.1 | 2026-12-23 |
 | `runbook/XY-RUNBOOK-001_..._v0.1.md` | `docs/runbook/` | 由 `XY-RUNBOOK-001 v0.2` 替代 | 2026-12-23 |
 | `test/XY-TEST-001_..._v0.2.md` | `docs/test/` | 由 `XY-TEST-001 v0.3` 替代 | 2026-12-23 |
+| `test/XY-AUDIT-001_项目全面复核报告_v1.0.md` | `docs/test/` | 由 `XY-AUDIT-001 v1.1` 替代：新增 v0.3 设计修订复核 §6 | 2026-12-23 |
 
 规则：归档文件不改内容；若需修正事实，在现行文档中修订并在变更记录说明，不回头改归档。

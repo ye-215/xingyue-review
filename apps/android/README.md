@@ -2,7 +2,7 @@
 
 基于 `spikes/s1-slint-android` 升级的独立应用工程（独立 `[workspace]`，不进入根 workspace、不参与根 `cargo test`）；包名 `com.xingyue.reader`，应用名「星阅」，`minSdk 26 / targetSdk 35`，arm64 release + debug 签名。
 
-> **当前版本 `0.1.0-alpha.3`（T22.1）**：底栏仍为现行 v0.7 顺序 **书架 / 发现 / 订阅 / 设置 / 首页**（首页可隐藏）；MD3 新壳（推荐 书架/发现/订阅/首页/我的）见 `docs/design/XY-DESIGN-003_MD3重设计_全界面规范_v0.2.md`，待确认后由 `XY-PLAN-005` T26 迁移。当前真机清单 `PHASE1B-T22-DEVICE-CHECKLIST.md`，最新 APK `dist/星阅Alpha-v0.1.0-alpha.3-arm64.apk`。
+> **当前版本 `0.1.0-alpha.3`（T22.1）**：底栏仍为现行 v0.7 顺序 **书架 / 发现 / 订阅 / 设置 / 首页**（首页可隐藏）；MD3 新壳（推荐 书架/发现/订阅/首页/我的）见 `docs/design/XY-DESIGN-003_MD3重设计_全界面规范_v0.3.md`（5 主 + 19 二级 + 4 三级 = 28 全屏；书架无管理入口、「我的」按 MD3 重做），待确认后由 `XY-PLAN-005 v1.1` T26/T35 迁移。当前真机清单 `PHASE1B-T22-DEVICE-CHECKLIST.md`，最新 APK `dist/星阅Alpha-v0.1.0-alpha.3-arm64.apk`。
 
 ## 1. 当前页面与能力（Alpha.3）
 
@@ -12,8 +12,8 @@
 | 阅读（独立全屏，不占页签） | 真实 `xy-reader::ReadingService`：`open_resumed` 恢复；`xy-render` 1080×2400 RGBA8 页图全屏显示；上一页/下一页/上一章/下一章；500ms 定时 tick，切章/切后台/返回书架 flush；返回键首次拦截、2.5s 内再按回书架；末页 100% | `xy-reader` / `xy-text` / `xy-render` | T29 阅读 chrome 与设置（目录/书签/书内搜索/三主题/Aa 面板） |
 | 发现（占位） | 显示空态「当前没有发现源！」 | — | T30 来源手风琴/分类 Chip/8 项筛选/分类书单 |
 | 订阅（占位） | 显示空态「还没有订阅源」 | — | T32–T33 RSS/Atom 存储、订阅页与文章阅读 |
-| 设置（临时承载） | 版本/数据信息；显示首页开关（`ui_show_home` 持久化，关闭后底栏 4 项并回退书架）；阅读主题三选（纸张/护眼/深色，选中态）；**书源管理二级页**（列表/状态标签/启停/删除/导出/粘贴 JSON 导入）；搜索测试（`SearchField` + IME JNI 0/120/280ms 重试 + 后台 `search_batch` + 200ms 轮询） | `xy-storage` / `xy-source` / `xy-js` / `xy-net` | T26 改为「我的」分组；T28 搜索/详情独立页；T31 书源管理 v2；T35 二级设置页 |
-| 首页（可隐藏） | 统计卡 0 分钟/0 天占位 +「未选择任何书源集」空态 | `NavState::show_home` | T34 阅读统计与最近阅读；T35 显示首页开关迁「外观与阅读」 |
+| 设置（临时承载） | 版本/数据信息；显示首页开关（`ui_show_home` 持久化，关闭后底栏 4 项并回退书架）；阅读主题三选（纸张/护眼/深色，选中态）；**书源管理二级页**（列表/状态标签/启停/删除/导出/粘贴 JSON 导入）；搜索测试（`SearchField` + IME JNI 0/120/280ms 重试 + 后台 `search_batch` + 200ms 轮询） | `xy-storage` / `xy-source` / `xy-js` / `xy-net` | T26 改为「我的」（Web 服务卡 + 规则/设置/其它）；T28 搜索/详情独立页；T31 书源管理 v2；T35 二级/三级设置页 |
+| 首页（可隐藏） | 统计卡 0 分钟/0 天占位 +「未选择任何书源集」空态 | `NavState::show_home` | T34 阅读统计与最近阅读；T35 显示首页开关迁「我的 → 设置 → 外观」 |
 
 **书源管理二级页（T22.1 新增）**
 
