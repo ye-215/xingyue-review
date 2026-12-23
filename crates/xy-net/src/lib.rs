@@ -7,6 +7,9 @@ use std::time::Duration;
 use encoding_rs::{Encoding, GB18030};
 use xy_domain::{CancelToken, XyError};
 
+mod feed;
+pub use feed::{build_opml, html_to_text, parse_feed, parse_opml, OpmlOutline, ParsedArticle, ParsedFeed};
+
 pub const DEFAULT_UA: &str = "Mozilla/5.0 (Linux; Android 12; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 pub const DEFAULT_MAX_BYTES: usize = 4 * 1024 * 1024;
 

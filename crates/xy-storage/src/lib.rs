@@ -193,6 +193,50 @@ pub struct ImportSummary {
     pub failures: Vec<String>,
 }
 
+
+const MIGRATION_0002: &str = r#"
+CREATE TABLE IF NOT EXISTS feeds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    url TEXT NOT NULL UNIQUE,
+    title TEXT DEFAULT '',
+    site_url TEXT DEFAULT '',
+    description TEXT DEFAULT '',
+    icon_path TEXT DEFAULT '',
+    etag TEXT DEFAULT '',
+    last_modified TEXT DEFAULT '',
+    last_fetch_at INTEGER NOT NULL DEFAULT 0,
+    last_status TEXT DEFAULT '',
+    last_error TEXT DEFAULT '',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS subscriptions (
+    feed_id INTEGER PRIMARY KEY REFERENCES feeds(id) ON DELETE CASCADE,
+    group_name TEXT NOT NULL DEFAULT '',
+    starred INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS feed_articles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    feed_id INTEGER NOT NULL REFERENCES feeds(id) ON DELETE CASCADE,
+    guid TEXT NOT NULL,
+    url TEXT DEFAULT '',
+    title TEXT NOT NULL,
+    author TEXT DEFAULT '',
+    published_at INTEGER NOT NULL DEFAULT 0,
+    summary TEXT DEFAULT '',
+    content_html TEXT DEFAULT '',
+    content_text TEXT DEFAULT '',
+    read INTEGER NOT NULL DEFAULT 0,
+    starred INTEGER NOT NULL DEFAULT 0,
+    read_at INTEGER NOT NULL DEFAULT 0,
+    fetched_at INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(feed_id, guid)
+);
+CREATE INDEX IF NOT EXISTS idx_feed_articles_feed_pub ON feed_articles(feed_id, published_at DESC);
+CREATE INDEX IF NOT EXISTS idx_feed_articles_read_starred ON feed_articles(read, starred);
+"#;
+
 pub struct Storage {
     conn: Connection,
     fts5: bool,
@@ -235,6 +279,20 @@ impl Storage {
             tx.execute_batch(MIGRATION_0001).map_err(|e| XyError::storage(format!("0001_init: {e}")))?;
             tx.execute(
                 "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (1, strftime('%s','now')*1000)",
+                [],
+            )
+            .map_err(|e| XyError::storage(format!("record migration: {e}")))?;
+            tx.commit().map_err(|e| XyError::storage(format!("commit migration: {e}")))?;
+        }
+        let applied: i64 = self
+            .conn
+            .query_row("SELECT COALESCE(MAX(version),0) FROM schema_migrations", [], |r| r.get(0))
+            .map_err(|e| XyError::storage(format!("read migrations: {e}")))?;
+        if applied < 2 {
+            let tx = self.conn.unchecked_transaction().map_err(|e| XyError::storage(format!("tx: {e}")))?;
+            tx.execute_batch(MIGRATION_0002).map_err(|e| XyError::storage(format!("0002_subscription_stats: {e}")))?;
+            tx.execute(
+                "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (2, strftime('%s','now')*1000)",
                 [],
             )
             .map_err(|e| XyError::storage(format!("record migration: {e}")))?;
@@ -705,3 +763,293 @@ fn export_source_fields(s: &BookSource) -> Value {
     if s.last_update_time != 0 { o.insert("lastUpdateTime".into(), serde_json::json!(s.last_update_time)); }
     Value::Object(o)
 }
+
+// ── 订阅（T32）────────────────────────────────────────────────────────────
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SubscriptionView {
+    pub feed_id: i64,
+    pub url: String,
+    pub title: String,
+    pub site_url: String,
+    pub description: String,
+    pub group_name: String,
+    pub starred: bool,
+    pub enabled: bool,
+    pub unread_count: i64,
+    pub article_count: i64,
+    pub last_fetch_at: i64,
+    pub last_status: String,
+    pub last_error: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FeedArticle {
+    pub id: i64,
+    pub feed_id: i64,
+    pub guid: String,
+    pub url: String,
+    pub title: String,
+    pub author: String,
+    pub published_at: i64,
+    pub summary: String,
+    pub content_html: String,
+    pub content_text: String,
+    pub read: bool,
+    pub starred: bool,
+    pub read_at: i64,
+    pub fetched_at: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NewFeedArticle {
+    pub guid: String,
+    pub url: String,
+    pub title: String,
+    pub author: String,
+    pub published_at: i64,
+    pub summary: String,
+    pub content_html: String,
+    pub content_text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FeedFetchMeta {
+    pub feed_id: i64,
+    pub etag: String,
+    pub last_modified: String,
+    pub last_fetch_at: i64,
+    pub last_status: String,
+    pub last_error: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FeedUpsertResult {
+    pub feed_id: i64,
+    pub added: usize,
+    pub updated: usize,
+}
+
+impl Storage {
+    /// 将抓取到的订阅写入数据库；同一 (feed_id, guid) 只更新内容，保留已读/收藏。
+    pub fn upsert_feed(
+        &self,
+        url: &str,
+        title: &str,
+        site_url: &str,
+        description: &str,
+        group_name: &str,
+        articles: &[NewFeedArticle],
+        fetched_at: i64,
+        etag: Option<&str>,
+        last_modified: Option<&str>,
+        keep_existing_group: bool,
+    ) -> Result<FeedUpsertResult> {
+        let url = url.trim();
+        if url.is_empty() {
+            return Err(XyError::parse("订阅地址不能为空"));
+        }
+        let tx = self.conn.unchecked_transaction().map_err(|e| XyError::storage(format!("tx: {e}")))?;
+        let final_title = if title.trim().is_empty() { url } else { title.trim() };
+        tx.execute(
+            "INSERT INTO feeds(url,title,site_url,description,last_fetch_at,last_status,last_error,etag,last_modified)
+             VALUES (?1,?2,?3,?4,?5,'ok','',COALESCE(?6,''),COALESCE(?7,''))
+             ON CONFLICT(url) DO UPDATE SET
+               title=CASE WHEN excluded.title<>'' THEN excluded.title ELSE feeds.title END,
+               site_url=CASE WHEN excluded.site_url<>'' THEN excluded.site_url ELSE feeds.site_url END,
+               description=CASE WHEN excluded.description<>'' THEN excluded.description ELSE feeds.description END,
+               last_fetch_at=excluded.last_fetch_at,
+               last_status='ok',
+               last_error='',
+               etag=COALESCE(?6, feeds.etag),
+               last_modified=COALESCE(?7, feeds.last_modified)",
+            rusqlite::params![url, final_title, site_url.trim(), description.trim(), fetched_at, etag, last_modified],
+        ).map_err(|e| XyError::storage(format!("upsert feed: {e}")))?;
+        let feed_id: i64 = tx
+            .query_row("SELECT id FROM feeds WHERE url=?1", [url], |r| r.get(0))
+            .map_err(|e| XyError::storage(format!("feed id: {e}")))?;
+        if keep_existing_group {
+            tx.execute(
+                "INSERT OR IGNORE INTO subscriptions(feed_id, group_name, created_at) VALUES (?1, ?2, ?3)",
+                rusqlite::params![feed_id, group_name.trim(), fetched_at],
+            ).map_err(|e| XyError::storage(format!("insert subscription: {e}")))?;
+        } else {
+            tx.execute(
+                "INSERT INTO subscriptions(feed_id, group_name, created_at) VALUES (?1, ?2, ?3)
+                 ON CONFLICT(feed_id) DO UPDATE SET group_name=CASE WHEN ?2<>'' THEN ?2 ELSE subscriptions.group_name END",
+                rusqlite::params![feed_id, group_name.trim(), fetched_at],
+            ).map_err(|e| XyError::storage(format!("upsert subscription: {e}")))?;
+        }
+        let mut added = 0usize;
+        let mut updated = 0usize;
+        for a in articles {
+            let guid = a.guid.trim();
+            if guid.is_empty() {
+                continue;
+            }
+            let exists: bool = tx
+                .query_row(
+                    "SELECT 1 FROM feed_articles WHERE feed_id=?1 AND guid=?2",
+                    rusqlite::params![feed_id, guid],
+                    |_| Ok(()),
+                )
+                .optional()
+                .map_err(|e| XyError::storage(format!("article exists: {e}")))?
+                .is_some();
+            tx.execute(
+                "INSERT INTO feed_articles(feed_id,guid,url,title,author,published_at,summary,content_html,content_text,fetched_at)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)
+                 ON CONFLICT(feed_id,guid) DO UPDATE SET
+                   url=CASE WHEN excluded.url<>'' THEN excluded.url ELSE feed_articles.url END,
+                   title=excluded.title,
+                   author=CASE WHEN excluded.author<>'' THEN excluded.author ELSE feed_articles.author END,
+                   published_at=CASE WHEN excluded.published_at>0 THEN excluded.published_at ELSE feed_articles.published_at END,
+                   summary=CASE WHEN excluded.summary<>'' THEN excluded.summary ELSE feed_articles.summary END,
+                   content_html=CASE WHEN excluded.content_html<>'' THEN excluded.content_html ELSE feed_articles.content_html END,
+                   content_text=CASE WHEN excluded.content_text<>'' THEN excluded.content_text ELSE feed_articles.content_text END,
+                   fetched_at=excluded.fetched_at",
+                rusqlite::params![feed_id, guid, a.url.trim(), a.title.trim(), a.author.trim(), a.published_at, a.summary, a.content_html, a.content_text, fetched_at],
+            ).map_err(|e| XyError::storage(format!("upsert article: {e}")))?;
+            if exists { updated += 1; } else { added += 1; }
+        }
+        tx.commit().map_err(|e| XyError::storage(format!("commit feed: {e}")))?;
+        Ok(FeedUpsertResult { feed_id, added, updated })
+    }
+
+    pub fn record_feed_failure(&self, feed_id: i64, status: &str, error: &str, at: i64) -> Result<()> {
+        self.conn
+            .execute(
+                "UPDATE feeds SET last_fetch_at=?2, last_status=?3, last_error=?4 WHERE id=?1",
+                rusqlite::params![feed_id, at, status, error],
+            )
+            .map(|_| ())
+            .map_err(|e| XyError::storage(format!("record feed failure: {e}")))
+    }
+
+    pub fn feed_fetch_meta(&self, feed_id: i64) -> Result<Option<FeedFetchMeta>> {
+        self.conn
+            .query_row(
+                "SELECT id, COALESCE(etag,''), COALESCE(last_modified,''), last_fetch_at, COALESCE(last_status,''), COALESCE(last_error,'') FROM feeds WHERE id=?1",
+                [feed_id],
+                |r| Ok(FeedFetchMeta { feed_id: r.get(0)?, etag: r.get(1)?, last_modified: r.get(2)?, last_fetch_at: r.get(3)?, last_status: r.get(4)?, last_error: r.get(5)? }),
+            )
+            .optional()
+            .map_err(|e| XyError::storage(format!("feed meta: {e}")))
+    }
+
+    pub fn list_subscriptions(&self) -> Result<Vec<SubscriptionView>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT f.id, f.url, COALESCE(f.title,''), COALESCE(f.site_url,''), COALESCE(f.description,''),
+                    COALESCE(s.group_name,''), COALESCE(s.starred,0), f.enabled,
+                    (SELECT COUNT(*) FROM feed_articles a WHERE a.feed_id=f.id AND a.read=0),
+                    (SELECT COUNT(*) FROM feed_articles a WHERE a.feed_id=f.id),
+                    f.last_fetch_at, COALESCE(f.last_status,''), COALESCE(f.last_error,'')
+             FROM feeds f JOIN subscriptions s ON s.feed_id=f.id
+             ORDER BY f.sort_order ASC, COALESCE(s.created_at,0) ASC, f.id ASC",
+        ).map_err(|e| XyError::storage(format!("list subscriptions: {e}")))?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(SubscriptionView {
+                    feed_id: r.get(0)?, url: r.get(1)?, title: r.get(2)?, site_url: r.get(3)?, description: r.get(4)?,
+                    group_name: r.get(5)?, starred: r.get::<_, i64>(6)? != 0, enabled: r.get::<_, i64>(7)? != 0,
+                    unread_count: r.get(8)?, article_count: r.get(9)?, last_fetch_at: r.get(10)?, last_status: r.get(11)?, last_error: r.get(12)?,
+                })
+            })
+            .map_err(|e| XyError::storage(format!("list subscriptions: {e}")))?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(|e| XyError::storage(format!("row subscriptions: {e}")))?);
+        }
+        Ok(out)
+    }
+
+    pub fn delete_subscription(&self, feed_id: i64) -> Result<()> {
+        self.conn
+            .execute("DELETE FROM feeds WHERE id=?1", [feed_id])
+            .map(|_| ())
+            .map_err(|e| XyError::storage(format!("delete subscription: {e}")))
+    }
+
+    pub fn set_subscription_group(&self, feed_id: i64, group: &str) -> Result<()> {
+        self.conn
+            .execute("UPDATE subscriptions SET group_name=?2 WHERE feed_id=?1", rusqlite::params![feed_id, group.trim()])
+            .map(|_| ())
+            .map_err(|e| XyError::storage(format!("set subscription group: {e}")))
+    }
+
+    pub fn set_subscription_starred(&self, feed_id: i64, starred: bool) -> Result<()> {
+        self.conn
+            .execute("UPDATE subscriptions SET starred=?2 WHERE feed_id=?1", rusqlite::params![feed_id, starred as i64])
+            .map(|_| ())
+            .map_err(|e| XyError::storage(format!("set subscription starred: {e}")))
+    }
+
+    pub fn set_feed_enabled(&self, feed_id: i64, enabled: bool) -> Result<()> {
+        self.conn
+            .execute("UPDATE feeds SET enabled=?2 WHERE id=?1", rusqlite::params![feed_id, enabled as i64])
+            .map(|_| ())
+            .map_err(|e| XyError::storage(format!("set feed enabled: {e}")))
+    }
+
+    /// filter: all / unread / starred
+    pub fn list_feed_articles(&self, feed_id: i64, filter: &str) -> Result<Vec<FeedArticle>> {
+        let cond = match filter {
+            "unread" => " AND a.read=0",
+            "starred" => " AND a.starred=1",
+            _ => "",
+        };
+        let sql = format!(
+            "SELECT a.id,a.feed_id,a.guid,COALESCE(a.url,''),a.title,COALESCE(a.author,''),a.published_at,COALESCE(a.summary,''),COALESCE(a.content_html,''),COALESCE(a.content_text,''),a.read,a.starred,a.read_at,a.fetched_at
+             FROM feed_articles a WHERE a.feed_id=?1{cond} ORDER BY a.published_at DESC, a.id DESC"
+        );
+        let mut stmt = self.conn.prepare(&sql).map_err(|e| XyError::storage(format!("list articles: {e}")))?;
+        let rows = stmt.query_map([feed_id], Self::row_to_article).map_err(|e| XyError::storage(format!("list articles: {e}")))?;
+        let mut out = Vec::new();
+        for row in rows { out.push(row.map_err(|e| XyError::storage(format!("row article: {e}")))?); }
+        Ok(out)
+    }
+
+    fn row_to_article(r: &rusqlite::Row<'_>) -> rusqlite::Result<FeedArticle> {
+        Ok(FeedArticle {
+            id: r.get(0)?, feed_id: r.get(1)?, guid: r.get(2)?, url: r.get(3)?, title: r.get(4)?, author: r.get(5)?,
+            published_at: r.get(6)?, summary: r.get(7)?, content_html: r.get(8)?, content_text: r.get(9)?,
+            read: r.get::<_, i64>(10)? != 0, starred: r.get::<_, i64>(11)? != 0, read_at: r.get(12)?, fetched_at: r.get(13)?,
+        })
+    }
+
+    pub fn get_feed_article(&self, article_id: i64) -> Result<Option<FeedArticle>> {
+        self.conn
+            .query_row(
+                "SELECT id,feed_id,guid,COALESCE(url,''),title,COALESCE(author,''),published_at,COALESCE(summary,''),COALESCE(content_html,''),COALESCE(content_text,''),read,starred,read_at,fetched_at FROM feed_articles WHERE id=?1",
+                [article_id],
+                Self::row_to_article,
+            )
+            .optional()
+            .map_err(|e| XyError::storage(format!("get article: {e}")))
+    }
+
+    pub fn set_article_read(&self, article_id: i64, read: bool, at: i64) -> Result<()> {
+        self.conn
+            .execute(
+                "UPDATE feed_articles SET read=?2, read_at=CASE WHEN ?2=1 THEN ?3 ELSE 0 END WHERE id=?1",
+                rusqlite::params![article_id, read as i64, at],
+            )
+            .map(|_| ())
+            .map_err(|e| XyError::storage(format!("set article read: {e}")))
+    }
+
+    pub fn set_article_starred(&self, article_id: i64, starred: bool) -> Result<()> {
+        self.conn
+            .execute("UPDATE feed_articles SET starred=?2 WHERE id=?1", rusqlite::params![article_id, starred as i64])
+            .map(|_| ())
+            .map_err(|e| XyError::storage(format!("set article starred: {e}")))
+    }
+
+    pub fn mark_feed_read(&self, feed_id: i64, at: i64) -> Result<usize> {
+        let n = self.conn
+            .execute("UPDATE feed_articles SET read=1, read_at=?2 WHERE feed_id=?1 AND read=0", rusqlite::params![feed_id, at])
+            .map_err(|e| XyError::storage(format!("mark feed read: {e}")))?;
+        Ok(n)
+    }
+}
+

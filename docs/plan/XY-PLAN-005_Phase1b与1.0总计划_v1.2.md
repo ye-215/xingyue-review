@@ -6,7 +6,7 @@
 | 版本 | v1.2（2026-12-23 回填版：B3 T30/T31 已实现并合入 Alpha.10，待 K40 验收） |
 | 状态 | 生效；替代 XY-PLAN-003 v1.3 与 XY-PLAN-004 v1.5 作为当前唯一执行计划（两者归档） |
 | 基线 | `main` @ Alpha.6（`2faeda9`）+ T28/T29 工作区改动；Alpha.7（`0.1.0-alpha.7`，21.67 MiB，sha256 `8ec15e89…`）；`cargo test --workspace` 全绿；`apps/android` 主机 20 测试通过；`XY-DESIGN-003 v0.4` 已生效 + `XY-SPEC-004 v0.1`；T24 冒烟见 `XY-TEST-003 v0.1` |
-| 当前阶段 | Phase 1a ✅（G2a 带条件通过）→ Phase 1b 🟡：T23 ✅；T24 ✅ 第一批（余项转 T36）；T25/T26/T27 ✅（Alpha.6 交付，Alpha.7/8 合并回归通过）；T28/T29 ✅（Alpha.7 验收通过）；底栏对齐与单条书源导入已通过 K40 验收；T30/T31 🟡 已实现并合并为 Alpha.9（24 主机测试通过），待 K40 验收；下一步 B4 |
+| 当前阶段 | Phase 1a ✅（G2a 带条件通过）→ Phase 1b 🟡：T23 ✅；T24 ✅ 第一批（余项转 T36）；T25/T26/T27 ✅（Alpha.6 交付，Alpha.7/8 合并回归通过）；T28/T29 ✅（Alpha.7 验收通过）；底栏对齐与单条书源导入已通过 K40 验收；T30/T31 ✅ Alpha.10 修复已通过 K40 验收；T32/T33 ✅ 已实现并合并为 Alpha.11（workspace 全绿、Android 26 项通过），待 K40 验收；下一步 B5（T34 统计 / T35 我的） |
 | 关联 | `XY-DESIGN-003 v0.4`、`XY-DESIGN-002 v0.2`（现行实现基线，待替换）、`XY-OVERVIEW-001 v1.6`、`XY-SPEC-001/002/003`、`XY-COMPAT-001 v0.4`、`XY-TEST-001 v0.3`、`XY-TEST-002 v1.0`、`XY-AUDIT-001 v1.1` |
 | 目标 | 用一条可验证的主线完成 1.0：Android 优先；在线书源五链路可用；MD3 全界面落地；订阅与阅读统计可用；本地数据可备份；无阻断缺陷地交付 1.0 RC |
 
@@ -97,6 +97,8 @@
 | T30 实现备注（Alpha.9） | 🟡 待 K40 | `load_explore_sources` 8 项筛选 + 失败集持久化、静态/动态 `exploreUrl` 分类、`fetch_explore_page`（最多 3 页，`has_more=条目≥12`）、P2/S2 全屏；已验证筛选计数、分类、翻页夹具与 UiContext 流程 |
 | T31 | 书源管理 v2 与书源详情 | T24 / T26 | 6 项筛选（全部/已启用/已停用/搜索可用/发现可用/异常）；M4 8 项（本地/网络/二维码后段/粘贴/分组/排序/批量/清理）；详情三 Tab（概览/规则/测试）、逐阶段测试、复制/导出/删除；规则 Tab 的「高级编辑 JSON」进入三级页 S24（表单/JSON 段控、校验、保存后返回规则 Tab）；导入结果摘要与失败列表 | 4 种导入方式按能力实现（扫码若延期须隐藏入口）；批量启停/清理有确认与结果；详情测试可定位失败阶段；S24 保存/校验有测试且 JSON 往返不丢字段；主机测试覆盖启停/删除/筛选计数/JSON 往返 |
 | T31 实现备注（Alpha.9） | 🟡 待 K40 | 6 筛选/5 排序、S5/S6(三 Tab)/S24 JSON 校验保存与改地址冲突保护、5 阶段测试（缺书名自动先搜索）、批量启停/清理失效/分组重命名（带确认层）、网络与粘贴导入；**本地文件与二维码入口隐藏**、S24 为 JSON 编辑（未做表单/JSON 段控）、导出为打开 JSON 页；新增 2 项 app_core + 1 项 UiContext 回归 |
+| T32 实现备注（Alpha.11） | 🟡 待 K40 | `xy-net::feed` 解析 RSS 2.0 / Atom / RDF 与 OPML 导入导出；`xy-storage` 0002 迁移（feeds/subscriptions/feed_articles）与去重 upsert（保留已读/收藏/分组）、失败状态、筛选查询；`app_core` 条件抓取（ETag/Last-Modified、304）、OPML 导入、全部刷新；新增 `t32_feed_fetch_opml_conditional_refresh_and_failures` 本地夹具测试 |
+| T33 实现备注（Alpha.11） | 🟡 待 K40 | P3 订阅 2 列网格 + 全部/收藏/分组 Chips + 添加/OPML/管理分组/导出/删除确认 Sheet；S7 文章列表（全部/未读/收藏、刷新、全部已读）；S8 文章阅读（打开写已读、收藏、链接展示）；新增 `ui_context_t33_subscription_articles_star_read_refresh_and_delete` 回归；已知边界见 `PHASE1B-ALPHA11-B4-DEVICE-CHECKLIST.md` |
 
 ### B4 1.0 功能
 
@@ -206,3 +208,4 @@ docs/archive/                # 被替代的计划/规范/原型/旧索引
 | 2026-12-23 | v1.2（B3 / Alpha.9 回填） | 实现 T30 发现 v2 与分类书单、T31 书源管理与书源详情/规则 JSON/逐阶段测试/批量/分组/网络导入；新增 `SearchItem.intro`、`ImportSummary.failures`、搜索/发现失败集与筛选排序持久化；新增 2 项 app_core 与 1 项 UiContext 回归（Android 24 通过、workspace 全绿）；构建 Alpha.9（22.07 MiB）并出 K40 验收清单 |
 | 2026-12-23 | v1.2（Alpha.7/8 K40 验收通过） | 用户回传 0–4 项全部通过：底栏 4/5 项对齐、T28 搜索/详情/换源、T29 阅读器 chrome/Aa/返回顺序及 Alpha.8 单条书源对象导入均通过；T25–T29 转 ✅；下一步启动 B3（T30 发现 v2 + T31 书源管理 v2，合并为 Alpha.9 一次验收） |
 | 2026-12-23 | v1.2（T28/T29/Alpha.7 回填） | 合并实现 T28 搜索范围/历史/详情换源刷新移除与 T29 沉浸 chrome/目录/书签/书内搜索/刷新换源/Aa（三主题/字号/行距/段距/缩进/翻页热区/亮度，持久化）；修复底栏 4/5 项图标与文字中心对齐；补 xy-reader 排版重排/书内搜索与 storage 书签/移除接口；新增 2 项回归（Android 20 测试）；构建 Alpha.7 + 合并验收清单 |
+| 2026-12-23 | v1.2（B4 / Alpha.11 回填） | 实现 T32 订阅引擎与 T33 订阅/文章 UI；新增 feed 解析、存储迁移 0002、条件抓取与 OPML 导入导出、UiContext 订阅状态机与 Slint 三页/Sheet；新增 1 项 app_core 与 1 项 UiContext 回归（workspace 全绿、Android 26 通过）；构建 Alpha.11 并出 K40 验收清单 |

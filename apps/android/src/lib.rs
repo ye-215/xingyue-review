@@ -334,6 +334,43 @@ struct UiContext {
     source_test_chapter_url: Option<String>,
     source_net_rx: Option<mpsc::Receiver<Result<(ImportReport, String), String>>>,
     source_net_url: String,
+    // T33 订阅
+    sub_filter: String,
+    sub_busy: bool,
+    sub_message: String,
+    sub_rx: Option<mpsc::Receiver<SubTaskResult>>,
+    articles_open: bool,
+    articles_feed_id: i64,
+    articles_filter: String,
+    article_open: bool,
+    article_current: Option<xy_storage::FeedArticle>,
+    article_message: String,
+}
+
+enum SubTaskResult {
+    Add { url: String, group: String, result: Result<app_core::FeedRefreshSummary, String> },
+    RefreshOne { feed_id: i64, result: Result<app_core::FeedRefreshSummary, String> },
+    RefreshAll(app_core::FeedRefreshBatch),
+    Opml(Result<app_core::OpmlImportReport, String>),
+}
+
+fn format_epoch_ms(ms: i64) -> String {
+    if ms <= 0 {
+        return "时间未知".to_string();
+    }
+    let shifted = ms + 8 * 3600 * 1000;
+    let days = shifted.div_euclid(86_400_000);
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = mp + if mp < 10 { 3 } else { -9 };
+    let year = y + if m <= 2 { 1 } else { 0 };
+    format!("{year:04}-{m:02}-{d:02}")
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -438,6 +475,16 @@ impl UiContext {
             source_test_chapter_url: None,
             source_net_rx: None,
             source_net_url: String::new(),
+            sub_filter: "all".to_string(),
+            sub_busy: false,
+            sub_message: String::new(),
+            sub_rx: None,
+            articles_open: false,
+            articles_feed_id: 0,
+            articles_filter: "all".to_string(),
+            article_open: false,
+            article_current: None,
+            article_message: String::new(),
         };
         if let Err(e) = std::fs::create_dir_all(&data_dir) {
             ctx.startup_error = Some(format!("创建数据目录失败：{e}"));
@@ -1600,6 +1647,261 @@ impl UiContext {
         }
     }
 
+    // ── T33 订阅与文章 ───────────────────────────────────────────────
+    fn subscriptions(&self) -> Vec<xy_storage::SubscriptionView> {
+        self.storage
+            .as_ref()
+            .and_then(|s| s.list_subscriptions().ok())
+            .unwrap_or_default()
+    }
+
+    fn subscription_chips(&self) -> Vec<(String, String, bool)> {
+        let mut chips = vec![
+            ("all".to_string(), "全部".to_string(), self.sub_filter == "all"),
+            ("starred".to_string(), "收藏".to_string(), self.sub_filter == "starred"),
+        ];
+        let mut groups: Vec<String> = self
+            .subscriptions()
+            .into_iter()
+            .map(|s| s.group_name.trim().to_string())
+            .filter(|g| !g.is_empty())
+            .collect();
+        groups.sort();
+        groups.dedup();
+        for g in groups {
+            let key = format!("group:{g}");
+            chips.push((key.clone(), g.clone(), self.sub_filter == key));
+        }
+        chips
+    }
+
+    fn filtered_subscriptions(&self) -> Vec<xy_storage::SubscriptionView> {
+        self.subscriptions()
+            .into_iter()
+            .filter(|s| {
+                if self.sub_filter == "starred" {
+                    s.starred
+                } else if let Some(g) = self.sub_filter.strip_prefix("group:") {
+                    s.group_name == g
+                } else {
+                    true
+                }
+            })
+            .collect()
+    }
+
+    fn spawn_sub_task(&mut self, f: impl FnOnce(PathBuf) -> SubTaskResult + Send + 'static) {
+        if self.sub_busy {
+            return;
+        }
+        self.sub_busy = true;
+        let (tx, rx) = mpsc::channel();
+        self.sub_rx = Some(rx);
+        let dir = self.data_dir.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(f(dir));
+        });
+    }
+
+    fn start_add_subscription(&mut self, text: &str, group: &str) {
+        let text = text.trim();
+        if text.is_empty() {
+            self.sub_message = "请输入 RSS / Atom 订阅地址或粘贴 OPML".to_string();
+            return;
+        }
+        if text.starts_with('<') {
+            self.start_import_opml(text);
+            return;
+        }
+        let url = match app_core::normalize_feed_url(text) {
+            Ok(u) => u,
+            Err(e) => {
+                self.sub_message = e;
+                return;
+            }
+        };
+        let group = group.trim().to_string();
+        self.sub_message = format!("正在抓取订阅：{url} …");
+        self.spawn_sub_task(move |dir| {
+            let result = match xy_storage::Storage::open(app_core::db_path(&dir)) {
+                Ok(st) => app_core::fetch_feed_into(&st, &url, &group, false, app_core::now_ms_pub()),
+                Err(e) => Err(format!("打开数据库失败：{e}")),
+            };
+            SubTaskResult::Add { url: url.clone(), group, result }
+        });
+    }
+
+    fn start_import_opml(&mut self, xml: &str) {
+        let xml = xml.trim().to_string();
+        self.sub_message = "正在导入 OPML 订阅…".to_string();
+        self.spawn_sub_task(move |dir| {
+            let result = match xy_storage::Storage::open(app_core::db_path(&dir)) {
+                Ok(st) => app_core::import_opml_into(&st, &xml, app_core::now_ms_pub()),
+                Err(e) => Err(format!("打开数据库失败：{e}")),
+            };
+            SubTaskResult::Opml(result)
+        });
+    }
+
+    fn start_refresh_all_subscriptions(&mut self) {
+        if self.subscriptions().iter().all(|s| !s.enabled) {
+            self.sub_message = "没有已启用的订阅可刷新".to_string();
+            return;
+        }
+        self.sub_message = "正在刷新全部订阅…".to_string();
+        self.spawn_sub_task(move |dir| match xy_storage::Storage::open(app_core::db_path(&dir)) {
+            Ok(st) => SubTaskResult::RefreshAll(app_core::refresh_all_feeds(&st, app_core::now_ms_pub())),
+            Err(e) => {
+                let mut b = app_core::FeedRefreshBatch::default();
+                b.failed = 1;
+                b.errors.push(format!("打开数据库失败：{e}"));
+                SubTaskResult::RefreshAll(b)
+            }
+        });
+    }
+
+    fn refresh_subscription(&mut self, feed_id: i64) {
+        let Some(sub) = self.subscriptions().into_iter().find(|s| s.feed_id == feed_id) else {
+            self.sub_message = "订阅不存在".to_string();
+            return;
+        };
+        self.articles_status_set(format!("正在刷新「{}」…", sub.title));
+        let url = sub.url.clone();
+        let group = sub.group_name.clone();
+        self.spawn_sub_task(move |dir| {
+            let result = match xy_storage::Storage::open(app_core::db_path(&dir)) {
+                Ok(st) => app_core::fetch_feed_into(&st, &url, &group, true, app_core::now_ms_pub()),
+                Err(e) => Err(format!("打开数据库失败：{e}")),
+            };
+            SubTaskResult::RefreshOne { feed_id, result }
+        });
+    }
+
+    fn articles_status_set(&mut self, msg: String) {
+        self.article_message = msg;
+    }
+
+    fn poll_sub_task(&mut self) -> bool {
+        let Some(rx) = self.sub_rx.as_ref() else { return false };
+        let msg = match rx.try_recv() {
+            Ok(m) => m,
+            Err(mpsc::TryRecvError::Empty) => return false,
+            Err(mpsc::TryRecvError::Disconnected) => {
+                self.sub_rx = None;
+                self.sub_busy = false;
+                self.sub_message = "订阅任务意外中断".to_string();
+                return true;
+            }
+        };
+        self.sub_rx = None;
+        self.sub_busy = false;
+        match msg {
+            SubTaskResult::Add { url: _, group, result } => match result {
+                Ok(s) => {
+                    self.sub_message = if s.not_modified {
+                        format!("「{}」没有新内容", s.title)
+                    } else {
+                        format!("已添加「{}」：新增 {} 篇，更新 {} 篇", s.title, s.added, s.updated)
+                    };
+                    if self.sub_filter.starts_with("group:") && !group.is_empty() && self.sub_filter.strip_prefix("group:") != Some(group.as_str()) {
+                        self.sub_filter = "all".to_string();
+                    }
+                }
+                Err(e) => self.sub_message = format!("添加订阅失败：{e}"),
+            },
+            SubTaskResult::RefreshOne { feed_id: _, result } => match result {
+                Ok(s) => {
+                    let msg = if s.not_modified { format!("「{}」没有新文章", s.title) } else { format!("已刷新「{}」：新增 {} 篇", s.title, s.added) };
+                    self.article_message = msg.clone();
+                    self.sub_message = msg;
+                }
+                Err(e) => {
+                    self.article_message = format!("刷新失败：{e}");
+                    self.sub_message = format!("刷新失败：{e}");
+                }
+            },
+            SubTaskResult::RefreshAll(b) => {
+                self.sub_message = if b.errors.is_empty() {
+                    format!("全部刷新完成：成功 {} 个，新增 {} 篇", b.ok, b.added)
+                } else {
+                    format!("全部刷新：成功 {} / 失败 {}，新增 {} 篇；{}", b.ok, b.failed, b.added, b.errors.iter().take(2).cloned().collect::<Vec<_>>().join("；"))
+                };
+            }
+            SubTaskResult::Opml(result) => match result {
+                Ok(r) => {
+                    self.sub_message = if r.errors.is_empty() {
+                        format!("OPML 导入完成：{} 个订阅，新增 {} 篇", r.succeeded, r.added)
+                    } else {
+                        format!("OPML 导入：成功 {} / 失败 {}，新增 {} 篇；{}", r.succeeded, r.failed, r.added, r.errors.iter().take(2).cloned().collect::<Vec<_>>().join("；"))
+                    };
+                }
+                Err(e) => self.sub_message = format!("OPML 导入失败：{e}"),
+            },
+        }
+        true
+    }
+
+    fn reload_articles(&self) -> Vec<xy_storage::FeedArticle> {
+        if !self.articles_open {
+            return Vec::new();
+        }
+        self.storage
+            .as_ref()
+            .and_then(|s| s.list_feed_articles(self.articles_feed_id, &self.articles_filter).ok())
+            .unwrap_or_default()
+    }
+
+    fn open_articles(&mut self, feed_id: i64) {
+        if !self.subscriptions().iter().any(|s| s.feed_id == feed_id) {
+            self.sub_message = "订阅不存在".to_string();
+            return;
+        }
+        self.articles_open = true;
+        self.articles_feed_id = feed_id;
+        self.articles_filter = "all".to_string();
+        self.article_open = false;
+        self.article_current = None;
+        self.article_message.clear();
+    }
+
+    fn open_article(&mut self, article_id: i64) {
+        let Some(st) = self.storage.as_ref() else { return };
+        let _ = st.set_article_read(article_id, true, app_core::now_ms_pub());
+        self.article_current = st.get_feed_article(article_id).ok().flatten();
+        if self.article_current.is_some() {
+            self.article_open = true;
+        }
+    }
+
+    fn close_article(&mut self) {
+        self.article_open = false;
+        self.article_current = None;
+    }
+
+    fn toggle_article_star(&mut self) {
+        let Some(a) = self.article_current.as_ref() else { return };
+        let new_val = !a.starred;
+        let id = a.id;
+        if let Some(st) = self.storage.as_ref() {
+            let _ = st.set_article_starred(id, new_val);
+            self.article_current = st.get_feed_article(id).ok().flatten();
+        }
+    }
+
+    fn mark_articles_read(&mut self) {
+        if let Some(st) = self.storage.as_ref() {
+            let _ = st.mark_feed_read(self.articles_feed_id, app_core::now_ms_pub());
+            self.article_message = "已全部标为已读".to_string();
+        }
+    }
+
+    fn small_action(&self, f: impl FnOnce(&xy_storage::Storage) -> Result<(), String>) -> Result<(), String> {
+        match self.storage.as_ref() {
+            Some(st) => f(st),
+            None => Err("数据库不可用".to_string()),
+        }
+    }
+
     fn on_back(&mut self) -> BackAction {
         let action = self.nav.on_back(Instant::now());
         match action {
@@ -2101,6 +2403,121 @@ fn sync_discover_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
     ui.set_discover_status(format!("共 {} 个来源 · 当前筛选「{}」", count, label).into());
 }
 
+fn to_subscribe_items(subs: Vec<xy_storage::SubscriptionView>) -> Vec<SubscribeItem> {
+    subs.into_iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let failed = s.enabled && !s.last_status.is_empty() && s.last_status != "ok";
+            let subtitle = if !s.enabled {
+                "已停用".to_string()
+            } else if failed {
+                let detail = if s.last_error.trim().is_empty() { &s.last_status } else { &s.last_error };
+                format!("刷新失败：{}", detail.chars().take(28).collect::<String>())
+            } else if s.last_status.is_empty() {
+                format!("{} 篇 · {} 未读", s.article_count, s.unread_count)
+            } else {
+                format!("{} 篇 · {} 未读", s.article_count, s.unread_count)
+            };
+            SubscribeItem {
+                feed_id: s.feed_id as i32,
+                title: if s.title.trim().is_empty() { s.url.clone() } else { s.title.clone() }.into(),
+                subtitle: subtitle.into(),
+                group: s.group_name.clone().into(),
+                unread: s.unread_count as i32,
+                total: s.article_count as i32,
+                starred: s.starred,
+                failed,
+                row: (i / 2) as i32,
+                col: (i % 2) as i32,
+            }
+        })
+        .collect()
+}
+
+fn sync_subscriptions_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
+    let (subs, chips, filter, msg, busy, total_unread, total_count) = {
+        let c = ctx.borrow();
+        let subs = c.filtered_subscriptions();
+        let all = c.subscriptions();
+        let total_unread: i64 = all.iter().map(|s| s.unread_count).sum();
+        let total_count = all.len();
+        let chips = c
+            .subscription_chips()
+            .into_iter()
+            .map(|(key, label, selected)| SubscribeChip { key: key.into(), label: label.into(), selected })
+            .collect::<Vec<_>>();
+        (subs, chips, c.sub_filter.clone(), c.sub_message.clone(), c.sub_busy, total_unread, total_count)
+    };
+    ui.set_subscribe_items(slint::ModelRc::new(slint::VecModel::from(to_subscribe_items(subs))));
+    ui.set_subscribe_chips(slint::ModelRc::new(slint::VecModel::from(chips)));
+    ui.set_subscribe_filter(filter.into());
+    ui.set_subscribe_busy(busy);
+    let status = if !msg.trim().is_empty() {
+        msg
+    } else if total_count == 0 {
+        "添加 RSS / Atom 订阅后，刷新即可抓取文章".to_string()
+    } else {
+        format!("共 {} 个订阅 · {} 篇未读", total_count, total_unread)
+    };
+    ui.set_subscribe_status(status.into());
+}
+
+fn sync_articles_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
+    let c = ctx.borrow();
+    let open = c.articles_open;
+    let title = c
+        .subscriptions()
+        .into_iter()
+        .find(|s| s.feed_id == c.articles_feed_id)
+        .map(|s| s.title)
+        .unwrap_or_else(|| "订阅文章".to_string());
+    let articles = c.reload_articles();
+    let items: Vec<ArticleItem> = articles
+        .iter()
+        .map(|a| {
+            let summary = if !a.summary.trim().is_empty() {
+                a.summary.trim().to_string()
+            } else {
+                a.content_text.trim().chars().take(90).collect::<String>()
+            };
+            ArticleItem {
+                id: a.id as i32,
+                title: a.title.clone().into(),
+                summary: summary.into(),
+                time: format_epoch_ms(a.published_at).into(),
+                unread: !a.read,
+                starred: a.starred,
+            }
+        })
+        .collect();
+    let filter = c.articles_filter.clone();
+    let status = c.article_message.clone();
+    let article_open = c.article_open && c.article_current.is_some();
+    let current = c.article_current.clone();
+    drop(c);
+    ui.set_articles_open(open);
+    ui.set_articles_title(title.into());
+    ui.set_articles_status(status.into());
+    ui.set_articles_filter(filter.into());
+    ui.set_articles(slint::ModelRc::new(slint::VecModel::from(items)));
+    ui.set_article_open(article_open);
+    if let Some(a) = current {
+        ui.set_article_title(a.title.into());
+        let meta = match (a.author.trim(), format_epoch_ms(a.published_at)) {
+            ("", t) => t,
+            (author, t) => format!("{author} · {t}"),
+        };
+        ui.set_article_meta(meta.into());
+        let body = if !a.content_text.trim().is_empty() { a.content_text } else { a.summary };
+        ui.set_article_body(body.into());
+        ui.set_article_link(a.url.into());
+        ui.set_article_starred(a.starred);
+    } else {
+        ui.set_article_starred(false);
+        ui.set_article_link("".into());
+    }
+}
+
 fn sync_explore_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
     let c = ctx.borrow();
     let items = to_search_item_views(&c.explore_items);
@@ -2389,6 +2806,8 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
     sync_search_meta(&ui, &ctx);
     sync_reader_models(&ui, &ctx);
     sync_discover_into(&ui, &ctx);
+    sync_subscriptions_into(&ui, &ctx);
+    sync_articles_into(&ui, &ctx);
     ui.set_source_detail_open(false);
     ui.set_rule_json_open(false);
     ui.set_explore_open(false);
@@ -3768,6 +4187,23 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                     return true;
                 }
             }
+            if !ui.get_reader_open() && ui.get_sheet() != "" {
+                ui.set_sheet("".into());
+                return true;
+            }
+            if ui.get_article_open() {
+                ctx.borrow_mut().close_article();
+                sync_articles_into(&ui, &ctx);
+                sync_subscriptions_into(&ui, &ctx);
+                return true;
+            }
+            if ui.get_articles_open() {
+                ctx.borrow_mut().articles_open = false;
+                ctx.borrow_mut().article_current = None;
+                sync_articles_into(&ui, &ctx);
+                sync_subscriptions_into(&ui, &ctx);
+                return true;
+            }
             if ui.get_source_confirm_action() != "" {
                 ui.set_source_confirm_action("".into());
                 return true;
@@ -3841,6 +4277,239 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
         });
     }
 
+    // 订阅（T33）：添加/导入/筛选/详情/文章已读与收藏
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_add = ctx.clone();
+        ui.on_subscribe_add(move |text, group| {
+            ctx_add.borrow_mut().start_add_subscription(text.as_str(), group.as_str());
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_subscriptions_into(&ui, &ctx_add);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_opml = ctx.clone();
+        ui.on_subscribe_import_opml(move |xml| {
+            ctx_opml.borrow_mut().start_import_opml(xml.as_str());
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_subscriptions_into(&ui, &ctx_opml);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_refresh = ctx.clone();
+        ui.on_subscribe_refresh_all(move || {
+            ctx_refresh.borrow_mut().start_refresh_all_subscriptions();
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_subscriptions_into(&ui, &ctx_refresh);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_export = ctx.clone();
+        ui.on_subscribe_export_opml(move || {
+            let exported = match ctx_export.borrow().storage.as_ref() {
+                Some(st) => app_core::export_subscriptions_opml(st),
+                None => Err("数据库不可用".to_string()),
+            };
+            match exported {
+                Ok(xml) => {
+                    if let Some(ui) = ui_weak.upgrade() {
+                        ui.set_opml_text(xml.into());
+                        ui.set_sheet("sub-export".into());
+                    }
+                }
+                Err(e) => {
+                    ctx_export.borrow_mut().sub_message = format!("导出 OPML 失败：{e}");
+                    if let Some(ui) = ui_weak.upgrade() {
+                        sync_subscriptions_into(&ui, &ctx_export);
+                    }
+                }
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_filter = ctx.clone();
+        ui.on_subscribe_set_filter(move |key| {
+            let key = key.to_string();
+            if key == "all" || key == "starred" || key.starts_with("group:") {
+                ctx_filter.borrow_mut().sub_filter = key;
+            }
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_subscriptions_into(&ui, &ctx_filter);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_open = ctx.clone();
+        ui.on_subscribe_open(move |feed_id| {
+            ctx_open.borrow_mut().open_articles(feed_id as i64);
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_articles_into(&ui, &ctx_open);
+                sync_subscriptions_into(&ui, &ctx_open);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_star = ctx.clone();
+        ui.on_subscribe_toggle_star(move |feed_id| {
+            let target = ctx_star
+                .borrow()
+                .subscriptions()
+                .into_iter()
+                .find(|s| s.feed_id == feed_id as i64);
+            if let Some(s) = target {
+                if let Some(st) = ctx_star.borrow().storage.as_ref() {
+                    let _ = st.set_subscription_starred(s.feed_id, !s.starred);
+                }
+                ctx_star.borrow_mut().sub_message = format!("{}「{}」", if s.starred { "已取消收藏" } else { "已收藏" }, s.title);
+            }
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_subscriptions_into(&ui, &ctx_star);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_group = ctx.clone();
+        ui.on_subscribe_save_group(move |feed_id, group| {
+            let mut c = ctx_group.borrow_mut();
+            if feed_id <= 0 {
+                c.sub_message = "请先在上方点选一个订阅".to_string();
+            } else if let Some(st) = c.storage.as_ref() {
+                match st.set_subscription_group(feed_id as i64, group.as_str()) {
+                    Ok(()) => c.sub_message = format!("已更新分组为「{}」", if group.trim().is_empty() { "未分组" } else { group.trim() }),
+                    Err(e) => c.sub_message = format!("保存分组失败：{e}"),
+                }
+            }
+            drop(c);
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_subscriptions_into(&ui, &ctx_group);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_del = ctx.clone();
+        ui.on_subscribe_delete(move |feed_id| {
+            if feed_id > 0 {
+                let mut c = ctx_del.borrow_mut();
+                if let Some(st) = c.storage.as_ref() {
+                    match st.delete_subscription(feed_id as i64) {
+                        Ok(()) => c.sub_message = "已删除订阅及其本地文章".to_string(),
+                        Err(e) => c.sub_message = format!("删除订阅失败：{e}"),
+                    }
+                }
+                if c.sub_filter == "starred" && c.subscriptions().iter().all(|s| !s.starred) {
+                    // 保留筛选，由空态提示；用户可切回全部
+                }
+            }
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_subscriptions_into(&ui, &ctx_del);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_back = ctx.clone();
+        ui.on_articles_back(move || {
+            {
+                let mut c = ctx_back.borrow_mut();
+                c.articles_open = false;
+                c.article_open = false;
+                c.article_current = None;
+                c.article_message.clear();
+            }
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_articles_into(&ui, &ctx_back);
+                sync_subscriptions_into(&ui, &ctx_back);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_refresh = ctx.clone();
+        ui.on_articles_refresh(move || {
+            let feed_id = ctx_refresh.borrow().articles_feed_id;
+            ctx_refresh.borrow_mut().refresh_subscription(feed_id);
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_articles_into(&ui, &ctx_refresh);
+                sync_subscriptions_into(&ui, &ctx_refresh);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_read = ctx.clone();
+        ui.on_articles_mark_all(move || {
+            ctx_read.borrow_mut().mark_articles_read();
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_articles_into(&ui, &ctx_read);
+                sync_subscriptions_into(&ui, &ctx_read);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_filter = ctx.clone();
+        ui.on_articles_set_filter(move |filter| {
+            let f = filter.to_string();
+            if f == "all" || f == "unread" || f == "starred" {
+                ctx_filter.borrow_mut().articles_filter = f;
+            }
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_articles_into(&ui, &ctx_filter);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_article = ctx.clone();
+        ui.on_articles_open_article(move |id| {
+            ctx_article.borrow_mut().open_article(id as i64);
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_articles_into(&ui, &ctx_article);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_close = ctx.clone();
+        ui.on_article_close(move || {
+            ctx_close.borrow_mut().close_article();
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_articles_into(&ui, &ctx_close);
+                sync_subscriptions_into(&ui, &ctx_close);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx_star = ctx.clone();
+        ui.on_article_toggle_star(move || {
+            ctx_star.borrow_mut().toggle_article_star();
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_articles_into(&ui, &ctx_star);
+                sync_subscriptions_into(&ui, &ctx_star);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_article_show_link(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_sheet("article-link".into());
+            }
+        });
+    }
+
     // 搜索/进度轮询 timer（Slint 要求 Timer 在 run 期间保持存活）
     let poll_timer = slint::Timer::default();
     {
@@ -3860,6 +4529,7 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                     explore_result,
                     source_test_result,
                     net_result,
+                    sub_done,
                 ) = {
                     let mut c = ctx.borrow_mut();
                     (
@@ -3872,6 +4542,7 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                         c.poll_explore(),
                         c.poll_source_test(),
                         c.poll_network_import(),
+                        c.poll_sub_task(),
                     )
                 };
                 if search_result.is_none()
@@ -3883,6 +4554,7 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                     && explore_result.is_none()
                     && source_test_result.is_none()
                     && net_result.is_none()
+                    && !sub_done
                 {
                     return;
                 }
@@ -4071,6 +4743,15 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                             ui.set_source_net_status(format!("网络导入失败：{e}").into());
                             ui.set_source_status(format!("网络导入失败：{e}").into());
                         }
+                    }
+                }
+                if sub_done {
+                    sync_subscriptions_into(&ui, &ctx);
+                    sync_articles_into(&ui, &ctx);
+                    let busy = ctx.borrow().sub_busy;
+                    let sheet = ui.get_sheet();
+                    if !busy && (sheet == "sub-add" || sheet == "sub-opml") {
+                        ui.set_sheet("".into());
                     }
                 }
             },
@@ -4438,6 +5119,141 @@ mod tests {
         assert_eq!(bad.indent, 2.0);
         assert_eq!(bad.flip_mode, "edge");
         assert_eq!(bad.brightness, 1.0);
+    }
+
+    #[test]
+    fn ui_context_t33_subscription_articles_star_read_refresh_and_delete() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+
+        fn rss(items: usize) -> String {
+            let mut body = String::from(r#"<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>星阅测试订阅</title>"#);
+            for i in 0..items {
+                body.push_str(&format!(
+                    "<item><title>测试文章 {i}</title><link>https://example.test/a/{i}</link><guid>g-{i}</guid><pubDate>Tue, 22 Dec 2026 08:00:00 +0800</pubDate><description>&lt;p&gt;摘要 {i}&lt;/p&gt;</description></item>"
+                ));
+            }
+            body.push_str("</channel></rss>");
+            body
+        }
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let responses = vec![rss(2), rss(3)];
+        let server = std::thread::spawn(move || {
+            for body in responses {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut buf = [0u8; 2048];
+                let _ = stream.read(&mut buf);
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                );
+                let _ = stream.write_all(resp.as_bytes());
+                let _ = stream.flush();
+            }
+        });
+
+        let tmp = tempfile::tempdir().unwrap();
+        let mut ctx = UiContext::new(tmp.path().to_path_buf());
+        let url = format!("http://{addr}/feed.xml");
+        ctx.start_add_subscription(&url, "技术");
+        let mut done = false;
+        for _ in 0..250 {
+            if ctx.poll_sub_task() {
+                done = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(done, "订阅抓取任务应完成：{}", ctx.sub_message);
+        assert!(!ctx.sub_busy);
+        assert!(ctx.sub_message.contains("新增 2 篇"), "{}", ctx.sub_message);
+        let subs = ctx.subscriptions();
+        assert_eq!(subs.len(), 1);
+        let feed_id = subs[0].feed_id;
+        assert_eq!((subs[0].article_count, subs[0].unread_count), (2, 2));
+        assert_eq!(subs[0].group_name, "技术");
+        assert!(ctx.subscription_chips().iter().any(|(k, _, _)| k == "group:技术"));
+
+        // 打开文章列表：筛选、打开写已读、收藏
+        ctx.open_articles(feed_id);
+        let articles = ctx.reload_articles();
+        assert_eq!(articles.len(), 2);
+        assert!(articles.iter().all(|a| !a.read));
+        ctx.open_article(articles[0].id);
+        assert!(ctx.article_open);
+        assert!(ctx.article_current.as_ref().unwrap().read);
+        assert!(ctx.article_current.as_ref().unwrap().content_text.contains("摘要"));
+        ctx.toggle_article_star();
+        assert!(ctx.article_current.as_ref().unwrap().starred);
+        ctx.close_article();
+        assert!(!ctx.article_open);
+
+        ctx.articles_filter = "unread".to_string();
+        assert_eq!(ctx.reload_articles().len(), 1);
+        ctx.articles_filter = "starred".to_string();
+        assert_eq!(ctx.reload_articles().len(), 1);
+        ctx.articles_filter = "all".to_string();
+
+        // 单订阅刷新：新增一篇且保留已读/收藏
+        ctx.refresh_subscription(feed_id);
+        let mut done = false;
+        for _ in 0..250 {
+            if ctx.poll_sub_task() {
+                done = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(done, "刷新任务应完成");
+        assert!(ctx.article_message.contains("新增 1 篇"), "{}", ctx.article_message);
+        let articles = ctx.reload_articles();
+        assert_eq!(articles.len(), 3);
+        let kept = articles.iter().find(|a| a.id == ctx_article_id(&articles));
+        let _ = kept;
+        let starred: Vec<_> = articles.iter().filter(|a| a.starred).collect();
+        assert_eq!(starred.len(), 1, "刷新后应保留原文章收藏");
+        assert!(starred[0].read, "刷新后应保留原文章已读");
+        assert_eq!(ctx.subscriptions()[0].unread_count, 2);
+
+        // 全部已读
+        ctx.mark_articles_read();
+        assert_eq!(ctx.subscriptions()[0].unread_count, 0);
+        ctx.articles_filter = "unread".to_string();
+        assert!(ctx.reload_articles().is_empty());
+        ctx.articles_filter = "all".to_string();
+
+        // 分组保存 + 收藏订阅 + OPML 导出
+        {
+            let st = ctx.storage.as_ref().unwrap();
+            st.set_subscription_group(feed_id, "阅读").unwrap();
+            st.set_subscription_starred(feed_id, true).unwrap();
+        }
+        assert_eq!(ctx.subscriptions()[0].group_name, "阅读");
+        assert!(ctx.subscriptions()[0].starred);
+        let opml = app_core::export_subscriptions_opml(ctx.storage.as_ref().unwrap()).unwrap();
+        assert!(opml.contains("星阅测试订阅"), "{opml}");
+        assert!(opml.contains("feed.xml"), "{opml}");
+
+        // 返回列表 + 删除订阅会级联清理文章
+        ctx.open_articles(feed_id);
+        assert_eq!(ctx.reload_articles().len(), 3);
+        ctx.articles_open = false;
+        ctx.article_current = None;
+        ctx.storage.as_ref().unwrap().delete_subscription(feed_id).unwrap();
+        assert!(ctx.subscriptions().is_empty());
+        assert!(ctx.reload_articles().is_empty());
+        server.join().unwrap();
+    }
+
+    fn ctx_article_id(articles: &[xy_storage::FeedArticle]) -> i64 {
+        articles
+            .iter()
+            .find(|a| a.starred)
+            .map(|a| a.id)
+            .unwrap_or(-1)
     }
 
 }

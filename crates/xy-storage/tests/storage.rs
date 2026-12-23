@@ -1,12 +1,12 @@
 // 集成测试：XY-SPEC-001 v0.5 数据模型/迁移/书源往返/进度
 use serde_json::Value;
 use xy_domain::*;
-use xy_storage::Storage;
+use xy_storage::{NewFeedArticle, Storage};
 
 #[test]
 fn migrate_and_fts_probe() {
     let st = Storage::open_in_memory().unwrap();
-    assert_eq!(st.schema_version().unwrap(), 1);
+    assert_eq!(st.schema_version().unwrap(), 2);
     assert!(st.fts5_available(), "bundled SQLite 应包含 FTS5（XY-SPEC-001 §2.5）");
 }
 
@@ -115,4 +115,59 @@ fn replace_rules_and_settings() {
     st.set_setting("theme", "dark").unwrap();
     assert_eq!(st.get_setting("theme").unwrap().as_deref(), Some("dark"));
     assert_eq!(st.get_setting("none").unwrap(), None);
+}
+
+#[test]
+fn subscription_migration_dedupe_read_and_star() {
+    let st = Storage::open_in_memory().unwrap();
+    assert_eq!(st.schema_version().unwrap(), 2);
+    let art = |guid: &str, title: &str| NewFeedArticle {
+        guid: guid.into(), url: format!("https://feed.example/{guid}"), title: title.into(), author: "作者".into(),
+        published_at: 1000, summary: "摘要".into(), content_html: "<p>正文</p>".into(), content_text: "正文".into(),
+    };
+    let first = st.upsert_feed(" https://feed.example/rss ", "技术博客", "https://feed.example", "描述", "技术", &[art("g1", "一"), art("g2", "二")], 111, Some("etag-1"), Some("mod-1"), true).unwrap();
+    assert_eq!((first.added, first.updated), (2, 0));
+    let list = st.list_subscriptions().unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].group_name, "技术");
+    assert_eq!((list[0].article_count, list[0].unread_count), (2, 2));
+    let articles = st.list_feed_articles(first.feed_id, "all").unwrap();
+    assert_eq!(articles.len(), 2);
+    let a1 = articles.iter().find(|a| a.guid == "g1").unwrap();
+    st.set_article_read(a1.id, true, 222).unwrap();
+    st.set_article_starred(a1.id, true).unwrap();
+
+    // 再次刷新同一批文章：不重复入库，已读/收藏保留，标题更新
+    let again = st.upsert_feed("https://feed.example/rss", "", "", "", "被忽略的新分组", &[art("g1", "一（修订）"), art("g3", "三")], 333, Some("etag-2"), None, true).unwrap();
+    assert_eq!((again.added, again.updated), (1, 1));
+    assert_eq!(again.feed_id, first.feed_id);
+    let list = st.list_subscriptions().unwrap();
+    assert_eq!(list[0].group_name, "技术", "已有分组不被覆盖");
+    assert_eq!((list[0].article_count, list[0].unread_count), (3, 2), "已读文章不计入未读");
+    let g1 = st.get_feed_article(a1.id).unwrap().unwrap();
+    assert!(g1.read && g1.starred);
+    assert_eq!(g1.title, "一（修订）");
+    assert_eq!(g1.read_at, 222);
+    let starred = st.list_feed_articles(first.feed_id, "starred").unwrap();
+    assert_eq!(starred.len(), 1);
+    assert_eq!(starred[0].guid, "g1");
+
+    // 分组/收藏/启用/失败记录/全部已读
+    st.set_subscription_group(first.feed_id, "阅读").unwrap();
+    st.set_subscription_starred(first.feed_id, true).unwrap();
+    st.set_feed_enabled(first.feed_id, false).unwrap();
+    st.record_feed_failure(first.feed_id, "network_error", "超时", 4444).unwrap();
+    let list = st.list_subscriptions().unwrap();
+    assert_eq!(list[0].group_name, "阅读");
+    assert!(list[0].starred && !list[0].enabled);
+    assert_eq!(list[0].last_status, "network_error");
+    assert_eq!(list[0].last_error, "超时");
+    let meta = st.feed_fetch_meta(first.feed_id).unwrap().unwrap();
+    assert_eq!(meta.etag, "etag-2");
+    assert_eq!(st.mark_feed_read(first.feed_id, 555).unwrap(), 2);
+    assert_eq!(st.list_feed_articles(first.feed_id, "unread").unwrap().len(), 0);
+    // 删除级联
+    st.delete_subscription(first.feed_id).unwrap();
+    assert!(st.list_subscriptions().unwrap().is_empty());
+    assert!(st.get_feed_article(a1.id).unwrap().is_none());
 }

@@ -64,6 +64,10 @@ pub fn sample_book_path(data_dir: &Path) -> PathBuf {
     data_dir.join(SAMPLE_BOOK_FILENAME)
 }
 
+pub fn now_ms_pub() -> i64 {
+    now_ms()
+}
+
 fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -2017,6 +2021,225 @@ pub fn import_sources_from_network(storage: &Storage, url: &str) -> Result<Impor
     import_sources_json(storage, &resp.text)
 }
 
+
+// ── 订阅服务（T32）────────────────────────────────────────────────────────
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FeedRefreshSummary {
+    pub feed_id: i64,
+    pub title: String,
+    pub added: usize,
+    pub updated: usize,
+    pub not_modified: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct OpmlImportReport {
+    pub total: usize,
+    pub succeeded: usize,
+    pub failed: usize,
+    pub added: usize,
+    pub errors: Vec<String>,
+    pub titles: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FeedRefreshBatch {
+    pub ok: usize,
+    pub failed: usize,
+    pub added: usize,
+    pub errors: Vec<String>,
+}
+
+pub fn normalize_feed_url(raw: &str) -> Result<String, String> {
+    let s = raw.trim();
+    if s.is_empty() {
+        return Err("请输入 RSS / Atom 订阅地址".to_string());
+    }
+    let lower = s.to_ascii_lowercase();
+    if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+        return Err("订阅地址需以 http:// 或 https:// 开头".to_string());
+    }
+    Ok(s.to_string())
+}
+
+fn feed_status_for_error(e: &str) -> &'static str {
+    if e.contains("解析") || e.contains("订阅") || e.contains("XML") || e.contains("根节点") {
+        "parse_error"
+    } else {
+        "network_error"
+    }
+}
+
+/// 抓取/刷新单个订阅并写入 SQLite；已有订阅保留原分组与文章已读/收藏。
+pub fn fetch_feed_into(
+    storage: &Storage,
+    raw_url: &str,
+    group: &str,
+    keep_existing_group: bool,
+    at: i64,
+) -> Result<FeedRefreshSummary, String> {
+    let url = normalize_feed_url(raw_url)?;
+    let existing = storage
+        .list_subscriptions()
+        .map_err(|e| format!("读取订阅失败：{e}"))?
+        .into_iter()
+        .find(|s| s.url == url);
+    let existing_id = existing.as_ref().map(|s| s.feed_id);
+    let meta = match existing_id {
+        Some(id) => storage.feed_fetch_meta(id).map_err(|e| format!("读取订阅状态失败：{e}"))?,
+        None => None,
+    };
+    let mut req = xy_net::HttpRequest::get(url.clone()).timeout_secs(20);
+    if let Some(m) = &meta {
+        if !m.etag.trim().is_empty() {
+            req = req.header("If-None-Match", m.etag.clone());
+        }
+        if !m.last_modified.trim().is_empty() {
+            req = req.header("If-Modified-Since", m.last_modified.clone());
+        }
+    }
+    let resp = match xy_net::fetch(&req) {
+        Ok(r) => r,
+        Err(e) => {
+            let msg = format!("网络请求失败：{e}");
+            if let Some(id) = existing_id {
+                let _ = storage.record_feed_failure(id, "network_error", &msg, at);
+            }
+            return Err(msg);
+        }
+    };
+    if resp.status == 304 {
+        if let Some(id) = existing_id {
+            let _ = storage.record_feed_failure(id, "ok", "", at);
+            return Ok(FeedRefreshSummary {
+                feed_id: id,
+                title: existing.map(|s| s.title).unwrap_or_default(),
+                added: 0,
+                updated: 0,
+                not_modified: true,
+            });
+        }
+    }
+    if !(200..300).contains(&resp.status) {
+        let msg = format!("HTTP {}", resp.status);
+        if let Some(id) = existing_id {
+            let _ = storage.record_feed_failure(id, &format!("http_{}", resp.status), &msg, at);
+        }
+        return Err(format!("订阅返回 {msg}"));
+    }
+    let parsed = match xy_net::parse_feed(&resp.text) {
+        Ok(p) => p,
+        Err(e) => {
+            let msg = e.to_string();
+            if let Some(id) = existing_id {
+                let _ = storage.record_feed_failure(id, "parse_error", &msg, at);
+            }
+            return Err(format!("订阅解析失败：{msg}"));
+        }
+    };
+    let header = |name: &str| {
+        resp.headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.clone())
+    };
+    let etag = header("etag");
+    let last_modified = header("last-modified");
+    let articles: Vec<xy_storage::NewFeedArticle> = parsed
+        .articles
+        .iter()
+        .map(|a| xy_storage::NewFeedArticle {
+            guid: a.guid.clone(),
+            url: a.url.clone(),
+            title: a.title.clone(),
+            author: a.author.clone(),
+            published_at: a.published_at,
+            summary: a.summary.clone(),
+            content_html: a.content_html.clone(),
+            content_text: a.content_text.clone(),
+        })
+        .collect();
+    let res = storage
+        .upsert_feed(
+            &url,
+            &parsed.title,
+            &parsed.site_url,
+            &parsed.description,
+            group,
+            &articles,
+            at,
+            etag.as_deref(),
+            last_modified.as_deref(),
+            keep_existing_group || existing_id.is_some(),
+        )
+        .map_err(|e| format!("保存订阅失败：{e}"))?;
+    let title = storage
+        .list_subscriptions()
+        .ok()
+        .and_then(|v| v.into_iter().find(|s| s.feed_id == res.feed_id).map(|s| s.title))
+        .unwrap_or_else(|| url.clone());
+    Ok(FeedRefreshSummary { feed_id: res.feed_id, title, added: res.added, updated: res.updated, not_modified: false })
+}
+
+/// 从 OPML XML 导入全部订阅；单个失败不影响其他条目，返回失败明细。
+pub fn import_opml_into(storage: &Storage, xml: &str, at: i64) -> Result<OpmlImportReport, String> {
+    let outlines = xy_net::parse_opml(xml).map_err(|e| format!("OPML 解析失败：{e}"))?;
+    let mut report = OpmlImportReport { total: outlines.len(), ..Default::default() };
+    for o in outlines {
+        match fetch_feed_into(storage, &o.url, &o.group, false, at) {
+            Ok(s) => {
+                report.succeeded += 1;
+                report.added += s.added;
+                report.titles.push(s.title);
+            }
+            Err(e) => {
+                report.failed += 1;
+                report.errors.push(format!("{}：{}", o.title, e));
+            }
+        }
+    }
+    Ok(report)
+}
+
+/// 刷新全部已启用订阅；单个失败记录状态并继续。
+pub fn refresh_all_feeds(storage: &Storage, at: i64) -> FeedRefreshBatch {
+    let mut batch = FeedRefreshBatch::default();
+    let list = match storage.list_subscriptions() {
+        Ok(v) => v,
+        Err(e) => {
+            batch.failed = 1;
+            batch.errors.push(format!("读取订阅失败：{e}"));
+            return batch;
+        }
+    };
+    for s in list.into_iter().filter(|s| s.enabled) {
+        match fetch_feed_into(storage, &s.url, &s.group_name, true, at) {
+            Ok(r) => {
+                batch.ok += 1;
+                batch.added += r.added;
+            }
+            Err(e) => {
+                batch.failed += 1;
+                batch.errors.push(format!("{}：{}", s.title, e));
+            }
+        }
+    }
+    batch
+}
+
+pub fn export_subscriptions_opml(storage: &Storage) -> Result<String, String> {
+    let list = storage.list_subscriptions().map_err(|e| format!("读取订阅失败：{e}"))?;
+    if list.is_empty() {
+        return Err("还没有订阅源可导出".to_string());
+    }
+    let feeds: Vec<(String, String, String)> = list
+        .into_iter()
+        .map(|s| (s.title, s.url, s.group_name))
+        .collect();
+    Ok(xy_net::build_opml(&feeds))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2681,6 +2904,84 @@ mod tests {
         assert!(storage.list_bookmarks(id).unwrap().is_empty());
         assert!(storage.get_cached_content(id, 0).unwrap().is_none());
         assert!(storage.list_books().unwrap().is_empty());
+    }
+
+
+    #[test]
+    fn t32_feed_fetch_opml_conditional_refresh_and_failures() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+        let storage = Storage::open_in_memory().unwrap();
+        let rss_v1 = r#"<?xml version="1.0"?><rss version="2.0"><channel><title>本地测试订阅</title><link>https://feed.local</link><description>desc</description><item><title>第一篇</title><link>https://feed.local/1</link><guid>g1</guid><pubDate>Tue, 22 Dec 2026 08:00:00 +0800</pubDate><description>摘要一</description></item><item><title>第二篇</title><link>https://feed.local/2</link><guid>g2</guid><pubDate>2026-12-21 09:00:00</pubDate><description>摘要二</description></item></channel></rss>"#;
+        let rss_v2 = r#"<?xml version="1.0"?><rss version="2.0"><channel><title>本地测试订阅</title><item><title>第一篇</title><guid>g1</guid><description>摘要一</description></item><item><title>第三篇</title><guid>g3</guid></item></channel></rss>"#;
+        let hits = Arc::new(AtomicUsize::new(0));
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let hits_srv = hits.clone();
+        let server = std::thread::spawn(move || {
+            for _ in 0..7 {
+                let Ok((mut stream, _)) = listener.accept() else { break };
+                let mut buf = [0u8; 4096];
+                let n = stream.read(&mut buf).unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]).to_string();
+                let req_low = req.to_ascii_lowercase();
+                let count = hits_srv.fetch_add(1, Ordering::SeqCst);
+                let (status, extra, body): (&str, &str, String) = if req.contains("missing") {
+                    ("404 Not Found", "", "no".into())
+                } else if req.contains("badxml") {
+                    ("200 OK", "Content-Type: application/rss+xml\r\n", "<html>not feed</html>".into())
+                } else if req_low.contains("if-none-match") && count == 1 {
+                    ("304 Not Modified", "ETag: \"v1\"\r\n", String::new())
+                } else if count == 2 {
+                    ("200 OK", "ETag: \"v2\"\r\nContent-Type: application/rss+xml\r\n", rss_v2.to_string())
+                } else {
+                    ("200 OK", "ETag: \"v1\"\r\nContent-Type: application/rss+xml\r\n", rss_v1.to_string())
+                };
+                let resp = format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\n{extra}Connection: close\r\n\r\n{body}", body.as_bytes().len());
+                let _ = stream.write_all(resp.as_bytes());
+            }
+        });
+        let url = format!("http://{addr}/feed");
+        let first = fetch_feed_into(&storage, &url, "技术", false, 1000).unwrap();
+        assert_eq!((first.added, first.updated), (2, 0));
+        assert_eq!(first.title, "本地测试订阅");
+        let list = storage.list_subscriptions().unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].group_name, "技术");
+        let arts = storage.list_feed_articles(first.feed_id, "all").unwrap();
+        storage.set_article_read(arts[0].id, true, 1001).unwrap();
+        // 第二次带 If-None-Match 返回 304：不更新文章、保持原分组
+        let second = fetch_feed_into(&storage, &url, "新分组", false, 2000).unwrap();
+        assert!(second.not_modified);
+        assert_eq!((second.added, second.updated), (0, 0));
+        assert_eq!(storage.list_subscriptions().unwrap()[0].group_name, "技术");
+        // 第三次服务端返回 v2：只新增 g3、更新 g1，保留已读
+        let third = fetch_feed_into(&storage, &url, "技术", true, 3000).unwrap();
+        assert_eq!((third.added, third.updated), (1, 1));
+        let arts = storage.list_feed_articles(first.feed_id, "all").unwrap();
+        assert_eq!(arts.len(), 3);
+        assert!(arts.iter().find(|a| a.guid == "g1").unwrap().read);
+        // 404 / 非订阅 XML 归因并写回状态
+        let err = fetch_feed_into(&storage, &format!("http://{addr}/missing"), "", false, 4000).unwrap_err();
+        assert!(err.contains("404"), "{err}");
+        let err2 = fetch_feed_into(&storage, &format!("http://{addr}/badxml"), "", false, 4001).unwrap_err();
+        assert!(err2.contains("订阅解析失败"), "{err2}");
+        // OPML 导入 + 导出往返 + 单条失败不拖累
+        let opml = format!(r#"<?xml version="1.0"?><opml version="2.0"><body><outline text="分组A"><outline text="本地" xmlUrl="{url}"/><outline text="坏源" xmlUrl="http://{addr}/missing"/></outline></body></opml>"#);
+        let rep = import_opml_into(&storage, &opml, 5000).unwrap();
+        assert_eq!((rep.total, rep.succeeded, rep.failed), (2, 1, 1));
+        assert!(rep.errors[0].contains("坏源"));
+        let _ = server.join();
+        assert_eq!(hits.load(Ordering::SeqCst), 7);
+        let exported = export_subscriptions_opml(&storage).unwrap();
+        let outlines = xy_net::parse_opml(&exported).unwrap();
+        assert_eq!(outlines.len(), 1);
+        assert_eq!(outlines[0].group, "技术");
+        assert!(export_subscriptions_opml(&Storage::open_in_memory().unwrap()).is_err());
+        assert!(normalize_feed_url("  ").is_err());
+        assert!(normalize_feed_url("ftp://x").is_err());
     }
 
 }
