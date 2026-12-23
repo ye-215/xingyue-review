@@ -211,13 +211,16 @@ const PRELUDE: &str = r#"
     setVariable: function(k,v){ call('put',[k,v]); }
   };
   globalThis.cookie = {
+    getCookie: function(url){ return call('get_cookie',[url||'']); },
     removeCookie: function(url){ call('cookie_remove',[url||'']); return ''; },
     setCookie: function(url, value){ return ''; }
   };
   globalThis.cache = {
     get: function(k){ return call('cache_get',[k]); },
     put: function(k,v){ call('cache_put',[k,v]); return v; },
-    delete: function(k){ call('cache_delete',[k]); }
+    delete: function(k){ call('cache_delete',[k]); },
+    getFile: function(path){ return call('cache_get',[String(path)]); },
+    putFile: function(path, value, time){ call('cache_put',[String(path), value]); return value; }
   };
   // org.jsoup 最小互操作：Jsoup.parse(html, base).select(css) -> Elements
   function JsoupEl(html, base){ this._html = html; this._base = base || ''; }
@@ -228,27 +231,52 @@ const PRELUDE: &str = r#"
   JsoupEl.prototype.select = function(css){ return new JsoupEls(call('jsoup_select', [this._html, String(css), this._base]), this._base); };
   function JsoupEls(arrJson, base){
     var arr = [];
-    try { arr = JSON.parse(arrJson) || []; } catch(e){ arr = []; }
-    this._arr = arr.map(function(h){ return new JsoupEl(h, base); });
-    this._base = base || '';
+    try {
+      var raw = JSON.parse(arrJson) || [];
+      arr = raw.map(function(h){ return new JsoupEl(h, base || ''); });
+    } catch(e){ arr = []; }
+    var def = function(k, fn){ try { Object.defineProperty(arr, k, { value: fn, enumerable: false, configurable: true }); } catch(e) { arr[k] = fn; } };
+    def('size', function(){ return arr.length; });
+    def('get', function(i){ return arr[i]; });
+    def('first', function(){ return arr.length ? arr[0] : null; });
+    def('text', function(){ return arr.map(function(e){ return e.text(); }).join(' '); });
+    def('attr', function(n){ return arr.length ? arr[0].attr(n) : ''; });
+    def('select', function(css){
+      var all = [];
+      for (var i = 0; i < arr.length; i++) {
+        var sub = arr[i].select(css);
+        for (var j = 0; j < sub.size(); j++) all.push(sub.get(j)._html);
+      }
+      return new JsoupEls(JSON.stringify(all), base);
+    });
+    return arr;
   }
-  JsoupEls.prototype.size = function(){ return this._arr.length; };
-  JsoupEls.prototype.get = function(i){ return this._arr[i]; };
-  JsoupEls.prototype.first = function(){ return this._arr.length ? this._arr[0] : null; };
-  JsoupEls.prototype.text = function(){ return this._arr.map(function(e){ return e.text(); }).join(' '); };
-  JsoupEls.prototype.attr = function(n){ return this._arr.length ? this._arr[0].attr(n) : ''; };
-  JsoupEls.prototype.select = function(css){
-    var all = [];
-    for (var i = 0; i < this._arr.length; i++) {
-      var sub = this._arr[i].select(css);
-      for (var j = 0; j < sub.size(); j++) all.push(sub.get(j)._html);
-    }
-    var o = new JsoupEls('[]', this._base);
-    o._arr = all.map(function(h){ return new JsoupEl(h, this._base); }, this);
-    return o;
-  };
-  globalThis.org = { jsoup: { Jsoup: { parse: function(html, base){ return new JsoupEl(String(html == null ? '' : html), base == null ? '' : String(base)); } } } };
+  const __ent = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+  function __unescapeEntities(s){
+    return String(s == null ? '' : s).replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, function(m, code){
+      if (code.charAt(0) === '#'){
+        const n = code.charAt(1).toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+        if (!isNaN(n)) { try { return String.fromCodePoint(n); } catch(e){ return m; } }
+        return m;
+      }
+      const v = __ent[code.toLowerCase()];
+      return v === undefined ? m : v;
+    });
+  }
+  globalThis.org = { jsoup: { Jsoup: { parse: function(html, base){ return new JsoupEl(String(html == null ? '' : html), base == null ? '' : String(base)); } },
+    parser: { Parser: { unescapeEntities: function(s, inAttribute){ return __unescapeEntities(s, inAttribute); } } } } };
   J.org = globalThis.org;
+  globalThis.Parser = {
+    parseHtml: function(html, base){ return globalThis.org.jsoup.Jsoup.parse(html, base); },
+    parseJson: function(json){ return typeof json === 'string' ? JSON.parse(json) : json; },
+    parseXml: function(xml, base){ return globalThis.org.jsoup.Jsoup.parse(String(xml == null ? '' : xml), base); },
+    getString: function(rule, content, isUrl){ return java.getString(rule, content === undefined ? null : content, isUrl === undefined ? null : isUrl); },
+    getStringList: function(rule, content){ if (content !== undefined) java.setContent(String(content)); return java.getStringList(rule); },
+    getElement: function(rule, content){ if (content !== undefined) java.setContent(String(content)); return java.getElement(rule); },
+    getElements: function(rule, content){ if (content !== undefined) java.setContent(String(content)); return java.getElements(rule); }
+  };
+  globalThis.log = function(m){ return java.log(m); };
+  globalThis.toast = function(m){ return java.toast(m); };
   if (Array.isArray(globalThis.result)) {
     globalThis.result = globalThis.result.map(function(h){ return new JsoupEl(String(h), typeof baseUrl !== 'undefined' ? String(baseUrl) : ''); });
   }
@@ -416,6 +444,18 @@ pub fn eval_js_with_limits(
         };
         match run() {
             Ok(v) => {
+                // Legado 的列表/发现脚本常以 result.push(...)/sort.push(...) 收尾，求值结果会是 push 返回的长度；
+                // 此时优先返回全局 result（或全局 sort）数组。
+                let v = {
+                    let use_global = v.is_number() || v.is_undefined() || v.is_null();
+                    let mut picked = v;
+                    if use_global {
+                        if let Ok(g) = ctx.eval::<JsValue, _>("(function(){ try { if (typeof result !== 'undefined' && Array.isArray(result)) return result; if (typeof sort !== 'undefined' && Array.isArray(sort)) return sort; } catch(e){} return null; })()") {
+                            if !g.is_null() && !g.is_undefined() { picked = g; }
+                        } else { let _ = ctx.catch(); }
+                    }
+                    picked
+                };
                 let v = {
                     let _ = ctx.globals().set("__rv", v.clone());
                     match ctx.eval::<JsValue, _>("__unwrap(__rv)") {

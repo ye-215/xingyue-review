@@ -447,6 +447,13 @@ pub fn eval_string(
         apply_puts(env, &puts, content, kind);
         return Ok(String::new());
     }
+    // 纯 JS 规则（@js:/js:/<js>）内部可能含 ||、&&，必须先整体求值，避免被当作规则运算符切开。
+    let bt = base.trim_start();
+    if bt.starts_with("@js:") || bt.starts_with("js:") || bt.starts_with("<js>") {
+        let v = eval_string_inner(env, &base, content, kind, base_url)?;
+        apply_puts(env, &puts, content, kind);
+        return Ok(apply_replacements(&v, &repls));
+    }
     // || ：取第一个非空
     let or_parts = split_top(&base, "||");
     if or_parts.len() > 1 {
@@ -478,6 +485,22 @@ pub fn eval_string(
     Ok(apply_replacements(&v, &repls))
 }
 
+
+/// 目录/正文 JS 在空响应、非 JSON 输入上抛 JSON 解析类异常时降级为空结果，由上层给出阶段级诊断。
+fn js_input_degradable(content: &str, code: &str, err: &str) -> bool {
+    // 仅降级 JS 运行期的输入解析类异常；未安装求值器、超时、取消、语法错误仍向上抛出。
+    let input_parse_error = err.starts_with("js_exception:")
+        && (err.contains("Unexpected end of JSON input") || err.contains("Unexpected token"));
+    if !input_parse_error && !err.contains("Unexpected end of JSON input") {
+        return false;
+    }
+    let t = content.trim();
+    if t.is_empty() {
+        return true;
+    }
+    code.contains("JSON.parse") && !(t.starts_with('{') || t.starts_with('['))
+}
+
 fn eval_string_inner(
     env: &Rc<RefCell<Env>>,
     base: &str,
@@ -496,7 +519,11 @@ fn eval_string_inner(
         } else {
             Value::String(content.to_string())
         };
-        let v = crate::js_hook::eval_js(env, code, result_val, crate::DEFAULT_JS_TIMEOUT_MS)?;
+        let v = match crate::js_hook::eval_js(env, code, result_val, crate::DEFAULT_JS_TIMEOUT_MS) {
+            Ok(v) => v,
+            Err(e) if js_input_degradable(content, code, &e) => return Ok(String::new()),
+            Err(e) => return Err(e),
+        };
         let s = js_to_value_string(&v);
         return Ok(render_templates(env, &s, content, kind));
     }
@@ -510,7 +537,11 @@ fn eval_string_inner(
             } else {
                 Value::String(content.to_string())
             };
-            let v = crate::js_hook::eval_js(env, code, result_val, crate::DEFAULT_JS_TIMEOUT_MS)?;
+            let v = match crate::js_hook::eval_js(env, code, result_val, crate::DEFAULT_JS_TIMEOUT_MS) {
+                Ok(v) => v,
+                Err(e) if js_input_degradable(content, code, &e) => return Ok(String::new()),
+                Err(e) => return Err(e),
+            };
             let s = js_to_value_string(&v);
             if tail.is_empty() {
                 return Ok(render_templates(env, &s, content, kind));
@@ -531,7 +562,11 @@ fn eval_string_inner(
                 eval_plain_rule(env, selector, content, kind, base_url)?
             };
             // JS 内 result 为刚选出的字符串
-            let v = crate::js_hook::eval_js(env, code, Value::String(selected), crate::DEFAULT_JS_TIMEOUT_MS)?;
+            let v = match crate::js_hook::eval_js(env, code, Value::String(selected.clone()), crate::DEFAULT_JS_TIMEOUT_MS) {
+                Ok(v) => v,
+                Err(e) if js_input_degradable(&selected, code, &e) => return Ok(String::new()),
+                Err(e) => return Err(e),
+            };
             let s = js_to_value_string(&v);
             if tail.is_empty() {
                 return Ok(render_templates(env, &s, content, kind));
@@ -544,8 +579,16 @@ fn eval_string_inner(
         if pos > 0 {
             let selector = base[..pos].trim();
             let code = &base[pos + 4..];
-            let selected = eval_plain_rule(env, selector, content, kind, base_url)?;
-            let v = crate::js_hook::eval_js(env, code, Value::String(selected), crate::DEFAULT_JS_TIMEOUT_MS)?;
+            let selected = if selector.contains("{{") || selector.contains("{$") {
+                render_templates(env, selector, content, kind)
+            } else {
+                eval_plain_rule(env, selector, content, kind, base_url)?
+            };
+            let v = match crate::js_hook::eval_js(env, code, Value::String(selected.clone()), crate::DEFAULT_JS_TIMEOUT_MS) {
+                Ok(v) => v,
+                Err(e) if js_input_degradable(&selected, code, &e) => return Ok(String::new()),
+                Err(e) => return Err(e),
+            };
             let s = js_to_value_string(&v);
             return Ok(render_templates(env, &s, content, kind));
         }
@@ -566,6 +609,10 @@ fn eval_plain_rule(
     base_url: &str,
 ) -> Result<String, String> {
     let b = base.trim();
+    // Legado 根规则前缀 `@@`：当前上下文中即整份内容。
+    if let Some(rest) = b.strip_prefix("@@") {
+        return eval_plain_rule(env, rest.trim(), content, kind, base_url);
+    }
     if b.starts_with("@json:") {
         let rest = b[6..].trim();
         if rest.starts_with('$') {
@@ -628,7 +675,11 @@ pub fn eval_list(
                     Item::Json(v) => v.clone(),
                 })
                 .collect();
-            let v = crate::js_hook::eval_js(env, code, Value::Array(arr), crate::DEFAULT_JS_TIMEOUT_MS)?;
+            let v = match crate::js_hook::eval_js(env, code, Value::Array(arr), crate::DEFAULT_JS_TIMEOUT_MS) {
+                Ok(v) => v,
+                Err(e) if js_input_degradable(content, code, &e) => return Ok(Vec::new()),
+                Err(e) => return Err(e),
+            };
             let out = js_value_to_items(env, v, content, base_url)?;
             if tail.is_empty() {
                 return Ok(out);
@@ -641,14 +692,22 @@ pub fn eval_list(
     // JS 前缀
     if let Some(code) = rule.strip_prefix("@js:").or_else(|| rule.strip_prefix("js:")) {
         let result_val = Value::String(content.to_string());
-        let v = crate::js_hook::eval_js(env, code, result_val, crate::DEFAULT_JS_TIMEOUT_MS)?;
+        let v = match crate::js_hook::eval_js(env, code, result_val, crate::DEFAULT_JS_TIMEOUT_MS) {
+            Ok(v) => v,
+            Err(e) if js_input_degradable(content, code, &e) => return Ok(Vec::new()),
+            Err(e) => return Err(e),
+        };
         return js_value_to_items(env, v, content, base_url);
     }
     if rule.starts_with("<js>") {
         if let Some(end) = rule.find("</js>") {
             let code = &rule[4..end];
             let tail = rule[end + 5..].trim();
-            let v = crate::js_hook::eval_js(env, code, Value::String(content.to_string()), crate::DEFAULT_JS_TIMEOUT_MS)?;
+            let v = match crate::js_hook::eval_js(env, code, Value::String(content.to_string()), crate::DEFAULT_JS_TIMEOUT_MS) {
+                Ok(v) => v,
+                Err(e) if js_input_degradable(content, code, &e) => return Ok(Vec::new()),
+                Err(e) => return Err(e),
+            };
             if tail.is_empty() {
                 return js_value_to_items(env, v, content, base_url);
             }
@@ -678,7 +737,11 @@ pub fn eval_list(
                 Item::Html(h) => Value::String(h.clone()),
                 Item::Json(v) => v.clone(),
             }).collect();
-            let v = crate::js_hook::eval_js(env, code, Value::Array(arr), crate::DEFAULT_JS_TIMEOUT_MS)?;
+            let v = match crate::js_hook::eval_js(env, code, Value::Array(arr), crate::DEFAULT_JS_TIMEOUT_MS) {
+                Ok(v) => v,
+                Err(e) if js_input_degradable(content, code, &e) => return Ok(Vec::new()),
+                Err(e) => return Err(e),
+            };
             return js_value_to_items(env, v, content, base_url);
         }
     }

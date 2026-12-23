@@ -162,6 +162,17 @@ fn parse_steps(rule: &str) -> Result<Vec<Step>, String> {
     if tokens.len() == 1 && is_prop(&tokens[0]) {
         return Ok(vec![Step::Prop(tokens[0].to_lowercase())]);
     }
+    // Legado 纯数字规则（常见于误填的 wordCount="0"）：按正文顶层子元素索引处理，避免 CSS 解析异常中断详情阶段。
+    if tokens.len() == 1 {
+        if let Ok(n) = tokens[0].parse::<i64>() {
+            return Ok(vec![Step::Sel {
+                css: "body > *".to_string(),
+                text_contains: None,
+                regex_text: None,
+                idx: Idx::Single(n),
+            }]);
+        }
+    }
     for (i, tok) in tokens.iter().enumerate() {
         if i > 0 && is_prop(tok) {
             steps.push(Step::Prop(tok.to_lowercase()));

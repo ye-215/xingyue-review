@@ -73,6 +73,7 @@ fn base_url() -> &'static str {
                     "/js/ch/1" => (200, "application/json; charset=utf-8", js_chapter().to_string().into_bytes()),
                     "/gbk/ch/1" => (200, "text/html; charset=gbk", gbk(&gbk_content_html())),
                     "/empty/toc" => (200, "text/html; charset=utf-8", "<div class=\"nothing\">空目录页</div>".as_bytes().to_vec()),
+                    "/empty/toc-empty" => (200, "application/json; charset=utf-8", Vec::new()),
                     _ => (404, "text/plain; charset=utf-8", b"not found".to_vec()),
                 };
                 let head = format!(
@@ -573,4 +574,76 @@ fn content_applies_source_replace_regex_and_global_rules() {
         .unwrap();
     assert!(out.content.contains("脚本净化风满楼"));
     assert!(!out.content.contains("山雨欲来"));
+}
+
+
+// ── T24 引擎缺口离线回归 ──────────────────────────────────────────────
+
+#[test]
+fn t24_explore_js_push_result_and_js_literal_entries() {
+    let e = engine();
+    let b = base_url();
+    let mut src = static_source();
+    // 以 result.push 收尾（求值结果是数组长度），且返回带单引号、裸键的 JS 字面量风格会被 JSON.stringify 规范化
+    src.explore_url = Some("@js:result=[];result.push({'title':'全部','url':'/static/explore/{{page}}',style:{layout_flexGrow:1}});result.push({title:\"单引号\",url:'/static/explore/{{page}}'});result.push({title:'第二项',url:'/static/explore/2'});".into());
+    let out = e.explore(&src, 1, 0, CancelToken::new()).unwrap();
+    assert_eq!(out.via, SearchVia::Explore);
+    assert!(!out.items.is_empty(), "result.push 收尾的发现脚本应返回分类列表");
+    assert_eq!(out.items[0].name, "发现之书");
+
+    // 直接求值出 JS 数组（尾表达式），url 模板使用 page
+    let mut src2 = static_source();
+    src2.url = b.to_string();
+    src2.explore_url = Some("@js:[{title:'A',url:'/static/explore/'+page}]".into());
+    let out2 = e.explore(&src2, 1, 0, CancelToken::new()).unwrap();
+    assert!(!out2.items.is_empty());
+}
+
+#[test]
+fn t24_parser_global_and_jsoup_unescape_entities() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    let env = Rc::new(RefCell::new(xy_rule::Env::new(&json!({"bookSourceUrl":"https://e.invalid","bookSourceName":"t"}))));
+    let v = xy_js::eval_js(
+        &env,
+        "var d = Parser.parseHtml('<div class=\"a\"><span>Hello</span></div>'); var s = d.select('.a span').text(); Packages.org.jsoup.parser.Parser.unescapeEntities('a &amp; b ' + s, true);",
+        serde_json::Value::Null,
+        3000,
+    ).unwrap();
+    assert_eq!(v, "a & b Hello");
+    let v2 = xy_js::eval_js(&env, "typeof Parser.parseJson + ':' + Parser.parseJson('{\"n\":2}').n", serde_json::Value::Null, 3000).unwrap();
+    assert_eq!(v2, "function:2");
+}
+
+#[test]
+fn t24_numeric_zero_rule_does_not_break_detail() {
+    let e = engine();
+    let mut src = static_source();
+    let rule = json!({
+        "name":"class.title@text","author":"class.author@text","tocUrl":"class.toc@href","wordCount":"0"
+    }).to_string();
+    src.rule_book_info_json = rule;
+    let out = e.detail(&src, "/static/book/1", CancelToken::new()).unwrap();
+    assert_eq!(out.book.name, "剑来（详情）");
+}
+
+#[test]
+fn t24_empty_json_input_js_degrades_to_phase_error_with_snippet() {
+    let e = engine();
+    let b = base_url();
+    let src = BookSource {
+        url: b.to_string(),
+        name: "EMPTY".into(),
+        rule_toc_json: json!({"chapterList":"<js>JSON.parse(result).data.total</js>"}).to_string(),
+        ..Default::default()
+    };
+    let err = e.toc(&src, &format!("{b}/empty/toc-empty"), None, CancelToken::new()).unwrap_err();
+    match err {
+        XyError::Rule { field, message, response_snippet, .. } => {
+            assert_eq!(field, "chapterList");
+            assert!(message.contains("目录为空"), "应降级为目录为空而不是 js_exception: {message}");
+            assert_eq!(response_snippet, "");
+        }
+        other => panic!("unexpected error: {other:?}"),
+    }
 }

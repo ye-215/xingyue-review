@@ -255,7 +255,7 @@ impl SourceEngine {
         cancel: CancelToken,
     ) -> Result<SearchOutcome, XyError> {
         let raw = source.explore_url.as_deref().unwrap_or("");
-        let entries = crate::parse_explore_entries(raw);
+        let entries = self.resolve_explore_entries(source, raw, page, &cancel)?;
         if entries.is_empty() {
             return Err(XyError::rule(SourcePhase::Explore, "exploreUrl", raw, "exploreUrl 为空或无法解析", ""));
         }
@@ -271,6 +271,73 @@ impl SourceEngine {
         out.via = SearchVia::Explore;
         out.used_key = None;
         Ok(out)
+    }
+
+    /// 解析发现入口：静态 JSON/逐行写法直接解析；`@js:` / `<js>` 脚本由 JS 求值器执行后解析。
+    /// 兼容 Legado 脚本返回 JSON 字符串、JS 数组、以及单引号/裸键 JS 字面量数组。
+    fn resolve_explore_entries(
+        &self,
+        source: &BookSource,
+        raw: &str,
+        page: i64,
+        cancel: &CancelToken,
+    ) -> Result<Vec<crate::ExploreEntry>, XyError> {
+        let trimmed = raw.trim();
+        let script = if let Some(rest) = trimmed.strip_prefix("@js:") {
+            rest.trim()
+        } else if trimmed.starts_with("<js>") && trimmed.ends_with("</js>") {
+            trimmed[4..trimmed.len() - 5].trim()
+        } else {
+            return Ok(crate::parse_explore_entries(raw));
+        };
+        let Some(js) = self.js_ref() else {
+            return Err(XyError::rule(SourcePhase::Explore, "exploreUrl", raw, "exploreUrl 为 JS 脚本但未注入 JS 求值器", ""));
+        };
+        let bindings = json!({
+            "source": crate::context::source_json(source),
+            "base_url": source.url,
+            "search_key": "",
+            "key": "",
+            "page": page,
+            "content": "",
+            "js_lib": source.js_lib,
+            "result": Value::Null,
+        });
+        let mut req = JsRequest::new(script, SourcePhase::Explore, bindings);
+        req.cancel = cancel.clone();
+        let evaluated = js.eval(req)?;
+        let text = match evaluated.value {
+            Value::String(s) => s,
+            Value::Null => String::new(),
+            Value::Array(_) | Value::Object(_) => evaluated.value.to_string(),
+            other => value_to_string(&other),
+        };
+        if text.trim().is_empty() {
+            return Err(XyError::rule(SourcePhase::Explore, "exploreUrl", raw, "exploreUrl 的 JS 脚本返回空值", ""));
+        }
+        if text.trim_start().starts_with('[') {
+            if serde_json::from_str::<Value>(text.trim()).is_ok() {
+                return Ok(crate::parse_explore_entries(&text));
+            }
+            // JS 字面量数组（单引号/裸键/尾逗号）：让同一 JS 引擎序列化成标准 JSON。
+            let bindings2 = json!({
+                "source": crate::context::source_json(source),
+                "base_url": source.url,
+                "page": page,
+                "content": "",
+                "js_lib": source.js_lib,
+                "result": Value::Null,
+            });
+            let canon_script = format!("JSON.stringify(({}))", text.trim());
+            let mut req2 = JsRequest::new(canon_script.as_str(), SourcePhase::Explore, bindings2);
+            req2.cancel = cancel.clone();
+            if let Ok(v2) = js.eval(req2) {
+                if let Value::String(canon) = v2.value {
+                    return Ok(crate::parse_explore_entries(&canon));
+                }
+            }
+        }
+        Ok(crate::parse_explore_entries(&text))
     }
 
     fn parse_list(&self, ctx: &StageContext, rules: &SearchRule, resp: &HttpResponse) -> Result<SearchOutcome, XyError> {
