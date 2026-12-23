@@ -63,12 +63,14 @@ pub enum ReaderError {
     Render(#[from] RenderError),
     #[error("storage error: {0}")]
     Storage(#[from] XyError),
+    #[error("online source error: {0}")]
+    Online(String),
 }
 
 // ── 章节来源 ─────────────────────────────────────────────────────────────
 
 /// 章节内容来源抽象：本地书、内存测试书或后续在线缓存适配器。
-pub trait ChapterSource {
+pub trait ChapterSource: Send {
     fn chapter_count(&self) -> usize;
     fn chapter_title(&self, chapter_idx: usize) -> Option<String>;
     fn chapter_text(&self, chapter_idx: usize) -> Result<String, ReaderError>;
@@ -300,7 +302,7 @@ pub fn chapter_doc_from_text(title: &str, text: &str) -> ChapterDoc {
 // ── 进度存储与节流 ───────────────────────────────────────────────────────
 
 /// 进度持久化抽象（`xy-storage::Storage` 直接实现；测试可用内存实现）。
-pub trait ProgressStore {
+pub trait ProgressStore: Send {
     fn save_progress(&mut self, progress: &Progress) -> Result<(), XyError>;
     fn load_progress(&mut self, book_id: i64) -> Result<Option<Progress>, XyError>;
 }

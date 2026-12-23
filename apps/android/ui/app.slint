@@ -23,6 +23,8 @@ struct ShelfRow {
 struct SearchItem {
     title: string,
     subtitle: string,
+    book_url: string,
+    source_url: string,
 }
 
 struct SourceItem {
@@ -96,24 +98,6 @@ component TopIconButton inherits Rectangle {
     TouchArea { clicked => { root.clicked(); } }
 }
 
-component IconButton inherits Rectangle {
-    in property <string> glyph;
-    callback clicked;
-    width: 44px;
-    height: 44px;
-    border-radius: 999px;
-    background: XyTokens.surface-container;
-
-    Text {
-        text: root.glyph;
-        font-size: 22px;
-        color: XyTokens.on-surface;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-    TouchArea { clicked => { root.clicked(); } }
-}
-
 component TextButton inherits Rectangle {
     in property <string> title;
     in property <color> fg: XyTokens.primary;
@@ -131,6 +115,7 @@ component TextButton inherits Rectangle {
     }
     TouchArea { clicked => { root.clicked(); } }
 }
+
 
 component NavButton inherits Rectangle {
     in property <image> icon;
@@ -356,15 +341,13 @@ component ReaderAction inherits Rectangle {
     TouchArea { clicked => { if (root.enabled) { root.clicked(); } } }
 }
 
-component SheetOption inherits Rectangle {
+component PopupMenuRow inherits Rectangle {
+    in property <image> icon;
     in property <string> title;
-    in property <string> glyph;
     in property <bool> selected: false;
-    in property <bool> danger: false;
     callback clicked;
-    height: 54px;
-    border-radius: 14px;
-    background: root.selected ? XyTokens.primary-container : transparent;
+    height: 48px;
+    background: transparent;
 
     HorizontalLayout {
         x: 0;
@@ -372,12 +355,12 @@ component SheetOption inherits Rectangle {
         width: parent.width;
         height: parent.height;
         padding-left: 14px;
-        padding-right: 14px;
+        padding-right: 12px;
         spacing: 12px;
         cross-axis-alignment: center;
-        Text { text: root.glyph; font-size: 18px; color: root.danger ? XyTokens.error : XyTokens.on-surface-variant; width: 24px; horizontal-alignment: center; }
-        Text { text: root.title; font-size: 15px; color: root.danger ? XyTokens.error : XyTokens.on-surface; horizontal-stretch: 1; vertical-alignment: center; }
-        if root.selected : Text { text: "✓"; font-size: 17px; color: XyTokens.primary; vertical-alignment: center; }
+        Image { width: 20px; height: 20px; source: root.icon; image-fit: contain; }
+        Text { text: root.title; font-size: 15px; color: XyTokens.on-surface; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+        if root.selected : Text { text: "✓"; font-size: 16px; font-weight: 700; color: XyTokens.primary; vertical-alignment: center; }
     }
     TouchArea { clicked => { root.clicked(); } }
 }
@@ -550,6 +533,7 @@ export component AppWindow inherits Window {
     in-out property <bool> reader-open: false;
     in-out property <bool> sources-open: false;
     in-out property <bool> search-open: false;
+    in-out property <bool> detail-open: false;
     in-out property <bool> select-mode: false;
     in-out property <int> selected-count: 0;
     in-out property <string> sheet: "";
@@ -646,6 +630,20 @@ export component AppWindow inherits Window {
     in property <string> ime-info: "键盘请求：尚未触发";
     callback search-focus();
     callback search-submit(string);
+    callback search-open-book(string, string);
+
+    // 书籍详情（在线书源闭环）
+    in property <string> detail-title: "";
+    in property <string> detail-cover: "书";
+    in property <string> detail-author: "";
+    in property <string> detail-meta: "";
+    in property <string> detail-intro: "";
+    in property <string> detail-status: "正在加载书籍详情…";
+    in property <bool> detail-loading: false;
+    in property <bool> detail-in-shelf: false;
+    callback detail-back();
+    callback detail-add-shelf();
+    callback detail-start-read();
 
     // 书源管理与导入
     in-out property <string> source-json: "";
@@ -683,6 +681,9 @@ export component AppWindow inherits Window {
             if (event.text == Key.Back) {
                 if (root.reader-open || root.sources-open) {
                     if (root.back-requested()) { accept } else { reject }
+                } else if (root.detail-open) {
+                    root.detail-back();
+                    accept
                 } else if (root.sheet != "") {
                     root.sheet = "";
                     accept
@@ -1226,7 +1227,141 @@ export component AppWindow inherits Window {
                             Text { text: item.title; font-size: 15px; color: XyTokens.on-surface; font-weight: 600; overflow: elide; }
                             Text { text: item.subtitle; font-size: 11.5px; color: XyTokens.on-surface-variant; overflow: elide; }
                         }
+                        TouchArea { clicked => { root.search-open-book(item.book_url, item.source_url); } }
                     }
+                }
+            }
+        }
+
+        // ── S2 书籍详情（在线书源闭环：详情 → 加入书架 / 开始阅读）──
+        if root.detail-open && !root.reader-open && !root.sources-open : Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            background: XyTokens.surface;
+
+            Rectangle {
+                x: 0;
+                y: root.safe-top;
+                width: root.width;
+                height: 64px;
+                background: XyTokens.surface;
+                HorizontalLayout {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    padding-left: 8px;
+                    padding-right: 16px;
+                    spacing: 4px;
+                    cross-axis-alignment: center;
+                    TopIconButton { kind: "back"; clicked => { root.detail-back(); } }
+                    Text { text: "书籍详情"; font-size: 20px; font-weight: 600; color: XyTokens.on-surface; horizontal-stretch: 1; vertical-alignment: center; }
+                }
+            }
+
+            ScrollView {
+                x: 0;
+                y: root.safe-top + 64px;
+                width: root.width;
+                height: root.height - root.safe-top - root.safe-bottom - 64px - 78px;
+
+                VerticalLayout {
+                    width: root.width;
+                    alignment: start;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 8px;
+                    padding-bottom: 20px;
+                    spacing: 16px;
+
+                    HorizontalLayout {
+                        spacing: 16px;
+                        cross-axis-alignment: start;
+                        Rectangle {
+                            width: 92px;
+                            height: 124px;
+                            border-radius: 12px;
+                            background: XyTokens.primary-container;
+                            Text {
+                                text: root.detail-cover;
+                                font-size: 34px;
+                                font-weight: 600;
+                                color: XyTokens.on-primary-container;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 6px;
+                            Text { text: root.detail-title != "" ? root.detail-title : "加载中…"; font-size: 22px; font-weight: 700; color: XyTokens.on-surface; wrap: word-wrap; }
+                            Text { text: root.detail-author; font-size: 14px; color: XyTokens.on-surface-variant; }
+                            Text { text: root.detail-meta; font-size: 12px; color: XyTokens.primary; }
+                            if root.detail-in-shelf : Rectangle {
+                                width: 72px; height: 24px; border-radius: 999px; background: XyTokens.secondary-container;
+                                Text { text: "已在书架"; font-size: 11px; color: XyTokens.on-secondary-container; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                        }
+                    }
+
+                    if root.detail-loading : Rectangle {
+                        height: 96px;
+                        background: XyTokens.surface-low;
+                        border-radius: XyTokens.radius-card;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            alignment: center;
+                            Text { text: "正在加载详情与目录…"; font-size: 15px; font-weight: 600; color: XyTokens.on-surface; horizontal-alignment: center; }
+                            Text { text: root.detail-status; font-size: 12px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
+                        }
+                    }
+
+                    if !root.detail-loading && root.detail-intro != "" : Rectangle {
+                        background: XyTokens.surface-low;
+                        border-radius: XyTokens.radius-group;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            Text { text: "简介"; font-size: 15px; font-weight: 600; color: XyTokens.on-surface; }
+                            Text { text: root.detail-intro; font-size: 13px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        }
+                    }
+
+                    if !root.detail-loading : Rectangle {
+                        background: XyTokens.surface-low;
+                        border-radius: XyTokens.radius-group;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 6px;
+                            Text { text: "书源状态"; font-size: 15px; font-weight: 600; color: XyTokens.on-surface; }
+                            Text { text: root.detail-status; font-size: 12.5px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        }
+                    }
+                }
+            }
+
+            // 底部操作栏
+            Rectangle {
+                x: 0;
+                y: root.height - root.safe-bottom - 78px;
+                width: root.width;
+                height: 78px + root.safe-bottom;
+                background: XyTokens.surface-container;
+                Rectangle { x: 0; y: 0; width: parent.width; height: 1px; background: XyTokens.outline-variant; }
+                HorizontalLayout {
+                    x: 0;
+                    y: 1px;
+                    width: parent.width;
+                    height: 76px;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 10px;
+                    cross-axis-alignment: center;
+                    SecondaryButton { title: root.detail-in-shelf ? "已在书架" : "加入书架"; horizontal-stretch: 1; enabled: !root.detail-loading && !root.detail-in-shelf; clicked => { root.detail-add-shelf(); } }
+                    PrimaryButton { title: "开始阅读"; horizontal-stretch: 1; enabled: !root.detail-loading; clicked => { root.detail-start-read(); } }
                 }
             }
         }
@@ -1585,7 +1720,7 @@ export component AppWindow inherits Window {
             }
         }
 
-        // ── 底部菜单 / 浮层（M1 书架更多、M2 布局、S10 分组管理、M3 发现筛选、帮助）──
+        // ── 菜单 / 浮层（右上锚定 MD3 弹层 + 布局/分组底部 Sheet）──
         if root.sheet != "" && !root.reader-open && !root.sources-open : Rectangle {
             x: 0;
             y: 0;
@@ -1595,40 +1730,100 @@ export component AppWindow inherits Window {
 
             TouchArea { clicked => { root.sheet = ""; } }
 
-            Rectangle {
+            // 书架菜单：右上锚定弹层（参考 MD3 项目，不加入已删去的「书架管理」）
+            if root.sheet == "more" : Rectangle {
+                x: root.width - 204px;
+                y: root.safe-top + 72px;
+                width: 192px;
+                height: 352px;
+                background: XyTokens.surface-low;
+                border-radius: 22px;
+                border-width: 1px;
+                border-color: XyTokens.outline-variant;
+                TouchArea { }
+
+                VerticalLayout {
+                    x: 0; y: 0; width: parent.width; height: parent.height;
+                    padding: 8px;
+                    spacing: 0;
+                    alignment: start;
+                    PopupMenuRow { icon: @image-url("icons/menu-cloud.png"); title: "远程书籍"; clicked => { root.sheet = ""; root.subpage = "backup"; } }
+                    PopupMenuRow { icon: @image-url("icons/menu-local.png"); title: "添加本地"; clicked => { root.sheet = ""; root.subpage = "about"; } }
+                    PopupMenuRow { icon: @image-url("icons/menu-refresh.png"); title: "更新目录"; clicked => { root.sheet = ""; root.refresh-shelf(); } }
+                    PopupMenuRow { icon: @image-url("icons/menu-layout.png"); title: "布局设置"; clicked => { root.sheet = "layout"; } }
+                    PopupMenuRow { icon: @image-url("icons/menu-groups.png"); title: "分组管理"; clicked => { root.sheet = "groups"; } }
+                    PopupMenuRow { icon: @image-url("icons/menu-link.png"); title: "添加网址"; clicked => { root.sheet = ""; root.subpage = "about"; } }
+                    PopupMenuRow { icon: @image-url("icons/menu-edit.png"); title: "选择模式"; clicked => { root.sheet = ""; root.enter-select-mode(); } }
+                }
+            }
+
+            // 帮助菜单：右上锚定弹层
+            if root.sheet == "help" : Rectangle {
+                x: root.width - 204px;
+                y: root.safe-top + 72px;
+                width: 192px;
+                height: 160px;
+                background: XyTokens.surface-low;
+                border-radius: 22px;
+                border-width: 1px;
+                border-color: XyTokens.outline-variant;
+                TouchArea { }
+
+                VerticalLayout {
+                    x: 0; y: 0; width: parent.width; height: parent.height;
+                    padding: 8px;
+                    spacing: 0;
+                    alignment: start;
+                    PopupMenuRow { icon: @image-url("icons/menu-help.png"); title: "使用帮助"; clicked => { root.sheet = ""; } }
+                    PopupMenuRow { icon: @image-url("icons/menu-update.png"); title: "检查更新"; clicked => { root.sheet = ""; } }
+                    PopupMenuRow { icon: @image-url("icons/menu-info.png"); title: "关于星阅"; clicked => { root.sheet = ""; root.subpage = "about"; } }
+                }
+            }
+
+            // 发现筛选：右上锚定弹层
+            if root.sheet == "discover-filter" : Rectangle {
+                x: root.width - 204px;
+                y: root.safe-top + 72px;
+                width: 192px;
+                height: 64px;
+                background: XyTokens.surface-low;
+                border-radius: 22px;
+                border-width: 1px;
+                border-color: XyTokens.outline-variant;
+                TouchArea { }
+
+                VerticalLayout {
+                    x: 0; y: 0; width: parent.width; height: parent.height;
+                    padding: 8px;
+                    spacing: 0;
+                    alignment: start;
+                    PopupMenuRow { icon: @image-url("icons/menu-filter.png"); title: "全部"; selected: true; clicked => { root.sheet = ""; } }
+                }
+            }
+
+            // 布局设置 / 分组管理：底部 Sheet
+            if root.sheet == "layout" || root.sheet == "groups" : Rectangle {
                 x: 0;
-                y: root.sheet == "layout" ? root.height - 500px - root.safe-bottom : (root.sheet == "groups" ? root.height - 460px - root.safe-bottom : root.height - (root.sheet == "more" ? 500px : 310px) - root.safe-bottom);
+                y: root.sheet == "layout" ? root.height - 500px - root.safe-bottom : root.height - 460px - root.safe-bottom;
                 width: root.width;
-                height: root.sheet == "layout" ? 500px : (root.sheet == "groups" ? 460px : (root.sheet == "more" ? 500px : 310px));
+                height: root.sheet == "layout" ? 500px : 460px;
                 background: XyTokens.surface-low;
                 border-radius: XyTokens.radius-sheet;
-
                 TouchArea { }
+
                 VerticalLayout {
                     x: 0;
                     y: 0;
                     width: parent.width;
                     height: parent.height;
                     padding: 10px;
-                    padding-left: 12px;
-                    padding-right: 12px;
+                    padding-left: 16px;
+                    padding-right: 16px;
                     padding-bottom: 14px + root.safe-bottom;
                     spacing: 4px;
                     alignment: start;
 
                     Rectangle { width: parent.width; height: 18px; background: transparent; SheetHandle { x: (parent.width - self.width) / 2; y: 4px; } }
-
-                    if root.sheet == "more" : VerticalLayout {
-                        spacing: 2px;
-                        Text { text: "书架菜单"; font-size: 17px; font-weight: 600; color: XyTokens.on-surface; height: 40px; vertical-alignment: center; }
-                        SheetOption { title: "远程书籍"; glyph: "云"; clicked => { root.sheet = ""; root.subpage = "backup"; } }
-                        SheetOption { title: "添加本地"; glyph: "本"; clicked => { root.sheet = ""; root.subpage = "about"; } }
-                        SheetOption { title: "更新目录"; glyph: "更"; clicked => { root.sheet = ""; root.refresh-shelf(); } }
-                        SheetOption { title: "布局设置"; glyph: "布"; clicked => { root.sheet = "layout"; } }
-                        SheetOption { title: "分组管理"; glyph: "组"; clicked => { root.sheet = "groups"; } }
-                        SheetOption { title: "添加网址"; glyph: "链"; clicked => { root.sheet = ""; root.subpage = "about"; } }
-                        SheetOption { title: "选择模式"; glyph: "选"; clicked => { root.sheet = ""; root.enter-select-mode(); } }
-                    }
 
                     if root.sheet == "layout" : VerticalLayout {
                         spacing: 6px;
@@ -1700,21 +1895,6 @@ export component AppWindow inherits Window {
                             }
                             SecondaryButton { title: "新建分组"; width: 100px; clicked => { root.add-group(root.group-input); root.group-input = ""; } }
                         }
-                    }
-
-                    if root.sheet == "discover-filter" : VerticalLayout {
-                        spacing: 2px;
-                        Text { text: "发现筛选"; font-size: 17px; font-weight: 600; color: XyTokens.on-surface; height: 40px; vertical-alignment: center; }
-                        SheetOption { title: "全部"; glyph: "●"; selected: true; clicked => { root.sheet = ""; } }
-                        Text { text: "登录书源、发现失效等更多筛选将在发现页接入后开放。"; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
-                    }
-
-                    if root.sheet == "help" : VerticalLayout {
-                        spacing: 2px;
-                        Text { text: "帮助"; font-size: 17px; font-weight: 600; color: XyTokens.on-surface; height: 40px; vertical-alignment: center; }
-                        SheetOption { title: "使用帮助"; glyph: "?"; clicked => { root.sheet = ""; } }
-                        SheetOption { title: "检查更新"; glyph: "更"; clicked => { root.sheet = ""; } }
-                        SheetOption { title: "关于星阅"; glyph: "关"; clicked => { root.sheet = ""; root.subpage = "about"; } }
                     }
                 }
             }

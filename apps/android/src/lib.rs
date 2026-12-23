@@ -15,10 +15,10 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use app_core::{
-    BackAction, ImportReport, NavState, ReaderSession, ReaderViewModel, RenderTheme, SearchReport,
-    ShelfBook, ShelfPrefs, SourceItemView,
+    BackAction, ImportReport, NavState, OpenedBook, ReaderSession, ReaderViewModel, RenderTheme,
+    SearchReport, ShelfBook, ShelfPrefs, SourceItemView,
 };
-use xy_domain::{Book, PageFrame};
+use xy_domain::{Book, BookOrigin, CancelToken, PageFrame};
 
 slint::include_modules!();
 
@@ -181,6 +181,11 @@ struct UiContext {
     reader: Option<ReaderSession>,
     search_rx: Option<mpsc::Receiver<Result<SearchReport, String>>>,
     search_busy: bool,
+    detail: Option<OpenedBook>,
+    detail_rx: Option<mpsc::Receiver<Result<OpenedBook, String>>>,
+    detail_cancel: Option<CancelToken>,
+    detail_loading: bool,
+    reader_rx: Option<mpsc::Receiver<Result<ReaderSession, String>>>,
     shelf_prefs: ShelfPrefs,
     web_service: bool,
     selected: HashSet<i64>,
@@ -231,6 +236,11 @@ impl UiContext {
             reader: None,
             search_rx: None,
             search_busy: false,
+            detail: None,
+            detail_rx: None,
+            detail_cancel: None,
+            detail_loading: false,
+            reader_rx: None,
             shelf_prefs: ShelfPrefs::default(),
             web_service: false,
             selected: HashSet::new(),
@@ -289,6 +299,181 @@ impl UiContext {
             )
         };
         (books, status)
+    }
+
+    fn start_open_book(&mut self, source_url: &str, book_url: &str) -> Result<(), String> {
+        if self.detail_cancel.as_ref().is_some_and(|t| !t.is_cancelled()) {
+            if let Some(t) = self.detail_cancel.take() {
+                t.cancel();
+            }
+        }
+        self.detail = None;
+        self.detail_loading = true;
+        let cancel = CancelToken::new();
+        self.detail_cancel = Some(cancel.clone());
+        let db_path = app_core::db_path(&self.data_dir);
+        let source_url = source_url.to_string();
+        let book_url = book_url.to_string();
+        let (tx, rx) = mpsc::channel();
+        self.detail_rx = Some(rx);
+        std::thread::spawn(move || {
+            let result = match xy_storage::Storage::open(&db_path) {
+                Ok(st) => app_core::prepare_online_book(&st, &source_url, &book_url, cancel),
+                Err(e) => Err(format!("打开数据库失败：{e}")),
+            };
+            let _ = tx.send(result);
+        });
+        Ok(())
+    }
+
+    fn poll_detail(&mut self) -> Option<Result<OpenedBook, String>> {
+        let rx = self.detail_rx.as_ref()?;
+        match rx.try_recv() {
+            Ok(result) => {
+                self.detail_rx = None;
+                self.detail_loading = false;
+                if let Ok(opened) = &result {
+                    self.detail = Some(opened.clone());
+                }
+                Some(result)
+            }
+            Err(mpsc::TryRecvError::Empty) => None,
+            Err(mpsc::TryRecvError::Disconnected) => {
+                self.detail_rx = None;
+                self.detail_loading = false;
+                Some(Err("详情加载线程意外结束".to_string()))
+            }
+        }
+    }
+
+    fn cancel_detail(&mut self) {
+        if let Some(t) = self.detail_cancel.take() {
+            t.cancel();
+        }
+        self.detail_rx = None;
+        self.reader_rx = None;
+        self.detail_loading = false;
+    }
+
+    fn detail_in_shelf(&self) -> bool {
+        let Some(opened) = self.detail.as_ref() else {
+            return false;
+        };
+        let Some(storage) = self.storage.as_ref() else {
+            return false;
+        };
+        storage
+            .list_books()
+            .map(|books| {
+                books
+                    .iter()
+                    .any(|b| b.source_url == opened.book.source_url && b.book_url == opened.book.book_url)
+            })
+            .unwrap_or(false)
+    }
+
+    fn add_detail_to_shelf(&mut self) -> Result<String, String> {
+        let opened = self
+            .detail
+            .as_mut()
+            .ok_or_else(|| "还没有加载好书籍详情".to_string())?;
+        let Some(storage) = self.storage.as_ref() else {
+            return Err("存储不可用".to_string());
+        };
+        let id = app_core::persist_opened_book(storage, opened)?;
+        Ok(format!("已加入书架（书籍 ID {id}，共 {} 章）", opened.chapter_count()))
+    }
+
+    fn start_read_detail(&mut self) -> Result<(), String> {
+        let opened = {
+            let opened = self
+                .detail
+                .as_mut()
+                .ok_or_else(|| "还没有加载好书籍详情".to_string())?;
+            if opened.book.id.is_none() {
+                let Some(storage) = self.storage.as_ref() else {
+                    return Err("存储不可用".to_string());
+                };
+                app_core::persist_opened_book(storage, opened)?;
+            }
+            opened.clone()
+        };
+        self.start_reader_thread(opened)
+    }
+
+    fn start_read_shelf_book(&mut self, book_id: i64) -> Result<(), String> {
+        let book = {
+            let storage = self
+                .storage
+                .as_ref()
+                .ok_or_else(|| "存储不可用".to_string())?;
+            storage
+                .get_book(book_id)
+                .map_err(|e| format!("读取书籍失败：{e}"))?
+                .ok_or_else(|| "书籍不存在".to_string())?
+        };
+        if book.origin == BookOrigin::Local {
+            return Err("LOCAL_BOOK".to_string());
+        }
+        let db_path = app_core::db_path(&self.data_dir);
+        let (tx, rx) = mpsc::channel();
+        self.reader_rx = Some(rx);
+        std::thread::spawn(move || {
+            let result = (|| -> Result<ReaderSession, String> {
+                let st = xy_storage::Storage::open(&db_path)
+                    .map_err(|e| format!("打开数据库失败：{e}"))?;
+                let opened = app_core::load_opened_from_shelf(&st, book_id, CancelToken::new())?;
+                ReaderSession::open_online(&db_path, opened, RenderTheme::paper())
+            })();
+            let _ = tx.send(result);
+        });
+        Ok(())
+    }
+
+    fn start_reader_thread(&mut self, opened: OpenedBook) -> Result<(), String> {
+        let db_path = app_core::db_path(&self.data_dir);
+        let theme = self.theme;
+        let (tx, rx) = mpsc::channel();
+        self.reader_rx = Some(rx);
+        std::thread::spawn(move || {
+            let result = ReaderSession::open_online(&db_path, opened, theme);
+            let _ = tx.send(result);
+        });
+        Ok(())
+    }
+
+    fn poll_reader(&mut self) -> Option<Result<ReaderUi, String>> {
+        let rx = self.reader_rx.as_ref()?;
+        match rx.try_recv() {
+            Ok(result) => {
+                self.reader_rx = None;
+                match result {
+                    Ok(session) => {
+                        self.close_reader();
+                        self.reader = Some(session);
+                        self.nav.reader_open = true;
+                        let rendered = (|| -> Result<ReaderUi, String> {
+                            let reader = self.reader.as_mut().ok_or("阅读服务不存在")?;
+                            let vm = reader
+                                .view_model()
+                                .ok_or_else(|| "阅读服务没有返回视图".to_string())?;
+                            let frame = reader.render_current()?;
+                            Ok(ReaderUi { frame, vm })
+                        })();
+                        if rendered.is_err() {
+                            self.close_reader();
+                        }
+                        Some(rendered)
+                    }
+                    Err(e) => Some(Err(e)),
+                }
+            }
+            Err(mpsc::TryRecvError::Empty) => None,
+            Err(mpsc::TryRecvError::Disconnected) => {
+                self.reader_rx = None;
+                Some(Err("打开书籍线程意外结束".to_string()))
+            }
+        }
     }
 
     fn open_book(&mut self, book_id: i64) -> Result<ReaderUi, String> {
@@ -718,6 +903,8 @@ fn to_search_items(report: &SearchReport) -> Vec<SearchItem> {
         .map(|item| SearchItem {
             title: item.title.clone().into(),
             subtitle: item.subtitle.clone().into(),
+            book_url: item.book_url.clone().into(),
+            source_url: item.source_url.clone().into(),
         })
         .collect()
 }
@@ -1016,18 +1203,35 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
         let ui_weak = ui.as_weak();
         let ctx = ctx.clone();
         ui.on_open_book(move |book_id| {
-            let result = { ctx.borrow_mut().open_book(book_id as i64) };
+            let is_local = {
+                let c = ctx.borrow();
+                c.storage
+                    .as_ref()
+                    .and_then(|st| st.get_book(book_id as i64).ok().flatten())
+                    .map(|b| b.origin == BookOrigin::Local)
+                    .unwrap_or(true)
+            };
             let Some(ui) = ui_weak.upgrade() else { return };
-            match result {
-                Ok(reader) => {
-                    apply_system_bars(true);
-                    ui.set_reader_open(true);
-                    ui.set_back_hint_visible(false);
-                    apply_reader(&ui, &reader);
-                    ui.set_reader_status("点击下方按钮翻页/切章；返回键先拦截再按回书架".into());
+            if is_local {
+                let result = { ctx.borrow_mut().open_book(book_id as i64) };
+                match result {
+                    Ok(reader) => {
+                        apply_system_bars(true);
+                        ui.set_reader_open(true);
+                        ui.set_back_hint_visible(false);
+                        apply_reader(&ui, &reader);
+                        ui.set_reader_chrome(true);
+                        ui.set_reader_status("轻点正文中间可显示/隐藏工具栏".into());
+                    }
+                    Err(e) => {
+                        ui.set_shelf_status(format!("打开失败：{e}").into());
+                    }
                 }
-                Err(e) => {
-                    ui.set_shelf_status(format!("打开失败：{e}").into());
+            } else {
+                let result = ctx.borrow_mut().start_read_shelf_book(book_id as i64);
+                match result {
+                    Ok(()) => ui.set_shelf_status("正在打开在线书籍（加载目录与正文）…".into()),
+                    Err(e) => ui.set_shelf_status(format!("打开失败：{e}").into()),
                 }
             }
         });
@@ -1067,6 +1271,75 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
         ui.on_reader_next_chapter(move || {
             if let Some(ui) = ui_weak.upgrade() {
                 handle_reader_nav(&ui, &ctx, ReaderNav::NextChapter);
+            }
+        });
+    }
+
+    // 搜索点击结果 → 详情页（后台加载详情 + 目录）
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_search_open_book(move |book_url, source_url| {
+            let result = {
+                ctx.borrow_mut()
+                    .start_open_book(source_url.as_str(), book_url.as_str())
+            };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            ui.set_detail_open(true);
+            ui.set_detail_loading(true);
+            ui.set_detail_title("加载中…".into());
+            ui.set_detail_cover("书".into());
+            ui.set_detail_author("".into());
+            ui.set_detail_meta("".into());
+            ui.set_detail_intro("".into());
+            ui.set_detail_in_shelf(false);
+            ui.set_detail_status(match result {
+                Ok(()) => "正在抓取详情与目录，请稍候…".into(),
+                Err(e) => format!("无法加载详情：{e}").into(),
+            });
+        });
+    }
+    // 详情页：返回 / 加入书架 / 开始阅读
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_detail_back(move || {
+            ctx.borrow_mut().cancel_detail();
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_detail_open(false);
+                ui.set_detail_loading(false);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_detail_add_shelf(move || {
+            let result = { ctx.borrow_mut().add_detail_to_shelf() };
+            if let Some(ui) = ui_weak.upgrade() {
+                match result {
+                    Ok(msg) => {
+                        ui.set_detail_in_shelf(true);
+                        ui.set_detail_status(msg.into());
+                        refresh_shelf_into(&ui, &ctx);
+                    }
+                    Err(e) => ui.set_detail_status(format!("加入书架失败：{e}").into()),
+                }
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_detail_start_read(move || {
+            let result = { ctx.borrow_mut().start_read_detail() };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(()) => {
+                    ui.set_detail_in_shelf(true);
+                    ui.set_detail_status("正在打开正文…".into());
+                }
+                Err(e) => ui.set_detail_status(format!("开始阅读失败：{e}").into()),
             }
         });
     }
@@ -1393,19 +1666,71 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
             slint::TimerMode::Repeated,
             Duration::from_millis(200),
             move || {
-                let result = { ctx.borrow_mut().poll_search() };
-                if let Some(result) = result {
-                    if let Some(ui) = ui_weak.upgrade() {
-                        match result {
-                            Ok(report) => {
-                                ui.set_search_results(slint::ModelRc::new(slint::VecModel::from(
-                                    to_search_items(&report),
-                                )));
-                                ui.set_search_status(report.message.into());
-                            }
-                            Err(e) => {
-                                ui.set_search_status(e.into());
-                            }
+                let (search_result, detail_result, reader_result) = {
+                    let mut c = ctx.borrow_mut();
+                    (c.poll_search(), c.poll_detail(), c.poll_reader())
+                };
+                if search_result.is_none() && detail_result.is_none() && reader_result.is_none() {
+                    return;
+                }
+                let Some(ui) = ui_weak.upgrade() else { return };
+                if let Some(result) = search_result {
+                    match result {
+                        Ok(report) => {
+                            ui.set_search_results(slint::ModelRc::new(slint::VecModel::from(
+                                to_search_items(&report),
+                            )));
+                            ui.set_search_status(report.message.into());
+                        }
+                        Err(e) => {
+                            ui.set_search_status(e.into());
+                        }
+                    }
+                }
+                if let Some(result) = detail_result {
+                    match result {
+                        Ok(opened) => {
+                            let in_shelf = ctx.borrow().detail_in_shelf();
+                            ui.set_detail_title(opened.book.name.clone().into());
+                            ui.set_detail_cover(first_char(&opened.book.name).into());
+                            ui.set_detail_author(opened.book.author.clone().into());
+                            ui.set_detail_meta(opened.summary_line().into());
+                            ui.set_detail_intro(
+                                opened.book.intro.clone().unwrap_or_else(|| "暂无简介".to_string()).into(),
+                            );
+                            ui.set_detail_in_shelf(in_shelf);
+                            ui.set_detail_loading(false);
+                            ui.set_detail_status(
+                                format!(
+                                    "目录已加载，共 {} 章；可加入书架或直接开始阅读。",
+                                    opened.chapter_count()
+                                )
+                                .into(),
+                            );
+                        }
+                        Err(e) => {
+                            ui.set_detail_loading(false);
+                            ui.set_detail_title("加载失败".into());
+                            ui.set_detail_status(e.into());
+                        }
+                    }
+                }
+                if let Some(result) = reader_result {
+                    match result {
+                        Ok(reader) => {
+                            apply_system_bars(true);
+                            ui.set_detail_open(false);
+                            ui.set_detail_loading(false);
+                            ui.set_search_open(false);
+                            ui.set_reader_open(true);
+                            ui.set_reader_chrome(true);
+                            ui.set_back_hint_visible(false);
+                            apply_reader(&ui, &reader);
+                            ui.set_reader_status("轻点正文中间可显示/隐藏工具栏".into());
+                        }
+                        Err(e) => {
+                            ui.set_detail_status(format!("打开正文失败：{e}").into());
+                            ui.set_shelf_status(format!("打开在线书籍失败：{e}").into());
                         }
                     }
                 }

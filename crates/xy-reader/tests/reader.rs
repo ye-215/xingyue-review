@@ -1,6 +1,5 @@
-use std::cell::RefCell;
 use std::fs;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
@@ -29,23 +28,23 @@ fn test_layout() -> LayoutOptions {
 
 /// 共享内存 store：测试里可在 service 外观察保存次数与最终进度。
 #[derive(Clone, Default)]
-struct SharedStore(Rc<RefCell<MemoryProgressStore>>);
+struct SharedStore(Arc<Mutex<MemoryProgressStore>>);
 
 impl SharedStore {
     fn new() -> Self {
         Self::default()
     }
-    fn inner(&self) -> std::cell::Ref<'_, MemoryProgressStore> {
-        self.0.borrow()
+    fn inner(&self) -> std::sync::MutexGuard<'_, MemoryProgressStore> {
+        self.0.lock().unwrap()
     }
 }
 
 impl ProgressStore for SharedStore {
     fn save_progress(&mut self, progress: &Progress) -> Result<(), xy_domain::XyError> {
-        self.0.borrow_mut().save_progress(progress)
+        self.0.lock().unwrap().save_progress(progress)
     }
     fn load_progress(&mut self, book_id: i64) -> Result<Option<Progress>, xy_domain::XyError> {
-        self.0.borrow_mut().load_progress(book_id)
+        self.0.lock().unwrap().load_progress(book_id)
     }
 }
 

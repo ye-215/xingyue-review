@@ -4,14 +4,19 @@
 
 #![cfg_attr(not(target_os = "android"), allow(dead_code))]
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use xy_domain::{Book, BookSource, CancelToken, JsEvaluator, PageFrame};
+use serde_json::Value;
+use xy_domain::{Book, BookOrigin, BookSource, CancelToken, Chapter, JsEvaluator, PageFrame};
 use xy_js::QuickJsEvaluator;
 use xy_local::LocalOpenOptions;
-use xy_reader::{LayoutOptions, LocalBookSource, ReaderConfig, ReadingService};
+use xy_reader::{
+    ChapterSource, LayoutOptions, LocalBookSource, ReaderConfig, ReaderError, ReadingService,
+};
 pub use xy_reader::{ReaderViewModel, RenderTheme};
 use xy_source::{SearchBatchOptions, SourceEngine};
 use xy_storage::Storage;
@@ -578,6 +583,8 @@ pub struct SearchItemView {
     pub title: String,
     pub subtitle: String,
     pub book_url: String,
+    pub source_url: String,
+    pub source_name: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -607,17 +614,30 @@ pub fn perform_search(sources: &[BookSource], query: &str) -> Result<SearchRepor
     let outcome = engine
         .search_batch(sources, key, 1, &options, CancelToken::new())
         .map_err(|e| format!("搜索失败：{}", friendly_error(&e)))?;
+    let source_names: HashMap<String, String> = sources
+        .iter()
+        .map(|s| (s.url.clone(), s.name.clone()))
+        .collect();
     let items: Vec<SearchItemView> = outcome
         .items
         .into_iter()
-        .map(|item| SearchItemView {
-            title: item.name,
-            subtitle: if item.author.trim().is_empty() {
-                item.book_url.clone()
+        .map(|item| {
+            let source_name = source_names
+                .get(&item.source_key)
+                .cloned()
+                .unwrap_or_else(|| item.source_key.clone());
+            let author = if item.author.trim().is_empty() {
+                "未知作者"
             } else {
-                format!("{} · {}", item.author, item.book_url)
-            },
-            book_url: item.book_url,
+                item.author.trim()
+            };
+            SearchItemView {
+                title: item.name,
+                subtitle: format!("{} · {}", author, source_name),
+                book_url: item.book_url,
+                source_url: item.source_key,
+                source_name,
+            }
         })
         .collect();
     let message = if items.is_empty() {
@@ -641,6 +661,218 @@ pub fn perform_search(sources: &[BookSource], query: &str) -> Result<SearchRepor
         failed_sources: outcome.failed_sources,
         message,
     })
+}
+
+// ── T25 在线书源服务层：Search → Detail → Toc → Content → 阅读/加入书架 ─────────
+
+/// 打开中的在线书：详情 + 目录 + 源规则。用于详情页展示、加入书架与后台启动阅读会话。
+#[derive(Clone, Debug)]
+pub struct OpenedBook {
+    pub book: Book,
+    pub source: BookSource,
+    pub chapters: Vec<Chapter>,
+    pub chapter_options: Vec<Value>,
+}
+
+impl OpenedBook {
+    pub fn chapter_count(&self) -> usize {
+        self.chapters.len()
+    }
+
+    pub fn summary_line(&self) -> String {
+        let kind = self.book.kind.clone().unwrap_or_else(|| "未分类".to_string());
+        format!("{} · 共 {} 章 · {}", kind, self.chapters.len(), self.book.author)
+    }
+}
+
+fn online_engine() -> Result<SourceEngine, String> {
+    let js: Option<std::sync::Arc<dyn JsEvaluator>> =
+        Some(std::sync::Arc::new(QuickJsEvaluator::new()));
+    SourceEngine::permissive(js).map_err(|e| format!("初始化网络客户端失败：{}", friendly_error(&e)))
+}
+
+fn find_source(storage: &Storage, source_url: &str) -> Result<BookSource, String> {
+    storage
+        .list_book_sources(false)
+        .map_err(|e| format!("读取书源失败：{e}"))?
+        .into_iter()
+        .find(|s| s.url == source_url)
+        .ok_or_else(|| format!("未找到书源：{source_url}"))
+}
+
+/// 后台线程执行：抓取详情 + 目录，返回可直接用于详情页/进入阅读的数据。
+pub fn prepare_online_book(
+    storage: &Storage,
+    source_url: &str,
+    book_url: &str,
+    cancel: CancelToken,
+) -> Result<OpenedBook, String> {
+    let source = find_source(storage, source_url)?;
+    let engine = online_engine()?;
+    let detail = engine
+        .detail(&source, book_url, cancel.child())
+        .map_err(|e| format!("加载详情失败：{}", friendly_error(&e)))?;
+    let mut book = detail.book;
+    let toc = engine
+        .toc(&source, &book.book_url, Some(&detail.toc_url), cancel.child())
+        .map_err(|e| format!("加载目录失败：{}", friendly_error(&e)))?;
+    book.total_chapters = toc.chapters.len() as i64;
+    if book.latest_chapter_title.is_none() {
+        book.latest_chapter_title = toc.chapters.last().map(|c| c.title.clone());
+    }
+    book.last_refresh = now_ms();
+    let mut options = toc.chapter_options;
+    options.resize(toc.chapters.len(), Value::Null);
+    Ok(OpenedBook {
+        book,
+        source,
+        chapters: toc.chapters,
+        chapter_options: options,
+    })
+}
+
+/// 将详情 + 目录写入书架；重复加入同一本书会更新已有行而不是产生重复书。
+pub fn persist_opened_book(storage: &Storage, opened: &mut OpenedBook) -> Result<i64, String> {
+    opened.book.last_refresh = now_ms();
+    opened.book.total_chapters = opened.chapters.len() as i64;
+    let book_id = storage
+        .upsert_book(&opened.book)
+        .map_err(|e| format!("加入书架失败：{e}"))?;
+    opened.book.id = Some(book_id);
+    let chapters: Vec<Chapter> = opened
+        .chapters
+        .iter()
+        .enumerate()
+        .map(|(i, c)| Chapter {
+            book_id,
+            idx: i,
+            title: c.title.clone(),
+            url: c.url.clone(),
+            base_url: c.base_url.clone(),
+            is_volume: c.is_volume,
+            is_vip: c.is_vip,
+            cached: c.cached,
+        })
+        .collect();
+    storage
+        .replace_chapters(book_id, &chapters)
+        .map_err(|e| format!("保存目录失败：{e}"))?;
+    opened.chapters = chapters;
+    Ok(book_id)
+}
+
+/// 从书架打开在线书：优先复用已存目录；目录缺失时重新拉取。
+pub fn load_opened_from_shelf(
+    storage: &Storage,
+    book_id: i64,
+    cancel: CancelToken,
+) -> Result<OpenedBook, String> {
+    let book = storage
+        .get_book(book_id)
+        .map_err(|e| format!("读取书籍失败：{e}"))?
+        .ok_or_else(|| "书籍不存在或已从书架移除".to_string())?;
+    let source = find_source(storage, &book.source_url)?;
+    let mut chapters = storage
+        .list_chapters(book_id)
+        .map_err(|e| format!("读取目录失败：{e}"))?;
+    if chapters.is_empty() {
+        let engine = online_engine()?;
+        let toc = engine
+            .toc(&source, &book.book_url, book.toc_url.as_deref(), cancel)
+            .map_err(|e| format!("加载目录失败：{}", friendly_error(&e)))?;
+        let mut prepared = OpenedBook {
+            book,
+            source,
+            chapters: toc.chapters,
+            chapter_options: toc.chapter_options,
+        };
+        persist_opened_book(storage, &mut prepared)?;
+        return Ok(prepared);
+    }
+    chapters.sort_by_key(|c| c.idx);
+    let options = vec![Value::Null; chapters.len()];
+    Ok(OpenedBook {
+        book,
+        source,
+        chapters,
+        chapter_options: options,
+    })
+}
+
+/// 在线书章节来源：正文优先命中内存/磁盘缓存；每次抓取后写回缓存。
+struct OnlineChapterSource {
+    engine: SourceEngine,
+    source: BookSource,
+    book_url: String,
+    book_id: i64,
+    db_path: PathBuf,
+    chapters: Vec<Chapter>,
+    options: Vec<Value>,
+    memory: Mutex<HashMap<usize, String>>,
+}
+
+impl ChapterSource for OnlineChapterSource {
+    fn chapter_count(&self) -> usize {
+        self.chapters.len()
+    }
+
+    fn chapter_title(&self, chapter_idx: usize) -> Option<String> {
+        self.chapters.get(chapter_idx).map(|c| c.title.clone())
+    }
+
+    fn chapter_text(&self, chapter_idx: usize) -> Result<String, ReaderError> {
+        if let Ok(cache) = self.memory.lock() {
+            if let Some(text) = cache.get(&chapter_idx) {
+                return Ok(text.clone());
+            }
+        }
+        if self.book_id > 0 {
+            if let Ok(storage) = Storage::open(&self.db_path) {
+                if let Ok(Some(text)) = storage.get_cached_content(self.book_id, chapter_idx) {
+                    if let Ok(mut cache) = self.memory.lock() {
+                        cache.insert(chapter_idx, text.clone());
+                    }
+                    return Ok(text);
+                }
+            }
+        }
+        let chapter = self
+            .chapters
+            .get(chapter_idx)
+            .ok_or(ReaderError::ChapterOutOfRange {
+                idx: chapter_idx,
+                count: self.chapters.len(),
+            })?;
+        let opt = self.options.get(chapter_idx);
+        let outcome = self
+            .engine
+            .content(
+                &self.source,
+                &self.book_url,
+                &chapter.url,
+                &chapter.title,
+                opt,
+                CancelToken::new(),
+            )
+            .map_err(|e| ReaderError::Online(friendly_error(&e)))?;
+        if outcome.content.trim().is_empty() {
+            return Err(ReaderError::Online("正文为空".to_string()));
+        }
+        if let Ok(mut cache) = self.memory.lock() {
+            cache.insert(chapter_idx, outcome.content.clone());
+        }
+        if self.book_id > 0 {
+            if let Ok(storage) = Storage::open(&self.db_path) {
+                let _ = storage.cache_chapter_content(
+                    self.book_id,
+                    chapter_idx,
+                    &outcome.content,
+                    now_ms(),
+                );
+            }
+        }
+        Ok(outcome.content)
+    }
 }
 
 // ── 返回手势状态机（沿用 S1 规则）─────────────────────────────────────────
@@ -770,6 +1002,39 @@ impl ReaderSession {
         service
             .open_resumed()
             .map_err(|e| format!("恢复阅读进度失败：{e}"))?;
+        Ok(Self { service })
+    }
+
+    /// 打开在线书：先持久化书籍与目录（保证进度/正文缓存有 book_id），再装配在线章节源。
+    pub fn open_online(
+        db_path: &Path,
+        mut opened: OpenedBook,
+        theme: RenderTheme,
+    ) -> Result<Self, String> {
+        let store = Storage::open(db_path).map_err(|e| format!("打开进度数据库失败：{e}"))?;
+        let book_id = match opened.book.id {
+            Some(id) => id,
+            None => persist_opened_book(&store, &mut opened)?,
+        };
+        let source = OnlineChapterSource {
+            engine: online_engine()?,
+            source: opened.source.clone(),
+            book_url: opened.book.book_url.clone(),
+            book_id,
+            db_path: db_path.to_path_buf(),
+            chapters: opened.chapters.clone(),
+            options: opened.chapter_options.clone(),
+            memory: Mutex::new(HashMap::new()),
+        };
+        let config = ReaderConfig::new(book_id, &opened.book.name)
+            .with_device_id(DEVICE_ID)
+            .with_theme(theme)
+            .with_layout(LayoutOptions::default());
+        let mut service = ReadingService::new(FONT_DATA, Box::new(source), config, Box::new(store))
+            .map_err(|e| format!("初始化阅读服务失败：{e}"))?;
+        service
+            .open_resumed()
+            .map_err(|e| format!("打开在线章节失败：{e}"))?;
         Ok(Self { service })
     }
 
@@ -1169,4 +1434,80 @@ mod tests {
         save_web_service(&storage, false).unwrap();
         assert!(!load_web_service(&storage));
     }
+    #[test]
+    fn t25_online_fixture_search_detail_toc_content_cache_and_failure() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::sync::OnceLock;
+        use std::thread;
+
+        fn base() -> &'static str {
+            static BASE: OnceLock<String> = OnceLock::new();
+            BASE.get_or_init(|| {
+                let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+                let addr = listener.local_addr().unwrap();
+                thread::spawn(move || {
+                    for stream in listener.incoming() {
+                        let Ok(mut s) = stream else { break };
+                        let mut buf = [0u8; 4096];
+                        let n = s.read(&mut buf).unwrap_or(0);
+                        let req = String::from_utf8_lossy(&buf[..n]);
+                        let target = req.lines().next().unwrap_or("").split_whitespace().nth(1).unwrap_or("");
+                        let path = target.split('?').next().unwrap_or("");
+                        let body = match path {
+                            "/search" => "<div class=\"book\"><h3>剑来</h3><span class=\"author\">烽火</span><a href=\"/book/1\">详情</a></div>".to_string(),
+                            "/book/1" => "<h1>剑来</h1><span class=\"author\">烽火</span><div class=\"intro\">简介文字</div><a class=\"toc\" href=\"/toc/1\">目录</a>".to_string(),
+                            "/toc/1" => "<div class=\"chapter\"><a href=\"/ch/1\">第一章 惊蛰</a></div><div class=\"chapter\"><a href=\"/ch/2\">第二章 开门</a></div>".to_string(),
+                            "/ch/1" => "<div class=\"content\">第一章正文内容，足够长用于通过正文阈值校验并完成排版阅读测试，这里继续补充一些文字，再增加一段内容以保证超过五十个字符。</div>".to_string(),
+                            "/ch/2" => "<div class=\"content\">第二章正文内容，足够长用于翻页与切章测试，继续补充文字以确保超过五十个字符的正文阈值要求，并且能够正常完成分页排版。</div>".to_string(),
+                            _ => { let _ = s.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); continue; }
+                        };
+                        let head = format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                        let _ = s.write_all(head.as_bytes());
+                        let _ = s.write_all(body.as_bytes());
+                    }
+                });
+                format!("http://{addr}")
+            })
+        }
+
+        let tmp = tempfile::tempdir().unwrap();
+        let db = db_path(tmp.path());
+        let storage = Storage::open(&db).unwrap();
+        let base_url = base().to_string();
+        let source_json = format!(
+            r#"[{{"bookSourceUrl":"{base_url}","bookSourceName":"本地夹具","enabled":true,"searchUrl":"/search?q={{{{key}}}}","ruleSearch":{{"bookList":".book","name":"h3@text","author":".author@text","bookUrl":"a@href"}},"ruleBookInfo":{{"name":"h1@text","author":".author@text","intro":".intro@text","tocUrl":"a.toc@href"}},"ruleToc":{{"chapterList":".chapter","chapterName":"a@text","chapterUrl":"a@href"}},"ruleContent":{{"content":".content@text"}}}}]"#
+        );
+        let report = import_sources_json(&storage, &source_json).unwrap();
+        assert_eq!(report.added, 1, "导入夹具书源失败：{:?}", report.message);
+        let sources = storage.list_book_sources(true).unwrap();
+        let search = perform_search(&sources, "剑来").unwrap();
+        assert_eq!(search.items.len(), 1, "{}", search.message);
+        let hit = &search.items[0];
+        assert_eq!(hit.title, "剑来");
+        assert_eq!(hit.source_url, base_url);
+
+        let mut opened = prepare_online_book(&storage, &hit.source_url, &hit.book_url, CancelToken::new()).unwrap();
+        assert_eq!(opened.book.name, "剑来");
+        assert_eq!(opened.chapter_count(), 2);
+        let book_id = persist_opened_book(&storage, &mut opened).unwrap();
+        assert_eq!(storage.list_chapters(book_id).unwrap().len(), 2);
+        let reloaded = load_opened_from_shelf(&storage, book_id, CancelToken::new()).unwrap();
+        assert_eq!(reloaded.chapter_count(), 2);
+
+        let mut session = ReaderSession::open_online(&db, reloaded, RenderTheme::paper()).unwrap();
+        let vm = session.view_model().unwrap();
+        assert_eq!(vm.chapter_count, 2);
+        assert_eq!(vm.chapter_idx, 0);
+        assert!(session.next_chapter().unwrap(), "应能从第 1 章切到第 2 章");
+        session.flush_progress();
+        session.shutdown();
+        assert!(storage.get_cached_content(book_id, 0).unwrap().is_some(), "正文应写入缓存");
+        assert!(storage.get_cached_content(book_id, 1).unwrap().is_some());
+
+        let bad = prepare_online_book(&storage, &base_url, &format!("{base_url}/book/missing"), CancelToken::new());
+        let err = bad.unwrap_err();
+        assert!(err.contains("加载详情失败"), "失败源应暴露阶段：{err}");
+    }
+
 }
