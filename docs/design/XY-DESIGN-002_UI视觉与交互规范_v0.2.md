@@ -6,7 +6,7 @@
 | 版本 | v0.2（对齐 UI 原型 v0.7；替代 v0.1） |
 | 状态 | 已定稿（UI 原型 v0.7 经用户确认，仅修缺陷不再改版） |
 | 日期 | 2026-12-23 |
-| 关联 | XY-DESIGN-001 v2.2 §5/§6/§7；`docs/design/ui-prototype-phase1b.html`（v0.7）；`assets/design/ui-prototype-phase1b-board.png`（12 屏看板）；XY-PLAN-004 v1.4；XY-SPEC-003 v1.2 §2.11；XY-OVERVIEW-001 v1.1 |
+| 关联 | XY-DESIGN-001 v2.2 §5/§6/§7；`docs/design/ui-prototype-phase1b.html`（v0.7）；`assets/design/ui-prototype-phase1b-board.png`（12 屏看板）；XY-PLAN-004 v1.5；XY-SPEC-003 v1.2 §2.11；XY-OVERVIEW-001 v1.3 |
 | 约束 | Android 优先（红米 K40 / Android 12–13，arm64）；Slint 1.19.1；Rust 核心 + ViewModel 纯数据；主阅读链路零 WebView；GPL-3.0-or-later；Material You 动态取色 + 阅读外壳 MD3 语义色 |
 
 > **事实源说明**：交互、文案、布局与状态以 `ui-prototype-phase1b.html` v0.7 为准；本文档把原型沉淀为可执行规则与验收口径。原型与本文冲突时以原型为准，并回写本文。历史 v0.1 的旧主色 `#1A73E8` 与四页签 IA 已废止。

@@ -160,6 +160,7 @@ impl UiContext {
                 let (theme_name, theme) = app_core::load_theme(&st);
                 ctx.theme_name = theme_name;
                 ctx.theme = theme;
+                ctx.nav.show_home = app_core::load_show_home(&st);
                 ctx.storage = Some(st);
             }
             Err(e) => {
@@ -180,7 +181,7 @@ impl UiContext {
         let status = if let Some(err) = &self.startup_error {
             format!("示例书初始化失败：{err}")
         } else if books.is_empty() {
-            "书架为空。示例书会在启动时自动生成；也可以先到「书源」页导入书源。".to_string()
+            "书架为空。示例书会在启动时自动生成；也可以先在设置页导入书源。".to_string()
         } else {
             format!("共 {} 本 · 本地示例书与阅读进度均保存在应用私有目录", books.len())
         };
@@ -199,15 +200,8 @@ impl UiContext {
         let vm = session.view_model().ok_or_else(|| "阅读服务没有返回视图".to_string())?;
         let frame = session.render_current()?;
         self.reader = Some(session);
-        self.nav.set_tab(1);
+        self.nav.reader_open = true;
         Ok(ReaderUi { frame, vm })
-    }
-
-    fn reader_ui(&mut self) -> Option<ReaderUi> {
-        let reader = self.reader.as_mut()?;
-        let vm = reader.view_model()?;
-        let frame = reader.render_current().ok()?;
-        Some(ReaderUi { frame, vm })
     }
 
     fn navigate_reader(&mut self, nav: ReaderNav) -> Result<Option<ReaderUi>, String> {
@@ -236,6 +230,7 @@ impl UiContext {
     }
 
     fn close_reader(&mut self) {
+        self.nav.reader_open = false;
         if let Some(mut reader) = self.reader.take() {
             reader.flush_progress();
             reader.shutdown();
@@ -255,10 +250,7 @@ impl UiContext {
     fn on_back(&mut self) -> BackAction {
         let action = self.nav.on_back(Instant::now());
         match action {
-            BackAction::GoShelf => {
-                self.close_reader();
-            }
-            BackAction::Exit => {
+            BackAction::GoShelf | BackAction::Exit => {
                 self.close_reader();
             }
             _ => {}
@@ -267,14 +259,29 @@ impl UiContext {
     }
 
     fn set_tab(&mut self, tab: i32) {
-        let old = self.nav.tab;
-        if old == 1 && tab != 1 {
+        if self.nav.reader_open {
             self.flush_reader();
-        }
-        if tab == 0 && old != 0 {
             self.close_reader();
+            self.nav.reader_open = false;
         }
         self.nav.set_tab(tab);
+    }
+
+    fn set_show_home(&mut self, show: bool) -> Result<(), String> {
+        let Some(storage) = self.storage.as_ref() else {
+            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+        };
+        app_core::save_show_home(storage, show)?;
+        self.nav.set_show_home(show);
+        Ok(())
+    }
+
+    fn home_hint(&self) -> String {
+        if self.nav.show_home {
+            "显示首页：底栏第 5 页；关闭后底栏仅保留 书架 / 发现 / 订阅 / 设置。".to_string()
+        } else {
+            "已隐藏首页：底栏保留 书架 / 发现 / 订阅 / 设置；重新开启后恢复第 5 页。".to_string()
+        }
     }
 
     fn start_search(&mut self, query: &str) -> Result<(), String> {
@@ -443,6 +450,8 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
         let c = ctx.borrow();
         ui.set_theme_current(c.theme_name.clone().into());
         ui.set_settings_info(c.settings_info().into());
+        ui.set_show_home(c.nav.show_home);
+        ui.set_home_hint(c.home_hint().into());
         ui.set_source_status(
             format!(
                 "当前启用书源 {} 条；可粘贴 Legado JSON 导入",
@@ -480,7 +489,7 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
             let Some(ui) = ui_weak.upgrade() else { return };
             match result {
                 Ok(reader) => {
-                    ui.set_tab_index(1);
+                    ui.set_reader_open(true);
                     ui.set_back_hint_visible(false);
                     apply_reader(&ui, &reader);
                     ui.set_reader_status("点击下方按钮翻页/切章；返回键先拦截再按回书架".into());
@@ -647,47 +656,71 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
         });
     }
 
-    // 页签切换：刷新当前页数据、flush 进度
+    // 设置：显示首页开关（持久化 + 隐藏时 home 回退书架）
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_toggle_show_home(move |show| {
+            let result = { ctx.borrow_mut().set_show_home(show) };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(()) => {
+                    let (tab, hint, show_home) = {
+                        let c = ctx.borrow();
+                        (c.nav.tab, c.home_hint(), c.nav.show_home)
+                    };
+                    ui.set_show_home(show_home);
+                    ui.set_home_hint(hint.into());
+                    ui.set_tab_index(tab);
+                    if tab == app_core::TAB_SHELF {
+                        refresh_shelf_into(&ui, &ctx);
+                    }
+                }
+                Err(e) => {
+                    ui.set_home_hint(format!("保存显示首页设置失败：{e}").into());
+                }
+            }
+        });
+    }
+
+    // 页签切换：刷新当前页数据、flush 进度（隐藏首页时强制回退书架）
     {
         let ui_weak = ui.as_weak();
         let ctx = ctx.clone();
         ui.on_tab_changed(move |tab| {
-            {
-                ctx.borrow_mut().set_tab(tab);
-            }
+            let normalized = {
+                let mut c = ctx.borrow_mut();
+                c.set_tab(tab);
+                c.nav.tab
+            };
             let Some(ui) = ui_weak.upgrade() else { return };
+            ui.set_tab_index(normalized);
             ui.set_back_hint_visible(false);
-            match tab {
-                0 => refresh_shelf_into(&ui, &ctx),
-                1 => {
-                    let reader = ctx.borrow_mut().reader_ui();
-                    match reader {
-                        Some(reader) => apply_reader(&ui, &reader),
-                        None => {
-                            ui.set_reader_has_book(false);
-                            ui.set_reader_book_title("".into());
-                            ui.set_reader_chapter_title("".into());
-                            ui.set_reader_page_info("".into());
-                            ui.set_reader_status("请从书架选择一本书开始阅读".into());
-                        }
-                    }
-                }
-                3 => {
-                    let count = ctx
-                        .borrow()
-                        .storage
-                        .as_ref()
-                        .and_then(|s| s.list_book_sources(true).ok())
-                        .map(|v| v.len())
-                        .unwrap_or(0);
+            match normalized {
+                app_core::TAB_SHELF => refresh_shelf_into(&ui, &ctx),
+                app_core::TAB_DISCOVER | app_core::TAB_SUBSCRIBE | app_core::TAB_HOME => {}
+                app_core::TAB_SETTINGS => {
+                    let (theme_name, info, source_count, show_home) = {
+                        let c = ctx.borrow();
+                        let count = c
+                            .storage
+                            .as_ref()
+                            .and_then(|s| s.list_book_sources(true).ok())
+                            .map(|v| v.len())
+                            .unwrap_or(0);
+                        (
+                            c.theme_name.clone(),
+                            c.settings_info(),
+                            count,
+                            c.nav.show_home,
+                        )
+                    };
+                    ui.set_theme_current(theme_name.into());
+                    ui.set_settings_info(info.into());
+                    ui.set_show_home(show_home);
                     ui.set_source_status(
-                        format!("当前启用书源 {} 条；可粘贴 Legado JSON 导入", count).into(),
+                        format!("当前启用书源 {} 条；可粘贴 Legado JSON 导入", source_count).into(),
                     );
-                }
-                4 => {
-                    let c = ctx.borrow();
-                    ui.set_theme_current(c.theme_name.clone().into());
-                    ui.set_settings_info(c.settings_info().into());
                 }
                 _ => {}
             }
@@ -717,7 +750,7 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                         Duration::from_millis(app_core::BACK_CONFIRM_WINDOW_MS),
                         move || {
                             if let Some(ui) = ui_hide.upgrade() {
-                                if ui.get_tab_index() == 1 {
+                                if ui.get_reader_open() {
                                     ui.set_back_hint_visible(false);
                                 }
                             }
@@ -727,7 +760,8 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                 }
                 BackAction::GoShelf => {
                     ui.set_back_hint_visible(false);
-                    ui.set_tab_index(0);
+                    ui.set_reader_open(false);
+                    ui.set_tab_index(app_core::TAB_SHELF);
                     ui.set_reader_has_book(false);
                     ui.set_reader_status("请从书架选择一本书开始阅读".into());
                     refresh_shelf_into(&ui, &ctx);
@@ -851,7 +885,8 @@ mod tests {
         let opened = ctx.open_book(id).unwrap();
         assert_eq!(opened.vm.chapter_idx, 0);
         assert_eq!((opened.frame.width, opened.frame.height), (1080, 2400));
-        assert_eq!(ctx.nav.tab, 1);
+        assert!(ctx.nav.reader_open, "打开书后进入独立阅读页");
+        assert_eq!(ctx.nav.tab, app_core::TAB_SHELF, "阅读页不占底栏页签");
 
         let moved = ctx.navigate_reader(ReaderNav::NextPage).unwrap();
         assert!(moved.is_some(), "示例书第一章应至少有两页");
@@ -864,11 +899,12 @@ mod tests {
         // 阅读页首次返回：只拦截提示，不关会话、不离开阅读页
         assert_eq!(ctx.on_back(), BackAction::InterceptAndHint);
         assert!(ctx.reader.is_some());
-        assert_eq!(ctx.nav.tab, 1);
+        assert!(ctx.nav.reader_open);
         // 2.5 秒内再次返回：回书架并关闭/保存会话
         assert_eq!(ctx.on_back(), BackAction::GoShelf);
         assert!(ctx.reader.is_none());
-        assert_eq!(ctx.nav.tab, 0);
+        assert!(!ctx.nav.reader_open);
+        assert_eq!(ctx.nav.tab, app_core::TAB_SHELF);
 
         let (books, _) = ctx.shelf();
         assert!(books[0].progress.starts_with("已读 "), "实际：{}", books[0].progress);
@@ -887,11 +923,22 @@ mod tests {
         assert_eq!((report.added, report.enabled, report.total), (1, 1, 1));
         assert_eq!(ctx.start_search("  ").unwrap_err(), "请输入搜索关键词");
 
-        // 切到设置页再切回书架：不改变 tab 状态；非阅读页返回直接回书架
-        ctx.set_tab(4);
-        assert_eq!(ctx.nav.tab, 4);
+        // 切到设置/首页；非阅读页返回直接回书架
+        ctx.set_tab(app_core::TAB_HOME);
+        assert_eq!(ctx.nav.tab, app_core::TAB_HOME);
         assert_eq!(ctx.on_back(), BackAction::GoShelf);
-        assert_eq!(ctx.nav.tab, 0);
+        assert_eq!(ctx.nav.tab, app_core::TAB_SHELF);
         assert_eq!(ctx.on_back(), BackAction::Exit);
+
+        // 隐藏首页：当前在首页时回退书架，set_tab(home) 被拒绝
+        ctx.set_show_home(false).unwrap();
+        ctx.set_tab(app_core::TAB_HOME);
+        assert_eq!(ctx.nav.tab, app_core::TAB_SHELF);
+        assert!(ctx.home_hint().contains("已隐藏首页"));
+        // 持久化：同一数据目录重新创建上下文后仍保持隐藏
+        drop(ctx);
+        let reopened = UiContext::new(tmp.path().to_path_buf());
+        assert!(!reopened.nav.show_home);
+        assert_eq!(reopened.nav.tab, app_core::TAB_SHELF);
     }
 }

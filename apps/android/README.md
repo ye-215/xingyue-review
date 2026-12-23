@@ -1,24 +1,26 @@
-# 星阅 Android 最小壳（T19 / Phase 1a；T22 起切换 v0.7 新壳）
+# 星阅 Android 壳（T22：v0.7 新五页签与暖纸 Token）
 
 基于 `spikes/s1-slint-android` 升级的独立应用工程（独立 `[workspace]`，不进入根 workspace、不参与根 `cargo test`）；包名 `com.xingyue.reader`，应用名「星阅」，`minSdk 26 / targetSdk 35`，arm64 release + debug 签名。
 
-## 1. 页面与能力（1a 最小）
+## 1. 页面与能力（T22 导航壳）
 
-底部 5 页签：
+当前底栏 5 项（顺序固定，首页可隐藏）：**书架 / 发现 / 订阅 / 设置 / 首页**。T22 起页面能力如下（1a 旧页面保留在设置页作为 T27 前临时入口）：
 
-| 页签 | 能力 | 数据/核心 |
+| 页面 | 能力 | 数据/核心 |
 |---|---|---|
-| 书架 | 列出 SQLite `books`（书名/来源/章数/阅读进度）；首次启动自动生成并登记内置示例书《星阅示例书》（3 章，TXT，UTF-8，应用私有目录）；点击进入阅读并恢复进度 | `xy-storage` + `xy-local`（`LocalBookSource`） |
-| 阅读 | 真实 `xy-reader::ReadingService`：`open_resumed` 恢复；`xy-render` 1080×2400 RGBA8 页图经 `slint::Image::from_rgba8` 显示（`image-fit: contain`）；上一页/下一页/上一章/下一章；底部进度条与页码；500ms 定时 tick、切章/切页签/切后台/返回书架 flush | `xy-reader` / `xy-text` / `xy-render` |
-| 搜索 | `LineEdit` 输入框 + S1 同款 IME JNI 兜底（聚焦立即请求，120ms/280ms 重试）；有启用书源时在后台线程调用 `SourceEngine::search_batch`（`QuickJsEvaluator` + `HttpClient::permissive`，并发 2），UI 线程 200ms 轮询 `mpsc` 结果；无书源/空关键词给出明确提示 | `xy-source` / `xy-js` / `xy-net` |
-| 书源 | 粘贴 Legado 书源 JSON（数组或 `{"bookSource":[...]}`）调用 `Storage::import_book_sources_json`，显示 新增/更新/失败 与启用/总条数；提供「填入示例 JSON」按钮 | `xy-storage` |
-| 设置 | 版本、数据目录、数据库路径、书架/书源计数；阅读主题 paper / sepia / dark 写入 `app_settings.reader_theme`，若阅读会话存在则立即重绘当前页 | `xy-storage` + `xy-reader` |
+| 书架 | 列出 SQLite `books`（书名/来源/章数/阅读进度）；首次启动自动生成并登记内置示例书《星阅示例书》（3 章，TXT，UTF-8，应用私有目录）；点击进入独立全屏阅读页并恢复进度 | `xy-storage` + `xy-local`（`LocalBookSource`） |
+| 阅读（独立全屏，不占页签） | 真实 `xy-reader::ReadingService`：`open_resumed` 恢复；`xy-render` 1080×2400 RGBA8 页图经 `slint::Image::from_rgba8` 显示；上一页/下一页/上一章/下一章；500ms 定时 tick、切章/切后台/返回书架 flush；返回键首次拦截、2.5s 内再按回书架 | `xy-reader` / `xy-text` / `xy-render` |
+| 发现（占位） | T24 接入来源手风琴/分类 Chips/状态筛选；当前显示「当前没有发现源！」空态 | 待 T24 |
+| 订阅（占位） | T25 接入订阅源网格与文章链路；当前显示「还没有订阅源」 | 待 T25 |
+| 首页（可隐藏） | T26 接入统计卡/最近阅读；当前为 0 分钟/0 天占位与「未选择任何书源集」空态；设置关闭首页后底栏 4 项且 home 回退书架 | 待 T26 / `NavState::show_home` |
+| 设置（含临时书源/搜索） | 版本/数据目录/书架书源计数；显示首页开关（`ui_show_home` 持久化）；阅读主题三选；T27 前保留 Legado 书源 JSON 导入与多源搜索（`LineEdit` + IME JNI 0/120/280ms 重试、后台 `search_batch`、200ms 轮询） | `xy-storage` / `xy-source` / `xy-js` / `xy-net` |
 
-> **与 UI 原型的关系（2026-12-23）**：本壳是 Phase 1a 的最小壳（书架/阅读/搜索/书源/设置），1a 阶段只修缺陷；2026-12-23 用户已确认 K40 安装/启动/图标/版本正常（1a 验收），T21 后进入 1b：自 T22 起在本工程按 v0.7 切换新壳（先 Token/导航壳，再 T23–T28 各页面）。用户确认的新版 UI 以 `docs/design/ui-prototype-phase1b.html` **v0.7** 与 `XY-DESIGN-002 v0.2` 为准（底栏 书架/发现/订阅/设置/首页、首页第 5 页可隐藏、书架默认列表+继续阅读卡、发现手风琴+状态筛选、分类书单、阅读页三主题），由 Phase 1b 任务 T22–T28（XY-PLAN-004 v1.4 §7）实现。
+
+> **与 UI 原型的关系（2026-12-23）**：T22 已切到 v0.7 新壳的 Token 与导航壳（`ui/tokens.slint` 暖纸/MD3 Token；底栏 书架/发现/订阅/设置/首页）；发现/订阅/首页为占位页，书源/搜索暂放设置页，T23–T28 按 `XY-PLAN-004 v1.5` §7 逐页落地。当前版本 `0.1.0-alpha.2`，真机清单 `PHASE1B-T22-DEVICE-CHECKLIST.md`。用户确认的新版 UI 以 `docs/design/ui-prototype-phase1b.html` **v0.7** 与 `XY-DESIGN-002 v0.2` 为准（底栏 书架/发现/订阅/设置/首页、首页第 5 页可隐藏、书架默认列表+继续阅读卡、发现手风琴+状态筛选、分类书单、阅读页三主题），由 Phase 1b 任务 T22–T28（XY-PLAN-004 v1.5 §7）实现。
 
 ## 2. 复用 S1 修复
 
-- **安全区**：`safe-area-insets.top/bottom` 避让状态栏与手势条；页面高度扣减底部导航 64px；底部导航含 `safe-bottom` padding。
+- **安全区**：`safe-area-insets.top/bottom` 避让状态栏与手势条；页面高度扣减底部导航 72px；底部导航含 `safe-bottom` padding。
 - **输入法**：`search-input` 的 `changed has-focus` 触发 `search-focus` 回调；Android 侧 JNI `InputMethodManager.showSoftInput` 对当前焦点 View（空则 DecorView）兜底，0/120/280ms 重试；`window_soft_input_mode="adjustResize"`。
 - **返回手势**：`FocusScope` 拦截 `Key.Back`，纯逻辑 `NavState`（可注入 `Instant` 单测）：
   1. 浮层打开 → 只关浮层（`CloseOverlay`，预留）；
@@ -38,12 +40,14 @@ apps/android/
 ├── build.rs                    # slint_build::compile("ui/app.slint")
 ├── res/                        # Android 图标资源（自适应图标 + 各密度 mipmap；由 assets/icons/ink-book 导出）
 ├── scripts/build-alpha.sh      # T20 Alpha 构建脚本（环境检查→构建→签名/体积校验→dist/归档+sha256）
-├── ui/app.slint                # 5 页签 UI（不直接持有业务对象；只收纯数据 property/回调）
+├── ui/tokens.slint             # T22 暖纸/MD3 UI Token（Slint 只读）
+├── ui/app.slint                # 新五页签导航壳 + 阅读独立全屏（只收纯数据 property/回调）
 ├── src/
-│   ├── app_core.rs             # UI 无关：示例书注册、书架行、书源导入、搜索装配、主题、NavState、ReaderSession、8 项主机测试
-│   └── lib.rs                  # UiContext（SLint 绑定/线程/生命周期）、IME JNI、android_main、1 项页图转换测试
+│   ├── app_core.rs             # UI 无关：示例书注册、书架行、书源导入、搜索装配、主题、NavState（tab/reader_open/show_home）、ReaderSession、8 项主机测试
+│   └── lib.rs                  # UiContext（Slint 绑定/线程/生命周期）、IME JNI、android_main、3 项主机测试
 ├── assets/sample_book.txt      # 内置示例书正文（3 章）
-└── PHASE1A-T19-DEVICE-CHECKLIST.md
+├── PHASE1A-T19-DEVICE-CHECKLIST.md
+└── PHASE1B-T22-DEVICE-CHECKLIST.md
 ```
 
 - `ui/app.slint` 仅接收 `BookItem` / `SearchItem` / 页图 / 文本等纯数据；业务状态在 `UiContext`（UI 线程 `Rc<RefCell<...>>`），不把核心 trait 对象传入 Slint。
@@ -52,7 +56,7 @@ apps/android/
 
 ## 4. 构建（Linux 开发机，离线可用）
 
-**标准入口（T20 起）**：在仓库根执行 `bash apps/android/scripts/build-alpha.sh`。脚本自动设置下方环境、`cargo apk2 build --target aarch64-linux-android --lib --release`、`apksigner verify`、≤25MiB 检查，并输出 `dist/星阅Alpha-v<版本>-arm64.apk` + `.sha256` + `.info.txt`。版本号取自本目录 `Cargo.toml`（当前 `0.1.0-alpha.1`）。详见 `docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.1.md`。
+**标准入口（T20 起）**：在仓库根执行 `bash apps/android/scripts/build-alpha.sh`。脚本自动设置下方环境、`cargo apk2 build --target aarch64-linux-android --lib --release`、`apksigner verify`、≤25MiB 检查，并输出 `dist/星阅Alpha-v<版本>-arm64.apk` + `.sha256` + `.info.txt`。版本号取自本目录 `Cargo.toml`（当前 `0.1.0-alpha.2`）。详见 `docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.1.md`。T22 Alpha.2：`dist/星阅Alpha-v0.1.0-alpha.2-arm64.apk`（20.87 MiB，sha256 `ddb3dc2e…`）。
 
 手动等价环境如下（脚本不可用时）：
 

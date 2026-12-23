@@ -22,6 +22,13 @@ pub const SAMPLE_BOOK_FILENAME: &str = "星阅示例书.txt";
 pub const DB_FILENAME: &str = "xingyue.db";
 pub const THEME_SETTING_KEY: &str = "reader_theme";
 pub const BACK_CONFIRM_WINDOW_MS: u64 = 2500;
+pub const SHOW_HOME_SETTING_KEY: &str = "ui_show_home";
+/// 主页面索引（与 Slint `tab-index` 对应；阅读页不是页签）
+pub const TAB_SHELF: i32 = 0;
+pub const TAB_DISCOVER: i32 = 1;
+pub const TAB_SUBSCRIBE: i32 = 2;
+pub const TAB_SETTINGS: i32 = 3;
+pub const TAB_HOME: i32 = 4;
 pub const SAMPLE_BOOK_TEXT: &str = include_str!("../assets/sample_book.txt");
 /// 与 T17/T18 验证一致的全字库测试字体；单字体限制沿用 xy-text / xy-render。
 pub const FONT_DATA: &[u8] = include_bytes!("../../../assets/fonts/XingYueTestSans.otf");
@@ -207,10 +214,25 @@ pub fn save_theme(storage: &Storage, name: &str) -> Result<RenderTheme, String> 
     Ok(parse_theme(normalized))
 }
 
+/// 是否显示首页（第 5 个底栏页签），默认开启。
+pub fn load_show_home(storage: &Storage) -> bool {
+    match storage.get_setting(SHOW_HOME_SETTING_KEY).ok().flatten() {
+        Some(v) => !matches!(v.trim(), "false" | "0" | "off"),
+        None => true,
+    }
+}
+
+/// 保存「显示首页」开关；隐藏时由 NavState 负责从 home 回退到书架。
+pub fn save_show_home(storage: &Storage, show: bool) -> Result<(), String> {
+    storage
+        .set_setting(SHOW_HOME_SETTING_KEY, if show { "true" } else { "false" })
+        .map_err(|e| format!("保存显示首页设置失败：{e}"))
+}
+
 pub fn settings_message(storage: Option<&Storage>, data_dir: &Path, theme: &str) -> String {
     let db = db_path(data_dir);
     let mut lines = vec![
-        format!("星阅 Android Alpha v{}（Phase 1a T19 壳）", APP_VERSION),
+        format!("星阅 Android Alpha v{}（Phase 1b T22 导航壳）", APP_VERSION),
         format!("数据目录：{}", data_dir.display()),
         format!("数据库：{}", db.display()),
         format!("当前阅读主题：{}", theme),
@@ -251,7 +273,7 @@ pub fn perform_search(sources: &[BookSource], query: &str) -> Result<SearchRepor
         return Err("请输入搜索关键词".to_string());
     }
     if sources.is_empty() {
-        return Err("尚未导入启用的书源，请先到「书源」页导入".to_string());
+        return Err("尚未导入启用的书源，请先在设置页导入".to_string());
     }
     let js: Option<std::sync::Arc<dyn JsEvaluator>> = Some(std::sync::Arc::new(QuickJsEvaluator::new()));
     let engine = SourceEngine::permissive(js).map_err(|e| format!("初始化网络客户端失败：{e}"))?;
@@ -312,11 +334,27 @@ pub enum BackAction {
     Exit,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct NavState {
+    /// 主页面索引（0 书架 / 1 发现 / 2 订阅 / 3 设置 / 4 首页）
     pub tab: i32,
+    /// 阅读页是独立全屏页面，不占底栏页签
+    pub reader_open: bool,
     pub overlay_open: bool,
+    pub show_home: bool,
     pub last_back_at: Option<Instant>,
+}
+
+impl Default for NavState {
+    fn default() -> Self {
+        Self {
+            tab: TAB_SHELF,
+            reader_open: false,
+            overlay_open: false,
+            show_home: true,
+            last_back_at: None,
+        }
+    }
 }
 
 impl NavState {
@@ -330,30 +368,47 @@ impl NavState {
             self.overlay_open = false;
             return BackAction::CloseOverlay;
         }
-        if self.tab == 1 {
+        if self.reader_open {
             let within_window = self
                 .last_back_at
                 .map(|t| now.duration_since(t) <= std::time::Duration::from_millis(BACK_CONFIRM_WINDOW_MS))
                 .unwrap_or(false);
             if within_window {
-                self.tab = 0;
+                self.reader_open = false;
+                self.tab = TAB_SHELF;
                 self.last_back_at = None;
                 return BackAction::GoShelf;
             }
             self.last_back_at = Some(now);
             return BackAction::InterceptAndHint;
         }
-        if self.tab != 0 {
-            self.tab = 0;
+        if self.tab != TAB_SHELF {
+            self.tab = TAB_SHELF;
             self.last_back_at = None;
             return BackAction::GoShelf;
         }
         BackAction::Exit
     }
 
+    /// 切换主页面；隐藏首页时强制 home 回退到书架（非法值同样回退）。
     pub fn set_tab(&mut self, tab: i32) {
-        if tab != self.tab {
-            self.tab = tab;
+        let mut target = if (TAB_SHELF..=TAB_HOME).contains(&tab) { tab } else { TAB_SHELF };
+        if target == TAB_HOME && !self.show_home {
+            target = TAB_SHELF;
+        }
+        if target != self.tab {
+            self.tab = target;
+            self.last_back_at = None;
+        } else {
+            self.tab = target;
+        }
+    }
+
+    /// 更新「显示首页」；关闭时若正停留在首页则回退书架。
+    pub fn set_show_home(&mut self, show: bool) {
+        self.show_home = show;
+        if !show && self.tab == TAB_HOME {
+            self.tab = TAB_SHELF;
             self.last_back_at = None;
         }
     }
@@ -539,7 +594,7 @@ mod tests {
         assert_eq!(perform_search(&[], "  ").unwrap_err(), "请输入搜索关键词");
         assert_eq!(
             perform_search(&[], "星").unwrap_err(),
-            "尚未导入启用的书源，请先到「书源」页导入"
+            "尚未导入启用的书源，请先在设置页导入"
         );
     }
 
@@ -561,31 +616,65 @@ mod tests {
     #[test]
     fn back_gesture_follows_s1_rules() {
         let t0 = Instant::now();
-        let mut nav = NavState { tab: 1, ..Default::default() };
+        let mut nav = NavState { reader_open: true, ..Default::default() };
         nav.overlay_open = true;
         assert_eq!(nav.on_back(t0), BackAction::CloseOverlay);
         assert!(!nav.overlay_open);
-        assert_eq!(nav.tab, 1);
+        assert!(nav.reader_open);
 
         assert_eq!(nav.on_back(t0 + Duration::from_millis(100)), BackAction::InterceptAndHint);
-        assert_eq!(nav.tab, 1, "首次返回应停留在阅读页");
+        assert!(nav.reader_open, "首次返回应停留在阅读页");
         // 2.5 秒内再次返回 → 回书架，不退出
         assert_eq!(nav.on_back(t0 + Duration::from_millis(2000)), BackAction::GoShelf);
-        assert_eq!(nav.tab, 0);
+        assert!(!nav.reader_open);
+        assert_eq!(nav.tab, TAB_SHELF);
         // 书架返回 → 允许退出
         assert_eq!(nav.on_back(t0 + Duration::from_millis(2100)), BackAction::Exit);
 
         // 超时后重新拦截
         let t1 = t0 + Duration::from_millis(3000);
-        nav.set_tab(1);
+        nav.reader_open = true;
         assert_eq!(nav.on_back(t1), BackAction::InterceptAndHint);
         assert_eq!(nav.on_back(t1 + Duration::from_millis(3000)), BackAction::InterceptAndHint);
-        assert_eq!(nav.tab, 1);
+        assert!(nav.reader_open);
 
         // 其它页签返回 → 回书架
-        nav.set_tab(3);
+        nav.reader_open = false;
+        nav.set_tab(TAB_DISCOVER);
         assert_eq!(nav.on_back(t1 + Duration::from_millis(4000)), BackAction::GoShelf);
-        assert_eq!(nav.tab, 0);
+        assert_eq!(nav.tab, TAB_SHELF);
+    }
+
+    #[test]
+    fn home_toggle_and_hidden_fallback() {
+        let mut nav = NavState::default();
+        assert!(nav.show_home);
+        nav.set_tab(TAB_HOME);
+        assert_eq!(nav.tab, TAB_HOME, "首页为第 5 页签");
+
+        // 关闭首页：当前在首页则回退书架；之后 set_tab(home) 也被强制回退
+        nav.set_show_home(false);
+        assert_eq!(nav.tab, TAB_SHELF);
+        nav.set_tab(TAB_HOME);
+        assert_eq!(nav.tab, TAB_SHELF);
+        // 其余 4 项仍可切换
+        nav.set_tab(TAB_SUBSCRIBE);
+        assert_eq!(nav.tab, TAB_SUBSCRIBE);
+        nav.set_tab(99);
+        assert_eq!(nav.tab, TAB_SHELF, "非法页签回退书架");
+
+        // 重新打开后可进入首页
+        nav.set_show_home(true);
+        nav.set_tab(TAB_HOME);
+        assert_eq!(nav.tab, TAB_HOME);
+
+        // 持久化：默认显示；写入 false 后读取为 false
+        let storage = Storage::open_in_memory().unwrap();
+        assert!(load_show_home(&storage));
+        save_show_home(&storage, false).unwrap();
+        assert!(!load_show_home(&storage));
+        save_show_home(&storage, true).unwrap();
+        assert!(load_show_home(&storage));
     }
 
     #[test]

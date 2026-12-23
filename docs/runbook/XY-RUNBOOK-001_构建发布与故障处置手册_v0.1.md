@@ -6,7 +6,7 @@
 | 版本 | v0.1（Android Alpha 初稿；T20 产出） |
 | 状态 | 评审中（随构建链演进更新） |
 | 日期 | 2026-12-23 |
-| 关联 | XY-PLAN-004 v1.4 T20/T21；`apps/android/scripts/build-alpha.sh`；`apps/android/README.md`；XY-OVERVIEW-001；`NOTICE` |
+| 关联 | XY-PLAN-004 v1.5 T20/T22；`apps/android/scripts/build-alpha.sh`；`apps/android/README.md`；XY-OVERVIEW-001；`NOTICE` |
 
 ## 1. 适用范围
 
@@ -39,7 +39,7 @@ bash apps/android/scripts/build-alpha.sh
 
 | 项 | 规则 |
 |---|---|
-| 版本号来源 | `apps/android/Cargo.toml` 的 `package.version`（semver；当前 `0.1.0-alpha.1`，versionCode 由 cargo-apk2 自动生成） |
+| 版本号来源 | `apps/android/Cargo.toml` 的 `package.version`（semver；当前 `0.1.0-alpha.2`，versionCode 由 cargo-apk2 自动生成（T22）） |
 | 产物 | `dist/星阅Alpha-v<版本>-arm64.apk`、同名 `.sha256`、同名 `.info.txt` |
 | 应用图标 | `apps/android/res/mipmap-*`（自适应图标 `mipmap-anydpi-v26/ic_launcher.xml` + 各密度前景/传统图标）；当前采用「墨底白书」候选（`assets/icons/xingyue-icon-ink-book.png` 导出），切换图标只需替换 `res/` 并重跑脚本 |
 | 清单校验 | `aapt2 dump badging` 检查 package/versionName/label/icon/launchable-activity/native-code |
@@ -78,7 +78,7 @@ $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs target
 | 项 | 值 |
 |---|---|
 | 文件 | `dist/星阅Alpha-v0.1.0-alpha.1-arm64.apk` |
-| 版本 | `0.1.0-alpha.1`（versionCode 16777472） |
+| 版本 | `0.1.0-alpha.1`（versionCode 16777472）；T22 现行 `0.1.0-alpha.2`（20.87 MiB，sha256 `ddb3dc2e…`） |
 | 大小 | 21,833,114 字节 ≈ 20.82 MiB |
 | sha256 | `3346c086695bea846afc2df37dbaf8df610e41738570cb7b94c233f9159bfa0b` |
 | 包/标签 | `com.xingyue.reader` / 星阅 / arm64-v8a / minSdk 26 / targetSdk 35 |

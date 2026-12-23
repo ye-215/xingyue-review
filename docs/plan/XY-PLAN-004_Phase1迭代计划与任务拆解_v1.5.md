@@ -1,11 +1,11 @@
-# XY-PLAN-004：Phase 1 迭代计划与任务拆解（1a 核心闭环；含 1b 预备）v1.4
+# XY-PLAN-004：Phase 1 迭代计划与任务拆解（1a 核心闭环；1b 已启动）v1.5
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-PLAN-004 |
-| 版本 | v1.4（T21 冒烟与 G2a 评审回填） |
-| 状态 | 执行中（1a 已完成，G2a 带条件通过；T22–T28 1b 实现待开始；条件：K40 完整手工复核在 1b 首轮补录） |
-| 关联 | XY-PLAN-003 v1.3 §2.3；XY-OVERVIEW-001 v1.2；XY-DESIGN-001 v2.2 §3/§4/§8；XY-DESIGN-002 v0.2；XY-SPEC-001 v0.6；XY-SPEC-003 v1.2；XY-COMPAT-001 v0.4；XY-RUNBOOK-001 v0.1；XY-TEST-001 v0.2；XY-TEST-002 v1.0；`docs/design/ui-prototype-phase1b.html`（v0.7）；用户 2026-12-22「先以安卓端为主」、2026-12-23「RSS/阅读统计进 1.0、UI 以 v0.7 为准」 |
+| 版本 | v1.5（T22 UI Token 与导航壳回填） |
+| 状态 | 执行中（1a 已完成，G2a 带条件通过；1b 已启动：T22 🟡 已实现/Alpha.2 待 K40 确认，T23–T28 待开始；K40 完整手工复核在 1b 首轮补录） |
+| 关联 | XY-PLAN-003 v1.3 §2.3；XY-OVERVIEW-001 v1.3；XY-DESIGN-001 v2.2 §3/§4/§8；XY-DESIGN-002 v0.2；XY-SPEC-001 v0.6；XY-SPEC-003 v1.2；XY-COMPAT-001 v0.4；XY-RUNBOOK-001 v0.1；XY-TEST-001 v0.2；XY-TEST-002 v1.0；`docs/design/ui-prototype-phase1b.html`（v0.7）；用户 2026-12-22「先以安卓端为主」、2026-12-23「RSS/阅读统计进 1.0、UI 以 v0.7 为准」 |
 
 ## 1. Phase 1a 目标与退出标准（G2a）
 
@@ -105,7 +105,7 @@
 
 > 修订说明（v1.1，2026-12-22）：按用户「先以安卓端为主」，将 1a 交付目标从 Windows alpha 改为 Android alpha（K40），Windows 桌面壳移出 1a；任务 T02/T06/T19/T20/T21 与风险同步调整。
 
-- 本阶段必需文档：XY-SPEC-001 v0.6、XY-SPEC-003 v1.2、XY-PLAN-004 v1.4、XY-OVERVIEW-001 v1.2、XY-RUNBOOK-001 v0.1（T20 产出）、XY-TEST-001 v0.2（测试计划）、XY-TEST-002 v1.0（T21 冒烟与 G2a 报告）。
+- 本阶段必需文档：XY-SPEC-001 v0.6、XY-SPEC-003 v1.2、XY-PLAN-004 v1.5、XY-OVERVIEW-001 v1.3、XY-RUNBOOK-001 v0.1（T20 产出）、XY-TEST-001 v0.2（测试计划）、XY-TEST-002 v1.0（T21 冒烟与 G2a 报告）。
 - 代码产物：`crates/xy-*`、`apps/android`（Android 优先）；Linux CLI 冒烟工具可选放 `tools/` 或 `crates/xy-cli`；Windows 桌面壳列入 1b backlog；不引入 AGPL 代码（`legado-rust-engine` 仅参考思想）。
 - 变更记录：任何范围变化同步 `00-项目文档总索引.md` §3/§6 与 G2a 评审表。
 
@@ -115,7 +115,7 @@
 
 | ID | 任务 | 产出 / 关键文件 | 依赖 | 完成定义（DoD） |
 |---|---|---|---|---|
-| T22 | UI Token 与导航壳改造 | `apps/android` 引入暖纸色系 Token（`#355685` 等，替代分散色值）；底栏改「书架/发现/订阅/设置/首页」；`showHome` 开关与隐藏回退；`NavState` 适配 | T19 | 五页签顺序正确；关闭显示首页后底栏 4 项且 `home` 回退书架；深色/浅色不崩 |
+| T22 🟡 | UI Token 与导航壳改造（已实现；Alpha.2 待 K40 确认） | `apps/android/ui/tokens.slint`（暖纸/MD3 Token，替代分散色值）、`ui/app.slint`（底栏 书架/发现/订阅/设置/首页；阅读页独立全屏不占页签；发现/订阅/首页占位；设置含显示首页开关、主题与 T27 前书源/搜索入口）；`app_core` `NavState{tab, reader_open, show_home}`、`ui_show_home` 持久化/隐藏回退；版本 `0.1.0-alpha.2`；产物 `dist/星阅Alpha-v0.1.0-alpha.2-arm64.apk`（20.87 MiB，sha256 `ddb3dc2e…`）+ `PHASE1B-T22-DEVICE-CHECKLIST.md` | T19 | 主机测试 11 通过、release APK 构建/签名校验通过；**待 K40 确认**：五页签顺序、隐藏首页后底栏 4 项且 home 回退书架、深/浅色不崩、阅读/搜索/导入回归 |
 | T23 | 书架列表/网格与 ⋮ 菜单 | 默认列表、6 项书籍行、未读角标、紧凑「继续阅读」卡、顶部搜索图标；更多菜单 8 项与布局切换（网格） | T22 | 原型 12 屏之 shelf 对照通过；空态/选择模式可用 |
 | T24 | 发现手风琴、状态筛选与分类书单 | 来源手风琴+分类 Chips、8 项状态筛选与空态；分类书单大标题列表与「已经到底了~」 | T22/T05 | 原型 discover/explore 对照通过；无发现源空态文案正确 |
 | T25 | 订阅页与文章链路（壳 + 基础） | 订阅源网格（全部/收藏）、搜索/设置入口；文章列表与正文阅读；1.0 完整 RSS 能力在 Phase 2 补 OPML/刷新/已读收藏 | T22/T05 | 原型 subscribe 对照通过；可导入至少 1 个 RSS 源并阅读 |
@@ -129,6 +129,7 @@
 |---|---|---|
 | 2026-12-22 | v1.0 | 初版 Phase 1 计划 |
 | 2026-12-22 | v1.1 | Android 优先修订：1a 目标改 Android alpha，Windows 移出 1a，任务/风险同步 |
+| 2026-12-23 | v1.5 | T22 回填：1b 启动——`ui/tokens.slint` + 新五页签导航壳（书架/发现/订阅/设置/首页）；阅读页改为独立全屏（不占页签）；`show_home` 持久化与隐藏回退；发现/订阅/首页占位、设置暂留书源/搜索入口；主机测试 11 通过；版本升 `0.1.0-alpha.2` 并构建 APK（20.87 MiB，sha256 `ddb3dc2e…`）；T22 记 🟡 待 K40 确认，新增 `PHASE1B-T22-DEVICE-CHECKLIST.md` | 项目负责人 |
 | 2026-12-23 | v1.4 | T21 回填：T19/T20 转 ✅（用户 2026-12-23 K40 确认安装/启动/图标/版本）；T21 完成——50 源分层抽样（seed 20261223，JS 26/STATIC 17/ENCODING 7），PASS 18 / PARTIAL 11 / FAIL 21（36.0%），引擎 23 / 站点 9 / 网络 0；修复 AnalyzeUrl `@js:`/相对地址、`@put`/`@get`、CSS 多索引/`:contains`/多 class；新增 `tools/t21_smoke.py`、`XY-TEST-002 v1.0`；G2a 带条件通过，K40 完整手工清单转 1b 首轮补录 | 项目负责人 |
 | 2026-12-23 | v1.3 | T20 回填：版本 `0.1.0-alpha.1`；新增 `apps/android/scripts/build-alpha.sh`、`res/` 图标资源、`NOTICE` 发行物说明；产出 `dist/星阅Alpha-v0.1.0-alpha.1-arm64.apk`（21,833,114 字节 / 20.82 MiB，sha256 `3346c086…`，apksigner 校验通过）；新增 `XY-RUNBOOK-001 v0.1`、`XY-TEST-001 v0.2`；T20 记 🟡（构建完成待 K40 安装），T21 仍 ⬜ | 项目负责人 |
 | 2026-12-23 | v1.2 | ① 状态回填：T19 已实现产出 APK 待 K40 回传（🟡），T20/T21 待开始（⬜）；② §1 排除清单更新：RSS/阅读统计进 1.0（1b 落地壳与基础、Phase 2 完善），UI 改版不在 1a；③ §6 文档版本更新；④ 新增 §7 1b 预备任务 T22–T28 与 §8 变更记录 |

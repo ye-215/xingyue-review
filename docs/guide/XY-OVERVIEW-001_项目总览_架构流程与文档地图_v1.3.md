@@ -1,13 +1,13 @@
-# XY-OVERVIEW-001：星阅 XingYue 项目总览 —— 架构、流程、进度与文档地图 v1.2
+# XY-OVERVIEW-001：星阅 XingYue 项目总览 —— 架构、流程、进度与文档地图 v1.3
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-OVERVIEW-001 |
-| 版本 | v1.2（2026-12-23 T21 50 源冒烟 + G2a 回填） |
+| 版本 | v1.3（2026-12-23 T22 UI Token 与导航壳回填） |
 | 状态 | 已定稿（随阶段演进更新；架构/范围变更须升版） |
 | 定位 | 给人看的「一张图看懂星阅」：定位与已确认决策、当前真实状态、系统架构、研发/产品流程、文档地图、未决事项。**执行细节以各专项文档为准**，本文只做全景索引与口径统一 |
 | 事实截止 | 2026-12-23（代码/测试/文档实测） |
-| 关联 | XY-DOC-00 v1.42；XY-DESIGN-001 v2.2；XY-DESIGN-002 v0.2；XY-PLAN-003 v1.3；XY-PLAN-004 v1.4；XY-SPEC-001 v0.6；XY-SPEC-003 v1.2；XY-RUNBOOK-001 v0.1；XY-TEST-001 v0.2；XY-TEST-002 v1.0；`docs/design/ui-prototype-phase1b.html` |
+| 关联 | XY-DOC-00 v1.43；XY-DESIGN-001 v2.2；XY-DESIGN-002 v0.2；XY-PLAN-003 v1.3；XY-PLAN-004 v1.5；XY-SPEC-001 v0.6；XY-SPEC-003 v1.2；XY-RUNBOOK-001 v0.1；XY-TEST-001 v0.2；XY-TEST-002 v1.0；`docs/design/ui-prototype-phase1b.html` |
 
 ---
 
@@ -41,8 +41,8 @@
 ### 2.1 阶段与门禁
 
 ```
-阶段0 ✅ ──► Phase 0 ✅(G1) ──► Phase 1a ✅(G2a 带条件通过) ──► Phase 1b 🟡 待开始(T22) ──► Phase 2 ⬜ ──► Phase 3 ⬜ ──► Phase 4 ⬜
-                                   ▲ 当前在这里：T01–T21 完成；下一步 1b UI 改版 T22；K40 完整手工复核在 1b 首轮补录
+阶段0 ✅ ──► Phase 0 ✅(G1) ──► Phase 1a ✅(G2a 带条件通过) ──► Phase 1b 🟡 进行中(T22 待 K40 确认) ──► Phase 2 ⬜ ──► Phase 3 ⬜ ──► Phase 4 ⬜
+                                   ▲ 当前在这里：T01–T21 完成；T22 已实现/Alpha.2 待 K40 确认；完整手工复核在 1b 首轮补录
 ```
 
 | 项目 | 状态 | 证据/备注 |
@@ -52,10 +52,11 @@
 | Android 壳（T19） | ✅ 实现完成；用户 2026-12-23 确认 K40 可安装启动、图标/版本显示正常 | `apps/android`（独立 workspace，Slint 单 crate + `app_core`）；`apps/android/PHASE1A-T19-DEVICE-CHECKLIST.md`；apps/android 主机测试 10 通过 |
 | T20 Alpha APK | ✅ K40 安装/启动/图标/版本确认通过 | `apps/android/scripts/build-alpha.sh`；版本 `0.1.0-alpha.1`；`dist/星阅Alpha-v0.1.0-alpha.1-arm64.apk`（21,833,114 字节 / 20.82 MiB，sha256 `3346c086…`）；NOTICE / RUNBOOK-001 v0.1 / TEST-001 v0.2 |
 | T21 50 源冒烟 + G2a | ✅ 完成；**G2a 带条件通过**（K40 完整手工复核转 1b 首轮） | `tools/t21_smoke.py`；`XY-TEST-002 v1.0`：JS 26/STATIC 17/ENCODING 7；PASS 18 / PARTIAL 11 / FAIL 21（36.0%）；引擎 23、站点 9；修复 URL/规则 6 类缺口；G2a 条件见 §7 |
-| 旧壳遗留 | 🟡 完整手工复核待补录 | 安装/启动/图标/版本已确认；阅读翻页/搜索输入法/进度恢复/返回手势按 `XY-TEST-001 v0.2` §5 在 T22 首轮真机回归补截图 |
+| T22 UI Token 与导航壳 | 🟡 已实现；Alpha.2 待 K40 确认 | `ui/tokens.slint` 暖纸/MD3 Token；底栏 书架/发现/订阅/设置/首页；阅读页独立全屏；`show_home` 持久化与隐藏回退；发现/订阅/首页占位，设置暂留书源/搜索入口；主机测试 11 通过；`dist/星阅Alpha-v0.1.0-alpha.2-arm64.apk`（20.87 MiB，sha256 `ddb3dc2e…`）+ `PHASE1B-T22-DEVICE-CHECKLIST.md` |
+| 旧壳遗留 | 🟡 完整手工复核待补录 | 安装/启动/图标/版本已确认；阅读翻页/搜索输入法/进度恢复/返回手势按 `XY-TEST-001 v0.2` §5 在 Alpha.2 真机回归补截图 |
 | UI 原型 | ✅ **v0.7 已定稿**（commit `551be2a`）；阅读页窄屏空白修复已提交 `a2fe3ee` 并重新发布 | `docs/design/ui-prototype-phase1b.html`、看板 `assets/design/ui-prototype-phase1b-board.png`（12 屏，2580×5082）；在线应用 `app_17mgdm79c64` |
-| 1b 实现 | 🟡 **待开始 T22（下一任务）** | PLAN-004 §7 T22–T28：Token/导航壳→书架→发现→订阅→首页统计→设置/书源→阅读页三主题 |
-| 文档体系 | ✅ 重梳理 + T20/T21 回填 | 设计 v2.2 / UI 规范 v0.2 / PLAN-003 v1.3 / PLAN-004 v1.4 / SPEC-001 v0.6 / 索引 v1.42 / TEST-001 v0.2 / TEST-002 v1.0 / README 同步 |
+| 1b 实现 | 🟡 **进行中：T22 待 K40 确认（下一任务 T23）** | PLAN-004 §7 T22–T28：Token/导航壳→书架→发现→订阅→首页统计→设置/书源→阅读页三主题 |
+| 文档体系 | ✅ 重梳理 + T20/T21 回填 | 设计 v2.2 / UI 规范 v0.2 / PLAN-003 v1.3 / PLAN-004 v1.5 / SPEC-001 v0.6 / 索引 v1.43 / TEST-001 v0.2 / TEST-002 v1.0 / README 同步 |
 
 ### 2.2 仓库现状
 
@@ -68,7 +69,7 @@
 ├─ spikes/          s1-slint-android、s2-js-host、s3-render、s4-ebookrs-eval、s4-local-books、s5-baseline
 ├─ tools/           Go 兼容性工具链（corpus、compat-scan）+ T21 冒烟驱动 `t21_smoke.py`（不进 App 产物）
 ├─ corpus/          语料与快照（部分 gitignore）
-├─ dist/            星阅T19-shell.apk、星阅Alpha-v0.1.0-alpha.1-arm64.apk（+ .sha256/.info.txt）
+├─ dist/            星阅T19-shell.apk、星阅Alpha-v0.1.0-alpha.1 / alpha.2 arm64.apk（+ .sha256/.info.txt）
 ├─ target/          Rust 构建产物（不提交）
 ├─ README.md、00-项目文档总索引.md、Cargo.toml、LICENSE、NOTICE
 ```
@@ -180,14 +181,14 @@ xy-source 编排 ──► xy-net(HTTP/Cookie/编码) ──► xy-rule(按规�
 
 | 类别 | 文档（版本） | 作用 | 状态 |
 |---|---|---|---|
-| 总入口 | `00-项目文档总索引.md`（XY-DOC-00 v1.42） | 台账、状态速览、评审/变更记录 | 已定稿 |
-| 总览 | `docs/guide/XY-OVERVIEW-001_项目总览_架构流程与文档地图_v1.2.md`（本文） | 全景：定位/状态/架构/流程/文档地图/待决 | 已定稿 |
+| 总入口 | `00-项目文档总索引.md`（XY-DOC-00 v1.43） | 台账、状态速览、评审/变更记录 | 已定稿 |
+| 总览 | `docs/guide/XY-OVERVIEW-001_项目总览_架构流程与文档地图_v1.3.md`（本文） | 全景：定位/状态/架构/流程/文档地图/待决 | 已定稿 |
 | 设计 | `docs/design/星阅跨平台阅读器-项目设计文档-v2.2.md`（XY-DESIGN-001） | 定位、兼容契约、架构、子系统、路线图、风险 | 已定稿 |
 | UI 规范 | `docs/design/XY-DESIGN-002_UI视觉与交互规范_v0.2.md`（XY-DESIGN-002） | 对齐原型 v0.7 的 Token、组件、12 屏规格与验收 | 已定稿 |
 | 原型 | `docs/design/ui-prototype-phase1b.html`（v0.7+空白修复）、`assets/design/ui-prototype-phase1b-board.png` | 交互事实源（单文件 HTML）与 12 屏看板 | 已定稿（在线应用 `app_17mgdm79c64`） |
 | 历史原型 | `docs/design/ui-prototype.html`、`assets/design/ui-prototype-board.png` | Phase 1a 五屏原型（历史归档） | 归档 |
 | 流程 | `docs/plan/XY-PLAN-003_项目流程与文档地图_v1.3.md` | 阶段步骤、门禁、横切流程、文档矩阵 | 已定稿 |
-| 迭代计划 | `docs/plan/XY-PLAN-004_Phase1迭代计划与任务拆解_v1.4.md` | 1a T01–T21 + 1b 预备 T22–T28 | 执行中（1a 完成、G2a 带条件通过；T22 待开始） |
+| 迭代计划 | `docs/plan/XY-PLAN-004_Phase1迭代计划与任务拆解_v1.5.md` | 1a T01–T21 + 1b T22–T28 | 执行中（1a 完成；T22 🟡 待 K40 确认） |
 | 运维手册 | `docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.1.md` | Android Alpha 构建/签名/归档/回滚/故障处置 | 初稿（T20） |
 | 测试计划 | `docs/test/XY-TEST-001_测试计划与兼容性周报模板_v0.2.md` | 测试分层、缺陷分级、T21 50 源模板、周报模板 | 执行中（T21 回填） |
 | 测试报告 | `docs/test/XY-TEST-002_T21_50源冒烟与G2a评审报告_v1.0.md` | 50 源实测、逐源归因、G2a 评审记录 | T21 定稿 |
@@ -238,9 +239,8 @@ xy-source 编排 ──► xy-net(HTTP/Cookie/编码) ──► xy-rule(按规�
 
 ## 7. 接下来做什么（按顺序）
 
-1. **T22 UI Token 与导航壳改造（下一任务）**：先把 `apps/android` 从 1a 旧壳切到 v0.7 新壳——暖纸色系 Token、底栏「书架/发现/订阅/设置/首页」、`showHome` 开关与隐藏回退、`NavState` 适配；这是 T23–T28 的前置。
-2. **1b 其余页面（T23–T28）**：按 PLAN-004 §7 顺序推进书架列表/网格与 ⋮ 菜单、发现手风琴与分类书单、订阅壳、首页与统计壳、设置/书源二级页、阅读页布局与三主题；同步补 RSS/统计表结构与 `XY-SPEC-004` 验收清单。
-3. **K40 完整手工复核补录**：T22 构建首个 1b APK 时，一并按 `XY-TEST-001 v0.2` §5 补录阅读/搜索/进度恢复/返回手势截图（G2a 条件）。
+1. **T22 K40 确认（先做）**：安装 `dist/星阅Alpha-v0.1.0-alpha.2-arm64.apk`，按 `apps/android/PHASE1B-T22-DEVICE-CHECKLIST.md` 确认五页签顺序、显示首页开关/隐藏回退、深/浅色不崩与阅读/搜索/导入回归；同时补录 G2a 完整手工复核截图。
+2. **T23 书架列表/网格与 ⋮ 菜单（T22 确认后）**：默认列表、6 项书籍行、未读角标、继续阅读卡、搜索图标、更多菜单 8 项与网格切换；之后按 PLAN-004 §7 推进 T24–T28；同步补 RSS/统计表结构与 `XY-SPEC-004` 验收清单。
 4. **引擎缺口收敛（1b backlog）**：`XY-TEST-002 v1.0` §4 的 23 条引擎侧缺口按优先级修：① `@js:` exploreUrl 返回分类数组（8 条）；② JS 宿主 `Parser`/全局函数（4 条）；③ 目录/正文 JS 空串容错与 `0` 选择器等规则残留；G2（内测版）前跑 200 源回归。
 5. **待拍板**：WebDAV 是否随 1.0、挖孔安全区、音量键翻页、统计卡形态、统计时间轴、笔记/高亮/TTS 优先级等（§6），在 T22/T26/T28 启动前确认。
 
@@ -248,6 +248,7 @@ xy-source 编排 ──► xy-net(HTTP/Cookie/编码) ──► xy-rule(按规�
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-23 | v1.3 | T22 回填：1b 启动——暖纸/MD3 Token（`ui/tokens.slint`）、新五页签导航壳（书架/发现/订阅/设置/首页）、阅读页独立全屏、`show_home` 持久化与隐藏回退；Alpha.2 APK（20.87 MiB，sha256 `ddb3dc2e…`）构建完成、主机测试 11 通过；T22 记 🟡 待 K40 确认；文档地图/§7 更新为 T22 确认→T23；新增 `PHASE1B-T22-DEVICE-CHECKLIST.md` | 项目负责人 |
 | 2026-12-23 | v1.2 | T21 回填：阶段图更新为 1a ✅ / G2a 带条件通过 / 1b 待开始 T22；T19/T20 转 ✅（用户 K40 确认安装/启动/图标/版本）；T21 完成并新增 TEST-002；测试数 131；文档地图/§7 下一任务更新为 T22 及 1b 顺序；K40 完整手工复核转 1b 首轮补录 | 项目负责人 |
 | 2026-12-23 | v1.1 | T20 回填：状态表更新 T20 🟡（脚本/版本/图标/NOTICE/APK 20.82 MiB）、T21 依赖与文档；架构图 dist；文档地图新增 RUNBOOK-001 v0.1 与 TEST-001 v0.1；§7 更新为 K40 回传→图标确认→T21→1b | 项目负责人 |
 | 2026-12-23 | v1.0 | 首版：定位与已确认决策、当前真实状态（含测试/APK/原型）、代码与运行时架构、阶段/研发/UI/文档流程、文档地图、本次 9 项审计修复清单、9 项待决事项、后续步骤 |
