@@ -520,6 +520,203 @@
   .sources-body{padding-top:3px}
   .sub-head .icon-btn{margin-top:1px}
 
+  /* ===== Material 3 refinement (v0.4) ===== */
+  :root{
+    --md-primary:#355685;--md-on-primary:#FFFFFF;--md-primary-container:#D7E3F8;--md-on-primary-container:#16325B;
+    --md-secondary:#7C5C2F;--md-on-secondary:#FFFFFF;--md-secondary-container:#F2E1C2;--md-on-secondary-container:#38280F;
+    --md-tertiary:#4B6657;--md-on-tertiary:#FFFFFF;--md-tertiary-container:#CDE9D8;--md-on-tertiary-container:#10251B;
+    --md-error-container:#F9DEDC;--md-on-error-container:#410E0B;
+    --md-surface:#F7F4EE;--md-on-surface:#23221E;--md-surface-variant:#E4DED2;--md-on-surface-variant:#5F5A50;
+    --md-outline:#8E877A;--md-outline-variant:#D7D0C2;
+    --md-surface-container-lowest:#FFFDF9;--md-surface-container-low:#F1ECE4;--md-surface-container:#ECE7DD;
+    --md-surface-container-high:#ECE6DB;--md-surface-container-highest:#E5DED1;
+    --primary:#355685;--primary-soft:#D7E3F8;--primary-deep:#16325B;
+    --surface:var(--md-surface-container-lowest);--surface-2:var(--md-surface-container-high);
+    --ink:var(--md-on-surface);--ink-2:var(--md-on-surface-variant);--ink-3:#8C867A;
+    --line:#E4DDD0;--line-strong:#C9C2B5;
+  }
+  /* MD3 typography: sans display/title, reading & book covers keep serif */
+  .page-title{font-family:var(--ui-sans);font-weight:800;font-size:28px;line-height:1.2;letter-spacing:-.6px}
+  .page-kicker{font-size:9.5px;font-weight:800;letter-spacing:1.7px;color:var(--md-primary);margin-bottom:5px}
+  .page-sub{font-size:11.5px;color:var(--md-on-surface-variant);margin-top:5px}
+  .page-back{height:48px;padding:0 10px 0 5px;gap:4px}
+  .page-back .back-title{font-size:16px;font-weight:700;letter-spacing:-.2px}
+  .page-back .icon-btn{width:38px;height:38px}
+  .icon-btn{color:var(--md-on-surface-variant);transition:background-color .16s,color .16s}
+  .icon-btn:active{background:var(--md-surface-container-high)}
+  .result-info h4{font-family:var(--ui-sans);font-weight:700;font-size:13px;letter-spacing:-.1px}
+  .detail-info h2{font-family:var(--ui-sans);font-weight:800;font-size:20px;letter-spacing:-.3px}
+  .profile-info b{font-family:var(--ui-sans);font-weight:800;letter-spacing:-.2px}
+  .sheet-head h3,.drawer-head h3{font-family:var(--ui-sans);font-weight:800;font-size:17px;letter-spacing:-.2px}
+
+  /* MD3 Navigation Bar */
+  .bottom-nav{height:72px;background:var(--md-surface-container);border-top:none;padding:5px 12px 7px;box-shadow:0 -1px 0 rgba(50,42,30,.05)}
+  .nav-item{height:56px;gap:3px;color:var(--md-on-surface-variant);font-size:10.5px;font-weight:500;letter-spacing:.1px}
+  .nav-pill{width:58px;height:30px;background:transparent;transition:background-color .2s}
+  .nav-item svg{width:20px;height:20px}
+  .nav-item.active{color:var(--md-on-primary-container);font-weight:700}
+  .nav-item.active .nav-pill{background:var(--md-primary-container)}
+  .nav-item:active .nav-pill{transform:scale(.96)}
+
+  /* MD3 buttons */
+  .primary-btn{border-radius:999px;background:var(--md-primary);color:var(--md-on-primary);font-weight:700;font-size:11.5px;min-height:36px;padding:8px 16px;box-shadow:none;letter-spacing:.1px;transition:background-color .16s,transform .12s}
+  .primary-btn svg{width:15px;height:15px}
+  .primary-btn:active{transform:scale(.98);background:#2C4A76}
+  .tonal-btn{border:none;border-radius:999px;background:var(--md-primary-container);color:var(--md-on-primary-container);font-weight:700;font-size:11px;min-height:36px;padding:8px 14px;transition:background-color .16s,transform .12s}
+  .tonal-btn:active{transform:scale(.98);background:#C9D9F2}
+  .continue-info .primary-btn{min-height:30px;padding:5px 12px;font-size:10.5px}
+  .detail-actions .primary-btn,.detail-actions .tonal-btn{border-radius:999px;min-height:40px}
+  .detail-actions .tonal-btn{font-size:10.5px;padding:8px 8px}
+  .done-btn{background:var(--md-primary);border-radius:999px;min-height:36px;padding:9px 20px;font-size:11.5px;font-weight:700}
+  .debug-actions .primary-btn,.debug-actions .tonal-btn{min-height:40px;border-radius:999px}
+
+  /* MD3 search bar */
+  .shelf-search{background:var(--md-surface-container-high);border:none;border-radius:999px;padding:7px 12px;box-shadow:none;margin-bottom:9px;height:36px;transition:background-color .16s}
+  .shelf-search:active{background:var(--md-surface-container-highest)}
+  .shelf-search > svg{width:17px;height:17px;color:var(--md-on-surface-variant)}
+  .shelf-search .ss-ph{font-size:11px;color:var(--md-on-surface-variant);font-weight:500}
+  .shelf-search .ss-scope{background:var(--md-surface-container-lowest);color:var(--md-on-surface-variant);font-weight:600;border-radius:8px;padding:4px 7px;font-size:8.5px}
+  .search-head .search-box{background:var(--md-surface-container-high);border:none;border-radius:999px;padding:6px 7px 6px 11px;box-shadow:none}
+  .search-box:focus-within{border:none;box-shadow:0 0 0 2px var(--md-primary)}
+  .search-submit{border-radius:999px;background:var(--md-primary);color:var(--md-on-primary);padding:6px 12px;font-size:10px;font-weight:700}
+  .search-head .search-submit{padding:5px 11px;font-size:10px}
+  .search-tip{background:var(--md-surface-container-low);border:none;border-radius:16px;padding:9px 10px;color:var(--md-on-surface-variant)}
+  .search-tip svg{color:var(--md-secondary)}
+  .search-status{background:var(--md-secondary-container);color:var(--md-on-secondary-container);border-radius:10px}
+
+  /* MD3 chips */
+  .filter-chip{border:1px solid var(--md-outline-variant);background:transparent;border-radius:8px;padding:5px 9px;font-size:10px;color:var(--md-on-surface-variant);font-weight:600;gap:3px;transition:background-color .16s,border-color .16s}
+  .filter-chip.active{background:var(--md-primary-container);border-color:var(--md-primary-container);color:var(--md-on-primary-container);font-weight:700}
+  .filter-chip.active::before{content:"✓";font-size:8px;font-weight:800;line-height:1}
+  .history-chip{border:1px solid var(--md-outline-variant);background:transparent;border-radius:8px;padding:4px 9px;color:var(--md-on-surface-variant);font-weight:500}
+  .dsource{border:1px solid var(--md-outline-variant);background:transparent;border-radius:8px;padding:5px 10px;font-size:10px;color:var(--md-on-surface-variant);font-weight:600}
+  .dsource.active{background:var(--md-secondary-container);border-color:var(--md-secondary-container);color:var(--md-on-secondary-container);font-weight:700}
+  .dsource.active::before{content:"✓";font-size:8px;margin-right:4px;font-weight:800}
+  .cat-card{border:1px solid var(--md-outline-variant);background:transparent;border-radius:10px;padding:8px 4px;font-size:10.5px;font-weight:600;color:var(--md-on-surface-variant)}
+  .cat-card.active{background:var(--md-primary-container);border-color:var(--md-primary-container);color:var(--md-on-primary-container);font-weight:700}
+  .cat-card.active::before{content:"✓";font-size:8px;margin-right:3px;font-weight:800}
+
+  /* MD3 cards & lists */
+  .continue-card{background:var(--md-primary-container);border:none;border-radius:24px;padding:9px 12px;box-shadow:none;margin-bottom:9px}
+  .continue-card .mini-label{color:var(--md-on-primary-container);opacity:.68}
+  .continue-card .continue-info h3{color:var(--md-on-primary-container)}
+  .continue-card .continue-info .meta{color:var(--md-on-primary-container);opacity:.72}
+  .continue-card .progress-row span{color:var(--md-on-primary-container)}
+  .continue-card .progress-track{background:rgba(22,50,91,.16)}
+  .continue-card .progress-track > i{background:var(--md-primary)}
+  .filter-row{margin-bottom:8px}
+  .shelf-row{background:var(--md-surface-container-low);border:none;border-radius:16px;padding:7px 10px;box-shadow:0 1px 2px rgba(45,38,26,.04)}
+  .import-row,.import-tile{background:var(--md-surface-container-low);border-color:var(--md-outline-variant);border-radius:16px}
+  .result-card{background:var(--md-surface-container-low);border:none;border-radius:16px;padding:10px 11px;box-shadow:0 1px 2px rgba(45,38,26,.04);transition:background-color .16s}
+  .result-card:active{background:var(--md-surface-container)}
+  .result-info .result-tags span{border-radius:6px;background:var(--md-surface-container-high);color:var(--md-on-surface-variant);font-weight:500;padding:3px 6px}
+  .result-info .result-tags span:first-child{background:var(--md-secondary-container);color:var(--md-on-secondary-container);font-weight:700}
+  .tag{border:none;border-radius:8px;background:var(--md-surface-container-high);color:var(--md-on-surface-variant);font-weight:600;padding:4px 8px}
+  .tag.gold{background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+  .detail-card{background:var(--md-surface-container-low);border:none;border-radius:16px;padding:12px 13px;margin-bottom:9px;box-shadow:0 1px 2px rgba(45,38,26,.035)}
+  .catalog-row,.source-option{border-top-color:var(--md-outline-variant)}
+  .detail-card h3{font-size:12px;font-weight:700}
+
+  /* MD3 subscribe / discover */
+  .feed-grid{gap:8px;margin-bottom:11px}
+  .feed-card{background:var(--md-surface-container-low);border:none;border-radius:18px;padding:10px 6px 9px;box-shadow:0 1px 2px rgba(45,38,26,.04);transition:background-color .16s}
+  .feed-card.active{background:var(--md-primary-container);box-shadow:none}
+  .feed-card.active b{color:var(--md-on-primary-container)}
+  .feed-card.active .feed-meta{color:var(--md-on-primary-container);opacity:.72}
+  .feed-card.active .feed-meta i{background:var(--md-primary)}
+  .feed-icon{width:36px;height:36px;border-radius:12px;background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+  .feed-icon.rust{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
+  .feed-icon.forest{background:var(--md-primary-container);color:var(--md-on-primary-container)}
+  .feed-card.active .feed-icon{background:var(--md-primary);color:var(--md-on-primary)}
+  .feed-item{background:var(--md-surface-container-low);border:none;border-radius:16px;padding:9px 11px;box-shadow:0 1px 2px rgba(45,38,26,.035);transition:background-color .16s}
+  .feed-item:active{background:var(--md-surface-container)}
+  .feed-dot{background:var(--md-primary);box-shadow:0 0 0 3px var(--md-primary-container)}
+  .feed-dot.read{border:1.5px solid var(--md-outline-variant);box-shadow:none;background:transparent}
+  .feed-item-body b{font-weight:600}
+
+  /* MD3 sources & debug */
+  .source-summary{background:var(--md-primary-container);color:var(--md-on-primary-container);border-radius:22px;padding:13px 14px;box-shadow:none;margin-bottom:10px}
+  .source-summary::after{color:rgba(53,86,133,.13)}
+  .source-summary .stat b{font-family:var(--ui-sans);font-weight:800;color:var(--md-on-primary-container);font-size:22px}
+  .source-summary .stat span{color:var(--md-on-primary-container);opacity:.7}
+  .source-summary .primary-btn{background:var(--md-primary);color:var(--md-on-primary);padding:8px 12px;font-size:10.5px;min-height:34px}
+  .source-summary .primary-btn svg{color:var(--md-on-primary)}
+  .source-tools .mini-search{background:var(--md-surface-container-high);border:none;border-radius:999px;padding:7px 10px}
+  .source-tools .tool-btn{border:1px solid var(--md-outline-variant);background:transparent;border-radius:999px;height:32px;color:var(--md-on-surface-variant);font-weight:600}
+  .source-item{background:var(--md-surface-container-low);border:none;border-radius:16px;padding:9px 11px;box-shadow:0 1px 2px rgba(45,38,26,.035)}
+  .source-icon{width:34px;height:34px;border-radius:50%;background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+  .source-item.failed .source-icon{background:var(--md-error-container);color:var(--md-on-error-container)}
+  .switch{width:40px;height:24px;padding:3px;background:#C9C2B5}
+  .switch::after{width:18px;height:18px;top:3px;left:3px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+  .switch.on{background:var(--md-primary)}
+  .switch.on::after{left:19px;background:var(--md-on-primary)}
+  .source-check{padding:8px 4px}
+  .debug-entry{background:var(--md-secondary-container);border:none;border-radius:16px;padding:10px 11px}
+  .debug-entry .di{width:32px;height:32px;border-radius:50%;background:var(--md-surface-container-lowest);color:var(--md-on-secondary-container)}
+  .debug-entry b{color:var(--md-on-secondary-container)}
+  .debug-entry span{color:var(--md-on-secondary-container);opacity:.72}
+  .debug-entry > span:last-child{color:var(--md-on-secondary-container)}
+  .debug-entry svg{color:var(--md-on-secondary-container)}
+  .debug-source{background:var(--md-surface-container-low);border:none;border-radius:16px;padding:10px 11px;box-shadow:0 1px 2px rgba(45,38,26,.035)}
+  .debug-source .ds-icon{border-radius:50%;background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+  .pipeline{background:var(--md-surface-container-low);border:none;border-radius:16px;padding:6px 12px;box-shadow:0 1px 2px rgba(45,38,26,.035)}
+  .pipe-step + .pipe-step{border-top-color:var(--md-outline-variant)}
+  .debug-output{background:#1E2A3B;border-radius:18px}
+  .debug-summary{background:var(--md-surface-container-low);border:none;border-radius:16px;padding:4px 12px}
+  .debug-summary .ds-row + .ds-row{border-top-color:var(--md-outline-variant)}
+
+  /* MD3 settings */
+  .profile-card{background:var(--md-surface-container-low);border:none;border-radius:22px;padding:11px 12px;box-shadow:0 1px 2px rgba(45,38,26,.04)}
+  .app-icon{border-radius:14px}
+  .version-badge{background:var(--md-primary-container);color:var(--md-on-primary-container);border-radius:8px;padding:4px 8px}
+  .settings-group{background:var(--md-surface-container-low);border:none;border-radius:20px;box-shadow:0 1px 2px rgba(45,38,26,.04);margin-bottom:10px}
+  .setting-row{min-height:52px;padding:9px 12px;gap:10px}
+  .setting-row + .setting-row{border-top-color:var(--md-outline-variant)}
+  .setting-icon{width:32px;height:32px;border-radius:50%;background:var(--md-primary-container);color:var(--md-on-primary-container)}
+  .setting-icon svg{width:15px;height:15px}
+  .setting-text b{font-size:12px;font-weight:600}
+  .setting-value svg{color:var(--md-on-surface-variant)}
+
+  /* MD3 sheets / drawer */
+  .sheet{background:var(--md-surface-container-low);border-radius:28px 28px 0 0;padding:10px 18px 16px;box-shadow:0 -8px 28px rgba(0,0,0,.2)}
+  .sheet-handle{background:var(--md-outline-variant);width:32px;height:4px}
+  .sheet-close{background:var(--md-surface-container-high);color:var(--md-on-surface-variant)}
+  .sheet-theme{border:1px solid var(--md-outline-variant);background:var(--md-surface-container-lowest);border-radius:16px;padding:6px}
+  .sheet-theme .sw{border-radius:10px}
+  .sheet-theme.selected{border:1.5px solid var(--md-primary);background:var(--md-primary-container)}
+  .sheet-theme.selected span{color:var(--md-on-primary-container)}
+  .step-btn{border:1px solid var(--md-outline-variant);background:var(--md-surface-container-lowest);color:var(--md-on-surface)}
+  .fake-range{background:var(--md-surface-container-high)}
+  .fake-range i{background:var(--md-primary)}
+  .fake-range::after{background:var(--md-primary);border-color:var(--md-primary);width:12px;height:12px}
+  .segmented{border:1px solid var(--md-outline-variant);background:transparent;padding:2px;border-radius:999px}
+  .segmented button.active{background:var(--md-secondary-container);color:var(--md-on-secondary-container);box-shadow:none;font-weight:700}
+  .sheet-foot{border-top-color:var(--md-outline-variant)}
+  .text-btn{color:var(--md-on-surface-variant);font-weight:600}
+  .drawer{background:var(--md-surface-container-low);border-radius:0 28px 28px 0;padding:18px 14px 14px}
+  .drawer-search{background:var(--md-surface-container-high);border:none;border-radius:999px;padding:8px 11px}
+  .drawer-volume:after{background:var(--md-outline-variant)}
+  .toc-item{border-radius:999px;padding:9px 11px}
+  .toc-item.current{background:var(--md-primary-container)}
+  .toc-item.current .ch-title,.toc-item.current .ch-state{color:var(--md-on-primary-container)}
+  .drawer-foot{border-top-color:var(--md-outline-variant)}
+  .import-sheet{background:var(--md-surface-container-low);border-radius:28px 28px 0 0;padding:10px 16px 18px}
+  .import-option{border:none;background:var(--md-surface-container);border-radius:16px;padding:11px 10px}
+  .import-option .io{width:34px;height:34px;border-radius:50%;background:var(--md-primary-container);color:var(--md-on-primary-container)}
+
+  /* MD3 reader chrome */
+  .reader-top{border-radius:24px}
+  .reader-bottom{border-radius:24px}
+  .reader-ctrl{border-radius:14px;min-height:42px}
+
+  /* MD3 snackbar */
+  .toast{border-radius:10px;background:#2C2B27;color:#F6F1E7;box-shadow:0 4px 12px rgba(0,0,0,.2);padding:9px 14px;font-size:10.5px}
+
+  /* board doc chips */
+  .chip,.ref-pill{border-radius:8px}
+  .phone-cap .num{border-radius:8px}
+  .note-wide{border-radius:28px}
+
   /* ===== 提示 ===== */
   .toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%) translateY(8px);background:rgba(36,35,31,.93);color:#FFF8EA;padding:8px 13px;border-radius:999px;font-size:10.5px;white-space:nowrap;opacity:0;pointer-events:none;transition:.2s;z-index:30;max-width:90%;overflow:hidden;text-overflow:ellipsis}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -551,6 +748,11 @@
     .shelf-list{gap:5px}
     .view-demo .phone{width:356px;height:758px}
   }
+
+  @media (max-width: 900px){
+    .shelf-head{margin-bottom:5px}
+    .shelf-search{height:34px;margin-bottom:5px}
+  }
 </style>
 </head>
 <body>
@@ -558,13 +760,13 @@
   <header class="topbar">
     <div>
       <div class="kicker"><span class="star">✦</span> 星阅 XINGYUE · PHASE 1b UI PROTOTYPE</div>
-      <h1 class="board-title">Phase 1b · 界面原型 v0.3</h1>
-      <p class="board-desc">按 <b>Legado 四页签</b> 重排信息架构：<b>书架（顶部搜索）/ 发现 / 订阅 / 设置</b>，书源收进设置子页。保留纸张 / 墨蓝 / 星金与全屏阅读，延续更新角标、章节滑块、阅读设置面板与多入口导入；<b>订阅</b>页按 Legado 订阅源（RSS / 追更）设计，范围待确认。</p>
+      <h1 class="board-title">Phase 1b · 界面原型 v0.4</h1>
+      <p class="board-desc">参考 <b>Material Design 3</b> 重做视觉与控件层：以墨蓝为种子色的语义色角色、tonal surface 卡片、药丸搜索栏、8px 筛选 Chip（选中带 ✓）、Navigation Bar 指示器、28px 底部面板与 MD3 按钮 / 开关；保留 <b>书架（顶部搜索）/ 发现 / 订阅 / 设置</b> 四页签与纸张阅读主题。</p>
       <div class="meta-chips">
-        <span class="chip"><b>信息架构</b> 书架 / 发现 / 订阅 / 设置</span>
-        <span class="chip"><b>搜索</b> 书架顶部常驻搜索栏</span>
-        <span class="chip"><b>书源</b> 设置 → 书源管理（子页）</span>
-        <span class="chip"><b>参考</b> Legado · 阅读 MD3</span>
+        <span class="chip"><b>设计系统</b> Material 3 色彩角色</span>
+        <span class="chip"><b>导航</b> Navigation Bar + 顶部搜索栏</span>
+        <span class="chip"><b>组件</b> Tonal cards / Chips / Sheets</span>
+        <span class="chip"><b>参考</b> Material 3 · Legado MD3</span>
         <span class="chip"><b>数据</b> 原型示意</span>
       </div>
     </div>
@@ -580,7 +782,7 @@
   <main id="view"></main>
 
   <footer class="board-foot">
-    <span><b>本轮调整：</b>四页签改为 书架 / 发现 / 订阅 / 设置；搜索固定到书架顶部，独立成页；书源从底栏移入「设置 → 书源管理」子页。</span>
+    <span><b>本轮优化：</b>参考 Material 3 重构视觉层：语义色角色与 tonal 卡片、药丸搜索栏、8px 筛选 Chip、Navigation Bar 指示器、28px 底部面板与 MD3 开关 / 按钮；保留纸张阅读主题。</span>
     <span><b>说明：</b>界面内为示意数据；交互演示支持页签切换、搜索、阅读浮层、目录/设置面板、阅读主题/字号与书源开关。</span>
   </footer>
 </div>
@@ -1172,47 +1374,47 @@ function noteWideHTML(){
   return `<div class="note-wide">
     <div class="nw-top">
       <div>
-        <div class="note-kicker">PHASE 1b · v0.3 · INFORMATION ARCHITECTURE</div>
-        <h3>Legado 式四页签：书架（顶部搜索） / 发现 / 订阅 / 设置</h3>
+        <div class="note-kicker">PHASE 1b · v0.4 · MATERIAL 3 REFINEMENT</div>
+        <h3>Material 3 视觉层：语义色角色、Tonal 卡片与药丸控件</h3>
       </div>
       <div class="ref-pills">
-        <span class="ref-pill">Legado · 书架/发现/订阅/我的</span>
-        <span class="ref-pill">阅读 MD3 · 大标题/分组设置</span>
-        <span class="ref-pill">ReadYou · 订阅源网格</span>
-        <span class="ref-pill">Readest · 阅读设置</span>
+        <span class="ref-pill">Material 3 · Color roles</span>
+        <span class="ref-pill">M3 · Navigation Bar / Chips / Sheets</span>
+        <span class="ref-pill">Legado MD3 · 大标题/分组设置</span>
+        <span class="ref-pill">ReadYou · Tonal list</span>
       </div>
     </div>
     <div class="nw-grid">
       <div>
-        <h4>本版调整</h4>
+        <h4>本版 MD3 调整</h4>
         <ul class="note-list">
-          <li><span><b>第一页 书架</b>：顶部常驻搜索栏，点击进入独立搜索页；保留继续阅读、更新角标与网格/列表切换。</span></li>
-          <li><span><b>第二页 发现</b>：独立成页，按书源切换分类与热门，不再和搜索挤在同一页。</span></li>
-          <li><span><b>第三页 订阅</b>：参考 Legado 订阅，订阅源网格 + 未读 + 最新文章。</span></li>
-          <li><span><b>第四页 设置</b>：书源管理移入设置子页；导入面板与调试台从子页进入。</span></li>
+          <li><span><b>色彩</b>：以墨蓝 #355685 为种子建立 primary / container / surface-container / outline 角色，星金保留为 secondary 强调。</span></li>
+          <li><span><b>导航</b>：底栏改 MD3 Navigation Bar（58×30 药丸指示器）；书架顶部搜索改 tonal 药丸搜索栏。</span></li>
+          <li><span><b>卡片与操作</b>：统一 16–24px 圆角、低阴影 tonal 卡片；筛选与标签改 8px Chip，选中加 ✓；按钮改药丸形。</span></li>
+          <li><span><b>浮层与控件</b>：底部面板 28px 圆角 + drag handle；开关、步进器、分段按钮与列表项按 MD3 尺寸重排。</span></li>
         </ul>
       </div>
       <div>
-        <h4>参考来源</h4>
-        <ul class="note-list">
-          <li><span>Legado 底栏：书架 / 发现 / 订阅 / 我的；搜索位于书架顶部。</span></li>
-          <li><span>阅读 MD3：大标题、分组设置、发现分类与来源标签。</span></li>
-          <li><span>ReadYou：订阅源网格与未读计数；只借鉴信息组织。</span></li>
-        </ul>
+        <h4>色彩与组件 Token</h4>
         <div class="token-row">
-          <span class="token-sw" style="background:#F7F4EE;color:#5b5548">纸张</span>
-          <span class="token-sw" style="background:#2F4B7C">墨蓝</span>
-          <span class="token-sw" style="background:#B8934A">星金</span>
-          <span class="token-sw" style="background:#1A1917">夜读</span>
+          <span class="token-sw" style="background:#355685;color:#fff">Primary</span>
+          <span class="token-sw" style="background:#D7E3F8;color:#16325B">Container</span>
+          <span class="token-sw" style="background:#F2E1C2;color:#38280F">Secondary</span>
+          <span class="token-sw" style="background:#ECE6DB;color:#5F5A50">Surface high</span>
         </div>
+        <ul class="note-list" style="margin-top:10px">
+          <li><span>Primary #355685 · Primary Container #D7E3F8 · Outline #D7D0C2</span></li>
+          <li><span>Surface #F7F4EE · Container Low #F1ECE4 · High #ECE6DB；阅读正文保留纸张 / 护眼 / 夜读三主题。</span></li>
+          <li><span>圆角 8（Chip）/ 16–24（Card）/ 28（Sheet）；可点区域 36–52px。</span></li>
+        </ul>
       </div>
       <div>
         <h4>待确认 / 范围提示</h4>
         <ul class="note-list">
-          <li><span><b>订阅范围</b>：RSS 原不在 1.0 范围（2.0 再评估）；若要进入 1b/1.0 需同步修订范围与计划。</span></li>
-          <li><span>订阅页先做 RSS 订阅源，还是只做书籍追更？</span></li>
-          <li><span>搜索页是否保留历史与「全部书源 / 单书源」切换？</span></li>
-          <li><span>书源子页的返回路径与调试台入口是否符合预期？</span></li>
+          <li><span><b>动态取色</b>：Android 12+ 用 Material You 跟随壁纸，还是固定墨蓝种子？</span></li>
+          <li><span><b>阅读页</b>：外壳继续跟随阅读主题，还是也切到 MD3 色？（本版保留纸张外壳）</span></li>
+          <li><span>书架继续三列，还是允许 MD3 自适应 2 / 3 / 4 列？</span></li>
+          <li><span><b>订阅范围</b>：RSS 原不在 1.0 范围（2.0 再评估），仍需确认。</span></li>
         </ul>
       </div>
     </div>
