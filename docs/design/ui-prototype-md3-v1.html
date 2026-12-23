@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>星阅 · MD3 重设计交互原型 v0.1</title>
+<title>星阅 · MD3 重设计交互原型 v0.2</title>
 <style>
 :root{
   --primary:#3f5f90;--on-primary:#fff;--primary-container:#d7e3ff;--on-primary-container:#0b1e3a;
@@ -212,7 +212,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 <div class="board">
   <aside class="rail">
     <h1>星阅 · MD3 重设计</h1>
-    <p class="sub">v0.1 交互原型 · 5 主页面 / 16 二级页 / 13 类菜单浮层<br>点击左侧页面，再点手机里的按钮 / 菜单 / 开关体验。</p>
+    <p class="sub">v0.2 交互原型 · 5 主页面 / 16 二级页 / 13 类菜单浮层<br>点击左侧页面，再点手机里的按钮 / 菜单 / 开关体验。</p>
     <h2>底栏主页面</h2>
     <button data-screen="shelf"><span class="dot"></span>P1 书架</button>
     <button data-screen="discover"><span class="dot"></span>P2 发现</button>
@@ -323,7 +323,7 @@ const SOURCES = [
   {name:'轻小说机翻（示例）',url:'https://neoshu.example',group:'轻小说',enabled:false,tags:['已停用','需登录']},
   {name:'茶杯狐资源（示例）',url:'https://www.cupfox.example',group:'影视',enabled:true,tags:['已启用','快速','视频']}
 ];
-const state={screen:'shelf',sheet:null,layout:'list',shelfGroup:'全部',discoverFilter:'全部',readerChrome:true,font:17,readerTheme:'paper',showHome:true,themeMode:'跟随系统',sourceFilter:'全部',sources:SOURCES.map(x=>({...x})),dialog:null,readerTool:null,notesTab:'书签',articleFav:false,subscriptions:[{n:'笔趣阁',c:'#3f5f90'},{n:'轻小说',c:'#715573'},{n:'茶杯狐',c:'#4b6657'},{n:'ESJ',c:'#8a5a35'},{n:'豆瓣读书',c:'#2f5f5a'},{n:'少数派',c:'#6b4d8a'}]};
+const state={screen:'shelf',sheet:null,layout:'list',shelfGroup:'全部',discoverFilter:'全部',readerChrome:false,font:17,readerTheme:'paper',sourceTab:'overview',showHome:true,themeMode:'跟随系统',sourceFilter:'全部',sources:SOURCES.map(x=>({...x})),dialog:null,readerTool:null,notesTab:'书签',articleFav:false,subscriptions:[{n:'笔趣阁',c:'#3f5f90'},{n:'轻小说',c:'#715573'},{n:'茶杯狐',c:'#4b6657'},{n:'ESJ',c:'#8a5a35'},{n:'豆瓣读书',c:'#2f5f5a'},{n:'少数派',c:'#6b4d8a'}]};
 const primaryScreens=['shelf','discover','subscribe','home','mine'];
 const tabs=[['shelf','书架','book'],['discover','发现','compass'],['subscribe','订阅','rss'],['home','首页','home'],['mine','我的','person']];
 
@@ -415,17 +415,28 @@ function screenMine(){return `${appbar('我的')}<div class="content">
   <div class="list-card"><button class="list-item" data-action="go" data-screen="about"><div class="li-icon">${icon('info')}</div><div class="li-body"><div class="li-title">关于</div><div class="li-sub">版本、更新日志、开源许可</div></div><span class="chev">${icon('arrow',18)}</span></button></div>
 </div>`;}
 function screenSources(){
-  const list=state.sources.filter(s=>state.sourceFilter==='全部'||(state.sourceFilter==='已启用'&&s.enabled)||(state.sourceFilter==='已停用'&&!s.enabled)||(state.sourceFilter==='异常'&&s.tags.some(t=>t.includes('规则')||t.includes('失效')||t.includes('占位'))));
+  const searchOk=s=>s.enabled&&!s.tags.some(t=>t.includes('无搜索')||t==='占位源');
+  const discoverOk=s=>s.enabled&&!s.tags.some(t=>t.includes('无发现')||t.includes('发现失效')||t==='占位源');
+  const list=state.sources.filter(s=>state.sourceFilter==='全部'||(state.sourceFilter==='已启用'&&s.enabled)||(state.sourceFilter==='已停用'&&!s.enabled)||(state.sourceFilter==='搜索可用'&&searchOk(s))||(state.sourceFilter==='发现可用'&&discoverOk(s))||(state.sourceFilter==='异常'&&s.tags.some(t=>t.includes('规则')||t.includes('失效')||t.includes('占位'))));
   return `${subbar('书源',`<button class="icon-btn" data-action="sheet" data-sheet="importWays">${icon('plus')}</button><button class="icon-btn" data-action="sheet" data-sheet="sourcesMore">${icon('more')}</button>`,`共 ${state.sources.length} 条 · 启用 ${state.sources.filter(s=>s.enabled).length} 条`)}
-  <div class="content"><div class="chips">${['全部','已启用','已停用','异常'].map(f=>`<button class="chip ${state.sourceFilter===f?'active':''}" data-action="sourceFilter" data-filter="${f}">${f}</button>`).join('')}</div>
+  <div class="content"><div class="chips">${['全部','已启用','已停用','搜索可用','发现可用','异常'].map(f=>`<button class="chip ${state.sourceFilter===f?'active':''}" data-action="sourceFilter" data-filter="${f}">${f}</button>`).join('')}</div>
   ${list.length?list.map((s,i)=>`<div class="source-card"><div class="source-head"><div style="flex:1;min-width:0"><div class="source-name">${s.name}</div><div class="muted">${s.group} · ${s.url}</div><div class="status-tags">${s.tags.map(t=>`<span class="tag ${t==='已启用'?'ok':(t.includes('失效')||t.includes('无搜索')?'warn':'')}">${t}</span>`).join('')}</div></div><button class="switch ${s.enabled?'on':''}" data-action="sourceToggle" data-idx="${state.sources.indexOf(s)}"></button></div><div class="source-actions"><button class="mini-btn" data-action="go" data-screen="sourceDetail">详情与测试</button><button class="mini-btn" data-action="sourceDelete" data-idx="${state.sources.indexOf(s)}">删除</button></div></div>`).join(''):`<div class="empty"><div class="face">(・_・;)</div><div class="empty-title">没有符合条件的书源</div><div class="empty-sub">切换筛选，或点击右上角 + 导入书源。</div></div>`}
   <button class="btn tonal block" data-action="sheet" data-sheet="importWays" style="margin-top:8px">${icon('plus',18)}导入书源</button></div>`;}
-function screenSourceDetail(){return `${subbar('示例书源（格式演示）',`<button class="btn text" data-action="snack" data-msg="已保存书源（演示）">保存</button>`,'书源详情')}
-  <div class="content"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font-size:16px;font-weight:600">示例书源（格式演示，不可搜索）</div><div class="tiny" style="margin-top:3px">未分组 · https://example.invalid</div></div><button class="switch on" data-action="toggle" data-msg="书源启用状态已切换（演示）"></button></div><div class="status-tags" style="margin-top:10px"><span class="tag ok">已启用</span><span class="tag warn">无搜索规则</span><span class="tag warn">无发现规则</span><span class="tag">占位源</span></div></div>
-  <div class="seg"><button class="active">概览</button><button>规则</button><button>测试</button></div>
+function screenSourceDetail(){
+  const tab=state.sourceTab;
+  let body='';
+  if(tab==='overview') body=`
   <div class="card"><div class="kv"><b>来源类型</b><span>小说书源</span><b>最近响应</b><span>—（未测试）</span><b>最近错误</b><span>无</span><b>更新时间</b><span>2026-12-23</span></div></div>
-  <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">快速测试</div><div class="muted" style="margin-bottom:10px">按「搜索 → 详情 → 目录 → 正文」逐阶段执行，显示耗时与失败原因。</div><div style="display:flex;gap:8px"><input class="field" style="flex:1" value="星" placeholder="测试关键词"><button class="btn" data-action="snack" data-msg="测试完成：搜索失败（ruleSearch 为空）">测试</button></div></div>
-  <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">编辑规则</div><div class="muted">支持只读查看 ruleSearch / ruleBookInfo / ruleToc / ruleContent；高级模式可编辑原始 JSON。</div><button class="btn outline block" style="margin-top:10px" data-action="snack" data-msg="打开高级 JSON 编辑（演示）">高级编辑</button></div></div>`;}
+  <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">快速测试</div><div class="muted" style="margin-bottom:10px">按「搜索 → 详情 → 目录 → 正文」逐阶段执行，显示耗时与失败原因。</div><div style="display:flex;gap:8px"><input class="field" style="flex:1" value="星" placeholder="测试关键词"><button class="btn" data-action="snack" data-msg="测试完成：搜索失败（ruleSearch 为空）">测试</button></div></div>`;
+  else if(tab==='rules') body=`
+  <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">请求地址</div><div class="kv"><b>搜索 URL</b><span>https://example.invalid/search?q={{"{{key}}"}}</span><b>发现 URL</b><span>未配置</span></div></div>
+  <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">规则字段</div><div class="kv"><b>ruleSearch</b><span>bookList / name / author / bookUrl 均为空</span><b>ruleBookInfo</b><span>未配置</span><b>ruleToc</b><span>未配置</span><b>ruleContent</b><span>未配置</span></div><div class="tiny" style="margin-top:10px">支持只读查看各字段；高级编辑可修改原始 JSON。</div><button class="btn outline block" style="margin-top:10px" data-action="snack" data-msg="打开高级 JSON 编辑（演示）">高级编辑 JSON</button></div>`;
+  else body=`
+  <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">逐阶段测试</div>${[['搜索','未运行','—'],['详情','未运行','—'],['目录','未运行','—'],['正文','未运行','—']].map((x,i)=>`<div class="list-item" style="padding:10px 0;border-top:${i?'1px solid var(--outline-variant)':'0'}"><div class="li-icon">${icon('play',18)}</div><div class="li-body"><div class="li-title" style="font-size:14px">${x[0]}</div><div class="li-sub">${x[1]}</div></div><span class="tiny">${x[2]}</span></div>`).join('')}<button class="btn block" style="margin-top:10px" data-action="snack" data-msg="一键测试需先补全搜索规则">一键测试</button></div>`;
+  return `${subbar('示例书源（格式演示）',`<button class="btn text" data-action="snack" data-msg="已保存书源（演示）">保存</button><button class="icon-btn" data-action="sheet" data-sheet="sourceDetailMore">${icon('more')}</button>`,'书源详情')}
+  <div class="content"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font-size:16px;font-weight:600">示例书源（格式演示，不可搜索）</div><div class="tiny" style="margin-top:3px">未分组 · https://example.invalid</div></div><button class="switch on" data-action="toggle" data-msg="书源启用状态已切换（演示）"></button></div><div class="status-tags" style="margin-top:10px"><span class="tag ok">已启用</span><span class="tag warn">无搜索规则</span><span class="tag warn">无发现规则</span><span class="tag">占位源</span></div></div>
+  <div class="seg"><button class="${tab==='overview'?'active':''}" data-action="sourceTab" data-tab="overview">概览</button><button class="${tab==='rules'?'active':''}" data-action="sourceTab" data-tab="rules">规则</button><button class="${tab==='test'?'active':''}" data-action="sourceTab" data-tab="test">测试</button></div>
+  ${body}</div>`;}
 function screenGroups(){return `${subbar('分组管理',`<button class="icon-btn" data-action="snack" data-msg="新建分组对话框（演示）">${icon('plus')}</button>`)}
   <div class="content"><div class="list-card">${['默认','玄幻','文学','科幻','未分组'].map((g,i)=>`<div class="list-item"><div class="li-icon">${icon('tag')}</div><div class="li-body"><div class="li-title">${g}</div><div class="li-sub">${[4,1,2,1,0][i]} 本书</div></div><button class="icon-btn small" data-action="snack" data-msg="重命名分组（演示）">${icon('edit',18)}</button><button class="icon-btn small" data-action="snack" data-msg="删除分组需确认，书籍将回到未分组">${icon('trash',18)}</button></div>`).join('')}</div>
   <button class="btn tonal block" data-action="snack" data-msg="新建分组对话框（演示）">${icon('plus',18)}新建分组</button><div class="tiny" style="margin-top:10px">删除分组不会删除书籍，书籍会回到「未分组」。</div></div>`;}
@@ -588,6 +599,7 @@ function sheetHtml(){
   if(s==='readerSearch') return handle+'<div class="sheet-title">书内搜索</div><div style="padding:0 12px 10px"><input class="field" id="readerSearchInput" placeholder="输入关键词，如：渡口"><div class="btn-row" style="margin-top:8px"><button class="btn tonal" style="flex:1" data-action="snack" data-msg="找到 2 处：第 3 章 · 渡口边停着一条小船">搜索</button><button class="btn outline" data-action="closeSheet">取消</button></div></div>';
   if(s==='pasteJson') return handle+'<div class="sheet-title">粘贴书源 JSON</div><div style="padding:0 12px"><textarea class="textarea" id="pasteBox" placeholder=\'[{"bookSourceUrl":"https://example.invalid","bookSourceName":"示例书源"}]\'></textarea><div class="btn-row" style="margin-top:10px"><button class="btn" style="flex:1" data-action="pasteImport">导入</button><button class="btn outline" data-action="closeSheet">取消</button></div><div class="tiny" style="margin-top:8px">支持数组或 {"bookSource":[...]}；不会内置书源。</div></div>';
   if(s==='networkImport') return handle+'<div class="sheet-title">网络导入</div><div style="padding:0 12px"><input class="field" id="netUrl" placeholder="https://example.com/sources.json"><div class="btn-row" style="margin-top:10px"><button class="btn" style="flex:1" data-action="networkImport">下载并导入</button><button class="btn outline" data-action="closeSheet">取消</button></div></div>';
+  if(s==='sourceDetailMore') return handle+'<div class="sheet-title">书源操作</div>'+item('link','复制 URL','','sheetAction','data-next="copySource"')+item('file','导出该源 JSON','','sheetAction','data-next="exportSource"')+item('trash','删除书源','删除后不可恢复','sheetAction','data-next="deleteSource"');
   return '';
 }
 function renderSheet(){
@@ -602,7 +614,7 @@ function snack(msg,actionLabel=''){
   t.textContent=msg;a.hidden=!actionLabel;a.textContent=actionLabel;
   el.classList.add('show');clearTimeout(snack._t);snack._t=setTimeout(()=>el.classList.remove('show'),2600);
 }
-function go(screen,sheet=null){state.screen=screen;state.sheet=sheet;state.dialog=null;render();}
+function go(screen,sheet=null){if(screen==='reader'&&state.screen!=='reader'){state.readerChrome=false;}if(screen==='sourceDetail'){state.sourceTab='overview';}state.screen=screen;state.sheet=sheet;state.dialog=null;render();}
 // ---------- global clicks ----------
 document.addEventListener('click',e=>{
   const rail=e.target.closest('.rail button'); if(rail){go(rail.dataset.screen,rail.dataset.sheet||null);return;}
@@ -622,6 +634,7 @@ document.addEventListener('click',e=>{
   if(a==='setLayout'){state.layout=act.dataset.layout;state.sheet=null;render();snack('书架布局已切换为：'+(state.layout==='list'?'列表':'网格'));return;}
   if(a==='setDiscoverFilter'){state.discoverFilter=act.dataset.filter;state.sheet=null;render();return;}
   if(a==='sourceFilter'){state.sourceFilter=act.dataset.filter;render();return;}
+  if(a==='sourceTab'){state.sourceTab=act.dataset.tab;render();return;}
   if(a==='sourceToggle'){const s=state.sources[+act.dataset.idx];s.enabled=!s.enabled;s.tags=s.tags.filter(t=>t!=='已启用'&&t!=='已停用');s.tags.unshift(s.enabled?'已启用':'已停用');render();snack((s.enabled?'已启用':'已停用')+'：'+s.name);return;}
   if(a==='sourceDelete'){state.deleteIdx=+act.dataset.idx;state.dialog='deleteSource';render();return;}
   if(a==='sourceDeleteConfirm'){if(state.deleteIdx!=null){const s=state.sources[state.deleteIdx];state.sources.splice(state.deleteIdx,1);snack('已删除书源：'+s.name,'撤销');state.deleteIdx=null;}state.dialog=null;render();return;}
@@ -636,6 +649,9 @@ document.addEventListener('click',e=>{
     if(next==='sourceSwitch'){state.sheet='sourceSwitch';render();return;}
     if(next==='replace'){state.sheet=null;state.screen='replace';render();return;}
     if(next==='deleteBook'){state.dialog='deleteBook';state.sheet=null;render();return;}
+    if(next==='deleteSource'){state.sheet=null;state.screen='sources';state.dialog='deleteSource';state.deleteIdx=0;render();return;}
+    if(next==='copySource'){state.sheet=null;render();snack('已复制书源 URL');return;}
+    if(next==='exportSource'){state.sheet=null;render();snack('已导出该源 JSON（演示）');return;}
     if(next==='pickSource'){state.sheet=null;render();snack('已切换书源并重新加载（演示）');return;}
     if(next==='addLocal'||next==='qrImport'){state.sheet=null;render();snack('已打开系统文件/扫码入口（演示）');return;}
     if(next==='select'){state.sheet=null;render();snack('已进入选择模式（演示）');return;}

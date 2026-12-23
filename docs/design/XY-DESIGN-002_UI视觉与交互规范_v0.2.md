@@ -4,12 +4,12 @@
 |---|---|
 | 编号 | XY-DESIGN-002 |
 | 版本 | v0.2（对齐 UI 原型 v0.7；替代 v0.1） |
-| 状态 | 已定稿（UI 原型 v0.7 经用户确认，仅修缺陷不再改版） |
+| 状态 | **现行实现基线（仅修缺陷）**；新方案见 `XY-DESIGN-003 v0.2`，待用户确认生效后本版归档 |
 | 日期 | 2026-12-23 |
-| 关联 | XY-DESIGN-001 v2.2 §5/§6/§7；`docs/design/ui-prototype-phase1b.html`（v0.7）；`assets/design/ui-prototype-phase1b-board.png`（12 屏看板）；XY-PLAN-004 v1.5；XY-SPEC-003 v1.2 §2.11；XY-OVERVIEW-001 v1.3 |
+| 关联 | XY-DESIGN-001 v2.2 §5/§6/§7；`docs/design/ui-prototype-phase1b.html`（v0.7）；`assets/design/ui-prototype-phase1b-board.png`（12 屏看板）；XY-PLAN-005 v1.0（替代 PLAN-004）；XY-SPEC-003 v1.2 §2.11；XY-OVERVIEW-001 v1.4 |
 | 约束 | Android 优先（红米 K40 / Android 12–13，arm64）；Slint 1.19.1；Rust 核心 + ViewModel 纯数据；主阅读链路零 WebView；GPL-3.0-or-later；Material You 动态取色 + 阅读外壳 MD3 语义色 |
 
-> **事实源说明**：交互、文案、布局与状态以 `ui-prototype-phase1b.html` v0.7 为准；本文档把原型沉淀为可执行规则与验收口径。原型与本文冲突时以原型为准，并回写本文。历史 v0.1 的旧主色 `#1A73E8` 与四页签 IA 已废止。
+> **事实源说明**：本版记录 Alpha.3 现行实现（`ui-prototype-phase1b.html` v0.7）的规则与验收口径，只修缺陷；新的 MD3 重设计见 `XY-DESIGN-003 v0.2` 与 `ui-prototype-md3-v1.html`，待 Gate B0 确认后替代本版。
 
 ## 1. 目的与范围
 
