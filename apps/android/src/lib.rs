@@ -1236,10 +1236,21 @@ impl UiContext {
     }
 
     fn toggle_discover_source(&mut self, url: &str) {
-        if self.discover_expanded.contains(url) {
-            self.discover_expanded.remove(url);
-        } else {
+        // 手风琴：同时只展开一个来源，分类模型只包含当前展开来源
+        let same = self.discover_expanded.contains(url) && self.discover_expanded.len() == 1;
+        self.discover_expanded.clear();
+        if !same {
             self.discover_expanded.insert(url.to_string());
+        }
+    }
+
+    fn remove_search_history(&mut self, key: &str) {
+        self.search_history.retain(|h| h != key);
+        if let Some(storage) = self.storage.as_ref() {
+            let _ = storage.set_setting(
+                SEARCH_HISTORY_KEY,
+                &serde_json::to_string(&self.search_history).unwrap_or_else(|_| "[]".to_string()),
+            );
         }
     }
 
@@ -2048,12 +2059,15 @@ fn to_explore_models(
         .into_iter()
         .map(|(s, expanded)| {
             let count = s.categories.len() as i32;
+            let rows = ((s.categories.len() as i32) + 2) / 3;
             if expanded {
-                for c in &s.categories {
+                for (i, c) in s.categories.iter().enumerate() {
                     cats.push(ExploreCategoryItem {
                         source_url: s.url.clone().into(),
                         idx: c.idx as i32,
                         title: c.title.clone().into(),
+                        row: (i / 3) as i32,
+                        col: (i % 3) as i32,
                     });
                 }
             }
@@ -2065,6 +2079,7 @@ fn to_explore_models(
                 expanded,
                 failed: s.failed,
                 category_count: count,
+                category_rows: rows,
             }
         })
         .collect();
@@ -3148,11 +3163,19 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
     // 搜索：清空历史
     {
         let ui_weak = ui.as_weak();
-        let ctx = ctx.clone();
+        let ui_weak_remove = ui.as_weak();
+        let ctx_remove = ctx.clone();
+        ui.on_search_history_remove(move |key| {
+            ctx_remove.borrow_mut().remove_search_history(&key);
+            if let Some(ui) = ui_weak_remove.upgrade() {
+                sync_search_meta(&ui, &ctx_remove);
+            }
+        });
+        let ctx_clear = ctx.clone();
         ui.on_search_history_clear(move || {
-            ctx.borrow_mut().clear_search_history();
+            ctx_clear.borrow_mut().clear_search_history();
             if let Some(ui) = ui_weak.upgrade() {
-                sync_search_meta(&ui, &ctx);
+                sync_search_meta(&ui, &ctx_clear);
                 ui.set_search_status("已清空最近搜索记录".into());
             }
         });

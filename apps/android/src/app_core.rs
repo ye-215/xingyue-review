@@ -1435,7 +1435,8 @@ pub fn load_source_items_filtered(
                 .unwrap_or("未分组")
                 .to_string();
             let tags = source_badges(&s, &f);
-            let subtitle = ensure_trailing_tags(&format!("{} · {}", group, s.url), &tags);
+            // 列表卡片只展示分组与状态标签，完整地址留在书源详情
+            let subtitle = format!("{} · {}", group, tags.join(" / "));
             Some(SourceItemView {
                 url: s.url.clone(),
                 name: if s.name.trim().is_empty() { s.url.clone() } else { s.name.clone() },
