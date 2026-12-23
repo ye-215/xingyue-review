@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星阅 · MD3 重设计交互原型 v0.1</title>
+<style>
+:root{
+  --primary:#3f5f90;--on-primary:#fff;--primary-container:#d7e3ff;--on-primary-container:#0b1e3a;
+  --secondary:#565e71;--secondary-container:#dae2f9;--on-secondary-container:#131b2c;
+  --tertiary:#715573;--tertiary-container:#fbd8fb;--on-tertiary-container:#2a1630;
+  --error:#ba1a1a;--error-container:#ffdad6;--on-error-container:#410002;
+  --surface:#fbf8f5;--surface-lowest:#fff;--surface-low:#f5f2ef;--surface-container:#efece8;--surface-high:#e9e6e2;--surface-highest:#e4e1dd;
+  --on-surface:#1b1c1e;--on-surface-variant:#43474e;--outline:#73777f;--outline-variant:#c3c7cf;
+  --inverse-surface:#303033;--inverse-on-surface:#f2f0f4;--scrim:rgba(0,0,0,.38);
+  --r-xs:4px;--r-s:8px;--r-m:12px;--r-l:16px;--r-xl:28px;--r-full:999px;
+  --shadow:0 1px 2px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.04);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#e7e4df;color:var(--on-surface);font-family:"Noto Sans SC","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.board{display:flex;min-height:100vh}
+.rail{width:252px;flex:0 0 252px;background:#f4f1ec;border-right:1px solid #d8d2c9;padding:22px 14px 40px;overflow:auto;height:100vh;position:sticky;top:0}
+.rail h1{font-size:20px;line-height:1.25;margin:0 0 6px;font-weight:800;letter-spacing:-.2px}
+.rail .sub{font-size:12px;line-height:1.6;color:#5d5a54;margin:0 0 16px}
+.rail h2{font-size:11px;letter-spacing:.08em;color:#78736a;margin:18px 4px 8px;font-weight:700}
+.rail button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 10px;border-radius:10px;font-size:13px;line-height:1.3;color:#3f3d39;margin:2px 0}
+.rail button:hover{background:#e8e3dc}
+.rail button.active{background:#d7e3ff;color:#0b1e3a;font-weight:700}
+.rail .dot{width:7px;height:7px;border-radius:50%;background:#a9a297;flex:0 0 7px}
+.rail button.active .dot{background:#3f5f90}
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px 24px 18px;gap:12px}
+.phone-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+.phone{width:390px;height:844px;background:var(--surface);border-radius:36px;position:relative;overflow:hidden;box-shadow:0 18px 50px rgba(37,34,28,.22),0 2px 0 2px #d1ccc4 inset;border:2px solid #252321}
+.statusbar{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:12px;font-weight:700;position:relative;z-index:5;color:var(--on-surface)}
+.statusbar.light{color:#fff}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--surface);overflow:hidden}
+.status-space{height:30px;flex:0 0 30px}
+.appbar{height:64px;flex:0 0 64px;display:flex;align-items:center;gap:4px;padding:0 8px 0 16px;background:var(--surface);position:relative;z-index:2}
+.appbar.secondary{padding-left:4px}
+.appbar h1{font-size:32px;line-height:40px;font-weight:400;margin:0;flex:1;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appbar h2{font-size:22px;line-height:28px;font-weight:500;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:0 0 48px;color:var(--on-surface)}
+.icon-btn:hover{background:var(--surface-container)}
+.icon-btn.small{width:40px;height:40px;flex-basis:40px}
+.content{flex:1;overflow:auto;padding:0 16px 18px;scrollbar-width:none}
+.content::-webkit-scrollbar{display:none}
+.bottom-nav{height:80px;flex:0 0 80px;background:var(--surface-container);display:flex;align-items:center;padding:8px 6px 10px;border-top:1px solid var(--outline-variant);position:relative;z-index:4}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:62px;color:var(--on-surface-variant);font-size:11px;font-weight:500;border-radius:14px}
+.nav-pill{width:54px;height:30px;border-radius:999px;display:grid;place-items:center}
+.nav-item.active{color:var(--on-primary-container);font-weight:700}
+.nav-item.active .nav-pill{background:var(--primary-container)}
+.hero-card{background:linear-gradient(135deg,#d7e3ff 0%,#e7eeff 55%,#f4f7ff 100%);border-radius:22px;padding:14px;display:flex;gap:12px;align-items:center;margin-bottom:14px;box-shadow:var(--shadow)}
+.cover{background:linear-gradient(145deg,#3f5f90,#223b61);color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;overflow:hidden;flex:0 0 auto;font-size:11px;padding:4px;line-height:1.25}
+.cover.c2{background:linear-gradient(145deg,#715573,#3f2a46)}
+.cover.c3{background:linear-gradient(145deg,#4b6657,#263a30)}
+.cover.c4{background:linear-gradient(145deg,#8a5a35,#51311a)}
+.hero-cover{width:48px;height:64px;font-size:10px}
+.hero-info{flex:1;min-width:0}
+.hero-info .t{font-size:15px;font-weight:700;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero-info .s{font-size:12px;color:var(--on-surface-variant);margin-bottom:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.progress{height:5px;border-radius:999px;background:#c5d4ef;overflow:hidden}
+.progress i{display:block;height:100%;border-radius:999px;background:var(--primary)}
+.hero-go{width:36px;height:36px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;flex:0 0 36px}
+.chips{display:flex;gap:8px;overflow:auto;padding:2px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:7px 12px;border-radius:999px;border:1px solid var(--outline-variant);font-size:12px;color:var(--on-surface-variant);background:var(--surface);min-height:34px}
+.chip.active{background:var(--secondary-container);border-color:transparent;color:var(--on-secondary-container);font-weight:600}
+.book-row{display:flex;gap:12px;padding:10px;border-radius:16px;background:var(--surface-low);margin-bottom:10px;position:relative}
+.book-row .cover{width:64px;height:88px;font-size:12px}
+.book-meta{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.book-meta .name{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.book-meta .author{font-size:12px;color:var(--on-surface-variant)}
+.book-meta .latest{font-size:12px;color:var(--on-surface-variant);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.book-meta .prog{font-size:11px;color:var(--primary);font-weight:600}
+.badge{position:absolute;right:10px;top:10px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#d93025;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
+.badge.gray{background:#8c8a84}
+.grid-books{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px}
+.grid-book{display:flex;flex-direction:column;gap:5px;position:relative}
+.grid-book .cover{width:100%;aspect-ratio:3/4;height:auto;font-size:14px}
+.grid-book .name{font-size:13px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.grid-book .author{font-size:11px;color:var(--on-surface-variant)}
+.section-label{font-size:13px;font-weight:700;color:var(--primary);margin:14px 0 8px;display:flex;align-items:center;justify-content:space-between}
+.card{background:var(--surface-lowest);border:1px solid var(--outline-variant);border-radius:16px;padding:14px;margin-bottom:12px}
+.card.tonal{background:var(--surface-low);border-color:transparent}
+.list-card{background:var(--surface-low);border-radius:16px;overflow:hidden;margin-bottom:12px}
+.list-item{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:62px}
+.list-item+.list-item{border-top:1px solid var(--outline-variant)}
+.list-item .li-icon{width:40px;height:40px;border-radius:12px;background:var(--surface-high);display:grid;place-items:center;flex:0 0 40px;color:var(--on-surface-variant)}
+.list-item .li-body{flex:1;min-width:0}
+.list-item .li-title{font-size:15px;font-weight:600;line-height:1.35}
+.list-item .li-sub{font-size:12px;color:var(--on-surface-variant);line-height:1.4;margin-top:1px}
+.chev{color:var(--outline);flex:0 0 auto}
+.switch{width:52px;height:32px;border-radius:999px;background:var(--outline-variant);position:relative;flex:0 0 52px;transition:background .18s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .18s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch.on{background:var(--primary)}
+.switch.on::after{left:23px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;font-size:14px;font-weight:600;background:var(--primary);color:#fff}
+.btn.tonal{background:var(--primary-container);color:var(--on-primary-container)}
+.btn.outline{background:transparent;border:1px solid var(--outline-variant);color:var(--on-surface)}
+.btn.text{background:transparent;color:var(--primary);padding:0 12px}
+.btn.block{width:100%}
+.btn.danger{background:var(--error);color:#fff}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.searchbar{height:52px;border-radius:999px;background:var(--surface-highest);display:flex;align-items:center;gap:8px;padding:0 14px;color:var(--on-surface-variant);font-size:14px;margin-bottom:12px}
+.searchbar input{border:0;outline:none;background:transparent;flex:1;font:inherit;color:var(--on-surface);min-width:0}
+.searchbar input::placeholder{color:var(--outline)}
+.query-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.query-row .searchbar{margin:0;flex:1}
+.muted{font-size:12px;color:var(--on-surface-variant);line-height:1.55}
+.tiny{font-size:11px;color:var(--on-surface-variant);line-height:1.5}
+.status-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.tag{font-size:10px;line-height:1;padding:4px 6px;border-radius:6px;background:var(--surface-high);color:var(--on-surface-variant);white-space:nowrap}
+.tag.ok{background:#d8efe2;color:#174a32}.tag.warn{background:#f8e3c2;color:#5b3b0b}.tag.err{background:var(--error-container);color:var(--on-error-container)}
+.source-card{background:var(--surface-low);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.source-head{display:flex;align-items:flex-start;gap:10px}
+.source-head .source-name{font-size:15px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.source-card .muted{margin:1px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.source-actions{display:flex;align-items:center;justify-content:space-between;margin-top:7px}
+.mini-btn{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--outline-variant);font-size:12px;color:var(--on-surface-variant);background:var(--surface-lowest)}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:46px 22px;gap:8px;color:var(--on-surface-variant)}
+.empty .face{font-size:28px;line-height:1.2;letter-spacing:2px;color:var(--on-surface)}
+.empty .empty-title{font-size:16px;color:var(--on-surface);font-weight:600}
+.empty .empty-sub{font-size:12.5px;line-height:1.6;max-width:250px}
+.discover-item{background:var(--surface-low);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.acc-head{display:flex;align-items:center;gap:10px;padding:14px;min-height:64px}
+.acc-title{font-size:15px;font-weight:600;line-height:1.35;flex:1;min-width:0}
+.acc-sub{font-size:11.5px;color:var(--on-surface-variant);margin-top:2px}
+.acc-body{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:8px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat-cell{padding:14px;border-radius:16px;background:var(--surface-low)}
+.stat-cell .num{font-size:22px;font-weight:800;line-height:1.2}
+.stat-cell .lbl{font-size:11.5px;color:var(--on-surface-variant);margin-top:3px}
+.home-hero{background:linear-gradient(135deg,#d7e3ff,#ebf2ff);border-radius:24px;padding:18px;margin-bottom:14px}
+.home-hero .big{font-size:28px;font-weight:800;line-height:1.2}
+.home-hero .small{font-size:12px;color:var(--on-surface-variant);margin-top:4px}
+.home-hero .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ring{width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--primary) 0 72%,#c6d5ef 72% 100%);display:grid;place-items:center;flex:0 0 58px}
+.ring i{width:44px;height:44px;border-radius:50%;background:#eaf1ff;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:var(--primary);text-align:center;line-height:1.15}
+.book-grid-card{background:var(--surface-low);border-radius:16px;padding:12px;display:flex;gap:12px;margin-bottom:10px;align-items:flex-start}
+.book-grid-card .cover{width:76px;height:104px}
+.book-grid-card .t{font-size:16px;font-weight:600;line-height:1.35;margin-bottom:3px}
+.intro{font-size:12.5px;line-height:1.55;color:var(--on-surface-variant)}
+.vertical-bars{display:flex;align-items:flex-end;gap:10px;height:130px;padding:12px 8px 0;border-bottom:1px solid var(--outline-variant);margin-bottom:10px}
+.vbar{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.vbar i{display:block;width:100%;max-width:24px;background:var(--primary);border-radius:6px 6px 0 0;min-height:5px}
+.vbar span{font-size:10px;color:var(--on-surface-variant)}
+.vbar.today i{background:var(--tertiary)}
+.seg{display:flex;background:var(--surface-high);border-radius:999px;padding:4px;gap:3px;margin-bottom:12px}
+.seg button{flex:1;min-height:36px;border-radius:999px;font-size:12px;color:var(--on-surface-variant)}
+.seg button.active{background:var(--surface-lowest);color:var(--primary);font-weight:700;box-shadow:var(--shadow)}
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.show{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:30;background:var(--surface-low);border-radius:28px 28px 0 0;padding:8px 10px 18px;max-height:78%;overflow:auto;transform:translateY(105%);transition:transform .22s cubic-bezier(.2,0,0,1);box-shadow:0 -6px 24px rgba(0,0,0,.12)}
+.sheet.show{transform:translateY(0)}
+.sheet-handle{width:32px;height:4px;border-radius:999px;background:var(--outline-variant);margin:4px auto 8px}
+.sheet-title{font-size:18px;font-weight:700;padding:4px 12px 8px}
+.sheet-item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:14px;text-align:left;min-height:56px}
+.sheet-item:hover{background:var(--surface-high)}
+.sheet-item .si-icon{width:24px;height:24px;flex:0 0 24px;color:var(--on-surface-variant);display:grid;place-items:center}
+.sheet-item .si-body{flex:1;min-width:0}
+.sheet-item .si-title{font-size:15px;font-weight:500;line-height:1.35}
+.sheet-item .si-sub{font-size:12px;color:var(--on-surface-variant);line-height:1.4;margin-top:1px}
+.sheet-item .check{color:var(--primary);flex:0 0 20px}
+.sheet-sec{font-size:11px;color:var(--on-surface-variant);padding:10px 12px 4px;font-weight:700;letter-spacing:.04em}
+.opt-row{display:flex;align-items:center;gap:10px;padding:10px 12px;flex-wrap:wrap}
+.opt-label{font-size:13px;font-weight:600;width:78px;flex:0 0 78px;color:var(--on-surface)}
+.opt-choices{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.choice{padding:7px 11px;border-radius:999px;border:1px solid var(--outline-variant);font-size:12px;color:var(--on-surface-variant);background:var(--surface-lowest)}
+.choice.active{background:var(--primary-container);color:var(--on-primary-container);border-color:var(--primary);font-weight:700}
+.textarea{width:100%;min-height:140px;border-radius:12px;border:1px solid var(--outline-variant);background:var(--surface-lowest);padding:12px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--on-surface);outline:none;resize:vertical}
+.field{width:100%;height:48px;border-radius:12px;border:1px solid var(--outline-variant);background:var(--surface-lowest);padding:0 12px;font-size:14px;outline:none;color:var(--on-surface)}
+.reader{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;overflow:hidden}
+.reader.paper{background:#fbf8f1;color:#25211b}.reader.sepia{background:#eadcc4;color:#2d261b}.reader.dark{background:#171614;color:#d7d1c6}
+.reader-text{flex:1;padding:64px 24px 54px;font-family:"Noto Serif SC","Source Han Serif SC",serif;font-size:17px;line-height:1.9;overflow:hidden;position:relative}
+.reader-text h3{font-size:20px;margin:0 0 18px;font-weight:700;letter-spacing:.02em}
+.reader-text p{margin:0 0 14px;text-indent:2em;text-align:justify}
+.reader-text p.no-indent{text-indent:0;color:inherit;opacity:.75}
+.reader-chrome-top{position:absolute;left:0;right:0;top:0;padding:34px 8px 10px;display:flex;align-items:center;gap:4px;background:linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,0));color:#fff;z-index:3}
+.reader.dark .reader-chrome-top{color:#eee}
+.reader-chrome-top .rt{flex:1;min-width:0}
+.reader-chrome-top .rt b{display:block;font-size:14px;line-height:1.35;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reader-chrome-top .rt span{display:block;font-size:11px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.reader-chrome-top .rbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:inherit;flex:0 0 44px}
+.reader-bottom{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 20px;background:linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,0));color:#fff;z-index:3}
+.reader-bottom .rline{display:flex;align-items:center;gap:8px;font-size:11px;opacity:.92;margin-bottom:10px}
+.rprogress{height:3px;border-radius:999px;background:rgba(255,255,255,.35);flex:1;overflow:hidden}
+.rprogress i{display:block;height:100%;width:32%;background:#fff;border-radius:999px}
+.rtools{display:flex;justify-content:space-around;align-items:center;gap:4px}
+.rtool{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.22)}
+.reader .tap-hint{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);background:rgba(0,0,0,.5);color:#fff;border-radius:999px;padding:6px 12px;font-size:11px;white-space:nowrap;z-index:2;pointer-events:none;opacity:.8}
+.snackbar{position:absolute;left:14px;right:14px;bottom:94px;z-index:60;background:var(--inverse-surface);color:var(--inverse-on-surface);border-radius:12px;padding:12px 14px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.25);opacity:0;transform:translateY(8px);pointer-events:none;transition:.18s}
+.snackbar.show{opacity:1;transform:translateY(0);pointer-events:auto}
+.snackbar .sact{color:#c8dcff;font-weight:700;white-space:nowrap}
+.dialog-wrap{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--scrim)}
+.dialog{width:100%;max-width:320px;background:var(--surface-low);border-radius:28px;padding:22px 20px 14px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dialog h3{font-size:20px;margin:0 0 8px;font-weight:700}
+.dialog p{font-size:13px;line-height:1.55;color:var(--on-surface-variant);margin:0 0 12px}
+.dialog-actions{display:flex;justify-content:flex-end;gap:4px;margin-top:8px}
+.article-body{padding:4px 2px 20px;font-family:"Noto Serif SC","Source Han Serif SC",serif;font-size:16px;line-height:1.85}
+.article-body p{margin:0 0 12px;text-indent:2em}
+.kv{display:grid;grid-template-columns:88px 1fr;gap:7px 10px;font-size:12.5px;line-height:1.5}
+.kv b{font-weight:600;color:var(--on-surface-variant)}
+.fab{width:56px;height:56px;border-radius:18px;background:var(--primary-container);color:var(--on-primary-container);display:grid;place-items:center;box-shadow:var(--shadow);position:sticky;left:calc(100% - 56px);margin-top:12px}
+.hint{font-size:12px;color:#625e56;text-align:center;line-height:1.6;max-width:560px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.legend span{font-size:11px;color:#5d5a54;background:#f4f1ec;border:1px solid #d8d2c9;border-radius:999px;padding:4px 9px}
+@media(max-width:760px){.rail{display:none}.stage{padding:14px 8px}.phone{transform:scale(.86);transform-origin:top center;margin-bottom:-100px}}
+</style>
+</head>
+<body>
+<div class="board">
+  <aside class="rail">
+    <h1>星阅 · MD3 重设计</h1>
+    <p class="sub">v0.1 交互原型 · 5 主页面 / 16 二级页 / 13 类菜单浮层<br>点击左侧页面，再点手机里的按钮 / 菜单 / 开关体验。</p>
+    <h2>底栏主页面</h2>
+    <button data-screen="shelf"><span class="dot"></span>P1 书架</button>
+    <button data-screen="discover"><span class="dot"></span>P2 发现</button>
+    <button data-screen="subscribe"><span class="dot"></span>P3 订阅</button>
+    <button data-screen="home"><span class="dot"></span>P4 首页</button>
+    <button data-screen="mine"><span class="dot"></span>P5 我的</button>
+    <h2>二级页面</h2>
+    <button data-screen="search"><span class="dot"></span>S1 搜索</button>
+    <button data-screen="explore"><span class="dot"></span>S2 分类书单</button>
+    <button data-screen="detail"><span class="dot"></span>S3 书籍详情</button>
+    <button data-screen="reader"><span class="dot"></span>S4 阅读页</button>
+    <button data-screen="sources"><span class="dot"></span>S5 书源管理</button>
+    <button data-screen="sourceDetail"><span class="dot"></span>S6 书源详情</button>
+    <button data-screen="articles"><span class="dot"></span>S7 订阅文章列表</button>
+    <button data-screen="article"><span class="dot"></span>S8 文章阅读</button>
+    <button data-screen="stats"><span class="dot"></span>S9 阅读统计详情</button>
+    <button data-screen="groups"><span class="dot"></span>S10 分组管理</button>
+    <button data-screen="replace"><span class="dot"></span>S11 替换净化</button>
+    <button data-screen="txt"><span class="dot"></span>S12 TXT 目录规则</button>
+    <button data-screen="dict"><span class="dot"></span>S13 字典规则</button>
+    <button data-screen="appearance"><span class="dot"></span>S14 外观与阅读</button>
+    <button data-screen="sync"><span class="dot"></span>S15 同步与备份</button>
+    <button data-screen="about"><span class="dot"></span>S16 关于</button>
+    <h2>菜单 / 浮层预览</h2>
+    <button data-screen="shelf" data-sheet="shelfMore"><span class="dot"></span>M1 书架更多菜单</button>
+    <button data-screen="shelf" data-sheet="layout"><span class="dot"></span>M2 书架布局设置</button>
+    <button data-screen="discover" data-sheet="discoverFilter"><span class="dot"></span>M3 发现状态筛选</button>
+    <button data-screen="sources" data-sheet="sourcesMore"><span class="dot"></span>M4 书源管理更多</button>
+    <button data-screen="sources" data-sheet="importWays"><span class="dot"></span>M5 书源导入方式</button>
+    <button data-screen="reader" data-sheet="readerSettings"><span class="dot"></span>M8 阅读设置</button>
+    <button data-screen="reader" data-sheet="toc"><span class="dot"></span>M9 目录</button>
+    <button data-screen="reader" data-sheet="notes"><span class="dot"></span>M10 书签/笔记</button>
+  </aside>
+  <main class="stage">
+    <div class="phone-wrap">
+      <div class="phone" id="phone">
+        <div class="statusbar" id="statusbar"><span>9:41</span><span>◌ 5G ▮▮</span></div>
+        <div id="app"></div>
+        <div class="scrim" id="scrim"></div>
+        <div class="sheet" id="sheet"></div>
+        <div class="snackbar" id="snackbar"><span id="snackText"></span><button class="sact" id="snackAct" hidden></button></div>
+      </div>
+      <div class="hint">原型用示例数据演示布局与交互；真实功能按规范文档接入 Rust 核心。<br>点击手机中间可切换阅读页 chrome，书源开关/删除/导入均可操作。</div>
+      <div class="legend"><span>5 主页面</span><span>16 二级页</span><span>13 类菜单/浮层</span><span>MD3 Light / Dark</span></div>
+    </div>
+  </main>
+</div>
+<script>
+// ---------- icons ----------
+const I = {
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><polygon points="16.2 7.8 14 14 7.8 16.2 10 10 16.2 7.8"/>',
+  rss:'<path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"/>',
+  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+  person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  more:'<circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/>',
+  back:'<path d="m15 18-6-6 6-6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  filter:'<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
+  layout:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>',
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  refresh:'<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  close:'<path d="M6 6l12 12M18 6 6 18"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/>',
+  cloud:'<path d="M7 18a5 5 0 0 1-.7-9.95A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/>',
+  file:'<path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/>',
+  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  tag:'<path d="M20 13 13 20 4 11V4h7z"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.2" fill="currentColor" stroke="none"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',
+  note:'<path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+  sliders:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--surface)"/><circle cx="15" cy="17" r="2" fill="var(--surface)"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+  play:'<path d="m8 5 11 7-11 7z"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9L6.6 20l1-6.1L3.2 9.5l6.1-.9z"/>',
+  wifi:'<path d="M3 9a15 15 0 0 1 18 0M6 12a10 10 0 0 1 12 0M9 15a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+};
+function icon(n,size=22){return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${I[n]||I.info}</svg>`;}
+
+// ---------- state / sample data ----------
+const BOOKS = [
+  {id:1,title:'星阅示例书',author:'星阅',latest:'第 3 章 · 归途',progress:'已读 100% · 第 3 章',pct:100,cover:'c1',badge:0,group:'默认'},
+  {id:2,title:'剑来',author:'烽火戏诸侯',latest:'第 1041 章 · 风过肩头',progress:'已读 42% · 第 321 章',pct:42,cover:'c2',badge:12,group:'玄幻'},
+  {id:3,title:'诡秘之主',author:'爱潜水的乌贼',latest:'第 1385 章 · 新的旅程',progress:'已读 18% · 第 162 章',pct:18,cover:'c3',badge:3,group:'默认'},
+  {id:4,title:'平凡的世界',author:'路遥',latest:'第 52 章 · 远行',progress:'已读 71% · 第 29 章',pct:71,cover:'c4',badge:0,group:'文学'},
+  {id:5,title:'我们生活在巨大的差距里',author:'余华',latest:'第 18 章 · 差距',progress:'未读',pct:0,cover:'c1',badge:0,group:'文学'},
+  {id:6,title:'三体',author:'刘慈欣',latest:'第 40 章 · 黑暗森林',progress:'已读 8% · 第 2 章',pct:8,cover:'c2',badge:5,group:'科幻'}
+];
+const DISCOVER = [
+  {name:'盗墨笔记',count:12,tags:['已启用'],cats:['玄幻','武侠','科幻','历史','言情','其他']},
+  {name:'抖音小说',count:8,tags:['已启用','快速'],cats:['都市','言情','悬疑','脑洞']},
+  {name:'ESJ Zone@zone',count:6,tags:['需登录'],cats:['轻小说','校园','恋爱','异世界']},
+  {name:'轻小说机翻机器人',count:9,tags:['已启用'],cats:['轻小说','奇幻','日常','科幻']},
+  {name:'茶杯狐',count:11,tags:['已启用','视频'],cats:['电影','动漫','纪录片','综艺']},
+  {name:'笔趣阁',count:0,tags:['发现失效'],cats:[]}
+];
+const SOURCES = [
+  {name:'示例书源（格式演示，不可搜索）',url:'https://example.invalid',group:'未分组',enabled:true,tags:['已启用','无搜索规则','占位源']},
+  {name:'笔趣阁（示例）',url:'https://www.biquge.example',group:'小说',enabled:true,tags:['已启用','发现失效']},
+  {name:'轻小说机翻（示例）',url:'https://neoshu.example',group:'轻小说',enabled:false,tags:['已停用','需登录']},
+  {name:'茶杯狐资源（示例）',url:'https://www.cupfox.example',group:'影视',enabled:true,tags:['已启用','快速','视频']}
+];
+const state={screen:'shelf',sheet:null,layout:'list',shelfGroup:'全部',discoverFilter:'全部',readerChrome:true,font:17,readerTheme:'paper',showHome:true,themeMode:'跟随系统',sourceFilter:'全部',sources:SOURCES.map(x=>({...x})),dialog:null,readerTool:null,notesTab:'书签',articleFav:false,subscriptions:[{n:'笔趣阁',c:'#3f5f90'},{n:'轻小说',c:'#715573'},{n:'茶杯狐',c:'#4b6657'},{n:'ESJ',c:'#8a5a35'},{n:'豆瓣读书',c:'#2f5f5a'},{n:'少数派',c:'#6b4d8a'}]};
+const primaryScreens=['shelf','discover','subscribe','home','mine'];
+const tabs=[['shelf','书架','book'],['discover','发现','compass'],['subscribe','订阅','rss'],['home','首页','home'],['mine','我的','person']];
+
+function navHtml(){ if(!primaryScreens.includes(state.screen)) return '';
+  return `<div class="bottom-nav">${tabs.filter(t=>t[0]!=='home'||state.showHome).map(t=>`<button class="nav-item ${state.screen===t[0]?'active':''}" data-action="tab" data-tab="${t[0]}"><span class="nav-pill">${icon(t[2],22)}</span><span>${t[1]}</span></button>`).join('')}</div>`;
+}
+function appbar(title,right=''){return `<div class="appbar"><h1>${title}</h1>${right}</div>`;}
+function subbar(title,right='',sub=''){return `<div class="appbar secondary"><button class="icon-btn" data-action="back">${icon('back')}</button><div style="flex:1;min-width:0"><h2>${title}</h2>${sub?`<div class="tiny" style="margin-top:-2px">${sub}</div>`:''}</div>${right}</div>`;}
+function searchIcon(){return `<button class="icon-btn" data-action="go" data-screen="search">${icon('search')}</button>`;}
+function moreIcon(action='shelfMore'){return `<button class="icon-btn" data-action="sheet" data-sheet="${action}">${icon('more')}</button>`;}
+function cover(text,cls='c1',extra=''){return `<div class="cover ${cls}" style="${extra}">${text}</div>`;}
+function bookRow(b){return `<div class="book-row" data-action="go" data-screen="reader"><div class="cover ${b.cover}">${b.title.slice(0,4)}</div><div class="book-meta"><div class="name">${b.title}</div><div class="author">${b.author}</div><div class="latest">${b.latest}</div><div class="prog">${b.progress}</div></div>${b.badge?`<span class="badge ${b.badge>0?'':''}">${b.badge}</span>`:''}</div>`;}
+function gridBook(b){return `<div class="grid-book" data-action="go" data-screen="reader">${cover(b.title.slice(0,4),b.cover)}${b.badge?`<span class="badge">${b.badge}</span>`:''}<div class="name">${b.title}</div><div class="author">${b.author}</div></div>`;}
+
+// ---------- screens ----------
+function screenShelf(){
+  const books=state.shelfGroup==='全部'?BOOKS:BOOKS.filter(b=>b.group===state.shelfGroup);
+  const groups=['全部','默认','玄幻','文学','科幻'];
+  return `<div class="appbar"><h1>书架</h1>${searchIcon()}${moreIcon()}</div>
+  <div class="content">
+    <div class="hero-card" data-action="go" data-screen="reader">${cover('星阅示例', 'c1','width:48px;height:64px;font-size:10px')}<div class="hero-info"><div class="t">继续阅读 · 星阅示例书</div><div class="s">第 3 章 · 归途 · 已读 100%</div><div class="progress"><i style="width:100%"></i></div></div><div class="hero-go">${icon('play',18)}</div></div>
+    <div class="chips">${groups.map(g=>`<button class="chip ${state.shelfGroup===g?'active':''}" data-action="shelfGroup" data-group="${g}">${g}</button>`).join('')}<button class="chip" data-action="go" data-screen="groups">${icon('tag',14)}管理</button></div>
+    ${books.length?(state.layout==='list'?books.map(bookRow).join(''):`<div class="grid-books">${books.map(gridBook).join('')}</div>`):`<div class="empty"><div class="face">(>﹏<)</div><div class="empty-title">这个分组还没有书</div><div class="empty-sub">切换分组或去发现页找书</div><button class="btn tonal" data-action="go" data-screen="discover">去发现</button></div>`}
+    <button class="fab" data-action="sheet" data-sheet="shelfMore">${icon('plus',26)}</button>
+  </div>`;
+}
+function screenDiscover(){
+  const filters=['全部','登录书源','发现规则为空','发现失效','快速书源','视频','搜索链接规则为空','搜索失效'];
+  let list=DISCOVER;
+  if(state.discoverFilter==='需登录'||state.discoverFilter==='登录书源') list=DISCOVER.filter(d=>d.tags.includes('需登录'));
+  else if(state.discoverFilter==='发现失效') list=DISCOVER.filter(d=>d.tags.includes('发现失效'));
+  else if(state.discoverFilter==='快速书源') list=DISCOVER.filter(d=>d.tags.includes('快速'));
+  else if(state.discoverFilter==='视频') list=DISCOVER.filter(d=>d.tags.includes('视频'));
+  else if(state.discoverFilter==='发现规则为空') list=DISCOVER.filter(d=>d.count===0);
+  else if(state.discoverFilter.includes('搜索')) list=[];
+  return `<div class="appbar"><h1 style="flex:0 0 auto">发现</h1><div class="tiny" style="flex:1;padding-top:20px;margin-left:8px">${state.discoverFilter}</div><button class="icon-btn" data-action="sheet" data-sheet="discoverFilter">${icon('filter')}</button></div>
+  <div class="content">${list.length?list.map(d=>`<div class="discover-item"><button class="acc-head" data-action="accordion" data-name="${d.name}"><div class="acc-title"><div>${d.name}</div><div class="acc-sub">${d.count?`${d.count} 个分类`:'暂无分类'} · ${d.tags.join(' / ')}</div></div>${icon('arrow',18)}</button><div class="acc-body" style="display:none">${d.cats.length?d.cats.map(c=>`<button class="chip" data-action="go" data-screen="explore">${c}</button>`).join(''):`<div class="tiny">该来源暂无发现分类</div>`}</div></div>`).join(''):`<div class="empty"><div class="face">(｡•́︿•̀｡)</div><div class="empty-title">当前没有发现源！</div><div class="empty-sub">当前筛选：${state.discoverFilter}。可到书源管理调整或切换筛选。</div><button class="btn tonal" data-action="go" data-screen="sources">去书源管理</button></div>`}</div>`;
+}
+function screenExplore(){return `${subbar('武侠',`<button class="icon-btn" data-action="snack" data-msg="排序：更新时间 / 字数 / 默认">${icon('filter')}</button>`,'分类书单 · 示例来源')}<div class="content">${[
+ {t:'江湖夜雨十年灯',a:'关心则乱',i:'一座城，一柄刀，一段被风雪掩埋的旧案。少年自北境入关，寻找十年前灭门之夜唯一的目击者。',tag:'连载'},
+ {t:'山河枕',a:'墨书白',i:'山河破碎，旧友离散。她以一支笔记录乱世，也把自己写进了历史的缝隙里。',tag:'完结'},
+ {t:'剑来',a:'烽火戏诸侯',i:'大千世界，无奇不有。少年陈平安从泥瓶巷走出，一步步走向山外青山。',tag:'连载'},
+ {t:'雪中悍刀行',a:'烽火戏诸侯',i:'江湖是一张珠帘，大人物小人物都是珠子。北凉世子徐凤年，游历归来。',tag:'完结'}
+].map(b=>`<div class="book-grid-card" data-action="go" data-screen="detail">${cover(b.t.slice(0,4),'c2','width:76px;height:104px')}<div style="flex:1;min-width:0"><div class="t">${b.t}</div><div class="tiny" style="margin-bottom:6px">${b.a} · ${b.tag}</div><div class="intro">${b.i}</div></div></div>`).join('')}<div class="tiny" style="text-align:center;padding:14px 0 4px">已经到底了~ · 来自「示例来源」</div></div>`;}
+function screenSubscribe(){
+  return `${appbar('订阅',`<button class="icon-btn" data-action="go" data-screen="search">${icon('search')}</button><button class="icon-btn" data-action="snack" data-msg="收藏筛选：全部 / 收藏">${icon('star')}</button><button class="icon-btn" data-action="sheet" data-sheet="subscribeMenu">${icon('sliders')}</button>`)}
+  <div class="content"><div class="chips"><button class="chip active">全部</button><button class="chip">收藏</button><button class="chip">小说</button><button class="chip">资讯</button></div>
+  <div class="grid-books">${state.subscriptions.map(s=>`<button class="grid-book" data-action="go" data-screen="articles">${cover(s.n.slice(0,2),s.c==='#3f5f90'?'c1':s.c==='#715573'?'c2':s.c==='#4b6657'?'c3':'c4','width:100%;aspect-ratio:1/1;border-radius:18px;font-size:16px')}<div class="name" style="text-align:center">${s.n}</div><div class="author" style="text-align:center">12 篇未读</div></button>`).join('')}</div>
+  <button class="fab" data-action="sheet" data-sheet="importWays">${icon('plus',26)}</button></div>`;
+}
+function screenArticles(){return `${subbar('笔趣阁 · 文章列表',`<button class="icon-btn" data-action="snack" data-msg="已刷新 8 篇文章">${icon('refresh')}</button><button class="icon-btn" data-action="snack" data-msg="已收藏订阅源">${icon('star')}</button>`,'12 篇未读')}<div class="content">${[
+ {t:'为什么我们总在深夜读小说？',s:'当城市安静下来，阅读成为一天里少数完全属于自己的时间。',time:'2 小时前',unread:true},
+ {t:'新书速递：本周值得关注的五本连载',s:'从悬疑到科幻，从江湖到星际，本期编辑精选。',time:'昨天',unread:true},
+ {t:'作者访谈：把日常写进故事里',s:'我们和一位坚持日更三年的作者聊了聊写作与生活。',time:'12 月 21 日',unread:false}
+].map(a=>`<div class="book-row" data-action="go" data-screen="article" style="padding:12px 10px"><div class="book-meta"><div class="name" style="white-space:normal;font-size:15px">${a.unread?'<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--primary);margin-right:6px;vertical-align:middle"></span>':''}${a.t}</div><div class="latest" style="white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.45">${a.s}</div><div class="tiny">${a.time}</div></div></div>`).join('')}</div>`;}
+function screenArticle(){return `${subbar('为什么我们总在深夜读小说？',`<button class="icon-btn" data-action="articleFav">${icon('star')}</button><button class="icon-btn" data-action="sheet" data-sheet="readerSettings">${icon('more')}</button>`,'笔趣阁 · 2 小时前')}<div class="content"><div class="card tonal tiny">来源：笔趣阁 · 作者：编辑部 · 阅读时长约 6 分钟</div><div class="article-body"><p>当城市安静下来，阅读成为一天里少数完全属于自己的时间。没有消息提示，没有未完成的工作，只有屏幕上一行一行亮起来的字。</p><p>有人说这是逃避，也有人说这是修复。无论哪一种，深夜的阅读总带着一点私人的仪式感：把白天没来得及消化的情绪，交给一个虚构的世界慢慢安放。</p><p>今晚读到的故事，或许明天就会忘记细节，但那种被文字接住的感觉，会留下来。</p></div><div class="btn-row"><button class="btn tonal" data-action="snack" data-msg="已收藏文章">${icon('bookmark',18)}收藏</button><button class="btn outline" data-action="snack" data-msg="链接已复制">复制链接</button></div></div>`;}
+function screenHome(){
+  return `${appbar('首页',`<button class="icon-btn" data-action="go" data-screen="stats">${icon('sliders')}</button>`)}
+  <div class="content"><div class="home-hero" data-action="go" data-screen="stats"><div class="row"><div><div class="tiny">今日阅读</div><div class="big">32 <span style="font-size:14px;font-weight:600">分钟</span></div><div class="small">本周 3 小时 12 分</div></div><div class="ring"><i>连续<br>7 天</i></div></div><div class="small" style="margin-top:14px;color:var(--primary);font-weight:600">查看统计详情 ›</div></div>
+  <div class="section-label">最近阅读 <button class="btn text" data-action="go" data-screen="shelf">全部</button></div>
+  ${BOOKS.slice(0,2).map(bookRow).join('')}
+  <div class="section-label">书源集</div>
+  <div class="card tonal"><div style="font-size:15px;font-weight:600;margin-bottom:3px">发现式书源集</div><div class="muted" style="margin-bottom:10px">从当前启用的来源快速找书。</div><button class="btn tonal" data-action="go" data-screen="discover">去发现选择</button></div>
+  <div class="card tonal"><div style="font-size:15px;font-weight:600">未选择任何书源集</div><div class="muted" style="margin-top:3px">在「发现」展开来源并选择分类后，这里会出现快捷入口。</div></div></div>`;
+}
+function screenStats(){return `${subbar('阅读统计',`<button class="icon-btn" data-action="sheet" data-sheet="statsRange">${icon('filter')}</button>`)}
+  <div class="content"><div class="stat-grid"><div class="stat-cell"><div class="num">3h 12m</div><div class="lbl">本周总时长</div></div><div class="stat-cell"><div class="num">7 天</div><div class="lbl">连续阅读</div></div><div class="stat-cell"><div class="num">12.6 万</div><div class="lbl">本周字数</div></div><div class="stat-cell"><div class="num">27m</div><div class="lbl">日均时长</div></div></div>
+  <div class="seg"><button class="active" data-action="snack" data-msg="按日统计">按日</button><button data-action="snack" data-msg="按书统计">按书</button></div>
+  <div class="card"><div style="font-size:13px;font-weight:600;margin-bottom:4px">最近 7 天</div><div class="vertical-bars">${[['一',45],['二',62],['三',38],['四',80],['五',55],['六',92],['日',70]].map((d,i)=>`<div class="vbar ${i===6?'today':''}" data-action="snack" data-msg="周${d[0]}：${Math.round(d[1]*.4)} 分钟"><i style="height:${d[1]}%"></i><span>${d[0]}</span></div>`).join('')}</div><div class="tiny">今日 32 分钟 · 字数 1.2 万</div></div>
+  <div class="section-label">按书</div>${BOOKS.slice(0,3).map(b=>`<div class="book-row" data-action="go" data-screen="detail"><div class="cover ${b.cover}" style="width:40px;height:52px;font-size:9px">${b.title.slice(0,2)}</div><div class="book-meta"><div class="name" style="font-size:14px">${b.title}</div><div class="author">${b.progress}</div><div class="progress" style="margin-top:4px"><i style="width:${b.pct}%"></i></div></div></div>`).join('')}
+  <div class="tiny" style="text-align:center;padding:6px 0 14px">统计仅保存在本地，不上传</div></div>`;}
+function screenMine(){return `${appbar('我的')}<div class="content">
+  <div class="list-card"><div class="list-item"><div class="li-icon">${icon('wifi')}</div><div class="li-body"><div class="li-title">Web 服务</div><div class="li-sub">局域网导入/导出与浏览 · 关闭</div></div><button class="switch" data-action="toggle" data-msg="Web 服务已切换（演示）"></button></div></div>
+  <div class="section-label">规则</div>
+  <div class="list-card">${[
+    ['sources','book','书源管理','新建、导入、编辑或管理书源'],
+    ['replace','refresh','替换净化','正文广告、错别字与屏蔽词'],
+    ['txt','file','TXT 目录规则','本地 TXT 章节识别'],
+    ['dict','note','字典规则','取字、释义与百科查询']
+  ].map(x=>`<button class="list-item" data-action="go" data-screen="${x[0]}"><div class="li-icon">${icon(x[1])}</div><div class="li-body"><div class="li-title">${x[2]}</div><div class="li-sub">${x[3]}</div></div><span class="chev">${icon('arrow',18)}</span></button>`).join('')}</div>
+  <div class="section-label">阅读与外观</div>
+  <div class="list-card">${[
+    ['appearance','sun','外观与阅读','显示首页、主题、字体与动效'],
+    ['stats','sliders','阅读统计','时长、字数与阅读记录']
+  ].map(x=>`<button class="list-item" data-action="go" data-screen="${x[0]}"><div class="li-icon">${icon(x[1])}</div><div class="li-body"><div class="li-title">${x[2]}</div><div class="li-sub">${x[3]}</div></div><span class="chev">${icon('arrow',18)}</span></button>`).join('')}</div>
+  <div class="section-label">数据与同步</div>
+  <div class="list-card"><button class="list-item" data-action="go" data-screen="sync"><div class="li-icon">${icon('cloud')}</div><div class="li-body"><div class="li-title">同步与备份</div><div class="li-sub">WebDAV、本地备份与恢复</div></div><span class="chev">${icon('arrow',18)}</span></button></div>
+  <div class="section-label">其他</div>
+  <div class="list-card"><button class="list-item" data-action="go" data-screen="about"><div class="li-icon">${icon('info')}</div><div class="li-body"><div class="li-title">关于</div><div class="li-sub">版本、更新日志、开源许可</div></div><span class="chev">${icon('arrow',18)}</span></button></div>
+</div>`;}
+function screenSources(){
+  const list=state.sources.filter(s=>state.sourceFilter==='全部'||(state.sourceFilter==='已启用'&&s.enabled)||(state.sourceFilter==='已停用'&&!s.enabled)||(state.sourceFilter==='异常'&&s.tags.some(t=>t.includes('规则')||t.includes('失效')||t.includes('占位'))));
+  return `${subbar('书源',`<button class="icon-btn" data-action="sheet" data-sheet="importWays">${icon('plus')}</button><button class="icon-btn" data-action="sheet" data-sheet="sourcesMore">${icon('more')}</button>`,`共 ${state.sources.length} 条 · 启用 ${state.sources.filter(s=>s.enabled).length} 条`)}
+  <div class="content"><div class="chips">${['全部','已启用','已停用','异常'].map(f=>`<button class="chip ${state.sourceFilter===f?'active':''}" data-action="sourceFilter" data-filter="${f}">${f}</button>`).join('')}</div>
+  ${list.length?list.map((s,i)=>`<div class="source-card"><div class="source-head"><div style="flex:1;min-width:0"><div class="source-name">${s.name}</div><div class="muted">${s.group} · ${s.url}</div><div class="status-tags">${s.tags.map(t=>`<span class="tag ${t==='已启用'?'ok':(t.includes('失效')||t.includes('无搜索')?'warn':'')}">${t}</span>`).join('')}</div></div><button class="switch ${s.enabled?'on':''}" data-action="sourceToggle" data-idx="${state.sources.indexOf(s)}"></button></div><div class="source-actions"><button class="mini-btn" data-action="go" data-screen="sourceDetail">详情与测试</button><button class="mini-btn" data-action="sourceDelete" data-idx="${state.sources.indexOf(s)}">删除</button></div></div>`).join(''):`<div class="empty"><div class="face">(・_・;)</div><div class="empty-title">没有符合条件的书源</div><div class="empty-sub">切换筛选，或点击右上角 + 导入书源。</div></div>`}
+  <button class="btn tonal block" data-action="sheet" data-sheet="importWays" style="margin-top:8px">${icon('plus',18)}导入书源</button></div>`;}
+function screenSourceDetail(){return `${subbar('示例书源（格式演示）',`<button class="btn text" data-action="snack" data-msg="已保存书源（演示）">保存</button>`,'书源详情')}
+  <div class="content"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font-size:16px;font-weight:600">示例书源（格式演示，不可搜索）</div><div class="tiny" style="margin-top:3px">未分组 · https://example.invalid</div></div><button class="switch on" data-action="toggle" data-msg="书源启用状态已切换（演示）"></button></div><div class="status-tags" style="margin-top:10px"><span class="tag ok">已启用</span><span class="tag warn">无搜索规则</span><span class="tag warn">无发现规则</span><span class="tag">占位源</span></div></div>
+  <div class="seg"><button class="active">概览</button><button>规则</button><button>测试</button></div>
+  <div class="card"><div class="kv"><b>来源类型</b><span>小说书源</span><b>最近响应</b><span>—（未测试）</span><b>最近错误</b><span>无</span><b>更新时间</b><span>2026-12-23</span></div></div>
+  <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">快速测试</div><div class="muted" style="margin-bottom:10px">按「搜索 → 详情 → 目录 → 正文」逐阶段执行，显示耗时与失败原因。</div><div style="display:flex;gap:8px"><input class="field" style="flex:1" value="星" placeholder="测试关键词"><button class="btn" data-action="snack" data-msg="测试完成：搜索失败（ruleSearch 为空）">测试</button></div></div>
+  <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:8px">编辑规则</div><div class="muted">支持只读查看 ruleSearch / ruleBookInfo / ruleToc / ruleContent；高级模式可编辑原始 JSON。</div><button class="btn outline block" style="margin-top:10px" data-action="snack" data-msg="打开高级 JSON 编辑（演示）">高级编辑</button></div></div>`;}
+function screenGroups(){return `${subbar('分组管理',`<button class="icon-btn" data-action="snack" data-msg="新建分组对话框（演示）">${icon('plus')}</button>`)}
+  <div class="content"><div class="list-card">${['默认','玄幻','文学','科幻','未分组'].map((g,i)=>`<div class="list-item"><div class="li-icon">${icon('tag')}</div><div class="li-body"><div class="li-title">${g}</div><div class="li-sub">${[4,1,2,1,0][i]} 本书</div></div><button class="icon-btn small" data-action="snack" data-msg="重命名分组（演示）">${icon('edit',18)}</button><button class="icon-btn small" data-action="snack" data-msg="删除分组需确认，书籍将回到未分组">${icon('trash',18)}</button></div>`).join('')}</div>
+  <button class="btn tonal block" data-action="snack" data-msg="新建分组对话框（演示）">${icon('plus',18)}新建分组</button><div class="tiny" style="margin-top:10px">删除分组不会删除书籍，书籍会回到「未分组」。</div></div>`;}
+function ruleScreen(kind){const data={
+  replace:{title:'替换净化',items:[['广告关键词过滤','正则 · 正文','替换为 ""',true],['错别字修正','文本 · 全部','结巴 → 结巴？',true],['屏蔽词清理','正则 · 正文','替换为 ""',false]]},
+  txt:{title:'TXT 目录规则',items:[['默认目录规则','第[零一二三四五六七八九十百千万0-9]+章.*','匹配常见章节标题',true],['卷章混合规则','第.*卷.*章.*','匹配卷+章标题',false]]},
+  dict:{title:'字典规则',items:[['汉典','https://www.zdic.net/hans/{{key}}','取字/释义',true],['百科','https://baike.example/{{key}}','百科摘要',false]]}
+}[kind];
+return `${subbar(data.title,`<button class="icon-btn" data-action="snack" data-msg="新建规则（演示）">${icon('plus')}</button><button class="icon-btn" data-action="sheet" data-sheet="ruleMore">${icon('more')}</button>`)}
+<div class="content"><div class="chips"><button class="chip active">全部</button><button class="chip">已启用</button><button class="chip">已停用</button></div>
+${data.items.map(it=>`<div class="source-card"><div class="source-head"><div style="flex:1;min-width:0"><div class="source-name">${it[0]}</div><div class="muted">${it[1]}</div><div class="tiny">${it[2]}</div></div><button class="switch ${it[3]?'on':''}" data-action="toggle" data-msg="规则开关已切换（演示）"></button></div><div class="source-actions"><button class="mini-btn" data-action="snack" data-msg="编辑规则（演示）">编辑</button><button class="mini-btn" data-action="snack" data-msg="已测试规则（演示）">测试</button></div></div>`).join('')}
+<button class="btn tonal block" data-action="snack" data-msg="局部导入 / 导出（演示）">${icon('plus',18)}新建或导入</button></div>`;}
+function screenAppearance(){return `${subbar('外观与阅读')}<div class="content">
+  <div class="list-card"><div class="list-item"><div class="li-body"><div class="li-title">显示首页</div><div class="li-sub">底栏第 4 页；关闭后底栏保留 4 项</div></div><button class="switch ${state.showHome?'on':''}" data-action="toggleHome"></button></div></div>
+  <div class="section-label">主题模式</div><div class="card"><div class="seg" style="margin:0">${['跟随系统','浅色','深色'].map(m=>`<button class="${state.themeMode===m?'active':''}" data-action="themeMode" data-mode="${m}">${m}</button>`).join('')}</div><div class="tiny" style="margin-top:10px">Android 12+ 可由 Material You 动态取色覆盖 UI 壳；阅读正文主题独立。</div></div>
+  <div class="section-label">强调色</div><div class="card"><div class="chips" style="padding:0">${['默认蓝','动态色','暖棕','青绿','紫'].map((c,i)=>`<button class="chip ${i===0?'active':''}" data-action="snack" data-msg="强调色：${c}（演示）">${c}</button>`).join('')}</div></div>
+  <div class="section-label">字体与动效</div><div class="list-card"><button class="list-item" data-action="go" data-screen="reader"><div class="li-body"><div class="li-title">阅读字号与排版</div><div class="li-sub">字体、字号、行距、段距与缩进</div></div><span class="chev">${icon('arrow',18)}</span></button><div class="list-item"><div class="li-body"><div class="li-title">减少动态效果</div><div class="li-sub">关闭非必要位移动画</div></div><button class="switch" data-action="toggle" data-msg="减少动态效果已切换（演示）"></button></div></div>
+  <button class="btn text" data-action="snack" data-msg="已恢复默认外观（演示）">恢复默认外观</button></div>`;}
+function screenSync(){return `${subbar('同步与备份')}<div class="content">
+  <div class="card"><div style="font-size:15px;font-weight:600;margin-bottom:10px">WebDAV 配置</div><input class="field" placeholder="服务器地址 https://…" style="margin-bottom:8px"><input class="field" placeholder="账号" style="margin-bottom:8px"><input class="field" placeholder="密码 / 应用专用密码" style="margin-bottom:10px"><button class="btn tonal" data-action="snack" data-msg="连接成功（演示）">测试连接</button></div>
+  <div class="section-label">同步范围</div><div class="list-card">${['阅读进度','书源','书架','订阅','替换净化'].map((x,i)=>`<div class="list-item"><div class="li-body"><div class="li-title">${x}</div></div><button class="switch ${i<2?'on':''}" data-action="toggle" data-msg="${x}同步已切换（演示）"></button></div>`).join('')}</div>
+  <button class="btn block" data-action="snack" data-msg="开始同步…（演示）">立即同步</button><div class="tiny" style="text-align:center;margin:8px 0 16px">上次同步：尚未同步</div>
+  <div class="section-label">本地备份</div><div class="btn-row"><button class="btn outline" data-action="snack" data-msg="导出备份文件（演示）">导出备份</button><button class="btn outline" data-action="snack" data-msg="选择备份文件恢复（演示）">从文件恢复</button></div><div class="tiny" style="margin-top:10px">同步凭据仅保存在应用私有存储。</div></div>`;}
+function screenAbout(){return `${subbar('关于')}<div class="content"><div class="card" style="text-align:center;padding:26px 14px"><div style="width:72px;height:72px;border-radius:20px;background:#1f2a3a;color:#fff;display:grid;place-items:center;margin:0 auto 12px;font-weight:800;font-size:22px">阅</div><div style="font-size:19px;font-weight:700">星阅</div><div class="tiny" style="margin-top:4px">Alpha v0.1.0（MD3 重设计预览）</div></div><div class="list-card">${['更新日志','开源许可（GPL-3.0-or-later）','隐私说明：统计仅本地保存，不上传','检查更新'].map(x=>`<button class="list-item" data-action="snack" data-msg="${x}（演示）"><div class="li-body"><div class="li-title">${x.split('：')[0]}</div></div><span class="chev">${icon('arrow',18)}</span></button>`).join('')}</div><div class="tiny" style="text-align:center">不内置任何书源与书籍内容</div></div>`;}
+function screenSearch(){return `${subbar('搜索')}<div class="content"><div class="query-row"><div class="searchbar" style="flex:1"><span>${icon('search',20)}</span><input id="searchInput" placeholder="搜索书名、作者或关键词" value="剑来"></div><button class="btn text" data-action="doSearch">搜索</button></div><div class="chips"><button class="chip active">全部书源</button><button class="chip">仅书架</button><button class="chip">当前分组</button></div>
+  <div class="section-label">搜索历史 <button class="btn text" data-action="snack" data-msg="搜索历史已清空（演示）">清空</button></div><div class="chips">${['剑来','诡秘之主','三体','江湖'].map(k=>`<button class="chip" data-action="snack" data-msg="搜索：${k}">${k}</button>`).join('')}</div>
+  <div id="searchResults" style="display:none"><div class="section-label">在线 · 3 条 <span class="tiny">成功 1 源 / 失败 0 源 · 820 ms</span></div>${BOOKS.slice(1,4).map(b=>`<div class="book-row" data-action="go" data-screen="detail"><div class="cover ${b.cover}">${b.title.slice(0,3)}</div><div class="book-meta"><div class="name">${b.title}</div><div class="author">${b.author} · 示例书源</div><div class="latest">${b.latest}</div></div></div>`).join('')}</div>
+  <div id="searchEmpty" class="card tonal"><div class="empty" style="padding:18px 8px"><div class="face">⌕</div><div class="empty-title">输入关键词开始搜索</div><div class="empty-sub">默认搜索所有已启用书源；可切换为仅书架。</div></div></div></div>`;}
+function screenDetail(){return `${subbar('剑来',`<button class="icon-btn" data-action="sheet" data-sheet="detailMore">${icon('more')}</button>`)}
+  <div class="content"><div style="display:flex;gap:14px;margin-bottom:14px"><div class="cover c2" style="width:96px;height:136px;border-radius:12px;font-size:18px">剑来</div><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:700;line-height:1.25">剑来</div><div class="muted" style="margin:4px 0 6px">烽火戏诸侯 · 玄幻</div><div class="status-tags"><span class="tag ok">连载</span><span class="tag">约 680 万字</span><span class="tag">示例书源</span></div><div class="tiny" style="margin-top:8px">最新：第 1041 章 · 风过肩头</div></div></div>
+  <div class="btn-row" style="margin-bottom:14px"><button class="btn" style="flex:1" data-action="snack" data-msg="已加入书架，可点击「开始阅读」">${icon('plus',18)}加入书架</button><button class="btn tonal" data-action="sheet" data-sheet="sourceSwitch">${icon('refresh',18)}换源</button></div>
+  <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:5px">简介</div><div class="intro">大千世界，无奇不有。少年陈平安从泥瓶巷走出，带着一柄旧剑与一壶酒，走向山外青山。这里有练气士、有剑仙、有江湖与庙堂，也有一个人一步步成为自己的过程。</div></div>
+  <button class="list-item" style="width:100%;background:var(--surface-low);border-radius:16px;margin-bottom:12px" data-action="go" data-screen="reader"><div class="li-icon">${icon('list')}</div><div class="li-body"><div class="li-title">目录 · 共 1041 章</div><div class="li-sub">第 1041 章 · 风过肩头</div></div><span class="chev">${icon('arrow',18)}</span></button>
+  <div class="card tonal"><div class="tiny">书源：示例书源（可切换）；详情、目录与正文均由书源规则解析。</div></div></div>`;}
+function screenReader(){
+  const dark=state.readerTheme==='dark';
+  return `<div class="reader ${state.readerTheme}">
+    <div class="reader-text" data-action="readerToggle" style="font-size:${state.font}px">${state.readerChrome?'':''}
+      <h3>第 3 章 · 归途</h3>
+      <p>夜色像一块浸了水的旧布，慢慢压下来。远处的灯火被风吹得忽明忽暗，像有人在黑暗里反复擦亮火柴。</p>
+      <p>他沿着河岸往前走，鞋底踩过潮湿的石板，发出轻微的声响。走了很久，才看见渡口边停着一条小船，船头挂着一盏没有点燃的灯。</p>
+      <p>“要过河吗？”船上的人问。声音不高，却清清楚楚地穿过风声，落进耳朵里。</p>
+      <p>他停下脚步，抬头看了一眼灰蒙蒙的天。雨还没有落下来，风里已经带着水汽，像一段尚未开始的告别。</p>
+      <p>很多年以后，他仍然记得这个夜晚：河面很宽，船很小，而世界安静得只剩下水声。</p>
+    </div>
+    ${state.readerChrome?`<div class="reader-chrome-top" onclick="event.stopPropagation()"><button class="rbtn" data-action="go" data-screen="shelf">${icon('back',24)}</button><div class="rt"><b>星阅示例书</b><span>第 3/3 章 · 归途</span></div><button class="rbtn" data-action="sheet" data-sheet="readerMore">${icon('more',22)}</button></div>
+    <div class="reader-bottom" onclick="event.stopPropagation()"><div class="rline"><span>100%</span><div class="rprogress"><i style="width:100%"></i></div><span>第 3/3 章</span></div><div class="rtools"><button class="rtool" data-action="sheet" data-sheet="toc" title="目录">${icon('list',22)}</button><button class="rtool" data-action="sheet" data-sheet="notes" title="书签/笔记">${icon('bookmark',22)}</button><button class="rtool" data-action="sheet" data-sheet="readerSearch" title="书内搜索">${icon('search',22)}</button><button class="rtool" data-action="sheet" data-sheet="readerMore" title="替换/刷新">${icon('refresh',22)}</button><button class="rtool" data-action="sheet" data-sheet="readerSettings" title="阅读设置">Aa</button></div></div>`:`<div class="tap-hint">点击屏幕中间呼出工具栏</div>`}
+  </div>`;
+}
+function render(){
+  const el=document.getElementById('app');
+  el.innerHTML=`<div class="screen">${statusSpace()}${renderScreen()}</div>`;
+  document.getElementById('statusbar').className='statusbar'+(state.screen==='reader'&&state.readerTheme==='dark'?' light':'');
+  renderNav(); renderSheet(); renderDialog(); bindScreenExtras();
+}
+function statusSpace(){return `<div style="height:30px;flex:0 0 30px"></div>`;}
+function renderScreen(){
+  switch(state.screen){
+    case 'shelf':return screenShelf()+navHtml();
+    case 'discover':return screenDiscover()+navHtml();
+    case 'subscribe':return screenSubscribe()+navHtml();
+    case 'home':return screenHome()+navHtml();
+    case 'mine':return screenMine()+navHtml();
+    case 'search':return screenSearch();
+    case 'explore':return screenExplore();
+    case 'detail':return screenDetail();
+    case 'reader':return screenReader();
+    case 'sources':return screenSources();
+    case 'sourceDetail':return screenSourceDetail();
+    case 'articles':return screenArticles();
+    case 'article':return screenArticle();
+    case 'stats':return screenStats();
+    case 'groups':return screenGroups();
+    case 'replace':return ruleScreen('replace');
+    case 'txt':return ruleScreen('txt');
+    case 'dict':return ruleScreen('dict');
+    case 'appearance':return screenAppearance();
+    case 'sync':return screenSync();
+    case 'about':return screenAbout();
+    default:return screenShelf()+navHtml();
+  }
+}
+function renderNav(){
+  document.querySelectorAll('.rail button').forEach(b=>{
+    const active=b.dataset.screen===state.screen && ((b.dataset.sheet&&b.dataset.sheet===state.sheet)||(!b.dataset.sheet&&!state.sheet));
+    b.classList.toggle('active',active);
+  });
+}
+function renderDialog(){
+  const old=document.querySelector('.dialog-wrap'); if(old) old.remove();
+  if(!state.dialog) return;
+  const el=document.createElement('div'); el.className='dialog-wrap';
+  const texts={deleteSource:['删除书源？','删除后不可恢复；已下载内容不受影响。','删除','sourceDeleteConfirm'],pasteJson:['粘贴书源 JSON','支持数组或 {"bookSource":[...]}；导入后可在列表逐条管理。','导入','pasteJsonConfirm'],deleteBook:['删除书籍？','将从书架移除，本地源文件不会被删除。','删除','closeDialog']};
+  const d=texts[state.dialog]||texts.deleteBook;
+  el.innerHTML=`<div class="dialog"><h3>${d[0]}</h3><p>${d[1]}</p>${state.dialog==='pasteJson'?`<textarea class="textarea" style="min-height:120px;margin-bottom:10px" placeholder='[{"bookSourceUrl":"https://…","bookSourceName":"我的书源"}]'></textarea>`:''}<div class="dialog-actions"><button class="btn text" data-action="closeDialog">取消</button><button class="btn ${state.dialog==='pasteJson'?'':'danger'}" data-action="${d[3]}">${d[2]}</button></div></div>`;
+  document.getElementById('phone').appendChild(el);
+}
+function bindScreenExtras(){
+  const input=document.getElementById('searchInput');
+  if(input){input.addEventListener('keydown',e=>{if(e.key==='Enter'){document.getElementById('searchResults').style.display='block';document.getElementById('searchEmpty').style.display='none';}});}
+}
+// ---------- sheets ----------
+function sheetHtml(){
+  const s=state.sheet; if(!s) return '';
+  const item=(iconName,title,sub,action,extra='')=>`<button class="sheet-item" data-action="${action}" ${extra}><span class="si-icon">${icon(iconName,22)}</span><span class="si-body"><span class="si-title" style="display:block">${title}</span>${sub?`<span class="si-sub" style="display:block">${sub}</span>`:''}</span></button>`;
+  const handle='<div class="sheet-handle"></div>';
+  if(s==='shelfMore') return handle+'<div class="sheet-title">书架</div>'+
+    item('cloud','远程书籍','连接 WebDAV 远程书库','sheetAction','data-next="remote"')+
+    item('file','添加本地','从文件选择器导入 TXT / EPUB','sheetAction','data-next="addLocal"')+
+    item('refresh','更新目录','批量更新在线书籍目录与未读角标','sheetAction','data-next="update"')+
+    item('layout','布局设置','列表 / 网格、列数、封面与排序','sheetAction','data-next="layout"')+
+    item('tag','分组管理','新建、重命名、排序与删除分组','sheetAction','data-next="groups"')+
+    item('link','添加网址','输入书籍详情页 URL 解析入库','sheetAction','data-next="addUrl"')+
+    item('check','选择模式','批量分组、缓存或删除书籍','sheetAction','data-next="select"')+
+    item('sliders','书架管理','刷新时机、点击行为与显示项','sheetAction','data-next="shelfManage"');
+  if(s==='layout') return handle+'<div class="sheet-title">布局设置</div>'+
+    `<div class="opt-row"><span class="opt-label">视图模式</span><div class="opt-choices"><button class="choice ${state.layout==='list'?'active':''}" data-action="setLayout" data-layout="list">列表</button><button class="choice ${state.layout==='grid'?'active':''}" data-action="setLayout" data-layout="grid">网格</button></div></div>`+
+    `<div class="opt-row"><span class="opt-label">网格列数</span><div class="opt-choices">${[2,3,4].map(n=>`<button class="choice ${n===3?'active':''}" data-action="snack" data-msg="网格列数：${n}（演示）">${n} 列</button>`).join('')}</div></div>`+
+    `<div class="opt-row"><span class="opt-label">封面比例</span><div class="opt-choices">${['3:4','2:3','1:1'].map((n,i)=>`<button class="choice ${i===0?'active':''}" data-action="snack" data-msg="封面比例：${n}（演示）">${n}</button>`).join('')}</div></div>`+
+    `<div class="opt-row"><span class="opt-label">排序</span><div class="opt-choices">${['最近阅读','添加时间','书名','作者','更新'].map((n,i)=>`<button class="choice ${i===0?'active':''}" data-action="snack" data-msg="排序：${n}（演示）">${n}</button>`).join('')}</div></div>`+
+    `<div class="list-item" style="padding-left:12px"><div class="li-body"><div class="li-title">显示继续阅读卡</div></div><button class="switch on" data-action="toggle" data-msg="继续阅读卡已切换（演示）"></button></div>`+
+    `<div class="list-item" style="padding-left:12px"><div class="li-body"><div class="li-title">显示未读角标</div></div><button class="switch on" data-action="toggle" data-msg="未读角标已切换（演示）"></button></div>`+
+    `<div style="padding:10px 10px 2px"><button class="btn tonal block" data-action="closeSheet">完成</button></div>`;
+  if(s==='discoverFilter') {const opts=['全部','登录书源 🔒','发现规则为空','发现失效','快速书源 ⚡','视频','搜索链接规则为空','搜索失效'];return handle+'<div class="sheet-title">发现状态筛选</div>'+opts.map(o=>`<button class="sheet-item" data-action="setDiscoverFilter" data-filter="${o.replace(' 🔒','').replace(' ⚡','')}"><span class="si-icon">${o==='全部'?icon('check'):''}</span><span class="si-body"><span class="si-title" style="display:block">${o}</span></span>${state.discoverFilter===o.replace(' 🔒','').replace(' ⚡','')?`<span class="check">${icon('check',20)}</span>`:''}</button>`).join('');}
+  if(s==='sourcesMore') return handle+'<div class="sheet-title">书源管理</div>'+
+    item('file','本地导入','选择 .json / .txt 书源文件','sheetAction','data-next="importWays"')+
+    item('link','网络导入','粘贴书源 JSON 链接导入','sheetAction','data-next="networkImport"')+
+    item('grid','二维码导入','扫描或选择二维码图片','sheetAction','data-next="qrImport"')+
+    item('edit','粘贴 JSON','直接粘贴 Legado 书源 JSON','sheetAction','data-next="pasteJson"')+
+    item('tag','分组管理','书源分组与排序','sheetAction','data-next="groupManage"')+
+    item('sliders','排序方式','手动 / 智能 / 名称 / 地址 / 更新时间','sheetAction','data-next="sort"')+
+    item('check','批量启用/停用','作用于当前筛选结果','sheetAction','data-next="batchToggle"')+
+    item('trash','清理失效书源','删除搜索与发现均失效的源','sheetAction','data-next="cleanInvalid"');
+  if(s==='importWays') return handle+'<div class="sheet-title">导入书源</div>'+
+    item('file','本地导入','从文件选择器选择书源文件','sheetAction','data-next="addLocal"')+
+    item('link','网络导入','粘贴 JSON 链接后下载解析','sheetAction','data-next="networkImport"')+
+    item('grid','二维码导入','扫描或识别二维码中的链接','sheetAction','data-next="qrImport"')+
+    item('edit','粘贴 JSON','核对后批量导入','sheetAction','data-next="pasteJson"');
+  if(s==='subscribeMenu') return handle+'<div class="sheet-title">订阅</div>'+
+    item('refresh','刷新全部','更新所有订阅源文章','sheetAction','data-next="refreshSubs"')+
+    item('tag','管理分组','新建与调整订阅分组','sheetAction','data-next="subGroups"')+
+    item('file','导入 OPML','从文件导入订阅列表','sheetAction','data-next="opmlIn"')+
+    item('cloud','导出 OPML','导出为 OPML 文件','sheetAction','data-next="opmlOut"');
+  if(s==='statsRange') return handle+'<div class="sheet-title">统计周期</div>'+['最近 7 天','最近 30 天','全部'].map((x,i)=>`<button class="sheet-item" data-action="closeSheet"><span class="si-icon"></span><span class="si-body"><span class="si-title" style="display:block">${x}</span></span>${i===0?`<span class="check">${icon('check',20)}</span>`:''}</button>`).join('');
+  if(s==='ruleMore') return handle+'<div class="sheet-title">规则</div>'+item('plus','新建规则','','sheetAction','data-next="ruleNew"')+item('file','本地导入','','sheetAction','data-next="ruleIn"')+item('cloud','导出规则','','sheetAction','data-next="ruleOut"')+item('refresh','排序与批量启停','','sheetAction','data-next="ruleSort"');
+  if(s==='detailMore') return handle+'<div class="sheet-title">书籍操作</div>'+item('refresh','换源','从可用书源重新匹配','sheetAction','data-next="sourceSwitch"')+item('refresh','刷新详情','重新拉取书籍信息','sheetAction','data-next="detailRefresh"')+item('link','分享','复制链接或系统分享','sheetAction','data-next="share"')+item('check','允许更新','允许书架自动更新目录','sheetAction','data-next="allowUpdate"')+item('trash','从书架移除','不会删除本地源文件','sheetAction','data-next="deleteBook"');
+  if(s==='sourceSwitch') return handle+'<div class="sheet-title">换源 · 3 个结果</div>'+item('book','示例书源','最新章节一致 · 搜索成功','sheetAction','data-next="pickSource"')+item('book','笔趣阁（示例）','目录 1041 章 · 较快','sheetAction','data-next="pickSource"')+item('book','轻小说（示例）','需登录 · 未启用','sheetAction','data-next="pickSource"');
+  if(s==='readerMore') return handle+'<div class="sheet-title">当前章</div>'+item('refresh','刷新正文','重新抓取当前章并清除缓存','sheetAction','data-next="readerRefresh"')+item('refresh','换源','切换书籍来源','sheetAction','data-next="sourceSwitch"')+item('refresh','净化规则','打开替换净化设置','sheetAction','data-next="replace"')+item('link','分享','复制当前章链接','sheetAction','data-next="share"');
+  if(s==='readerSettings'){const themes=[['paper','纸张'],['sepia','护眼'],['dark','深色']];return handle+'<div class="sheet-title">阅读设置</div>'+
+    `<div class="opt-row"><span class="opt-label">主题</span><div class="opt-choices">${themes.map(t=>`<button class="choice ${state.readerTheme===t[0]?'active':''}" data-action="readerTheme" data-theme="${t[0]}">${t[1]}</button>`).join('')}</div></div>`+
+    `<div class="opt-row"><span class="opt-label">字号</span><div class="opt-choices"><button class="choice" data-action="fontMinus">A−</button><span class="choice" style="pointer-events:none">${state.font}px</span><button class="choice" data-action="fontPlus">A+</button></div></div>`+
+    `<div class="opt-row"><span class="opt-label">行距</span><div class="opt-choices">${['1.4','1.6','1.8','2.0'].map((x,i)=>`<button class="choice ${i===2?'active':''}" data-action="snack" data-msg="行距：${x}（演示）">${x}</button>`).join('')}</div></div>`+
+    `<div class="opt-row"><span class="opt-label">段距</span><div class="opt-choices">${['0.5','0.8','1.0'].map((x,i)=>`<button class="choice ${i===1?'active':''}" data-action="snack" data-msg="段距：${x}em（演示）">${x}</button>`).join('')}</div></div>`+
+    `<div class="opt-row"><span class="opt-label">首行缩进</span><div class="opt-choices">${['0','1em','2em'].map((x,i)=>`<button class="choice ${i===2?'active':''}" data-action="snack" data-msg="首行缩进：${x}（演示）">${x}</button>`).join('')}</div></div>`+
+    `<div class="opt-row"><span class="opt-label">翻页模式</span><div class="opt-choices">${['点击翻页','滑动翻页','滚动'].map((x,i)=>`<button class="choice ${i===0?'active':''}" data-action="snack" data-msg="翻页模式：${x}（演示）">${x}</button>`).join('')}</div></div>`+
+    `<div class="list-item" style="padding-left:12px"><div class="li-body"><div class="li-title">音量键翻页</div></div><button class="switch" data-action="toggle" data-msg="音量键翻页已切换（演示）"></button></div>`+
+    `<div class="btn-row" style="padding:10px 10px 2px"><button class="btn tonal" style="flex:1" data-action="snack" data-msg="已恢复默认阅读设置（演示）">恢复默认</button><button class="btn" style="flex:1" data-action="closeSheet">完成</button></div>`;}
+  if(s==='toc'){return handle+'<div class="sheet-title">目录 · 共 3 章</div>'+['第 1 章 · 雨夜','第 2 章 · 渡口','第 3 章 · 归途'].map((c,i)=>`<button class="sheet-item" data-action="pickChapter" data-msg="已跳到 ${c}"><span class="si-icon">${i===2?'●':''}</span><span class="si-body"><span class="si-title" style="display:block">${c}</span></span>${i===2?`<span class="check">${icon('check',20)}</span>`:''}</button>`).join('');}
+  if(s==='notes') return handle+`<div class="sheet-title">书签与笔记</div><div class="seg" style="margin:4px 10px 10px"><button class="${state.notesTab==='书签'?'active':''}" data-action="notesTab" data-tab="书签">书签</button><button class="${state.notesTab==='笔记'?'active':''}" data-action="notesTab" data-tab="笔记">笔记</button></div>`+(state.notesTab==='书签'?['第 1 章 · 22% · 雨落下来之前','第 3 章 · 80% · 渡口的风'].map(x=>`<button class="sheet-item" data-action="pickChapter" data-msg="已跳到书签位置"><span class="si-icon">${icon('bookmark',20)}</span><span class="si-body"><span class="si-title" style="display:block">${x}</span></span></button>`).join(''):`<div class="empty"><div class="face">✎</div><div class="empty-title">还没有笔记</div><div class="empty-sub">长按正文文字可添加笔记与高亮（1b 后段）。</div></div>`);
+  if(s==='readerSearch') return handle+'<div class="sheet-title">书内搜索</div><div style="padding:0 12px 10px"><input class="field" id="readerSearchInput" placeholder="输入关键词，如：渡口"><div class="btn-row" style="margin-top:8px"><button class="btn tonal" style="flex:1" data-action="snack" data-msg="找到 2 处：第 3 章 · 渡口边停着一条小船">搜索</button><button class="btn outline" data-action="closeSheet">取消</button></div></div>';
+  if(s==='pasteJson') return handle+'<div class="sheet-title">粘贴书源 JSON</div><div style="padding:0 12px"><textarea class="textarea" id="pasteBox" placeholder=\'[{"bookSourceUrl":"https://example.invalid","bookSourceName":"示例书源"}]\'></textarea><div class="btn-row" style="margin-top:10px"><button class="btn" style="flex:1" data-action="pasteImport">导入</button><button class="btn outline" data-action="closeSheet">取消</button></div><div class="tiny" style="margin-top:8px">支持数组或 {"bookSource":[...]}；不会内置书源。</div></div>';
+  if(s==='networkImport') return handle+'<div class="sheet-title">网络导入</div><div style="padding:0 12px"><input class="field" id="netUrl" placeholder="https://example.com/sources.json"><div class="btn-row" style="margin-top:10px"><button class="btn" style="flex:1" data-action="networkImport">下载并导入</button><button class="btn outline" data-action="closeSheet">取消</button></div></div>';
+  return '';
+}
+function renderSheet(){
+  const el=document.getElementById('sheet'), sc=document.getElementById('scrim');
+  const html=sheetHtml();
+  if(state.sheet){el.innerHTML=html;el.classList.add('show');sc.classList.add('show');}
+  else{el.classList.remove('show');sc.classList.remove('show');setTimeout(()=>{if(!state.sheet)el.innerHTML='';},220);}
+}
+function closeSheet(){state.sheet=null;render();}
+function snack(msg,actionLabel=''){
+  const el=document.getElementById('snackbar'),t=document.getElementById('snackText'),a=document.getElementById('snackAct');
+  t.textContent=msg;a.hidden=!actionLabel;a.textContent=actionLabel;
+  el.classList.add('show');clearTimeout(snack._t);snack._t=setTimeout(()=>el.classList.remove('show'),2600);
+}
+function go(screen,sheet=null){state.screen=screen;state.sheet=sheet;state.dialog=null;render();}
+// ---------- global clicks ----------
+document.addEventListener('click',e=>{
+  const rail=e.target.closest('.rail button'); if(rail){go(rail.dataset.screen,rail.dataset.sheet||null);return;}
+  if(e.target.id==='scrim'){closeSheet();return;}
+  const act=e.target.closest('[data-action]'); if(!act) return;
+  const a=act.dataset.action;
+  if(a==='tab'){go(act.dataset.tab);return;}
+  if(a==='go'){go(act.dataset.screen);return;}
+  if(a==='back'){const map={search:'shelf',explore:'discover',detail:'shelf',sources:'mine',sourceDetail:'sources',articles:'subscribe',article:'articles',stats:'home',groups:'shelf',replace:'mine',txt:'mine',dict:'mine',appearance:'mine',sync:'mine',about:'mine',reader:'shelf'};go(map[state.screen]||'shelf');return;}
+  if(a==='sheet'){state.sheet=act.dataset.sheet;render();return;}
+  if(a==='closeSheet'){closeSheet();return;}
+  if(a==='closeDialog'){state.dialog=null;render();return;}
+  if(a==='snack'){snack(act.dataset.msg||'完成');return;}
+  if(a==='toggle'||a==='toggleHome'){if(a==='toggleHome'){state.showHome=!state.showHome;if(!state.showHome&&state.screen==='home'){state.screen='shelf';}render();snack(state.showHome?'首页已显示':'首页已隐藏，底栏保留 4 项');}else{act.classList.toggle('on');snack(act.dataset.msg||'已切换');}return;}
+  if(a==='shelfGroup'){state.shelfGroup=act.dataset.group;render();return;}
+  if(a==='accordion'){const item=act.closest('.discover-item');const body=item.querySelector('.acc-body');const open=body.style.display==='flex';body.style.display=open?'none':'flex';return;}
+  if(a==='setLayout'){state.layout=act.dataset.layout;state.sheet=null;render();snack('书架布局已切换为：'+(state.layout==='list'?'列表':'网格'));return;}
+  if(a==='setDiscoverFilter'){state.discoverFilter=act.dataset.filter;state.sheet=null;render();return;}
+  if(a==='sourceFilter'){state.sourceFilter=act.dataset.filter;render();return;}
+  if(a==='sourceToggle'){const s=state.sources[+act.dataset.idx];s.enabled=!s.enabled;s.tags=s.tags.filter(t=>t!=='已启用'&&t!=='已停用');s.tags.unshift(s.enabled?'已启用':'已停用');render();snack((s.enabled?'已启用':'已停用')+'：'+s.name);return;}
+  if(a==='sourceDelete'){state.deleteIdx=+act.dataset.idx;state.dialog='deleteSource';render();return;}
+  if(a==='sourceDeleteConfirm'){if(state.deleteIdx!=null){const s=state.sources[state.deleteIdx];state.sources.splice(state.deleteIdx,1);snack('已删除书源：'+s.name,'撤销');state.deleteIdx=null;}state.dialog=null;render();return;}
+  if(a==='pasteImport'){const val=(document.getElementById('pasteBox')||{}).value||'';state.sources.unshift({name:'新导入书源（演示）',url:'https://new-source.example',group:'未分组',enabled:true,tags:['已启用','待测试']});state.sheet=null;render();snack('导入完成：新增 1 / 更新 0 / 失败 0');return;}
+  if(a==='networkImport'){state.sheet=null;render();snack('网络导入完成：新增 1（演示）');return;}
+  if(a==='sheetAction'){const next=act.dataset.next;const map={layout:'layout',groups:'groups',remote:'remote',addLocal:'addLocal',update:'update',addUrl:'addUrl',select:'select',shelfManage:'shelfManage',importWays:'importWays',networkImport:'networkImport',qrImport:'qrImport',pasteJson:'pasteJson',groupManage:'groupManage',sort:'sort',batchToggle:'batchToggle',cleanInvalid:'cleanInvalid',refreshSubs:'refreshSubs',subGroups:'subGroups',opmlIn:'opmlIn',opmlOut:'opmlOut',ruleNew:'ruleNew',ruleIn:'ruleIn',ruleOut:'ruleOut',ruleSort:'ruleSort',sourceSwitch:'sourceSwitch',detailRefresh:'detailRefresh',share:'share',allowUpdate:'allowUpdate',deleteBook:'deleteBook',pickSource:'pickSource',readerRefresh:'readerRefresh',replace:'replace'};
+    if(next==='layout'){state.sheet='layout';render();return;}
+    if(next==='groups'||next==='groupManage'){state.sheet=null;state.screen='groups';render();return;}
+    if(next==='pasteJson'){state.sheet='pasteJson';render();return;}
+    if(next==='networkImport'){state.sheet='networkImport';render();return;}
+    if(next==='importWays'){state.sheet='importWays';render();return;}
+    if(next==='sourceSwitch'){state.sheet='sourceSwitch';render();return;}
+    if(next==='replace'){state.sheet=null;state.screen='replace';render();return;}
+    if(next==='deleteBook'){state.dialog='deleteBook';state.sheet=null;render();return;}
+    if(next==='pickSource'){state.sheet=null;render();snack('已切换书源并重新加载（演示）');return;}
+    if(next==='addLocal'||next==='qrImport'){state.sheet=null;render();snack('已打开系统文件/扫码入口（演示）');return;}
+    if(next==='select'){state.sheet=null;render();snack('已进入选择模式（演示）');return;}
+    state.sheet=null;render();snack('已执行：'+act.querySelector('.si-title')?.textContent||'完成');return;
+  }
+  if(a==='doSearch'){const res=document.getElementById('searchResults'), emp=document.getElementById('searchEmpty');if(res){res.style.display='block';emp.style.display='none';}return;}
+  if(a==='readerToggle'){state.readerChrome=!state.readerChrome;render();return;}
+  if(a==='readerTheme'){state.readerTheme=act.dataset.theme;render();return;}
+  if(a==='fontPlus'){state.font=Math.min(28,state.font+1);render();return;}
+  if(a==='fontMinus'){state.font=Math.max(13,state.font-1);render();return;}
+  if(a==='pickChapter'){state.sheet=null;render();snack(act.dataset.msg||'已跳转');return;}
+  if(a==='notesTab'){state.notesTab=act.dataset.tab;render();return;}
+  if(a==='themeMode'){state.themeMode=act.dataset.mode;render();snack('主题模式：'+state.themeMode+'（演示）');return;}
+  if(a==='articleFav'){state.articleFav=!state.articleFav;render();snack(state.articleFav?'已收藏文章':'已取消收藏');return;}
+});
+// click on reader middle also toggles chrome via tap-hint; reader-text has data-action
+render();
+</script>
+</body>
+</html>
