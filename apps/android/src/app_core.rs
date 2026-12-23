@@ -210,7 +210,7 @@ pub fn save_theme(storage: &Storage, name: &str) -> Result<RenderTheme, String> 
 pub fn settings_message(storage: Option<&Storage>, data_dir: &Path, theme: &str) -> String {
     let db = db_path(data_dir);
     let mut lines = vec![
-        format!("星阅 Android 最小壳 v{}（Phase 1a T19）", APP_VERSION),
+        format!("星阅 Android Alpha v{}（Phase 1a T19 壳）", APP_VERSION),
         format!("数据目录：{}", data_dir.display()),
         format!("数据库：{}", db.display()),
         format!("当前阅读主题：{}", theme),

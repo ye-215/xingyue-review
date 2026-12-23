@@ -1,11 +1,11 @@
-# XY-PLAN-004：Phase 1 迭代计划与任务拆解（1a 核心闭环；含 1b 预备）v1.2
+# XY-PLAN-004：Phase 1 迭代计划与任务拆解（1a 核心闭环；含 1b 预备）v1.3
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-PLAN-004 |
-| 版本 | v1.2（1a 状态回填 + UI 定稿/1.0 范围同步） |
-| 状态 | 执行中（1a 收尾：T01–T19 已实现，T19 待 K40 回传，T20/T21 待开始；UI 原型 v0.7 已定稿，1b 实现任务见 §7） |
-| 关联 | XY-PLAN-003 v1.3 §2.3；XY-OVERVIEW-001 v1.0；XY-DESIGN-001 v2.2 §3/§4/§8；XY-DESIGN-002 v0.2；XY-SPEC-001 v0.6；XY-SPEC-003 v1.2；XY-COMPAT-001 v0.4；`docs/design/ui-prototype-phase1b.html`（v0.7）；用户 2026-12-22「先以安卓端为主」、2026-12-23「RSS/阅读统计进 1.0、UI 以 v0.7 为准」 |
+| 版本 | v1.3（T20 构建与 Alpha APK 回填） |
+| 状态 | 执行中（1a 收尾：T01–T20 已实现，T19/T20 待 K40 验收回传，T21 待开始；UI 原型 v0.7 已定稿，1b 实现任务见 §7） |
+| 关联 | XY-PLAN-003 v1.3 §2.3；XY-OVERVIEW-001 v1.1；XY-DESIGN-001 v2.2 §3/§4/§8；XY-DESIGN-002 v0.2；XY-SPEC-001 v0.6；XY-SPEC-003 v1.2；XY-COMPAT-001 v0.4；XY-RUNBOOK-001 v0.1；XY-TEST-001 v0.1；`docs/design/ui-prototype-phase1b.html`（v0.7）；用户 2026-12-22「先以安卓端为主」、2026-12-23「RSS/阅读统计进 1.0、UI 以 v0.7 为准」 |
 
 ## 1. Phase 1a 目标与退出标准（G2a）
 
@@ -76,8 +76,8 @@
 | ID | 任务 | 产出 / 关键文件 | 依赖 | 完成定义（DoD） |
 |---|---|---|---|---|
 | T19 🟡 | Android Slint 壳（1a 最小，Android 优先；**已产出 `dist/星阅T19-shell.apk`，待 K40 真机验收回传**） | 基于 `spikes/s1-slint-android` 升级为 `apps/android`（或 `apps/mobile` + Android 构建脚本）：书架 / 阅读 / 搜索 / 书源导入 / 设置最小页；复用 S1 安全区/输入法/返回手势修复与 S3 基准；ViewModel 纯数据 | T05/T14/T18 | K40 可运行；阅读页完整、搜索输入法可弹出、返回手势按 S1 规则工作；主链路无阻断缺陷 |
-| T20 ⬜ | Android 构建与 alpha APK（未开始；构建脚本已具备出包能力，仍缺版本号/署名/NOTICE/RUNBOOK 与正式 alpha 打包） | `apps/android` 构建脚本（cargo-apk2 + NDK r30 + JDK 17 + debug 签名，沿用 Phase 0 流水线）；产物放入 `dist/`；版本号/署名/NOTICE | T19 | K40 覆盖安装/新装启动成功；APK 体积记录（目标 ≤25MB）；构建步骤写入 RUNBOOK 初稿 |
-| T21 ⬜ | 50 源冒烟与 G2a 评审（Android 真机 + Linux CLI；未开始，依赖 T20 与 K40 回传） | `docs/test/XY-TEST-001` 冒烟脚本/模板 + 报告；Linux CLI 跑 50 源离线/在线五链路，K40 APK 做导入/搜索/阅读主链路人工复核并截图；评审记录 | T20 | 50 源五链路报告产出；失败逐源归因（站点侧单列）；K40 主链路截图回传；G2a 结论写入索引 |
+| T20 🟡 | Android 构建与 alpha APK（**实现/构建完成，待 K40 安装确认**） | `apps/android/scripts/build-alpha.sh`（环境检查→release 构建→apksigner 验证→≤25MiB→复制 `dist/`→sha256/info）；版本 `0.1.0-alpha.1`；应用图标接入（墨底白书候选，自适应+各密度 mipmap，`res/`）；`NOTICE` 补字体/发行物说明；产物 `dist/星阅Alpha-v0.1.0-alpha.1-arm64.apk`（21,833,114 字节 / 20.82 MiB，sha256 `3346c086…`，debug 签名）；写 `XY-RUNBOOK-001 v0.1`、`XY-TEST-001 v0.1` 初稿 | T19 | 主机测试 10 通过、clippy 通过、release APK 构建/签名/清单校验通过；**待 K40 安装启动确认**后转 ✅；构建步骤写入 RUNBOOK |
+| T21 ⬜ | 50 源冒烟与 G2a 评审（Android 真机 + Linux CLI；未开始，依赖 T20 与 K40 回传；模板见 `XY-TEST-001 v0.1` §4/§5） | `docs/test/XY-TEST-001` 冒烟脚本/模板 + 报告；Linux CLI 跑 50 源离线/在线五链路，K40 APK 做导入/搜索/阅读主链路人工复核并截图；评审记录 | T20 | 50 源五链路报告产出；失败逐源归因（站点侧单列）；K40 主链路截图回传；G2a 结论写入索引 |
 
 ## 4. 周末检查点
 
@@ -105,7 +105,7 @@
 
 > 修订说明（v1.1，2026-12-22）：按用户「先以安卓端为主」，将 1a 交付目标从 Windows alpha 改为 Android alpha（K40），Windows 桌面壳移出 1a；任务 T02/T06/T19/T20/T21 与风险同步调整。
 
-- 本阶段必需文档：XY-SPEC-001 v0.6、XY-SPEC-003 v1.2、XY-PLAN-004 v1.2、XY-OVERVIEW-001 v1.0；后续产出 XY-TEST-001 初稿（T21）、XY-RUNBOOK-001 初稿（T20）。
+- 本阶段必需文档：XY-SPEC-001 v0.6、XY-SPEC-003 v1.2、XY-PLAN-004 v1.3、XY-OVERVIEW-001 v1.1、XY-RUNBOOK-001 v0.1（T20 产出）、XY-TEST-001 v0.1（T20 产出，供 T21 冒烟）。
 - 代码产物：`crates/xy-*`、`apps/android`（Android 优先）；Linux CLI 冒烟工具可选放 `tools/` 或 `crates/xy-cli`；Windows 桌面壳列入 1b backlog；不引入 AGPL 代码（`legado-rust-engine` 仅参考思想）。
 - 变更记录：任何范围变化同步 `00-项目文档总索引.md` §3/§6 与 G2a 评审表。
 
@@ -129,4 +129,5 @@
 |---|---|---|
 | 2026-12-22 | v1.0 | 初版 Phase 1 计划 |
 | 2026-12-22 | v1.1 | Android 优先修订：1a 目标改 Android alpha，Windows 移出 1a，任务/风险同步 |
+| 2026-12-23 | v1.3 | T20 回填：版本 `0.1.0-alpha.1`；新增 `apps/android/scripts/build-alpha.sh`、`res/` 图标资源、`NOTICE` 发行物说明；产出 `dist/星阅Alpha-v0.1.0-alpha.1-arm64.apk`（21,833,114 字节 / 20.82 MiB，sha256 `3346c086…`，apksigner 校验通过）；新增 `XY-RUNBOOK-001 v0.1`、`XY-TEST-001 v0.1`；T20 记 🟡（构建完成待 K40 安装），T21 仍 ⬜ | 项目负责人 |
 | 2026-12-23 | v1.2 | ① 状态回填：T19 已实现产出 APK 待 K40 回传（🟡），T20/T21 待开始（⬜）；② §1 排除清单更新：RSS/阅读统计进 1.0（1b 落地壳与基础、Phase 2 完善），UI 改版不在 1a；③ §6 文档版本更新；④ 新增 §7 1b 预备任务 T22–T28 与 §8 变更记录 |

@@ -14,7 +14,7 @@
 | 书源 | 粘贴 Legado 书源 JSON（数组或 `{"bookSource":[...]}`）调用 `Storage::import_book_sources_json`，显示 新增/更新/失败 与启用/总条数；提供「填入示例 JSON」按钮 | `xy-storage` |
 | 设置 | 版本、数据目录、数据库路径、书架/书源计数；阅读主题 paper / sepia / dark 写入 `app_settings.reader_theme`，若阅读会话存在则立即重绘当前页 | `xy-storage` + `xy-reader` |
 
-> **与 UI 原型的关系（2026-12-23）**：本壳是 Phase 1a 的最小壳（书架/阅读/搜索/书源/设置），只修缺陷，不在 1a 改版。用户确认的新版 UI 以 `docs/design/ui-prototype-phase1b.html` **v0.7** 与 `XY-DESIGN-002 v0.2` 为准（底栏 书架/发现/订阅/设置/首页、首页第 5 页可隐藏、书架默认列表+继续阅读卡、发现手风琴+状态筛选、分类书单、阅读页三主题），由 Phase 1b 任务 T22–T28（XY-PLAN-004 v1.2 §7）实现。
+> **与 UI 原型的关系（2026-12-23）**：本壳是 Phase 1a 的最小壳（书架/阅读/搜索/书源/设置），只修缺陷，不在 1a 改版。用户确认的新版 UI 以 `docs/design/ui-prototype-phase1b.html` **v0.7** 与 `XY-DESIGN-002 v0.2` 为准（底栏 书架/发现/订阅/设置/首页、首页第 5 页可隐藏、书架默认列表+继续阅读卡、发现手风琴+状态筛选、分类书单、阅读页三主题），由 Phase 1b 任务 T22–T28（XY-PLAN-004 v1.3 §7）实现。
 
 ## 2. 复用 S1 修复
 
@@ -36,6 +36,8 @@ apps/android/
 ├── Cargo.toml                  # 独立 workspace；slint 1.19.1 (backend-android-activity-06)、jni 0.22.5、核心 crates path
 ├── Cargo.lock                  # 本工程锁文件
 ├── build.rs                    # slint_build::compile("ui/app.slint")
+├── res/                        # Android 图标资源（自适应图标 + 各密度 mipmap；由 assets/icons/ink-book 导出）
+├── scripts/build-alpha.sh      # T20 Alpha 构建脚本（环境检查→构建→签名/体积校验→dist/归档+sha256）
 ├── ui/app.slint                # 5 页签 UI（不直接持有业务对象；只收纯数据 property/回调）
 ├── src/
 │   ├── app_core.rs             # UI 无关：示例书注册、书架行、书源导入、搜索装配、主题、NavState、ReaderSession、8 项主机测试
@@ -49,6 +51,10 @@ apps/android/
 - 页图渲染（`xy-render`）与排版在 UI 线程同步执行（当前单页约 3.8ms Linux release；K40 v2 实测光栅 P90 10.2ms），T19 1a 最小壳未引入独立渲染线程池/跨章预取（见 SPEC-003 v1.2 §7 待定）。
 
 ## 4. 构建（Linux 开发机，离线可用）
+
+**标准入口（T20 起）**：在仓库根执行 `bash apps/android/scripts/build-alpha.sh`。脚本自动设置下方环境、`cargo apk2 build --target aarch64-linux-android --lib --release`、`apksigner verify`、≤25MiB 检查，并输出 `dist/星阅Alpha-v<版本>-arm64.apk` + `.sha256` + `.info.txt`。版本号取自本目录 `Cargo.toml`（当前 `0.1.0-alpha.1`）。详见 `docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.1.md`。
+
+手动等价环境如下（脚本不可用时）：
 
 环境（沿用 Phase 0 S1 流水线）：
 
@@ -75,7 +81,10 @@ export CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android
 cargo apk2 build --target aarch64-linux-android --lib --release
 ```
 
-产物：`apps/android/target/release/apk/xingyue_android.apk`（**21,484,004 字节 / 约 20.5 MiB**，sha256 `def54f8884c954769a8a2bc80019c021940e8183498f40a7ab19747a9ab3a37b`，≤25MB 目标内）；交付副本：仓库根 `dist/星阅T19-shell.apk`（同一文件）。
+产物：`apps/android/target/release/apk/xingyue_android.apk`，由脚本复制到仓库根 `dist/`。
+
+- **T20 Alpha（当前）**：`dist/星阅Alpha-v0.1.0-alpha.1-arm64.apk`，21,833,114 字节 / 20.82 MiB，sha256 `3346c086695bea846afc2df37dbaf8df610e41738570cb7b94c233f9159bfa0b`；versionName `0.1.0-alpha.1` / versionCode 16777472；`application: label='星阅' icon='res/mipmap-anydpi-v26/ic_launcher.xml'`；minSdk 26 / targetSdk 35；debug 签名（内测）。
+- **T19 历史**：`dist/星阅T19-shell.apk`（21,484,004 字节 / 约 20.5 MiB，sha256 `def54f8884c954769a8a2bc80019c021940e8183498f40a7ab19747a9ab3a37b`）。
 
 > 依赖拉取需去掉 `CARGO_NET_OFFLINE=true`；当前依赖已在本地 cargo 缓存，可离线构建。
 
@@ -85,10 +94,10 @@ cargo apk2 build --target aarch64-linux-android --lib --release
 
 | 项目 | 命令 | 结果 |
 |---|---|---|
-| 主机单测 | `cargo test --lib`（本工程） | **10 passed**（`app_core` 8 + `UiContext` 2：主链路/返回/主题 + 导入/搜索前置） |
+| 主机单测 | `cargo test --lib`（本工程） | **10 passed**（T20 修改版本显示文案后复跑通过；`app_core` 8 + `UiContext` 2） |
 | 主机 clippy | `cargo clippy --all-targets --no-deps -- -D warnings` | 通过（0 warning） |
 | Android 交叉 check | `cargo check --lib --target aarch64-linux-android`（env 同上） | 通过 |
-| Android release 构建 | `cargo apk2 build --target aarch64-linux-android --lib --release` | 成功；`dist/星阅T19-shell.apk` 21,484,004 字节，sha256 `def54f8884c954769a8a2bc80019c021940e8183498f40a7ab19747a9ab3a37b`；apksigner v2/v3 验证通过 |
+| Android release 构建（T20） | `bash apps/android/scripts/build-alpha.sh` | 成功；`dist/星阅Alpha-v0.1.0-alpha.1-arm64.apk` 21,833,114 字节 / 20.82 MiB，sha256 `3346c086695bea846afc2df37dbaf8df610e41738570cb7b94c233f9159bfa0b`；apksigner 验证通过；清单 `label='星阅' icon='res/mipmap-anydpi-v26/ic_launcher.xml'`；T19 构建 21,484,004 字节 |
 | 根 workspace 回归 | `cargo test`（根 workspace，不含本独立工程） | **129 passed**（本轮未改动核心 crates） |
 
 真机（红米 K40）**尚未验证**：当前执行环境无 adb 且无真机连接。已生成单 APK + `PHASE1A-T19-DEVICE-CHECKLIST.md`，待用户一次安装回传截图/文字反馈；在回传前不宣称 K40 DoD 通过。
@@ -98,7 +107,7 @@ cargo apk2 build --target aarch64-linux-android --lib --release
 - 仅支持书架中的本地 TXT（示例书）；尚未实现 Android SAF 文件选择器与在线书详情/目录/正文加入书架（搜索仅展示结果列表，不落库/不打开在线书）。
 - 搜索依赖用户导入的 Legado 书源；内置示例书源为占位 URL（`example.invalid`），只用于验证导入链路，不产生真实结果。为兼容大量 HTTP 书源，manifest 开启 `uses_cleartext_traffic=true`。
 - 单字体：内嵌 `assets/fonts/XingYueTestSans.otf`（约 11MB，全字库测试字体，OFL），未做字体子集化/多字体回退；APK 体积目标 ≤25MB 在 T20 复核（若超限再换子集字体或压缩策略）。
-- 未接入应用图标（当前系统默认图标）；三张候选在 `assets/icons/`，T20 alpha APK 前定稿。
+- 应用图标：T20 起已接入 `res/`（自适应图标 + 传统 mipmap），当前采用「墨底白书」`assets/icons/xingyue-icon-ink-book.png` 导出；如需换 cream-gold / night-star 可替换 `res/` 后重跑构建脚本（待用户最终确认）。
 - 未包含 Phase 0 的测试/基准/本地 100MB/S5 探针页；S3 基准已由 T17 `xy-render` 与 Phase 0 验证（1080×2400 P90 ≤30ms），T19 阅读页直接复用该渲染器。
 - 排版在 UI 线程同步执行；切章首次排版在示例书规模下无可感知卡顿，大章/长书需后续移至排版线程池（SPEC-003 §7 已列待定）。
 - Android 返回键/IME 依赖 S1 的 Slint 行为，需 K40 实测确认；Demo 书源无真实搜索结果，核心搜索需用户提供可用书源。

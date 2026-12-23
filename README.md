@@ -2,9 +2,9 @@
 
 兼容 Legado 生态的跨平台原生阅读器：**Rust 核心 + Slint UI + 自研中文排版 + Material 3**，Android / Windows 双端，当前先以 Android 为主。
 
-> 当前状态（2026-12-23，文档重梳理后）：**Phase 1a「Android 核心闭环」收尾中**。Phase 0 已收口（G1 通过）；1a 核心 11 个 crate 已落地，`cargo test --workspace` **129 通过 / 0 失败**；**T19 Android 最小壳 `apps/android` 已实现并产出 `dist/星阅T19-shell.apk`（待 K40 真机验收回传，不虚报通过）**；T20 alpha APK、T21 50 源冒烟与 G2a 尚未开始。**UI 原型 v0.7 已定稿**（`docs/design/ui-prototype-phase1b.html`，12 屏看板 `assets/design/ui-prototype-phase1b-board.png`）：底栏「书架/发现/订阅/设置/首页」、首页为第 5 页且设置可关闭、书架默认列表+继续阅读卡、发现手风琴+状态筛选、分类书单、阅读页三主题；阅读页窄屏正文右侧空白已修复。已确认 **RSS/订阅与阅读统计进 1.0**；1b 按原型落地（PLAN-004 §7 T22–T28）。UI 现状与旧 Android 壳不同属预期：1a 保留旧五页签最小壳只修缺陷，新壳 1b 实现。XY-IR 规则引擎待定，项目完成后实施。
+> 当前状态（2026-12-23，T20 完成后）：**Phase 1a「Android 核心闭环」收尾中**。Phase 0 已收口（G1 通过）；1a 核心 11 个 crate 已落地，`cargo test --workspace` **129 通过 / 0 失败**；Android 壳主机测试 10 通过、clippy 通过。**T19** 最小壳 `dist/星阅T19-shell.apk` 待 K40 验收回传；**T20 Alpha APK 已构建**：`dist/星阅Alpha-v0.1.0-alpha.1-arm64.apk`（版本 `0.1.0-alpha.1`，21,833,114 字节 / 20.82 MiB，sha256 `3346c086…`，debug 签名，接入墨底白书自适应图标，可切换），构建脚本 `apps/android/scripts/build-alpha.sh`；**T20 待 K40 安装启动确认**；T21 50 源冒烟与 G2a 未开始。**UI 原型 v0.7 已定稿**（12 屏看板 `assets/design/ui-prototype-phase1b-board.png`），阅读页窄屏正文右侧空白已修复；已确认 **RSS/订阅与阅读统计进 1.0**，1b 按原型落地（PLAN-004 v1.3 §7 T22–T28）。XY-IR 规则引擎待定，项目完成后实施。
 
-完整状态与文档导航见 [XY-OVERVIEW-001 项目总览](docs/guide/XY-OVERVIEW-001_项目总览_架构流程与文档地图_v1.0.md)。
+完整状态与文档导航见 [XY-OVERVIEW-001 项目总览](docs/guide/XY-OVERVIEW-001_项目总览_架构流程与文档地图_v1.1.md)。
 
 ## 1. 定位（摘要）
 
@@ -21,12 +21,14 @@
 
 | 编号 | 文档 | 说明 |
 |---|---|---|
-| XY-OVERVIEW-001 | [项目总览：架构、流程与文档地图 v1.0](docs/guide/XY-OVERVIEW-001_项目总览_架构流程与文档地图_v1.0.md) | 一张图看懂定位/已确认决策、当前真实状态、代码与运行时架构、阶段/研发/UI/文档流程、文档地图、待决事项、后续步骤 |
+| XY-OVERVIEW-001 | [项目总览：架构、流程与文档地图 v1.1](docs/guide/XY-OVERVIEW-001_项目总览_架构流程与文档地图_v1.1.md) | 一张图看懂定位/已确认决策、当前真实状态、代码与运行时架构、阶段/研发/UI/文档流程、文档地图、待决事项、后续步骤 |
 | XY-DESIGN-001 | [设计文档 v2.2](docs/design/星阅跨平台阅读器-项目设计文档-v2.2.md) | 10 章 + 3 附录：竞品、兼容契约、架构、子系统、MD3、工程、性能/安全/许可、路线图、风险；v2.2 回填 RSS/统计进 1.0 与 UI v0.7 IA |
 | XY-DESIGN-002 | [UI 视觉与交互规范 v0.2](docs/design/XY-DESIGN-002_UI视觉与交互规范_v0.2.md) | 对齐原型 v0.7 的 Token/组件/页面规格（五页签、书架、发现、分类书单、订阅、首页/统计、阅读页三主题）、验收清单与待确认项（已定稿） |
 | UI 原型 | [Phase 1b 交互原型 v0.7](docs/design/ui-prototype-phase1b.html) · [12 屏看板](assets/design/ui-prototype-phase1b-board.png) | 交互事实源；单文件 HTML 可本地打开；已发布在线应用 |
 | XY-PLAN-003 | [项目流程与文档地图 v1.3](docs/plan/XY-PLAN-003_项目流程与文档地图_v1.3.md) | 阶段 0–4 步骤、门禁与横切流程；v1.3 同步 1.0 范围、UI 原型先行流程、文档重构流程与 Phase 1b UI 落地 |
-| XY-PLAN-004 | [Phase 1 迭代计划与任务拆解 v1.2](docs/plan/XY-PLAN-004_Phase1迭代计划与任务拆解_v1.2.md) | 1a 任务册（T01–T21）与 G2a 退出标准；v1.2 回填进度（T19 🟡、T20/T21 ⬜）并登记 1b 预备任务 T22–T28 |
+| XY-PLAN-004 | [Phase 1 迭代计划与任务拆解 v1.3](docs/plan/XY-PLAN-004_Phase1迭代计划与任务拆解_v1.3.md) | 1a 任务册（T01–T21）与 G2a 退出标准；v1.3 回填 T20 🟡（Alpha APK 构建完成，待 K40 安装）并保留 1b 预备任务 T22–T28 |
+| XY-RUNBOOK-001 | [构建、发布与故障处置手册 v0.1](docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.1.md) | Android Alpha 构建环境、脚本用法、图标/版本/体积规则、验证清单、安装交付、回滚与故障处置（T20 产出） |
+| XY-TEST-001 | [测试计划与兼容性周报模板 v0.1](docs/test/XY-TEST-001_测试计划与兼容性周报模板_v0.1.md) | 测试分层/命令、缺陷分级与 G2a 门禁、T21 50 源冒烟模板、K40 手工清单、周报与性能/体积回归表（T20 产出） |
 | XY-PLAN-001 | [Phase 0 技术验证计划 v1.1](docs/plan/XY-PLAN-001_Phase0技术验证计划_v1.1.md) | S0–S5 量化通过标准、日程、G1 评审与退路 |
 | XY-PLAN-002 | [Go 兼容性工具链规划 v1.1](docs/plan/XY-PLAN-002_Go兼容性工具链规划_v1.1.md) | T1–T5 工具职责与约定；T1/T2 最小版已完成 |
 | XY-COMPAT-001 | [Legado 兼容性契约 v0.4](docs/compat/XY-COMPAT-001_Legado兼容性契约_v0.4.md) | JS 宿主 API 矩阵、C2 承诺范围、规则用例集与阶段默认值 |
@@ -46,7 +48,7 @@
 ├── LICENSE  NOTICE               # GPL-3.0-or-later 许可与第三方声明
 ├── Cargo.toml / Cargo.lock       # Rust workspace（apps/android 为独立 workspace，已 exclude）
 ├── apps/android/                 # T19 Android 最小壳（Slint 5 页签 + 核心接入；README/真机清单/独立 Cargo.lock）
-├── dist/                         # 交付 APK（星阅T19-shell.apk）
+├── dist/                         # 交付 APK：星阅T19-shell.apk、星阅Alpha-v0.1.0-alpha.1-arm64.apk（+ .sha256/.info.txt）
 ├── crates/
 │   ├── xy-domain/                # 实体、错误、取消、Command/Event、trait
 │   ├── xy-storage/               # SQLite + FTS5 DAO 与迁移
@@ -62,12 +64,14 @@
 ├── docs/
 │   ├── design/                   # 设计文档 v2.2、UI 规范 v0.2、交互原型 ui-prototype-phase1b.html（v0.7）
 │   ├── guide/                    # XY-OVERVIEW-001 项目总览
+│   ├── runbook/                  # XY-RUNBOOK-001 构建/发布/故障手册
+│   ├── test/                     # XY-TEST-001 测试计划与周报模板
 │   ├── plan/  compat/  spec/  adr/  test/  runbook/
 │   ├── plan/spike-reports/       # S0–S5 报告
 │   └── compat/                   # XY-COMPAT-001、api-list.json、语料产物
 ├── spikes/                       # Phase 0 原型与统一真机验收包（s1-slint-android、s2-js-host、s3-render、s4-local-books、s5-baseline）
 ├── assets/design/                # 原型看板 PNG（v0.7 十二屏）
-├── assets/icons/                 # 三张应用图标候选（PNG+WebP，T20 再定稿）
+├── assets/icons/                 # 三张应用图标候选（PNG+WebP；当前 Alpha 采用 ink-book 导出到 apps/android/res/）
 ├── assets/testdata/rules/        # 规则表达式用例
 ├── tools/                        # Go 兼容性工具链（corpus、compat-scan）
 └── corpus/                       # 本地语料工作区（gitignored）
@@ -75,14 +79,13 @@
 
 > Slint Android 最小壳已于 T19 落地（`apps/android`，cargo-apk2 + NDK r30 + JDK 17 + debug 签名），当前仍为 1a 旧五页签（书架/阅读/搜索/书源/设置）；**不在此壳上直接改版**，UI 原型 v0.7 的新五页签与页面对应 1b 任务 T22–T28。T20 补齐构建脚本、`dist/` 发布与 NOTICE/RUNBOOK；Windows 桌面壳移到 Phase 1b/后续 backlog。
 
-## 4. 当前下一步（按 XY-OVERVIEW-001 §7）
+## 4. 当前下一步（按 XY-OVERVIEW-001 v1.1 §7）
 
-1. **提交并发布本轮修复**：提交 UI 原型阅读页窄屏空白修复（`max-width:none;width:100%`）并重新发布在线原型；UI 其余保持 v0.7。
-2. **等待 K40 T19 回传**：安装 `dist/星阅T19-shell.apk`，按 `apps/android/PHASE1A-T19-DEVICE-CHECKLIST.md` 一次验完主链路（书架/阅读翻页切章/杀进程恢复/搜索键盘/书源导入/主题/返回手势），回传 5 张截图 + 1 句文字。
-3. **T20**：`apps/android` alpha 构建（版本号/署名/NOTICE、产物放 `dist/`、APK ≤25MB 记录、`XY-RUNBOOK-001` 初稿）；从 `assets/icons/` 三张候选定稿图标接入。
-4. **T21**：50 源冒烟与 G2a 评审（Linux CLI + K40 APK 人工复核），真机项合并单 APK/单清单一次验收。
-5. **1b 启动（T22–T28）**：按 UI 原型 v0.7 与 XY-DESIGN-002 v0.2 落地新五页签、书架/发现/分类书单/订阅/首页统计/设置/阅读页三主题；同步补 `XY-SPEC-004` 验收清单与 `XY-TEST-001`/`XY-RUNBOOK-001`。
-6. **待拍板**：WebDAV 是否随 1.0、挖孔安全区、音量键翻页、统计卡形态等（XY-OVERVIEW-001 §6）。
+1. **K40 一次回传 T19 + T20 安装确认**：按 `apps/android/PHASE1A-T19-DEVICE-CHECKLIST.md` 验 T19；安装 `dist/星阅Alpha-v0.1.0-alpha.1-arm64.apk`，确认可安装/启动、桌面图标与版本 `0.1.0-alpha.1` 显示正常。
+2. **图标确认**：Alpha 暂用「墨底白书」（ink-book）自适应图标；如需换 cream-gold / night-star，替换 `apps/android/res/` 后重跑 `bash apps/android/scripts/build-alpha.sh`。
+3. **T21**：按 `XY-TEST-001 v0.1` §4/§5 跑 50 源冒烟与 G2a 评审（Linux CLI + K40 APK 人工复核），补 `XY-SPEC-004` 验收清单。
+4. **1b 启动（T22–T28）**：按 UI 原型 v0.7 与 XY-DESIGN-002 v0.2 落地新五页签、书架/发现/分类书单/订阅/首页统计/设置/阅读页三主题；同步补 RSS/统计表结构。
+5. **待拍板**：WebDAV 是否随 1.0、挖孔安全区、音量键翻页、统计卡形态等（XY-OVERVIEW-001 §6）。
 
 ### S0 关键数字（速览）
 

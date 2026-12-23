@@ -1,6 +1,6 @@
 [package]
 name = "xingyue-android"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 edition = "2021"
 build = "build.rs"
 publish = false
@@ -41,6 +41,7 @@ strip = true
 [package.metadata.android]
 package = "com.xingyue.reader"
 use_aapt2 = true
+resources = "res"
 
 [package.metadata.android.sdk]
 min_sdk_version = 26
@@ -48,6 +49,7 @@ target_sdk_version = 35
 
 [package.metadata.android.application]
 label = "星阅"
+icon = "@mipmap/ic_launcher"
 has_code = false
 uses_cleartext_traffic = true
 
