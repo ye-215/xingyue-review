@@ -19,7 +19,10 @@ fn import_export_preserves_unknown_fields() {
       {"bookSourceName":"缺URL"}
     ]"#;
     let sum = st.import_book_sources_json(json).unwrap();
-    assert_eq!(sum, xy_storage::ImportSummary { added: 2, updated: 0, failed: 1 });
+    assert_eq!(sum.added, 2);
+    assert_eq!(sum.updated, 0);
+    assert_eq!(sum.failed, 1);
+    assert!(sum.first_error.as_deref().unwrap_or("").contains("bookSourceUrl"));
     let all = st.list_book_sources(false).unwrap();
     assert_eq!(all.len(), 2);
     assert_eq!(all.iter().find(|s| s.url == "https://a.example").unwrap().name, "源A");
@@ -27,7 +30,10 @@ fn import_export_preserves_unknown_fields() {
 
     // 再导入：url 已存在 -> updated
     let sum2 = st.import_book_sources_json(r#"[{"bookSourceUrl":"https://a.example","bookSourceName":"源A2"}]"#).unwrap();
-    assert_eq!(sum2, xy_storage::ImportSummary { added: 0, updated: 1, failed: 0 });
+    assert_eq!(sum2.added, 0);
+    assert_eq!(sum2.updated, 1);
+    assert_eq!(sum2.failed, 0);
+    assert!(sum2.first_error.is_none());
     let a = st.get_book_source("https://a.example").unwrap().unwrap();
     assert_eq!(a.name, "源A2");
     // 被覆盖后未知字段来自新 raw_json（导入语义如此）

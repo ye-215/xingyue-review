@@ -1829,7 +1829,7 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
         ui.set_app_version(format!("Alpha v{}", app_core::APP_VERSION).into());
         ui.set_select_mode(false);
         ui.set_selected_count(0);
-        ui.set_source_status("粘贴 Legado 书源 JSON 后点击导入；导入后可逐条管理".into());
+        ui.set_source_status("粘贴 Legado 书源 JSON（整份数组或单条书源对象）后点击导入；导入后可逐条管理".into());
         ui.set_detail_source_name("".into());
         ui.set_detail_source_status("".into());
         ui.set_detail_sources(slint::ModelRc::new(slint::VecModel::from(Vec::<SearchItem>::new())));
@@ -2653,7 +2653,7 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
             ctx.borrow_mut().open_sources();
             let Some(ui) = ui_weak.upgrade() else { return };
             refresh_sources_into(&ui, &ctx);
-            ui.set_source_status("粘贴 Legado 书源 JSON 后点击导入；导入后可逐条管理".into());
+            ui.set_source_status("粘贴 Legado 书源 JSON（整份数组或单条书源对象）后点击导入；导入后可逐条管理".into());
             ui.set_sources_open(true);
         });
     }

@@ -187,6 +187,8 @@ pub struct ImportSummary {
     pub added: usize,
     pub updated: usize,
     pub failed: usize,
+    /// 第一条解析失败条目的原因（全部成功时为 None），用于 UI 给出可操作提示。
+    pub first_error: Option<String>,
 }
 
 pub struct Storage {
@@ -320,29 +322,43 @@ impl Storage {
         Ok(out)
     }
 
-    /// 导入 Legado 书源 JSON（数组，或 `{"bookSource":[...]}`）；保留未知字段在 `raw_json`。
+    /// 导入 Legado 书源 JSON：支持数组、单条书源对象、`{"bookSource":[...]}`（含单条对象）。
+    /// 保留未知字段在 `raw_json`；单条导入是 Legado 分享/复制单源时的常见格式。
     pub fn import_book_sources_json(&self, json: &str) -> Result<ImportSummary> {
+        let json = json.trim().trim_start_matches('\u{feff}');
         let v: Value = serde_json::from_str(json).map_err(|e| XyError::parse(format!("书源 JSON 无效: {e}")))?;
         let items = match &v {
             Value::Array(a) => a.clone(),
-            Value::Object(o) => o
-                .get("bookSource")
-                .and_then(|x| x.as_array())
-                .cloned()
-                .ok_or_else(|| XyError::parse("书源 JSON 需为数组或包含 bookSource 数组"))?,
+            Value::Object(o) => match o.get("bookSource") {
+                Some(Value::Array(a)) => a.clone(),
+                Some(Value::Object(inner)) => vec![Value::Object(inner.clone())],
+                Some(_) => return Err(XyError::parse("bookSource 字段需为数组或单条书源对象")),
+                None => {
+                    // 单条书源对象（以 bookSourceUrl / bookSourceName 识别）
+                    if o.contains_key("bookSourceUrl") || o.contains_key("bookSourceName") {
+                        vec![Value::Object(o.clone())]
+                    } else {
+                        return Err(XyError::parse(
+                            "书源 JSON 需为数组、单条书源对象，或包含 bookSource 数组/对象",
+                        ));
+                    }
+                }
+            },
             _ => return Err(XyError::parse("书源 JSON 需为数组或对象")),
         };
         let mut sum = ImportSummary::default();
-        for (i, item) in items.iter().enumerate() {
+        for item in items.iter() {
             match parse_legado_source(item) {
                 Ok(src) => {
                     let exists = self.get_book_source(&src.url)?.is_some();
                     self.upsert_book_source(&src)?;
                     if exists { sum.updated += 1 } else { sum.added += 1 }
                 }
-                Err(_) => {
-                    let _ = i;
+                Err(e) => {
                     sum.failed += 1;
+                    if sum.first_error.is_none() {
+                        sum.first_error = Some(e.to_string());
+                    }
                 }
             }
         }

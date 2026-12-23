@@ -155,20 +155,30 @@ pub struct ImportReport {
 pub fn import_sources_json(storage: &Storage, json: &str) -> Result<ImportReport, String> {
     let json = json.trim();
     if json.is_empty() {
-        return Err("请粘贴书源 JSON（数组或 {\"bookSource\":[...]}）".to_string());
+        return Err("请粘贴书源 JSON（数组、单条书源对象，或 {\"bookSource\":[...]}）".to_string());
     }
     let summary = storage
         .import_book_sources_json(json)
         .map_err(|e| format!("导入失败：{}", friendly_error(&e)))?;
+    if summary.added == 0 && summary.updated == 0 && summary.failed > 0 {
+        let reason = summary.first_error.clone().unwrap_or_else(|| "格式不符".to_string());
+        return Err(format!(
+            "导入失败：{} 条书源均无法解析（{}）",
+            summary.failed, reason
+        ));
+    }
     let all = storage
         .list_book_sources(false)
         .map_err(|e| format!("读取书源列表失败：{e}"))?;
     let enabled = all.iter().filter(|s| s.enabled).count();
     let total = all.len();
-    let message = format!(
+    let mut message = format!(
         "导入完成：新增 {} / 更新 {} / 失败 {}；当前启用 {} / 共 {} 条书源",
         summary.added, summary.updated, summary.failed, enabled, total
     );
+    if let Some(err) = &summary.first_error {
+        message.push_str(&format!("；失败原因：{err}"));
+    }
     Ok(ImportReport {
         added: summary.added,
         updated: summary.updated,
@@ -1220,6 +1230,46 @@ mod tests {
             after[0].progress
         );
         assert!(after[0].subtitle.contains("本地 · 3 章"));
+    }
+
+    #[test]
+    fn source_import_accepts_single_legado_object_and_reports_reason() {
+        let storage = Storage::open_in_memory().unwrap();
+        // 截图中的真实单源形态：单条对象 + emoji + null 字段
+        let single = r#"{
+            "bookSourceName": "⚡📂淘小说书城",
+            "bookSourceGroup": "通常书源📂,快速书源⚡",
+            "bookSourceUrl": "http://betam.taoyuewenhua.com",
+            "bookSourceType": 0,
+            "bookUrlPattern": null,
+            "customOrder": 164,
+            "enabled": true,
+            "enabledExplore": true,
+            "searchUrl": "/search?q={{key}}",
+            "ruleSearch": {"bookList": ".book", "name": "h3@text", "author": ".author@text", "bookUrl": "a@href"}
+        }"#;
+        let report = import_sources_json(&storage, single).unwrap();
+        assert_eq!(report.added, 1);
+        assert_eq!(report.total, 1);
+        assert_eq!(report.enabled, 1);
+        let sources = storage.list_book_sources(true).unwrap();
+        assert_eq!(sources[0].name, "⚡📂淘小说书城");
+        assert_eq!(sources[0].book_url_pattern, None);
+
+        // {"bookSource": {...}} 单对象包装同样支持
+        let wrapped = r#"{"bookSource":{"bookSourceUrl":"https://wrapped.example","bookSourceName":"包装源"}}"#;
+        let report2 = import_sources_json(&storage, wrapped).unwrap();
+        assert_eq!((report2.added, report2.total), (1, 2));
+
+        // 带 BOM 的文本可导入
+        let with_bom = format!("\u{feff}{}", r#"{"bookSourceUrl":"https://bom.example","bookSourceName":"BOM 源"}"#);
+        let report3 = import_sources_json(&storage, &with_bom).unwrap();
+        assert_eq!(report3.added, 1);
+
+        // 无法解析时给出具体失败原因，而不是只报“导入失败”
+        let err = import_sources_json(&storage, r#"{"bookSourceName":"缺地址"}"#).unwrap_err();
+        assert!(err.contains("导入失败"), "实际：{err}");
+        assert!(err.contains("bookSourceUrl"), "应说明缺少字段，实际：{err}");
     }
 
     #[test]
