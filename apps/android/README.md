@@ -14,6 +14,8 @@
 | 书源 | 粘贴 Legado 书源 JSON（数组或 `{"bookSource":[...]}`）调用 `Storage::import_book_sources_json`，显示 新增/更新/失败 与启用/总条数；提供「填入示例 JSON」按钮 | `xy-storage` |
 | 设置 | 版本、数据目录、数据库路径、书架/书源计数；阅读主题 paper / sepia / dark 写入 `app_settings.reader_theme`，若阅读会话存在则立即重绘当前页 | `xy-storage` + `xy-reader` |
 
+> **与 UI 原型的关系（2026-12-23）**：本壳是 Phase 1a 的最小壳（书架/阅读/搜索/书源/设置），只修缺陷，不在 1a 改版。用户确认的新版 UI 以 `docs/design/ui-prototype-phase1b.html` **v0.7** 与 `XY-DESIGN-002 v0.2` 为准（底栏 书架/发现/订阅/设置/首页、首页第 5 页可隐藏、书架默认列表+继续阅读卡、发现手风琴+状态筛选、分类书单、阅读页三主题），由 Phase 1b 任务 T22–T28（XY-PLAN-004 v1.2 §7）实现。
+
 ## 2. 复用 S1 修复
 
 - **安全区**：`safe-area-insets.top/bottom` 避让状态栏与手势条；页面高度扣减底部导航 64px；底部导航含 `safe-bottom` padding。

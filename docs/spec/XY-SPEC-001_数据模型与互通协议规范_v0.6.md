@@ -1,15 +1,16 @@
-# XY-SPEC-001：数据模型与互通协议规范（v0.5 草案）
+# XY-SPEC-001：数据模型与互通协议规范（v0.6 草案）
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-001 |
-| 版本 | v0.5（Phase 1a 1a-1 冻结草案） |
-| 状态 | 评审中 |
-| 关联 | XY-DESIGN-001 §2.5/§3.4/§4.6/§4.8；XY-COMPAT-001 v0.4；XY-SPEC-003；XY-PLAN-004 |
+| 版本 | v0.6（统一本地书 source_url 口径；Phase 1a 延续草案） |
+| 状态 | 评审中（实现同步） |
+| 日期 | 2026-12-23 |
+| 关联 | XY-DESIGN-001 v2.2 §2.5/§3.4/§4.6/§4.8；XY-COMPAT-001 v0.4；XY-SPEC-003 v1.2 §2.10；XY-PLAN-004 v1.2；XY-OVERVIEW-001 v1.0 |
 
 ## 1. 范围与原则
 
-- **范围**：SQLite 逻辑模型与迁移策略；在线书/本地书/进度/书签/替换净化/书源表；阅读锚点；备份 ZIP 条目映射；WebDAV 与深链目录约定（Phase 3 实现，先冻结结构）；1122 Web 服务接口预留。
+- **范围**：SQLite 逻辑模型与迁移策略；在线书/本地书/进度/书签/替换净化/书源表；阅读锚点；备份 ZIP 条目映射；WebDAV 与深链目录约定（WebDAV 是否随 1.0 待定，暂按 Phase 3，先冻结结构）；1122 Web 服务接口预留。另：1.0 已确认纳入 RSS/Atom 订阅与阅读统计，其持久化表结构在 Phase 1b/2 启动时增补（`rss_sources`/`rss_articles`/`reading_stats` 等命名待定），不改变现有表。
 - **原则**：① 外部与 Legado 互通优先，未知字段原样往返；② 自有扩展只写 `xingyue/` 命名空间，不破坏原版可读性；③ 锚点用「章节内字符偏移」，不用像素/行号；④ 迁移前向、可重复执行、带版本号。
 
 ## 2. SQLite 约定
@@ -35,7 +36,7 @@
 
 ### 2.2 书架 `books` 与目录 `chapters`
 
-- `books`：`id INTEGER PK AUTOINCREMENT`；`source_url TEXT`；`book_url TEXT`；`name`、`author`、`kind`、`intro`、`cover_path`、`toc_url`、`latest_chapter_title`、`word_count`；`origin TEXT CHECK(origin IN ('online','local'))`；`local_path`、`local_format`；`group_id INTEGER`；`total_chapters INTEGER`；`last_refresh INTEGER`；`UNIQUE(source_url, book_url)`（本地书 `source_url` 存 `local://<id>`）。
+- `books`：`id INTEGER PK AUTOINCREMENT`；`source_url TEXT`；`book_url TEXT`；`name`、`author`、`kind`、`intro`、`cover_path`、`toc_url`、`latest_chapter_title`、`word_count`；`origin TEXT CHECK(origin IN ('online','local'))`；`local_path`、`local_format`；`group_id INTEGER`；`total_chapters INTEGER`；`last_refresh INTEGER`；`UNIQUE(source_url, book_url)`（**本地书 `source_url` 固定存 `local://local`**，与 XY-SPEC-003 v1.2 §2.10 及 T18 实现一致；`book_url`/`local_path` 存规范化文件路径，同一路径唯一）。
 - `chapters`：`book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE`；`idx INTEGER`；`title`、`url`、`base_url`、`is_volume`、`is_vip`、`cached`；`PRIMARY KEY(book_id, idx)`。
 - `chapter_cache`：`book_id`、`idx`、`content`、`images_json`、`updated_at`；`PRIMARY KEY(book_id, idx)`，可单独清理不计入书架数据。
 
@@ -77,12 +78,12 @@
 - 导入前自动在 `backups/` 生成当前库备份；坏包返回可读错误并保持原库不变。
 - 往返一致性验收：导出→导入→再导出，已知对象逐字段等价，未知字段保留。
 
-## 5. WebDAV 与深链（结构冻结，Phase 3 实现）
+## 5. WebDAV 与深链（结构冻结；深链 Phase 3，WebDAV 待定）
 
 - WebDAV 远端目录：`legado/backup`（备份包）、`legado/bookProgress`（按书进度）；星阅扩展 `xingyue/`。备份冲突保留双份（加时间戳后缀），进度冲突按 `updated_at` 后写胜出并保留历史记录表 `progress_history`。
 - 深链路由表（前缀 `legado://import/`）：`bookSource`、`replaceRule`、`txtTocRule`、`httpTTS`、`theme`、`readConfig`、`rssSource`、`dictRule`、`bookshelf`；解析失败不崩溃，提示原因。
 
-## 6. 1122 Web 服务预留（Phase 3）
+## 6. 1122 Web 服务预留（Phase 3 或更晚）
 
 - 仅监听 `127.0.0.1:1122`，Token 鉴权，默认关闭。
 - 预留接口名：`/getBookSources`、`/saveBookSource`、`/deleteBookSource`、`/getBookshelf`、`/getProgress`、`/setProgress`、`/getChapterList`、`/getBookContent`（逐项对照原版控制器后在 Phase 3 冻结请求/响应 schema）。
@@ -92,3 +93,10 @@
 - 封面存储：`cover_path` 外置文件 + 哈希命名（默认）；是否缓存原图二进制进库待实测体积后决定。
 - 在线书正文缓存上限与清理策略（Phase 1 先按每书最近 N 章可配，默认 20）。
 - FTS5 在 Android NDK 构建（rusqlite bundled）的可用性验证（1a-2 首日冒烟）；桌面端延后。
+
+## 8. 修订记录
+
+| 日期 | 版本 | 变更 |
+|---|---|---|
+| 2026-12-22 | v0.5 | Phase 1a 1a-1 冻结草案：SQLite 约定、核心表 DDL、迁移、锚点、备份映射、WebDAV/深链/1122 预留 |
+| 2026-12-23 | v0.6 | ① §2.2 本地书 `source_url` 由 `local://<id>` 统一为 `local://local`，与 XY-SPEC-003 v1.2 §2.10 和 T18 实现一致（关闭 T18 复查遗留）；② §1 注明 RSS/阅读统计已确认进 1.0，其表结构在 1b/2 增补；③ 标注 WebDAV 是否随 1.0 待定；④ 关联文档升版 |
