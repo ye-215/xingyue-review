@@ -892,6 +892,119 @@
   .reader-saved{margin-top:7px;font-size:7.8px}
   .reader-stage{padding:8px 18px 10px}
 
+
+  /* ===== v0.6 · 阅读页参考图 / 首页阅读统计优先 ===== */
+  /* 首页：阅读统计卡 */
+  .home-stats-hero{background:var(--md-primary-container);color:var(--md-on-primary-container);border-radius:24px;padding:10px 12px 9px;margin-bottom:9px;cursor:pointer}
+  .hsh-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .hsh-head span{font-size:8.4px;font-weight:800;letter-spacing:1px;opacity:.66}
+  .hsh-head b{display:flex;align-items:center;gap:1px;font-size:8.4px;font-weight:700;opacity:.8}
+  .hsh-head b svg{width:11px;height:11px}
+  .hsh-main{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+  .hsh-main > div:first-child b{display:block;font-size:22px;line-height:1.15;font-weight:800;letter-spacing:-.4px}
+  .hsh-main > div:first-child span{display:block;font-size:8.4px;opacity:.7;margin-top:2px}
+  .hsh-ring{width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--md-primary) 84%, rgba(22,50,91,.16) 0);display:flex;align-items:center;justify-content:center;position:relative;flex:none}
+  .hsh-ring::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--md-primary-container)}
+  .hsh-ring span{position:relative;z-index:1;font-size:8.5px;font-weight:800;color:var(--md-on-primary-container)}
+  .hsh-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;margin-bottom:7px}
+  .hsh-col{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .hsh-col i{width:7px;border-radius:999px;background:rgba(22,50,91,.24);display:block}
+  .hsh-col.today i{background:var(--md-primary)}
+  .hsh-col span{font-size:7.4px;color:var(--md-on-primary-container);opacity:.6;font-weight:600}
+  .hsh-col.today span{opacity:1;font-weight:800}
+  .hsh-foot{display:flex;align-items:center;gap:9px;font-size:8.2px;opacity:.82}
+  .hsh-foot b{font-weight:800}
+  .hsh-more{margin-left:auto;display:flex;align-items:center;gap:1px;font-weight:700;opacity:.9}
+  .hsh-more svg{width:11px;height:11px}
+  /* 首页：最近阅读改为 tonal 卡（让统计卡为视觉重心） */
+  .home-recent{background:var(--md-surface-container-low);padding:8px 10px;margin-bottom:9px}
+  .home-recent .cover-hero{width:40px;height:56px;padding:4px 4px 3px}
+  .home-recent-info{color:var(--md-on-surface)}
+  .home-recent-info .hr-label{color:var(--md-secondary);opacity:1;font-size:7.4px;letter-spacing:1px;margin-bottom:1px}
+  .home-recent-info h3{font-size:14.5px;margin-bottom:1px}
+  .home-recent-info p{color:var(--md-on-surface-variant);opacity:1;font-size:8.6px;margin-bottom:5px}
+  .home-recent-info .progress-track{background:var(--md-surface-container-highest);height:3px}
+  .home-recent-info .progress-track i{background:var(--md-primary)}
+  .hr-meta{color:var(--md-on-surface-variant);opacity:1;font-size:7.6px;margin-top:2px}
+  .home-recent-go{width:29px;height:29px;background:var(--md-primary);color:var(--md-on-primary)}
+  .home-sec-head button{border:none;background:var(--md-surface-container-high);color:var(--md-on-surface-variant);border-radius:8px;padding:4px 7px;font-family:inherit;font-size:8.2px;font-weight:700;display:inline-flex;align-items:center;gap:1px;cursor:pointer;flex:none}
+  .home-sec-head button svg{width:11px;height:11px}
+  .home-banner{margin-bottom:8px}
+  .home-quick{margin-bottom:8px}
+
+  /* 阅读统计详情页 */
+  .stats-body{padding-top:4px}
+  .stats-summary{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:7px;margin-bottom:9px}
+  .stats-summary > div{background:var(--md-surface-container-low);border-radius:16px;padding:9px 10px}
+  .stats-summary span{display:block;font-size:8.3px;color:var(--md-on-surface-variant);margin-bottom:3px}
+  .stats-summary b{font-size:19px;font-weight:800;line-height:1.15;color:var(--md-on-surface);letter-spacing:-.3px}
+  .stats-summary b small{font-size:8.2px;font-weight:600;color:var(--md-on-surface-variant);margin:0 1px;letter-spacing:0}
+  .stats-summary > div:first-child{background:var(--md-primary-container)}
+  .stats-summary > div:first-child span{color:var(--md-on-primary-container);opacity:.7}
+  .stats-summary > div:first-child b,.stats-summary > div:first-child b small{color:var(--md-on-primary-container)}
+  .stats-chart-card{background:var(--md-surface-container-low);border-radius:20px;padding:10px 12px 9px;margin-bottom:9px}
+  .sc-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+  .sc-head b{font-size:11px;font-weight:700}
+  .sc-head span{font-size:8.3px;color:var(--md-on-surface-variant)}
+  .sc-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;align-items:end}
+  .sc-col{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .sc-col .sc-val{font-size:7px;color:var(--md-on-surface-variant)}
+  .sc-col .sc-bar{width:10px;border-radius:999px;background:var(--md-surface-container-highest);position:relative;height:56px;display:flex;align-items:flex-end}
+  .sc-col .sc-bar i{display:block;width:100%;border-radius:999px;background:var(--md-primary)}
+  .sc-col.today .sc-bar i{background:var(--md-secondary)}
+  .sc-col span{font-size:8px;color:var(--md-on-surface-variant);font-weight:600}
+  .sc-col.today span{color:var(--md-on-surface);font-weight:800}
+  .stats-tabs{width:100%;margin-bottom:8px;flex:none}
+  .stats-tabs button{padding:7px 6px;font-size:10px}
+  .stats-list{display:flex;flex-direction:column;gap:6px}
+  .stat-row{display:flex;align-items:center;gap:9px;background:var(--md-surface-container-low);border-radius:16px;padding:8px 10px}
+  .stat-dot{width:7px;height:7px;border-radius:50%;background:var(--md-primary);flex:none;box-shadow:0 0 0 3px var(--md-primary-container)}
+  .stat-body{flex:1;min-width:0}
+  .stat-body b{display:block;font-size:10.5px;font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat-body span{display:block;font-size:8.4px;color:var(--md-on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat-val{font-size:9.5px;font-weight:800;color:var(--md-primary);flex:none}
+
+  /* 阅读页：参考图样式（全屏正文 + 透明浮层 + 毛玻璃圆钮） */
+  .reader-screen{background:var(--r-stage);display:block;height:100%;width:100%;position:relative;overflow:hidden;padding:0}
+  .reader-screen[data-reader="paper"]{--r-bg:#F7F1E6;--r-stage:#F7F1E6;--r-fade:rgba(247,241,230,1);--r-soft:rgba(247,241,230,.78);--r-mid:rgba(247,241,230,.45);--r-strong:rgba(247,241,230,.95);--r-zero:rgba(247,241,230,0);--r-text:#2B261F;--r-title:#2B261F;--r-muted:#7C7162;--r-label:#4E463A;--r-glass:rgba(255,255,255,.6);--r-glass-border:rgba(255,255,255,.9);--r-glass-text:#3A3329;--r-drag:rgba(255,255,255,.86);--r-shadow:0 5px 14px rgba(70,55,35,.16)}
+  .reader-screen[data-reader="sepia"]{--r-bg:#CFF3DB;--r-stage:#CFF3DB;--r-fade:rgba(207,243,219,1);--r-soft:rgba(207,243,219,.72);--r-mid:rgba(207,243,219,.48);--r-strong:rgba(207,243,219,.95);--r-zero:rgba(207,243,219,0);--r-text:#1D2D24;--r-title:#17241C;--r-muted:#3F5F4C;--r-label:#1F3A2B;--r-glass:rgba(255,255,255,.44);--r-glass-border:rgba(255,255,255,.78);--r-glass-text:#1E3A2B;--r-drag:rgba(255,255,255,.88);--r-shadow:0 5px 14px rgba(25,70,45,.18)}
+  .reader-screen[data-reader="dark"]{--r-bg:#111316;--r-stage:#111316;--r-fade:rgba(17,19,22,1);--r-soft:rgba(17,19,22,.82);--r-mid:rgba(17,19,22,.5);--r-strong:rgba(17,19,22,.96);--r-zero:rgba(17,19,22,0);--r-text:#DEE2DC;--r-title:#E8E4DA;--r-muted:#8D9991;--r-label:#D3D9D2;--r-glass:rgba(255,255,255,.09);--r-glass-border:rgba(255,255,255,.18);--r-glass-text:#E6E1D8;--r-drag:rgba(255,255,255,.22);--r-shadow:0 5px 14px rgba(0,0,0,.35)}
+  .reader-stage{position:absolute;inset:0;padding:0;display:block;background:var(--r-stage);cursor:pointer;overflow:hidden}
+  .paper-page{width:100%;max-width:none;height:100%;border-radius:0;box-shadow:none !important;background:transparent !important;padding:24px 22px 0;display:block;overflow:hidden;color:var(--r-text)}
+  .paper-page p{font-family:var(--ui-serif);font-size:14px;line-height:1.98;text-align:justify;margin:0 0 10px;text-indent:2em;letter-spacing:.3px;color:var(--r-text)}
+  .ref-top{position:absolute;top:0;left:0;right:0;z-index:4;padding:14px 16px 36px;background:linear-gradient(180deg,var(--r-fade) 0%,var(--r-soft) 44%,var(--r-zero) 100%);color:var(--r-title);pointer-events:none}
+  .ref-top-row{display:flex;align-items:flex-start;gap:4px;pointer-events:auto}
+  .ref-back{width:88px;border:none;background:transparent;padding:2px 0;display:flex;align-items:center;gap:0;color:var(--r-title);font-family:var(--ui-serif);font-size:10.3px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap;overflow:hidden}
+  .ref-back svg{width:15px;height:15px;flex:none}
+  .ref-chapter{flex:1;min-width:0;text-align:center;padding-top:0}
+  .ref-chapter b{display:block;font-family:var(--ui-serif);font-size:13.5px;font-weight:700;line-height:1.3;letter-spacing:.2px;color:var(--r-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ref-chapter span{display:block;font-size:8.4px;color:var(--r-muted);margin-top:1px;letter-spacing:.2px}
+  .ref-bookmark{width:88px;height:26px;border:none;background:transparent;color:var(--r-title);display:flex;align-items:center;justify-content:flex-end;padding:0;cursor:pointer;flex:none;margin-top:-2px}
+  .ref-bookmark svg{width:15px;height:15px}
+  .ref-bottom{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:44px 16px 13px;background:linear-gradient(180deg,var(--r-zero) 0%,var(--r-mid) 24%,var(--r-strong) 56%,var(--r-fade) 100%)}
+  .ref-ctrl-row{display:flex;align-items:center;justify-content:flex-start;margin-bottom:5px}
+  .ref-a{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--r-glass-border);background:var(--r-glass);box-shadow:var(--r-shadow);backdrop-filter:blur(10px);color:var(--r-glass-text);font-family:var(--ui-serif);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .ref-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+  .ref-drag{flex:1;max-width:62px;height:24px;border-radius:999px;background:var(--r-drag);box-shadow:0 3px 10px rgba(25,60,40,.16),inset 0 0 0 1px rgba(255,255,255,.6);margin:0 auto}
+  .ref-glass{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--r-glass-border);background:var(--r-glass);box-shadow:var(--r-shadow);backdrop-filter:blur(10px);color:var(--r-glass-text);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+  .ref-glass svg{width:17px;height:17px}
+  .ref-tools{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-bottom:8px}
+  .ref-tool{border:none;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit;color:var(--r-label);font-size:8.6px;font-weight:600;white-space:nowrap}
+  .ref-tool .ref-glass{width:40px;height:40px}
+  .ref-tool .ref-glass svg{width:16px;height:16px}
+  .ref-foot{display:flex;align-items:center;justify-content:space-between;font-size:9px;color:var(--r-muted);padding:0 2px;letter-spacing:.2px}
+  .ref-foot span:last-child{font-weight:700}
+  .reader-screen .reader-stage .paper-page{padding:88px 22px 0}
+  .ref-bottom{padding:48px 16px 13px;background:linear-gradient(180deg,var(--r-zero) 0%,var(--r-mid) 8%,var(--r-strong) 28%,var(--r-fade) 100%)}
+  .reader-screen[data-reader="paper"]{--r-mid:rgba(247,241,230,.7);--r-glass:rgba(255,255,255,.68);--r-glass-border:rgba(255,255,255,.92)}
+  .reader-screen[data-reader="sepia"]{--r-mid:rgba(207,243,219,.7);--r-glass:rgba(255,255,255,.62);--r-glass-border:rgba(255,255,255,.86)}
+  .reader-screen[data-reader="dark"]{--r-mid:rgba(17,19,22,.72);--r-glass:rgba(255,255,255,.12);--r-glass-border:rgba(255,255,255,.2)}
+  .sheet-theme[data-theme="sepia"] .sw{background:#CFF3DB;color:#1D2D24}
+  .home-stats-hero{padding:9px 12px 8px;margin-bottom:8px}
+  .hsh-main{margin-bottom:6px}
+  .home-recent{padding:7px 10px;margin-bottom:8px}
+  .home-rank-row{padding:5px 0}
+
   /* ===== 提示 ===== */
   .toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%) translateY(8px);background:rgba(36,35,31,.93);color:#FFF8EA;padding:8px 13px;border-radius:999px;font-size:10.5px;white-space:nowrap;opacity:0;pointer-events:none;transition:.2s;z-index:30;max-width:90%;overflow:hidden;text-overflow:ellipsis}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -935,14 +1048,13 @@
   <header class="topbar">
     <div>
       <div class="kicker"><span class="star">✦</span> 星阅 XINGYUE · PHASE 1b UI PROTOTYPE</div>
-      <h1 class="board-title">Phase 1b · 界面原型 v0.5</h1>
-      <p class="board-desc">按用户确认，参考 <b>阅读 MD3（HapeLee/legado-with-MD3）原项目</b> 对齐 IA 与界面：<b>新增「首页」</b>（书源集 + 最近阅读 / 累计阅读 / 阅读时长 / 今日目标 / 推荐与榜单）；底栏改为 <b>首页 / 书架 / 发现 / 订阅 / 设置</b> 五页签；发现改为<b>发现源分组 → 分类书单</b>；订阅改为<b>订阅源图标网格 → 文章列表</b>；设置重排为<b>规则 / 同步 / 外观</b>分组；阅读页改为 <b>Android 全屏沉浸</b>。已确认启用 Material You 动态取色，正文保留纸张阅读主题。</p>
+      <h1 class="board-title">Phase 1b · 界面原型 v0.6</h1>
+      <p class="board-desc">按阅读页参考图重做 <b>Android 全屏阅读</b>：正文全屏铺满，顶部透明书名 / 章节浮层，底部渐变毛玻璃控件（Aa、上一页 · 拖动柄 · 下一页、全文搜索 / 自动翻页 / 目录 / 朗读 / 设置、书名与页码进度），默认<b>护眼绿</b>。首页按确认改为<b>阅读统计优先</b>（本周时长、7 天柱状、今日目标、累计阅读 → 可进入时间轴 / 章节维度统计）。已确认：<b>RSS 与阅读统计进入 1.0</b>，<b>保留书架「继续阅读」卡</b>。</p>
       <div class="meta-chips">
-        <span class="chip"><b>信息架构</b> 5 页签 · 首页新增</span>
-        <span class="chip"><b>参考</b> 阅读 MD3 原项目</span>
-        <span class="chip"><b>首页</b> 书源集 · 阅读仪表盘</span>
-        <span class="chip"><b>阅读</b> Android 全屏沉浸</span>
-        <span class="chip"><b>取色</b> Material You 动态取色</span>
+        <span class="chip"><b>阅读页</b> 参考图浮层 · 全屏护眼绿</span>
+        <span class="chip"><b>首页</b> 阅读统计优先 · 统计详情</span>
+        <span class="chip"><b>范围</b> RSS + 阅读统计进入 1.0</span>
+        <span class="chip"><b>书架</b> 保留继续阅读卡</span>
         <span class="chip"><b>数据</b> 原型示意</span>
       </div>
     </div>
@@ -958,8 +1070,8 @@
   <main id="view"></main>
 
   <footer class="board-foot">
-    <span><b>本轮优化：</b>对齐阅读 MD3 原项目：新增书源集首页，底栏改五页签，发现 / 订阅 / 设置按原项目结构重排，阅读页改为 Android 全屏沉浸；已确认启用 Material You 动态取色。</span>
-    <span><b>说明：</b>界面内为示意数据；交互演示支持首页书源集、五页签、发现分类书单、订阅文章列表、设置分组与 Web 服务开关、全屏阅读菜单与书源调试。</span>
+    <span><b>本轮优化：</b>阅读页按参考图重做全屏浮层与毛玻璃控件；首页改为阅读统计优先并新增统计详情页；已确认 RSS 与阅读统计进入 1.0，保留书架继续阅读卡。</span>
+    <span><b>说明：</b>界面内为示意数据；交互演示支持首页统计详情、书源集、五页签、发现分类书单、订阅文章、设置分组与全屏阅读浮层。</span>
   </footer>
 </div>
 
@@ -1008,6 +1120,10 @@ const ICONS = {
   bookmark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4-6.5 4V4.5a1 1 0 0 1 1-1z"/></svg>',
   heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.2 4.9 13.6a4.6 4.6 0 0 1 0-6.5 4.6 4.6 0 0 1 6.6 0l.5.5.5-.5a4.6 4.6 0 0 1 6.6 0 4.6 4.6 0 0 1 0 6.5z"/></svg>',
   help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.4"/><path d="M9.7 9.3a2.4 2.4 0 1 1 3.4 2.1c-.8.4-1.1 1-1.1 1.8"/><circle cx="12" cy="16.8" r="1" fill="currentColor" stroke="none"/></svg>'
+,
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.85l11-6.8a1 1 0 0 0 0-1.7l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>',
+  speaker:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9.5h3l4.5-3.8v12.6L7.5 14.5h-3a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M15.2 8.8a4.6 4.6 0 0 1 0 6.4"/><path d="M18 6.2a8.2 8.2 0 0 1 0 11.6"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.44.32.69.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.25.1.55.02.69-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>'
 };
 const TABS = [
   {id:'home', label:'首页', icon:ICONS.home},
@@ -1016,25 +1132,26 @@ const TABS = [
   {id:'subscribe', label:'订阅', icon:ICONS.rss},
   {id:'settings', label:'设置', icon:ICONS.settings}
 ];
-const BOARD_PAGES = ['home','shelf','search','discover','explore','subscribe','settings','sources','detail','reader','readerSettings','toc'];
+const BOARD_PAGES = ['home','stats','shelf','search','discover','explore','subscribe','settings','sources','detail','reader','readerSettings'];
 const PAGE_CAPTIONS = {
-  home:{num:'01', name:'首页', desc:'书源集 · 最近阅读 · 统计与榜单'},
-  shelf:{num:'02', name:'书架', desc:'顶部搜索 · 继续阅读 · 网格'},
-  search:{num:'03', name:'搜索', desc:'历史 · 书源范围 · 多源结果'},
-  discover:{num:'04', name:'发现', desc:'发现源分组 · 进入分类书单'},
-  explore:{num:'05', name:'发现 · 玄幻', desc:'分类 Chip · 书籍列表'},
-  subscribe:{num:'06', name:'订阅', desc:'订阅源图标网格 · 最近更新'},
-  settings:{num:'07', name:'设置', desc:'规则 / 同步 / 外观分组 · Web 服务'},
-  sources:{num:'08', name:'书源', desc:'设置子页 · 导入 · 调试'},
-  detail:{num:'09', name:'书籍详情', desc:'换源 · 加入书架'},
-  reader:{num:'10', name:'阅读（全屏）', desc:'安卓全屏 · 无状态栏 / 导航栏'},
-  readerSettings:{num:'11', name:'阅读设置', desc:'主题 / 字号 / 翻页'},
-  toc:{num:'12', name:'目录抽屉', desc:'卷章列表 · 当前高亮'}
+  home:{num:'01', name:'首页', desc:'阅读统计优先 · 最近阅读 · 书源集'},
+  stats:{num:'02', name:'阅读统计', desc:'近 7 天时长 · 时间轴 / 章节维度'},
+  shelf:{num:'03', name:'书架', desc:'顶部搜索 · 继续阅读 · 网格'},
+  search:{num:'04', name:'搜索', desc:'历史 · 书源范围 · 多源结果'},
+  discover:{num:'05', name:'发现', desc:'发现源分组 · 进入分类书单'},
+  explore:{num:'06', name:'发现 · 玄幻', desc:'分类 Chip · 书籍列表'},
+  subscribe:{num:'07', name:'订阅', desc:'订阅源图标网格 · 最近更新'},
+  settings:{num:'08', name:'设置', desc:'规则 / 同步 / 外观分组 · Web 服务'},
+  sources:{num:'09', name:'书源', desc:'设置子页 · 导入 · 调试'},
+  detail:{num:'10', name:'书籍详情', desc:'换源 · 加入书架'},
+  reader:{num:'11', name:'阅读（全屏）', desc:'参考图浮层 · 毛玻璃控件 · 安卓全屏'},
+  readerSettings:{num:'12', name:'阅读设置', desc:'纸张 / 护眼绿 / 深色 · 字号 / 翻页'},
+  toc:{num:'13', name:'目录抽屉', desc:'卷章列表 · 当前高亮'}
 };
 const state = {
   view:'home',
   mode:'board',
-  theme:'paper',
+  theme:'sepia',
   fontSize:24,
   flipMode:'none',
   overlay:true,
@@ -1050,7 +1167,8 @@ const state = {
   exploreKind:'玄幻',
   exploreSource:'示例书源',
   rssSource:'星火周刊',
-  readerFrom:'shelf'
+  readerFrom:'shelf',
+  statsTab:'timeline'
 };
 
 function esc(s){return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -1111,18 +1229,24 @@ function homeHTML(){
     <div class="home-head">
       <p class="page-kicker">STARLIGHT HOME</p>
       <div class="row-between">
-        <div style="display:flex;align-items:baseline"><h2 class="page-title">首页</h2><span class="shelf-count">书源集 · 2 个书源</span></div>
+        <div style="display:flex;align-items:baseline"><h2 class="page-title">首页</h2><span class="shelf-count">阅读统计 · 书源集 · 最近阅读</span></div>
         <div class="home-actions">
           <button class="icon-btn" onclick="event.stopPropagation();openHomeSetSheet()" aria-label="书源集">${ICONS.grid}</button>
-          <button class="icon-btn" onclick="event.stopPropagation();toast('首页组件：最近阅读 / 累计阅读 / 阅读时长 / 今日目标 / 书源集模块')" aria-label="首页组件设置">${ICONS.settings}</button>
+          <button class="icon-btn" onclick="event.stopPropagation();toast('首页组件：阅读统计 / 最近阅读 / 今日目标 / 书源集模块')" aria-label="首页组件设置">${ICONS.settings}</button>
         </div>
       </div>
     </div>
-    <button class="home-set-pill" onclick="event.stopPropagation();openHomeSetSheet()">
-      <span class="hs-icon">${ICONS.grid}</span>
-      <span class="hs-text"><b>书源集：示例精选</b><span>2 个书源 · 今日精选 / 榜单 / 快捷分类</span></span>
-      <span class="hs-go">切换 ${ICONS.chevron}</span>
-    </button>
+    <div class="home-stats-hero" onclick="event.stopPropagation();setView('stats')" role="button" aria-label="查看阅读统计">
+      <div class="hsh-head"><span>阅读统计 · 本周</span><b>连续 7 天 ${ICONS.chevron}</b></div>
+      <div class="hsh-main">
+        <div><b>4 小时 12 分</b><span>本周阅读 · 较上周 +18%</span></div>
+        <div class="hsh-ring" aria-label="今日目标 84%"><span>84%</span></div>
+      </div>
+      <div class="hsh-bars">
+        ${[['一',16],['二',22],['三',18],['四',26],['五',20],['六',24],['日',28,true]].map(([d,h,t])=>`<div class="hsh-col${t?' today':''}"><i style="height:${h}px"></i><span>${d}</span></div>`).join('')}
+      </div>
+      <div class="hsh-foot"><span>累计 <b>12</b> 本</span><span>总时长 <b>46.5</b>h</span><span>今日 <b>38</b>/45 分</span><span class="hsh-more">统计详情 ${ICONS.chevron}</span></div>
+    </div>
     <div class="home-recent" onclick="event.stopPropagation();openReader('home')" role="button" aria-label="继续阅读 星阅示例书">
       ${coverHTML('cover-hero','星阅<br>示例书')}
       <div class="home-recent-info">
@@ -1134,12 +1258,7 @@ function homeHTML(){
       </div>
       <span class="home-recent-go">${ICONS.arrow}</span>
     </div>
-    <div class="home-stats">
-      <div class="home-stat"><div class="hs-num">12<small>本</small></div><div class="hs-label">累计阅读</div></div>
-      <div class="home-stat"><div class="hs-num">46.5<small>小时</small></div><div class="hs-label">阅读时长</div></div>
-      <div class="home-stat"><div class="hs-num">38<small>/45 分</small></div><div class="hs-label">今日阅读目标</div><div class="hs-bar"><i style="width:84%"></i></div></div>
-    </div>
-    <div class="home-sec-head"><b>书源集 · 今日精选</b><span>来自 示例书源</span></div>
+    <div class="home-sec-head"><b>书源集 · 今日精选</b><button onclick="event.stopPropagation();openHomeSetSheet()">示例精选 · 切换 ${ICONS.chevron}</button></div>
     <div class="home-banner" onclick="event.stopPropagation();openDetail('home')">
       ${coverHTML('forest cover-hero','星图<br>旧事')}
       <div class="home-banner-info">
@@ -1161,13 +1280,66 @@ function homeHTML(){
       <div class="home-rank-row" onclick="event.stopPropagation();openDetail('home')"><span class="rk">02</span><b>长夜行舟</b><span>玄幻 · 9.4 万字</span>${ICONS.chevron}</div>
       <div class="home-rank-row" onclick="event.stopPropagation();openDetail('home')"><span class="rk">03</span><b>雾中驿站</b><span>悬疑 · 7.1 万字</span>${ICONS.chevron}</div>
     </div>
-    <div class="home-foot">首页模块由「书源集」驱动 · 最近阅读 / 统计 / 今日目标可单独开关</div>
+    <div class="home-foot">首页以阅读统计为主 · 书源集模块位于统计与最近阅读之下</div>
   </div>
   ${bottomNav('home')}
   ${state.homeSetSheet?homeSetSheetHTML():''}`;
 }
 
-/* ===== 01 书架 ===== */
+/* ===== 阅读统计详情 ===== */
+function statsHTML(){
+  const tab=state.statsTab||'timeline';
+  const week=[['一',26,30],['二',38,44],['三',32,37],['四',46,52],['五',35,40],['六',42,48],['日',44,50]];
+  const timeline=[
+    {t:'星阅示例书 · 第二章 旧书与灯', s:'今天 07:30 · 1,284 字', v:'34 分'},
+    {t:'星图旧事 · 第 35 章 河岸回声', s:'昨天 22:10 · 980 字', v:'22 分'},
+    {t:'旧城夜灯 · 第一章 归途', s:'周一 08:15 · 760 字', v:'18 分'},
+    {t:'星图旧事 · 第 34 章 夜航', s:'周日 21:40 · 1,120 字', v:'26 分'},
+    {t:'星阅示例书 · 第一章 星图初醒', s:'周六 09:05 · 640 字', v:'15 分'},
+    {t:'雾中驿站 · 第三章 长夜', s:'周五 21:15 · 1,080 字', v:'21 分'},
+    {t:'长夜行舟 · 第 20 章 渡口', s:'周四 07:50 · 720 字', v:'19 分'}
+  ];
+  const chapters=[
+    {t:'第二章 旧书与灯', s:'重读 3 次 · 最近 今天 07:30', v:'42 分'},
+    {t:'第一章 星图初醒', s:'重读 2 次 · 最近 周六 09:05', v:'28 分'},
+    {t:'第 35 章 河岸回声', s:'阅读 2 次 · 最近 昨天 22:10', v:'22 分'},
+    {t:'第 36 章 星图尽头', s:'阅读 1 次 · 最近 周四 21:15', v:'19 分'},
+    {t:'第 34 章 夜航', s:'阅读 1 次 · 最近 周日 21:40', v:'26 分'},
+    {t:'第三章 长夜', s:'重读 2 次 · 最近 周五 21:15', v:'21 分'},
+    {t:'第 20 章 渡口', s:'阅读 1 次 · 最近 周四 07:50', v:'19 分'}
+  ];
+  const rows=tab==='timeline'?timeline:chapters;
+  return `${statusBar()}
+  <div class="page-back">
+    <button class="icon-btn" onclick="setView('home')" aria-label="返回首页">${ICONS.back}</button>
+    <span class="back-title">阅读统计</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" onclick="toast('原型演示：按日 / 周 / 月切换')" aria-label="时间范围">${ICONS.sliders}</button>
+  </div>
+  <div class="screen-body stats-body">
+    <div class="stats-summary">
+      <div><span>本周阅读</span><b>4<small>时</small>12<small>分</small></b></div>
+      <div><span>日均</span><b>36<small>分</small></b></div>
+      <div><span>连续</span><b>7<small>天</small></b></div>
+    </div>
+    <div class="stats-chart-card">
+      <div class="sc-head"><b>近 7 天阅读时长</b><span>单位：分钟</span></div>
+      <div class="sc-bars">
+        ${week.map(([d,v,h],i)=>`<div class="sc-col${i===6?' today':''}"><span class="sc-val">${v}</span><div class="sc-bar"><i style="height:${h}px"></i></div><span>${d}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="segmented stats-tabs">
+      <button class="${tab==='timeline'?'active':''}" onclick="setStatsTab('timeline')">时间轴</button>
+      <button class="${tab==='chapter'?'active':''}" onclick="setStatsTab('chapter')">章节维度</button>
+    </div>
+    <div class="stats-list">
+      ${rows.map(r=>`<div class="stat-row"><span class="stat-dot"></span><div class="stat-body"><b>${r.t}</b><span>${r.s}</span></div><span class="stat-val">${r.v}</span></div>`).join('')}
+    </div>
+    <div class="sub-note">阅读统计仅保存在本机 · 可在高级设置中关闭</div>
+  </div>`;
+}
+
+/* ===== 01 书架 ===== *//* ===== 01 书架 ===== */
 function shelfHTML(forcedView){
   const view = forcedView || state.shelfView;
   const books = [
@@ -1241,39 +1413,48 @@ function shelfHTML(forcedView){
 /* ===== 阅读基础 ===== */
 function readerBase(showOverlay, dimmed=false){
   const t = state.theme;
-  const fs = (11.4 * state.fontSize / 24).toFixed(2);
+  const fs = (14 * state.fontSize / 24).toFixed(2);
   const backTo = state.readerFrom || 'shelf';
+  const paras = [
+    '河岸尽头有一座废弃的驿站，木门半掩，门楣上还挂着褪色的铃。沈砚推门进去，灰尘在月光里缓缓浮起，像一场安静的雪。',
+    '驿站里只剩一张长桌与几把歪斜的椅子。桌角放着一盏没有灯油的铜灯，灯座上刻着细密的纹路，与旧书封底的花纹一模一样。',
+    '他把书放在桌上，翻开其中一页。月光落在纸面上，那些字忽然变得清晰起来，仿佛有人在他耳边低声诵读。',
+    '铜灯没有火，却在他指尖靠近的一瞬亮起一簇青色的光。光沿着灯座上的纹路游走，最后停在书页边缘，像一条安静的河。',
+    '沈砚下意识地回头。门外的风停了，铃却没有响；远处的旧城隐在夜色里，只剩几点微弱的灯火，与书页上的星图一一对应。',
+    '他伸手抚过那些发亮的字迹，指尖传来轻微的暖意。书页无风自动，翻过一页又一页，最后停在一张手绘的地图上。',
+    '地图的尽头标着一座小小的驿站，旁边写着两个褪色的字：归途。沈砚怔了很久，把铜灯轻轻提了起来。灯影摇晃，照见门外那条向北的路，正静静等着他。',
+    '他迈过门槛，回头看了一眼。驿站里的铜灯还亮着，书页上的星图缓缓合拢，像从来没有被人翻开过一样。'
+  ];
   return `<div class="reader-screen" data-reader="${t}">
-    ${showOverlay?`<div class="reader-top">
-      <button class="icon-btn" onclick="event.stopPropagation();setView('${backTo}')" aria-label="退出阅读">${ICONS.back}</button>
-      <div class="reader-title"><b>星阅示例书</b><span>第二章 旧书与灯${dimmed?'':' · 第 1 / 2 页'}</span></div>
-      <button class="icon-btn" onclick="event.stopPropagation();toast('已添加书签（原型）')" aria-label="添加书签">${ICONS.bookmark}</button>
-    </div>`:''}
     <div class="reader-stage" onclick="if(state.view==='reader'){readerTap(event)}">
       <div class="paper-page" data-theme="${t}">
-        <div class="chapter-no">第 二 章</div>
-        <h2>旧书与灯</h2>
-        <p style="font-size:${fs}px">河岸尽头有一座废弃的驿站，木门半掩，门楣上还挂着褪色的铃。沈砚推门进去，灰尘在月光里缓缓浮起，像一场安静的雪。</p>
-        <p style="font-size:${fs}px">驿站里只剩一张长桌与几把歪斜的椅子。桌角放着一盏没有灯油的铜灯，灯座上刻着细密的纹路，与旧书封底的花纹一模一样。</p>
-        <p style="font-size:${fs}px">他把书放在桌上，翻开其中一页。月光落在纸面上，那些字忽然变得清晰起来，仿佛有人在他耳边低声诵读。</p>
-        <div class="page-foot"><span>星阅示例书</span><span>第 1 / 2 页</span></div>
+        ${paras.map(x=>`<p style="font-size:${fs}px">${x}</p>`).join('')}
       </div>
     </div>
-    ${showOverlay?`<div class="reader-bottom" onclick="event.stopPropagation()">
-      <div class="reader-progress-row">
-        <button class="chapter-link" onclick="toast('原型演示：上一章')">上一章</button>
-        <div class="reader-track"><i style="width:34%"></i><span class="track-thumb"></span></div>
-        <button class="chapter-link" onclick="toast('原型演示：下一章')">下一章</button>
+    ${showOverlay?`<div class="ref-top" onclick="event.stopPropagation()">
+      <div class="ref-top-row">
+        <button class="ref-back" onclick="setView('${backTo}')" aria-label="退出阅读">${ICONS.back}<span>星阅示例书</span></button>
+        <div class="ref-chapter"><b>第二章 旧书与灯</b><span>第 1 / 2 页 · 34%</span></div>
+        <button class="ref-bookmark" onclick="toast('已添加书签（原型）')" aria-label="添加书签">${ICONS.bookmark}</button>
       </div>
-      <div class="reader-meta-row"><span>第 2 / 3 章 · 第 1 / 2 页</span><b>34%</b></div>
-      <div class="reader-controls">
-        <button class="reader-ctrl" onclick="setView('toc')">${ICONS.toc}<span>目录</span></button>
-        <button class="reader-ctrl" onclick="toast('原型演示：TTS 朗读（语速 / 定时 / 后台播放）')">${ICONS.bookOpen}<span>朗读</span></button>
-        <button class="reader-ctrl" onclick="state.settingsReturn='reader';setView('readerSettings')">${ICONS.aa}<span>界面</span></button>
-        <button class="reader-ctrl" onclick="cycleTheme()">${ICONS.palette}<span>主题</span></button>
-        <button class="reader-ctrl" onclick="setView('shelf')">${ICONS.shelf}<span>书架</span></button>
+    </div>
+    <div class="ref-bottom" onclick="event.stopPropagation()">
+      <div class="ref-ctrl-row">
+        <button class="ref-a" onclick="state.settingsReturn='reader';setView('readerSettings')" aria-label="阅读界面设置">Aa</button>
       </div>
-      <div class="reader-saved">${ICONS.check}<span>Android 全屏沉浸 · 进度已自动保存 · 左右轻点翻页</span></div>
+      <div class="ref-pager">
+        <button class="ref-glass" onclick="toast('原型演示：上一页')" aria-label="上一页">${ICONS.prev}</button>
+        <span class="ref-drag" aria-hidden="true"></span>
+        <button class="ref-glass" onclick="toast('原型演示：下一页')" aria-label="下一页">${ICONS.next}</button>
+      </div>
+      <div class="ref-tools">
+        <button class="ref-tool" onclick="toast('原型演示：全文搜索')"><span class="ref-glass">${ICONS.search}</span><span>全文搜索</span></button>
+        <button class="ref-tool" onclick="toast('原型演示：自动翻页（间隔可调）')"><span class="ref-glass">${ICONS.play}</span><span>自动翻页</span></button>
+        <button class="ref-tool" onclick="setView('toc')"><span class="ref-glass">${ICONS.toc}</span><span>目录</span></button>
+        <button class="ref-tool" onclick="toast('原型演示：朗读 / 听书')"><span class="ref-glass">${ICONS.speaker}</span><span>朗读</span></button>
+        <button class="ref-tool" onclick="state.settingsReturn='reader';setView('readerSettings')"><span class="ref-glass">${ICONS.gear}</span><span>设置</span></button>
+      </div>
+      <div class="ref-foot"><span>星阅示例书</span><span>第 1 / 2 页 · 34%</span></div>
     </div>`:''}
     ${!showOverlay && state.view==='reader'?`<div class="tap-hint">点按页面中央呼出菜单</div>`:''}
   </div>`;
@@ -1749,49 +1930,45 @@ function noteWideHTML(){
   return `<div class="note-wide">
     <div class="nw-top">
       <div>
-        <div class="note-kicker">PHASE 1b · v0.5 · ALIGNED WITH LEGADO MD3</div>
-        <h3>对齐阅读 MD3 原项目：首页、发现、订阅、设置与 Android 全屏阅读</h3>
+        <div class="note-kicker">PHASE 1b · v0.6 · READER REFERENCE + READING STATS FIRST</div>
+        <h3>阅读页按参考图重做，首页改为阅读统计优先，确认 1.0 范围</h3>
       </div>
       <div class="ref-pills">
-        <span class="ref-pill">HapeLee/legado-with-MD3</span>
-        <span class="ref-pill">首页 · 书源集与阅读仪表盘</span>
-        <span class="ref-pill">发现源 / 订阅源两级结构</span>
-        <span class="ref-pill">Material You 动态取色</span>
+        <span class="ref-pill">阅读页参考图 · 护眼绿</span>
+        <span class="ref-pill">阅读统计进入 1.0</span>
+        <span class="ref-pill">RSS / 订阅进入 1.0</span>
+        <span class="ref-pill">保留书架继续阅读卡</span>
       </div>
     </div>
     <div class="nw-grid">
       <div>
-        <h4>本版对齐（v0.5）</h4>
+        <h4>本版调整（v0.6）</h4>
         <ul class="note-list">
-          <li><span><b>首页（新增）</b>：大标题 + 书源集切换 + 最近阅读 / 累计阅读 / 阅读时长 / 今日目标 + 书源集推荐 Banner + 快捷分类 + 排行榜；书源集为空时仅显示仪表盘。</span></li>
-          <li><span><b>导航</b>：五页签 首页 / 书架 / 发现 / 订阅 / 设置；搜索仍在书架顶部，书源仍在「设置 → 书源管理」子页。</span></li>
-          <li><span><b>发现</b>：发现源分组列表（带分类数与停用态）→ 来源内分类书单（封面 / 作者 / 字数 / 状态 / 最新章 / 简介）。</span></li>
-          <li><span><b>订阅</b>：四列订阅源图标网格 + 未读角标 → 订阅源内文章列表；支持全部 / 未读筛选入口。</span></li>
-          <li><span><b>设置</b>：规则与内容（书源管理 / 替换净化）· 同步与备份（Web 服务 / 备份与恢复）· 外观与阅读（动态取色 / 阅读 / 高级）· 关于。</span></li>
-          <li><span><b>阅读</b>：Android 全屏沉浸，隐藏状态栏与导航栏；点中央呼出浮层，底部 5 项 目录 / 朗读 / 界面 / 主题 / 书架；默认纸张外壳切到 MD3 语义色。</span></li>
+          <li><span><b>阅读页（参考图）</b>：Android 全屏、无状态栏 / 导航栏；正文全屏铺满，顶部透明浮层显示书名 + 章节 + 页码；底部渐变毛玻璃控件：Aa、上一页 · 拖动柄 · 下一页，五项 全文搜索 / 自动翻页 / 目录 / 朗读 / 设置，页脚书名 + 页码 / 百分比。</span></li>
+          <li><span><b>阅读主题</b>：默认护眼绿（贴近参考图），保留 纸张 / 护眼绿 / 深色；正文主题切换不改浮层结构。</span></li>
+          <li><span><b>首页 · 阅读统计优先</b>：统计卡置顶（本周 4 小时 12 分、7 天柱状、今日目标 84%、累计 12 本 / 总时长 46.5h），其下为最近阅读与书源集模块；点统计卡进入「阅读统计」页（时间轴 / 章节维度）。</span></li>
+          <li><span><b>已确认</b>：阅读统计进入 1.0；RSS / 订阅进入 1.0；书架「继续阅读」卡保留，不与首页去重。</span></li>
         </ul>
       </div>
       <div>
-        <h4>参考阅读 MD3 的功能清单</h4>
+        <h4>范围与功能清单</h4>
         <ul class="note-list">
-          <li><span><b>已纳入原型</b>：书源集首页（banner / 榜单 / 快捷分类）、发现源、订阅源、替换净化、Web 服务、备份与恢复、动态取色、全屏阅读菜单。</span></li>
-          <li><span><b>后续阶段</b>：阅读记录（时间轴 + 章节统计）、阅读目标与时长统计、笔记 / 书签 / 高亮、TXT 目录规则、字典规则、智能伴生分组。</span></li>
-          <li><span><b>范围需重定</b>：RSS 订阅、WebDAV、漫画 / 有声书、书源集在旧设计文档中属非目标或 2.0；本版先做界面原型，是否进入 1.0 需确认。</span></li>
-          <li><span><b>交互细节</b>：预测性返回手势与共享元素转场（Compose 专属）在 Slint 路线下需评估替代方案，不直接承诺。</span></li>
+          <li><span><b>1.0 已纳入</b>：五页签（首页 / 书架 / 发现 / 订阅 / 设置）、书源集、发现源、订阅源（RSS / Atom）、阅读统计（时间轴 / 章节）、阅读页参考图浮层与主题 / 字号 / 翻页。</span></li>
+          <li><span><b>仍待确认</b>：WebDAV 是否与 RSS 同批进入 1.0；笔记 / 书签 / 高亮、TXT 目录规则、字典规则、朗读（TTS）优先级。</span></li>
+          <li><span><b>后续评估</b>：漫画 / 有声书、智能伴生分组、预测性返回与共享元素转场（Slint 路线下需替代方案）。</span></li>
         </ul>
       </div>
       <div>
-        <h4>已确认 / 待确认</h4>
+        <h4>待确认</h4>
         <ul class="note-list">
-          <li><span><b>已确认</b>：Android 12+ 启用 Material You 动态取色；阅读正文保留纸张 / 护眼 / 深色三主题，外壳默认切 MD3 色。</span></li>
-          <li><span><b>待确认</b>：首页是否默认以「书源集模块」为主，还是以「最近阅读 + 统计」为主？</span></li>
-          <li><span><b>待确认</b>：订阅（RSS）是否进入 1.0？WebDAV 备份是否同批进入？</span></li>
-          <li><span><b>待确认</b>：全屏阅读是否保留挖孔安全区？音量键翻页是否默认开启？</span></li>
-          <li><span><b>待确认</b>：书架「继续阅读」卡已与首页最近阅读重复，是否从书架移除？</span></li>
+          <li><span><b>全屏阅读</b>：是否保留挖孔 / 刘海安全区？音量键翻页是否默认开启？</span></li>
+          <li><span><b>首页统计</b>：统计卡是否显示 7 天柱状与今日目标环，还是仅保留数字摘要？</span></li>
+          <li><span><b>阅读统计</b>：是否默认只保留时间轴，章节维度作为可切换视图？</span></li>
+          <li><span><b>WebDAV</b>：备份与恢复入口已保留，是否随 1.0 交付？</span></li>
         </ul>
       </div>
     </div>
-    <div class="note-foot">点击任意手机进入交互演示；首页右上网格切换书源集、齿轮为首页组件；设置内可开 Web 服务、进书源管理；阅读页点中央显隐全屏菜单。</div>
+    <div class="note-foot">点击任意手机进入交互演示；首页点统计卡进入「阅读统计」；阅读页点中央显隐浮层，Aa / 设置进入阅读设置，目录进入抽屉。</div>
   </div>`;
 }
 
@@ -1799,6 +1976,7 @@ function noteWideHTML(){
 function screenHTML(view, board=false){
   switch(view){
     case 'home': return homeHTML();
+    case 'stats': return statsHTML();
     case 'shelf': return shelfHTML(board ? 'grid' : state.shelfView);
     case 'reader': return readerHTML(board);
     case 'readerSettings': return `${readerBase(false,true)}${readerSettingsOverlay()}`;
@@ -1903,17 +2081,18 @@ function renderBoard(){
 function renderDemo(){
   const view = document.getElementById('view');
   view.className = 'view-demo';
-  const capName = (PAGE_CAPTIONS[state.view]||{}).name || ({rssFeed:'订阅文章', debug:'书源调试台'})[state.view] || '阅读';
+  const capName = (PAGE_CAPTIONS[state.view]||{}).name || ({stats:'阅读统计', rssFeed:'订阅文章', debug:'书源调试台'})[state.view] || '阅读';
   view.innerHTML = `${phoneHTML(state.view,false,false)}
     <div class="demo-hint">当前：<b>${capName}</b> · ${demoHint()}<br>点击页面内按钮可切换：首页 / 书架 / 发现 / 订阅 / 设置、搜索、阅读浮层、目录、书源子页与调试台。</div>`;
 }
 function demoHint(){
-  if(state.view==='home') return '点书源集切换自定义集；点最近阅读进入全屏阅读；推荐/榜单进入详情；快捷分类进入发现书单';
+  if(state.view==='home') return '首页以阅读统计为主：点统计卡进入阅读统计；点最近阅读进入全屏阅读；书源集可切换';
   if(state.view==='discover') return '点发现源进入分类书单；点“管理发现源”模拟启用/分组；右上角刷新';
   if(state.view==='explore') return '切换分类 Chip；点书籍进入详情；点左上角返回发现';
   if(state.view==='subscribe') return '点订阅源图标或最近更新进入文章列表；右上角可搜索/收藏/新建订阅源';
   if(state.view==='rssFeed') return '点文章可模拟打开；点左上角返回订阅';
-  if(state.view==='reader') return 'Android 全屏阅读：左右轻点翻页、点中央显隐浮层；底部可开目录/朗读/界面/主题/书架';
+  if(state.view==='reader') return '参考图全屏阅读：左右轻点翻页、点中央显隐浮层；Aa 或“设置”开阅读设置，底部含全文搜索/自动翻页/目录/朗读/设置';
+  if(state.view==='stats') return '切换“时间轴 / 章节维度”查看阅读记录；点左上角返回首页';
   if(state.view==='readerSettings') return '点主题/字号/翻页模式可实时改变阅读页；点“完成”返回上一页';
   if(state.view==='toc') return '点章节可模拟跳转；点关闭或遮罩返回阅读页';
   if(state.view==='detail') return '点“开始阅读”进入全屏阅读；点左上角返回上一页';
@@ -1940,6 +2119,7 @@ function openDetail(from){ state.detailFrom=from||'home'; setView('detail'); }
 function openReader(from){ state.readerFrom=from||'shelf'; setView('reader'); }
 function openExplore(kind, source){ state.exploreKind=kind||'玄幻'; state.exploreSource=source||'示例书源'; setView('explore'); }
 function setExploreKind(kind){ state.exploreKind=kind; render(); }
+function setStatsTab(tab){ state.statsTab=tab; render(); }
 function openRssFeed(src){ state.rssSource=src||'星火周刊'; setView('rssFeed'); }
 function openHomeSetSheet(){ state.homeSetSheet=true; if(state.mode==='board') state.mode='demo'; render(); }
 function closeHomeSetSheet(){ state.homeSetSheet=false; render(); }
@@ -1951,6 +2131,7 @@ function openDemo(view){
   if(view==='reader'){ state.overlay=true; state.readerFrom='shelf'; }
   if(view==='explore'){ state.exploreKind='玄幻'; state.exploreSource='示例书源'; }
   if(view==='rssFeed'){ state.rssSource='星火周刊'; }
+  if(view==='stats'){ state.statsTab='timeline'; }
   render(); window.scrollTo({top:0,behavior:'smooth'});
 }
 function closeReaderSettings(){ const to=state.settingsReturn||'reader'; state.settingsReturn='reader'; setView(to); }
@@ -1961,7 +2142,7 @@ function adjustFont(delta){
   render();
 }
 function setFlip(mode){ state.flipMode=mode; render(); }
-function resetReaderSettings(){ state.theme='paper'; state.fontSize=24; state.flipMode='none'; render(); }
+function resetReaderSettings(){ state.theme='sepia'; state.fontSize=24; state.flipMode='none'; render(); }
 function toggleSource(i){ state.sourceOn[i]=!state.sourceOn[i]; render(); }
 function doFindSearch(){
   const q=state.findQuery.trim();
