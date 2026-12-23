@@ -1,4 +1,4 @@
-import { LineEdit, ListView, Palette, ScrollView, TextEdit } from "std-widgets.slint";
+import { ListView, Palette, ScrollView } from "std-widgets.slint";
 import { XyTokens } from "tokens.slint";
 
 struct BookItem {
@@ -13,8 +13,16 @@ struct SearchItem {
     subtitle: string,
 }
 
+struct SourceItem {
+    url: string,
+    name: string,
+    subtitle: string,
+    enabled: bool,
+}
+
 component NavButton inherits Rectangle {
-    in property <string> glyph;
+    in property <image> icon;
+    in property <image> icon-active;
     in property <string> title;
     in property <bool> active;
     callback clicked;
@@ -25,23 +33,21 @@ component NavButton inherits Rectangle {
 
     VerticalLayout {
         alignment: center;
-        spacing: 2px;
+        spacing: 3px;
 
         Rectangle {
-            width: 58px;
+            width: 56px;
             height: 30px;
             border-radius: 999px;
             background: root.active ? XyTokens.primary-container : transparent;
 
-            Text {
-                width: parent.width;
-                height: parent.height;
-                text: root.glyph;
-                color: root.active ? XyTokens.on-primary-container : XyTokens.on-surface-variant;
-                font-size: 15px;
-                font-weight: root.active ? 700 : 500;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+            Image {
+                width: 22px;
+                height: 22px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                source: root.active ? root.icon-active : root.icon;
+                image-fit: contain;
             }
         }
 
@@ -63,16 +69,16 @@ component ToggleSwitch inherits Rectangle {
     in property <bool> on;
     callback toggled;
 
-    width: 46px;
-    height: 26px;
+    width: 52px;
+    height: 32px;
     border-radius: 999px;
     background: root.on ? XyTokens.primary : XyTokens.outline-variant;
 
     Rectangle {
-        x: root.on ? 22px : 2px;
-        y: 2px;
-        width: 22px;
-        height: 22px;
+        x: root.on ? 23px : 3px;
+        y: 3px;
+        width: 26px;
+        height: 26px;
         border-radius: 999px;
         background: XyTokens.on-primary;
     }
@@ -108,24 +114,102 @@ component PrimaryButton inherits Rectangle {
 component SecondaryButton inherits Rectangle {
     in property <string> title;
     in property <bool> enabled: true;
+    in property <bool> selected: false;
     callback clicked;
 
     height: 42px;
-    background: root.enabled ? XyTokens.surface-lowest : XyTokens.surface-highest;
+    background: root.selected ? XyTokens.primary-container : (root.enabled ? XyTokens.surface-lowest : XyTokens.surface-highest);
     border-width: 1px;
-    border-color: XyTokens.outline-variant;
+    border-color: root.selected ? XyTokens.primary : XyTokens.outline-variant;
     border-radius: 999px;
 
     Text {
         text: root.title;
-        color: root.enabled ? XyTokens.on-surface : XyTokens.outline;
+        color: root.selected ? XyTokens.on-primary-container : (root.enabled ? XyTokens.on-surface : XyTokens.outline);
         font-size: 13px;
+        font-weight: root.selected ? 700 : 500;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
 
     TouchArea {
         clicked => { if (root.enabled) { root.clicked(); } }
+    }
+}
+
+component SearchField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "输入书名或关键词…";
+    callback focus-requested();
+
+    height: 50px;
+    background: XyTokens.surface-lowest;
+    border-width: 1px;
+    border-color: XyTokens.outline-variant;
+    border-radius: XyTokens.radius-control;
+
+    if root.text == "" : Text {
+        x: 14px;
+        y: 0;
+        width: parent.width - 28px;
+        height: parent.height;
+        text: root.placeholder;
+        color: XyTokens.outline;
+        font-size: 15px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    input := TextInput {
+        x: 14px;
+        y: 0;
+        width: parent.width - 28px;
+        height: parent.height;
+        text <=> root.text;
+        color: XyTokens.on-surface;
+        font-size: 15px;
+        vertical-alignment: center;
+        selection-background-color: XyTokens.primary-container;
+        selection-foreground-color: XyTokens.on-primary-container;
+        changed has-focus => {
+            if (self.has-focus) { root.focus-requested(); }
+        }
+    }
+
+    public function focus_input() { input.focus(); }
+}
+
+component JsonField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "";
+    height: 130px;
+    background: XyTokens.surface-lowest;
+    border-width: 1px;
+    border-color: XyTokens.outline-variant;
+    border-radius: XyTokens.radius-control;
+
+    if root.text == "" : Text {
+        x: 12px;
+        y: 10px;
+        width: parent.width - 24px;
+        text: root.placeholder;
+        color: XyTokens.outline;
+        font-size: 13.5px;
+        wrap: word-wrap;
+    }
+
+    TextInput {
+        x: 10px;
+        y: 8px;
+        width: parent.width - 20px;
+        height: parent.height - 16px;
+        text <=> root.text;
+        color: XyTokens.on-surface;
+        font-size: 13.5px;
+        single-line: false;
+        wrap: TextWrap.word-wrap;
+        selection-background-color: XyTokens.primary-container;
+        selection-foreground-color: XyTokens.on-primary-container;
     }
 }
 
@@ -137,6 +221,7 @@ export component AppWindow inherits Window {
     in-out property <int> tab-index: 0;
     in-out property <bool> show-home: true;
     in-out property <bool> reader-open: false;
+    in-out property <bool> sources-open: false;
     in-out property <string> home-hint: "显示首页：底栏第 5 页；关闭后底栏仅保留 书架 / 发现 / 订阅 / 设置。";
     property <length> safe-top: root.safe-area-insets.top;
     property <length> safe-bottom: root.safe-area-insets.bottom;
@@ -174,11 +259,19 @@ export component AppWindow inherits Window {
     callback search-focus();
     callback search-submit(string);
 
-    // 书源导入
+    // 书源管理与导入
     in-out property <string> source-json: "";
     in property <string> source-status: "粘贴 Legado 书源 JSON 后点击导入";
+    in property <[SourceItem]> sources;
+    in property <string> sources-summary: "共 0 条 · 启用 0 条";
     callback import-sources(string);
     callback fill-demo-source();
+    callback open-sources();
+    callback close-sources();
+    callback refresh-sources();
+    callback toggle-source(string, bool);
+    callback delete-source(string);
+    callback export-sources();
 
     // 设置
     in property <string> settings-info: "读取中…";
@@ -325,7 +418,7 @@ export component AppWindow inherits Window {
             }
         }
 
-        // ── 设置页（3，含显示首页开关、主题与 T27 前的书源/搜索入口）──
+        // ── 设置页（3，含显示首页开关、主题与书源/搜索入口）──────────
         if !root.reader-open && root.tab-index == 3 : Rectangle {
             x: 0;
             y: root.safe-top;
@@ -333,16 +426,28 @@ export component AppWindow inherits Window {
             height: root.page-height;
             background: XyTokens.surface;
 
+            Text {
+                x: 16px;
+                y: 12px;
+                text: "设置";
+                font-size: 28px;
+                color: XyTokens.on-surface;
+                font-weight: 700;
+            }
+
             ScrollView {
+                x: 0;
+                y: 58px;
                 width: root.width;
-                height: root.page-height;
+                height: root.page-height - 58px;
 
                 VerticalLayout {
                     width: root.width;
-                    padding: XyTokens.page-padding;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 6px;
+                    padding-bottom: 20px;
                     spacing: 12px;
-
-                    Text { text: "设置"; font-size: 28px; color: XyTokens.on-surface; font-weight: 700; }
 
                     Rectangle {
                         background: XyTokens.surface-lowest;
@@ -352,7 +457,7 @@ export component AppWindow inherits Window {
 
                         VerticalLayout {
                             padding: 14px;
-                            spacing: 6px;
+                            spacing: 4px;
 
                             Text { text: root.settings-info; font-size: 12.5px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
                         }
@@ -370,20 +475,28 @@ export component AppWindow inherits Window {
                             padding: 14px;
                             spacing: 10px;
 
-                            HorizontalLayout {
-                                spacing: 10px;
+                            Rectangle {
+                                background: transparent;
 
-                                VerticalLayout {
-                                    horizontal-stretch: 1;
-                                    spacing: 3px;
-
-                                    Text { text: "显示首页"; font-size: 15px; color: XyTokens.on-surface; font-weight: 600; }
-                                    Text { text: root.home-hint; font-size: 11px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                                TouchArea {
+                                    clicked => { root.toggle-show-home(!root.show-home); }
                                 }
 
-                                ToggleSwitch {
-                                    on: root.show-home;
-                                    toggled => { root.toggle-show-home(!root.show-home); }
+                                HorizontalLayout {
+                                    spacing: 10px;
+
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: 3px;
+
+                                        Text { text: "显示首页"; font-size: 15px; color: XyTokens.on-surface; font-weight: 600; }
+                                        Text { text: root.home-hint; font-size: 11px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                                    }
+
+                                    ToggleSwitch {
+                                        on: root.show-home;
+                                        toggled => { root.toggle-show-home(!root.show-home); }
+                                    }
                                 }
                             }
 
@@ -392,39 +505,51 @@ export component AppWindow inherits Window {
                             HorizontalLayout {
                                 spacing: 8px;
 
-                                SecondaryButton { title: "纸张"; clicked => { root.set-theme("paper"); } }
-                                SecondaryButton { title: "护眼"; clicked => { root.set-theme("sepia"); } }
-                                SecondaryButton { title: "深色"; clicked => { root.set-theme("dark"); } }
+                                SecondaryButton { title: "纸张"; selected: root.theme-current == "paper"; clicked => { root.set-theme("paper"); } }
+                                SecondaryButton { title: "护眼"; selected: root.theme-current == "sepia"; clicked => { root.set-theme("sepia"); } }
+                                SecondaryButton { title: "深色"; selected: root.theme-current == "dark"; clicked => { root.set-theme("dark"); } }
                             }
                         }
                     }
 
-                    Text { text: "书源（T27 迁移到二级页）"; font-size: 13px; color: XyTokens.primary; font-weight: 700; }
-                    Text { text: root.source-status; font-size: 11.5px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                    Text { text: "书源与搜索"; font-size: 13px; color: XyTokens.primary; font-weight: 700; }
 
-                    TextEdit {
-                        height: 140px;
-                        text <=> root.source-json;
-                        placeholder-text: "粘贴 Legado 书源 JSON（数组或 {\"bookSource\":[...]}）";
+                    Rectangle {
+                        height: 68px;
+                        background: XyTokens.surface-lowest;
+                        border-radius: XyTokens.radius-card;
+                        border-width: 1px;
+                        border-color: XyTokens.outline-variant;
+
+                        TouchArea {
+                            clicked => { root.open-sources(); }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            spacing: 10px;
+
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 1;
+                                spacing: 2px;
+
+                                Text { text: "书源管理"; font-size: 15px; color: XyTokens.on-surface; font-weight: 600; }
+                                Text { text: root.sources-summary; font-size: 11.5px; color: XyTokens.on-surface-variant; overflow: elide; }
+                            }
+
+                            Text { text: "›"; font-size: 26px; color: XyTokens.on-surface-variant; vertical-alignment: center; }
+                        }
                     }
 
-                    HorizontalLayout {
-                        spacing: 8px;
-
-                        PrimaryButton { title: "导入书源"; clicked => { root.import-sources(root.source-json); } }
-                        SecondaryButton { title: "填入示例 JSON"; clicked => { root.fill-demo-source(); } }
-                    }
-
-                    Text { text: "搜索书源（T27 迁移到独立搜索页）"; font-size: 13px; color: XyTokens.primary; font-weight: 700; }
+                    Text { text: "搜索测试（T27 迁移到独立搜索页）"; font-size: 12px; color: XyTokens.on-surface-variant; }
                     Text { text: root.ime-info; font-size: 11px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
 
-                    search-input := LineEdit {
-                        height: 52px;
-                        placeholder-text: "输入书名或关键词…";
+                    search-input := SearchField {
                         text <=> root.search-text;
-                        changed has-focus => {
-                            if (self.has-focus) { root.search-focus(); }
-                        }
+                        placeholder: "输入书名或关键词…";
+                        focus-requested => { root.search-focus(); }
                     }
 
                     HorizontalLayout {
@@ -433,7 +558,7 @@ export component AppWindow inherits Window {
                         PrimaryButton { title: "搜索"; clicked => { root.search-submit(root.search-text); } }
                         SecondaryButton {
                             title: "重新唤起键盘";
-                            clicked => { search-input.focus(); root.search-focus(); }
+                            clicked => { search-input.focus_input(); root.search-focus(); }
                         }
                     }
 
@@ -569,31 +694,36 @@ export component AppWindow inherits Window {
                 spacing: 0;
 
                 NavButton {
-                    glyph: "册";
+                    icon: @image-url("icons/shelf.png");
+                    icon-active: @image-url("icons/shelf-active.png");
                     title: "书架";
                     active: root.tab-index == 0;
                     clicked => { root.tab-index = 0; key-handler.focus(); root.tab-changed(0); }
                 }
                 NavButton {
-                    glyph: "寻";
+                    icon: @image-url("icons/discover.png");
+                    icon-active: @image-url("icons/discover-active.png");
                     title: "发现";
                     active: root.tab-index == 1;
                     clicked => { root.tab-index = 1; key-handler.focus(); root.tab-changed(1); }
                 }
                 NavButton {
-                    glyph: "订";
+                    icon: @image-url("icons/subscribe.png");
+                    icon-active: @image-url("icons/subscribe-active.png");
                     title: "订阅";
                     active: root.tab-index == 2;
                     clicked => { root.tab-index = 2; key-handler.focus(); root.tab-changed(2); }
                 }
                 NavButton {
-                    glyph: "设";
+                    icon: @image-url("icons/settings.png");
+                    icon-active: @image-url("icons/settings-active.png");
                     title: "设置";
                     active: root.tab-index == 3;
                     clicked => { root.tab-index = 3; key-handler.focus(); root.tab-changed(3); }
                 }
                 if root.show-home : NavButton {
-                    glyph: "首";
+                    icon: @image-url("icons/home.png");
+                    icon-active: @image-url("icons/home-active.png");
                     title: "首页";
                     active: root.tab-index == 4;
                     clicked => { root.tab-index = 4; key-handler.focus(); root.tab-changed(4); }
@@ -612,11 +742,11 @@ export component AppWindow inherits Window {
             // 阅读页图（每页由 xy-render 光栅，Slint 只负责显示）
             if root.reader-has-book : Image {
                 x: 0;
-                y: root.safe-top + 68px;
+                y: 0;
                 width: root.width;
-                height: max(40px, root.height - root.safe-top - root.safe-bottom - 180px);
+                height: root.height;
                 source: root.reader-image;
-                image-fit: contain;
+                image-fit: fill;
             }
 
             if !root.reader-has-book : Text {
@@ -695,6 +825,182 @@ export component AppWindow inherits Window {
                     horizontal-alignment: center;
                     vertical-alignment: center;
                     wrap: word-wrap;
+                }
+            }
+        }
+
+        // ── 书源管理（全屏二级页，从设置进入）─────────────────────────
+        if root.sources-open : Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            background: XyTokens.surface;
+
+            Rectangle {
+                x: 0;
+                y: root.safe-top;
+                width: root.width;
+                height: 56px;
+                background: XyTokens.surface;
+
+                HorizontalLayout {
+                    padding-left: 6px;
+                    padding-right: 16px;
+                    spacing: 4px;
+
+                    Rectangle {
+                        width: 44px;
+                        height: 44px;
+                        background: transparent;
+
+                        Text {
+                            text: "‹";
+                            font-size: 32px;
+                            color: XyTokens.on-surface;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            clicked => { root.close-sources(); }
+                        }
+                    }
+
+                    Text {
+                        text: "书源管理";
+                        font-size: 22px;
+                        color: XyTokens.on-surface;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+
+                    Rectangle {
+                        width: 60px;
+                        height: 34px;
+                        border-radius: 999px;
+                        background: XyTokens.surface-container;
+
+                        Text {
+                            text: "刷新";
+                            font-size: 12px;
+                            color: XyTokens.on-surface-variant;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            clicked => { root.refresh-sources(); }
+                        }
+                    }
+                }
+            }
+
+            ScrollView {
+                x: 0;
+                y: root.safe-top + 56px;
+                width: root.width;
+                height: root.height - root.safe-top - root.safe-bottom - 56px;
+
+                VerticalLayout {
+                    width: root.width;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 6px;
+                    padding-bottom: 24px;
+                    spacing: 12px;
+
+                    Text { text: root.sources-summary; font-size: 12px; color: XyTokens.on-surface-variant; }
+
+                    if root.sources.length == 0 : Rectangle {
+                        height: 120px;
+                        background: XyTokens.surface-lowest;
+                        border-radius: XyTokens.radius-card;
+                        border-width: 1px;
+                        border-color: XyTokens.outline-variant;
+
+                        VerticalLayout {
+                            padding: 20px;
+                            alignment: center;
+                            spacing: 6px;
+
+                            Text { text: "还没有书源"; font-size: 16px; color: XyTokens.on-surface; font-weight: 600; horizontal-alignment: center; }
+                            Text { text: "在下方粘贴 Legado JSON 导入，导入后可逐条启用、停用或删除。"; font-size: 12px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
+                        }
+                    }
+
+                    for s in root.sources : Rectangle {
+                        background: XyTokens.surface-lowest;
+                        border-radius: XyTokens.radius-card;
+                        border-width: 1px;
+                        border-color: XyTokens.outline-variant;
+
+                        VerticalLayout {
+                            padding: 12px;
+                            spacing: 8px;
+
+                            HorizontalLayout {
+                                spacing: 10px;
+
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    spacing: 3px;
+
+                                    Text { text: s.name; font-size: 15px; color: XyTokens.on-surface; font-weight: 600; overflow: elide; }
+                                    Text { text: s.subtitle; font-size: 11px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                                }
+
+                                ToggleSwitch {
+                                    on: s.enabled;
+                                    toggled => { root.toggle-source(s.url, !s.enabled); }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: s.enabled ? "已启用" : "已停用";
+                                    font-size: 11.5px;
+                                    color: s.enabled ? XyTokens.success : XyTokens.outline;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+
+                                Rectangle {
+                                    width: 72px;
+                                    height: 32px;
+                                    border-radius: 999px;
+                                    border-width: 1px;
+                                    border-color: XyTokens.outline-variant;
+                                    background: XyTokens.surface-lowest;
+
+                                    Text { text: "删除"; font-size: 12px; color: XyTokens.on-surface-variant; horizontal-alignment: center; vertical-alignment: center; }
+                                    TouchArea { clicked => { root.delete-source(s.url); } }
+                                }
+                            }
+                        }
+                    }
+
+                    Text { text: "导入书源"; font-size: 13px; color: XyTokens.primary; font-weight: 700; }
+                    Text { text: root.source-status; font-size: 11.5px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+
+                    JsonField {
+                        text <=> root.source-json;
+                        placeholder: "粘贴 Legado 书源 JSON（数组或 {\"bookSource\":[...]}）";
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+
+                        PrimaryButton { title: "导入 JSON"; clicked => { root.import-sources(root.source-json); } }
+                        SecondaryButton { title: "填入示例"; clicked => { root.fill-demo-source(); } }
+                    }
+
+                    SecondaryButton { title: "导出书源 JSON 到文本框"; clicked => { root.export-sources(); } }
+
+                    Rectangle { height: 8px; background: transparent; }
                 }
             }
         }

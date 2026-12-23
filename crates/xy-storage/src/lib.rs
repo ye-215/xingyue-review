@@ -349,6 +349,23 @@ impl Storage {
         Ok(sum)
     }
 
+    /// 启用/停用书源，返回受影响行数。
+    pub fn set_book_source_enabled(&self, url: &str, enabled: bool) -> Result<usize> {
+        self.conn
+            .execute(
+                "UPDATE book_sources SET enabled=?1 WHERE url=?2",
+                params![enabled as i64, url],
+            )
+            .map_err(|e| XyError::storage(format!("set_book_source_enabled: {e}")))
+    }
+
+    /// 删除指定 URL 的书源，返回受影响行数。
+    pub fn delete_book_source(&self, url: &str) -> Result<usize> {
+        self.conn
+            .execute("DELETE FROM book_sources WHERE url=?1", params![url])
+            .map_err(|e| XyError::storage(format!("delete_book_source: {e}")))
+    }
+
     /// 导出为 Legado 兼容数组：优先 `raw_json` 原文，保证未知字段往返。
     pub fn export_book_sources_json(&self) -> Result<String> {
         let sources = self.list_book_sources(false)?;

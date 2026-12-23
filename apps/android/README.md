@@ -1,4 +1,4 @@
-# 星阅 Android 壳（T22：v0.7 新五页签与暖纸 Token）
+# 星阅 Android 壳（T22.1：v0.7 新五页签、暖纸 Token 与书源管理）
 
 基于 `spikes/s1-slint-android` 升级的独立应用工程（独立 `[workspace]`，不进入根 workspace、不参与根 `cargo test`）；包名 `com.xingyue.reader`，应用名「星阅」，`minSdk 26 / targetSdk 35`，arm64 release + debug 签名。
 
@@ -16,7 +16,7 @@
 | 设置（含临时书源/搜索） | 版本/数据目录/书架书源计数；显示首页开关（`ui_show_home` 持久化）；阅读主题三选；T27 前保留 Legado 书源 JSON 导入与多源搜索（`LineEdit` + IME JNI 0/120/280ms 重试、后台 `search_batch`、200ms 轮询） | `xy-storage` / `xy-source` / `xy-js` / `xy-net` |
 
 
-> **与 UI 原型的关系（2026-12-23）**：T22 已切到 v0.7 新壳的 Token 与导航壳（`ui/tokens.slint` 暖纸/MD3 Token；底栏 书架/发现/订阅/设置/首页）；发现/订阅/首页为占位页，书源/搜索暂放设置页，T23–T28 按 `XY-PLAN-004 v1.5` §7 逐页落地。当前版本 `0.1.0-alpha.2`，真机清单 `PHASE1B-T22-DEVICE-CHECKLIST.md`。用户确认的新版 UI 以 `docs/design/ui-prototype-phase1b.html` **v0.7** 与 `XY-DESIGN-002 v0.2` 为准（底栏 书架/发现/订阅/设置/首页、首页第 5 页可隐藏、书架默认列表+继续阅读卡、发现手风琴+状态筛选、分类书单、阅读页三主题），由 Phase 1b 任务 T22–T28（XY-PLAN-004 v1.5 §7）实现。
+> **与 UI 原型的关系（2026-12-23）**：T22 已切到 v0.7 新壳的 Token 与导航壳（`ui/tokens.slint` 暖纸/MD3 Token；底栏 书架/发现/订阅/设置/首页）；发现/订阅/首页为占位页，书源/搜索暂放设置页，T23–T28 按 `XY-PLAN-004 v1.5` §7 逐页落地。当前版本 `0.1.0-alpha.3`，真机清单 `PHASE1B-T22-DEVICE-CHECKLIST.md`。用户确认的新版 UI 以 `docs/design/ui-prototype-phase1b.html` **v0.7** 与 `XY-DESIGN-002 v0.2` 为准（底栏 书架/发现/订阅/设置/首页、首页第 5 页可隐藏、书架默认列表+继续阅读卡、发现手风琴+状态筛选、分类书单、阅读页三主题），由 Phase 1b 任务 T22–T28（XY-PLAN-004 v1.5 §7）实现。
 
 ## 2. 复用 S1 修复
 
@@ -56,7 +56,7 @@ apps/android/
 
 ## 4. 构建（Linux 开发机，离线可用）
 
-**标准入口（T20 起）**：在仓库根执行 `bash apps/android/scripts/build-alpha.sh`。脚本自动设置下方环境、`cargo apk2 build --target aarch64-linux-android --lib --release`、`apksigner verify`、≤25MiB 检查，并输出 `dist/星阅Alpha-v<版本>-arm64.apk` + `.sha256` + `.info.txt`。版本号取自本目录 `Cargo.toml`（当前 `0.1.0-alpha.2`）。详见 `docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.1.md`。T22 Alpha.2：`dist/星阅Alpha-v0.1.0-alpha.2-arm64.apk`（20.87 MiB，sha256 `ddb3dc2e…`）。
+**标准入口（T20 起）**：在仓库根执行 `bash apps/android/scripts/build-alpha.sh`。脚本自动设置下方环境、`cargo apk2 build --target aarch64-linux-android --lib --release`、`apksigner verify`、≤25MiB 检查，并输出 `dist/星阅Alpha-v<版本>-arm64.apk` + `.sha256` + `.info.txt`。版本号取自本目录 `Cargo.toml`（当前 `0.1.0-alpha.3`）。详见 `docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.1.md`。T22.1 Alpha.3：`dist/星阅Alpha-v0.1.0-alpha.3-arm64.apk`（20.82 MiB，sha256 `97d4aa97…`），新增书源管理二级页、暖纸输入控件、线性底栏图标、主题选中态、阅读页满宽与末页 100%。
 
 手动等价环境如下（脚本不可用时）：
 

@@ -889,7 +889,15 @@ impl ReadingService {
         let chapter_fraction = if chapter_len == 0 {
             0.0
         } else {
-            (state.current_char_offset as f64 / chapter_len as f64).clamp(0.0, 1.0)
+            // 进度按“已读完当前页”计算：当前页末尾 = 下一页起点；末页 = 章末。
+            // 这样最后一页显示 100%，而不是停在页首偏移（约 86%）。
+            let page_end = state
+                .layout
+                .pages
+                .get(state.current_page + 1)
+                .and_then(|p| state.doc.char_offset_for_anchor(p.first))
+                .unwrap_or(chapter_len);
+            (page_end.min(chapter_len) as f64 / chapter_len as f64).clamp(0.0, 1.0)
         };
         ((state.idx as f64 + chapter_fraction) / chapter_count).clamp(0.0, 1.0)
     }

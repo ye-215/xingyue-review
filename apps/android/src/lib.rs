@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 
 use app_core::{
     BackAction, ImportReport, NavState, ReaderSession, ReaderViewModel, RenderTheme, SearchReport,
-    ShelfBook,
+    ShelfBook, SourceItemView,
 };
 use xy_domain::{Book, PageFrame};
 
@@ -74,6 +74,46 @@ mod android_ime {
             Ok(())
         });
     }
+
+    /// 同步系统状态栏/导航栏颜色与浅色图标：浅色页面用暖纸底+深色图标，阅读页用深色底+浅色图标。
+    pub fn apply_system_bars(activity_addr: usize, light: bool, reader: bool) {
+        let Ok(vm) = JavaVM::singleton() else {
+            return;
+        };
+        let _ = vm.attach_current_thread(|env| -> jni::errors::Result<()> {
+            let ptr = activity_addr as jni::sys::jobject;
+            let activity = unsafe { env.as_cast_raw::<JObject>(&ptr)? };
+            let activity_ref: &JObject = &activity;
+            let window = env
+                .call_method(activity_ref, jni_str!("getWindow"), jni_sig!(() -> JObject), &[])?
+                .l()?;
+            let status_color: i32 = if reader { 0xFF1A1917u32 as i32 } else { 0xFFF7F4EEu32 as i32 };
+            let nav_color: i32 = if reader { 0xFF1A1917u32 as i32 } else { 0xFFECE7DDu32 as i32 };
+            let _ = env.call_method(
+                &window,
+                jni_str!("setStatusBarColor"),
+                jni_sig!((color: jint) -> ()),
+                &[JValue::Int(status_color)],
+            )?;
+            let _ = env.call_method(
+                &window,
+                jni_str!("setNavigationBarColor"),
+                jni_sig!((color: jint) -> ()),
+                &[JValue::Int(nav_color)],
+            )?;
+            let decor = env
+                .call_method(&window, jni_str!("getDecorView"), jni_sig!(() -> JObject), &[])?
+                .l()?;
+            let flags: i32 = if light { 0x2000 | 0x10 } else { 0 };
+            let _ = env.call_method(
+                &decor,
+                jni_str!("setSystemUiVisibility"),
+                jni_sig!((visibility: jint) -> ()),
+                &[JValue::Int(flags)],
+            )?;
+            Ok(())
+        });
+    }
 }
 
 #[cfg(target_os = "android")]
@@ -87,6 +127,18 @@ fn request_show_keyboard() {
 
 #[cfg(not(target_os = "android"))]
 fn request_show_keyboard() {}
+
+#[cfg(target_os = "android")]
+fn apply_system_bars(reader: bool) {
+    let addr = ACTIVITY_ADDR.load(Ordering::Relaxed);
+    if addr == 0 {
+        return;
+    }
+    let _ = std::panic::catch_unwind(|| android_ime::apply_system_bars(addr, !reader, reader));
+}
+
+#[cfg(not(target_os = "android"))]
+fn apply_system_bars(_reader: bool) {}
 
 // ── 运行时上下文（UI 线程持有，纯数据/服务均不进入 Slint）────────────────
 
@@ -336,6 +388,44 @@ impl UiContext {
         app_core::import_sources_json(storage, json)
     }
 
+    fn sources(&self) -> (Vec<SourceItemView>, String) {
+        let Some(storage) = self.storage.as_ref() else {
+            return (Vec::new(), "共 0 条 · 启用 0 条".to_string());
+        };
+        let items = app_core::load_source_items(storage);
+        let (enabled, total) = app_core::source_counts(storage);
+        (items, format!("共 {} 条 · 启用 {} 条", total, enabled))
+    }
+
+    fn toggle_source(&mut self, url: &str, enabled: bool) -> Result<String, String> {
+        let Some(storage) = self.storage.as_ref() else {
+            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+        };
+        app_core::toggle_source_enabled(storage, url, enabled)
+    }
+
+    fn delete_source(&mut self, url: &str) -> Result<String, String> {
+        let Some(storage) = self.storage.as_ref() else {
+            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+        };
+        app_core::delete_source(storage, url)
+    }
+
+    fn export_sources(&mut self) -> Result<String, String> {
+        let Some(storage) = self.storage.as_ref() else {
+            return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
+        };
+        app_core::export_sources_json(storage)
+    }
+
+    fn open_sources(&mut self) {
+        self.nav.overlay_open = true;
+    }
+
+    fn close_sources(&mut self) {
+        self.nav.overlay_open = false;
+    }
+
     fn set_theme(&mut self, name: &str) -> Result<Option<ReaderUi>, String> {
         let Some(storage) = self.storage.as_ref() else {
             return Err(self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()));
@@ -383,6 +473,18 @@ fn to_book_items(books: Vec<ShelfBook>) -> Vec<BookItem> {
         .collect()
 }
 
+fn to_source_items(sources: Vec<SourceItemView>) -> Vec<SourceItem> {
+    sources
+        .into_iter()
+        .map(|s| SourceItem {
+            url: s.url.into(),
+            name: s.name.into(),
+            subtitle: s.subtitle.into(),
+            enabled: s.enabled,
+        })
+        .collect()
+}
+
 fn to_search_items(report: &SearchReport) -> Vec<SearchItem> {
     report
         .items
@@ -426,6 +528,13 @@ fn refresh_shelf_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
     ui.set_shelf_status(status.into());
 }
 
+fn refresh_sources_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
+    let (sources, summary) = ctx.borrow().sources();
+    ui.set_sources(slint::ModelRc::new(slint::VecModel::from(to_source_items(sources))));
+    ui.set_sources_summary(summary.into());
+    ui.set_settings_info(ctx.borrow().settings_info().into());
+}
+
 fn handle_reader_nav(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>, nav: ReaderNav) {
     let result = { ctx.borrow_mut().navigate_reader(nav) };
     match result {
@@ -444,25 +553,17 @@ fn handle_reader_nav(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>, nav: ReaderNa
 
 fn run_ui(ctx: Rc<RefCell<UiContext>>) {
     let ui = AppWindow::new().expect("failed to create AppWindow");
+    apply_system_bars(false);
     ui.set_tab_index(0);
     refresh_shelf_into(&ui, &ctx);
+    refresh_sources_into(&ui, &ctx);
     {
         let c = ctx.borrow();
         ui.set_theme_current(c.theme_name.clone().into());
         ui.set_settings_info(c.settings_info().into());
         ui.set_show_home(c.nav.show_home);
         ui.set_home_hint(c.home_hint().into());
-        ui.set_source_status(
-            format!(
-                "当前启用书源 {} 条；可粘贴 Legado JSON 导入",
-                c.storage
-                    .as_ref()
-                    .and_then(|s| s.list_book_sources(true).ok())
-                    .map(|v| v.len())
-                    .unwrap_or(0)
-            )
-            .into(),
-        );
+        ui.set_source_status("粘贴 Legado 书源 JSON 后点击导入；导入后可逐条管理".into());
     }
 
     let hint_timer = Rc::new(slint::Timer::default());
@@ -489,6 +590,7 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
             let Some(ui) = ui_weak.upgrade() else { return };
             match result {
                 Ok(reader) => {
+                    apply_system_bars(true);
                     ui.set_reader_open(true);
                     ui.set_back_hint_visible(false);
                     apply_reader(&ui, &reader);
@@ -612,7 +714,7 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
             match result {
                 Ok(report) => {
                     ui.set_source_status(report.message.clone().into());
-                    ui.set_settings_info(ctx.borrow().settings_info().into());
+                    refresh_sources_into(&ui, &ctx);
                 }
                 Err(e) => {
                     ui.set_source_status(e.into());
@@ -626,6 +728,84 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
             if let Some(ui) = ui_weak.upgrade() {
                 ui.set_source_json(app_core::sample_source_json().into());
                 ui.set_source_status("已填入示例书源 JSON，点击「导入书源」入库".into());
+            }
+        });
+    }
+
+    // 书源管理：打开/关闭/刷新/启停/删除/导出
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_open_sources(move || {
+            ctx.borrow_mut().open_sources();
+            let Some(ui) = ui_weak.upgrade() else { return };
+            refresh_sources_into(&ui, &ctx);
+            ui.set_source_status("粘贴 Legado 书源 JSON 后点击导入；导入后可逐条管理".into());
+            ui.set_sources_open(true);
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_close_sources(move || {
+            ctx.borrow_mut().close_sources();
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_sources_open(false);
+                refresh_sources_into(&ui, &ctx);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_refresh_sources(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                refresh_sources_into(&ui, &ctx);
+                ui.set_source_status("书源列表已刷新".into());
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_toggle_source(move |url, enabled| {
+            let result = { ctx.borrow_mut().toggle_source(url.as_str(), enabled) };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(msg) => ui.set_source_status(msg.into()),
+                Err(e) => ui.set_source_status(e.into()),
+            }
+            refresh_sources_into(&ui, &ctx);
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_delete_source(move |url| {
+            let result = { ctx.borrow_mut().delete_source(url.as_str()) };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(msg) => ui.set_source_status(msg.into()),
+                Err(e) => ui.set_source_status(e.into()),
+            }
+            refresh_sources_into(&ui, &ctx);
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_export_sources(move || {
+            let result = { ctx.borrow_mut().export_sources() };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(json) => {
+                    ui.set_source_json(json.clone().into());
+                    let n = ctx.borrow().sources().0.len();
+                    ui.set_source_status(
+                        format!("已导出 {} 条书源并填入文本框，可全选复制备份", n).into(),
+                    );
+                }
+                Err(e) => ui.set_source_status(e.into()),
             }
         });
     }
@@ -718,9 +898,8 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                     ui.set_theme_current(theme_name.into());
                     ui.set_settings_info(info.into());
                     ui.set_show_home(show_home);
-                    ui.set_source_status(
-                        format!("当前启用书源 {} 条；可粘贴 Legado JSON 导入", source_count).into(),
-                    );
+                    let _ = source_count;
+                    refresh_sources_into(&ui, &ctx);
                 }
                 _ => {}
             }
@@ -738,6 +917,8 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
             match action {
                 BackAction::CloseOverlay => {
                     ui.set_back_hint_visible(false);
+                    ui.set_sources_open(false);
+                    refresh_sources_into(&ui, &ctx);
                     true
                 }
                 BackAction::InterceptAndHint => {
@@ -759,6 +940,7 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                     true
                 }
                 BackAction::GoShelf => {
+                    apply_system_bars(false);
                     ui.set_back_hint_visible(false);
                     ui.set_reader_open(false);
                     ui.set_tab_index(app_core::TAB_SHELF);
@@ -940,5 +1122,27 @@ mod tests {
         let reopened = UiContext::new(tmp.path().to_path_buf());
         assert!(!reopened.nav.show_home);
         assert_eq!(reopened.nav.tab, app_core::TAB_SHELF);
+    }
+    #[test]
+    fn ui_context_source_manager_toggle_delete_and_overlay_back() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut ctx = UiContext::new(tmp.path().to_path_buf());
+        ctx.import_sources(app_core::sample_source_json()).unwrap();
+        let (items, summary) = ctx.sources();
+        assert_eq!(items.len(), 1);
+        assert!(summary.contains("启用 1"), "{summary}");
+        let url = items[0].url.clone();
+        ctx.toggle_source(&url, false).unwrap();
+        assert_eq!(ctx.sources().0[0].enabled, false);
+        let exported = ctx.export_sources().unwrap();
+        assert!(exported.contains("example.invalid"));
+        ctx.delete_source(&url).unwrap();
+        assert!(ctx.sources().0.is_empty());
+
+        ctx.open_sources();
+        assert!(ctx.nav.overlay_open);
+        assert_eq!(ctx.on_back(), BackAction::CloseOverlay);
+        assert!(!ctx.nav.overlay_open);
+        assert_eq!(ctx.on_back(), BackAction::Exit);
     }
 }

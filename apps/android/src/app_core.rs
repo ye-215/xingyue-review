@@ -36,7 +36,7 @@ pub const FONT_DATA: &[u8] = include_bytes!("../../../assets/fonts/XingYueTestSa
 const SAMPLE_SOURCES_JSON: &str = r#"[
   {
     "bookSourceUrl": "https://example.invalid",
-    "bookSourceName": "示例书源（占位）",
+    "bookSourceName": "示例书源（格式演示，不可搜索）",
     "enabled": true,
     "searchUrl": "https://example.invalid/search?q={{key}}",
     "ruleSearch": {
@@ -229,14 +229,8 @@ pub fn save_show_home(storage: &Storage, show: bool) -> Result<(), String> {
         .map_err(|e| format!("保存显示首页设置失败：{e}"))
 }
 
-pub fn settings_message(storage: Option<&Storage>, data_dir: &Path, theme: &str) -> String {
-    let db = db_path(data_dir);
-    let mut lines = vec![
-        format!("星阅 Android Alpha v{}（Phase 1b T22 导航壳）", APP_VERSION),
-        format!("数据目录：{}", data_dir.display()),
-        format!("数据库：{}", db.display()),
-        format!("当前阅读主题：{}", theme),
-    ];
+pub fn settings_message(storage: Option<&Storage>, _data_dir: &Path, theme: &str) -> String {
+    let mut lines = vec![format!("星阅 Alpha v{}", APP_VERSION)];
     if let Some(st) = storage {
         let books = st.list_books().map(|b| b.len()).unwrap_or(0);
         let (enabled, total) = match st.list_book_sources(false) {
@@ -247,8 +241,134 @@ pub fn settings_message(storage: Option<&Storage>, data_dir: &Path, theme: &str)
     } else {
         lines.push("存储尚未就绪".to_string());
     }
-    lines.push("阅读进度：500ms 合并写库，切章/切后台/返回书架立即 flush。".to_string());
+    lines.push(format!("当前阅读主题：{}", theme));
+    lines.push("阅读进度在切章、切后台、返回书架时自动保存。".to_string());
     lines.join("\n")
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SourceItemView {
+    pub url: String,
+    pub name: String,
+    pub subtitle: String,
+    pub enabled: bool,
+}
+
+/// 书源管理列表：名称、分组/域名、状态标签。
+pub fn load_source_items(storage: &Storage) -> Vec<SourceItemView> {
+    let list = match storage.list_book_sources(false) {
+        Ok(v) => v,
+        Err(_) => return Vec::new(),
+    };
+    list.into_iter()
+        .map(|s| {
+            let group = s
+                .group_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|g| !g.is_empty())
+                .unwrap_or("未分组");
+            let mut tags = vec![if s.enabled { "已启用" } else { "已停用" }.to_string()];
+            let has_search_url = s
+                .search_url
+                .as_deref()
+                .map(|u| !u.trim().is_empty())
+                .unwrap_or(false);
+            let has_search = has_search_url && search_rules_ready(&s.rule_search_json);
+            let has_explore = s
+                .explore_url
+                .as_deref()
+                .map(|u| !u.trim().is_empty())
+                .unwrap_or(false);
+            if !has_search {
+                tags.push("无搜索规则".to_string());
+            }
+            if !has_explore {
+                tags.push("无发现规则".to_string());
+            }
+            if s.url.contains("example.invalid") {
+                tags.push("占位源".to_string());
+            }
+            SourceItemView {
+                url: s.url.clone(),
+                name: if s.name.trim().is_empty() {
+                    s.url.clone()
+                } else {
+                    s.name
+                },
+                subtitle: format!("{} · {}", group, s.url),
+                enabled: s.enabled,
+            }
+            .with_tags(tags)
+        })
+        .collect()
+}
+
+fn search_rules_ready(raw: &str) -> bool {
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) else {
+        return false;
+    };
+    ["bookList", "name", "bookUrl"].iter().all(|k| {
+        v.get(*k)
+            .and_then(|x| x.as_str())
+            .map(|s| !s.trim().is_empty())
+            .unwrap_or(false)
+    })
+}
+
+impl SourceItemView {
+    fn with_tags(mut self, tags: Vec<String>) -> Self {
+        self.subtitle = format!("{} · {}", self.subtitle, tags.join(" / "));
+        self
+    }
+}
+
+pub fn toggle_source_enabled(storage: &Storage, url: &str, enabled: bool) -> Result<String, String> {
+    let changed = storage
+        .set_book_source_enabled(url, enabled)
+        .map_err(|e| format!("更新书源状态失败：{e}"))?;
+    if changed == 0 {
+        return Err("书源不存在或已被删除".to_string());
+    }
+    let enabled_count = storage
+        .list_book_sources(true)
+        .map(|v| v.len())
+        .unwrap_or(0);
+    let total = storage.list_book_sources(false).map(|v| v.len()).unwrap_or(0);
+    Ok(format!(
+        "已{}书源；当前启用 {} / 共 {}",
+        if enabled { "启用" } else { "停用" },
+        enabled_count,
+        total
+    ))
+}
+
+pub fn delete_source(storage: &Storage, url: &str) -> Result<String, String> {
+    let changed = storage
+        .delete_book_source(url)
+        .map_err(|e| format!("删除书源失败：{e}"))?;
+    if changed == 0 {
+        return Err("书源不存在或已被删除".to_string());
+    }
+    let (enabled, total) = source_counts(storage);
+    Ok(format!("已删除书源；当前启用 {} / 共 {}", enabled, total))
+}
+
+pub fn export_sources_json(storage: &Storage) -> Result<String, String> {
+    let json = storage
+        .export_book_sources_json()
+        .map_err(|e| format!("导出书源失败：{e}"))?;
+    if json.trim() == "[]" || json.trim().is_empty() {
+        return Err("还没有可导出的书源".to_string());
+    }
+    Ok(json)
+}
+
+pub fn source_counts(storage: &Storage) -> (usize, usize) {
+    match storage.list_book_sources(false) {
+        Ok(list) => (list.iter().filter(|s| s.enabled).count(), list.len()),
+        Err(_) => (0, 0),
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -586,7 +706,60 @@ mod tests {
         assert_eq!((again.added, again.updated, again.failed), (0, 1, 0));
         let sources = storage.list_book_sources(true).unwrap();
         assert_eq!(sources.len(), 1);
-        assert_eq!(sources[0].name, "示例书源（占位）");
+        assert_eq!(sources[0].name, "示例书源（格式演示，不可搜索）");
+    }
+
+    #[test]
+    fn source_management_toggle_delete_and_export() {
+        let storage = Storage::open_in_memory().unwrap();
+        import_sources_json(&storage, sample_source_json()).unwrap();
+        let items = load_source_items(&storage);
+        assert_eq!(items.len(), 1);
+        assert!(items[0].enabled);
+        assert!(items[0].subtitle.contains("占位源"), "{}", items[0].subtitle);
+        assert!(items[0].subtitle.contains("无搜索规则"), "{}", items[0].subtitle);
+
+        let msg = toggle_source_enabled(&storage, &items[0].url, false).unwrap();
+        assert!(msg.contains("启用 0 / 共 1"), "{msg}");
+        assert!(!load_source_items(&storage)[0].enabled);
+        assert_eq!(source_counts(&storage), (0, 1));
+
+        let exported = export_sources_json(&storage).unwrap();
+        assert!(exported.contains("example.invalid"), "{exported}");
+        assert!(exported.contains("格式演示"), "{exported}");
+
+        let msg = delete_source(&storage, &items[0].url).unwrap();
+        assert!(msg.contains("共 0"), "{msg}");
+        assert!(load_source_items(&storage).is_empty());
+        assert!(delete_source(&storage, &items[0].url).is_err());
+        assert!(export_sources_json(&storage).is_err());
+    }
+
+    #[test]
+    fn reading_to_last_page_reaches_full_progress() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db = db_path(tmp.path());
+        let storage = Storage::open(&db).unwrap();
+        let id = ensure_sample_book(&storage, tmp.path()).unwrap();
+        let book = storage.get_book(id).unwrap().unwrap();
+        let mut session = ReaderSession::open(&db, &book, RenderTheme::paper()).unwrap();
+        for _ in 0..200 {
+            let vm = session.view_model().unwrap();
+            if !vm.can_next_page && !vm.can_next_chapter {
+                break;
+            }
+            if !session.next_page().unwrap() {
+                if !session.next_chapter().unwrap() {
+                    break;
+                }
+            }
+        }
+        let vm = session.view_model().unwrap();
+        assert_eq!(vm.chapter_idx + 1, vm.chapter_count);
+        assert!(!vm.can_next_page);
+        assert!(vm.percent >= 0.999, "末页进度应到 100%，实际 {}", vm.percent);
+        session.flush_progress();
+        session.shutdown();
     }
 
     #[test]
