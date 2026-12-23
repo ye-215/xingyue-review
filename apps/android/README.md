@@ -2,7 +2,7 @@
 
 基于 `spikes/s1-slint-android` 升级的独立应用工程（独立 `[workspace]`，不进入根 workspace、不参与根 `cargo test`）；包名 `com.xingyue.reader`，应用名「星阅」，`minSdk 26 / targetSdk 35`，arm64 release + debug 签名。
 
-> **当前版本 `0.1.0-alpha.3`（T22.1）**：底栏仍为现行 v0.7 顺序 **书架 / 发现 / 订阅 / 设置 / 首页**（首页可隐藏）；MD3 新壳（推荐 书架/发现/订阅/首页/我的）见 `docs/design/XY-DESIGN-003_MD3重设计_全界面规范_v0.3.md`（5 主 + 19 二级 + 4 三级 = 28 全屏；书架无管理入口、「我的」按 MD3 重做），待确认后由 `XY-PLAN-005 v1.1` T26/T35 迁移。当前真机清单 `PHASE1B-T22-DEVICE-CHECKLIST.md`，最新 APK `dist/星阅Alpha-v0.1.0-alpha.3-arm64.apk`。
+> **当前版本 `0.1.0-alpha.3`（T22.1）**：底栏仍为现行 v0.7 顺序 **书架 / 发现 / 订阅 / 设置 / 首页**（首页可隐藏）；MD3 新壳（推荐 书架/发现/订阅/首页/我的）见 `docs/design/XY-DESIGN-003_MD3重设计_全界面规范_v0.4.md`（5 主 + 19 二级 + 4 三级 = 28 全屏；书架无续读卡/FAB/管理入口、分组下划线 Tabs，「我的」按 MD3 重做），待确认后由 `XY-PLAN-005 v1.2` T26/T35 迁移。当前真机清单 `PHASE1B-T22-DEVICE-CHECKLIST.md`，最新 APK `dist/星阅Alpha-v0.1.0-alpha.3-arm64.apk`。
 
 ## 1. 当前页面与能力（Alpha.3）
 
