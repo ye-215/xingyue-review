@@ -261,23 +261,79 @@ fn replace_get_vars(env: &Rc<RefCell<Env>>, rule: &str) -> String {
     out
 }
 
-/// 处理 `@put:{key:path}`，返回 (去掉 put 的规则, 需要写入的 (key, path))。
-fn strip_put(rule: &str) -> (String, Option<(String, String)>) {
-    if let Some(pos) = rule.find("@put:{") {
-        let after = &rule[pos + 6..];
-        if let Some(end) = after.find('}') {
-            let inner = &after[..end];
-            let (k, p) = match inner.split_once(':') {
-                Some((k, p)) => (k.trim().to_string(), p.trim().to_string()),
-                None => (inner.trim().to_string(), String::new()),
-            };
-            let mut new_rule = String::new();
-            new_rule.push_str(&rule[..pos]);
-            new_rule.push_str(&after[end + 1..]);
-            return (new_rule, Some((k, p)));
+/// 处理 `@put:{key:path}` 或一次写多个变量（`@put:{a:"…",b:"…"}`），
+/// 返回 (去掉 put 的规则, 需要写入的 (key, path) 列表)。
+fn strip_put(rule: &str) -> (String, Vec<(String, String)>) {
+    let Some(pos) = rule.find("@put:{") else {
+        return (rule.to_string(), Vec::new());
+    };
+    let after = &rule[pos + 6..];
+    // 花括号配对（值里的选择器可能含 {n} 等占位，不能简单找首个 `}`）。
+    let mut depth = 1i32;
+    let mut end = None;
+    for (i, ch) in after.char_indices() {
+        match ch {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 { end = Some(i); break; }
+            }
+            _ => {}
         }
     }
-    (rule.to_string(), None)
+    let Some(end) = end else {
+        return (rule.to_string(), Vec::new());
+    };
+    let inner = &after[..end];
+    // 解析 Legado 风格对象字面量：`n:"selector", a:"selector"`（键可不加引号，值可含逗号/转义）。
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    let mut segments: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut in_str: Option<char> = None;
+    let mut escape = false;
+    for ch in inner.chars() {
+        if let Some(q) = in_str {
+            cur.push(ch);
+            if escape { escape = false; }
+            else if ch == '\\' { escape = true; }
+            else if ch == q { in_str = None; }
+            continue;
+        }
+        match ch {
+            '"' | '\'' => { in_str = Some(ch); cur.push(ch); }
+            ',' => { segments.push(std::mem::take(&mut cur)); }
+            _ => cur.push(ch),
+        }
+    }
+    if !cur.trim().is_empty() { segments.push(cur); }
+    for seg in segments {
+        let seg = seg.trim();
+        if seg.is_empty() { continue; }
+        let Some((k, v)) = seg.split_once(':') else { continue; };
+        let key = k.trim().trim_matches('"').trim_matches('\'').to_string();
+        let raw_val = v.trim();
+        let val = if raw_val.starts_with('"') || raw_val.starts_with('\'') {
+            let quote = raw_val.chars().next().unwrap();
+            // 优先按 JSON 解析双引号字符串；单引号或非严格转义时手工剥引号。
+            serde_json::from_str::<String>(raw_val)
+                .ok()
+                .unwrap_or_else(|| raw_val.trim_matches(quote).replace("\\\"", "\"").replace("\\'", "'"))
+        } else {
+            raw_val.to_string()
+        };
+        if !key.is_empty() { pairs.push((key, val)); }
+    }
+    let mut new_rule = String::new();
+    new_rule.push_str(&rule[..pos]);
+    new_rule.push_str(&after[end + 1..]);
+    (new_rule, pairs)
+}
+
+fn apply_puts(env: &Rc<RefCell<Env>>, puts: &[(String, String)], content: &str, kind: ContentKind) {
+    for (k, path) in puts {
+        let pv = eval_put_path(env, path, content, kind);
+        env.borrow_mut().vars.insert(k.clone(), pv);
+    }
 }
 
 fn eval_put_path(env: &Rc<RefCell<Env>>, path: &str, content: &str, kind: ContentKind) -> String {
@@ -371,14 +427,24 @@ pub fn eval_string(
     kind: ContentKind,
     base_url: &str,
 ) -> Result<String, String> {
-    if rule.trim().is_empty() {
+    let trimmed = rule.trim();
+    if trimmed.is_empty() {
         return Ok(String::new());
     }
+    // 整条规则就是 `@get:{key}` 时直接返回变量值，不再把它当作 CSS/正则二次求值。
+    if let Some(rest) = trimmed.strip_prefix("@get:{") {
+        if let Some(key) = rest.strip_suffix('}') {
+            if !key.contains('}') {
+                return Ok(env.borrow().vars.get(key.trim()).cloned().unwrap_or_default());
+            }
+        }
+    }
     let rule = replace_get_vars(env, rule);
-    let (rule_no_put, put) = strip_put(&rule);
+    let (rule_no_put, puts) = strip_put(&rule);
     let (base, repls) = split_replacements(&rule_no_put);
     let base = base.trim().to_string();
     if base.is_empty() {
+        apply_puts(env, &puts, content, kind);
         return Ok(String::new());
     }
     // || ：取第一个非空
@@ -387,10 +453,7 @@ pub fn eval_string(
         for p in or_parts {
             let v = eval_string_inner(env, p.trim(), content, kind, base_url)?;
             if !v.trim().is_empty() {
-                if let Some((k, path)) = &put {
-                    let pv = eval_put_path(env, path, content, kind);
-                    env.borrow_mut().vars.insert(k.clone(), pv);
-                }
+                apply_puts(env, &puts, content, kind);
                 return Ok(apply_replacements(&v, &repls));
             }
         }
@@ -407,17 +470,11 @@ pub fn eval_string(
             }
         }
         let joined = parts.join(" ");
-        if let Some((k, path)) = &put {
-            let pv = eval_put_path(env, path, content, kind);
-            env.borrow_mut().vars.insert(k.clone(), pv);
-        }
+        apply_puts(env, &puts, content, kind);
         return Ok(apply_replacements(&joined, &repls));
     }
     let v = eval_string_inner(env, &base, content, kind, base_url)?;
-    if let Some((k, path)) = &put {
-        let pv = eval_put_path(env, path, content, kind);
-        env.borrow_mut().vars.insert(k.clone(), pv);
-    }
+    apply_puts(env, &puts, content, kind);
     Ok(apply_replacements(&v, &repls))
 }
 

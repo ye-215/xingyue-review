@@ -85,6 +85,66 @@ fn template_arithmetic_and_js_expression() {
 }
 
 #[test]
+fn relative_search_url_and_js_url_template() {
+    // 相对路径按书源根地址补全；无尾斜杠与带子路径的基址都按 URL 语义解析。
+    let mut src = source(Some("/s.php?q={{key}}"), None);
+    src.url = "http://www.qunxs.com".into();
+    let r = analyze_search_url(&src, "剑来", 1, None, None).unwrap();
+    assert_eq!(r.url, "http://www.qunxs.com/s.php?q=%E5%89%91%E6%9D%A5");
+
+    src.url = "https://example.invalid/api/".into();
+    src.search_url = Some("s.php?q={{key}}".into());
+    let r = analyze_search_url(&src, "a", 1, None, None).unwrap();
+    assert_eq!(r.url, "https://example.invalid/api/s.php?q=a");
+
+    // `@js:` 返回「URL,{options}」：key/page/source.getKey() 可用，随后继续解析 POST 与相对地址。
+    let js = xy_js::QuickJsEvaluator::new();
+    let mut src = source(Some(r#"@js:
+
+"/search," + JSON.stringify({ body: "keyword=" + key + "&p=" + page, method: "POST", charset: "utf-8" })"#), None);
+    src.url = "https://example.invalid/".into();
+    let r = analyze_search_url(&src, "剑 来", 2, Some(&js), None).unwrap();
+    assert_eq!(r.url, "https://example.invalid/search");
+    assert_eq!(r.method, "POST");
+    assert_eq!(r.body.as_deref(), Some("keyword=剑 来&p=2".as_bytes()));
+
+    // `@js:` 返回对象形式（含 url）也兼容；source.getKey() 作为基址。
+    let mut src = source(Some(r#"@js:({ url: source.getKey() + "/search?q=" + key, method: "GET" })"#), None);
+    src.url = "https://example.invalid".into();
+    let r = analyze_search_url(&src, "a", 1, Some(&js), None).unwrap();
+    assert_eq!(r.url, "https://example.invalid/search?q=a");
+
+    // 无 JS 求值器时给出可定位的 Rule 错误。
+    let src = source(Some("@js:'/search'"), None);
+    let err = analyze_search_url(&src, "a", 1, None, None).unwrap_err();
+    assert!(matches!(err, XyError::Rule { field, .. } if field == "searchUrl"));
+}
+
+#[test]
+fn relative_content_and_toc_url_follow_page_base() {
+    let mut src = source(None, None);
+    src.url = "https://example.invalid".into();
+    let r = xy_source::analyze_url(
+        "/chapter/1.html",
+        &src,
+        SourcePhase::Content,
+        &xy_source::UrlVars { key: String::new(), search_key: String::new(), page: 1, base_url: "https://example.invalid/book/9/".into() },
+        None,
+        None,
+    ).unwrap();
+    assert_eq!(r.url, "https://example.invalid/chapter/1.html");
+    let r = xy_source::analyze_url(
+        "chapter/2.html",
+        &src,
+        SourcePhase::Content,
+        &xy_source::UrlVars { key: String::new(), search_key: String::new(), page: 1, base_url: "https://example.invalid/book/9/index.html".into() },
+        None,
+        None,
+    ).unwrap();
+    assert_eq!(r.url, "https://example.invalid/book/9/chapter/2.html");
+}
+
+#[test]
 fn analyze_url_options_split_and_explore_defaults() {
     let (u, o) = split_url_and_options(r#"https://x.invalid/a,b?c=1,{"page":"{{page}}"}"#);
     assert_eq!(u, "https://x.invalid/a,b?c=1");

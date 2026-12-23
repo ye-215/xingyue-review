@@ -6,6 +6,7 @@ enum Idx {
     None,
     Single(i64),
     Range(i64, i64),
+    List(Vec<i64>),
     Exclude(i64),
     ExcludeMany(Vec<i64>),
 }
@@ -58,12 +59,13 @@ fn parse_index_suffix(tok: &str) -> (String, Idx) {
         let (head, tail) = tok.split_at(pos);
         let num = &tail[1..];
         let num_clean = num.strip_prefix('-').unwrap_or(num);
+        let head = head.trim_end_matches('.');
         if !head.is_empty() && !num_clean.is_empty() && num_clean.chars().all(|c| c.is_ascii_digit()) {
             if let Ok(n) = num.parse::<i64>() {
                 return (head.to_string(), Idx::Exclude(n));
             }
         }
-        // Legado 扩展：`sel!-1:-2:-3` 排除多个负索引
+        // Legado 扩展：`sel!-1:-2:-3` / `sel.!0:1:2` 排除多个索引
         if !head.is_empty() && num.contains(':') {
             let nums: Vec<i64> = num.split(':').filter_map(|x| x.parse::<i64>().ok()).collect();
             let parts = num.split(':').count();
@@ -76,14 +78,17 @@ fn parse_index_suffix(tok: &str) -> (String, Idx) {
         let (head, tail) = tok.split_at(pos);
         let suf = &tail[1..];
         if !head.is_empty() && !suf.is_empty() {
-            if let Some(colon) = suf.find(':') {
-                let a = &suf[..colon];
-                let b = &suf[colon + 1..];
-                if let (Ok(ai), Ok(bi)) = (a.parse::<i64>(), b.parse::<i64>()) {
-                    if a.chars().all(|c| c.is_ascii_digit() || c == '-')
-                        && b.chars().all(|c| c.is_ascii_digit() || c == '-')
-                    {
-                        return (head.to_string(), Idx::Range(ai, bi));
+            if let Some(_colon) = suf.find(':') {
+                let nums: Vec<&str> = suf.split(':').collect();
+                if nums.iter().all(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_digit() || c == '-')) {
+                    if nums.len() == 2 {
+                        if let (Ok(ai), Ok(bi)) = (nums[0].parse::<i64>(), nums[1].parse::<i64>()) {
+                            return (head.to_string(), Idx::Range(ai, bi));
+                        }
+                    } else if nums.len() > 2 {
+                        if let Ok(list) = nums.iter().map(|x| x.parse::<i64>()).collect::<Result<Vec<_>, _>>() {
+                            return (head.to_string(), Idx::List(list));
+                        }
                     }
                 }
             } else if suf.chars().all(|c| c.is_ascii_digit() || c == '-') {
@@ -98,7 +103,10 @@ fn parse_index_suffix(tok: &str) -> (String, Idx) {
 
 fn css_of(tok: &str) -> (String, Option<String>) {
     if let Some(rest) = tok.strip_prefix("class.") {
-        (format!(".{rest}"), None)
+        // Legado 的 `class.a b` 表示同时具备多个 class 的元素。
+        let class_sel = rest.split_whitespace().filter(|x| !x.is_empty())
+            .map(|c| format!(".{}", c.replace('.', "\\."))).collect::<String>();
+        if class_sel.is_empty() { (".".to_string(), None) } else { (class_sel, None) }
     } else if let Some(rest) = tok.strip_prefix("tag.") {
         (rest.to_string(), None)
     } else if let Some(rest) = tok.strip_prefix("id.") {
@@ -161,7 +169,9 @@ fn parse_steps(rule: &str) -> Result<Vec<Step>, String> {
         }
         let (head, idx) = parse_index_suffix(tok);
         let (head2, regex_text) = extract_matches_pseudo(&head);
-        let (css, text_contains) = css_of(&head2);
+        let (head3, contains_text) = extract_contains_pseudo(&head2);
+        let (css, prefix_contains) = css_of(&head3);
+        let text_contains = prefix_contains.or(contains_text);
         steps.push(Step::Sel {
             css,
             text_contains,
@@ -214,6 +224,16 @@ fn apply_idx<'a>(items: Vec<ElementRef<'a>>, idx: &Idx) -> Vec<ElementRef<'a>> {
                 }
             }
             out
+        }
+        Idx::List(ns) => {
+            let len = items.len() as i64;
+            let reals: Vec<i64> = ns.iter().map(|n| if *n < 0 { len + *n } else { *n }).collect();
+            items
+                .into_iter()
+                .enumerate()
+                .filter(|(i, _)| reals.contains(&(*i as i64)))
+                .map(|(_, e)| e)
+                .collect()
         }
         Idx::Exclude(n) => {
             let len = items.len() as i64;
@@ -495,6 +515,31 @@ fn normalize_css_attr(css: &str) -> String {
     .to_string()
 }
 
+
+fn extract_contains_pseudo(css: &str) -> (String, Option<String>) {
+    if let Some(pos) = css.find(":contains(") {
+        let rest = &css[pos + 10..];
+        let mut depth = 1i32;
+        let mut end = None;
+        for (i, ch) in rest.char_indices() {
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 { end = Some(i); break; }
+                }
+                _ => {}
+            }
+        }
+        if let Some(e) = end {
+            let text = rest[..e].trim().trim_matches(|c| c == '\'' || c == '"').to_string();
+            let mut base = css[..pos].to_string();
+            base.push_str(&rest[e + 1..]);
+            return (base.trim().to_string(), Some(text));
+        }
+    }
+    (css.to_string(), None)
+}
 
 fn extract_matches_pseudo(css: &str) -> (String, Option<String>) {
     if let Some(pos) = css.find(":matches(") {

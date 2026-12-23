@@ -6,7 +6,7 @@
 | 版本 | v0.1（Android Alpha 初稿；T20 产出） |
 | 状态 | 评审中（随构建链演进更新） |
 | 日期 | 2026-12-23 |
-| 关联 | XY-PLAN-004 v1.3 T20/T21；`apps/android/scripts/build-alpha.sh`；`apps/android/README.md`；XY-OVERVIEW-001；`NOTICE` |
+| 关联 | XY-PLAN-004 v1.4 T20/T21；`apps/android/scripts/build-alpha.sh`；`apps/android/README.md`；XY-OVERVIEW-001；`NOTICE` |
 
 ## 1. 适用范围
 

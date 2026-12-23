@@ -1,12 +1,12 @@
-# XY-TEST-001：测试计划与兼容性周报模板 v0.1
+# XY-TEST-001：测试计划与兼容性周报模板 v0.2
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-TEST-001 |
-| 版本 | v0.1（Phase 1a 初稿；T20 产出，供 T21 冒烟使用） |
-| 状态 | 评审中 |
+| 版本 | v0.2（T21 实测回填；供 1b 回归与 G2 使用） |
+| 状态 | 执行中 |
 | 日期 | 2026-12-23 |
-| 关联 | XY-PLAN-003 v1.3 §3.3；XY-PLAN-004 v1.3 T21/G2a；XY-RUNBOOK-001 v0.1；XY-SPEC-002 v0.2；XY-COMPAT-001 v0.4；XY-OVERVIEW-001 v1.1 |
+| 关联 | XY-PLAN-003 v1.3 §3.3；XY-PLAN-004 v1.4 T21/G2a；XY-RUNBOOK-001 v0.1；XY-TEST-002 v1.0；XY-SPEC-002 v0.2；XY-COMPAT-001 v0.4；XY-OVERVIEW-001 v1.2 |
 
 ## 1. 目的与范围
 
@@ -16,11 +16,11 @@
 
 | 层级 | 范围 | 命令/入口 | 当前基线（2026-12-23） |
 |---|---|---|---|
-| L1 根 workspace 单测/集成 | domain/storage/net/rule/js/source/local/text/render/reader/cli | `export PATH="$HOME/.cargo/bin:$PATH"; cargo test --workspace` | **129 通过 / 0 失败** |
-| L2 Android 壳主机测试 | `app_core` 逻辑、`UiContext` 页图转换 | `cd apps/android && cargo test --lib` | **10 通过**（T19 既有记录，本轮 T20 未重跑） |
+| L1 根 workspace 单测/集成 | domain/storage/net/rule/js/source/local/text/render/reader/cli | `export PATH="$HOME/.cargo/bin:$PATH"; cargo test --workspace` | **131 通过 / 0 失败**（2026-12-23 T21 修复后实测） |
+| L2 Android 壳主机测试 | `app_core` 逻辑、`UiContext` 页图转换 | `cd apps/android && cargo test --lib` | **10 通过**（T20 复跑） |
 | L3 Android 交叉编译检查 | 核心 crate + 壳（arm64） | `cargo check --target aarch64-linux-android`（环境见 RUNBOOK §2） | T19/T20 构建通过；T20 由 `build-alpha.sh` 实际 release 构建覆盖 |
-| L4 Android 真机验收 | K40：安装/主链路/IME/返回/主题/进度恢复 | `apps/android/PHASE1A-T19-DEVICE-CHECKLIST.md`（Alpha 验收沿用并补充版本/图标项） | **待用户回传**（无 adb） |
-| L5 50 源冒烟（T21） | Linux CLI 五链路 + K40 主链路人工复核 | `crates/xy-cli` + §4 模板 | 未开始 |
+| L4 Android 真机验收 | K40：安装/主链路/IME/返回/主题/进度恢复 | `apps/android/PHASE1A-T19-DEVICE-CHECKLIST.md`（Alpha 验收沿用并补充版本/图标项） | 用户已确认安装/启动/图标/版本；阅读/搜索/进度恢复完整复核转 1b 首轮补录（无 adb） |
+| L5 50 源冒烟（T21） | Linux CLI 五链路 + K40 主链路人工复核 | `tools/t21_smoke.py` + `crates/xy-cli` + §4 模板 | **完成**：PASS 18 / PARTIAL 11 / FAIL 21；引擎 23、站点 9；详见 `XY-TEST-002 v1.0` |
 | L6 性能回归 | 排版/光栅/包体/内存 | S3/S5 基线 + `xy-render` 指标 + RUNBOOK 体积检查 | 光栅 P50 3.74ms/P90 3.79ms（Linux release）；APK 20.82 MiB；S5 30 分钟 PSS 延后 |
 | L7 兼容性周回归 | 固定语料快照扫描/抽样实测 | `tools/`（corpus/compat-scan）+ 离线回放 | S0 语料 4458；S2 C2 收敛；周回归脚本待 Phase 2 正式接入 |
 
@@ -33,7 +33,7 @@
 | P2 | 非阻断功能缺陷/明显体验问题 | 记录并排期，不阻断 Alpha |
 | P3 | 文案/视觉细节 | 记录，随手修 |
 
-**G2a 门禁（对齐 PLAN-004 §1）**：50 源五链路报告产出且失败逐源归因（站点侧单列）；K40 Alpha APK 可安装运行、主链路无 P0/P1；性能不劣于 Phase 0 基线；已实现范围与延期清单明确。
+**G2a 门禁（对齐 PLAN-004 §1）**：50 源五链路报告产出且失败逐源归因（站点侧单列）；K40 Alpha APK 可安装运行、主链路无 P0/P1；性能不劣于 Phase 0 基线；已实现范围与延期清单明确。**2026-12-23 评审结论：带条件通过**（条件：K40 完整手工复核与截图在 1b 首轮补录；23 条引擎缺口进 1b backlog，G2 前收敛）。
 
 **发版检查**：L1 全绿 + L2 全绿 + Alpha 构建脚本成功（apksigner/大小/清单校验）+ 真机清单回传；任一未满足只记 🟡。
 
@@ -60,7 +60,21 @@
 | 失败归因分布 | 引擎 / 站点 / 网络 | 引擎失败逐条可定位 |  |
 | K40 主链路 | 导入→搜索→阅读→进度恢复 | 无 P0/P1 |  |
 
+### 4.4 T21 实测结果（2026-12-23）
+
+| 指标 | 实测 | 说明 |
+|---|---|---|
+| 抽样 | JS 26 / STATIC 17 / ENCODING 7 = 50 | seed `20261223`，帧为 S2 v3 可达 399 源；`corpus/reports/t21/sample-50.json` |
+| 主链路 | PASS 18（36.0%）/ PARTIAL 11（22.0%）/ FAIL 21（42.0%） | 搜索 29、详情 25、目录 19、正文 18 阶段通过 |
+| 发现（单列） | 配置 34 源；PASS 20 / FAIL 14 | 不计入主链路 PASS |
+| 失败归因 | 引擎/规则 23、站点 9、网络 0 | 逐源表与原始 JSON 见 `XY-TEST-002 v1.0`、`corpus/reports/t21/final2/` |
+| 驱动脚本 | `tools/t21_smoke.py` | 支持 `--only` 定点复测、并发、CSV/JSON 汇总 |
+
+> 本轮修复：AnalyzeUrl `@js:`/相对地址、`@put` 多变量/`@get` 直取、CSS 多索引/`:contains`/多 class，首轮 2 PASS 提升至 18 PASS（+16）。G2（内测版）目标仍为 200 源、静态 ≥85%、含 JS ≥70%。
+
 ## 5. 手工回归清单（Alpha，K40）
+
+> 2026-12-23：用户已确认第 1/2 项中的安装、启动、图标、版本；第 2–8 项完整复核与截图转 1b 首轮回归（T22 验收时补录）。
 
 1. 安装/覆盖安装成功；桌面图标为「星阅」且可辨认（自适应图标圆形/方形遮罩正常）。
 2. 启动进书架，示例书存在，版本信息显示 `0.1.0-alpha.1`。
@@ -111,4 +125,5 @@
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-23 | v0.2 | T21 回填：L1 131 通过；L4 用户确认安装/启动/图标/版本、完整复核转 1b；L5 实测 18/11/21（36.0%）并新增 §4.4；L2 10 通过；关联 TEST-002/PLAN-004 v1.4/OVERVIEW v1.2 |
 | 2026-12-23 | v0.1 | 初稿（T20）：测试分层与命令、缺陷分级/G2a 门禁、T21 50 源模板、K40 手工清单、周报模板、性能/体积回归表 |

@@ -130,7 +130,124 @@ pub fn analyze_url(
     js: Option<&dyn JsEvaluator>,
     cancel: Option<&CancelToken>,
 ) -> Result<AnalyzedUrl, XyError> {
+    analyze_url_inner(raw, source, phase, vars, js, cancel, 0)
+}
+
+/// `@js:` / `<js>…</js>` 形式的 URL 模板先求值为 URL 文本，再走常规模板/options 解析。
+fn eval_js_url_template(
+    raw: &str,
+    source: &BookSource,
+    phase: SourcePhase,
+    vars: &UrlVars,
+    js: Option<&dyn JsEvaluator>,
+    cancel: Option<&CancelToken>,
+) -> Result<Option<String>, XyError> {
+    let trimmed = raw.trim();
+    let script = if let Some(rest) = trimmed.strip_prefix("@js:") {
+        rest.trim()
+    } else if trimmed.starts_with("<js>") && trimmed.ends_with("</js>") {
+        trimmed[4..trimmed.len() - 5].trim()
+    } else {
+        return Ok(None);
+    };
     let field = field_for_phase(phase);
+    let Some(js) = js else {
+        return Err(XyError::rule(phase, field, raw, "URL 为 @js: 模板但未注入 JS 求值器", ""));
+    };
+    if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
+        return Err(XyError::Cancelled);
+    }
+    let bindings = json!({
+        "source": super::context::source_json(source),
+        "base_url": if vars.base_url.is_empty() { source.url.clone() } else { vars.base_url.clone() },
+        "search_key": vars.key,
+        "key": vars.key,
+        "page": vars.page,
+        "content": "",
+        "js_lib": source.js_lib,
+        "result": Value::Null,
+    });
+    let mut req = JsRequest::new(script, phase, bindings);
+    req.timeout_ms = DEFAULT_JS_TIMEOUT.as_millis() as u64;
+    if let Some(c) = cancel { req.cancel = c.clone(); }
+    let evaluated = js.eval(req)?;
+    let text = match evaluated.value {
+        Value::String(s) => s,
+        Value::Null => String::new(),
+        Value::Object(mut o) => {
+            if let Some(Value::String(url)) = o.remove("url") {
+                if o.is_empty() {
+                    url
+                } else {
+                    format!("{},{}", url, Value::Object(o))
+                }
+            } else {
+                Value::Object(o).to_string()
+            }
+        }
+        other => value_to_string(&other),
+    };
+    if text.trim().is_empty() {
+        return Err(XyError::rule(phase, field, raw, "URL 的 @js: 模板返回空值", ""));
+    }
+    Ok(Some(text))
+}
+
+/// 把 `/path`、`s.php` 等相对 URL 按来源/页面地址补全；已带 scheme 或 `//host` 的保持不变。
+fn resolve_relative_url(url: &str, base: &str) -> String {
+    let u = url.trim();
+    if u.starts_with("http://") || u.starts_with("https://") || u.contains("://") {
+        return u.to_string();
+    }
+    let base = base.trim();
+    if base.is_empty() {
+        return u.to_string();
+    }
+    if u.starts_with("//") {
+        if let Some(pos) = base.find("://") {
+            return format!("{}:{}", &base[..pos], u);
+        }
+        return format!("https:{u}");
+    }
+    let (scheme, rest) = match base.find("://") {
+        Some(pos) => (&base[..pos], &base[pos + 3..]),
+        None => {
+            // 无 scheme 的基址：仅做最简拼接。
+            let root = base.trim_end_matches('/');
+            return if u.starts_with('/') { format!("{root}{u}") } else { format!("{root}/{u}") };
+        }
+    };
+    let (host, base_path) = match rest.find('/') {
+        Some(pos) => (&rest[..pos], &rest[pos..]),
+        None => (rest, "/"),
+    };
+    if u.starts_with('/') {
+        return format!("{scheme}://{host}{u}");
+    }
+    let dir = match base_path.rfind('/') {
+        Some(pos) => &base_path[..=pos],
+        None => "/",
+    };
+    format!("{scheme}://{host}{dir}{u}")
+}
+
+#[allow(clippy::too_many_arguments)]
+fn analyze_url_inner(
+    raw: &str,
+    source: &BookSource,
+    phase: SourcePhase,
+    vars: &UrlVars,
+    js: Option<&dyn JsEvaluator>,
+    cancel: Option<&CancelToken>,
+    depth: u8,
+) -> Result<AnalyzedUrl, XyError> {
+    let field = field_for_phase(phase);
+    if depth > 2 {
+        return Err(XyError::rule(phase, field, raw, "URL 模板嵌套 @js: 层数过深", ""));
+    }
+    if let Some(evaluated) = eval_js_url_template(raw, source, phase, vars, js, cancel)? {
+        return analyze_url_inner(&evaluated, source, phase, vars, js, cancel, depth + 1);
+    }
     let (template, options) = split_url_and_options(raw);
     if template.is_empty() {
         return Err(XyError::rule(phase, field, raw, "URL 模板为空", ""));
@@ -143,6 +260,12 @@ pub fn analyze_url(
     if rendered_url.trim().is_empty() {
         return Err(XyError::rule(phase, field, raw, "URL 渲染结果为空", ""));
     }
+    let base_for_relative = match phase {
+        SourcePhase::Search | SourcePhase::Explore => source.url.as_str(),
+        _ if !vars.base_url.trim().is_empty() => vars.base_url.as_str(),
+        _ => source.url.as_str(),
+    };
+    let rendered_url = resolve_relative_url(&rendered_url, base_for_relative);
 
     let body_str = options.as_ref().and_then(|o| o.get("body")).map(|v| match v {
         Value::String(s) => s.clone(),
