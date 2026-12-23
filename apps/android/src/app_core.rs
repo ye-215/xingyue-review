@@ -11,13 +11,13 @@ use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
-use xy_domain::{Book, BookOrigin, BookSource, CancelToken, Chapter, JsEvaluator, PageFrame};
+use xy_domain::{Book, BookSource, CancelToken, Chapter, JsEvaluator, PageFrame};
 use xy_js::QuickJsEvaluator;
 use xy_local::LocalOpenOptions;
 use xy_reader::{
     ChapterSource, LayoutOptions, LocalBookSource, ReaderConfig, ReaderError, ReadingService,
 };
-pub use xy_reader::{ReaderViewModel, RenderTheme};
+pub use xy_reader::{BookSearchHit, ReaderViewModel, RenderTheme};
 use xy_source::{SearchBatchOptions, SourceEngine};
 use xy_storage::Storage;
 
@@ -1107,6 +1107,40 @@ impl ReaderSession {
         self.service.set_theme(theme);
     }
 
+    /// 应用排版参数并即时重排；保持当前章节与字符偏移。
+    pub fn apply_layout(&mut self, options: LayoutOptions) -> Result<(), String> {
+        self.service
+            .set_layout_options(options)
+            .map(|_| ())
+            .map_err(|e| format!("应用排版失败：{e}"))
+    }
+
+    /// 跳到指定章节的字符偏移（目录、书签、书内搜索结果共用）。
+    pub fn open_at(&mut self, chapter_idx: usize, char_offset: usize) -> Result<bool, String> {
+        let Some(vm) = self.service.view_model() else {
+            return Ok(false);
+        };
+        if chapter_idx >= vm.chapter_count {
+            return Ok(false);
+        }
+        self.service
+            .open_chapter(chapter_idx, char_offset)
+            .map_err(|e| format!("打开章节失败：{e}"))?;
+        Ok(true)
+    }
+
+    /// 书内搜索（最多扫描 max_chapters 章，避免在线书一次触发太多网络请求）。
+    pub fn search_book(
+        &self,
+        query: &str,
+        max_chapters: usize,
+        max_results: usize,
+    ) -> Result<Vec<BookSearchHit>, String> {
+        self.service
+            .search_book(query, max_chapters, max_results)
+            .map_err(|e| format!("书内搜索失败：{e}"))
+    }
+
     pub fn tick_progress(&mut self) {
         let _ = self.service.tick_progress();
     }
@@ -1491,6 +1525,9 @@ mod tests {
         assert_eq!(opened.book.name, "剑来");
         assert_eq!(opened.chapter_count(), 2);
         let book_id = persist_opened_book(&storage, &mut opened).unwrap();
+        let book_id_again = persist_opened_book(&storage, &mut opened).unwrap();
+        assert_eq!(book_id_again, book_id, "重复加入同一本书应更新原记录");
+        assert_eq!(storage.list_books().unwrap().len(), 1, "重复加入不应产生重复书");
         assert_eq!(storage.list_chapters(book_id).unwrap().len(), 2);
         let reloaded = load_opened_from_shelf(&storage, book_id, CancelToken::new()).unwrap();
         assert_eq!(reloaded.chapter_count(), 2);
@@ -1508,6 +1545,61 @@ mod tests {
         let bad = prepare_online_book(&storage, &base_url, &format!("{base_url}/book/missing"), CancelToken::new());
         let err = bad.unwrap_err();
         assert!(err.contains("加载详情失败"), "失败源应暴露阶段：{err}");
+    }
+
+    #[test]
+    fn t29_layout_search_bookmark_and_remove_shelf_flow() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db = db_path(tmp.path());
+        let storage = Storage::open(&db).unwrap();
+        let id = ensure_sample_book(&storage, tmp.path()).unwrap();
+        let book = storage.get_book(id).unwrap().unwrap();
+        let mut session = ReaderSession::open(&db, &book, RenderTheme::paper()).unwrap();
+        let before = session.view_model().unwrap();
+        let frame_before = session.render_current().unwrap();
+
+        // 字号/行距/段距/缩进即时重排：保持章节与偏移，页数/页图发生变化
+        let mut opts = LayoutOptions::default();
+        opts.font_size_px = 58.0;
+        opts.line_height = 1.95;
+        opts.paragraph_spacing_em = 1.2;
+        opts.first_line_indent_em = 0.0;
+        session.apply_layout(opts).unwrap();
+        let after = session.view_model().unwrap();
+        assert_eq!(after.chapter_idx, before.chapter_idx);
+        assert_eq!(after.anchor.char_offset, before.anchor.char_offset);
+        let frame_after = session.render_current().unwrap();
+        assert_ne!(frame_before.rgba, frame_after.rgba, "字号/行距变化后页图应重绘");
+
+        // 书内搜索命中并能跳转
+        let hits = session.search_book("沈砚", 12, 10).unwrap();
+        assert!(!hits.is_empty(), "示例书应能搜到主角名");
+        assert!(hits[0].snippet.contains("沈砚"));
+        assert!(session.open_at(hits[0].chapter_idx, hits[0].char_offset).unwrap());
+        let vm = session.view_model().unwrap();
+        assert_eq!(vm.chapter_idx, hits[0].chapter_idx);
+
+        // 书签持久化、列出、删除
+        let ts = 1_700_000_000_000;
+        let bookmark = xy_domain::Bookmark::new(id, &vm.anchor, "测试页", ts);
+        storage.save_bookmark(&bookmark).unwrap();
+        let list = storage.list_bookmarks(id).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].excerpt, "测试页");
+        storage.delete_bookmark(&bookmark.id).unwrap();
+        assert!(storage.list_bookmarks(id).unwrap().is_empty());
+        session.flush_progress();
+        session.shutdown();
+
+        // 从书架移除：书籍/章节/缓存/进度/书签级联清理
+        storage.save_bookmark(&bookmark).unwrap();
+        storage.cache_chapter_content(id, 0, "缓存", ts).unwrap();
+        storage.delete_book(id).unwrap();
+        assert!(storage.get_book(id).unwrap().is_none());
+        assert!(storage.list_chapters(id).unwrap().is_empty());
+        assert!(storage.list_bookmarks(id).unwrap().is_empty());
+        assert!(storage.get_cached_content(id, 0).unwrap().is_none());
+        assert!(storage.list_books().unwrap().is_empty());
     }
 
 }

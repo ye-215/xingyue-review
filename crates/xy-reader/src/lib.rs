@@ -568,6 +568,15 @@ struct ChapterState {
     current_char_offset: usize,
 }
 
+/// 书内搜索结果（T29 书内搜索面板使用）。
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BookSearchHit {
+    pub chapter_idx: usize,
+    pub chapter_title: String,
+    pub char_offset: usize,
+    pub snippet: String,
+}
+
 /// 阅读/排版服务：章节打开 → 布局 → 分页 → 光栅事件流；进度 500ms 合并 + 立即 flush。
 pub struct ReadingService {
     book_id: i64,
@@ -636,6 +645,74 @@ impl ReadingService {
 
     pub fn has_pending_progress(&self) -> bool {
         self.progress.has_pending()
+    }
+
+    /// 修改排版参数并即时重排当前章节，尽量保持当前阅读字符偏移不变。
+    pub fn set_layout_options(&mut self, options: LayoutOptions) -> Result<Option<ChapterOpened>, ReaderError> {
+        options.validate()?;
+        let current = self.state.as_ref().map(|s| (s.idx, s.current_char_offset));
+        self.options = options;
+        match current {
+            Some((idx, offset)) => self.open_chapter(idx, offset).map(Some),
+            None => Ok(None),
+        }
+    }
+
+    /// 书内搜索：按章节顺序扫描规范化正文，返回可点击的命中列表。
+    pub fn search_book(
+        &self,
+        query: &str,
+        max_chapters: usize,
+        max_results: usize,
+    ) -> Result<Vec<BookSearchHit>, ReaderError> {
+        let q = query.trim();
+        if q.is_empty() || max_results == 0 {
+            return Ok(Vec::new());
+        }
+        let total = self.source.chapter_count();
+        let limit = if max_chapters == 0 { total } else { total.min(max_chapters) };
+        let mut out = Vec::new();
+        for idx in 0..limit {
+            if out.len() >= max_results {
+                break;
+            }
+            let title = self
+                .source
+                .chapter_title(idx)
+                .unwrap_or_else(|| format!("第 {} 章", idx + 1));
+            let text = self.source.chapter_text(idx)?;
+            let doc = chapter_doc_from_text(&title, &text);
+            let plain = doc.plain_text();
+            if let Some(byte_pos) = plain.find(q) {
+                let char_offset = plain[..byte_pos].chars().count();
+                let start = plain[..byte_pos]
+                    .char_indices()
+                    .rev()
+                    .nth(24.min(plain[..byte_pos].chars().count().saturating_sub(1)))
+                    .map(|(i, _)| i)
+                    .unwrap_or(byte_pos);
+                let end_byte = byte_pos + q.len();
+                let end = plain[end_byte..]
+                    .char_indices()
+                    .nth(40)
+                    .map(|(i, _)| end_byte + i)
+                    .unwrap_or(plain.len());
+                let mut snippet = plain[start..end].replace('\n', " ");
+                if start > 0 {
+                    snippet = format!("…{snippet}");
+                }
+                if end < plain.len() {
+                    snippet.push('…');
+                }
+                out.push(BookSearchHit {
+                    chapter_idx: idx,
+                    chapter_title: title,
+                    char_offset,
+                    snippet,
+                });
+            }
+        }
+        Ok(out)
     }
 
     pub fn set_theme(&mut self, theme: RenderTheme) {

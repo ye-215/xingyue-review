@@ -5,7 +5,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::Value;
 
 use xy_domain::{
-    Anchor, Book, BookOrigin, BookSource, Chapter, Progress, ReplaceRule, ReplaceScope, XyError,
+    Anchor, Book, BookOrigin, BookSource, Bookmark, Chapter, Progress, ReplaceRule, ReplaceScope, XyError,
 };
 
 pub type Result<T> = std::result::Result<T, XyError>;
@@ -478,6 +478,49 @@ impl Storage {
             params![book_id],
             |r| Ok(Progress { book_id: r.get(0)?, anchor: Anchor::new(r.get::<_, i64>(1)? as usize, r.get::<_, i64>(2)? as usize), chapter_title: r.get(3)?, percent: r.get(4)?, updated_at: r.get(5)?, device_id: r.get(6)? }),
         ).optional().map_err(|e| XyError::storage(format!("get_progress: {e}")))
+    }
+
+    /// 从书架移除书籍及其章节/缓存/进度/书签（不可恢复）。
+    pub fn delete_book(&self, book_id: i64) -> Result<()> {
+        let tx = self.conn.unchecked_transaction().map_err(|e| XyError::storage(format!("tx: {e}")))?;
+        for table in ["chapter_cache", "chapters", "read_progress", "bookmarks", "highlights"] {
+            tx.execute(&format!("DELETE FROM {table} WHERE book_id=?1"), params![book_id])
+                .map_err(|e| XyError::storage(format!("clear {table}: {e}")))?;
+        }
+        tx.execute("DELETE FROM books WHERE id=?1", params![book_id])
+            .map_err(|e| XyError::storage(format!("delete book: {e}")))?;
+        tx.commit().map_err(|e| XyError::storage(format!("commit delete book: {e}")))
+    }
+
+    pub fn list_bookmarks(&self, book_id: i64) -> Result<Vec<Bookmark>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id,book_id,chapter_idx,chapter_char_offset,excerpt,note,color,created_at,updated_at FROM bookmarks WHERE book_id=?1 ORDER BY chapter_idx, chapter_char_offset, created_at"
+        ).map_err(|e| XyError::storage(format!("list_bookmarks: {e}")))?;
+        let rows = stmt.query_map(params![book_id], |r| Ok(Bookmark {
+            id: r.get(0)?, book_id: r.get(1)?, chapter_idx: r.get::<_, i64>(2)? as usize,
+            char_offset: r.get::<_, i64>(3)? as usize, excerpt: r.get(4)?, note: r.get(5)?,
+            color: r.get(6)?, created_at: r.get(7)?, updated_at: r.get(8)?,
+        })).map_err(|e| XyError::storage(format!("list_bookmarks query: {e}")))?;
+        let mut out = Vec::new();
+        for r in rows { out.push(r.map_err(|e| XyError::storage(format!("list_bookmarks row: {e}")))?); }
+        Ok(out)
+    }
+
+    pub fn save_bookmark(&self, b: &Bookmark) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO bookmarks (id,book_id,chapter_idx,chapter_char_offset,excerpt,note,color,created_at,updated_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)
+             ON CONFLICT(id) DO UPDATE SET chapter_idx=excluded.chapter_idx, chapter_char_offset=excluded.chapter_char_offset,
+               excerpt=excluded.excerpt, note=excluded.note, color=excluded.color, updated_at=excluded.updated_at",
+            params![b.id, b.book_id, b.chapter_idx as i64, b.char_offset as i64, b.excerpt, b.note, b.color, b.created_at, b.updated_at],
+        ).map_err(|e| XyError::storage(format!("save_bookmark: {e}")))?;
+        Ok(())
+    }
+
+    pub fn delete_bookmark(&self, bookmark_id: &str) -> Result<()> {
+        self.conn.execute("DELETE FROM bookmarks WHERE id=?1", params![bookmark_id])
+            .map_err(|e| XyError::storage(format!("delete_bookmark: {e}")))?;
+        Ok(())
     }
 
     // ── 替换规则 / 设置 ─────────────────────────────────────────────────
