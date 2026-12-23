@@ -15,8 +15,9 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use app_core::{
-    BackAction, BookSearchHit, ImportReport, NavState, OpenedBook, ReaderSession, ReaderViewModel,
-    RenderTheme, SearchItemView, SearchReport, ShelfBook, ShelfPrefs, SourceItemView,
+    BackAction, BookSearchHit, ExploreReport, ExploreSourceView, ImportReport, NavState,
+    OpenedBook, ReaderSession, ReaderViewModel, RenderTheme, SearchItemView, SearchReport,
+    ShelfBook, ShelfPrefs, SourceDetailView, SourceItemView, SourceTestOutcome,
 };
 use xy_domain::{Book, BookOrigin, Bookmark, CancelToken, Chapter, PageFrame};
 use xy_reader::LayoutOptions;
@@ -308,6 +309,31 @@ struct UiContext {
     shelf_prefs: ShelfPrefs,
     web_service: bool,
     selected: HashSet<i64>,
+    // T30 发现
+    discover_filter: String,
+    discover_expanded: HashSet<String>,
+    explore_rx: Option<mpsc::Receiver<(i64, Result<ExploreReport, String>)>>,
+    explore_source_url: String,
+    explore_source_name: String,
+    explore_entry_idx: i64,
+    explore_title: String,
+    explore_page: i64,
+    explore_items: Vec<SearchItemView>,
+    explore_has_more: bool,
+    explore_loading: bool,
+    explore_open: bool,
+    search_failed: HashSet<String>,
+    explore_failed: HashSet<String>,
+    // T31 书源管理 v2
+    source_filter: String,
+    source_sort: String,
+    source_detail: Option<SourceDetailView>,
+    source_test_rx: Option<mpsc::Receiver<Result<SourceTestOutcome, String>>>,
+    source_test_stage: String,
+    source_test_book_url: Option<String>,
+    source_test_chapter_url: Option<String>,
+    source_net_rx: Option<mpsc::Receiver<Result<(ImportReport, String), String>>>,
+    source_net_url: String,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -389,6 +415,29 @@ impl UiContext {
             shelf_prefs: ShelfPrefs::default(),
             web_service: false,
             selected: HashSet::new(),
+            discover_filter: "all".to_string(),
+            discover_expanded: HashSet::new(),
+            explore_rx: None,
+            explore_source_url: String::new(),
+            explore_source_name: String::new(),
+            explore_entry_idx: 0,
+            explore_title: String::new(),
+            explore_page: 0,
+            explore_items: Vec::new(),
+            explore_has_more: false,
+            explore_loading: false,
+            explore_open: false,
+            search_failed: HashSet::new(),
+            explore_failed: HashSet::new(),
+            source_filter: "all".to_string(),
+            source_sort: "manual".to_string(),
+            source_detail: None,
+            source_test_rx: None,
+            source_test_stage: String::new(),
+            source_test_book_url: None,
+            source_test_chapter_url: None,
+            source_net_rx: None,
+            source_net_url: String::new(),
         };
         if let Err(e) = std::fs::create_dir_all(&data_dir) {
             ctx.startup_error = Some(format!("创建数据目录失败：{e}"));
@@ -407,6 +456,11 @@ impl UiContext {
                 ctx.web_service = app_core::load_web_service(&st);
                 ctx.reader_prefs = ReaderPrefs::load(&st);
                 ctx.search_history = load_search_history(&st);
+                let (sf, ef) = app_core::load_failure_sets(&st);
+                ctx.search_failed = sf;
+                ctx.explore_failed = ef;
+                ctx.discover_filter = app_core::load_discover_filter(&st);
+                ctx.source_sort = app_core::load_source_sort(&st);
                 ctx.storage = Some(st);
             }
             Err(e) => {
@@ -1153,6 +1207,382 @@ impl UiContext {
         self.flush_reader();
     }
 
+
+    // ── T30 发现 v2 与分类书单 ───────────────────────────────────────────
+    fn discover_sources(&self) -> Vec<(ExploreSourceView, bool)> {
+        let Some(storage) = self.storage.as_ref() else {
+            return Vec::new();
+        };
+        app_core::load_explore_sources(
+            storage,
+            &self.discover_filter,
+            &self.search_failed,
+            &self.explore_failed,
+        )
+        .into_iter()
+        .map(|s| {
+            let expanded = self.discover_expanded.contains(&s.url);
+            (s, expanded)
+        })
+        .collect()
+    }
+
+    fn set_discover_filter(&mut self, filter: &str) -> Result<(), String> {
+        if let Some(storage) = self.storage.as_ref() {
+            app_core::save_discover_filter(storage, filter)?;
+        }
+        self.discover_filter = filter.to_string();
+        Ok(())
+    }
+
+    fn toggle_discover_source(&mut self, url: &str) {
+        if self.discover_expanded.contains(url) {
+            self.discover_expanded.remove(url);
+        } else {
+            self.discover_expanded.insert(url.to_string());
+        }
+    }
+
+    fn open_explore(
+        &mut self,
+        source_url: &str,
+        source_name: &str,
+        title: &str,
+        entry_idx: i64,
+    ) -> Result<(), String> {
+        self.explore_source_url = source_url.to_string();
+        self.explore_source_name = source_name.to_string();
+        self.explore_title = title.to_string();
+        self.explore_entry_idx = entry_idx;
+        self.explore_items.clear();
+        self.explore_page = 0;
+        self.explore_has_more = false;
+        self.explore_loading = false;
+        self.explore_rx = None;
+        self.explore_open = true;
+        self.start_explore_page(1)
+    }
+
+    fn start_explore_page(&mut self, page: i64) -> Result<(), String> {
+        if self.explore_source_url.trim().is_empty() {
+            return Err("未选择发现来源".to_string());
+        }
+        if self.explore_loading {
+            return Err("正在加载，请稍候".to_string());
+        }
+        let db_path = app_core::db_path(&self.data_dir);
+        let source_url = self.explore_source_url.clone();
+        let entry_idx = self.explore_entry_idx;
+        let (tx, rx) = mpsc::channel();
+        self.explore_rx = Some(rx);
+        self.explore_loading = true;
+        std::thread::spawn(move || {
+            let result = match xy_storage::Storage::open(&db_path) {
+                Ok(st) => app_core::fetch_explore_page(
+                    &st,
+                    &source_url,
+                    entry_idx,
+                    page,
+                    CancelToken::new(),
+                ),
+                Err(e) => Err(format!("打开数据库失败：{e}")),
+            };
+            let _ = tx.send((page, result));
+        });
+        Ok(())
+    }
+
+    fn poll_explore(&mut self) -> Option<(i64, Result<ExploreReport, String>)> {
+        let rx = self.explore_rx.as_ref()?;
+        match rx.try_recv() {
+            Ok(result) => {
+                self.explore_rx = None;
+                self.explore_loading = false;
+                Some(result)
+            }
+            Err(mpsc::TryRecvError::Empty) => None,
+            Err(mpsc::TryRecvError::Disconnected) => {
+                self.explore_rx = None;
+                self.explore_loading = false;
+                Some((self.explore_page + 1, Err("发现加载线程意外结束".to_string())))
+            }
+        }
+    }
+
+    fn apply_explore_report(&mut self, page: i64, report: ExploreReport) {
+        self.explore_page = page;
+        let mut added = 0usize;
+        for item in report.items {
+            if !self
+                .explore_items
+                .iter()
+                .any(|x| x.book_url == item.book_url && x.source_url == item.source_url)
+            {
+                self.explore_items.push(item);
+                added += 1;
+            }
+        }
+        self.explore_has_more = report.has_more;
+        if let Some(storage) = self.storage.as_ref() {
+            if self.explore_failed.remove(&self.explore_source_url) {
+                app_core::save_failure_set(storage, app_core::EXPLORE_FAILURES_KEY, &self.explore_failed);
+            }
+        }
+        let _ = added;
+    }
+
+    fn record_explore_failure(&mut self) {
+        let url = self.explore_source_url.clone();
+        if url.trim().is_empty() {
+            return;
+        }
+        self.explore_has_more = false;
+        if let Some(storage) = self.storage.as_ref() {
+            if self.explore_failed.insert(url) {
+                app_core::save_failure_set(storage, app_core::EXPLORE_FAILURES_KEY, &self.explore_failed);
+            }
+        }
+    }
+
+    fn record_search_report(&mut self, report: &SearchReport) {
+        let Some(storage) = self.storage.as_ref() else {
+            return;
+        };
+        let mut changed = false;
+        for url in &report.failed_source_urls {
+            if self.search_failed.insert(url.clone()) {
+                changed = true;
+            }
+        }
+        for url in &report.succeeded_source_urls {
+            if self.search_failed.remove(url) {
+                changed = true;
+            }
+        }
+        for item in &report.items {
+            if self.search_failed.remove(&item.source_url) {
+                changed = true;
+            }
+        }
+        if changed {
+            app_core::save_failure_set(storage, app_core::SEARCH_FAILURES_KEY, &self.search_failed);
+        }
+    }
+
+    fn close_explore(&mut self) {
+        self.explore_rx = None;
+        self.explore_loading = false;
+        self.explore_open = false;
+    }
+
+    // ── T31 书源管理 v2 / 书源详情 / S24 ────────────────────────────────
+    fn set_source_filter(&mut self, filter: &str) -> Result<(), String> {
+        if !app_core::SOURCE_FILTERS.iter().any(|(k, _)| *k == filter) {
+            return Err("不支持的筛选条件".to_string());
+        }
+        self.source_filter = filter.to_string();
+        Ok(())
+    }
+
+    fn set_source_sort(&mut self, mode: &str) -> Result<(), String> {
+        if let Some(storage) = self.storage.as_ref() {
+            app_core::save_source_sort(storage, mode)?;
+        }
+        self.source_sort = mode.to_string();
+        Ok(())
+    }
+
+    fn open_source_detail(&mut self, url: &str) -> Result<(), String> {
+        let storage = self
+            .storage
+            .as_ref()
+            .ok_or_else(|| self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()))?;
+        let detail = app_core::load_source_detail(storage, url, &self.search_failed, &self.explore_failed)?;
+        self.source_detail = Some(detail);
+        self.source_test_book_url = None;
+        self.source_test_chapter_url = None;
+        Ok(())
+    }
+
+    fn source_detail(&self) -> Option<&SourceDetailView> {
+        self.source_detail.as_ref()
+    }
+
+    fn close_source_detail(&mut self) {
+        self.source_detail = None;
+        self.source_test_rx = None;
+    }
+
+    fn save_source_detail_json(&mut self, json: &str) -> Result<String, String> {
+        let Some(detail) = self.source_detail.clone() else {
+            return Err("未打开书源".to_string());
+        };
+        let storage = self
+            .storage
+            .as_ref()
+            .ok_or_else(|| "存储不可用".to_string())?;
+        let msg = app_core::save_source_json(storage, &detail.url, json)?;
+        let parsed = app_core::parse_source_json_for_edit(json)?;
+        self.open_source_detail(&parsed.url)?;
+        Ok(msg)
+    }
+
+    fn validate_source_detail_json(&self, json: &str) -> Result<String, String> {
+        let parsed = app_core::parse_source_json_for_edit(json)?;
+        let cats = if parsed.explore_url.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false) {
+            if parsed.explore_url.as_deref().unwrap_or("").trim().starts_with("@js:") {
+                "动态发现".to_string()
+            } else {
+                format!(
+                    "{} 个发现分类",
+                    xy_source::parse_explore_entries(parsed.explore_url.as_deref().unwrap_or("")).len()
+                )
+            }
+        } else {
+            "无发现规则".to_string()
+        };
+        Ok(format!(
+            "校验通过：{}（{}，{}）",
+            if parsed.name.trim().is_empty() { parsed.url.as_str() } else { parsed.name.as_str() },
+            parsed.url,
+            cats
+        ))
+    }
+
+    fn batch_toggle_sources(&mut self, enabled: bool) -> Result<String, String> {
+        let storage = self
+            .storage
+            .as_ref()
+            .ok_or_else(|| self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()))?;
+        let urls = app_core::source_urls_for_filter(
+            storage,
+            &self.source_filter,
+            &self.search_failed,
+            &self.explore_failed,
+        );
+        app_core::set_sources_enabled_batch(storage, &urls, enabled)
+    }
+
+    fn clean_invalid(&mut self) -> Result<String, String> {
+        let storage = self
+            .storage
+            .as_ref()
+            .ok_or_else(|| self.startup_error.clone().unwrap_or_else(|| "存储不可用".to_string()))?;
+        let msg = app_core::clean_invalid_sources(storage, &self.search_failed, &self.explore_failed)?;
+        let (sf, ef) = app_core::load_failure_sets(storage);
+        self.search_failed = sf;
+        self.explore_failed = ef;
+        Ok(msg)
+    }
+
+    fn rename_source_group(&mut self, old: &str, new: &str) -> Result<String, String> {
+        let storage = self
+            .storage
+            .as_ref()
+            .ok_or_else(|| "存储不可用".to_string())?;
+        app_core::rename_source_group(storage, old, new)
+    }
+
+    fn start_source_test(&mut self, stage: &str, keyword: &str) -> Result<(), String> {
+        let Some(detail) = self.source_detail.as_ref() else {
+            return Err("未打开书源".to_string());
+        };
+        if !["search", "explore", "detail", "toc", "content"].contains(&stage) {
+            return Err(format!("未知测试阶段：{stage}"));
+        }
+        if self.source_test_rx.is_some() {
+            return Err("已有测试正在执行，请稍候".to_string());
+        }
+        let db_path = app_core::db_path(&self.data_dir);
+        let url = detail.url.clone();
+        let stage_s = stage.to_string();
+        let keyword_s = keyword.to_string();
+        let book_url = self.source_test_book_url.clone();
+        let chapter_url = self.source_test_chapter_url.clone();
+        let (tx, rx) = mpsc::channel();
+        self.source_test_rx = Some(rx);
+        self.source_test_stage = stage.to_string();
+        std::thread::spawn(move || {
+            let result = match xy_storage::Storage::open(&db_path) {
+                Ok(st) => app_core::test_source_stage(
+                    &st,
+                    &url,
+                    &stage_s,
+                    &keyword_s,
+                    book_url.as_deref(),
+                    chapter_url.as_deref(),
+                ),
+                Err(e) => Err(format!("打开数据库失败：{e}")),
+            };
+            let _ = tx.send(result);
+        });
+        Ok(())
+    }
+
+    fn poll_source_test(&mut self) -> Option<(String, Result<SourceTestOutcome, String>)> {
+        let rx = self.source_test_rx.as_ref()?;
+        match rx.try_recv() {
+            Ok(result) => {
+                self.source_test_rx = None;
+                if let Ok(out) = &result {
+                    if out.ok {
+                        if let Some(u) = &out.book_url {
+                            self.source_test_book_url = Some(u.clone());
+                        }
+                        if let Some(u) = &out.chapter_url {
+                            self.source_test_chapter_url = Some(u.clone());
+                        }
+                    }
+                }
+                let stage = self.source_test_stage.clone();
+                Some((stage, result))
+            }
+            Err(mpsc::TryRecvError::Empty) => None,
+            Err(mpsc::TryRecvError::Disconnected) => {
+                self.source_test_rx = None;
+                let stage = self.source_test_stage.clone();
+                Some((stage, Err("测试线程意外结束".to_string())))
+            }
+        }
+    }
+
+    fn start_network_import(&mut self, url: &str) -> Result<(), String> {
+        if self.source_net_rx.is_some() {
+            return Err("已有网络导入正在执行，请稍候".to_string());
+        }
+        let url = url.trim().to_string();
+        if url.is_empty() {
+            return Err("请输入书源 JSON 的网络地址".to_string());
+        }
+        let db_path = app_core::db_path(&self.data_dir);
+        let (tx, rx) = mpsc::channel();
+        self.source_net_rx = Some(rx);
+        self.source_net_url = url.clone();
+        std::thread::spawn(move || {
+            let result = match xy_storage::Storage::open(&db_path) {
+                Ok(st) => app_core::import_sources_from_network(&st, &url).map(|r| (r, url)),
+                Err(e) => Err(format!("打开数据库失败：{e}")),
+            };
+            let _ = tx.send(result);
+        });
+        Ok(())
+    }
+
+    fn poll_network_import(&mut self) -> Option<Result<(ImportReport, String), String>> {
+        let rx = self.source_net_rx.as_ref()?;
+        match rx.try_recv() {
+            Ok(result) => {
+                self.source_net_rx = None;
+                Some(result)
+            }
+            Err(mpsc::TryRecvError::Empty) => None,
+            Err(mpsc::TryRecvError::Disconnected) => {
+                self.source_net_rx = None;
+                Some(Err("网络导入线程意外结束".to_string()))
+            }
+        }
+    }
+
     fn tick_reader(&mut self) {
         if let Some(reader) = self.reader.as_mut() {
             reader.tick_progress();
@@ -1315,9 +1745,25 @@ impl UiContext {
         let Some(storage) = self.storage.as_ref() else {
             return (Vec::new(), "共 0 条 · 启用 0 条".to_string());
         };
-        let items = app_core::load_source_items(storage);
+        let items = app_core::load_source_items_filtered(
+            storage,
+            &self.source_filter,
+            &self.source_sort,
+            &self.search_failed,
+            &self.explore_failed,
+        );
         let (enabled, total) = app_core::source_counts(storage);
-        (items, format!("共 {} 条 · 启用 {} 条", total, enabled))
+        let shown = if self.source_filter == "all" {
+            String::new()
+        } else {
+            let label = app_core::SOURCE_FILTERS
+                .iter()
+                .find(|(k, _)| *k == self.source_filter)
+                .map(|(_, l)| *l)
+                .unwrap_or("筛选");
+            format!(" · 当前筛选「{}」{} 条", label, items.len())
+        };
+        (items, format!("共 {} 条 · 启用 {} 条{}", total, enabled, shown))
     }
 
     fn toggle_source(&mut self, url: &str, enabled: bool) -> Result<String, String> {
@@ -1576,6 +2022,7 @@ fn to_search_items(report: &SearchReport) -> Vec<SearchItem> {
             subtitle: item.subtitle.clone().into(),
             book_url: item.book_url.clone().into(),
             source_url: item.source_url.clone().into(),
+            intro: item.intro.clone().into(),
         })
         .collect()
 }
@@ -1588,8 +2035,92 @@ fn to_search_item_views(items: &[SearchItemView]) -> Vec<SearchItem> {
             subtitle: item.subtitle.clone().into(),
             book_url: item.book_url.clone().into(),
             source_url: item.source_url.clone().into(),
+            intro: item.intro.clone().into(),
         })
         .collect()
+}
+
+fn to_explore_models(
+    sources: Vec<(ExploreSourceView, bool)>,
+) -> (Vec<ExploreSourceItem>, Vec<ExploreCategoryItem>) {
+    let mut cats = Vec::new();
+    let items = sources
+        .into_iter()
+        .map(|(s, expanded)| {
+            let count = s.categories.len() as i32;
+            if expanded {
+                for c in &s.categories {
+                    cats.push(ExploreCategoryItem {
+                        source_url: s.url.clone().into(),
+                        idx: c.idx as i32,
+                        title: c.title.clone().into(),
+                    });
+                }
+            }
+            ExploreSourceItem {
+                url: s.url.into(),
+                name: s.name.into(),
+                subtitle: s.subtitle.into(),
+                badges: s.badges.into(),
+                expanded,
+                failed: s.failed,
+                category_count: count,
+            }
+        })
+        .collect();
+    (items, cats)
+}
+
+fn sync_discover_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
+    let c = ctx.borrow();
+    let sources = c.discover_sources();
+    let count = sources.len();
+    let (items, cats) = to_explore_models(sources);
+    let filter = c.discover_filter.clone();
+    let label = app_core::discover_filter_label(&filter).to_string();
+    drop(c);
+    ui.set_discover_sources(slint::ModelRc::new(slint::VecModel::from(items)));
+    ui.set_discover_categories(slint::ModelRc::new(slint::VecModel::from(cats)));
+    ui.set_discover_filter(filter.into());
+    ui.set_discover_filter_label(label.clone().into());
+    ui.set_discover_status(format!("共 {} 个来源 · 当前筛选「{}」", count, label).into());
+}
+
+fn sync_explore_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
+    let c = ctx.borrow();
+    let items = to_search_item_views(&c.explore_items);
+    let title = c.explore_title.clone();
+    let source_name = c.explore_source_name.clone();
+    let loading = c.explore_loading;
+    let has_more = c.explore_has_more;
+    let count = c.explore_items.len();
+    drop(c);
+    ui.set_explore_title(title.into());
+    ui.set_explore_source_name(source_name.into());
+    ui.set_explore_items(slint::ModelRc::new(slint::VecModel::from(items)));
+    ui.set_explore_loading(loading);
+    ui.set_explore_has_more(has_more);
+    if !loading {
+        ui.set_explore_status(format!("已加载 {} 本", count).into());
+    }
+}
+
+fn sync_source_detail_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
+    let detail = ctx.borrow().source_detail().cloned();
+    if let Some(d) = detail {
+        ui.set_source_detail_url(d.url.into());
+        ui.set_source_detail_name(d.name.into());
+        ui.set_source_detail_group(d.group.into());
+        ui.set_source_detail_summary(d.summary.into());
+        ui.set_source_detail_badges(d.badges.into());
+        ui.set_source_detail_search_url(d.search_url.into());
+        ui.set_source_detail_explore_url(d.explore_url.into());
+        ui.set_source_detail_raw(d.raw_json.into());
+        ui.set_source_detail_enabled(d.enabled);
+        ui.set_source_detail_open(true);
+    } else {
+        ui.set_source_detail_open(false);
+    }
 }
 
 fn to_scope_items(scopes: &[(String, String)]) -> Vec<ScopeItem> {
@@ -1766,11 +2297,17 @@ fn refresh_shelf_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
 }
 
 fn refresh_sources_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
-    let (sources, summary) = ctx.borrow().sources();
+    let c = ctx.borrow();
+    let (sources, summary) = c.sources();
+    let filter = c.source_filter.clone();
+    let sort = c.source_sort.clone();
+    drop(c);
     ui.set_sources(slint::ModelRc::new(slint::VecModel::from(to_source_items(
         sources,
     ))));
     ui.set_sources_summary(summary.into());
+    ui.set_source_filter(filter.into());
+    ui.set_source_sort(sort.into());
     ui.set_settings_info(ctx.borrow().settings_info().into());
 }
 
@@ -1836,6 +2373,10 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
     }
     sync_search_meta(&ui, &ctx);
     sync_reader_models(&ui, &ctx);
+    sync_discover_into(&ui, &ctx);
+    ui.set_source_detail_open(false);
+    ui.set_rule_json_open(false);
+    ui.set_explore_open(false);
 
     let hint_timer = Rc::new(slint::Timer::default());
     let ime_timer_a = Rc::new(slint::Timer::default());
@@ -2627,10 +3168,12 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
             match result {
                 Ok(report) => {
                     ui.set_source_status(report.message.clone().into());
+                    ui.set_source_failures(report.failures.join("\n").into());
                     refresh_sources_into(&ui, &ctx);
                 }
                 Err(e) => {
                     ui.set_source_status(e.into());
+                    ui.set_source_failures("".into());
                 }
             }
         });
@@ -2650,10 +3193,18 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
         let ui_weak = ui.as_weak();
         let ctx = ctx.clone();
         ui.on_open_sources(move || {
-            ctx.borrow_mut().open_sources();
+            {
+                let mut c = ctx.borrow_mut();
+                c.open_sources();
+                c.close_source_detail();
+            }
             let Some(ui) = ui_weak.upgrade() else { return };
             refresh_sources_into(&ui, &ctx);
-            ui.set_source_status("粘贴 Legado 书源 JSON（整份数组或单条书源对象）后点击导入；导入后可逐条管理".into());
+            ui.set_sheet("".into());
+            ui.set_source_detail_open(false);
+            ui.set_rule_json_open(false);
+            ui.set_source_detail_tab("overview".into());
+            ui.set_source_status("书源管理：可筛选、批量启停，或点右上角导入书源".into());
             ui.set_sources_open(true);
         });
     }
@@ -2661,7 +3212,11 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
         let ui_weak = ui.as_weak();
         let ctx = ctx.clone();
         ui.on_close_sources(move || {
-            ctx.borrow_mut().close_sources();
+            {
+                let mut c = ctx.borrow_mut();
+                c.close_sources();
+                c.close_source_detail();
+            }
             if let Some(ui) = ui_weak.upgrade() {
                 ui.set_sources_open(false);
                 refresh_sources_into(&ui, &ctx);
@@ -2719,6 +3274,358 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                     );
                 }
                 Err(e) => ui.set_source_status(e.into()),
+            }
+        });
+    }
+
+
+    // ── T30 发现 v2 事件 ────────────────────────────────────────────────
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_discover_toggle(move |url| {
+            ctx.borrow_mut().toggle_discover_source(url.as_str());
+            if let Some(ui) = ui_weak.upgrade() {
+                sync_discover_into(&ui, &ctx);
+                ui.set_sheet("".into());
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_discover_select_filter(move |filter| {
+            let result = ctx.borrow_mut().set_discover_filter(filter.as_str());
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(()) => {
+                    sync_discover_into(&ui, &ctx);
+                    ui.set_sheet("".into());
+                }
+                Err(e) => ui.set_discover_status(format!("切换筛选失败：{e}").into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_discover_open_sources(move || {
+            {
+                let mut c = ctx.borrow_mut();
+                c.open_sources();
+                c.close_source_detail();
+            }
+            let Some(ui) = ui_weak.upgrade() else { return };
+            refresh_sources_into(&ui, &ctx);
+            ui.set_sheet("".into());
+            ui.set_source_detail_open(false);
+            ui.set_rule_json_open(false);
+            ui.set_source_detail_tab("overview".into());
+            ui.set_source_status("书源管理：可筛选、批量启停，或点右上角导入书源".into());
+            ui.set_sources_open(true);
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_discover_open_explore(move |source_url, source_name, idx, title| {
+            let result = ctx.borrow_mut().open_explore(
+                source_url.as_str(),
+                source_name.as_str(),
+                title.as_str(),
+                idx as i64,
+            );
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(()) => {
+                    ui.set_explore_title(title.into());
+                    ui.set_explore_status("正在加载分类书单…".into());
+                    ui.set_explore_open(true);
+                    ui.set_sheet("".into());
+                    sync_explore_into(&ui, &ctx);
+                }
+                Err(e) => ui.set_discover_status(format!("打开分类失败：{e}").into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_explore_back(move || {
+            ctx.borrow_mut().close_explore();
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_explore_open(false);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_explore_load_more(move || {
+            let next = {
+                let mut c = ctx.borrow_mut();
+                let page = c.explore_page + 1;
+                match c.start_explore_page(page) {
+                    Ok(()) => Ok(page),
+                    Err(e) => Err(e),
+                }
+            };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match next {
+                Ok(page) => {
+                    ui.set_explore_status(format!("正在加载第 {} 页…", page).into());
+                    sync_explore_into(&ui, &ctx);
+                }
+                Err(e) => ui.set_explore_status(e.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_explore_open_book(move |book_url, source_url| {
+            let result = {
+                ctx.borrow_mut()
+                    .start_open_book(source_url.as_str(), book_url.as_str())
+            };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            ui.set_detail_open(true);
+            ui.set_detail_loading(true);
+            ui.set_detail_title("加载中…".into());
+            ui.set_detail_cover("书".into());
+            ui.set_detail_author("".into());
+            ui.set_detail_meta("".into());
+            ui.set_detail_intro("".into());
+            ui.set_detail_source_name("".into());
+            ui.set_detail_source_status("".into());
+            ui.set_detail_sources(slint::ModelRc::new(slint::VecModel::from(Vec::<SearchItem>::new())));
+            ui.set_detail_in_shelf(false);
+            ui.set_detail_status(match result {
+                Ok(()) => "正在抓取详情与目录，请稍候…".into(),
+                Err(e) => format!("无法加载详情：{e}").into(),
+            });
+        });
+    }
+
+    // ── T31 书源管理 v2 / 书源详情 / S24 事件 ────────────────────────────
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_set_filter(move |filter| {
+            let result = ctx.borrow_mut().set_source_filter(filter.as_str());
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(()) => refresh_sources_into(&ui, &ctx),
+                Err(e) => ui.set_source_status(e.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_set_sort(move |mode| {
+            let result = ctx.borrow_mut().set_source_sort(mode.as_str());
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(()) => {
+                    refresh_sources_into(&ui, &ctx);
+                    ui.set_source_status("排序方式已更新".into());
+                }
+                Err(e) => ui.set_source_status(e.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_batch_enable(move |enabled| {
+            let result = ctx.borrow_mut().batch_toggle_sources(enabled);
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(msg) => ui.set_source_status(msg.into()),
+                Err(e) => ui.set_source_status(e.into()),
+            }
+            refresh_sources_into(&ui, &ctx);
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_clean_invalid(move || {
+            let result = ctx.borrow_mut().clean_invalid();
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(msg) => ui.set_source_status(msg.into()),
+                Err(e) => ui.set_source_status(e.into()),
+            }
+            refresh_sources_into(&ui, &ctx);
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_import_network(move |url| {
+            let result = ctx.borrow_mut().start_network_import(url.as_str());
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(()) => {
+                    ui.set_source_net_status("正在下载并解析书源 JSON，请稍候…".into());
+                    ui.set_source_status("网络导入进行中…".into());
+                }
+                Err(e) => ui.set_source_net_status(e.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_rename_group(move |old, new| {
+            let result = ctx.borrow_mut().rename_source_group(old.as_str(), new.as_str());
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(msg) => {
+                    ui.set_source_status(msg.into());
+                    ui.set_sheet("".into());
+                    refresh_sources_into(&ui, &ctx);
+                }
+                Err(e) => ui.set_source_status(e.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_detail_open_url(move |url| {
+            let result = ctx.borrow_mut().open_source_detail(url.as_str());
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(()) => {
+                    ui.set_sheet("".into());
+                    ui.set_source_detail_tab("overview".into());
+                    ui.set_source_test_log("".into());
+                    ui.set_source_test_busy(false);
+                    sync_source_detail_into(&ui, &ctx);
+                }
+                Err(e) => ui.set_source_status(format!("打开书源详情失败：{e}").into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_detail_close(move || {
+            ctx.borrow_mut().close_source_detail();
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_source_detail_open(false);
+                ui.set_rule_json_open(false);
+                refresh_sources_into(&ui, &ctx);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_detail_toggle(move |enabled| {
+            let url = ctx
+                .borrow()
+                .source_detail()
+                .map(|d| d.url.clone())
+                .unwrap_or_default();
+            let result = ctx.borrow_mut().toggle_source(url.as_str(), enabled);
+            if let Some(ui) = ui_weak.upgrade() {
+                match result {
+                    Ok(msg) => {
+                        let _ = ctx.borrow_mut().open_source_detail(url.as_str());
+                        ui.set_source_status(msg.into());
+                        sync_source_detail_into(&ui, &ctx);
+                        refresh_sources_into(&ui, &ctx);
+                    }
+                    Err(e) => ui.set_source_status(e.into()),
+                }
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_detail_validate_json(move |json| {
+            let result = ctx.borrow().validate_source_detail_json(json.as_str());
+            if let Some(ui) = ui_weak.upgrade() {
+                match result {
+                    Ok(msg) => ui.set_rule_json_status(msg.into()),
+                    Err(e) => ui.set_rule_json_status(format!("校验失败：{e}").into()),
+                }
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_detail_save_json(move |json| {
+            let result = ctx.borrow_mut().save_source_detail_json(json.as_str());
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(msg) => {
+                    ui.set_rule_json_status(msg.clone().into());
+                    ui.set_source_status(msg.into());
+                    ui.set_rule_json_open(false);
+                    ui.set_source_detail_tab("rules".into());
+                    sync_source_detail_into(&ui, &ctx);
+                    refresh_sources_into(&ui, &ctx);
+                }
+                Err(e) => ui.set_rule_json_status(format!("保存失败：{e}").into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_detail_export(move || {
+            let raw = ctx
+                .borrow()
+                .source_detail()
+                .map(|d| d.raw_json.clone())
+                .unwrap_or_default();
+            if let Some(ui) = ui_weak.upgrade() {
+                if raw.trim().is_empty() {
+                    ui.set_source_status("当前书源没有可导出的 JSON".into());
+                } else {
+                    ui.set_rule_json_text(raw.clone().into());
+                    ui.set_source_json(raw.into());
+                    ui.set_rule_json_status("已载入完整书源 JSON，可复制或编辑后保存".into());
+                    ui.set_rule_json_open(true);
+                    ui.set_source_detail_tab("rules".into());
+                }
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctx = ctx.clone();
+        ui.on_source_detail_test(move |stage, keyword| {
+            let stage_s = stage.to_string();
+            let result = ctx.borrow_mut().start_source_test(stage_s.as_str(), keyword.as_str());
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match result {
+                Ok(()) => {
+                    let label = match stage_s.as_str() {
+                        "search" => "搜索",
+                        "explore" => "发现",
+                        "detail" => "详情",
+                        "toc" => "目录",
+                        "content" => "正文",
+                        _ => "阶段",
+                    };
+                    ui.set_source_test_busy(true);
+                    let prev = ui.get_source_test_log();
+                    let prefix = if prev.trim().is_empty() { String::new() } else { format!("{prev}\n") };
+                    ui.set_source_test_log(format!("{prefix}… 正在测试「{label}」").into());
+                }
+                Err(e) => {
+                    let prev = ui.get_source_test_log();
+                    let prefix = if prev.trim().is_empty() { String::new() } else { format!("{prev}\n") };
+                    ui.set_source_test_log(format!("{prefix}✗ {e}").into());
+                }
             }
         });
     }
@@ -2838,11 +3745,37 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                     return true;
                 }
             }
+            if ui.get_source_confirm_action() != "" {
+                ui.set_source_confirm_action("".into());
+                return true;
+            }
+            if ui.get_rule_json_open() {
+                ui.set_rule_json_open(false);
+                return true;
+            }
+            if ui.get_source_confirm_delete() {
+                ui.set_source_confirm_delete(false);
+                return true;
+            }
+            if ui.get_source_detail_open() {
+                ctx.borrow_mut().close_source_detail();
+                ui.set_source_detail_open(false);
+                refresh_sources_into(&ui, &ctx);
+                return true;
+            }
+            if ui.get_explore_open() {
+                ctx.borrow_mut().close_explore();
+                ui.set_explore_open(false);
+                return true;
+            }
             let action = { ctx.borrow_mut().on_back() };
             match action {
                 BackAction::CloseOverlay => {
                     ui.set_back_hint_visible(false);
                     ui.set_sources_open(false);
+                    ui.set_source_detail_open(false);
+                    ui.set_rule_json_open(false);
+                    ctx.borrow_mut().close_source_detail();
                     refresh_sources_into(&ui, &ctx);
                     true
                 }
@@ -2901,6 +3834,9 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                     reader_result,
                     reader_sources_result,
                     reader_reload_result,
+                    explore_result,
+                    source_test_result,
+                    net_result,
                 ) = {
                     let mut c = ctx.borrow_mut();
                     (
@@ -2910,6 +3846,9 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                         c.poll_reader(),
                         c.poll_reader_source_search(),
                         c.poll_reader_reload(),
+                        c.poll_explore(),
+                        c.poll_source_test(),
+                        c.poll_network_import(),
                     )
                 };
                 if search_result.is_none()
@@ -2918,6 +3857,9 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                     && reader_result.is_none()
                     && reader_sources_result.is_none()
                     && reader_reload_result.is_none()
+                    && explore_result.is_none()
+                    && source_test_result.is_none()
+                    && net_result.is_none()
                 {
                     return;
                 }
@@ -2925,6 +3867,7 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                 if let Some(result) = search_result {
                     match result {
                         Ok(report) => {
+                            ctx.borrow_mut().record_search_report(&report);
                             ui.set_search_results(slint::ModelRc::new(slint::VecModel::from(
                                 to_search_items(&report),
                             )));
@@ -3053,6 +3996,57 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
                         Err(e) => {
                             ui.set_reader_message(format!("刷新/换源失败：{e}").into());
                             ui.set_reader_source_status(format!("操作失败：{e}").into());
+                        }
+                    }
+                }
+                if let Some((page, result)) = explore_result {
+                    match result {
+                        Ok(report) => {
+                            ctx.borrow_mut().apply_explore_report(page, report);
+                            sync_explore_into(&ui, &ctx);
+                            sync_discover_into(&ui, &ctx);
+                        }
+                        Err(e) => {
+                            ctx.borrow_mut().record_explore_failure();
+                            ui.set_explore_loading(false);
+                            ui.set_explore_has_more(false);
+                            ui.set_explore_status(format!("加载失败：{e}").into());
+                            sync_discover_into(&ui, &ctx);
+                        }
+                    }
+                }
+                if let Some((stage, result)) = source_test_result {
+                    ui.set_source_test_busy(false);
+                    let label = match stage.as_str() {
+                        "search" => "搜索",
+                        "explore" => "发现",
+                        "detail" => "详情",
+                        "toc" => "目录",
+                        "content" => "正文",
+                        _ => "阶段",
+                    };
+                    let line = match result {
+                        Ok(out) => format!("{} [{}] {}", if out.ok { "✓" } else { "✗" }, label, out.message),
+                        Err(e) => format!("✗ [{label}] {e}"),
+                    };
+                    let prev = ui.get_source_test_log();
+                    let prefix = if prev.trim().is_empty() { String::new() } else { format!("{prev}\n") };
+                    ui.set_source_test_log(format!("{prefix}{line}").into());
+                }
+                if let Some(result) = net_result {
+                    match result {
+                        Ok((report, url)) => {
+                            ui.set_source_status(report.message.clone().into());
+                            ui.set_source_failures(report.failures.join("\n").into());
+                            ui.set_source_net_status(
+                                format!("网络导入成功（{}）：{}", url, report.message).into(),
+                            );
+                            ui.set_sheet("".into());
+                            refresh_sources_into(&ui, &ctx);
+                        }
+                        Err(e) => {
+                            ui.set_source_net_status(format!("网络导入失败：{e}").into());
+                            ui.set_source_status(format!("网络导入失败：{e}").into());
                         }
                     }
                 }
@@ -3201,6 +4195,88 @@ mod tests {
         assert!(!reopened.nav.show_home);
         assert_eq!(reopened.nav.tab, app_core::TAB_SHELF);
     }
+    #[test]
+    fn ui_context_t30_t31_discover_filters_explore_failure_and_source_detail() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut ctx = UiContext::new(tmp.path().to_path_buf());
+        let json = r#"[
+          {"bookSourceUrl":"http://127.0.0.1:9","bookSourceName":"失败发现源⚡","bookSourceGroup":"快速书源⚡","enabled":true,"exploreUrl":"[{\"title\":\"武侠\",\"url\":\"/explore/{{page}}\"}]","searchUrl":"/s?q={{key}}","ruleSearch":{"bookList":".b","name":"h3","bookUrl":"a@href"}},
+          {"bookSourceUrl":"https://empty-rules.example","bookSourceName":"缺规则源","enabled":false,"searchUrl":"/s?q={{key}}","ruleSearch":{"bookList":".b","name":"h3","bookUrl":"a@href"}}
+        ]"#;
+        ctx.import_sources(json).unwrap();
+        assert_eq!(ctx.discover_sources().len(), 1);
+        let first = &ctx.discover_sources()[0].0;
+        assert_eq!(first.categories[0].title, "武侠");
+
+        // 筛选持久化
+        ctx.set_discover_filter("fast").unwrap();
+        assert_eq!(ctx.discover_sources().len(), 1);
+        ctx.set_discover_filter("explore-empty").unwrap();
+        assert_eq!(ctx.discover_sources().len(), 1);
+        assert_eq!(ctx.discover_sources()[0].0.name, "缺规则源");
+        ctx.set_discover_filter("all").unwrap();
+        ctx.toggle_discover_source("http://127.0.0.1:9");
+        assert!(ctx.discover_sources()[0].1);
+
+        // 发现加载失败 → 记录到发现失效并可从筛选找到
+        ctx.open_explore("http://127.0.0.1:9", "失败发现源⚡", "武侠", 0).unwrap();
+        assert!(ctx.explore_open);
+        let mut got = None;
+        for _ in 0..100 {
+            if let Some(r) = ctx.poll_explore() {
+                got = Some(r);
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let (_, result) = got.expect("发现线程应返回");
+        assert!(result.is_err());
+        ctx.record_explore_failure();
+        ctx.set_discover_filter("explore-fail").unwrap();
+        assert_eq!(ctx.discover_sources().len(), 1);
+        ctx.close_explore();
+        assert!(!ctx.explore_open);
+
+        // 书源管理筛选/排序/详情/JSON 校验/S24 保存
+        ctx.set_source_filter("disabled").unwrap();
+        let (items, summary) = ctx.sources();
+        assert_eq!(items.len(), 1);
+        assert!(summary.contains("当前筛选"), "{summary}");
+        ctx.set_source_filter("all").unwrap();
+        ctx.set_source_sort("name").unwrap();
+        let (items, _) = ctx.sources();
+        assert_eq!(items[0].name, "失败发现源⚡");
+        ctx.open_source_detail("http://127.0.0.1:9").unwrap();
+        let detail = ctx.source_detail().unwrap().clone();
+        assert!(detail.summary.contains("快速书源"));
+        let bad = ctx.validate_source_detail_json("{bad").unwrap_err();
+        assert!(bad.contains("JSON 语法"), "{bad}");
+        let ok = ctx.validate_source_detail_json(&detail.raw_json).unwrap();
+        assert!(ok.contains("校验通过"), "{ok}");
+        let mut v: serde_json::Value = serde_json::from_str(&detail.raw_json).unwrap();
+        v["bookSourceName"] = serde_json::Value::String("改名发现源".to_string());
+        let saved = ctx.save_source_detail_json(&serde_json::to_string_pretty(&v).unwrap()).unwrap();
+        assert!(saved.contains("改名发现源"));
+        assert_eq!(ctx.source_detail().unwrap().name, "改名发现源");
+
+        // 批量启停 + 分组重命名
+        ctx.set_source_filter("disabled").unwrap();
+        let msg = ctx.batch_toggle_sources(true).unwrap();
+        assert!(msg.contains("批量启用"), "{msg}");
+        ctx.set_source_filter("all").unwrap();
+        let msg = ctx.rename_source_group("快速书源⚡", "常用").unwrap();
+        assert!(msg.contains("1 条"), "{msg}");
+        ctx.close_source_detail();
+        assert!(ctx.source_detail().is_none());
+
+        // 重启后筛选/排序/发现筛选仍保留
+        drop(ctx);
+        let reopened = UiContext::new(tmp.path().to_path_buf());
+        assert_eq!(reopened.discover_filter, "explore-fail");
+        assert_eq!(reopened.source_sort, "name");
+        assert!(reopened.sources().0.iter().any(|s| s.name == "改名发现源"));
+    }
+
     #[test]
     fn ui_context_source_manager_toggle_delete_and_overlay_back() {
         let tmp = tempfile::tempdir().unwrap();

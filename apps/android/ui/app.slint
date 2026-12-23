@@ -25,6 +25,7 @@ struct SearchItem {
     subtitle: string,
     book_url: string,
     source_url: string,
+    intro: string,
 }
 
 struct SourceItem {
@@ -32,6 +33,22 @@ struct SourceItem {
     name: string,
     subtitle: string,
     enabled: bool,
+}
+
+struct ExploreSourceItem {
+    url: string,
+    name: string,
+    subtitle: string,
+    badges: string,
+    expanded: bool,
+    failed: bool,
+    category_count: int,
+}
+
+struct ExploreCategoryItem {
+    source_url: string,
+    idx: int,
+    title: string,
 }
 
 struct TocItem {
@@ -312,7 +329,8 @@ component SearchField inherits Rectangle {
 component JsonField inherits Rectangle {
     in-out property <string> text;
     in property <string> placeholder: "";
-    height: 130px;
+    in property <length> field-height: 130px;
+    height: root.field-height;
     background: XyTokens.surface-lowest;
     border-width: 1px;
     border-color: XyTokens.outline-variant;
@@ -443,6 +461,51 @@ component PopupMenuRow inherits Rectangle {
         Image { width: 20px; height: 20px; source: root.icon; image-fit: contain; }
         Text { text: root.title; font-size: 15px; color: XyTokens.on-surface; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
         if root.selected : Text { text: "✓"; font-size: 16px; font-weight: 700; color: XyTokens.primary; vertical-alignment: center; }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+component SourceChip inherits Rectangle {
+    in property <string> title;
+    in property <bool> selected: false;
+    callback clicked;
+    height: 36px;
+    border-radius: 999px;
+    background: root.selected ? XyTokens.primary-container : XyTokens.surface-low;
+    border-width: root.selected ? 0px : 1px;
+    border-color: XyTokens.outline-variant;
+    Text {
+        text: root.title;
+        font-size: 13px;
+        font-weight: root.selected ? 600 : 400;
+        color: root.selected ? XyTokens.on-primary-container : XyTokens.on-surface-variant;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+component SourceMenuRow inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle: "";
+    in property <string> trailing: "";
+    in property <bool> danger: false;
+    callback clicked;
+    height: 58px;
+    background: transparent;
+    HorizontalLayout {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        padding-left: 18px;
+        padding-right: 18px;
+        spacing: 10px;
+        cross-axis-alignment: center;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text { text: root.title; font-size: 15px; font-weight: 500; color: root.danger ? XyTokens.error : XyTokens.on-surface; }
+            if root.subtitle != "" : Text { text: root.subtitle; font-size: 11.5px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+        }
+        if root.trailing != "" : Text { text: root.trailing; font-size: 13px; color: XyTokens.on-surface-variant; }
     }
     TouchArea { clicked => { root.clicked(); } }
 }
@@ -785,11 +848,37 @@ export component AppWindow inherits Window {
     callback detail-remove();
     callback detail-pick-source(string, string);
 
-    // 书源管理与导入
+    // 发现 v2 与分类书单
+    in property <string> discover-filter: "all";
+    in property <string> discover-filter-label: "全部";
+    in property <[ExploreSourceItem]> discover-sources;
+    in property <[ExploreCategoryItem]> discover-categories;
+    in property <string> discover-status: "";
+    callback discover-toggle(string);
+    callback discover-select-filter(string);
+    callback discover-open-explore(string, string, int, string);
+    callback discover-open-sources();
+
+    in-out property <bool> explore-open: false;
+    in property <string> explore-title: "";
+    in property <string> explore-source-name: "";
+    in property <string> explore-status: "";
+    in property <bool> explore-loading: false;
+    in property <bool> explore-has-more: false;
+    in property <[SearchItem]> explore-items;
+    callback explore-back();
+    callback explore-load-more();
+    callback explore-open-book(string, string);
+
+    // 书源管理与导入 v2
     in-out property <string> source-json: "";
     in property <string> source-status: "粘贴 Legado 书源 JSON 后点击导入";
+    in property <string> source-failures: "";
     in property <[SourceItem]> sources;
     in property <string> sources-summary: "共 0 条 · 启用 0 条";
+    in property <string> source-filter: "all";
+    in property <string> source-sort: "manual";
+    in-out property <string> source-confirm-action: "";
     callback import-sources(string);
     callback fill-demo-source();
     callback open-sources();
@@ -798,6 +887,43 @@ export component AppWindow inherits Window {
     callback toggle-source(string, bool);
     callback delete-source(string);
     callback export-sources();
+    callback source-set-filter(string);
+    callback source-set-sort(string);
+    callback source-batch-enable(bool);
+    callback source-clean-invalid();
+    callback source-import-network(string);
+    in-out property <string> source-net-url: "";
+    in property <string> source-net-status: "";
+    in-out property <string> source-group-old: "";
+    in-out property <string> source-group-new: "";
+    callback source-rename-group(string, string);
+
+    // S6 书源详情 / S24 书源规则字段
+    in-out property <bool> source-detail-open: false;
+    in-out property <string> source-detail-tab: "overview";
+    in-out property <bool> rule-json-open: false;
+    in-out property <string> rule-json-text: "";
+    in-out property <string> rule-json-status: "";
+    in property <string> source-detail-url: "";
+    in property <string> source-detail-name: "";
+    in property <string> source-detail-group: "";
+    in property <string> source-detail-summary: "";
+    in property <string> source-detail-badges: "";
+    in property <string> source-detail-search-url: "";
+    in property <string> source-detail-explore-url: "";
+    in property <string> source-detail-raw: "";
+    in property <bool> source-detail-enabled: false;
+    in-out property <bool> source-confirm-delete: false;
+    in-out property <string> source-test-keyword: "剑来";
+    in property <string> source-test-log: "";
+    in property <bool> source-test-busy: false;
+    callback source-detail-open-url(string);
+    callback source-detail-close();
+    callback source-detail-toggle(bool);
+    callback source-detail-save-json(string);
+    callback source-detail-validate-json(string);
+    callback source-detail-test(string, string);
+    callback source-detail-export();
 
     // 设置
     in property <string> theme-current: "paper";
@@ -836,10 +962,22 @@ export component AppWindow inherits Window {
                 } else if (root.sheet != "") {
                     root.sheet = "";
                     accept
+                } else if (root.rule-json-open) {
+                    root.rule-json-open = false;
+                    accept
+                } else if (root.source-confirm-delete) {
+                    root.source-confirm-delete = false;
+                    accept
+                } else if (root.source-detail-open) {
+                    root.source-detail-close();
+                    accept
                 } else if (root.sources-open) {
                     if (root.back-requested()) { accept } else { reject }
                 } else if (root.detail-open) {
                     root.detail-back();
+                    accept
+                } else if (root.explore-open) {
+                    root.explore-back();
                     accept
                 } else if (root.search-open) {
                     root.search-open = false;
@@ -1027,7 +1165,7 @@ export component AppWindow inherits Window {
             }
         }
 
-        // ── P2 发现 ──────────────────────────────────────────────
+        // ── P2 发现 v2（来源手风琴 + 8 项筛选）────────────────────
         if !root.reader-open && root.tab-index == 1 : Rectangle {
             x: 0;
             y: root.safe-top;
@@ -1036,31 +1174,197 @@ export component AppWindow inherits Window {
             background: XyTokens.surface;
 
             VerticalLayout {
-                padding: XyTokens.page-padding;
-                spacing: 12px;
+                padding-left: XyTokens.page-padding;
+                padding-right: XyTokens.page-padding;
+                padding-top: XyTokens.page-padding;
+                spacing: 8px;
 
                 HorizontalLayout {
-                    height: 64px;
-                    horizontal-stretch: 1;
+                    height: 60px;
                     spacing: 8px;
                     cross-axis-alignment: center;
                     Text { text: "发现"; font-size: 32px; font-weight: 500; color: XyTokens.on-surface; horizontal-stretch: 1; vertical-alignment: center; horizontal-alignment: left; }
                     TopIconButton { kind: "filter"; clicked => { root.sheet = "discover-filter"; } }
                 }
-                Text { text: "全部"; font-size: 12px; color: XyTokens.on-surface-variant; }
+                HorizontalLayout {
+                    height: 28px;
+                    spacing: 8px;
+                    cross-axis-alignment: center;
+                    Text { text: root.discover-filter-label; font-size: 12px; color: XyTokens.on-surface-variant; horizontal-stretch: 1; }
+                    TextButton { title: "去书源管理"; height: 28px; clicked => { root.discover-open-sources(); } }
+                }
+                if root.discover-status != "" : Text { text: root.discover-status; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
 
-                Rectangle {
+                if root.discover-sources.length == 0 : Rectangle {
+                    vertical-stretch: 1;
                     background: XyTokens.surface-low;
                     border-radius: XyTokens.radius-card;
-                    vertical-stretch: 1;
 
                     VerticalLayout {
                         padding: 24px;
-                        spacing: 8px;
+                        spacing: 10px;
                         alignment: center;
-                        Text { text: "当前没有发现源"; font-size: 17px; color: XyTokens.on-surface; font-weight: 600; horizontal-alignment: center; }
-                        Text { text: "先到「我的 → 书源管理」导入并启用带发现规则的书源，再回来按来源找书。"; font-size: 13px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
-                        TonalButton { title: "去管理书源"; width: 150px; clicked => { root.open-sources(); } }
+                        Text { text: "当前没有发现源！"; font-size: 17px; color: XyTokens.on-surface; font-weight: 600; horizontal-alignment: center; }
+                        Text { text: "可以切换筛选条件，或到书源管理导入并启用带发现规则的书源。"; font-size: 13px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
+                        TonalButton { title: "去书源管理调整筛选"; width: 190px; clicked => { root.discover-open-sources(); } }
+                    }
+                }
+                if root.discover-sources.length > 0 : ScrollView {
+                    vertical-stretch: 1;
+                    width: parent.width;
+
+                    VerticalLayout {
+                        width: root.width - 32px;
+                        alignment: start;
+                        padding-bottom: 24px;
+                        spacing: 10px;
+
+                        for s in root.discover-sources : Rectangle {
+                            background: XyTokens.surface-low;
+                            border-radius: 16px;
+                            TouchArea { clicked => { root.discover-toggle(s.url); } }
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 8px;
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    cross-axis-alignment: center;
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: 3px;
+                                        Text { text: s.name; font-size: 15px; font-weight: 600; color: XyTokens.on-surface; overflow: elide; }
+                                        Text { text: s.subtitle; font-size: 12px; color: XyTokens.on-surface-variant; overflow: elide; }
+                                        if s.badges != "" : Text { text: s.badges; font-size: 11px; color: s.failed ? XyTokens.error : XyTokens.primary; }
+                                    }
+                                    Text { text: s.expanded ? "⌃" : "⌄"; font-size: 20px; color: XyTokens.on-surface-variant; vertical-alignment: center; }
+                                }
+                                if s.expanded : VerticalLayout {
+                                    spacing: 6px;
+                                    padding-top: 4px;
+                                    if s.category_count == 0 : Text { text: "该来源暂无发现分类"; font-size: 12px; color: XyTokens.on-surface-variant; }
+                                    for c in root.discover-categories : Rectangle {
+                                        if c.source_url == s.url : Rectangle {
+                                            height: 42px;
+                                            border-radius: 12px;
+                                            background: XyTokens.surface-container;
+                                            HorizontalLayout {
+                                                padding-left: 14px;
+                                                padding-right: 12px;
+                                                spacing: 8px;
+                                                cross-axis-alignment: center;
+                                                Text { text: c.title; font-size: 14px; color: XyTokens.on-surface; horizontal-stretch: 1; overflow: elide; }
+                                                Text { text: "›"; font-size: 18px; color: XyTokens.on-surface-variant; }
+                                            }
+                                            TouchArea { clicked => { root.discover-open-explore(s.url, s.name, c.idx, c.title); } }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── S2 分类书单（发现分类 → 书籍列表）────────────────────────
+        if !root.reader-open && root.explore-open && !root.detail-open && !root.search-open && !root.sources-open : Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            background: XyTokens.surface;
+
+            VerticalLayout {
+                spacing: 0;
+                Rectangle {
+                    height: root.safe-top + 64px;
+                    background: XyTokens.surface;
+                    VerticalLayout {
+                        padding-top: root.safe-top;
+                        height: 64px;
+                        width: parent.width;
+                        HorizontalLayout {
+                            height: 64px;
+                            padding-left: 6px;
+                            padding-right: 12px;
+                            spacing: 4px;
+                            cross-axis-alignment: center;
+                            TopIconButton { kind: "back"; clicked => { root.explore-back(); } }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 1px;
+                                Text { text: root.explore-title; font-size: 22px; font-weight: 500; color: XyTokens.on-surface; overflow: elide; }
+                                Text { text: root.explore-source-name; font-size: 11px; color: XyTokens.on-surface-variant; overflow: elide; }
+                            }
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    padding-left: XyTokens.page-padding;
+                    padding-right: XyTokens.page-padding;
+                    spacing: 6px;
+                    Text { text: root.explore-status; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                }
+
+                ScrollView {
+                    vertical-stretch: 1;
+
+                    VerticalLayout {
+                        width: root.width;
+                        alignment: start;
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-top: 8px;
+                        padding-bottom: 24px;
+                        spacing: 10px;
+
+                        if root.explore-items.length == 0 && !root.explore-loading : Rectangle {
+                            height: 120px;
+                            background: XyTokens.surface-low;
+                            border-radius: XyTokens.radius-card;
+                            VerticalLayout {
+                                padding: 20px;
+                                alignment: center;
+                                spacing: 6px;
+                                Text { text: "还没有可展示的书籍"; font-size: 15px; font-weight: 600; color: XyTokens.on-surface; horizontal-alignment: center; }
+                                Text { text: "可能该分类暂无内容，或书源站点暂时不可用；可返回换一个来源/分类。"; font-size: 12px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
+                            }
+                        }
+
+                        for item in root.explore-items : Rectangle {
+                            background: XyTokens.surface-low;
+                            border-radius: 16px;
+                            height: 132px;
+                            HorizontalLayout {
+                                padding: 12px;
+                                spacing: 12px;
+                                Rectangle {
+                                    width: 76px;
+                                    height: 104px;
+                                    border-radius: 8px;
+                                    background: XyTokens.primary-container;
+                                    Text { text: "书"; font-size: 22px; color: XyTokens.on-primary-container; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    spacing: 4px;
+                                    Text { text: item.title; font-size: 16px; font-weight: 600; color: XyTokens.on-surface; overflow: elide; }
+                                    Text { text: item.subtitle; font-size: 12px; color: XyTokens.on-surface-variant; overflow: elide; }
+                                    Text { text: item.intro != "" ? item.intro : "暂无简介，点击查看详情"; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; overflow: elide; }
+                                }
+                            }
+                            TouchArea { clicked => { root.explore-open-book(item.book_url, item.source_url); } }
+                        }
+
+                        if root.explore-loading : Text { text: "正在加载下一页…"; font-size: 12px; color: XyTokens.on-surface-variant; horizontal-alignment: center; }
+                        if !root.explore-loading && root.explore-has-more : TonalButton { title: "加载更多"; clicked => { root.explore-load-more(); } }
+                        if !root.explore-loading && !root.explore-has-more && root.explore-items.length > 0 : VerticalLayout {
+                            spacing: 3px;
+                            Text { text: "已经到底了~"; font-size: 12px; color: XyTokens.on-surface-variant; horizontal-alignment: center; }
+                            Text { text: root.explore-source-name; font-size: 11px; color: XyTokens.on-surface-variant; horizontal-alignment: center; }
+                        }
                     }
                 }
             }
@@ -2102,7 +2406,7 @@ export component AppWindow inherits Window {
             }
         }
 
-        // ── S5 书源管理（全屏二级页，从「我的 → 规则 → 书源管理」进入）──
+        // ── S5 书源管理 v2（筛选/批量/导入 Sheet）──────────────────
         if root.sources-open : Rectangle {
             x: 0;
             y: 0;
@@ -2122,7 +2426,7 @@ export component AppWindow inherits Window {
                     width: parent.width;
                     height: parent.height;
                     padding-left: 6px;
-                    padding-right: 12px;
+                    padding-right: 8px;
                     spacing: 4px;
                     cross-axis-alignment: center;
                     TopIconButton { kind: "back"; clicked => { root.close-sources(); } }
@@ -2130,10 +2434,11 @@ export component AppWindow inherits Window {
                         horizontal-stretch: 1;
                         alignment: center;
                         spacing: 1px;
-                        Text { text: "书源管理"; font-size: 22px; font-weight: 500; color: XyTokens.on-surface; }
+                        Text { text: "书源"; font-size: 22px; font-weight: 500; color: XyTokens.on-surface; }
                         Text { text: "我的 · 规则"; font-size: 11px; color: XyTokens.on-surface-variant; }
                     }
-                    TextButton { title: "刷新"; clicked => { root.refresh-sources(); } }
+                    TextButton { title: "＋ 导入"; clicked => { root.sheet = "source-import"; } }
+                    TopIconButton { kind: "more"; clicked => { root.sheet = "source-more"; } }
                 }
             }
 
@@ -2148,60 +2453,427 @@ export component AppWindow inherits Window {
                     alignment: start;
                     padding-left: 16px;
                     padding-right: 16px;
-                    padding-top: 6px;
+                    padding-top: 4px;
                     padding-bottom: 24px;
-                    spacing: 12px;
+                    spacing: 10px;
 
                     Text { text: root.sources-summary; font-size: 12px; color: XyTokens.on-surface-variant; }
 
+                    HorizontalLayout {
+                        spacing: 6px;
+                        SourceChip { title: "全部"; selected: root.source-filter == "all"; horizontal-stretch: 1; clicked => { root.source-set-filter("all"); } }
+                        SourceChip { title: "已启用"; selected: root.source-filter == "enabled"; horizontal-stretch: 1; clicked => { root.source-set-filter("enabled"); } }
+                        SourceChip { title: "已停用"; selected: root.source-filter == "disabled"; horizontal-stretch: 1; clicked => { root.source-set-filter("disabled"); } }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        SourceChip { title: "搜索可用"; selected: root.source-filter == "search"; horizontal-stretch: 1; clicked => { root.source-set-filter("search"); } }
+                        SourceChip { title: "发现可用"; selected: root.source-filter == "explore"; horizontal-stretch: 1; clicked => { root.source-set-filter("explore"); } }
+                        SourceChip { title: "异常"; selected: root.source-filter == "bad"; horizontal-stretch: 1; clicked => { root.source-set-filter("bad"); } }
+                    }
+
+                    Text { text: root.source-status; font-size: 11.5px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                    if root.source-failures != "" : Rectangle {
+                        background: XyTokens.surface-low;
+                        border-radius: 12px;
+                        VerticalLayout {
+                            padding: 12px;
+                            spacing: 4px;
+                            Text { text: "导入失败明细"; font-size: 12px; font-weight: 700; color: XyTokens.error; }
+                            Text { text: root.source-failures; font-size: 11.5px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        }
+                    }
+
                     if root.sources.length == 0 : Rectangle {
-                        height: 120px;
+                        height: 140px;
                         background: XyTokens.surface-low;
                         border-radius: XyTokens.radius-card;
                         VerticalLayout {
                             padding: 20px;
                             alignment: center;
-                            spacing: 6px;
+                            spacing: 8px;
                             Text { text: "还没有书源"; font-size: 16px; color: XyTokens.on-surface; font-weight: 600; horizontal-alignment: center; }
-                            Text { text: "在下方粘贴 Legado JSON（支持整份数组或单条书源对象）导入，导入后可逐条启用、停用或删除。"; font-size: 12px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
+                            Text { text: root.source-filter == "all" ? "导入 Legado 书源后启用即可搜索；支持整份数组或单条书源对象。" : "当前筛选条件下没有书源，可切换筛选或调整书源状态。"; font-size: 12px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
+                            PrimaryButton { title: "导入书源"; width: 150px; clicked => { root.sheet = "source-import"; } }
                         }
                     }
 
                     for s in root.sources : Rectangle {
                         background: XyTokens.surface-low;
-                        border-radius: XyTokens.radius-card;
+                        border-radius: 16px;
+                        TouchArea { clicked => { root.source-detail-open-url(s.url); } }
                         VerticalLayout {
                             padding: 12px;
-                            spacing: 8px;
+                            spacing: 6px;
                             HorizontalLayout {
                                 spacing: 10px;
+                                cross-axis-alignment: center;
                                 VerticalLayout {
                                     horizontal-stretch: 1;
                                     spacing: 3px;
                                     Text { text: s.name; font-size: 15px; color: XyTokens.on-surface; font-weight: 600; overflow: elide; }
-                                    Text { text: s.subtitle; font-size: 11px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                                    Text { text: s.subtitle; font-size: 11.5px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
                                 }
                                 ToggleSwitch { on: s.enabled; toggled => { root.toggle-source(s.url, !s.enabled); } }
-                            }
-                            HorizontalLayout {
-                                spacing: 8px;
-                                Text { text: s.enabled ? "已启用" : "已停用"; font-size: 11.5px; color: s.enabled ? XyTokens.success : XyTokens.outline; vertical-alignment: center; horizontal-stretch: 1; }
-                                SecondaryButton { title: "删除"; width: 76px; height: 34px; clicked => { root.delete-source(s.url); } }
+                                Text { text: "›"; font-size: 20px; color: XyTokens.on-surface-variant; }
                             }
                         }
                     }
-
-                    SectionLabel { text: "导入书源"; }
-                    Text { text: root.source-status; font-size: 11.5px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
-                    JsonField { text <=> root.source-json; placeholder: "粘贴 Legado 书源 JSON（整份数组、单条书源对象，或 {\"bookSource\":[...]}）"; }
-                    HorizontalLayout {
-                        spacing: 8px;
-                        PrimaryButton { title: "导入书源"; horizontal-stretch: 1; clicked => { root.import-sources(root.source-json); } }
-                        SecondaryButton { title: "填入示例"; horizontal-stretch: 1; clicked => { root.fill-demo-source(); } }
-                    }
-                    SecondaryButton { title: "导出书源 JSON 到文本框"; clicked => { root.export-sources(); } }
                     Rectangle { height: 8px; background: transparent; }
                 }
+            }
+
+            // 书源管理内部 Sheet（M4/M5/筛选/排序/分组）
+            if root.sheet == "source-more" || root.sheet == "source-import" || root.sheet == "source-net" || root.sheet == "source-sort" || root.sheet == "source-groups" : Rectangle {
+                x: 0;
+                y: 0;
+                width: root.width;
+                height: root.height;
+                background: XyTokens.scrim;
+                TouchArea { clicked => { root.sheet = ""; } }
+
+                if root.sheet == "source-more" : Rectangle {
+                    y: root.height - 520px - root.safe-bottom;
+                    width: root.width;
+                    height: 520px;
+                    background: XyTokens.surface-low;
+                    border-top-left-radius: 28px;
+                    border-top-right-radius: 28px;
+                    TouchArea { }
+                    VerticalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        padding-top: 10px;
+                        padding-bottom: 16px;
+                        spacing: 2px;
+                        Rectangle { height: 28px; background: transparent; Text { text: "书源管理"; font-size: 17px; font-weight: 700; color: XyTokens.on-surface; horizontal-alignment: center; vertical-alignment: center; } }
+                        SourceMenuRow { title: "粘贴 JSON"; subtitle: "打开多行输入框，粘贴 Legado JSON 导入"; clicked => { root.sheet = "source-import"; } }
+                        SourceMenuRow { title: "网络导入"; subtitle: "输入 JSON 地址，下载并解析导入"; clicked => { root.sheet = "source-net"; } }
+                        SourceMenuRow { title: "排序方式"; subtitle: "当前：手动排序"; clicked => { root.sheet = "source-sort"; } }
+                        SourceMenuRow { title: "批量启用当前筛选"; subtitle: "对当前筛选结果全部启用"; clicked => { root.sheet = ""; root.source-confirm-action = "enable"; } }
+                        SourceMenuRow { title: "批量停用当前筛选"; subtitle: "对当前筛选结果全部停用"; clicked => { root.sheet = ""; root.source-confirm-action = "disable"; } }
+                        SourceMenuRow { title: "清理失效书源"; subtitle: "删除同时搜索失效且发现失效的源"; clicked => { root.sheet = ""; root.source-confirm-action = "clean"; } }
+                        SourceMenuRow { title: "分组管理"; subtitle: "重命名书源分组"; clicked => { root.sheet = "source-groups"; } }
+                        Text { text: "本地文件选择与二维码导入将在支持系统文件选择器后提供。"; font-size: 11px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
+                    }
+                }
+
+                if root.sheet == "source-import" : Rectangle {
+                    y: root.height - 560px - root.safe-bottom;
+                    width: root.width;
+                    height: 560px;
+                    background: XyTokens.surface-low;
+                    border-top-left-radius: 28px;
+                    border-top-right-radius: 28px;
+                    TouchArea { }
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 10px;
+                        Text { text: "粘贴 JSON"; font-size: 18px; font-weight: 700; color: XyTokens.on-surface; }
+                        Text { text: "支持整份数组、单条书源对象，或 {\"bookSource\":[...]}"; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        Text { text: root.source-status; font-size: 11.5px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        if root.source-failures != "" : Text { text: root.source-failures; font-size: 11px; color: XyTokens.error; wrap: word-wrap; }
+                        JsonField { text <=> root.source-json; field-height: 170px; placeholder: "粘贴 Legado 书源 JSON（整份数组、单条对象或 bookSource 包装）"; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            PrimaryButton { title: "导入书源"; horizontal-stretch: 1; clicked => { root.import-sources(root.source-json); } }
+                            SecondaryButton { title: "填入示例"; horizontal-stretch: 1; clicked => { root.fill-demo-source(); } }
+                        }
+                        SecondaryButton { title: "导出书源 JSON 到文本框"; clicked => { root.export-sources(); } }
+                        TextButton { title: "关闭"; clicked => { root.sheet = ""; } }
+                    }
+                }
+
+                if root.sheet == "source-net" : Rectangle {
+                    y: root.height - 360px - root.safe-bottom;
+                    width: root.width;
+                    height: 360px;
+                    background: XyTokens.surface-low;
+                    border-top-left-radius: 28px;
+                    border-top-right-radius: 28px;
+                    TouchArea { }
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 12px;
+                        Text { text: "网络导入"; font-size: 18px; font-weight: 700; color: XyTokens.on-surface; }
+                        Text { text: "输入以 http:// 或 https:// 开头的书源 JSON 地址，下载后解析导入。"; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        JsonField { text <=> root.source-net-url; field-height: 48px; placeholder: "https://example.com/bookSource.json"; }
+                        Text { text: root.source-net-status; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        PrimaryButton { title: "下载并导入"; clicked => { root.source-import-network(root.source-net-url); } }
+                        TextButton { title: "关闭"; clicked => { root.sheet = ""; } }
+                    }
+                }
+
+                if root.sheet == "source-sort" : Rectangle {
+                    y: root.height - 420px - root.safe-bottom;
+                    width: root.width;
+                    height: 420px;
+                    background: XyTokens.surface-low;
+                    border-top-left-radius: 28px;
+                    border-top-right-radius: 28px;
+                    TouchArea { }
+                    VerticalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        padding-top: 10px;
+                        spacing: 2px;
+                        Rectangle { height: 36px; background: transparent; Text { text: "排序方式"; font-size: 17px; font-weight: 700; color: XyTokens.on-surface; horizontal-alignment: center; vertical-alignment: center; } }
+                        SourceMenuRow { title: "手动排序"; trailing: root.source-sort == "manual" ? "✓" : ""; clicked => { root.sheet = ""; root.source-set-sort("manual"); } }
+                        SourceMenuRow { title: "智能排序"; trailing: root.source-sort == "smart" ? "✓" : ""; clicked => { root.sheet = ""; root.source-set-sort("smart"); } }
+                        SourceMenuRow { title: "名称"; trailing: root.source-sort == "name" ? "✓" : ""; clicked => { root.sheet = ""; root.source-set-sort("name"); } }
+                        SourceMenuRow { title: "地址"; trailing: root.source-sort == "url" ? "✓" : ""; clicked => { root.sheet = ""; root.source-set-sort("url"); } }
+                        SourceMenuRow { title: "更新时间"; trailing: root.source-sort == "updated" ? "✓" : ""; clicked => { root.sheet = ""; root.source-set-sort("updated"); } }
+                        TextButton { title: "关闭"; clicked => { root.sheet = ""; } }
+                    }
+                }
+
+                if root.sheet == "source-groups" : Rectangle {
+                    y: root.height - 400px - root.safe-bottom;
+                    width: root.width;
+                    height: 400px;
+                    background: XyTokens.surface-low;
+                    border-top-left-radius: 28px;
+                    border-top-right-radius: 28px;
+                    TouchArea { }
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 10px;
+                        Text { text: "分组管理"; font-size: 18px; font-weight: 700; color: XyTokens.on-surface; }
+                        Text { text: "输入原分组名与新分组名，批量重命名该书源分组。留空新名称会移回“未分组”。"; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        JsonField { text <=> root.source-group-old; field-height: 48px; placeholder: "原分组名（如：精品）"; }
+                        JsonField { text <=> root.source-group-new; field-height: 48px; placeholder: "新分组名（如：常用）"; }
+                        PrimaryButton { title: "重命名分组"; clicked => { root.source-rename-group(root.source-group-old, root.source-group-new); } }
+                        TextButton { title: "关闭"; clicked => { root.sheet = ""; } }
+                    }
+                }
+            }
+            // 批量启停 / 清理失效确认层
+            if root.source-confirm-action != "" : Rectangle {
+                x: 0; y: 0; width: root.width; height: root.height;
+                background: #66000000;
+                TouchArea { clicked => { root.source-confirm-action = ""; } }
+                Rectangle {
+                    x: 24px; y: (root.height - 210px) / 2; width: root.width - 48px; height: 210px;
+                    border-radius: 24px; background: XyTokens.surface;
+                    TouchArea { }
+                    VerticalLayout {
+                        padding: 22px; spacing: 12px; alignment: center;
+                        Text {
+                            text: root.source-confirm-action == "clean" ? "清理失效书源？" : (root.source-confirm-action == "enable" ? "批量启用当前筛选？" : "批量停用当前筛选？");
+                            font-size: 18px; font-weight: 700; color: XyTokens.on-surface; horizontal-alignment: center;
+                        }
+                        Text {
+                            text: root.source-confirm-action == "clean" ? "将删除同时被标记为搜索失效与发现失效的书源，操作不可撤销。" : (root.source-confirm-action == "enable" ? "将对当前筛选结果中的全部书源启用。" : "将对当前筛选结果中的全部书源停用。");
+                            font-size: 13px; color: XyTokens.on-surface-variant; wrap: word-wrap; horizontal-alignment: center;
+                        }
+                        HorizontalLayout { spacing: 10px; height: 44px;
+                            SecondaryButton { title: "取消"; horizontal-stretch: 1; clicked => { root.source-confirm-action = ""; } }
+                            if root.source-confirm-action == "clean" : PrimaryButton { title: "确认清理"; horizontal-stretch: 1; clicked => { root.source-confirm-action = ""; root.source-clean-invalid(); } }
+                            if root.source-confirm-action == "enable" : PrimaryButton { title: "确认启用"; horizontal-stretch: 1; clicked => { root.source-confirm-action = ""; root.source-batch-enable(true); } }
+                            if root.source-confirm-action == "disable" : PrimaryButton { title: "确认停用"; horizontal-stretch: 1; clicked => { root.source-confirm-action = ""; root.source-batch-enable(false); } }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── S6 书源详情（概览 / 规则 / 测试 三 Tab）────────────────
+        if root.source-detail-open && root.sources-open : Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            background: XyTokens.surface;
+
+            Rectangle {
+                x: 0;
+                y: root.safe-top;
+                width: root.width;
+                height: 64px;
+                background: XyTokens.surface;
+                HorizontalLayout {
+                    x: 0; y: 0; width: parent.width; height: parent.height;
+                    padding-left: 6px; padding-right: 12px; spacing: 4px;
+                    cross-axis-alignment: center;
+                    TopIconButton { kind: "back"; clicked => { root.source-detail-close(); } }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 1px;
+                        Text { text: root.source-detail-name; font-size: 20px; font-weight: 600; color: XyTokens.on-surface; overflow: elide; }
+                        Text { text: "我的 · 书源 · 详情"; font-size: 11px; color: XyTokens.on-surface-variant; }
+                    }
+                    TextButton { title: "导出"; clicked => { root.source-detail-export(); } }
+                }
+            }
+
+            VerticalLayout {
+                x: 0;
+                y: root.safe-top + 64px;
+                width: root.width;
+                height: root.height - root.safe-top - root.safe-bottom - 64px;
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 4px;
+                spacing: 10px;
+
+                Text { text: root.source-detail-badges; font-size: 12px; color: XyTokens.primary; wrap: word-wrap; }
+
+                HorizontalLayout {
+                    spacing: 6px;
+                    height: 40px;
+                    SourceChip { title: "概览"; selected: root.source-detail-tab == "overview"; horizontal-stretch: 1; clicked => { root.source-detail-tab = "overview"; } }
+                    SourceChip { title: "规则"; selected: root.source-detail-tab == "rules"; horizontal-stretch: 1; clicked => { root.source-detail-tab = "rules"; } }
+                    SourceChip { title: "测试"; selected: root.source-detail-tab == "test"; horizontal-stretch: 1; clicked => { root.source-detail-tab = "test"; } }
+                }
+
+                if root.source-detail-tab == "overview" : ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        width: parent.width;
+                        spacing: 12px;
+                        Rectangle {
+                            background: XyTokens.surface-low;
+                            border-radius: 16px;
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 10px;
+                                Text { text: root.source-detail-summary; font-size: 13px; color: XyTokens.on-surface; wrap: word-wrap; }
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    cross-axis-alignment: center;
+                                    Text { text: "启用该书源"; font-size: 14px; color: XyTokens.on-surface; horizontal-stretch: 1; }
+                                    ToggleSwitch { on: root.source-detail-enabled; toggled => { root.source-detail-toggle(!root.source-detail-enabled); } }
+                                }
+                            }
+                        }
+                        SecondaryButton { title: "删除书源"; clicked => { root.source-confirm-delete = true; } }
+                        Rectangle { height: 16px; background: transparent; }
+                    }
+                }
+
+                if root.source-detail-tab == "rules" : ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        width: parent.width;
+                        spacing: 10px;
+                        Text { text: "搜索 URL"; font-size: 12px; font-weight: 700; color: XyTokens.primary; }
+                        Text { text: root.source-detail-search-url == "" ? "（未配置）" : root.source-detail-search-url; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        Text { text: "发现 URL"; font-size: 12px; font-weight: 700; color: XyTokens.primary; }
+                        Text { text: root.source-detail-explore-url == "" ? "（未配置）" : root.source-detail-explore-url; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        Text { text: "搜索 / 发现 / 详情 / 目录 / 正文规则字段与高级编辑均在 JSON 中；表单字段适合常规查看，完整规则请进入高级编辑。"; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        PrimaryButton { title: "高级编辑 JSON"; clicked => { root.rule-json-text = root.source-detail-raw; root.rule-json-status = "保存前会执行语法与必填字段校验"; root.rule-json-open = true; } }
+                        Rectangle { height: 16px; background: transparent; }
+                    }
+                }
+
+                if root.source-detail-tab == "test" : ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        width: parent.width;
+                        spacing: 10px;
+                        Text { text: "逐阶段测试"; font-size: 15px; font-weight: 700; color: XyTokens.on-surface; }
+                        Text { text: "搜索关键词（详情/目录/正文会在缺少候选书时自动先搜索）："; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        JsonField { text <=> root.source-test-keyword; field-height: 48px; placeholder: "如：剑来"; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            SecondaryButton { title: "搜索"; horizontal-stretch: 1; height: 40px; clicked => { root.source-detail-test("search", root.source-test-keyword); } }
+                            SecondaryButton { title: "发现"; horizontal-stretch: 1; height: 40px; clicked => { root.source-detail-test("explore", root.source-test-keyword); } }
+                            SecondaryButton { title: "详情"; horizontal-stretch: 1; height: 40px; clicked => { root.source-detail-test("detail", root.source-test-keyword); } }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            SecondaryButton { title: "目录"; horizontal-stretch: 1; height: 40px; clicked => { root.source-detail-test("toc", root.source-test-keyword); } }
+                            SecondaryButton { title: "正文"; horizontal-stretch: 1; height: 40px; clicked => { root.source-detail-test("content", root.source-test-keyword); } }
+                        }
+                        if root.source-test-busy : Text { text: "正在执行测试，请稍候…"; font-size: 12px; color: XyTokens.primary; }
+                        Rectangle {
+                            background: XyTokens.surface-low;
+                            border-radius: 14px;
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 6px;
+                                Text { text: root.source-test-log == "" ? "还没有测试记录。逐项点击上方按钮，可定位失败阶段和字段。" : root.source-test-log; font-size: 12px; color: XyTokens.on-surface; wrap: word-wrap; }
+                            }
+                        }
+                        Text { text: "说明：结果仅显示阶段与原因摘要；完整错误片段会写入诊断日志。"; font-size: 11px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        Rectangle { height: 16px; background: transparent; }
+                    }
+                }
+            }
+
+            if root.source-confirm-delete : Rectangle {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                background: XyTokens.scrim;
+                TouchArea { clicked => { root.source-confirm-delete = false; } }
+                Rectangle {
+                    x: 28px;
+                    y: (parent.height - 190px) / 2;
+                    width: parent.width - 56px;
+                    height: 190px;
+                    background: XyTokens.surface-low;
+                    border-radius: 24px;
+                    TouchArea { }
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 10px;
+                        Text { text: "删除书源？"; font-size: 18px; font-weight: 700; color: XyTokens.on-surface; horizontal-alignment: center; }
+                        Text { text: "将删除「" + root.source-detail-name + "」的规则与启用状态，不影响已有书架和缓存。"; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; horizontal-alignment: center; }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            SecondaryButton { title: "取消"; horizontal-stretch: 1; clicked => { root.source-confirm-delete = false; } }
+                            PrimaryButton { title: "确认删除"; horizontal-stretch: 1; clicked => { root.source-confirm-delete = false; root.delete-source(root.source-detail-url); root.source-detail-close(); } }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── S24 书源规则字段（高级编辑 JSON，三级页）────────────────
+        if root.rule-json-open && root.source-detail-open : Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            background: XyTokens.surface;
+
+            Rectangle {
+                x: 0;
+                y: root.safe-top;
+                width: root.width;
+                height: 64px;
+                background: XyTokens.surface;
+                HorizontalLayout {
+                    x: 0; y: 0; width: parent.width; height: parent.height;
+                    padding-left: 6px; padding-right: 12px; spacing: 4px;
+                    cross-axis-alignment: center;
+                    TopIconButton { kind: "back"; clicked => { root.rule-json-open = false; } }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 1px;
+                        Text { text: "书源规则字段"; font-size: 21px; font-weight: 500; color: XyTokens.on-surface; }
+                        Text { text: "我的 · 书源 · 三级"; font-size: 11px; color: XyTokens.on-surface-variant; }
+                    }
+                }
+            }
+
+            VerticalLayout {
+                x: 0;
+                y: root.safe-top + 64px;
+                width: root.width;
+                height: root.height - root.safe-top - root.safe-bottom - 64px;
+                padding: 16px;
+                spacing: 10px;
+                Text { text: "编辑完整书源 JSON（bookSourceName / bookSourceUrl / ruleSearch / ruleToc 等）；保存前执行语法与必填字段校验。"; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                JsonField { text <=> root.rule-json-text; field-height: 440px; placeholder: "{\"bookSourceName\":\"…\",\"bookSourceUrl\":\"…\"}"; }
+                Text { text: root.rule-json-status; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    SecondaryButton { title: "校验规则"; horizontal-stretch: 1; clicked => { root.source-detail-validate-json(root.rule-json-text); } }
+                    PrimaryButton { title: "保存规则"; horizontal-stretch: 1; clicked => { root.source-detail-save-json(root.rule-json-text); } }
+                }
+                TextButton { title: "返回规则 Tab"; clicked => { root.rule-json-open = false; } }
             }
         }
 
@@ -2265,24 +2937,30 @@ export component AppWindow inherits Window {
                 }
             }
 
-            // 发现筛选：右上锚定弹层
+            // 发现筛选：8 项底部 Sheet
             if root.sheet == "discover-filter" : Rectangle {
-                x: root.width - 204px;
-                y: root.safe-top + 72px;
-                width: 192px;
-                height: 64px;
+                x: 0;
+                y: root.height - 520px - root.safe-bottom;
+                width: root.width;
+                height: 520px;
                 background: XyTokens.surface-low;
-                border-radius: 22px;
-                border-width: 1px;
-                border-color: XyTokens.outline-variant;
+                border-top-left-radius: 28px;
+                border-top-right-radius: 28px;
                 TouchArea { }
-
                 VerticalLayout {
-                    x: 0; y: 0; width: parent.width; height: parent.height;
-                    padding: 8px;
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    padding-top: 10px;
                     spacing: 0;
-                    alignment: start;
-                    PopupMenuRow { icon: @image-url("icons/menu-filter.png"); title: "全部"; selected: true; clicked => { root.sheet = ""; } }
+                    Rectangle { height: 40px; background: transparent; Text { text: "发现筛选"; font-size: 17px; font-weight: 700; color: XyTokens.on-surface; horizontal-alignment: center; vertical-alignment: center; } }
+                    SourceMenuRow { title: "全部"; trailing: root.discover-filter == "all" ? "✓" : ""; clicked => { root.sheet = ""; root.discover-select-filter("all"); } }
+                    SourceMenuRow { title: "登录书源 🔒"; trailing: root.discover-filter == "login" ? "✓" : ""; clicked => { root.sheet = ""; root.discover-select-filter("login"); } }
+                    SourceMenuRow { title: "发现规则为空"; trailing: root.discover-filter == "explore-empty" ? "✓" : ""; clicked => { root.sheet = ""; root.discover-select-filter("explore-empty"); } }
+                    SourceMenuRow { title: "发现失效"; trailing: root.discover-filter == "explore-fail" ? "✓" : ""; clicked => { root.sheet = ""; root.discover-select-filter("explore-fail"); } }
+                    SourceMenuRow { title: "快速书源 ⚡"; trailing: root.discover-filter == "fast" ? "✓" : ""; clicked => { root.sheet = ""; root.discover-select-filter("fast"); } }
+                    SourceMenuRow { title: "视频"; trailing: root.discover-filter == "video" ? "✓" : ""; clicked => { root.sheet = ""; root.discover-select-filter("video"); } }
+                    SourceMenuRow { title: "搜索链接规则为空"; trailing: root.discover-filter == "search-empty" ? "✓" : ""; clicked => { root.sheet = ""; root.discover-select-filter("search-empty"); } }
+                    SourceMenuRow { title: "搜索失效"; trailing: root.discover-filter == "search-fail" ? "✓" : ""; clicked => { root.sheet = ""; root.discover-select-filter("search-fail"); } }
                 }
             }
 

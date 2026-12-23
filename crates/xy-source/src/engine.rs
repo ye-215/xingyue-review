@@ -374,6 +374,7 @@ impl SourceEngine {
             let raw_url = eval(&rules.book_url, "bookUrl");
             let kind_text = eval(&rules.kind, "kind").trim().to_string();
             let last = eval(&rules.last_chapter, "lastChapter").trim().to_string();
+            let intro = eval(&rules.intro, "intro").trim().to_string();
             let (url_base, _opts) = split_url_and_options(&raw_url);
             if name.is_empty() || url_base.trim().is_empty() { continue; }
             let book_url = xy_net::resolve_url(&base, url_base.trim());
@@ -385,6 +386,7 @@ impl SourceEngine {
                 book_url,
                 kind: if kind_text.is_empty() { None } else { Some(kind_text) },
                 latest_chapter_title: if last.is_empty() { None } else { Some(last) },
+                intro: if intro.is_empty() { None } else { Some(intro) },
             });
         }
         if out.is_empty() {

@@ -149,6 +149,7 @@ pub struct ImportReport {
     pub enabled: usize,
     pub total: usize,
     pub message: String,
+    pub failures: Vec<String>,
 }
 
 /// 导入 Legado 书源 JSON（数组或 `{"bookSource":[...]}`），返回可读摘要。
@@ -186,6 +187,7 @@ pub fn import_sources_json(storage: &Storage, json: &str) -> Result<ImportReport
         enabled,
         total,
         message,
+        failures: summary.failures.clone(),
     })
 }
 
@@ -462,6 +464,8 @@ pub struct SourceItemView {
     pub name: String,
     pub subtitle: String,
     pub enabled: bool,
+    pub group: String,
+    pub tags: String,
 }
 
 /// 书源管理列表：名称、分组/域名、状态标签。
@@ -508,6 +512,8 @@ pub fn load_source_items(storage: &Storage) -> Vec<SourceItemView> {
                 },
                 subtitle: format!("{} · {}", group, s.url),
                 enabled: s.enabled,
+                group: group.to_string(),
+                tags: tags.join(" / "),
             }
             .with_tags(tags)
         })
@@ -595,6 +601,7 @@ pub struct SearchItemView {
     pub book_url: String,
     pub source_url: String,
     pub source_name: String,
+    pub intro: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -603,6 +610,8 @@ pub struct SearchReport {
     pub succeeded_sources: usize,
     pub failed_sources: usize,
     pub message: String,
+    pub failed_source_urls: Vec<String>,
+    pub succeeded_source_urls: Vec<String>,
 }
 
 /// 执行多源搜索（在后台线程调用；UI 线程只更新 ViewModel）。
@@ -628,6 +637,18 @@ pub fn perform_search(sources: &[BookSource], query: &str) -> Result<SearchRepor
         .iter()
         .map(|s| (s.url.clone(), s.name.clone()))
         .collect();
+    let failed_source_urls: Vec<String> = outcome
+        .sources
+        .iter()
+        .filter(|s| !s.ok)
+        .map(|s| s.source_url.clone())
+        .collect();
+    let succeeded_source_urls: Vec<String> = outcome
+        .sources
+        .iter()
+        .filter(|s| s.ok)
+        .map(|s| s.source_url.clone())
+        .collect();
     let items: Vec<SearchItemView> = outcome
         .items
         .into_iter()
@@ -647,6 +668,7 @@ pub fn perform_search(sources: &[BookSource], query: &str) -> Result<SearchRepor
                 book_url: item.book_url,
                 source_url: item.source_key,
                 source_name,
+                intro: item.intro.unwrap_or_default(),
             }
         })
         .collect();
@@ -670,6 +692,8 @@ pub fn perform_search(sources: &[BookSource], query: &str) -> Result<SearchRepor
         succeeded_sources: outcome.succeeded_sources,
         failed_sources: outcome.failed_sources,
         message,
+        failed_source_urls,
+        succeeded_source_urls,
     })
 }
 
@@ -1164,6 +1188,834 @@ impl ReaderSession {
     }
 }
 
+
+// ── T30/T31：发现 v2 与书源管理 v2 服务层 ─────────────────────────────────
+
+pub const SEARCH_FAILURES_KEY: &str = "source_search_failures";
+pub const EXPLORE_FAILURES_KEY: &str = "source_explore_failures";
+pub const SOURCE_SORT_KEY: &str = "source_sort_mode";
+pub const DISCOVER_FILTER_KEY: &str = "discover_filter";
+
+pub const DISCOVER_FILTERS: [(&str, &str); 8] = [
+    ("all", "全部"),
+    ("login", "登录书源 🔒"),
+    ("explore-empty", "发现规则为空"),
+    ("explore-fail", "发现失效"),
+    ("fast", "快速书源 ⚡"),
+    ("video", "视频"),
+    ("search-empty", "搜索链接规则为空"),
+    ("search-fail", "搜索失效"),
+];
+
+pub const SOURCE_FILTERS: [(&str, &str); 6] = [
+    ("all", "全部"),
+    ("enabled", "已启用"),
+    ("disabled", "已停用"),
+    ("search", "搜索可用"),
+    ("explore", "发现可用"),
+    ("bad", "异常"),
+];
+
+pub const SOURCE_SORTS: [(&str, &str); 5] = [
+    ("manual", "手动排序"),
+    ("smart", "智能排序"),
+    ("name", "名称"),
+    ("url", "地址"),
+    ("updated", "更新时间"),
+];
+
+fn load_url_set(storage: &Storage, key: &str) -> std::collections::HashSet<String> {
+    storage
+        .get_setting(key)
+        .ok()
+        .flatten()
+        .and_then(|raw| serde_json::from_str::<Vec<String>>(&raw).ok())
+        .map(|v| v.into_iter().collect())
+        .unwrap_or_default()
+}
+
+pub fn load_failure_sets(
+    storage: &Storage,
+) -> (std::collections::HashSet<String>, std::collections::HashSet<String>) {
+    (
+        load_url_set(storage, SEARCH_FAILURES_KEY),
+        load_url_set(storage, EXPLORE_FAILURES_KEY),
+    )
+}
+
+pub fn save_failure_set(storage: &Storage, key: &str, set: &std::collections::HashSet<String>) {
+    let mut v: Vec<String> = set.iter().cloned().collect();
+    v.sort();
+    let _ = storage.set_setting(key, &serde_json::to_string(&v).unwrap_or_else(|_| "[]".into()));
+}
+
+pub fn load_source_sort(storage: &Storage) -> String {
+    storage
+        .get_setting(SOURCE_SORT_KEY)
+        .ok()
+        .flatten()
+        .filter(|v| SOURCE_SORTS.iter().any(|(k, _)| k == v))
+        .unwrap_or_else(|| "manual".to_string())
+}
+
+pub fn save_source_sort(storage: &Storage, mode: &str) -> Result<(), String> {
+    if !SOURCE_SORTS.iter().any(|(k, _)| *k == mode) {
+        return Err("不支持的排序方式".to_string());
+    }
+    storage
+        .set_setting(SOURCE_SORT_KEY, mode)
+        .map_err(|e| format!("保存排序方式失败：{e}"))
+}
+
+pub fn load_discover_filter(storage: &Storage) -> String {
+    storage
+        .get_setting(DISCOVER_FILTER_KEY)
+        .ok()
+        .flatten()
+        .filter(|v| DISCOVER_FILTERS.iter().any(|(k, _)| k == v))
+        .unwrap_or_else(|| "all".to_string())
+}
+
+pub fn save_discover_filter(storage: &Storage, filter: &str) -> Result<(), String> {
+    if !DISCOVER_FILTERS.iter().any(|(k, _)| *k == filter) {
+        return Err("不支持的筛选条件".to_string());
+    }
+    storage
+        .set_setting(DISCOVER_FILTER_KEY, filter)
+        .map_err(|e| format!("保存发现筛选失败：{e}"))
+}
+
+pub fn discover_filter_label(filter: &str) -> &'static str {
+    DISCOVER_FILTERS
+        .iter()
+        .find(|(k, _)| *k == filter)
+        .map(|(_, label)| *label)
+        .unwrap_or("全部")
+}
+
+#[derive(Clone, Debug, Default)]
+struct SourceFlags {
+    login: bool,
+    has_search: bool,
+    has_explore: bool,
+    search_failed: bool,
+    explore_failed: bool,
+    fast: bool,
+    video: bool,
+    placeholder: bool,
+}
+
+fn source_has_search(s: &BookSource) -> bool {
+    s.search_url.as_deref().map(|u| !u.trim().is_empty()).unwrap_or(false)
+        && search_rules_ready(&s.rule_search_json)
+}
+
+fn source_explore_dynamic(s: &BookSource) -> bool {
+    let raw = s.explore_url.as_deref().unwrap_or("").trim();
+    raw.starts_with("@js:") || (raw.starts_with("<js>") && raw.ends_with("</js>"))
+}
+
+fn source_has_explore(s: &BookSource) -> bool {
+    let raw = s.explore_url.as_deref().unwrap_or("").trim();
+    if raw.is_empty() {
+        return false;
+    }
+    source_explore_dynamic(s) || !xy_source::parse_explore_entries(raw).is_empty()
+}
+
+fn source_flags(
+    s: &BookSource,
+    search_failed: &std::collections::HashSet<String>,
+    explore_failed: &std::collections::HashSet<String>,
+) -> SourceFlags {
+    let hay = format!(
+        "{} {} {} {}",
+        s.name,
+        s.group_name.clone().unwrap_or_default(),
+        s.comment.clone().unwrap_or_default(),
+        s.url
+    );
+    SourceFlags {
+        login: s.login_url.as_deref().map(|v| !v.trim().is_empty()).unwrap_or(false)
+            || s.login_ui.as_deref().map(|v| !v.trim().is_empty()).unwrap_or(false)
+            || s.enabled_cookie_jar,
+        has_search: source_has_search(s),
+        has_explore: source_has_explore(s),
+        search_failed: search_failed.contains(&s.url),
+        explore_failed: explore_failed.contains(&s.url),
+        fast: hay.contains("快速书源") || hay.contains("⚡"),
+        video: s.source_type != 0 || hay.to_lowercase().contains("视频") || hay.to_lowercase().contains("video"),
+        placeholder: s.url.contains("example.invalid"),
+    }
+}
+
+fn source_badges(s: &BookSource, f: &SourceFlags) -> Vec<String> {
+    let mut tags = vec![if s.enabled { "已启用" } else { "已停用" }.to_string()];
+    if f.login {
+        tags.push("登录".to_string());
+    }
+    if f.fast {
+        tags.push("快速".to_string());
+    }
+    if f.video {
+        tags.push("视频".to_string());
+    }
+    if !f.has_search {
+        tags.push("无搜索规则".to_string());
+    }
+    if !f.has_explore {
+        tags.push("无发现规则".to_string());
+    }
+    if f.search_failed {
+        tags.push("搜索失效".to_string());
+    }
+    if f.explore_failed {
+        tags.push("发现失效".to_string());
+    }
+    if f.placeholder {
+        tags.push("占位源".to_string());
+    }
+    tags
+}
+
+fn ensure_trailing_tags(subtitle: &str, tags: &[String]) -> String {
+    let base = subtitle
+        .split(" · ")
+        .filter(|part| !tags.iter().any(|t| t == part))
+        .collect::<Vec<_>>()
+        .join(" · ");
+    format!("{} · {}", base, tags.join(" / "))
+}
+
+/// 书源管理 v2：按筛选条件与排序返回列表。
+pub fn load_source_items_filtered(
+    storage: &Storage,
+    filter: &str,
+    sort_mode: &str,
+    search_failed: &std::collections::HashSet<String>,
+    explore_failed: &std::collections::HashSet<String>,
+) -> Vec<SourceItemView> {
+    let mut list = match storage.list_book_sources(false) {
+        Ok(v) => v,
+        Err(_) => return Vec::new(),
+    };
+    match sort_mode {
+        "name" => list.sort_by(|a, b| a.name.cmp(&b.name)),
+        "url" => list.sort_by(|a, b| a.url.cmp(&b.url)),
+        "updated" => list.sort_by(|a, b| b.last_update_time.cmp(&a.last_update_time)),
+        "smart" => list.sort_by(|a, b| {
+            let aa = source_flags(a, search_failed, explore_failed);
+            let bb = source_flags(b, search_failed, explore_failed);
+            let score = |enabled: bool, ok: bool| (if ok { 0 } else { 2 }) + if enabled { 0 } else { 1 };
+            score(a.enabled, aa.has_search && !aa.search_failed)
+                .cmp(&score(b.enabled, bb.has_search && !bb.search_failed))
+                .then_with(|| a.name.cmp(&b.name))
+        }),
+        _ => {}
+    }
+    list.into_iter()
+        .filter_map(|s| {
+            let f = source_flags(&s, search_failed, explore_failed);
+            let keep = match filter {
+                "enabled" => s.enabled,
+                "disabled" => !s.enabled,
+                "search" => f.has_search && !f.search_failed,
+                "explore" => f.has_explore && !f.explore_failed,
+                "bad" => !f.has_search || f.placeholder,
+                _ => true,
+            };
+            if !keep {
+                return None;
+            }
+            let group = s
+                .group_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|g| !g.is_empty())
+                .unwrap_or("未分组")
+                .to_string();
+            let tags = source_badges(&s, &f);
+            let subtitle = ensure_trailing_tags(&format!("{} · {}", group, s.url), &tags);
+            Some(SourceItemView {
+                url: s.url.clone(),
+                name: if s.name.trim().is_empty() { s.url.clone() } else { s.name.clone() },
+                subtitle,
+                enabled: s.enabled,
+                group,
+                tags: tags.join(" / "),
+            })
+        })
+        .collect()
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExploreCategoryView {
+    pub idx: i64,
+    pub title: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExploreSourceView {
+    pub url: String,
+    pub name: String,
+    pub subtitle: String,
+    pub badges: String,
+    pub enabled: bool,
+    pub failed: bool,
+    pub categories: Vec<ExploreCategoryView>,
+}
+
+/// 发现页来源列表：默认只列有发现配置的书源；空规则筛选单独列出无配置源。
+pub fn load_explore_sources(
+    storage: &Storage,
+    filter: &str,
+    search_failed: &std::collections::HashSet<String>,
+    explore_failed: &std::collections::HashSet<String>,
+) -> Vec<ExploreSourceView> {
+    let list = match storage.list_book_sources(false) {
+        Ok(v) => v,
+        Err(_) => return Vec::new(),
+    };
+    let mut out = Vec::new();
+    for s in list {
+        let f = source_flags(&s, search_failed, explore_failed);
+        if filter != "explore-empty" && !f.has_explore {
+            continue;
+        }
+        let keep = match filter {
+            "login" => f.login,
+            "explore-empty" => !f.has_explore,
+            "explore-fail" => f.explore_failed,
+            "fast" => f.fast,
+            "video" => f.video,
+            "search-empty" => !f.has_search,
+            "search-fail" => f.search_failed,
+            _ => true,
+        };
+        if !keep {
+            continue;
+        }
+        let raw = s.explore_url.as_deref().unwrap_or("");
+        let categories: Vec<ExploreCategoryView> = if source_explore_dynamic(&s) {
+            vec![ExploreCategoryView { idx: 0, title: "发现列表".to_string() }]
+        } else {
+            xy_source::parse_explore_entries(raw)
+                .into_iter()
+                .enumerate()
+                .map(|(i, e)| ExploreCategoryView {
+                    idx: i as i64,
+                    title: if e.title.trim().is_empty() {
+                        format!("分类 {}", i + 1)
+                    } else {
+                        e.title.trim().to_string()
+                    },
+                })
+                .collect()
+        };
+        let group = s
+            .group_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|g| !g.is_empty())
+            .unwrap_or("未分组");
+        let cat_text = if categories.is_empty() {
+            "0 个分类".to_string()
+        } else {
+            format!("{} 个分类", categories.len())
+        };
+        let mut badges = Vec::new();
+        badges.push(if s.enabled { "已启用".to_string() } else { "已停用".to_string() });
+        if f.explore_failed {
+            badges.push("发现失效".to_string());
+        }
+        if f.login {
+            badges.push("登录".to_string());
+        }
+        if f.fast {
+            badges.push("快速".to_string());
+        }
+        if f.video {
+            badges.push("视频".to_string());
+        }
+        out.push(ExploreSourceView {
+            url: s.url.clone(),
+            name: if s.name.trim().is_empty() { s.url.clone() } else { s.name.clone() },
+            subtitle: format!("{} · {} · {}", group, cat_text, if s.enabled { "已启用" } else { "已停用" }),
+            badges: badges.join(" / "),
+            enabled: s.enabled,
+            failed: f.explore_failed,
+            categories,
+        });
+    }
+    out
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExploreReport {
+    pub items: Vec<SearchItemView>,
+    pub message: String,
+    pub has_more: bool,
+}
+
+/// 后台线程执行：抓取某书源某发现分类的第 page 页（1 起）。
+pub fn fetch_explore_page(
+    storage: &Storage,
+    source_url: &str,
+    entry_index: i64,
+    page: i64,
+    cancel: CancelToken,
+) -> Result<ExploreReport, String> {
+    let source = find_source(storage, source_url)?;
+    if !source_has_explore(&source) {
+        return Err("该书源没有可用的发现规则".to_string());
+    }
+    let engine = online_engine()?;
+    let outcome = engine
+        .explore(&source, page.max(1), entry_index.max(0) as usize, cancel)
+        .map_err(|e| format!("加载发现列表失败：{}", friendly_error(&e)))?;
+    let source_name = if source.name.trim().is_empty() { source.url.clone() } else { source.name.clone() };
+    let items: Vec<SearchItemView> = outcome
+        .items
+        .into_iter()
+        .map(|item| {
+            let author = if item.author.trim().is_empty() { "未知作者".to_string() } else { item.author.trim().to_string() };
+            let extra = item
+                .latest_chapter_title
+                .filter(|v| !v.trim().is_empty())
+                .or(item.kind)
+                .unwrap_or_default();
+            SearchItemView {
+                title: item.name,
+                subtitle: if extra.is_empty() {
+                    format!("{} · {}", author, source_name)
+                } else {
+                    format!("{} · {}", author, extra)
+                },
+                book_url: item.book_url,
+                source_url: source.url.clone(),
+                source_name: source_name.clone(),
+                intro: item.intro.unwrap_or_default(),
+            }
+        })
+        .collect();
+    let count = items.len();
+    let has_more = count >= 12 && page < 3;
+    let message = if count == 0 {
+        "本页没有书籍".to_string()
+    } else {
+        format!("第 {} 页 · 共 {} 本", page.max(1), count)
+    };
+    Ok(ExploreReport { items, message, has_more })
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SourceDetailView {
+    pub url: String,
+    pub name: String,
+    pub group: String,
+    pub enabled: bool,
+    pub summary: String,
+    pub badges: String,
+    pub search_url: String,
+    pub explore_url: String,
+    pub raw_json: String,
+}
+
+pub fn load_source_detail(
+    storage: &Storage,
+    url: &str,
+    search_failed: &std::collections::HashSet<String>,
+    explore_failed: &std::collections::HashSet<String>,
+) -> Result<SourceDetailView, String> {
+    let s = storage
+        .get_book_source(url)
+        .map_err(|e| format!("读取书源失败：{e}"))?
+        .ok_or_else(|| "书源不存在或已被删除".to_string())?;
+    let f = source_flags(&s, search_failed, explore_failed);
+    let tags = source_badges(&s, &f);
+    let group = s
+        .group_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|g| !g.is_empty())
+        .unwrap_or("未分组")
+        .to_string();
+    let cat_count = if source_explore_dynamic(&s) {
+        1
+    } else {
+        xy_source::parse_explore_entries(s.explore_url.as_deref().unwrap_or("")).len()
+    };
+    let summary = format!(
+        "域名：{}\n分组：{}\n状态：{}\n搜索规则：{}\n发现规则：{}",
+        s.url,
+        group,
+        if s.enabled { "已启用" } else { "已停用" },
+        if f.has_search {
+            if f.search_failed { "规则可用（最近搜索失败）" } else { "可用" }
+        } else {
+            "未配置或缺少必要字段"
+        },
+        if f.has_explore {
+            if f.explore_failed {
+                format!("{} 个分类（最近加载失败）", cat_count)
+            } else {
+                format!("{} 个分类", cat_count)
+            }
+        } else {
+            "未配置".to_string()
+        }
+    );
+    Ok(SourceDetailView {
+        url: s.url.clone(),
+        name: if s.name.trim().is_empty() { s.url.clone() } else { s.name.clone() },
+        group,
+        enabled: s.enabled,
+        summary,
+        badges: tags.join(" / "),
+        search_url: s.search_url.clone().unwrap_or_default(),
+        explore_url: s.explore_url.clone().unwrap_or_default(),
+        raw_json: if s.raw_json.trim().is_empty() {
+            storage
+                .export_book_sources_json()
+                .ok()
+                .and_then(|j| serde_json::from_str::<Value>(&j).ok())
+                .and_then(|v| v.as_array().and_then(|a| {
+                    a.iter().find(|x| x.get("bookSourceUrl").and_then(|u| u.as_str()) == Some(url)).cloned()
+                }))
+                .and_then(|v| serde_json::to_string_pretty(&v).ok())
+                .unwrap_or_else(|| "{}".to_string())
+        } else {
+            serde_json::from_str::<Value>(&s.raw_json)
+                .ok()
+                .and_then(|v| serde_json::to_string_pretty(&v).ok())
+                .unwrap_or_else(|| s.raw_json.clone())
+        },
+    })
+}
+
+/// 校验高级编辑中的单条书源 JSON，返回解析后的书源（不写库）。
+pub fn parse_source_json_for_edit(json: &str) -> Result<BookSource, String> {
+    let text = json.trim().trim_start_matches('\u{feff}');
+    if text.is_empty() {
+        return Err("JSON 不能为空".to_string());
+    }
+    let v: Value = serde_json::from_str(text).map_err(|e| format!("JSON 语法错误：{e}"))?;
+    if !v.is_object() {
+        return Err("需要单条书源 JSON 对象（以 { 开头）".to_string());
+    }
+    xy_storage::parse_legado_source(&v).map_err(|e| format!("规则校验失败：{}", friendly_error(&e)))
+}
+
+/// 保存 S24 高级编辑的 JSON；url 改变时删除旧 url 记录，避免残留两条。
+pub fn save_source_json(storage: &Storage, original_url: &str, json: &str) -> Result<String, String> {
+    let src = parse_source_json_for_edit(json)?;
+    if !original_url.trim().is_empty()
+        && original_url != src.url
+        && storage
+            .get_book_source(&src.url)
+            .map_err(|e| format!("检查书源地址失败：{e}"))?
+            .is_some()
+    {
+        return Err(format!("目标地址已存在其他书源：{}", src.url));
+    }
+    storage
+        .upsert_book_source(&src)
+        .map_err(|e| format!("保存书源失败：{e}"))?;
+    if !original_url.trim().is_empty() && original_url != src.url {
+        let _ = storage.delete_book_source(original_url);
+    }
+    let (enabled, total) = source_counts(storage);
+    Ok(format!(
+        "已保存书源「{}」；当前启用 {} / 共 {}",
+        if src.name.trim().is_empty() { &src.url } else { &src.name },
+        enabled,
+        total
+    ))
+}
+
+pub fn set_sources_enabled_batch(
+    storage: &Storage,
+    urls: &[String],
+    enabled: bool,
+) -> Result<String, String> {
+    if urls.is_empty() {
+        return Err("当前筛选结果为空，没有可操作的书源".to_string());
+    }
+    let mut changed = 0usize;
+    for url in urls {
+        changed += storage
+            .set_book_source_enabled(url, enabled)
+            .map_err(|e| format!("批量更新书源失败：{e}"))?;
+    }
+    let (enabled_count, total) = source_counts(storage);
+    Ok(format!(
+        "已批量{} {} 条书源；当前启用 {} / 共 {}",
+        if enabled { "启用" } else { "停用" },
+        changed,
+        enabled_count,
+        total
+    ))
+}
+
+pub fn clean_invalid_sources(
+    storage: &Storage,
+    search_failed: &std::collections::HashSet<String>,
+    explore_failed: &std::collections::HashSet<String>,
+) -> Result<String, String> {
+    let list = storage
+        .list_book_sources(false)
+        .map_err(|e| format!("读取书源失败：{e}"))?;
+    let targets: Vec<String> = list
+        .into_iter()
+        .filter(|s| {
+            search_failed.contains(&s.url)
+                && explore_failed.contains(&s.url)
+                && !s.url.contains("example.invalid")
+        })
+        .map(|s| s.url)
+        .collect();
+    if targets.is_empty() {
+        return Ok("没有同时搜索失效且发现失效的书源".to_string());
+    }
+    let mut removed = 0usize;
+    for url in &targets {
+        removed += storage
+            .delete_book_source(url)
+            .map_err(|e| format!("清理书源失败：{e}"))?;
+    }
+    let (enabled, total) = source_counts(storage);
+    Ok(format!(
+        "已清理 {} 条搜索与发现均失效的书源；当前启用 {} / 共 {}",
+        removed, enabled, total
+    ))
+}
+
+pub fn rename_source_group(storage: &Storage, old: &str, new: &str) -> Result<String, String> {
+    let old = old.trim();
+    if old.is_empty() {
+        return Err("请输入要重命名的原分组名".to_string());
+    }
+    let new = new.trim();
+    let list = storage
+        .list_book_sources(false)
+        .map_err(|e| format!("读取书源失败：{e}"))?;
+    let mut changed = 0usize;
+    for mut s in list {
+        let g = s.group_name.as_deref().unwrap_or("").trim();
+        if g == old {
+            s.group_name = if new.is_empty() { None } else { Some(new.to_string()) };
+            storage
+                .upsert_book_source(&s)
+                .map_err(|e| format!("更新分组失败：{e}"))?;
+            changed += 1;
+        }
+    }
+    if changed == 0 {
+        return Err(format!("未找到分组「{}」中的书源", old));
+    }
+    Ok(format!(
+        "已将 {} 条书源从「{}」改到「{}」",
+        changed,
+        old,
+        if new.is_empty() { "未分组" } else { new }
+    ))
+}
+
+pub fn source_urls_for_filter(
+    storage: &Storage,
+    filter: &str,
+    search_failed: &std::collections::HashSet<String>,
+    explore_failed: &std::collections::HashSet<String>,
+) -> Vec<String> {
+    load_source_items_filtered(storage, filter, "manual", search_failed, explore_failed)
+        .into_iter()
+        .map(|s| s.url)
+        .collect()
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SourceTestOutcome {
+    pub ok: bool,
+    pub message: String,
+    pub book_url: Option<String>,
+    pub chapter_url: Option<String>,
+}
+
+fn first_book_from_search(
+    engine: &SourceEngine,
+    source: &BookSource,
+    keyword: &str,
+) -> Result<(String, String, String), String> {
+    let out = engine
+        .search_with_fallback(source, keyword, &[], 1, CancelToken::new())
+        .map_err(|e| format!("搜索失败：{}", friendly_error(&e)))?;
+    let first = out
+        .items
+        .into_iter()
+        .next()
+        .ok_or_else(|| "搜索未返回任何书籍".to_string())?;
+    Ok((first.book_url, first.name, first.author))
+}
+
+/// 逐阶段测试：search / explore / detail / toc / content。
+/// `book_url`、`chapter_url` 可复用上一次成功结果；缺失时自动先搜索/发现再继续。
+pub fn test_source_stage(
+    storage: &Storage,
+    source_url: &str,
+    stage: &str,
+    keyword: &str,
+    book_url: Option<&str>,
+    chapter_url: Option<&str>,
+) -> Result<SourceTestOutcome, String> {
+    let source = find_source(storage, source_url)?;
+    let engine = online_engine()?;
+    let key = if keyword.trim().is_empty() { "我" } else { keyword.trim() };
+    match stage {
+        "search" => {
+            let out = engine
+                .search_with_fallback(&source, key, &[], 1, CancelToken::new())
+                .map_err(|e| format!("搜索失败：{}", friendly_error(&e)))?;
+            let first = out.items.first();
+            Ok(SourceTestOutcome {
+                ok: true,
+                message: format!("搜索成功：关键词「{}」，返回 {} 条", key, out.items.len()),
+                book_url: first.map(|b| b.book_url.clone()),
+                chapter_url: None,
+            })
+        }
+        "explore" => {
+            if !source_has_explore(&source) {
+                return Ok(SourceTestOutcome {
+                    ok: false,
+                    message: "发现失败：书源未配置 exploreUrl 或无可解析分类".to_string(),
+                    book_url: None,
+                    chapter_url: None,
+                });
+            }
+            match engine.explore(&source, 1, 0, CancelToken::new()) {
+                Ok(out) => Ok(SourceTestOutcome {
+                    ok: true,
+                    message: format!("发现成功：首分类返回 {} 条", out.items.len()),
+                    book_url: out.items.first().map(|b| b.book_url.clone()),
+                    chapter_url: None,
+                }),
+                Err(e) => Ok(SourceTestOutcome {
+                    ok: false,
+                    message: format!("发现失败：{}", friendly_error(&e)),
+                    book_url: None,
+                    chapter_url: None,
+                }),
+            }
+        }
+        "detail" => {
+            let (target, name, author) = match book_url.filter(|v| !v.trim().is_empty()) {
+                Some(u) => (u.to_string(), String::new(), String::new()),
+                None => first_book_from_search(&engine, &source, key).map_err(|e| {
+                    format!("需要先成功搜索或发现获取书籍后才能测试详情：{e}")
+                })?,
+            };
+            match engine.detail(&source, &target, CancelToken::new()) {
+                Ok(out) => Ok(SourceTestOutcome {
+                    ok: true,
+                    message: format!(
+                        "详情成功：{} / {}",
+                        if out.book.name.is_empty() { name.as_str() } else { out.book.name.as_str() },
+                        if out.book.author.is_empty() { author.as_str() } else { out.book.author.as_str() }
+                    ),
+                    book_url: Some(out.book.book_url.clone()),
+                    chapter_url: None,
+                }),
+                Err(e) => Ok(SourceTestOutcome {
+                    ok: false,
+                    message: format!("详情失败：{}", friendly_error(&e)),
+                    book_url: Some(target),
+                    chapter_url: None,
+                }),
+            }
+        }
+        "toc" => {
+            let (target, _name, _author) = match book_url.filter(|v| !v.trim().is_empty()) {
+                Some(u) => (u.to_string(), String::new(), String::new()),
+                None => first_book_from_search(&engine, &source, key)
+                    .map_err(|e| format!("需要先成功搜索/发现获取书籍后才能测试目录：{e}"))?,
+            };
+            let detail = engine
+                .detail(&source, &target, CancelToken::new())
+                .map_err(|e| format!("加载详情失败（目录测试前）：{}", friendly_error(&e)))?;
+            match engine.toc(&source, &detail.book.book_url, Some(&detail.toc_url), CancelToken::new()) {
+                Ok(out) => Ok(SourceTestOutcome {
+                    ok: true,
+                    message: format!("目录成功：共 {} 章", out.chapters.len()),
+                    book_url: Some(detail.book.book_url.clone()),
+                    chapter_url: out.chapters.first().map(|c| c.url.clone()),
+                }),
+                Err(e) => Ok(SourceTestOutcome {
+                    ok: false,
+                    message: format!("目录失败：{}", friendly_error(&e)),
+                    book_url: Some(detail.book.book_url.clone()),
+                    chapter_url: None,
+                }),
+            }
+        }
+        "content" => {
+            let (target, _name, _author) = match book_url.filter(|v| !v.trim().is_empty()) {
+                Some(u) => (u.to_string(), String::new(), String::new()),
+                None => first_book_from_search(&engine, &source, key)
+                    .map_err(|e| format!("需要先成功搜索/发现获取书籍后才能测试正文：{e}"))?,
+            };
+            let detail = engine
+                .detail(&source, &target, CancelToken::new())
+                .map_err(|e| format!("加载详情失败（正文测试前）：{}", friendly_error(&e)))?;
+            let toc = engine
+                .toc(&source, &detail.book.book_url, Some(&detail.toc_url), CancelToken::new())
+                .map_err(|e| format!("加载目录失败（正文测试前）：{}", friendly_error(&e)))?;
+            let ch = toc
+                .chapters
+                .first()
+                .ok_or_else(|| "目录为空，无法测试正文".to_string())?;
+            let ch_url = chapter_url
+                .filter(|v| !v.trim().is_empty())
+                .map(|v| v.to_string())
+                .unwrap_or_else(|| ch.url.clone());
+            let opts = toc.chapter_options.first();
+            match engine.content(&source, &detail.book.book_url, &ch_url, &ch.title, opts, CancelToken::new()) {
+                Ok(out) => Ok(SourceTestOutcome {
+                    ok: true,
+                    message: format!("正文成功：《{}》{} 字", out.title, out.content.chars().count()),
+                    book_url: Some(detail.book.book_url.clone()),
+                    chapter_url: Some(ch_url),
+                }),
+                Err(e) => Ok(SourceTestOutcome {
+                    ok: false,
+                    message: format!("正文失败：{}", friendly_error(&e)),
+                    book_url: Some(detail.book.book_url.clone()),
+                    chapter_url: Some(ch_url),
+                }),
+            }
+        }
+        other => Err(format!("未知测试阶段：{other}")),
+    }
+}
+
+/// 网络导入：抓取 URL 文本并解析导入 Legado JSON。
+pub fn import_sources_from_network(storage: &Storage, url: &str) -> Result<ImportReport, String> {
+    let url = url.trim();
+    if url.is_empty() {
+        return Err("请输入书源 JSON 的网络地址".to_string());
+    }
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        return Err("请输入以 http:// 或 https:// 开头的地址".to_string());
+    }
+    let client = xy_net::HttpClient::permissive().map_err(|e| format!("初始化网络客户端失败：{e}"))?;
+    let resp = client
+        .fetch(&xy_net::HttpRequest::get(url).timeout_secs(20))
+        .map_err(|e| format!("下载书源失败：{e}"))?;
+    if !resp.is_success() {
+        return Err(format!("下载书源失败：HTTP {}", resp.status));
+    }
+    import_sources_json(storage, &resp.text)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1595,6 +2447,184 @@ mod tests {
         let bad = prepare_online_book(&storage, &base_url, &format!("{base_url}/book/missing"), CancelToken::new());
         let err = bad.unwrap_err();
         assert!(err.contains("加载详情失败"), "失败源应暴露阶段：{err}");
+    }
+
+    #[test]
+    fn t30_discover_filters_categories_and_explore_page() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::thread;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut s) = stream else { break };
+                let mut buf = [0u8; 4096];
+                let n = s.read(&mut buf).unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let target = req.lines().next().unwrap_or("").split_whitespace().nth(1).unwrap_or("");
+                let path = target.split('?').next().unwrap_or("");
+                let body = match path {
+                    "/explore/1" => r#"<div class="book"><h3>雪山飞狐</h3><span class="author">金庸</span><span class="intro">两行简介内容</span><a href="/book/1">读</a></div><div class="book"><h3>飞狐外传</h3><span class="author">金庸</span><a href="/book/2">读</a></div>"#.to_string(),
+                    "/explore/2" => r#"<div class="book"><h3>连城诀</h3><span class="author">金庸</span><a href="/book/3">读</a></div>"#.to_string(),
+                    _ => { let _ = s.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); continue; }
+                };
+                let head = format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                let _ = s.write_all(head.as_bytes());
+                let _ = s.write_all(body.as_bytes());
+            }
+        });
+        let base_url = format!("http://{addr}");
+        let tmp = tempfile::tempdir().unwrap();
+        let storage = Storage::open(&db_path(tmp.path())).unwrap();
+        let json = format!(r#"[
+          {{"bookSourceUrl":"{base_url}","bookSourceName":"武侠源⚡","bookSourceGroup":"快速书源⚡,武侠","enabled":true,"exploreUrl":"[{{\"title\":\"武侠\",\"url\":\"/explore/{{{{page}}}}\"}},{{\"title\":\"仙侠\",\"url\":\"/explore/{{{{page}}}}\"}}]","ruleExplore":{{"bookList":".book","name":"h3@text","author":".author@text","intro":".intro@text","bookUrl":"a@href"}},"ruleSearch":{{"bookList":".book","name":"h3@text","bookUrl":"a@href"}},"searchUrl":"/search?q={{{{key}}}}"}},
+          {{"bookSourceUrl":"https://no-explore.example","bookSourceName":"无发现源","enabled":false,"searchUrl":"/s?q={{{{key}}}}","ruleSearch":{{"bookList":".b","name":"h3","bookUrl":"a@href"}}}},
+          {{"bookSourceUrl":"https://login.example","bookSourceName":"登录源","enabled":true,"loginUrl":"https://login.example/login","exploreUrl":"[{{\"title\":\"分类A\",\"url\":\"/a\"}}]"}},
+          {{"bookSourceUrl":"https://video.example","bookSourceName":"视频源","sourceType":2,"enabled":true,"exploreUrl":"[{{\"title\":\"视频A\",\"url\":\"/v\"}}]"}}
+        ]"#);
+        let report = import_sources_json(&storage, &json).unwrap();
+        assert_eq!(report.added, 4, "{}", report.message);
+
+        let empty = std::collections::HashSet::new();
+        let all = load_explore_sources(&storage, "all", &empty, &empty);
+        assert_eq!(all.len(), 3, "全部只列出有发现配置的源");
+        let first = all.iter().find(|s| s.url == base_url).unwrap();
+        assert_eq!(first.categories.len(), 2);
+        assert_eq!(first.categories[0].title, "武侠");
+        assert_eq!(first.categories[1].idx, 1);
+        assert!(first.subtitle.contains("2 个分类"));
+
+        assert_eq!(load_explore_sources(&storage, "fast", &empty, &empty).len(), 1);
+        assert_eq!(load_explore_sources(&storage, "login", &empty, &empty).len(), 1);
+        assert_eq!(load_explore_sources(&storage, "video", &empty, &empty).len(), 1);
+        let no_explore = load_explore_sources(&storage, "explore-empty", &empty, &empty);
+        assert_eq!(no_explore.len(), 1);
+        assert_eq!(no_explore[0].name, "无发现源");
+        assert_eq!(load_explore_sources(&storage, "search-empty", &empty, &empty).len(), 2, "登录源与视频源未配搜索规则");
+
+        let mut failed = std::collections::HashSet::new();
+        failed.insert(base_url.clone());
+        assert_eq!(load_explore_sources(&storage, "explore-fail", &empty, &failed).len(), 1);
+        assert_eq!(load_explore_sources(&storage, "explore-fail", &failed, &failed).len(), 1, "search-fail 与 explore-fail 独立");
+
+        let page1 = fetch_explore_page(&storage, &base_url, 0, 1, CancelToken::new()).unwrap();
+        assert_eq!(page1.items.len(), 2);
+        assert_eq!(page1.items[0].title, "雪山飞狐");
+        assert_eq!(page1.items[0].intro, "两行简介内容");
+        assert_eq!(page1.items[0].source_name, "武侠源⚡");
+        let page2 = fetch_explore_page(&storage, &base_url, 0, 2, CancelToken::new()).unwrap();
+        assert_eq!(page2.items[0].title, "连城诀");
+
+        let err = fetch_explore_page(&storage, "https://no-explore.example", 0, 1, CancelToken::new()).unwrap_err();
+        assert!(err.contains("发现规则"), "应给出可读错误：{err}");
+    }
+
+    #[test]
+    fn t31_source_manager_filters_detail_json_batch_and_stage_test() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::thread;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut s) = stream else { break };
+                let mut buf = [0u8; 4096];
+                let n = s.read(&mut buf).unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let target = req.lines().next().unwrap_or("").split_whitespace().nth(1).unwrap_or("");
+                let path = target.split('?').next().unwrap_or("");
+                let body = match path {
+                    "/search" => "<div class=\"book\"><h3>剑来</h3><span class=\"author\">烽火</span><a href=\"/book/1\">详情</a></div>".to_string(),
+                    "/book/1" => "<h1>剑来</h1><span class=\"author\">烽火</span><div class=\"intro\">简介文字</div><a class=\"toc\" href=\"/toc/1\">目录</a>".to_string(),
+                    "/toc/1" => "<div class=\"chapter\"><a href=\"/ch/1\">第一章 惊蛰</a></div>".to_string(),
+                    "/ch/1" => "<div class=\"content\">第一章正文内容，足够长用于通过正文阈值校验并完成排版阅读测试，这里继续补充一些文字，再增加一段内容以保证超过五十个字符。</div>".to_string(),
+                    _ => { let _ = s.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); continue; }
+                };
+                let head = format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                let _ = s.write_all(head.as_bytes());
+                let _ = s.write_all(body.as_bytes());
+            }
+        });
+        let base_url = format!("http://{addr}");
+        let tmp = tempfile::tempdir().unwrap();
+        let storage = Storage::open(&db_path(tmp.path())).unwrap();
+        let json = format!(r#"[
+          {{"bookSourceUrl":"{base_url}","bookSourceName":"夹具源","bookSourceGroup":"精品","enabled":true,"searchUrl":"/search?q={{{{key}}}}","ruleSearch":{{"bookList":".book","name":"h3@text","author":".author@text","bookUrl":"a@href"}},"ruleBookInfo":{{"name":"h1@text","author":".author@text","intro":".intro@text","tocUrl":"a.toc@href"}},"ruleToc":{{"chapterList":".chapter","chapterName":"a@text","chapterUrl":"a@href"}},"ruleContent":{{"content":".content@text"}}}},
+          {{"bookSourceUrl":"https://empty-rules.example","bookSourceName":"缺规则源","bookSourceGroup":"待整理","enabled":false}},
+          {{"bookSourceUrl":"https://example.invalid/bookSource","bookSourceName":"占位源","enabled":false,"searchUrl":"/s?q={{{{key}}}}","ruleSearch":{{"bookList":".b","name":"h3","bookUrl":"a@href"}}}},
+          {{"bookSourceUrl":"https://disabled.example","bookSourceName":"停用源","enabled":false,"searchUrl":"/s?q={{{{key}}}}","ruleSearch":{{"bookList":".b","name":"h3","bookUrl":"a@href"}}}}
+        ]"#);
+        let report = import_sources_json(&storage, &json).unwrap();
+        assert_eq!(report.added, 4);
+
+        let empty = std::collections::HashSet::new();
+        assert_eq!(load_source_items_filtered(&storage, "all", "manual", &empty, &empty).len(), 4);
+        assert_eq!(load_source_items_filtered(&storage, "enabled", "manual", &empty, &empty).len(), 1);
+        assert_eq!(load_source_items_filtered(&storage, "disabled", "manual", &empty, &empty).len(), 3);
+        assert_eq!(load_source_items_filtered(&storage, "search", "manual", &empty, &empty).len(), 3);
+        assert_eq!(load_source_items_filtered(&storage, "explore", "manual", &empty, &empty).len(), 0);
+        let bad = load_source_items_filtered(&storage, "bad", "manual", &empty, &empty);
+        assert_eq!(bad.len(), 2, "缺规则源与占位源应归入异常");
+        let by_name = load_source_items_filtered(&storage, "all", "name", &empty, &empty);
+        let names: Vec<&str> = by_name.iter().map(|s| s.name.as_str()).collect();
+        let mut sorted = names.clone();
+        sorted.sort();
+        assert_eq!(names, sorted);
+
+        // 详情 + 高级 JSON 校验/保存
+        let detail = load_source_detail(&storage, &base_url, &empty, &empty).unwrap();
+        assert!(detail.summary.contains("分组：精品"));
+        assert!(detail.summary.contains("搜索规则：可用"));
+        assert!(detail.raw_json.contains("夹具源"));
+        let mut edited: Value = serde_json::from_str(&detail.raw_json).unwrap();
+        edited["bookSourceName"] = Value::String("夹具源改名".to_string());
+        let edited_text = serde_json::to_string_pretty(&edited).unwrap();
+        let msg = save_source_json(&storage, &base_url, &edited_text).unwrap();
+        assert!(msg.contains("夹具源改名"));
+        assert_eq!(storage.get_book_source(&base_url).unwrap().unwrap().name, "夹具源改名");
+        assert!(parse_source_json_for_edit("{bad").unwrap_err().contains("JSON 语法"));
+        assert!(parse_source_json_for_edit(r#"{"bookSourceName":"缺地址"}"#).unwrap_err().contains("bookSourceUrl"));
+        assert!(save_source_json(&storage, &base_url, r#"{"bookSourceUrl":"https://empty-rules.example","bookSourceName":"撞地址"}"#).unwrap_err().contains("已存在"));
+
+        // 批量启停与分组重命名
+        let urls = source_urls_for_filter(&storage, "disabled", &empty, &empty);
+        let msg = set_sources_enabled_batch(&storage, &urls, true).unwrap();
+        assert!(msg.contains("批量启用"), "{msg}");
+        assert_eq!(source_counts(&storage).0, 4);
+        let msg = rename_source_group(&storage, "待整理", "归档").unwrap();
+        assert!(msg.contains("1 条"), "{msg}");
+        assert_eq!(
+            storage.get_book_source("https://empty-rules.example").unwrap().unwrap().group_name.as_deref(),
+            Some("归档")
+        );
+
+        // 清理：仅同时搜索失效与发现失效的源被删
+        let mut sf = std::collections::HashSet::new();
+        let mut ef = std::collections::HashSet::new();
+        sf.insert("https://disabled.example".to_string());
+        ef.insert("https://disabled.example".to_string());
+        sf.insert("https://empty-rules.example".to_string());
+        let msg = clean_invalid_sources(&storage, &sf, &ef).unwrap();
+        assert!(msg.contains("1 条"), "{msg}");
+        assert!(storage.get_book_source("https://disabled.example").unwrap().is_none());
+        assert!(storage.get_book_source("https://empty-rules.example").unwrap().is_some());
+
+        // 逐阶段测试：搜索→详情→目录→正文
+        let search = test_source_stage(&storage, &base_url, "search", "剑来", None, None).unwrap();
+        assert!(search.ok, "{}", search.message);
+        assert_eq!(search.book_url.as_deref(), Some(format!("{base_url}/book/1").as_str()));
+        let detail_t = test_source_stage(&storage, &base_url, "detail", "剑来", search.book_url.as_deref(), None).unwrap();
+        assert!(detail_t.ok, "{}", detail_t.message);
+        let toc = test_source_stage(&storage, &base_url, "toc", "剑来", search.book_url.as_deref(), None).unwrap();
+        assert!(toc.ok, "{}", toc.message);
+        assert!(toc.chapter_url.is_some());
+        let content = test_source_stage(&storage, &base_url, "content", "剑来", search.book_url.as_deref(), toc.chapter_url.as_deref()).unwrap();
+        assert!(content.ok, "{}", content.message);
+        assert!(content.message.contains("正文成功"));
     }
 
     #[test]

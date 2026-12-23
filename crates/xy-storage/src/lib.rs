@@ -189,6 +189,8 @@ pub struct ImportSummary {
     pub failed: usize,
     /// 第一条解析失败条目的原因（全部成功时为 None），用于 UI 给出可操作提示。
     pub first_error: Option<String>,
+    /// 失败条目明细（最多 50 条，形如「第 3 条：缺少 bookSourceUrl」）。
+    pub failures: Vec<String>,
 }
 
 pub struct Storage {
@@ -347,7 +349,7 @@ impl Storage {
             _ => return Err(XyError::parse("书源 JSON 需为数组或对象")),
         };
         let mut sum = ImportSummary::default();
-        for item in items.iter() {
+        for (idx, item) in items.iter().enumerate() {
             match parse_legado_source(item) {
                 Ok(src) => {
                     let exists = self.get_book_source(&src.url)?.is_some();
@@ -356,8 +358,12 @@ impl Storage {
                 }
                 Err(e) => {
                     sum.failed += 1;
+                    let detail = format!("第 {} 条：{}", idx + 1, e);
                     if sum.first_error.is_none() {
                         sum.first_error = Some(e.to_string());
+                    }
+                    if sum.failures.len() < 50 {
+                        sum.failures.push(detail);
                     }
                 }
             }

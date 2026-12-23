@@ -41,6 +41,9 @@ pub struct SearchItem {
     pub book_url: String,
     pub kind: Option<String>,
     pub latest_chapter_title: Option<String>,
+    /// 列表页简介（可选，规则未配置时为空）。
+    #[serde(default)]
+    pub intro: Option<String>,
 }
 
 /// 核心 → UI 事件；`request_id` 关联命令。
