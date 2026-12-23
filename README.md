@@ -2,7 +2,7 @@
 
 兼容 Legado 生态的跨平台原生阅读器：**Rust 核心 + Slint UI + 自研中文排版 + Material 3**，Android / Windows 双端，当前先以 Android 为主。
 
-> 当前状态（2026-12-23）：**Phase 1a「Android 核心闭环」1a-2 进行中**。Phase 0 已收口（G1 带条件通过）；1a-1 文档完成；**T19 Android 最小壳 `apps/android` 已实现并产出 release APK（K40 真机验收待回传，不虚报通过）**；已落地 `xy-domain`、`xy-storage`、`xy-net`、`xy-rule`、`xy-js`、`xy-source`（搜索/发现/详情/目录/正文与缓存、多源编排与替换净化）、`xy-local`（TXT 编码/分章/流式索引/按需读章，EPUB 接口占位）、`xy-text`（公共排版 API、章节锚点映射与换字号恢复，25 黄金 + 5 锚点/API 测试）、`xy-render`（vello_cpu 光栅、主题、40MiB LRU 页面缓存、`CpuReaderSurface`，10 测试）、`xy-reader`（阅读/排版服务、章节打开→布局→分页→光栅事件流、500ms 进度合并 + 切章/退出 flush、SQLite 恢复、`ReaderViewModel` fixture，12 测试）与调试 CLI `xy-cli`（含 `read` 双进程进度恢复，3 测试），并通过 `aarch64-linux-android` check；`apps/android`（5 页签 Slint 壳 + `xy-reader`/`xy-source` 接入）9 主机测试、clippy、`aarch64-linux-android` check 与 release APK 通过。下一步：T20 Android 构建与 alpha APK（构建脚本/NOTICE/RUNBOOK 初稿）+ 等待 K40 T19 验收回传。XY-IR 规则引擎待定，项目完成后实施。
+> 当前状态（2026-12-23）：**Phase 1a「Android 核心闭环」1a-2 进行中**。Phase 0 已收口（G1 带条件通过）；1a-1 文档完成；**T19 Android 最小壳 `apps/android` 已实现并产出 release APK（K40 真机验收待回传，不虚报通过）**；已落地 `xy-domain`、`xy-storage`、`xy-net`、`xy-rule`、`xy-js`、`xy-source`（搜索/发现/详情/目录/正文与缓存、多源编排与替换净化）、`xy-local`（TXT 编码/分章/流式索引/按需读章，EPUB 接口占位）、`xy-text`（公共排版 API、章节锚点映射与换字号恢复，25 黄金 + 5 锚点/API 测试）、`xy-render`（vello_cpu 光栅、主题、40MiB LRU 页面缓存、`CpuReaderSurface`，10 测试）、`xy-reader`（阅读/排版服务、章节打开→布局→分页→光栅事件流、500ms 进度合并 + 切章/退出 flush、SQLite 恢复、`ReaderViewModel` fixture，12 测试）与调试 CLI `xy-cli`（含 `read` 双进程进度恢复，3 测试），并通过 `aarch64-linux-android` check；`apps/android`（5 页签 Slint 壳 + `xy-reader`/`xy-source` 接入）10 主机测试、clippy、`aarch64-linux-android` check 与 release APK 通过。**UI 设计**：`XY-DESIGN-002 v0.1` 已起草（评审中），含 T19 现状、M3 Token/组件/页面规格、开源项目参考与 1b 路线。下一步：T20 Android 构建与 alpha APK（构建脚本/NOTICE/RUNBOOK 初稿）+ 等待 K40 T19 验收回传。XY-IR 规则引擎待定，项目完成后实施。
 
 ## 1. 定位（摘要）
 
@@ -15,11 +15,12 @@
 
 ## 2. 文档入口
 
-**唯一入口：[00-项目文档总索引](00-项目文档总索引.md)（XY-DOC-00，v1.38）** —— 查文档、看状态、追溯变更都从这里开始。
+**唯一入口：[00-项目文档总索引](00-项目文档总索引.md)（XY-DOC-00，v1.39）** —— 查文档、看状态、追溯变更都从这里开始。
 
 | 编号 | 文档 | 说明 |
 |---|---|---|
 | XY-DESIGN-001 | [设计文档 v2.1](docs/design/星阅跨平台阅读器-项目设计文档-v2.1.md) | 10 章 + 3 附录：竞品、兼容契约、架构、子系统、MD3、工程、性能/安全/许可、路线图、风险 |
+| XY-DESIGN-002 | [UI 视觉与交互规范 v0.1](docs/design/XY-DESIGN-002_UI视觉与交互规范_v0.1.md) | T19 现状基线、M3 Token/组件/5 页签规格、阅读交互、无障碍、开源参考与验收清单（评审中） |
 | XY-PLAN-003 | [项目流程与文档地图 v1.2](docs/plan/XY-PLAN-003_项目流程与文档地图_v1.2.md) | 阶段 0–4 步骤、门禁与横切流程；v1.2 对齐 Android 优先 |
 | XY-PLAN-004 | [Phase 1 迭代计划与任务拆解 v1.1](docs/plan/XY-PLAN-004_Phase1迭代计划与任务拆解_v1.1.md) | Android 优先的 1a 任务册（T01–T21）与 G2a 退出标准 |
 | XY-PLAN-001 | [Phase 0 技术验证计划 v1.1](docs/plan/XY-PLAN-001_Phase0技术验证计划_v1.1.md) | S0–S5 量化通过标准、日程、G1 评审与退路 |
@@ -37,7 +38,7 @@
 
 ```
 .
-├── 00-项目文档总索引.md          # XY-DOC-00，唯一文档入口（v1.38）
+├── 00-项目文档总索引.md          # XY-DOC-00，唯一文档入口（v1.39）
 ├── LICENSE  NOTICE               # GPL-3.0-or-later 许可与第三方声明
 ├── Cargo.toml / Cargo.lock       # Rust workspace（apps/android 为独立 workspace，已 exclude）
 ├── apps/android/                 # T19 Android 最小壳（Slint 5 页签 + 核心接入；README/真机清单/独立 Cargo.lock）
@@ -72,6 +73,7 @@
 1. **等待 K40 T19 回传**：安装 `dist/星阅T19-shell.apk`，按 `apps/android/PHASE1A-T19-DEVICE-CHECKLIST.md` 一次验完主链路（书架/阅读翻页切章/杀进程恢复/搜索键盘/书源导入/主题/返回手势），回传 5 张截图 + 1 句文字。
 2. **T20**：`apps/android` 构建脚本、版本号/署名/NOTICE、产物放 `dist/`、APK ≤25MB 记录、`XY-RUNBOOK-001` 初稿；选定 `assets/icons/` 图标接入应用。
 3. **T21**：50 源冒烟与 G2a 评审（Linux CLI + K40 APK 人工复核），真机项合并单 APK/单清单一次验收。
+4. **UI 规范评审**：`XY-DESIGN-002 v0.1` 与 T20/T21 一并评审，确认应用图标、底栏 4/5 项、翻页动画等决策。
 
 ### S0 关键数字（速览）
 
