@@ -7,7 +7,7 @@ use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::{AppearanceSettings, Book, FontScale, ReadingTheme, ShelfDensity, ThemeMode};
 use xy_reader_app::{AppearanceStatus, BookshelfState};
-use xy_reader_data::{BookStore, ReaderSettingsStore, APPEARANCE_SETTINGS_KEY};
+use xy_reader_store::{BookStore, ReaderSettingsStore, APPEARANCE_SETTINGS_KEY};
 
 const READER_SETTINGS_KEY: &str = "reader.settings";
 

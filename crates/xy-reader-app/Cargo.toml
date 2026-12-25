@@ -10,12 +10,16 @@ default = []
 # 测试/过渡组合根：复用 data/platform 与新引擎实现做端到端测试与装配；
 # 默认构建不启用，`cargo tree -p xy-reader-app --edges normal` 仅见 xy-reader-model。
 test-support = [
-  "dep:xy-reader-data",
+  "dep:xy-reader-store",
   "dep:xy-reader-platform",
   "dep:xy-reader-rule",
   "dep:xy-reader-js",
   "dep:xy-reader-net",
   "dep:xy-reader-source",
+  "dep:xy-domain",
+  "dep:xy-js",
+  "dep:xy-net",
+  "dep:xy-source",
   "dep:url",
   "dep:regex",
 ]
@@ -26,12 +30,16 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 uuid = { version = "1", features = ["v7"] }
-xy-reader-data = { path = "../xy-reader-data", optional = true }
+xy-reader-store = { path = "../xy-reader-store", optional = true, features = ["compat-ports"] }
 xy-reader-platform = { path = "../xy-reader-platform", optional = true }
 xy-reader-rule = { path = "../xy-reader-rule", optional = true }
 xy-reader-js = { path = "../xy-reader-js", optional = true }
 xy-reader-net = { path = "../xy-reader-net", optional = true }
 xy-reader-source = { path = "../xy-reader-source", optional = true }
+xy-domain = { path = "../xy-domain", optional = true }
+xy-js = { path = "../xy-js", optional = true }
+xy-net = { path = "../xy-net", optional = true }
+xy-source = { path = "../xy-source", optional = true }
 url = { version = "2", optional = true }
 regex = { version = "1", optional = true }
 

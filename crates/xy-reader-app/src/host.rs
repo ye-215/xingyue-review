@@ -57,7 +57,7 @@ pub struct ReaderSliceHost {
     #[cfg(feature = "test-support")]
     pub(crate) fail_summary_rebuild: std::sync::atomic::AtomicBool,
     #[cfg(feature = "test-support")]
-    pub(crate) test_store: Option<Arc<xy_reader_platform::SqliteReaderStore>>,
+    pub(crate) test_store: Option<Arc<xy_reader_store::SqliteReaderStore>>,
 }
 
 impl ReaderSliceHost {
@@ -74,7 +74,7 @@ impl ReaderSliceHost {
     /// 仅集成测试通过 `test-support` feature 访问底层 Store 进行持久化断言。
     #[cfg(feature = "test-support")]
     #[doc(hidden)]
-    pub fn store(&self) -> &Arc<xy_reader_platform::SqliteReaderStore> {
+    pub fn store(&self) -> &Arc<xy_reader_store::SqliteReaderStore> {
         self.test_store
             .as_ref()
             .expect("test-support ReaderSliceHost 必须由 test_support bootstrap 构造")

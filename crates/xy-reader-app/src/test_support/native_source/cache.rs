@@ -5,9 +5,9 @@
 use std::sync::Arc;
 
 use crate::Clock;
-use xy_reader_data::{BlobStore, CacheEntry, CacheStore};
 use xy_reader_model::ports::SourceCache;
 use xy_reader_rule::ir::cache_key::fnv1a64;
+use xy_reader_store::{BlobStore, CacheEntry, CacheStore};
 
 pub struct HostSourceCache {
     store: Arc<dyn CacheStore>,

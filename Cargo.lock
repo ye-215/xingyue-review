@@ -3355,26 +3355,19 @@ dependencies = [
  "tokio",
  "url",
  "uuid",
+ "xy-domain",
+ "xy-js",
+ "xy-net",
  "xy-reader-app",
- "xy-reader-data",
  "xy-reader-js",
  "xy-reader-model",
  "xy-reader-net",
  "xy-reader-platform",
  "xy-reader-rule",
  "xy-reader-source",
+ "xy-reader-store",
+ "xy-source",
  "zip",
-]
-
-[[package]]
-name = "xy-reader-data"
-version = "0.0.1"
-dependencies = [
- "regex",
- "serde",
- "serde_json",
- "thiserror",
- "xy-reader-model",
 ]
 
 [[package]]
@@ -3419,11 +3412,13 @@ version = "0.0.1"
 dependencies = [
  "brotli",
  "bytes",
+ "chrono",
  "encoding_rs",
  "h2",
  "http",
  "httpdate",
  "reqwest",
+ "roxmltree",
  "serde",
  "serde_json",
  "tempfile",
@@ -3437,21 +3432,8 @@ name = "xy-reader-platform"
 version = "0.0.1"
 dependencies = [
  "chrono",
- "regex",
- "rusqlite",
- "serde_json",
- "tempfile",
- "thiserror",
  "windows-sys 0.61.2",
- "xy-domain",
- "xy-js",
- "xy-local",
- "xy-net",
- "xy-reader-data",
  "xy-reader-model",
- "xy-rule",
- "xy-source",
- "xy-text",
 ]
 
 [[package]]
@@ -3480,6 +3462,22 @@ dependencies = [
  "xy-reader-js",
  "xy-reader-model",
  "xy-reader-rule",
+]
+
+[[package]]
+name = "xy-reader-store"
+version = "0.0.1"
+dependencies = [
+ "chrono",
+ "regex",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "xy-local",
+ "xy-reader-model",
+ "xy-text",
 ]
 
 [[package]]

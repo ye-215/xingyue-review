@@ -12,7 +12,11 @@ use xy_reader_app::{
     ReadingProgressRepository, RuleRepository, SettingsRepository, SummaryMaintenance,
     SystemThemeSource,
 };
-use xy_reader_data::{
+use xy_reader_net::feed::RealFeedFetch;
+use xy_reader_platform::{
+    DefaultLocalDateProvider, DesktopSystemThemeSource, Lifecycle, SystemClock,
+};
+use xy_reader_store::{
     BackupStore, BlobStore, BookGroupStore, BookStore, BookmarkStore, CacheStore,
     ChapterContentService, ChapterStore, DefaultBackupRepository, DefaultBookGroupRepository,
     DefaultBookRepository, DefaultBookmarkRepository, DefaultCacheRepository,
@@ -25,18 +29,16 @@ use xy_reader_data::{
     ReaderSettingsStore, ReadingProgressStore, ReadingSessionStore, ReplaceRuleTextFilter,
     RuleStore, SourceStore, SubscriptionStore,
 };
-use xy_reader_platform::source_bridge::{
-    LegacyChapterSource, LegacySourceDiscovery, RealDictionaryExecutor, RealFeedFetch,
-};
-use xy_reader_platform::{
-    DefaultLocalDateProvider, DesktopSystemThemeSource, DiagnosticService, FileBackupArchive,
-    FileBlobStore, LayoutOptions, LocalTxtFileSource, LocalTxtParser, SqliteReaderStore,
-    SystemClock, TextChapterLayout,
+use xy_reader_store::{
+    DiagnosticService, FileBackupArchive, FileBlobStore, LayoutOptions, LocalTxtFileSource,
+    LocalTxtParser, SqliteReaderStore, TextChapterLayout,
 };
 
-use crate::composition::dictionary_router::CompositeDictionaryExecutor;
+use crate::composition::dictionary_router::{
+    build_real_dictionary_executor, CompositeDictionaryExecutor,
+};
 use crate::composition::native_source::{
-    build_native_engine_with_cache, NativeBookDiscovery, NativeChapterSource,
+    build_native_engine_with_cache_and_scope, NativeBookDiscovery, NativeChapterSource,
 };
 use xy_reader_app::EngineBackend;
 
@@ -146,21 +148,20 @@ fn assemble(
         Arc<dyn BookDiscoveryPort>,
         Arc<dyn ChapterSourceAdapter>,
     ) = match backend {
-        EngineBackend::Legacy => (
-            Arc::new(
-                LegacySourceDiscovery::with_default_http(source_repo_port.clone())
-                    .map_err(|error| HostError::Source(error.user_message()))?,
-            ),
-            Arc::new(
-                LegacyChapterSource::with_default_http(source_repo_port.clone())
-                    .map_err(|error| HostError::Source(error.to_string()))?,
-            ),
-        ),
+        // M5-3：生产组合根只装配 Native；Legacy 仅留在 app test-support 作回退对照，M5-5 清除。
+        EngineBackend::Legacy => {
+            return Err(HostError::Source(
+                "Legacy 引擎仅用于 test-support 回退对照，生产壳层仅支持 Native".to_string(),
+            ));
+        }
         EngineBackend::Native => {
-            let (engine, sync) = build_native_engine_with_cache(
+            // 平台生命周期控制器生成共享 AppScope；后续窗口前后台/退出切换通过同一 scope 传播取消。
+            let lifecycle = Lifecycle::new();
+            let (engine, sync) = build_native_engine_with_cache_and_scope(
                 cache_store.clone(),
                 blob_port.clone(),
                 clock.clone(),
+                lifecycle.scope(),
             )
             .map_err(HostError::Source)?;
             (
@@ -234,10 +235,7 @@ fn assemble(
         Arc::new(DefaultReadingSessionRepository::new(session_store));
     let text_filter: Arc<dyn ChapterTextFilterPort> =
         Arc::new(ReplaceRuleTextFilter::new(rule_store.clone()));
-    let real_dictionary = Arc::new(
-        RealDictionaryExecutor::with_default_http()
-            .map_err(|error| HostError::Source(error.user_message()))?,
-    );
+    let real_dictionary = build_real_dictionary_executor()?;
     let dictionary_executor: Arc<dyn DictionaryRuleExecutor> = Arc::new(
         CompositeDictionaryExecutor::new(real_dictionary, Arc::new(FixtureDictionaryExecutor)),
     );
@@ -360,7 +358,7 @@ pub fn open_with_viewport_and_fixture_options(
 ) -> Result<xy_reader_app::ReaderSliceHost, HostError> {
     let layout_options = LayoutOptions {
         viewport: (viewport_width.max(1.0), viewport_height.max(1.0)),
-        margins: xy_reader_platform::EdgeInsets {
+        margins: xy_reader_store::EdgeInsets {
             top: 16.0,
             right: 24.0,
             bottom: 16.0,

@@ -7,7 +7,7 @@ use common::*;
 use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::*;
-use xy_reader_data::{
+use xy_reader_store::{
     BookStore, BookmarkStore, CacheEntry, CacheStore, ExploreCacheEntry, ExploreCacheStore,
     ReadingProgressStore, ReadingSessionStore, RuleStore,
 };

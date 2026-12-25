@@ -14,7 +14,7 @@ use xy_reader_app::{DictRuleInput, LayoutSpec, SubscriptionKind, SubscriptionSou
 use xy_reader_app::{
     DictionaryStatus, SubscriptionArticlesState, SubscriptionReaderState, SubscriptionSourcesState,
 };
-use xy_reader_data::SubscriptionStore;
+use xy_reader_store::SubscriptionStore;
 
 struct MockSite {
     port: u16,

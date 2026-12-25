@@ -7,7 +7,7 @@ use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::ReaderStatus;
 use xy_reader_app::{AddBookmarkCommand, BookmarkToggleOutcome};
-use xy_reader_data::BookStore;
+use xy_reader_store::BookStore;
 
 fn command(
     book_id: &str,

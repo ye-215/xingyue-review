@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::test_support::legacy_bridge::{LegacyChapterSource, LegacySourceDiscovery};
 use crate::{
     ArticleContentPort, BackupPort, BookDiscoveryPort, BookRepository, BookSourceDraft,
     BookSourceImportPort, BookSourceRepository, BookSourceType, ChapterLayoutPort,
@@ -12,7 +13,9 @@ use crate::{
     ReadingProgressRepository, RuleRepository, SettingsRepository, SummaryMaintenance,
     SystemThemeSource,
 };
-use xy_reader_data::{
+use xy_reader_net::feed::RealFeedFetch;
+use xy_reader_platform::{DefaultLocalDateProvider, DesktopSystemThemeSource, SystemClock};
+use xy_reader_store::{
     BackupStore, BlobStore, BookGroupStore, BookStore, BookmarkStore, CacheStore,
     ChapterContentService, ChapterStore, DefaultBackupRepository, DefaultBookGroupRepository,
     DefaultBookRepository, DefaultBookmarkRepository, DefaultCacheRepository,
@@ -25,16 +28,14 @@ use xy_reader_data::{
     ReaderSettingsStore, ReadingProgressStore, ReadingSessionStore, ReplaceRuleTextFilter,
     RuleStore, SourceStore, SubscriptionStore,
 };
-use xy_reader_platform::source_bridge::{
-    LegacyChapterSource, LegacySourceDiscovery, RealDictionaryExecutor, RealFeedFetch,
-};
-use xy_reader_platform::{
-    DefaultLocalDateProvider, DesktopSystemThemeSource, DiagnosticService, FileBackupArchive,
-    FileBlobStore, LayoutOptions, LocalTxtFileSource, LocalTxtParser, SqliteReaderStore,
-    SystemClock, TextChapterLayout,
+use xy_reader_store::{
+    DiagnosticService, FileBackupArchive, FileBlobStore, LayoutOptions, LocalTxtFileSource,
+    LocalTxtParser, SqliteReaderStore, TextChapterLayout,
 };
 
-use crate::test_support::dictionary_router::CompositeDictionaryExecutor;
+use crate::test_support::dictionary_router::{
+    build_real_dictionary_executor, CompositeDictionaryExecutor,
+};
 use crate::test_support::native_source::{
     build_native_engine_with_cache, NativeBookDiscovery, NativeChapterSource,
 };
@@ -347,10 +348,7 @@ fn assemble(
         Arc::new(DefaultReadingSessionRepository::new(session_store));
     let text_filter: Arc<dyn ChapterTextFilterPort> =
         Arc::new(ReplaceRuleTextFilter::new(rule_store.clone()));
-    let real_dictionary = Arc::new(
-        RealDictionaryExecutor::with_default_http()
-            .map_err(|error| HostError::Source(error.user_message()))?,
-    );
+    let real_dictionary = build_real_dictionary_executor()?;
     let dictionary_executor: Arc<dyn DictionaryRuleExecutor> = Arc::new(
         CompositeDictionaryExecutor::new(real_dictionary, Arc::new(FixtureDictionaryExecutor)),
     );
@@ -505,7 +503,7 @@ impl ReaderSliceHost {
     ) -> Result<Self, HostError> {
         let layout_options = LayoutOptions {
             viewport: (viewport_width.max(1.0), viewport_height.max(1.0)),
-            margins: xy_reader_platform::EdgeInsets {
+            margins: xy_reader_store::EdgeInsets {
                 top: 16.0,
                 right: 24.0,
                 bottom: 16.0,
@@ -602,7 +600,7 @@ impl ReaderSliceHost {
     ) -> Result<Self, HostError> {
         let layout_options = LayoutOptions {
             viewport: (viewport_width.max(1.0), viewport_height.max(1.0)),
-            margins: xy_reader_platform::EdgeInsets {
+            margins: xy_reader_store::EdgeInsets {
                 top: 16.0,
                 right: 24.0,
                 bottom: 16.0,

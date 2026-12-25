@@ -13,6 +13,7 @@ use xy_reader_model::SourceCancel;
 use crate::client::NetClient;
 use crate::error::NetError;
 use crate::request::NetRequest;
+use crate::response::NetResponse;
 use crate::retry::RetryPolicy;
 
 pub struct NetHttpFetcher {
@@ -64,6 +65,32 @@ impl NetHttpFetcher {
 
     pub fn cookies(&self) -> Arc<dyn CookieStore> {
         self.client.cookies()
+    }
+
+    /// 通用同步执行单次 `NetRequest`（供订阅抓取等需要自定义 max_bytes/重试策略的端口复用）。
+    pub fn fetch_net(
+        &self,
+        request: &NetRequest,
+        cancel: &SourceCancel,
+    ) -> Result<NetResponse, NetError> {
+        if tokio::runtime::Handle::try_current().is_ok() {
+            return Err(NetError::unsupported(
+                "sync NetHttpFetcher::fetch_net called from tokio worker; use async NetClient::fetch",
+            ));
+        }
+        if cancel.is_cancelled() {
+            return Err(NetError::cancelled("cancelled before request"));
+        }
+        let (tx, rx) = sync_channel::<Result<_, NetError>>(1);
+        let client = self.client.clone();
+        let request = request.clone();
+        let cancel = cancel.clone();
+        self.handle.spawn(async move {
+            let result = client.fetch(&request, &cancel).await;
+            let _ = tx.send(result);
+        });
+        rx.recv()
+            .unwrap_or_else(|_| Err(NetError::cancelled("network runtime closed")))
     }
 }
 

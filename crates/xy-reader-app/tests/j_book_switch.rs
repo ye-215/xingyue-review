@@ -7,7 +7,7 @@ use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::ReaderStatus;
 use xy_reader_app::{AddBookmarkCommand, SwitchBookSourceResult};
-use xy_reader_data::{BookStore, ChapterStore, ReadingProgressStore};
+use xy_reader_store::{BookStore, ChapterStore, ReadingProgressStore};
 
 fn seed_fixture_book(host: &mut ReaderSliceHost, source: &FixtureSource) -> (String, String) {
     let (book, chapters) = seed_book(

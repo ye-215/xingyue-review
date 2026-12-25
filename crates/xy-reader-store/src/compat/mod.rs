@@ -1,0 +1,9 @@
+//! M5-3 过渡端口适配：原 `xy-reader-platform` 的排版与本地 TXT 适配暂寄存于此，
+//! 由 `compat-ports` feature 显式启用；M5-4 迁入 `xy-reader-text` / `xy-reader-local` 后删除。
+
+mod local_txt;
+mod text_layout;
+
+pub use local_txt::{LocalTxtFileSource, LocalTxtParser};
+pub use text_layout::TextChapterLayout;
+pub use xy_text::{EdgeInsets, LayoutOptions};

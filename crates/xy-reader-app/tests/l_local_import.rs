@@ -8,7 +8,7 @@ use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::ReaderStatus;
 use xy_reader_app::{AddBookmarkCommand, TxtTocRuleInput, LOCAL_TXT_SOURCE_KEY};
-use xy_reader_data::{BookStore, ChapterStore, LocalBookStore, ReadingProgressStore};
+use xy_reader_store::{BookStore, ChapterStore, LocalBookStore, ReadingProgressStore};
 
 fn open_host(dir: &tempfile::TempDir, source: &Arc<FixtureSource>) -> ReaderSliceHost {
     ReaderSliceHost::open_in_memory(dir.path().join("cache"), source.clone(), "local-device")

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use common::*;
 use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
-use xy_reader_data::SubscriptionStore;
+use xy_reader_store::SubscriptionStore;
 
 #[test]
 fn d_path_subscription_add_refresh_read_preserves_user_state_across_restart() {

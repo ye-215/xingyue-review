@@ -7,7 +7,7 @@ use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::ReaderStatus;
 use xy_reader_app::{ReplaceRuleInput, RuleKind};
-use xy_reader_data::RuleStore;
+use xy_reader_store::RuleStore;
 
 fn input(
     name: &str,

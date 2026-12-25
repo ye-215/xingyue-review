@@ -7,7 +7,7 @@ use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::{AddBookmarkCommand, ReadingError, BOOK_PIN_BASE};
 use xy_reader_app::{BookshelfState, ReaderStatus, ShelfGroupFilter};
-use xy_reader_data::{BookGroupStore, BookStore, ChapterStore, ReadingProgressStore};
+use xy_reader_store::{BookGroupStore, BookStore, ChapterStore, ReadingProgressStore};
 
 fn shelf_ids(state: &BookshelfState) -> Vec<String> {
     match state {

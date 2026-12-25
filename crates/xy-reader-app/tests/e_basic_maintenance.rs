@@ -8,7 +8,7 @@ use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::*;
 use xy_reader_app::{SubscriptionArticlesState, SubscriptionSourcesState};
-use xy_reader_data::{BookStore, CacheStore, ReadingProgressStore};
+use xy_reader_store::{BookStore, CacheStore, ReadingProgressStore};
 
 #[test]
 fn cache_clear_only_clears_chapter_cache_and_keeps_user_data() {

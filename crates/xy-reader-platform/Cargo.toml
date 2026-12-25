@@ -3,26 +3,11 @@ name = "xy-reader-platform"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "星阅阅读切片 Platform 层：SQLite 数据源、文件正文缓存与系统时钟"
+description = "星阅平台层：系统时钟/本地日期/主题、应用生命周期与浏览器能力接口占位（XY-PLAN-014 M5-3）"
 
 [dependencies]
 xy-reader-model = { path = "../xy-reader-model" }
-xy-reader-data = { path = "../xy-reader-data" }
-xy-text = { path = "../xy-text" }
-xy-local = { path = "../xy-local" }
-xy-domain = { path = "../xy-domain" }
-xy-net = { path = "../xy-net" }
-xy-source = { path = "../xy-source" }
-xy-js = { path = "../xy-js" }
-xy-rule = { path = "../xy-rule" }
-regex = "1"
-rusqlite = { version = "0.32", features = ["bundled"] }
-thiserror = "2"
-serde_json = "1"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
-
-[dev-dependencies]
-tempfile = "3"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_System_Registry"] }

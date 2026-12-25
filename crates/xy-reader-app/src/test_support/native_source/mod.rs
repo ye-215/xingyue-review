@@ -8,13 +8,13 @@ mod discovery;
 use std::sync::Arc;
 
 use crate::Clock;
-use xy_reader_data::{BlobStore, CacheStore};
 use xy_reader_js::{EnginePorts, JsPool, JsPoolConfig};
 use xy_reader_model::ports::SourceCache;
 use xy_reader_net::{NetClient, NetConfig, NetHttpFetcher};
 use xy_reader_source::{
     AppScope, EngineConfig, SchedulerConfig, SourceEngine, SourceScheduler, SyncSource,
 };
+use xy_reader_store::{BlobStore, CacheStore};
 
 use crate::test_support::engine_adapters::{HostRuleBridge, SharedCookieStore};
 
@@ -25,6 +25,14 @@ pub use discovery::NativeBookDiscovery;
 /// 生产装配新源引擎：NetClient/NetHttpFetcher → 每 host 请求门 → JsPool（`java.ajax` 同门）→ SourceEngine → SyncSource。
 pub fn build_native_engine(
     cache: Arc<dyn SourceCache>,
+) -> Result<(Arc<SourceEngine>, Arc<SyncSource>), String> {
+    build_native_engine_with_scope(cache, Arc::new(AppScope::new()))
+}
+
+/// 显式注入 `AppScope`（M5-3 起由平台 `Lifecycle::scope()` 驱动启停与取消）。
+pub fn build_native_engine_with_scope(
+    cache: Arc<dyn SourceCache>,
+    scope: Arc<AppScope>,
 ) -> Result<(Arc<SourceEngine>, Arc<SyncSource>), String> {
     let config = EngineConfig::default();
     let scheduler = SourceScheduler::new(SchedulerConfig::from_engine(&config));
@@ -46,14 +54,8 @@ pub fn build_native_engine(
         .into_ports(),
     );
     bridge.set_js_pool(Arc::downgrade(&js_pool));
-    let engine = SourceEngine::with_parts(
-        config,
-        scheduler,
-        gated,
-        Some(js_pool),
-        Some(cache),
-        Arc::new(AppScope::new()),
-    );
+    let engine =
+        SourceEngine::with_parts(config, scheduler, gated, Some(js_pool), Some(cache), scope);
     let sync = SyncSource::new(engine.clone())
         .map_err(|error| format!("初始化源引擎同步桥失败：{error}"))?;
     Ok((engine, Arc::new(sync)))

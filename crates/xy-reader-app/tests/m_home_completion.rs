@@ -8,7 +8,7 @@ use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::{
     BookDetailActionState, BookDetailState, BookshelfState, HomeSourceOption, ReaderStatus,
 };
-use xy_reader_data::ChapterStore;
+use xy_reader_store::ChapterStore;
 
 fn read_once(host: &mut ReaderSliceHost, book_id: &str, offset: i64, start: i64, end: i64) {
     assert_eq!(host.reader_mut().open(book_id), ReaderStatus::Ready);

@@ -11,7 +11,7 @@ use common::*;
 use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::*;
-use xy_reader_data::{BookStore, ChapterStore};
+use xy_reader_store::{BookStore, ChapterStore};
 
 /// 本地回环 HTTP 夹具：让 Host 走生产 `with_default_http`（真实 HttpClient + QuickJS），
 /// 但响应完全由测试控制，不访问外网。

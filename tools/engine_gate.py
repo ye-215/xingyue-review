@@ -2,8 +2,8 @@
 """引擎切片架构门禁（XY-PLAN-014 E1 / M5-2 过渡 / XY-ENG-002 v1.1 §2.3 / XY-ARCH-007 v2.0 §2.7）。
 
 检查项（E1 起，CI 与本地同一脚本）：
-  G1 workspace.members 白名单：只允许存量 members + 1.0 前 5 个引擎 crate
-     （xy-reader-model / xy-reader-rule / xy-reader-js / xy-reader-net / xy-reader-source）
+  G1 workspace.members 白名单：只允许存量 members + 1.0 前引擎 crate
+     （xy-reader-model / xy-reader-rule / xy-reader-js / xy-reader-net / xy-reader-source / xy-reader-store）
      + M5-2 应用层 crate（xy-reader-app）
   G2 新引擎 crate 不依赖任何旧 xy-*（xy-rule/xy-js/xy-net/xy-source/xy-domain/xy-storage/xy-text/xy-local/xy-render/xy-reader/xy-cli）
      且不依赖 xy-reader-data/platform/feature/host/... 等非引擎新基线 crate
@@ -36,7 +36,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-ENGINE_CRATES = ("xy-reader-model", "xy-reader-rule", "xy-reader-js", "xy-reader-net", "xy-reader-source")
+ENGINE_CRATES = ("xy-reader-model", "xy-reader-rule", "xy-reader-js", "xy-reader-net", "xy-reader-source", "xy-reader-store")
 APP_CRATE = "xy-reader-app"
 ENGINE_DEV_DEP_ALLOW = {
     "xy-reader-model": set(),
@@ -44,7 +44,17 @@ ENGINE_DEV_DEP_ALLOW = {
     "xy-reader-js": {"xy-reader-model", "xy-reader-net"},
     "xy-reader-net": {"xy-reader-model"},
     "xy-reader-source": {"xy-reader-model", "xy-reader-rule", "xy-reader-js"},
+    # M5-3 存储层合并原 data/platform DB/备份/诊断实现，默认只依赖 model；
+    # compat-ports 可选 feature 暂承接旧文本/本地适配（M5-4 迁出后删除）。
+    "xy-reader-store": {"xy-reader-model"},
 }
+# M5-3 迁移旧文件长度棘轮：原 xy-reader-data 中两个既有超 400 行文件迁入 store 时保持不增长；
+# 其余 store 文件（含新增）仍严格遵守 ≤400。M5-4 文本/本地迁移沿用同类棘轮。
+STORE_MIGRATED_OVER_400 = {
+    "crates/xy-reader-store/src/explore/repository.rs": 508,
+    "crates/xy-reader-store/src/database/stores/book_group_store.rs": 444,
+}
+STORE_COMPAT_OPTIONAL_ALLOW = {"xy-text", "xy-local"}
 LEGACY_ENGINE = {"xy-rule", "xy-js", "xy-net", "xy-source"}
 LEGACY_ENGINE_CARRIERS = {"xy-reader-platform"}
 LEGACY_TOOLCHAIN = {"xy-cli", "xy-source", "xy-rule", "xy-js", "xy-net", "xy-domain", "xy-storage", "xy-text", "xy-local", "xy-render", "xy-reader", "xy-reader-core", "xy-reader-data", "xy-reader-feature", "xy-reader-platform", "xy-reader-host"}
@@ -141,7 +151,16 @@ def main() -> int:
         data = load_toml(crate_dir / "Cargo.toml")
         deps = dep_names(data)
         # G2 禁止旧 xy-* 与非引擎新基线 crate
-        bad_old = sorted(d for d in deps if d in LEGACY_TOOLCHAIN or d.startswith("xy-") and not d.startswith("xy-reader-"))
+        allowed_compat_optional: set[str] = set()
+        if name == "xy-reader-store":
+            for key, value in (data.get("dependencies") or {}).items():
+                if isinstance(value, dict) and value.get("optional") and key in STORE_COMPAT_OPTIONAL_ALLOW:
+                    allowed_compat_optional.add(key)
+        bad_old = sorted(
+            d for d in deps
+            if (d in LEGACY_TOOLCHAIN or d.startswith("xy-") and not d.startswith("xy-reader-"))
+            and d not in allowed_compat_optional
+        )
         if bad_old:
             errors.append(f"G2 {name} 依赖了旧/非引擎 crate：{bad_old}")
         bad_new = sorted(d for d in deps if d in {"xy-reader-data", "xy-reader-platform", "xy-reader-feature", "xy-reader-host", "xy-reader"})
@@ -159,7 +178,12 @@ def main() -> int:
             rel = p.relative_to(ROOT)
             lines = len(p.read_text(encoding="utf-8").splitlines())
             max_lines = max(max_lines, lines)
-            if lines > MAX_LINES:
+            rel_text = str(rel).replace("\\", "/")
+            baseline = STORE_MIGRATED_OVER_400.get(rel_text)
+            if baseline is not None:
+                if lines > baseline:
+                    errors.append(f"G5 {rel} 迁移旧文件行数增长到 {lines}，超过基线 {baseline}")
+            elif lines > MAX_LINES:
                 errors.append(f"G5 {rel} 行数 {lines} 超过 {MAX_LINES}（新引擎 crate 新文件门禁）")
             if p.stem.lower() in BANNED_STEMS:
                 errors.append(f"G6 {rel} 使用禁用万能文件名 {p.name}")
@@ -183,7 +207,22 @@ def main() -> int:
             continue
         deps = dep_names(data)
         hit = sorted(d for d in deps if d in LEGACY_ENGINE)
-        if hit and name not in LEGACY_ENGINE_CARRIERS:
+        if name == APP_CRATE and hit:
+            # M5-3 过渡：app 默认/非 optional 依赖不得含旧引擎；test-support 可选 feature
+            # 可保留 legacy_bridge 对照依赖，但 default feature 不得开启它。
+            optional_legacy = set()
+            for key, value in (data.get("dependencies") or {}).items():
+                if isinstance(value, dict) and value.get("optional") and key in LEGACY_ENGINE:
+                    optional_legacy.add(key)
+            default_features = (data.get("features") or {}).get("default") or []
+            if "test-support" in default_features or any(
+                str(item).endswith("test-support") for item in default_features
+            ):
+                errors.append("G7 xy-reader-app default feature 不得开启 test-support 旧引擎过渡依赖")
+            non_optional_legacy = sorted(set(hit) - optional_legacy)
+            if non_optional_legacy:
+                errors.append(f"G7 {name} 非 optional 依赖旧引擎 {non_optional_legacy}")
+        elif hit and name not in LEGACY_ENGINE_CARRIERS:
             errors.append(f"G7 {name} 直接依赖旧引擎 {hit}（只允许 xy-reader-platform / xy-reader-host 过渡层）")
 
     # 额外：apps/reader-slice 在 M5-2 作为壳层组合根允许依赖 platform，但不得直接依赖旧引擎
@@ -196,7 +235,7 @@ def main() -> int:
 
     result = {
         "gate": "engine_gate",
-        "version": "v1.2",
+        "version": "v1.3",
         "engine_crates_present": present_engine,
         "engine_stats": engine_stats,
         "members": len(members),

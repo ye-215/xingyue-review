@@ -24,6 +24,7 @@ pub use challenge::{
 pub use client::NetClient;
 pub use cookies::MemoryCookieStore;
 pub use encode::{charset_from_content_type, charset_from_meta, decode_bytes};
+pub mod feed;
 pub use error::{NetError, NetErrorKind};
 pub use ratelimit::ConcurrentRate;
 pub use request::{

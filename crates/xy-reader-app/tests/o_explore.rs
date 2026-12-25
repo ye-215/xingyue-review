@@ -10,7 +10,7 @@ use xy_reader_app::{
     SOURCE_PIN_BASE,
 };
 use xy_reader_app::{HostFixtureOptions, ReaderSliceHost};
-use xy_reader_data::{ExploreCacheStore, ReaderSettingsStore, SourceStore};
+use xy_reader_store::{ExploreCacheStore, ReaderSettingsStore, SourceStore};
 
 fn draft(
     name: &str,

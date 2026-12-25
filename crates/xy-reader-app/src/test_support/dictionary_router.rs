@@ -2,8 +2,11 @@
 
 use std::sync::Arc;
 
-use crate::{DictRule, DictionaryMatch};
-use xy_reader_data::{DictionaryRuleExecutor, FixtureDictionaryExecutor};
+use crate::test_support::engine_adapters::HostRuleBridge;
+use crate::{DictRule, DictionaryMatch, HostError};
+use xy_reader_js::{EnginePorts, JsPool, JsPoolConfig};
+use xy_reader_net::{MemoryCookieStore, NetClient, NetConfig, NetHttpFetcher};
+use xy_reader_store::{DictionaryRuleExecutor, FixtureDictionaryExecutor};
 
 pub(crate) struct CompositeDictionaryExecutor {
     real: Arc<dyn DictionaryRuleExecutor>,
@@ -27,4 +30,31 @@ impl DictionaryRuleExecutor for CompositeDictionaryExecutor {
             self.real.execute(rule, query)
         }
     }
+}
+
+/// M5-3：真实词典执行器已迁入 `xy-reader-rule`；此处注入新网络适配器与带 `HostRuleBridge` 的 JS 池。
+pub(crate) fn build_real_dictionary_executor() -> Result<Arc<dyn DictionaryRuleExecutor>, HostError>
+{
+    let client = NetClient::new(
+        NetConfig::source_compat(),
+        Arc::new(MemoryCookieStore::new()),
+    )
+    .map_err(|error| HostError::Source(format!("初始化词典网络客户端失败：{error}")))?;
+    let http = Arc::new(
+        NetHttpFetcher::new(client)
+            .map_err(|error| HostError::Source(format!("初始化词典网络适配器失败：{error}")))?,
+    );
+    let bridge = Arc::new(HostRuleBridge::new());
+    let js_pool = JsPool::new(
+        JsPoolConfig::default(),
+        EnginePorts {
+            http: Some(http.clone()),
+            cookies: None,
+            rule: Some(bridge.clone()),
+        }
+        .into_ports(),
+    );
+    bridge.set_js_pool(Arc::downgrade(&js_pool));
+    let executor = xy_reader_rule::RealDictionaryExecutor::new(http, Some(js_pool));
+    Ok(Arc::new(executor))
 }

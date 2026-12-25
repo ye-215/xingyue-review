@@ -14,7 +14,7 @@ path = "src/main.rs"
 [dependencies]
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility"] }
 xy-reader-app = { path = "../../crates/xy-reader-app" }
-xy-reader-data = { path = "../../crates/xy-reader-data" }
+xy-reader-store = { path = "../../crates/xy-reader-store", features = ["compat-ports"] }
 xy-reader-platform = { path = "../../crates/xy-reader-platform" }
 xy-reader-model = { path = "../../crates/xy-reader-model" }
 xy-reader-rule = { path = "../../crates/xy-reader-rule" }

@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use xy_reader_app::{Book, BookSourceRepository, Chapter, SourceRequestContext};
-use xy_reader_data::{ChapterSourceAdapter, DataError};
 use xy_reader_source::{ensure_text_source, SourceEngine, SyncSource};
+use xy_reader_store::{ChapterSourceAdapter, DataError};
 
 const FIXTURE_PREFIX: &str = "fixture://";
 

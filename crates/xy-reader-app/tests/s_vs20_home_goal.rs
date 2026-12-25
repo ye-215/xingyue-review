@@ -11,7 +11,7 @@ use xy_reader_app::{
     LocalDateProvider, ReadingError, SearchBooksResult, SourceRequestContext, ThemeMode,
 };
 use xy_reader_app::{HostFixtureOptions, ReaderSliceHost};
-use xy_reader_data::{BookStore, ReaderSettingsStore, STATS_LOCAL_DATE_OFFSET_MIN_KEY};
+use xy_reader_store::{BookStore, ReaderSettingsStore, STATS_LOCAL_DATE_OFFSET_MIN_KEY};
 
 const T_2026_12_25_1550Z: i64 = 1_798_213_800_000;
 const T_2026_12_25_1555Z: i64 = 1_798_214_100_000;
@@ -399,7 +399,7 @@ fn refresh_failure_keeps_old_recommendations_sources_and_active_key() {
         Some(active_key.as_str())
     );
 
-    host.replace_home_discovery(Arc::new(xy_reader_data::FixtureBookDiscovery::new()));
+    host.replace_home_discovery(Arc::new(xy_reader_store::FixtureBookDiscovery::new()));
     let recovered = host.home_mut().refresh();
     assert!(!recovered.stale);
     assert_eq!(recovered.error, None);

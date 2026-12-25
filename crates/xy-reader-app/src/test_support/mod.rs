@@ -4,4 +4,5 @@
 pub mod bootstrap;
 pub mod dictionary_router;
 pub mod engine_adapters;
+pub mod legacy_bridge;
 pub mod native_source;

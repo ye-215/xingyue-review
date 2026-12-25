@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use xy_reader_app::{Book, Chapter, ReaderSliceHost};
-use xy_reader_data::{BookStore, ChapterSourceAdapter, ChapterStore, DataError};
+use xy_reader_store::{BookStore, ChapterSourceAdapter, ChapterStore, DataError};
 
 pub struct FixtureSource {
     texts: Mutex<HashMap<String, String>>,

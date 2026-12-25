@@ -6,7 +6,7 @@ use common::*;
 use tempfile::tempdir;
 use xy_reader_app::HomeState;
 use xy_reader_app::ReaderSliceHost;
-use xy_reader_data::{BookStore, ReadingSessionStore};
+use xy_reader_store::{BookStore, ReadingSessionStore};
 
 fn read_once(host: &mut ReaderSliceHost, book_id: &str, offset: i64, start: i64, end: i64) {
     assert_eq!(

@@ -6,7 +6,7 @@ use common::*;
 use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::*;
-use xy_reader_data::{ChapterStore, ReadingProgressStore};
+use xy_reader_store::{ChapterStore, ReadingProgressStore};
 
 #[test]
 fn b_path_search_detail_add_and_update_catalog_preserve_progress() {

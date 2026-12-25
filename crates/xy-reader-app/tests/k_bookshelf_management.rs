@@ -7,7 +7,7 @@ use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::ReaderStatus;
 use xy_reader_app::{AddBookmarkCommand, ReadingError, BOOK_PIN_BASE};
-use xy_reader_data::{BookStore, ChapterStore, ReadingProgressStore};
+use xy_reader_store::{BookStore, ChapterStore, ReadingProgressStore};
 
 fn shelf_ids(host: &mut ReaderSliceHost) -> Vec<String> {
     let state = host.bookshelf_mut().load().clone();
