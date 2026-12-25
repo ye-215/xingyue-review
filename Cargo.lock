@@ -3376,6 +3376,7 @@ dependencies = [
 name = "xy-reader-host"
 version = "0.0.1"
 dependencies = [
+ "regex",
  "serde_json",
  "tempfile",
  "thiserror",
@@ -3392,6 +3393,7 @@ dependencies = [
  "xy-reader-net",
  "xy-reader-platform",
  "xy-reader-rule",
+ "xy-reader-source",
  "xy-rule",
  "zip",
 ]
@@ -3484,6 +3486,20 @@ dependencies = [
  "serde_json",
  "url",
  "xy-reader-model",
+]
+
+[[package]]
+name = "xy-reader-source"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "xy-reader-js",
+ "xy-reader-model",
+ "xy-reader-rule",
 ]
 
 [[package]]

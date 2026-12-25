@@ -1,0 +1,145 @@
+//! 同步桥：Host 的同步端口（Slint 主线程/旧适配器接口）通过独立 tokio runtime `block_on` 源引擎 async API。
+//! 不得在 tokio worker 上调用 `block_on`；Host 同步线程与测试普通线程均不属于 tokio 上下文。
+
+use std::future::Future;
+use std::io;
+use std::sync::Arc;
+use std::time::Duration;
+
+use xy_reader_model::ports::JsHttpResponse;
+use xy_reader_model::{BookDetail, BookSource, ChapterDraft, SourceRequestContext};
+
+use crate::cache::CompiledSourceEntry;
+use crate::engine::SourceEngine;
+use crate::pipeline::content::ContentOutcome;
+use crate::search_batch::{SearchBatchOptions, SearchBatchOutcome};
+
+pub struct SyncSource {
+    rt: tokio::runtime::Runtime,
+    engine: Arc<SourceEngine>,
+}
+
+impl SyncSource {
+    pub fn new(engine: Arc<SourceEngine>) -> io::Result<Self> {
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .thread_name("xy-source-sync")
+            .build()?;
+        Ok(Self { rt, engine })
+    }
+
+    pub fn engine(&self) -> &Arc<SourceEngine> {
+        &self.engine
+    }
+
+    pub fn block_on<F: Future>(&self, fut: F) -> F::Output {
+        self.rt.block_on(fut)
+    }
+
+    fn timeout_ms(engine: &SourceEngine, ctx: &SourceRequestContext) -> u64 {
+        if ctx.timeout_ms > 0 {
+            ctx.timeout_ms
+        } else {
+            engine.config().default_timeout_ms
+        }
+    }
+
+    pub fn search_batch(
+        &self,
+        sources: &[BookSource],
+        query: &str,
+        options: SearchBatchOptions,
+        ctx: &SourceRequestContext,
+    ) -> Result<SearchBatchOutcome, xy_reader_model::SourceFailure> {
+        let timeout = Self::timeout_ms(&self.engine, ctx);
+        let opts = SearchBatchOptions {
+            timeout_ms: Some(timeout),
+            ..options
+        };
+        self.rt
+            .block_on(self.engine.search_batch(sources, query, opts, &ctx.cancel))
+    }
+
+    pub fn load_detail(
+        &self,
+        entry: Arc<CompiledSourceEntry>,
+        book_url: &str,
+        ctx: &SourceRequestContext,
+    ) -> Result<BookDetail, xy_reader_model::SourceFailure> {
+        let timeout = Self::timeout_ms(&self.engine, ctx);
+        self.rt.block_on(
+            self.engine
+                .load_detail(entry, book_url, &ctx.cancel, timeout),
+        )
+    }
+
+    pub fn fetch_chapters(
+        &self,
+        entry: Arc<CompiledSourceEntry>,
+        book_url: &str,
+        toc_url: Option<&str>,
+        ctx: &SourceRequestContext,
+    ) -> Result<Vec<ChapterDraft>, xy_reader_model::SourceFailure> {
+        let timeout = Self::timeout_ms(&self.engine, ctx);
+        self.rt.block_on(
+            self.engine
+                .fetch_chapters(entry, book_url, toc_url, &ctx.cancel, timeout),
+        )
+    }
+
+    pub fn load_content(
+        &self,
+        entry: Arc<CompiledSourceEntry>,
+        book_url: &str,
+        chapter_title: &str,
+        chapter_url: &str,
+        ctx: &SourceRequestContext,
+    ) -> Result<ContentOutcome, xy_reader_model::SourceFailure> {
+        let timeout = Self::timeout_ms(&self.engine, ctx);
+        self.rt.block_on(self.engine.load_content(
+            entry,
+            book_url,
+            chapter_title,
+            chapter_url,
+            &ctx.cancel,
+            timeout,
+        ))
+    }
+
+    pub fn explore_books(
+        &self,
+        entry: Arc<CompiledSourceEntry>,
+        entry_index: usize,
+        page: i64,
+        ctx: &SourceRequestContext,
+    ) -> Result<Vec<xy_reader_model::BookSearchResult>, xy_reader_model::SourceFailure> {
+        let timeout = Self::timeout_ms(&self.engine, ctx);
+        self.rt.block_on(
+            self.engine
+                .explore_books(entry, entry_index, page, &ctx.cancel, timeout),
+        )
+    }
+
+    pub fn invalidate_compilation(&self) {
+        self.engine.invalidate_compilation();
+    }
+}
+
+// 保留未直接使用的端口类型引用（JS/HTTP 调试导出）。
+#[allow(dead_code)]
+fn _response_marker(_: &JsHttpResponse) {}
+
+impl Drop for SyncSource {
+    fn drop(&mut self) {
+        // 先停调度/阻塞任务，再等 runtime 收尾，避免 Drop 时仍有任务引用端口。
+        self.engine.scheduler().request_count("");
+        let rt = std::mem::replace(
+            &mut self.rt,
+            tokio::runtime::Builder::new_current_thread()
+                .build()
+                .expect("dummy runtime"),
+        );
+        rt.shutdown_timeout(Duration::from_millis(500));
+    }
+}

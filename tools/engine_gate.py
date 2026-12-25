@@ -7,7 +7,7 @@
   G2 新引擎 crate 不依赖任何旧 xy-*（xy-rule/xy-js/xy-net/xy-source/xy-domain/xy-storage/xy-text/xy-local/xy-render/xy-reader/xy-cli）
      且不依赖 xy-reader-data/platform/feature/host/... 等非引擎新基线 crate
   G3 新引擎 crate 内部依赖矩阵：model 零内部依赖；rule→model；js→model(+net)；net→model；
-     source→model+rule+js+net
+     source→model+rule（dev-dependencies 允许 js；net/js 生产依赖不经 Cargo 直接引入）
   G4 新引擎 crate 源码不含 cfg(target_os) / cfg(not(target_os)) 平台判断
   G5 新引擎 crate 新文件 ≤ 400 行（含 tests/benches 下的 .rs；逐文件告警+错误）
   G6 禁止万能文件：utils.rs / helpers.rs / common.rs / misc.rs（大小写不敏感，也不允许
@@ -38,7 +38,7 @@ ENGINE_DEV_DEP_ALLOW = {
     "xy-reader-rule": {"xy-reader-model"},
     "xy-reader-js": {"xy-reader-model", "xy-reader-net"},
     "xy-reader-net": {"xy-reader-model"},
-    "xy-reader-source": {"xy-reader-model", "xy-reader-rule", "xy-reader-js", "xy-reader-net"},
+    "xy-reader-source": {"xy-reader-model", "xy-reader-rule", "xy-reader-js"},
 }
 LEGACY_ENGINE = {"xy-rule", "xy-js", "xy-net", "xy-source"}
 LEGACY_ENGINE_CARRIERS = {"xy-reader-platform", "xy-reader-host"}
