@@ -7,20 +7,30 @@ description = "星阅阅读切片 App Host：组装 Core/Data/Platform/Feature �
 
 [features]
 test-support = []
+# E2 差分示例 s3_diff 需要旧 xy-js/xy-rule（与新 rquickjs 并列时不能同二进制链接）；默认不启用。
+legacy-engine = ["dep:xy-js", "dep:xy-rule"]
 
 [dependencies]
 xy-reader-core = { path = "../xy-reader-core" }
 xy-reader-data = { path = "../xy-reader-data" }
 xy-reader-platform = { path = "../xy-reader-platform" }
 xy-reader-feature = { path = "../xy-reader-feature" }
-thiserror = "2"
-
-[dev-dependencies]
-serde_json = "1"
-tempfile = "3"
-xy-reader-host = { path = ".", features = ["test-support"] }
-xy-domain = { path = "../xy-domain" }
-xy-js = { path = "../xy-js" }
-xy-rule = { path = "../xy-rule" }
 xy-reader-model = { path = "../xy-reader-model" }
 xy-reader-rule = { path = "../xy-reader-rule" }
+xy-reader-js = { path = "../xy-reader-js" }
+xy-domain = { path = "../xy-domain" }
+xy-net = { path = "../xy-net" }
+xy-js = { path = "../xy-js", optional = true }
+xy-rule = { path = "../xy-rule", optional = true }
+thiserror = "2"
+serde_json = "1"
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"
+zip = { version = "2.6.1", default-features = false, features = ["deflate"] }
+xy-reader-host = { path = ".", features = ["test-support"] }
+
+[[example]]
+name = "s3_diff"
+required-features = ["legacy-engine"]

@@ -19,6 +19,7 @@ mod bootstrap;
 mod chapter_router;
 mod composite_discovery;
 mod dictionary_router;
+pub mod engine_adapters;
 mod error;
 mod feed_router;
 
