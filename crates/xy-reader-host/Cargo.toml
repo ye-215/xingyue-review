@@ -18,8 +18,8 @@ xy-reader-feature = { path = "../xy-reader-feature" }
 xy-reader-model = { path = "../xy-reader-model" }
 xy-reader-rule = { path = "../xy-reader-rule" }
 xy-reader-js = { path = "../xy-reader-js" }
+xy-reader-net = { path = "../xy-reader-net" }
 xy-domain = { path = "../xy-domain" }
-xy-net = { path = "../xy-net" }
 xy-js = { path = "../xy-js", optional = true }
 xy-rule = { path = "../xy-rule", optional = true }
 thiserror = "2"
@@ -28,6 +28,7 @@ url = "2"
 
 [dev-dependencies]
 tempfile = "3"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "sync", "macros"] }
 zip = { version = "2.6.1", default-features = false, features = ["deflate"] }
 xy-reader-host = { path = ".", features = ["test-support"] }
 

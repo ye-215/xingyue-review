@@ -58,6 +58,7 @@ pub struct JobState {
     pub refresh_toc: bool,
     pub webview_calls: Vec<String>,
     pub js_lib: String,
+    pub cookie_jar_enabled: bool,
     pub stage: RuleStage,
     pub field: String,
     pub deadline: Instant,
@@ -92,6 +93,10 @@ impl JobState {
             .or_else(|| b.get("source_name").and_then(|v| v.as_str()))
             .unwrap_or("")
             .to_string();
+        let cookie_jar_enabled = source
+            .get("enabledCookieJar")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true);
         let mut headers = parse_headers(source.get("header"));
         if let Some(extra) = b.get("headers").and_then(|v| v.as_object()) {
             for (k, v) in extra {
@@ -146,6 +151,7 @@ impl JobState {
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string(),
+            cookie_jar_enabled,
             stage: request.stage,
             field: request.field.clone(),
             deadline,

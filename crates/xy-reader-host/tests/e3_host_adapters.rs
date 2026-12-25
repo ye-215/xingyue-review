@@ -1,17 +1,17 @@
-//! E3 Host 过渡适配：RuleBridge、共享 Cookie、旧 HTTP 适配的 Challenge/单次请求/取消映射。
+//! E3 Host 适配回归（E4 已切到 `xy-reader-net`）：RuleBridge、共享内存 Cookie、NetHttpFetcher 的 Challenge/单次请求/取消映射。
 
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use xy_net::HttpClient;
-use xy_reader_host::engine_adapters::{HostRuleBridge, LegacyHttpFetcher, SharedCookieStore};
+use xy_reader_host::engine_adapters::{HostRuleBridge, NetHttpFetcher, SharedCookieStore};
 use xy_reader_model::ports::{
     CookieStore, HttpFailureKind, HttpFetcher, JsHttpRequest, RuleBridge, RuleContentKind,
     RuleEvalRequest,
 };
 use xy_reader_model::{RuleStage, SourceCancel};
+use xy_reader_net::{NetClient, NetConfig};
 
 fn req(rule: &str) -> RuleEvalRequest {
     RuleEvalRequest {
@@ -74,8 +74,9 @@ fn serve_once(response: &'static str) -> (String, Arc<Mutex<String>>, std::threa
     (format!("http://{addr}"), seen, h)
 }
 
-fn leaked_client() -> &'static HttpClient {
-    Box::leak(Box::new(HttpClient::new().unwrap()))
+fn net_fetcher(store: Arc<SharedCookieStore>) -> NetHttpFetcher {
+    let client = NetClient::new(NetConfig::source_compat(), store).unwrap();
+    NetHttpFetcher::new(client).unwrap()
 }
 
 fn js_req(url: &str) -> JsHttpRequest {
@@ -86,6 +87,7 @@ fn js_req(url: &str) -> JsHttpRequest {
         body: None,
         timeout_ms: 2000,
         charset_hint: None,
+        enabled_cookie_jar: true,
     }
 }
 
@@ -94,7 +96,7 @@ fn legacy_http_adapter_challenge_single_attempt_no_retry() {
     let (url, seen, h) =
         serve_once("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
     let store = Arc::new(SharedCookieStore::new());
-    let fetcher = LegacyHttpFetcher::new(leaked_client(), store);
+    let fetcher = net_fetcher(store);
     let cancel = SourceCancel::new();
     let err = fetcher.fetch(&js_req(&url), &cancel).unwrap_err();
     h.join().unwrap();
@@ -114,7 +116,7 @@ fn legacy_http_adapter_cookie_roundtrip_shared_with_js_store() {
     let (url, _seen, h) = serve_once(
         "HTTP/1.1 200 OK\r\nSet-Cookie: sid=42; Path=/\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
     );
-    let fetcher = LegacyHttpFetcher::new(leaked_client(), store.clone());
+    let fetcher = net_fetcher(store.clone());
     let cancel = SourceCancel::new();
     let resp = fetcher.fetch(&js_req(&url), &cancel).unwrap();
     h.join().unwrap();
@@ -156,7 +158,7 @@ fn legacy_http_adapter_maps_cancel_timeout() {
         c2.cancel();
     });
     let store = Arc::new(SharedCookieStore::new());
-    let fetcher = LegacyHttpFetcher::new(leaked_client(), store);
+    let fetcher = net_fetcher(store);
     let mut r = js_req(&format!("http://{addr}/"));
     r.timeout_ms = 5000;
     let err = fetcher.fetch(&r, &cancel).unwrap_err();
@@ -168,7 +170,6 @@ fn legacy_http_adapter_maps_cancel_timeout() {
 fn legacy_http_401_keeps_legacy_js_semantics_loopback() {
     use xy_reader_js::{EnginePorts, JsPool, JsPoolConfig};
     use xy_reader_model::ports::JsEvalRequest;
-    use xy_reader_model::ports::JsEvaluator;
 
     // 旧 xy-js 的 do_http 对 401 直接返回 status/body（不抛错、不当作 Challenge、不重试）。
     let response =
@@ -185,7 +186,7 @@ fn legacy_http_401_keeps_legacy_js_semantics_loopback() {
         }
     });
     let store = Arc::new(SharedCookieStore::new());
-    let fetcher = Arc::new(LegacyHttpFetcher::new(leaked_client(), store.clone()));
+    let fetcher = Arc::new(net_fetcher(store.clone()));
     let pool = JsPool::new(
         JsPoolConfig::default(),
         EnginePorts {

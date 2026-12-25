@@ -1,4 +1,4 @@
-//! E3 压测：含 `java.ajax` 的 JS 源，经 Host 过渡适配 `LegacyHttpFetcher` 走本地回环 HTTP。
+//! E3 压测（E4 已切到 `xy-reader-net`）：含 `java.ajax` 的 JS 源经 `NetHttpFetcher` 走本地回环 HTTP。
 //! 4/6 worker 各 1000 次；输出一行 JSON（含吞吐、延迟分位与进程 VmRSS 近似）。
 
 use std::io::{Read, Write};
@@ -8,11 +8,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde_json::json;
-use xy_net::HttpClient;
-use xy_reader_host::engine_adapters::{LegacyHttpFetcher, SharedCookieStore};
+use xy_reader_host::engine_adapters::{NetHttpFetcher, SharedCookieStore};
 use xy_reader_js::{EnginePorts, JsPool, JsPoolConfig};
 use xy_reader_model::ports::JsEvalRequest;
 use xy_reader_model::RuleStage;
+use xy_reader_net::{NetClient, NetConfig};
 
 const SCRIPT: &str = "var s = java.ajax('__ADDR__/api?i=' + page); result = s.length;";
 const JOBS: usize = 1000;
@@ -85,10 +85,11 @@ fn req(addr: &str, i: u64) -> JsEvalRequest {
     )
 }
 
-fn run(workers: usize, addr: &str, client: &'static HttpClient) -> serde_json::Value {
+fn run(workers: usize, addr: &str) -> serde_json::Value {
     let rss_before = rss_mb();
     let store = Arc::new(SharedCookieStore::new());
-    let fetcher = Arc::new(LegacyHttpFetcher::new(client, store.clone()));
+    let net = NetClient::new(NetConfig::default(), store.clone()).unwrap();
+    let fetcher = Arc::new(NetHttpFetcher::new(net).unwrap());
     let pool: Arc<JsPool> = JsPool::new(
         JsPoolConfig {
             workers,
@@ -152,12 +153,11 @@ fn run(workers: usize, addr: &str, client: &'static HttpClient) -> serde_json::V
 }
 
 fn main() {
-    let client: &'static HttpClient = Box::leak(Box::new(HttpClient::permissive().unwrap()));
     let total = 2 * (WARMUP + JOBS) + 8;
     let addr = serve_loopback(total);
     // 让监听线程先就绪（accept 已阻塞）。
     std::thread::sleep(Duration::from_millis(50));
-    let runs = vec![run(4, &addr, client), run(6, &addr, client)];
+    let runs = vec![run(4, &addr), run(6, &addr)];
     println!(
         "{}",
         json!({"scene": "js_ajax_loopback_1000_jobs_each", "runs": runs})

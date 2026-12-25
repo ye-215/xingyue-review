@@ -16,6 +16,8 @@ pub enum SourceErrorKind {
     Cancelled,
     Unsupported,
     Platform,
+    Challenge,
+    RateLimited,
 }
 
 impl SourceErrorKind {
@@ -29,6 +31,8 @@ impl SourceErrorKind {
             Self::Cancelled => "cancelled",
             Self::Unsupported => "unsupported",
             Self::Platform => "platform",
+            Self::Challenge => "challenge",
+            Self::RateLimited => "rate_limited",
         }
     }
 }
@@ -80,7 +84,10 @@ impl SourceFailure {
             message: message.into(),
             retryable: matches!(
                 kind,
-                SourceErrorKind::Network | SourceErrorKind::Timeout | SourceErrorKind::Platform
+                SourceErrorKind::Network
+                    | SourceErrorKind::Timeout
+                    | SourceErrorKind::Platform
+                    | SourceErrorKind::RateLimited
             ),
             timed_out: matches!(kind, SourceErrorKind::Timeout),
             response_snippet: None,
@@ -133,6 +140,8 @@ impl SourceFailure {
             SourceErrorKind::Cancelled => "请求已取消",
             SourceErrorKind::Unsupported => "暂不支持该类型",
             SourceErrorKind::Platform => "平台能力异常",
+            SourceErrorKind::Challenge => "站点要求验证，暂时无法访问",
+            SourceErrorKind::RateLimited => "请求过于频繁，请稍后再试",
         };
         format!("{source}：{reason}")
     }
@@ -234,5 +243,40 @@ mod tests {
         assert!(failure.user_message().contains("请求超时"));
         failure.kind = SourceErrorKind::Network;
         assert!(failure.user_message().contains("网络连接失败"));
+    }
+
+    #[test]
+    fn challenge_and_rate_limited_have_stable_kinds_retryability_and_friendly_messages() {
+        assert_eq!(SourceErrorKind::Challenge.as_str(), "challenge");
+        assert_eq!(SourceErrorKind::RateLimited.as_str(), "rate_limited");
+        let challenge = SourceFailure::new(
+            SourceErrorKind::Challenge,
+            "search",
+            "https://example.test",
+            "示例源",
+            "http_challenge: status 403 secret",
+        );
+        assert!(!challenge.retryable);
+        assert!(!challenge.timed_out);
+        let text = challenge.user_message();
+        assert!(text.contains("示例源"));
+        assert!(text.contains("验证"));
+        assert!(!text.contains("secret"));
+        let limited = SourceFailure::new(
+            SourceErrorKind::RateLimited,
+            "search",
+            "https://example.test",
+            "示例源",
+            "Retry-After: 3",
+        );
+        assert!(limited.retryable);
+        let text = limited.user_message();
+        assert!(text.contains("请求过于频繁"));
+        assert!(!text.contains("Retry-After"));
+        // 序列化名遵循 snake_case 稳定契约
+        assert_eq!(
+            serde_json::to_string(&SourceErrorKind::RateLimited).unwrap(),
+            "\"rate_limited\""
+        );
     }
 }

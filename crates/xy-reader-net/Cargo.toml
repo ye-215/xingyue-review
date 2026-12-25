@@ -1,0 +1,24 @@
+[package]
+name = "xy-reader-net"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅新引擎网络层：异步 reqwest、内存 CookieJar、编码/限流解析、挑战三分类与 HttpFetcher 端口（XY-PLAN-014 E4）"
+
+[dependencies]
+xy-reader-model = { path = "../xy-reader-model" }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2", "brotli", "gzip"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "net", "macros"] }
+encoding_rs = "0.8"
+url = "2"
+httpdate = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "net", "io-util"] }
+tempfile = "3"
+h2 = "0.4"
+http = "1"
+bytes = "1"
+brotli = "9"

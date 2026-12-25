@@ -154,6 +154,8 @@ fn dictionary_failure_message(failure: &SourceFailure) -> String {
         SourceErrorKind::Cancelled => "请求已取消",
         SourceErrorKind::Unsupported => "词典规则暂不支持该类型",
         SourceErrorKind::Platform => "词典执行平台异常",
+        SourceErrorKind::Challenge => "词典请求需要站点验证",
+        SourceErrorKind::RateLimited => "词典请求过于频繁，请稍后再试",
     }
     .to_string()
 }

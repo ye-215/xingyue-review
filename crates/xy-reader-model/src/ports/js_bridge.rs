@@ -114,6 +114,8 @@ pub struct JsHttpRequest {
     pub body: Option<Vec<u8>>,
     pub timeout_ms: u64,
     pub charset_hint: Option<String>,
+    /// 按书源 `enabledCookieJar` 联动；false 时不注入、不回写 Set-Cookie（显式 Cookie 头仍保留）。
+    pub enabled_cookie_jar: bool,
 }
 
 #[derive(Debug, Clone)]

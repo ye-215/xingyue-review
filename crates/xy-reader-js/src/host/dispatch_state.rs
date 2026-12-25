@@ -50,15 +50,16 @@ pub fn do_http(
     extra_headers: Option<&Value>,
     charset: Option<&str>,
 ) -> Result<SimpleResp, String> {
-    let (full, mut headers, timeout_ms, cancel, http, cookies) = {
+    let (full, mut headers, timeout_ms, cancel, http, cookies, jar_enabled) = {
         let g = env.borrow();
         if g.is_cancelled() {
             return Err("http_cancelled: job cancelled".into());
         }
         let full = g.resolve_url(&g.base_url, url);
         let mut h = merged_headers(env, extra_headers);
+        let jar_enabled = g.cookie_jar_enabled;
         let has_cookie = h.iter().any(|(k, _)| k.eq_ignore_ascii_case("cookie"));
-        if !has_cookie {
+        if jar_enabled && !has_cookie {
             if let Some(store) = &g.cookies {
                 let c = store.cookie_for(&full);
                 if !c.is_empty() {
@@ -74,6 +75,7 @@ pub fn do_http(
             g.cancel.clone().unwrap_or_default(),
             g.http.clone(),
             g.cookies.clone(),
+            jar_enabled,
         )
     };
     if timeout_ms == 0 {
@@ -89,6 +91,7 @@ pub fn do_http(
         body,
         timeout_ms,
         charset_hint: charset.map(|s| s.to_string()),
+        enabled_cookie_jar: jar_enabled,
     };
     let resp = match http.fetch(&req, &cancel) {
         Ok(r) => r,
@@ -103,14 +106,16 @@ pub fn do_http(
             })
         }
     };
-    if let Some(store) = cookies {
-        for (k, v) in &resp.headers {
-            if k.eq_ignore_ascii_case("set-cookie") {
-                store.set_cookie(&resp.final_url, v);
+    if jar_enabled {
+        if let Some(store) = cookies {
+            for (k, v) in &resp.headers {
+                if k.eq_ignore_ascii_case("set-cookie") {
+                    store.set_cookie(&resp.final_url, v);
+                }
             }
-        }
-        if matches!(resp.status, 403 | 429 | 503) {
-            store.remove_cookie(&resp.final_url);
+            if matches!(resp.status, 403 | 429 | 503) {
+                store.remove_cookie(&resp.final_url);
+            }
         }
     }
     Ok(SimpleResp {
