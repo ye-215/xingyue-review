@@ -1,4 +1,4 @@
-use xy_reader_core::{Book, Chapter};
+use xy_reader_model::{Book, Chapter};
 
 use crate::reader::source::ChapterSourceAdapter;
 use crate::DataError;

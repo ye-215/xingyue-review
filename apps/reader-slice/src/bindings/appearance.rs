@@ -1,4 +1,4 @@
-use xy_reader_core::{AppearanceSettings, FontScale, ReadingError, ShelfDensity, ThemeMode};
+use xy_reader_app::{AppearanceSettings, FontScale, ReadingError, ShelfDensity, ThemeMode};
 
 use super::*;
 use crate::*;
@@ -72,7 +72,7 @@ fn run_appearance_action(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
     action: impl FnOnce(
-        &mut xy_reader_feature::AppearanceFeature,
+        &mut xy_reader_app::AppearanceFeature,
     ) -> Result<AppearanceSettings, ReadingError>,
 ) {
     let outcome = {

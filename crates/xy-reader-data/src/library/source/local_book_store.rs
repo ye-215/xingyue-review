@@ -1,4 +1,4 @@
-use xy_reader_core::LocalBookFile;
+use xy_reader_model::LocalBookFile;
 
 use crate::DataError;
 

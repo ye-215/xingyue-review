@@ -1,0 +1,46 @@
+[package]
+name = "xy-reader-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅应用层（XY-PLAN-014 M5-2）：用例、Feature 状态机与宿主门面；默认只依赖 xy-reader-model"
+
+[features]
+default = []
+# 测试/过渡组合根：复用 data/platform 与新引擎实现做端到端测试与装配；
+# 默认构建不启用，`cargo tree -p xy-reader-app --edges normal` 仅见 xy-reader-model。
+test-support = [
+  "dep:xy-reader-data",
+  "dep:xy-reader-platform",
+  "dep:xy-reader-rule",
+  "dep:xy-reader-js",
+  "dep:xy-reader-net",
+  "dep:xy-reader-source",
+  "dep:url",
+  "dep:regex",
+]
+
+[dependencies]
+xy-reader-model = { path = "../xy-reader-model" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v7"] }
+xy-reader-data = { path = "../xy-reader-data", optional = true }
+xy-reader-platform = { path = "../xy-reader-platform", optional = true }
+xy-reader-rule = { path = "../xy-reader-rule", optional = true }
+xy-reader-js = { path = "../xy-reader-js", optional = true }
+xy-reader-net = { path = "../xy-reader-net", optional = true }
+xy-reader-source = { path = "../xy-reader-source", optional = true }
+url = { version = "2", optional = true }
+regex = { version = "1", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "sync", "macros"] }
+zip = { version = "2.6.1", default-features = false, features = ["deflate"] }
+xy-reader-app = { path = ".", features = ["test-support"] }
+
+[[example]]
+name = "e3_ajax_bench"
+required-features = ["test-support"]

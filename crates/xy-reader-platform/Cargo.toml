@@ -6,7 +6,7 @@ license.workspace = true
 description = "星阅阅读切片 Platform 层：SQLite 数据源、文件正文缓存与系统时钟"
 
 [dependencies]
-xy-reader-core = { path = "../xy-reader-core" }
+xy-reader-model = { path = "../xy-reader-model" }
 xy-reader-data = { path = "../xy-reader-data" }
 xy-text = { path = "../xy-text" }
 xy-local = { path = "../xy-local" }

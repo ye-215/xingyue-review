@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xy_reader_core::{
+use xy_reader_model::{
     DictRule, DictionaryLookupResult, DictionaryRepository, DictionaryRuleFailure, ReadingError,
     Rule, RuleKind, RuleRepository,
 };
@@ -82,7 +82,7 @@ impl DictionaryRepository for DefaultDictionaryRepository {
 mod tests {
     use std::sync::Mutex;
 
-    use xy_reader_core::{
+    use xy_reader_model::{
         DictRuleInput, DictionaryMatch, ReplaceRule, ReplaceRuleInput, TxtTocRule, TxtTocRuleInput,
     };
 

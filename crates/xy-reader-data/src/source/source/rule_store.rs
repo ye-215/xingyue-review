@@ -1,4 +1,4 @@
-use xy_reader_core::{
+use xy_reader_model::{
     DictRule, DictRuleInput, ReplaceRule, ReplaceRuleInput, Rule, RuleKind, TxtTocRule,
     TxtTocRuleInput,
 };

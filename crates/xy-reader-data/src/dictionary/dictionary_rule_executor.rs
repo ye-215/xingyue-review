@@ -1,4 +1,4 @@
-use xy_reader_core::{DictRule, DictionaryMatch};
+use xy_reader_model::{DictRule, DictionaryMatch};
 
 /// Data 内部窄端口：只负责执行单条词典规则，不接触规则仓储或 Core 用例。
 pub trait DictionaryRuleExecutor: Send + Sync {

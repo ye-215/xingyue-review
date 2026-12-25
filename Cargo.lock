@@ -3344,14 +3344,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "xy-reader-core"
+name = "xy-reader-app"
 version = "0.0.1"
 dependencies = [
+ "regex",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror",
+ "tokio",
+ "url",
  "uuid",
+ "xy-reader-app",
+ "xy-reader-data",
+ "xy-reader-js",
  "xy-reader-model",
+ "xy-reader-net",
+ "xy-reader-platform",
+ "xy-reader-rule",
+ "xy-reader-source",
+ "zip",
 ]
 
 [[package]]
@@ -3362,40 +3374,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
- "xy-reader-core",
-]
-
-[[package]]
-name = "xy-reader-feature"
-version = "0.0.1"
-dependencies = [
- "xy-reader-core",
-]
-
-[[package]]
-name = "xy-reader-host"
-version = "0.0.1"
-dependencies = [
- "regex",
- "serde_json",
- "tempfile",
- "thiserror",
- "tokio",
- "url",
- "xy-domain",
- "xy-js",
- "xy-reader-core",
- "xy-reader-data",
- "xy-reader-feature",
- "xy-reader-host",
- "xy-reader-js",
  "xy-reader-model",
- "xy-reader-net",
- "xy-reader-platform",
- "xy-reader-rule",
- "xy-reader-source",
- "xy-rule",
- "zip",
 ]
 
 [[package]]
@@ -3468,8 +3447,8 @@ dependencies = [
  "xy-js",
  "xy-local",
  "xy-net",
- "xy-reader-core",
  "xy-reader-data",
+ "xy-reader-model",
  "xy-rule",
  "xy-source",
  "xy-text",

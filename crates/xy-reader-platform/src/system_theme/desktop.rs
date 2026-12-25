@@ -1,4 +1,4 @@
-use xy_reader_core::{SystemTheme, SystemThemeSource};
+use xy_reader_model::{SystemTheme, SystemThemeSource};
 
 /// 桌面系统主题检测：Windows 读取 `AppsUseLightTheme` DWORD；
 /// 非 Windows 或读取失败返回 `Unknown`（由上层按浅色处理，不猜测）。

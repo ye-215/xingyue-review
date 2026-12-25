@@ -1,4 +1,4 @@
-use xy_reader_core::{BookSource, BookSourceType, ExploreBook, ExploreBookPage, ExploreCategory};
+use xy_reader_model::{BookSource, BookSourceType, ExploreBook, ExploreBookPage, ExploreCategory};
 
 use crate::explore::ExploreSourcePort;
 use crate::DataError;

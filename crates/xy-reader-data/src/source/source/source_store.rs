@@ -1,4 +1,4 @@
-use xy_reader_core::{BookSource, BookSourceDraft, BookSourceEdit, BookSourceWriteOutcome};
+use xy_reader_model::{BookSource, BookSourceDraft, BookSourceEdit, BookSourceWriteOutcome};
 
 use crate::DataError;
 

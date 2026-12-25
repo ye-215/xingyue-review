@@ -1,4 +1,4 @@
-use xy_reader_core::{Book, BookGroup, BookGroupSummary};
+use xy_reader_model::{Book, BookGroup, BookGroupSummary};
 
 use crate::DataError;
 

@@ -13,9 +13,18 @@ path = "src/main.rs"
 
 [dependencies]
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility"] }
-xy-reader-core = { path = "../../crates/xy-reader-core" }
-xy-reader-feature = { path = "../../crates/xy-reader-feature" }
-xy-reader-host = { path = "../../crates/xy-reader-host" }
+xy-reader-app = { path = "../../crates/xy-reader-app" }
+xy-reader-data = { path = "../../crates/xy-reader-data" }
+xy-reader-platform = { path = "../../crates/xy-reader-platform" }
+xy-reader-model = { path = "../../crates/xy-reader-model" }
+xy-reader-rule = { path = "../../crates/xy-reader-rule" }
+xy-reader-js = { path = "../../crates/xy-reader-js" }
+xy-reader-net = { path = "../../crates/xy-reader-net" }
+xy-reader-source = { path = "../../crates/xy-reader-source" }
+thiserror = "2"
+serde_json = "1"
+url = "2"
+regex = "1"
 chrono = "0.4"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]

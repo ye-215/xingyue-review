@@ -7044,11 +7044,20 @@ name = "xingyue-reader-slice"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "regex",
+ "serde_json",
  "slint",
  "slint-build",
- "xy-reader-core",
- "xy-reader-feature",
- "xy-reader-host",
+ "thiserror 2.0.24",
+ "url",
+ "xy-reader-app",
+ "xy-reader-data",
+ "xy-reader-js",
+ "xy-reader-model",
+ "xy-reader-net",
+ "xy-reader-platform",
+ "xy-reader-rule",
+ "xy-reader-source",
 ]
 
 [[package]]
@@ -7152,7 +7161,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "xy-reader-core"
+name = "xy-reader-app"
 version = "0.0.1"
 dependencies = [
  "serde",
@@ -7170,34 +7179,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.24",
- "xy-reader-core",
-]
-
-[[package]]
-name = "xy-reader-feature"
-version = "0.0.1"
-dependencies = [
- "xy-reader-core",
-]
-
-[[package]]
-name = "xy-reader-host"
-version = "0.0.1"
-dependencies = [
- "regex",
- "serde_json",
- "thiserror 2.0.24",
- "url",
- "xy-domain",
- "xy-reader-core",
- "xy-reader-data",
- "xy-reader-feature",
- "xy-reader-js",
  "xy-reader-model",
- "xy-reader-net",
- "xy-reader-platform",
- "xy-reader-rule",
- "xy-reader-source",
 ]
 
 [[package]]
@@ -7264,8 +7246,8 @@ dependencies = [
  "xy-js",
  "xy-local",
  "xy-net",
- "xy-reader-core",
  "xy-reader-data",
+ "xy-reader-model",
  "xy-rule",
  "xy-source",
  "xy-text",
@@ -7275,6 +7257,7 @@ dependencies = [
 name = "xy-reader-rule"
 version = "0.0.1"
 dependencies = [
+ "encoding_rs",
  "fancy-regex",
  "regex",
  "scraper",

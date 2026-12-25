@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xy_reader_core::{
+use xy_reader_model::{
     BookSource, BookSourceDraft, BookSourceEdit, BookSourceListItem, BookSourceRepository,
     BookSourceWriteOutcome, ReadingError,
 };

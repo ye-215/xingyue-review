@@ -1,4 +1,4 @@
-use xy_reader_core::{ReadingProgress, SaveProgressOutcome};
+use xy_reader_model::{ReadingProgress, SaveProgressOutcome};
 
 use crate::DataError;
 

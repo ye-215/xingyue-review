@@ -1,4 +1,4 @@
-use xy_reader_core::{
+use xy_reader_model::{
     FeedArticleDraft, SubscriptionArticle, SubscriptionRefreshOutcome, SubscriptionSource,
     SubscriptionSourceDraft, SubscriptionSourceWriteOutcome,
 };

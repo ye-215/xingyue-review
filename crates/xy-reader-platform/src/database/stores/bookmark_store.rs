@@ -1,6 +1,6 @@
 use rusqlite::{params, Row};
-use xy_reader_core::library::Bookmark;
 use xy_reader_data::{BookmarkStore, DataError};
+use xy_reader_model::library::Bookmark;
 
 use crate::database::connection::db_err;
 use crate::database::SqliteReaderStore;

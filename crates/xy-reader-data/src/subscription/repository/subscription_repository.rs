@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xy_reader_core::{
+use xy_reader_model::{
     FeedArticleDraft, ReadingError, SubscriptionArticle, SubscriptionRefreshOutcome,
     SubscriptionRepository, SubscriptionSource, SubscriptionSourceDraft,
     SubscriptionSourceWriteOutcome,

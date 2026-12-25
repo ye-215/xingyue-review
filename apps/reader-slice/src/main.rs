@@ -8,20 +8,21 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use xy_reader_core::{
+use xy_reader_app::HostFixtureOptions;
+use xy_reader_app::{
     AddBookmarkCommand, BookSourceEdit, LayoutSpec, PageTurnMode, ReaderSettings, ReadingError,
     ReadingTheme, SubscriptionKind, SubscriptionSourceDraft,
 };
-use xy_reader_feature::{
+use xy_reader_app::{
     BookDetailActionState, BookDetailState, BookSearchFeature, BookSourceState, BookmarkState,
     DictionaryState, DictionaryStatus, HomeState, MaintenanceState, ReaderSettingsFeature,
     ReaderState, SubscriptionArticlesState, SubscriptionReaderState, SubscriptionSourcesState,
 };
-use xy_reader_host::{HostFixtureOptions, ReaderSliceHost};
 
 mod app_state;
 mod async_tasks;
 mod bindings;
+mod composition;
 mod fixtures;
 mod form_state;
 mod layout;
@@ -92,7 +93,7 @@ fn run() -> Result<(), String> {
     let fixture_options = HostFixtureOptions {
         seed_sample_source: std::env::var("XINGYUE_SLICE_SEED_SAMPLE").ok().as_deref() == Some("1"),
     };
-    let mut host = ReaderSliceHost::open_with_viewport_and_fixture_options(
+    let mut host = composition::open_with_viewport_and_fixture_options(
         dir.join("reader-slice.db"),
         &cache_dir,
         source.clone(),

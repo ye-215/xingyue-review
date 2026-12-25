@@ -2,10 +2,10 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
-use xy_reader_core::reader::{
+use xy_reader_model::reader::{
     BackupInfo, BackupManifest, BackupPort, BackupRestoreOutcome, BACKUP_FORMAT_VERSION,
 };
-use xy_reader_core::ReadingError;
+use xy_reader_model::ReadingError;
 
 use crate::reader::source::{BackupArchive, BackupStore};
 use crate::DataError;

@@ -1,6 +1,6 @@
 use rusqlite::{params, OptionalExtension};
-use xy_reader_core::*;
 use xy_reader_data::{BookStore, DataError};
+use xy_reader_model::*;
 
 use crate::database::connection::{db_err, SqliteReaderStore};
 use crate::database::mappers::*;

@@ -1,5 +1,5 @@
-use xy_reader_core::BookGroup;
-use xy_reader_host::ReaderSliceHost;
+use xy_reader_app::BookGroup;
+use xy_reader_app::ReaderSliceHost;
 
 use crate::async_tasks::{AsyncTasks, RequestGenerations};
 use crate::form_state::{

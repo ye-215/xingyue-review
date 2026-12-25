@@ -1,6 +1,6 @@
 use rusqlite::{params, Connection, OptionalExtension, Row};
-use xy_reader_core::{new_entity_id, BookSource, BookSourceType};
 use xy_reader_data::DataError;
+use xy_reader_model::{new_entity_id, BookSource, BookSourceType};
 
 use crate::database::connection::db_err;
 

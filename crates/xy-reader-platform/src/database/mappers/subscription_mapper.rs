@@ -1,5 +1,5 @@
 use rusqlite::Row;
-use xy_reader_core::{SubscriptionArticle, SubscriptionKind, SubscriptionSource};
+use xy_reader_model::{SubscriptionArticle, SubscriptionKind, SubscriptionSource};
 
 pub(crate) const SUBSCRIPTION_SOURCE_COLUMNS: &str = "id, source_url, name, icon_url, group_names_json, kind, is_enabled, last_update_at, last_update_status, last_update_error, created_at, updated_at";
 

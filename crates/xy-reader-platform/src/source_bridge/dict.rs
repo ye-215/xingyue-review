@@ -12,8 +12,8 @@ use std::rc::Rc;
 
 use serde_json::json;
 use xy_net::{HttpClient, HttpRequest, HttpResponse};
-use xy_reader_core::{DictRule, DictionaryMatch, ReadingError, SourceErrorKind, SourceFailure};
 use xy_reader_data::DictionaryRuleExecutor;
+use xy_reader_model::{DictRule, DictionaryMatch, ReadingError, SourceErrorKind, SourceFailure};
 
 use super::errors::{map_xy_error, sanitize_request_url};
 

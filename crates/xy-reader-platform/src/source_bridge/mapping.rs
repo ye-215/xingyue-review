@@ -3,7 +3,7 @@
 //! 所有旧类型只在本模块/适配器内部出现，不得外泄到 Core/Feature/UI。
 
 use xy_domain::BookSource as LegacyBookSource;
-use xy_reader_core::{BookSource, BookSourceType, SourceErrorKind, SourceFailure};
+use xy_reader_model::{BookSource, BookSourceType, SourceErrorKind, SourceFailure};
 
 /// 夹具/示例源前缀：在线适配器不接管，交由 Host 双轨路由。
 pub const FIXTURE_PREFIX: &str = "fixture://";

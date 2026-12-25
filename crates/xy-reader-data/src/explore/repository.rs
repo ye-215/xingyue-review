@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xy_reader_core::{
+use xy_reader_model::{
     BookSource, Clock, ExploreBookPage, ExploreCategory, ExploreEntry, ExploreRepository,
     ReadingError, SOURCE_PIN_BASE,
 };
@@ -180,7 +180,7 @@ mod tests {
     use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
     use std::sync::Mutex;
 
-    use xy_reader_core::{
+    use xy_reader_model::{
         BookSourceDraft, BookSourceEdit, BookSourceType, BookSourceWriteOutcome, ExploreBook,
         ExploreBookPage, ReadingError,
     };

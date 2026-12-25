@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use serde_json::Value;
-use xy_reader_core::{
+use xy_reader_model::{
     BookSourceDraft, BookSourceImportBatch, BookSourceImportIssue, BookSourceImportPort,
     BookSourceType, ReadingError,
 };

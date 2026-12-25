@@ -1,7 +1,7 @@
 //! Platform 本地日期实现：按系统本地时区把时间戳归到 `YYYY-MM-DD`。
 
 use chrono::{Local, TimeZone};
-use xy_reader_core::LocalDateProvider;
+use xy_reader_model::LocalDateProvider;
 
 /// 默认本地日期提供者：读取系统本地时区，运行中不主动监听时区/午夜事件。
 #[derive(Debug, Clone, Copy, Default)]

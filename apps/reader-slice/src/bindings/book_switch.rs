@@ -1,5 +1,5 @@
-use xy_reader_core::SourceSwitchCandidate;
-use xy_reader_feature::BookSwitchState;
+use xy_reader_app::BookSwitchState;
+use xy_reader_app::SourceSwitchCandidate;
 
 use crate::async_tasks::RequestGenerations;
 use crate::shell::Overlay;

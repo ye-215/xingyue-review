@@ -1,5 +1,5 @@
-use xy_reader_core::{ExploreSourceEdit, ReadingError};
-use xy_reader_feature::{ExploreBooksState, ExploreState, ExploreStatus};
+use xy_reader_app::{ExploreBooksState, ExploreState, ExploreStatus};
+use xy_reader_app::{ExploreSourceEdit, ReadingError};
 
 use crate::form_state::{ExploreFormBaseline, PendingConfirm};
 use crate::navigation::{DetailOrigin, Route};
@@ -221,7 +221,7 @@ fn apply_models_to_ui(
 struct ExploreFeatureView {
     layout_class: i32,
     group_options: Vec<String>,
-    visible_entries: Vec<xy_reader_core::ExploreEntry>,
+    visible_entries: Vec<xy_reader_app::ExploreEntry>,
     selected_books: Option<ExploreBooksState>,
 }
 

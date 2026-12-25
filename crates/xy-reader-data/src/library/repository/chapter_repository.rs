@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xy_reader_core::{Chapter, ChapterRepository, ReadingError};
+use xy_reader_model::{Chapter, ChapterRepository, ReadingError};
 
 use crate::library::source::ChapterStore;
 use crate::DataError;

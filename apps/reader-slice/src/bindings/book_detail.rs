@@ -89,7 +89,7 @@ pub(crate) fn load_detail_for_book(
 
 pub(crate) fn apply_detail_state(
     window: &ReaderSliceWindow,
-    state: &xy_reader_feature::BookDetailFeature,
+    state: &xy_reader_app::BookDetailFeature,
     added_flag: &mut bool,
     detail_book_id: &mut Option<String>,
 ) {

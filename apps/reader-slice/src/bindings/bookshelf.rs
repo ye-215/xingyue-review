@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use slint::ComponentHandle;
-use xy_reader_core::{BookGroupSummary, BOOK_PIN_BASE};
-use xy_reader_feature::{BookshelfState, ShelfGroupFilter};
+use xy_reader_app::{BookGroupSummary, BOOK_PIN_BASE};
+use xy_reader_app::{BookshelfState, ShelfGroupFilter};
 
 use crate::form_state::PendingConfirm;
 use crate::navigation::{DetailOrigin, Route};

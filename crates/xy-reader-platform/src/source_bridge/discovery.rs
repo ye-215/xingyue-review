@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use xy_domain::CancelToken;
 use xy_net::HttpClient;
-use xy_reader_core::{
+use xy_reader_model::{
     BookDetail, BookDiscoveryPort, BookSearchResult, BookSource, BookSourceRepository,
     BookSourceType, ChapterDraft, ReadingError, SearchBooksResult, SourceErrorKind, SourceFailure,
     SourceRequestContext,

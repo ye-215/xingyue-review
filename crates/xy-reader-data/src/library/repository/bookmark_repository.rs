@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use xy_reader_core::library::{Bookmark, BookmarkRepository};
-use xy_reader_core::ReadingError;
+use xy_reader_model::library::{Bookmark, BookmarkRepository};
+use xy_reader_model::ReadingError;
 
 use crate::library::source::BookmarkStore;
 use crate::DataError;

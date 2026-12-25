@@ -1,5 +1,5 @@
-use xy_reader_core::{Book, Chapter};
-use xy_reader_host::{ChapterSourceAdapter, DataError};
+use xy_reader_app::{Book, Chapter};
+use xy_reader_app::{ChapterSourceAdapter, DataError};
 
 /// 桌面验证壳的本地示例正文来源；真实在线书源只需替换该适配器。
 pub struct SampleSource;

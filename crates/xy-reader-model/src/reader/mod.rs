@@ -8,7 +8,7 @@ pub mod ports;
 pub use backup::{BackupInfo, BackupManifest, BackupRestoreOutcome, BACKUP_FORMAT_VERSION};
 pub use layout::{ChapterLayout, LayoutSpec, PageSpan};
 pub use ports::{
-    BackupPort, ChapterContentPort, ChapterLayoutPort, ChapterTextFilterPort,
+    BackupPort, ChapterContentPort, ChapterLayoutPort, ChapterSourceAdapter, ChapterTextFilterPort,
     ContentCacheRepository, DiagnosticSnapshot, DiagnosticsPort, FilteredChapterText,
     ReaderSettingsRepository, ReadingSessionRepository,
 };

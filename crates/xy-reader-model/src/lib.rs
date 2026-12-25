@@ -18,7 +18,7 @@ pub mod time;
 
 pub use cache::*;
 pub use dictionary::*;
-pub use error::ReadingError;
+pub use error::{DataError, ReadingError};
 pub use explore::*;
 pub use failure::*;
 pub use library::*;

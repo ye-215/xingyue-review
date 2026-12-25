@@ -1,8 +1,8 @@
-use xy_reader_core::{
+use xy_reader_app::RuleState;
+use xy_reader_app::{
     parse_rule_sort_order, parse_rule_timeout_ms, DictRuleInput, ReplaceRuleInput, Rule, RuleKind,
     TxtTocRuleInput,
 };
-use xy_reader_feature::RuleState;
 
 use crate::form_state::{PendingConfirm, RuleFormBaseline, RuleNavAction};
 use crate::navigation::Route;

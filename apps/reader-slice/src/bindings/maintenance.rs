@@ -1,5 +1,5 @@
 use chrono::{Local, TimeZone};
-use xy_reader_core::{CacheKind, CacheKindSummary, CacheOverview};
+use xy_reader_app::{CacheKind, CacheKindSummary, CacheOverview};
 
 use crate::form_state::PendingConfirm;
 use crate::navigation::Route;

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use regex::Regex;
-use xy_reader_core::{
+use xy_reader_model::{
     DictRule, DictRuleInput, ReadingError, ReplaceRule, ReplaceRuleInput, Rule, RuleKind,
     RuleRepository, TxtTocRule, TxtTocRuleInput,
 };

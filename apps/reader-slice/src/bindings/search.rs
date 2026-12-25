@@ -1,11 +1,11 @@
-use xy_reader_feature::SearchState;
+use xy_reader_app::SearchState;
 
 use crate::async_tasks::RequestGenerations;
 use crate::navigation::{DetailOrigin, Route};
 use crate::*;
 
 pub(crate) fn search_result_items(
-    results: &[xy_reader_core::BookSearchResult],
+    results: &[xy_reader_app::BookSearchResult],
 ) -> Vec<SearchResultItem> {
     results
         .iter()
@@ -19,10 +19,10 @@ pub(crate) fn search_result_items(
         .collect()
 }
 
-pub(crate) fn failures_summary(failures: &[xy_reader_core::SourceFailure]) -> String {
+pub(crate) fn failures_summary(failures: &[xy_reader_app::SourceFailure]) -> String {
     failures
         .iter()
-        .map(xy_reader_core::SourceFailure::user_message)
+        .map(xy_reader_app::SourceFailure::user_message)
         .collect::<Vec<_>>()
         .join("；")
 }

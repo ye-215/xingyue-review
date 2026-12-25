@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
 use rusqlite::{params, Transaction};
-use xy_reader_core::reader::{
+use xy_reader_data::{DataError, ReadingSessionStore};
+use xy_reader_model::reader::{
     DailyReadingTotals, ReadingBookTotal, ReadingSession, ReadingStatsOverview,
 };
-use xy_reader_core::LocalDateProvider;
-use xy_reader_data::{DataError, ReadingSessionStore};
+use xy_reader_model::LocalDateProvider;
 
 use crate::database::connection::db_err;
 use crate::database::SqliteReaderStore;

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xy_reader_core::{LocalBookFile, LocalBookFileRepository, ReadingError};
+use xy_reader_model::{LocalBookFile, LocalBookFileRepository, ReadingError};
 
 use crate::library::source::LocalBookStore;
 use crate::DataError;

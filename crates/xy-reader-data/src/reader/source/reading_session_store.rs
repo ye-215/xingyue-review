@@ -1,4 +1,4 @@
-use xy_reader_core::reader::{
+use xy_reader_model::reader::{
     DailyReadingTotals, ReadingBookTotal, ReadingSession, ReadingStatsOverview,
 };
 

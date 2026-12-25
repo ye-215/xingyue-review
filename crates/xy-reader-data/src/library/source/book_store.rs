@@ -1,4 +1,4 @@
-use xy_reader_core::{Book, Bookmark, Chapter, LocalBookFile, ReadingProgress};
+use xy_reader_model::{Book, Bookmark, Chapter, LocalBookFile, ReadingProgress};
 
 use crate::DataError;
 

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xy_reader_core::{
+use xy_reader_model::{
     CacheClearResult, CacheKind, CacheKindSummary, CacheOverview, CacheRepository, ReadingError,
 };
 

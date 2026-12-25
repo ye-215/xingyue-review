@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xy_reader_core::{Book, Chapter, ChapterContent, ChapterContentPort, Clock, ReadingError};
+use xy_reader_model::{Book, Chapter, ChapterContent, ChapterContentPort, Clock, ReadingError};
 
 use crate::reader::source::{BlobStore, CacheEntry, CacheStore, ChapterSourceAdapter};
 

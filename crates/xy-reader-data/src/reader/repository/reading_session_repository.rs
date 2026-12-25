@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use xy_reader_core::reader::{
+use xy_reader_model::reader::{
     DailyReadingTotals, ReadingBookTotal, ReadingSession, ReadingSessionRepository,
     ReadingStatsOverview,
 };
-use xy_reader_core::ReadingError;
+use xy_reader_model::ReadingError;
 
 use crate::reader::source::ReadingSessionStore;
 use crate::DataError;

@@ -3,8 +3,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::{params, Connection};
-use xy_reader_core::LocalDateProvider;
 use xy_reader_data::DataError;
+use xy_reader_model::LocalDateProvider;
 
 use crate::database::migrations::MIGRATIONS;
 use crate::local_date::DefaultLocalDateProvider;

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xy_reader_core::{Clock, ReaderSettings, ReaderSettingsRepository, ReadingError};
+use xy_reader_model::{Clock, ReaderSettings, ReaderSettingsRepository, ReadingError};
 
 use crate::reader::source::ReaderSettingsStore;
 use crate::DataError;

@@ -1,4 +1,4 @@
-use xy_reader_core::{
+use xy_reader_model::{
     ArticleContentPort, ReadingError, SubscriptionArticle, SubscriptionKind, SubscriptionSource,
 };
 

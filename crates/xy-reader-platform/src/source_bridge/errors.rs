@@ -7,11 +7,11 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use xy_domain::{CancelToken, SourcePhase, XyError};
-use xy_reader_core::{
+use xy_reader_data::DataError;
+use xy_reader_model::{
     truncate_snippet, ReadingError, SourceErrorKind, SourceFailure, SourceRequestContext,
     MAX_SOURCE_SNIPPET_CHARS,
 };
-use xy_reader_data::DataError;
 
 /// 旧引擎默认单源超时（与 `xy_source::DEFAULT_SEARCH_SOURCE_TIMEOUT` 对齐）。
 pub const DEFAULT_TIMEOUT_MS: u64 = 30_000;

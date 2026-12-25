@@ -1,4 +1,4 @@
-use xy_reader_core::Chapter;
+use xy_reader_model::Chapter;
 
 use crate::DataError;
 

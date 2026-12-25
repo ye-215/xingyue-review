@@ -5,7 +5,7 @@
 
 use chrono::{DateTime, Utc};
 use xy_net::{parse_feed, resolve_url, HttpClient, HttpRequest};
-use xy_reader_core::{
+use xy_reader_model::{
     FeedArticleDraft, FeedFetchPort, ReadingError, SourceErrorKind, SourceFailure,
     SubscriptionKind, SubscriptionSource,
 };

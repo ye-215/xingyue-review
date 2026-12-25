@@ -1,9 +1,9 @@
 use rusqlite::{params, Row};
-use xy_reader_core::{
+use xy_reader_data::{DataError, RuleStore};
+use xy_reader_model::{
     new_entity_id, DictRule, DictRuleInput, ReplaceRule, ReplaceRuleInput, Rule, RuleKind,
     TxtTocRule, TxtTocRuleInput,
 };
-use xy_reader_data::{DataError, RuleStore};
 
 use crate::database::connection::db_err;
 use crate::database::SqliteReaderStore;

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xy_reader_core::{CacheKind, CacheRepository, ContentCacheRepository, ReadingError};
+use xy_reader_model::{CacheKind, CacheRepository, ContentCacheRepository, ReadingError};
 
 use crate::cache::DefaultCacheRepository;
 use crate::reader::source::{BlobStore, CacheStore};

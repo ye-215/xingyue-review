@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use xy_net::HttpClient;
-use xy_reader_core::{Book, BookSource, BookSourceRepository, Chapter, SourceRequestContext};
 use xy_reader_data::{ChapterSourceAdapter, DataError};
+use xy_reader_model::{Book, BookSource, BookSourceRepository, Chapter, SourceRequestContext};
 use xy_source::SourceEngine;
 
 use super::errors::{

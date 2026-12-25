@@ -7,12 +7,12 @@ use serde_json::json;
 use xy_domain::{JsEvaluator, JsRequest, SourcePhase, XyError};
 use xy_js::QuickJsEvaluator;
 use xy_net::{HttpRequest, HttpResponse};
-use xy_reader_core::{
+use xy_reader_data::{ChapterSourceAdapter, DataError};
+use xy_reader_model::{
     Book, BookDiscoveryPort, BookSource, BookSourceDraft, BookSourceEdit, BookSourceListItem,
     BookSourceRepository, BookSourceType, BookSourceWriteOutcome, Chapter, ReadingError,
     SourceErrorKind, SourceRequestContext, LOCAL_TXT_SOURCE_KEY,
 };
-use xy_reader_data::{ChapterSourceAdapter, DataError};
 use xy_source::{HttpFetcher, SourceEngine};
 
 use super::chapter::LegacyChapterSource;

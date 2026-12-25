@@ -1,40 +1,9 @@
-use thiserror::Error;
-use xy_reader_core::SourceFailure;
-
-#[derive(Debug, Error)]
-pub enum DataError {
-    #[error("storage error: {0}")]
-    Storage(String),
-    #[error("blob error: {0}")]
-    Blob(String),
-    #[error("content source error: {0}")]
-    Source(String),
-    #[error("source failure: {0}")]
-    SourceFailure(SourceFailure),
-    #[error("invalid data: {0}")]
-    Invalid(String),
-}
-
-impl DataError {
-    /// 保留底层错误语义：存储/invalid 输入仍可区分，结构化源失败保持 `SourceFailed`，
-    /// 其余内容与文件错误归为内容不可用。
-    pub(crate) fn into_reading_error(self) -> xy_reader_core::ReadingError {
-        use xy_reader_core::ReadingError;
-        match self {
-            Self::Storage(message) => ReadingError::Storage(message),
-            Self::SourceFailure(failure) => ReadingError::SourceFailed { failure },
-            Self::Blob(message) | Self::Source(message) => {
-                ReadingError::ContentUnavailable(message)
-            }
-            Self::Invalid(message) => ReadingError::InvalidInput(message),
-        }
-    }
-}
+pub use xy_reader_model::DataError;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use xy_reader_core::{ReadingError, SourceErrorKind, SourceFailure};
+    use xy_reader_model::{ReadingError, SourceErrorKind, SourceFailure};
 
     #[test]
     fn source_failure_keeps_structured_context_when_mapped_to_reading_error() {

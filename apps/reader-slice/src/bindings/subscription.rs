@@ -296,10 +296,10 @@ pub(crate) fn install_subscription_callbacks(
                     refresh_subscription_sources(&state, &window);
                     window.set_sub_message(
                         match result {
-                            xy_reader_core::SubscriptionSourceWriteOutcome::Created => {
+                            xy_reader_app::SubscriptionSourceWriteOutcome::Created => {
                                 "订阅源已添加"
                             }
-                            xy_reader_core::SubscriptionSourceWriteOutcome::Updated => {
+                            xy_reader_app::SubscriptionSourceWriteOutcome::Updated => {
                                 "订阅源已更新"
                             }
                         }

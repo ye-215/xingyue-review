@@ -1,6 +1,6 @@
 use std::sync::Mutex;
 
-use xy_reader_core::{ChapterLayout, ChapterLayoutPort, LayoutSpec, PageSpan, ReadingError};
+use xy_reader_model::{ChapterLayout, ChapterLayoutPort, LayoutSpec, PageSpan, ReadingError};
 use xy_text::{Block, ChapterDoc, LayoutEngine, LayoutOptions, RichText};
 
 const DEFAULT_FONT_DATA: &[u8] = include_bytes!("../../../../assets/fonts/XingYueTestSans.otf");

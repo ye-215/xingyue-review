@@ -4,7 +4,7 @@ use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
 use crate::shell::Overlay;
 use crate::*;
-use xy_reader_feature::DictionaryLookupTask;
+use xy_reader_app::DictionaryLookupTask;
 
 pub(crate) fn apply_snapshot(window: &ReaderSliceWindow, snapshot: &ReaderState) {
     window.set_book_title(snapshot.book_title.clone().unwrap_or_default().into());
@@ -321,10 +321,10 @@ fn clear_reader_selection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWin
     clear_selection_projection(window);
 }
 
-pub(crate) fn save_best_effort(state: &mut AppState) -> Result<(), xy_reader_core::ReadingError> {
+pub(crate) fn save_best_effort(state: &mut AppState) -> Result<(), xy_reader_app::ReadingError> {
     if matches!(
         state.host.reader().status(),
-        xy_reader_feature::ReaderStatus::Ready
+        xy_reader_app::ReaderStatus::Ready
     ) {
         let now = state.host.now_ms();
         state.host.reader_mut().save_progress(now)?;
@@ -342,8 +342,8 @@ pub(crate) enum ReaderOpenTarget<'a> {
 }
 
 enum ReaderUiLoad {
-    Open(xy_reader_feature::ReaderOpenAction),
-    Jump(xy_reader_feature::ReaderChapterTask),
+    Open(xy_reader_app::ReaderOpenAction),
+    Jump(xy_reader_app::ReaderChapterTask),
 }
 
 fn reader_open_error(state: &Rc<RefCell<AppState>>) -> String {
@@ -478,7 +478,7 @@ pub(crate) fn leave_reader_session(state: &Rc<RefCell<AppState>>) -> Option<Stri
         if borrowed.routes.current() == Route::Reader
             && matches!(
                 borrowed.host.reader().status(),
-                xy_reader_feature::ReaderStatus::Ready
+                xy_reader_app::ReaderStatus::Ready
             )
         {
             let now = borrowed.host.now_ms();
@@ -530,7 +530,7 @@ pub(crate) fn open_reading_async<F>(
         let load = if let Some((chapter_index, chapter_offset)) = anchor {
             let same_book_ready = matches!(
                 borrowed.host.reader().status(),
-                xy_reader_feature::ReaderStatus::Ready
+                xy_reader_app::ReaderStatus::Ready
             ) && borrowed
                 .host
                 .reader()
@@ -564,8 +564,8 @@ pub(crate) fn open_reading_async<F>(
     };
 
     match load {
-        ReaderUiLoad::Open(xy_reader_feature::ReaderOpenAction::Completed(status)) => {
-            let result = if matches!(status, xy_reader_feature::ReaderStatus::Ready) {
+        ReaderUiLoad::Open(xy_reader_app::ReaderOpenAction::Completed(status)) => {
+            let result = if matches!(status, xy_reader_app::ReaderStatus::Ready) {
                 finish_open_success(state, window, preserve_forward);
                 Ok(())
             } else {
@@ -573,7 +573,7 @@ pub(crate) fn open_reading_async<F>(
             };
             on_done(result, state, window);
         }
-        ReaderUiLoad::Open(xy_reader_feature::ReaderOpenAction::Load(task)) => {
+        ReaderUiLoad::Open(xy_reader_app::ReaderOpenAction::Load(task)) => {
             state.borrow().tasks.spawn(
                 move || task.run(),
                 move |outcome, state, window| {
@@ -586,7 +586,7 @@ pub(crate) fn open_reading_async<F>(
                         }
                         borrowed.host.reader_mut().finish_open(outcome)
                     };
-                    if matches!(status, xy_reader_feature::ReaderStatus::Ready) {
+                    if matches!(status, xy_reader_app::ReaderStatus::Ready) {
                         finish_open_success(state, window, preserve_forward);
                         on_done(Ok(()), state, window);
                     } else {
@@ -626,7 +626,7 @@ fn dispatch_reader_chapter_task<F>(
     state: &Rc<RefCell<AppState>>,
     _window: &ReaderSliceWindow,
     token: u64,
-    task: xy_reader_feature::ReaderChapterTask,
+    task: xy_reader_app::ReaderChapterTask,
     on_done: F,
 ) where
     F: FnOnce(bool, &Rc<RefCell<AppState>>, &ReaderSliceWindow) + Send + 'static,
@@ -652,7 +652,7 @@ fn finish_page_action(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
     _changed: bool,
-    save_error: Option<xy_reader_core::ReadingError>,
+    save_error: Option<xy_reader_app::ReadingError>,
 ) {
     refresh_after_action(state, window);
     if let Some(error) = save_error {
@@ -713,7 +713,7 @@ fn chapter_turn_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow,
         let mut borrowed = state.borrow_mut();
         if matches!(
             borrowed.host.reader().status(),
-            xy_reader_feature::ReaderStatus::Loading | xy_reader_feature::ReaderStatus::Empty
+            xy_reader_app::ReaderStatus::Loading | xy_reader_app::ReaderStatus::Empty
         ) {
             return;
         }
@@ -1035,7 +1035,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 let mut borrowed = state.borrow_mut();
                 if matches!(
                     borrowed.host.reader().status(),
-                    xy_reader_feature::ReaderStatus::Loading
+                    xy_reader_app::ReaderStatus::Loading
                 ) {
                     return;
                 }

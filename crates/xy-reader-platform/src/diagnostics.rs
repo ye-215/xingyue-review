@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use rusqlite::Connection;
-use xy_reader_core::{DiagnosticSnapshot, DiagnosticsPort, ReadingError};
+use xy_reader_model::{DiagnosticSnapshot, DiagnosticsPort, ReadingError};
 
 use crate::database::SqliteReaderStore;
 

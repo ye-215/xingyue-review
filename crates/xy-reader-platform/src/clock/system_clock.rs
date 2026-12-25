@@ -1,6 +1,6 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use xy_reader_core::Clock;
+use xy_reader_model::Clock;
 
 pub struct SystemClock;
 

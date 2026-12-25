@@ -3,7 +3,7 @@
 //! 表单字段由 Slint 双向绑定维护；Binder 在打开编辑时记录基线，通过比较判断脏状态。
 //! 确认框只记录待执行动作，用户确认后由 Binder 继续执行。
 
-use xy_reader_core::CacheKind;
+use xy_reader_app::CacheKind;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SourceFormBaseline {

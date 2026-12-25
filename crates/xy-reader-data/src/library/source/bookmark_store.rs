@@ -1,4 +1,4 @@
-use xy_reader_core::library::Bookmark;
+use xy_reader_model::library::Bookmark;
 
 use crate::DataError;
 

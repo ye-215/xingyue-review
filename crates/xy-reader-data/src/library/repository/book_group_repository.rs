@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use xy_reader_core::{BookGroup, BookGroupRepository, BookGroupSummary, BookSummary, ReadingError};
+use xy_reader_model::{
+    BookGroup, BookGroupRepository, BookGroupSummary, BookSummary, ReadingError,
+};
 
 use crate::library::source::BookGroupStore;
 use crate::DataError;

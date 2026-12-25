@@ -1,9 +1,9 @@
 #[cfg(test)]
 mod tests {
-    use xy_reader_core::{
+    use xy_reader_data::{BookStore, ChapterStore, ReadingProgressStore};
+    use xy_reader_model::{
         new_entity_id, Book, Chapter, ReadingAnchor, ReadingProgress, SaveProgressOutcome,
     };
-    use xy_reader_data::{BookStore, ChapterStore, ReadingProgressStore};
 
     use crate::SqliteReaderStore;
 
@@ -66,7 +66,7 @@ mod tests {
 
         let path = std::env::temp_dir().join(format!(
             "xy-migration-0011-{}.db",
-            xy_reader_core::new_entity_id()
+            xy_reader_model::new_entity_id()
         ));
         {
             let conn = Connection::open(&path).unwrap();
@@ -160,9 +160,9 @@ mod tests {
     fn daily_stats_follow_local_date_and_rebuild_replaces_legacy_utc_rows() {
         use std::sync::Arc;
 
-        use xy_reader_core::reader::ReadingSession;
-        use xy_reader_core::{FixedOffsetLocalDateProvider, LocalDateProvider};
         use xy_reader_data::{ReaderSettingsStore, ReadingSessionStore};
+        use xy_reader_model::reader::ReadingSession;
+        use xy_reader_model::{FixedOffsetLocalDateProvider, LocalDateProvider};
 
         let store = SqliteReaderStore::open_in_memory_with_local_date_provider(Arc::new(
             FixedOffsetLocalDateProvider::new(480),

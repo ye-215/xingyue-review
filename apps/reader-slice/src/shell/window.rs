@@ -399,7 +399,7 @@ pub(crate) fn install_close_handler(
             let now = borrowed.host.now_ms();
             if matches!(
                 borrowed.host.reader().status(),
-                xy_reader_feature::ReaderStatus::Ready
+                xy_reader_app::ReaderStatus::Ready
             ) {
                 borrowed
                     .host

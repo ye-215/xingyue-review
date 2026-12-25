@@ -3,11 +3,11 @@ use std::sync::{Arc, OnceLock};
 
 use regex::Regex;
 use xy_local::decode_text;
-use xy_reader_core::{
+use xy_reader_data::{ChapterSourceAdapter, DataError, LocalBookStore};
+use xy_reader_model::{
     parse_local_txt_chapter_url, Book, Chapter, LocalTxtChapterDraft, LocalTxtParserPort,
     ParsedLocalTxt, ReadingError,
 };
-use xy_reader_data::{ChapterSourceAdapter, DataError, LocalBookStore};
 
 fn builtin_heading_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();

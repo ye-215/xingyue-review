@@ -9,6 +9,9 @@ mod explore_entry;
 mod explore_source_edit;
 pub mod ports;
 
+/// 源入口置顶排序基数（数据层与用例共享的纯领域常量）。
+pub const SOURCE_PIN_BASE: i64 = -1_000_000_000_000;
+
 pub use explore_book::ExploreBook;
 pub use explore_book_page::ExploreBookPage;
 pub use explore_category::ExploreCategory;

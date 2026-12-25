@@ -1,5 +1,5 @@
 use rusqlite::Row;
-use xy_reader_core::{Book, BookGroup, Chapter, ReadingAnchor, ReadingProgress};
+use xy_reader_model::{Book, BookGroup, Chapter, ReadingAnchor, ReadingProgress};
 
 pub(crate) const BOOK_COLUMNS: &str =
     "id, source_id, source_key, source_name, book_url, toc_url, name, author, \

@@ -27,7 +27,7 @@ fn format_goal_summary(minutes: Option<u32>, words: Option<u32>) -> String {
     }
 }
 
-fn format_goal_progress(progress: Option<&xy_reader_core::GoalProgress>) -> String {
+fn format_goal_progress(progress: Option<&xy_reader_app::GoalProgress>) -> String {
     let Some(progress) = progress else {
         return String::new();
     };
