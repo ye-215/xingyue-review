@@ -40,3 +40,13 @@ compat-scan --dump-api-list > api-list.json      # 导出内置 API 清单（XY-
 - `corpus/`（仓库根）为本地语料与快照工作区，已 `.gitignore`；**只把 manifest 摘要与统计报告副本提交到 `docs/compat/corpus/<snapshot-id>/`**，不提交书源正文。
 - `tools/bin/` 已忽略，不入库。
 - 当前版本：corpus v0.1.0、compat-scan v0.1.0（2026-12-22，S0）。
+## 引擎切片工具（E1，`XY-PLAN-014` / `XY-ENG-002 v1.1`）
+
+| 工具 | 用途 | 命令 |
+|---|---|---|
+| `tools/engine_gate.py` | 引擎切片架构门禁：members 白名单（只允许 5 个新引擎 crate）、新 crate 不依赖旧 `xy-*`、内部依赖矩阵、无 `cfg(target_os)`、新文件 ≤400 行、禁万能文件、旧引擎边只限 `xy-reader-platform`/`xy-reader-host` | `python3 tools/engine_gate.py`（`--json` 机器可读；退出码 0/1） |
+| `tools/engine_fixture.py` | E1 200 源受控夹具（seed `20261225`）：从本地 `corpus/private/unique.json` 确定性抽样，输出脱敏清单 `docs/compat/engine-slice-200/manifest.json`（不含书源正文） | `python3 tools/engine_fixture.py`；校验 `--check` |
+| `tools/engine-bench/` | criterion 基准骨架（独立包，不占 workspace.members）：旧 `xy-rule` 基线 `e1-legacy`，E2 起加 `xy-reader-rule` 对照 | `cargo bench --manifest-path tools/engine-bench/Cargo.toml -- --save-baseline e1-legacy` |
+
+- CI 入口骨架：`.github/workflows/ci.yml`（含 fmt/test/ui_gate/engine_gate/fixture/bench 冒烟；暂无远端，首次启用后以实跑结果回填）。
+- 基线证据：`docs/test/evidence/e1/engine_bench_baseline_20261225.md`、`engine_bench_baseline_e1-legacy.json`。

@@ -1,0 +1,5767 @@
+{
+  "schema_version": 1,
+  "fixture_id": "engine-slice-200",
+  "created_at": "2026-12-25",
+  "seed": 20261225,
+  "source_corpus": "corpus/private/unique.json（本地语料，不入库；正文不入夹具）",
+  "redaction": "只保留 序号/名称/域名/sha256/静态特征/边界标记；不保存规则正文、响应、Cookie、Token、登录数据",
+  "selection": {
+    "method": "forced(jsLib 非空 + 全部 WEBVIEW/JSON) → 分层配额 → 剩余池按 hash 补齐",
+    "quotas": {
+      "STATIC": 60,
+      "JS": 70,
+      "JSON": 7,
+      "ENCODING": 30,
+      "WEBVIEW": 7,
+      "LOGIN": 26
+    },
+    "strata_selected": {
+      "STATIC": 60,
+      "JS": 71,
+      "JSON": 3,
+      "ENCODING": 31,
+      "WEBVIEW": 7,
+      "LOGIN": 28
+    },
+    "strata_corpus": {
+      "STATIC": 1770,
+      "JS": 1208,
+      "JSON": 3,
+      "ENCODING": 989,
+      "WEBVIEW": 7,
+      "LOGIN": 481
+    },
+    "order_key": "sha256(\"<seed>:<hash>\") 升序"
+  },
+  "totals": {
+    "corpus": 4458,
+    "selected": 200,
+    "boundary_b1_corpus": 480,
+    "boundary_b1_selected": 127,
+    "feature_counts": {
+      "has_js": 137,
+      "uses_webview": 7,
+      "needs_login": 28,
+      "cookie_jar": 48,
+      "js_lib": 1,
+      "boundary_b1": 127,
+      "concurrent_rate_nonempty": 0,
+      "encoding": 36,
+      "json_api": 3
+    }
+  },
+  "items": [
+    {
+      "index": 1,
+      "id": "ES-0001",
+      "corpus_index": 479,
+      "hash": "sha256:be7253776b676efe5e0959587270ae719d1dd5b6f5593312d6704739a8922079",
+      "name": "小说大全",
+      "host": "sou.jiaston.com",
+      "stratum": "JSON",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": true,
+        "java_api_count": 2
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "forced"
+      ]
+    },
+    {
+      "index": 2,
+      "id": "ES-0002",
+      "corpus_index": 290,
+      "hash": "sha256:eeb89391100b3ab196182a72455257da536c5751e589c8bb057f5c00d2eedff5",
+      "name": "海棠书屋2",
+      "host": "m.jmshuwu.net",
+      "stratum": "WEBVIEW",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": true,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 5
+      },
+      "boundaries": [
+        "B-8"
+      ],
+      "selected_reason": [
+        "forced"
+      ]
+    },
+    {
+      "index": 3,
+      "id": "ES-0003",
+      "corpus_index": 2583,
+      "hash": "sha256:2c1d30268efaf66609be6694d99b01cba1950a504dc7710ffc61d88f5c9b8a97",
+      "name": "小说大全",
+      "host": "sou.jiaston.com",
+      "stratum": "JSON",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": true,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "forced"
+      ]
+    },
+    {
+      "index": 4,
+      "id": "ES-0004",
+      "corpus_index": 1978,
+      "hash": "sha256:5c95446f7ee8999a7f409e131b38c339671031fdf4304f7bb692afbe864fa069",
+      "name": "武林中文网",
+      "host": "m.50zww.net",
+      "stratum": "WEBVIEW",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "searchUrl"
+        ],
+        "uses_webview": true,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 4
+      },
+      "boundaries": [
+        "B-8"
+      ],
+      "selected_reason": [
+        "forced"
+      ]
+    },
+    {
+      "index": 5,
+      "id": "ES-0005",
+      "corpus_index": 4349,
+      "hash": "sha256:98ffb66dfa4eac99df71f41437b06d7c8d0f51beb7c3c22fbcb0c5114d07a56d",
+      "name": "🚬 秋日蝉鸣",
+      "host": "www.ztgauntong.com",
+      "stratum": "WEBVIEW",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": true,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 6
+      },
+      "boundaries": [
+        "B-8"
+      ],
+      "selected_reason": [
+        "forced"
+      ]
+    },
+    {
+      "index": 6,
+      "id": "ES-0006",
+      "corpus_index": 1945,
+      "hash": "sha256:0191cccbf5953c4b7ab31c8eb3b1f180aaf372671092af8ab99d5dfcf789a8e4",
+      "name": "123读书",
+      "host": "m.123du.vip",
+      "stratum": "WEBVIEW",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleContent",
+          "searchUrl",
+          "exploreUrl"
+        ],
+        "uses_webview": true,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 9
+      },
+      "boundaries": [
+        "B-1",
+        "B-8"
+      ],
+      "selected_reason": [
+        "forced"
+      ]
+    },
+    {
+      "index": 7,
+      "id": "ES-0007",
+      "corpus_index": 1273,
+      "hash": "sha256:628a934bdf026c4118b4ce8759e72055e88829cd960cd57f2d997214f876781a",
+      "name": "奇米动漫",
+      "host": "www.qimiqimi.net",
+      "stratum": "WEBVIEW",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": true,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 2
+      },
+      "boundaries": [
+        "B-8"
+      ],
+      "selected_reason": [
+        "forced"
+      ]
+    },
+    {
+      "index": 8,
+      "id": "ES-0008",
+      "corpus_index": 1744,
+      "hash": "sha256:4422c5b5758a42e791f8ad5b121d4d7f05fa7f8cab946849b93932c5e5a22218",
+      "name": "酷安应用评论",
+      "host": "api.coolapk.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore",
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": true,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 2
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "forced"
+      ]
+    },
+    {
+      "index": 9,
+      "id": "ES-0009",
+      "corpus_index": 94,
+      "hash": "sha256:0ffa0b377bae3aa6e21bf415faaa36c957587aef00fb54ebd22a70923799843f",
+      "name": "🐳有兔听书",
+      "host": "app1.youzibank.com",
+      "stratum": "JSON",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": true,
+        "java_api_count": 1
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "forced"
+      ]
+    },
+    {
+      "index": 10,
+      "id": "ES-0010",
+      "corpus_index": 2919,
+      "hash": "sha256:de463cee328f1cfe63bccb28085731bb10d98a58a73347b807e041f59e483b8c",
+      "name": "我爱电影(搜索+发现)",
+      "host": "www.5imv.com",
+      "stratum": "WEBVIEW",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleContent"
+        ],
+        "uses_webview": true,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-8"
+      ],
+      "selected_reason": [
+        "forced"
+      ]
+    },
+    {
+      "index": 11,
+      "id": "ES-0011",
+      "corpus_index": 2366,
+      "hash": "sha256:65a6d25992b53ef462d26cb4a9344a9821c434bf7373c2d6d636792c05dabac6",
+      "name": "🎉玩吧小说",
+      "host": "m.wanbar.net",
+      "stratum": "WEBVIEW",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": true,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-8"
+      ],
+      "selected_reason": [
+        "forced"
+      ]
+    },
+    {
+      "index": 12,
+      "id": "ES-0012",
+      "corpus_index": 4285,
+      "hash": "sha256:4fa19e0602aaa41434acde6af5e7c8a3f23770930942188195cc63537024c56f",
+      "name": "🎉 云霄阁网",
+      "host": "www.yunxiaoge.net",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 13,
+      "id": "ES-0013",
+      "corpus_index": 591,
+      "hash": "sha256:39681d9a591859849ab5f3b4887699edd2262e65b2b4bff8db0c071235c68d49",
+      "name": "2K小说",
+      "host": "www.2kxs.org",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 14,
+      "id": "ES-0014",
+      "corpus_index": 2481,
+      "hash": "sha256:13cb3e87c3669b4752837c9a50cc6eb55c9b98791dfbcc6099ec66cad04ced5a",
+      "name": "🌸 文墨中文网",
+      "host": "maxreader.net",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 15,
+      "id": "ES-0015",
+      "corpus_index": 4266,
+      "hash": "sha256:44df6062621645aac72573b39779410578a6c34aaf394cb609b28e590dd991be",
+      "name": "言情中文",
+      "host": "www.yqzww.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 16,
+      "id": "ES-0016",
+      "corpus_index": 1113,
+      "hash": "sha256:20794f95c2eb44ea7e827bdbfc43e4bc9832cc88c9f867d160a152a55a76bec4",
+      "name": "💡 科幻小说",
+      "host": "www.kehuan.net.cn",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 17,
+      "id": "ES-0017",
+      "corpus_index": 3212,
+      "hash": "sha256:229893809f28cd69e727ba76bfaff799ebe3cf7aa3b007dc3946821b17917e0e",
+      "name": "笔下文学[x5]",
+      "host": "www.bxwx5.cc",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 18,
+      "id": "ES-0018",
+      "corpus_index": 3047,
+      "hash": "sha256:c2abc9ef527a9ad44502d0773d6744fc8575140de63b331384cca902111b7b2a",
+      "name": "㊕ 宝文吧 #一程1101",
+      "host": "www.baigujing001.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 19,
+      "id": "ES-0019",
+      "corpus_index": 903,
+      "hash": "sha256:8dc49334482a77fd86c8bc266d255c368011ddb76e856c55a5326723a6708604",
+      "name": "大书包小说②",
+      "host": "www.dashubao.net",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 20,
+      "id": "ES-0020",
+      "corpus_index": 3489,
+      "hash": "sha256:8f420beddff7b6134037982120139bc0d2fb0526f136806675e142cafa356deb",
+      "name": "🔰爱书屋",
+      "host": "www.ishuse.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 21,
+      "id": "ES-0021",
+      "corpus_index": 4345,
+      "hash": "sha256:b12f146ab340c77a24379cdabd7850b34269dc4476cbd98ad49a02cc69f2d42f",
+      "name": "顶点小说①",
+      "host": "www.znxdxs.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 22,
+      "id": "ES-0022",
+      "corpus_index": 22,
+      "hash": "sha256:fce2bd69fc97527494380ee92a1d336901d251b16a729b43f4358092ae03f6fb",
+      "name": "追书716",
+      "host": "122.114.191.84",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 23,
+      "id": "ES-0023",
+      "corpus_index": 1854,
+      "hash": "sha256:77a14a6e9c33cf326267a2e5bfb5441e01cadccc3f49811f13265f00b9ae281e",
+      "name": "🚬 第七书",
+      "host": "diqishu.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 24,
+      "id": "ES-0024",
+      "corpus_index": 3836,
+      "hash": "sha256:41a7c3d74138a99f760bb4d81592e737e1aa2aaf5beb13216bfd4b4b3379683a",
+      "name": "🔞 雨枫轩",
+      "host": "www.rain8.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 25,
+      "id": "ES-0025",
+      "corpus_index": 99,
+      "hash": "sha256:37d7655f09b1dc429800b7b79feccb9e2fe6c147cae71dbbce0250ccad873b77",
+      "name": "📻 酷我听书",
+      "host": "baby.kuwo.cn",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 26,
+      "id": "ES-0026",
+      "corpus_index": 2102,
+      "hash": "sha256:51a8e1167c96f034f183217fcb0a23d6cf4e4d0124197d8bdcc86a018f483f50",
+      "name": "七猫小说网",
+      "host": "m.chiyou.cc",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 27,
+      "id": "ES-0027",
+      "corpus_index": 225,
+      "hash": "sha256:c7a63ef26fdf03ab8af76d27d4d3d8e0a3136f1a46603550de7a04a00da8afa6",
+      "name": "🌸 八戒中文",
+      "host": "m.biquka.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 28,
+      "id": "ES-0028",
+      "corpus_index": 1537,
+      "hash": "sha256:a74ab0e8f3c5b6af079ad216de3dceb1cdc31c0a16409838150c377e0fd34c82",
+      "name": "♜仙女文学网 #破冰",
+      "host": "www.xnwxw.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 29,
+      "id": "ES-0029",
+      "corpus_index": 3937,
+      "hash": "sha256:f68d8a545d686e78dea72faba9fb06cd4235b65e5c4625ed7e4bbd31b80670d0",
+      "name": "🎉 搜猫小说",
+      "host": "www.soumal.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 30,
+      "id": "ES-0030",
+      "corpus_index": 1340,
+      "hash": "sha256:9ad280af964e2f7f0bad7f8043ccc013832af98c0d878ee8a0b229e91c305016",
+      "name": "📚 双语小说",
+      "host": "www.shubang.net",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 31,
+      "id": "ES-0031",
+      "corpus_index": 3211,
+      "hash": "sha256:876b45144b10251e4fe503313a991c2461319d492808c549807945efdb3c4354",
+      "name": "笔下文学",
+      "host": "www.bxwx.la",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 32,
+      "id": "ES-0032",
+      "corpus_index": 59,
+      "hash": "sha256:cfed3c64d4748a95af3824a6c22407ca73247e74540e60f684af135aad2f1981",
+      "name": "爱下电子书",
+      "host": "api.aixdzs.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 33,
+      "id": "ES-0033",
+      "corpus_index": 2758,
+      "hash": "sha256:1fa4e65b1174b34b7545064c37ecffeba32d65e92857520f4e5f99c041a2bd87",
+      "name": "1718k文学",
+      "host": "www.1718k.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 34,
+      "id": "ES-0034",
+      "corpus_index": 2908,
+      "hash": "sha256:94197ba928197bd7024303150ad596de2792ad6e8254d35fd897e36b9aba3f72",
+      "name": "Ⓑ 明月中文(需要定期更换搜索地址)",
+      "host": "www.56bok.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 35,
+      "id": "ES-0035",
+      "corpus_index": 1051,
+      "hash": "sha256:40bfbfaba5232d7f96c809b0881f30e09e7b0fd5ea768d94772bdac3b9111073",
+      "name": "💵 话本小说",
+      "host": "www.ihuaben.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 36,
+      "id": "ES-0036",
+      "corpus_index": 2014,
+      "hash": "sha256:d6d11f8ffcbdfbf889614027dcc8dec7309a205e3ecd2240876d2b834de1efff",
+      "name": "🚬 AA阅读",
+      "host": "m.aaread.space",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 37,
+      "id": "ES-0037",
+      "corpus_index": 381,
+      "hash": "sha256:7ed991ab07cd75d9691a84fc2615b27971a6a8202d2aa3970b192cf4e2282a66",
+      "name": "UU小说2",
+      "host": "m.uuxsw8.cc",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 38,
+      "id": "ES-0038",
+      "corpus_index": 1236,
+      "hash": "sha256:93e67c6c476f6e4c2d4f98243d956bb27f01e5ebffa0eaffc65575b7e90e9f89",
+      "name": "🎉笔下文学⑨",
+      "host": "www.nyzyxx.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 39,
+      "id": "ES-0039",
+      "corpus_index": 1719,
+      "hash": "sha256:d826a0a0c3cec868df45bfc74cafcdb7183f889e2ae5c695abfce0f52c7b86cc",
+      "name": "📚99藏书",
+      "host": "99csw.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 40,
+      "id": "ES-0040",
+      "corpus_index": 3129,
+      "hash": "sha256:68da925f178937ad8873611584468afcf70a353418f47d3207bb22d371481760",
+      "name": "快眼小说网[j]",
+      "host": "www.biqugej.net",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 41,
+      "id": "ES-0041",
+      "corpus_index": 2493,
+      "hash": "sha256:f7181424feb87d3f4754b380558ce529221363969d9ef12def58529c6798c18f",
+      "name": "亲亲小说",
+      "host": "mmm.qinqinxsw.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 42,
+      "id": "ES-0042",
+      "corpus_index": 865,
+      "hash": "sha256:8fd2ab31c2cf3dc208b691c13cf13982020b39884751686ca88ca88f97bb6241",
+      "name": "无双小说",
+      "host": "www.buxia.net",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 43,
+      "id": "ES-0043",
+      "corpus_index": 2361,
+      "hash": "sha256:4cfd6bb1d038fdd073a61393b861a33837134f8a80f17f3c666f3871bb66b66e",
+      "name": "桃桃书",
+      "host": "m.ttshu12.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 44,
+      "id": "ES-0044",
+      "corpus_index": 1069,
+      "hash": "sha256:6908b81271552c9809eb4d175181a134b1253223173a3daca2ef4ee594d7471d",
+      "name": "手机TXT小说",
+      "host": "www.ixiatxt.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 45,
+      "id": "ES-0045",
+      "corpus_index": 280,
+      "hash": "sha256:7c7eca4020183431ee47ccef45fc694f2e3d4f37867dcc03102008b668bd313d",
+      "name": "🌸 幻月书院",
+      "host": "m.huanyue1234.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 46,
+      "id": "ES-0046",
+      "corpus_index": 1425,
+      "hash": "sha256:ed1ca8d81f84fa5edd6d52d2dfad25bb85cac5b05f1a8603a294858f17f35350",
+      "name": "溜达小说",
+      "host": "www.txtshuku.org",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 47,
+      "id": "ES-0047",
+      "corpus_index": 2870,
+      "hash": "sha256:750969a94eb1eb245deb58bfe07eec71aa643f4a5bf18acfca1eb0156f92ccbd",
+      "name": "🎉顶点小说⑰",
+      "host": "www.49us.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 48,
+      "id": "ES-0048",
+      "corpus_index": 296,
+      "hash": "sha256:ed786e0042bfdacc8f29ee60855331565538f77dd00f3809247036a56d8c2ea1",
+      "name": "卡夜阁④",
+      "host": "m.kayege.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 49,
+      "id": "ES-0049",
+      "corpus_index": 3368,
+      "hash": "sha256:9c2712eedd9fd39f1526c83218052967a11f08409b095146a47dbec3f45f45dd",
+      "name": "Ⓒ 飞言情",
+      "host": "www.fyq99.net",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 50,
+      "id": "ES-0050",
+      "corpus_index": 284,
+      "hash": "sha256:de4ea122e3caf9f9b83fdf2f244a33d93ba1bd31ac44f1110bd92055a76422b7",
+      "name": "全本小说",
+      "host": "m.iquanben.net",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 51,
+      "id": "ES-0051",
+      "corpus_index": 403,
+      "hash": "sha256:cdacfade286a03b72b5ee2f902297d9c44478ba543c9164efdbcea514b915cfe",
+      "name": "玄幻阁",
+      "host": "m.xuanhuange.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 52,
+      "id": "ES-0052",
+      "corpus_index": 1685,
+      "hash": "sha256:7f6ce7d2eb312a6329d0ef19962310a764316bb12c0a20182c5472644fda3019",
+      "name": "♜ 猪猪书网 #一程",
+      "host": "www.zzs5.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 53,
+      "id": "ES-0053",
+      "corpus_index": 3247,
+      "hash": "sha256:5890352de3dc98263c6717192573ff75ec4390b6cb4481d5e8cce42e11f2cd26",
+      "name": "大文学①",
+      "host": "www.dawenxue.net",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 54,
+      "id": "ES-0054",
+      "corpus_index": 251,
+      "hash": "sha256:91d295562921972c67c3409dc9174b7bffb6d974ca1afa337459eb14e61e3f8d",
+      "name": "🎉 读一读",
+      "host": "m.duyidu.net",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 55,
+      "id": "ES-0055",
+      "corpus_index": 2462,
+      "hash": "sha256:1e3c6b482f64963bfca3f22174a0f5b79a67689ada59f1d0967442f0d6785a85",
+      "name": "🍺 爪机小说",
+      "host": "m.zjsw.org",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 56,
+      "id": "ES-0056",
+      "corpus_index": 884,
+      "hash": "sha256:8385af746323d27cc33e819138e7457703da9d3d9815b737851ce215878057c5",
+      "name": "🎉 鬼吹灯",
+      "host": "www.cxbz958.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 57,
+      "id": "ES-0057",
+      "corpus_index": 807,
+      "hash": "sha256:1b98135aa6018b471d58b5677d7d9adaec77c2411aba1d55fe00c161c1b93706",
+      "name": "笔趣阁[gnet]",
+      "host": "www.biquge5200.net",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 58,
+      "id": "ES-0058",
+      "corpus_index": 2257,
+      "hash": "sha256:1791b82b45175059de1137591bc37b43a1a62f604ac59cfb852de7e5dfca22be",
+      "name": "🔥PO18[分页]",
+      "host": "m.po18.xyz",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 59,
+      "id": "ES-0059",
+      "corpus_index": 3226,
+      "hash": "sha256:b90753384b5156c88e5efed66dd4886798470e1c6a7e383cd45655d047e8dceb",
+      "name": "华文在线",
+      "host": "www.chinesezj.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 60,
+      "id": "ES-0060",
+      "corpus_index": 3289,
+      "hash": "sha256:c507c1495758aa5ddd1d057b292260e8e16e24c776452c5a474863b80c1a0992",
+      "name": "🎈 斗破小说[仅发现]",
+      "host": "www.doupobook.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 61,
+      "id": "ES-0061",
+      "corpus_index": 4047,
+      "hash": "sha256:3d00d8363c377f50c6eef2e7046ec6e8f0d0c14de7e4e9fd8dab6fb22cc7bba6",
+      "name": "笔趣阁⑥",
+      "host": "www.whzh-cw.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 62,
+      "id": "ES-0062",
+      "corpus_index": 3061,
+      "hash": "sha256:26f40ee9b8bad15771c611a2c1ce15296914d217a62c972ddbdba8c670f2023c",
+      "name": "🔞 宝文吧",
+      "host": "www.baowen8.net",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 63,
+      "id": "ES-0063",
+      "corpus_index": 673,
+      "hash": "sha256:5923c497086c7a6a84332809df19b5cf3cfaa96573dd5663afb2e138b7eaccb6",
+      "name": "💗 静芮小说",
+      "host": "www.766665.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 64,
+      "id": "ES-0064",
+      "corpus_index": 1200,
+      "hash": "sha256:450b9c6d709eff4532ceee717506b183a40e2d1c0be2212f49d0e02f77ed97ef",
+      "name": "棉花糖小说",
+      "host": "www.mhtwx.la",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 65,
+      "id": "ES-0065",
+      "corpus_index": 1214,
+      "hash": "sha256:aea78f7fd05e8093b32395ed00f5c900380e2d1533049c58ef02e75f6bd0003c",
+      "name": "乡村小说网",
+      "host": "www.msxs.me",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 66,
+      "id": "ES-0066",
+      "corpus_index": 1123,
+      "hash": "sha256:60f78984d5eaceff959e0064be55cf84acf82c34f965ad593c402b512f58f298",
+      "name": "📚 孔网出版物",
+      "host": "www.kongfz.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 67,
+      "id": "ES-0067",
+      "corpus_index": 2598,
+      "hash": "sha256:e41d06b883b3990b47caaab47c39247d9f629161267dfc955408908ad90ce600",
+      "name": "ハーメルン",
+      "host": "syosetu.org",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 68,
+      "id": "ES-0068",
+      "corpus_index": 1057,
+      "hash": "sha256:352f6d22c7cb08b8bf6b053f1a9d85c9988ecc571c6832715e4c3b86294efbb2",
+      "name": "🎉 蚂蚁阅读",
+      "host": "www.imayitxt.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 69,
+      "id": "ES-0069",
+      "corpus_index": 2410,
+      "hash": "sha256:70e56e802b2aca758a5657bb9b946eed8e62a981507baa696ac174e33df1143b",
+      "name": "小说路上",
+      "host": "m.xs631.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 70,
+      "id": "ES-0070",
+      "corpus_index": 3322,
+      "hash": "sha256:780fc4969187952617ee65891b396e91af0ec1e3f9b1a033715bb9e24a172ece",
+      "name": "读书族",
+      "host": "www.dushuzu.com",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 71,
+      "id": "ES-0071",
+      "corpus_index": 1468,
+      "hash": "sha256:134253e42c5ae39754cfaddf6ed9e747bb4a56c6629c06cca24129be7d47f9a3",
+      "name": "🎉 文桑小说",
+      "host": "www.wlwx.info",
+      "stratum": "STATIC",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "stratum:STATIC"
+      ]
+    },
+    {
+      "index": 72,
+      "id": "ES-0072",
+      "corpus_index": 189,
+      "hash": "sha256:1007b20feabf00ad6bde624a3d3ac0c723d2bfac430d48b19cdc5a6f1d7c6d1d",
+      "name": "六漫画",
+      "host": "m.6mh66.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 73,
+      "id": "ES-0073",
+      "corpus_index": 3493,
+      "hash": "sha256:6765908184325dbaa4e018886fc2dc2901055e690f9e9417be4f269e33e1502d",
+      "name": "圣武书库[阅读]",
+      "host": "www.iswsk.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 74,
+      "id": "ES-0074",
+      "corpus_index": 81,
+      "hash": "sha256:fc0eb3a9eb54ed393c2c2b7f4e3b0ba7112cc9cb9153fd1bb96958d6d5153f31",
+      "name": "米读看书[api]",
+      "host": "api.midukanshu.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 75,
+      "id": "ES-0075",
+      "corpus_index": 3917,
+      "hash": "sha256:071d9800045c7c87209c820b4e7e78bd60830c3021248b5894fa7b0b80488232",
+      "name": "📚 风华文学",
+      "host": "www.shutuwx.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 76,
+      "id": "ES-0076",
+      "corpus_index": 1110,
+      "hash": "sha256:129d3c75235bcec8134655a62a817915e945b75a01f5f73dc00cc6979fedeb84",
+      "name": "🔖努努书坊",
+      "host": "www.kanunu8.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 77,
+      "id": "ES-0077",
+      "corpus_index": 2798,
+      "hash": "sha256:2750612fe9d455f621c2b1b053a423555a22907bae8a148452bf4a19b897b73f",
+      "name": "🌸 天籁小说",
+      "host": "www.23sk.net",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 78,
+      "id": "ES-0078",
+      "corpus_index": 1436,
+      "hash": "sha256:d4b79f9b37372d99032ae1860f34bb816eae388759feb9e4187802c6b4eb0aca",
+      "name": "武道文学",
+      "host": "www.umiwx.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 79,
+      "id": "ES-0079",
+      "corpus_index": 4381,
+      "hash": "sha256:03b9692ba7d6a547fcbbfbce4707dcc88d73ab0f2ea03860ebdb1fdb5578cd55",
+      "name": "天籁小说",
+      "host": "xs.23sk.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 80,
+      "id": "ES-0080",
+      "corpus_index": 1366,
+      "hash": "sha256:e744284a9ab6ffc313e8f4605bfe8dc4d692f67fe8fcc1a09d7f4f00fbb75959",
+      "name": "📓思路客①",
+      "host": "www.siluke.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 81,
+      "id": "ES-0081",
+      "corpus_index": 3981,
+      "hash": "sha256:1215bceadde359bf2ce6fa72fdef968176820dae2bd7d7d3f088757ccbcb57d9",
+      "name": "提莫書屋",
+      "host": "www.timotxt.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 82,
+      "id": "ES-0082",
+      "corpus_index": 1749,
+      "hash": "sha256:d39409a04ecc0ff93efe547aa0dce75ff167ff2ade9fb0f97b1504c48489f18d",
+      "name": "🍄 ｡◕‿◕｡",
+      "host": "api.ipify.org",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 3
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 83,
+      "id": "ES-0083",
+      "corpus_index": 3660,
+      "hash": "sha256:7f0177bb1272544be277d5eb96edc31ac1422449a5bb7dcda5c3d110950ec0e5",
+      "name": "迷了吧",
+      "host": "www.mile8.cc",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 84,
+      "id": "ES-0084",
+      "corpus_index": 3550,
+      "hash": "sha256:40baeacbecaba7b068e024c53ff1e305e225e6a6b3ee81b74fec529ac17ab6ef",
+      "name": "🍺 酷笔记",
+      "host": "www.kubiji.org",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 85,
+      "id": "ES-0085",
+      "corpus_index": 3220,
+      "hash": "sha256:13b4622210912c5ce25c3d472e9184bb07e5a67a3d7e1828479e760124e585a0",
+      "name": "🎉笔趣阁⑨⑧",
+      "host": "www.cbiqu.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 86,
+      "id": "ES-0086",
+      "corpus_index": 95,
+      "hash": "sha256:f19b487e19bbd5a578a0131b3a1fa01bb608aae75cc0f03239aa4c7d30174723",
+      "name": "磨铁中文💰",
+      "host": "app2.motie.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 87,
+      "id": "ES-0087",
+      "corpus_index": 4341,
+      "hash": "sha256:d72aff406d0944ad41182f3d6c82b4466d0ea77fbf1bb432a828bab3b7a8e3f7",
+      "name": "天域小说网⑦",
+      "host": "www.zmccx.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 88,
+      "id": "ES-0088",
+      "corpus_index": 512,
+      "hash": "sha256:9169bbda8c2fae80c742fae7d40e3daf6eda2a4826a3c418371e517eccbd77c5",
+      "name": "🎉 棉花糖网",
+      "host": "wap.mianhuatang.tw",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 89,
+      "id": "ES-0089",
+      "corpus_index": 3690,
+      "hash": "sha256:7a7ce00c9accbef2fb41a2bdc94d707d01ffdc3637db9dfc9fdd3452096a5390",
+      "name": "🗂🙈嘿咻漫画🚩",
+      "host": "www.nvyoumh01.top",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 90,
+      "id": "ES-0090",
+      "corpus_index": 3583,
+      "hash": "sha256:fe025e443392f474de2f3bc2e78e47a89a04f4d4667c47d58cdd4d3008eecf0b",
+      "name": "灵域小说",
+      "host": "www.lingyutxt.net",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 91,
+      "id": "ES-0091",
+      "corpus_index": 3655,
+      "hash": "sha256:813c993485b6b87b04bce316f34f8aa82b6828ec208834213580d6b2a6987670",
+      "name": "秒书屋",
+      "host": "www.miaoshu5.cc",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 92,
+      "id": "ES-0092",
+      "corpus_index": 125,
+      "hash": "sha256:9d2214e1d6c8f4654ffb7413750ef3680c219d010f85715a79ba49c87d31faef",
+      "name": "🔥猫眼看书",
+      "host": "download.maoyankanshu.la",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 93,
+      "id": "ES-0093",
+      "corpus_index": 2556,
+      "hash": "sha256:418b6c6de5cff42c43d4b8c8145e09312576c841fdf53f59214b6b95065cae81",
+      "name": "西宸翡翠",
+      "host": "s.xcfcch.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 5
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 94,
+      "id": "ES-0094",
+      "corpus_index": 3753,
+      "hash": "sha256:033564ec2654517f9eb660bc494a8f20204c403a1b2d772ea15ade2e7637bfca",
+      "name": "起点中文",
+      "host": "www.qdmm.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 95,
+      "id": "ES-0095",
+      "corpus_index": 4079,
+      "hash": "sha256:1e2acc3f0b98fd6524968170f5d6429bdc87bd3ec02dd4798cc2ce805dc10ebc",
+      "name": "33小说网",
+      "host": "www.x33xs.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore",
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 96,
+      "id": "ES-0096",
+      "corpus_index": 688,
+      "hash": "sha256:b3645849d22ddc651980c5d42eec74761cbe797f5fd7b8e387def3c9a7269e09",
+      "name": "🍁 77读书 📥",
+      "host": "www.77shuku.net",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 97,
+      "id": "ES-0097",
+      "corpus_index": 3536,
+      "hash": "sha256:8280b3ff342c6618c03feb2f56b901b58eba0887e7c109a9e5a9eabba5f98dd6",
+      "name": "📚努努书坊",
+      "host": "www.kanunu8.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 98,
+      "id": "ES-0098",
+      "corpus_index": 42,
+      "hash": "sha256:592a17ddb81367dbf8ab858b7f2050296827c50208b0a0ab72561c754c4dc43a",
+      "name": "晋江文学⑤",
+      "host": "android.jjwxc.net",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 99,
+      "id": "ES-0099",
+      "corpus_index": 3970,
+      "hash": "sha256:e7303e51ee5005f73c3b1fef88b899ed7975dc35151b057d32e38d431f193151",
+      "name": "在线全免小说网",
+      "host": "www.tianhuajinshu.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 100,
+      "id": "ES-0100",
+      "corpus_index": 1295,
+      "hash": "sha256:e50937e696206a1e5c932f226dcbc78b530f513536a683ae5efa80a126673e9d",
+      "name": "☘️笔趣阁4☘️",
+      "host": "www.qu-la.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 101,
+      "id": "ES-0101",
+      "corpus_index": 268,
+      "hash": "sha256:f650f462fea067cfa34a1fe559995c1fb58bc54ac436d949d0c814da036b8141",
+      "name": "孤 灯 阁◾️",
+      "host": "m.gudengge.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 102,
+      "id": "ES-0102",
+      "corpus_index": 3012,
+      "hash": "sha256:15e629f768a8be36e58ad771bfd788a3503ac5731219537bc760e5fdd5325d03",
+      "name": "鸟书网",
+      "host": "www.99mk.la",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore",
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 103,
+      "id": "ES-0103",
+      "corpus_index": 2280,
+      "hash": "sha256:d00e0dbbf08f73cc2da395b5cc14c789e7b95778f0d58a5e59868dd7b432c858",
+      "name": "✐ ㊣奇热漫画📱 #Haxc1107",
+      "host": "m.qiremanhua.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo",
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 104,
+      "id": "ES-0104",
+      "corpus_index": 698,
+      "hash": "sha256:5fc52b79c63357e269282adb80d903b435a112924182b51af6ff60bb6c7041d5",
+      "name": "求小说网",
+      "host": "www.81ht.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 105,
+      "id": "ES-0105",
+      "corpus_index": 3928,
+      "hash": "sha256:6b9a56f8b52421dc8d1657467eec2ef5bf79977bd25a4991f01a567c33160b25",
+      "name": "🎉 书趣阁①[仅发现]",
+      "host": "www.sizhicn.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 106,
+      "id": "ES-0106",
+      "corpus_index": 3282,
+      "hash": "sha256:2475256e41b059fd638d63910848d9da633b2e7b36030113a72838e51a236185",
+      "name": "豆瓣读书",
+      "host": "www.douban.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo",
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 107,
+      "id": "ES-0107",
+      "corpus_index": 4301,
+      "hash": "sha256:f498ad133e76addfdf4167c64187fd53f2901f433a143f89b2a31d0553ce91ff",
+      "name": "贼吧网",
+      "host": "www.zei8.me",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 108,
+      "id": "ES-0108",
+      "corpus_index": 904,
+      "hash": "sha256:ee7e11cb3ed54121357b59ea8dc44a818e8276938801241af359a7d4f9859734",
+      "name": "🎉 达文小说",
+      "host": "www.dawensk.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 109,
+      "id": "ES-0109",
+      "corpus_index": 2343,
+      "hash": "sha256:0a89dc1411e5e7b7efab204f21f0d3ab8d675fc0acf7e88628c49a9dfa409d57",
+      "name": "随心看",
+      "host": "m.suixkan.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "searchUrl"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 2
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 110,
+      "id": "ES-0110",
+      "corpus_index": 961,
+      "hash": "sha256:ac604d1cf511d398813ebd89c63e0ed052fb3426ee21d821d512059fd9b4e080",
+      "name": "天下书盟",
+      "host": "www.fbook.net",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 111,
+      "id": "ES-0111",
+      "corpus_index": 365,
+      "hash": "sha256:f4e99c630f683e5ca525e88cd909fa6c1d1f00eab67544f4bcfa0cd8b9ec5236",
+      "name": "🎉 阅友小说",
+      "host": "m.suixkan.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 112,
+      "id": "ES-0112",
+      "corpus_index": 4026,
+      "hash": "sha256:e0a523f0eec9c11c11016f91ced5024313a7fc07b4ade1b451fb3c840fbd729d",
+      "name": "UU看书",
+      "host": "www.uuks.org",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 113,
+      "id": "ES-0113",
+      "corpus_index": 1292,
+      "hash": "sha256:b725daab5bd0ca3f574a9499d566672e8c3056d64bc4ef1465cfb47a7857a04e",
+      "name": "🌸 千千小说②",
+      "host": "www.qqwmx.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore",
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 114,
+      "id": "ES-0114",
+      "corpus_index": 1146,
+      "hash": "sha256:9124760af6f5137cfa34e7b4b696d58a1107bffe952714ac0a3971c3498da737",
+      "name": "⚡️读书阁",
+      "host": "www.lianjianxsw.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleContent",
+          "searchUrl"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 2
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 115,
+      "id": "ES-0115",
+      "corpus_index": 3661,
+      "hash": "sha256:dfd0a4732c7fa4ad9d69c150a279556128c95c153009e1eba9a0a2f979d24052",
+      "name": "🐳猫耳",
+      "host": "www.missevan.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo",
+          "ruleToc",
+          "searchUrl"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 4
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 116,
+      "id": "ES-0116",
+      "corpus_index": 2362,
+      "hash": "sha256:86d7139cfcbaf11fb5759cdb2267ad904f66e403532c42ff68c2236e957703a4",
+      "name": "📓101言情",
+      "host": "m.txt101.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 117,
+      "id": "ES-0117",
+      "corpus_index": 835,
+      "hash": "sha256:de16bb7fcf2d11a5919d3aa9adedd8fe99734a8ca687932795afbab593149579",
+      "name": "🎉 必去小说",
+      "host": "www.biquw.la",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 118,
+      "id": "ES-0118",
+      "corpus_index": 3544,
+      "hash": "sha256:af441005d32d07f891309648911345b0d63a95322c82a731870ac10fe66f6fca",
+      "name": "快读中文",
+      "host": "www.kdzw.net",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 119,
+      "id": "ES-0119",
+      "corpus_index": 73,
+      "hash": "sha256:e8945286ea61e17e3acb931624293eb5773a315fedad2022ed48562af6932cbc",
+      "name": "🍺 猫眼看书",
+      "host": "api.jmlldsc.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 120,
+      "id": "ES-0120",
+      "corpus_index": 3491,
+      "hash": "sha256:95acc2e45dbaa45a4eb9234cb8f41c368a9ec0509125140b78a2c483202fd88a",
+      "name": "圣武书库 下载",
+      "host": "www.iswsk.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 121,
+      "id": "ES-0121",
+      "corpus_index": 2554,
+      "hash": "sha256:92e76f0d7b77c78cf4cc62058675abba70381c1c7da90177d4710951c7f96ff8",
+      "name": "💗 值得阅读",
+      "host": "s.pjxhmy.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 5
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 122,
+      "id": "ES-0122",
+      "corpus_index": 3632,
+      "hash": "sha256:434898716b8a20afd66441f34176093d54c318e4c3b6c8c2f2dfc5c6a1cb5deb",
+      "name": "笔趣阁b25",
+      "host": "www.mayiwxw.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 123,
+      "id": "ES-0123",
+      "corpus_index": 1648,
+      "hash": "sha256:a7b32ae8a225c8c0d7d3fb0f907ab97936d8cd3e6026a184708abf89651c87b7",
+      "name": "笔趣阁zfangchan",
+      "host": "www.zfangchan.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 124,
+      "id": "ES-0124",
+      "corpus_index": 3079,
+      "hash": "sha256:5e9c8d9f614f0046e4ab2c1b4db278f55c402bc28978c51db6fb8bd1fe57acab",
+      "name": "🚬 海棠书房",
+      "host": "www.bijibaba.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 125,
+      "id": "ES-0125",
+      "corpus_index": 2684,
+      "hash": "sha256:e198172e5f53fc7daffa4ffe687cc55ef358f5e7944fbbe0eaca46b409026d59",
+      "name": "天籁小说[sobiquge]",
+      "host": "wap.sobiquge.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 126,
+      "id": "ES-0126",
+      "corpus_index": 1699,
+      "hash": "sha256:5f408e78bc4129e40a27f972fff41ba1430385f3ddb9fb7960d2b8fce5289b26",
+      "name": "🐑知轩藏书",
+      "host": "zxcs.me",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 3
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 127,
+      "id": "ES-0127",
+      "corpus_index": 214,
+      "hash": "sha256:714df92ca7f173345963486cb7f908e81c9abb17f18363dd86958459cf594f55",
+      "name": "🎉 笔奇库",
+      "host": "m.beqiku.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 128,
+      "id": "ES-0128",
+      "corpus_index": 4343,
+      "hash": "sha256:77776db7b611755e0c6cab3064896290ef457e2e550f476f57dbc756fe1b27fa",
+      "name": "+♛+天域小说网 #破冰1130",
+      "host": "www.zmccx.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 129,
+      "id": "ES-0129",
+      "corpus_index": 366,
+      "hash": "sha256:86b4b34a96d6e9c3926ab0c8e438eab8cca924fc0887fa6a4937fe14eabbefbf",
+      "name": "⚡️⚡️阅友小说 #一程",
+      "host": "m.suixkan.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 130,
+      "id": "ES-0130",
+      "corpus_index": 1885,
+      "hash": "sha256:47b864c8b706f12e2c060d3b1a521d9fda78c263561f0ee51fb648f032402cb0",
+      "name": "阅友小说",
+      "host": "goway.reader.yueyouxs.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo",
+          "ruleContent",
+          "searchUrl",
+          "exploreUrl"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 2
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 131,
+      "id": "ES-0131",
+      "corpus_index": 51,
+      "hash": "sha256:f2b3138688712337b0efb9d54033d98bce077f09b048b044bbdbae54306d032a",
+      "name": "铁血读书💰",
+      "host": "androidapi.junshishu.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 2
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 132,
+      "id": "ES-0132",
+      "corpus_index": 850,
+      "hash": "sha256:56da6923341f6c4bfeca09dfd32b2b48bd1edd2a850834b3960b15a7b52a9968",
+      "name": "求书网①",
+      "host": "www.booksos.net",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 133,
+      "id": "ES-0133",
+      "corpus_index": 2108,
+      "hash": "sha256:4408cf380cb7a0b801579c2b6bd46ef4fdbb1087a9ab9a1fc74c669703a4fb65",
+      "name": "🔞 第一版主③",
+      "host": "m.diyibanzhu.store",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 134,
+      "id": "ES-0134",
+      "corpus_index": 3969,
+      "hash": "sha256:43909810ccffff26004466b43d5cb8fa6461646ca75bcf6055e69b0a9d6f8476",
+      "name": "侠客小说",
+      "host": "www.tcknh.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleContent",
+          "exploreUrl"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 135,
+      "id": "ES-0135",
+      "corpus_index": 2327,
+      "hash": "sha256:0a7f00e2edb3948a4129d6fe8d6daca0133cb1f8b7198ce40d0a96a99978894f",
+      "name": "书楼吧",
+      "host": "m.shulouba8.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 136,
+      "id": "ES-0136",
+      "corpus_index": 1622,
+      "hash": "sha256:5c23d9a834357711566d94fc8d58f38666c09057cd919df7f654b5408c4012c7",
+      "name": "亿软网",
+      "host": "www.yruan.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 137,
+      "id": "ES-0137",
+      "corpus_index": 98,
+      "hash": "sha256:43944bf06db8a325c2af3a275e4fd1f6c0676a702590bfc7f7545618494afb0d",
+      "name": "⚡My176",
+      "host": "b.zhuishushenqi.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 138,
+      "id": "ES-0138",
+      "corpus_index": 2774,
+      "hash": "sha256:aa5f3fed764ba2d3224c22e4852abb84c5dd4ab3a82a5756bc7e9b106723d0eb",
+      "name": "🚬 爱巴士",
+      "host": "www.18sbook.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 139,
+      "id": "ES-0139",
+      "corpus_index": 75,
+      "hash": "sha256:939093e8a90507e152c37a1a2d136bf0749be7db9a0d28d3dea837cd8cce112f",
+      "name": "猫眼看书[jxgtzxc]",
+      "host": "api.jxgtzxc.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 140,
+      "id": "ES-0140",
+      "corpus_index": 1177,
+      "hash": "sha256:b4f101dc720454713f7d14fc8251b0de6ebe92fd90d3f96ed441adf4f666ffde",
+      "name": "📚 落霞小说",
+      "host": "www.luoxia.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:JS"
+      ]
+    },
+    {
+      "index": 141,
+      "id": "ES-0141",
+      "corpus_index": 406,
+      "hash": "sha256:326db4e00e45c4ceb5cf5d6237ab93d6f09aef1532e76c2a09723ef999fd8fdd",
+      "name": "31小说网",
+      "host": "m.xx31xs.org-by 黑棱镜",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 142,
+      "id": "ES-0142",
+      "corpus_index": 3340,
+      "hash": "sha256:3f274d9389c86adc69d4b7dc29da43ae1cdeb04124e746bf27a75422e76f18a6",
+      "name": "🚬 烟锁重楼",
+      "host": "www.eyushuwu.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 143,
+      "id": "ES-0143",
+      "corpus_index": 2273,
+      "hash": "sha256:b37c45a51b17e0a3a0799835abbb2f557fd636b1d33f7f3e2c0ebb5a03a424f0",
+      "name": "千夜阁",
+      "host": "m.qianyege.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 144,
+      "id": "ES-0144",
+      "corpus_index": 2265,
+      "hash": "sha256:8fcd4a4e529dd1f8ec22f9a182d25e1c3988bcec23b8fc4ffb50a820774e8228",
+      "name": "👔 日居月诸",
+      "host": "m.po18yu.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 145,
+      "id": "ES-0145",
+      "corpus_index": 250,
+      "hash": "sha256:ef5f7af48ddf2694cf969339c9be3c8a41c64d000ad5e0b74d05a4d2c61c18cf",
+      "name": "读书阁①",
+      "host": "m.dushuge.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 146,
+      "id": "ES-0146",
+      "corpus_index": 1643,
+      "hash": "sha256:b1f7339f400786a556019ddc0675e971af4d8313ea7e09b5479f15441ce86bfe",
+      "name": "歪歪书库",
+      "host": "www.yysk.net",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 147,
+      "id": "ES-0147",
+      "corpus_index": 4295,
+      "hash": "sha256:002d1a5876c6a54d508f4ff9ccc0121199d98e695ad183de3e74e2863f4afa15",
+      "name": "🎋欲望书🎋",
+      "host": "www.yuwangshu.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 148,
+      "id": "ES-0148",
+      "corpus_index": 4294,
+      "hash": "sha256:a28164420a8fed8e3fa4a982e715c7c38d474730e6a0b84fda4dbb06bd2dc005",
+      "name": "🚬 欲望书",
+      "host": "www.yuwangshu.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 149,
+      "id": "ES-0149",
+      "corpus_index": 313,
+      "hash": "sha256:9a68183ed945b84e4f741d02db5c91f3f74b23f01bca2993cd7223715426b420",
+      "name": "玫瑰小说[修复]",
+      "host": "m.meiguixs.net",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 150,
+      "id": "ES-0150",
+      "corpus_index": 2886,
+      "hash": "sha256:d9307e525f549bd905f95e0ece49eba180e2fa64c7001c0c7899204eec1984ad",
+      "name": "笔趣阁①",
+      "host": "www.52bqg.net",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 151,
+      "id": "ES-0151",
+      "corpus_index": 2662,
+      "hash": "sha256:5de4ffb7d1816b9b8d312f5681a34ab00164c4bc73f1d6f2f076785225d1d077",
+      "name": "腐书村",
+      "host": "wap.fushucun.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 152,
+      "id": "ES-0152",
+      "corpus_index": 3224,
+      "hash": "sha256:eb0c70de00c6297c4abd591488946999c3527b26b54e0c11d8d7631e01c3af3b",
+      "name": "超凡小说",
+      "host": "www.chaofanxs.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 153,
+      "id": "ES-0153",
+      "corpus_index": 2526,
+      "hash": "sha256:29f3a8c8a196179b3c078d170a0d71aeebeb0b37394b1fc83b6e08ddf5efcaa5",
+      "name": "🚬 po18⁷",
+      "host": "po18wen.vip",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 154,
+      "id": "ES-0154",
+      "corpus_index": 2219,
+      "hash": "sha256:43ca5efd9f8149511431aaad4c094b5e2b8e92bde8be18e06a5a5bd0e2270cca",
+      "name": "🌸 乐文小说网",
+      "host": "m.lwxs00.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 155,
+      "id": "ES-0155",
+      "corpus_index": 539,
+      "hash": "sha256:8a4c676e60023b9e25de3d6cf5abea0dd7fbedd3f8bc23dc28ce4b2ed19b3dfc",
+      "name": "🚬 NOoneBZ",
+      "host": "www.01bz9999.xyz",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 156,
+      "id": "ES-0156",
+      "corpus_index": 2661,
+      "hash": "sha256:d7c5d4991ade9f4735513e24cec8d0c5cb13f40b87ad1b56f679c518f1f444b8",
+      "name": "🚬 腐书村",
+      "host": "wap.fushucun.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 157,
+      "id": "ES-0157",
+      "corpus_index": 637,
+      "hash": "sha256:e1071fc535171529626a17eece06fc0ddbb2cb27a17069c9e6f93effdbf1f217",
+      "name": "💠 悟空小说",
+      "host": "www.548xs.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 158,
+      "id": "ES-0158",
+      "corpus_index": 3031,
+      "hash": "sha256:da126c7efd39735f045fbf891988adc3b45289ea8a6b891b1e257c452fbbf1c2",
+      "name": "爱去小说",
+      "host": "www.aiquxs.org",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 159,
+      "id": "ES-0159",
+      "corpus_index": 3948,
+      "hash": "sha256:056982afcef820be1e3943c4e7ad0b2075459c721f0c4505c4e937a2e6ed3893",
+      "name": "思路文学",
+      "host": "www.sunsilu.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 160,
+      "id": "ES-0160",
+      "corpus_index": 405,
+      "hash": "sha256:6255c649f5cf2fc40ad7b5a3579b0a722db811ff1590b6e8af3d75164602e865",
+      "name": "31小说网",
+      "host": "m.xx31xs.org-by dark",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 161,
+      "id": "ES-0161",
+      "corpus_index": 3341,
+      "hash": "sha256:f8170a410d5e6f17dfc77d4feefd2b2d24486753c31c3c5552496d18e9bd3b14",
+      "name": "🔖烟锁重楼",
+      "host": "www.eyushuwu.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 162,
+      "id": "ES-0162",
+      "corpus_index": 2948,
+      "hash": "sha256:f52178ec4118c1aa52e44570cf127b9ef927428a656a54beb1136b3f34339d31",
+      "name": "六鸥小说",
+      "host": "www.6oxs.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 163,
+      "id": "ES-0163",
+      "corpus_index": 2130,
+      "hash": "sha256:020615fdc778c43de6666f83aeb028ce2f0dbdbf357151d033720685429311dd",
+      "name": "📓番茄中文",
+      "host": "m.fqzw.net",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 164,
+      "id": "ES-0164",
+      "corpus_index": 3979,
+      "hash": "sha256:3145257e0ecd7ec2e951f1b5e7db24839aab52b12f7e6e847e5159ac6e91cedf",
+      "name": "🎉天翼文学②",
+      "host": "www.tianyibook.la",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 165,
+      "id": "ES-0165",
+      "corpus_index": 2228,
+      "hash": "sha256:78a2b1fa0df3cc1d2d9e0097df36a4f11e344208dc46414d7f4db80ba6e5a7f2",
+      "name": "📚 妙笔书阁",
+      "host": "m.mbgbook.com",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 166,
+      "id": "ES-0166",
+      "corpus_index": 1952,
+      "hash": "sha256:340d0b1cfa02dc2c605775408284b76eecdbde4f4cdaf545b1af8bd4b111612f",
+      "name": "📚 笔趣阁①",
+      "host": "m.1bqg.net",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleContent",
+          "searchUrl"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 167,
+      "id": "ES-0167",
+      "corpus_index": 3003,
+      "hash": "sha256:46702f7c072f2b750dd6d19d5a06c60e5bd7c07aa8d1e4924dc7f34006913b1d",
+      "name": "🌐 就去看网",
+      "host": "www.97k.cc",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 6
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 168,
+      "id": "ES-0168",
+      "corpus_index": 3823,
+      "hash": "sha256:9424f6e2899e98e46083b1f91a466bed9cf0f57f42feb681bca56f46475d5c9b",
+      "name": "🎉全本小说⑨",
+      "host": "www.quanben.la",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 169,
+      "id": "ES-0169",
+      "corpus_index": 2938,
+      "hash": "sha256:e78909230ccead1330377af4349e399d0c34ccff074a069ddf420488f8602592",
+      "name": "🍺 69书啦",
+      "host": "www.69shu.la",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 170,
+      "id": "ES-0170",
+      "corpus_index": 2880,
+      "hash": "sha256:b76a51f9137bf2cc03db2be664515c24e74e1afaedaac8733df1ed7216862fdd",
+      "name": "5200小说",
+      "host": "www.5200.net",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:ENCODING"
+      ]
+    },
+    {
+      "index": 171,
+      "id": "ES-0171",
+      "corpus_index": 3435,
+      "hash": "sha256:759bf7a2723181f1a658a4c9a78d87b2a534e0785f846ad03dc806416eb05d5a",
+      "name": "🚬 海棠文学",
+      "host": "www.htlvbooks.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 3
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 172,
+      "id": "ES-0172",
+      "corpus_index": 1866,
+      "hash": "sha256:9649993acb7b01bfebebfffa72147b856a572525c905d7e2922ed919fa16e6aa",
+      "name": "💵 海棠文学",
+      "host": "ebook.lmbooks.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 3
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 173,
+      "id": "ES-0173",
+      "corpus_index": 3414,
+      "hash": "sha256:20ebf15ce5c7be9cb6587bd8ea0bacc9f96fab7f5e87a869361297a74d2cda04",
+      "name": "㊣黑岩阅读 #破冰1101",
+      "host": "www.heiyan.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 174,
+      "id": "ES-0174",
+      "corpus_index": 2764,
+      "hash": "sha256:e2d71dc5e7b7be8a4da17340db9b5351cafcfe953b8010747ee5a5753baa7ca8",
+      "name": "㊣17k小说 #破冰1101",
+      "host": "www.17k.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 175,
+      "id": "ES-0175",
+      "corpus_index": 2510,
+      "hash": "sha256:6c648162bf577baa145bbccadcd52a75783e7eec1c7a39130267e0435460e303",
+      "name": "📖Lofter（源url不同不覆盖以前的，方便把自己的发现规则粘贴进这个新的）",
+      "host": "newsmiss.lofter.com1",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent",
+          "searchUrl"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 5
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 176,
+      "id": "ES-0176",
+      "corpus_index": 1785,
+      "hash": "sha256:99c1617a0234d9a2b464578dd09c62846794ec47b52c3c1e9ed11d8b3f009a70",
+      "name": "🌟 番茄小说",
+      "host": "api5-normal-lf.fqnovel.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 2
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 177,
+      "id": "ES-0177",
+      "corpus_index": 2629,
+      "hash": "sha256:b6b32ac58cbc1ed81cf03e7501d2738232be4a48d8acdd012279b63a9013a95f",
+      "name": "黑岩小说②[w2]",
+      "host": "w2.heiyan.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 178,
+      "id": "ES-0178",
+      "corpus_index": 2175,
+      "hash": "sha256:90aae7ce02b41ea9aa8f9674686be43d9191b63cc4fa78a4f966f7875b3cb687",
+      "name": "晋江[m]",
+      "host": "m.jjwxc.net",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent",
+          "searchUrl",
+          "exploreUrl"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 5
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 179,
+      "id": "ES-0179",
+      "corpus_index": 1089,
+      "hash": "sha256:c328c9ad1eb112041e297297d57140e466695c3429a62f1764ba37d14fb342c9",
+      "name": "🔰晋江文学",
+      "host": "www.jjwxc.net",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 180,
+      "id": "ES-0180",
+      "corpus_index": 2766,
+      "hash": "sha256:5d60b21cb4e7a819696998145507f94c3a9ca2dd8715516cc4e1b31727fd7ae1",
+      "name": "㊣17k小说 #破冰",
+      "host": "www.17k.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 181,
+      "id": "ES-0181",
+      "corpus_index": 716,
+      "hash": "sha256:5d527fb1731dfd1b3d895f0ed45cc284bbb0ff8130ca1e744023873e1a49e392",
+      "name": "八极漫画",
+      "host": "www.8jj.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 182,
+      "id": "ES-0182",
+      "corpus_index": 2388,
+      "hash": "sha256:2e55da587eb6988a6d44f0d225f097e2a1584e13897605303972e86e05df1db1",
+      "name": "新笔趣阁o",
+      "host": "m.xbiqugeo.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 183,
+      "id": "ES-0183",
+      "corpus_index": 2986,
+      "hash": "sha256:fd124121cfe3072d0341724104336f1b6d17d05bd64784cae5303ccfea0af45c",
+      "name": "22中文",
+      "host": "www.899zw.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 184,
+      "id": "ES-0184",
+      "corpus_index": 3417,
+      "hash": "sha256:9046fd763cb39e4a49a05c31ffaccdcc692df2b7df5f460cf1f1497247037fb1",
+      "name": "㊣ 黑岩阅读 #一程",
+      "host": "www.heiyan.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 185,
+      "id": "ES-0185",
+      "corpus_index": 663,
+      "hash": "sha256:da7055954e5b4c2c948207fa6b2bcbcca4e083f712567b75c92af97c4b49f00a",
+      "name": "6月小说",
+      "host": "www.6yxs.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 186,
+      "id": "ES-0186",
+      "corpus_index": 2494,
+      "hash": "sha256:9dc6b59a370184d55edef81ce135c5227b47a170812cf1ebdc779800005d6b38",
+      "name": "💵 火星小说",
+      "host": "mobile.hotread.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 187,
+      "id": "ES-0187",
+      "corpus_index": 1501,
+      "hash": "sha256:8d82619a984f1d575a2ce349d3a97577e8959c7abdec744bab697a01d8f26507",
+      "name": "㊣✾ 香网 #一程",
+      "host": "www.xiang5.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleBookInfo"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 188,
+      "id": "ES-0188",
+      "corpus_index": 3133,
+      "hash": "sha256:c34f71f09247c1da660ad848aaed87d6c80f5d9449402bff57621a5ef7628918",
+      "name": "🍁笔趣阁⑧⓪",
+      "host": "www.biquges.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 189,
+      "id": "ES-0189",
+      "corpus_index": 1384,
+      "hash": "sha256:98d1fc09bbf50bf00bf296fdf5a90e8d78549e381bf52949c831dbb7e645ffa4",
+      "name": "塔读文学",
+      "host": "www.tadu.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 190,
+      "id": "ES-0190",
+      "corpus_index": 3415,
+      "hash": "sha256:c772ac5e7b037a492e39db5f21f433754ce18a1d3b51a6184daa7860a6ddbd4f",
+      "name": "㊣ 黑岩阅读 #一程1101",
+      "host": "www.heiyan.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 191,
+      "id": "ES-0191",
+      "corpus_index": 3413,
+      "hash": "sha256:6dff43ec83ffda83e19f19024c05491409018e4aa1fd0a1800125226fb5778aa",
+      "name": "黑岩阅读",
+      "host": "www.heiyan.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 192,
+      "id": "ES-0192",
+      "corpus_index": 2836,
+      "hash": "sha256:c324b9b135ad1d11e44dd0017f5840715f9a7ce564e557735d45e0cf2bbe3c16",
+      "name": "31小说网",
+      "host": "www.31xs.net",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 193,
+      "id": "ES-0193",
+      "corpus_index": 34,
+      "hash": "sha256:bae85ba05f9f263abb6293ebe720d0ca577a393f970260368fd981f2db7ec519",
+      "name": "5SING1",
+      "host": "5sing.kugou.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleExplore",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 194,
+      "id": "ES-0194",
+      "corpus_index": 2626,
+      "hash": "sha256:0883c3d3b62ef08e83bb9da4197e06e24d0b3ac0780e3781bdb5b2e9768aa992",
+      "name": "🎻哔哩轻文",
+      "host": "w.linovelib.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent",
+          "searchUrl"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 2
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 195,
+      "id": "ES-0195",
+      "corpus_index": 4253,
+      "hash": "sha256:5067b99e9195ffa495f274d3bc6837342b9b8506df0fdfa21f13c99fc0b97d8a",
+      "name": "优书网",
+      "host": "www.yousuu.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch",
+          "ruleBookInfo",
+          "ruleToc",
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 3
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 196,
+      "id": "ES-0196",
+      "corpus_index": 4391,
+      "hash": "sha256:15c2f0a7ead89e11c2ac03384f2e21ad90a8b23bd4701093eb80f3e94f0a88c7",
+      "name": "易读",
+      "host": "yidubk.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleToc"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [
+        "B-1"
+      ],
+      "selected_reason": [
+        "stratum:LOGIN"
+      ]
+    },
+    {
+      "index": 197,
+      "id": "ES-0197",
+      "corpus_index": 2518,
+      "hash": "sha256:1e2edb79952d35d96a65996a3493b85041f8849dd0171a98b19825b5798d1e90",
+      "name": "番茄怀旧",
+      "host": "novel.snssdk.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": true,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "fill"
+      ]
+    },
+    {
+      "index": 198,
+      "id": "ES-0198",
+      "corpus_index": 2432,
+      "hash": "sha256:338f1f72f3ccbae692ad8a794317352608510225e684e3fe54c0649b5cc28b71",
+      "name": "一品小说",
+      "host": "m.ypxxs.com",
+      "stratum": "LOGIN",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleContent"
+        ],
+        "uses_webview": false,
+        "needs_login": true,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "fill"
+      ]
+    },
+    {
+      "index": 199,
+      "id": "ES-0199",
+      "corpus_index": 3708,
+      "hash": "sha256:47cb77bd7d2cb8846ce300f79c5d939fd93652c4df6afdb2f62a7d3886e6846f",
+      "name": "👍 飘天中文网",
+      "host": "www.piaotianzw.com-by dark",
+      "stratum": "ENCODING",
+      "features": {
+        "has_js": false,
+        "js_fields": [],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": true,
+        "json_api": false,
+        "java_api_count": 0
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "fill"
+      ]
+    },
+    {
+      "index": 200,
+      "id": "ES-0200",
+      "corpus_index": 3437,
+      "hash": "sha256:2dd6fed4079a222ba71008f81bab4861e6719ddbce7756800b48ea88136743b7",
+      "name": "📚坏蛋1234",
+      "host": "www.huaidan1234.com",
+      "stratum": "JS",
+      "features": {
+        "has_js": true,
+        "js_fields": [
+          "ruleSearch"
+        ],
+        "uses_webview": false,
+        "needs_login": false,
+        "cookie_jar": false,
+        "js_lib": false,
+        "concurrent_rate": "",
+        "encoding": false,
+        "json_api": false,
+        "java_api_count": 1
+      },
+      "boundaries": [],
+      "selected_reason": [
+        "fill"
+      ]
+    }
+  ],
+  "verify": {
+    "checker": "python3 tools/engine_fixture.py --check",
+    "match_rule": "按 hash 在 corpus/private/unique.json 中反查原始书源（只本地持有）"
+  }
+}

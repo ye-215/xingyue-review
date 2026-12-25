@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-25",
+  "baseline": "e1-legacy",
+  "criterion": "0.5",
+  "command": "cargo bench --manifest-path tools/engine-bench/Cargo.toml -- --save-baseline e1-legacy",
+  "env": {
+    "os": "Linux 6.6.95.bck.4-rc6-amd64 x86_64",
+    "rustc": "1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "source": "tools/engine-bench/benches/engine_baseline.rs（旧 xy-rule 静态规则；合成 HTML/JSON，无真实站点数据）",
+  "rows": [
+    {
+      "group": "rule_eval_legacy",
+      "bench": "json_list_200_items",
+      "median_ns": 181194,
+      "ci_low_ns": 180771,
+      "ci_high_ns": 181522,
+      "mean_ns": 181625
+    },
+    {
+      "group": "rule_eval_legacy",
+      "bench": "static_content_extract_120_paras",
+      "median_ns": 219150,
+      "ci_low_ns": 217645,
+      "ci_high_ns": 220859,
+      "mean_ns": 222911
+    },
+    {
+      "group": "rule_eval_legacy",
+      "bench": "static_content_replace_chain",
+      "median_ns": 223185,
+      "ci_low_ns": 221548,
+      "ci_high_ns": 224480,
+      "mean_ns": 227713
+    },
+    {
+      "group": "rule_eval_legacy",
+      "bench": "static_css_field_list_200",
+      "median_ns": 12755571,
+      "ci_low_ns": 12714492,
+      "ci_high_ns": 12834136,
+      "mean_ns": 12827349
+    },
+    {
+      "group": "rule_eval_legacy",
+      "bench": "static_css_field_on_list_item",
+      "median_ns": 66000,
+      "ci_low_ns": 65348,
+      "ci_high_ns": 66597,
+      "mean_ns": 66295
+    },
+    {
+      "group": "rule_eval_legacy",
+      "bench": "static_css_list_200_items",
+      "median_ns": 989160,
+      "ci_low_ns": 986475,
+      "ci_high_ns": 996230,
+      "mean_ns": 992371
+    },
+    {
+      "group": "rule_eval_legacy",
+      "bench": "template_basic",
+      "median_ns": 2760,
+      "ci_low_ns": 2746,
+      "ci_high_ns": 2785,
+      "mean_ns": 2963
+    }
+  ]
+}

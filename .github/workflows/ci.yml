@@ -1,0 +1,42 @@
+name: ci
+
+# E1 引擎切片基线与 XY-PLAN-009 R-5 的 CI 入口骨架。
+# 说明：本地仓库尚无远端 GitHub 配置（2026-12-25），本文件只做等价命令清单；
+# 首次启用 CI 后须以实际运行结果回填（未跑不得写“已由 CI 验证”）。
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  fmt-test-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+          components: rustfmt
+      - name: 根 workspace fmt + test
+        run: |
+          cargo fmt --all -- --check
+          cargo test --workspace
+      - name: 独立 UI 切片 fmt/build/test
+        run: |
+          cd apps/reader-slice
+          cargo fmt -- --check
+          cargo build
+          cargo test
+      - name: UI 边界门禁（W1-R2）
+        run: python3 tools/ui_gate.py
+      - name: 引擎切片架构门禁（E1）
+        run: python3 tools/engine_gate.py
+      - name: 200 源夹具校验（仅本地持有 corpus 时执行；CI 无私有语料则跳过）
+        run: |
+          if [ -f corpus/private/unique.json ]; then
+            python3 tools/engine_fixture.py --check
+          else
+            echo "skip: corpus/private/unique.json 不入库，夹具校验仅在本地/带语料的环境执行"
+          fi
+      - name: 引擎基准骨架编译与冒烟（criterion --test）
+        run: cargo bench --manifest-path tools/engine-bench/Cargo.toml -- --test
