@@ -2,6 +2,7 @@
 
 mod js_bridge;
 mod js_evaluator;
+mod source_cache;
 
 pub use crate::cache::ports::CacheRepository;
 pub use crate::dictionary::ports::DictionaryRepository;
@@ -35,3 +36,4 @@ pub use js_bridge::{
     RuleBridge, RuleContentKind, RuleEvalRequest, RuleItem,
 };
 pub use js_evaluator::{BoxFuture, JsEvalRequest, JsEvalResponse, JsEvaluator};
+pub use source_cache::{MemorySourceCache, SourceCache};
