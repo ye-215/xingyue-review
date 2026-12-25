@@ -1,0 +1,54 @@
+# M5-3 存储与平台收口验收摘要（2026-12-26）
+
+- 被测提交：`618605f`（`refactor(engine): M5-3 收口 store 存储层并清理平台与迁移词典/订阅执行器`）
+- 归档 tag：`archive-e6-m5-3-reader-data-and-platform^{}` = `bab8100`（旧 `xy-reader-data`/platform 旧实现删除前最后提交）
+- 干净 worktree：`/tmp/xy-m5-3-clean`（detached `618605f`；`git status --short` 0 行；仅复制 ignored `corpus/private/unique.json` 供夹具校验）
+- 环境：Linux x86_64 / 2 核 / `rustc 1.100.1` / `cargo 1.100.1`
+- 临时日志对应：`m5_3_root_test_clean_20261226.log`、`m5_3_slice_build_20261226.log`、`m5_3_slice_test_20261226.log`、`m5_3_clean_status_20261226.txt`（均自 `/tmp/m5_3_*` 原样复制）
+
+## 根 workspace 测试
+
+命令：`CARGO_TARGET_DIR=/home/user/.cache/xy-m5-target cargo test --workspace`
+
+- 退出码：0（`ROOT_TEST_RC=0`）
+- test-result 目标数：**102**
+- 汇总：**436 passed / 0 failed / 0 ignored**
+- 编译 `error:` 行数：0
+- 说明：测试构建存在既有测试辅助代码/未用导入 warning（如 test-support 测试辅助方法与 `a_source_ready.rs` 未用导入），无新增编译错误；切片 `cargo build` 为 0 warning（见下）。
+
+## 切片测试与构建
+
+命令：`cd apps/reader-slice && CARGO_TARGET_DIR=/home/user/.cache/xy-slice-target cargo test`
+
+- 退出码：0（`SLICE_TEST_RC=0`）
+- 汇总：**18 passed / 0 failed / 0 ignored**
+
+命令：`cd apps/reader-slice && CARGO_TARGET_DIR=/home/user/.cache/xy-slice-target cargo build`
+
+- 退出码：0（`SLICE_BUILD_RC=0`）
+- `warning:` 行数：**0**
+
+## 格式检查
+
+- `cargo fmt --all -- --check`：退出码 0
+- `cd apps/reader-slice && cargo fmt -- --check`：退出码 0
+
+## 门禁与边界
+
+- `python3 tools/engine_gate.py --json`：版本 **v1.3**，members=**21**，errors=0，warnings=0；engine crates=model/rule/js/net/source/store
+  - `xy-reader-model` 100 files / max 282
+  - `xy-reader-rule` 34 files / max 400
+  - `xy-reader-js` 25 files / max 323
+  - `xy-reader-net` 27 files / max 303
+  - `xy-reader-source` 29 files / max 378
+  - `xy-reader-store` 95 files / max 508（迁移旧文件 `explore/repository.rs` 508、`database/stores/book_group_store.rs` 444 纳棘轮，不增长）
+- `cargo tree -p xy-reader-app --edges normal`：内部仅 `xy-reader-app` + `xy-reader-model`
+- `cargo tree -p xy-reader-platform --edges normal`：内部仅 `xy-reader-platform` + `xy-reader-model`
+- `cargo tree -p xy-reader-store --edges normal`：内部仅 `xy-reader-store` + `xy-reader-model`（`compat-ports` 可选 feature 未启用；启用时带 `xy-text`/`xy-local` 过渡）
+- `python3 tools/ui_gate.py`：`app.slint=686 行；errors=0 warnings=0`
+- UI 哈希：`25/25 OK`
+- `python3 tools/engine_fixture.py --check`：`OK：200 条夹具与重算一致，b1=127`
+- schema：`crates/xy-reader-store/src/database/migrations/` 含 `0001`～`0011` 共 11 个 SQL + `mod.rs`；`bab8100` 平台旧路径与 HEAD store 新路径逐文件 blob 哈希一致（differences=0）；无 `0012+`
+- UI/layout 零 diff：`git diff --name-only bab8100..HEAD -- apps/reader-slice/ui apps/reader-slice/src/layout.rs` 输出 0 行；`app.slint=686`
+- 旧 `xy-reader-data`：已移出根 members，根 `Cargo.toml` 不再列 `xy-reader-(data|core|feature|host)`
+- 归档 tag：`archive-e6-m5-3-reader-data-and-platform^{}` = `bab8100`

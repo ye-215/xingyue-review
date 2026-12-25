@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-003 |
-| 版本 | v1.5（§2.12 含 VS-16～VS-21、真实源端口、引擎切片错误契约与 M5-2 应用层载体注记；§2.13 新基线 UI 契约；Phase 1a 旧基线保留） |
+| 版本 | v1.5（§2.12 含 VS-16～VS-21、真实源端口、引擎切片错误契约与 M5-2/M5-3 载体注记；§2.13 新基线 UI 契约；Phase 1a 旧基线保留） |
 | 状态 | 评审中（§1–§2.11 为 Phase 1a 旧基线；§2.12 起为新基线契约；§2.13 为新基线 UI 契约） |
 | 关联 | XY-ARCH-005 v1.2、XY-ARCH-007 v1.3、XY-ARCH-008 v1.0、XY-ARCH-010 v1.1、XY-ARCH-011 v1.1、XY-DESIGN-003 v0.4、XY-DESIGN-004 v1.2、XY-DESIGN-005 v1.0、XY-SPEC-005 v0.2、XY-SPEC-007 v2.1、XY-ADR-0012、XY-ADR-0013、XY-PLAN-006 v1.1、XY-PLAN-008 v1.0、XY-PLAN-013 v1.0（补充 2）、XY-PLAN-014 v1.0；保留 Phase 1a 关联 |
 
@@ -425,6 +425,8 @@ pub struct ReaderViewModel { // 纯数据、可序列化；另有 ReaderViewMode
 
 > 说明：`§2.1–§2.11` 记录 Phase 1a（`xy-*` + 旧 `apps/android`）的已冻结契约，保留备查；本小节同步新基线端口与用例清单，不跨层暴露 SQL/路径/HTTP 类型。**M5-2 应用层载体注记（2026-12-26，`XY-IMPL-038`）**：原 `xy-reader-core` 剩余用例、`xy-reader-feature`、`xy-reader-host` 已合并为 `crates/xy-reader-app`（简称“应用层/Core 用例载体”），其默认正常依赖只允许 `xy-reader-model`（模型/端口/错误）；`xy-reader-data`/`xy-reader-platform` 继续实现端口并改为依赖 `xy-reader-model`；具体存储/平台/新引擎实现由壳层组合根 `apps/reader-slice/src/composition/` 经 `ReaderAppParts` 注入应用层。本小节历史行中的 `xy-reader-core`/`xy-reader-feature`/`xy-reader-host` 名称按该映射理解，旧三 crate 已归档 tag `archive-e6-m5-2-core-feature-host`@`89eb312`；端口/用例语义与 UI 契约不变。
 
+> **M5-3 存储/平台与执行器载体注记（2026-12-26，`XY-IMPL-039`，`618605f`）**：原 `xy-reader-data` 与 `xy-reader-platform` 的 DB/备份/blob/诊断实现已合并为 **`crates/xy-reader-store`**（默认只依赖 `xy-reader-model`；`compat-ports` 可选 feature 过渡承接 `TextChapterLayout`/`LayoutOptions`/`LocalTxtParser`/`LocalTxtFileSource`，M5-4 迁出至 `xy-reader-text/local` 后删除）；`SqliteReaderStore`/`FileBlobStore`/`FileBackupArchive`/`DiagnosticService` 等实现与导出迁至 store，schema 仍 v11、迁移 `0001`～`0011` 字节不变、无 `0012+`。`xy-reader-platform` 只保留 `clock/local_date/system_theme`、`lifecycle.rs`（`Lifecycle` 驱动 `xy-reader-model::AppScope` 启停/取消）与 `browser/` 降级占位（不引入 WebView、不实现 L2），删除 `source_bridge/` 与旧 `xy-*` 依赖。`DictionaryRuleExecutor` 端口上移 `xy-reader-model`；真实词典执行器改为 `xy-reader-rule::RealDictionaryExecutor`（`HttpFetcher`+可选 `JsPool` 注入），真实订阅解析/抓取改为 `xy-reader-net::feed::RealFeedFetch`（`NetHttpFetcher::fetch_net` + RSS 2.0/Atom 1.0/RDF/OPML 解析）；`LegacySourceDiscovery`/`LegacyChapterSource` 仅留存 `xy-reader-app/test-support` 的回退对照 `legacy_bridge`，生产壳层组合根只装配 Native，M5-5 删除旧实现。本小节历史行中的 `xy-reader-data`/`source_bridge`/旧 `xy-*` 执行器名称按该映射理解；端口语义、`ReadingError`/`SourceFailure`/`DataError` 契约与 UI 契约不变。
+
 **Core 端口（`Send + Sync`，由 Data/Platform 适配实现）**
 
 | 端口 | 归属域 | 能力边界 |
@@ -673,3 +675,4 @@ pub enum XyError {
 | 2026-12-25 | v1.4（补充） | 真实源接入准备 P2b 契约同步：§2.12 更新 Platform `source_bridge` 生产路径注入 `QuickJsEvaluator`（3s/64MB、每任务隔离 Runtime、`@js:` 全阶段执行、异常→`Script`、取消中断规则钩子内 JS、外层超时/取消优先）；依赖 allowlist 增加 `xy-js`；Host/UI 接线仍留 P3 |
 | 2026-12-25 | v1.5（引擎切片 E1） | 冲4：§2.12 增“引擎切片错误与失败契约”——`SourceErrorKind` 10 类（新增 `Challenge`/`RateLimited`）、`SourceFailure.user_message`（UI 文案单一来源）、`ChallengeKind`、重试口径（`Challenge` 不重试不计源失败、`RateLimited` 可退避计失败、传输层连接重置仍 `Network`）、穷尽 `match` 与 UI 不硬编码文案；冲7：§7 待定项指向 `XY-ADR-0012` 实施时点；关联文档升版；v1.4 移入归档区 |
 | 2026-12-26 | v1.5（补充） | M5-2 应用层合并契约同步（`XY-IMPL-038`）：§2.12 标题与载体注记更新为 `crates/xy-reader-app`（原 `xy-reader-core` 剩余用例 + `xy-reader-feature` + `xy-reader-host` 合并，默认依赖仅 `xy-reader-model`；`data/platform` 依赖 model 端口；组合根归壳层 `apps/reader-slice/src/composition/` 经 `ReaderAppParts` 注入）；同步“分层与调用约束”中的 Core/Data/Host 职责与 UI 调用边界；§2.13 标题、映射注记与归属表改为 `xy-reader-app`；端口/用例/UI 契约语义不变，不改 UI 原则/页面/路由 |
+| 2026-12-26 | v1.5（补充） | M5-3 存储/平台与执行器载体注记（`XY-IMPL-039`，`618605f`）：§2.12 增 M5-3 注记——`xy-reader-store` 承接原 data+platform DB/备份/诊断、schema v11 无新迁移；platform 去 `source_bridge/` + `lifecycle.rs`/`browser/` 占位、仅系统能力；`DictionaryRuleExecutor` 上移 model、`RealDictionaryExecutor` 迁 `xy-reader-rule`、`RealFeedFetch`/RSS/OPML 迁 `xy-reader-net::feed`；Legacy 仅 app `test-support` 回退对照；端口/错误/UI 契约不变 |

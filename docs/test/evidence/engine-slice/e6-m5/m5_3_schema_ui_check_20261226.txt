@@ -1,0 +1,37 @@
+== HEAD / archive tag ==
+618605f
+bab8100
+== migration files at HEAD (0001..0011 + mod.rs, no 0012+) ==
+0001_reader_slice_baseline.sql
+0002_create_app_settings.sql
+0003_create_source_management.sql
+0004_create_book_groups.sql
+0005_create_subscriptions.sql
+0006_create_reading_stats.sql
+0007_create_bookmarks.sql
+0008_create_rules.sql
+0009_create_local_books.sql
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+mod.rs
+count_sql=11 count_0012plus=0
+== migration blob hash compare (bab8100 platform path vs HEAD store path) ==
+OK 0001_reader_slice_baseline.sql cc45837b8783e911b5ad2b098cca4a6026d358ab
+OK 0002_create_app_settings.sql 80d2262843b24087dca7395e0ffac697e19baeee
+OK 0003_create_source_management.sql 6fb0b3002ce662caa31ed1182f7db6dec631fe4e
+OK 0004_create_book_groups.sql 3888d30580cb7d1b5ea3b258c1c71c32579f563f
+OK 0005_create_subscriptions.sql b900d6f6f5be18ada4d301679c6c994aa0fac221
+OK 0006_create_reading_stats.sql b745a30befc179abde58d55bd0e2362270e413cf
+OK 0007_create_bookmarks.sql 93f3b49649af462e7a639749461f01600621dc37
+OK 0008_create_rules.sql 922f1edbfc7b65569034c8d6b111918156853446
+OK 0009_create_local_books.sql 7f4110b854c19b986d5cae75b128a895df434e45
+OK 0010_create_cache_entries.sql ae123a120dffcfa873cac6ba2945dc98c7bba7d8
+OK 0011_normalize_book_groups.sql 30fecf6b47287671d7658363981378ddec9aecb1
+OK mod.rs 40fa0b2cd182ebc9884f1ddce16251c6f55b503e
+differences=0
+== UI/layout diff bab8100..HEAD ==
+0
+== app.slint lines ==
+686 apps/reader-slice/ui/app.slint
+== old crate in members ==
+none

@@ -1,0 +1,47 @@
+   Compiling idna v1.1.0
+   Compiling xy-reader-model v0.0.1 (/tmp/xy-m5-3-clean/crates/xy-reader-model)
+   Compiling url v2.5.9
+   Compiling time v0.3.55
+   Compiling webbrowser v1.2.8
+   Compiling i-slint-backend-winit v1.19.1
+   Compiling tower-http v0.6.11
+   Compiling nt-time v0.8.1
+   Compiling sevenz-rust v0.6.1
+   Compiling xingyue-reader-slice v0.1.0 (/tmp/xy-m5-3-clean/apps/reader-slice)
+   Compiling i-slint-backend-selector v1.19.1
+   Compiling xy-reader-rule v0.0.1 (/tmp/xy-m5-3-clean/crates/xy-reader-rule)
+   Compiling reqwest v0.12.28
+   Compiling xy-text v0.0.1 (/tmp/xy-m5-3-clean/crates/xy-text)
+   Compiling xy-local v0.0.1 (/tmp/xy-m5-3-clean/crates/xy-local)
+   Compiling xy-reader-net v0.0.1 (/tmp/xy-m5-3-clean/crates/xy-reader-net)
+   Compiling xy-reader-js v0.0.1 (/tmp/xy-m5-3-clean/crates/xy-reader-js)
+   Compiling slint v1.19.1
+   Compiling xy-reader-store v0.0.1 (/tmp/xy-m5-3-clean/crates/xy-reader-store)
+   Compiling xy-reader-source v0.1.0 (/tmp/xy-m5-3-clean/crates/xy-reader-source)
+   Compiling xy-reader-platform v0.0.1 (/tmp/xy-m5-3-clean/crates/xy-reader-platform)
+   Compiling xy-reader-app v0.0.1 (/tmp/xy-m5-3-clean/crates/xy-reader-app)
+    Finished `test` profile [unoptimized] target(s) in 2m 26s
+     Running unittests src/main.rs (/home/user/.cache/xy-slice-target/debug/build/xingyue-reader-slice/3d5f813b2c13676a/out/xingyue_reader_slice-3d5f813b2c13676a)
+
+running 18 tests
+test async_tasks::tests::request_generations_advance_independently_and_skip_zero ... ok
+test layout::tests::breakpoints_match_design_doc ... ok
+test layout::tests::reader_viewport_caps_desktop_content_width ... ok
+test navigation::tests::page_ids_are_unique_for_existing_routes ... ok
+test navigation::tests::search_detail_reconciles_with_origin ... ok
+test navigation::tests::stack_forward_preserves_remaining_targets ... ok
+test navigation::tests::stack_tracks_reader_and_back_to_shelf ... ok
+test navigation::tests::subscription_reconciles_both_directions ... ok
+test navigation::tests::top_destination_has_no_unmapped_page ... ok
+test reader_text::tests::empty_text_has_no_cells ... ok
+test reader_text::tests::selection_rect_and_text_cover_multiline_range ... ok
+test reader_text::tests::wraps_wide_text_and_maps_pointer_to_cell ... ok
+test shell::overlay::tests::closes_top_overlay_first ... ok
+test shell::overlay::tests::confirm_is_highest_priority ... ok
+test shell::overlay::tests::dismiss_priority_matches_design_order ... ok
+test shell::overlay::tests::pushing_existing_overlay_does_not_duplicate ... ok
+test shell::overlay::tests::reader_dictionary_sits_between_settings_and_more ... ok
+test async_tasks::tests::worker_runs_job_and_queues_callback_for_ui_drain ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

@@ -904,6 +904,8 @@ CREATE INDEX idx_bookmarks_book_chapter ON bookmarks (book_id, chapter_index);
 
 ### 6.1 版本机制
 
+> **M5-3 实现现状（2026-12-26，`XY-IMPL-039`，`618605f`）**：迁移目录随存储层收口迁至 `crates/xy-reader-store/src/database/migrations/`（原 `crates/xy-reader-platform/src/database/migrations/` 以 git mv 迁入，`0001`～`0011` 与 `mod.rs` 逐文件内容不变）；`SqliteReaderStore`、备份/恢复与诊断同迁入 `xy-reader-store`；schema 仍为 **v11**，无 `0012+` 迁移；本文件规范内容不因目录迁移变化。
+
 - 使用 `schema_migrations` 表或 `PRAGMA user_version` 记录当前版本（项目统一一种）；
 - 迁移脚本命名：`0001_initial_schema`、`0002_add_book_series`，递增、不可修改；
 - 已发布迁移禁止编辑；只能追加新版本；
@@ -1029,3 +1031,4 @@ CREATE INDEX idx_bookmarks_book_chapter ON bookmarks (book_id, chapter_index);
 | v1.0（补充） | 2026-12-25 | VS-20 同步：§1.1 注明 `stat_date` 由 `LocalDateProvider` 本地归日；§2.5 补本地日期归日/重建公式（`read_words=SUM(word_count)`）/全量重算替换旧 UTC 行、`"stats.local_date_offset_min"` 标记缺失/损坏/越界/变更触发重算与失败保留旧标记、备份恢复与运行中边界（无新列/迁移，schema v11）；§2.6 登记 `"reading.goal"` 与 `"stats.local_date_offset_min"` key |
 | v1.0（补充） | 2026-12-25 | E1 文档闸门（缺3）：§2.2 `book_sources.concurrent_rate` 加注实际迁移 `0001` 为 `INTEGER`（模型 `Option<i64>`）、逻辑稿保留 `TEXT` 目标、1.0 不改 schema 且类型定论 1.0 后；§2.4 `subscriptions.concurrent_rate` 加注实际迁移 `0005` 为 TEXT 一致与解析口径；schema 仍 v11 |
 | v1.0（M5-0） | 2026-12-25 | M5 基线冻结（`concurrent_rate` 类型收口）：`book_sources` 保留 `INTEGER`/`Option<i64>`/`int_field` 现状，`subscriptions` 保留 `TEXT`；逻辑稿 `TEXT` 仅为目标记录；1.0 全程 schema v11、无 `0012+` 迁移，若未来统一类型另立 ADR/计划；证据 `docs/test/evidence/engine-slice/e6-m5/m5_baseline_snapshot_20261225.md` |
+| v1.0（M5-3） | 2026-12-26 | 存储层收口现状登记（`XY-IMPL-039`，`618605f`）：迁移目录/`SqliteReaderStore`/备份/诊断迁至 `xy-reader-store`，原 `xy-reader-platform` 数据库实现退出；迁移 `0001`～`0011` 字节不变，schema 仍 v11、无 `0012+`；无表/列/约束变更 |

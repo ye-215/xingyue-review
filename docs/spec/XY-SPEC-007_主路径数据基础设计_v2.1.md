@@ -448,6 +448,8 @@ App Host
 
 ## 7. 迁移与 Schema 治理
 
+> **M5-3 实现现状（2026-12-26，`XY-IMPL-039`，`618605f`）**：迁移脚本存储路径随 M5-3 存储收口迁至 `crates/xy-reader-store/src/database/migrations/`（内容与顺序不变），`SqliteReaderStore` 与备份/诊断实现同归 `xy-reader-store`；schema 仍 v11、无 `0012+`，本规范的数据语义不因目录调整变化；M5-5 前旧引擎/旧 crate 的归档 tag 见 `archive-e6-m5-3-reader-data-and-platform`。
+
 ### 7.1 迁移原则
 
 - 迁移属于 Platform 层但由共享规范约束；跨平台必须执行同一语义迁移；
@@ -539,3 +541,4 @@ App Host
 | v2.1（补充） | 2026-12-25 | VS-20 数据口径同步：§4.5 登记 `reading_daily_stats` 按 `start_at` 本地日期重建、`read_words=SUM(word_count)` 与偏移重算标记；§4.6 登记 `"reading.goal"`/`"stats.local_date_offset_min"`；§6 扩展 `ReadingSessionRepository`/`SettingsRepository` 并新增 `LocalDateProvider` 端口；无新表/迁移，schema 仍 v11 |
 | v2.1（补充） | 2026-12-25 | E1 文档闸门（缺3）：§4.1 `book_sources.concurrent_rate` 加注实际迁移 `0001` 为 `INTEGER`、逻辑稿保留 `TEXT` 目标、1.0 不改 schema；§4.4 `subscriptions.concurrent_rate` 加注实际 `0005` 为 TEXT；类型定论 1.0 后（G0 不涉及） |
 | v2.1（M5-0） | 2026-12-25 | M5 基线冻结（`concurrent_rate` 类型收口）：`book_sources` 保留 `INTEGER`/`Option<i64>`/`int_field`，`subscriptions` 保留 `TEXT`；1.0 全程 schema v11、无 `0012+` 迁移；未来统一另立 ADR/计划；证据 `docs/test/evidence/engine-slice/e6-m5/m5_baseline_snapshot_20261225.md` |
+| v2.1（M5-3） | 2026-12-26 | 存储层收口现状登记（`XY-IMPL-039`，`618605f`）：迁移目录与 DB/备份/诊断实现迁至 `xy-reader-store`，schema 仍 v11、无 `0012+`；无新增/变更表与数据语义，旧 `xy-reader-data` 归档 tag `archive-e6-m5-3-reader-data-and-platform` |

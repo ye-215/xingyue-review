@@ -420,7 +420,7 @@ apps/reader-slice/
 - 本轮 UI 目标目录的职责、路由和状态规则以 `XY-ARCH-008 v1.0` 为准；桌面自适应布局细节以 `XY-DESIGN-005 v1.0` 为准。
 ### 2.7 引擎 crate 落位（E1–E5 已完成，`XY-PLAN-014` E1–E5）
 
-> 依据：`XY-PLAN-013 v1.0（补充 4）§4.2/§4.4`、`XY-PLAN-014 v1.0（补充 2）§3.1`、`XY-ADR-0012/0015`。本节记录 E1–E5 已落位的 5 个引擎 crate（历史与现状）；`store/text/local/render` 迁移、`app` 合并与旧引擎删除归 E6-M5（见 §2.8 与 §5 P4）。
+> 依据：`XY-PLAN-013 v1.0（补充 4）§4.2/§4.4`、`XY-PLAN-014 v1.0（补充 2）§3.1`、`XY-ADR-0012/0015`。本节记录 E1–E5 已落位的 5 个引擎 crate（历史）与 M5-3 已落位的 `xy-reader-store`；`text/local/render` 迁移、`app` 合并（M5-2 已完成）与旧引擎删除归 E6-M5（见 §2.8 与 §5 P4）。
 
 ```text
 crates/xy-reader-model/src/{book.rs, chapter.rs, source.rs, rule.rs, failure.rs, id.rs, ports/}
@@ -437,7 +437,7 @@ crates/xy-reader-source/src/{compiled.rs, pipeline/{search.rs, explore.rs, detai
 - 新引擎 5 crate **新文件 ≤ 400 行（门禁）**；存量五 crate 维持 **300 宜拆 / 600 评审**（棘轮）；两处阈值口径与 `XY-ENG-002` 写为同一句。
 - 禁止 `utils.rs` / `helpers.rs` / `common.rs` / `misc.rs`；`mod.rs` / `lib.rs` 只声明与重导出。
 - 依赖方向：`xy-reader-model` 零内部依赖；`xy-reader-rule`、`xy-reader-js`、`xy-reader-net` → `xy-reader-model`（`js` 可经端口使用 `net` 类型）；`xy-reader-source` → `model + rule + js + net`；新 crate **不依赖任何旧 `xy-*`**；过渡适配器只放在 `xy-reader-host` 装配层。
-- 平台判断（`cfg(target_os)`）只在 `xy-reader-platform`；引擎五 crate 零平台判断。
+- 平台判断（`cfg(target_os)`）只在 `xy-reader-platform`；新引擎/存储 crate 零平台判断。
 - E1–E5 与 E6-M5 均不新增数据库迁移（schema 保持 v11，无 `0012+`）；`xy-reader-source` 写库经现有 `SourceCache`/`CacheStore` 端口，M5-3 收拢后改经 `xy-reader-store` 的同语义端口。
 - `tools/engine_gate.py` 检查：E1–E5 期间新 crate 不依赖旧 `xy-*`、无 `cfg(target_os)`、`workspace.members` 白名单、≤400 行与禁用万能文件、旧引擎边只限 `xy-reader-platform`/`xy-reader-host`；E6-M5 起旧边只降不升，M5-6 将门禁扩到 §2.8 的目标矩阵（`xy-reader-app` 只依赖 `xy-reader-model`，旧 `xy-*` 边最终为 0）。
 
@@ -446,6 +446,8 @@ crates/xy-reader-source/src/{compiled.rs, pipeline/{search.rs, explore.rs, detai
 ### 2.8 M5 目标架构落位（11 crate + 2 壳，`XY-PLAN-014` E6-M5）
 
 > 依据：`XY-ADR-0015`、`XY-PLAN-013 v1.0（补充 4）§4.2/§4.4/§10.1`、`XY-PLAN-014 v1.0（补充 2）§5 E6-M5`。目标是**行为等价的结构收口**：不新增业务功能、页面、数据表；UI 视觉与交互不变。
+>
+> **M5-3 现状（2026-12-26，`XY-IMPL-039`，`618605f`）**：`xy-reader-store` 已从原 `xy-reader-data` + platform 的 DB/备份/blob/诊断迁入（默认只依赖 `model`；`compat-ports` 可选 feature 暂承接原 platform 排版/本地 TXT 适配，M5-4 迁至 `text/local` 后删除）；`xy-reader-platform` 已去 `source_bridge/` 并仅保留系统能力（clock/local_date/system_theme）+ `lifecycle.rs`（驱动 `model::AppScope`）+ `browser/` 占位；`AppScope` 已迁 `model`；`xy-reader-core/feature/host` 已在 M5-2 合并为 `app`；`text/local/render` 仍待 M5-4，旧 `xy-reader-data` 已移出 members（归档 tag `archive-e6-m5-3-reader-data-and-platform`@`bab8100`）；`engine_gate` v1.3 过渡通过（21 members，0/0）。
 
 ```text
 crates/xy-reader-model/        # 领域模型/错误/端口（port trait）；零内部依赖
@@ -466,7 +468,7 @@ apps/xy-doctor/                # 新建：环境/数据库/缓存/书源/诊断�
 规则：
 
 - **依赖方向**：`xy-reader-model` 零内部依赖；`xy-reader-rule`/`js`/`net`/`store` → `model`；`xy-reader-text`/`local`/`render` → `model`；`xy-reader-source` → `model + rule`（JS/Net/Cache 经端口注入）；`xy-reader-platform` → `model + net + store`；`xy-reader-app` **只依赖 `xy-reader-model` 的端口与自身用例**，不依赖任何实现 crate；组合根归壳层（`apps/reader-desktop` / `apps/xy-doctor`）及平台启动装配，由壳层注入 `rule/js/net/source/store/text/local/render/platform` 实现。禁止反向依赖与环。
-- **旧 crate 退场**：`xy-domain` 类型在 M5-2 吸收进 `xy-reader-model`/`app` 后归档；旧 `xy-rule`+`xy-js` 的词典执行器在 M5-5 先迁到新 `xy-reader-rule/js`，旧 `xy-net::parse_feed` 订阅抓取迁到新 `xy-reader-net`，随后删除旧四件并把 `xy-text/local/render/storage/domain/cli` 移出 members（旧 crate 归档到 git tag）。旧 `xy-*` 的依赖边在 M5-5 后必须为 0。
+- **旧 crate 退场**：`xy-domain` 类型在 M5-2 吸收进 `xy-reader-model`/`app`；旧 `xy-rule`+`xy-js` 的词典执行器已由 M5-3 迁到 `xy-reader-rule::RealDictionaryExecutor`，旧 `xy-net::parse_feed` 订阅抓取已迁到 `xy-reader-net::feed::RealFeedFetch`（旧实现暂由归档 tag 保存），M5-5 删除旧四件并把 `xy-text/local/render/storage/domain/cli` 移出 members（旧 crate 归档到 git tag）。旧 `xy-*` 的依赖边在 M5-5 后必须为 0。
 - **文件长度**：新文件 ≤ 400 行（门禁）；存量五 crate 及随后迁入 `store/text/local/render/app` 的**迁移旧文件**用棘轮：不强制一次拆到 400 行，但不得继续增长，触及拆分时按 300 宜拆 / 600 评审；禁止 `utils.rs`/`helpers.rs`/`common.rs`/`misc.rs`。阈值口径与 `XY-ENG-002` 保持同一句。
 - **平台与浏览器边界**：`cfg(target_os)` 只在 `xy-reader-platform`；`lifecycle.rs` 驱动 `AppScope` 启停与取消；`browser/` 在 1.0 只提供接口与降级占位（不引入 WebView 依赖、不实现 L2 回注）。
 - **数据与契约**：schema 仍 v11、无 `0012+` 迁移；`xy-reader-store` 承接原 DB 迁移序列、备份/恢复、诊断报告，迁移前后快照等价；`xy-reader-app` 保留 `AsyncTasks` 4 线程/队列 256/16ms 与 `RequestGenerations` 9 槽（含 `reader_load`），Reader 在线路径不回到主线程。
