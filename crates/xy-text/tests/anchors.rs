@@ -294,13 +294,34 @@ fn layout_options_builders_validation_and_single_shot_layout_api() {
         .with_font_family("XingYueAnchorTest")
         .with_viewport(600.0, 800.0)
         .with_margins(EdgeInsets::all(40.0))
-        .with_alignment(TextAlign::Justify);
+        .with_alignment(TextAlign::Justify)
+        .with_heading_gap(1.8);
     assert_eq!(opts.font_size_px, 36.0);
     assert_eq!(opts.line_height, 1.8);
     assert_eq!(opts.font_family, "XingYueAnchorTest");
     assert_eq!(opts.viewport, (600.0, 800.0));
     assert_eq!(opts.alignment, TextAlign::Justify);
+    assert_eq!(opts.letter_spacing_em, 0.0);
+    assert_eq!(opts.heading_gap_em, 1.8);
+    assert_eq!(LayoutOptions::default().heading_gap_em, 1.5);
     opts.validate().unwrap();
+
+    let bad_letter_spacing = LayoutOptions {
+        letter_spacing_em: 0.6,
+        ..LayoutOptions::default()
+    };
+    assert!(matches!(
+        bad_letter_spacing.validate(),
+        Err(LayoutError::InvalidOptions(_))
+    ));
+    let bad_heading_gap = LayoutOptions {
+        heading_gap_em: 0.5,
+        ..LayoutOptions::default()
+    };
+    assert!(matches!(
+        bad_heading_gap.validate(),
+        Err(LayoutError::InvalidOptions(_))
+    ));
 
     let bad_size = LayoutOptions::default().with_font_size(0.0);
     assert!(matches!(

@@ -2,9 +2,9 @@
 
 | 项目 | 内容 |
 |---|---|
-| 编号 / 版本 | XY-PLAN-015 v1.0（补充 3） |
+| 编号 / 版本 | XY-PLAN-015 v1.0（补充 4） |
 | 日期 | 2026-12-26 |
-| 状态 | **执行中（方案 A：Phase 0 已完成 2026-12-26，待进入 Phase 1）**：D1=A（页图路线）、D2=Parley 断行 + 后处理薄规则、D3=字体三层来源（三款字体按需下载、不随包内置）、D4=字距 0–0.5em/默认 0、D5=滚动模式要做（作为后续独立 Phase 7）、D6=章首标题居中 + `heading_gap_em` 1.5em、F1=保留导入字体；用户 2026-12-26 确认选 **方案 A**（先完成本计划 Phase 0–8，再由 `XY-PLAN-014` E6-M5-4 搬迁到 `xy-reader-text/local/render`，串行见 §3.3） |
+| 状态 | **执行中（方案 A：Phase 0–1 已完成 2026-12-26，待进入 Phase 2）**：D1=A（页图路线）、D2=Parley 断行 + 后处理薄规则、D3=字体三层来源（三款字体按需下载、不随包内置）、D4=字距 0–0.5em/默认 0、D5=滚动模式要做（作为后续独立 Phase 7）、D6=章首标题居中 + `heading_gap_em` 1.5em、F1=保留导入字体；用户 2026-12-26 确认选 **方案 A**（先完成本计划 Phase 0–8，再由 `XY-PLAN-014` E6-M5-4 搬迁到 `xy-reader-text/local/render`，串行见 §3.3） |
 | 性质 | 实施计划（排版/字体专项，不占 VS 编号）；`XY-SPEC-002`、`XY-ADR-0005` 的后续修订执行文件 |
 | 上位依据 | `XY-SPEC-002 v0.2`（排版引擎规格）；`XY-ADR-0005`（Parley + vello_cpu/tiny-skia）；`XY-ARCH-007 v2.0`（crate 白名单/目录/长度棘轮）；`XY-ARCH-008 v1.0`（多平台 UI 架构）；`XY-DESIGN-006 v1.0`（纸墨阅读界面规范）；`XY-PLAN-014 v1.0（补充 2）`（M5-4 迁移） |
 | 直接约束 | `XY-SPEC-002`、`XY-ADR-0005`、`XY-ARCH-005/007/008`、`XY-DESIGN-005/006`、`XY-ENG-001/002`、`XY-PLAN-006/013/014`、schema v11 冻结 |
@@ -256,6 +256,8 @@ ChapterDoc(标题 + 正文 blocks) + LayoutSpec + 字体注册表
 - `xy-reader-platform`：`effective_options` 传全字段，确认 `font_family` 解析由注册表承担，不让未知值静默回退。
 - **退出**：设置 → `LayoutSpec` → `LayoutOptions` 全字段可追踪；旧配置/旧进度/旧字体值可加载；现有测试不增失败。
 
+> **执行记录（2026-12-26，Phase 1 完成）**：干净 worktree `/tmp/xy-plan015-p1`（HEAD `84c54a2` + Phase 1 补丁）验收通过——`cargo fmt --all -- --check` rc=0；根 **442 passed / 102 目标**（较 Phase 0 基线 436 新增 6 项）、`xy-reader-store --features compat-ports` **27 passed / 2 目标**、排版三 crate **55 passed / 12 目标**、切片 **18 passed** + build **0 warning**、`engine_gate` **v1.3（21, 0/0；model max 335）**、`ui_gate` **686 / 0/0**、fixture **200 OK**、旧模式探针对照 Phase 0 `changed=0 severe=0 extra=0`。实现：`xy-text` 新增 `heading_gap_em`（默认 1.5em，校验 1.0–2.0em）与 `with_heading_gap`、`letter_spacing_em` 收紧为 0–0.5em；`ReaderSettings` 新增 `letter_spacing_em`/`script_mode`/`script_convert`，字体改逻辑 ID 并兼容旧 `default`/`serif`、保留 `imported:*`；`LayoutSpec` 新增 `letter_spacing_em`/`heading_gap_em` 且旧 JSON 缺字段可反序列化；`xy-reader-app` 新增字距/繁简数据层入口并验证重启持久化；store `compat::text_layout::effective_options` 全字段透传，未接入/未知字体显式 `LayoutFailed` 不静默回退（但 `ReaderSettings::sanitized()` 对未知裸值仍按兼容口径回退 `system-default`）。标题输入/去重与非锚点口径按 §4.2 确定，具体标题块实现留 Phase 4；并行 `apps/reader-slice` UI WIP 未触碰，数据层默认字距 0、繁简关闭，UI 接线留 Phase 6。证据 `docs/test/evidence/typography-plan015/p015_phase1_checks_20261226.txt`。
+
 ### Phase 2：Parley 与字体能力验证（Spike）
 
 不改主流程，写最小验证/测试并输出结论表（可直接用 / 需薄修正 / 不可用）：
@@ -390,7 +392,7 @@ ChapterDoc(标题 + 正文 blocks) + LayoutSpec + 字体注册表
 | `XY-ADR-0016` 或 `XY-ADR-0005` 修订 | 记录内置优先/薄自研/单一真源/字体三层来源与跨端口径变化 | 切换默认排版前 |
 | `XY-ARCH-007` | 若新增模块或目录落位变化则同步（不新增 crate） | Phase 3/8 |
 | `XY-ARCH-008`、`XY-DESIGN-006` | 字体选择弹层、三款按需下载字体、繁简设置、字距设置 UI、章首标题居中（换行左对齐）、页图/选区边界、主题 token；`DESIGN-006` 已同步 v1.0（补充 2）/2026-12-26；滚动交互口径在 Phase 7 前补入 | Phase 6/7/8（当前设计规范已记录确认结论与规划） |
-| `XY-OVERVIEW-001`、`00-项目文档总索引.md`、`README.md` | 登记 D1/D2/D4/D5/D6/F1 全部确认、`DESIGN-006` 补充 2 与滚动模式纳入计划；同步 Phase 0 完成与最新基线 | 2026-12-26 已写入确认结论，但当前为并行会话未提交 WIP，状态仍表述“未启动”；本计划以本文件为准，Phase 8 收口时统一刷新提交 |
+| `XY-OVERVIEW-001`、`00-项目文档总索引.md`、`README.md` | 登记 D1/D2/D4/D5/D6/F1 全部确认、`DESIGN-006` 补充 2 与滚动模式纳入计划；同步 Phase 0–1 完成与最新基线 | 2026-12-26 已写入确认结论，但当前为并行会话未提交 WIP，状态仍表述“未启动”；本计划以本文件为准，Phase 8 收口时统一刷新提交 |
 | `XY-SPEC-003` | 若 `ChapterLayoutPort`/UI 契约新增查询或字段则同步（含滚动连续布局/视口） | Phase 1/5/7 |
 | `XY-IMPL-*` | 新增实现记录（阶段、测试数、截图、基准、字体清单、滚动性能） | Phase 8 |
 | `00-项目文档总索引.md`、`README.md`、`XY-OVERVIEW-001` | 登记本计划状态、结果与文档地图 | 落库时/Phase 8 |
@@ -424,3 +426,4 @@ ChapterDoc(标题 + 正文 blocks) + LayoutSpec + 字体注册表
 | v1.0（补充 1） | 2026-12-26 | **已确认**：三款字体清单/地址/SHA-256（按需下载、不随包内置、约 61.3 MiB、OFL 1.1）；字体选择弹层与详情 UI；繁简设置（OpenCC `t2s`/`s2t`、默认关闭、不写回原文、偏移映射）；冲突 8 改为按需下载并新增冲突 9；补 §5.3 缓存/进度、§5.4–§5.6、Phase 1/2/3/4/5/6/7、验收/风险/文档同步与 §10.1 |
 | v1.0 | 2026-12-26 | 首次登记：整理“内置优先 + 单一真源”排版方案、段距/首行缩进/章首标题块约定、系统默认+内置+导入字体方案，完成约束核对与冲突登记（Parley 断行、跨端一致、标题锚点、标题样式、文件长度、WIP 与字体 ID） |
 | v1.0（补充 3） | 2026-12-26 | **基线同步最新状态 + Phase 0 完成**：`事实基线` 刷新为 2026-12-26 05:07 +08 快照——HEAD `ea8ac8b`（M5-3 已完成、M5-4 未开始）、干净 worktree 根 436/102 目标 + 排版三 crate 55 + 切片 18 + `engine_gate` v1.3 21/0/0 + `ui_gate` 686/0/0 + fixture 200 OK + fmt 通过；主工作区 WIP 44 条（31 M + 13 ??，未跟踪 16 文件 = 本计划 7 + 并行 UI 9），HEAD `app.slint=686`、WIP 版 `667` 行；排版适配层落点更正为 `xy-reader-store/src/compat/text_layout.rs`；§9 标注总索引/README/OVERVIEW 当前为并行未提交 WIP 且仍写“未启动”，Phase 8 统一刷新。Phase 0 产出：对比探针 `crates/xy-text/examples/typography_probe.rs`（默认 `--mode old`，`--mode new` 明确拒绝）、对比脚本 `tools/typography_compare.py`、8 样例独立基线与证据 `docs/test/evidence/typography-plan015/`；用户确认方案 A（本计划 Phase 0–8 先于 M5-4） |
+| v1.0（补充 4） | 2026-12-26 | **Phase 1 完成（设置字段、字体 ID 与参数接线）**：`heading_gap_em` 1.5 默认/1.0–2.0 校验、字距 0–0.5em；`ReaderSettings` 新增字距/繁简字段，字体逻辑 ID 化并兼容旧 `default`/`serif`、保留 `imported:*`、旧 JSON 缺字段/未知值可加载；`LayoutSpec` 补 `letter_spacing_em`/`heading_gap_em`；Feature 新增字距步进/繁简入口并验证持久化；store `effective_options` 全字段透传，未接入/未知字体显式报错不静默回退；干净 worktree 根 442/102 目标、排版 55、切片 18/0 warning、`engine_gate` 21/0/0、`ui_gate` 686、fixture 200、旧模式探针 0 差异；标题输入与锚点口径确认（Phase 4 实现）；证据 `p015_phase1_checks_20261226.txt` |

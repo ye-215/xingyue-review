@@ -404,7 +404,7 @@ fn page_navigation_maps_to_offset_and_resumes_after_restart() {
 
 #[test]
 fn reading_settings_apply_immediately_and_persist_across_restart() {
-    use xy_reader_app::{PageTurnMode, ReadingTheme};
+    use xy_reader_app::{PageTurnMode, ReadingTheme, ScriptMode, FONT_FAMILY_SOURCE_HAN_SERIF_CN};
 
     let dir = tempdir().unwrap();
     let db_path = dir.path().join("reader.db");
@@ -437,6 +437,12 @@ fn reading_settings_apply_immediately_and_persist_across_restart() {
         host.settings_mut().set_line_height(2.0).unwrap();
         host.settings_mut().set_paragraph_spacing_em(1.2).unwrap();
         host.settings_mut().set_first_line_indent_em(0.0).unwrap();
+        host.settings_mut().set_letter_spacing_em(0.15).unwrap();
+        host.settings_mut().step_letter_spacing().unwrap();
+        host.settings_mut()
+            .set_script_mode(ScriptMode::Traditional)
+            .unwrap();
+        host.settings_mut().set_script_convert(true).unwrap();
         host.settings_mut()
             .set_page_turn_mode(PageTurnMode::Slide)
             .unwrap();
@@ -447,8 +453,11 @@ fn reading_settings_apply_immediately_and_persist_across_restart() {
 
         let current = host.settings().current();
         assert_eq!(current.font_size_px, 18.0);
-        assert_eq!(current.font_family, "serif");
+        assert_eq!(current.font_family, FONT_FAMILY_SOURCE_HAN_SERIF_CN);
         assert_eq!(current.line_height, 2.0);
+        assert_eq!(current.letter_spacing_em, 0.25);
+        assert_eq!(current.script_mode, ScriptMode::Traditional);
+        assert!(current.script_convert);
         assert_eq!(current.reading_theme, ReadingTheme::Dark);
         assert_eq!(current.page_turn_mode, PageTurnMode::Slide);
         assert_eq!(host.reader().offset(), offset_before);
@@ -480,10 +489,13 @@ fn reading_settings_apply_immediately_and_persist_across_restart() {
     .unwrap();
     let current = host.settings().current().clone();
     assert_eq!(current.font_size_px, 18.0);
-    assert_eq!(current.font_family, "serif");
+    assert_eq!(current.font_family, FONT_FAMILY_SOURCE_HAN_SERIF_CN);
     assert_eq!(current.line_height, 2.0);
     assert_eq!(current.paragraph_spacing_em, 1.2);
     assert_eq!(current.first_line_indent_em, 0.0);
+    assert_eq!(current.letter_spacing_em, 0.25);
+    assert_eq!(current.script_mode, ScriptMode::Traditional);
+    assert!(current.script_convert);
     assert_eq!(current.reading_theme, ReadingTheme::Dark);
     assert_eq!(current.page_turn_mode, PageTurnMode::Slide);
     assert_eq!(host.reader().settings().font_size_px, 18.0);

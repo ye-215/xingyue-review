@@ -82,8 +82,8 @@ pub use library::{
     LOCAL_TXT_SOURCE_NAME, MAX_BOOK_GROUP_NAME_CHARS, RESERVED_BOOK_GROUP_NAMES,
 };
 pub use reader::{
-    clamp_offset, resolve_reading_anchor, BackupInfo, BackupManifest, BackupPort,
-    BackupRestoreOutcome, ChapterContentPort, ChapterLayout, ChapterLayoutPort,
+    clamp_offset, normalize_font_family_id, resolve_reading_anchor, BackupInfo, BackupManifest,
+    BackupPort, BackupRestoreOutcome, ChapterContentPort, ChapterLayout, ChapterLayoutPort,
     ChapterTextFilterPort, ClearChapterCache, ContentCacheRepository, CreateBackup,
     DailyReadingTotals, DiagnosticReport, DiagnosticSnapshot, DiagnosticsPort,
     ExportDiagnosticReport, FilteredChapterText, LatestBackup, LayoutSpec, LoadChapter,
@@ -91,9 +91,15 @@ pub use reader::{
     ReaderSettingsRepository, ReadingBookTotal, ReadingHomeView, ReadingSession,
     ReadingSessionRepository, ReadingStart, ReadingStatsOverview, ReadingTheme, RecentReadingItem,
     RecordReadingSession, RestoreBackup, ResumeReading, SaveReaderSettings, SaveReadingProgress,
-    BACKUP_FORMAT_VERSION, DEFAULT_FIRST_LINE_INDENT_EM, FONT_FAMILY_DEFAULT, FONT_FAMILY_SERIF,
-    HOME_RECENT_LIMIT, MAX_FIRST_LINE_INDENT_EM, MAX_FONT_SIZE_PX, MAX_PARAGRAPH_SPACING_EM,
-    MIN_FIRST_LINE_INDENT_EM, MIN_FONT_SIZE_PX, MIN_PARAGRAPH_SPACING_EM,
+    ScriptMode, BACKUP_FORMAT_VERSION, DEFAULT_FIRST_LINE_INDENT_EM, DEFAULT_FONT_SIZE_PX,
+    DEFAULT_HEADING_GAP_EM, DEFAULT_LETTER_SPACING_EM, DEFAULT_LINE_HEIGHT,
+    DEFAULT_PARAGRAPH_SPACING_EM, FONT_FAMILY_DEFAULT, FONT_FAMILY_LXGW_WENKAI_GB,
+    FONT_FAMILY_LXGW_WENKAI_GB_SCREEN, FONT_FAMILY_SERIF, FONT_FAMILY_SOURCE_HAN_SERIF_CN,
+    FONT_FAMILY_SYSTEM_DEFAULT, HOME_RECENT_LIMIT, LEGACY_FONT_FAMILY_DEFAULT,
+    LEGACY_FONT_FAMILY_SERIF, MAX_FIRST_LINE_INDENT_EM, MAX_FONT_SIZE_PX, MAX_HEADING_GAP_EM,
+    MAX_LETTER_SPACING_EM, MAX_LINE_HEIGHT, MAX_PARAGRAPH_SPACING_EM, MIN_FIRST_LINE_INDENT_EM,
+    MIN_FONT_SIZE_PX, MIN_HEADING_GAP_EM, MIN_LETTER_SPACING_EM, MIN_LINE_HEIGHT,
+    MIN_PARAGRAPH_SPACING_EM,
 };
 pub use search::{
     truncate_snippet, AddBookByUrl, AddBookByUrlResult, BookDetail, BookDiscoveryPort,

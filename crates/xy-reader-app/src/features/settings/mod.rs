@@ -2,9 +2,9 @@ mod appearance;
 mod maintenance;
 use crate::{
     LoadReaderSettings, PageTurnMode, ReaderSettings, ReadingError, ReadingTheme,
-    SaveReaderSettings, FONT_FAMILY_DEFAULT, FONT_FAMILY_SERIF, MAX_FIRST_LINE_INDENT_EM,
-    MAX_FONT_SIZE_PX, MAX_PARAGRAPH_SPACING_EM, MIN_FIRST_LINE_INDENT_EM, MIN_FONT_SIZE_PX,
-    MIN_PARAGRAPH_SPACING_EM,
+    SaveReaderSettings, ScriptMode, FONT_FAMILY_DEFAULT, FONT_FAMILY_SERIF,
+    MAX_FIRST_LINE_INDENT_EM, MAX_FONT_SIZE_PX, MAX_LETTER_SPACING_EM, MAX_PARAGRAPH_SPACING_EM,
+    MIN_FIRST_LINE_INDENT_EM, MIN_FONT_SIZE_PX, MIN_LETTER_SPACING_EM, MIN_PARAGRAPH_SPACING_EM,
 };
 pub use appearance::{AppearanceFeature, AppearanceState, AppearanceStatus};
 pub use maintenance::{CacheStatus, MaintenanceEntry, MaintenanceFeature, MaintenanceState};
@@ -124,6 +124,42 @@ impl ReaderSettingsFeature {
     ) -> Result<ReaderSettings, ReadingError> {
         self.update(|mut settings| {
             settings.first_line_indent_em = indent;
+            settings
+        })
+    }
+
+    pub fn set_letter_spacing_em(
+        &mut self,
+        letter_spacing_em: f32,
+    ) -> Result<ReaderSettings, ReadingError> {
+        self.update(|mut settings| {
+            settings.letter_spacing_em = letter_spacing_em;
+            settings
+        })
+    }
+
+    /// 数据层步进入口：0 → 0.1 → 0.25 → 0.5em 循环（Phase 6 再按最终 UI 形态细化）。
+    pub fn step_letter_spacing(&mut self) -> Result<ReaderSettings, ReadingError> {
+        let steps = [0.0, 0.1, 0.25, 0.5];
+        let next = steps
+            .iter()
+            .copied()
+            .find(|value| *value > self.current.letter_spacing_em + 0.01)
+            .unwrap_or(MIN_LETTER_SPACING_EM);
+        let next = next.clamp(MIN_LETTER_SPACING_EM, MAX_LETTER_SPACING_EM);
+        self.set_letter_spacing_em(next)
+    }
+
+    pub fn set_script_mode(&mut self, mode: ScriptMode) -> Result<ReaderSettings, ReadingError> {
+        self.update(|mut settings| {
+            settings.script_mode = mode;
+            settings
+        })
+    }
+
+    pub fn set_script_convert(&mut self, enabled: bool) -> Result<ReaderSettings, ReadingError> {
+        self.update(|mut settings| {
+            settings.script_convert = enabled;
             settings
         })
     }

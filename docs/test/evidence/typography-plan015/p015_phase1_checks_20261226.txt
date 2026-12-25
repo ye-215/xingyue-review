@@ -1,0 +1,29 @@
+# XY-PLAN-015 Phase 1 基线检查摘要（2026-12-26）
+
+- 基线 HEAD：`84c54a2`（`docs(typography): 冻结 XY-PLAN-015 Phase 0 基线并同步最新状态`）+ 本轮 Phase 1 补丁（9 个本计划文件）
+- 验收 worktree：`/tmp/xy-plan015-p1`（detached `84c54a2`；应用 `/tmp/p015_phase1.patch`；不含主工作区并行 UI WIP）
+- 缓存：根 `/home/user/.cache/xy-m5-target`；切片 `/home/user/.cache/xy-slice-target`
+- 主工作区：并行会话 UI/壳层/索引 WIP 未读取、未修改、未暂存；本轮只改 `xy-text`、`xy-reader-model`、`xy-reader-store::compat`、`xy-reader-app` 与本计划/证据。
+
+## 验收命令与结果（干净 worktree）
+
+- `cargo fmt --all -- --check`：rc=0
+- `cargo test --workspace`：rc=0；**442 passed / 0 failed / 0 ignored，102 test-result 目标**（Phase 0 基线 436，新增 6 项通过测试）
+- `cargo test -p xy-reader-store --features compat-ports`：rc=0；**27 passed / 0 failed / 0 ignored，2 目标**（含新增 `effective_options_forwards_all_layout_spec_fields`、`unknown_or_unregistered_font_ids_do_not_silently_fallback`）
+- `cargo test -p xy-text -p xy-local -p xy-render`：rc=0；**55 passed / 0 failed / 0 ignored，12 目标**（xy-text golden 25 + anchors 5、xy-local 15、xy-render 10）
+- `cd apps/reader-slice && cargo test`：rc=0；**18 passed / 0 failed / 0 ignored**
+- `cd apps/reader-slice && cargo build`：rc=0；**0 warning / 0 error**
+- `python3 tools/engine_gate.py --json`：rc=0；**v1.3，members=21，errors=0 / warnings=0**；`xy-reader-model` 100 files / max_lines **335**、`xy-reader-store` 95 / 508
+- `python3 tools/ui_gate.py`：rc=0；`app.slint=686 行；errors=0 warnings=0`（干净 HEAD；主工作区 WIP 版不计入）
+- `python3 tools/engine_fixture.py --check`：rc=0；`OK：200 条夹具与重算一致，b1=127`
+- `cargo run -q -p xy-text --example typography_probe -- --mode old` 对照 Phase 0 基线：`baseline=old candidate=old samples=8 changed=0 severe=0 extra=0`（旧模式输出 schema 与指标不变）
+
+## Phase 1 覆盖点
+
+1. `xy-text`：`LayoutOptions` 新增 `heading_gap_em`（默认 1.5em，校验 1.0–2.0em）与 `with_heading_gap`；`letter_spacing_em` 校验收紧为 0.0–0.5em；`LayoutOptions` 字段完整性/非法值测试补齐。
+2. `xy-reader-model`：`ReaderSettings` 新增 `letter_spacing_em`（默认 0，0–0.5em 规整）、`script_mode`（`simplified` 默认 / `traditional`，未知 JSON 值回退简体不拖垮整份设置）、`script_convert`（默认 false）；字体逻辑 ID 化：`system-default`、`builtin:source-han-serif-cn`、`builtin:lxgw-wenkai-gb`、`builtin:lxgw-wenkai-gb-screen`，旧 `default`→`system-default`、`serif`→`builtin:source-han-serif-cn`，`imported:*` 不被 `sanitized()` 清掉，未知裸值回退系统默认；旧 JSON 缺字段/未知值兼容测试补齐。
+3. `LayoutSpec`：新增 `letter_spacing_em` 与 `heading_gap_em`（默认 1.5，旧 JSON 缺字段可反序列化）；`ReaderSettings::layout_spec()` 全量映射布局字段。
+4. `xy-reader-app`：`ReaderSettingsFeature` 新增 `set_letter_spacing_em` / `step_letter_spacing`（0→0.1→0.25→0.5 循环）、`set_script_mode`、`set_script_convert`；`toggle_font_family` 改走逻辑 ID；既有阅读设置即生效/重启持久化测试覆盖字距、繁简两字段持久化。
+5. `xy-reader-store::compat::text_layout`：`effective_options` 透传字号/行高/段距/缩进/字距/标题间距与字体 ID；`system-default`/旧 `default` 走默认引擎、`builtin:source-han-serif-cn`/旧 `serif` 走宋体引擎；未接入注册表的 `builtin:*`/`imported:*` 与未知/空 ID 显式 `LayoutFailed`，不静默回退（字体注册表 Phase 3 接入）。
+6. 标题输入与锚点口径（Phase 1 确定、Phase 4 实现）：目录标题原文优先，空标题用“第N章/未命名章节”兜底；正文首行规范化后与目录标题相同则去重，否则由排版输入合成非锚点标题块；合成标题不占正文字符偏移，进度/书签仍按正文偏移，`layout_chapter` 现有偏移语义本轮不变。
+7. `apps/reader-slice` 设置 UI 接线未在本轮改动（并行 UI WIP 未触碰）；数据层默认值保持字距 0、繁简关闭，UI 后续按 Phase 6 接入。

@@ -1,5 +1,9 @@
 use serde::{Deserialize, Serialize};
 
+fn default_heading_gap_em() -> f32 {
+    crate::reader::DEFAULT_HEADING_GAP_EM
+}
+
 /// 排版输入规格：来自 `ReaderSettings`，不绑定具体像素视口。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LayoutSpec {
@@ -8,6 +12,10 @@ pub struct LayoutSpec {
     pub line_height: f32,
     pub paragraph_spacing_em: f32,
     pub first_line_indent_em: f32,
+    #[serde(default)]
+    pub letter_spacing_em: f32,
+    #[serde(default = "default_heading_gap_em")]
+    pub heading_gap_em: f32,
 }
 
 impl Default for LayoutSpec {
@@ -18,6 +26,8 @@ impl Default for LayoutSpec {
             line_height: 1.6,
             paragraph_spacing_em: 0.8,
             first_line_indent_em: 2.0,
+            letter_spacing_em: crate::reader::DEFAULT_LETTER_SPACING_EM,
+            heading_gap_em: crate::reader::DEFAULT_HEADING_GAP_EM,
         }
     }
 }
@@ -59,5 +69,19 @@ impl ChapterLayout {
 
     pub fn page_span(&self, page_index: usize) -> Option<PageSpan> {
         self.pages.get(page_index).cloned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_layout_spec_json_gets_phase1_defaults() {
+        let old = r#"{"font_size_px":18.0,"font_family":"system-default",
+            "line_height":1.8,"paragraph_spacing_em":1.0,"first_line_indent_em":1.0}"#;
+        let spec: LayoutSpec = serde_json::from_str(old).unwrap();
+        assert_eq!(spec.letter_spacing_em, 0.0);
+        assert_eq!(spec.heading_gap_em, 1.5);
     }
 }

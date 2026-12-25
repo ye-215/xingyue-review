@@ -74,6 +74,8 @@ pub struct LayoutOptions {
     pub first_line_indent_em: f32,
     pub alignment: TextAlign,
     pub letter_spacing_em: f32,
+    /// 标题块最后一行行盒底边到正文首行行盒顶边的间距（按正文字号计，1.0–2.0em）
+    pub heading_gap_em: f32,
     pub columns: u8,
     pub kinsoku: bool,
     pub punctuation_compression: bool,
@@ -101,6 +103,7 @@ impl Default for LayoutOptions {
             first_line_indent_em: 2.0,
             alignment: TextAlign::Justify,
             letter_spacing_em: 0.0,
+            heading_gap_em: 1.5,
             columns: 1,
             kinsoku: true,
             punctuation_compression: true,
@@ -151,6 +154,12 @@ impl LayoutOptions {
 
     pub fn with_alignment(mut self, alignment: TextAlign) -> Self {
         self.alignment = alignment;
+        self
+    }
+
+    /// 标题块与正文首段之间的间距（em，按正文字号计）。
+    pub fn with_heading_gap(mut self, em: f32) -> Self {
+        self.heading_gap_em = em;
         self
     }
 
@@ -205,10 +214,16 @@ impl LayoutOptions {
                 self.first_line_indent_em
             )));
         }
-        if !finite(self.letter_spacing_em) {
+        if !finite(self.letter_spacing_em) || !(0.0..=0.5).contains(&self.letter_spacing_em) {
             return Err(LayoutError::InvalidOptions(format!(
-                "letter_spacing_em 必须为有限值，实际 {}",
+                "letter_spacing_em 必须在 0.0–0.5em 内且为有限值，实际 {}",
                 self.letter_spacing_em
+            )));
+        }
+        if !finite(self.heading_gap_em) || !(1.0..=2.0).contains(&self.heading_gap_em) {
+            return Err(LayoutError::InvalidOptions(format!(
+                "heading_gap_em 必须在 1.0–2.0em 内且为有限值，实际 {}",
+                self.heading_gap_em
             )));
         }
         if !finite(self.heading_scale) || self.heading_scale <= 0.0 {

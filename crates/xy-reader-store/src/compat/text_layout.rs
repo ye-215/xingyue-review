@@ -1,7 +1,11 @@
 use std::sync::Mutex;
 
-use xy_reader_model::{ChapterLayout, ChapterLayoutPort, LayoutSpec, PageSpan, ReadingError};
-use xy_text::{Block, ChapterDoc, LayoutEngine, LayoutOptions, RichText};
+use xy_reader_model::{
+    ChapterLayout, ChapterLayoutPort, LayoutSpec, PageSpan, ReadingError,
+    FONT_FAMILY_SOURCE_HAN_SERIF_CN, FONT_FAMILY_SYSTEM_DEFAULT, LEGACY_FONT_FAMILY_DEFAULT,
+    LEGACY_FONT_FAMILY_SERIF,
+};
+use xy_text::{Block, ChapterDoc, LayoutEngine, LayoutOptions, RichText, DEFAULT_FONT_FAMILY};
 
 const DEFAULT_FONT_DATA: &[u8] = include_bytes!("../../../../assets/fonts/XingYueTestSans.otf");
 const SERIF_FONT_DATA: &[u8] = include_bytes!("../../../../assets/fonts/XingYueSerif.otf");
@@ -41,12 +45,36 @@ impl TextChapterLayout {
     fn effective_options(&self, spec: &LayoutSpec) -> Result<LayoutOptions, ReadingError> {
         let mut options = self.options()?;
         options.font_size_px = spec.font_size_px;
-        if spec.font_family.trim() == "serif" {
-            options.font_family = SERIF_FONT_FAMILY.to_string();
-        }
+        let font_id = spec.font_family.trim().to_ascii_lowercase();
+        options.font_family = match font_id.as_str() {
+            FONT_FAMILY_SYSTEM_DEFAULT | LEGACY_FONT_FAMILY_DEFAULT => {
+                DEFAULT_FONT_FAMILY.to_string()
+            }
+            FONT_FAMILY_SOURCE_HAN_SERIF_CN | LEGACY_FONT_FAMILY_SERIF => {
+                SERIF_FONT_FAMILY.to_string()
+            }
+            // Phase 1 尚无字体注册表：已登记但暂未接入的字体显式报错，不静默回退系统默认。
+            id if id.starts_with("builtin:") || id.starts_with("imported:") => {
+                return Err(ReadingError::LayoutFailed(format!(
+                    "字体 {font_id} 尚未接入字体注册表（XY-PLAN-015 Phase 3）"
+                )));
+            }
+            "" => {
+                return Err(ReadingError::LayoutFailed(
+                    "字体逻辑 ID 不能为空".to_string(),
+                ));
+            }
+            _ => {
+                return Err(ReadingError::LayoutFailed(format!(
+                    "未知字体逻辑 ID：{font_id}"
+                )));
+            }
+        };
         options.line_height = spec.line_height;
         options.paragraph_spacing_em = spec.paragraph_spacing_em;
         options.first_line_indent_em = spec.first_line_indent_em;
+        options.letter_spacing_em = spec.letter_spacing_em;
+        options.heading_gap_em = spec.heading_gap_em;
         Ok(options)
     }
 
@@ -268,5 +296,50 @@ mod tests {
             result.page_for_offset(result.pages.last().unwrap().end_offset),
             result.page_count() - 1
         );
+    }
+
+    #[test]
+    fn effective_options_forwards_all_layout_spec_fields() {
+        let layout = small_layout();
+        let mut spec = default_spec();
+        spec.font_family = FONT_FAMILY_SOURCE_HAN_SERIF_CN.to_string();
+        spec.font_size_px = 21.0;
+        spec.line_height = 1.9;
+        spec.paragraph_spacing_em = 1.1;
+        spec.first_line_indent_em = 1.5;
+        spec.letter_spacing_em = 0.2;
+        spec.heading_gap_em = 1.8;
+        let options = layout.effective_options(&spec).unwrap();
+        assert_eq!(options.font_family, SERIF_FONT_FAMILY);
+        assert_eq!(options.font_size_px, 21.0);
+        assert_eq!(options.line_height, 1.9);
+        assert_eq!(options.paragraph_spacing_em, 1.1);
+        assert_eq!(options.first_line_indent_em, 1.5);
+        assert_eq!(options.letter_spacing_em, 0.2);
+        assert_eq!(options.heading_gap_em, 1.8);
+
+        spec.font_family = FONT_FAMILY_SYSTEM_DEFAULT.to_string();
+        let options = layout.effective_options(&spec).unwrap();
+        assert_eq!(options.font_family, DEFAULT_FONT_FAMILY);
+    }
+
+    #[test]
+    fn unknown_or_unregistered_font_ids_do_not_silently_fallback() {
+        let layout = small_layout();
+        for font_id in [
+            "",
+            "comic",
+            "builtin:lxgw-wenkai-gb",
+            "builtin:lxgw-wenkai-gb-screen",
+            "imported:abc123",
+        ] {
+            let mut spec = default_spec();
+            spec.font_family = font_id.to_string();
+            let error = layout.effective_options(&spec).unwrap_err();
+            assert!(
+                matches!(error, ReadingError::LayoutFailed(_)),
+                "font_id={font_id:?} error={error:?}"
+            );
+        }
     }
 }
