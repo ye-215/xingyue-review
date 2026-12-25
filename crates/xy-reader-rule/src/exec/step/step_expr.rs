@@ -1,8 +1,31 @@
 //! 模板渲染与表达式求值（`RuleExecutor` 的渲染/求值分支）。
 
 use super::*;
+use crate::exec::template::java_url_encode;
+use crate::ir::template_compile::{compile_template_in, tag_url_template_parts, TemplateContext};
 
 impl RuleExecutor {
+    /// `@js:` URL 返回值的收尾：脚本返回的 URL 里可能还带 `{{key}}` 等占位符，
+    /// 按 URL 上下文重新编译一次，保证 key 使用目标站点字符集编码而不是原始 UTF-8。
+    pub(crate) fn render_url_residue(
+        &mut self,
+        tpl: &str,
+        content: &str,
+        kind: ContentKind,
+        charset: &str,
+        dep: u32,
+    ) -> Result<String, RuleError> {
+        if !tpl.contains("{{") && !tpl.contains("{$") {
+            return Ok(tpl.to_string());
+        }
+        let field = self.ctx.field.clone();
+        let parts = match compile_template_in(tpl, &field, tpl, TemplateContext::Url) {
+            Ok(parts) => tag_url_template_parts(parts, charset),
+            Err(_) => return Ok(tpl.to_string()),
+        };
+        self.render_parts(&parts, content, kind, dep, true)
+    }
+
     pub(crate) fn render_tpl(
         &mut self,
         tpl: &str,
@@ -99,6 +122,34 @@ impl RuleExecutor {
                         script,
                         content,
                     )?);
+                }
+                TemplatePart::UrlVar { name, charset } => {
+                    // 优先取 StageEnv 传入的 vars；直接构造 RuleContext 的调用（单测/嵌入）回退到上下文字段。
+                    let raw = match name.as_str() {
+                        "page" => self
+                            .ctx
+                            .vars
+                            .get("page")
+                            .cloned()
+                            .unwrap_or_else(|| self.ctx.page.max(1).to_string()),
+                        "key" | "searchKey" => self
+                            .ctx
+                            .vars
+                            .get(name)
+                            .cloned()
+                            .unwrap_or_else(|| self.ctx.search_key.clone()),
+                        _ => self.ctx.vars.get(name).cloned().unwrap_or_default(),
+                    };
+                    // key/searchKey：非 UTF-8 站点按目标字符集百分号编码（如 GBK）；
+                    // UTF-8 保持原文交给 HTTP 客户端编码，维持新引擎既有 URL 断言与行为。
+                    // page 保持数字原文。
+                    let cs = charset.trim().to_ascii_lowercase();
+                    let utf8 = cs.is_empty() || cs == "utf-8" || cs == "utf8";
+                    if matches!(name.as_str(), "key" | "searchKey") && !utf8 {
+                        out.push_str(&java_url_encode(&raw, charset));
+                    } else {
+                        out.push_str(&raw);
+                    }
                 }
             }
         }
@@ -207,10 +258,18 @@ impl RuleExecutor {
                 };
                 self.render_parts(parts, content, k, dep, true)
             }
-            MainExpr::Js { script, .. } => {
+            MainExpr::Js {
+                script, template, ..
+            } => {
                 let input = self.template_input(content, kind);
                 let s = self.eval_js_string(script, content, input, true, kind)?;
-                self.render_tpl(&s, content, kind, dep + 1)
+                // URL 字段的 `@js:` 置 template=false：返回值可能包含 `{{key}}`，
+                // 留给 eval_pipeline 按 URL 上下文与目标字符集做收尾渲染，避免这里按普通字段原样展开。
+                if *template {
+                    self.render_tpl(&s, content, kind, dep + 1)
+                } else {
+                    Ok(s)
+                }
             }
             MainExpr::JsWithTail { script, tail, .. } => {
                 let input = self.template_input(content, kind);

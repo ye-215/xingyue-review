@@ -131,6 +131,18 @@ impl RuleExecutor {
         RuleError::new(self.ctx.stage, &self.ctx.field, frag, cause, msg, snippet)
     }
 
+    /// 与 `eval_string` 相同，同时返回本次求值后累积的 `@put` 变量。
+    /// 用于详情 `init` 等需要在同一阶段多个字段间共享变量的规则（MD3 AnalyzeRule.vars 语义）。
+    pub fn eval_string_with_vars(
+        &mut self,
+        rule: &CompiledRule,
+        content: &str,
+        kind: ContentKind,
+    ) -> Result<(String, HashMap<String, String>), RuleError> {
+        let value = self.eval_string(rule, content, kind)?;
+        Ok((value, self.ctx.vars.clone()))
+    }
+
     pub fn eval_string(
         &mut self,
         rule: &CompiledRule,
@@ -155,6 +167,18 @@ impl RuleExecutor {
     ) -> Result<String, RuleError> {
         let stage = self.ctx.stage;
         let mut out = self.eval_expr(&rule.pipeline.main, content, kind, 0)?;
+        // 字段取值语义：由编译器在 CompiledRule 上固化，避免求值器按字段名写特判。
+        match &rule.value_mode {
+            ValueMode::UrlTemplate { charset } => {
+                out = self.render_url_residue(&out, content, kind, charset, 0)?;
+            }
+            ValueMode::SingleUrl => {
+                // MD3 `getString(..., isUrl = true)` 在默认 DOM 模式下用 `getString0`；
+                // 我们的 DOM 求值会把多个匹配用换行拼接，这里在替换前截取首个非空匹配。
+                out = first_non_empty_line(&out);
+            }
+            ValueMode::Text => {}
+        }
         out = apply_replacements(
             &rule.pipeline.replacements,
             &out,
@@ -325,3 +349,11 @@ impl RuleExecutor {
 }
 
 mod step_expr;
+
+fn first_non_empty_line(raw: &str) -> String {
+    raw.lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .unwrap_or("")
+        .to_string()
+}

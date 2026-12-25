@@ -47,6 +47,19 @@ impl JsEvaluator for MockJs {
                     value: b["page"].clone(),
                     logs: vec![],
                 }),
+                "key" | "searchKey" => Ok(JsEvalResponse {
+                    value: b
+                        .get("key")
+                        .or_else(|| b.get("search_key"))
+                        .cloned()
+                        .unwrap_or(Value::Null),
+                    logs: vec![],
+                }),
+                // 模拟墨坛文学 `@js:` 搜索地址：返回的 URL 仍带 {{key}} 占位符，需执行器做 URL 收尾。
+                "url_with_key" => Ok(JsEvalResponse {
+                    value: json!("https://e.com/s?q={{key}}&p=2"),
+                    logs: vec![],
+                }),
                 "-page" => Ok(JsEvalResponse {
                     value: json!(-b["page"].as_i64().unwrap_or(0)),
                     logs: vec![],
@@ -274,4 +287,37 @@ fn make_page_executor() -> RuleExecutor {
     let mut ctx = RuleContext::new(RuleStage::Detail, "name").with_js(Arc::new(MockJs));
     ctx.page = 2;
     RuleExecutor::new(ctx)
+}
+
+#[test]
+fn url_template_key_uses_declared_charset_and_js_url_rerenders_placeholders() {
+    let make = |field: &str, key: &str| {
+        let mut ctx = RuleContext::new(RuleStage::Search, field).with_js(Arc::new(MockJs));
+        ctx.search_key = key.to_string();
+        ctx.vars.insert("key".into(), key.to_string());
+        ctx.vars.insert("searchKey".into(), key.to_string());
+        RuleExecutor::new(ctx)
+    };
+    // GBK 站点：key 必须按 GBK 百分号编码，而不是把中文原样塞进查询串。
+    let gbk = compile_rule(
+        "https://e.com/s?q={{key}}&p={{page}},{\"charset\":\"gbk\"}",
+        "searchUrl",
+    )
+    .unwrap();
+    let mut e = make("searchUrl", "凡人修仙传");
+    let out = e.eval_string(&gbk, "", ContentKind::Html).unwrap();
+    assert_eq!(out, "https://e.com/s?q=%B7%B2%C8%CB%D0%DE%CF%C9%B4%AB&p=1");
+
+    // `@js:` 不能当字面量 URL；脚本返回 URL 中的 {{key}} 也要按 GBK 重新渲染。
+    let js_url = compile_rule("@js:url_with_key,{\"charset\":\"gbk\"}", "searchUrl").unwrap();
+    assert!(matches!(
+        js_url.pipeline.main,
+        xy_reader_rule::ir::ast::MainExpr::Js {
+            template: false,
+            ..
+        }
+    ));
+    let mut e = make("searchUrl", "凡人修仙传");
+    let out = e.eval_string(&js_url, "", ContentKind::Html).unwrap();
+    assert_eq!(out, "https://e.com/s?q=%B7%B2%C8%CB%D0%DE%CF%C9%B4%AB&p=2");
 }

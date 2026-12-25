@@ -31,6 +31,24 @@ use xy_reader_model::failure::{RuleDiagnostic, RuleSpan, RuleStage};
 
 const URL_ONLY_FIELDS: &[&str] = &["searchUrl", "exploreUrl", "replaceRegex"];
 
+/// 字段取值语义表：URL 单值字段与 URL 模板字段在这里显式归类，
+/// 运行期只消费 `CompiledRule.value_mode`，避免在求值器里散落字段名判断。
+fn value_mode_for_field(field: &str) -> ValueMode {
+    if is_url_field(field) {
+        // 具体字符集由 compile_url_field 根据 URL options 覆盖。
+        ValueMode::UrlTemplate {
+            charset: "utf-8".to_string(),
+        }
+    } else if matches!(field, "bookUrl" | "tocUrl")
+        || field.ends_with(".bookUrl")
+        || field.ends_with(".tocUrl")
+    {
+        ValueMode::SingleUrl
+    } else {
+        ValueMode::Text
+    }
+}
+
 pub(crate) fn diag(
     code: &str,
     msg: impl Into<String>,
@@ -77,6 +95,7 @@ fn compile_rule_opts(
             field: field.to_string(),
             source: rule.to_string(),
             pipeline: Pipeline::default(),
+            value_mode: value_mode_for_field(field),
         });
     }
     if is_url_field(field) {
@@ -91,6 +110,7 @@ fn compile_rule_opts(
                 replacements: vec![],
                 puts: vec![],
             },
+            value_mode: value_mode_for_field(field),
         });
     }
     if trimmed.starts_with(':')
@@ -109,6 +129,7 @@ fn compile_rule_opts(
                     replacements: vec![],
                     puts: vec![],
                 },
+                value_mode: value_mode_for_field(field),
             }),
             Err(e) => Err(vec![diag(
                 crate::exec::regex::regex_error_code(&e),
@@ -139,6 +160,7 @@ fn compile_rule_opts(
                 replacements: vec![],
                 puts: vec![],
             },
+            value_mode: value_mode_for_field(field),
         });
     }
     let (no_puts, puts) = match extract_puts(trimmed) {
@@ -194,6 +216,7 @@ fn compile_rule_opts(
             replacements,
             puts,
         },
+        value_mode: value_mode_for_field(field),
     })
 }
 

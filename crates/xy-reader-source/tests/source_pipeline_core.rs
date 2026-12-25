@@ -290,3 +290,55 @@ async fn java_ajax_with_limit_one_does_not_deadlock_and_uses_same_host_gate() {
     assert!(engine.scheduler().request_count("mock.local") >= 2);
     assert!(!engine.health_all().is_empty());
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn detail_init_put_vars_persist_to_following_fields() {
+    // 回归：墨坛文学 `ruleBookInfo.init` 用 @put 写变量，name/author 用 @get 读取；
+    // init 的 vars 必须回填到详情阶段环境，不能被每个字段独立的 RuleContext 丢掉。
+    let mock = MockFetcher::new(|req| {
+        let url = req.url.as_str();
+        if url.ends_with("/book/9") {
+            Ok(response(
+                r#"<html><body><h1 class="title">变量测试书</h1><span class="author">变量作者</span><a class="toc" href="/toc/9">目录</a></body></html>"#,
+            ))
+        } else if url.ends_with("/toc/9") {
+            Ok(response(
+                r#"<html><body><div class="chapter"><a href="/c/9/1">第一章</a></div></body></html>"#,
+            ))
+        } else {
+            Ok(response("<html></html>"))
+        }
+    });
+    let engine = engine_with(mock, EngineConfig::default(), None);
+    let mut s = source("变量源", "http://mock.local");
+    s.rule_book_info_json = Some(
+        json!({
+            "init": "@put:{n:\"class.title@text\", a:\"class.author@text\"}",
+            "name": "@get:{n}",
+            "author": "@get:{a}",
+            "tocUrl": "class.toc@href"
+        })
+        .to_string(),
+    );
+    s.rule_toc_json = Some(
+        json!({
+            "chapterList": "class.chapter",
+            "chapterName": "tag.a@text",
+            "chapterUrl": "tag.a@href"
+        })
+        .to_string(),
+    );
+    let entry = engine.compiled_for(&s);
+    let detail = engine
+        .load_detail(
+            entry,
+            "http://mock.local/book/9",
+            &SourceCancel::new(),
+            5_000,
+        )
+        .await
+        .unwrap();
+    assert_eq!(detail.name, "变量测试书");
+    assert_eq!(detail.author, "变量作者");
+    assert_eq!(detail.chapters.len(), 1);
+}

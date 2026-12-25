@@ -366,3 +366,34 @@ fn trace_digest_and_value_render() {
     let rv = xy_reader_rule::ir::ast::RuleValue::Text("x".into());
     assert_eq!(rv.render(), "x");
 }
+
+#[test]
+fn bookurl_and_tocurl_take_first_match_only() {
+    // 回归：搜索/详情里的 bookUrl、tocUrl 按 MD3 isUrl=true（getString0）语义只取首条；
+    // 多个 <a> 不能再用换行拼接成非法 URL。普通字段仍保留多条换行拼接。
+    let html =
+        r#"<div class="card"><a href="/book/first/">1</a><a href="/book/second/">2</a></div>"#;
+    for field in ["bookUrl", "tocUrl"] {
+        let rule = compile_rule("tag.a@href", field).unwrap();
+        let mut e =
+            Ex::new(RuleContext::new(RuleStage::Search, field).with_base_url("https://e.com/"));
+        assert_eq!(
+            e.eval_string(&rule, html, ContentKind::Html).unwrap(),
+            "https://e.com/book/first/",
+            "field={field}"
+        );
+        assert_eq!(
+            rule.value_mode,
+            xy_reader_rule::ir::ast::ValueMode::SingleUrl
+        );
+    }
+    // 普通字段不能被连带截断。
+    let normal = compile_rule("tag.a@href", "name").unwrap();
+    let mut e =
+        Ex::new(RuleContext::new(RuleStage::Search, "name").with_base_url("https://e.com/"));
+    assert_eq!(
+        e.eval_string(&normal, html, ContentKind::Html).unwrap(),
+        "https://e.com/book/first/
+https://e.com/book/second/"
+    );
+}

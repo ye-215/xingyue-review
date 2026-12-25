@@ -10,12 +10,26 @@ use crate::exec::template::UrlOptions;
 use crate::ir::cache_key::CacheKey;
 use xy_reader_model::failure::{RuleDiagnostic, RuleStage};
 
+/// 规则字段的取值语义（与 MD3 `AnalyzeRule.getString(..., isUrl)` / URL 模板对齐）。
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum ValueMode {
+    /// 普通字段：保留多条匹配的换行拼接结果。
+    #[default]
+    Text,
+    /// 单 URL 字段（`bookUrl` / `tocUrl`）：默认 DOM 规则只取首个匹配，避免多个 `<a>` 产生换行拼接的非法地址。
+    SingleUrl,
+    /// 搜索/发现 URL 模板字段：`{{key}}` 按请求字符集百分号编码；`@js:` 返回的 URL 还要做一次 URL 模板收尾。
+    UrlTemplate { charset: String },
+}
+
 /// 编译后的规则：源文本 + 字段 + Pipeline（不可变，可 `Arc` 共享 / 缓存）。
 #[derive(Debug, Clone)]
 pub struct CompiledRule {
     pub field: String,
     pub source: String,
     pub pipeline: Pipeline,
+    /// 字段取值语义由编译器固化，执行器不按字段名做临时特判。
+    pub value_mode: ValueMode,
 }
 
 impl CompiledRule {
@@ -183,6 +197,11 @@ pub enum TemplatePart {
         plan: Box<MainExpr>,
         replacements: Vec<ReplaceOp>,
         flag: TemplateFlag,
+    },
+    /// URL 模板中的内置变量（key/searchKey/page）：key 按 URL 字符集百分号编码。
+    UrlVar {
+        name: String,
+        charset: String,
     },
     JsExpr {
         script: String,

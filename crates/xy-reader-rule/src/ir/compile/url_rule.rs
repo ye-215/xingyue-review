@@ -73,7 +73,28 @@ pub(super) fn compile_url_field(
         }
     }
     let base = base.trim();
-    let main = if base.contains("{{") || base.contains("{$") {
+    // URL 模板编码：沿用旧引擎默认 utf-8；`,{ "charset": "gbk" }` 等显式声明优先。
+    let url_charset = opts
+        .as_ref()
+        .and_then(|o| o.charset.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_ascii_lowercase())
+        .unwrap_or_else(|| "utf-8".to_string());
+    let main = if let Some(script) = base.strip_prefix("@js:") {
+        // `@js:` 整段是脚本，不能再当 URL 字面量去请求；脚本返回值由执行器做 URL 模板收尾。
+        MainExpr::Js {
+            kind: ScriptKind::AtJs,
+            script: script.trim().to_string(),
+            template: false,
+        }
+    } else if base.starts_with("<js>") && base.ends_with("</js>") {
+        MainExpr::Js {
+            kind: ScriptKind::TagJs,
+            script: base[4..base.len() - 5].trim().to_string(),
+            template: false,
+        }
+    } else if base.contains("{{") || base.contains("{$") {
         if base.contains("{$") {
             diags.push(diag(
                 "template_context_js_only",
@@ -92,7 +113,10 @@ pub(super) fn compile_url_field(
                 super::super::template_compile::TemplateContext::Url,
             ) {
                 Ok(parts) => MainExpr::Template {
-                    parts,
+                    parts: super::super::template_compile::tag_url_template_parts(
+                        parts,
+                        &url_charset,
+                    ),
                     json_context: false,
                 },
                 Err(mut e) => {
@@ -117,6 +141,9 @@ pub(super) fn compile_url_field(
     Ok(CompiledRule {
         field: field.to_string(),
         source: rule.to_string(),
+        value_mode: ValueMode::UrlTemplate {
+            charset: url_charset,
+        },
         pipeline: Pipeline {
             main,
             replacements,

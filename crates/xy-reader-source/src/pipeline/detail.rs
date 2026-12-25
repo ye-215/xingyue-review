@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 use xy_reader_model::failure::RuleStage;
 use xy_reader_model::{BookDetail, ChapterDraft, SourceCancel, SourceErrorKind, SourceFailure};
 
+use super::first_url_candidate;
 use crate::cache::CompiledSourceEntry;
 use crate::engine::SourceEngine;
 use crate::failure::cancelled_failure;
@@ -86,13 +87,16 @@ impl SourceEngine {
             book: json!({ "bookUrl": resolved_book_url, "url": resolved_book_url }),
             ..StageEnv::new(base_url.clone(), timeout_ms)
         };
-        let init = self
-            .eval_field(entry.clone(), RuleStage::Detail, "init", &content, &env)
+        let (init, init_vars) = self
+            .eval_field_with_vars(entry.clone(), RuleStage::Detail, "init", &content, &env)
             .await?;
         if !init.trim().is_empty() {
             content = init;
         }
         let mut detail_env = env;
+        // MD3 的 ruleBookInfo.init 通过 @put 写入变量，后续 name/author/... 用 @get 读取；
+        // 必须把 init 后的 vars 回填到阶段环境，否则每个字段独立上下文会丢掉这些变量。
+        detail_env.vars = init_vars;
         detail_env.base_url = base_url.clone();
 
         let field = |name: &'static str| {
@@ -305,7 +309,7 @@ impl SourceEngine {
                 )
                 .await
                 .unwrap_or_default();
-            let next_raw = next_raw.trim().to_string();
+            let next_raw = first_url_candidate(&next_raw);
             if next_raw.is_empty() {
                 break;
             }

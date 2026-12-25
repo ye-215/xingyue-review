@@ -190,6 +190,49 @@ impl SourceEngine {
             .await
     }
 
+    /// 求值并回传更新后的 `@put` 变量；详情 `init` 用它将变量传给后续字段。
+    pub(crate) async fn eval_field_with_vars(
+        &self,
+        entry: Arc<CompiledSourceEntry>,
+        stage: RuleStage,
+        field: &str,
+        content: &str,
+        env: &StageEnv,
+    ) -> Result<(String, HashMap<String, String>), SourceFailure> {
+        let Some(rule) = self.group_rule(&entry, stage, field) else {
+            return Ok((String::new(), env.vars.clone()));
+        };
+        let source = entry.source.clone();
+        let field_name = field.to_string();
+        let js = self.js.clone();
+        let kind = xy_reader_rule::exec::template::detect_kind(content);
+        let content_owned = content.to_string();
+        let env_cloned = env.clone();
+        let run = self
+            .cpu
+            .run(move || {
+                let ctx = build_context(&entry, stage, &field_name, &env_cloned, js);
+                let mut exec = RuleExecutor::new(ctx);
+                exec.eval_string_with_vars(&rule, &content_owned, kind)
+            })
+            .await;
+        match run {
+            Some(Ok((value, vars))) => Ok((value, vars)),
+            Some(Err(error)) => Err(map_rule_error(
+                stage.as_str(),
+                &source.source_url,
+                &source.name,
+                &error,
+            )),
+            None => Err(platform_failure(
+                stage.as_str(),
+                &source.source_url,
+                &source.name,
+                "CPU 池已关闭",
+            )),
+        }
+    }
+
     pub(crate) async fn eval_item_field(
         &self,
         entry: Arc<CompiledSourceEntry>,

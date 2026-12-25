@@ -17,6 +17,34 @@ pub enum TemplateContext {
     Url,
 }
 
+/// URL 字段模板收尾：把内置变量 `key/searchKey/page` 固定为 `UrlVar` 节点，
+/// 保证 `{{key}}` 在正常模板与 `@js:` 返回的 URL 残片中走同一套字符集编码。
+pub(crate) fn tag_url_template_parts(parts: Vec<TemplatePart>, charset: &str) -> Vec<TemplatePart> {
+    parts
+        .into_iter()
+        .map(|part| match part {
+            TemplatePart::JsExpr {
+                script,
+                replacements,
+            } if replacements.is_empty() => {
+                let name = script.trim();
+                if matches!(name, "key" | "searchKey" | "page") {
+                    TemplatePart::UrlVar {
+                        name: name.to_string(),
+                        charset: charset.to_string(),
+                    }
+                } else {
+                    TemplatePart::JsExpr {
+                        script,
+                        replacements,
+                    }
+                }
+            }
+            other => other,
+        })
+        .collect()
+}
+
 /// 模板编译（普通规则字段上下文）。
 pub fn compile_template(
     tpl: &str,

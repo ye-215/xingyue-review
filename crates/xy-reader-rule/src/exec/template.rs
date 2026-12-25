@@ -34,6 +34,34 @@ pub fn json_to_string(v: &Value) -> String {
     }
 }
 
+/// Java `URLEncoder` 风格百分号编码，供 URL 模板 `{{key}}`/`{{searchKey}}` 使用。
+/// 字符集默认 utf-8；GBK/GB2312 统一走 GB18030，与原 `xy-source::url` 行为一致。
+pub fn java_url_encode(input: &str, charset: &str) -> String {
+    use encoding_rs::{Encoding, GB18030};
+    let label = charset.trim().to_ascii_lowercase();
+    let enc = if matches!(label.as_str(), "gbk" | "gb2312" | "gb18030" | "x-gbk") {
+        GB18030
+    } else {
+        Encoding::for_label(label.as_bytes()).unwrap_or(encoding_rs::UTF_8)
+    };
+    let (bytes, _, _) = enc.encode(input);
+    let mut out = String::new();
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    for &b in bytes.iter() {
+        let unreserved = b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'*');
+        if unreserved {
+            out.push(b as char);
+        } else if b == b' ' {
+            out.push('+');
+        } else {
+            out.push('%');
+            out.push(HEX[(b >> 4) as usize] as char);
+            out.push(HEX[(b & 0x0f) as usize] as char);
+        }
+    }
+    out
+}
+
 pub fn js_to_value_string(v: &Value) -> String {
     json_to_string(v)
 }
@@ -201,6 +229,20 @@ where
                     fragment,
                     snippet,
                 )?);
+            }
+            TemplatePart::UrlVar { name, charset } => {
+                // 该函数不含执行器上下文变量；正常路径由 step_expr::render_parts 处理。
+                // 保留分支以避免模板 AST 扩展后出现遗漏的静默兜底。
+                let value = match name.as_str() {
+                    "page" => "1",
+                    "key" | "searchKey" => "",
+                    _ => "",
+                };
+                out.push_str(&if matches!(name.as_str(), "key" | "searchKey") {
+                    java_url_encode(value, charset)
+                } else {
+                    value.to_string()
+                });
             }
         }
     }

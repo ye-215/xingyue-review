@@ -274,3 +274,41 @@ fn host_encoding_crypto_and_t2s_work() {
     assert_eq!(a[3], json!("丢"));
     assert_eq!(a[4], json!("丟"));
 }
+
+#[test]
+fn java_get_returns_md3_style_response_object() {
+    // 回归：墨坛文学搜索脚本调用 java.get(url, {}).headers('Location')[0]；
+    // 新宿主的 java.get 必须返回响应对象（statusCode/body/headers 可调用），不能再返回纯字符串。
+    let http = FakeHttp::new(Box::new(|req, _cancel| {
+        Ok(JsHttpResponse {
+            status: 302,
+            final_url: req.url.clone(),
+            text: "redirect-body".into(),
+            headers: vec![("Location".into(), "http://www.22mt.net/search.php".into())],
+            content_type: "text/html; charset=utf-8".into(),
+        })
+    }));
+    let p = pool_with(
+        1,
+        3000,
+        EnginePorts {
+            http: Some(http.clone()),
+            cookies: None,
+            rule: None,
+        },
+    );
+    let r = p
+        .eval_sync(simple(
+            "var r = java.get('http://www.22mt.net#tag', {});              result = r.statusCode() + '|' + r.headers('Location')[0] + '|' +              r.headers('Location').length + '|' + r.header('Location') + '|' + r.body();",
+        ))
+        .unwrap();
+    assert_eq!(
+        r.value,
+        json!("302|http://www.22mt.net/search.php|1|http://www.22mt.net/search.php|redirect-body")
+    );
+    // 单参数非 URL 仍保持旧变量读取语义，避免 java.get('k') 回归。
+    let r = p
+        .eval_sync(simple("java.put('k','v'); result = java.get('k');"))
+        .unwrap();
+    assert_eq!(r.value, json!("v"));
+}

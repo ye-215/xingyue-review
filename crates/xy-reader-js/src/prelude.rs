@@ -88,19 +88,62 @@ pub const PRELUDE: &str = r#"
     if (p in t) return t[p];
     return new Proxy({}, { get: function(_, q){ throw new Error('rhino_java_interop_unavailable: Packages.' + String(p) + '.' + String(q)); } });
   }});
+  // HTTP 响应包装：MD3 `java.get/connect` 返回 Jsoup Connection.Response / StrResponse。
+  // 同时兼容 `headers('Location')`（返回同名响应头数组）与 `headers()`/`header(name)`。
+  function makeHeaderAccessor(map){
+    map = map || {};
+    const lower = {};
+    for (var k in map) {
+      if (Object.prototype.hasOwnProperty.call(map, k)) lower[String(k).toLowerCase()] = map[k];
+    }
+    function values(name){
+      var v = lower[String(name).toLowerCase()];
+      if (v === undefined || v === null) return [];
+      return Array.isArray(v) ? v : [v];
+    }
+    const headers = function(name){
+      if (name === undefined || name === null) {
+        const out = {};
+        for (var key in lower) out[key] = lower[key];
+        out.get = function(n){ var v = lower[String(n).toLowerCase()]; return v === undefined ? null : v; };
+        out.header = function(n){ var a = values(n); return a.length ? a[0] : ''; };
+        out.values = function(n){ return values(n); };
+        return out;
+      }
+      return values(name);
+    };
+    headers.get = function(n){ var v = lower[String(n).toLowerCase()]; return v === undefined ? null : v; };
+    headers.header = function(n){ var a = values(n); return a.length ? a[0] : ''; };
+    headers.values = function(n){ return values(n); };
+    return headers;
+  }
+  function makeResponse(r){
+    if (r === null || r === undefined) return r;
+    if (typeof r === 'string') return r;
+    const h = makeHeaderAccessor(r.headers || {});
+    return {
+      code: function(){ return r.code; },
+      statusCode: function(){ return r.code; },
+      statusMessage: function(){ return r.statusMessage || ''; },
+      url: function(){ return r.url; },
+      body: function(){ return r.body === undefined ? '' : r.body; },
+      headers: h,
+      header: function(n){ return h.header(n); },
+      contentType: function(){ return r.contentType || ''; },
+      charset: function(){ return ''; },
+      toString: function(){ return r.body === undefined ? '' : String(r.body); }
+    };
+  }
   const java = {
     ajax: function(url, headers){ return call('ajax',[url, headers==null?null:headers]); },
     ajaxAll: function(urls, headers){ return call('ajax_all',[urls, headers==null?null:headers]); },
     connect: function(url, headers){
-      const r = call('connect',[url, headers==null?null:headers]);
-      return { code: function(){ return r.code; }, url: function(){ return r.url; }, body: function(){ return r.body; },
-               headers: function(){ return r.headers || {}; },
-               header: function(k){ return (r.headers || {})[String(k).toLowerCase()] || ''; },
-               contentType: function(){ return r.contentType || ''; } };
+      return makeResponse(call('connect',[url, headers==null?null:headers]));
     },
     get: function(a,b){
+      // 兼容旧变量读取：单参数且非 http(s) URL 走 job 变量；URL 请求按 MD3 返回响应对象。
       if(b===undefined && typeof a === 'string' && !/^https?:\/\//i.test(a)) return call('var_get',[a]);
-      return call('get',[a, b==null?null:b]);
+      return makeResponse(call('get',[a, b==null?null:b]));
     },
     head: function(url, headers){ return call('head',[url, headers==null?null:headers]); },
     post: function(url, body, headers){ return call('post',[url, body===undefined?null:body, headers==null?null:headers]); },

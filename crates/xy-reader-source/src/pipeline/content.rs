@@ -8,6 +8,7 @@ use serde_json::json;
 use xy_reader_model::failure::RuleStage;
 use xy_reader_model::{SourceCancel, SourceErrorKind, SourceFailure};
 
+use super::first_url_candidate;
 use crate::cache::CompiledSourceEntry;
 use crate::clean::{apply_replace_regex, clean_content, effective_char_count, MIN_CONTENT_CHARS};
 use crate::engine::SourceEngine;
@@ -146,7 +147,7 @@ impl SourceEngine {
                     )
                     .await
                     .unwrap_or_default();
-                if next_raw.trim().is_empty() {
+                if first_url_candidate(&next_raw).is_empty() {
                     break;
                 }
             }
@@ -165,7 +166,7 @@ impl SourceEngine {
                 )
                 .await
                 .unwrap_or_default();
-            let next_raw = next_raw.trim().to_string();
+            let next_raw = first_url_candidate(&next_raw);
             if next_raw.is_empty() {
                 break;
             }

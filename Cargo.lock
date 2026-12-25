@@ -3479,6 +3479,7 @@ dependencies = [
 name = "xy-reader-rule"
 version = "0.0.1"
 dependencies = [
+ "encoding_rs",
  "fancy-regex",
  "regex",
  "scraper",

@@ -171,11 +171,22 @@ pub fn dispatch(
             }))
         })(),
         "get" => (|| {
+            // MD3 `JsExtensions.get(urlStr, headers)` 返回 Jsoup `Connection.Response`；
+            // 这里返回与 `connect` 一致的响应对象，供脚本读取 statusCode/body/headers(Location)。
             let url = arg_str(args, 0);
             let h = arg_opt(args, 1);
-            Ok(Value::String(
-                do_http(env, "GET", &url, None, h, None)?.text,
-            ))
+            let r = do_http(env, "GET", &url, None, h, None)?;
+            let mut headers = serde_json::Map::new();
+            for (k, v) in &r.headers {
+                headers.insert(k.to_lowercase(), Value::String(v.clone()));
+            }
+            Ok(json!({
+                "code": r.status,
+                "url": r.url,
+                "body": r.text,
+                "headers": Value::Object(headers),
+                "contentType": r.content_type,
+            }))
         })(),
         "head" => (|| {
             let url = arg_str(args, 0);
