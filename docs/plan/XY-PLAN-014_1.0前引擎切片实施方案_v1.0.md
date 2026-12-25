@@ -4,7 +4,7 @@
 |---|---|
 | 编号 / 版本 | XY-PLAN-014 v1.0（补充 1：按 `XY-SPEC-005 v0.2（校订 1）` 修正规则语法与 MD3 文档对照口径） |
 | 日期 | 2026-12-25 |
-| 状态 | **已启动（2026-12-25 用户确认启动；E0、E1、E2 已完成，待用户确认进入 E3；2026-12-25 完成 MD3 文档对照校订与 E2 对齐）**：把 `XY-PLAN-013` 的新引擎目标架构裁剪为 1.0 前可落地的最小切片（阅读/发现/书源主链路的引擎内核替换；UI、存储、排版、备份、词典、订阅、本地书保持现状）；E0 四项核查已通过（§12 启动记录），尚未改任何生产代码 |
+| 状态 | **已启动（2026-12-25 用户确认启动；E0、E1、E2、E3 已完成，待用户确认进入 E4；2026-12-25 完成 MD3 文档对照校订、E2 对齐与 E3 JS 层落地）**：把 `XY-PLAN-013` 的新引擎目标架构裁剪为 1.0 前可落地的最小切片（阅读/发现/书源主链路的引擎内核替换；UI、存储、排版、备份、词典、订阅、本地书保持现状）；E0 四项核查已通过（§12 启动记录），尚未改任何生产代码 |
 | 性质 | 实施计划（不占 VS 编号）；`XY-PLAN-013 §11.1` 1.0 前切片的执行文件，与 `XY-PLAN-009`（1.0 发布收口）配套使用 |
 | 上位依据 | `XY-PLAN-013 v1.0（补充 2）`（D1–D4、§4–§7、§9、§10 的 M0–M4 子集、§11.1）；`XY-PLAN-009 v1.0（增补 1）`（R-1～R-7） |
 | 直接约束 | `XY-ARCH-005/007/008/009/010/011`、`XY-DESIGN-005/006`（UI 零改动）、`XY-SPEC-003/004/005/006/007`、`XY-COMPAT-001`、`XY-ENG-001/002`、`XY-IMPL-031`、`XY-ADR-0008/0010/0011` |
@@ -184,17 +184,17 @@ xy-reader-host
 
 ### E3 `xy-reader-js`（对应 013 M2）
 
-- **动作**：`crates/xy-js` 宿主（约 9122 行）git mv 级迁入 `crates/xy-reader-js`（不改语义）；实现 JS 专用 OS 线程池（默认 4，可配 4–6）、每线程独占 1 个 `Runtime`、每 job 新 Context（D3，按 S-2 留开关）；`rquickjs` 按 S-1 升 0.13；`java.ajax` 走 JS 线程内 current-thread tokio runtime + `HttpFetcher`/`CookieStore` 端口（E3 期间由 Host 注入旧 `xy-net` 适配，E4 后换 `xy-reader-net`）；`put/get` 改 host 侧 job 作用域；`RuleBridge` 端口接 `xy-reader-rule`；资源 64MB/3s、超限丢线程重建；`Packages`/`importClass` 保留。
+- **动作**：`crates/xy-js` 宿主（约 9122 行）迁入 `crates/xy-reader-js` 并按域拆分（prelude 原样迁移、语义不变；旧 `xy-js` 保留回退）；实现 JS 专用 OS 线程池（默认 4，可配 4–6；实现 clamp 1–6，1 仅测试/降档）、每线程独占 1 个 `Runtime`、每 job 新 Context（D3，按 S-2 留开关）；`rquickjs` 按 S-1 升 0.13；`java.ajax` 走 JS 线程内 current-thread tokio runtime + `HttpFetcher`/`CookieStore` 端口（E3 期间由 Host 注入旧 `xy-net` 适配，E4 后换 `xy-reader-net`）；`put/get` 改 host 侧 job 作用域；`RuleBridge` 端口接 `xy-reader-rule`；资源 64MB/3s、超限丢线程重建；`Packages`/`importClass` 保留。
 - **核查**：
-  - [ ] 宿主 API 覆盖按 `scan.json` TOP API 与 `docs/compat/api-list.json` 逐项对照，缺口列表化（只允许已登记的 C 档不实现项）；
-  - [ ] `Packages`/`importClass` 用例通过；`java.ajax` 401 源样本行为与旧实现一致（本地回环）；
-  - [ ] 资源：3s 超时、64MB 上限、无限循环中断、超限线程重建各有测试；
-  - [ ] `java.ajax`：超时取 `min(剩余 JS 预算, 单请求超时)`、可取消、计入请求限流、不触发交互验证、与主客户端 Cookie 互通，各有测试；
-  - [ ] 隔离：并发 + 串行下两个 job 的 `put/get` 与 `globalThis` 不互漏；
-  - [ ] 压测：4/6 线程下 JS 源与 ajax 源吞吐/延迟、单 Runtime 与并发 RSS，数据回填 013 §6；
-  - [ ] 结构：`xy-reader-js` 只依赖 `xy-reader-model`（不依赖旧 `xy-js/net`）；过渡适配在 Host；`engine_gate.py` 通过；
-  - [ ] 回归：旧 JS 测试全过 + 新线程模型测试全过；根 workspace/切片测试与 `ui_gate` 不降；`apps/reader-slice/ui` 无 diff。
-- **退出**：全部勾选；S-1/S-2 结论回填 013；用户确认。
+  - [x] 宿主 API 覆盖按 `scan.json` TOP API 与 `docs/compat/api-list.json` 逐项对照，缺口列表化（只允许已登记的 C 档不实现项）：`E3-JS-API-对照表.md` 92 项，支持 77 / 登记后置不支持 15（A 5 + B 3 + C 7，与 `XY-COMPAT-001 v0.5 §11.1/§11.2` 快照一致），无未解释缺口；
+  - [x] `Packages`/`importClass` 用例通过；`java.ajax` 401 源样本行为与旧实现一致（本地回环）：`packages_and_import_class_use_minimal_bridge`、`legacy_http_401_keeps_legacy_js_semantics_loopback`；
+  - [x] 资源：3s 超时、64MB 上限、无限循环中断、超限线程重建各有测试（`pool_core.rs`）；
+  - [x] `java.ajax`：超时取 `min(剩余 JS 预算, 单请求超时)`、可取消、计入请求限流（E3 为唯一 `HttpFetcher::fetch` 出口且单次计数=1；per-host 限流由 E4/E5 承接）、不触发交互验证（Challenge 单次不重试不验证）、与主客户端 Cookie 互通，各有测试；
+  - [x] 隔离：并发 + 串行下两个 job 的 `put/get` 与 `globalThis` 不互漏（`runtime_per_worker_context_per_job`、`put_get_isolated_between_concurrent_jobs`）；
+  - [x] 压测：4/6 线程下 JS 源与 ajax 源吞吐/延迟、单 Runtime 与并发 RSS，数据回填 013 §6（证据 `docs/test/evidence/engine-slice/e3/`）；
+  - [x] 结构：`xy-reader-js` 只依赖 `xy-reader-model`（不依赖旧 `xy-js/net`）；过渡适配在 Host；`engine_gate.py` 通过；
+  - [x] 回归：旧 JS 测试全过（6）+ 新线程模型测试全过（14 + Host 7）；根 workspace 367 / 切片 18 / `ui_gate` 通过；`apps/reader-slice/ui` 无 diff。
+- **退出**：全部勾选；S-1/S-2 结论回填 013；用户确认（✅ 前三项 2026-12-25 完成，见 `XY-IMPL-035`；**待用户确认进入 E4**）；旧 `xy-js` 保留。
 - **回退**：旧 `xy-js` 保留，经端口/装配切回。
 
 ### E4 `xy-reader-net`（对应 013 M3，不含 wreq/WebView）
@@ -378,12 +378,13 @@ xy-reader-host
 
 | 项目 | 内容 |
 |---|---|
-| 当前状态 | **E0、E1、E2 已完成（2026-12-25）；E3–E6 未开始（待用户确认进入 E3）**；E2 已落 `xy-reader-model` 拆分与 `xy-reader-rule`（ir/exec，33 文件、最大 368 行），S-3/S-4 与基准已回填，见 `XY-IMPL-034` |
+| 当前状态 | **E0、E1、E2、E3 已完成（2026-12-25）；E4–E6 未开始（待用户确认进入 E4）**；E2 已落 `xy-reader-model` 拆分与 `xy-reader-rule`（ir/exec，33 文件、最大 368 行），E3 已落 `xy-reader-js`（21 个源文件、最大 294 行、默认 4 / 1–6 worker、每 job 新 Context、Host 过渡适配），见 `XY-IMPL-034`/`XY-IMPL-035` |
 | 启动确认 | **2026-12-25 用户确认“启动”**（E0 第 1 项）：按本计划 E0–E6 执行 1.0 前引擎切片；1.0 范围冻结为 `XY-SPEC-004` + VS-21 现状；G0 判据与 No-Go 预案按 §7（已写入 `XY-PLAN-009` R-7）；`XY-PLAN-009` R-1 验收集随 E0 启动 |
-| 下一步（启动后） | **待用户确认进入 E3**（`xy-reader-js`，`XY-PLAN-014 §5 E3`）；E2 已完成项见下 |
+| 下一步（启动后） | **待用户确认进入 E4**（`xy-reader-net`，`XY-PLAN-014 §5 E4`）；E3 已完成项见下 |
 | E1 完成（2026-12-25） | 文档闸门：`XY-ADR-0012`/`0013` 新建；`XY-ARCH-007 v1.3`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-ENG-001/002 v1.1`、`XY-SPEC-003 v1.5`、`XY-SPEC-005 v0.2`、`XY-COMPAT-001 v0.5`、`XY-ARCH-009`/`XY-SPEC-006/007` 补注、`XY-ADR-0008` 加注、`XY-PLAN-011` 归档；夹具 `docs/compat/engine-slice-200/manifest.json`（200/4458，seed 20261225）；基准 `tools/engine-bench` + 基线 `docs/test/evidence/engine-slice/e1/engine_bench_baseline_20261225.md`；门禁 `tools/engine_gate.py` 通过（errors=0）并写入 `.github/workflows/ci.yml`；Spike `docs/plan/spike-reports/S-1.md`（6/6 通过）、`S-2.md`（维持 D3、默认 4 线程） |
 | E1 进入条件 | 2026-12-25 已满足（用户确认启动）；基线快照提交 `2abcc06`（五 crate 172 / 根 310 / 切片 18 / `app.slint=686`，`ui_gate` 通过） |
 | E2 完成（2026-12-25） | `xy-reader-model` 拆分 + `xy-reader-rule`（`ir/` + `exec/`，按 `XY-SPEC-005 v0.2（校订 1）`：`@@` 模板标志、`%%` Interleave、连接符/模板上下文/JS 指令校验、URL options 与 unsupported 诊断、Java 正则语义、`<,{{page}}>`）；S-3 diff **81** 全部四分类归因（legacy_bug 28 / unsupported_1_0 53 / implementation_gap 0 / unexplained 0）；S-4 维持 D2 简化子集；基准 7 项 eval 均不劣于旧引擎；根 346 passed、切片 18 passed、`engine_gate`/`ui_gate`/fixture 通过、`apps/reader-slice/ui` 零 diff；证据 `docs/test/evidence/engine-slice/e2/`、报告 `S-3.md`/`S-4.md`、记录 `XY-IMPL-034`；**待用户确认进入 E3** |
+| E3 完成（2026-12-25） | 新建 `xy-reader-js`（`rquickjs 0.13`、每线程 Runtime/每 job Context、默认 4 / 1–6 worker、3s/64MB 超时与重建、端口化 `HttpFetcher`/`CookieStore`/`RuleBridge`），宿主 API 按 92 项对照：77 支持、15 登记不支持；Host 过渡适配 `SharedCookieStore`/`LegacyHttpFetcher`/`HostRuleBridge`；`java.ajax` 401 与旧实现一致、Challenge 单次不重试、Cookie 共享、取消/超时映射；新增 14 + Host 7 测试，旧 `xy-js`（升 rquickjs 0.13）6 项全过；压测 1/4/6 worker 与 ajax 本地回环 4/6 worker（1000 次/组）并回填 013 §6；根 367 / 切片 18 / `engine_gate`/`ui_gate`/fixture 通过、`apps/reader-slice/ui` 零 diff；证据 `docs/test/evidence/engine-slice/e3/`、API 表 `E3-JS-API-对照表.md`、记录 `XY-IMPL-035`；**待用户确认进入 E4** |
 
 ---
 
@@ -397,3 +398,4 @@ xy-reader-host
 | v1.0（E2 完成） | 2026-12-25 | E2 全部检查项 `[x]`：`xy-reader-model` 拆分、`xy-reader-rule` 新建（含补充 1 的 `@@` 模板标志/`%%` Interleave/连接符同种/JS 指令/URL options/正则 Java 语义/四分类差分）、S-3（5761 case、diff 81 全部归因）、S-4（维持 D2 子集并回填 SPEC §3.4）、E2 基准证据、`XY-IMPL-034`；根 346 / 切片 18 / 门禁通过；同步 013 §6/§9、SPEC §3.4/§8、ENG-002 allowlist、索引与 README；等待用户确认进入 E3 |
 | v1.0（E1 完成） | 2026-12-25 | E1 全部检查项 `[x]`：文档闸门关闭冲1–冲7/张1/张3/张4/缺2/缺4（9 份文档升版+2 新建 ADR+3 份补注+PLAN-011 归档）；200 源夹具、criterion 基准骨架与旧引擎基线、`tools/engine_gate.py` 与 CI 骨架；S-1（6/6，rquickjs 0.13 零源码改动）、S-2（Context 91.8µs/job，隔离测试新 Context 无泄漏，维持 D3 默认 4 线程）；实施记录 `XY-IMPL-033`；等待用户确认进入 E2 |
 | v1.0（补充 1） | 2026-12-25 | 按 `Legado-with-MD3` 开发文档完成文档校订并同步本计划：E2 动作/核查改为 `@@` 为 `{{}}` 模板标志、`%%` 为交替取值 `Interleave`，补模板上下文/位置/同种连接符/`@put/@get` 校验与差异四分类；§3.3 增 MD3 扩展后置清单（登录 UI/WebView/`sourceRegex`/`webJs`/TTS/字典/TXT/首页模块/关联书籍/字体/图片解密/`themeAware`/`bookInfoInit`/`purchaseAction`）；E4 增 URL options `retry/proxy/type` 映射或显式 `Unsupported` 与 `<,{{page}}>` 测试；生产代码未改 |
+| v1.0（E3 完成） | 2026-12-25 | E3 全部检查项 `[x]`：新建 `xy-reader-js`（21 个源文件、最大 294 行；`rquickjs 0.13`；每线程 Runtime/每 job Context；默认 4、clamp 1–6；3s/64MB 与重建；宿主 API 92 项对照 77 支持/15 登记不支持；Host 过渡适配 `SharedCookieStore`/`LegacyHttpFetcher`/`HostRuleBridge`）；`java.ajax` 401 本地回环与旧实现一致、Challenge 不重试不交互、Cookie 共享；新增 14+Host 7 测试、旧 `xy-js` 升 0.13 后 6 项全过；压测 1/4/6 worker 与 ajax 回环 4/6（各 1000 次）并回填 013 §6；根 367 / 切片 18 / 门禁通过；记录 `XY-IMPL-035`、API 表 `E3-JS-API-对照表.md`、证据 `docs/test/evidence/engine-slice/e3/`；等待用户确认进入 E4 |

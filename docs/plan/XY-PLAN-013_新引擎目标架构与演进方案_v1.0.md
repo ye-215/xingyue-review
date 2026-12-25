@@ -4,7 +4,7 @@
 |---|---|
 | 编号 / 版本 | XY-PLAN-013 v1.0（2026-12-25 补充 3：按 Legado-with-MD3 开发文档校订规则语法与 1.0 兼容边界，衔接 `XY-PLAN-014`） |
 | 日期 | 2026-12-25 |
-| 状态 | **已立项（2026-12-25，`XY-ADR-0012`）· 设计冻结 · 按 `XY-PLAN-014` 实施中（E0、E1、E2 已完成，待用户确认进入 E3）**：架构方向、命名空间、迁移顺序以本文为准；1.0 前只执行 M0–M4 子集（E1–E5），M5 后置；§9 Spike 的 E1 必做项（S-1/S-2）与 E2 项（S-3/S-4）已完成并回填，其余项按 `XY-PLAN-014` 时点；不占 VS 编号 |
+| 状态 | **已立项（2026-12-25，`XY-ADR-0012`）· 设计冻结 · 按 `XY-PLAN-014` 实施中（E0、E1、E2、E3 已完成，待用户确认进入 E4）**：架构方向、命名空间、迁移顺序以本文为准；1.0 前只执行 M0–M4 子集（E1–E5），M5 后置；§9 Spike 的 E1 必做项（S-1/S-2）与 E2 项（S-3/S-4）已完成并回填，其余项按 `XY-PLAN-014` 时点；不占 VS 编号 |
 | 性质 | 目标架构建议稿。按用户明确指示"暂时不要管原来的约束"，在放开现行五 crate、`XY-ARCH-007`、`XY-ENG-002` 约束后重新设计的引擎目标蓝图，作为后续正式立项与规范修订的依据 |
 | 记录依据 | 用户 2026-12-25 指示"就按这个记入文档"；此前四轮架构审查 + 一轮同类项目对比检查的收敛结论；参考项目源码核对（`legado-with-MD3`、`legado-rust-engine 0.1.0`、`TRNovel`、`LNReader`、`AnyReader`、`Reader-Rust`、`So Novel`） |
 | 事实口径 | 兼容语料 `corpus/private/unique.json`（4458 条去重书源）与 `docs/compat/corpus/20261222-200/scan.json`，2026-12-25 复核；语料统计为静态初筛，最终以 S2 执行结果为准（`scan.md` 口径声明） |
@@ -252,11 +252,11 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 |---|---|---|---|
 | 规则编译复用 | `CompiledRule` / `CompiledSource` 缓存命中率、重编译次数 | E2 实测（合成规则）：`rule_compile/new/uncached_rule` **7.120 µs**、`cache_hit` **116 ns**；`RuleCache` LRU/版本键单测通过 | 单测计数 + `criterion`（`tools/engine-bench`） |
 | 单页解析+抽取 | 1MB 真实 HTML，P50/P95 | E2 合成基准（非 1MB 真实页）：`static/content_extract_120_paras` **93.32 µs**（旧 219.15 µs，2.35×）、`static/content_replace_chain` 92.95 µs、`static/css_field_list_200` 819.85 µs（旧 12755.57 µs，15.56×）、`template/basic` 377 ns；7 项 eval 均不劣于旧引擎；证据 `docs/test/evidence/engine-slice/e2/engine_bench_compare_20261225.{md,json}` | `criterion` 夹具页；1MB 真实页基准留在 E5/S-7 |
-| JS 单次调用开销 | 简单 `@js:` 规则 µs/次 | 基线待测 | 微基准 |
-| Context 创建开销 | `Context::full` µs/次 | 决定 D3 是否维持（S-2） | 微基准 |
+| JS 单次调用开销 | 简单 `@js:` 规则 µs/次 | E3 实测（每 job 新 Context+prelude，含 2KB 字符串/正则与 `java.md5Encode` 的典型 job，非空调用）：1 worker avg **2.13 ms**/p50 2.02 ms（469 ops/s）、4 worker **861.8 ops/s**（avg 4.52 ms、p95 8.31 ms）、6 worker **873.9 ops/s**（avg 6.73 ms、p95 11.94 ms）；ajax 本地回环 4 worker **1012.4 ops/s**（p95 6.34 ms）、6 worker **1066.6 ops/s**（p95 9.43 ms）；证据 `docs/test/evidence/engine-slice/e3/`（`XY-IMPL-035`） | 微基准 + 1000 job 压测（release） |
+| Context 创建开销 | `Context::full` µs/次 | S-2 实测 **91.8 µs/job**；E3 维持 D3（每 job 新 Context），Context 隔离/put-get 不泄漏测试通过；E3 压测显示 1→4 worker 吞吐 1.84×、4→6 无显著收益（每 job 初始化成本主导，非 I/O 满负载），见 `XY-IMPL-035` | 微基准（S-2）+ `xy-reader-js` 压测 |
 | 20 源并发搜索 | P50/P95、成功率、取消响应 | 基线待测 | 本地回环 + 真实站点子集（S-7） |
 | 启动到可交互 | ms | 基线待测 | 冷启动测量 |
-| 内存峰值 | JS Runtime RSS、CPU 池并发时 RSS、Android 档位 | 基线待测 | 监控 + 真机 |
+| 内存峰值 | JS Runtime RSS、CPU 池并发时 RSS、Android 档位 | E3 近似（进程级 VmRSS，含测试程序/分配器保留，非精确分摊）：纯 JS 1/4/6 worker 每轮 1000 job 后较 before +3.3/+6.2/+8.5 MB；ajax 回环 4 worker +6.8 MB（6 worker 进程 RSS 12.4 MB，含前轮残留）；Android 真机与 CPU 池并发 RSS 基线待测 | 监控 + 真机；E3 证据 `docs/test/evidence/engine-slice/e3/` |
 | 翻页/滚动帧时间 | ms | 基线待测 | Android profiler / 桌面 |
 
 - **发布配置**：默认 `opt-level=3, lto="thin", codegen-units=16`；发布 `lto="fat", codegen-units=1, strip="symbols"`。**`panic=abort` 暂不开启**，直到规则/JS 隔离策略确定（若靠 `catch_unwind` 隔离，abort 会让一次 panic 杀进程）；桌面可评估 jemalloc，Android 用系统分配器。
@@ -631,3 +631,4 @@ D1–D4，见 §1.1。
 | v1.0（E1 执行同步） | 2026-12-25 | E1 完成：§9 S-1/S-2 状态改 ✅（S-1：`rquickjs 0.13` 副本零源码改动、6/6 测试通过；S-2：Context 91.8µs、隔离测试新 Context 无泄漏→维持 D3、默认 4 线程）；§12.2 关闭记录已回填；E2 待用户确认 |
 | v1.0（E2 完成同步） | 2026-12-25 | E2 完成：§6 回填规则编译/单页抽取基准实测（7 项 eval 均不劣于旧引擎，证据 `docs/test/evidence/engine-slice/e2/`）；§9 S-3（5761 case、diff 81 全部四分类归因、unexplained=0）与 S-4（维持 D2 简化子集）改 ✅；§11.1 同步 E2 完成待用户确认进入 E3；新引擎依赖矩阵增 `scraper 0.24`/`url 2`/`fancy-regex 0.16`（预算 1,000,000）复审记录；详见 `XY-IMPL-034` |
 | v1.0（补充 3） | 2026-12-25 | 按 `Legado-with-MD3` 开发文档校订规则口径：§5.1 第 1 条移除 `@@` 顶层分隔符并明确 `@@` 为 `{{}}` 模板默认规则标志、`%%` 为交替取值（不得 lowering 为 `Alt`/`Concat`）；§5.1 补静态校验上下文、Java 正则矩阵、XPath S-4 边界与 MD3 对照口径；§7 补第 4/5 条未知/不支持字段与 URL options 边界；§11.1 启动状态同步 E1 完成并补 MD3 文档对照条款；§14 增核查项 19（门槛 18→19）；不改 D1–D4、架构与 C2 范围 |
+| v1.0（E3 完成同步） | 2026-12-25 | E3 完成：新建 `xy-reader-js`（`rquickjs 0.13`、每线程 Runtime/每 job Context、默认 4/clamp 1–6、3s/64MB 与重建、`HttpFetcher`/`CookieStore`/`RuleBridge` 端口；Host 过渡适配 `SharedCookieStore`/`LegacyHttpFetcher`/`HostRuleBridge`）；§6 回填 JS 单次调用/Context/RSS 实测（1/4/6 worker 各 1000 job、ajax 回环 4/6 worker 各 1000 job，证据 `docs/test/evidence/engine-slice/e3/`）；API 对照 92 项（77 支持/15 登记不支持）；根 367 / 切片 18 / 门禁通过；详见 `XY-IMPL-035`，等待用户确认进入 E4 |

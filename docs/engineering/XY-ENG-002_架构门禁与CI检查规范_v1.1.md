@@ -116,11 +116,14 @@ xy-reader-source   ──▶ xy-reader-model + xy-reader-rule + xy-reader-js + x
 | 依赖 | 允许范围 | 用途 | 到期 / 复审条件 |
 |---|---|---|---|
 | `tokio` | `xy-reader-net`、`xy-reader-js`（JS 线程内 current-thread）、`xy-reader-source`（调度） | 异步 I/O 与调度、`java.ajax` 桥接 | E4 落地后复审；1.0 后随 M5 复核（`XY-PLAN-013 §5.5`） |
-| `rquickjs = 0.13` | `xy-reader-js` | JS 运行时（`XY-ADR-0013`；S-1 验证升级） | S-1 出结论并通过后生效；`xy-js` 旧 0.9 仅旧引擎保留 |
+| `rquickjs = 0.13` | `xy-reader-js` | JS 运行时（`XY-ADR-0013`；S-1 验证升级） | E3 已生效；旧 `xy-js` 为消除同进程双版本 C 符号冲突同步升 0.13（`XY-IMPL-035`）；E4/E5 复审，1.0 后保留 |
 | `reqwest`（features `http2`、`brotli`，保留 `gzip`/`rustls`） | `xy-reader-net` | 异步 HTTP 客户端（`XY-PLAN-013 §5.4`） | E4 落地后复审；不含 `wreq`（L1 1.0 后） |
 | `fancy-regex = 0.16` | `xy-reader-rule`（正则第二档：lookaround/反向引用；`DEFAULT_FANCY_BACKTRACK_LIMIT=1_000_000`） | E2 S-3 已采用（1 条 lookahead 差异归 `legacy_bug`，lookaround 按规格支持） | E2 后保留；E5/1.0 后按 S-3/S-7 复核，若移除须先给替代回溯预算方案 |
-| `scraper = 0.24` | `xy-reader-rule`（HTML DOM / 纯 CSS 快路径；`exec/dom.rs`、`fastpath.rs`） | 规则抽取底座（`goquery`/Jsoup 伪类 lowering 之上） | E2 后保留；E5 复核真实源解析性能与升级必要性 |
-| `url = 2` | `xy-reader-rule`（相对 URL 解析 `resolve_url`） | 规则抽取字段 URL 归一化 | E2 后保留；E5 复核与 `xy-reader-net` 共用版本 |
+| `scraper = 0.24` | `xy-reader-rule`（HTML DOM / 纯 CSS 快路径；`exec/dom.rs`、`fastpath.rs`）、`xy-reader-js`（`html.rs` 的 jsoup_select/text/attr 兼容） | 规则抽取底座 + JS 宿主 Jsoup 文本辅助 | E2 基线保留；E3 扩至 `xy-reader-js`；E5 复核真实源解析性能与升级必要性 |
+| `url = 2` | `xy-reader-rule`（相对 URL 解析 `resolve_url`）、`xy-reader-js`（`to_url`/base_url 解析） | 规则抽取字段与 JS 宿主 URL 归一化 | E2 基线保留；E3 扩至 `xy-reader-js`；E5 复核与 `xy-reader-net` 共用版本 |
+| `zip = 2.6.1`、`sevenz-rust = 0.6.1` | `xy-reader-js`（`host/archive.rs`、`dispatch_io.rs`） | 旧宿主 ZIP/7z 解压与 `getZip*/get7z*` 兼容（单条目上限/解压总上限保留）；不引入 RAR | E3 生效；E5/1.0 后按安全与维护状态复审（RAR 仍登记不支持） |
+| 编码/摘要/对称加密组：`sha1 0.10`、`sha2 0.10`、`md-5 0.10`、`hmac 0.12`、`aes 0.8`、`des 0.8`、`cbc 0.1`、`base64 0.22`、`hex 0.4`、`encoding_rs 0.8` | `xy-reader-js` | 旧宿主 `java.*` 摘要/HMAC/AES/DES/3DES/Base64/Hex/字符集兼容（`host/{hash,cipher,legacy_cipher,text}.rs`） | E3 生效；E5/1.0 后按漏洞公告与旧 `xy-js` 对等性复审 |
+| `chrono 0.4`、`uuid 1`、`regex 1` | `xy-reader-js` | `timeFormat/timeFormatUTC`、`randomUUID`、prelude/归档文本辅助 | E3 生效；E5 复核与 `xy-reader-rule` 共用 `regex` 版本 |
 | CPU 池依赖（如 `rayon`，若 E5 采用） | `xy-reader-source` | 解析/规则抽取专用池 | E5 前按实测决定并补充到期日 |
 
 > 旧 `xy-*` 边只降不升；上表新依赖每项带用途与复审/到期条件，过期自动失败（§7 第 4 条）。新引擎五 crate 之间的边见 §2.1 依赖矩阵，由 `tools/engine_gate.py` 检查。
@@ -295,3 +298,4 @@ cargo test
 | v1.0（补充） | 2026-12-25 | 真实源接入准备 P4 同步：§2.3 登记当前人工 allowlist 事实，补充 `xy-reader-platform -> xy-rule` 直接依赖（P4 词典显示规则求值，原因/退出条件同旧引擎过渡依赖）；§6 基线更新为五 crate 171 / 根 workspace 309 / 切片 16 / `app.slint=686`（上限 760）；`arch-gate` 仍未创建，归 `XY-PLAN-009` R-5 |
 | v1.1（E2 依赖复核） | 2026-12-25 | 按 `XY-IMPL-034` 复核新引擎依赖：`fancy_regex` 改为实际 crate `fancy-regex 0.16`（预算 1,000,000，E2 保留）；新增 `scraper = 0.24`、`url = 2` 两项 allowlist（允许范围仅 `xy-reader-rule`，用途与 E5 复审条件）；`xy-reader-rule` 依赖矩阵保持仅 `xy-reader-model` + `serde/serde_json/regex/fancy-regex/scraper/url` |
 | v1.1（E1 文档闸门） | 2026-12-25 | 冲2（§5 阈值统一为“新引擎 5 crate 新文件 ≤400 行门禁 / 存量五 crate 300 宜拆 600 评审”，与 `XY-ARCH-007 v1.3` 同一句口径）、冲6（§2.1 增 1.0 前引擎五 crate 依赖矩阵；§2.2 旧 `xy-*` 边退出条件由 `XY-PLAN-011` 改为 `XY-PLAN-013` M5 / 1.0 前保留；新增 `tokio`/`rquickjs 0.13`/`reqwest http2+brotli`/`fancy_regex`/CPU 池依赖 allowlist，各带用途与复审条件；§2.3 登记 `tools/engine_gate.py` 已落地）、§8 阶段 1 增引擎门禁接入；v1.0 移入归档区 |
+| v1.1（E3 依赖复核） | 2026-12-25 | 按 `XY-IMPL-035` 复核新引擎依赖：`rquickjs 0.13` E3 生效并记录旧 `xy-js` 同步升 0.13 消除双版本 C 符号冲突；`scraper 0.24`/`url 2` 允许范围扩至 `xy-reader-js`（Jsoup 文本/URL 解析）；新增 `zip 2.6.1`/`sevenz-rust 0.6.1`、编码/摘要/对称加密 crate 组、`chrono`/`uuid`/`regex` allowlist（均仅 `xy-reader-js`，含用途与 E5/1.0 后复审条件）；AES 旧别名本地 ECB 宏在 crate 内实现，无新增外部 ECB crate |
