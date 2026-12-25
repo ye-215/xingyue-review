@@ -97,8 +97,17 @@ pub fn split_url_options(rule: &str) -> (String, Option<UrlOptions>) {
 /// 严格 URL options 解析：尾部 `,{...}` 不是合法 JSON 对象时返回 `url_options_invalid`。
 pub fn parse_url_options(rule: &str) -> Result<(String, Option<UrlOptions>), String> {
     let trimmed = rule.trim();
-    let Some(pos) = trimmed.rfind(",{") else {
-        return Ok((trimmed.to_string(), None));
+    // `,{` 紧跟在 `<` 后属于 `<,...>` 分页简写，不是 URL options 分隔符。
+    let mut search_end = trimmed.len();
+    let pos = loop {
+        let Some(found) = trimmed[..search_end].rfind(",{") else {
+            return Ok((trimmed.to_string(), None));
+        };
+        if found > 0 && trimmed.as_bytes()[found - 1] == b'<' {
+            search_end = found;
+            continue;
+        }
+        break found;
     };
     if !trimmed.ends_with('}') {
         return Ok((trimmed.to_string(), None));

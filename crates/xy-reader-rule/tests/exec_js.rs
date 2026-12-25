@@ -43,6 +43,18 @@ impl JsEvaluator for MockJs {
                     value: b["result"].clone(),
                     logs: vec![],
                 }),
+                "page" => Ok(JsEvalResponse {
+                    value: b["page"].clone(),
+                    logs: vec![],
+                }),
+                "-page" => Ok(JsEvalResponse {
+                    value: json!(-b["page"].as_i64().unwrap_or(0)),
+                    logs: vec![],
+                }),
+                "(page-1)*25" => Ok(JsEvalResponse {
+                    value: json!((b["page"].as_i64().unwrap_or(1) - 1) * 25),
+                    logs: vec![],
+                }),
                 "return_tpl" => Ok(JsEvalResponse {
                     value: json!("{{@@tag.a@text}}"),
                     logs: vec![],
@@ -205,4 +217,61 @@ fn js_missing_port_is_structured_error_and_template_swallows() {
     let tpl = compile_rule("pre-{{result}}-post", "f").unwrap();
     let out = e.eval_string(&tpl, "abc", ContentKind::Html).unwrap();
     assert_eq!(out, "pre--post");
+}
+
+#[test]
+fn url_template_page_shorthand_renders_without_delimiters_and_supports_options() {
+    let make = |page: u32, field: &str| {
+        let mut ctx = RuleContext::new(RuleStage::Search, field).with_js(Arc::new(MockJs));
+        ctx.page = page;
+        RuleExecutor::new(ctx)
+    };
+    let rule = compile_rule(
+        "https://e.com/list?page=<,{{page}}>&off=<,-{{page}}>&size=<,{{(page-1)*25}}>",
+        "searchUrl",
+    )
+    .unwrap();
+    let out = make(2, "searchUrl")
+        .eval_string(&rule, "", ContentKind::Html)
+        .unwrap();
+    assert_eq!(out, "https://e.com/list?page=2&off=-2&size=25");
+    assert!(!out.contains("<,"), "out={out}");
+    assert!(!out.contains('>'), "out={out}");
+
+    // URL options 与分页简写共存：options 被剥离，`<,...>` 仍按模板渲染。
+    let with_opts = compile_rule(
+        "https://e.com/list?page=<,{{page}}>,{\"charset\":\"gbk\"}",
+        "searchUrl",
+    )
+    .unwrap();
+    let out = make(3, "searchUrl")
+        .eval_string(&with_opts, "", ContentKind::Html)
+        .unwrap();
+    assert_eq!(out, "https://e.com/list?page=3");
+}
+
+#[test]
+fn url_template_unclosed_page_shorthand_is_compile_diagnostic() {
+    let diags = compile_rule("https://e.com/list?page=<,{{page}}", "searchUrl")
+        .expect_err("missing '>' must be rejected");
+    assert!(
+        diags.iter().any(|d| d.code == "unclosed_template"),
+        "diags={diags:?}"
+    );
+}
+
+#[test]
+fn rule_field_keeps_page_shorthand_characters_literal() {
+    // 非 URL 字段不启用 `<,` 语义，避免影响普通文本规则。
+    let r = compile_rule("x<,{{page}}>y", "name").unwrap();
+    let out = make_page_executor()
+        .eval_string(&r, "", ContentKind::Html)
+        .unwrap();
+    assert_eq!(out, "x<,2>y");
+}
+
+fn make_page_executor() -> RuleExecutor {
+    let mut ctx = RuleContext::new(RuleStage::Detail, "name").with_js(Arc::new(MockJs));
+    ctx.page = 2;
+    RuleExecutor::new(ctx)
 }

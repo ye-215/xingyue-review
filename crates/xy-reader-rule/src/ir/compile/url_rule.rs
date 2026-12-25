@@ -1,6 +1,6 @@
 //! 搜索/发现 URL 字段编译（XY-SPEC-005 v0.2 校订 1 §3.2）：
 //! - `{{...}}` 在 URL 字段只按 JS 表达式求值（`template_context_js_only`）；
-//! - `<,{{page}}>` 分页简写按普通字面量 + JS 表达式模板编译；
+//! - `<,{{page}}>` 分页简写：`<,`/`>` 为不可输出分隔符，内部按 URL 模板递归编译；
 //! - `,{...}` URL options 严格解析，`retry/proxy/type` 映射保留到 E4；
 //! - `webView:true` 在 1.0 不生效，给 `unsupported_url_option` 显式诊断。
 

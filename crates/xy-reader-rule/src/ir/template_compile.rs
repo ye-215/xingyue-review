@@ -67,6 +67,34 @@ pub fn compile_template_in(
                 tpl.len(),
             )]);
         }
+        if ctx == TemplateContext::Url && ch == '<' && i + 1 < chars.len() && chars[i + 1].1 == ','
+        {
+            // URL 分页简写 `<,...>`：`<,` 与 `>` 是分隔符不输出，内部按 URL 模板递归求值。
+            let mut end = None;
+            for (k, (_, c)) in chars.iter().enumerate().skip(i + 2) {
+                if *c == '>' {
+                    end = Some(k);
+                    break;
+                }
+            }
+            let Some(end_i) = end else {
+                return Err(vec![diag(
+                    "unclosed_template",
+                    "<, 模板未闭合（缺少 '>'）",
+                    field,
+                    whole,
+                    bi,
+                    tpl.len(),
+                )]);
+            };
+            if !lit.is_empty() {
+                parts.push(TemplatePart::Literal(std::mem::take(&mut lit)));
+            }
+            let inner: String = chars[i + 2..end_i].iter().map(|(_, c)| *c).collect();
+            parts.extend(compile_template_in(&inner, field, whole, ctx)?);
+            i = end_i + 1;
+            continue;
+        }
         if ch == '{' && i + 1 < chars.len() && chars[i + 1].1 == '$' {
             if let Some(rel) = chars[i + 1..].iter().position(|(_, c)| *c == '}') {
                 let end_i = i + 1 + rel;
