@@ -1,0 +1,42 @@
+{
+  "note": "h2c prior-knowledge over loopback isolates HTTP/2 + Brotli decode (TLS ALPN path shares same h2/br stack); h1 identity is baseline",
+  "payload_brotli_bytes": 183,
+  "payload_plain_bytes": 2645,
+  "runs": [
+    {
+      "avg_ms": 0.35835432699999986,
+      "concurrency": 8,
+      "max_ms": 40.443016,
+      "ops_per_sec": 12117.649238574786,
+      "p50_ms": 0.30518199999999995,
+      "p95_ms": 0.523423,
+      "p99_ms": 0.8248300000000001,
+      "requests": 1000,
+      "rss_mb": {
+        "after": 4.984375,
+        "before": 4.359375
+      },
+      "scene": "h2c_br",
+      "wall_ms": 82.524257,
+      "warmup": 50
+    },
+    {
+      "avg_ms": 0.4995762380000002,
+      "concurrency": 8,
+      "max_ms": 2.732183,
+      "ops_per_sec": 15172.092186603139,
+      "p50_ms": 0.45620900000000003,
+      "p95_ms": 0.9499029999999999,
+      "p99_ms": 1.515877,
+      "requests": 1000,
+      "rss_mb": {
+        "after": 5.859375,
+        "before": 5.234375
+      },
+      "scene": "h1_identity",
+      "wall_ms": 65.910488,
+      "warmup": 50
+    }
+  ],
+  "scene": "s5a_loopback_h2_br_vs_h1"
+}
