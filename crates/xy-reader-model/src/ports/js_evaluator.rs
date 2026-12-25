@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::failure::{RuleError, RuleStage};
+use crate::search::SourceCancel;
 
 /// 对象安全的 boxed future（XY-PLAN-013 §4.1 第 2 条：端口方法用 BoxFuture，不引 async_trait）。
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -20,6 +21,9 @@ pub struct JsEvalRequest {
     pub bindings: Value,
     pub timeout_ms: u64,
     pub memory_limit_bytes: u64,
+    /// 取消句柄（不参与序列化；调用方可在 eval 期间触发）。
+    #[serde(skip)]
+    pub cancel: Option<SourceCancel>,
 }
 
 impl JsEvalRequest {
@@ -31,6 +35,7 @@ impl JsEvalRequest {
             bindings,
             timeout_ms: 3000,
             memory_limit_bytes: 64 * 1024 * 1024,
+            cancel: None,
         }
     }
 }

@@ -1,0 +1,33 @@
+[package]
+name = "xy-reader-js"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅新引擎 JS 层：Legado 宿主 + 每线程 Runtime/每 job Context 线程池（XY-PLAN-014 E3 / XY-ADR-0013）"
+
+[dependencies]
+xy-reader-model = { path = "../xy-reader-model" }
+serde_json = "1"
+sha1 = "0.10"
+sha2 = "0.10"
+md-5 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+base64 = "0.22"
+aes = "0.8"
+cbc = "0.1"
+des = "0.8"
+encoding_rs = "0.8"
+regex = "1"
+url = "2"
+chrono = "0.4"
+uuid = { version = "1", features = ["v4"] }
+zip = { version = "2.6.1", default-features = false, features = ["deflate"] }
+sevenz-rust = "0.6.1"
+scraper = "0.24"
+
+[target.'cfg(target_os = "android")'.dependencies]
+rquickjs = { version = "0.13", features = ["bindgen"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rquickjs = "0.13"
