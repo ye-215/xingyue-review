@@ -1,0 +1,9 @@
+== run 1 ==
+E5 host timing native: search=23ms detail=10ms reader_open=18ms
+E5 host timing legacy: search=23ms detail=25ms reader_open=23ms
+== run 2 ==
+E5 host timing native: search=23ms detail=13ms reader_open=18ms
+E5 host timing legacy: search=25ms detail=24ms reader_open=25ms
+== run 3 ==
+E5 host timing native: search=26ms detail=12ms reader_open=19ms
+E5 host timing legacy: search=26ms detail=22ms reader_open=19ms

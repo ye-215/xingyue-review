@@ -1,0 +1,371 @@
+{
+  "backend": "native",
+  "duration_ms": 105924,
+  "fixture_fetches": 0,
+  "passed": false,
+  "query": "凡人修仙传",
+  "started_at_unix_ms": 1798217035787,
+  "steps": [
+    {
+      "duration_ms": 0,
+      "failed_count": 0,
+      "imported_count": 2,
+      "issues_count": 0,
+      "ok": true,
+      "step": "import",
+      "updated_count": 0
+    },
+    {
+      "attempt_notes": [],
+      "attempts": 1,
+      "duration_ms": 820,
+      "failures": [],
+      "ok": true,
+      "results": [
+        {
+          "author": "忘语",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/22305390000123802\"]",
+          "name": "凡人修仙传",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "寒兮帝",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/21943316908305304\"]",
+          "name": "庶女修仙录",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "我为你回眸",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/10856470404189203\"]",
+          "name": "魏紫修仙传",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "忘语",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/8817709703599303\"]",
+          "name": "凡人修仙之仙界篇",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "忘忧的猫",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/25881324001722404\"]",
+          "name": "凡女修仙录",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "小鬼七",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/13045651703968603\"]",
+          "name": "纵灵传",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "水晶咕咾肉",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/23320017401083204\"]",
+          "name": "影视：开局获得阿尔法狗",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "冬柳无叶",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/22872930509241904\"]",
+          "name": "凡人修仙传之真灵空间",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "花萌轩",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/22675356601696404\"]",
+          "name": "影视编辑器",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "方尤",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/14838296505246304\"]",
+          "name": "凡人作弊修仙",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "和晓",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/21541540908640604\"]",
+          "name": "上海凡人传",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "洛青子",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/18358777808084804\"]",
+          "name": "我在凡人科学修仙",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "执笔问仙道",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/23032434801743304\"]",
+          "name": "凡人修仙传：我也有掌天瓶",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "牙罗",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/22472336801069204\"]",
+          "name": "凡人修仙之凡尘仙",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "维度之外",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/24522326109252904\"]",
+          "name": "凡人：我的属性修仙",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "书荒动手写",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/24536970001440804\"]",
+          "name": "我在凡人的修仙日记",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "我叫短短",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/21526843408616704\"]",
+          "name": "凡人真魔传",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "淡淡竹君",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/8621667004474903\"]",
+          "name": "木仙传",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "胡乱羽",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/23322570101369204\"]",
+          "name": "凡人修仙传之门派成长计划",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "碧落青空",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43e9cde45871\",\"https://m.xxsy.net/book/20737682308355304\"]",
+          "name": "修仙，从凡人修仙开始",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "风之言",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43ebd3959e56\",\"http://www.22mt.net/fanrenxiuxianchuanqi/\"]",
+          "name": "[玄幻]凡人修仙传奇",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        },
+        {
+          "author": "凉邶",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43ebd3959e56\",\"http://www.22mt.net/fanrenxiuxianzhiqingyanchuan/\"]",
+          "name": "[武侠]凡人修仙之青岩传",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        },
+        {
+          "author": "忘语",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43ebd3959e56\",\"http://www.22mt.net/fanrenxiuxianchuan/\"]",
+          "name": "[玄幻]凡人修仙传",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        },
+        {
+          "author": "忘语",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43ebd3959e56\",\"http://www.22mt.net/fanrenxiuxianchuanxianjiepian/\"]",
+          "name": "[武侠]凡人修仙传仙界篇",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        },
+        {
+          "author": "至尊小宝",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43ebd3959e56\",\"http://www.22mt.net/xiaoxiaofanrenxiuxianchuan/\"]",
+          "name": "[武侠]小小凡人修仙传",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        },
+        {
+          "author": "呼言道人",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43ebd3959e56\",\"http://www.22mt.net/zhibofanrenxiuxianchuan/\"]",
+          "name": "[武侠]直播凡人修仙传",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        },
+        {
+          "author": "道苟",
+          "detail_key": "[\"01a2ae16-705f-70d9-8aa4-43ebd3959e56\",\"http://www.22mt.net/fanrenxiuxianzhixuanguchuan/\"]",
+          "name": "[武侠]凡人修仙之玄骨传",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        }
+      ],
+      "results_count": 27
+    },
+    {
+      "author": "忘语",
+      "chapter_count": 2611,
+      "duration_ms": 3199,
+      "name": "凡人修仙传",
+      "ok": true,
+      "step": "detail"
+    },
+    {
+      "book_id": "01a2ae16-8014-7373-bbd6-1943713bbadb",
+      "chapter_count": 2611,
+      "duration_ms": 37,
+      "ok": true,
+      "step": "add_to_shelf"
+    },
+    {
+      "chapter_count": 2611,
+      "duration_ms": 2981,
+      "ok": true,
+      "step": "update_catalog"
+    },
+    {
+      "chapter_index": 0,
+      "chars": 1081,
+      "duration_ms": 11747,
+      "ok": true,
+      "page_count": 13,
+      "step": "content"
+    },
+    {
+      "attempt_notes": [
+        "attempt 1: no secondary candidate (count=14)",
+        "attempt 2: no secondary candidate (count=15)"
+      ],
+      "attempts": 2,
+      "candidates": [
+        {
+          "author": "寒兮帝",
+          "chapter_count": 231,
+          "name": "庶女修仙录",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "我为你回眸",
+          "chapter_count": 908,
+          "name": "魏紫修仙传",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "忘语",
+          "chapter_count": 1414,
+          "name": "凡人修仙之仙界篇",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "忘忧的猫",
+          "chapter_count": 702,
+          "name": "凡女修仙录",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "小鬼七",
+          "chapter_count": 768,
+          "name": "纵灵传",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "水晶咕咾肉",
+          "chapter_count": 1820,
+          "name": "影视：开局获得阿尔法狗",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "冬柳无叶",
+          "chapter_count": 424,
+          "name": "凡人修仙传之真灵空间",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "花萌轩",
+          "chapter_count": 2836,
+          "name": "影视编辑器",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "和晓",
+          "chapter_count": 231,
+          "name": "上海凡人传",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "洛青子",
+          "chapter_count": 2233,
+          "name": "我在凡人科学修仙",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "执笔问仙道",
+          "chapter_count": 141,
+          "name": "凡人修仙传：我也有掌天瓶",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "牙罗",
+          "chapter_count": 1011,
+          "name": "凡人修仙之凡尘仙",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "淡淡竹君",
+          "chapter_count": 1047,
+          "name": "木仙传",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "胡乱羽",
+          "chapter_count": 310,
+          "name": "凡人修仙传之门派成长计划",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        },
+        {
+          "author": "碧落青空",
+          "chapter_count": 215,
+          "name": "修仙，从凡人修仙开始",
+          "source_key": "https://m.xxsy.net#🎃",
+          "source_name": "🎃潇湘书院🎃#2"
+        }
+      ],
+      "candidates_count": 15,
+      "duration_ms": 87052,
+      "ok": true
+    },
+    {
+      "duration_ms": 87053,
+      "error": "no switch candidate for second source after 2 attempts: http://www.22mt.net/",
+      "failure_class": "network",
+      "ok": false,
+      "step": "switch_candidates"
+    }
+  ]
+}

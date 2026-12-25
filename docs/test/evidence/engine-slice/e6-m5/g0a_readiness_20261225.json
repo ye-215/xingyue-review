@@ -1,0 +1,81 @@
+{
+  "schema": "xy-g0a-readiness/v1",
+  "date": "2026-12-25",
+  "stage": "E6-M5-1",
+  "head": "7b52ecd",
+  "tag": "pre-e6-m5",
+  "recommendation": "No-Go",
+  "user_confirmed": false,
+  "r1_real_network": {
+    "native": {
+      "primary_chain_passed": true,
+      "full_chain_passed": false,
+      "source_pair": [
+        "🎃潇湘书院🎃#2 (https://m.xxsy.net#🎃)",
+        "墨坛文学 (http://www.22mt.net/)"
+      ],
+      "query": "凡人修仙传",
+      "author": "忘语",
+      "primary_steps": {
+        "search_results": 27,
+        "search_ms": 820,
+        "detail_chapters": 2611,
+        "detail_ms": 3199,
+        "add_to_shelf_ms": 37,
+        "update_catalog_chapters": 2611,
+        "update_catalog_ms": 2981,
+        "content_chars": 1081,
+        "content_pages": 13,
+        "content_ms": 11747
+      },
+      "fixture_fetches": 0,
+      "switch_candidates_secondary": 0,
+      "failed_step": "switch_candidates",
+      "evidence": [
+        "docs/test/evidence/engine-slice/e6-m5/r1_real_native_partial_20261225.json",
+        "docs/test/evidence/engine-slice/e6-m5/r1_real_native_secondary_fail_20261225.json"
+      ],
+      "notes": [
+        "detail/content 偶发“请求已取消”，driver 重试最多3次后才稳定通过",
+        "副源 墨坛文学 详情/目录报“网络连接失败”；m.xs8.cn 详情报“书源脚本执行失败”",
+        "bookUrl 多值换行在隔离 worktree 做首行归一化试验后详情键合法，但试验改动未落主仓库"
+      ]
+    },
+    "legacy": {
+      "recorded": false,
+      "reason": "本轮未取得可提交的 Legacy 全链路记录，需单独复测"
+    }
+  },
+  "s7_native_only": {
+    "passed": true,
+    "evidence": "docs/test/evidence/engine-slice/e6-m5/s7_source_bench_native_only_20261225.json",
+    "sources": 20,
+    "p50_ms": 52,
+    "p95_ms": 84,
+    "max_ms": 91,
+    "wall_ms": 95,
+    "cpu_pool_1w_wall_ms": 194,
+    "cpu_pool_4w_wall_ms": 175,
+    "cancel_wall_ms": 30,
+    "vmrss_before_kb": 3840,
+    "vmrss_after_20_sources_kb": 9768,
+    "vmrss_after_cpu_kb": 13788,
+    "vs_e5": "量级一致，无劣化"
+  },
+  "dimensions": {
+    "equivalence": "No-Go",
+    "performance": "Pass",
+    "stability": "No-Go",
+    "data_and_security": "Pending",
+    "release_blockers": "No-Go",
+    "documentation": "Partial"
+  },
+  "blockers": [
+    {"id": "G0A-P0-1", "severity": "P0", "title": "真实外网 R-1 换源无可用第二源候选"},
+    {"id": "G0A-P1-1", "severity": "P1", "title": "多值 bookUrl 换行拼接导致非法详情 URL"},
+    {"id": "G0A-P1-2", "severity": "P1", "title": "部分公开源 JS/HTML 正则规则不兼容"},
+    {"id": "G0A-P1-3", "severity": "P1", "title": "默认 Mobile UA/UTF-8 与部分站点 GBK/桌面页差异"},
+    {"id": "G0A-P1-4", "severity": "P1", "title": "主源 detail/content 偶发请求已取消需重试"}
+  ],
+  "next_action": "等待用户确认 A(No-Go停止M5回Legacy) / B(批准修复P0/P1后重跑R-1) / C(书面豁免)"
+}

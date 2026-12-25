@@ -1,0 +1,92 @@
+{
+  "backend": "legacy",
+  "duration_ms": 19482,
+  "fixture_fetches": 0,
+  "passed": false,
+  "query": "凡人修仙传",
+  "started_at_unix_ms": 1798222057610,
+  "steps": [
+    {
+      "duration_ms": 1,
+      "failed_count": 0,
+      "imported_count": 2,
+      "issues_count": 0,
+      "ok": true,
+      "step": "import",
+      "updated_count": 0
+    },
+    {
+      "attempt_notes": [
+        "attempt 1 failures: [\"🎃潇湘书院🎃#2：网络连接失败\"]",
+        "attempt 2 failures: [\"🎃潇湘书院🎃#2：网络连接失败\"]",
+        "attempt 3 failures: [\"🎃潇湘书院🎃#2：网络连接失败\"]",
+        "attempt 4 failures: [\"🎃潇湘书院🎃#2：网络连接失败\"]"
+      ],
+      "attempts": 4,
+      "duration_ms": 19401,
+      "failures": [
+        "🎃潇湘书院🎃#2：网络连接失败"
+      ],
+      "ok": true,
+      "results": [
+        {
+          "author": "至尊小宝",
+          "detail_key": "[\"01a2ae63-10da-77cf-8caa-ad4e47a92fa9\",\"http://www.22mt.net/xiaoxiaofanrenxiuxianchuan/\\nhttp://www.22mt.net/xiaoxiaofanrenxiuxianchuan/\\nhttp://www.22mt.net/xiaoxiaofanrenxiuxianchuan/275389/\"]",
+          "name": "[武侠]小小凡人修仙传",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        },
+        {
+          "author": "呼言道人",
+          "detail_key": "[\"01a2ae63-10da-77cf-8caa-ad4e47a92fa9\",\"http://www.22mt.net/zhibofanrenxiuxianchuan/\\nhttp://www.22mt.net/zhibofanrenxiuxianchuan/\\nhttp://www.22mt.net/zhibofanrenxiuxianchuan/1039550/\"]",
+          "name": "[武侠]直播凡人修仙传",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        },
+        {
+          "author": "道苟",
+          "detail_key": "[\"01a2ae63-10da-77cf-8caa-ad4e47a92fa9\",\"http://www.22mt.net/fanrenxiuxianzhixuanguchuan/\\nhttp://www.22mt.net/fanrenxiuxianzhixuanguchuan/\\nhttp://www.22mt.net/fanrenxiuxianzhixuanguchuan/933805/\"]",
+          "name": "[武侠]凡人修仙之玄骨传",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        },
+        {
+          "author": "风之言",
+          "detail_key": "[\"01a2ae63-10da-77cf-8caa-ad4e47a92fa9\",\"http://www.22mt.net/fanrenxiuxianchuanqi/\\nhttp://www.22mt.net/fanrenxiuxianchuanqi/\\nhttp://www.22mt.net/fanrenxiuxianchuanqi/650245/\"]",
+          "name": "[玄幻]凡人修仙传奇",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        },
+        {
+          "author": "忘语",
+          "detail_key": "[\"01a2ae63-10da-77cf-8caa-ad4e47a92fa9\",\"http://www.22mt.net/fanrenxiuxianchuanxianjiepian/\\nhttp://www.22mt.net/fanrenxiuxianchuanxianjiepian/\\nhttp://www.22mt.net/fanrenxiuxianchuanxianjiepian/12993/\"]",
+          "name": "[武侠]凡人修仙传仙界篇",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        },
+        {
+          "author": "凉邶",
+          "detail_key": "[\"01a2ae63-10da-77cf-8caa-ad4e47a92fa9\",\"http://www.22mt.net/fanrenxiuxianzhiqingyanchuan/\\nhttp://www.22mt.net/fanrenxiuxianzhiqingyanchuan/\\nhttp://www.22mt.net/fanrenxiuxianzhiqingyanchuan/120701/\"]",
+          "name": "[武侠]凡人修仙之青岩传",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        },
+        {
+          "author": "忘语",
+          "detail_key": "[\"01a2ae63-10da-77cf-8caa-ad4e47a92fa9\",\"http://www.22mt.net/fanrenxiuxianchuan/\\nhttp://www.22mt.net/fanrenxiuxianchuan/\\nhttp://www.22mt.net/fanrenxiuxianchuan/128156/\"]",
+          "name": "[玄幻]凡人修仙传",
+          "source_key": "http://www.22mt.net/",
+          "source_name": "墨坛文学"
+        }
+      ],
+      "results_count": 7
+    },
+    {
+      "duration_ms": 19401,
+      "error": "primary source returned no result after 4 attempts: https://m.xxsy.net#🎃",
+      "failure_class": "rule",
+      "ok": false,
+      "step": "search"
+    }
+  ]
+}

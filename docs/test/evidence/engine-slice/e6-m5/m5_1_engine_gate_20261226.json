@@ -1,0 +1,38 @@
+{
+  "gate": "engine_gate",
+  "version": "v1.1",
+  "engine_crates_present": [
+    "xy-reader-model",
+    "xy-reader-rule",
+    "xy-reader-js",
+    "xy-reader-net",
+    "xy-reader-source"
+  ],
+  "engine_stats": {
+    "xy-reader-model": {
+      "files": 97,
+      "max_lines": 282
+    },
+    "xy-reader-rule": {
+      "files": 33,
+      "max_lines": 400
+    },
+    "xy-reader-js": {
+      "files": 25,
+      "max_lines": 323
+    },
+    "xy-reader-net": {
+      "files": 21,
+      "max_lines": 303
+    },
+    "xy-reader-source": {
+      "files": 29,
+      "max_lines": 378
+    }
+  },
+  "members": 23,
+  "errors": [],
+  "warnings": [],
+  "errors_count": 0,
+  "warnings_count": 0
+}

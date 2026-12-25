@@ -1,0 +1,157 @@
+{
+  "schema": "xy-g0a-readiness/v1",
+  "date": "2026-12-26",
+  "stage": "E6-M5-1",
+  "head": "91f7596",
+  "tag": "pre-e6-m5",
+  "tag_target": "7b52ecd",
+  "recommendation": "Go",
+  "user_confirmed": false,
+  "worktree": "/tmp/xy-m5-clean (detached HEAD 91f7596, clean)",
+  "r1_real_network": {
+    "fixture_fetches": 0,
+    "source_set": [
+      "🎃潇湘书院🎃#2 (https://m.xxsy.net#🎃)",
+      "墨坛文学 A (http://www.22mt.net/)"
+    ],
+    "query": "凡人修仙传",
+    "author": "忘语",
+    "native": {
+      "passed": true,
+      "full_chain_passed": true,
+      "attempts": 1,
+      "duration_ms": 120120,
+      "steps": [
+        {"step": "import", "ok": true, "duration_ms": 1, "imported_count": 2, "issues_count": 0},
+        {"step": "search", "ok": true, "duration_ms": 1419, "attempts": 1, "results_count": 27},
+        {"step": "detail", "ok": true, "duration_ms": 3820, "chapter_count": 2611},
+        {"step": "add_to_shelf", "ok": true, "duration_ms": 37, "chapter_count": 2611},
+        {"step": "update_catalog", "ok": true, "duration_ms": 3161, "chapter_count": 2611},
+        {"step": "content", "ok": true, "duration_ms": 20982},
+        {"step": "switch_candidates", "ok": true, "duration_ms": 71808, "attempts": 1, "candidates_count": 22, "candidates_breakdown": "15 xsy + 7 22mt; includes 墨坛《凡人修仙传》忘语 200章"},
+        {"step": "switch_source", "ok": true, "duration_ms": 2214, "chapter_count": 200},
+        {"step": "content_after_switch", "ok": true, "duration_ms": 16588},
+        {"step": "clear_cache", "ok": true, "duration_ms": 0}
+      ],
+      "evidence": [
+        "docs/test/evidence/engine-slice/e6-m5/r1_real_native_passed_20261226.json",
+        "docs/test/evidence/engine-slice/e6-m5/r1_real_sources_20261226.json",
+        "docs/test/evidence/engine-slice/e6-m5/r1_real_source_driver_20261225.rs"
+      ],
+      "notes": [
+        "fix commit 91f7596 closed P0-1 and P1-1/P1-2 blockers on fixed verification set",
+        "attempts=1 下未再出现 detail/content 请求已取消；无重试依赖",
+        "真实外网固定验收集全链路 10/10 步 OK；fixture_fetches=0",
+        "残余 墨坛 B 详情缺口属 P2，不在固定验收集内"
+      ]
+    },
+    "legacy": {
+      "recorded": true,
+      "passed": false,
+      "full_chain_passed": false,
+      "attempts_1_duration_ms": 1675,
+      "attempts_4_duration_ms": 19482,
+      "imported_count": 2,
+      "results_count": 7,
+      "results_source": "墨坛文学 A",
+      "failed_step": "search",
+      "error": "primary source returned no result after 4 attempts: https://m.xxsy.net#🎃",
+      "failure_class": "rule",
+      "failure": "潇湘主源连续 4 次尝试均报“网络连接失败”；driver 在 search 步骤中止，未取得 Legacy 全链路记录",
+      "evidence": [
+        "docs/test/evidence/engine-slice/e6-m5/r1_real_legacy_attempts1_20261226.json",
+        "docs/test/evidence/engine-slice/e6-m5/r1_real_legacy_attempts4_20261226.json"
+      ],
+      "notes": [
+        "Legacy 对照失败已如实记录，不视为 Native 缺陷",
+        "Legacy 对墨坛结果产出多行换行拼接的 detail_key，与 91f7596 修复后的 Native 行为形成对照"
+      ]
+    }
+  },
+  "s7_native_only": {
+    "passed": true,
+    "evidence": "docs/test/evidence/engine-slice/e6-m5/s7_source_bench_native_only_20261226.json",
+    "platform": "linux x86_64 / 2 cores / release / in-process MockFetcher",
+    "sources": 20,
+    "ajax_enabled": true,
+    "batches": 3,
+    "failures": 0,
+    "p50_ms": 50,
+    "p95_ms": 82,
+    "max_ms": 88,
+    "wall_ms": 93,
+    "cpu_pool_1w_wall_ms": 190,
+    "cpu_pool_4w_wall_ms": 169,
+    "cancel_wall_ms": 30,
+    "cancel_response_after_cancel_ms": 0,
+    "vmrss_before_kb": 3840,
+    "vmrss_after_20_sources_kb": 9856,
+    "vmrss_after_cpu_kb": 13964,
+    "previous_20261225": {
+      "p50_ms": 52,
+      "p95_ms": 84,
+      "max_ms": 91,
+      "wall_ms": 95,
+      "cpu_pool_1w_wall_ms": 194,
+      "cpu_pool_4w_wall_ms": 175,
+      "vmrss_after_20_sources_kb": 9768,
+      "vmrss_after_cpu_kb": 13788
+    },
+    "vs_previous": "各项同量级或略优，无劣化"
+  },
+  "host_main_thread_timing": {
+    "mode": "debug loopback test, e5_native_source_host --nocapture, 3 runs",
+    "evidence": "docs/test/evidence/engine-slice/e6-m5/m5_1_host_timing_20261226.log",
+    "native": {"search_ms": "23-26", "detail_ms": "10-13", "reader_open_ms": "18-19"},
+    "legacy": {"search_ms": "23-26", "detail_ms": "22-25", "reader_open_ms": "19-25"}
+  },
+  "full_acceptance": {
+    "passed": true,
+    "evidence": "docs/test/evidence/engine-slice/e6-m5/m5_1_gate_results_20261226.md",
+    "root_test": {"passed": 424, "failed": 0, "ignored": 0, "targets": 105},
+    "slice_test": {"passed": 18, "failed": 0, "ignored": 0},
+    "slice_build": "ok_zero_warnings",
+    "fmt": {"root": "ok", "slice": "ok"},
+    "engine_gate": {"members": 23, "errors": 0, "warnings": 0, "crate_stats": {"xy-reader-model": [97, 282], "xy-reader-rule": [33, 400], "xy-reader-js": [25, 323], "xy-reader-net": [21, 303], "xy-reader-source": [29, 378]}},
+    "ui_gate": {"app_slint_lines": 686, "errors": 0, "warnings": 0},
+    "fixture_200": {"ok": true, "b1": 127},
+    "schema": {"version": 11, "migrations": "0001-0011", "has_0012_plus": false},
+    "ui_hashes": {"checked": 25, "all_ok": true},
+    "ui_committed_diff_7b52ecd_to_head": "empty",
+    "backup_restore_diag_sample_sha256": "f44fd9e577f7f4810ec6711354874c0bc1457cd22449dff20f60f59897a3ac5d",
+    "maintenance_tests": ["e_basic_maintenance", "n_export_diagnostics", "p_bookshelf_groups", "q_cache_maintenance"]
+  },
+  "dimensions": {
+    "equivalence": "Pass",
+    "performance": "Pass",
+    "stability": "Pass",
+    "data_and_security": "Pass",
+    "release_blockers": "Pass",
+    "documentation": "Pass"
+  },
+  "dimension_notes": {
+    "equivalence": "固定 R-1 验收集 Native 10/10 步全链路通过（含换源）；Legacy 同集失败已记录；200 源夹具与 5 项新回归测试通过；不宣称全公网 2973 源兼容",
+    "performance": "Native-only S-7 相对 12-25 基线无劣化；Host 主线程短调用未见退化",
+    "stability": "R-1 attempts=1 通过、无瞬态取消复现；S-7 20 源 0 失败、取消 30ms/响应 0ms；长时/并发/连接级取消按计划留 R-2/M5-7（P2 观察）",
+    "data_and_security": "schema v11 无 0012+；平台/数据/schema/UI 未改；备份/恢复/诊断样例哈希不变，维护/诊断/清缓存/级联测试通过；根 424 全绿",
+    "release_blockers": "M5-1 范围内无 P0/P1 未关闭；M5-0 并发 UI WIP 为外部阻塞，M5-2 动工前须用户确认处置",
+    "documentation": "M5-1 证据、G0-A 文件与计划记录已落盘；用户确认项待填"
+  },
+  "blocker_status": [
+    {"id": "G0A-P0-1", "severity": "P0", "title": "真实外网 R-1 换源无可用第二源候选", "status": "closed", "evidence": "R-1 switch_candidates 22 候选 + switch_source/content_after_switch/clear_cache 通过"},
+    {"id": "G0A-P1-1", "severity": "P1", "title": "多值 bookUrl 换行拼接导致非法详情 URL", "status": "closed", "evidence": "91f7596 ValueMode::SingleUrl + 回归测试 + 真实 R-1 通过"},
+    {"id": "G0A-P1-2", "severity": "P1", "title": "部分公开源 JS/HTML 正则规则不兼容", "status": "closed_for_fixed_r1; residual_downgraded_p2", "evidence": "@js:/java.get/nextTocUrl/init @put 修复 + 回归 + 真实 R-1 通过；残余 墨坛 B 详情缺口列 P2"},
+    {"id": "G0A-P1-3", "severity": "P1", "title": "默认 Mobile UA/UTF-8 与部分站点 GBK/桌面页差异", "status": "partial; gbk_closed; ua_downgraded_p2", "evidence": "GBK 编码已实现并测试/真实源搜索验证；UA/桌面页差异未复现，属源级 header 配置限制，列 P2"},
+    {"id": "G0A-P1-4", "severity": "P1", "title": "主源 detail/content 偶发请求已取消需重试", "status": "not_reproduced; downgraded_p2_observation", "evidence": "91f7596 后 R-1 attempts=1 全链路通过；S-7 取消场景通过；未做根因修复，长时/并发留 R-2/M5-7"}
+  ],
+  "residual_p2": [
+    {"id": "G0A-P2-1", "title": "墨坛 B (http://www.22mt.net#🎃) 详情报书源规则未匹配", "detail": "修复后 search 通过（7 条约 1.3s）；detail 约 6.8s 报书源规则未匹配；A 版已用于固定 R-1 全链路通过；B 版不纳入固定验收集"},
+    {"id": "G0A-P2-2", "title": "UA/桌面页差异未改", "detail": "biquge001.com 类站点差异不在固定 R-1 验收集；属源级 UA/header 配置限制或后续兼容项"},
+    {"id": "G0A-P2-3", "title": "未扫全量 2973 公网源", "detail": "M5-1 仅验证固定 R-1 验收集 + 200 源夹具，不宣称 Legado 全兼容"},
+    {"id": "G0A-P2-4", "title": "平台与长时验证按计划后置", "detail": "Windows/Android 真机、连接级取消、长时/并发压测归 M5-7/R-2"},
+    {"id": "G0A-P2-5", "title": "主工作区并发 UI WIP 外部阻塞", "detail": "apps/reader-slice/ui/**、src/layout.rs、未跟踪 AppTopBar.slint/PaperControls.slint、docs/design/ui-prototype-paper-ink-v2-win.html；M5-2 动工前需用户确认不属于本任务或已另行处置"}
+  ],
+  "p0_p1_open": 0,
+  "next_action": "等待用户确认 G0-A Go/No-Go；若 Go 且确认并发 UI WIP 处置，则进入 M5-2；若 No-Go 则停止 E6-M5 回 Legacy 路径",
+  "user_confirmation": null
+}
