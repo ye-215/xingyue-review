@@ -1,0 +1,58 @@
+# XY-PLAN-015 Phase 0 基线检查摘要（2026-12-26）
+
+- 基线 HEAD：`ea8ac8b`（M5-3 文档/证据提交；不含工作区未提交 WIP）
+- 干净 worktree：`/tmp/xy-plan015-clean`（detached `ea8ac8b`；`git status --short` 0 行；已复制 ignored `corpus/private/unique.json`）
+- 环境：Linux x86_64 / 2 核 / rustc 1.100.1 / cargo 1.100.1
+- 缓存：根 `/home/user/.cache/xy-m5-target`；切片 `/home/user/.cache/xy-slice-target`
+
+## 主工作区 WIP 范围（仅记录，不纳入基线门禁）
+
+- 快照时间：2026-12-26 05:07 +08（后续并行会话继续编辑时数字会变，以本计划文档 `事实基线` 的冻结快照为准）。
+- HEAD：`ea8ac8b`；`git status --short` **44 条（31 M + 13 ??）**（核对前一轮 05:00 快照为 41 条 30 M + 11 ??；差异来自并行会话新增改动与本计划 Phase 0 文件）。`git ls-files --others --exclude-standard` 共 **16 个未跟踪文件** = 本计划 7 个（本文、`crates/xy-text/examples/typography_probe.rs`、`tools/typography_compare.py`、本目录 4 个证据文件）+ 并行会话 UI/原型 9 个。并行 WIP 包括：
+  - `apps/reader-slice/ui/**`（`app.slint`、`theme.slint`、`pages/*`、`components/*`、`routes/SubscriptionWorkspace.slint`、新组件 `AppTopBar`/`DiscoverPanels`/`PaperControls`/`ReaderFontDetail`/`ReaderFontSettings`/`ReaderScriptSettings`/`SubscriptionAddDialog` 等）
+  - `apps/reader-slice/src/{layout.rs,bindings/reader.rs,bindings/settings.rs,shell/overlay.rs,shell/window.rs,ui_model.rs}` 与 `apps/reader-slice/ui/page_ui.slint`
+  - `00-项目文档总索引.md`、`README.md`、`docs/design/XY-DESIGN-006_*.md`、`docs/guide/XY-OVERVIEW-001_*.md`、`docs/design/ui-prototype-paper-ink-v2-win.html`
+  - 本计划文档 `docs/plan/XY-PLAN-015_*.md`（Phase 0 起纳入本计划管理并同步基线）
+- 主工作区 WIP 的 `apps/reader-slice/ui/app.slint` 当前 **667 行**；HEAD/干净基线为 **686 行**。主工作区改动不纳入 Phase 0 门禁。
+- 本阶段仅在干净 worktree `/tmp/xy-plan015-clean` 做基线，不读取/不修改/不暂存并行 UI/壳层/索引 WIP；本阶段新增并提交文件：`crates/xy-text/examples/typography_probe.rs`、`tools/typography_compare.py`、本证据目录、`docs/plan/XY-PLAN-015_*.md`。
+
+## 基线命令与结果（干净 worktree）
+
+- `cargo fmt --all -- --check`：rc=0
+- `cargo test --workspace`：rc=0；**436 passed / 0 failed / 0 ignored，102 test-result 目标**（与 M5-3 干净基线一致）
+- `cargo test -p xy-text -p xy-local -p xy-render`：rc=0；**55 passed / 0 failed / 0 ignored，12 目标**
+  - `xy-text`：`golden` **25 passed**（G01–G25）、`anchors` **5 passed**，doc-tests 0
+  - `xy-local`：15 passed（6 local_api + 7 streaming_large + 2 txt_golden）
+  - `xy-render`：10 passed（tests/render.rs）
+- `cd apps/reader-slice && cargo test`：rc=0；**18 passed / 0 failed / 0 ignored**
+- `cd apps/reader-slice && cargo build`：rc=0；`warning:` 行 **0**
+- `python3 tools/engine_gate.py --json`：rc=0；**v1.3，members=21，errors=0 / warnings=0**；engine stats：
+  model 100/282、rule 34/400、js 25/323、net 27/303、source 29/378、store 95/508
+- `python3 tools/ui_gate.py`：rc=0；`app.slint=686 行；errors=0 warnings=0`
+- `python3 tools/engine_fixture.py --check`：`OK：200 条夹具与重算一致，b1=127`
+- HEAD `apps/reader-slice/ui/app.slint`：**686 行**；工作区 WIP 版当前 **667 行**（不纳入基线）。
+
+## xy-text G01–G25 / 锚点 / LayoutSpec 分页基线
+
+- `tests/golden.rs` 25 条全部通过：G01 首行缩进、G02 行高、G03 非末行两端对齐、G04 末行不拉伸、G05 行首禁则、G06 行尾禁则、G07 标点挤压、G08 英文词不拆、G09 数字不拆、G10 段距、G11 标题不落页尾、G12 段末孤行、G13 图片整块挪页、G14 分隔线几何、G15 锚点→页码往返、G16 PageIndex 单调、G17 PageIndex JSON、G18 确定性、G19 字距、G20 内容不出界、G21 页文本完整、G22 长文区间连续、G23 空/非文本文档、G24 压缩关闭往返、G25 Scene/Index 一致。
+- `tests/anchors.rs` 5 条全部通过：`chapter_anchor_roundtrip_covers_all_offsets`、`anchor_survives_font_size_and_line_height_change_and_roundtrips_same_layout`、`layout_options_builders_validation_and_single_shot_layout_api`、`locate_char_offset_hits_expected_line_and_page_for_line_starts_and_interior`、`locate_anchor_normalizes_block_end_chapter_end_and_empty_docs`。
+- LayoutSpec/分页适配（`xy-reader-store::compat::text_layout` 随迁测试）全部通过：`page_spans_cover_the_whole_canonical_text`、`viewport_update_changes_pagination`、`layout_spec_changes_pagination`、`serif_font_family_layouts_text`、`page_for_offset_maps_edges_and_end`。
+- `layout_fingerprint_matches_phase0_reference` 通过（固定 S3 指纹未变）。
+
+## 固定样例探针基线（旧模式默认）
+
+命令：`cargo run -p xy-text --example typography_probe -- --mode old`（默认不传参数与 `--mode old` 输出逐字节一致；`--mode new` 按脚手架设计返回 rc=2 并明确未实现）。
+详见 `p015_phase0_probe_old_20261226.json`；自对比 `tools/typography_compare.py --baseline ... --candidate ...` 输出 `changed=0 severe=0`（见 `p015_phase0_compare_self_20261226.json`）。
+
+| 样例 | 页数 | 行数 | 字符 | 首锚点 | 末锚点 | 缺字数 | 指纹前缀 | 耗时(us) |
+|---|---|---|---|---|---|---|---|---|
+| pure_chinese | 1 | 12 | 168 | (0,0) | (1,71) | 0 | a8e17d5ee272 | 1571 |
+| mixed_latin_numbers | 1 | 8 | 167 | (0,0) | (0,166) | 0 | 6388fd197c8a | 1193 |
+| punctuation | 1 | 14 | 236 | (0,0) | (0,235) | 0 | c4eb7c3e9476 | 2171 |
+| long_paragraph | 3 | 41 | 600 | (0,0) | (0,599) | 0 | c391e48848ae | 4247 |
+| heading | 2 | 16 | 209 | (0,0) | (2,79) | 0 | 259f413e3ba0 | 1835 |
+| image_divider | 2 | 8 | 103 | (0,0) | (3,12) | 0 | c07fb9990ca5 | 962 |
+| empty_chapter | 1 | 0 | 0 | (0,0) | (0,0) | 0 | b7474e27651c | 4 |
+| missing_glyph | 1 | 2 | 22 | (0,0) | (0,21) | 2 | 5c0b49d584bb | 320 |
+
+注：耗时取预热后 3 次中最快值，只作趋势参考；旧实现经 Parley 整形仍会向 stderr 打印 `ICU4X data error: No segmentation model for complex script: Chinese/Japanese`（当前旧断行为自研，属既有噪声，Phase 2 能力验证时确认新 Parley 断行方案对此的处理）。

@@ -1,0 +1,240 @@
+{
+  "baseline_mode": "old",
+  "candidate_mode": "old",
+  "missing_samples": [],
+  "extra_samples": [],
+  "rows": [
+    {
+      "name": "empty_chapter",
+      "identical": true,
+      "changed_fields": [],
+      "page_count": [
+        1,
+        1
+      ],
+      "line_count": [
+        0,
+        0
+      ],
+      "missing_glyphs": [
+        0,
+        0
+      ],
+      "elapsed_us": [
+        4,
+        4
+      ],
+      "fingerprint": [
+        "b7474e27651c850c696ef07ad2379b109e4b415ab0062b6f25eac112cdb5f347",
+        "b7474e27651c850c696ef07ad2379b109e4b415ab0062b6f25eac112cdb5f347"
+      ],
+      "categories": [
+        "完全一致"
+      ],
+      "severe": []
+    },
+    {
+      "name": "heading",
+      "identical": true,
+      "changed_fields": [],
+      "page_count": [
+        2,
+        2
+      ],
+      "line_count": [
+        16,
+        16
+      ],
+      "missing_glyphs": [
+        0,
+        0
+      ],
+      "elapsed_us": [
+        1835,
+        1852
+      ],
+      "fingerprint": [
+        "259f413e3ba0a46a57d0d96ad14b5e9fa0a1543350c0276f98559f39fe6194b2",
+        "259f413e3ba0a46a57d0d96ad14b5e9fa0a1543350c0276f98559f39fe6194b2"
+      ],
+      "categories": [
+        "完全一致"
+      ],
+      "severe": []
+    },
+    {
+      "name": "image_divider",
+      "identical": true,
+      "changed_fields": [],
+      "page_count": [
+        2,
+        2
+      ],
+      "line_count": [
+        8,
+        8
+      ],
+      "missing_glyphs": [
+        0,
+        0
+      ],
+      "elapsed_us": [
+        962,
+        988
+      ],
+      "fingerprint": [
+        "c07fb9990ca5b6f88b97458a96dcd297f62a20b8b7340d9841efa5d3562cdf26",
+        "c07fb9990ca5b6f88b97458a96dcd297f62a20b8b7340d9841efa5d3562cdf26"
+      ],
+      "categories": [
+        "完全一致"
+      ],
+      "severe": []
+    },
+    {
+      "name": "long_paragraph",
+      "identical": true,
+      "changed_fields": [],
+      "page_count": [
+        3,
+        3
+      ],
+      "line_count": [
+        41,
+        41
+      ],
+      "missing_glyphs": [
+        0,
+        0
+      ],
+      "elapsed_us": [
+        4247,
+        4372
+      ],
+      "fingerprint": [
+        "c391e48848ae9597a336f2527f6f4e87b3dd328ecbad823e4676d68d727f17c3",
+        "c391e48848ae9597a336f2527f6f4e87b3dd328ecbad823e4676d68d727f17c3"
+      ],
+      "categories": [
+        "完全一致"
+      ],
+      "severe": []
+    },
+    {
+      "name": "missing_glyph",
+      "identical": true,
+      "changed_fields": [],
+      "page_count": [
+        1,
+        1
+      ],
+      "line_count": [
+        2,
+        2
+      ],
+      "missing_glyphs": [
+        2,
+        2
+      ],
+      "elapsed_us": [
+        320,
+        332
+      ],
+      "fingerprint": [
+        "5c0b49d584bb453cf035916d3520476da4c7299dc27570e16e63d151fe53320c",
+        "5c0b49d584bb453cf035916d3520476da4c7299dc27570e16e63d151fe53320c"
+      ],
+      "categories": [
+        "完全一致"
+      ],
+      "severe": []
+    },
+    {
+      "name": "mixed_latin_numbers",
+      "identical": true,
+      "changed_fields": [],
+      "page_count": [
+        1,
+        1
+      ],
+      "line_count": [
+        8,
+        8
+      ],
+      "missing_glyphs": [
+        0,
+        0
+      ],
+      "elapsed_us": [
+        1193,
+        1335
+      ],
+      "fingerprint": [
+        "6388fd197c8a4bf8ccd0679ef48aa059a743be6c5efc5bf99b0a17dbf509ec8a",
+        "6388fd197c8a4bf8ccd0679ef48aa059a743be6c5efc5bf99b0a17dbf509ec8a"
+      ],
+      "categories": [
+        "完全一致"
+      ],
+      "severe": []
+    },
+    {
+      "name": "punctuation",
+      "identical": true,
+      "changed_fields": [],
+      "page_count": [
+        1,
+        1
+      ],
+      "line_count": [
+        14,
+        14
+      ],
+      "missing_glyphs": [
+        0,
+        0
+      ],
+      "elapsed_us": [
+        2171,
+        2005
+      ],
+      "fingerprint": [
+        "c4eb7c3e947620962fcf004f0e6fbe671de9cd1b9ee309300f475ba94fe497b6",
+        "c4eb7c3e947620962fcf004f0e6fbe671de9cd1b9ee309300f475ba94fe497b6"
+      ],
+      "categories": [
+        "完全一致"
+      ],
+      "severe": []
+    },
+    {
+      "name": "pure_chinese",
+      "identical": true,
+      "changed_fields": [],
+      "page_count": [
+        1,
+        1
+      ],
+      "line_count": [
+        12,
+        12
+      ],
+      "missing_glyphs": [
+        0,
+        0
+      ],
+      "elapsed_us": [
+        1571,
+        1486
+      ],
+      "fingerprint": [
+        "a8e17d5ee2728214ca54f0f883e7b714b1e497e06eee07093d38d9059d7063e2",
+        "a8e17d5ee2728214ca54f0f883e7b714b1e497e06eee07093d38d9059d7063e2"
+      ],
+      "categories": [
+        "完全一致"
+      ],
+      "severe": []
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+mode=new rc=2
+layout mode `new` is not implemented yet (XY-PLAN-015 Phase 0 scaffold only has `old`; default is `old`)
