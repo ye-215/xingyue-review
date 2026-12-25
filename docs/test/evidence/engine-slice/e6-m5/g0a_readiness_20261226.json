@@ -6,7 +6,7 @@
   "tag": "pre-e6-m5",
   "tag_target": "7b52ecd",
   "recommendation": "Go",
-  "user_confirmed": false,
+  "user_confirmed": true,
   "worktree": "/tmp/xy-m5-clean (detached HEAD 91f7596, clean)",
   "r1_real_network": {
     "fixture_fetches": 0,
@@ -152,6 +152,11 @@
     {"id": "G0A-P2-5", "title": "主工作区并发 UI WIP 外部阻塞", "detail": "apps/reader-slice/ui/**、src/layout.rs、未跟踪 AppTopBar.slint/PaperControls.slint、docs/design/ui-prototype-paper-ink-v2-win.html；M5-2 动工前需用户确认不属于本任务或已另行处置"}
   ],
   "p0_p1_open": 0,
-  "next_action": "等待用户确认 G0-A Go/No-Go；若 Go 且确认并发 UI WIP 处置，则进入 M5-2；若 No-Go 则停止 E6-M5 回 Legacy 路径",
-  "user_confirmation": null
+  "next_action": "进入 E6-M5-2 应用层合并（crates/xy-reader-app）",
+  "user_confirmation": {
+    "date": "2026-12-26",
+    "verdict": "Go",
+    "quotes": ["2，ui WIP 不属于本任务", "确认 go"],
+    "ui_wip_scope": "并发 UI WIP 不属于本任务；不纳入 M5-2，不改动、不提交"
+  }
 }

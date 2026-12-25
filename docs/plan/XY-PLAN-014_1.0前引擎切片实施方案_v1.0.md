@@ -4,7 +4,7 @@
 |---|---|
 | 编号 / 版本 | XY-PLAN-014 v1.0（**补充 2：按 `XY-ADR-0015` 将 013 M5 前置到 1.0 内，新增 E6-M5 与 G0-A/G0-B 双门**；保留原文件名 `XY-PLAN-014_1.0前引擎切片实施方案_v1.0.md` 以兼容既有链接） |
 | 日期 | 2026-12-25 |
-| 状态 | **已启动（2026-12-25 用户确认启动；E0–E5 已完成并提交 `37fb6cc`；2026-12-25 用户确认将 M5 前置到 1.0 前（`XY-ADR-0015`）；2026-12-26 M5-1 实测完成（HEAD `91f7596`），G0-A 复核六维全部 Pass、建议 Go，**待用户确认 Go/No-Go 及并发 UI WIP 处置**；确认 Go 前不进入 M5-2）**：1.0 交付完整 `XY-PLAN-013` 目标架构（M0–M5），功能范围/UI 视觉/schema v11 仍冻结；旧四件与 `source_bridge` 在 E6-M5-5 退场，不再保留运行时 `Legacy` 回退 |
+| 状态 | **已启动（2026-12-25 用户确认启动；E0–E5 已完成并提交 `37fb6cc`；2026-12-25 用户确认将 M5 前置到 1.0 前（`XY-ADR-0015`）；2026-12-26 M5-1 实测完成（HEAD `91f7596`），G0-A 复核六维全部 Pass，**用户已确认 G0-A = Go（2026-12-26）并确认并发 UI WIP 不属于本任务**，进入 M5-2）**：1.0 交付完整 `XY-PLAN-013` 目标架构（M0–M5），功能范围/UI 视觉/schema v11 仍冻结；旧四件与 `source_bridge` 在 E6-M5-5 退场，不再保留运行时 `Legacy` 回退 |
 | 性质 | 实施计划（不占 VS 编号）；`XY-PLAN-013 §11.1（补充 4）` 的执行文件，与 `XY-PLAN-009`（1.0 发布收口）配套使用 |
 | 上位依据 | `XY-ADR-0015`（1.0 纳入 M5 与双门）；`XY-PLAN-013 v1.0（补充 4）`（D1–D4、§4–§10 的 M0–M5、§11.1）；`XY-PLAN-009 v1.0（增补 2）`（R-1～R-7 与 G0-A/G0-B） |
 | 直接约束 | `XY-ADR-0012/0013/0015`、`XY-ARCH-005/007 v2.0/008/009/010/011`、`XY-DESIGN-005/006`（UI 零改动）、`XY-SPEC-003/004/005/006/007`、`XY-COMPAT-001`、`XY-ENG-001/002`、`XY-IMPL-031/032` |
@@ -294,7 +294,7 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
   - [x] Native-only S-7 基线（20 源+ajax、CPU、取消、内存）于 `91f7596` 重跑完成并落盘（P50 50/P95 82/max 88/wall 93ms，CPU 1w 190/4w 169ms，取消 30ms/响应 0ms，RSS 3840→9856→13964KB），无劣化；Host 主线程短时采样完成；
   - [x] 根测试 **424 passed**（≥419）、切片 **18 passed**、fmt/build 零告警、`engine_gate`（23 members，errors=0/warnings=0）/`ui_gate`（686，0/0）通过、fixture 200 源 OK（b1=127）、schema v11 无迁移/无 `0012+`；
   - [x] 备份/恢复/诊断样例哈希未变、维护/诊断/清缓存/级联测试通过；干净 worktree UI 25 文件哈希 25/25 OK、提交范围 UI 零 diff、`app.slint=686`；
-  - [ ] G0-A 六维表逐项有证据引用与结论，无 P0/P1 未关闭项（`g0a_readiness_20261226` 复核结论**建议 Go**；剩余 P2 已列明；**待用户确认 Go/No-Go 并记录日期与结论**）；
+  - [x] G0-A 六维表逐项有证据引用与结论，无 P0/P1 未关闭项（`g0a_readiness_20261226` 复核结论 Go；剩余 P2 已列明；**用户 2026-12-26 确认“确认 go”与“UI WIP 不属于本任务”，G0-A = Go 已写入 G0-A 文档/JSON**）；
   - [x] `pre-e6-m5` tag 已打（指向 `7b52ecd`），M5-5 前可随时切回 `EngineBackend=Legacy`。
 - **退出**：G0-A 结论为 **Go** 且用户确认 → 进入 M5-2；若 **No-Go** → 立即停止 E6-M5，禁止进入 M5-2，执行 §7 No-Go 处理（1.0 回到 `XY-ADR-0012` 原路径：默认 `Legacy`、按 009 发布），并更新本计划/013/009/ADR-0015 状态。
 - **回退**：本阶段无生产代码改动；No-Go 时仅回退计划状态与相关文档口径。
@@ -587,9 +587,9 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 
 | 项目 | 内容 |
 |---|---|
-| 当前状态 | **E0–E5 已完成并提交；E6-M5 已完成 M5-0 文档/基线冻结（2026-12-25）与 M5-1 实测（2026-12-26，HEAD `91f7596`，干净 worktree：Native R-1 全链路通过、Legacy 对照已记录、Native-only S-7 重跑无劣化、根 424 / 切片 18 / fmt / `engine_gate` / `ui_gate` / fixture 200 / schema v11 / UI 哈希全部通过；G0-A 复核六维全部 Pass，**建议 Go，待用户确认**）；下一步：用户确认 G0-A Go 且确认并发 UI WIP 处置后进入 M5-2，未确认不进入**；2026-12-25 用户确认将 013 M5 前置到 1.0 前（`XY-ADR-0015`）；原 E6 未开始（必须等 E6-M5 与 G0-B）；E2 已落 `xy-reader-model` 拆分与 `xy-reader-rule`，E3 已落 `xy-reader-js`（21 个源文件、最大 294 行、默认 4 / 1–6 worker、每 job 新 Context），E4 已落 `xy-reader-net`（13 个源文件、最大 303 行、异步 reqwest H2+br、内存 Cookie、挑战三分类、`HttpFetcher` 同步端口、Host 切换，S-5a 证据），E5 已落 `xy-reader-source`（23 源文件、最大 378 行、编译缓存/五段管线/调度/CPU/阻塞池/健康度/合批/`SourceCache` 端口）与 Host `EngineBackend` 默认 `Native` + `Legacy` 回退、R-1/E5 回归与 S-7 子集，见 `XY-IMPL-034`/`035`/`036`/`037` |
+| 当前状态 | **E0–E5 已完成并提交；E6-M5 已完成 M5-0 文档/基线冻结（2026-12-25）、M5-1 实测与 G0-A 确认（2026-12-26，HEAD `91f7596`，干净 worktree：Native R-1 全链路通过、Legacy 对照已记录、Native-only S-7 重跑无劣化、根 424 / 切片 18 / fmt / `engine_gate` / `ui_gate` / fixture 200 / schema v11 / UI 哈希全部通过；G0-A 复核六维全部 Pass，**用户已确认 Go**、UI WIP 不属于本任务）；**已进入 M5-2（`xy-reader-app` 应用层合并）**；2026-12-25 用户确认将 013 M5 前置到 1.0 前（`XY-ADR-0015`）；原 E6 未开始（必须等 E6-M5 与 G0-B）；E2 已落 `xy-reader-model` 拆分与 `xy-reader-rule`，E3 已落 `xy-reader-js`（21 个源文件、最大 294 行、默认 4 / 1–6 worker、每 job 新 Context），E4 已落 `xy-reader-net`（13 个源文件、最大 303 行、异步 reqwest H2+br、内存 Cookie、挑战三分类、`HttpFetcher` 同步端口、Host 切换，S-5a 证据），E5 已落 `xy-reader-source`（23 源文件、最大 378 行、编译缓存/五段管线/调度/CPU/阻塞池/健康度/合批/`SourceCache` 端口）与 Host `EngineBackend` 默认 `Native` + `Legacy` 回退、R-1/E5 回归与 S-7 子集，见 `XY-IMPL-034`/`035`/`036`/`037` |
 | 启动确认 | **2026-12-25 用户确认“启动”**（E0 第 1 项）：按本计划 E0–E6 执行 1.0 前引擎切片；1.0 范围冻结为 `XY-SPEC-004` + VS-21 现状；G0 判据与 No-Go 预案按 §7（已写入 `XY-PLAN-009` R-7）；`XY-PLAN-009` R-1 验收集随 E0 启动 |
-| 下一步（补充 2） | **等待用户确认 G0-A（M5-1 复核建议 Go，HEAD `91f7596`）并确认主工作区并发 UI WIP 处置；确认后进入 M5-2（`xy-reader-app` 合并），未确认不得进入**；G0-A No-Go 则停止 E6-M5 回原 `XY-ADR-0012` 路径。M5 步骤见 §5 E6-M5 |
+| 下一步（补充 2） | **G0-A 已确认 Go（2026-12-26，用户“确认 go”）；并发 UI WIP 已确认不属于本任务；进入 M5-2（`xy-reader-app` 合并，组合根归壳层）**。M5 步骤见 §5 E6-M5 |
 | M5 前置确认（2026-12-25） | 用户确认“把 `XY-PLAN-013` M5 前置到 1.0 前（第二项方案）”，并接受 1.0 延期与最终删除运行时 `Legacy` 回退；确认后核查文档并落库：新建 `XY-ADR-0015`，`XY-ADR-0000` 升 v1.5，`XY-ADR-0012` 加修订提示；`XY-PLAN-013` 补充 4、`XY-PLAN-014` 补充 2、`XY-PLAN-009` 增补 2、`XY-ARCH-007 v2.0`、总索引与 README 同步；Android 新壳仍留 `XY-PLAN-010` |
 | E1 完成（2026-12-25） | 文档闸门：`XY-ADR-0012`/`0013` 新建；`XY-ARCH-007 v1.3`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-ENG-001/002 v1.1`、`XY-SPEC-003 v1.5`、`XY-SPEC-005 v0.2`、`XY-COMPAT-001 v0.5`、`XY-ARCH-009`/`XY-SPEC-006/007` 补注、`XY-ADR-0008` 加注、`XY-PLAN-011` 归档；夹具 `docs/compat/engine-slice-200/manifest.json`（200/4458，seed 20261225）；基准 `tools/engine-bench` + 基线 `docs/test/evidence/engine-slice/e1/engine_bench_baseline_20261225.md`；门禁 `tools/engine_gate.py` 通过（errors=0）并写入 `.github/workflows/ci.yml`；Spike `docs/plan/spike-reports/S-1.md`（6/6 通过）、`S-2.md`（维持 D3、默认 4 线程） |
 | E1 进入条件 | 2026-12-25 已满足（用户确认启动）；基线快照提交 `2abcc06`（五 crate 172 / 根 310 / 切片 18 / `app.slint=686`，`ui_gate` 通过） |
@@ -617,3 +617,5 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 | v1.0（补充 2：M5 前置） | 2026-12-25 | 按 `XY-ADR-0015` 与用户确认，将 `XY-PLAN-013` M5 前置到 1.0 内：1.0 改为完整 M0–M5（11 crate + `apps/reader-desktop`/`apps/xy-doctor`），取消运行时 `Legacy` 回退（M5-5 删除，`pre-e6-m5` tag 回退）；新增 E6-M5（M5-0～M5-7）与 G0-A/G0-B 双门；K1–K7 更新（K2 旧引擎删除提前到 M5-5、K3 schema v11 不变、K4 壳改名 UI 等价、K7 单程收口）；§2 增 G7；§3.1/3.2/3.3 重写；§4.3 最终接线；§5 E6-M5 全步骤 + E6 最终门；§6 新增 6.2 M5 闸门；§7/§8/§9/§10 更新；§11.1 补充 2 核查；§12 状态与下一步改为待进入 E6-M5；同步 013 补充 4、009 增补 2、ADR-0000 v1.5、ARCH-007 v2.0、总索引与 README |
 | v1.0（M5-0 完成） | 2026-12-25 | 用户“开始”后完成 M5-0：（1）旧 crate/`source_bridge` 盘点与 `cargo tree` 落盘；（2）M5 基线快照（419/105 目标、切片 18、`engine_gate` 23、`ui_gate` 686、UI 25 文件哈希、schema v11、备份/恢复/诊断样例、fixture 200 OK）；（3）`XY-SPEC-006/007` 写入 `concurrent_rate` 结论（保留 v11/现状、无 `0012+`）；（4）§6.2.1 排出 M5-2～M5-7 文档责任/命令。主工作区并发 UI WIP 已隔离（不在本轮提交），在干净 worktree `fc90a85` 完成实测；下一步 M5-1/G0-A |
 | v1.0（M5-1 实测完成，待 G0-A 确认） | 2026-12-26 | 在干净 worktree `91f7596` 完成 M5-1 实测：Native 真实外网 R-1 10/10 步通过（固定验收集，含换源，`attempts=1`、`fixture_fetches=0`）；Legacy 对照失败记录（潇湘 4 次网络连接失败、墨坛 7 条）；Native-only S-7 重跑无劣化；Host 主线程采样；全量 424/18、fmt/build、`engine_gate` 23/0/0、`ui_gate` 686/0/0、fixture 200 OK、schema v11、UI 哈希 25/25、备份样例哈希不变；G0-A 复核 `g0a_readiness_20261226.{md,json}` 六维全部 Pass、无未关闭 P0/P1（残余 P2 列明），**建议 Go，待用户确认及并发 UI WIP 处置**；M5-1 核查项 1–4/6 已勾选，第 5 项待用户确认；未进入 M5-2 |
+
+| v1.0（M5-1 确认 Go） | 2026-12-26 | 用户确认“确认 go”并确认“2，ui WIP 不属于本任务”；`g0a_readiness_20261226.{md,json}` 更新为 G0-A = Go（user_confirmed=true）、计划 M5-1 核查项全部勾选，状态/下一步改为进入 M5-2 |
