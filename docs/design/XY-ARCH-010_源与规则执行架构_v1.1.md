@@ -3,12 +3,12 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-ARCH-010 |
-| 版本 | v1.1 |
+| 版本 | v1.1（补充 1：按 Legado-with-MD3 开发文档校订规则/兼容边界） |
 | 日期 | 2026-12-25 |
 | 状态 | 现行目标架构；新基线按切片接入，未接部分标 🟡/⬜ |
 | 适用范围 | 新基线 `xy-reader-*` 的源、发现、搜索、详情、目录、正文、替换/目录/词典规则、订阅抓取；旧 `xy-source/xy-rule/xy-js/xy-net` 作为迁移来源 |
-| 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-004 v1.0`、`XY-ARCH-005 v1.2`、`XY-ARCH-007 v1.3`、`XY-ARCH-009 v1.0`、`XY-ADR-0012`、`XY-ADR-0013` |
-| 同步依据 | `XY-COMPAT-001 v0.5`、`XY-SPEC-003 v1.5`、`XY-SPEC-005 v0.2`、`XY-SPEC-007 v2.1`、`XY-ADR-0008`（加注）、`XY-PLAN-006 v1.1`、`XY-PLAN-008 v1.0`、`XY-PLAN-013 v1.0（补充 2）`、`XY-PLAN-014 v1.0` |
+| 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-007 v1.3`、`XY-ARCH-009 v1.0`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ARCH-005 v1.2`、`XY-ARCH-004 v1.0` |
+| 同步依据 | `XY-COMPAT-001 v0.5（补充 1）`、`XY-SPEC-003 v1.5`、`XY-SPEC-005 v0.2（校订 1）`、`XY-SPEC-007 v2.1`、`XY-ADR-0008`（加注）、`XY-PLAN-006 v1.1`、`XY-PLAN-008 v1.0`、`XY-PLAN-013 v1.0（补充 3）`、`XY-PLAN-014 v1.0（补充 1）` |
 
 ---
 
@@ -171,8 +171,9 @@ LoadChapter(book_id, chapter_ref)
 
 ### 4.2 Legado 兼容层与 XY-IR
 
-- 外部保留 Legado 书源 JSON/JS 方言兼容（`XY-COMPAT-001`）；
-- 内部规则规范化以 `XY-ADR-0008`（实施时点经 `XY-ADR-0012` 修订）/ `XY-SPEC-005 v0.2` / `XY-PLAN-013 §5.1` 为准：**1.0 前在 `XY-PLAN-014` E2 新写 `xy-reader-rule`（IR + 执行器），E3–E5 接入 Host 并经 `EngineBackend { Legacy, Native }` 灰度切换；1.0 后 M5 收口**；旧 `xy-rule` 1.0 前保留为回退与词典现状实现，不得把未实施项写成已落地；
+- 外部保留 Legado 书源 JSON/JS 方言兼容（`XY-COMPAT-001 v0.5（补充 1）`）；
+- 内部规则规范化以 `XY-ADR-0008`（实施时点经 `XY-ADR-0012` 修订）/ `XY-SPEC-005 v0.2（校订 1）` / `XY-PLAN-013 §5.1` 为准：**1.0 前在 `XY-PLAN-014` E2 新写 `xy-reader-rule`（IR + 执行器），E3–E5 接入 Host 并经 `EngineBackend { Legacy, Native }` 灰度切换；1.0 后 M5 收口**；旧 `xy-rule` 1.0 前保留为回退与词典现状实现，不得把未实施项写成已落地；
+- **MD3 开发文档对照**：`Legado-with-MD3` 开发文档仅作为规则语义与差异发现参考，不自动扩大 1.0 范围；1.0 边界以 `XY-COMPAT-001 v0.5（补充 1）§12.6` 与 `XY-SPEC-005 §4.1` 为准（`@@` 为模板标志、`%%` 为交替取值、XPath/正则按声明范围、URL options `retry/proxy/type` 显式映射或 `Unsupported`，WebView/登录/Rhino 全量互操作/扩展字段不做）；差异按四分类归因，未说明差异不得进入 S-3 通过结论；
 - 兼容层职责：Legado 字段/DTO 映射、模板/函数语义、JS 宿主桥接、编码与解析差异；Core 只看到归一化规则与结果；
 - 同一规则在跨平台引擎实现上跑同一套契约测试/语料；能力缺失在 `XY-ARCH-009` 显式标记，不静默降级。
 
@@ -314,3 +315,4 @@ JS 规则/脚本是不可信输入，必须按沙箱边界执行：
 | 2026-12-25 | v1.0（补充） | `XY-PLAN-008` P3 落地同步：§0 更新 Host `CompositeBookDiscovery` 双轨发现与 `HostChapterSourceRouter` 三路正文已接入，Core/Feature 友好失败文案与搜索页部分/全部失败+重试落地，本地回环+桌面实测通过（`XY-IMPL-029`）；真实外网/跨平台仍待验证，UI 主线程同步调用在线路径的异步化边界已登记；P4 未开始；目标架构不变 |
 | 2026-12-25 | v1.0（补充） | `XY-PLAN-008` P4 落地同步：§0 更新 P1～P4 全部完成（`RealDictionaryExecutor`/`RealFeedFetch`、Host 双轨、直接 `xy-rule` 依赖、回环测试与 `compat-scan` 复核）；§3.5 补真实 RSS/Atom 抓取映射、失败保留与媒体扩展边界；§4.1 补真实词典规则执行口径；真实外网/跨平台与 UI 主线程同步边界保留；目标架构不变 |
 | 2026-12-25 | v1.1（E1 文档闸门） | `XY-PLAN-014` E1 关闭冲突：冲3（§4.3 JS 执行边界改为 `XY-ADR-0013` 每线程 1 Runtime/每 job 新 Context/默认 4 线程/超限重建；§6 JS 行同步）、冲4（§5.1 增 `Challenge`/`RateLimited` 两行并同步 `XY-SPEC-003 v1.5`；§5.2 拆分传输层连接重置→`Network` 可重试 与 TLS 握手重置→`Challenge` 不重试）、冲5（§6 更新为三池与线程口径）、冲7（§4.2 指向 `XY-ADR-0012`/`XY-PLAN-013/014` 与 `XY-SPEC-005 v0.2`）、张1（§9 重写为阶段 1 已完成 → 阶段 2 E1–E5/M5；§10 两项未决标由 ADR-0012/0013 关闭）、张3（§7 Cookie 行与注：按源会话 CookieJar 仅内存、不落盘、不入备份/诊断）；v1.0 移入归档区 |
+| 2026-12-25 | v1.1（补充 1） | 按 Legado-with-MD3 开发文档校订接入口径：§4.2 增 MD3 文档对照边界（`@@`/`%%`、XPath/正则、URL options、JS/WebView/登录/扩展字段），指向 `XY-COMPAT-001 v0.5（补充 1）§12.6` 与 `XY-SPEC-005 v0.2（校订 1）§4.1`；同步版本引用；不改变 §0 阶段与 1.0 范围 |

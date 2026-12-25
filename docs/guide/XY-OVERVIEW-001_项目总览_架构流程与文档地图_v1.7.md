@@ -2,11 +2,11 @@
 
 | 项目 | 内容 |
 |---|---|
-| 版本 | v1.7（2026-12-25 状态补充：VS-17～VS-21 全部完成；真实源接入准备 P1～P4 已全部完成；UI 在线接口异步化两个增量 `XY-IMPL-031`/`032` 已全部完成；最新状态以 `00-项目文档总索引.md` v4.46、`XY-PLAN-008` 与 `XY-IMPL-027`～`032` 为准；后续规划见 `XY-PLAN-009`～`012`，均未启动） |
+| 版本 | v1.7（2026-12-25 补充：VS-17～VS-21 完成、真实源 P1～P4 完成、UI 在线接口异步化完成；引擎文档按 Legado-with-MD3 开发文档校订 1）；最新状态以 `00-项目文档总索引.md` v4.51、`XY-PLAN-013/014` 与 `XY-IMPL-027`～`033` 为准；后续见 `XY-PLAN-009`～`014` |
 | 当前阶段 | 新基线 P1：**VS-01～VS-21 全部完成**（VS-21 词典查词按候选 A 落地，见 `XY-IMPL-026`）；后续无既定切片；**`XY-PLAN-008` P1～P4 已全部完成（见 `XY-IMPL-027/028/029/030`）：Host 双轨发现与正文三路路由、词典与订阅双轨、搜索页部分/全部失败提示+重试、友好错误文案、真实词典规则与 RSS/Atom 抓取、旧引擎兼容回归与本地回环端到端实测已落地；UI 在线接口异步化已完成两个增量（`XY-IMPL-031`：搜索/详情/目录/词典/订阅/首页/换源；`XY-IMPL-032`：Reader 打开/切章/目录/书签/重试/换源后打开，本地重排不触网）；剩余横切为连接级取消与主线程耗时/并发压测证据及架构门禁（`XY-PLAN-009` R-2/R-5）；已知边界：取消为代次丢弃非连接级中断、真实外网/跨平台未验证、订阅媒体扩展未映射、词典规则仅旧子集**；后续 1.0 收口、平台/Android、XY-IR 与产品候选已拆为 `XY-PLAN-009`～`012`（规划中/未立项）；Windows W1 基础与 `W1-R` 整改已完成。旧 `apps/android` 分支保留但不作为新基线依据 |
 | 验证基线 | 新基线五个 crate **172 passed**（Core 32 / Data 16 / Platform 30 / Feature 10 / Host 84）；根 workspace **310 passed**；`apps/reader-slice` 构建通过（零告警）、**18 项**单测通过；`tools/ui_gate.py` 通过（`app.slint=686`，上限 760）；两个 workspace `cargo fmt --check` 通过 |
-| 唯一入口 | `00-项目文档总索引.md`（本版同步 v4.46） |
-| 活跃执行计划 | `XY-PLAN-006 v1.1`（新基线剩余切片）+ `XY-PLAN-007 v1.3`（VS-16～VS-21 约束与实施方案）+ `XY-PLAN-008 v1.0`（真实源接入准备与端口适配方案，已确认执行；P1～P4 全部完成）+ `XY-PLAN-009`～`012`（1.0 发布收口/平台验收与 Android 立项/XY-IR 演进/产品候选，均未启动或未立项）+ `XY-DESIGN-005 v1.0`（W1 桌面端）；旧 `XY-PLAN-005 v1.2` 仅历史参考 |
+| 唯一入口 | `00-项目文档总索引.md`（本版同步 v4.51） |
+| 活跃执行计划 | `XY-PLAN-006 v1.1`（新基线剩余切片）+ `XY-PLAN-007 v1.3`（VS-16～VS-21 约束与实施方案）+ `XY-PLAN-008 v1.0`（真实源接入准备，P1～P4 全部完成）+ `XY-PLAN-009`（1.0 发布收口，待启动）+ `XY-PLAN-010`（平台验收/Android 立项，待启动）+ `XY-PLAN-012`（产品候选，未立项）+ `XY-PLAN-013 v1.0（补充 3）`（新引擎目标架构，已立项）+ `XY-PLAN-014 v1.0（补充 1）`（1.0 前引擎切片，E0、E1 完成，待确认 E2）+ `XY-DESIGN-005 v1.0`（W1 桌面端）；`XY-PLAN-011` 已归档（被 013/014 取代） |
 
 ## 1. 定位与边界
 
@@ -23,7 +23,7 @@
 | 语言 | 全 Rust 核心；Go 只做兼容性工具链，不进安装包 | ADR-0002 |
 | 排版/渲染 | Parley/HarfRust + vello_cpu 优先（旧基线验证）；平台排版按端口接入 | ADR-0005 |
 | EPUB | 受控最小解析器方向，不引入 ebook-rs | ADR-0006 |
-| 规则引擎 | 外部保留 Legado 方言，内部 XY-IR 方向已接受、实施待定 | ADR-0008、SPEC-005 |
+| 规则引擎 | 外部保留 Legado 方言，内部 XY-IR；按 `XY-ADR-0012/0013` 与 `XY-PLAN-013/014` 实施（E0、E1 完成，待确认 E2）；`XY-SPEC-005 v0.2（校订 1）` 为前端/执行规格 | ADR-0008（加注）、ADR-0012、ADR-0013、SPEC-005、COMPAT-001 v0.5（补充 1） |
 | 多平台分档 | 标准档骨架 + 严格档共享核心 + 轻量档边缘；旧代码棘轮迁移 | ADR-0010、ARCH-004 |
 | 多平台 UI | 共享无头核心 + 薄 Binder + 每端独立 Shell；业务状态归 Feature，路由/布局/主题归平台 | ADR-0011、ARCH-008 |
 | 数据基线 | 新基线独立迁移序列 `0001`～`0011`；用户权威数据与缓存分离 | SPEC-007 v2.1 |
@@ -38,7 +38,7 @@
 | 新基线 UI 壳 | ✅ | `apps/reader-slice` 可构建（零告警）；R-2a～R-2e 完成，`navigation/layout/shell/theme/pages/components/bindings` 已拆分；`R2-02` 根壳页面模型分组完成（`app.slint` 819→623→630→648→660→686，9 个页面 global，门禁上限 760）；`Theme` 动态深浅色/字体缩放与选区/操作条 token，维护页临时「应用外观」区块、首页今日目标卡片（`HomeUi` 13 属性/12 回调）、阅读页 `ReaderText`/`ReaderDictionarySheet`（`ReaderUi` 62 属性/40 回调）；`async_tasks.rs` 固定工作池/结果队列/轮询/请求代次（含 `reader_load` 共 9 个槽）；切片 18 项单测通过 |
 | 剩余计划切片 | ✅ | 无（VS-16～VS-21 全部完成；`XY-PLAN-006` 既定切片清零）；真实源接入 `XY-PLAN-008` P1～P4 已完成；剩余横切为连接级取消与主线程耗时/并发压测证据及架构门禁（`XY-PLAN-009` R-2/R-5），不属切片编号 |
 | W1 桌面端 | ✅ | 按 `XY-DESIGN-005` 实现窗口默认/最小尺寸与尺寸记忆、动态断点、Rail/侧栏/双栏、桌面快捷键；`W1-R` 整改与遗留收口见 `XY-IMPL-020 §11/§12`、`XY-IMPL-022` |
-| 在线源/真实规则引擎 | 🟡 | `XY-PLAN-008` P1～P4 已把旧 `xy-source/rule/js/net` 经 Platform `source_bridge` 接入新基线（发现/正文/词典/订阅；`QuickJsEvaluator`、`RealDictionaryExecutor`、`RealFeedFetch` 与 Host 双轨）；仅 `127.0.0.1` 本地回环与 P3 Xvfb 桌面实测，真实外网/自签证书/Windows/Android 未验证，在线入口均已由 `XY-IMPL-031`/`XY-IMPL-032` 迁出 UI 线程（取消为代次丢弃非连接级中断）；无真实源/夹具书仍走夹具 |
+| 在线源/真实规则引擎 | 🟡 | `XY-PLAN-008` P1～P4 已把旧 `xy-source/rule/js/net` 经 Platform `source_bridge` 接入新基线（发现/正文/词典/订阅）；2026-12-25 完成 `XY-PLAN-014` E0/E1 及 `XY-IMPL-033`（文档闸门、200 源夹具、基准、`engine_gate.py`、S-1/S-2），并完成 MD3 开发文档对照校订（E2 待确认）；真实外网/自签证书/Windows/Android 未验证，在线入口均已由 `XY-IMPL-031/032` 迁出 UI 线程（取消为代次丢弃非连接级中断） |
 | 架构门禁/CI | 🟡 | `XY-ENG-002 v1.0` 已定原则与检查项；切片级 `tools/ui_gate.py` 已落地（`app.slint` 上限 760，实测 686；含禁硬编码颜色/字号规则），其余自动检查/CI 尚未接入 |
 | 旧 Android 分支 | 历史保留 | `apps/android`、`XY-PLAN-005` 保留用于追溯；不参与新基线设计与验收 |
 
@@ -66,7 +66,7 @@ Platform（xy-reader-platform：SQLite、文件 Blob、排版、时钟、未来�
 - **依赖方向**：`apps → host → feature → core`；`host → data/platform`；`data → core`；`platform → core/data(端口)`。禁止反向、跨 Feature 直连、UI 直访存储/网络；
 - **UI 边界**：业务状态/快照归 Feature，路由栈、布局类别、Theme、PageUiState、临时 Effect 归平台 Shell；共享 UI 契约见 `XY-SPEC-003 v1.4 §2.13`（含 VS-21 `Overlay::ReaderDictionary` 优先级 7 与 `ReaderUi` 62 属性/40 回调）；
 - **平台能力**：现状矩阵与降级见 `XY-ARCH-009 v1.0`；未实现能力不得暴露死入口；
-- **源与规则**：目标分层、JS 沙箱、失败/缓存/并发边界见 `XY-ARCH-010 v1.0`；新基线真实接入走适配层，不重写旧引擎；
+- **源与规则**：目标分层、JS 沙箱、失败/缓存/并发边界见 `XY-ARCH-010 v1.1（补充 1）`；1.0 前按 `XY-PLAN-014` E2–E5 做新引擎；MD3 开发文档对照边界见 `XY-COMPAT-001 v0.5（补充 1）§12.6` 与 `XY-SPEC-005 v0.2（校订 1）§4.1`；
 - **横切约束**：线程、取消、错误、日志、性能预算、安全底线见 `XY-ARCH-011 v1.0`。
 
 ## 5. 流程（新基线）
@@ -88,7 +88,7 @@ Platform（xy-reader-platform：SQLite、文件 Blob、排版、时钟、未来�
 
 | 类别 | 文档 | 作用 / 状态 |
 |---|---|---|
-| 唯一总索引 | `00-项目文档总索引.md` | v4.46；快照、文档地图、维护规则 |
+| 唯一总索引 | `00-项目文档总索引.md` | v4.51；快照、文档地图、维护规则 |
 | 项目总览 | `XY-OVERVIEW-001 v1.7` | 本文件 |
 | 总体设计 | `XY-DESIGN-001 v2.2` | 项目总体设计（历史/总纲，细节以新基线文档为准） |
 | 页面主路径 | `XY-DESIGN-004 v1.2` | 页面功能分层、P0–P2、VS-16～VS-21 映射 |
@@ -102,15 +102,15 @@ Platform（xy-reader-platform：SQLite、文件 Blob、排版、时钟、未来�
 | 目录与模块 | `XY-ARCH-007 v1.2` | 新基线目录树、拆分标准、R-2 目标目录 |
 | 多平台 UI | `XY-ARCH-008 v1.0` + `ADR-0011` | 共享核心/薄 Binder/独立 Shell、路由/状态/布局 |
 | 平台能力矩阵 | `XY-ARCH-009 v1.0` | 各平台能力现状、归属层、降级与验收 |
-| 源与规则执行 | `XY-ARCH-010 v1.0` | 源生命周期、规则/JS 沙箱、并发/缓存/失败/迁移 |
+| 源与规则执行 | `XY-ARCH-010 v1.1（补充 1）` | 源生命周期、规则/JS 沙箱、并发/缓存/失败/迁移；MD3 对照边界 |
 | 横切非功能 | `XY-ARCH-011 v1.0` | 线程、取消、错误、日志诊断、性能、安全底线 |
 | 代码与命名 | `XY-ENG-001 v1.0` | 领域术语、命名、文件/数据库/多语言规范 |
 | 架构门禁 | `XY-ENG-002 v1.0` | 依赖/纯度/UI 边界检查、棘轮、例外与 CI 阶段 |
 | 数据设计 | `XY-SPEC-006 v1.0`、`XY-SPEC-007 v2.1` | 数据库设计、主路径数据基础、端口与迁移 |
 | 接口契约 | `XY-SPEC-003 v1.4` | 核心 trait、Phase1a 旧契约、§2.12 新基线端口、§2.13 UI 契约 |
-| 兼容/规则 | `XY-COMPAT-001 v0.4`、`XY-SPEC-005 v0.1` | Legado 兼容基线；XY-IR 备查 |
-| 切片计划 | `XY-PLAN-006 v1.1` | VS-16 起顺序、规范与横切整改 |
-| 实现记录 | `XY-IMPL-001`～`030`、`XY-AUDIT-001` | 已完成切片、复核与整改证据（VS-21 见 `XY-IMPL-026`；真实源 P1/P2 见 `XY-IMPL-027`；P2b 见 `XY-IMPL-028`；P3 见 `XY-IMPL-029`；P4 见 `XY-IMPL-030`） |
+| 兼容/规则 | `XY-COMPAT-001 v0.5（补充 1）`、`XY-SPEC-005 v0.2（校订 1）` | Legado 兼容基线与 C2 清单（§12.6 MD3 文档差异）；XY-IR 现行草案与 §4.1 对照范围 |
+| 切片计划 | `XY-PLAN-006 v1.1`、`XY-PLAN-013 v1.0（补充 3）`、`XY-PLAN-014 v1.0（补充 1）` | VS-16 起顺序、新引擎目标架构、1.0 前 E0–E6 切片（E0/E1 完成，E2 待确认） |
+| 实现记录 | `XY-IMPL-001`～`033`、`XY-AUDIT-001` | 已完成切片、复核与整改证据（E1 文档闸门/夹具/门禁见 `XY-IMPL-033`） |
 | 发布/运行 | `XY-RUNBOOK-001 v0.2`、`XY-TEST-003 v0.1` | 构建/发布/故障手册；T24 引擎复测报告 |
 | 决策记录 | `XY-ADR-0000 v1.3` 及 ADR-0001/0002/0005/0006/0008/0009/0010/0011 | 已接受决策索引 |
 | 归档 | `docs/archive/README.md` | 只读历史版本 |
@@ -120,7 +120,7 @@ Platform（xy-reader-platform：SQLite、文件 Blob、排版、时钟、未来�
 1. **VS-21 词典查词（P1，已完成）**：用户确认候选 A（长按按字选词 + 就近操作条「复制｜查词」，复制保留）；Core/Data/Feature/Host/Overlay/UI 全链路与 `XY-IMPL-026` 已交付，`XY-DESIGN-006 §4.8`/`XY-DESIGN-007`（归档）/`XY-SPEC-003/004`/`XY-ARCH-005/007/008` 已同步；测试 138/276/16、`app.slint=686`、证据 `docs/test/evidence/vs-21/` 18 张；边界见 `XY-IMPL-026 §8`（夹具执行器、字符级选区、结果区暂无内部滚动、`≤640` 未实测）。
 2. **真实源接入准备 P0～P4（已完成，见 `XY-IMPL-027/028/029/030`）**：`XY-PLAN-008` D1/D2/D3 已采纳；Core/Data 源端口与 `SourceFailure`/`SourceFailed`/`DataError::SourceFailure` 契约、Platform `source_bridge` 适配（`LegacySourceDiscovery`/`LegacyChapterSource`）+ `QuickJsEvaluator` JS 规则、Host `CompositeBookDiscovery` 双轨发现（启用真实文本源只走真实，否则夹具，失败不回落）+ `HostChapterSourceRouter` 本地/夹具/在线三路正文、Core/Feature 友好错误文案（仅按 `kind`、不暴露 snippet/规则/请求）、`SearchState::Partial` 与搜索页部分/全部失败提示+重试（保留关键词）已落地；本地回环 HTTP 集成测试 2 项（生产 HttpClient+QuickJS 全链路、换源失败保留旧源、部分/全部失败不回落夹具）与 Xvfb 1280×800/720×520 实测（`docs/test/evidence/p3/` 6 张）；**P4 落地**（`XY-IMPL-030`）：Platform `RealDictionaryExecutor`（`http(s)` GET 模板 `{q}`/`{{key}}` + `java_url_encode` + 旧 `xy-rule` 显示规则 + QuickJS；15s/2 次/4MB；失败单句不泄 snippet）与 `RealFeedFetch`（旧 `xy-net` HTTP + `xy_net::parse_feed` 解析 RSS 2.0/Atom 1.0/RDF；20s/2 次/8MB；相对链接/正文/时间/类型映射）；Host `CompositeDictionaryExecutor`/`CompositeFeedFetch` 双轨（`fixture://dict`/`fixture://` 走夹具，真实失败不回落）；`RefreshSubscription` 失败状态记 `user_message()` 并保留旧条目/已读/进度；Platform 直接依赖 `xy-rule`；Host 回环集成测试 2 项（词典规则/未命中/500/夹具无网络短路；RSS/Atom 成功、500/坏 XML 保留旧条目与已读进度、不回落夹具）；Go 工具链与 `compat-scan` 复跑与归档一致；P4 当时测试 **171/309/16**（现为 **172/310/18**）；`XY-ARCH-009` 网络/规则/订阅行保持 Linux 🟡；**已知边界：UI 异步化两个增量已覆盖搜索/详情/目录/词典/订阅/首页/换源与 Reader 打开/切章/目录/书签/重试/换源后打开（`XY-IMPL-031`/`032`）；连接级取消与主线程耗时/并发压测未做；真实外网/自签证书/Windows/Android 未验证、订阅 `enclosure`/`media:*` 未映射、词典显示规则仅旧规则子集**。
 3. **门禁落地**：按 `XY-ENG-002` 在 `tools/ui_gate.py` 基础上扩展到其余层，再落 CI（纳入 `XY-PLAN-009` R-5）。
-4. **后续规划（均未启动）**：`XY-PLAN-009` 负责 1.0 发布质量收口（验收集/性能/安全/数据/CI/发布工程）；`XY-PLAN-010` 负责 Windows 实机验收、Android 新基线立项（需用户确认）与既有 UI 待优化；`XY-PLAN-011` 负责 XY-IR 新规则引擎与旧引擎依赖退出（按 `XY-ADR-0008` 待决定启动）；`XY-PLAN-012` 为 1.0 后产品能力候选（未立项，不阻塞当前计划）。
+4. **后续规划**：`XY-PLAN-009` 负责 1.0 发布质量收口（验收集/性能/安全/数据/CI/发布工程）；`XY-PLAN-010` 负责 Windows 实机验收、Android 新基线立项（需用户确认）与既有 UI 待优化；`XY-PLAN-011` 已归档（被 `XY-PLAN-013/014` 取代）；`XY-PLAN-013` 为新引擎目标架构（已立项）；`XY-PLAN-014` 为 1.0 前引擎切片（E0、E1 已完成，待用户确认进入 E2）；`XY-PLAN-012` 为 1.0 后产品能力候选（未立项，不阻塞当前计划）。
 5. **Windows 实机验收**：真实 Windows 窗口管理器/DPR/多显示器复核仍按 `XY-PLAN-010` T-1 执行（当前以 Xvfb + Openbox 虚拟显示器证据为准）。
 6. **UI 在线接口异步化（已完成两个增量，见 `XY-IMPL-031`/`XY-IMPL-032`）**：`async_tasks.rs` 固定工作池/结果队列/16ms 轮询/9 个请求代次槽；搜索、详情加载、目录更新、词典查词/重试、订阅刷新、首页推荐、换源候选与确认在前一切片迁出；Reader 打开/指定章节打开/上一章/下一章/目录与书签跳转/当前章重试/换源后打开在本切片迁出，同书跳转提交前保留旧页、失败不改当前章，设置/视口重排只作用于内存正文；切片 18 项测试通过；**下一步（R-2）：补连接级取消与并发/主线程耗时证据**。
 
@@ -157,3 +157,4 @@ Platform（xy-reader-platform：SQLite、文件 Blob、排版、时钟、未来�
 | 2026-12-25 | v1.7（补充） | 真实源接入准备 P4 完成同步：Platform `RealDictionaryExecutor`/`RealFeedFetch`、Host `CompositeDictionaryExecutor`/`CompositeFeedFetch`、`RefreshSubscription` 友好失败状态、Platform 直接依赖 `xy-rule`、Host 回环集成测试 2 项、Go 工具链与 `compat-scan` 复核与归档一致落地，新增 `XY-IMPL-030`；更新验证基线 171/309/16、阶段/活跃计划/当前推进/真实状态/下一步/实现记录；索引同步 v4.42；`XY-PLAN-008` P1～P4 全部完成，UI 主线程同步（词典/订阅并入）、真实外网/跨平台、订阅媒体扩展与词典规则旧子集边界已登记 |
 | 2026-12-25 | v1.7（补充） | UI 在线接口异步化首切片完成同步：App Shell 固定工作池/结果队列/16ms 轮询/请求代次、Core 7 用例 `Clone`、Feature `prepare_*`/`apply_*_result` 与搜索/详情/目录/词典/订阅/首页/换源 Binder 迁移落地，新增 `XY-IMPL-031`；更新验证基线切片 16→17（171/309/17）、阶段/活跃计划/当前推进/真实状态/下一步/实现记录；索引同步 v4.43；`ReaderFeature` 在线打开/切章/重试与换源后打开新目录、压力/主线程耗时、取消连接级中断仍未完成并已登记 |
 | 2026-12-25 | v1.7（补充） | UI 在线接口异步化 Reader 路径完成同步：Core `LoadChapter::reflow`、Feature 章节任务与 begin/finish 边界、UI `reader_load` 第 9 个代次槽 + `open_reading_async`、9 个打开调用点/切章/目录/书签/重试/换源后打开迁移落地，新增 `XY-IMPL-032`；更新验证基线 172/310/18、阶段/活跃计划/当前推进/真实状态/下一步/实现记录与边界（连接级取消与主线程耗时/并发压测未做）；索引同步 v4.46；`XY-PLAN-009` 前置同步调用边界清除 |
+| 2026-12-25 | v1.7（补充） | 引擎文档按 Legado-with-MD3 开发文档校订 1：同步 `XY-SPEC-005 v0.2（校订 1）`、`XY-COMPAT-001 v0.5（补充 1）§12.6`、`XY-ARCH-010 v1.1（补充 1）`、`XY-PLAN-013 v1.0（补充 3）`、`XY-PLAN-014 v1.0（补充 1）`；更新规则引擎决策、在线源/规则状态、架构总览与文档地图（含 `XY-IMPL-033`、E0/E1 完成、E2 待确认）；索引同步 v4.51；未改生产代码 |

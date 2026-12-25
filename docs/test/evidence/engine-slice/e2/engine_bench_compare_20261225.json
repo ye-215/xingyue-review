@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-25",
+  "baseline": "e1-legacy",
+  "criterion": "0.5",
+  "command": "cargo bench --manifest-path tools/engine-bench/Cargo.toml -- new",
+  "env": {
+    "os": "Linux x86_64",
+    "rustc": "1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "source": "tools/engine-bench/benches/engine_baseline.rs；合成 HTML/JSON，无真实站点数据",
+  "rows": [
+    {
+      "group": "rule_eval/new",
+      "bench": "json/list_200_items",
+      "legacy": {
+        "median_ns": 181194,
+        "ci_low_ns": 180771,
+        "ci_high_ns": 181522
+      },
+      "new": {
+        "median_ns": 176660,
+        "ci_low_ns": 175470,
+        "ci_high_ns": 178320
+      },
+      "speedup": 1.03
+    },
+    {
+      "group": "rule_eval/new",
+      "bench": "static/content_extract_120_paras",
+      "legacy": {
+        "median_ns": 219150,
+        "ci_low_ns": 217645,
+        "ci_high_ns": 220859
+      },
+      "new": {
+        "median_ns": 93318,
+        "ci_low_ns": 92822,
+        "ci_high_ns": 93881
+      },
+      "speedup": 2.35
+    },
+    {
+      "group": "rule_eval/new",
+      "bench": "static/content_replace_chain",
+      "legacy": {
+        "median_ns": 223185,
+        "ci_low_ns": 221548,
+        "ci_high_ns": 224480
+      },
+      "new": {
+        "median_ns": 92951,
+        "ci_low_ns": 92606,
+        "ci_high_ns": 93364
+      },
+      "speedup": 2.4
+    },
+    {
+      "group": "rule_eval/new",
+      "bench": "static/css_field_list_200",
+      "legacy": {
+        "median_ns": 12755571,
+        "ci_low_ns": 12714492,
+        "ci_high_ns": 12834136
+      },
+      "new": {
+        "median_ns": 819850,
+        "ci_low_ns": 815750,
+        "ci_high_ns": 824490
+      },
+      "speedup": 15.56
+    },
+    {
+      "group": "rule_eval/new",
+      "bench": "static/css_field_on_list_item",
+      "legacy": {
+        "median_ns": 66000,
+        "ci_low_ns": 65348,
+        "ci_high_ns": 66597
+      },
+      "new": {
+        "median_ns": 9620,
+        "ci_low_ns": 9547,
+        "ci_high_ns": 9712
+      },
+      "speedup": 6.86
+    },
+    {
+      "group": "rule_eval/new",
+      "bench": "static/css_list_200_items",
+      "legacy": {
+        "median_ns": 989160,
+        "ci_low_ns": 986475,
+        "ci_high_ns": 996230
+      },
+      "new": {
+        "median_ns": 898740,
+        "ci_low_ns": 893700,
+        "ci_high_ns": 904750
+      },
+      "speedup": 1.1
+    },
+    {
+      "group": "rule_eval/new",
+      "bench": "template/basic",
+      "legacy": {
+        "median_ns": 2760,
+        "ci_low_ns": 2746,
+        "ci_high_ns": 2785
+      },
+      "new": {
+        "median_ns": 377,
+        "ci_low_ns": 377,
+        "ci_high_ns": 378
+      },
+      "speedup": 7.32
+    },
+    {
+      "group": "rule_compile/new",
+      "bench": "uncached_rule",
+      "legacy": null,
+      "new": {
+        "median_ns": 7120,
+        "ci_low_ns": 7087,
+        "ci_high_ns": 7164
+      },
+      "speedup": null
+    },
+    {
+      "group": "rule_compile/new",
+      "bench": "cache_hit",
+      "legacy": null,
+      "new": {
+        "median_ns": 116,
+        "ci_low_ns": 114,
+        "ci_high_ns": 117
+      },
+      "speedup": null
+    }
+  ],
+  "notes": [
+    "new eval group 与 e1-legacy 同名同输入对照；legacy 中 template_basic 为旧引擎失败/空结果路径，新引擎修复模板上下文后仍显著更快。",
+    "rule_compile/new 为 E2 新增编译基准，无 E1 旧编译口径对照。",
+    "速度比 = legacy median / new median；所有 7 项 eval 基准新引擎均不劣于旧基线。"
+  ]
+}

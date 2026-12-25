@@ -2,9 +2,9 @@
 
 | 项目 | 内容 |
 |---|---|
-| 编号 / 版本 | XY-PLAN-014 v1.0 |
+| 编号 / 版本 | XY-PLAN-014 v1.0（补充 1：按 `XY-SPEC-005 v0.2（校订 1）` 修正规则语法与 MD3 文档对照口径） |
 | 日期 | 2026-12-25 |
-| 状态 | **已启动（2026-12-25 用户确认启动；E0、E1 已完成，待用户确认进入 E2）**：把 `XY-PLAN-013` 的新引擎目标架构裁剪为 1.0 前可落地的最小切片（阅读/发现/书源主链路的引擎内核替换；UI、存储、排版、备份、词典、订阅、本地书保持现状）；E0 四项核查已通过（§12 启动记录），尚未改任何生产代码 |
+| 状态 | **已启动（2026-12-25 用户确认启动；E0、E1、E2 已完成，待用户确认进入 E3；2026-12-25 完成 MD3 文档对照校订与 E2 对齐）**：把 `XY-PLAN-013` 的新引擎目标架构裁剪为 1.0 前可落地的最小切片（阅读/发现/书源主链路的引擎内核替换；UI、存储、排版、备份、词典、订阅、本地书保持现状）；E0 四项核查已通过（§12 启动记录），尚未改任何生产代码 |
 | 性质 | 实施计划（不占 VS 编号）；`XY-PLAN-013 §11.1` 1.0 前切片的执行文件，与 `XY-PLAN-009`（1.0 发布收口）配套使用 |
 | 上位依据 | `XY-PLAN-013 v1.0（补充 2）`（D1–D4、§4–§7、§9、§10 的 M0–M4 子集、§11.1）；`XY-PLAN-009 v1.0（增补 1）`（R-1～R-7） |
 | 直接约束 | `XY-ARCH-005/007/008/009/010/011`、`XY-DESIGN-005/006`（UI 零改动）、`XY-SPEC-003/004/005/006/007`、`XY-COMPAT-001`、`XY-ENG-001/002`、`XY-IMPL-031`、`XY-ADR-0008/0010/0011` |
@@ -88,6 +88,7 @@
 - `concurrentRate` 的数据库类型定论与迁移；`xy-reader-source` 的 SQLite 合批事务优化（M5 store 收拢后）；
 - IR 持久化、内容寻址 Blob、`zstd`/DoH/Happy Eyeballs、`catch_unwind` 隔离与 `panic=abort` 评估、插件机制；
 - `XY-PLAN-012` P-01～P-12 全部（含 P-06 TTS/朗读、P-04 WebDAV、P-12 备份/诊断扩展、P-10 词典体验、P-05 订阅增强）；
+- MD3 开发文档中但不属 1.0 承诺的扩展：登录 UI/`loginUrl`/`loginCheckJs`、WebView/`sourceRegex`/`webJs`、TTS/字典/TXT 目录、`homepageModules`/`relatedBooks`、字体解析、图片解密、`themeAware`、`bookInfoInit`、`purchaseAction`；词典与订阅维持旧 `source_bridge` 实现，不做 1.0 引擎化；
 - 旧 `apps/android` 改造、Android 新基线立项（`XY-PLAN-010`）；
 - 任何 `apps/reader-slice/ui/**` 改动、任何 `XY-ARCH-008`/`XY-DESIGN-005/006` 视觉或交互改动、任何新 Route/Overlay、任何 `0012+` 数据库迁移。
 
@@ -162,23 +163,23 @@ xy-reader-host
   - [x] `tools/engine_gate.py` 在基线通过并接入 CI；`tools/ui_gate.py` 通过（`app.slint=686`）；
   - [x] S-1、S-2 有报告（`docs/plan/spike-reports/`）且结论支持；若与 013 冲突，先按 D4 修订 013 再继续；
   - [x] 基线测试未退化：根 workspace 310、切片 18、两个 workspace `cargo fmt --check` 通过。
-- **退出**：以上全部勾选（✅ 2026-12-25 全部 `[x]`）+ 用户确认进入 E2（**待用户确认**；E1 实施记录见 `XY-IMPL-033`）。
+- **退出**：以上全部勾选（✅ 2026-12-25 全部 `[x]`）+ 用户确认进入 E2（✅ 2026-12-25 用户已确认启动 E2；E1 实施记录见 `XY-IMPL-033`）。
 - **回退**：纯文档/夹具/脚本；无生产影响。
 
 ### E2 `xy-reader-rule`（对应 013 M1）
 
-- **动作**：新增 `crates/xy-reader-rule`（`ir/` + `exec/`，目录按 013 §4.4）；先完成 `xy-reader-model` 的拆分（模型/错误/ports 移出，`xy-reader-core` re-export 保持旧路径可用）；实现词法器（引号/括号/注释/JS 感知）→ IR → 校验/诊断（Span）→ 执行器（伪类 lowering、XPath 子集、JSONPath、模板、替换、正则三档）；两级 LRU（规则/源）+ 版本键；`JsEvaluator` 端口先经 Host 适配旧 `xy-js` 跑差分；**不接入 Host 生产路径**。
+- **动作**：新增 `crates/xy-reader-rule`（`ir/` + `exec/`，目录按 013 §4.4）；先完成 `xy-reader-model` 的拆分（模型/错误/ports 移出，`xy-reader-core` re-export 保持旧路径可用）；实现词法器（引号/括号/注释/JS 感知）→ IR → 校验/诊断（Span）→ 执行器（伪类 lowering、XPath 子集、JSONPath、模板、替换、正则三档）；两级 LRU（规则/源）+ 版本键；`JsEvaluator` 端口先经 Host 适配旧 `xy-js` 跑差分；**不接入 Host 生产路径**。实现口径以 `XY-SPEC-005 v0.2（校订 1）` 为准：**`@@` 仅作为 `{{}}` 模板默认规则标志头（不是顶层分隔符/连接符），`%%` 为交替取值 `Interleave`（不得映射 `Alt`/`Concat`）**；补齐模板上下文、`@js:` 仅尾部/`<js>` 任意位置、连接符同种且不含 JS/正则、`@put/@get` 与 `java.put/get` 边界校验。
 - **核查**：
-  - [ ] `xy-reader-model` 拆分后 `xy-reader-core` 原有用例/端口路径不破坏，172→不降；
-  - [ ] S-3 差分：200 源主链路（搜索/发现/详情/目录/正文）与旧 `xy-rule` 一致，差异逐条归因（旧 bug 或明确不支持），无未解释差异；
-  - [ ] 边界用例全覆盖：333 类 `@js:` 后含 `##`/`||`、引号/括号/注释、`<js>`、`{{}}`、`@@`、`%%`、`@xpath:`/伪类、正则三档，各有单测；
-  - [ ] S-4 结论落 `docs/plan/spike-reports/`；XPath 维持 D2 简化子集或按 S-4 结论更新 013（D4）；
-  - [ ] 编译期诊断可定位到字段/规则片段/位置；未知字段不报错；
-  - [ ] LRU 有界/失效/版本键变化重编译有测试；
-  - [ ] 基准：规则编译复用、单页抽取不劣于旧实现（数据写入 013 §6）；
-  - [ ] 结构：`xy-reader-rule` 只依赖 `xy-reader-model`；无万能文件；新文件 ≤400 行；`engine_gate.py` 通过；
-  - [ ] 回归：根 workspace 测试全部通过（数量 ≥310（含 `XY-IMPL-032` 新增 Host 1 项））、切片 ≥18、`ui_gate` 通过；`apps/reader-slice/ui` 无 diff。
-- **退出**：差分与基准达标、S-4 结论记录、用户确认；旧 `xy-rule` 仍保留。
+  - [x] `xy-reader-model` 拆分后 `xy-reader-core` 原有用例/端口路径不破坏，172→不降；
+  - [x] S-3 差分：200 源主链路（搜索/发现/详情/目录/正文）与旧 `xy-rule` 一致，差异按 `XY-SPEC-005 §4.1` 四分类逐条归因（`legacy_bug`/`unsupported_1_0`/`md3_only_deferred`/`implementation_gap`），无未解释差异；
+  - [x] 边界用例全覆盖：333 类 `@js:` 后含 `##`/`||`、引号/括号/注释、`<js>`、`{{}}`（含 URL 仅 JS 与 `@@` 标志）、`%%` 交替、连接符同种限制、`@xpath:`/伪类、正则三档，各有单测；**不得把 `@@` 当分隔符或把 `%%` 当 `Alt`/`Concat`**；
+  - [x] S-4 结论落 `docs/plan/spike-reports/` 并回填 `XY-SPEC-005 §3.4`；XPath 维持 D2 简化子集或按 S-4 结论更新 013（D4），未支持轴/函数编译期诊断；
+  - [x] 编译期诊断可定位到字段/规则片段/位置；未知字段不报错，已知 1.0 不支持字段/选项（`webView`/`webJs`/`sourceRegex`/`themeAware`/`bookInfoInit` 等）按规格给 `Unsupported` 诊断；
+  - [x] LRU 有界/失效/版本键变化重编译有测试；
+  - [x] 基准：规则编译复用、单页抽取不劣于旧实现（数据写入 013 §6）；
+  - [x] 结构：`xy-reader-rule` 只依赖 `xy-reader-model`；无万能文件；新文件 ≤400 行；`engine_gate.py` 通过；
+  - [x] 回归：根 workspace 测试全部通过（数量 ≥310（含 `XY-IMPL-032` 新增 Host 1 项））、切片 ≥18、`ui_gate` 通过；`apps/reader-slice/ui` 无 diff。
+- **退出**：差分与基准达标、S-4 结论记录、用户确认（✅ 前三项 2026-12-25 完成，见 `XY-IMPL-034`；**待用户确认进入 E3**）；旧 `xy-rule` 仍保留。
 - **回退**：新 crate 不在生产路径，直接停用；旧引擎不受影响。
 
 ### E3 `xy-reader-js`（对应 013 M2）
@@ -198,9 +199,10 @@ xy-reader-host
 
 ### E4 `xy-reader-net`（对应 013 M3，不含 wreq/WebView）
 
-- **动作**：异步 `reqwest 0.12`（`rustls` + `http2` + `brotli` + 保留 `gzip`）+ `tokio`；自建内存 `CookieStore` 与 `enabledCookieJar` 按源联动（clearance 只存内存，不落盘、不入备份/诊断）；每 host 连接池；重定向/超时/编码识别；`concurrentRate` 解析函数支持 `N/ms` 与纯毫秒（仅内存对象，不动 DB）；挑战三分类 `HttpStatus(403/429/503) | HtmlMarker | TlsHandshakeReset`；`Challenge` 不自动重试、`RateLimited` 退避重试；`HttpFetcher` 端口实现；S-5a（默认栈回环基准）；**不引入 `wreq`、WebView、外部 solver**。
+- **动作**：异步 `reqwest 0.12`（`rustls` + `http2` + `brotli` + 保留 `gzip`）+ `tokio`；自建内存 `CookieStore` 与 `enabledCookieJar` 按源联动（clearance 只存内存，不落盘、不入备份/诊断）；每 host 连接池；重定向/超时/编码识别；`concurrentRate` 解析函数支持 `N/ms` 与纯毫秒（仅内存对象，不动 DB）；挑战三分类 `HttpStatus(403/429/503) | HtmlMarker | TlsHandshakeReset`；`Challenge` 不自动重试、`RateLimited` 退避重试；`HttpFetcher` 端口实现；**不引入 `wreq`、WebView、外部 solver**。对 MD3 URL options 的 `retry/proxy/type` 按 `XY-SPEC-005 §4.1` 在请求层明确“映射或显式 `Unsupported`”，`<,{{page}}>` 简写纳入模板/请求测试，不静默忽略。
 - **核查**：
   - [ ] 行为回归：header 注入/合并、重定向、超时、编码、取消，对旧 `xy-net` 对齐（单测 + 本地回环）；
+  - [ ] URL options：`retry/proxy/type` 映射或 `Unsupported` 有单测；`webView:true` 不生效并给显式诊断；`<,{{page}}>` 分页简写通过；
   - [ ] Cookie：`enabledCookieJar` 开/关、跨请求保持、与 JS 客户端共用（Host 装配）有测试；进程退出/重启不落盘，测试断言无敏感文件写入；
   - [ ] 限流解析：`3/1000`、`500`、空串三种输入单测；确认 `"3/1000"` 不再静默丢失（注：DB 仍为 INTEGER，读取路径维持现状，1.0 后统一定论）；
   - [ ] 挑战识别：403/429/503、HTML 标记、TLS 握手重置（连接 reset）三类测试；`Challenge` 不重试、`RateLimited` 退避；`SourceErrorKind` 两新变体与 `user_message()` 有测试；
@@ -376,11 +378,12 @@ xy-reader-host
 
 | 项目 | 内容 |
 |---|---|
-| 当前状态 | **E0、E1 已完成（2026-12-25）；E2–E6 未开始（待用户确认进入 E2）**；E1 无生产代码改动；文档闸门/夹具/基准/门禁/Spike 已落库，见 `XY-IMPL-033` |
+| 当前状态 | **E0、E1、E2 已完成（2026-12-25）；E3–E6 未开始（待用户确认进入 E3）**；E2 已落 `xy-reader-model` 拆分与 `xy-reader-rule`（ir/exec，33 文件、最大 368 行），S-3/S-4 与基准已回填，见 `XY-IMPL-034` |
 | 启动确认 | **2026-12-25 用户确认“启动”**（E0 第 1 项）：按本计划 E0–E6 执行 1.0 前引擎切片；1.0 范围冻结为 `XY-SPEC-004` + VS-21 现状；G0 判据与 No-Go 预案按 §7（已写入 `XY-PLAN-009` R-7）；`XY-PLAN-009` R-1 验收集随 E0 启动 |
-| 下一步（启动后） | **待用户确认进入 E2**（`xy-reader-model` 拆分 + `xy-reader-rule`，`XY-PLAN-014 §5 E2`）；E1 已完成项见下 |
+| 下一步（启动后） | **待用户确认进入 E3**（`xy-reader-js`，`XY-PLAN-014 §5 E3`）；E2 已完成项见下 |
 | E1 完成（2026-12-25） | 文档闸门：`XY-ADR-0012`/`0013` 新建；`XY-ARCH-007 v1.3`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-ENG-001/002 v1.1`、`XY-SPEC-003 v1.5`、`XY-SPEC-005 v0.2`、`XY-COMPAT-001 v0.5`、`XY-ARCH-009`/`XY-SPEC-006/007` 补注、`XY-ADR-0008` 加注、`XY-PLAN-011` 归档；夹具 `docs/compat/engine-slice-200/manifest.json`（200/4458，seed 20261225）；基准 `tools/engine-bench` + 基线 `docs/test/evidence/engine-slice/e1/engine_bench_baseline_20261225.md`；门禁 `tools/engine_gate.py` 通过（errors=0）并写入 `.github/workflows/ci.yml`；Spike `docs/plan/spike-reports/S-1.md`（6/6 通过）、`S-2.md`（维持 D3、默认 4 线程） |
 | E1 进入条件 | 2026-12-25 已满足（用户确认启动）；基线快照提交 `2abcc06`（五 crate 172 / 根 310 / 切片 18 / `app.slint=686`，`ui_gate` 通过） |
+| E2 完成（2026-12-25） | `xy-reader-model` 拆分 + `xy-reader-rule`（`ir/` + `exec/`，按 `XY-SPEC-005 v0.2（校订 1）`：`@@` 模板标志、`%%` Interleave、连接符/模板上下文/JS 指令校验、URL options 与 unsupported 诊断、Java 正则语义、`<,{{page}}>`）；S-3 diff **81** 全部四分类归因（legacy_bug 28 / unsupported_1_0 53 / implementation_gap 0 / unexplained 0）；S-4 维持 D2 简化子集；基准 7 项 eval 均不劣于旧引擎；根 346 passed、切片 18 passed、`engine_gate`/`ui_gate`/fixture 通过、`apps/reader-slice/ui` 零 diff；证据 `docs/test/evidence/engine-slice/e2/`、报告 `S-3.md`/`S-4.md`、记录 `XY-IMPL-034`；**待用户确认进入 E3** |
 
 ---
 
@@ -391,4 +394,6 @@ xy-reader-host
 | v1.0（E0 启动） | 2026-12-25 | 用户确认“启动”，E0 落库：状态行改为已启动（E0 完成、E1 进行中）；§5 E0 四项核查勾选；§12 启动记录补确认日期/结论/E1 进入条件；同步 `XY-PLAN-009`（含 R-7 G0 检查单）、`XY-PLAN-013 §11.1`、总索引（v4.48）、README；前置基线快照提交 `2abcc06` |
 | v1.0（同步补记） | 2026-12-25 | 同步并行落库的 `XY-IMPL-032`（Reader 路径异步化）：基线 172/310/18、`RequestGenerations` 9 槽、K5/E5 改为沿用 `XY-IMPL-032` 只做回归与耗时验证（不做第二切片）；补记 013 补充 2、009 增补 1、索引 v4.47、README v4.47 登记，§11 8 项核查按脚本实跑结果填实 |
 | v1.0 | 2026-12-25 | 首次成文：把 `XY-PLAN-013` 裁剪为 1.0 前最小引擎切片（K1–K6）；给出 E0–E6 七阶段（动作/核查/退出/回退）、crate 与功能范围切分、现状与切换点接线、§6 文档闸门（冲1–冲7/张1/张3/张4/缺2/缺4 进 E1 等）、§7 与 009 R-1～R-7 衔接、G0 Go/No-Go、风险与回退、与 013 的差异登记、统一验收命令与 8 项落库核查 |
+| v1.0（E2 完成） | 2026-12-25 | E2 全部检查项 `[x]`：`xy-reader-model` 拆分、`xy-reader-rule` 新建（含补充 1 的 `@@` 模板标志/`%%` Interleave/连接符同种/JS 指令/URL options/正则 Java 语义/四分类差分）、S-3（5761 case、diff 81 全部归因）、S-4（维持 D2 子集并回填 SPEC §3.4）、E2 基准证据、`XY-IMPL-034`；根 346 / 切片 18 / 门禁通过；同步 013 §6/§9、SPEC §3.4/§8、ENG-002 allowlist、索引与 README；等待用户确认进入 E3 |
 | v1.0（E1 完成） | 2026-12-25 | E1 全部检查项 `[x]`：文档闸门关闭冲1–冲7/张1/张3/张4/缺2/缺4（9 份文档升版+2 新建 ADR+3 份补注+PLAN-011 归档）；200 源夹具、criterion 基准骨架与旧引擎基线、`tools/engine_gate.py` 与 CI 骨架；S-1（6/6，rquickjs 0.13 零源码改动）、S-2（Context 91.8µs/job，隔离测试新 Context 无泄漏，维持 D3 默认 4 线程）；实施记录 `XY-IMPL-033`；等待用户确认进入 E2 |
+| v1.0（补充 1） | 2026-12-25 | 按 `Legado-with-MD3` 开发文档完成文档校订并同步本计划：E2 动作/核查改为 `@@` 为 `{{}}` 模板标志、`%%` 为交替取值 `Interleave`，补模板上下文/位置/同种连接符/`@put/@get` 校验与差异四分类；§3.3 增 MD3 扩展后置清单（登录 UI/WebView/`sourceRegex`/`webJs`/TTS/字典/TXT/首页模块/关联书籍/字体/图片解密/`themeAware`/`bookInfoInit`/`purchaseAction`）；E4 增 URL options `retry/proxy/type` 映射或显式 `Unsupported` 与 `<,{{page}}>` 测试；生产代码未改 |

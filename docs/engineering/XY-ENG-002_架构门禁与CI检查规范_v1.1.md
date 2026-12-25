@@ -118,7 +118,9 @@ xy-reader-source   ──▶ xy-reader-model + xy-reader-rule + xy-reader-js + x
 | `tokio` | `xy-reader-net`、`xy-reader-js`（JS 线程内 current-thread）、`xy-reader-source`（调度） | 异步 I/O 与调度、`java.ajax` 桥接 | E4 落地后复审；1.0 后随 M5 复核（`XY-PLAN-013 §5.5`） |
 | `rquickjs = 0.13` | `xy-reader-js` | JS 运行时（`XY-ADR-0013`；S-1 验证升级） | S-1 出结论并通过后生效；`xy-js` 旧 0.9 仅旧引擎保留 |
 | `reqwest`（features `http2`、`brotli`，保留 `gzip`/`rustls`） | `xy-reader-net` | 异步 HTTP 客户端（`XY-PLAN-013 §5.4`） | E4 落地后复审；不含 `wreq`（L1 1.0 后） |
-| `fancy_regex` | `xy-reader-rule`（正则第二档：lookaround/反向引用，带预算） | 规则正则（若 S-3/S-4 采用） | E2 后按 S-3/S-4 结论保留或移除 |
+| `fancy-regex = 0.16` | `xy-reader-rule`（正则第二档：lookaround/反向引用；`DEFAULT_FANCY_BACKTRACK_LIMIT=1_000_000`） | E2 S-3 已采用（1 条 lookahead 差异归 `legacy_bug`，lookaround 按规格支持） | E2 后保留；E5/1.0 后按 S-3/S-7 复核，若移除须先给替代回溯预算方案 |
+| `scraper = 0.24` | `xy-reader-rule`（HTML DOM / 纯 CSS 快路径；`exec/dom.rs`、`fastpath.rs`） | 规则抽取底座（`goquery`/Jsoup 伪类 lowering 之上） | E2 后保留；E5 复核真实源解析性能与升级必要性 |
+| `url = 2` | `xy-reader-rule`（相对 URL 解析 `resolve_url`） | 规则抽取字段 URL 归一化 | E2 后保留；E5 复核与 `xy-reader-net` 共用版本 |
 | CPU 池依赖（如 `rayon`，若 E5 采用） | `xy-reader-source` | 解析/规则抽取专用池 | E5 前按实测决定并补充到期日 |
 
 > 旧 `xy-*` 边只降不升；上表新依赖每项带用途与复审/到期条件，过期自动失败（§7 第 4 条）。新引擎五 crate 之间的边见 §2.1 依赖矩阵，由 `tools/engine_gate.py` 检查。
@@ -291,4 +293,5 @@ cargo test
 | v1.0（补充） | 2026-12-25 | VS-19 同步：`tools/ui_gate.py` 新增规则 6（除 `ui/theme.slint` 外禁止硬编码 `#hex` 颜色与 `font-size: Npx` 字面量）；`app.slint` 648 行（上限 760 不调）；§6 基线更新为五 crate 106 / 根 workspace 244 / 切片 12、切片构建零告警；`errors=0 warnings=0`（`XY-IMPL-024 §4/§5`） |
 | v1.0（补充） | 2026-12-25 | VS-20 同步：§6 基线更新为五 crate 119 / 根 workspace 257 / 切片 12、`app.slint=660`（上限 760 不调）、`errors=0 warnings=0`、切片构建零告警（`XY-IMPL-025 §5`） |
 | v1.0（补充） | 2026-12-25 | 真实源接入准备 P4 同步：§2.3 登记当前人工 allowlist 事实，补充 `xy-reader-platform -> xy-rule` 直接依赖（P4 词典显示规则求值，原因/退出条件同旧引擎过渡依赖）；§6 基线更新为五 crate 171 / 根 workspace 309 / 切片 16 / `app.slint=686`（上限 760）；`arch-gate` 仍未创建，归 `XY-PLAN-009` R-5 |
+| v1.1（E2 依赖复核） | 2026-12-25 | 按 `XY-IMPL-034` 复核新引擎依赖：`fancy_regex` 改为实际 crate `fancy-regex 0.16`（预算 1,000,000，E2 保留）；新增 `scraper = 0.24`、`url = 2` 两项 allowlist（允许范围仅 `xy-reader-rule`，用途与 E5 复审条件）；`xy-reader-rule` 依赖矩阵保持仅 `xy-reader-model` + `serde/serde_json/regex/fancy-regex/scraper/url` |
 | v1.1（E1 文档闸门） | 2026-12-25 | 冲2（§5 阈值统一为“新引擎 5 crate 新文件 ≤400 行门禁 / 存量五 crate 300 宜拆 600 评审”，与 `XY-ARCH-007 v1.3` 同一句口径）、冲6（§2.1 增 1.0 前引擎五 crate 依赖矩阵；§2.2 旧 `xy-*` 边退出条件由 `XY-PLAN-011` 改为 `XY-PLAN-013` M5 / 1.0 前保留；新增 `tokio`/`rquickjs 0.13`/`reqwest http2+brotli`/`fancy_regex`/CPU 池依赖 allowlist，各带用途与复审条件；§2.3 登记 `tools/engine_gate.py` 已落地）、§8 阶段 1 增引擎门禁接入；v1.0 移入归档区 |

@@ -1,18 +1,20 @@
-# XY-SPEC-005：XY-IR 统一规则中间表示与 Legado 前端规格书（v0.2）
+# XY-SPEC-005：XY-IR 统一规则中间表示与 Legado 前端规格书（v0.2 校订 1）
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-005 |
-| 版本 | v0.2（对齐 `XY-PLAN-013 v1.0（补充 2）§5.1/§5.2`、`XY-ADR-0012`、`XY-ADR-0013`） |
+| 版本 | v0.2（校订 1：按 Legado-with-MD3 开发文档校订规则语法与 1.0 范围口径；对齐 `XY-PLAN-013 v1.0（补充 3）§5.1/§5.2`、`XY-ADR-0012`、`XY-ADR-0013`） |
 | 状态 | 现行草案·待实施：2026-12-25 用户确认启动 `XY-PLAN-014`（1.0 前引擎切片）；1.0 前 E2 落 `crates/xy-reader-rule`，1.0 后 M5 收口；旧 `crates/xy-rule` 保留为 `EngineBackend::Legacy` 回退与词典现状实现 |
-| 关联 | `XY-ADR-0008`（加注实施时点）、`XY-ADR-0012`、`XY-ADR-0013`、`XY-PLAN-013 v1.0（补充 2）`、`XY-PLAN-014 v1.0`、`XY-ARCH-007 v1.3`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-ENG-002 v1.1`、`XY-SPEC-003 v1.5`、`XY-COMPAT-001 v0.5` |
+| 关联 | `XY-ADR-0008`（加注实施时点）、`XY-ADR-0012`、`XY-ADR-0013`、`XY-PLAN-013 v1.0（补充 3）`、`XY-PLAN-014 v1.0（补充 1）`、`XY-ARCH-007 v1.3`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-ENG-002 v1.1`、`XY-SPEC-003 v1.5`、`XY-COMPAT-001 v0.5（补充 1）` |
 
 > v0.2 变更：以 `XY-PLAN-013 §5.1` 为准重写 §2–§7（模块落位 `ir/` + `exec/`；切分为感知引号/括号/注释/JS 的词法器；正则三档；Jsoup 伪类与 XPath 子集边界；缓存版本键与 1.0 不持久化 IR；`put/get` job 作用域与 `XY-ADR-0013` 线程模型）；里程碑改为 `XY-PLAN-014` E2 起实施。v0.1 移入归档区。
+>
+> v0.2（校订 1）变更：按 Legado-with-MD3 开发文档（`dev/` 语法、URL 参数、源字段、JS、XPath、正则、调试页）逐条核对，修正 `%%`/`@@` 语义（`%%` 为交替取值，`@@` 为 `{{}}` 模板默认规则标志头，二者都不是顶层分隔符/连接符）；补齐模板上下文、连接符同种限制、`@js:`/`<js>` 位置、`@put/@get` 与 `java.put/get` 边界、Java 正则/XPath 子集诊断、URL options 映射与 MD3 文档对照范围表。**不改变架构方向、C2 范围与 E2–E5 切片边界。**
 
 ## 1. 目标与范围
 
 - **目标**：为书源规则提供统一、可编译、可诊断、可缓存、可静态分析的内部表示 XY-IR；存量 Legado 书源零迁移。
-- **在范围内（1.0 前 E2 落 `xy-reader-rule`）**：Legado 3.x 规则方言（`@css`/`@xpath`/`@json`/默认 Jsoup 语法、`##` 替换、`||`/`&&`/`%%`/`@@`、`{{}}` 模板、`@js:`/`<js>`、`@put/@get`、URL 模板选项）编译到 XY-IR；search/explore/detail/toc/content 五阶段执行。1.0 前规则内核随 `XY-PLAN-014` E2–E5 经 Host `EngineBackend { Legacy, Native }` 灰度接入；E5 前不改生产 UI 路径。
+- **在范围内（1.0 前 E2 落 `xy-reader-rule`）**：Legado 3.x 规则方言（`@css`/`@xpath`/`@json`/默认 Jsoup 语法、`##` 替换、连接符 `||`/`&&`/`%%`、模板标志 `@@`、`{{}}` 模板、`@js:`/`<js>`、`@put/@get`、URL 模板选项）编译到 XY-IR；search/explore/detail/toc/content 五阶段执行。1.0 前规则内核随 `XY-PLAN-014` E2–E5 经 Host `EngineBackend { Legacy, Native }` 灰度接入；E5 前不改生产 UI 路径。**1.0 兼容基线仍是 `XY-COMPAT-001 v0.5（补充 1）` C2 非 WebView 清单与旧 `xy-js` 语义；Legado-with-MD3 开发文档只用于核对语义与发现缺口，不自动扩大 1.0 范围。**
 - **不在范围**：用原生格式替代 Legado；WebView 登录/验证码；TTF 字体反爬；RAR；完整 Java 互操作（见 `XY-COMPAT-001 v0.5` 的 C3）；IR 持久化（1.0 不做，见 §3/§5）；`xy-reader-js` 宿主 API 的实现（归 E3，本规格只约定桥接边界）。
 
 ## 2. 架构与模块落位
@@ -47,9 +49,9 @@ exec::{step, dom/css/xpath/json/regex/template/replace, fastpath, trace} ◄─ 
   - 选择器节点：`Css`、`CssWithContains`（Jsoup `:contains` 文本匹配）、`Index`（`:eq`/位置）、`XPathSubset`（`//tag[@attr="v"]`、`/child`、`[tag]`、`[-1]`、`following-sibling::tag` 等）、`Regex`、`JsonPath`
   - `Step::Select { kind: Css | CssWithContains | XPathSubset | JsonPath | LegacyDom | RegexList, expr, index, attr }`
   - `Step::Prop(String)`（字段/属性提取）
-  - `Step::Map(Box<Step>)`、`Step::Filter(Box<Step>)`、`Step::Alt(Vec<Step>)`、`Step::Concat(Vec<Step>)`
+  - `Step::Map(Box<Step>)`、`Step::Filter(Box<Step>)`、`Step::Alt(Vec<Step>)`、`Step::Concat(Vec<Step>)`、`Step::Interleave(Vec<Step>)`
   - `Step::Replace { pattern, replacement }`
-  - `Step::Template(Vec<TemplatePart>)`（字面量 / `{{规则}}` / JS 表达式）
+  - `Step::Template(Vec<TemplatePart>)`（字面量 / `{{规则}}` / JS 表达式；`TemplatePart` 需保留 `@@` 等模板标志，供编译期决定求值器）
   - `Step::Js(ScriptKind, String)`（`<js>` 段、`@js:` 尾部、模板表达式）
   - `Step::Put { key, value }` / `Step::Get { key }`
 - `GroupPlan`：把书源字段（searchUrl/searchList/tocUrl/chapterList/contentUrl/content 等）按阶段编组，统一注入阶段默认变量与回退策略。
@@ -57,14 +59,17 @@ exec::{step, dom/css/xpath/json/regex/template/replace, fastpath, trace} ◄─ 
 
 ### 3.1 词法切分（`ir/lexer.rs` + `ir/split.rs`）
 
-- 分隔符 `||`、`&&`、`%%`、`##`、`@@`、`<js>`、`{{}}` 的切分必须是**感知引号、括号、注释与 JS 代码块**的词法器，**禁止裸 `split`**（依据：333 源，7.5%，在 `@js:` 后 200 字符内出现 `##` 或 `||`）；
+- 连接符 `||`、`&&`、`%%`、替换分隔 `##`、`<js>` 代码块、`{{}}` 模板与 `@js:` 尾部切分必须是**感知引号、括号、注释与 JS 代码块**的词法器，**禁止裸 `split`**（依据：333 源，7.5%，在 `@js:` 后 200 字符内出现 `##` 或 `||`）；
+- `@@` **不是顶层分隔符，也不是连接符**；它只在 `{{}}` 模板内作为“默认 Legado 规则”标志头解析（如 `{{@@class.odd.0@tag.a.0@text}}`），不得由顶层 `split` 消费；
 - 切分失败或括号/引号不闭合 → 编译期诊断（字段、规则片段、字节 span），不进入运行期。
 
 ### 3.2 静态校验（`ir/validate.rs`）
 
 - 导入/启用时编译并静态校验；失败给出字段、规则片段与 Span（`ir/compile.rs` 生成）；
 - **不支持的特性在编译期诊断**，运行期不静默失败；`unsupported` 诊断项带稳定错误码；
-- 坏正则、模板错误、非法 `XPathSubset` 在编译期报错，不落运行期 `Rule` 错误。
+- 坏正则、模板错误、非法 `XPathSubset` 在编译期报错，不落运行期 `Rule` 错误；
+- **上下文限制编译期校验**：`@js:` 只能位于规则最后，`<js>` 可在任意位置；连接符只能连接同种规则，且不能连接 JS/正则；`@put`/`@get` 只能用于非 JS 规则，JS 内使用 `java.put`/`java.get`；`{{}}` 在搜索/发现 URL 中只按 JS 表达式求值，在普通规则字段中默认 JS、改用其他语法须带 `@@`/`@xpath:`/`//`/`@json:`/`$.`/`@css:` 标志；违反时给稳定错误码；
+- 未知书源字段（`ruleReview`、`loginUrl`、`loginUi` 等）不报错，只忽略或保留原值；已知但 1.0 不支持的字段/选项在被实际使用或进入支持判定时给 `Unsupported` 诊断（见 §4.1）。
 
 ### 3.3 正则三档（`exec/regex.rs`）
 
@@ -74,11 +79,14 @@ exec::{step, dom/css/xpath/json/regex/template/replace, fastpath, trace} ◄─ 
 | 需回溯特性 | lookaround / 反向引用等 | `fancy_regex`（`XY-ENG-002 v1.1` allowlist），带步数/时间预算；预算耗尽 → 结构化 `Rule`/`Script` 错误 |
 | 不支持 | 超过预算能力 | 编译期诊断，**禁止静默按字面量** |
 
+- MD3 开发文档按 Java 风格正则描述（含 lookaround、反向引用、字符集、量词、内联标志等）；实现不得把“文档出现”等同于“已支持”。§4.1 维护 Java 正则特性对照表（如 lookaround、反向引用、占有量词、`\Q...\E`、内联标志、Unicode 类、替换 `$1` 语义、`i/g/m` 标志）；未实现的构造在解析/校验阶段报稳定错误码，不能静默降级。
+
 ### 3.4 Jsoup 伪类与 XPath（`exec/dom.rs` / `exec/css.rs` / `exec/xpath.rs`）
 
 - 保留旧 `xy-rule/src/html_dom.rs` 已实现的 Jsoup 伪类（`:contains` 文本匹配、索引 `:eq` 等）与简化 XPath 子集行为；
 - 标准 `scraper/selectors` 选择器只作**纯 CSS 快路径**，不能替代伪类 lowering 层；
-- 完整 XPath 覆盖边界由 Spike S-4 决定（纯 Rust 转 DOM 或桌面 libxml2）；结果写入 E1 报告并回填本节。
+- MD3 开发文档描述完整 XPath 1.0 语义（13 种轴、谓语、内置函数、多路径 `|`）；1.0 当前只承诺“旧实现子集 + S-4 结论确定的范围”，S-4 完成前不得宣称完整 XPath；不支持的轴/函数须在编译期诊断并在 S-3 差异中单独归因；
+- **S-4 结论（2026-12-25，E2）**：1.0 **维持 D2 简化子集**（不引入完整 XPath/`libxml2`）。支持轴 `descendant::`/`//`、`child::`/`/`、`following-sibling::`、`descendant-or-self::`；节点测试 `*`、元素名、`text()`、`@attr`；谓词数字索引/`last()`/`position()<n|<=|=`/`contains(@attr,'v')`/`@attr` 存在与比较/`[tag]`。并集 `|`、其他轴、谓词内 `text()` 等函数/布尔复合谓词在编译期给 `xpath_unsupported`；语法错误（引号不匹配等）给 `xpath_invalid`。报告见 `docs/plan/spike-reports/S-4.md`；语料 67 条 XPath 规则触达、S-3 差异已单列归因。
 
 ### 3.5 缓存与版本键（`ir/cache_key.rs`）
 
@@ -91,14 +99,35 @@ exec::{step, dom/css/xpath/json/regex/template/replace, fastpath, trace} ◄─ 
 
 | Legado 语法 | 编译结果 | 备注 |
 |---|---|---|
-| `@css:...` / `@xpath:...` / `@json:...` | `Select(kind, ...)` | 未写前缀按默认规则（含 `@` 属性）走 LegacyDom 解析 |
-| `##regex##replacement` | `Replace` | 支持 `##` 后为空删除、`###` 字面量转义按 Legado 口径 |
-| `a\|\|b` / `a&&b` | `Alt` / `Concat` | 空结果判定沿用 Legado（空串/空列表） |
-| `%%`、`@@` | `Alt`/`Concat` 对应 lowering | 切分由词法器处理（§3.1） |
-| `{{...}}`、`<js>`、`@js:` | `Template` / `Js` | 模板内子规则先求值再渲染；JS 结果再按字符串继续后续步骤 |
-| `@put:{"k":"rule"}` / `@get:{"k":...}` | `Put` / `Get` | **变量存 host 侧 job 作用域**（每 job 开始/结束清空），不放 `globalThis`（`XY-ADR-0013` D3） |
-| URL `,{...}` options | 选项对象 | `charset/method/headers/body/webView/js`；`webView` 在 1.0 不生效（见 `XY-COMPAT-001 v0.5` C 档） |
+| `@css:...` / `@xpath:...` / `@json:...` | `Select(kind, ...)` | 未写前缀按默认规则（含 `@` 属性）走 LegacyDom 解析；`@XPath:`/`//`、`@json:`/`$.` 均按 MD3 语法识别 |
+| `##regex##replacement` | `Replace` | 支持 `##` 后为空删除、`###` 字面量转义按 Legado 口径；净化替换为循环替换 |
+| `a\|\|b` | `Alt` | 优先取第一个有值结果；仅可连接同种规则，不含 JS 与正则；不得跨语法族混接 |
+| `a&&b` | `Concat` | 合并所有取到的值；仅可连接同种规则，不含 JS 与正则 |
+| `a%%b` | `Interleave` | **交替取值（按索引交错）**，不得 lowering 为 `Alt` 或 `Concat`；仅可连接同种规则，不含 JS 与正则 |
+| `{{@@...}}` | `Template` + `TemplateFlag::DefaultRule` | **`@@` 是 `{{}}` 模板内的默认规则标志头**，不是顶层分隔符、不是连接符；模板内按默认 Legado 规则求值 |
+| `{{...}}`（无标志） | `Template` | 搜索/发现 URL 中只按 JS 表达式求值；普通规则字段默认 JS；改用默认/CSS/XPath/JSONPath 须带 `@@`/`@css:`/`@xpath:`/`//`/`@json:`/`$.` 标志 |
+| `<js>...</js>`、`@js:...` | `Js` | `<js>` 可位于规则任意位置并作为步骤边界；`@js:` 只能放规则最后，前序结果作为 `result`；JS 结果再按字符串继续后续步骤 |
+| `@put:{"k":"rule"}` / `@get:{"k":...}` | `Put` / `Get` | **仅非 JS 规则**；JS 内使用 `java.put`/`java.get`；变量存 host 侧 job 作用域（每 job 开始/结束清空），不放 `globalThis`（`XY-ADR-0013` D3） |
+| URL `,{...}` options | 选项对象 | `charset/method/headers/body/js` 映射；`retry/proxy/type` 按 §4.1 映射或显式 `Unsupported`；`webView` 1.0 不生效；`<,{{page}}>` 分页简写按模板测试 |
 | `searchUrl` 等阶段默认值 | `GroupPlan` 默认注入 | 与 `XY-COMPAT-001 §10.7` 对齐 |
+
+### 4.1 与 Legado-with-MD3 开发文档的对照范围（1.0 校订）
+
+> 口径：`XY-COMPAT-001 v0.5（补充 1）` C2 非 WebView 清单与旧 `xy-js` 行为是 1.0 兼容基线；以下 MD3 文档条目只作为语义核对与差异归因输入，不自动转成 1.0 承诺。
+
+| 领域 | MD3 开发文档口径 | 1.0 支持 / 边界与诊断 | 依据 |
+|---|---|---|---|
+| 规则语法 `%%`/`@@` | `%%` 交替取值；`@@` 是 `{{}}` 默认规则标志 | 按 §3.1/§4 修正：`%%` → `Interleave`；`@@` 仅模板标志；禁止继续按 `Alt`/`Concat` 或顶层分隔符实现 | MD3 `syntax.md`；本规格 §3–§4 |
+| XPath | XPath 1.0 风格：13 种轴、谓语、函数、多路径 `a\|b` | 当前只承诺旧实现子集 + S-4 结论；未支持轴/函数编译期诊断；S-3 差异单列，不宣称完整 XPath | MD3 `xpath.md`；§3.4 |
+| Java 正则 | Java 风格元字符、断言、字符集、量词、标志 | 三档执行 + Java 正则对照表；支持 lookaround/反向引用等由 `fancy_regex` 预算决定；不支持构造编译期诊断，不静默按字面量 | MD3 `regex.md`；§3.3 |
+| URL/请求选项 | `method`、`charset`、`headers`、`body`、`webView`、`js`、`type`、`retry`、`proxy`；`<,{{page}}>` | `charset/method/headers/body/js` 映射；`retry/proxy/type` 在 E4 明确“实现或 `Unsupported`”，不静默忽略；`webView` 1.0 `Unsupported`；`<,{{page}}>` 必须进模板单测 | MD3 `url-options.md`、`request-headers.md`；`XY-PLAN-014` E4 |
+| JS 运行时与宿主 API | Rhino v1.8.0、可直接调用部分 Java 类，`java.*`/`source/book/chapter/cache/cookie` API 面较宽 | 1.0 统一 `rquickjs 0.13` + Rhino-lite（`XY-ADR-0013`）；C2 清单内 API 支持；清单外或 Java 互操作显式报错（如 `rhino_java_interop_unavailable`/`Unsupported`）；`Packages`/`importClass` 只按旧宿主行为兼容，不扩展 | MD3 `js.md`、`rule.md`；`XY-COMPAT-001 §12.3` |
+| 登录/Cookie/WebView | CookieJar、Login UI、`loginUrl`/`loginCheckJs`、WebView 渲染与 `sourceRegex` 媒体嗅探、`webJs` | 1.0 仅内存 CookieJar（按源 `enabledCookieJar`，不落盘）；登录态不开放；WebView/`webView:true`/`webJs`/`sourceRegex` 显式 `Unsupported` 或保留不执行，不宣称支持 | MD3 `authentication.md`、`url-options.md`；`XY-COMPAT-001 §11.1/§12.2` |
+| 五阶段外扩展 | `homepageModules`、`relatedBooks`、`bookInfoInit`、`themeAware`、字典/TTS/TXT 目录、字体解析、图片解密、`purchaseAction` | 不进入 1.0 `xy-reader-rule` 范围；词典继续走旧 `source_bridge::RealDictionaryExecutor`，订阅走 `RealFeedFetch`；`bookInfoInit`/`themeAware`/相关书籍/首页模块在当前 4458 源语料为 0 次出现，若后续源实际使用须给 `Unsupported`/后置诊断，不得静默当普通字段忽略；未知字段仍按 §3.2 保留 | MD3 `source-fields.md`、`spec/*`；`XY-PLAN-012`、`XY-PLAN-014 §3.2` |
+| `nextTocUrl`/`nextContentUrl` | 目录/正文后续页 URL 规则，可返回字符串、数组或 JS 停止值 | 属五阶段规则链范围；E2/E5 按 `XY-COMPAT-001` 冻结语义支持或显式 `Unsupported`，S-3 差异必须归因 | MD3 `source-fields.md`；E2/E5 差分 |
+
+- **差异归因四分类**：S-3/S-5 的每个新旧差异必须归入 `legacy_bug`（旧实现错误，新实现修正并记录）、`unsupported_1_0`（1.0 明确不支持，有诊断与范围登记）、`md3_only_deferred`（MD3/新版独有、1.0 后置）、`implementation_gap`（新实现缺陷，必须修复）；不得出现未解释差异。
+- 当 MD3 文档与旧 `xy-js`/`XY-COMPAT-001` 观察行为不一致时，1.0 以旧行为与 C2 契约为准，并登记到上述分类；需要改变 C2 契约时另开评审，不在 E2 实现中暗改。
 
 ## 5. 执行语义与安全
 
@@ -111,7 +140,7 @@ exec::{step, dom/css/xpath/json/regex/template/replace, fastpath, trace} ◄─ 
 
 ## 6. 可用性保障与测试
 
-1. **200 源夹具与差分**：E1 固化的 200 条受控夹具（`corpus/private/unique.json` 抽样，见夹具 README）；「Legado 旧引擎输出 vs 新 `xy-reader-rule` 输出」双快照，不一致即回归失败（`XY-PLAN-014 E2/E5`、`XY-PLAN-009 R-1`）。
+1. **200 源夹具与差分**：E1 固化的 200 条受控夹具（`corpus/private/unique.json` 抽样，见夹具 README）；「Legado 旧引擎输出 vs 新 `xy-reader-rule` 输出」双快照，不一致即回归失败（`XY-PLAN-014 E2/E5`、`XY-PLAN-009 R-1`）；差异按 §4.1 四分类逐条归因，不允许未解释差异。
 2. **离线回放**：填充用户库可达源响应快照（脱敏、只本地），统计 PASS/PARTIAL/FAIL 与失败阶段分布；网络/站点失败单列，不混入引擎回归。
 3. **影子运行（shadows）**：E5 切换前 `xy-reader-source` 与新规则引擎与旧 `source_bridge` 并行求值（采样），不一致记录结构化诊断并按 `XY-PLAN-014` 规则回退 `Legacy`；差异只存脱敏计数/摘要。
 4. **性能门禁**：空脚本/典型规则 P90、取消延迟、RSS 增长、`java.ajax` 宿主开销不得劣于 E1 基准骨架产出的旧引擎基线（`XY-PLAN-013 §6` 指标表）；criterion 基准脚本 Linux 可跑、输出格式统一。
@@ -121,19 +150,22 @@ exec::{step, dom/css/xpath/json/regex/template/replace, fastpath, trace} ◄─ 
 
 | 阶段 | 内容 | 验收 |
 |---|---|---|
-| E1（已启动，文档/夹具/基准/门禁） | 本规格书 v0.2；200 源夹具；criterion 基准骨架；`tools/engine_gate.py`；S-1/S-2/S-4 结论 | 全部勾选、`engine_gate.py` 通过；不改生产代码 |
-| E2（1.0 前） | `crates/xy-reader-rule`：`ir/`（lexer/split/ast/compile/validate/pretty/cache_key）+ `exec/`（dom/css/xpath/json/regex/template/replace/step/trace/fastpath）；不接 Host 生产路径 | 夹具差分/单测通过；≤400 行与零旧 `xy-*` 依赖（`engine_gate.py`）；与旧引擎等价性影子对照达标 |
+| E1（已启动，文档/夹具/基准/门禁） | 本规格书 v0.2（校订 1）；200 源夹具；criterion 基准骨架；`tools/engine_gate.py`；S-1/S-2 结论 | 全部勾选、`engine_gate.py` 通过；不改生产代码 |
+| E2（1.0 前） | `crates/xy-reader-rule`：`ir/`（lexer/split/ast/compile/validate/pretty/cache_key）+ `exec/`（dom/css/xpath/json/regex/template/replace/step/trace/fastpath）；不接 Host 生产路径 | 夹具差分/单测通过（含 `@@` 模板标志与 `%%` 交替用例、差异四分类）；≤400 行与零旧 `xy-*` 依赖（`engine_gate.py`）；与旧引擎等价性影子对照达标 |
 | E3–E5（1.0 前） | E3 `xy-reader-js`（`XY-ADR-0013` 线程模型）；E4 `xy-reader-net`；E5 `xy-reader-source` 接 Host `EngineBackend { Legacy, Native }` 灰度 | 200 源 shadows 差分、性能基线、回退演练；G0 六维判据（`XY-PLAN-014 §7`） |
 | 1.0 后 M5 | 全量 XY-IR 收口：旧 `xy-rule`/`source_bridge` 删除、`xy-reader-app` 合并、持久化/原生前端重新评审 | `XY-PLAN-013` M5 验收；`XY-PLAN-009` R-7 记录 G0 结论与证据 |
 
-> 实施时点：**已确定**——2026-12-25 用户确认启动 `XY-PLAN-014`（E0 完成、E1 进行中）；1.0 前 E2 落 `xy-reader-rule`，1.0 后 M5 收口（`XY-ADR-0012`）。
+> 实施时点：**已确定**——2026-12-25 用户确认启动 `XY-PLAN-014`（E0、E1、E2 已完成，待用户确认进入 E3）；1.0 前 E2 落 `xy-reader-rule`（`XY-IMPL-034`），1.0 后 M5 收口（`XY-ADR-0012`）。
 
 ## 8. 待定项
 
-- 完整 XPath 覆盖边界（S-4 决定：纯 Rust 转 DOM 或桌面 libxml2；E1 报告回填 §3.4）；
-- `js_template_expr`（模板中 `<js>` 表达式）在编译器中的静态切分与回退策略（E2 前定并补测试）；
+- ~~完整 XPath 覆盖边界~~：已由 S-4 结论关闭（1.0 维持 D2 简化子集，§3.4 已回填；完整 XPath 后置）；
+- ~~`js_template_expr`（模板中 `<js>` 表达式）~~：已由 E2 模板上下文/`<js>` 位置校验与单测关闭（`TemplateFlag` + `template_context_js_only`）；
+- ~~Java 正则特性对照表~~：E2 已冻结（支持线性/fancy 两档与 Java 替换转换；不支持的占有量词/`\Q...\E`/`\G`/原子组/条件组/`[a&&b]` 等给 `regex_unsupported`，非法给 `regex_invalid`）；
+- URL options 的 `retry/proxy/type` 在 E4 的映射或 `Unsupported` 结论，以及 `<,{{page}}>` 简写测试（E2 模板 + E4 请求两层验证）；
+- `bookInfoInit`、`themeAware`、`relatedBooks`、`homepageModules` 等扩展字段的后置评估（当前 4458 源语料为 0 次出现；出现时按 §4.1 显式诊断）；
 - 旧 harness 中扫描/归因脚本的复用边界（作为 oracle 工具保留，不进入安装包）；
-- 正则 `fancy_regex` 的步数/时间预算具体数值（E2 实测后写入 `XY-ENG-002 v1.1` allowlist 的复审条件）；
+- ~~正则 `fancy_regex` 的步数/时间预算具体数值~~：E2 冻结为 `DEFAULT_FANCY_BACKTRACK_LIMIT = 1_000_000`，已写入 `XY-ENG-002 v1.1` allowlist 复审条件；
 - IR 持久化（1.0 明确不做；1.0 后按需另评）。
 
 ## 9. 修订记录
@@ -142,3 +174,5 @@ exec::{step, dom/css/xpath/json/regex/template/replace, fastpath, trace} ◄─ 
 |---|---|---|
 | 2026-12-22 | v0.1 | Phase 1 实施基线草案（方向已接受；项目完成后实施） |
 | 2026-12-25 | v0.2 | E1 文档闸门（冲7/张4）：对齐 `XY-PLAN-013 §5.1/§5.2` 与 `XY-ADR-0012/0013`——模块落位 `ir/` + `exec/`；§3.1 词法器切分（禁裸 `split`）；§3.2 编译期诊断；§3.3 正则三档（`fancy_regex` 预算）；§3.4 Jsoup 伪类与 XPath 子集边界（S-4）；§3.5 缓存版本键与 1.0 不持久化 IR；§4 `put/get` job 作用域；§5 JS 每 job 新 Context/3s/64MB/默认 4 线程、二次解析上限 1 次、错误映射 `SourceFailure`；§6 200 源夹具/影子/性能门禁；§7 里程碑改为 `XY-PLAN-014` E1→E5→M5；§8 待定项更新；v0.1 移入归档区 |
+| 2026-12-25 | v0.2（S-4 回填） | E2 S-4 结论回填 §3.4（1.0 维持 D2 简化子集、支持轴/节点测试/谓词清单、未支持轴/函数 `xpath_unsupported`、语法错误 `xpath_invalid`）；关闭 §8 中 XPath/`js_template_expr`/Java 正则对照表/`fancy_regex` 预算待定项；同步 `XY-IMPL-034` |
+| 2026-12-25 | v0.2（校订 1） | 按 Legado-with-MD3 开发文档校订：§1 明确 MD3 文档不扩大 1.0 范围；§3 AST 增 `Interleave` 与模板标志；§3.1 移除 `@@` 顶层分隔符并说明其为模板标志；§3.2 补上下文/位置/同种连接符静态校验；§3.3 补 Java 正则对照与诊断；§3.4 明确完整 XPath 边界须 S-4 回填；§4 修正 `%%` 为交替取值、`@@` 为模板标志、连接符同种限制、`{{}}` URL/普通字段差异、`@js:` 尾部与 `@put/@get` 边界、URL options 与 `<,{{page}}>`；新增 §4.1 MD3 对照范围与差异四分类；§6/§7/§8 同步；不改变架构、C2 范围与 E2–E5 边界 |

@@ -3,10 +3,10 @@
 | 项目 | 内容 |
 |---|---|
 | 文档编号 | XY-COMPAT-001 |
-| 版本 | v0.5（E1 覆盖统计与 L1/L2/L3 边界版） |
+| 版本 | v0.5（补充 1：MD3 开发文档对照口径；E1 覆盖统计与 L1/L2/L3 边界版） |
 | 日期 | 2026-12-25 |
 | 状态 | 评审中（S2 实测回填；作为 Phase 1 兼容性基线） |
-| 关联文档 | `XY-PLAN-013 v1.0（补充 2）`、`XY-PLAN-014 v1.0`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-SPEC-003 v1.5`、`XY-SPEC-005 v0.2`、`XY-ENG-002 v1.1`；XY-DESIGN-001 §2、§4.1–§4.2；XY-PLAN-001 S2；XY-PLAN-002（S0 语料/扫描统计回填本文件）；S0 简报 `docs/plan/spike-reports/S0.md`；语料快照 `docs/compat/corpus/20261222-200/`；API 清单 `docs/compat/api-list.json` |
+| 关联文档 | `XY-PLAN-013 v1.0（补充 3）`、`XY-PLAN-014 v1.0（补充 1）`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-SPEC-003 v1.5`、`XY-SPEC-005 v0.2（校订 1）`、`XY-ENG-002 v1.1`；XY-DESIGN-001 §2、§4.1–§4.2；XY-PLAN-001 S2；XY-PLAN-002（S0 语料/扫描统计回填本文件）；S0 简报 `docs/plan/spike-reports/S0.md`；语料快照 `docs/compat/corpus/20261222-200/`；API 清单 `docs/compat/api-list.json` |
 | v0.1 范围 | ① 分层语料与统计口径；② **A 档 `java.*` API 清单（S2 实现范围）**；③ 规则表达式用例骨架（S2 最小集）；④ 20 源登记模板与判定口径 |
 | v0.3 变更 | 回填 S2 harness 20 源实测与失败归因（§10.2）、冻结 C2 实现清单（§10.3）、Rhino 改写结论（§10.4）、补 `source/book/chapter/cache/cookie` 精确方法（§10.5）、`StrResponse`/`JsURL` 接口（§10.6）、各阶段注入默认值（§10.7）、R 系列 fixture（§10.8）；明确 A 档未实现项与 B 档解压缺口（§10.3）。 |
 | v0.2 变更 | 以 S0 语料快照 `20261222-200`（去重后全量 4458 条）回填：§2.1 分层实际数量、§2.3 API 频次 TOP20、§3.7 待核对清单更新；**新增 §3.8 上下文绑定语义**（`java` 在 `AnalyzeRule.evalJS` 中绑定为 AnalyzeRule 实例，实现 `JsExtensions` 并额外提供 `put/getString/getElements/getElement/getStringList/setContent/refreshTocUrl`）；A 档补 `queryBase64TTF` 与上下文方法；`timeFormat` 优先级 P2→P1；`Packages.java.*` 计入 Rhino 包对象访问而非宿主 API |
@@ -478,7 +478,7 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 
 | 编号 | 边界 | 期望 |
 |---|---|---|
-| B-1 | `@js:` 后 200 字符内出现 `##`/`||`（333 源，7.5%） | 词法器感知 JS 块与引号/括号，不误切 |
+| B-1 | `@js:` 后 200 字符内出现 `##` 或竖线连接符 `\|\|`（333 源，7.5%） | 词法器感知 JS 块与引号/括号，不误切 |
 | B-2 | `###` 字面量转义、`##` 后空替换 | 按 Legado 口径编译为 `Replace` |
 | B-3 | JS/正则/替换结果再被规则解析 | 每阶段二次解析上限 1 次，超限报 `Rule` 错误 |
 | B-4 | `java.ajax` 内嵌请求、取消与限流 | 在 JS 线程 current-thread `block_on`，可取消，计入限流，不持许可跨等待 |
@@ -493,6 +493,27 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 
 `§11` 的 C2 范围、API 状态快照、确定性验收证据与用户库观察指标继续有效；v0.5 仅在覆盖统计口径、L1/L2/L3 与 C 档边界、Rhino 范围、边界用例上增补，不改变 C2 已冻结清单。
 
+### 12.6 与 Legado-with-MD3 开发文档的差异登记（2026-12-25 补充 1）
+
+> 依据：`https://hapelee.github.io/legado-with-MD3/dev/` 目录及语法、URL 参数、源字段、规则帮助、JS、XPath、正则、请求头、认证登录、发现 URL、源调试、扩展功能各页；与 `XY-SPEC-005 v0.2（校订 1）§4.1` 配套使用。**MD3 文档只用于语义核对与差异发现，不改变 C2 冻结清单与 1.0 交付范围。**
+
+| 领域 | MD3 开发文档口径 | 1.0 兼容基线 / 明确边界 | 差异归因 |
+|---|---|---|---|
+| 规则语法 `%%`/`@@` | `%%` 为交替取值；`@@` 为 `{{}}` 模板内“默认规则”标志头 | 与文档一致：`%%` → `Interleave`；`@@` 仅模板标志；不得按 `Alt`/`Concat` 或顶层分隔符处理 | 文档口径；已同步 `XY-SPEC-005 §3.1/§4`（如实现不符按 `implementation_gap` 修） |
+| `{{}}`/连接符/JS 位置 | URL 中 `{{}}` 只跑 JS；普通规则默认 JS，需标志切换；连接符仅同种规则且不含 JS/正则；`@js:` 仅尾部、`<js>` 任意位置；`@put/@get` 非 JS、JS 用 `java.put/get` | 1.0 按同口径静态校验并在编译期诊断 | 文档口径；E2 必须覆盖，违规即 `implementation_gap` |
+| XPath | XPath 1.0 风格：13 种轴、谓语、内置函数、多路径；索引从 1 开始 | 当前只承诺旧实现子集 + S-4 结论；未支持轴/函数编译期诊断，不宣称完整 XPath | 超范围部分归 `unsupported_1_0` 或 `md3_only_deferred`（S-4 定） |
+| Java 风格正则 | lookaround、反向引用、字符集、量词、内联标志等；文档列出常用正则 | 三档执行 + Java 正则特性对照表；不支持的构造编译期诊断，不静默按字面量 | 支持与否按对照表；否则 `unsupported_1_0` |
+| URL 参数 | `method`、`charset`、`headers`、`body`、`webView`、`js`、`type`、`retry`、`proxy`；`<,{{page}}>` 分页简写与相对 URL 解析 | `charset/method/headers/body/js` 映射；`retry/proxy/type` 在 E4 明确实现或 `Unsupported`；`webView:true` 1.0 不生效；`<,{{page}}>` 进模板/请求单测；相对 URL 按 `bookSourceUrl` 解析 | `webView` 归 `unsupported_1_0`；`retry/proxy/type` 未定义即 `implementation_gap` |
+| JS 运行时与宿主 API | Rhino v1.8.0，可直接访问部分 Java 类；`java.*`、`source/book/chapter/cookie/cache` API 面较宽；`jsLib` 全局共享并提示并发风险 | 1.0 统一 `rquickjs 0.13` + Rhino-lite（`XY-ADR-0013`）；C2 清单 + 旧 `xy-js` 行为为基线；清单外 API/Java 互操作显式报错；`Packages`/`importClass` 仅按旧宿主行为兼容，不扩展 | C2 外归 `unsupported_1_0`；旧行为与 MD3 不一致且属旧 bug 才归 `legacy_bug`，否则 `md3_only_deferred` |
+| 登录/Cookie/WebView | CookieJar、Login UI、`loginUrl`/`loginCheckJs`、WebView 渲染、`sourceRegex` 媒体嗅探、`webJs` | 1.0 仅内存 CookieJar（按源 `enabledCookieJar`，不落盘）；登录态不开放；WebView/`sourceRegex`/`webJs` 显式 `Unsupported` 或保留不执行，不宣称支持 | 归 `unsupported_1_0`（P-01/L2 后置） |
+| 五阶段外扩展 | `homepageModules`、`relatedBooks`、`bookInfoInit`、`themeAware`、字典/TTS/TXT 目录、字体解析、图片解密、`purchaseAction`、`canReName` 等 | 不进入 1.0 `xy-reader-rule` 承诺；词典走 `RealDictionaryExecutor`、订阅走 `RealFeedFetch`；`bookInfoInit`/`themeAware`/`relatedBooks`/`homepageModules` 当前 4458 源语料为 0 次出现，若出现须给 `Unsupported`/后置诊断；未知字段保留；`sourceRegex`/`webJs` 按上条 WebView 边界 | 归 `unsupported_1_0` 或 `md3_only_deferred`；不得当普通字段静默忽略 |
+| 源调试页 | 搜索/发现/详情/目录/正文逐项调试、`java.log()`；无批量断言/回归语料契约 | 1.0 以 S-3 200 源差分 + R-1 验收集为主验收；调试面板/单源试跑为 `XY-PLAN-012` P-03 候选，不作为兼容完成依据 | 非 1.0 能力，`md3_only_deferred` |
+
+**使用规则**：
+1. 上表与 `XY-SPEC-005 §4.1` 冲突时以 `XY-SPEC-005` 为准并回改本表；
+2. 1.0 的 S-3/S-5 差异按 `legacy_bug`、`unsupported_1_0`、`md3_only_deferred`、`implementation_gap` 四类逐条归因，不允许未解释差异；
+3. MD3 文档与旧 `xy-js`/本契约观察行为不一致时，不自动改 C2 目标；先登记判定，确需变更走 `XY-ADR-0012` 评审并同步本契约与 `XY-SPEC-005`。
+
 ---
 
 ## 13. v0.5 变更记录
@@ -500,3 +521,4 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 | 日期 | 版本 | 变更内容 | 变更人 |
 |---|---|---|---|
 | 2026-12-25 | v0.5 | E1 文档闸门（缺2、张2）：新增 §12——12.1 三套 JS 占比口径并列（整源 1229/27.57% vs 规则字段 1875/42.1% vs C2 1892/42.44%）；12.2 L1/L2/L3 通道分级与覆盖矩阵（L0 1.0 做、L1/L2/L3 后置；WebView 7 源 0.16% 1.0 不生效、显式 `Unsupported`；L2 ≠ C 档 `java.webView*`；CookieJar 仅内存）；12.3 Rhino 范围收窄（1.0 统一 rquickjs 0.13，不引第二引擎）；12.4 边界用例 B-1～B-10；§3.6 增 C 档 1.0 边界注；§11.5 XY-IR 时点改为 `XY-ADR-0012`（E2）；头部版本 v0.4 文件名不一致一并修正为 v0.5；v0.4 移入归档区 | 项目负责人 |
+| 2026-12-25 | v0.5（补充 1） | 按 Legado-with-MD3 开发文档对照校订：新增 §12.6 MD3 文档差异登记（`%%`/`@@`、`{{}}`/连接符/JS 位置、XPath、Java 正则、URL 参数、Rhino/JS API、登录/WebView、五阶段外扩展、源调试页）；明确 MD3 文档不改变 C2 清单与 1.0 范围，差异按四分类归因；同步 `XY-SPEC-005 v0.2（校订 1）` 与四分类口径 | 项目负责人 |

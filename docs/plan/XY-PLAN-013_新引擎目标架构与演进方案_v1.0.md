@@ -2,9 +2,9 @@
 
 | 项目 | 内容 |
 |---|---|
-| 编号 / 版本 | XY-PLAN-013 v1.0（2026-12-25 补充 2：§11.1 1.0 前切片启动口径，衔接 `XY-PLAN-014`） |
+| 编号 / 版本 | XY-PLAN-013 v1.0（2026-12-25 补充 3：按 Legado-with-MD3 开发文档校订规则语法与 1.0 兼容边界，衔接 `XY-PLAN-014`） |
 | 日期 | 2026-12-25 |
-| 状态 | **已立项（2026-12-25，`XY-ADR-0012`）· 设计冻结 · 按 `XY-PLAN-014` 实施中（E0 完成、E1 进行中）**：架构方向、命名空间、迁移顺序以本文为准；1.0 前只执行 M0–M4 子集（E1–E5），M5 后置；§9 Spike 的 E1 必做项（S-1/S-2）在 E1 内完成并回填，S-4 等其余项按 `XY-PLAN-014` 时点；不占 VS 编号 |
+| 状态 | **已立项（2026-12-25，`XY-ADR-0012`）· 设计冻结 · 按 `XY-PLAN-014` 实施中（E0、E1、E2 已完成，待用户确认进入 E3）**：架构方向、命名空间、迁移顺序以本文为准；1.0 前只执行 M0–M4 子集（E1–E5），M5 后置；§9 Spike 的 E1 必做项（S-1/S-2）与 E2 项（S-3/S-4）已完成并回填，其余项按 `XY-PLAN-014` 时点；不占 VS 编号 |
 | 性质 | 目标架构建议稿。按用户明确指示"暂时不要管原来的约束"，在放开现行五 crate、`XY-ARCH-007`、`XY-ENG-002` 约束后重新设计的引擎目标蓝图，作为后续正式立项与规范修订的依据 |
 | 记录依据 | 用户 2026-12-25 指示"就按这个记入文档"；此前四轮架构审查 + 一轮同类项目对比检查的收敛结论；参考项目源码核对（`legado-with-MD3`、`legado-rust-engine 0.1.0`、`TRNovel`、`LNReader`、`AnyReader`、`Reader-Rust`、`So Novel`） |
 | 事实口径 | 兼容语料 `corpus/private/unique.json`（4458 条去重书源）与 `docs/compat/corpus/20261222-200/scan.json`，2026-12-25 复核；语料统计为静态初筛，最终以 S2 执行结果为准（`scan.md` 口径声明） |
@@ -182,12 +182,13 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 
 ### 5.1 规则编译与执行
 
-1. **切分（IR 前置）**：分隔符 `||`、`&&`、`%%`、`##`、`@@`、`<js>`、`{{}}` 的切分必须是**感知引号、括号、注释与 JS 代码块**的词法器，禁止裸 `split`。依据：333 源（7.5%）在 `@js:` 后 200 字符内出现 `##` 或 `||`（多为 JS 逻辑或与字符串）。
-2. **AST 与校验**：节点包括 `Css`、`CssWithContains`、`Index`、`XPathSubset`、`Regex`、`JsonPath`、`Js`、`Template`、`Replace` 等；导入/启用时编译并做静态校验，失败给出字段、规则片段与 Span；**不支持的特性在编译期诊断**，运行期不静默失败。
-3. **正则三档**：线性安全子集 → `regex`；lookaround / 反向引用等 → `fancy_regex` 且带步数/时间预算；完全不支持 → 编译期诊断（禁止静默按字面量）。
-4. **Jsoup 伪类与 XPath**：保留现有 `xy-rule/src/html_dom.rs` 已实现的 Jsoup 伪类（`:contains` 文本匹配、索引 `:eq` 等）与简化 XPath 子集（`//tag[@attr="v"]`、`/child`、`[tag]`、`[-1]`、`following-sibling::tag` 等）的行为；标准 `scraper/selectors` 选择器只作纯 CSS 快路径，不能替代伪类 lowering 层。完整 XPath 由 Spike S-4 决定（纯 Rust 转 DOM 或桌面 libxml2）。
+1. **切分（IR 前置）**：连接符 `||`、`&&`、`%%`、替换分隔 `##`、`<js>` 代码块、`{{}}` 模板与 `@js:` 尾部的切分必须是**感知引号、括号、注释与 JS 代码块**的词法器，禁止裸 `split`。依据：333 源（7.5%）在 `@js:` 后 200 字符内出现 `##` 或 `||`。**`@@` 是 `{{}}` 模板内的默认规则标志头，不是顶层分隔符/连接符；`%%` 是交替取值，不得 lowering 为 `Alt` 或 `Concat`。**
+2. **AST 与校验**：节点包括 `Css`、`CssWithContains`、`Index`、`XPathSubset`、`Regex`、`JsonPath`、`Js`、`Template`、`Replace`、`Interleave` 等；导入/启用时编译并做静态校验，失败给出字段、规则片段与 Span；**不支持的特性在编译期诊断**，运行期不静默失败。校验覆盖 `@js:` 仅尾部、`<js>` 任意位置、连接符仅同种规则且不含 JS/正则、`{{}}` 的 URL/普通字段上下文差异、`@put/@get` 仅非 JS 且 JS 用 `java.put/get`。
+3. **正则三档**：线性安全子集 → `regex`；lookaround / 反向引用等 → `fancy_regex` 且带步数/时间预算；完全不支持 → 编译期诊断（禁止静默按字面量）。MD3 文档按 Java 风格正则描述，1.0 以 `XY-SPEC-005 §4.1` 特性对照表为准，文档出现不等于已支持。
+4. **Jsoup 伪类与 XPath**：保留现有 `xy-rule/src/html_dom.rs` 已实现的 Jsoup 伪类（`:contains` 文本匹配、索引 `:eq` 等）与简化 XPath 子集（`//tag[@attr="v"]`、`/child`、`[tag]`、`[-1]`、`following-sibling::tag` 等）的行为；标准 `scraper/selectors` 选择器只作纯 CSS 快路径，不能替代伪类 lowering 层。MD3 文档描述完整 XPath 1.0（13 轴、函数、多路径）；1.0 只承诺 S-4 结论确定的范围，未支持轴/函数编译期诊断，S-4 必须在 E2 退出前回填 `XY-SPEC-005 §3.4`。
 5. **缓存**：进程内两级 LRU——`规则字符串 → Arc<CompiledRule>`（有容量上限，避免 `legado-rule` 无限增长）、`源 → Arc<CompiledSource>`，键 = `(IR_FORMAT_VERSION, compiler_version, source_hash)`。1.0 **不持久化** IR；确需持久化时再评估。
 6. **Trace/Span**：默认关闭，按需要打开；环形缓冲区限长，记录步骤序号、输入摘要、输出摘要、耗时（不落正文与敏感头）。
+7. **MD3 文档对照口径**：`Legado-with-MD3` 开发文档用于核对规则语义与发现缺口，不自动扩大 1.0 范围；1.0 仍执行 `XY-COMPAT-001 v0.5（补充 1）` C2 非 WebView 边界与旧 `xy-js` 行为。完整 Rhino Java 互操作、WebView/`sourceRegex`/`webJs`、登录 UI、TTS/字典/TXT、首页模块/关联书籍、字体/图片解密、`themeAware`、`bookInfoInit` 等不因文档存在而进入 1.0；差异按 `XY-SPEC-005 §4.1` 四分类逐条归因，不静默忽略或暗改 C2 契约。
 
 ### 5.2 DOM 与内存
 
@@ -249,8 +250,8 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 
 | 指标 | 口径 | 现状 / 目标 | 测量方法 |
 |---|---|---|---|
-| 规则编译复用 | `CompiledRule` / `CompiledSource` 缓存命中率、重编译次数 | 基线待测 | 单测计数 + `criterion` |
-| 单页解析+抽取 | 1MB 真实 HTML，P50/P95 | 基线待测 | `criterion` 夹具页 |
+| 规则编译复用 | `CompiledRule` / `CompiledSource` 缓存命中率、重编译次数 | E2 实测（合成规则）：`rule_compile/new/uncached_rule` **7.120 µs**、`cache_hit` **116 ns**；`RuleCache` LRU/版本键单测通过 | 单测计数 + `criterion`（`tools/engine-bench`） |
+| 单页解析+抽取 | 1MB 真实 HTML，P50/P95 | E2 合成基准（非 1MB 真实页）：`static/content_extract_120_paras` **93.32 µs**（旧 219.15 µs，2.35×）、`static/content_replace_chain` 92.95 µs、`static/css_field_list_200` 819.85 µs（旧 12755.57 µs，15.56×）、`template/basic` 377 ns；7 项 eval 均不劣于旧引擎；证据 `docs/test/evidence/engine-slice/e2/engine_bench_compare_20261225.{md,json}` | `criterion` 夹具页；1MB 真实页基准留在 E5/S-7 |
 | JS 单次调用开销 | 简单 `@js:` 规则 µs/次 | 基线待测 | 微基准 |
 | Context 创建开销 | `Context::full` µs/次 | 决定 D3 是否维持（S-2） | 微基准 |
 | 20 源并发搜索 | P50/P95、成功率、取消响应 | 基线待测 | 本地回环 + 真实站点子集（S-7） |
@@ -269,7 +270,8 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 1. 外部保持 Legado 方言不变，内部统一 IR；`XY-COMPAT-001` 的 C0–C4 分级继续有效。
 2. 保留现有 `html_dom.rs` 的 Jsoup 伪类、索引与 XPath 子集行为；`@xpath:`、`//` 入口与 `@css:` 等前缀语义不变。
 3. Rhino 扩展：`Packages`、`importClass` 必须可用；`java.*` API 以 `docs/compat/api-list.json` 与 `scan.json` 的 `api_freq` 为覆盖清单（TOP：`ajax` 401 源、`put` 230、`get` 200、`getString` 162、`timeFormat` 111、`getElements` 61、`base64Decode` 47、`md5Encode` 46、`setContent` 31、`getElement` 24、`encodeURI` 20、`getStringList` 19）。
-4. 未知字段（如 `ruleReview` 1625 源、`loginUrl`、`loginUi`、`enabledReview`）解析不得报错，只忽略或保留原值。
+4. 未知字段（如 `ruleReview` 1625 源、`loginUrl`、`loginUi`、`enabledReview`）解析不得报错，只忽略或保留原值；已知但 1.0 不支持的字段/选项（如 `webView:true`、`webJs`、`sourceRegex`、`themeAware`、`bookInfoInit`）在被实际使用或进入支持判定时必须给 `Unsupported` 诊断，不得静默当普通字段忽略。
+5. URL options 的 `retry/proxy/type` 在 E4 明确“实现或显式 `Unsupported`”，`<,{{page}}>` 简写按模板单测；1.0 不支持的 MD3 扩展（登录 UI、WebView/媒体嗅探、TTS/字典/TXT、首页模块/关联书籍、字体解析、图片解密、`purchaseAction`）不进入 `xy-reader-rule` 承诺，按 `XY-PLAN-012` 或 1.0 后评估。
 
 **安全 / 隐私**
 1. JS 运行时资源限制（64MB/3s）与丢弃重建；脚本异常→`Script` 分类，不泄露宿主堆栈给 UI（仅诊断日志脱敏）。
@@ -331,8 +333,8 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 |---|---|---|---|---|---|
 | S-1 | `rquickjs 0.9 → 0.13` 升级成本与 API 可用性（内存上限、中断器、Context、`jsLib`、feature 差异） | 升级 `xy-js` 副本编译；跑现有 JS 单测 | 全部现有 JS 测试通过、无功能回归、记录 API 差异与改法 | 升级记录 + 差异清单 | ✅ 完成（E1，`docs/plan/spike-reports/S-1.md`；0.13 零源码改动、6/6 测试通过） |
 | S-2 | Context 创建成本；4/6 线程下每 job 新 Context vs 持久 Context 的吞吐与隔离；`java.ajax` 并发表现 | 微基准 + 模拟 20 源、含 ajax 源、`put/get` 隔离测试 | 给出默认策略结论（维持 D3 或切换）、单/多线程吞吐数据、无跨 job 状态泄漏 | 数据表 + 结论 | ✅ 完成（E1，`docs/plan/spike-reports/S-2.md`；维持 D3、默认 4 线程；证据 `docs/test/evidence/engine-slice/e1/s2_js_thread_model.json`） |
-| S-3 | 新 `xy-reader-rule` 与旧 `xy-rule` 行为差分：200 源固定子集 + 边界用例（`##`/`\|\|`/引号/`<js>`/`{{}}`/`@xpath:`/伪类/正则三档） | 从 `corpus/private/unique.json` 固化 200 条夹具入 repo；双跑对比 | 主链路结果一致；差异逐条归因为"旧 bug 或明确不支持"且无未解释差异；333 类分隔符边界 100% 覆盖 | 夹具 + 差分报告 | 待做 |
-| S-4 | DOM/选择器/XPath：`scraper` 预编译 + 伪类 lowering；`sxd_xpath`（转 DOM 后）vs libxml2（桌面） | 1MB 页面基准 + 语料 `@xpath:`/`//` 规则统计与准确性对比 | 给出 XPath 路线最终结论（维持简化子集 / 转 DOM / 桌面 libxml2）与性能数据 | 对比报告 + 决策 | 待做 |
+| S-3 | 新 `xy-reader-rule` 与旧 `xy-rule` 行为差分：200 源固定子集 + 边界用例（`##`/`\|\|`/引号/`<js>`/`{{}}`/`@xpath:`/伪类/正则三档） | 从 `corpus/private/unique.json` 固化 200 条夹具入 repo；双跑对比 | 主链路结果一致；差异逐条归因为"旧 bug 或明确不支持"且无未解释差异；333 类分隔符边界 100% 覆盖 | 夹具 + 差分报告 | ✅ 完成（E2，`docs/plan/spike-reports/S-3.md`；5761 case、diff 81 全部四分类归因：legacy_bug 28 / unsupported_1_0 53 / implementation_gap 0；证据 `docs/test/evidence/engine-slice/e2/s3_diff.json`） |
+| S-4 | DOM/选择器/XPath：`scraper` 预编译 + 伪类 lowering；`sxd_xpath`（转 DOM 后）vs libxml2（桌面） | 1MB 页面基准 + 语料 `@xpath:`/`//` 规则统计与准确性对比 | 给出 XPath 路线最终结论（维持简化子集 / 转 DOM / 桌面 libxml2）与性能数据 | 对比报告 + 决策 | ✅ 完成（E2，`docs/plan/spike-reports/S-4.md`；**维持 D2 简化子集**，不引入完整 XPath 依赖；语料 67 条 XPath 规则触达；结论已回填 `XY-SPEC-005 §3.4`） |
 | S-5 | 异步 reqwest（H2 + br）行为与性能；`wreq 0.16.5` 在 Windows 构建（MSRV 1.98、btls）；Android 交叉构建是否可行 | 最小 demo 构建 + 本地回环测试 | 默认栈无回归；`wreq` 只在桌面可选 feature 可构建（否则明确不启用）；记录工具链版本要求 | 构建与基准记录 | 待做 |
 | S-6 | Windows WebView2 STA 线程隐藏验证/回注；Android WebView 主线程限制与前台验证回注 | Windows 实机；Android 真机（应用内 WebView） | 能回注 clearance 并让主客户端请求成功；失败有明确降级（返回 `Challenge`） | 平台验证记录 | 待做 |
 | S-7 | 端到端基准：启动、20 源并发搜索 P50/P95、含 ajax 源、RSS/CPU、翻页帧时间 | 本地回环 + 真实站点子集；监控脚本 | 产出基线数字（写入 §6 指标表），并确认无死锁/无线程饥饿 | 基准报告 | 待做 |
@@ -457,7 +459,7 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 
 ### 11.1 1.0 前引擎切片的启动口径（2026-12-25 补充 2，衔接 `XY-PLAN-014`）
 
-**启动状态（2026-12-25）**：用户已确认启动 1.0 前引擎切片（`XY-PLAN-014` E0 完成、E1 进行中），本节口径生效。
+**启动状态（2026-12-25）**：用户已确认启动 1.0 前引擎切片（`XY-PLAN-014` E0、E1、E2 已完成，待用户确认进入 E3），本节口径生效。
 
 用户决定在 1.0 前以"旧壳 + 新引擎内核"的最小切片方式逐步改造（阅读/发现/书源为主，TTS/备份等 1.0 后）。`XY-PLAN-014` 是该切片的执行计划；本节只定启动口径与对全文的例外，不改变 D1–D4 与目标架构。
 
@@ -473,6 +475,7 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 4. **Go/No-Go 与发布衔接**：1.0 发布准入前按 `XY-PLAN-014 §7` 做 G0 判定；Go = 1.0 默认 `Native`；No-Go = 默认改回 `Legacy`，1.0 按 `XY-PLAN-009` 照常发布，新引擎延至 1.1/M5，不阻塞 1.0。
 5. **其余后置冲突的时点**：张2、缺1（L1/L2 新行）、名1/名2/名4 → 1.0 后（M5 或 L2 立项时）；缺3 定论 → 1.0 后 M5 前；缺5 的实现部分已由 `XY-IMPL-032` 关闭（Reader 打开/切章/重试/换源后打开全部迁出主线程），E5 仅做新引擎接入后的回归、耗时验证与衔接注记；名3 现状段 → E6 小改、M5 全量；合1–合4 无需改。E1 不必等这些后置项。
 6. **差异登记**：`XY-PLAN-014 §9` 列出的口径差异（迁移范围、删旧时点、Spike 门槛、`XY-ARCH-007` 版本、`concurrentRate`）以本节为准；其余仍以本文为准。1.0 切片完成后在 §14/§15 追加实施结果并升 v1.1。
+7. **MD3 开发文档对照（2026-12-25 补充 3）**：`Legado-with-MD3` 开发文档仅作为规则语义核对与差异发现输入，不改变 D1–D4、C2 范围与本切片边界。1.0 以 `XY-SPEC-005 v0.2（校订 1）§4.1` 的对照范围与四分类归因为准：XPath 完整语义由 S-4 定论、Java 正则按特性矩阵、`retry/proxy/type` 显式映射或 `Unsupported`、Rhino/Java 互操作仅旧宿主范围、登录/WebView/TTS/字典/TXT/首页模块/关联书籍/`themeAware`/`bookInfoInit` 等不进入 1.0 承诺；MD3 文档与旧 `xy-js` 行为不一致时，1.0 仍以 `XY-COMPAT-001 v0.5（补充 1）` 与旧行为基线为准并登记，不暗改契约。
 
 ---
 
@@ -610,8 +613,9 @@ D1–D4，见 §1.1。
 | 16 | 补充 1 后全文件 18 个表格列数（未转义 `\|` 计数）、文内路径可解析性 | 交付前脚本逐表校验；提取反引号内 `docs/`、`crates/`、`apps/` 路径检查存在 | 一致：18 个表格 0 处列数不一致；15 个路径中 9 个现存，3 个为规划新增 app（`apps/reader-desktop`/`apps/reader-android`/`apps/xy-doctor`，待 M5），3 个为占位/通配（`apps/<platform>`、`crates/*/src/**/*.rs`、`docs/engineering/XY-IMPL-031_*.md`）；§12.2 共 24 行（冲7/张4/缺5/名4/合4） |
 | 17 | 补充 2 后与 `XY-PLAN-014` 口径一致：§11.1 的 1.0 前切片范围（M0 + M1–M4 子集）、K2 删旧时点例外、S-1/S-2/S-3/S-4/S-5a/S-7 子集门槛、S-5b/S-6 后置、文档闸门（E1 关闭冲1–冲7 + 张1/张3/张4 + 缺2/缺4）、G0 Go/No-Go 与 §9 差异表逐项对应 | 对照 `XY-PLAN-014` §1–§9 逐项核对；修订 §4.1.5、§10.2、§11.1、§12 表尾注 | 一致；未改 D1–D4、§4–§7、§9 的架构口径 |
 | 18 | 补充 2 后文件结构：表格列数、引用路径存在性（新增 `XY-PLAN-014_1.0前引擎切片实施方案_v1.0.md` 已存在） | 脚本检查全部表格列数与新增链接路径 | 一致：18 个表格 0 处列数不一致（修复了核查表 16→17 行间的空行）；新增 `XY-PLAN-014` 链接文件存在；补充 2 新增引用 `XY-IMPL-032`、`tools/ui_gate.py` 均存在 |
+| 19 | 补充 3 与 MD3 开发文档对照：`%%`/`@@` 语义与切分、`{{}}` 上下文标志、`@js:`/`<js>` 位置、连接符同种限制、`@put/@get`、XPath/正则范围、URL options 与扩展字段边界 | 对照 Legado-with-MD3 开发文档（语法、URL 参数、源字段、JS、XPath、正则、调试与扩展页）与 `XY-SPEC-005 v0.2（校订 1）§4.1`、`XY-COMPAT-001 v0.5（补充 1）§12.6` | 一致：`%%` → `Interleave`；`@@` → 模板默认规则标志；其余按 1.0 支持/显式 `Unsupported`/后置登记，不改架构与 C2 范围 |
 
-**核查门槛**：以上 18 项任一项不一致时不得冻结本文；当前全部通过。
+**核查门槛**：以上 19 项任一项不一致时不得冻结本文；当前全部通过。
 
 ---
 
@@ -625,3 +629,5 @@ D1–D4，见 §1.1。
 | v1.0（补充 2） | 2026-12-25 | 新增 §11.1"1.0 前引擎切片的启动口径"：衔接 `XY-PLAN-014`（1.0 = 旧壳 + 新内核 `model/rule/js/net/source`，E1–E5 = M0–M4 子集，M5 与 L1/L2/L3、`concurrentRate` 类型、TTS/备份等后置；旧四件与 `source_bridge` 1.0 前保留为回退/词典/订阅）；§4.1.5 加"替换即删旧"的 1.0 前例外；§10.2 加 1.0 切片口径注；§12 表加 `XY-PLAN-014` 行与闸门以 014 §6 为准的注；§14 增核查项 17/18（门槛 16→18 项）；同步 `XY-IMPL-032`（Reader 路径异步化、`RequestGenerations` 9 槽、基线 172/310/18）：更新 §3.2 现状行、§5.5/§5.7/§10.2/§11.1、§12 行与 §12.2 缺5；不改 D1–D4、目标架构与 §12.2 其余判定；落库后总索引升 v4.47、README 升 v4.47，登记本文补充 2 与 `XY-PLAN-014` |
 | v1.0（E1 闸门关闭） | 2026-12-25 | `XY-PLAN-014` E1 关闭 §12.2 的冲1–冲7、张1、张3、张4、缺2、缺4：目标文档全部升版并落库（ADR-0012/0013、ARCH-007 v1.3、ARCH-010 v1.1、ARCH-011 v1.1、ARCH-009 补注、ENG-001/002 v1.1、SPEC-003 v1.5、SPEC-005 v0.2、SPEC-006/007 补注、COMPAT-001 v0.5、ADR-0008 加注、PLAN-011 归档）；§12.2 前加关闭记录；未关闭项（张2、缺1 新行、缺3 定论、名1–名4）按时点后置 |
 | v1.0（E1 执行同步） | 2026-12-25 | E1 完成：§9 S-1/S-2 状态改 ✅（S-1：`rquickjs 0.13` 副本零源码改动、6/6 测试通过；S-2：Context 91.8µs、隔离测试新 Context 无泄漏→维持 D3、默认 4 线程）；§12.2 关闭记录已回填；E2 待用户确认 |
+| v1.0（E2 完成同步） | 2026-12-25 | E2 完成：§6 回填规则编译/单页抽取基准实测（7 项 eval 均不劣于旧引擎，证据 `docs/test/evidence/engine-slice/e2/`）；§9 S-3（5761 case、diff 81 全部四分类归因、unexplained=0）与 S-4（维持 D2 简化子集）改 ✅；§11.1 同步 E2 完成待用户确认进入 E3；新引擎依赖矩阵增 `scraper 0.24`/`url 2`/`fancy-regex 0.16`（预算 1,000,000）复审记录；详见 `XY-IMPL-034` |
+| v1.0（补充 3） | 2026-12-25 | 按 `Legado-with-MD3` 开发文档校订规则口径：§5.1 第 1 条移除 `@@` 顶层分隔符并明确 `@@` 为 `{{}}` 模板默认规则标志、`%%` 为交替取值（不得 lowering 为 `Alt`/`Concat`）；§5.1 补静态校验上下文、Java 正则矩阵、XPath S-4 边界与 MD3 对照口径；§7 补第 4/5 条未知/不支持字段与 URL options 边界；§11.1 启动状态同步 E1 完成并补 MD3 文档对照条款；§14 增核查项 19（门槛 18→19）；不改 D1–D4、架构与 C2 范围 |
