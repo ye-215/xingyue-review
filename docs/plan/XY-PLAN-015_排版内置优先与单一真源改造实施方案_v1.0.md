@@ -2,9 +2,9 @@
 
 | 项目 | 内容 |
 |---|---|
-| 编号 / 版本 | XY-PLAN-015 v1.0（补充 4） |
+| 编号 / 版本 | XY-PLAN-015 v1.0（补充 5） |
 | 日期 | 2026-12-26 |
-| 状态 | **执行中（方案 A：Phase 0–1 已完成 2026-12-26，待进入 Phase 2）**：D1=A（页图路线）、D2=Parley 断行 + 后处理薄规则、D3=字体三层来源（三款字体按需下载、不随包内置）、D4=字距 0–0.5em/默认 0、D5=滚动模式要做（作为后续独立 Phase 7）、D6=章首标题居中 + `heading_gap_em` 1.5em、F1=保留导入字体；用户 2026-12-26 确认选 **方案 A**（先完成本计划 Phase 0–8，再由 `XY-PLAN-014` E6-M5-4 搬迁到 `xy-reader-text/local/render`，串行见 §3.3） |
+| 状态 | **执行中（方案 A：Phase 0–2 已完成 2026-12-26，待进入 Phase 3）**：D1=A（页图路线）、D2=Parley 断行 + 后处理薄规则、D3=字体三层来源（三款字体按需下载、不随包内置）、D4=字距 0–0.5em/默认 0、D5=滚动模式要做（作为后续独立 Phase 7）、D6=章首标题居中 + `heading_gap_em` 1.5em、F1=保留导入字体；用户 2026-12-26 确认选 **方案 A**（先完成本计划 Phase 0–8，再由 `XY-PLAN-014` E6-M5-4 搬迁到 `xy-reader-text/local/render`，串行见 §3.3） |
 | 性质 | 实施计划（排版/字体专项，不占 VS 编号）；`XY-SPEC-002`、`XY-ADR-0005` 的后续修订执行文件 |
 | 上位依据 | `XY-SPEC-002 v0.2`（排版引擎规格）；`XY-ADR-0005`（Parley + vello_cpu/tiny-skia）；`XY-ARCH-007 v2.0`（crate 白名单/目录/长度棘轮）；`XY-ARCH-008 v1.0`（多平台 UI 架构）；`XY-DESIGN-006 v1.0`（纸墨阅读界面规范）；`XY-PLAN-014 v1.0（补充 2）`（M5-4 迁移） |
 | 直接约束 | `XY-SPEC-002`、`XY-ADR-0005`、`XY-ARCH-005/007/008`、`XY-DESIGN-005/006`、`XY-ENG-001/002`、`XY-PLAN-006/013/014`、schema v11 冻结 |
@@ -272,9 +272,11 @@ ChapterDoc(标题 + 正文 blocks) + LayoutSpec + 字体注册表
 - 结论写入 `docs/plan/spike-reports/`（或本计划附录）；D1=A 与 D2=Parley 断行+后处理薄规则已确认，本阶段验证并锁定薄规则覆盖细则；不确定项不得带病进入 Phase 3。
 - **退出**：每项有结论与最小证据；锁定后续实现路线。
 
+> **执行记录（2026-12-26，Phase 2 完成）**：新增独立 Spike crate `spikes/p015-typography`（workspace 新成员，加入 `ferrous-opencc 0.4.0` 仅作 Spike 依赖；生产 crate 依赖/代码/主流程零改动，并行 UI WIP 未触碰），2 个单测通过；release 运行结果落 `docs/test/evidence/typography-plan015/p015_phase2_spike_20261226.json` / `.txt`，报告见 `docs/plan/spike-reports/S6-P015-Parley与字体能力.md`。7 项结论：**1 断行=需薄修正**（`LineBreak::Strict` 4 组样例 + 100–420px/30 档宽度扫描 120 布局/856 行：行首闭标点/后引号等 0、行尾前括号/前引号 0、英文数字词内不拆 0；唯一违规是 `——` 被拆导致 `—` 成行首 12 行；`OverflowWrap::BreakWord` 可消除超长编号/数字窄宽溢出；行尾空格仅 4.48px 空白悬挂；`complex-scripts` 开启后 ICU4X 告警消失且结果一致）；**2 段独立 Layout/缩进/段距/标题间距=可直接用**（2em 首行缩进 40px、次行 0；段距 16px、`heading_gap_em=1.5` 实测 30px 不叠段距；单行 Center 精确、换行 Left offset 0；D6 因 Parley 按行对齐需 Phase 4 先按 Start 断行再对单行居中/多行左对齐）；**3 字体=需薄修生产接线**（生产 `xy-text` 现 `std` 无 `system`→系统字体 0；启用 `system` 后 1904 家族、`Hani/zh-CN` 解析 `Noto Sans CJK SC` face 2；逻辑 ID 注册/导入 ID 注册/非法字节不 panic 已验证，三款真实字体不在本地仅以仓库测试字体 stand-in 验证机制；受限集合 `[主字体, system-default]` + `system_fonts:false` 实测 `星阅Ωཀ`：Ω 回退系统默认、缺字 ཀ 落主字体 glyph id 0 可诊断）；**4 字距=可直接用**（20px 字号 0/0.1/0.25/0.5em：簇 advance 20/22/25/30，增量=spacing；首行字符 13/11/10/8，0.5em 行数 3→4、高 108→144；行末簇也计字距，行宽 `chars×(font_size+spacing)`）；**5 选区/命中=可直接用**（字符 [4,37) 跨 2 行返回 2 矩形，命中回环 2/2；需字符偏移→UTF-8 字节偏移与页原点平移）；**6 vello_cpu=可直接用、缓存键/多字体桥接需 Phase 5 薄修**（release 360×640 预热 0.156–0.203ms、首帧 0.518ms、深色 0.156ms、720×1280/88px 2×DPR 3.645ms；主题键/帧均区分；`PageCacheKey` 当前仅 scene+theme+page，无 DPR/字体/回退链/繁简键，`PageRenderer` 单 `FontData`、`PageScene::Line` 无字体 ID；`get_or_render` 首帧插入后返回 `Cached` 变体，命中统计看渲染闭包）；**7 OpenCC=可直接用**（`ferrous-opencc 0.4.0` Apache-2.0 纯 Rust；5 段样例 s2t/t2s 往返一致；20 万字 release s2t 19.5ms/24.6MB/s、t2s 13.9ms/34.6MB/s，3000 字约 0.29/0.21ms；ST/TS 词典 49192+3980、277+4113 条全部等长映射→段落内偏移恒等，段落级+比例最近字符回退 `OffsetMap` 已单测并预留非等长配置；不写回原文）。**锁定 Phase 3 路线**：`parley` 启用 `std/system/complex-scripts`；平台层解析系统默认中文字体 face；排版集合固定“当前字体+`system-default`”并只以 `[selected, system-default]` 回退，不把其它系统/内置/导入字体加入回退链；缺字 glyph id 0 诊断；`OverflowWrap::BreakWord` 兜底；Phase 4 薄规则只补 `——`/`……` 成对不拆与标点挤压/对齐，不接管整行断行；Phase 5 扩缓存键（DPR+字体/回退链/繁简/OpenCC）并为 `PageScene::Line`/`PageRenderer` 接多字体；三款真实下载字体/SHA/许可与真机字体仍留 Phase 3/6。`engine_gate` members 22 / 0 errors / 0 warnings；既有 engine crate 无改动。
+
 ### Phase 3：Parley 主链路与字体注册表
 
-- 建立统一字体集合：系统默认解析 + 内置字体注册 + 导入字体加载 + 回退链；字体注册表放平台层，`xy-text` 提供纯注册 API；**内置字体为三款可下载项，不在安装包内**，由平台层负责下载/校验/安装/删除与状态持久化。
+- 建立统一字体集合：系统默认解析 + 内置字体注册 + 导入字体加载 + 回退链；字体注册表放平台层，`xy-text` 提供纯注册 API；**内置字体为三款可下载项，不在安装包内**，由平台层负责下载/校验/安装/删除与状态持久化。Phase 2 锁定：`parley` 启用 `std/system/complex-scripts`；排版集合仅注册“当前字体 + `system-default`”（`system_fonts:false`），`FontFamily` 只用 `[selected, system-default]`；系统默认字体 face 由平台层解析；缺字以 glyph id 0 诊断；正文 `OverflowWrap::BreakWord` 兜底超宽 token。
 - 实现字体下载管理：`fonts.json` 状态、应用数据目录缓存、`.part` + 原子重命名、大小/SHA-256 校验、许可证保存、失败重试、当前字体不可删除、删除后回退；不后台自动下载。
 - `xy-text` 按职责拆新模块（字体/断行/分页/场景），不继续扩大 1527 行的 `lib.rs`；旧函数逐块迁移，`lib.rs` 只重导出兼容入口。
 - 正文改为每段独立 Parley `Layout`：传全样式、`set_text_indent` 首行缩进、`break_all_lines(Some(width))`；消费 Parley 行结果生成行框/glyph 坐标。
@@ -286,7 +288,7 @@ ChapterDoc(标题 + 正文 blocks) + LayoutSpec + 字体注册表
 
 ### Phase 4：中文薄规则、章首标题块与分页
 
-- 在 Parley 行结果上做避头尾、标点挤压、对齐宽度修正；保留开关与用例。
+- 在 Parley 行结果上做避头尾、标点挤压、对齐宽度修正；保留开关与用例。Phase 2 已证 `LineBreak::Strict` 覆盖行首闭标点/行尾开标号，薄规则最小集为：破折号 `——` 与省略号 `……` 成对不拆（不得在中间断行），以及既有标点挤压/对齐；不要恢复自研整行断行。标题先按 `Alignment::Start` 断行，单行时再居中、换行时整块左对齐。
 - 落地段距块叠放（页首抑制）与标题块（`1.5×`/700、不缩进、不跨页拆、与至少 2～3 行正文同页；**单行章首标题居中，标题换行时整块左对齐**）；`heading_gap_em` 默认 1.5em（行盒底边到行盒顶边，不叠加首段段距）。
 - 合成标题不占正文锚点编号；验证旧进度/书签恢复（§3.2 冲突 3）。
 - 保持 P1–P8 分页：标题不落页尾、段末孤行、图片/分隔线整块挪页、空页兜底。
@@ -296,7 +298,7 @@ ChapterDoc(标题 + 正文 blocks) + LayoutSpec + 字体注册表
 
 ### Phase 5：渲染桥接通，删除前端重复排版
 
-- 首选（D1=A）：`PageScene` → `xy-render::PageRenderer`/`PageCache`（主题、DPR、实际字体与回退链指纹、繁简模式/OpenCC 版本进键）→ Slint `Image`；选区覆盖层使用 Parley 真实几何（选中不重排，符合 `XY-DESIGN-006`）。
+- 首选（D1=A）：`PageScene` → `xy-render::PageRenderer`/`PageCache`（主题、DPR、实际字体与回退链指纹、繁简模式/OpenCC 版本进键）→ Slint `Image`；选区覆盖层使用 Parley 真实几何（选中不重排，符合 `XY-DESIGN-006`）。Phase 2 锁定：`PageScene::Line`（或按 run）需携带字体/face 标识，`PageRenderer` 注册多份 `FontData` 按行选用；缓存键现仅 `scene_hash+theme_hash+page`，必须扩键；`get_or_render` 首帧也返回 `Cached` 变体，命中统计以渲染闭包是否调用为准。
 - `apps/reader-slice`：删除 `ReaderTextLayout` 估算重排与无用字符绑定；保留复制/查词字符偏移传参；主题/字号/字体/字距/行距/段距/缩进/繁简模式与开关变化后缓存失效并重排当前页。
 - 覆盖/滑动翻页由 UI 控制；**D5 已确认滚动模式要做，安排在 Phase 7 独立实现**，本阶段不启用但不再标注为长期“暂不可用”。
 - D1 已锁定 A；若页图路线在清晰度/缩放/内存上遇到阻塞，回到 §10 重新确认后再调整，不在实施中静默切换为行级渲染。
@@ -427,3 +429,4 @@ ChapterDoc(标题 + 正文 blocks) + LayoutSpec + 字体注册表
 | v1.0 | 2026-12-26 | 首次登记：整理“内置优先 + 单一真源”排版方案、段距/首行缩进/章首标题块约定、系统默认+内置+导入字体方案，完成约束核对与冲突登记（Parley 断行、跨端一致、标题锚点、标题样式、文件长度、WIP 与字体 ID） |
 | v1.0（补充 3） | 2026-12-26 | **基线同步最新状态 + Phase 0 完成**：`事实基线` 刷新为 2026-12-26 05:07 +08 快照——HEAD `ea8ac8b`（M5-3 已完成、M5-4 未开始）、干净 worktree 根 436/102 目标 + 排版三 crate 55 + 切片 18 + `engine_gate` v1.3 21/0/0 + `ui_gate` 686/0/0 + fixture 200 OK + fmt 通过；主工作区 WIP 44 条（31 M + 13 ??，未跟踪 16 文件 = 本计划 7 + 并行 UI 9），HEAD `app.slint=686`、WIP 版 `667` 行；排版适配层落点更正为 `xy-reader-store/src/compat/text_layout.rs`；§9 标注总索引/README/OVERVIEW 当前为并行未提交 WIP 且仍写“未启动”，Phase 8 统一刷新。Phase 0 产出：对比探针 `crates/xy-text/examples/typography_probe.rs`（默认 `--mode old`，`--mode new` 明确拒绝）、对比脚本 `tools/typography_compare.py`、8 样例独立基线与证据 `docs/test/evidence/typography-plan015/`；用户确认方案 A（本计划 Phase 0–8 先于 M5-4） |
 | v1.0（补充 4） | 2026-12-26 | **Phase 1 完成（设置字段、字体 ID 与参数接线）**：`heading_gap_em` 1.5 默认/1.0–2.0 校验、字距 0–0.5em；`ReaderSettings` 新增字距/繁简字段，字体逻辑 ID 化并兼容旧 `default`/`serif`、保留 `imported:*`、旧 JSON 缺字段/未知值可加载；`LayoutSpec` 补 `letter_spacing_em`/`heading_gap_em`；Feature 新增字距步进/繁简入口并验证持久化；store `effective_options` 全字段透传，未接入/未知字体显式报错不静默回退；干净 worktree 根 442/102 目标、排版 55、切片 18/0 warning、`engine_gate` 21/0/0、`ui_gate` 686、fixture 200、旧模式探针 0 差异；标题输入与锚点口径确认（Phase 4 实现）；证据 `p015_phase1_checks_20261226.txt` |
+| v1.0（补充 5） | 2026-12-26 | **Phase 2 完成（Parley 与字体能力 Spike）**：新增 `spikes/p015-typography` 独立验证（2 单测，生产依赖/主流程零改动）；7 项结论落 `S6-P015-Parley与字体能力.md` 与 `p015_phase2_spike_20261226.{json,txt}`：断行需薄修（仅 `——` 拆行，Rest 避头尾覆盖，`BreakWord` 兜底）、段/缩进/标题间距/字距/选区/vello_cpu/OpenCC 可用，字体与缓存键/多字体桥接为 Phase 3/5 薄修；锁定 `std/system/complex-scripts`、受限回退集合、`——`/`……` 不拆、缓存键扩 DPR+字体+回退链+繁简、`PageScene::Line` 多字体标识；`engine_gate` members 22 / 0/0；三款真实字体与真机项留 Phase 3/6 |

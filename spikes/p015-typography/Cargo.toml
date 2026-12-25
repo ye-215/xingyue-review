@@ -1,0 +1,19 @@
+[package]
+name = "p015-typography"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+xy-text = { path = "../../crates/xy-text" }
+xy-render = { path = "../../crates/xy-render" }
+parley = { version = "0.14.0", default-features = false, features = ["std", "system", "complex-scripts"] }
+ferrous-opencc = "0.4.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[[bin]]
+name = "p015-typography"
+path = "src/main.rs"

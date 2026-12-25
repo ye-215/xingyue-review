@@ -1,0 +1,15 @@
+p015-typography spike OK
+line_breaking zh_prose: 7 lines, max_adv=260.0, adv_overflow=0, hanging=0, bad_start=0, bad_end=0, ascii_splits=0
+line_breaking mixed_zh_en: 6 lines, max_adv=260.0, adv_overflow=0, hanging=1, bad_start=0, bad_end=0, ascii_splits=0
+line_breaking numbers_punct: 5 lines, max_adv=248.98, adv_overflow=0, hanging=4, bad_start=0, bad_end=0, ascii_splits=0
+line_breaking punctuation_stress: 6 lines, max_adv=260.0, adv_overflow=0, hanging=0, bad_start=0, bad_end=0, ascii_splits=0
+paragraph: first_x=Number(40.0) second_x=Number(0.0) heading_gap=30.0 para_gap=16.0
+fonts: system="Noto Sans CJK SC" face=2 fallback_char=String("Ω") absent=String("ཀ") runs=3
+letter_spacing 0.0em: lines=3 first_adv=20.0 height=108.0 max_adv-width=0.0
+letter_spacing 0.1em: lines=3 first_adv=22.0 height=108.0 max_adv-width=-18.0
+letter_spacing 0.25em: lines=3 first_adv=25.0 height=108.0 max_adv-width=-10.0
+letter_spacing 0.5em: lines=4 first_adv=30.0 height=144.0 max_adv-width=-20.0
+selection: lines=3 rects=2 hit_roundtrip=2/2
+render: frame=360x640 paper_ms=Array [Number(0.518), Number(0.203), Number(0.186), Number(0.167)] 2x_ms=3.645 distinct_colors=80 cache_second_hit=true dark_key_diff=true
+opencc: s2t_roundtrip=true s2t_ms=19.518 t2s_ms=13.9 s2t_mb_s=24.62
+wrote docs/test/evidence/typography-plan015/p015_phase2_spike_20261226.json
