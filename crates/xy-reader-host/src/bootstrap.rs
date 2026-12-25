@@ -51,7 +51,11 @@ use xy_reader_platform::{
 use crate::chapter_router::HostChapterSourceRouter;
 use crate::composite_discovery::CompositeBookDiscovery;
 use crate::dictionary_router::CompositeDictionaryExecutor;
+use crate::engine_backend::EngineBackend;
 use crate::feed_router::CompositeFeedFetch;
+use crate::native_source::{
+    build_native_engine_with_cache, NativeBookDiscovery, NativeChapterSource,
+};
 use crate::{HostError, HostFixtureOptions, ReaderSliceHost};
 
 pub(crate) fn assemble_from_path(
@@ -61,13 +65,14 @@ pub(crate) fn assemble_from_path(
     device_id: String,
     layout_options: Option<LayoutOptions>,
 ) -> Result<ReaderSliceHost, HostError> {
-    assemble_from_path_with_fixture_options(
+    assemble_from_path_with_backend(
         db_path,
         cache_dir,
         source,
         device_id,
         layout_options,
         HostFixtureOptions::default(),
+        EngineBackend::Native,
     )
 }
 
@@ -78,6 +83,26 @@ pub(crate) fn assemble_from_path_with_fixture_options(
     device_id: String,
     layout_options: Option<LayoutOptions>,
     fixture_options: HostFixtureOptions,
+) -> Result<ReaderSliceHost, HostError> {
+    assemble_from_path_with_backend(
+        db_path,
+        cache_dir,
+        source,
+        device_id,
+        layout_options,
+        fixture_options,
+        EngineBackend::Native,
+    )
+}
+
+pub(crate) fn assemble_from_path_with_backend(
+    db_path: &Path,
+    cache_dir: &Path,
+    source: Arc<dyn ChapterSourceAdapter>,
+    device_id: String,
+    layout_options: Option<LayoutOptions>,
+    fixture_options: HostFixtureOptions,
+    backend: EngineBackend,
 ) -> Result<ReaderSliceHost, HostError> {
     let local_date: Arc<dyn LocalDateProvider> = Arc::new(DefaultLocalDateProvider::new());
     let store = Arc::new(SqliteReaderStore::open_with_local_date_provider(
@@ -103,6 +128,7 @@ pub(crate) fn assemble_from_path_with_fixture_options(
         fixture_options,
         clock,
         local_date,
+        backend,
     )
 }
 
@@ -111,11 +137,25 @@ pub(crate) fn assemble_in_memory(
     source: Arc<dyn ChapterSourceAdapter>,
     device_id: String,
 ) -> Result<ReaderSliceHost, HostError> {
-    assemble_in_memory_with_fixture_options(
+    assemble_in_memory_with_backend(cache_dir, source, device_id, EngineBackend::Native)
+}
+
+pub(crate) fn assemble_in_memory_with_backend(
+    cache_dir: &Path,
+    source: Arc<dyn ChapterSourceAdapter>,
+    device_id: String,
+    backend: EngineBackend,
+) -> Result<ReaderSliceHost, HostError> {
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock::new());
+    let local_date: Arc<dyn LocalDateProvider> = Arc::new(DefaultLocalDateProvider::new());
+    assemble_in_memory_with_time_and_backend(
         cache_dir,
         source,
         device_id,
         HostFixtureOptions::default(),
+        clock,
+        local_date,
+        backend,
     )
 }
 
@@ -146,6 +186,27 @@ pub(crate) fn assemble_in_memory_with_time(
     clock: Arc<dyn Clock>,
     local_date: Arc<dyn LocalDateProvider>,
 ) -> Result<ReaderSliceHost, HostError> {
+    assemble_in_memory_with_time_and_backend(
+        cache_dir,
+        source,
+        device_id,
+        fixture_options,
+        clock,
+        local_date,
+        EngineBackend::Native,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn assemble_in_memory_with_time_and_backend(
+    cache_dir: &Path,
+    source: Arc<dyn ChapterSourceAdapter>,
+    device_id: String,
+    fixture_options: HostFixtureOptions,
+    clock: Arc<dyn Clock>,
+    local_date: Arc<dyn LocalDateProvider>,
+    backend: EngineBackend,
+) -> Result<ReaderSliceHost, HostError> {
     let store = Arc::new(SqliteReaderStore::open_in_memory_with_local_date_provider(
         local_date.clone(),
     )?);
@@ -163,9 +224,11 @@ pub(crate) fn assemble_in_memory_with_time(
         fixture_options,
         clock,
         local_date,
+        backend,
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn assemble(
     store: Arc<SqliteReaderStore>,
     blobs: Arc<FileBlobStore>,
@@ -177,6 +240,7 @@ fn assemble(
     fixture_options: HostFixtureOptions,
     clock: Arc<dyn Clock>,
     local_date: Arc<dyn LocalDateProvider>,
+    backend: EngineBackend,
 ) -> Result<ReaderSliceHost, HostError> {
     seed_sample_source_if_enabled(&store, &clock, fixture_options)?;
     let book_store: Arc<dyn BookStore> = store.clone();
@@ -196,20 +260,48 @@ fn assemble(
     let local_source = Arc::new(LocalTxtFileSource::new(local_book_store.clone()));
     let source_repo = Arc::new(DefaultSourceRepository::new(source_store.clone()));
     let source_repo_port: Arc<dyn xy_reader_core::BookSourceRepository> = source_repo.clone();
-    let real_discovery = Arc::new(
-        LegacySourceDiscovery::with_default_http(source_repo_port.clone())
-            .map_err(|error| HostError::Source(error.user_message()))?,
-    );
-    let online_source = Arc::new(
-        LegacyChapterSource::with_default_http(source_repo_port.clone())
-            .map_err(|error| HostError::Source(error.to_string()))?,
-    );
+    let blob_port: Arc<dyn BlobStore> = blobs;
+    // 在线书源后端：默认 Native（新源引擎）；Legacy 保留旧 source_bridge 便于回退演练。
+    let (real_discovery, online_source): (
+        Arc<dyn BookDiscoveryPort>,
+        Arc<dyn ChapterSourceAdapter>,
+    ) = match backend {
+        EngineBackend::Legacy => (
+            Arc::new(
+                LegacySourceDiscovery::with_default_http(source_repo_port.clone())
+                    .map_err(|error| HostError::Source(error.user_message()))?,
+            ),
+            Arc::new(
+                LegacyChapterSource::with_default_http(source_repo_port.clone())
+                    .map_err(|error| HostError::Source(error.to_string()))?,
+            ),
+        ),
+        EngineBackend::Native => {
+            let (engine, sync) = build_native_engine_with_cache(
+                cache_store.clone(),
+                blob_port.clone(),
+                clock.clone(),
+            )
+            .map_err(HostError::Source)?;
+            (
+                Arc::new(NativeBookDiscovery::new(
+                    source_repo_port.clone(),
+                    engine.clone(),
+                    sync.clone(),
+                )),
+                Arc::new(NativeChapterSource::new(
+                    source_repo_port.clone(),
+                    engine,
+                    sync,
+                )),
+            )
+        }
+    };
     let source: Arc<dyn ChapterSourceAdapter> = Arc::new(HostChapterSourceRouter::new(
         local_source,
         fixture_source,
         online_source,
     ));
-    let blob_port: Arc<dyn BlobStore> = blobs;
     let layout = match layout_options {
         Some(options) => TextChapterLayout::with_options(options),
         None => TextChapterLayout::new(),

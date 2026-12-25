@@ -19,12 +19,14 @@ xy-reader-model = { path = "../xy-reader-model" }
 xy-reader-rule = { path = "../xy-reader-rule" }
 xy-reader-js = { path = "../xy-reader-js" }
 xy-reader-net = { path = "../xy-reader-net" }
+xy-reader-source = { path = "../xy-reader-source" }
 xy-domain = { path = "../xy-domain" }
 xy-js = { path = "../xy-js", optional = true }
 xy-rule = { path = "../xy-rule", optional = true }
 thiserror = "2"
 serde_json = "1"
 url = "2"
+regex = "1"
 
 [dev-dependencies]
 tempfile = "3"

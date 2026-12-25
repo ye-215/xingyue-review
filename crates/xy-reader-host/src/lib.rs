@@ -20,9 +20,12 @@ mod chapter_router;
 mod composite_discovery;
 mod dictionary_router;
 pub mod engine_adapters;
+mod engine_backend;
 mod error;
 mod feed_router;
+mod native_source;
 
+pub use engine_backend::EngineBackend;
 pub use error::HostError;
 
 /// 开发/测试夹具开关；默认关闭，生产启动不得自动写示例数据。
@@ -121,6 +124,40 @@ impl ReaderSliceHost {
         device_id: impl Into<String>,
     ) -> Result<Self, HostError> {
         bootstrap::assemble_in_memory(cache_dir.as_ref(), source, device_id.into())
+    }
+
+    /// 以显式在线引擎后端打开文件 Host：默认 `Native`；传 `Legacy` 用于回退演练。
+    pub fn open_with_engine_backend(
+        db_path: impl AsRef<Path>,
+        cache_dir: impl AsRef<Path>,
+        source: Arc<dyn ChapterSourceAdapter>,
+        device_id: impl Into<String>,
+        backend: EngineBackend,
+    ) -> Result<Self, HostError> {
+        bootstrap::assemble_from_path_with_backend(
+            db_path.as_ref(),
+            cache_dir.as_ref(),
+            source,
+            device_id.into(),
+            None,
+            HostFixtureOptions::default(),
+            backend,
+        )
+    }
+
+    /// 以显式在线引擎后端打开内存 Host（回退演练/对比测试用）。
+    pub fn open_in_memory_with_engine_backend(
+        cache_dir: impl AsRef<Path>,
+        source: Arc<dyn ChapterSourceAdapter>,
+        device_id: impl Into<String>,
+        backend: EngineBackend,
+    ) -> Result<Self, HostError> {
+        bootstrap::assemble_in_memory_with_backend(
+            cache_dir.as_ref(),
+            source,
+            device_id.into(),
+            backend,
+        )
     }
 
     /// 带显式夹具选项打开内存 Host；仅供测试/开发验收，默认选项不写示例数据。
