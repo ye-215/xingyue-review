@@ -1,18 +1,7 @@
-mod book_detail;
-mod book_search_result;
-mod source_failure;
-mod source_request;
+//! 兼容层：模型与端口已迁移到 `xy-reader-model`，此处重导出并保留用例模块。
 
-pub mod ports;
+pub use xy_reader_model::search::*;
+
 pub mod usecases;
 
-pub use book_detail::{BookDetail, ChapterDraft};
-pub use book_search_result::BookSearchResult;
-pub use ports::BookDiscoveryPort;
-pub use source_failure::{
-    truncate_snippet, SearchBooksResult, SourceErrorKind, SourceFailure, MAX_SOURCE_SNIPPET_CHARS,
-};
-pub use source_request::{SourceCancel, SourceRequestContext};
-pub use usecases::{
-    AddBookByUrl, AddBookByUrlResult, LoadBookDetail, LoadBookDetailForBook, SearchBooks,
-};
+pub use usecases::*;

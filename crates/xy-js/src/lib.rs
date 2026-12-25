@@ -73,6 +73,13 @@ impl JsEvaluator for QuickJsEvaluator {
         if let Some(v) = b.get("content").and_then(|v| v.as_str()) {
             env.content = v.to_string();
         }
+        if let Some(v) = b.get("content_kind").and_then(|v| v.as_str()) {
+            env.content_kind = if v.eq_ignore_ascii_case("json") {
+                xy_rule::state::ContentKind::Json
+            } else {
+                xy_rule::state::ContentKind::Html
+            };
+        }
         if let Some(v) = b.get("js_lib").and_then(|v| v.as_str()) {
             env.js_lib = v.to_string();
         }

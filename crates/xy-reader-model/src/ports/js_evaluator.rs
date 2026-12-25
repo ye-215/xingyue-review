@@ -1,0 +1,51 @@
+//! JS 求值端口（XY-PLAN-013 §4.3 / XY-SPEC-005 §5）：规则引擎经此调用 JS，不直接依赖 rquickjs/xy-js。
+
+use std::future::Future;
+use std::pin::Pin;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::failure::{RuleError, RuleStage};
+
+/// 对象安全的 boxed future（XY-PLAN-013 §4.1 第 2 条：端口方法用 BoxFuture，不引 async_trait）。
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// 单次 JS 求值请求：脚本 + 阶段 + 绑定（`content` / `result` / `variables` / `base_url` 等）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct JsEvalRequest {
+    pub script: String,
+    pub stage: RuleStage,
+    pub field: String,
+    pub bindings: Value,
+    pub timeout_ms: u64,
+    pub memory_limit_bytes: u64,
+}
+
+impl JsEvalRequest {
+    pub fn new(script: impl Into<String>, stage: RuleStage, bindings: Value) -> Self {
+        Self {
+            script: script.into(),
+            stage,
+            field: String::new(),
+            bindings,
+            timeout_ms: 3000,
+            memory_limit_bytes: 64 * 1024 * 1024,
+        }
+    }
+}
+
+/// JS 求值结果：`value` 对应 JS 返回值（`result` 绑定），`logs` 为 `console.log` 收集。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct JsEvalResponse {
+    pub value: Value,
+    pub logs: Vec<String>,
+}
+
+/// JS 求值端口实现方：`xy-reader-js`（E3）；E2 差分时由 Host 过渡适配旧 `xy-js`。
+pub trait JsEvaluator: Send + Sync {
+    fn eval<'a>(
+        &'a self,
+        request: JsEvalRequest,
+    ) -> BoxFuture<'a, Result<JsEvalResponse, RuleError>>;
+}

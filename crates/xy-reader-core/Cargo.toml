@@ -6,6 +6,7 @@ license.workspace = true
 description = "星阅阅读切片 Core 层：实体、端口与用例（XY-ARCH-003 / XY-ARCH-006）"
 
 [dependencies]
+xy-reader-model = { path = "../xy-reader-model" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

@@ -19,3 +19,8 @@ thiserror = "2"
 serde_json = "1"
 tempfile = "3"
 xy-reader-host = { path = ".", features = ["test-support"] }
+xy-domain = { path = "../xy-domain" }
+xy-js = { path = "../xy-js" }
+xy-rule = { path = "../xy-rule" }
+xy-reader-model = { path = "../xy-reader-model" }
+xy-reader-rule = { path = "../xy-reader-rule" }

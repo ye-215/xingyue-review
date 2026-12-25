@@ -2,9 +2,10 @@
 //!
 //! 本 crate 不依赖 SQLite、Slint 或具体网络实现；下游通过业务域 re-export 使用公开类型。
 
+pub use xy_reader_model::ReadingError;
+
 pub mod cache;
 pub mod dictionary;
-mod error;
 pub mod explore;
 pub mod library;
 pub mod reader;
@@ -23,7 +24,6 @@ pub use dictionary::{
     DictionaryLookupResult, DictionaryMatch, DictionaryQuery, DictionaryRepository,
     DictionaryRuleFailure, LookupDictionary,
 };
-pub use error::ReadingError;
 pub use explore::{
     ExploreBook, ExploreBookPage, ExploreCategory, ExploreEntry, ExploreRepository,
     ExploreSourceEdit, LoadExploreBooks, LoadExploreCategories, LoadExploreEntries,

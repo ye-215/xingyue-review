@@ -1,19 +1,7 @@
-mod book_source;
-mod rule;
+//! 兼容层：模型与端口已迁移到 `xy-reader-model`，此处重导出并保留用例模块。
 
-pub mod ports;
+pub use xy_reader_model::source::*;
+
 pub mod usecases;
 
-pub use book_source::{
-    BookSource, BookSourceDraft, BookSourceEdit, BookSourceImportBatch, BookSourceImportIssue,
-    BookSourceImportSummary, BookSourceListItem, BookSourceType, BookSourceWriteOutcome,
-};
-pub use ports::{BookSourceImportPort, BookSourceRepository, RuleRepository};
-pub use rule::{
-    parse_rule_sort_order, parse_rule_timeout_ms, DictRule, DictRuleInput, ReplaceRule,
-    ReplaceRuleInput, Rule, RuleKind, RuleSaveRequest, TxtTocRule, TxtTocRuleInput,
-};
-pub use usecases::{
-    DeleteRule, ImportBookSources, ListBookSources, ListRules, SaveRule, SetRuleEnabled,
-    UpdateBookSource,
-};
+pub use usecases::*;

@@ -1,13 +1,7 @@
-mod dictionary_lookup_result;
-mod dictionary_match;
-mod dictionary_query;
-mod dictionary_rule_failure;
-pub mod ports;
+//! 兼容层：模型与端口已迁移到 `xy-reader-model`，此处重导出并保留用例模块。
+
+pub use xy_reader_model::dictionary::*;
+
 pub mod usecases;
 
-pub use dictionary_lookup_result::DictionaryLookupResult;
-pub use dictionary_match::DictionaryMatch;
-pub use dictionary_query::DictionaryQuery;
-pub use dictionary_rule_failure::DictionaryRuleFailure;
-pub use ports::DictionaryRepository;
-pub use usecases::LookupDictionary;
+pub use usecases::*;

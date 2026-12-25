@@ -1,17 +1,7 @@
-mod subscription_article;
-mod subscription_source;
+//! 兼容层：模型与端口已迁移到 `xy-reader-model`，此处重导出并保留用例模块。
 
-pub mod ports;
+pub use xy_reader_model::subscription::*;
+
 pub mod usecases;
 
-pub use ports::{ArticleContentPort, FeedFetchPort, SubscriptionRepository};
-pub use subscription_article::{
-    FeedArticleDraft, SaveArticleProgressCommand, SubscriptionArticle, SubscriptionRefreshOutcome,
-};
-pub use subscription_source::{
-    SubscriptionKind, SubscriptionSource, SubscriptionSourceDraft, SubscriptionSourceWriteOutcome,
-};
-pub use usecases::{
-    AddSubscriptionSource, ArticleReadingView, ListSubscriptionArticles, ListSubscriptionSources,
-    LoadSubscriptionArticle, RefreshSubscription, SaveArticleProgress,
-};
+pub use usecases::*;

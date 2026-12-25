@@ -1,5 +1,3 @@
-mod clock;
-mod entity_id;
+//! 兼容层：模型与端口已迁移到 `xy-reader-model`，此处重导出并保留用例模块。
 
-pub use clock::Clock;
-pub use entity_id::{new_entity_id, BookId, ChapterId};
+pub use xy_reader_model::shared::*;

@@ -1,0 +1,12 @@
+[package]
+name = "xy-reader-model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅新引擎模型层：纯模型、错误、规则诊断与全部端口（XY-PLAN-013 / XY-ARCH-007 v1.3）"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v7"] }

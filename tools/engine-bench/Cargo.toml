@@ -11,6 +11,8 @@ description = "星阅 1.0 前引擎切片基准（criterion）：旧引擎基线
 
 [dependencies]
 xy-rule = { path = "../../crates/xy-rule" }
+xy-reader-model = { path = "../../crates/xy-reader-model" }
+xy-reader-rule = { path = "../../crates/xy-reader-rule" }
 serde_json = "1"
 
 [dev-dependencies]

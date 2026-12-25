@@ -1,5 +1,3 @@
-//! 时间相关端口：本地日期（统计归日、首页今日）。
+//! 兼容层：模型与端口已迁移到 `xy-reader-model`，此处重导出并保留用例模块。
 
-pub mod local_date_provider;
-
-pub use local_date_provider::{FixedOffsetLocalDateProvider, LocalDateProvider};
+pub use xy_reader_model::time::*;

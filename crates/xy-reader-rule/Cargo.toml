@@ -1,0 +1,15 @@
+[package]
+name = "xy-reader-rule"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅新引擎规则层：Legado 前端 → XY-IR → 执行器（XY-PLAN-014 E2 / XY-SPEC-005 v0.2）"
+
+[dependencies]
+xy-reader-model = { path = "../xy-reader-model" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+scraper = "0.24"
+regex = "1"
+fancy-regex = "0.16"
+url = "2"

@@ -1,0 +1,208 @@
+//! JS 端口边界：纯 JS 前缀、`<js>` 中段/尾段、模板 JS 表达式、列表 JS、降级与无端口报错。
+
+use std::sync::Arc;
+
+use serde_json::{json, Value};
+use xy_reader_model::failure::{RuleError, RuleErrorCause, RuleStage};
+use xy_reader_model::ports::{BoxFuture, JsEvalRequest, JsEvalResponse, JsEvaluator};
+use xy_reader_rule::exec::step::{ContentKind, Item, RuleContext, RuleExecutor};
+use xy_reader_rule::ir::compile::compile_rule;
+
+struct MockJs;
+
+impl JsEvaluator for MockJs {
+    fn eval<'a>(&'a self, req: JsEvalRequest) -> BoxFuture<'a, Result<JsEvalResponse, RuleError>> {
+        Box::pin(async move {
+            let script = req.script.clone();
+            let b = req.bindings.clone();
+            let stage = req.stage;
+            let field = req.field.clone();
+            let err = |msg: &str, stage: RuleStage, field: String| {
+                RuleError::new(
+                    stage,
+                    field,
+                    script.clone(),
+                    RuleErrorCause::Script,
+                    msg,
+                    "snippet",
+                )
+            };
+            match script.as_str() {
+                "plus_one" => {
+                    let n = b["result"]
+                        .as_str()
+                        .and_then(|s| s.parse::<i64>().ok())
+                        .or_else(|| b["result"].as_i64())
+                        .unwrap_or(0);
+                    Ok(JsEvalResponse {
+                        value: json!(n + 1),
+                        logs: vec![],
+                    })
+                }
+                "echo" | "result" => Ok(JsEvalResponse {
+                    value: b["result"].clone(),
+                    logs: vec![],
+                }),
+                "return_tpl" => Ok(JsEvalResponse {
+                    value: json!("{{@@tag.a@text}}"),
+                    logs: vec![],
+                }),
+                "list" => Ok(JsEvalResponse {
+                    value: json!([{"name": "A", "id": 1}, {"name": "B", "id": 2}]),
+                    logs: vec![],
+                }),
+                "strlist" => Ok(JsEvalResponse {
+                    value: json!("[\"x\",\"y\"]"),
+                    logs: vec![],
+                }),
+                "bindings" => Ok(JsEvalResponse {
+                    value: json!(format!(
+                        "{}|{}|{}|{}",
+                        b["stage"].as_str().unwrap_or(""),
+                        b["variables"]["v"].as_str().unwrap_or(""),
+                        b["search_key"].as_str().unwrap_or(""),
+                        b["field"].as_str().unwrap_or("")
+                    )),
+                    logs: vec![],
+                }),
+                "boom" => Err(err("boom", stage, field)),
+                s if s.contains("boom") => Err(err(
+                    "js_exception: SyntaxError: Unexpected token",
+                    stage,
+                    field,
+                )),
+                _ => Ok(JsEvalResponse {
+                    value: json!("JS_OK"),
+                    logs: vec![],
+                }),
+            }
+        })
+    }
+}
+
+fn ex_with_js() -> RuleExecutor {
+    let mut ctx = RuleContext::new(RuleStage::Search, "f").with_js(Arc::new(MockJs));
+    ctx.vars.insert("v".into(), "V".into());
+    ctx.search_key = "K".into();
+    RuleExecutor::new(ctx)
+}
+
+fn eval_js(rule: &str, content: &str, kind: ContentKind) -> Result<String, RuleError> {
+    let r = compile_rule(rule, "f").unwrap();
+    ex_with_js().eval_string(&r, content, kind)
+}
+
+#[test]
+fn pure_js_prefix_with_html_and_json() {
+    assert_eq!(
+        eval_js("@js:plus_one", "41", ContentKind::Html).unwrap(),
+        "42"
+    );
+    assert_eq!(
+        eval_js("js:plus_one", "41", ContentKind::Html).unwrap(),
+        "42"
+    );
+    assert_eq!(
+        eval_js("<js>plus_one</js>", "41", ContentKind::Html).unwrap(),
+        "42"
+    );
+    assert_eq!(
+        eval_js("{{result}}", "abc", ContentKind::Html).unwrap(),
+        "abc"
+    );
+}
+
+#[test]
+fn js_split_browser_keeps_tail_and_replace() {
+    // `@js:` 后的 `||` 与 `##` 不应被外层切分：脚本为 echo（无匹配），替换 A→B 在 JS 输出后生效
+    let r = compile_rule("class.book@tag.a@js:echo ##A##B", "f").unwrap();
+    let out = ex_with_js()
+        .eval_string(&r, "<div class=\"book\"><a>A</a></div>", ContentKind::Html)
+        .unwrap();
+    assert_eq!(out, "B");
+}
+
+#[test]
+fn js_output_template_uses_original_content() {
+    let html = r#"<div><a>标题正文</a></div>"#;
+    assert_eq!(
+        eval_js("@js:return_tpl", html, ContentKind::Html).unwrap(),
+        "标题正文"
+    );
+}
+
+#[test]
+fn js_middle_and_tail_selectors() {
+    let html = r#"<div class="book"><a href="/b">A</a></div>"#;
+    assert_eq!(
+        eval_js("class.book@tag.a@js:echo", html, ContentKind::Html).unwrap(),
+        "A"
+    );
+    assert_eq!(
+        eval_js("class.book@tag.a<js>echo</js>", html, ContentKind::Html).unwrap(),
+        "A"
+    );
+    // `<js>` 前缀 + tail：JS 输出作为新内容继续按规则求值
+    let html2 = "<p>hi</p>";
+    assert_eq!(
+        eval_js("<js>echo</js>tag.p@text", html2, ContentKind::Html).unwrap(),
+        "hi"
+    );
+}
+
+#[test]
+fn js_bindings_include_stage_vars_search_key_field() {
+    let out = eval_js("@js:bindings", "x", ContentKind::Html).unwrap();
+    assert_eq!(out, "search|V|K|f");
+}
+
+#[test]
+fn js_list_nesting_and_stringify() {
+    let r = compile_rule("@js:strlist", "bookList").unwrap();
+    let mut e = ex_with_js();
+    let items = e.eval_list(&r, "<p>x</p>", ContentKind::Html).unwrap();
+    assert_eq!(items.len(), 2);
+    assert!(matches!(&items[0], Item::Json(Value::String(s)) if s == "x"));
+    let r2 = compile_rule("class.item@js:echo", "bookList").unwrap();
+    let items2 = e
+        .eval_list(&r2, "<ul><li class=\"item\"><a href=\"/1\">One</a></li><li class=\"item\"><a href=\"/2\">Two</a></li></ul>", ContentKind::Html)
+        .unwrap();
+    assert_eq!(items2.len(), 2);
+    assert!(matches!(&items2[0], Item::Json(Value::String(h)) if h.contains("/1")));
+    let r3 = compile_rule("@js:list", "bookList").unwrap();
+    let items3 = e.eval_list(&r3, "<p>x</p>", ContentKind::Html).unwrap();
+    assert_eq!(items3.len(), 2);
+    let field_rule = compile_rule("$.name", "name").unwrap();
+    assert_eq!(e.eval_field(&field_rule, &items3[1]).unwrap(), "B");
+}
+
+#[test]
+fn js_degradable_only_for_input_parse_errors() {
+    // 空响应 + JSON 解析类异常 → 降级为空串
+    assert_eq!(eval_js("@js:boom_json", "", ContentKind::Html).unwrap(), "");
+    // 非 JSON 输入 + 显式 JSON.parse → 降级
+    assert_eq!(
+        eval_js("@js:JSON.parse(boom_json)", "plain text", ContentKind::Html).unwrap(),
+        ""
+    );
+    // 输入是合法 JSON 对象 → 不降级
+    let err = eval_js("@js:JSON.parse(boom_json)", "{\"a\":1}", ContentKind::Html).unwrap_err();
+    assert_eq!(err.cause, RuleErrorCause::Script);
+    // 普通脚本异常不降级
+    let err = eval_js("@js:boom", "", ContentKind::Html).unwrap_err();
+    assert_eq!(err.cause, RuleErrorCause::Script);
+    assert!(err.message.contains("boom"));
+}
+
+#[test]
+fn js_missing_port_is_structured_error_and_template_swallows() {
+    let r = compile_rule("@js:anything", "f").unwrap();
+    let mut e = RuleExecutor::new(RuleContext::new(RuleStage::Toc, "f"));
+    let err = e.eval_string(&r, "x", ContentKind::Html).unwrap_err();
+    assert_eq!(err.cause, RuleErrorCause::JsUnavailable);
+    assert!(err.message.contains("JsEvaluator"));
+    // 模板 JS 表达式失败时与旧引擎一致：记 missing 并返回空串
+    let tpl = compile_rule("pre-{{result}}-post", "f").unwrap();
+    let out = e.eval_string(&tpl, "abc", ContentKind::Html).unwrap();
+    assert_eq!(out, "pre--post");
+}
