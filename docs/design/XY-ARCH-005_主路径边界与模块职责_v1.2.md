@@ -379,6 +379,7 @@ feature/settings → SettingsRepository / CacheRepository / ContentCacheReposito
 
 - **已由 VS-01～VS-21 落地**：阅读续读、基础阅读设置、书源就绪、找书加书架、订阅阅读、基础维护、统计与首页续读、书签、规则管理、替换净化、换源、书架置顶/删除、本地导入/添加 URL、首页补全、导出与诊断；发现页与源置顶（VS-16）；书架分组管理/编辑态批量编辑/拖拽排序/书籍信息/书架入口换源（VS-17）；缓存概览/分 kind 明细/分类与全量清理/失败提示（VS-18）；应用外观基础设置（主题模式/全局字体缩放/封面开关/书架密度，VS-19，不宣称 S14/S21 全量）；首页今日阅读目标设置/进度、刷新失败保旧、同名源按 `source_key`（VS-20，不宣称 P4 全量）；词典查词（候选 A 长按选词 + 就近操作条「复制｜查词」、规则匹配展示与四态浮层，VS-21；P4 起真实规则与夹具双轨已接，见 `XY-IMPL-030`）；
 - **尚未落地的 P1**：无（`XY-PLAN-006` VS-16～VS-21 已全部落地）；横切待办：`XY-PLAN-008` P1～P4 全部落地（Core/Data 契约、Platform 适配与 `QuickJsEvaluator` JS 规则、Host 双轨与 UI 失败提示、真实词典/订阅与旧引擎兼容回归，`XY-IMPL-027`～`030`）并通过本地回环/桌面实测，**剩余横切项为 UI 主线程同步调用在线路径异步化（见 `XY-IMPL-029 §8`、`XY-IMPL-030 §6`）及 `XY-ENG-002` 自动化架构门禁（`XY-PLAN-009` R-5）尚未开始**；真实外网/自签证书/Windows/Android 未验证；
+- **M5-2 名称与依赖映射（2026-12-26，`XY-IMPL-038`）**：`xy-reader-core` 剩余用例 + `xy-reader-feature` + `xy-reader-host` 已合并为 **`xy-reader-app`**；`xy-reader-app` 默认正常依赖只允许 `xy-reader-model`（模型/端口/错误），不依赖 `data/platform/rule/js/net/source` 实现 crate 与旧 `xy-*`；`xy-reader-data`/`xy-reader-platform` 改依赖 `xy-reader-model` 端口；具体存储/平台/新引擎实现由壳层组合根（`apps/reader-slice/src/composition/`，M5-6 改名）经 `ReaderAppParts` 注入；旧三 crate 已移出 workspace members 并归档 tag `archive-e6-m5-2-core-feature-host`@`89eb312`；M5-3 继续收口 `xy-reader-store` 与 `platform`；
 - **P0 缺口**：发现页（入口/分组/分类书单/发现搜索）→ 已由 **VS-16** 落地；
 - 换源、本地导入/添加 URL 当前均按 P1，不纳入当前 P0 最小边界。
 
@@ -472,3 +473,4 @@ feature/settings → SettingsRepository / CacheRepository / ContentCacheReposito
 | v1.2（同步） | 2026-12-25 | 真实源接入准备 P2b 同步：§4.2 Platform `source_bridge` 生产路径注入 `QuickJsEvaluator`（3s/64MB、取消可中断规则 JS、字段级 JS 异常转 `Script`），依赖 allowlist 增加 `xy-js`；§8.1 标记 P2b 已落地、P3/P4 待做；Host/UI 仍夹具 |
 | v1.2（同步） | 2026-12-25 | 真实源接入准备 P3 同步：§4.2 登记 Host `CompositeBookDiscovery` 双轨发现（启用真实文本源只走真实、否则夹具、失败不回落）与 `HostChapterSourceRouter` 本地/夹具/在线三路正文；§8.1 标记 P3 已落地（`XY-IMPL-029`），仅 P4 待做；UI 主线程同步调用在线路径列为已知边界 |
 | v1.2（同步） | 2026-12-25 | 真实源接入准备 P4 同步：§4.2 登记 `RealDictionaryExecutor`/`RealFeedFetch`、Host `CompositeDictionaryExecutor`/`CompositeFeedFetch` 双轨与 `xy-rule` 直接依赖，更新 `DictionaryRepository`/`FeedFetchPort` 口径；§8.1 标记 P1～P4 全部落地，剩余横切为 UI 主线程异步化与架构门禁 |
+| v1.2（同步） | 2026-12-26 | M5-2 应用层合并同步（`XY-IMPL-038`）：§8.1 补名称/依赖映射——`xy-reader-core` 剩余用例 + `xy-reader-feature` + `xy-reader-host` → `xy-reader-app`，app 默认依赖仅 `xy-reader-model`，组合根归壳层 `apps/reader-slice/src/composition/`，data/platform 改依赖 model 端口，旧三 crate 归档 tag `archive-e6-m5-2-core-feature-host`@`89eb312`；`XY-ARCH-008`、`XY-SPEC-003 §2.12/§2.13` 应用层载体同步 |

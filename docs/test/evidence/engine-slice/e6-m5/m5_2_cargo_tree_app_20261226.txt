@@ -1,0 +1,31 @@
+xy-reader-app v0.0.1 (/tmp/xy-m5-2-clean/crates/xy-reader-app)
+├── serde v1.0.230
+│   ├── serde_core v1.0.230
+│   └── serde_derive v1.0.230 (proc-macro)
+│       ├── proc-macro2 v1.0.107
+│       │   └── unicode-ident v1.0.27
+│       ├── quote v1.0.47
+│       │   └── proc-macro2 v1.0.107 (*)
+│       └── syn v3.0.10
+│           ├── proc-macro2 v1.0.107 (*)
+│           ├── quote v1.0.47 (*)
+│           └── unicode-ident v1.0.27
+├── serde_json v1.0.157
+│   ├── itoa v1.0.19
+│   ├── memchr v2.8.4
+│   ├── serde_core v1.0.230
+│   └── zmij v1.0.23
+├── thiserror v2.0.21
+│   └── thiserror-impl v2.0.21 (proc-macro)
+│       ├── proc-macro2 v1.0.107 (*)
+│       ├── quote v1.0.47 (*)
+│       └── syn v3.0.10 (*)
+├── uuid v1.29.3
+│   └── getrandom v0.4.4
+│       ├── cfg-if v1.0.5
+│       └── libc v0.2.192
+└── xy-reader-model v0.0.1 (/tmp/xy-m5-2-clean/crates/xy-reader-model)
+    ├── serde v1.0.230 (*)
+    ├── serde_json v1.0.157 (*)
+    ├── thiserror v2.0.21 (*)
+    └── uuid v1.29.3 (*)

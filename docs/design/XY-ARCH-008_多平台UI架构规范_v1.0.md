@@ -20,8 +20,8 @@
 
 固定原则：
 
-1. **共享核心**：`xy-reader-core|data|platform|feature|host` 不依赖任何 UI 框架、窗口系统、控件类型或布局尺寸类型；
-2. **UI 壳独立**：`apps/reader-slice` 使用 Slint；未来新平台建 `apps/<platform>`，共享 `xy-reader-host`，不共享页面实现；
+1. **共享核心**：`xy-reader-model|app|data|platform` 不依赖任何 UI 框架、窗口系统、控件类型或布局尺寸类型（M5-2 起 `xy-reader-app` 合并原 `xy-reader-core` 剩余用例、`xy-reader-feature`、`xy-reader-host` 应用门面/路由；`xy-reader-model` 为模型/端口/错误基础层）；
+2. **UI 壳独立**：`apps/reader-slice` 使用 Slint；未来新平台建 `apps/<platform>`，共享 `xy-reader-app` 与 UI 无关契约，不共享页面实现；
 3. **UI 与业务分离**：页面只读 UiState / Slint Model，只发 callback / Intent；业务状态由共享 Feature 持有，UI 不复制业务状态机；
 4. **单向数据流**：状态向下、事件向上；页面不直接写数据库、HTTP、文件，不访问 Host 裸 store；
 5. **显式路由**：由平台 App Shell 管理 Route、返回栈、浮层栈；禁止用一堆页面布尔值表示整棵页面树；
@@ -45,34 +45,40 @@
 │  平台表现适配层                                                │
 │  App Shell / RouteHost / Navigation / Layout / Bindings      │
 │  只做快照映射、瞬时 UI 状态、路由/浮层/布局、平台交互           │
-└──────────────────────────────┬───────────────────────────────┘
-                               │ UI 无关的业务快照、命令、业务错误、可选路由描述
-┌──────────────────────────────▼───────────────────────────────┐
-│ 共享 Feature 层：xy-reader-feature                             │
-│ 业务状态机、读模型、业务校验、业务错误、命令编排                 │
-└──────────────────────────────┬───────────────────────────────┘
-                               ▼
-                    xy-reader-host 装配层
-                               ▼
-              Core / Data / Platform（无 UI 类型）
+└───────────────┬──────────────────────────────┬───────────────┘
+                │ UI 无关的快照/命令/业务错误     │ 仅组合根注入实现
+                ▼                              ▼
+┌──────────────────────────────┐  ┌─────────────────────────────┐
+│ 共享应用层：xy-reader-app     │  │ 壳层组合根                  │
+│ 业务状态机、读模型、用例、     │◄─┤ composition/                │
+│ 应用门面/路由器（无 UI 类型）   │  │ 装配实现 crate 并注入端口    │
+└──────────────┬───────────────┘  └──────────────┬──────────────┘
+               ▼                                 │ 实现端口
+      xy-reader-model（模型/端口/错误）◄──────────┤
+               ▲                                 │
+               └─────────────────────────────────┘
+     Data / Platform / 新引擎实现（xy-reader-data/platform/rule/js/net/source；无 UI 类型）
 ```
 
-允许的依赖方向：
+允许的依赖方向（M5-2 起）：
 
 ```text
 ui/*.slint  →  platform bindings/shell（仅回调/属性/模型）
-bindings/shell → xy-reader-host / xy-reader-feature
-xy-reader-feature → xy-reader-core（端口/模型/用例）
-xy-reader-data / xy-reader-platform → xy-reader-core 端口
+bindings/shell → xy-reader-app
+xy-reader-app → xy-reader-model（模型/端口/错误）
+xy-reader-data / xy-reader-platform → xy-reader-model 端口
+壳层组合根 composition/ → xy-reader-app + data/platform/rule/js/net/source 实现（经 ReaderAppParts 注入，仅组合根可装配）
 ```
 
 禁止：
 
 - `.slint` / 页面 / View 直接 import 或调用 SQLite、HTTP、文件系统、Repository；
-- `xy-reader-core|data|platform` 出现 Slint、窗口、控件、`LayoutClass`、Toast 等 UI 类型；
+- `xy-reader-model|app|data|platform` 出现 Slint、窗口、控件、`LayoutClass`、Toast 等 UI 类型；
+- `xy-reader-app` 默认正常依赖 `xy-reader-data`/`xy-reader-platform`/`xy-reader-rule`/`xy-reader-js`/`xy-reader-net`/`xy-reader-source` 等实现 crate（只能依赖端口）；
+- 壳层 `bindings/shell` 等 UI 目录直接引用平台/存储/引擎实现（仅 `composition/` 组合根可装配）；
 - Feature 之间直接互引状态或页面；
-- Host 暴露裸 store 给 UI；
-- 平台 Binder 复制共享 Feature 的业务状态机。
+- `xy-reader-app` 门面暴露裸 store 给 UI；
+- 平台 Binder 复制共享应用层（Feature）的业务状态机。
 
 ---
 
@@ -80,12 +86,12 @@ xy-reader-data / xy-reader-platform → xy-reader-core 端口
 
 | 契约/状态 | 归属 | 说明 |
 |---|---|---|
-| 业务快照 `XxxState` / 读模型 | `xy-reader-feature` | 如书架、搜索、阅读、订阅、规则、维护状态；只读快照，不含 UI 类型 |
-| 业务命令与结构化错误 | `xy-reader-feature` / `xy-reader-host` | 由页面 Binder 调用；错误码在平台层映射为文案 |
-| 可选 `RouteDescriptor` / 语义路由目标 | 共享 Feature / Host 边界 | 只表达“去哪个业务目标”，不包含窗口、栈、控件；接口定义见 `XY-SPEC-003 v1.4 §2.13` |
+| 业务快照 `XxxState` / 读模型 | `xy-reader-app`（原 `xy-reader-feature`） | 如书架、搜索、阅读、订阅、规则、维护状态；只读快照，不含 UI 类型 |
+| 业务命令与结构化错误 | `xy-reader-app`（原 `xy-reader-feature` / `xy-reader-host`） | 由页面 Binder 调用；错误码在平台层映射为文案 |
+| 可选 `RouteDescriptor` / 语义路由目标 | 共享应用层 `xy-reader-app`（原 Feature/Host 边界） | 只表达“去哪个业务目标”，不包含窗口、栈、控件；接口定义见 `XY-SPEC-003 §2.13` |
 | `Route` / 返回栈 / 当前页面 | 平台 App Shell | 平台决定页面容器与返回手势 |
 | `Overlay` / 浮层栈 / Snackbar / Dialog | 平台 App Shell / 表现层 | 由平台组件实现；不进入 Core |
-| `LayoutClass` / 窗口尺寸类别 | 平台 Shell | 由窗口宽度计算；不得进入共享 Feature |
+| `LayoutClass` / 窗口尺寸类别 | 平台 Shell | 由窗口宽度计算；不得进入共享应用层 |
 | `Theme` / Design Tokens | 平台 UI 层 | 共享设计规范，不共享控件实现 |
 | `PageUiState` / Slint Model | 平台 Binder / StateHolder | 将业务快照映射为页面模型；可含格式化文案 |
 | 瞬时 UI 状态 | 页面组件 / 平台 StateHolder | 菜单展开、输入焦点、滚动位置、动画进度、选中项等 |
@@ -256,7 +262,7 @@ AppWindow（ui/app.slint）
 ## 8. 多平台 UI 壳
 
 - 每个平台新建 `apps/<platform>` 时：
-  - 共享 `xy-reader-host` 与 UI 无关契约；
+  - 共享 `xy-reader-app` 与 UI 无关契约（M5-2 起替代原 `xy-reader-host`/`xy-reader-feature`）；
   - 页面、导航容器、设计 token 实现、平台服务使用该平台原生/适配技术；
   - 不复制业务规则、不复制数据库/网络访问、不绕过 Feature；
 - 平台壳可以共享设计规范（颜色角色、字号、间距、页面清单），但不共享页面代码和控件；
@@ -282,6 +288,7 @@ apps/reader-slice/
     layout.rs
     shell/
     bindings/
+    composition/   # 组合根（M5-2）：装配 data/platform/新引擎实现并注入 xy-reader-app
     fixtures/
   ui/
     app.slint
@@ -300,6 +307,7 @@ apps/reader-slice/
 2. 新增 UI 目录或文件类型必须先更新 `XY-ARCH-007`；不得先写代码后追认；
 3. 新增跨平台 UI 行为、断点、窗口规范先更新 `XY-DESIGN-005` 或对应平台设计文档；
 4. 页面主路径、能力优先级变更先更新 `XY-DESIGN-004` 与 `XY-PLAN-006`；
+   - M5-2 起 crate 名称映射以 `XY-IMPL-038` 与 `XY-ARCH-005 §8.1` 为准：共享应用层为 `xy-reader-app`（只依赖 `xy-reader-model`），UI 原则、页面、路由与交互不因名称合并改变；
 5. 架构例外必须按 `XY-ARCH-004` 记录 ADR（范围、原因、退出条件）；
 6. 评审门禁：
    - UI 是否直接访问 store/Repository/HTTP/文件；
@@ -386,3 +394,4 @@ apps/reader-slice/
 | v1.0（补充） | 2026-12-25 | VS-19 落地同步：§5.1 补主题运行时（`Theme` 可注入 `theme-dark`/`font-scale`、根 `changed` 赋值、页面禁硬编码颜色/字号、阅读正文独立）；§11.1 注记维护页(11)新增「应用外观」区块不新增 Route，`MaintenanceUi` 18 属性/15 回调、根壳 8 属性/6 回调、`ShelfUi` 新增封面/密度属性、`app.slint` 648 行（上限 760）与 `ui_gate` 规则 6 |
 | v1.0（补充） | 2026-12-25 | VS-20 落地同步：§11.1 注记首页(8/P4)新增今日目标卡片/进度/内联表单/空态去发现/stale 提示，不新增 Route/global；`HomeUi` 13 属性/12 回调、`HomePage` 427 行、`app.slint` 660 行（上限 760）、`ui_gate` 通过；打开最近阅读失败停留首页；实测与边界见 `XY-IMPL-025` |
 | v1.0（补充） | 2026-12-25 | VS-21 落地同步：§11.1 注记阅读页(3/S4)以 `Overlay::ReaderDictionary`(priority 7) 提供长按选词+操作条「复制｜查词」与词典六态浮层，不新增 Route/global；新增 `ReaderText`/`ReaderDictionarySheet` 组件与 `ReaderCharCell`，`ReaderUi` 62 属性/40 回调、`app.slint` 686 行（上限 760）；`theme` 新增选区/操作条 token；实测与边界见 `XY-IMPL-026` |
+| v1.0（补充） | 2026-12-26 | M5-2 应用层合并同步（`XY-IMPL-038`）：固定原则/分层图/依赖方向/契约归属/§8 共享壳统一改为 `xy-reader-app`（合并原 `xy-reader-feature`/`xy-reader-host` 与 `xy-reader-core` 剩余用例），`xy-reader-app → xy-reader-model`，`data/platform → model` 端口；壳层新增 `composition/` 组合根注入实现（`ReaderAppParts`）；不改 UI 原则、页面、路由与交互 |

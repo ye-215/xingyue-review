@@ -1,0 +1,48 @@
+# M5-2 应用层合并验收摘要（2026-12-26）
+
+- 被测提交：`0a812bc`（`refactor(engine): M5-2 合并应用层为 xy-reader-app 并迁移壳层组合根`）
+- 干净 worktree：`/tmp/xy-m5-2-clean`（detached `0a812bc`；`git status` 仅忽略文件 `corpus/private/unique.json`）
+- 环境：Linux x86_64 / 2 核 / `rustc 1.100.1` / `cargo 1.100.1`
+
+## 根 workspace 测试
+
+命令：`CARGO_TARGET_DIR=/home/user/.cache/xy-m5-target cargo test --workspace`
+
+- 退出码：0
+- test-result 目标数：101
+- 汇总：**424 passed / 0 failed / 0 ignored**
+
+## 切片测试与构建
+
+命令：`cd apps/reader-slice && CARGO_TARGET_DIR=/home/user/.cache/xy-slice-target cargo test`
+
+- 退出码：0
+- 汇总：**18 passed / 0 failed / 0 ignored**
+
+命令：`cd apps/reader-slice && CARGO_TARGET_DIR=/home/user/.cache/xy-slice-target cargo build`
+
+- 退出码：0
+- `warning:` 行数：**0**
+
+## 格式检查
+
+- `cargo fmt --all -- --check`：退出码 0
+- `cd apps/reader-slice && cargo fmt -- --check`：退出码 0
+
+## 门禁与边界
+
+- `python3 tools/engine_gate.py --json`：版本 v1.2，members=21，errors=0，warnings=0
+  - `xy-reader-model` 98 files / max 282
+  - `xy-reader-rule` 33 files / max 400
+  - `xy-reader-js` 25 files / max 323
+  - `xy-reader-net` 21 files / max 303
+  - `xy-reader-source` 29 files / max 378
+- `python3 tools/ui_gate.py`：`app.slint=686 行；errors=0 warnings=0`
+- UI 哈希：`25/25 OK`
+- `python3 tools/engine_fixture.py --check`：`OK：200 条夹具与重算一致，b1=127`
+- 迁移目录：`0001`～`0011` 共 11 个 SQL + `mod.rs`；`071050d..HEAD` 迁移 diff=0；无 `0012+`
+- UI diff：`git diff --name-only 071050d..HEAD -- apps/reader-slice/ui` 为空；`src/layout.rs` diff=0
+- 旧引用：`crates` 与 `apps/reader-slice` 源码 grep `xy_reader_host|xy_reader_feature|xy_reader_core` 命中 0 个文件
+- 旧 members：根 `Cargo.toml` 中 `xy-reader-core|feature|host` 命中 0
+- 归档 tag：`archive-e6-m5-2-core-feature-host^{}` = `89eb312`（旧三 crate 最后提交）
+- 结构计数：`xy-reader-app` 171 个 `.rs`；`tests/` 顶层 26 个测试文件 + `tests/common/mod.rs`（共 27 个 `.rs`）；切片组合根 9 个 `.rs`

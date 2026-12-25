@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-003 |
-| 版本 | v1.5（§2.12 含 VS-16～VS-21、真实源端口与引擎切片错误契约；§2.13 新基线 UI 契约；Phase 1a 旧基线保留） |
+| 版本 | v1.5（§2.12 含 VS-16～VS-21、真实源端口、引擎切片错误契约与 M5-2 应用层载体注记；§2.13 新基线 UI 契约；Phase 1a 旧基线保留） |
 | 状态 | 评审中（§1–§2.11 为 Phase 1a 旧基线；§2.12 起为新基线契约；§2.13 为新基线 UI 契约） |
 | 关联 | XY-ARCH-005 v1.2、XY-ARCH-007 v1.3、XY-ARCH-008 v1.0、XY-ARCH-010 v1.1、XY-ARCH-011 v1.1、XY-DESIGN-003 v0.4、XY-DESIGN-004 v1.2、XY-DESIGN-005 v1.0、XY-SPEC-005 v0.2、XY-SPEC-007 v2.1、XY-ADR-0012、XY-ADR-0013、XY-PLAN-006 v1.1、XY-PLAN-008 v1.0、XY-PLAN-013 v1.0（补充 2）、XY-PLAN-014 v1.0；保留 Phase 1a 关联 |
 
@@ -421,9 +421,9 @@ pub struct ReaderViewModel { // 纯数据、可序列化；另有 ReaderViewMode
 - **当前限制（1a 最小）**：仅本地 TXT/内置示例书可读，无 SAF 文件选择器；搜索仅显示结果，不落库/不打开在线书（在线 `ChapterSource` 适配器仍待后续）；单字体 `XingYueTestSans.otf`（约 11MB 全字库，未子集化）；未接入应用图标（三张候选在 `assets/icons/`）；排版/光栅与轻量 SQLite 读写仍在 UI 线程同步执行（示例书规模可接受），未引入渲染线程池/跨章预取；K40 真机未验证（环境无 adb），已提供单 APK + `PHASE1A-T19-DEVICE-CHECKLIST.md`。
 - **T18 复查记录**：`XY-SPEC-001 §2` 的「本地书 `source_url` 存 `local://<id>`」与 T18 实现/本契约 §2.10 的固定 `local://local` 文案不一致；本地书以 `(source_url="local://local", book_url=规范化路径)` 唯一，功能与测试无影响，待下一次 `XY-SPEC-001` 修订统一为 `local://local` 口径（本轮不改核心 crate 以免影响已验证产物）。
 
-### 2.12 新基线端口与用例契约（`crates/xy-reader-core`，VS-01～VS-21 已落地）
+### 2.12 新基线端口与用例契约（应用层载体 `crates/xy-reader-app`，VS-01～VS-21 已落地）
 
-> 说明：`§2.1–§2.11` 记录 Phase 1a（`xy-*` + 旧 `apps/android`）的已冻结契约，保留备查；新基线以 `crates/xy-reader-core|data|platform|feature|host` 与 `apps/reader-slice` 为实现载体，本小节同步其端口与用例清单，方法签名以 Core 源码为准、不跨层暴露 SQL/路径/HTTP 类型。
+> 说明：`§2.1–§2.11` 记录 Phase 1a（`xy-*` + 旧 `apps/android`）的已冻结契约，保留备查；本小节同步新基线端口与用例清单，不跨层暴露 SQL/路径/HTTP 类型。**M5-2 应用层载体注记（2026-12-26，`XY-IMPL-038`）**：原 `xy-reader-core` 剩余用例、`xy-reader-feature`、`xy-reader-host` 已合并为 `crates/xy-reader-app`（简称“应用层/Core 用例载体”），其默认正常依赖只允许 `xy-reader-model`（模型/端口/错误）；`xy-reader-data`/`xy-reader-platform` 继续实现端口并改为依赖 `xy-reader-model`；具体存储/平台/新引擎实现由壳层组合根 `apps/reader-slice/src/composition/` 经 `ReaderAppParts` 注入应用层。本小节历史行中的 `xy-reader-core`/`xy-reader-feature`/`xy-reader-host` 名称按该映射理解，旧三 crate 已归档 tag `archive-e6-m5-2-core-feature-host`@`89eb312`；端口/用例语义与 UI 契约不变。
 
 **Core 端口（`Send + Sync`，由 Data/Platform 适配实现）**
 
@@ -471,7 +471,7 @@ pub struct ReaderViewModel { // 纯数据、可序列化；另有 ReaderViewMode
 
 **分层与调用约束**
 
-- Core 只定义模型、端口与用例，不依赖 SQLite/Slint/文件系统具体实现；Data 实现仓储并依赖 Platform 的 Store/文件适配；Host 只负责装配与 Clock 注入；
+- 应用层 `xy-reader-app` 承载原 Core 用例/模型 re-export、Feature 状态机与 Host 应用门面/路由（默认只依赖 `xy-reader-model`，不依赖 SQLite/Slint/文件系统具体实现）；Data 实现仓储并依赖 Platform 的 Store/文件适配；具体存储/平台/新引擎实现由壳层组合根 `apps/reader-slice/src/composition/` 经 `ReaderAppParts` 注入应用层（应用层只接收端口与 Clock 等注入）；
 - Data 内部窄端口 `CacheStore` 新增 `list_all_cache_entries` 供 `DefaultCacheRepository` 聚合概览/全量清理（Platform `SqliteReaderStore` 实现，无迁移）；清理先删 Blob 再删行，失败即停并保留当前行（VS-18）；
 - Data 内部窄端口 `ReaderSettingsStore` 同时供 `DefaultReaderSettingsRepository`（`"reader.settings"`）与 `DefaultSettingsRepository`（`"appearance.settings"`、`"reading.goal"`、`"stats.local_date_offset_min"`）使用；外观/目标模型 JSON 校验在 Core，Core 使用纯可移植 `serde_json = "1"`；`app_settings` 整表随备份恢复，恢复后 Host 重载外观与目标并重算校验（VS-19/VS-20）；
 - VS-20 起 `SqliteReaderStore` 构造持有 `Arc<dyn LocalDateProvider>`，`insert_session`、`rebuild_device_summaries_tx`、`rebuild_all_summaries_tx` 与 `backup_store::restore_snapshot` 共用该 provider 在 Rust 按 `start_at` 本地日期聚合；`ReadingHomeView` 增 `today/goal/goal_progress` 与 `HOME_RECENT_LIMIT=3`；`BookSearchResult.source_key` 带 `#[serde(default)]` 供推荐源稳定筛选；`HomeSourceOption { source_key, source_name }` 为 Feature 只读模型（VS-20）；
@@ -483,22 +483,22 @@ pub struct ReaderViewModel { // 纯数据、可序列化；另有 ReaderViewMode
   - 所有对 `SourceErrorKind`/`ChallengeKind` 的 `match` 必须穷尽（禁止 `_ =>` 兜底）；UI 不新增硬编码源错误文案，统一引用 `user_message`。
 - 真实源接入准备（XY-PLAN-008 P1/P2，2026-12-25）：Core 新增 `SourceCancel`（`new/cancel/is_cancelled/on_cancel/child`，父取消向子传播、子不反传）、`SourceRequestContext { cancel, timeout_ms }`、`SourceErrorKind { Network, Timeout, Parse, Rule, Script, Cancelled, Unsupported, Platform }`、`SourceFailure { kind, stage, field, rule, source_key, source_name, request, message, retryable, timed_out, response_snippet }`（snippet 按字符截断 ≤2048）、`SearchBooksResult` 与 `ReadingError::SourceFailed { failure }`；Data 新增 `DataError::SourceFailure(SourceFailure)` 并保留 `Source(String)`，`into_reading_error`/`ChapterContentService` 保留 `SourceFailed`（`Storage` 仍映射 `Storage`，`Source(String)`/`Blob(String)` 仍为 `ContentUnavailable`）；Platform `source_bridge/` 以 `LegacySourceDiscovery` 实现 `BookDiscoveryPort`、以 `LegacyChapterSource` 实现 `ChapterSourceAdapter`（P2 首期无 JS；P2b 起生产路径注入 `QuickJsEvaluator`，3s/64MB、每任务隔离 Runtime，`@js:` 搜索 URL/字段/正文可执行，JS 异常统一映射 `Script`，取消可中断规则钩子内脚本；`fixture://` 与非文本书源不接管；`DataError::SourceFailure` 失败不写缓存；`stage` 新增 `resolve`）；依赖收紧：`apps/reader-slice` 不再直接依赖 `xy-reader-data`，改用 `xy-reader-host::{ChapterSourceAdapter, DataError}` 重导出；Host 双轨路由与 UI 部分失败提示留 P3；
 - VS-21 词典查词：Data 内部窄端口 `DictionaryRuleExecutor::execute(&DictRule, &str) -> Result<Option<DictionaryMatch>, String>` 由 `DefaultDictionaryRepository` 注入（Host 用 `FixtureDictionaryExecutor`），不触碰规则仓储 CRUD；`DictionaryFeature` 将 `RuleFailed` 格式化为「没有规则命中，且至少一条启用规则执行失败。\n· {rule_name}：{message}」，不暴露内部调试结构；复用 `dict_rules`、无新表/迁移；查词不改阅读进度/书签/缓存（Host `t_vs21_dictionary` 2 项与 Data 9 项、Core 4 项、Feature 4 项锁定）；
-- Feature 之间禁止横向依赖；UI 只调用 Host/Feature 暴露的状态与命令，不直接访问 Repository、SQLite 或网络；
+- Feature 之间禁止横向依赖；UI 只调用 `xy-reader-app` 暴露的状态与命令（`ReaderSliceHost`/Feature 门面），不直接访问 Repository、SQLite 或网络；
 - 一个业务命令对应一个原子操作：换源/本地导入/加书架等“书+目录+进度+书签+映射”组合写入须在同一事务完成；
 - 新增端口或用例时须同步本表、`XY-ARCH-005` §4.2、`XY-SPEC-007` §6，并在 `XY-IMPL-*` 记录测试证据。
 
-### 2.13 新基线 UI 契约（`xy-reader-feature` / `xy-reader-host` ↔ 平台 UI 壳）
+### 2.13 新基线 UI 契约（`xy-reader-app` ↔ 平台 UI 壳；原 `xy-reader-feature`/`xy-reader-host`）
 
-> 本节规定新基线共享层与平台 UI 壳之间的 **UI 无关契约**，不是 Slint/Compose/SwiftUI 控件接口。`XY-ARCH-008 v1.0` 是架构依据；`XY-ARCH-007 v1.2` 是目录依据；`XY-DESIGN-003 v0.4` / `XY-DESIGN-005 v1.0` 是页面与自适应设计依据。已有 Feature 状态/命令以现有实现为准；本节中 `RouteDescriptor` 为按需落地的规划契约，切片需要跨页面导航时再引入。
+> 本节规定新基线共享层与平台 UI 壳之间的 **UI 无关契约**，不是 Slint/Compose/SwiftUI 控件接口。`XY-ARCH-008 v1.0` 是架构依据；`XY-ARCH-007 v1.2` 是目录依据；`XY-DESIGN-003 v0.4` / `XY-DESIGN-005 v1.0` 是页面与自适应设计依据。**M5-2 名称映射（2026-12-26，`XY-IMPL-038`）**：`xy-reader-feature`/`xy-reader-host` 已合并入 `xy-reader-app`（应用层公开快照/命令/错误），下文契约归属中的 Feature/Host 称呼均对应 `xy-reader-app` 内相应模块；不改变 UI 契约语义、页面、路由与交互。已有 Feature 状态/命令以现有实现为准；本节中 `RouteDescriptor` 为按需落地的规划契约，切片需要跨页面导航时再引入。
 
 #### 2.13.1 共享层允许暴露
 
 | 契约 | 归属 | 规则 |
 |---|---|---|
-| 页面业务快照 `XxxState` / 读模型 | `xy-reader-feature` | 只读；包含业务数据、状态枚举、业务错误信息；不得含 Slint/窗口/控件/颜色/尺寸类型 |
-| 命令/查询方法 | `xy-reader-feature` / `xy-reader-host` | 返回 `Result`、业务结果或快照；UI 只通过 Host/Feature 调用，禁止访问裸 store/Repository |
-| 结构化业务错误 | `xy-reader-feature` / `xy-reader-core` 错误类型 | 共享层只给错误事实；Toast/Snackbar/弹窗文案由平台 Binder 映射 |
-| 语义路由描述 `RouteDescriptor` | 共享 Feature（按需） | 只表达“去哪个业务目标”，不含路由栈、页面实例、窗口或控件类型；由平台 Shell 消费 |
+| 页面业务快照 `XxxState` / 读模型 | `xy-reader-app`（原 `xy-reader-feature`） | 只读；包含业务数据、状态枚举、业务错误信息；不得含 Slint/窗口/控件/颜色/尺寸类型 |
+| 命令/查询方法 | `xy-reader-app`（原 `xy-reader-feature` / `xy-reader-host`） | 返回 `Result`、业务结果或快照；UI 只通过 `ReaderSliceHost`/Feature 门面调用，禁止访问裸 store/Repository |
+| 结构化业务错误 | `xy-reader-app`（原 `xy-reader-feature` / `xy-reader-core` 错误类型） | 共享层只给错误事实；Toast/Snackbar/弹窗文案由平台 Binder 映射 |
+| 语义路由描述 `RouteDescriptor` | 共享应用层 `xy-reader-app`（按需） | 只表达“去哪个业务目标”，不含路由栈、页面实例、窗口或控件类型；由平台 Shell 消费 |
 
 #### 2.13.2 规划接口：`RouteDescriptor`
 
@@ -672,3 +672,4 @@ pub enum XyError {
 | 2026-12-25 | v1.4（补充） | 真实源接入准备 P1/P2 契约同步：§2.12 更新 `BookDiscoveryPort` 带 `SourceRequestContext`/`SearchBooksResult`/`source_key`/`toc_url`/options 契约，登记 `SourceCancel`/`SourceFailure`/`SourceErrorKind`/`ReadingError::SourceFailed`/`DataError::SourceFailure`、Platform `LegacySourceDiscovery`/`LegacyChapterSource` 与 `apps/reader-slice` 依赖收紧；P2b/P3 未开始 |
 | 2026-12-25 | v1.4（补充） | 真实源接入准备 P2b 契约同步：§2.12 更新 Platform `source_bridge` 生产路径注入 `QuickJsEvaluator`（3s/64MB、每任务隔离 Runtime、`@js:` 全阶段执行、异常→`Script`、取消中断规则钩子内 JS、外层超时/取消优先）；依赖 allowlist 增加 `xy-js`；Host/UI 接线仍留 P3 |
 | 2026-12-25 | v1.5（引擎切片 E1） | 冲4：§2.12 增“引擎切片错误与失败契约”——`SourceErrorKind` 10 类（新增 `Challenge`/`RateLimited`）、`SourceFailure.user_message`（UI 文案单一来源）、`ChallengeKind`、重试口径（`Challenge` 不重试不计源失败、`RateLimited` 可退避计失败、传输层连接重置仍 `Network`）、穷尽 `match` 与 UI 不硬编码文案；冲7：§7 待定项指向 `XY-ADR-0012` 实施时点；关联文档升版；v1.4 移入归档区 |
+| 2026-12-26 | v1.5（补充） | M5-2 应用层合并契约同步（`XY-IMPL-038`）：§2.12 标题与载体注记更新为 `crates/xy-reader-app`（原 `xy-reader-core` 剩余用例 + `xy-reader-feature` + `xy-reader-host` 合并，默认依赖仅 `xy-reader-model`；`data/platform` 依赖 model 端口；组合根归壳层 `apps/reader-slice/src/composition/` 经 `ReaderAppParts` 注入）；同步“分层与调用约束”中的 Core/Data/Host 职责与 UI 调用边界；§2.13 标题、映射注记与归属表改为 `xy-reader-app`；端口/用例/UI 契约语义不变，不改 UI 原则/页面/路由 |
