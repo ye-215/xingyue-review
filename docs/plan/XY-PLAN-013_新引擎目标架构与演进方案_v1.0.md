@@ -4,7 +4,7 @@
 |---|---|
 | 编号 / 版本 | XY-PLAN-013 v1.0（2026-12-25 补充 3：按 Legado-with-MD3 开发文档校订规则语法与 1.0 兼容边界，衔接 `XY-PLAN-014`） |
 | 日期 | 2026-12-25 |
-| 状态 | **已立项（2026-12-25，`XY-ADR-0012`）· 设计冻结 · 按 `XY-PLAN-014` 实施中（E0、E1、E2、E3、E4 已完成，待用户确认进入 E5）**：架构方向、命名空间、迁移顺序以本文为准；1.0 前只执行 M0–M4 子集（E1–E5），M5 后置；§9 Spike 的 E1 必做项（S-1/S-2）、E2 项（S-3/S-4）与 E4 项 S-5a 已完成并回填，其余项按 `XY-PLAN-014` 时点；不占 VS 编号 |
+| 状态 | **已立项（2026-12-25，`XY-ADR-0012`）· 设计冻结 · 按 `XY-PLAN-014` 实施中（E0–E5 已完成，待用户确认进入 E6）**：架构方向、命名空间、迁移顺序以本文为准；1.0 前只执行 M0–M4 子集（E1–E5），M5 后置；§9 Spike 的 E1 必做项（S-1/S-2）、E2 项（S-3/S-4）与 E4 项 S-5a 已完成并回填，其余项按 `XY-PLAN-014` 时点；不占 VS 编号 |
 | 性质 | 目标架构建议稿。按用户明确指示"暂时不要管原来的约束"，在放开现行五 crate、`XY-ARCH-007`、`XY-ENG-002` 约束后重新设计的引擎目标蓝图，作为后续正式立项与规范修订的依据 |
 | 记录依据 | 用户 2026-12-25 指示"就按这个记入文档"；此前四轮架构审查 + 一轮同类项目对比检查的收敛结论；参考项目源码核对（`legado-with-MD3`、`legado-rust-engine 0.1.0`、`TRNovel`、`LNReader`、`AnyReader`、`Reader-Rust`、`So Novel`） |
 | 事实口径 | 兼容语料 `corpus/private/unique.json`（4458 条去重书源）与 `docs/compat/corpus/20261222-200/scan.json`，2026-12-25 复核；语料统计为静态初筛，最终以 S2 执行结果为准（`scan.md` 口径声明） |
@@ -255,9 +255,9 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 | JS 单次调用开销 | 简单 `@js:` 规则 µs/次 | E3 实测（每 job 新 Context+prelude，含 2KB 字符串/正则与 `java.md5Encode` 的典型 job，非空调用）：1 worker avg **2.13 ms**/p50 2.02 ms（469 ops/s）、4 worker **861.8 ops/s**（avg 4.52 ms、p95 8.31 ms）、6 worker **873.9 ops/s**（avg 6.73 ms、p95 11.94 ms）；ajax 本地回环 4 worker **1012.4 ops/s**（p95 6.34 ms）、6 worker **1066.6 ops/s**（p95 9.43 ms）；证据 `docs/test/evidence/engine-slice/e3/`（`XY-IMPL-035`） | 微基准 + 1000 job 压测（release） |
 | HTTP 回环（H2+br） | 本地回环 1000 请求（8 并发）延迟/吞吐 | E4 实测（`xy-reader-net`，`reqwest 0.12` + tokio，真实 `NetClient::fetch`；2645 B HTML→Brotli 183 B）：h2c prior-knowledge + Brotli `12117.6 ops/s`、avg 0.358 ms、p50 0.305、p95 0.523、p99 0.825 ms（max 40.44 ms 首批抖动）；HTTP/1.1 identity 基线 `15172.1 ops/s`、avg 0.500、p50 0.456、p95 0.950、p99 1.516 ms；短测仅量级证据，h2c 用于隔离 TLS 证书变量（不代表真实外网 TLS ALPN 性能）；证据 `docs/test/evidence/engine-slice/e4/s5a_http_bench_20261225.{md,json}`（`XY-IMPL-036`） | 回环压测 50 预热 + 8×125（release） |
 | Context 创建开销 | `Context::full` µs/次 | S-2 实测 **91.8 µs/job**；E3 维持 D3（每 job 新 Context），Context 隔离/put-get 不泄漏测试通过；E3 压测显示 1→4 worker 吞吐 1.84×、4→6 无显著收益（每 job 初始化成本主导，非 I/O 满负载），见 `XY-IMPL-035` | 微基准（S-2）+ `xy-reader-js` 压测 |
-| 20 源并发搜索 | P50/P95、成功率、取消响应 | 基线待测 | 本地回环 + 真实站点子集（S-7） |
+| 20 源并发搜索 | P50/P95、成功率、取消响应 | E5 子集（`xy-reader-source`，进程内模拟网络，2 核 release）：20 源（含 1 个 `java.ajax` 源）20/20 成功、3 流式批次、P50 **53 ms**、P95 **85 ms**、max 99 ms、wall 117 ms；21 次 HTTP 与 host 门计数一致、阻塞池峰值 4；CPU 池饱和（20 源×100 书×4 字段=8000 次抽取）1 worker P50 140/P95 178/wall 185 ms、4 workers P50 122/P95 164/wall 170 ms，均 2000 条/0 失败；运行中取消（慢请求 300 ms）取消后响应 **0 ms**、批次 30 ms 返回 `Cancelled`；证据 `docs/test/evidence/engine-slice/e5/s7_source_bench_20261225.{md,json}`（`XY-IMPL-037`）；E1 无 20 源旧引擎基线，不作跨引擎数值断言 | 本地回环模拟传输（非真实外网）；真实站点/Windows/Android 与完整 S-7 留 R-2 |
 | 启动到可交互 | ms | 基线待测 | 冷启动测量 |
-| 内存峰值 | JS Runtime RSS、CPU 池并发时 RSS、Android 档位 | E3 近似（进程级 VmRSS，含测试程序/分配器保留，非精确分摊）：纯 JS 1/4/6 worker 每轮 1000 job 后较 before +3.3/+6.2/+8.5 MB；ajax 回环 4 worker +6.8 MB（6 worker 进程 RSS 12.4 MB，含前轮残留）；E4 HTTP 回环 h2c+br 4.36→4.98 MB、h1 identity 5.23→5.86 MB（每场景 +0.63 MB，进程级近似）；Android 真机与 CPU 池并发 RSS 基线待测 | 监控 + 真机；E3/E4 证据 `docs/test/evidence/engine-slice/{e3,e4}/` |
+| 内存峰值 | JS Runtime RSS、CPU 池并发时 RSS、Android 档位 | E3 近似（进程级 VmRSS，含测试程序/分配器保留，非精确分摊）：纯 JS 1/4/6 worker 每轮 1000 job 后较 before +3.3/+6.2/+8.5 MB；ajax 回环 4 worker +6.8 MB（6 worker 进程 RSS 12.4 MB，含前轮残留）；E4 HTTP 回环 h2c+br 4.36→4.98 MB、h1 identity 5.23→5.86 MB（每场景 +0.63 MB，进程级近似）；E5 20 源搜索 VmRSS 3.84→9.88 MB（+6.04 MB），CPU 饱和后 14.38 MB（进程级近似，含惰性线程/分配器保留）；Android 真机 RSS 基线待测 | 监控 + 真机；E3/E4 证据 `docs/test/evidence/engine-slice/{e3,e4}/` |
 | 翻页/滚动帧时间 | ms | 基线待测 | Android profiler / 桌面 |
 
 - **发布配置**：默认 `opt-level=3, lto="thin", codegen-units=16`；发布 `lto="fat", codegen-units=1, strip="symbols"`。**`panic=abort` 暂不开启**，直到规则/JS 隔离策略确定（若靠 `catch_unwind` 隔离，abort 会让一次 panic 杀进程）；桌面可评估 jemalloc，Android 用系统分配器。
@@ -338,7 +338,7 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 | S-4 | DOM/选择器/XPath：`scraper` 预编译 + 伪类 lowering；`sxd_xpath`（转 DOM 后）vs libxml2（桌面） | 1MB 页面基准 + 语料 `@xpath:`/`//` 规则统计与准确性对比 | 给出 XPath 路线最终结论（维持简化子集 / 转 DOM / 桌面 libxml2）与性能数据 | 对比报告 + 决策 | ✅ 完成（E2，`docs/plan/spike-reports/S-4.md`；**维持 D2 简化子集**，不引入完整 XPath 依赖；语料 67 条 XPath 规则触达；结论已回填 `XY-SPEC-005 §3.4`） |
 | S-5 | 异步 reqwest（H2 + br）行为与性能；`wreq 0.16.5` 在 Windows 构建（MSRV 1.98、btls）；Android 交叉构建是否可行 | 最小 demo 构建 + 本地回环测试 | 默认栈无回归；`wreq` 只在桌面可选 feature 可构建（否则明确不启用）；记录工具链版本要求 | 构建与基准记录 | 🟡 部分完成：**S-5a** 默认栈已验（E4 本地回环 h2c+br，`docs/test/evidence/engine-slice/e4/`）；**S-5b** `wreq`/Windows/Android 交叉后置未做 |
 | S-6 | Windows WebView2 STA 线程隐藏验证/回注；Android WebView 主线程限制与前台验证回注 | Windows 实机；Android 真机（应用内 WebView） | 能回注 clearance 并让主客户端请求成功；失败有明确降级（返回 `Challenge`） | 平台验证记录 | 待做 |
-| S-7 | 端到端基准：启动、20 源并发搜索 P50/P95、含 ajax 源、RSS/CPU、翻页帧时间 | 本地回环 + 真实站点子集；监控脚本 | 产出基线数字（写入 §6 指标表），并确认无死锁/无线程饥饿 | 基准报告 | 待做 |
+| S-7 | 端到端基准：启动、20 源并发搜索 P50/P95、含 ajax 源、RSS/CPU、翻页帧时间 | 本地回环 + 真实站点子集；监控脚本 | 产出基线数字（写入 §6 指标表），并确认无死锁/无线程饥饿 | 基准报告 | 🟡 部分完成：**E5 子集**（20 源 P50 53/P95 85 ms、含 ajax、CPU 池 1/4 worker、取消 0 ms、RSS 近似）见 `docs/test/evidence/engine-slice/e5/` 与 `XY-IMPL-037`；真实站点/Windows/Android、启动与翻页帧时间待 R-2 |
 
 **Spike 统一要求**：每项均须留下可复现命令/夹具/原始输出；结论若与 D1–D4 或 §5 任一规则冲突，先修订本文（升 v1.1）再进入实施。
 
@@ -413,6 +413,7 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
   - [ ] 代码检查：tokio worker 内无阻塞调用（`grep`/clippy/审查），无 `block_on` 出现在 async 上下文；
   - [ ] 基准：本地回环 + 真实子集的延迟/吞吐写入 §6。
 - **1.0 切片 E4 进展（2026-12-25）**：`xy-reader-net` 与 Host 切换、S-5a 已完成，对应本 M3 的默认栈子集；真实子集基准与 S-5b（`wreq`/Windows/Android）后置，见 `XY-IMPL-036` 与 `XY-PLAN-014 §5 E4`。
+- **1.0 切片 E5 进展（2026-12-25）**：`xy-reader-source`、Host `EngineBackend::Native` 默认切换与 `Legacy` 回退、R-1/E5 回归与 S-7 子集已完成，对应本 M4 的 1.0 子集；旧 `source_bridge` 与旧四件保留，详见 `XY-IMPL-037`。
 - **退出**：全部核查通过；`wreq` 不默认启用（S-5 通过且仅桌面 feature）。
 - **回退**：旧 `xy-net` 保留，经端口切换。
 
@@ -461,7 +462,7 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 
 ### 11.1 1.0 前引擎切片的启动口径（2026-12-25 补充 2，衔接 `XY-PLAN-014`）
 
-**启动状态（2026-12-25）**：用户已确认启动 1.0 前引擎切片（`XY-PLAN-014` E0、E1、E2、E3、E4 已完成，待用户确认进入 E5），本节口径生效。
+**启动状态（2026-12-25）**：用户已确认启动 1.0 前引擎切片（`XY-PLAN-014` E0–E5 已完成，待用户确认进入 E6），本节口径生效。
 
 用户决定在 1.0 前以"旧壳 + 新引擎内核"的最小切片方式逐步改造（阅读/发现/书源为主，TTS/备份等 1.0 后）。`XY-PLAN-014` 是该切片的执行计划；本节只定启动口径与对全文的例外，不改变 D1–D4 与目标架构。
 
@@ -608,7 +609,7 @@ D1–D4，见 §1.1。
 | 9 | UI 异步化：`XY-IMPL-031` 首切片（4 线程、队列各 256、16ms `Timer`、8 代次槽）+ `XY-IMPL-032`（Reader 路径迁出、`RequestGenerations` 增至 9 槽含 `reader_load`）；现行基线 172/310/18 | 读取 `docs/engineering/XY-IMPL-031_*.md`、`XY-IMPL-032_*.md` 与 `00-项目文档总索引` 快照 | 一致（2026-12-25 复核） |
 | 10 | 引用文档路径存在性（§12 列出的 `XY-ARCH-*`、`XY-SPEC-*`、`XY-ENG-*`、`XY-COMPAT-001`、`XY-PLAN-011/012/014`、`XY-IMPL-031/032`） | 交付前脚本逐一检查文件存在 | 一致（`XY-ADR-0012/0013/0014` 为待新建项，其余文档均存在） |
 | 11 | 索引与 README 登记：首版 `00-项目文档总索引.md` 升 v4.44 并加本文行、`README.md` 文档表加本文行；补充 1 后索引升 v4.45、两处同步"补充 1 / §12.2"说明与核查项数；补充 2 后索引升 v4.47（加 `XY-PLAN-014` 行与 013 补充 2 状态）、README 升 v4.47 同步 | 修改后脚本检查链接可解析、版本号与表格列数一致 | 一致（v4.47；五份文件表格 0 处列数不一致） |
-| 12 | 本文不含未验证的性能数字（§6 全部"基线待测"，不写"降一个量级"类断言） | 人工通读 + grep 检查 | 一致 |
+| 12 | 本文性能数字均来自 E2/E3/E4/E5 实测证据，未验证项保持"待测/后置"，不写"降一个量级"类断言 | 人工通读 + grep 检查 | 一致（§6 已回填 E2/E3/E4/E5；启动/翻页帧时间/Android RSS/真实站点仍标待测或后置） |
 | 13 | 与旧约束的冲突已声明（`XY-ARCH-007` 五 crate、`XY-ENG-002` allowlist、`XY-PLAN-011` 并行风险） | 人工核查 §12 | 一致（补充 1 后扩展为 §12.2 条款级对照 24 条） |
 | 14 | 平台事实：`sxd_document::parser::parse` 是 XML 严格解析器，不能保证处理任意 HTML（`reader-rust` 直接对其 `parse(html)`） | 读取 `reader-rust/src/parser/html.rs` | 一致 |
 | 15 | §12.2 条款级对照：20 份现行文档（6 份 `XY-ARCH-*`、`XY-DESIGN-005/006`、4 份 `XY-SPEC-*`、`XY-COMPAT-001`、`XY-ENG-001/002`、`XY-ADR-0008/0010/0011`、`XY-PLAN-011`、`XY-IMPL-031`；`XY-IMPL-032` 后补核对 缺5）的行号、原文口径与判定（冲 7 / 张 4 / 缺 5 / 名 4 / 合 4） | 逐文件 `grep`/`Read` 原文并核对代码（`source_failure.rs` 8 变体、`import_adapter.rs` 的 `int_field`、迁移 `0001` 第 26 行 `INTEGER`、迁移 `0005` 第 20 行 `TEXT`） | 一致；`XY-ARCH-005`、`XY-ARCH-008`、`XY-DESIGN-005/006`、`XY-ADR-0008` 已补入 §12 主表 |
@@ -635,3 +636,4 @@ D1–D4，见 §1.1。
 | v1.0（补充 3） | 2026-12-25 | 按 `Legado-with-MD3` 开发文档校订规则口径：§5.1 第 1 条移除 `@@` 顶层分隔符并明确 `@@` 为 `{{}}` 模板默认规则标志、`%%` 为交替取值（不得 lowering 为 `Alt`/`Concat`）；§5.1 补静态校验上下文、Java 正则矩阵、XPath S-4 边界与 MD3 对照口径；§7 补第 4/5 条未知/不支持字段与 URL options 边界；§11.1 启动状态同步 E1 完成并补 MD3 文档对照条款；§14 增核查项 19（门槛 18→19）；不改 D1–D4、架构与 C2 范围 |
 | v1.0（E3 完成同步） | 2026-12-25 | E3 完成：新建 `xy-reader-js`（`rquickjs 0.13`、每线程 Runtime/每 job Context、默认 4/clamp 1–6、3s/64MB 与重建、`HttpFetcher`/`CookieStore`/`RuleBridge` 端口；Host 过渡适配 `SharedCookieStore`/`LegacyHttpFetcher`/`HostRuleBridge`）；§6 回填 JS 单次调用/Context/RSS 实测（1/4/6 worker 各 1000 job、ajax 回环 4/6 worker 各 1000 job，证据 `docs/test/evidence/engine-slice/e3/`）；API 对照 92 项（77 支持/15 登记不支持）；根 367 / 切片 18 / 门禁通过；详见 `XY-IMPL-035`，等待用户确认进入 E4 |
 | v1.0（E4 完成同步） | 2026-12-25 | E4 完成：`xy-reader-net`（异步 reqwest H2+br、内存 Cookie、限流解析、挑战三分类、重试退避、`HttpFetcher` 同步端口）与 Host 切换；§6 回填 HTTP 回环基准与 RSS 近似、§9 S-5 改为部分完成（S-5a 默认栈已验，S-5b 后置）、§11.1 同步 E4 完成待确认 E5；详见 `XY-IMPL-036` 与证据 `docs/test/evidence/engine-slice/e4/` |
+| v1.0（E5 完成同步） | 2026-12-25 | E5 完成：`xy-reader-source` 与 Host Native 默认切换、Legacy 回退、R-1/E5 回归与 S-7 子集；§6 回填 20 源并发/取消/内存与 Host 耗时口径，§9 S-7 改 🟡 部分完成（E5 子集已验，真实站点/启动/翻页帧待 R-2），§10.2 增 E5 进展，§11.1 同步 E5 完成待确认 E6；详见 `XY-IMPL-037` 与证据 `docs/test/evidence/engine-slice/e5/` |

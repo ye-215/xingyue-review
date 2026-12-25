@@ -69,7 +69,8 @@ xy-reader-model    ──▶ 无内部依赖（零 I/O；纯模型/错误/ports�
 xy-reader-rule     ──▶ xy-reader-model
 xy-reader-js       ──▶ xy-reader-model（经端口使用 HttpFetcher/CookieStore/RuleBridge；过渡适配只在 xy-reader-host）
 xy-reader-net      ──▶ xy-reader-model
-xy-reader-source   ──▶ xy-reader-model + xy-reader-rule + xy-reader-js + xy-reader-net
+xy-reader-source   ──▶ xy-reader-model + xy-reader-rule（网络/JS/缓存经 HttpFetcher/JsEvaluator/SourceCache 端口注入；dev-dependencies 含 xy-reader-js 仅测试）
+Host 过渡装配（E5）──▶ xy-reader-source + regex（host 内部 EngineBackend；旧 source_bridge 原样保留）
 （新引擎五 crate 不依赖任何旧 xy-*；旧 xy-* 边只允许出现在 xy-reader-platform / xy-reader-host 过渡层）
 ```
 
@@ -115,7 +116,7 @@ xy-reader-source   ──▶ xy-reader-model + xy-reader-rule + xy-reader-js + x
 
 | 依赖 | 允许范围 | 用途 | 到期 / 复审条件 |
 |---|---|---|---|
-| `tokio` | `xy-reader-net`、`xy-reader-js`（JS 线程内 current-thread）、`xy-reader-source`（调度） | 异步 I/O 与调度、`java.ajax` 桥接；**E4 生效**：`xy-reader-net` 的 `NetClient` 与 `NetHttpFetcher` 专用工作线程 2-worker runtime | E4 已生效；E5 复审调度复用；1.0 后随 M5 复核（`XY-PLAN-013 §5.5`） |
+| `tokio` | `xy-reader-net`、`xy-reader-js`（JS 线程内 current-thread）、`xy-reader-source`（调度/`SyncSource`/请求门） | 异步 I/O 与调度、`java.ajax` 桥接；**E4 生效**：`xy-reader-net` 的 `NetClient` 与 `NetHttpFetcher` 专用工作线程 2-worker runtime；**E5 生效**：`xy-reader-source` 用 tokio rt/sync/time/macros 调度五段管线与合批收集器，阻塞 `HttpFetcher` 经自建共享 `CpuPool` 执行（不在 tokio 线程内阻塞） | E5 已复审并生效；1.0 后随 M5 复核（`XY-PLAN-013 §5.5`） |
 | `rquickjs = 0.13` | `xy-reader-js` | JS 运行时（`XY-ADR-0013`；S-1 验证升级） | E3 已生效；旧 `xy-js` 为消除同进程双版本 C 符号冲突同步升 0.13（`XY-IMPL-035`）；E4/E5 复审，1.0 后保留 |
 | `reqwest = 0.12`（`default-features = false`，features `rustls-tls`、`http2`、`brotli`、`gzip`） | `xy-reader-net` | 异步 HTTP 客户端（`XY-PLAN-013 §5.4`）；E4 生效 + S-5a 本地回环 h2c/br 已验 | E4 已生效；不含 `wreq`/平台 WebView（L1/L2 1.0 后）；S-5b 后置 |
 | `fancy-regex = 0.16` | `xy-reader-rule`（正则第二档：lookaround/反向引用；`DEFAULT_FANCY_BACKTRACK_LIMIT=1_000_000`） | E2 S-3 已采用（1 条 lookahead 差异归 `legacy_bug`，lookaround 按规格支持） | E2 后保留；E5/1.0 后按 S-3/S-7 复核，若移除须先给替代回溯预算方案 |
@@ -123,10 +124,11 @@ xy-reader-source   ──▶ xy-reader-model + xy-reader-rule + xy-reader-js + x
 | `url = 2` | `xy-reader-rule`（相对 URL 解析 `resolve_url`）、`xy-reader-js`（`to_url`/base_url 解析）、`xy-reader-net`（重定向 Location join/origin 判定，E4 生效） | 规则抽取字段、JS 宿主 URL 归一化与网络 URL 解析 | E2 基线保留；E3 扩至 `xy-reader-js`；E4 扩至 `xy-reader-net`（版本一致 2.5.9）；E5 复核 |
 | `zip = 2.6.1`、`sevenz-rust = 0.6.1` | `xy-reader-js`（`host/archive.rs`、`dispatch_io.rs`） | 旧宿主 ZIP/7z 解压与 `getZip*/get7z*` 兼容（单条目上限/解压总上限保留）；不引入 RAR | E3 生效；E5/1.0 后按安全与维护状态复审（RAR 仍登记不支持） |
 | 编码/摘要/对称加密组：`sha1 0.10`、`sha2 0.10`、`md-5 0.10`、`hmac 0.12`、`aes 0.8`、`des 0.8`、`cbc 0.1`、`base64 0.22`、`hex 0.4`、`encoding_rs 0.8` | 摘要/HMAC/加密/Base64/Hex 仅 `xy-reader-js`；`encoding_rs 0.8` 扩至 `xy-reader-net`（响应字符集 header/meta/hint 解码，GB18030 兜底，E4 生效） | 旧宿主 `java.*` 摘要/HMAC/AES/DES/3DES/Base64/Hex/字符集兼容；网络响应解码 | E3 生效；E4 扩 `encoding_rs` 至 `xy-reader-net`；E5/1.0 后按漏洞公告与旧引擎对等性复审 |
-| `chrono 0.4`、`uuid 1`、`regex 1` | `xy-reader-js` | `timeFormat/timeFormatUTC`、`randomUUID`、prelude/归档文本辅助 | E3 生效；E5 复核与 `xy-reader-rule` 共用 `regex` 版本 |
+| `chrono 0.4`、`uuid 1`、`regex 1` | `xy-reader-js`、`xy-reader-rule`、`xy-reader-source`（`regex` 用于 clean/替换与 URL 处理）、`xy-reader-host`（E5 原生适配 `bookUrlPattern`） | `timeFormat/timeFormatUTC`、`randomUUID`、prelude/归档文本辅助、规则正则/正文替换/宿主发现匹配 | E3 生效；E5 复核：`regex` 扩至 source 与 host；`chrono`/`uuid` 仍在 js；1.0 后复审 |
+| `serde 1`、`serde_json 1` | `xy-reader-model`/`xy-reader-rule`/`xy-reader-js`/`xy-reader-net`/`xy-reader-source`（模型与规则 JSON） | 模型序列化、Legado 规则/source JSON、JS 绑定与配置；无 I/O/平台依赖 | E2–E5 沿用；1.0 后随 M5 复核 |
 | `httpdate = 1` | `xy-reader-net`（`src/transport.rs`） | `Retry-After` HTTP-date 解析（429 限流退避输入） | E4 生效；E5 调度器/1.0 后随 net 复审 |
 | 仅测试依赖：`h2 0.4`、`http 1`、`bytes 1`、`brotli 9` | `xy-reader-net` 的 `[dev-dependencies]`（`examples/s5_http_bench.rs` 与测试支持） | S-5a 本地 h2c prior-knowledge + Brotli 基准服务器；不进入生产依赖、不引入 `wreq`/WebView/平台浏览器 | E4 生效；仅基准/测试使用，随 E4 证据保留 |
-| CPU 池依赖（如 `rayon`，若 E5 采用） | `xy-reader-source` | 解析/规则抽取专用池 | E5 前按实测决定并补充到期日 |
+| CPU 池依赖 | 无新增外部 crate（未采用 `rayon`） | `xy-reader-source` 自建有界 `CpuPool`（`src/cpu.rs`）与共享阻塞池（`src/blocking.rs`，OS 线程 cores×2 clamp 4..16） | E5 已按实测决定不引入 `rayon`；1.0 后随 M5 复审 |
 
 > 旧 `xy-*` 边只降不升；上表新依赖每项带用途与复审/到期条件，过期自动失败（§7 第 4 条）。新引擎五 crate 之间的边见 §2.1 依赖矩阵，由 `tools/engine_gate.py` 检查。
 
@@ -227,7 +229,7 @@ cargo build
 cargo test
 ```
 
-- 根 workspace 当前基线（`XY-PLAN-008` P4 完成，2026-12-25）：**309 项**测试（新基线五 crate **171**：Core 32 / Data 16 / Platform 30 / Feature 10 / Host 83；旧 crate 与 spikes 其余）；改动后以实际输出为准，不在文档里写死未来数字；
+- 根 workspace 当前基线（`XY-PLAN-014` E5 完成，2026-12-25）：**419 项**测试（E4 基线 402 + E5 新增：`xy-reader-source` 14 + Host `e5_native_source_host` 3 = +17；新基线五 crate 172 保持，旧 crate 与 spikes 其余）；改动后以实际输出为准，不在文档里写死未来数字；
 - `apps/reader-slice` 当前构建零告警、**16 项**单测通过；`python3 tools/ui_gate.py` 通过（`app.slint=686`，上限 760；含仅 `theme.slint` 可定义硬编码颜色/字号的规则 6，`errors=0 warnings=0`）；
 - 架构门禁脚本落地后追加：`cargo run -p xy-arch-gate -- --workspace .`（示例名称，实际以工具落地为准）；
 - CI 必须保留命令输出与失败项；本地通过不等于已由 CI 验证。
@@ -302,3 +304,4 @@ cargo test
 | v1.1（E1 文档闸门） | 2026-12-25 | 冲2（§5 阈值统一为“新引擎 5 crate 新文件 ≤400 行门禁 / 存量五 crate 300 宜拆 600 评审”，与 `XY-ARCH-007 v1.3` 同一句口径）、冲6（§2.1 增 1.0 前引擎五 crate 依赖矩阵；§2.2 旧 `xy-*` 边退出条件由 `XY-PLAN-011` 改为 `XY-PLAN-013` M5 / 1.0 前保留；新增 `tokio`/`rquickjs 0.13`/`reqwest http2+brotli`/`fancy_regex`/CPU 池依赖 allowlist，各带用途与复审条件；§2.3 登记 `tools/engine_gate.py` 已落地）、§8 阶段 1 增引擎门禁接入；v1.0 移入归档区 |
 | v1.1（E3 依赖复核） | 2026-12-25 | 按 `XY-IMPL-035` 复核新引擎依赖：`rquickjs 0.13` E3 生效并记录旧 `xy-js` 同步升 0.13 消除双版本 C 符号冲突；`scraper 0.24`/`url 2` 允许范围扩至 `xy-reader-js`（Jsoup 文本/URL 解析）；新增 `zip 2.6.1`/`sevenz-rust 0.6.1`、编码/摘要/对称加密 crate 组、`chrono`/`uuid`/`regex` allowlist（均仅 `xy-reader-js`，含用途与 E5/1.0 后复审条件）；AES 旧别名本地 ECB 宏在 crate 内实现，无新增外部 ECB crate |
 | v1.1（E4 依赖复核） | 2026-12-25 | 按 `XY-IMPL-036` 复核新引擎依赖：`tokio`/`reqwest 0.12`（`default-features=false`，`rustls-tls`/`http2`/`brotli`/`gzip`）E4 生效；`url 2`、`encoding_rs 0.8` 允许范围扩至 `xy-reader-net`；新增 `httpdate 1`（仅 net，Retry-After HTTP-date）；登记仅测试依赖 `h2 0.4`/`http 1`/`bytes 1`/`brotli 9`（仅 net dev-dependencies，S-5a 回环基准）；确认未引入 `wreq`/WebView/平台浏览器 |
+| v1.1（E5 依赖复核） | 2026-12-25 | 按 `XY-IMPL-037` 复核新引擎依赖：`xy-reader-source` 实际仅依赖 `xy-reader-model`+`xy-reader-rule` + `tokio`/`serde`/`serde_json`/`regex`（dev 依赖 `xy-reader-js` 仅测试）；网络/JS/缓存经端口注入，不直接依赖 net；Host 过渡装配新增 `xy-reader-source` + `regex`；`regex` allowlist 扩至 source/host，补 `serde/serde_json` 行；CPU 池采用自建有界 `CpuPool`，未引入 `rayon`；`engine_gate.py` source 允许内部依赖同步为 `model+rule`（dev 允许 `js`）；§6 基线更新为根 419 / 切片 18 / `app.slint=686` |
