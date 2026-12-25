@@ -35,9 +35,9 @@
 | [`XY-PLAN-008 v1.0`](docs/plan/XY-PLAN-008_真实源接入准备与端口适配方案_v1.0.md) | 真实源接入准备与端口适配实施方案（已确认执行；P1～P4 全部完成）：缺口 G1～G7、Core/Data 契约与 Platform `source_bridge` 适配（`QuickJsEvaluator`、`RealDictionaryExecutor`、`RealFeedFetch`）、Host 双轨/三路路由与 UI 失败提示（`XY-IMPL-029`）、真实词典/订阅与兼容回归（`XY-IMPL-030`）、P0～P4 阶段与失败注入矩阵、§6.1 实施进展 |
 | [`XY-PLAN-009 v1.0`](docs/plan/XY-PLAN-009_1.0发布收口与质量验收方案_v1.0.md) | 1.0 发布收口与质量验收方案（待启动；增补 1：允许与 `XY-PLAN-014` 引擎切片并行，R-1/R-5/R-7 衔接，R-7 写入 G0 Go/No-Go；`XY-PLAN-008` P1～P4 已完成，前置满足；UI 同步边界已由 `XY-IMPL-031`/`XY-IMPL-032` 清除）：R-1 真实书源验收集、R-2 稳定性性能、R-3 安全隐私、R-4 数据升级恢复、R-5 架构门禁与 CI、R-6 发布工程合规、R-7 功能验收与发布准入 |
 | [`XY-PLAN-010 v1.0`](docs/plan/XY-PLAN-010_平台验收与Android新基线立项方案_v1.0.md) | 平台验收与 Android 新基线立项方案（待启动）：Windows 实机验收、Android 新基线立项与首切片（需用户确认）、macOS/iOS/Web 决策门、既有 UI 待优化收口 |
-| [`XY-PLAN-011 v1.0`](docs/plan/XY-PLAN-011_XY-IR与新规则引擎演进方案_v1.0.md) | XY-IR 与新规则引擎演进方案（方向已接受、实施时点待定）：I-0 基线与门禁、I-1 规格收口、I-2 Legado 前端/编译器、I-3 执行器/JS 桥、I-4 差分回放、I-5 切换灰度、I-6 移除旧依赖；不偷跑当前旧引擎过渡路线（`XY-PLAN-008` P1～P4 已完成，真实规则仍走旧 `xy-rule`/`xy-js`/`xy-net`） |
+| [`XY-PLAN-011 v1.0`](docs/plan/XY-PLAN-011_XY-IR与新规则引擎演进方案_v1.0.md) | XY-IR 与新规则引擎演进方案（**已归档·被 `XY-PLAN-013/014` 与 `XY-ADR-0012` 取代，禁止并行开发**）：I-0 基线与门禁、I-1 规格收口、I-2 Legado 前端/编译器、I-3 执行器/JS 桥、I-4 差分回放、I-5 切换灰度、I-6 移除旧依赖；不偷跑当前旧引擎过渡路线（`XY-PLAN-008` P1～P4 已完成，真实规则仍走旧 `xy-rule`/`xy-js`/`xy-net`） |
 | [`XY-PLAN-012 v1.0`](docs/plan/XY-PLAN-012_1.0后产品能力候选清单_v1.0.md) | 1.0 后产品能力候选清单（非执行计划、未立项）：P-01～P-12 书源安全/高级请求/调试、WebDAV、高级订阅媒体、TTS、AI、首页个性化、阅读笔记、词典体验、系统能力、备份诊断扩展；A/B/C 建议分组与立项门槛 |
-| [`XY-PLAN-013 v1.0`](docs/plan/XY-PLAN-013_新引擎目标架构与演进方案_v1.0.md) | 新引擎目标架构与演进方案（建议稿·设计冻结、未启动实施；补充 2）：11 个 `xy-reader-*` crate 目标架构与目录、D1–D4 锁定决策、4458 源语料依据、规则/JS/网络/调度/存储机制、7 项 Spike、五步迁移与逐步核查、影响文档与 ADR 清单、§12.2 条款级冲突对照（20 份现行文档 + 代码/迁移事实，24 条 = 冲7/张4/缺5/名4/合4，逐条给行号、修订动作与时机）、问题账本（0 Blocker）与 18 项核查记录；§11.1 规定 1.0 前只做 `xy-reader-model/rule/js/net/source` 五 crate 切片（旧 UI/存储/排版/备份保留，M5 后置）；实施前先过 S-1～S-3、关闭全部冲类冲突并处理与 `XY-PLAN-011` 的替代关系 |
+| [`XY-PLAN-013 v1.0`](docs/plan/XY-PLAN-013_新引擎目标架构与演进方案_v1.0.md) | 新引擎目标架构与演进方案（**已立项：2026-12-25，`XY-ADR-0012`；设计冻结；按 `XY-PLAN-014` 实施中（E0 完成、E1 进行中）**；补充 2）：11 个 `xy-reader-*` crate 目标架构与目录、D1–D4 锁定决策、4458 源语料依据、规则/JS/网络/调度/存储机制、7 项 Spike、五步迁移与逐步核查、影响文档与 ADR 清单、§12.2 条款级冲突对照（20 份现行文档 + 代码/迁移事实，24 条 = 冲7/张4/缺5/名4/合4，逐条给行号、修订动作与时机）、问题账本（0 Blocker）与 18 项核查记录；§11.1 规定 1.0 前只做 `xy-reader-model/rule/js/net/source` 五 crate 切片（旧 UI/存储/排版/备份保留，M5 后置）；实施前先过 S-1～S-3、关闭全部冲类冲突并处理与 `XY-PLAN-011` 的替代关系 |
 | [`XY-PLAN-014 v1.0`](docs/plan/XY-PLAN-014_1.0前引擎切片实施方案_v1.0.md) | 1.0 前引擎切片实施方案（**已启动：2026-12-25 用户确认，E0 完成、E1 进行中**）：1.0 = 旧壳 + 新引擎内核（`model` 拆出、`rule`/`net`/`source` 新写、`js` 迁 rquickjs 0.13 + 线程池）；E0 范围冻结与 G0 → E1 规范闸门/夹具/基准/`tools/engine_gate.py`（关闭 013 §12.2 冲1–冲7+张1/张3/张4+缺2/缺4，新建 `XY-ADR-0012/0013`、ARCH-007 升 v1.3 等）→ E2 rule → E3 js → E4 net → E5 source 灰度切换 → E6 1.0 衔接；每步核查与回退；K1–K6（只加 5 crate / 旧四件保留为 `Legacy` / 不改 schema / 不改 UI / Reader 沿用 `XY-IMPL-032` / 挑战三分类）；G0 No-Go 回 `Legacy` 照常发布；TTS/备份扩展/WebDAV/WebView/wreq/外部 solver 后置 |
 | [`XY-DESIGN-005 v1.0`](docs/design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md) | Windows W1 桌面入口、断点、导航、双栏与交互设计 |
 | [`XY-DESIGN-006 v1.0`](docs/design/XY-DESIGN-006_纸墨阅读界面设计规范_v1.0.md) | 纸墨阅读界面设计：目录/书签、三点菜单、换源弹层、响应式高度与 VS-21 选词查词（§4.8；§7 已登记当前实现边界） |
@@ -60,14 +60,14 @@
 | [`XY-DESIGN-003 v0.4`](docs/design/XY-DESIGN-003_MD3重设计_全界面规范_v0.4.md) | **目标页面地图/仅参考**：28 全屏 + 13 浮层页面编号地图，不作为新基线 UI 实现依据 |
 | [`XY-DESIGN-004 v1.2`](docs/design/XY-DESIGN-004_页面主路径与功能分层_v1.2.md) | 页面主路径与功能分层 |
 | [`XY-ARCH-005 v1.2`](docs/design/XY-ARCH-005_主路径边界与模块职责_v1.2.md) | 主路径边界、Feature/Core 端口与数据归属 |
-| [`XY-ARCH-007 v1.2`](docs/design/XY-ARCH-007_目录组织与模块划分规范_v1.2.md) | 新基线目录、文件拆分标准与 R-2 目标目录 |
+| [`XY-ARCH-007 v1.3`](docs/design/XY-ARCH-007_目录组织与模块划分规范_v1.3.md) | 新基线目录、文件拆分标准与 R-2 目标目录 |
 | [`XY-ARCH-008 v1.0`](docs/design/XY-ARCH-008_多平台UI架构规范_v1.0.md) | 多平台 UI：共享无头核心、薄 Binder、独立 Shell |
 | [`XY-ARCH-009 v1.0`](docs/design/XY-ARCH-009_平台能力矩阵与适配边界_v1.0.md) | 平台能力矩阵、降级与适配边界 |
-| [`XY-ARCH-010 v1.0`](docs/design/XY-ARCH-010_源与规则执行架构_v1.0.md) | 源与规则执行目标架构、JS 沙箱与迁移路线 |
-| [`XY-ARCH-011 v1.0`](docs/design/XY-ARCH-011_横切与非功能架构规范_v1.0.md) | 线程、取消、错误、诊断、性能与安全底线 |
-| [`XY-ENG-001 v1.0`](docs/engineering/XY-ENG-001_代码与命名规范_v1.0.md) · [`XY-ENG-002 v1.0`](docs/engineering/XY-ENG-002_架构门禁与CI检查规范_v1.0.md) | 代码命名规范 / 架构门禁与 CI 检查规范 |
-| [`XY-SPEC-003 v1.4`](docs/spec/XY-SPEC-003_内部接口契约_v1.4.md) · [`XY-SPEC-006 v1.0`](docs/spec/XY-SPEC-006_数据库设计_v1.0.md) · [`XY-SPEC-007 v2.1`](docs/spec/XY-SPEC-007_主路径数据基础设计_v2.1.md) | 接口契约 / 数据库设计 / 主路径数据基础 |
-| [`XY-ADR-0000 v1.3`](docs/adr/XY-ADR-0000_ADR模板与决策索引_v1.3.md) | ADR 模板与决策索引（含 ADR-0010/0011） |
+| [`XY-ARCH-010 v1.1`](docs/design/XY-ARCH-010_源与规则执行架构_v1.1.md) | 源与规则执行目标架构、JS 沙箱与迁移路线 |
+| [`XY-ARCH-011 v1.1`](docs/design/XY-ARCH-011_横切与非功能架构规范_v1.1.md) | 线程、取消、错误、诊断、性能与安全底线 |
+| [`XY-ENG-001 v1.1`](docs/engineering/XY-ENG-001_代码与命名规范_v1.1.md) · [`XY-ENG-002 v1.1`](docs/engineering/XY-ENG-002_架构门禁与CI检查规范_v1.1.md) | 代码命名规范 / 架构门禁与 CI 检查规范 |
+| [`XY-SPEC-003 v1.5`](docs/spec/XY-SPEC-003_内部接口契约_v1.5.md) · [`XY-SPEC-006 v1.0`](docs/spec/XY-SPEC-006_数据库设计_v1.0.md) · [`XY-SPEC-007 v2.1`](docs/spec/XY-SPEC-007_主路径数据基础设计_v2.1.md) | 接口契约 / 数据库设计 / 主路径数据基础 |
+| [`XY-ADR-0000 v1.4`](docs/adr/XY-ADR-0000_ADR模板与决策索引_v1.4.md) | ADR 模板与决策索引（含 ADR-0010/0011） |
 | [`docs/archive/`](docs/archive/README.md) | 被替代历史文档（只读） |
 
 > **UI 口径**：新基线 UI 以 [`XY-ARCH-008`](docs/design/XY-ARCH-008_多平台UI架构规范_v1.0.md) + [`XY-DESIGN-005`](docs/design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md)/[`XY-DESIGN-006`](docs/design/XY-DESIGN-006_纸墨阅读界面设计规范_v1.0.md) 为准；`XY-DESIGN-003` 仅作目标页面地图参考，历史原型已作废。

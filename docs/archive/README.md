@@ -48,3 +48,12 @@
 | `plan/XY-PLAN-007_后续切片VS-16至VS-21约束与实施方案_v1.2.md` | `docs/plan/` | 由 `XY-PLAN-007 v1.3` 替代：第三次复核修正 §0 顺序与上位文档待同步表、VS-16 源置顶事务/夹具门槛/缓存过期、VS-17 `PIN_BASE`/历史保留名/`BookGroupSummary`/Route 15、VS-19/20 跨切片编译与 `LocalDateProvider` 注入/`HomeSourceOption`、SPEC-006 缺口与 `ui_gate` 阈值 | 2026-12-25 |
 
 规则：归档文件不改内容；若需修正事实，在现行文档中修订并在变更记录说明，不回头改归档。
+| `adr/XY-ADR-0000_ADR模板与决策索引_v1.3.md` | `docs/adr/` | 由 `XY-ADR-0000 v1.4` 替代：补登 ADR-0012/0013，ADR-0008 状态同步 | 2026-12-25 |
+| `design/XY-ARCH-007_目录组织与模块划分规范_v1.2.md` | `docs/design/` | 由 `XY-ARCH-007 v1.3` 替代：1.0 前引擎 crate 白名单（5 个新 crate）、§2.7 落位、≤400 行门禁、§5 P3 引擎迁移路线 | 2026-12-25 |
+| `design/XY-ARCH-010_源与规则执行架构_v1.0.md` | `docs/design/` | 由 `XY-ARCH-010 v1.1` 替代：JS 执行边界（ADR-0013）、Challenge/RateLimited、§9 两阶段迁移、§10 未决关闭、CookieJar 注记 | 2026-12-25 |
+| `design/XY-ARCH-011_横切与非功能架构规范_v1.0.md` | `docs/design/` | 由 `XY-ARCH-011 v1.1` 替代：JS 线程/Runtime 模型、tokio+CPU/JS 池、AppScope 生命周期、CookieJar 注记、§10 引擎切片 | 2026-12-25 |
+| `engineering/XY-ENG-001_代码与命名规范_v1.0.md` | `docs/engineering/` | 由 `XY-ENG-001 v1.1` 替代：新增 §5.5 引擎 crate 命名与文件规则 | 2026-12-25 |
+| `engineering/XY-ENG-002_架构门禁与CI检查规范_v1.0.md` | `docs/engineering/` | 由 `XY-ENG-002 v1.1` 替代：新引擎依赖矩阵与 allowlist、≤400 行统一阈值、`tools/engine_gate.py` | 2026-12-25 |
+| `spec/XY-SPEC-003_内部接口契约_v1.4.md` | `docs/spec/` | 由 `XY-SPEC-003 v1.5` 替代：`SourceErrorKind` 10 类（+Challenge/RateLimited）、`SourceFailure.user_message`、`ChallengeKind` 与重试口径 | 2026-12-25 |
+| `spec/XY-SPEC-005_XY-IR规则引擎规格书_v0.1.md` | `docs/spec/` | 由 `XY-SPEC-005 v0.2` 替代：对齐 `XY-PLAN-013 §5.1/§5.2` 与 ADR-0012/0013（词法器、正则三档、缓存键、不持久化、job 作用域、E2→E5→M5 里程碑） | 2026-12-25 |
+| `compat/XY-COMPAT-001_Legado兼容性契约_v0.4.md` | `docs/compat/` | 由 `XY-COMPAT-001 v0.5` 替代：三套 JS 占比口径、L1/L2/L3 覆盖矩阵、C 档 1.0 边界、Rhino 范围收窄、边界用例 B-1～B-10 | 2026-12-25 |

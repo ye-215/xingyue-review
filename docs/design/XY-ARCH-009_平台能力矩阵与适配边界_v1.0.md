@@ -60,7 +60,7 @@
 | 订阅抓取（RSS/Atom/媒体） | 🟡 `RealFeedFetch` 经旧 `xy-net` HTTP + `xy_net::parse_feed` 抓取解析 RSS 2.0/Atom 1.0/RDF，Host `CompositeFeedFetch` 对 `fixture://` 走夹具、其余走真实（失败不回落），本地回环测试覆盖刷新/相对链接/正文/500 与坏 XML 保留旧条目/已读进度（`XY-IMPL-030`）；**真实外网/HTTPS/自签证书与 Windows/Android 未验证；UI 主线程仍同步调用；`enclosure`/`media:*` 未映射（`cover_url`/`media_url=None`）** | ⬜ | ⬜ | — | Platform (`FeedFetchPort`) + Host 路由 | 真实抓取失败映射 `SourceFailed` 并保留旧条目/已读/进度，界面显示友好更新状态、不回落夹具；媒体扩展未映射前媒体条目仅展示文字说明，播放降级为占位/外部打开 |
 | 媒体播放/TTS/朗读 | ⬜ | ⬜ | ⬜ | — | 平台岛 | 能力缺失时不显示播放按钮；保留内容模型与阅读进度 |
 | 后台任务/通知/下载 | ⬜ | ⬜ | ⬜ | — | Platform / Shell | 无后台能力时前台执行并提示；关闭即停止，不承诺离线抓取 |
-| 应用内安全存储（Token/Cookie） | ⬜ | ⬜ | ⬜ | — | Platform | 未实现前不存敏感凭证；P2 登录态能力不得开放 |
+| 应用内安全存储（登录态 Token/凭据） | ⬜ | ⬜ | ⬜ | — | Platform | 未实现前不存敏感凭证；P2 登录态能力不得开放。**按源会话 CookieJar**（`enabledCookieJar`，新引擎内存 `CookieStore`，含挑战 clearance）1.0 仅存内存、不落盘、不入备份/诊断（`XY-ARCH-010 v1.1 §7`、`XY-ARCH-011 v1.1 §8`）；登录态凭证仍归 P-01 安全存储、1.0 不开放 |
 | 系统分享/外部浏览器/剪贴板 | ⬜ | ⬜ | ⬜ | — | Platform / Shell | 缺失时隐藏入口或复制文本提示 |
 | 深链/文件关联 | ⬜ | ⬜ | ⬜ | — | App Shell | 缺失时仅内部路由 |
 | 系统主题检测 | 🟡 `DesktopSystemThemeSource` 非 Windows 返回 `Unknown`→浅色（映射/降级单测） | 🟡 已写注册表 `AppsUseLightTheme` 读取（`windows-sys`），本环境未在 Windows target 实编/实机验证 | ⬜ 未接，按 `Unknown`→浅色 | — | Platform 实现 `SystemThemeSource` | 跟随系统仅在系统明确 `Dark` 时深色，`Light/Unknown` 浅色；不监听系统主题事件，启动/打开维护页/恢复备份时刷新 |
@@ -223,3 +223,4 @@ pub enum CapabilitySupport {
 | 2026-12-25 | v1.0（补充） | 真实源接入准备 P2b 同步：「书源规则与 JS 引擎」Linux 🟡 更新为生产适配器已注入 `QuickJsEvaluator`（3s/64MB、`@js:` 全阶段成功/异常→`Script`/短注入超时/取消），Host/App 仍未切换（P3）；五 crate 166/根 workspace 304/切片 16；真实外网、Windows/Android 仍不标 ✅ |
 | 2026-12-25 | v1.0（补充） | 真实源接入准备 P3 同步：「网络 HTTP/编码/重试」「书源规则与 JS 引擎」Linux 保持 🟡，更新为 Host/UI 已双轨接入、本地回环端到端 + 1280×800/720×520 实测、UI 仅展示 `kind` 友好文案且不展示 snippet；明确真实外网/证书/Windows/Android 未验证、UI 主线程同步调用在线路径的异步化边界（`XY-IMPL-029 §8`）；五 crate 169/根 workspace 307/切片 16；跨平台仍未实机，不标 ✅ |
 | 2026-12-25 | v1.0（补充） | 真实源接入准备 P4 同步：「网络」行补真实词典/订阅回环与 `XY-IMPL-030`；「书源规则与 JS 引擎」补真实词典规则接入与方言边界；「订阅抓取」改为 Linux 🟡（真实 RSS/Atom 本地回环、失败保旧不回落、媒体扩展未映射）；§3 降级口径同步；基线 171/309/16；真实外网/证书/Windows/Android 仍未验证，不标 ✅ |
+| 2026-12-25 | v1.0（补充） | E1 文档闸门（张3）：§1「应用内安全存储」行改为登录态 Token/凭据，补按源会话 CookieJar（`enabledCookieJar`，新引擎内存 `CookieStore`）1.0 仅内存、不落盘、不入备份/诊断；登录态凭证仍归 P-01 |
