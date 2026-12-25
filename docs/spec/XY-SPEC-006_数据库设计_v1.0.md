@@ -360,7 +360,7 @@ Feature → Core UseCase/Port → Data Repository → DataSource Port
 | `login_check_js` | TEXT | | 登录检测 JS |
 | `cover_decode_js` | TEXT | | 封面解密 JS |
 | `is_cookie_jar_enabled` | INTEGER | NOT NULL DEFAULT 1 CHECK(0/1) | CookieJar |
-| `concurrent_rate` | TEXT（注：实际迁移 `0001` 为 `INTEGER`，`BookSource` 模型 `Option<i64>`；逻辑稿保留 `TEXT` 目标，1.0 不改 schema，类型定论 1.0 后，`XY-PLAN-013 §12.2 缺3`） | | 并发率配置 |
+| `concurrent_rate` | INTEGER（M5-0 结论：保留迁移 `0001` 的 `INTEGER`、`BookSource` 模型 `Option<i64>` 与 `int_field` 导入现状；逻辑稿 `TEXT` 仅为目标记录；1.0 全程 schema v11、不做 `0012+` 类型迁移；若未来统一类型或支持字符串并发率，另立 ADR/计划） | | 并发率配置（`XY-PLAN-013 §12.2 缺3` 结论） |
 | `comment` | TEXT | | 注释 |
 | `variable_comment` | TEXT | | 变量说明 |
 | `extra_json` | TEXT | | 扩展元数据 |
@@ -498,7 +498,7 @@ MD3 `searchBooks` 是搜索结果缓存，不是用户权威数据：
 | `js_lib` | TEXT | | JS 库 |
 | `login_url` / `login_ui` / `login_check_js` | TEXT | | 登录配置 |
 | `is_cookie_jar_enabled` | INTEGER | NOT NULL DEFAULT 1 | |
-| `concurrent_rate` | TEXT | | 并发率（实际迁移 `0005` 为 TEXT，与设计一致；`concurrentRate` 解析函数识别 `N/ms` 与纯毫秒，1.0 不改库表） |
+| `concurrent_rate` | TEXT | | 并发率（M5-0 结论：保留迁移 `0005` 的 TEXT；`concurrentRate` 解析函数识别 `N/ms` 与纯毫秒；当前无新基线模型使用，1.0 不做 `0012+` 迁移；未来统一另立 ADR/计划） |
 | `article_style` | INTEGER | NOT NULL DEFAULT 0 | 列表样式（兼容旧值） |
 | `last_update_at` | INTEGER | NOT NULL DEFAULT 0 | |
 | `last_update_status` | TEXT | | 成功/失败/部分 |
@@ -1028,3 +1028,4 @@ CREATE INDEX idx_bookmarks_book_chapter ON bookmarks (book_id, chapter_index);
 | v1.0（补充） | 2026-12-25 | VS-18 同步：§2.6 `content_cache_entries` 清理规则补当前统计口径（不读盘/未知 kind 归 Other/负字节归零）、逐条先 Blob 后删行与失败停止保留行、`Some(Other)` 不支持单清、不触碰 `cache_entries` 与用户表；无新表/迁移 |
 | v1.0（补充） | 2026-12-25 | VS-20 同步：§1.1 注明 `stat_date` 由 `LocalDateProvider` 本地归日；§2.5 补本地日期归日/重建公式（`read_words=SUM(word_count)`）/全量重算替换旧 UTC 行、`"stats.local_date_offset_min"` 标记缺失/损坏/越界/变更触发重算与失败保留旧标记、备份恢复与运行中边界（无新列/迁移，schema v11）；§2.6 登记 `"reading.goal"` 与 `"stats.local_date_offset_min"` key |
 | v1.0（补充） | 2026-12-25 | E1 文档闸门（缺3）：§2.2 `book_sources.concurrent_rate` 加注实际迁移 `0001` 为 `INTEGER`（模型 `Option<i64>`）、逻辑稿保留 `TEXT` 目标、1.0 不改 schema 且类型定论 1.0 后；§2.4 `subscriptions.concurrent_rate` 加注实际迁移 `0005` 为 TEXT 一致与解析口径；schema 仍 v11 |
+| v1.0（M5-0） | 2026-12-25 | M5 基线冻结（`concurrent_rate` 类型收口）：`book_sources` 保留 `INTEGER`/`Option<i64>`/`int_field` 现状，`subscriptions` 保留 `TEXT`；逻辑稿 `TEXT` 仅为目标记录；1.0 全程 schema v11、无 `0012+` 迁移，若未来统一类型另立 ADR/计划；证据 `docs/test/evidence/engine-slice/e6-m5/m5_baseline_snapshot_20261225.md` |

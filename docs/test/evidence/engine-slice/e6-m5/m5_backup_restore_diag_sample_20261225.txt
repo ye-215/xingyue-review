@@ -1,0 +1,37 @@
+BACKUP_ID=backup-1000
+BACKUP_FORMAT=1
+BACKUP_SCHEMA=11
+BACKUP_EXPORTED_AT=1000
+BACKUP_APP_VERSION=0.1.0
+BACKUP_DATASETS=book_group_members,book_groups,book_series,bookmarks,books,chapters,dict_rules,local_book_files,reader_settings,reading_progress,reading_sessions,replace_rules,source_group_members,source_groups,sources,subscription_articles,subscription_sources,txt_toc_rules
+BACKUP_FILE_BYTES=3053
+BACKUP_HAS_CONTENT_CACHE=false
+RESTORE_PENDING_ID=backup-1000
+RESTORE_ID=backup-1000
+RESTORE_SCHEMA=11
+RESTORE_DATASETS=18
+RESTORE_BOOKS=1
+RESTORE_FONT_SIZE=17
+DIAGNOSTIC_FILE=/tmp/.tmpSI4clP/cache/diagnostics/xingyue-diagnostic-2000.txt
+DIAGNOSTIC_BEGIN
+星阅诊断报告
+生成时间: 2000 (Unix ms)
+应用版本: 0.1.0
+数据库 schema 版本: 11
+
+[数据量]
+书籍: 1
+章节: 2
+本地 TXT 书: 0
+书签: 0
+书源: 0
+订阅源: 0
+订阅条目: 0
+阅读会话: 0
+替换净化规则: 0
+TXT 目录规则: 0
+词典规则: 0
+
+[本地备份]
+最近备份: backup-1000 · schema v11 · 18 个数据集
+DIAGNOSTIC_END

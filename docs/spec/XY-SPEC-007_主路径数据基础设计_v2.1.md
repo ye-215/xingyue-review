@@ -121,7 +121,7 @@ App Host
 | `header_json`、`extra_json` | TEXT | 请求头/扩展元数据 |
 | `js_lib`、`login_url`、`login_ui`、`login_check_js`、`cover_decode_js` | TEXT | 兼容能力字段 |
 | `is_cookie_jar_enabled` | INTEGER | NOT NULL DEFAULT 0 |
-| `concurrent_rate` | TEXT（注：实际迁移 `0001` 为 `INTEGER`，模型 `Option<i64>`；逻辑稿保留 `TEXT` 目标，1.0 不改 schema，类型定论 1.0 后，`XY-PLAN-013 §12.2 缺3`） | NULL/可空 |
+| `concurrent_rate` | INTEGER（M5-0 结论：保留迁移 `0001` 的 `INTEGER`、模型 `Option<i64>` 与 `int_field` 导入现状；逻辑稿 `TEXT` 仅为目标记录；1.0 全程 schema v11、不做 `0012+` 类型迁移；未来统一或支持字符串并发率另立 ADR/计划） | NULL/可空（`XY-PLAN-013 §12.2 缺3` 结论） |
 | `comment`、`variable_comment` | TEXT | 说明 |
 | `created_at`、`updated_at` | INTEGER | NOT NULL |
 
@@ -273,7 +273,7 @@ App Host
 | `rule_config_json`、`web_config_json`、`header_json` | TEXT | 规则/Web/请求头 |
 | `js_lib`、`login_url`、`login_ui`、`login_check_js`、`cover_decode_js` | TEXT | 兼容能力字段 |
 | `is_cookie_jar_enabled` | INTEGER NOT NULL DEFAULT 0 | |
-| `concurrent_rate` | TEXT（实际迁移 `0005` 为 TEXT，与设计一致；解析函数识别 `N/ms` 与纯毫秒，1.0 不改库表） | |
+| `concurrent_rate` | TEXT（M5-0 结论：保留迁移 `0005` 的 TEXT；解析函数识别 `N/ms` 与纯毫秒；当前无新基线模型使用，1.0 不做 `0012+` 迁移；未来统一另立 ADR/计划） | |
 | `article_style` | INTEGER NOT NULL DEFAULT 0 | |
 | `last_update_at` | INTEGER NOT NULL DEFAULT 0 | |
 | `last_update_status`、`last_update_error` | TEXT | 最近刷新结果 |
@@ -538,3 +538,4 @@ App Host
 | v2.1（补充） | 2026-12-25 | VS-19 数据口径同步：§4.2 登记 `app_settings` 实际 key `"reader.settings"` 与 `"appearance.settings"` 隔离、缺省/损坏语义与整表备份；§6 `SettingsRepository` 外观方法并新增 `SystemThemeSource` 端口；无新表/迁移，schema 仍 v11 |
 | v2.1（补充） | 2026-12-25 | VS-20 数据口径同步：§4.5 登记 `reading_daily_stats` 按 `start_at` 本地日期重建、`read_words=SUM(word_count)` 与偏移重算标记；§4.6 登记 `"reading.goal"`/`"stats.local_date_offset_min"`；§6 扩展 `ReadingSessionRepository`/`SettingsRepository` 并新增 `LocalDateProvider` 端口；无新表/迁移，schema 仍 v11 |
 | v2.1（补充） | 2026-12-25 | E1 文档闸门（缺3）：§4.1 `book_sources.concurrent_rate` 加注实际迁移 `0001` 为 `INTEGER`、逻辑稿保留 `TEXT` 目标、1.0 不改 schema；§4.4 `subscriptions.concurrent_rate` 加注实际 `0005` 为 TEXT；类型定论 1.0 后（G0 不涉及） |
+| v2.1（M5-0） | 2026-12-25 | M5 基线冻结（`concurrent_rate` 类型收口）：`book_sources` 保留 `INTEGER`/`Option<i64>`/`int_field`，`subscriptions` 保留 `TEXT`；1.0 全程 schema v11、无 `0012+` 迁移；未来统一另立 ADR/计划；证据 `docs/test/evidence/engine-slice/e6-m5/m5_baseline_snapshot_20261225.md` |
