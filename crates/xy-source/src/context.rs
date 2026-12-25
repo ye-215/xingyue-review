@@ -19,35 +19,55 @@ pub fn source_json(source: &BookSource) -> Value {
     let mut o = serde_json::Map::new();
     o.insert("bookSourceUrl".into(), Value::String(source.url.clone()));
     o.insert("bookSourceName".into(), Value::String(source.name.clone()));
-    if let Some(v) = &source.group_name { o.insert("bookSourceGroup".into(), Value::String(v.clone())); }
+    if let Some(v) = &source.group_name {
+        o.insert("bookSourceGroup".into(), Value::String(v.clone()));
+    }
     o.insert("bookSourceType".into(), json!(source.source_type));
     o.insert("enabled".into(), Value::Bool(source.enabled));
     o.insert("enabledExplore".into(), Value::Bool(source.enabled_explore));
     o.insert("customOrder".into(), json!(source.sort_order));
     if !source.header_json.trim().is_empty() {
         match serde_json::from_str::<Value>(&source.header_json) {
-            Ok(v) => { o.insert("header".into(), v); }
-            Err(_) => { o.insert("header".into(), Value::String(source.header_json.clone())); }
+            Ok(v) => {
+                o.insert("header".into(), v);
+            }
+            Err(_) => {
+                o.insert("header".into(), Value::String(source.header_json.clone()));
+            }
         }
     }
     for (key, v) in [
-        ("loginUrl", &source.login_url), ("loginUi", &source.login_ui),
-        ("loginCheckJs", &source.login_check_js), ("coverDecodeJs", &source.cover_decode_js),
-        ("bookUrlPattern", &source.book_url_pattern), ("searchUrl", &source.search_url),
-        ("exploreUrl", &source.explore_url), ("comment", &source.comment),
+        ("loginUrl", &source.login_url),
+        ("loginUi", &source.login_ui),
+        ("loginCheckJs", &source.login_check_js),
+        ("coverDecodeJs", &source.cover_decode_js),
+        ("bookUrlPattern", &source.book_url_pattern),
+        ("searchUrl", &source.search_url),
+        ("exploreUrl", &source.explore_url),
+        ("comment", &source.comment),
     ] {
-        if let Some(v) = v { o.insert(key.into(), Value::String(v.clone())); }
+        if let Some(v) = v {
+            o.insert(key.into(), Value::String(v.clone()));
+        }
     }
-    if !source.js_lib.trim().is_empty() { o.insert("jsLib".into(), Value::String(source.js_lib.clone())); }
+    if !source.js_lib.trim().is_empty() {
+        o.insert("jsLib".into(), Value::String(source.js_lib.clone()));
+    }
     for (key, raw) in [
-        ("ruleSearch", &source.rule_search_json), ("ruleExplore", &source.rule_explore_json),
-        ("ruleBookInfo", &source.rule_book_info_json), ("ruleToc", &source.rule_toc_json),
+        ("ruleSearch", &source.rule_search_json),
+        ("ruleExplore", &source.rule_explore_json),
+        ("ruleBookInfo", &source.rule_book_info_json),
+        ("ruleToc", &source.rule_toc_json),
         ("ruleContent", &source.rule_content_json),
     ] {
         if !raw.trim().is_empty() {
             match serde_json::from_str::<Value>(raw) {
-                Ok(v) => { o.insert(key.into(), v); }
-                Err(_) => { o.insert(key.into(), Value::String(raw.clone())); }
+                Ok(v) => {
+                    o.insert(key.into(), v);
+                }
+                Err(_) => {
+                    o.insert(key.into(), Value::String(raw.clone()));
+                }
             }
         }
     }
@@ -71,11 +91,21 @@ impl StageContext {
         env.js_lib = source.js_lib.clone();
         env.base_url = source.url.clone();
         env.source_json = sj;
-        Self { phase, source: source.clone(), env: Rc::new(RefCell::new(env)), cancel }
+        env.cancel = Some(cancel.clone());
+        Self {
+            phase,
+            source: source.clone(),
+            env: Rc::new(RefCell::new(env)),
+            cancel,
+        }
     }
 
     fn ensure_not_cancelled(&self) -> Result<(), XyError> {
-        if self.cancel.is_cancelled() { Err(XyError::Cancelled) } else { Ok(()) }
+        if self.cancel.is_cancelled() {
+            Err(XyError::Cancelled)
+        } else {
+            Ok(())
+        }
     }
 
     /// 搜索阶段：`key`/`page`/`searchKey` 注入；`page <= 0` 归一到 1。
@@ -109,7 +139,12 @@ impl StageContext {
     }
 
     /// 目录阶段：`baseUrl`/`bookUrl`/`tocUrl` 注入（`tocUrl` 多行取首个非空行）。
-    pub fn for_toc(source: &BookSource, book_url: &str, toc_url: &str, cancel: CancelToken) -> Self {
+    pub fn for_toc(
+        source: &BookSource,
+        book_url: &str,
+        toc_url: &str,
+        cancel: CancelToken,
+    ) -> Self {
         let ctx = Self::base(source, SourcePhase::Toc, cancel);
         let toc = first_non_empty_line(toc_url);
         {
@@ -186,15 +221,29 @@ impl StageContext {
     }
 
     /// 构造带完整诊断字段的规则错误（stage/field/rule/2KB 摘要）。
-    pub fn rule_error(&self, field: &str, rule: &str, message: impl Into<String>, response_body: &str) -> XyError {
+    pub fn rule_error(
+        &self,
+        field: &str,
+        rule: &str,
+        message: impl Into<String>,
+        response_body: &str,
+    ) -> XyError {
         XyError::rule(self.phase, field, rule, message, response_body)
     }
 }
 
 pub fn normalize_page(page: i64) -> i64 {
-    if page <= 0 { 1 } else { page }
+    if page <= 0 {
+        1
+    } else {
+        page
+    }
 }
 
 fn first_non_empty_line(s: &str) -> String {
-    s.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("").to_string()
+    s.lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("")
+        .to_string()
 }

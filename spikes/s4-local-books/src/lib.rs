@@ -46,12 +46,16 @@ pub fn decode_text(bytes: &[u8]) -> Result<(String, &'static str), TxtError> {
     }
     if has_bom(bytes, &[0xFF, 0xFE]) {
         let (cow, _, had_err) = encoding_rs::UTF_16LE.decode(&bytes[2..]);
-        if had_err { return Err(TxtError::Decode("UTF-16LE 解码错误".into())); }
+        if had_err {
+            return Err(TxtError::Decode("UTF-16LE 解码错误".into()));
+        }
         return Ok((cow.into_owned(), "UTF-16LE"));
     }
     if has_bom(bytes, &[0xFE, 0xFF]) {
         let (cow, _, had_err) = encoding_rs::UTF_16BE.decode(&bytes[2..]);
-        if had_err { return Err(TxtError::Decode("UTF-16BE 解码错误".into())); }
+        if had_err {
+            return Err(TxtError::Decode("UTF-16BE 解码错误".into()));
+        }
         return Ok((cow.into_owned(), "UTF-16BE"));
     }
     if let Ok(s) = std::str::from_utf8(bytes) {
@@ -66,7 +70,11 @@ pub fn decode_text(bytes: &[u8]) -> Result<(String, &'static str), TxtError> {
     let b5 = try_cand(encoding_rs::BIG5);
     match (gb, b5) {
         (Some((gs, gscore)), Some((bs, bscore))) => {
-            if gscore >= bscore { Ok((gs, "GB18030")) } else { Ok((bs, "Big5")) }
+            if gscore >= bscore {
+                Ok((gs, "GB18030"))
+            } else {
+                Ok((bs, "Big5"))
+            }
         }
         (Some((gs, _)), None) => Ok((gs, "GB18030")),
         (None, Some((bs, _))) => Ok((bs, "Big5")),
@@ -79,15 +87,22 @@ fn common_char_score(s: &str) -> f64 {
     let mut total = 0usize;
     let mut hit = 0usize;
     for c in s.chars() {
-        if c.is_whitespace() { continue; }
+        if c.is_whitespace() {
+            continue;
+        }
         total += 1;
-        if common.contains(&c) { hit += 1; }
-        else if !c.is_ascii() && !(c as u32 >= 0x4E00 && c as u32 <= 0x9FFF) {
+        if common.contains(&c) {
+            hit += 1;
+        } else if !c.is_ascii() && !(c as u32 >= 0x4E00 && c as u32 <= 0x9FFF) {
             // 控制字符/私用区等可疑字符扣分
-            if (c as u32) < 0x20 || (c as u32) >= 0xE000 && (c as u32) <= 0xF8FF { hit = hit.saturating_sub(1); }
+            if (c as u32) < 0x20 || (c as u32) >= 0xE000 && (c as u32) <= 0xF8FF {
+                hit = hit.saturating_sub(1);
+            }
         }
     }
-    if total == 0 { return 0.0; }
+    if total == 0 {
+        return 0.0;
+    }
     hit as f64 / total as f64
 }
 
@@ -99,12 +114,17 @@ fn builtin_heading_re() -> regex::Regex {
 
 fn is_heading(line: &str, builtin: &regex::Regex, custom: Option<&regex::Regex>) -> bool {
     let t = line.trim();
-    if t.is_empty() || t.chars().count() > 60 { return false; }
+    if t.is_empty() || t.chars().count() > 60 {
+        return false;
+    }
     custom.map_or(false, |r| r.is_match(t)) || builtin.is_match(t)
 }
 
 /// 小文件全量解码后的分章（返回解码文本与章节字节区间）。
-pub fn parse_txt_small(bytes: &[u8], custom_rule: Option<&str>) -> Result<(String, &'static str, Vec<Chapter>), TxtError> {
+pub fn parse_txt_small(
+    bytes: &[u8],
+    custom_rule: Option<&str>,
+) -> Result<(String, &'static str, Vec<Chapter>), TxtError> {
     let (text, enc) = decode_text(bytes)?;
     let chapters = index_chapters_str(&text, custom_rule);
     Ok((text, enc, chapters))
@@ -125,23 +145,39 @@ pub fn index_chapters_str(text: &str, custom_rule: Option<&str>) -> Vec<Chapter>
     let total = text.len() as u64;
     let mut out = Vec::with_capacity(heads.len());
     for i in 0..heads.len() {
-        let end = if i + 1 < heads.len() { heads[i + 1].1 } else { total };
-        out.push(Chapter { title: heads[i].0.clone(), start: heads[i].1, end });
+        let end = if i + 1 < heads.len() {
+            heads[i + 1].1
+        } else {
+            total
+        };
+        out.push(Chapter {
+            title: heads[i].0.clone(),
+            start: heads[i].1,
+            end,
+        });
     }
     out
 }
 
 /// 大文件流式索引：只按行扫描（固定 64KB BufReader 缓冲），不把正文载入内存。
 /// 要求文件为 UTF-8（无 BOM 或带 BOM）；仅记录章节标题与字节偏移，按需读取区间。
-pub fn index_txt_streaming(path: &Path, custom_rule: Option<&str>) -> Result<(String, &'static str, Vec<Chapter>, u64), TxtError> {
+pub fn index_txt_streaming(
+    path: &Path,
+    custom_rule: Option<&str>,
+) -> Result<(String, &'static str, Vec<Chapter>, u64), TxtError> {
     let mut f = File::open(path).map_err(|e| TxtError::Io(e.to_string()))?;
     let mut head = [0u8; 4];
     let n = f.read(&mut head).map_err(|e| TxtError::Io(e.to_string()))?;
-    let bom_len: u64 = if n >= 3 && &head[..3] == UTF8_BOM { 3 } else { 0 };
+    let bom_len: u64 = if n >= 3 && &head[..3] == UTF8_BOM {
+        3
+    } else {
+        0
+    };
     if n >= 2 && (head[..2] == [0xFF, 0xFE] || head[..2] == [0xFE, 0xFF]) {
         return Err(TxtError::Decode("大文件流式索引仅支持 UTF-8".into()));
     }
-    f.seek(SeekFrom::Start(bom_len)).map_err(|e| TxtError::Io(e.to_string()))?;
+    f.seek(SeekFrom::Start(bom_len))
+        .map_err(|e| TxtError::Io(e.to_string()))?;
     let file_len = f.metadata().map_err(|e| TxtError::Io(e.to_string()))?.len();
     let builtin = builtin_heading_re();
     let custom = custom_rule.map(|r| regex::Regex::new(r).expect("custom regex"));
@@ -152,9 +188,14 @@ pub fn index_txt_streaming(path: &Path, custom_rule: Option<&str>) -> Result<(St
     let mut buf: Vec<u8> = Vec::new();
     loop {
         buf.clear();
-        let read = reader.read_until(b'\n', &mut buf).map_err(|e| TxtError::Io(e.to_string()))?;
-        if read == 0 { break; }
-        let line = std::str::from_utf8(&buf).map_err(|_| TxtError::Decode(format!("非 UTF-8 行 @ {offset}")))?;
+        let read = reader
+            .read_until(b'\n', &mut buf)
+            .map_err(|e| TxtError::Io(e.to_string()))?;
+        if read == 0 {
+            break;
+        }
+        let line = std::str::from_utf8(&buf)
+            .map_err(|_| TxtError::Decode(format!("非 UTF-8 行 @ {offset}")))?;
         if is_heading(line, &builtin, custom) {
             heads.push((line.trim().to_string(), offset));
         }
@@ -162,19 +203,31 @@ pub fn index_txt_streaming(path: &Path, custom_rule: Option<&str>) -> Result<(St
     }
     let mut out = Vec::with_capacity(heads.len());
     for i in 0..heads.len() {
-        let end = if i + 1 < heads.len() { heads[i + 1].1 } else { file_len };
-        out.push(Chapter { title: heads[i].0.clone(), start: heads[i].1, end });
+        let end = if i + 1 < heads.len() {
+            heads[i + 1].1
+        } else {
+            file_len
+        };
+        out.push(Chapter {
+            title: heads[i].0.clone(),
+            start: heads[i].1,
+            end,
+        });
     }
     Ok((String::new(), "UTF-8", out, file_len))
 }
 
 /// 按需读取章节：小文件直接从内存文本取；大文件 from_disk 用 seek+read 只读该区间。
 pub fn read_range_from_disk(path: &Path, start: u64, end: u64) -> Result<String, TxtError> {
-    if end < start { return Err(TxtError::Io("非法区间".into())); }
+    if end < start {
+        return Err(TxtError::Io("非法区间".into()));
+    }
     let mut f = File::open(path).map_err(|e| TxtError::Io(e.to_string()))?;
-    f.seek(SeekFrom::Start(start)).map_err(|e| TxtError::Io(e.to_string()))?;
+    f.seek(SeekFrom::Start(start))
+        .map_err(|e| TxtError::Io(e.to_string()))?;
     let mut buf = vec![0u8; (end - start) as usize];
-    f.read_exact(&mut buf).map_err(|e| TxtError::Io(e.to_string()))?;
+    f.read_exact(&mut buf)
+        .map_err(|e| TxtError::Io(e.to_string()))?;
     Ok(String::from_utf8_lossy(&buf).into_owned())
 }
 
@@ -195,10 +248,17 @@ pub struct EpubError {
     pub message: String,
 }
 impl EpubError {
-    fn new(code: &str, msg: impl Into<String>) -> Self { Self { code: code.to_string(), message: msg.into() } }
+    fn new(code: &str, msg: impl Into<String>) -> Self {
+        Self {
+            code: code.to_string(),
+            message: msg.into(),
+        }
+    }
 }
 impl std::fmt::Display for EpubError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, "{}: {}", self.code, self.message) }
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.code, self.message)
+    }
 }
 
 #[derive(Debug, Clone, Default, serde::Serialize)]
@@ -216,15 +276,24 @@ pub struct EpubBook {
 
 fn validate_zip_path(name: &str) -> Result<(), EpubError> {
     if name.is_empty() || name.starts_with('/') || name.contains('\\') || name.contains('\0') {
-        return Err(EpubError::new("ZIP_PATH_TRAVERSAL", format!("非法条目路径: {name:?}")));
+        return Err(EpubError::new(
+            "ZIP_PATH_TRAVERSAL",
+            format!("非法条目路径: {name:?}"),
+        ));
     }
     let bytes = name.as_bytes();
     if bytes.len() >= 2 && bytes[1] == b':' && bytes[0].is_ascii_alphabetic() {
-        return Err(EpubError::new("ZIP_PATH_TRAVERSAL", format!("盘符路径: {name}")));
+        return Err(EpubError::new(
+            "ZIP_PATH_TRAVERSAL",
+            format!("盘符路径: {name}"),
+        ));
     }
     for comp in name.split('/') {
         if comp == ".." {
-            return Err(EpubError::new("ZIP_PATH_TRAVERSAL", format!("路径穿越条目: {name}")));
+            return Err(EpubError::new(
+                "ZIP_PATH_TRAVERSAL",
+                format!("路径穿越条目: {name}"),
+            ));
         }
     }
     Ok(())
@@ -232,15 +301,28 @@ fn validate_zip_path(name: &str) -> Result<(), EpubError> {
 
 fn resolve_href(opf_dir: &str, href: &str) -> Result<String, EpubError> {
     let href = href.split('#').next().unwrap_or(href);
-    if href.is_empty() { return Ok(String::new()); }
+    if href.is_empty() {
+        return Ok(String::new());
+    }
     if href.starts_with('/') || href.contains("://") {
         return Err(EpubError::new("OPF_INVALID", format!("非法 href: {href}")));
     }
-    let mut parts: Vec<&str> = if opf_dir.is_empty() { Vec::new() } else { opf_dir.split('/').collect() };
+    let mut parts: Vec<&str> = if opf_dir.is_empty() {
+        Vec::new()
+    } else {
+        opf_dir.split('/').collect()
+    };
     for c in href.split('/') {
         match c {
             "" | "." => {}
-            ".." => { if parts.pop().is_none() { return Err(EpubError::new("ZIP_PATH_TRAVERSAL", format!("href 逃逸: {href}"))); } }
+            ".." => {
+                if parts.pop().is_none() {
+                    return Err(EpubError::new(
+                        "ZIP_PATH_TRAVERSAL",
+                        format!("href 逃逸: {href}"),
+                    ));
+                }
+            }
             x => parts.push(x),
         }
     }
@@ -248,19 +330,33 @@ fn resolve_href(opf_dir: &str, href: &str) -> Result<String, EpubError> {
 }
 
 fn rel_to_dir(opf_dir: &str, full: &str) -> String {
-    if opf_dir.is_empty() { return full.to_string(); }
-    full.strip_prefix(&format!("{opf_dir}/")).unwrap_or(full).to_string()
+    if opf_dir.is_empty() {
+        return full.to_string();
+    }
+    full.strip_prefix(&format!("{opf_dir}/"))
+        .unwrap_or(full)
+        .to_string()
 }
 
 fn read_zip_entry(zip: &mut zip::ZipArchive<File>, name: &str) -> Result<Vec<u8>, EpubError> {
-    let f = zip.by_name(name).map_err(|_| EpubError::new("ZIP_ENTRY_MISSING", format!("缺少条目: {name}")))?;
+    let f = zip
+        .by_name(name)
+        .map_err(|_| EpubError::new("ZIP_ENTRY_MISSING", format!("缺少条目: {name}")))?;
     if f.size() > MAX_ENTRY_UNCOMPRESSED {
-        return Err(EpubError::new("ZIP_BOMB_LIMIT", format!("条目解压后过大: {name} ({} 字节)", f.size())));
+        return Err(EpubError::new(
+            "ZIP_BOMB_LIMIT",
+            format!("条目解压后过大: {name} ({} 字节)", f.size()),
+        ));
     }
     let mut buf = Vec::with_capacity(f.size() as usize);
-    f.take(MAX_ENTRY_UNCOMPRESSED + 1).read_to_end(&mut buf).map_err(|e| EpubError::new("ZIP_INVALID", e.to_string()))?;
+    f.take(MAX_ENTRY_UNCOMPRESSED + 1)
+        .read_to_end(&mut buf)
+        .map_err(|e| EpubError::new("ZIP_INVALID", e.to_string()))?;
     if buf.len() as u64 > MAX_ENTRY_UNCOMPRESSED {
-        return Err(EpubError::new("ZIP_BOMB_LIMIT", format!("条目实际解压过大: {name}")));
+        return Err(EpubError::new(
+            "ZIP_BOMB_LIMIT",
+            format!("条目实际解压过大: {name}"),
+        ));
     }
     Ok(buf)
 }
@@ -268,13 +364,17 @@ fn read_zip_entry(zip: &mut zip::ZipArchive<File>, name: &str) -> Result<Vec<u8>
 fn reject_dtd_entity(bytes: &[u8]) -> Result<(), EpubError> {
     let lower: Vec<u8> = bytes.iter().map(|b| b.to_ascii_lowercase()).collect();
     if lower.windows(b"<!entity".len()).any(|w| w == b"<!entity") {
-        return Err(EpubError::new("DTD_ENTITY_FORBIDDEN", "XML 含 ENTITY 声明（外部/内部实体一律禁用）"));
+        return Err(EpubError::new(
+            "DTD_ENTITY_FORBIDDEN",
+            "XML 含 ENTITY 声明（外部/内部实体一律禁用）",
+        ));
     }
     Ok(())
 }
 
 fn utf8(bytes: &[u8]) -> Result<String, EpubError> {
-    let s = std::str::from_utf8(bytes).map_err(|e| EpubError::new("INVALID_UTF8", e.to_string()))?;
+    let s =
+        std::str::from_utf8(bytes).map_err(|e| EpubError::new("INVALID_UTF8", e.to_string()))?;
     Ok(s.trim_start_matches('\u{feff}').to_string())
 }
 
@@ -283,9 +383,13 @@ fn normalize_ws(s: &str) -> String {
     let mut last_space = false;
     for c in s.chars() {
         if c.is_whitespace() || c == '\u{00A0}' {
-            if !last_space { out.push(' '); last_space = true; }
+            if !last_space {
+                out.push(' ');
+                last_space = true;
+            }
         } else {
-            out.push(c); last_space = false;
+            out.push(c);
+            last_space = false;
         }
     }
     out.trim().to_string()
@@ -295,7 +399,9 @@ fn text_content(node: roxmltree::Node) -> String {
     let mut s = String::new();
     for d in node.descendants() {
         if d.is_text() {
-            if let Some(t) = d.text() { s.push_str(t); }
+            if let Some(t) = d.text() {
+                s.push_str(t);
+            }
         }
     }
     s
@@ -305,23 +411,47 @@ fn skip_tag(name: &str) -> bool {
     matches!(name, "script" | "style" | "head" | "title")
 }
 fn block_tag(name: &str) -> bool {
-    matches!(name, "p" | "div" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "li" | "br" | "section" | "article" | "tr" | "blockquote")
+    matches!(
+        name,
+        "p" | "div"
+            | "h1"
+            | "h2"
+            | "h3"
+            | "h4"
+            | "h5"
+            | "h6"
+            | "li"
+            | "br"
+            | "section"
+            | "article"
+            | "tr"
+            | "blockquote"
+    )
 }
-
 
 fn parse_xml(s: &str) -> Result<roxmltree::Document<'_>, roxmltree::Error> {
     // 已在上层拒绝 <!ENTITY>；仅允许无实体声明的普通 DOCTYPE（如 XHTML5 的 <!DOCTYPE html>）
-    let opt = roxmltree::ParsingOptions { allow_dtd: true, nodes_limit: 2_000_000, ..Default::default() };
+    let opt = roxmltree::ParsingOptions {
+        allow_dtd: true,
+        nodes_limit: 2_000_000,
+        ..Default::default()
+    };
     roxmltree::Document::parse_with_options(s, opt)
 }
 
 fn decode_numeric_entities(s: &str) -> String {
     let re = regex::Regex::new(r"&#x([0-9a-fA-F]+);|&#([0-9]+);").unwrap();
     re.replace_all(s, |caps: &regex::Captures| {
-        let cp = if let Some(h) = caps.get(1) { u32::from_str_radix(h.as_str(), 16).ok() }
-                 else { caps.get(2).and_then(|d| d.as_str().parse::<u32>().ok()) };
-        cp.and_then(char::from_u32).map(|c| c.to_string()).unwrap_or_else(|| caps[0].to_string())
-    }).into_owned()
+        let cp = if let Some(h) = caps.get(1) {
+            u32::from_str_radix(h.as_str(), 16).ok()
+        } else {
+            caps.get(2).and_then(|d| d.as_str().parse::<u32>().ok())
+        };
+        cp.and_then(char::from_u32)
+            .map(|c| c.to_string())
+            .unwrap_or_else(|| caps[0].to_string())
+    })
+    .into_owned()
 }
 
 fn extract_text_xml(node: roxmltree::Node, out: &mut String) {
@@ -337,24 +467,39 @@ fn extract_text_xml(node: roxmltree::Node, out: &mut String) {
     let mut block_name: Option<&str> = None;
     if node.is_element() {
         let name = node.tag_name().name();
-        if skip_tag(name) { return; }
+        if skip_tag(name) {
+            return;
+        }
         block_name = Some(name);
     }
-    for ch in node.children() { extract_text_xml(ch, out); }
+    for ch in node.children() {
+        extract_text_xml(ch, out);
+    }
     if let Some(name) = block_name {
-        if block_tag(name) { out.push('\n'); }
+        if block_tag(name) {
+            out.push('\n');
+        }
     }
 }
 
 fn extract_text_fallback_html(html: &str) -> String {
     // 非良构 XHTML 的兜底：去 script/style，块级标签转换行，其余标签去除，常见实体解码。
-    let script_re = regex::Regex::new(r"(?is)<(?:script|style)[^>]*>.*?</(?:script|style)>").unwrap();
-    let block_re = regex::Regex::new(r"(?i)</?(p|div|br|h[1-6]|li|section|article|tr|blockquote)[^>]*>").unwrap();
+    let script_re =
+        regex::Regex::new(r"(?is)<(?:script|style)[^>]*>.*?</(?:script|style)>").unwrap();
+    let block_re =
+        regex::Regex::new(r"(?i)</?(p|div|br|h[1-6]|li|section|article|tr|blockquote)[^>]*>")
+            .unwrap();
     let tag_re = regex::Regex::new(r"(?s)<[^>]+>").unwrap();
     let mut s = script_re.replace_all(html, " ").into_owned();
     s = block_re.replace_all(&s, "\n").into_owned();
     s = tag_re.replace_all(&s, " ").into_owned();
-    s = s.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'");
+    s = s
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'");
     s = decode_numeric_entities(&s);
     collapse_newlines(&normalize_ws(&s).replace(" \n ", "\n"))
 }
@@ -364,9 +509,17 @@ fn collapse_newlines(s: &str) -> String {
     let mut nl = 0usize;
     for line in s.lines() {
         let t = line.trim();
-        if t.is_empty() { nl += 1; } else { nl = 0; }
-        if nl > 1 { continue; }
-        if !out.is_empty() { out.push('\n'); }
+        if t.is_empty() {
+            nl += 1;
+        } else {
+            nl = 0;
+        }
+        if nl > 1 {
+            continue;
+        }
+        if !out.is_empty() {
+            out.push('\n');
+        }
         out.push_str(t);
     }
     out.trim().to_string()
@@ -387,28 +540,46 @@ pub fn extract_xhtml_text(bytes: &[u8]) -> Result<String, EpubError> {
 
 pub fn open_epub(path: &Path) -> Result<EpubBook, EpubError> {
     let file = File::open(path).map_err(|e| EpubError::new("ZIP_INVALID", e.to_string()))?;
-    let mut zip = zip::ZipArchive::new(file).map_err(|e| EpubError::new("ZIP_INVALID", e.to_string()))?;
+    let mut zip =
+        zip::ZipArchive::new(file).map_err(|e| EpubError::new("ZIP_INVALID", e.to_string()))?;
     let len = zip.len();
     if len > MAX_ENTRIES {
-        return Err(EpubError::new("ZIP_BOMB_LIMIT", format!("条目数超限: {len} > {MAX_ENTRIES}")));
+        return Err(EpubError::new(
+            "ZIP_BOMB_LIMIT",
+            format!("条目数超限: {len} > {MAX_ENTRIES}"),
+        ));
     }
     // 先校验所有条目声明大小/压缩比/路径，再解压任何内容
     let mut total: u64 = 0;
     for i in 0..len {
-        let e = zip.by_index_raw(i).map_err(|e| EpubError::new("ZIP_INVALID", e.to_string()))?;
+        let e = zip
+            .by_index_raw(i)
+            .map_err(|e| EpubError::new("ZIP_INVALID", e.to_string()))?;
         let name = e.name().to_string();
         validate_zip_path(&name)?;
         let size = e.size();
         let comp = e.compressed_size().max(1);
         if size > MAX_ENTRY_UNCOMPRESSED {
-            return Err(EpubError::new("ZIP_BOMB_LIMIT", format!("条目过大: {name} ({size} 字节)")));
+            return Err(EpubError::new(
+                "ZIP_BOMB_LIMIT",
+                format!("条目过大: {name} ({size} 字节)"),
+            ));
         }
         total = total.saturating_add(size);
         if total > MAX_TOTAL_UNCOMPRESSED {
-            return Err(EpubError::new("ZIP_BOMB_LIMIT", format!("解压总量超限: > {MAX_TOTAL_UNCOMPRESSED} 字节")));
+            return Err(EpubError::new(
+                "ZIP_BOMB_LIMIT",
+                format!("解压总量超限: > {MAX_TOTAL_UNCOMPRESSED} 字节"),
+            ));
         }
         if size > 1024 * 1024 && size / comp > MAX_COMPRESSION_RATIO {
-            return Err(EpubError::new("ZIP_BOMB_LIMIT", format!("压缩比异常: {name} ratio={} > {MAX_COMPRESSION_RATIO}", size / comp)));
+            return Err(EpubError::new(
+                "ZIP_BOMB_LIMIT",
+                format!(
+                    "压缩比异常: {name} ratio={} > {MAX_COMPRESSION_RATIO}",
+                    size / comp
+                ),
+            ));
         }
     }
     // container.xml
@@ -416,8 +587,10 @@ pub fn open_epub(path: &Path) -> Result<EpubBook, EpubError> {
         .map_err(|_| EpubError::new("CONTAINER_MISSING", "缺少 META-INF/container.xml"))?;
     reject_dtd_entity(&container)?;
     let container_s = utf8(&container)?;
-    let cdoc = parse_xml(&container_s).map_err(|e| EpubError::new("CONTAINER_INVALID", e.to_string()))?;
-    let opf_path = cdoc.descendants()
+    let cdoc =
+        parse_xml(&container_s).map_err(|e| EpubError::new("CONTAINER_INVALID", e.to_string()))?;
+    let opf_path = cdoc
+        .descendants()
         .find(|n| n.is_element() && n.tag_name().name() == "rootfile")
         .and_then(|n| n.attribute("full-path"))
         .ok_or_else(|| EpubError::new("CONTAINER_INVALID", "rootfile 缺少 full-path"))?
@@ -425,7 +598,12 @@ pub fn open_epub(path: &Path) -> Result<EpubBook, EpubError> {
     validate_zip_path(&opf_path)?;
     let opf_bytes = match read_zip_entry(&mut zip, &opf_path) {
         Ok(b) => b,
-        Err(_) => return Err(EpubError::new("OPF_NOT_FOUND", format!("找不到 OPF: {opf_path}"))),
+        Err(_) => {
+            return Err(EpubError::new(
+                "OPF_NOT_FOUND",
+                format!("找不到 OPF: {opf_path}"),
+            ))
+        }
     };
     reject_dtd_entity(&opf_bytes)?;
     let opf_s = utf8(&opf_bytes)?;
@@ -433,15 +611,24 @@ pub fn open_epub(path: &Path) -> Result<EpubBook, EpubError> {
     let opf_dir = opf_path.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
     let mut book = EpubBook::default();
     // metadata
-    if let Some(n) = odoc.descendants().find(|n| n.is_element() && n.tag_name().name() == "title") {
+    if let Some(n) = odoc
+        .descendants()
+        .find(|n| n.is_element() && n.tag_name().name() == "title")
+    {
         book.title = normalize_ws(&text_content(n));
     }
-    if let Some(n) = odoc.descendants().find(|n| n.is_element() && n.tag_name().name() == "creator") {
+    if let Some(n) = odoc
+        .descendants()
+        .find(|n| n.is_element() && n.tag_name().name() == "creator")
+    {
         book.author = normalize_ws(&text_content(n));
     }
     // manifest
     #[derive(Clone)]
-    struct Item { href: String, media_type: String }
+    struct Item {
+        href: String,
+        media_type: String,
+    }
     let mut items: std::collections::HashMap<String, Item> = std::collections::HashMap::new();
     let mut nav_href: Option<String> = None;
     let mut ncx_href: Option<String> = None;
@@ -454,22 +641,41 @@ pub fn open_epub(path: &Path) -> Result<EpubBook, EpubError> {
                 let href = n.attribute("href").unwrap_or("").to_string();
                 let mt = n.attribute("media-type").unwrap_or("").to_string();
                 let props = n.attribute("properties").unwrap_or("").to_string();
-                if props.split_whitespace().any(|p| p == "nav") { nav_href = Some(href.clone()); }
-                if props.split_whitespace().any(|p| p == "cover-image") { cover_href = Some(href.clone()); }
-                if mt == "application/x-dtbncx+xml" || href.ends_with(".ncx") { ncx_href = Some(href.clone()); }
-                items.insert(id.clone(), Item { href, media_type: mt });
+                if props.split_whitespace().any(|p| p == "nav") {
+                    nav_href = Some(href.clone());
+                }
+                if props.split_whitespace().any(|p| p == "cover-image") {
+                    cover_href = Some(href.clone());
+                }
+                if mt == "application/x-dtbncx+xml" || href.ends_with(".ncx") {
+                    ncx_href = Some(href.clone());
+                }
+                items.insert(
+                    id.clone(),
+                    Item {
+                        href,
+                        media_type: mt,
+                    },
+                );
             }
             "meta" => {
-                if n.attribute("name") == Some("cover") { cover_id_meta = n.attribute("content").map(|s| s.to_string()); }
+                if n.attribute("name") == Some("cover") {
+                    cover_id_meta = n.attribute("content").map(|s| s.to_string());
+                }
             }
             _ => {}
         }
     }
     // spine
-    let spine_node = odoc.descendants().find(|n| n.is_element() && n.tag_name().name() == "spine");
+    let spine_node = odoc
+        .descendants()
+        .find(|n| n.is_element() && n.tag_name().name() == "spine");
     let mut spine_entries: Vec<(String, String)> = Vec::new();
     if let Some(sp) = spine_node {
-        for ir in sp.children().filter(|n| n.is_element() && n.tag_name().name() == "itemref") {
+        for ir in sp
+            .children()
+            .filter(|n| n.is_element() && n.tag_name().name() == "itemref")
+        {
             if let Some(idref) = ir.attribute("idref") {
                 if let Some(it) = items.get(idref) {
                     spine_entries.push((it.href.clone(), it.media_type.clone()));
@@ -478,17 +684,24 @@ pub fn open_epub(path: &Path) -> Result<EpubBook, EpubError> {
         }
         if ncx_href.is_none() {
             if let Some(toc_id) = sp.attribute("toc") {
-                if let Some(it) = items.get(toc_id) { ncx_href = Some(it.href.clone()); }
+                if let Some(it) = items.get(toc_id) {
+                    ncx_href = Some(it.href.clone());
+                }
             }
         }
     }
     if spine_entries.is_empty() {
-        return Err(EpubError::new("SPINE_EMPTY", "spine 为空或 itemref 无法解析"));
+        return Err(EpubError::new(
+            "SPINE_EMPTY",
+            "spine 为空或 itemref 无法解析",
+        ));
     }
     // cover
     if cover_href.is_none() {
         if let Some(cid) = &cover_id_meta {
-            if let Some(it) = items.get(cid) { cover_href = Some(it.href.clone()); }
+            if let Some(it) = items.get(cid) {
+                cover_href = Some(it.href.clone());
+            }
         }
     }
     if let Some(ch) = cover_href {
@@ -503,14 +716,28 @@ pub fn open_epub(path: &Path) -> Result<EpubBook, EpubError> {
             reject_dtd_entity(&bytes)?;
             let s = utf8(&bytes)?;
             if let Ok(doc) = parse_xml(&s) {
-                let navs: Vec<_> = doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == "nav").collect();
-                let toc_nav = navs.iter().find(|n| {
-                    n.attributes().any(|a| a.name() == "type" && a.value().split_whitespace().any(|v| v == "toc"))
-                }).or_else(|| navs.first()).copied();
+                let navs: Vec<_> = doc
+                    .descendants()
+                    .filter(|n| n.is_element() && n.tag_name().name() == "nav")
+                    .collect();
+                let toc_nav = navs
+                    .iter()
+                    .find(|n| {
+                        n.attributes().any(|a| {
+                            a.name() == "type" && a.value().split_whitespace().any(|v| v == "toc")
+                        })
+                    })
+                    .or_else(|| navs.first())
+                    .copied();
                 if let Some(navn) = toc_nav {
-                    for a in navn.descendants().filter(|n| n.is_element() && n.tag_name().name() == "a") {
+                    for a in navn
+                        .descendants()
+                        .filter(|n| n.is_element() && n.tag_name().name() == "a")
+                    {
                         let t = normalize_ws(&text_content(a));
-                        if !t.is_empty() { toc.push(t); }
+                        if !t.is_empty() {
+                            toc.push(t);
+                        }
                     }
                 }
             }
@@ -523,10 +750,18 @@ pub fn open_epub(path: &Path) -> Result<EpubBook, EpubError> {
             reject_dtd_entity(&bytes)?;
             let s = utf8(&bytes)?;
             let doc = parse_xml(&s).map_err(|e| EpubError::new("NCX_INVALID", e.to_string()))?;
-            for np in doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == "navPoint") {
-                if let Some(t) = np.descendants().find(|n| n.is_element() && n.tag_name().name() == "text") {
+            for np in doc
+                .descendants()
+                .filter(|n| n.is_element() && n.tag_name().name() == "navPoint")
+            {
+                if let Some(t) = np
+                    .descendants()
+                    .find(|n| n.is_element() && n.tag_name().name() == "text")
+                {
                     let t = normalize_ws(&text_content(t));
-                    if !t.is_empty() { toc.push(t); }
+                    if !t.is_empty() {
+                        toc.push(t);
+                    }
                 }
             }
         }

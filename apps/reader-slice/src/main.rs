@@ -1,0 +1,200 @@
+//! 星阅阅读切片 UI 入口（新基线 `apps/reader-slice`）。
+//!
+//! 只保留数据目录准备、Host 装配、Shell 启动与按业务域注册 Binder；
+//! 页面回调、路由与视图投影均在 `bindings/`、`navigation.rs`、`layout.rs`、`shell/` 中。
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use xy_reader_core::{
+    AddBookmarkCommand, BookSourceEdit, LayoutSpec, PageTurnMode, ReaderSettings, ReadingError,
+    ReadingTheme, SubscriptionKind, SubscriptionSourceDraft,
+};
+use xy_reader_feature::{
+    BookDetailActionState, BookDetailState, BookSearchFeature, BookSourceState, BookmarkState,
+    DictionaryState, DictionaryStatus, HomeState, MaintenanceState, ReaderSettingsFeature,
+    ReaderState, SubscriptionArticlesState, SubscriptionReaderState, SubscriptionSourcesState,
+};
+use xy_reader_host::{HostFixtureOptions, ReaderSliceHost};
+
+mod app_state;
+mod async_tasks;
+mod bindings;
+mod fixtures;
+mod form_state;
+mod layout;
+mod navigation;
+mod reader_text;
+mod shell;
+mod ui_model;
+
+use bindings::*;
+
+use fixtures::SampleSource;
+
+slint::include_modules!();
+
+use layout::LayoutClass;
+use reader_text::ReaderTextLayout;
+
+use app_state::AppState;
+use ui_model::WindowUiExt;
+
+fn data_dir() -> PathBuf {
+    if let Ok(dir) = std::env::var("XINGYUE_SLICE_DATA_DIR") {
+        if !dir.trim().is_empty() {
+            return PathBuf::from(dir);
+        }
+    }
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        if !appdata.trim().is_empty() {
+            return PathBuf::from(appdata).join("XingYueReaderSlice");
+        }
+    }
+    if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
+        if !xdg.trim().is_empty() {
+            return PathBuf::from(xdg).join("xingyue-reader-slice");
+        }
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        if !home.trim().is_empty() {
+            return PathBuf::from(home).join(".local/share/xingyue-reader-slice");
+        }
+    }
+    std::env::current_exe()
+        .ok()
+        .and_then(|path| {
+            path.parent()
+                .map(|parent| parent.join("xingyue-reader-slice-data"))
+        })
+        .unwrap_or_else(|| PathBuf::from("xingyue-reader-slice-data"))
+}
+
+const SUB_KINDS: [SubscriptionKind; 4] = [
+    SubscriptionKind::Article,
+    SubscriptionKind::Audio,
+    SubscriptionKind::Video,
+    SubscriptionKind::Comic,
+];
+
+fn run() -> Result<(), String> {
+    let dir = data_dir();
+    let cache_dir = dir.join("cache");
+    std::fs::create_dir_all(&dir).map_err(|error| format!("创建数据目录失败：{error}"))?;
+
+    let window_memory = shell::load_window_memory(&dir);
+    let (viewport_width, viewport_height) =
+        layout::reader_viewport_size(window_memory.width(), window_memory.height());
+    let source = Arc::new(SampleSource::new());
+    // 仅在显式开发/验收开关下写入一次示例发现源；默认启动保持空源库空态。
+    let fixture_options = HostFixtureOptions {
+        seed_sample_source: std::env::var("XINGYUE_SLICE_SEED_SAMPLE").ok().as_deref() == Some("1"),
+    };
+    let mut host = ReaderSliceHost::open_with_viewport_and_fixture_options(
+        dir.join("reader-slice.db"),
+        &cache_dir,
+        source.clone(),
+        "reader-slice-ui",
+        viewport_width,
+        viewport_height,
+        fixture_options,
+    )
+    .map_err(|error| format!("打开阅读切片存储失败：{error}"))?
+    .with_app_version(env!("CARGO_PKG_VERSION"));
+    host.ensure_sample_book()
+        .map_err(|error| format!("初始化示例书失败：{error}"))?;
+
+    let layout_class = LayoutClass::from_width(window_memory.width());
+    let window = shell::create_window(layout_class, &window_memory)?;
+    let state = Rc::new(RefCell::new(AppState {
+        host,
+        tasks: async_tasks::AsyncTasks::new(),
+        generations: Default::default(),
+        shelf_ids: Vec::new(),
+        shelf_pinned: Vec::new(),
+        search_detail_keys: Vec::new(),
+        layout_class,
+        detail_key: None,
+        detail_book_id: None,
+        detail_from_home: false,
+        detail_origin: None,
+        search_detail: false,
+        sub_has_articles: false,
+        sub_has_reader: false,
+        shelf_groups: Vec::new(),
+        active_group_code: "all".to_string(),
+        shelf_info_book_id: None,
+        shelf_switch_keys: Vec::new(),
+        sub_source_ids: Vec::new(),
+        sub_article_ids: Vec::new(),
+        sub_active_source_name: String::new(),
+        sub_active_article_id: None,
+        home_book_ids: Vec::new(),
+        home_recommendation_keys: Vec::new(),
+        routes: Default::default(),
+        overlays: Default::default(),
+        toc_reversed: false,
+        reader_text_layout: ReaderTextLayout::default(),
+        reader_selection: None,
+        reader_selection_anchor: 0,
+        reader_chrome_visible: false,
+        reader_exit_armed_until: None,
+        last_reader_book_id: None,
+        source_baseline: None,
+        rule_baseline: None,
+        explore_form_baseline: None,
+        explore_editing_source_id: None,
+        pending_confirm: None,
+    }));
+    let initial_books = shelf_items(&mut state.borrow_mut())?;
+    window.set_books(slint::ModelRc::new(slint::VecModel::from(initial_books)));
+    if let Some(group_error) = refresh_groups_view(&state, &window) {
+        window.set_shelf_error(group_error.into());
+    }
+    install_appearance_callbacks(&state, &window);
+    install_bookshelf_callbacks(&state, &window);
+    install_reader_callbacks(&state, &window);
+    install_settings_callbacks(&state, &window);
+    install_bookmark_callbacks(&state, &window);
+    install_book_switch_callbacks(&state, &window);
+    install_search_callbacks(&state, &window);
+    install_book_detail_callbacks(&state, &window);
+    install_source_callbacks(&state, &window);
+    install_import_book_callbacks(&state, &window);
+    install_subscription_callbacks(&state, &window);
+    install_home_callbacks(&state, &window);
+    install_rule_callbacks(&state, &window);
+    install_maintenance_callbacks(&state, &window);
+    install_confirm_callbacks(&state, &window);
+    install_explore_callbacks(&state, &window);
+
+    // UI 主线程轮询后台在线任务完成回调；定时器由本函数栈帧持有直到窗口退出。
+    let _task_timer = async_tasks::install_task_polling(state.clone(), &window);
+
+    // 平台 Shell 接管关窗前的进度保存、窗口尺寸记忆、快捷键与尺寸观察。
+    shell::install_shortcut_handlers(state.clone(), &window);
+    shell::install_close_handler(state.clone(), &window, window_memory.clone(), dir.clone());
+    let _window_observer = shell::install_window_observer(state.clone(), &window, &window_memory);
+
+    // 启动时把持久化设置同步到窗口，保证重启后主题/字号/行距/翻页模式一致。
+    {
+        let borrowed = state.borrow();
+        apply_settings_to_window(&window, borrowed.host.settings().current());
+    }
+    // 启动时把持久化外观投影到根主题与设置控件（与阅读设置互不覆盖）。
+    apply_appearance_to_window(&state, &window);
+    // 重启恢复上次路由与最小上下文（无效目标回落书架并提示）。
+    restore_navigation(&state, &window, &window_memory.saved_navigation());
+    sync_route_projection(&state, &window);
+    sync_reader_overlays(&state, &window);
+
+    window.run().map_err(|error| error.to_string())
+}
+
+fn main() {
+    if let Err(error) = run() {
+        eprintln!("星阅阅读切片启动失败：{error}");
+    }
+}

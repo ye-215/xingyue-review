@@ -47,7 +47,11 @@ fn split_top(rule: &str, sep: &str) -> Vec<String> {
             i += 2;
             continue;
         }
-        if brace == 0 && !in_js && i + sep_chars.len() <= chars.len() && chars[i..i + sep_chars.len()] == sep_chars[..] {
+        if brace == 0
+            && !in_js
+            && i + sep_chars.len() <= chars.len()
+            && chars[i..i + sep_chars.len()] == sep_chars[..]
+        {
             out.push(std::mem::take(&mut cur));
             i += sep_chars.len();
             continue;
@@ -74,7 +78,11 @@ pub fn parse_legacy_replace_rule(raw: &str) -> Vec<(String, Option<String>)> {
     let mut i = 1usize;
     while i < parts.len() {
         let pat = parts[i].clone();
-        let rep = if i + 1 < parts.len() { Some(parts[i + 1].clone()) } else { None };
+        let rep = if i + 1 < parts.len() {
+            Some(parts[i + 1].clone())
+        } else {
+            None
+        };
         if !pat.is_empty() {
             out.push((pat, rep));
         }
@@ -115,7 +123,11 @@ fn scope_applies(rule_scope: ReplaceScope, target: ReplaceScope) -> bool {
 
 /// 应用全局替换净化规则：仅启用项生效；按 `sort_order` 稳定排序（同序号保持输入顺序）；
 /// 作用范围 `All` 同时作用于标题与正文。
-pub fn apply_replace_rules(text: &str, rules: &[ReplaceRule], target: ReplaceScope) -> Result<String, XyError> {
+pub fn apply_replace_rules(
+    text: &str,
+    rules: &[ReplaceRule],
+    target: ReplaceScope,
+) -> Result<String, XyError> {
     let mut selected: Vec<(usize, &ReplaceRule)> = rules
         .iter()
         .enumerate()
@@ -130,8 +142,14 @@ pub fn apply_replace_rules(text: &str, rules: &[ReplaceRule], target: ReplaceSco
         }
         if r.is_regex {
             let re = Regex::new(&r.pattern).map_err(|e| {
-                let label = if r.name.trim().is_empty() { r.pattern.clone() } else { r.name.clone() };
-                XyError::Parse { message: format!("全局替换规则「{label}」正则无效: {e}") }
+                let label = if r.name.trim().is_empty() {
+                    r.pattern.clone()
+                } else {
+                    r.name.clone()
+                };
+                XyError::Parse {
+                    message: format!("全局替换规则「{label}」正则无效: {e}"),
+                }
             })?;
             out = re.replace_all(&out, r.replacement.as_str()).to_string();
         } else {
@@ -145,7 +163,14 @@ pub fn apply_replace_rules(text: &str, rules: &[ReplaceRule], target: ReplaceSco
 mod tests {
     use super::*;
 
-    fn rule(name: &str, pattern: &str, replacement: &str, is_regex: bool, scope: ReplaceScope, sort_order: i64) -> ReplaceRule {
+    fn rule(
+        name: &str,
+        pattern: &str,
+        replacement: &str,
+        is_regex: bool,
+        scope: ReplaceScope,
+        sort_order: i64,
+    ) -> ReplaceRule {
         ReplaceRule {
             id: None,
             name: name.into(),
@@ -162,10 +187,19 @@ mod tests {
 
     #[test]
     fn legacy_double_hash_delete_and_replace() {
-        assert_eq!(apply_legacy_replace_regex("正文章广告节", "##广告"), "正文章节");
-        assert_eq!(apply_legacy_replace_regex("a1b22c", "##(\\d+)##<$1>"), "a<1>b<22>c");
+        assert_eq!(
+            apply_legacy_replace_regex("正文章广告节", "##广告"),
+            "正文章节"
+        );
+        assert_eq!(
+            apply_legacy_replace_regex("a1b22c", "##(\\d+)##<$1>"),
+            "a<1>b<22>c"
+        );
         // 多段替换
-        assert_eq!(apply_legacy_replace_regex("foo bar baz", "##foo##FOO##bar"), "FOO  baz");
+        assert_eq!(
+            apply_legacy_replace_regex("foo bar baz", "##foo##FOO##bar"),
+            "FOO  baz"
+        );
         // 非法正则退化为字面量替换（无替换串则保留原文）
         assert_eq!(apply_legacy_replace_regex("a[b]c", r"##a[b##X"), "X]c");
         assert_eq!(apply_legacy_replace_regex("foo", "x##y"), "foo");
@@ -175,7 +209,10 @@ mod tests {
     #[test]
     fn legacy_js_markers_are_kept_for_caller() {
         let raw = "@js:result.replace(/x/g,'y')";
-        assert_eq!(parse_legacy_replace_rule(raw), vec![(raw.to_string(), None)]);
+        assert_eq!(
+            parse_legacy_replace_rule(raw),
+            vec![(raw.to_string(), None)]
+        );
         assert_eq!(apply_legacy_replace_regex("x", raw), "x");
     }
 
@@ -186,10 +223,14 @@ mod tests {
             rule("改词", "旧词", "新词", false, ReplaceScope::All, 2),
             rule("标题清理", "【.*?】", "", true, ReplaceScope::Title, 0),
         ];
-        let content = apply_replace_rules("旧词正文 广告123 旧词", &rules, ReplaceScope::Content).unwrap();
+        let content =
+            apply_replace_rules("旧词正文 广告123 旧词", &rules, ReplaceScope::Content).unwrap();
         assert_eq!(content, "新词正文  新词");
         let title = apply_replace_rules("【公告】旧词标题", &rules, ReplaceScope::Title).unwrap();
-        assert_eq!(title, "新词标题", "Title 作用域不应用 Content 规则，All 规则生效");
+        assert_eq!(
+            title, "新词标题",
+            "Title 作用域不应用 Content 规则，All 规则生效"
+        );
         let all_target = apply_replace_rules("旧词 广告1", &rules, ReplaceScope::All).unwrap();
         assert_eq!(all_target, "新词 广告1", "target=All 仅 All 规则");
     }
@@ -204,7 +245,12 @@ mod tests {
         // sort_order: a=1 先于 b=2；同序号保持输入顺序
         let same1 = rule("s1", "1", "一", false, ReplaceScope::Content, 5);
         let same2 = rule("s2", "一", "壹", false, ReplaceScope::Content, 5);
-        let out = apply_replace_rules("abx1", &[a.clone(), b, disabled, empty, same1, same2], ReplaceScope::Content).unwrap();
+        let out = apply_replace_rules(
+            "abx1",
+            &[a.clone(), b, disabled, empty, same1, same2],
+            ReplaceScope::Content,
+        )
+        .unwrap();
         assert_eq!(out, "ABx壹");
         a.enabled = false;
         let out = apply_replace_rules("b", &[a], ReplaceScope::Content).unwrap();
@@ -216,7 +262,9 @@ mod tests {
         let bad = rule("坏规则", "(unclosed", "", true, ReplaceScope::Content, 0);
         let err = apply_replace_rules("正文", &[bad], ReplaceScope::Content).unwrap_err();
         match err {
-            XyError::Parse { message } => assert!(message.contains("正则无效") && message.contains("坏规则")),
+            XyError::Parse { message } => {
+                assert!(message.contains("正则无效") && message.contains("坏规则"))
+            }
             other => panic!("unexpected: {other:?}"),
         }
     }

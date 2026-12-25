@@ -28,7 +28,8 @@ fn main() {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("spikes/s3-render/out"));
     std::fs::create_dir_all(&out_dir).unwrap();
-    let font_path = std::env::var("XY_FONT").unwrap_or_else(|_| "assets/fonts/XingYueTestSans.otf".into());
+    let font_path =
+        std::env::var("XY_FONT").unwrap_or_else(|_| "assets/fonts/XingYueTestSans.otf".into());
     let font_path = font_path.as_str();
     let font = std::fs::read(font_path).unwrap();
     let mut engine = LayoutEngine::new(&font).unwrap();
@@ -138,9 +139,13 @@ fn main() {
     println!("layout_fingerprint_sha256 = {fp}");
 }
 
-fn sample_doc() -> ChapterDoc { xy_text::phase0_sample_doc() }
+fn sample_doc() -> ChapterDoc {
+    xy_text::phase0_sample_doc()
+}
 
-fn long_doc(chars: usize) -> ChapterDoc { xy_text::long_doc(chars) }
+fn long_doc(chars: usize) -> ChapterDoc {
+    xy_text::long_doc(chars)
+}
 
 fn rss_mb() -> f64 {
     if let Ok(s) = std::fs::read_to_string("/proc/self/statm") {

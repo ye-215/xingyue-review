@@ -1,0 +1,9 @@
+[package]
+name = "xy-reader-feature"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅阅读切片 Feature 层：书架与阅读状态机（只依赖 Core 端口）"
+
+[dependencies]
+xy-reader-core = { path = "../xy-reader-core" }

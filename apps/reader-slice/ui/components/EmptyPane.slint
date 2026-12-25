@@ -1,0 +1,41 @@
+import { Theme } from "../theme.slint";
+
+/// 双栏右栏未选择时的通用引导空态（XY-DESIGN-005 §2.3）。
+export component EmptyPane inherits Rectangle {
+    in property <string> title: "从左侧选择一项";
+    in property <string> description: "选中后这里会显示详情或编辑内容。";
+
+    background: Theme.paper-bg;
+
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        width: Math.min(root.width - 48px, 360px);
+        height: 128px;
+        border-radius: Theme.radius-md;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        VerticalLayout {
+            alignment: center;
+            padding: Theme.space-lg;
+            spacing: Theme.space-xs;
+            Text {
+                text: root.title;
+                font-size: Theme.font-section;
+                font-weight: 600;
+                color: Theme.ink;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.description;
+                font-size: Theme.font-caption;
+                color: Theme.muted;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

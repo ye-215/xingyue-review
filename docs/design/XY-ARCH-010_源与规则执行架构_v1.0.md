@@ -1,0 +1,309 @@
+# XY-ARCH-010：源与规则执行架构 v1.0
+
+| 项目 | 内容 |
+|---|---|
+| 编号 | XY-ARCH-010 |
+| 版本 | v1.0 |
+| 日期 | 2026-12-24 |
+| 状态 | 现行目标架构；新基线按切片接入，未接部分标 🟡/⬜ |
+| 适用范围 | 新基线 `xy-reader-*` 的源、发现、搜索、详情、目录、正文、替换/目录/词典规则、订阅抓取；旧 `xy-source/xy-rule/xy-js/xy-net` 作为迁移来源 |
+| 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-004 v1.0`、`XY-ARCH-005 v1.2`、`XY-ARCH-007 v1.2`、`XY-ARCH-009 v1.0` |
+| 同步依据 | `XY-COMPAT-001 v0.4`、`XY-SPEC-003 v1.4`、`XY-SPEC-005 v0.1`、`XY-SPEC-007 v2.1`、`XY-ADR-0008`、`XY-PLAN-006 v1.0`、`XY-PLAN-008 v1.0` |
+
+---
+
+## 0. 摘要与现状
+
+**结论：源体系是严格档共享区域，必须把“规则语义/编排”“网络与 JS 执行”“数据与缓存”“平台能力”拆开。Core 定义端口与不变量，Data 负责源/规则/缓存，Platform 提供 HTTP、编码、JS 运行时与解析适配，Feature 只消费用例结果。**
+
+现状（2026-12-25）：
+
+- 旧基线已有 `xy-net`、`xy-rule`、`xy-js`、`xy-source` 等实现与兼容语料；
+- 新基线已完成 `XY-PLAN-008` **P1/P2/P2b/P3/P4**：`BookDiscoveryPort` 四方法统一携带 `SourceRequestContext`（取消/超时）并返回 `SearchBooksResult { items, failures }`，结构化 `SourceFailure`/`SourceErrorKind` 与 `ReadingError::SourceFailed`/`DataError::SourceFailure` 落地；Platform `source_bridge/` 以 `LegacySourceDiscovery`/`LegacyChapterSource` 适配旧 `xy-source` 引擎，支持 HTML/JSON 规则、章节 `url,{json}` options、`fixture://`/非文本源不接管、超时/取消/错误映射；P2b 起生产路径注入 `QuickJsEvaluator`（3s/64MB、每任务隔离 Runtime），`Env` 取消令牌可中断规则钩子内 JS，字段级 `@js:` 异常转 `Script`，通过零外网 MockFetcher 测试；P3 起 Host `CompositeBookDiscovery`（启用真实文本源只走真实、否则夹具、不回落）与 `HostChapterSourceRouter`（本地/夹具/在线）已接入切片，搜索部分/全部失败与重试已上 UI，本地回环集成测试 + 桌面实测通过（`XY-IMPL-029`）；P4 起 Platform `source_bridge/dict.rs` 以 `RealDictionaryExecutor`（`http(s)` GET URL 模板 + `xy_source::java_url_encode` + 旧 `xy-rule::eval_string` 显示规则 + QuickJS，15s/2 次/4MB）实现 Data 内部 `DictionaryRuleExecutor`，`source_bridge/feed.rs` 以 `RealFeedFetch`（旧 `xy-net` HTTP + `xy_net::parse_feed` 解析 RSS 2.0/Atom 1.0/RDF，20s/2 次/8MB）实现 `FeedFetchPort`；Host `CompositeDictionaryExecutor`（`fixture://dict` 走夹具、其余真实）与 `CompositeFeedFetch`（`fixture://` 走夹具、其余真实、失败不回落）已接线，`RefreshSubscription` 失败记录 `user_message()` 友好状态并保留旧条目/已读/进度；Platform 为词典显示规则直接新增 `xy-rule` 依赖；Host 本地回环集成测试 2 项、Go 工具链与 `compat-scan` 复跑与归档一致（`XY-IMPL-030`）；
+- **真实外网尚未验证**：Host/切片已接双轨与生产 JS 规则，但仅通过 `127.0.0.1` 本地回环与 Xvfb 桌面实测，真实外网站点/HTTPS/自签证书与 Windows/Android 尚未实机验证；**UI 主线程仍同步调用在线 Host 接口（搜索/详情/正文/词典/订阅刷新），异步化未完成（`XY-IMPL-029 §8`、`XY-IMPL-030 §6`）**；订阅 `enclosure`/`media:*` 尚未映射（`cover_url`/`media_url=None`）；
+- 替换净化（VS-10）已接入阅读链路，**不得改写原始缓存**；规则管理（VS-09）只做 CRUD，不执行规则。
+
+本文定义目标架构与迁移路径，不要求一次性重写旧引擎。
+
+---
+
+## 1. 目标与非目标
+
+### 1.1 目标
+
+1. 同一书源、同一规则在不同平台得到**一致的可解释结果**；
+2. 源失败、规则错误、JS 超时、站点改版不拖垮整个应用，能定位到 `stage/field/rule/source/request`；
+3. 网络、JS、解析、缓存、存储各自可替换、可测试、可取消；
+4. 用户源/规则/缓存边界清晰：清缓存不删书源/规则/书架，替换净化不改写原始正文缓存；
+5. 未接入或平台不支持时显式失败或降级，不静默返回空结果。
+
+### 1.2 非目标
+
+- 不在本文重写 Legado JS API 菱形兼容矩阵（以 `XY-COMPAT-001` 为准）；
+- 不规定具体 HTML/CSS/XPath 解析库选型；
+- 不承诺 WebView 登录态、验证码绕过、RAR、非对称签名（沿用 C3）；
+- 不在当前阶段实现源登录、规则调试器、WebDAV、插件市场（属 P2，除非切片明确纳入）。
+
+---
+
+## 2. 分层与依赖方向
+
+```text
+┌─────────────────────────────────────────────────────────────┐
+│ Feature / App Shell                                          │
+│  搜索页、发现页、详情页、阅读页、书源管理、规则管理           │
+│  只调用 Host/Feature 用例，展示快照/结构化错误               │
+└──────────────────────┬──────────────────────────────────────┘
+                       │ UseCase / State
+┌──────────────────────▼──────────────────────────────────────┐
+│ Core（严格档）                                               │
+│  源/规则语义、Search/Explore/Detail/Toc/Content 结果模型      │
+│  BookDiscoveryPort、ChapterContentPort、RuleEngine 端口语义  │
+│  导入校验、查询组合与错误上下文                               │
+└───────────────┬──────────────────────────────┬──────────────┘
+                │ 端口调用                      │ 端口实现
+┌───────────────▼──────────────┐   ┌───────────▼──────────────┐
+│ Data（严格偏标准）            │   │ Platform（标准，边界严格）│
+│ Source/Rule Repository       │◀──│ 实现 Data 的 Store 端口   │
+│ Source import adapter        │   │ HTTP / 编码 / 重定向      │
+│ Search cache / Content cache │   │ JS 引擎 / HTML/CSS/JSON   │
+│ 缓存命中与失败回退编排        │   │ 文件/安全存储/平台能力    │
+└───────────────┬──────────────┘   └──────────────────────────┘
+                │
+┌───────────────▼──────────────────────────────────────────────┐
+│ Host：组装端口实现、时钟、配置、能力查询；不写业务规则        │
+└──────────────────────────────────────────────────────────────┘
+```
+
+依赖规则：
+
+- Core 不允许出现 HTTP 客户端、SQLite、JS 引擎、HTML DOM、平台类型；
+- Data 可以依赖 Core，不依赖 Platform 具体实现；
+- Platform 实现 Data 的数据源/Store 端口及 Core 语义端口；`platform → data` 仅限端口实现，禁止依赖 Repository 实现或业务编排（见 `XY-ARCH-009 §2.2`）；
+- Feature 不直接依赖 `xy-net/xy-rule/xy-js/xy-source` 或平台实现；
+- 旧 `xy-*` 在迁移期可作为 Platform/Data 内部实现被适配，不得反向成为 Core/Feature 依赖。
+
+---
+
+## 3. 源生命周期与主流程
+
+### 3.1 书源生命周期
+
+```text
+导入（JSON/文本/URL）
+  → 兼容解析（Legado DTO → 内部规则模型）
+  → 静态校验（必填字段/正则语法/规则类型/URL 形状）
+  → 幂等 upsert（按 source key；导入结果 added/updated/failed）
+  → 保存（书源 + 分组 + 规则集，本地事务）
+  → 启用/停用/编辑/导出
+  → 运行期匹配（搜索/发现/详情/目录/正文/订阅）
+```
+
+约束：
+
+- 导入失败不破坏已存在源；同一批导入幂等；
+- 外部 Legado JSON 字段不进入 Core 模型；`BookSourceImportPort` 负责映射；
+- 运行期坏正则/坏脚本不得使应用崩溃：记录上下文并跳过该规则/源，返回可解释错误；
+- 源删除时明确是否影响书架书/进度：既有书可保留来源引用或标记不可用，不得静默删用户数据。
+
+### 3.2 搜索流程（目标）
+
+```text
+查询 → 选择启用源（按分组/范围）
+  → 每个源独立任务（并发上限、独立取消令牌、独立超时）
+  → 规则引擎：请求构造 → HTTP → 解析 → 结果归一化
+  → 单源结果/错误入聚合器
+  → 合并、去重、排序，返回部分成功结果 + 每源错误
+  → 写搜索历史/可选缓存（派生数据）
+```
+
+- **部分成功**：一个源失败不影响其他源返回；
+- 全部失败才返回整体失败，并携带每个源的错误摘要；
+- 取消/离开页面后，所有在途源任务停止发起新请求；
+- 搜索结果必须归一化为 Core 的 `BookSearchResult`，不得把 HTML/JSON 原始结构带入 Feature。
+
+### 3.3 详情与目录
+
+- `BookDiscoveryPort` 负责 `search_books`、`load_book_detail`、`fetch_chapters`、`resolve_book_url`；
+- 详情包含封面、作者、简介、来源、目录入口等 Core 字段；封面下载属于缓存/平台能力；
+- 目录归一化为有序章节列表；空目录、站点改版、解析异常均返回明确错误，不以空列表冒充成功；
+- 换源（VS-11）必须走整书原子替换与进度/书签重定位，不在此处绕过 Data 事务。
+
+### 3.4 正文加载
+
+```text
+LoadChapter(book_id, chapter_ref)
+  → 命中缓存？(raw cache)
+      → 是：读取原文
+      → 否：ChapterSourceAdapter 取文 → 写 raw cache
+  → 替换净化（标题/正文范围、顺序、启停）
+  → 返回净化后的正文；原始缓存不变
+  → 排版（Platform/Reader）
+```
+
+- 正文缓存按 `(source_id, book_url, chapter_url/index)` 等稳定 key 管理；
+- 网络抓取与缓存写入不包在同一个数据库事务里：网络成功后再写缓存；写缓存失败不否定已取得的正文（按策略降级）；
+- 替换净化只影响展示/排版输入，不回写 raw cache；
+- 目录规则、词典规则各自有独立执行入口，不混入正文替换链。
+
+### 3.5 订阅抓取
+
+- `FeedFetchPort` 负责真实抓取与解析（RSS/Atom/媒体 feed）；文章/音频/视频/漫画统一归一化为 `FeedArticle`（含内容类型）；
+- 抓取失败保留旧条目与上次成功时间/失败状态；不因刷新失败清空订阅源；
+- 媒体播放/下载/转码属平台岛；无能力时保留内容模型并降级为占位/外部打开；
+- **P4 落地（`XY-IMPL-030`）**：Platform `RealFeedFetch` 只接受 `http(s)://`，以旧 `xy-net` HTTP（20s、2 次重试、8MB、Accept 声明 RSS/Atom/XML）取回后走 `xy_net::parse_feed`（RSS 2.0 / Atom 1.0 / RDF）；映射 `article_key=guid`、`link`（空则最终 URL、相对链接按最终 URL 解析）、`title`、`summary`、`content=content_text`（缺失回退摘要）、`sort_key`、`published_at`/`pub_date`、`content_type`（`Image→Article`，其余沿用源类型）；失败映射 `ReadingError::SourceFailed`（`Network`/`Timeout`/`Parse`/`Unsupported`）且不回落夹具；Host `CompositeFeedFetch` 按 `source.source_url` 前缀 `fixture://` 走 `FixtureFeedFetch`，其余走真实；`RefreshSubscription` 失败时写 `last_update_status=error` 与 `error.user_message()`（不含内部结构/snippet），旧条目/已读/进度保留；`enclosure`/`media:*` 尚未映射。
+
+---
+
+## 4. 规则与执行引擎
+
+### 4.1 规则域
+
+| 规则域 | 作用 | 归属与说明 |
+|---|---|---|
+| 发现/搜索规则 | 构造请求、解析结果列表 | Core 语义；Platform 执行 HTTP/解析 |
+| 详情规则 | 解析书籍元数据 | 同上 |
+| 目录规则 | 解析章节列表 / 本地 TXT 分章 | 本地 TXT 已由 `LocalTxtParserPort` 落地；在线目录后续接入 |
+| 正文规则 | 提取正文、下一页、标题 | 输出归一化为章节正文 |
+| 替换净化规则 | 标题/正文净化（字面量、正则、删除） | 已由 `ChapterTextFilterPort` 落地；不改 raw cache |
+| 词典规则 | 选词匹配与释义展示 | 规则 CRUD 已落地；查词应用 VS-21；P4 起 `RealDictionaryExecutor` 执行 `http(s)` GET URL 模板（`{q}`/`{{q}}`/`{{key}}`，UTF-8 `java_url_encode`）+ 旧 `xy-rule` 显示规则子集（空规则取正文纯文本，`@js:` 走 QuickJS），失败压成单句可读原因且不泄露 snippet/规则/请求；`fixture://dict` 仍走 `FixtureDictionaryExecutor` |
+| 订阅规则 | RSS/Atom/OPML 解析与更新 | 平台/数据边界，不与书源 JS 规则混用 |
+
+### 4.2 Legado 兼容层与 XY-IR
+
+- 外部保留 Legado 书源 JSON/JS 方言兼容（`XY-COMPAT-001`）；
+- 内部规则规范化以 `XY-ADR-0008` / `XY-SPEC-005` 为方向：**XY-IR 方向已接受、实施待定**；当前不要求重写存量规则，也不得把“尚未实施”写成已落地；
+- 兼容层职责：Legado 字段/DTO 映射、模板/函数语义、JS 宿主桥接、编码与解析差异；Core 只看到归一化规则与结果；
+- 同一规则在跨平台引擎实现上跑同一套契约测试/语料；能力缺失在 `XY-ARCH-009` 显式标记，不静默降级。
+
+### 4.3 JS 执行边界
+
+JS 规则/脚本是不可信输入，必须按沙箱边界执行：
+
+- 每次评估使用隔离运行时/上下文，不复用可变全局状态；
+- 显式白名单桥接（网络、编码、缓存、时间等），不暴露文件系统、进程、宿主内部对象；
+- 超时、内存、递归/栈深度有限制；现有基线参考值：单任务超时 3s、内存 64MB（来自 `XY-SPEC-003 §5`，可按平台调整但不得取消上限）；
+- 触发取消后停止后续阶段；超时/异常映射为结构化 `Rule/Script` 错误，附 `stage/field/rule/response_snippet(≤2048)` 诊断信息；
+- 不允许把脚本字符串/响应全文无上限写日志；诊断只保留截断片段与脱敏信息。
+
+### 4.4 解析与归一化
+
+- HTML/CSS/XPath/JSON/JSONPath/正则/模板的解析均在 Port 之后或 Core 纯规则模块中完成，返回领域模型；
+- 编码探测、重定向、压缩、Cookie/Headers 由 Platform/HTTP 适配处理；Core 不感知传输细节；
+- 归一化包括 trim、空白折叠、相对 URL 解析、章节序号、去重键、空值处理；保持确定性，便于语料回放。
+
+---
+
+## 5. 失败、超时、重试与源健康
+
+### 5.1 错误分类
+
+至少区分：
+
+| 类别 | 例子 | 处理 |
+|---|---|---|
+| `Network` | DNS/连接/HTTP 状态 | 可重试；保留旧缓存/旧结果 |
+| `Timeout` | 单源搜索或详情/目录/正文超时（`timed_out=true`） | 可重试；不写错误缓存；多源搜索保留其他源成功项 |
+| `Unsupported` | 非文本书源/未安装 JS 导致 `@js:` 不可执行/未知能力 | 显式失败并带 `stage`/`field`，不静默返回空结果 |
+| `Parse` | 选择器无结果、HTML 结构变化 | 标记源降级；给字段上下文 |
+| `Rule` | 坏正则、模板错误 | 运行期跳过该规则并记录；保存时静态校验 |
+| `Script` | JS 异常/超时/超内存 | 该源失败；不崩溃；可诊断 |
+| `Cancelled` | 用户取消/离开页面 | 静默结束；不写错误缓存 |
+| `Platform` | 引擎未接入/权限/SDK 失败 | 显式 `Unsupported`/`Platform`/`PermissionDenied` |
+
+> `SourceFailure.stage` 使用稳定小写标记：`search`/`explore`/`detail`/`toc`/`content`/`dictionary`/`resolve`（`resolve_book_url` 的 `bookUrlPattern` 非法正则失败）；`field` 记录规则字段（如 `bookList`/`chapterList`/`bookUrlPattern`/`sourceType`），`response_snippet` 按字符截断 ≤2048，只供诊断、不得直接展示正文或敏感信息。
+
+### 5.2 重试策略
+
+- 仅对幂等、瞬时错误（超时、5xx、连接重置）做有限重试（次数/退避有上限）；
+- 解析错误、规则错误、4xx 不盲目重试；
+- 同一源短时间内连续失败可进入“降级/冷却”状态，降低并发或暂时跳过；冷却后在用户手动刷新或下一次会话恢复；
+- 源健康状态是派生读模型，不是用户权威数据；清理缓存/重装不得丢失书源本身。
+
+### 5.3 部分成功与用户可见性
+
+- 多源搜索返回 `items` + `per_source_errors`（或等价结构）；UI 展示“部分源失败”与可定位诊断；
+- 详情/目录/正文失败时优先回退到已有缓存并标明“来自缓存”；无缓存则明确错误；
+- 不把“源返回空页面”与“源请求失败”都展示为“没有内容”。
+
+---
+
+## 6. 并发、取消与背压
+
+| 工作 | 执行位置 | 规则 |
+|---|---|---|
+| UI 更新 | UI 主线程 | 禁止网络/JS/大文件/长事务阻塞 |
+| 书源抓取 | 受控工作池 | 单个源独立任务；在途源上限可配（基线参考 4） |
+| JS 评估 | JS 工作池 | 每任务独立运行时；基线参考 3 线程 |
+| SQLite | 单写连接 + 读池 | 写串行；busy timeout；网络不包在事务中 |
+| 缓存/文件 | 后台任务 | 大文件流式；写失败可降级 |
+| 排版/渲染 | 平台排版/渲染任务 | 仅保留最新 generation，旧结果丢弃 |
+
+- 取消令牌支持父子继承：页面退出/切书/新搜索取消旧任务；
+- 队列有界，满时拒绝或合并最新请求（如进度写只保留最新）；
+- 不建立全局可变单例；并发池由 Host/Platform 注入，Feature 不直接创建线程池。
+
+---
+
+## 7. 数据与缓存归属
+
+| 数据 | 归属 | 性质 | 清理/回退 |
+|---|---|---|---|
+| 书源、源分组、规则集 | Source/Data | 用户权威 | 清缓存不删；备份包含 |
+| 搜索历史 | Search/Data | 用户数据/可配置 | 按设置清理；不等于缓存 |
+| 搜索/发现临时结果 | Search/Data | 派生缓存 | 可清；失败可回退旧缓存 |
+| 章节原始正文 | Reader/Data + Blob | 派生缓存 | 可清；书/进度保留 |
+| 净化后正文 | 不落库/或派生缓存 | 派生 | 由 raw cache + 规则重算 |
+| 订阅源/已读/收藏 | Subscription/Data | 用户权威 | 清缓存不删 |
+| 订阅条目/正文缓存 | Subscription/Data | 派生缓存 | 刷新失败保留旧条目 |
+| 源健康/最近错误 | Source/Search 读模型 | 派生状态 | 可重建；不替代用户数据 |
+| 登录态/Token/Cookie | Platform 安全存储（P2） | 敏感 | 不入普通表/日志/诊断 |
+
+- 缓存 key 必须包含源/书/章节或文章标识，避免跨源串内容；
+- 版本/结构变更时缓存可失效重建，但用户数据迁移必须走版本化迁移，不可直接删库；
+- 诊断导出只含计数/版本/错误摘要，不含正文、规则内容、Cookie/Token。
+
+---
+
+## 8. 测试与兼容性
+
+- **规则单元测试**：模板、正则、选择器、编码、URL 解析、空结果；使用固定 HTML/JSON 夹具；
+- **引擎契约测试**：同一组输入/规则/期望结果在不同 Platform 实现上跑同一套断言；
+- **兼容语料回放**：沿用 `XY-COMPAT-001` / `tools/compat-scan` / corpus 工具链；区分“引擎确定性失败”和“站点观察失败”；
+- **失败注入**：超时、5xx、重定向循环、坏编码、坏正则、JS 死循环/超内存、取消；
+- **跨平台能力矩阵测试**：未实现能力必须返回 `Unsupported`，不能返回空成功；
+- **性能/资源**：单源超时、队列上限、JS 内存限制、搜索部分成功延迟；
+- **数据边界测试**：清缓存保留源/书架/进度；替换净化不改 raw cache；备份恢复后规则/源可用。
+
+---
+
+## 9. 迁移路线（建议，按收益推进）
+
+1. **先立适配层，不重写引擎**：把旧 `xy-source/xy-rule/xy-js/xy-net` 能力包在实现 `BookDiscoveryPort` / `ChapterSourceAdapter` 的适配器后，由 Host 注入；新基线业务层只认端口；
+2. **收口导入/仓储**：书源/规则入库、幂等导入、版本化迁移在 Data/Platform 完成；不让旧引擎直接写 UI 或表；
+3. **接入真实抓取与 JS 池**：先覆盖搜索/详情/目录/正文主链，再补并发、取消、超时与部分成功聚合；
+4. **补齐兼容语料与失败注入**：每次引擎/规则修改跑兼容扫描与固定夹具回归；
+5. **按 `XY-ARCH-009` 更新能力矩阵**：Android/Windows 的 JS 引擎、HTTP、编码能力逐项标状态与降级；
+6. **评估 XY-IR 落地**：按 `XY-ADR-0008`/`XY-SPEC-005` 另立 ADR/切片，不在此处偷跑。
+
+---
+
+## 10. 未决问题
+
+- Android 新基线壳的 JS 引擎选型（rquickjs 复用/其他）需平台 ADR；
+- 旧 `xy-*` 是长期保留为内部 crate 还是合并进 `xy-reader-platform`，按迁移成本与编译收益评估；
+- 源健康冷却是否持久化、是否需要用户可见的源状态页，留待对应切片；
+- XY-IR 全量替换 Legado 方言的时机由 `XY-ADR-0008` 后续决策，不在当前切片内。
+
+---
+
+## 11. 变更记录
+
+| 日期 | 版本 | 变更 |
+|---|---|---|
+| 2026-12-24 | v1.0 | 初版：明确源体系分层、生命周期、规则/JS 沙箱、并发/取消、缓存归属、失败降级、测试与旧引擎迁移路线 |
+| 2026-12-25 | v1.0（补充） | 真实源接入准备启动：`XY-PLAN-008 v1.0` 按本文 §9 迁移路线盘点新基线端口/错误缺口 G1～G7，给出取消/超时/结构化失败与 `BookDiscoveryPort` 契约草案、Platform `source_bridge` 适配旧引擎（首期无 JS）、双轨路由与 P0～P4 实施方案；方案评审中，待确认 D1/D2/D3；本文目标架构不变 |
+| 2026-12-25 | v1.0（补充） | `XY-PLAN-008` P1/P2 落地同步：§0 更新现状（Core/Data 契约与 Platform `source_bridge` 无 JS 适配器已实现并零外网测试；真实外网/JS/Host 接线未完成）；§5.1 补 `Timeout`/`Unsupported` 分类与 `stage`/`field` 口径（含 `resolve`）；登记 Platform 直接依赖 `{xy-domain, xy-net, xy-source}`（`xy-rule` 传递），Host/UI 仍夹具至 P3；目标架构不变 |
+| 2026-12-25 | v1.0（补充） | `XY-PLAN-008` P2b 落地同步：§0 更新生产 `source_bridge` 注入 `QuickJsEvaluator`（3s/64MB、每任务隔离 Runtime）；`Env.cancel` + `StageContext` 注入取消令牌并在规则钩子使用 `eval_js_with_cancel`；字段级 JS 异常经 `JS_SCRIPT_ERROR_PREFIX` 转 `Script`，外层超时/取消优先；Host/UI 仍夹具（P3），真实外网/词典（P4）未完成；目标架构不变 |
+| 2026-12-25 | v1.0（补充） | `XY-PLAN-008` P3 落地同步：§0 更新 Host `CompositeBookDiscovery` 双轨发现与 `HostChapterSourceRouter` 三路正文已接入，Core/Feature 友好失败文案与搜索页部分/全部失败+重试落地，本地回环+桌面实测通过（`XY-IMPL-029`）；真实外网/跨平台仍待验证，UI 主线程同步调用在线路径的异步化边界已登记；P4 未开始；目标架构不变 |
+| 2026-12-25 | v1.0（补充） | `XY-PLAN-008` P4 落地同步：§0 更新 P1～P4 全部完成（`RealDictionaryExecutor`/`RealFeedFetch`、Host 双轨、直接 `xy-rule` 依赖、回环测试与 `compat-scan` 复核）；§3.5 补真实 RSS/Atom 抓取映射、失败保留与媒体扩展边界；§4.1 补真实词典规则执行口径；真实外网/跨平台与 UI 主线程同步边界保留；目标架构不变 |

@@ -1,0 +1,491 @@
+import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { ExploreUi, ExploreEntryItem, ExploreCategoryItem, ExploreGroupItem } from "../explore_ui.slint";
+
+component SourceEntryCard inherits Rectangle {
+    in property <ExploreEntryItem> entry;
+    in property <bool> show-toggle: true;
+
+    height: root.show-toggle && root.entry.is-expanded ? 172px : 126px;
+    border-radius: Theme.radius-md;
+    background: root.entry.is-selected ? Theme.surface-soft : Theme.surface;
+    border-width: root.entry.is-selected ? 2px : 1px;
+    border-color: root.entry.is-selected ? Theme.accent : Theme.border;
+
+    VerticalLayout {
+        padding: 10px;
+        spacing: 6px;
+
+        HorizontalLayout {
+            height: 26px;
+            spacing: 6px;
+            Text {
+                text: root.entry.name;
+                font-size: Theme.font-item;
+                font-weight: 600;
+                color: Theme.ink;
+                overflow: elide;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+            if root.entry.is-pinned : Text {
+                text: "置顶";
+                font-size: Theme.font-micro;
+                color: Theme.accent;
+                vertical-alignment: center;
+            }
+            Text {
+                text: root.entry.type-label;
+                font-size: Theme.font-micro;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+        }
+
+        Text {
+            text: root.entry.group-text == "" ? "未分组" : ("分组：" + root.entry.group-text);
+            font-size: Theme.font-micro;
+            color: Theme.muted;
+            overflow: elide;
+        }
+
+        HorizontalLayout {
+            height: 28px;
+            spacing: 4px;
+            Button {
+                text: root.entry.is-pinned ? "取消置顶" : "置顶";
+                clicked => { ExploreUi.pin-source(root.entry.source-id, !root.entry.is-pinned); }
+            }
+            Button {
+                text: "编辑";
+                clicked => { ExploreUi.edit-source(root.entry.source-id); }
+            }
+            Button {
+                text: "刷新";
+                clicked => { ExploreUi.refresh-source(root.entry.source-id); }
+            }
+            if root.show-toggle : Button {
+                text: root.entry.is-expanded ? "收起" : "展开";
+                clicked => { ExploreUi.toggle-source(root.entry.source-id); }
+            }
+        }
+
+        if root.show-toggle && root.entry.is-expanded : VerticalLayout {
+            spacing: 4px;
+            if root.entry.categories-message != "" : Text {
+                text: root.entry.categories-message;
+                font-size: Theme.font-micro;
+                color: Theme.muted;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                height: 28px;
+                spacing: 4px;
+                for category in root.entry.categories : Button {
+                    text: category.title;
+                    clicked => { ExploreUi.open-category(root.entry.source-id, category.category-key); }
+                }
+            }
+        }
+    }
+}
+
+component GroupChips inherits Rectangle {
+    background: transparent;
+    height: 38px;
+
+    ScrollView {
+        width: parent.width;
+        height: parent.height;
+        HorizontalLayout {
+            spacing: 4px;
+            for group in ExploreUi.groups : Button {
+                text: group.name;
+                clicked => { ExploreUi.select-group(group.name); }
+            }
+        }
+    }
+}
+
+component SourceEditorOverlay inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: Theme.overlay-soft;
+
+    Rectangle {
+        x: (parent.width - 440px) / 2;
+        y: Math.max(24px, (parent.height - 360px) / 2);
+        width: 440px;
+        height: 360px;
+        border-radius: Theme.radius-lg;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        VerticalLayout {
+            padding: 18px;
+            spacing: 8px;
+            Text {
+                height: 28px;
+                text: "编辑发现源";
+                font-size: Theme.font-section;
+                font-weight: 700;
+                color: Theme.ink;
+            }
+            Text {
+                text: "名称";
+                font-size: Theme.font-caption;
+                color: Theme.muted;
+            }
+            LineEdit {
+                height: 34px;
+                text <=> ExploreUi.edit-name;
+                placeholder-text: "书源名称";
+            }
+            Text {
+                text: "备注";
+                font-size: Theme.font-caption;
+                color: Theme.muted;
+            }
+            LineEdit {
+                height: 34px;
+                text <=> ExploreUi.edit-comment;
+                placeholder-text: "备注（可选）";
+            }
+            Text {
+                text: "分组（逗号分隔）";
+                font-size: Theme.font-caption;
+                color: Theme.muted;
+            }
+            LineEdit {
+                height: 34px;
+                text <=> ExploreUi.edit-groups;
+                placeholder-text: "如：示例, 小说";
+            }
+            Button {
+                height: 32px;
+                text: ExploreUi.edit-explore ? "探索开关：开" : "探索开关：关";
+                clicked => { ExploreUi.toggle-edit-explore(); }
+            }
+            if ExploreUi.edit-error != "" : Text {
+                text: ExploreUi.edit-error;
+                font-size: Theme.font-caption;
+                color: Theme.danger;
+                overflow: elide;
+            }
+            Text {
+                text: "源 URL 与启停状态请在「管理书源」中修改；删除/禁用/登录不在此处。";
+                font-size: Theme.font-micro;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                height: 34px;
+                spacing: 8px;
+                Button {
+                    text: "保存";
+                    clicked => { ExploreUi.save-source-edit(); }
+                }
+                Button {
+                    text: "取消";
+                    clicked => { ExploreUi.cancel-source-edit(); }
+                }
+            }
+        }
+    }
+}
+
+export component DiscoverPage inherits Rectangle {
+    background: Theme.paper-bg;
+
+    if ExploreUi.layout-class >= 2 : HorizontalLayout {
+        // Expanded+：左来源栏（搜索/分组/源列表）+ 右分类内容栏。
+        Rectangle {
+            width: 320px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            VerticalLayout {
+                padding: Theme.space-md;
+                spacing: Theme.space-sm;
+                HorizontalLayout {
+                    height: 40px;
+                    spacing: 6px;
+                    Text {
+                        text: "发现";
+                        font-size: Theme.font-title;
+                        font-weight: 700;
+                        color: Theme.ink;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                    }
+                    Button { text: "管理书源"; clicked => { ExploreUi.open-sources(); } }
+                }
+                HorizontalLayout {
+                    height: 36px;
+                    spacing: 4px;
+                    LineEdit {
+                        text <=> ExploreUi.discover-search-query;
+                        placeholder-text: "搜索书名或作者";
+                        accepted => { ExploreUi.search-submit(); }
+                    }
+                    Button { text: "搜索"; clicked => { ExploreUi.search-submit(); } }
+                }
+                GroupChips {}
+                if ExploreUi.entries-error != "" : Rectangle {
+                    height: 34px;
+                    border-radius: Theme.radius-sm;
+                    background: Theme.danger-soft;
+                    Text {
+                        x: 8px;
+                        width: parent.width - 62px;
+                        text: ExploreUi.entries-error;
+                        font-size: Theme.font-micro;
+                        color: Theme.danger;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Button {
+                        x: parent.width - 52px;
+                        y: 2px;
+                        width: 48px;
+                        height: 30px;
+                        text: "重试";
+                        clicked => { ExploreUi.retry-entries(); }
+                    }
+                }
+                if ExploreUi.entries-status == "loading" && ExploreUi.entries.length == 0 : Text {
+                    height: 40px;
+                    text: "正在加载发现源…";
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                }
+                if ExploreUi.entries-status == "empty" : Rectangle {
+                    height: 132px;
+                    border-radius: Theme.radius-md;
+                    background: Theme.surface-soft;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 8px;
+                        Text { text: "还没有可用的发现源"; color: Theme.ink; horizontal-alignment: center; }
+                        Button { text: "管理书源"; clicked => { ExploreUi.open-sources(); } }
+                    }
+                }
+                if ExploreUi.entries-status == "error" && ExploreUi.entries.length == 0 : Rectangle {
+                    height: 132px;
+                    border-radius: Theme.radius-md;
+                    background: Theme.danger-soft;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 8px;
+                        Text { text: "加载发现源失败"; color: Theme.danger; horizontal-alignment: center; }
+                        Button { text: "重试"; clicked => { ExploreUi.retry-entries(); } }
+                    }
+                }
+                if ExploreUi.entries.length > 0 : ScrollView {
+                    height: parent.height - 210px;
+                    VerticalLayout {
+                        spacing: 6px;
+                        for entry in ExploreUi.entries : SourceEntryCard {
+                            entry: entry;
+                            show-toggle: false;
+                        }
+                    }
+                }
+            }
+        }
+
+        // 右分类内容栏：选中源分类 Chips/状态；未选源显示引导空态。
+        Rectangle {
+            horizontal-stretch: 1;
+            background: Theme.paper-bg;
+
+            if ExploreUi.selected-source-id == "" : Rectangle {
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    Text {
+                        text: "从左侧选择发现源";
+                        font-size: Theme.font-section;
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "选中源后在这里查看分类，再点分类进入书单。";
+                        font-size: Theme.font-caption;
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+            if ExploreUi.selected-source-id != "" : VerticalLayout {
+                alignment: start;
+                padding: Theme.space-xl;
+                spacing: Theme.space-md;
+                HorizontalLayout {
+                    height: 40px;
+                    spacing: 8px;
+                    Text {
+                        text: ExploreUi.selected-source-name;
+                        font-size: Theme.font-title;
+                        font-weight: 700;
+                        color: Theme.ink;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Button {
+                        text: "刷新分类";
+                        clicked => { ExploreUi.refresh-source(ExploreUi.selected-source-id); }
+                    }
+                }
+                if ExploreUi.entries-message != "" : Text {
+                    text: ExploreUi.entries-message;
+                    font-size: Theme.font-caption;
+                    color: Theme.muted;
+                    overflow: elide;
+                }
+                Text {
+                    text: "分类";
+                    font-size: Theme.font-section;
+                    font-weight: 600;
+                    color: Theme.ink;
+                }
+                if ExploreUi.selected-categories-status == "loading" && ExploreUi.selected-categories.length == 0 : Text {
+                    text: "正在加载分类…";
+                    color: Theme.muted;
+                }
+                if ExploreUi.selected-categories-message != "" : Rectangle {
+                    height: 36px;
+                    border-radius: Theme.radius-sm;
+                    background: Theme.danger-soft;
+                    Text {
+                        x: 10px;
+                        width: parent.width - 20px;
+                        text: ExploreUi.selected-categories-message;
+                        color: Theme.danger;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                if ExploreUi.selected-categories-status == "empty" : Text {
+                    text: "该源暂无分类";
+                    color: Theme.muted;
+                }
+                HorizontalLayout {
+                    height: 38px;
+                    spacing: 8px;
+                    for category in ExploreUi.selected-categories : Button {
+                        text: category.title;
+                        clicked => { ExploreUi.open-category(category.source-id, category.category-key); }
+                    }
+                }
+                Text {
+                    text: "点击分类进入书单；进入后可按页加载更多并打开书籍详情。";
+                    font-size: Theme.font-caption;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    if ExploreUi.layout-class < 2 : Rectangle {
+        // Compact/Medium：单栏手风琴。
+        background: Theme.paper-bg;
+
+        VerticalLayout {
+            padding: Theme.space-lg;
+            spacing: Theme.space-sm;
+            HorizontalLayout {
+                height: 40px;
+                spacing: 6px;
+                Text {
+                    text: "发现";
+                    font-size: Theme.font-title;
+                    font-weight: 700;
+                    color: Theme.ink;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                }
+                Button { text: "管理书源"; clicked => { ExploreUi.open-sources(); } }
+            }
+            HorizontalLayout {
+                height: 36px;
+                spacing: 4px;
+                LineEdit {
+                    text <=> ExploreUi.discover-search-query;
+                    placeholder-text: "搜索书名或作者";
+                    accepted => { ExploreUi.search-submit(); }
+                }
+                Button { text: "搜索"; clicked => { ExploreUi.search-submit(); } }
+            }
+            GroupChips {}
+            if ExploreUi.entries-error != "" : Rectangle {
+                height: 34px;
+                border-radius: Theme.radius-sm;
+                background: Theme.danger-soft;
+                Text {
+                    x: 8px;
+                    width: parent.width - 62px;
+                    text: ExploreUi.entries-error;
+                    font-size: Theme.font-micro;
+                    color: Theme.danger;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Button {
+                    x: parent.width - 52px;
+                    y: 2px;
+                    width: 48px;
+                    height: 30px;
+                    text: "重试";
+                    clicked => { ExploreUi.retry-entries(); }
+                }
+            }
+            if ExploreUi.entries-status == "loading" && ExploreUi.entries.length == 0 : Text {
+                height: 40px;
+                text: "正在加载发现源…";
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+            if ExploreUi.entries-status == "empty" : Rectangle {
+                height: 150px;
+                border-radius: Theme.radius-md;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    Text { text: "还没有可用的发现源"; color: Theme.ink; horizontal-alignment: center; }
+                    Button { text: "管理书源"; clicked => { ExploreUi.open-sources(); } }
+                }
+            }
+            if ExploreUi.entries-status == "error" && ExploreUi.entries.length == 0 : Rectangle {
+                height: 150px;
+                border-radius: Theme.radius-md;
+                background: Theme.danger-soft;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    Text { text: "加载发现源失败"; color: Theme.danger; horizontal-alignment: center; }
+                    Button { text: "重试"; clicked => { ExploreUi.retry-entries(); } }
+                }
+            }
+            if ExploreUi.entries.length > 0 : ScrollView {
+                height: parent.height - 156px;
+                VerticalLayout {
+                    spacing: 8px;
+                    for entry in ExploreUi.entries : SourceEntryCard {
+                        entry: entry;
+                        show-toggle: true;
+                    }
+                }
+            }
+        }
+    }
+
+    if ExploreUi.edit-visible : SourceEditorOverlay {}
+}

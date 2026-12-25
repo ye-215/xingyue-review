@@ -1,0 +1,269 @@
+# XY-ENG-002：架构门禁与 CI 检查规范 v1.0
+
+| 项目 | 内容 |
+|---|---|
+| 编号 | XY-ENG-002 |
+| 版本 | v1.0 |
+| 日期 | 2026-12-24 |
+| 状态 | 现行工程规范；2026-12-25 已落地切片级 `tools/ui_gate.py`（R2-06），其余按本文分阶段实施 |
+| 适用范围 | 根 workspace `crates/*`、独立 workspace `apps/reader-slice`、后续 `apps/<platform>` |
+| 上位依据 | `XY-ARCH-003 v1.1` §5/§12、`XY-ARCH-004 v1.0` §6/§12、`XY-ARCH-007 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-009 v1.0`、`XY-ENG-001 v1.0` |
+| 配套文档 | `XY-ARCH-010 v1.0`、`XY-ARCH-011 v1.0`、`XY-SPEC-003 v1.4` |
+
+---
+
+## 0. 目的与原则
+
+架构文档里的“必须/禁止”必须能被检查，否则只能靠记忆。本文把分层、依赖矩阵、边界与 UI 规范落成可执行门禁。
+
+原则：
+
+> **原则先行、门禁随后；先冻结基线，再只降不升；例外必须有 ADR、有期限、有退出条件。**
+
+- 本文不新增架构原则，只把已有原则映射为检查项；
+- 门禁失败必须可复现，命令与输出写入评审/实现记录；
+- 旧 `apps/android`、旧 `xy-*` 不要求立刻清零，但新增违规必须阻断；
+- 当前仓库**尚无 CI workflow**；2026-12-25 起切片级 UI 门禁见 `tools/ui_gate.py`（检查 `apps/reader-slice` 依赖、吞错、`#![allow(dead_code)]`、根硬编码纸色、除 `ui/theme.slint` 外硬编码颜色与 `font-size: Npx` 字号字面量，以及 `app.slint` 冻结行数），其余层仍按人工检查单推进，不能写成“已由 CI 保障”。
+
+---
+
+## 1. 门禁分层
+
+| 层级 | 何时运行 | 目标 | 阻断方式 |
+|---|---|---|---|
+| L0 基础健康 | 每次提交/本地 | 格式化、编译、测试通过 | 硬阻断 |
+| L1 依赖边界 | 每次提交/CI | Core/Data/Platform/Feature/Host/App 依赖方向 | 硬阻断（棘轮例外） |
+| L2 代码纯度 | 每次提交/CI | 禁止类型/库穿透、直接存储/网络访问、吞错 | 硬阻断（新增） |
+| L3 UI 边界 | UI 变更/CI | Slint 不写业务、不绕 Binder、页面不堆布尔路由 | 硬阻断（新增） |
+| L4 规模与演进 | 合并前/周检 | 大文件、大 UseCase/State、迁移与重复代码告警 | 告警 + 棘轮 |
+| L5 架构人工评审 | PR 评审 | 新边界、新端口、新平台、新目录、ADR 例外 | 评审阻断 |
+
+---
+
+## 2. 依赖矩阵与检查口径
+
+### 2.1 当前基线依赖（必须保持一致）
+
+```text
+apps/reader-slice / 后续 apps/<platform>
+        ├── xy-reader-host
+        ├── xy-reader-feature（通过 Host，不直接依赖 Data/Platform）
+        └── UI 框架（仅 App Shell）
+
+xy-reader-host
+        ├── xy-reader-core
+        ├── xy-reader-data
+        ├── xy-reader-platform
+        └── xy-reader-feature
+
+xy-reader-feature ──▶ xy-reader-core（唯一业务依赖；不得依赖 Data/Platform/UI）
+xy-reader-data    ──▶ xy-reader-core（可依赖 serde/regex 等纯库）
+xy-reader-platform──▶ xy-reader-core、xy-reader-data（仅实现数据源/Store 端口）
+xy-reader-core    ──▶ 仅批准的纯库（当前：serde、thiserror、uuid）
+```
+
+### 2.2 允许/禁止
+
+| 来源 \ 目标 | host | feature | data | platform | core | UI 框架 | 旧 `xy-*` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| app/shell | ✅ | ✅（经 Host 优先） | ❌ | ❌ | ❌（不直接写业务） | ✅ | ❌ |
+| host | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌（过渡期除外） |
+| feature | ❌ | 同 Feature 内部 | ❌ | ❌ | ✅ | ❌ | ❌ |
+| data | ❌ | ❌ | 同层按域 | ❌ | ✅ | ❌ | ❌（纯解析库需评审） |
+| platform | ❌ | ❌ | ✅（仅实现端口） | 同层 | ✅ | ❌ | 过渡期可包装旧引擎 |
+| core | ❌ | ❌ | ❌ | ❌ | 同层 | ❌ | ❌ |
+| 旧 `xy-*` | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 同层；不得被新核心反向依赖 |
+
+说明：
+
+1. `platform → data` 是 `XY-ARCH-009 §2.2` 的明确口径：crate 边允许（Rust trait 在 Data），但代码级禁止 Platform 引用 `Default*Repository`、UseCase、Feature 或业务服务；Platform 只实现 Data 定义的数据源/Store trait 与窄适配器；
+2. `data → platform` 永远禁止；
+3. 循环依赖一律禁止；
+4. 旧 `xy-*` 根 workspace 仍存在；新 `xy-reader-*` 不得依赖旧业务 crate（`xy-source/xy-rule/xy-js/xy-net/xy-storage/xy-reader`）；过渡期只允许在 Platform/Data 适配层封装，例外登记并附退出条件；
+5. 新平台壳不得直接依赖 `xy-reader-data/platform` 绕过 Host。
+
+### 2.3 检查实现
+
+- 读取 `Cargo.toml` + `cargo metadata --no-deps --format-version 1` 构建 crate 依赖图；
+- 对每条不允许的边输出：`from -> to`、manifest 路径、违反规则编号；
+- 旧路径/旧 crate 违规使用基线快照 allowlist（路径 + 最长到期日），新增即失败；
+- 允许边 `platform → data` 用 allowlist 限定为 `xy-reader-platform -> xy-reader-data`，同时对 `crates/xy-reader-platform/src` 扫描/评审禁止 `Default*Repository` 依赖。
+
+**当前人工 allowlist 事实（2026-12-25，`arch-gate` 落地时须原样纳入基线快照）**：
+
+| from → to | 代码范围 | 原因 | 退出条件 / 期限 |
+|---|---|---|---|
+| `xy-reader-platform -> xy-reader-data` | `crates/xy-reader-platform/src` 实现 Data 窄端口，禁止引用 `Default*Repository`/UseCase/Feature | `XY-ARCH-009 §2.2` 允许边，Platform 落 SQLite Store 与仓储窄端口实现 | `arch-gate` 首次快照登记；若未来拆出独立存储 crate 再移除 |
+| `xy-reader-platform -> xy-domain` | 仅 `source_bridge/`（旧书源结构 `BookSource` 等） | `XY-PLAN-008` 过渡期适配旧 `xy-source` 引擎，Core/Feature/UI 不接触旧类型 | `XY-PLAN-011` XY-IR 迁移/旧引擎移除后删除 |
+| `xy-reader-platform -> xy-net` | 仅 `source_bridge/`（`HttpClient`/`parse_feed`/URL 解析） | 同上；P4 `RealFeedFetch` 解析 RSS/Atom/RDF | 同上；是否保留为 HTTP 底座由 `XY-PLAN-011` I-6 决定 |
+| `xy-reader-platform -> xy-source` | 仅 `source_bridge/`（`SourceEngine`、`java_url_encode`、`html_to_text`） | 同上；P4 词典 URL 编码/HTML 转文本复用 | 同上 |
+| `xy-reader-platform -> xy-js` | 仅 `source_bridge/`（`QuickJsEvaluator`、`install_js_hook`） | 同上；书源与词典显示规则 `@js:` 脚本执行 | 同上 |
+| `xy-reader-platform -> xy-rule` | 仅 `source_bridge/`（`eval_string` 等） | 同上；**P4 起直接依赖**（`xy-reader-platform/Cargo.toml`），用于词典 `show_rule` 求值；此前经 `xy-source` 传递 | 同上 |
+
+> 以上旧 `xy-*` 依赖均不得出现在 Core/Data/Feature/UI 及旧类型不得从 Platform 模块外泄；`arch-gate` 尚未创建（`XY-PLAN-009` R-5），当前以人工 `cargo tree -p xy-reader-platform`/评审核对。
+
+> 建议落位：`tools/arch-gate/`（脚本或小型 Rust 工具）；当前尚未创建，实施前以人工 `cargo tree -p`/清单检查代替。切片级 UI 门禁先行落在 `tools/ui_gate.py`（W1-R2-06）。
+
+---
+
+## 3. 代码纯度检查
+
+### 3.1 Core
+
+- `crates/xy-reader-core/Cargo.toml` 依赖白名单：当前 `serde`、`thiserror`、`uuid`；新增依赖必须评审是否纯库、无 I/O/平台/UI/DB/网络；
+- 禁止出现：`std::fs`、`std::net`、`std::process`、`rusqlite`、`tokio`、`reqwest`、Slint、平台 SDK、FFI；
+- 公共签名禁止：数据库 Entity、HTTP DTO、平台句柄、窗口/控件、路径/文件句柄（除明确值对象）；
+- 领域模型保持纯业务；`time`/`id` 等使用 Core 值对象或端口。
+
+### 3.2 Data
+
+- 不得依赖 Platform、UI、Feature、网络客户端、平台 SDK；
+- 允许 `serde`/`regex`/`serde_json` 等纯处理库；
+- 禁止把 SQL 字符串/HTTP 请求写入 Repository；SQL 只在 Platform Store 实现；
+- 必须保持用户权威数据与缓存边界：缓存端口不得操作书架/进度/书源/订阅/设置等表。
+
+### 3.3 Platform
+
+- 不得依赖 Feature/App/Host；`platform → data` 仅限端口实现；
+- 禁止在 Platform 写跨域业务编排、页面跳转、UI 文案拼装；
+- 禁止把平台 SDK 错误类型直接暴露给 Core/Feature；必须映射为结构化错误；
+- SQLite 迁移文件只增不改已发布版本；表结构改动必须附迁移与测试。
+
+### 3.4 Feature
+
+- 只能依赖 `xy-reader-core`（以及自身模块）；
+- 不得出现 `rusqlite`、HTTP 客户端、文件读写、Slint、平台 `cfg`、`std::thread`；
+- 禁止依赖其他 Feature 实现；跨 Feature 通过 Core 用例或 Host/Coordinator 编排；
+- State 命名统一 `XxxState`，命令/错误结构化；不得把 `DataError`/平台错误原样透出。
+
+### 3.5 Host / App Shell
+
+- Host 只做组装、注入、时钟/版本/配置，不写业务规则；
+- App Shell 只做窗口/路由/布局/主题/平台服务/Binder；不得直接访问 `ReaderSliceHost.store`（测试 `test-support` 除外）；
+- 正式代码禁止 `let _ =` 吞掉关键结果；清理/保存/恢复/导入/换书结果必须显式处理（见 `XY-ARCH-011 §3`）。
+
+---
+
+## 4. UI 边界检查（Slint 壳）
+
+按 `XY-ARCH-008` 与 `XY-ARCH-007 §2.6`：
+
+1. `.slint` 不得出现 SQL、HTTP、文件路径、业务规则、条件分支形式的业务状态机；
+2. 页面/组件不得直接持有 store/Repository；数据只来自 Binder 注入的 Model/State；
+3. `app.slint` 只做根壳与 RouteHost；禁止用 `in-xxx` 布尔值堆叠整棵页面树；
+4. 页面组件不得跨页面直接引用/互相调用；跨域通过 Binder/Shell；
+5. 新增目录（`shell/`、`navigation.rs`、`layout.rs`、`theme.slint`）必须先登记 `XY-ARCH-007`；
+6. 新增共享 UI 契约必须先登记 `XY-SPEC-003 §2.13`；
+7. 页面未落地切片不得暴露死入口；
+8. callback 捕获应避免强引用环/泄漏，耗时任务不得阻塞 UI 线程。
+
+现状基线：`apps/reader-slice/src/main.rs` 约 2373 行、`ui/app.slint` 约 1849 行（R-2 前）；它们进入“存量棘轮”，**行数不得继续增长**，新增功能应通过 Binder 模块/Slint 组件拆出，直到按 R-2 完成 Shell/RouteHost 拆分。
+
+---
+
+## 5. 规模与代码质量告警
+
+| 项 | 阈值（告警） | 处理 |
+|---|---|---|
+| 单 Rust 源文件 | > 600 行 | 评审是否拆分；新文件原则上不得超阈值 |
+| 单 Slint 组件文件 | > 800 行 | 拆页面/组件；现有 `app.slint` 只降不升 |
+| 单函数 | > 80 行或嵌套 > 4 层 | 拆分纯函数/UseCase |
+| 单 State/UseCase | 字段 > 20 或方法 > 15 | 按职责拆状态/查询 |
+| 单 Feature 目录 | > 15 个源文件 | 评估业务域再拆分 |
+| `unwrap`/`expect` | 非测试生产代码新增 | 必须评审；启动期不可避免处需说明 |
+| `let _ =` | 关键路径新增 | 禁止；必须显式处理/记录 |
+| TODO/FIXME | 无 owner/期限 | 补齐追踪编号或删除 |
+| 重复实现 | 3 处以上类似逻辑 | 抽纯函数/核心用例，不提前造大框架 |
+
+阈值是评审告警线，不是为了让代码“刚好不到阈值”；大文件先登记基线，只降不升。
+
+---
+
+## 6. L0 命令与验收
+
+在仓库根执行：
+
+```bash
+export PATH="$HOME/.cargo/bin:$PATH"
+
+# 根 workspace
+cargo fmt --all -- --check
+cargo test --workspace
+
+# 新基线独立 UI workspace
+cd apps/reader-slice
+cargo fmt -- --check
+cargo build
+cargo test
+```
+
+- 根 workspace 当前基线（`XY-PLAN-008` P4 完成，2026-12-25）：**309 项**测试（新基线五 crate **171**：Core 32 / Data 16 / Platform 30 / Feature 10 / Host 83；旧 crate 与 spikes 其余）；改动后以实际输出为准，不在文档里写死未来数字；
+- `apps/reader-slice` 当前构建零告警、**16 项**单测通过；`python3 tools/ui_gate.py` 通过（`app.slint=686`，上限 760；含仅 `theme.slint` 可定义硬编码颜色/字号的规则 6，`errors=0 warnings=0`）；
+- 架构门禁脚本落地后追加：`cargo run -p xy-arch-gate -- --workspace .`（示例名称，实际以工具落地为准）；
+- CI 必须保留命令输出与失败项；本地通过不等于已由 CI 验证。
+
+---
+
+## 7. 例外与棘轮
+
+1. **基线快照**：首次落地前记录当前存量违规（依赖边、文件行数、直接 store 访问、吞错等），生成 machine-readable 基线；
+2. **只降不升**：存量违规不得增加；修复后从基线删除，不能重新加入；
+3. **例外登记**：任何新增偏离必须在 ADR 或 `XY-ARCH-004` 例外表记录：范围、原因、不这么做的成本、退出条件/到期日、负责人；
+4. **allowlist 有期限**：CI allowlist 必须带原因与到期日，过期自动失败；
+5. **禁止“临时”长期化**：无退出条件的例外视为违规；
+6. 例外不得扩大为跨层普遍模式（例如不得以“过渡”为名让 Feature 依赖 Platform）。
+
+---
+
+## 8. 分阶段实施
+
+### 阶段 0：人工基线与清单（现在）
+
+- 用本文 §2–§4 清单做评审；
+- 记录当前违规基线：新基线依赖边、`main.rs`/`app.slint` 行数、生产 `let _ =`、UI 直接访问 Host 的位置；
+- 不因门禁未落地而放过新代码明显违规。
+
+### 阶段 1：依赖与基础门禁
+
+- 落 `tools/arch-gate`：解析 `cargo metadata` 检查 crate 依赖边、白名单、循环；
+- CI/本地脚本接 `cargo fmt`、`cargo test --workspace`、slice 构建；
+- 纳入旧 `xy-*` 棘轮基线。
+
+### 阶段 2：纯度与 UI 边界
+
+- 增加源码扫描：Core/Data/Feature 禁止符号与依赖；Platform 禁止 Repository；UI `.slint` 禁止关键字/直接 store；
+- 引入文件规模/吞错告警；基线只降不升。
+
+### 阶段 3：强阻断与报告
+
+- 所有新违规硬阻断；
+- 生成架构报告（依赖图、违规数、基线趋势、例外到期）；
+- 与发布检查单关联；未通过不得标记里程碑完成。
+
+---
+
+## 9. 评审检查单（人工兜底）
+
+- [ ] 改动是否引入新的跨层依赖或循环；
+- [ ] `platform → data` 是否只实现 Store/数据源端口，没有引用 `Default*Repository`；
+- [ ] Core/Data/Feature 公共签名是否泄漏平台/DB/UI/HTTP 类型；
+- [ ] Feature 是否直接调用 SQLite/HTTP/文件/Slint/`std::thread`；
+- [ ] UI 是否绕过 Host/Binder 直接访问 store 或复制业务状态；
+- [ ] 新增 UI 目录/共享契约/端口是否先更新对应架构/规范文档；
+- [ ] 是否新增了 `let _ =` 吞错、无上限 TODO、无退出条件例外；
+- [ ] 新平台/新能力是否更新 `XY-ARCH-009` 能力矩阵；
+- [ ] 测试/构建命令与结果是否写入 `XY-IMPL-*` 或评审记录。
+
+---
+
+## 10. 变更记录
+
+| 日期 | 版本 | 变更 |
+|---|---|---|
+| 2026-12-24 | v1.0 | 初版：将架构依赖矩阵、纯度、UI 边界、规模告警落成 L0–L5 门禁；明确 `platform → data` 口径、旧代码棘轮与分阶段 CI 落地路线 |
+| v1.0（补充） | 2026-12-25 | 登记 W1-R2-06 切片级门禁脚本 `tools/ui_gate.py` 与 `app.slint` 冻结基线 820 行；CI 仍未接入 |
+| v1.0（补充） | 2026-12-25 | VS-17 同步：`R2-02` 拆分后 `app.slint` 冻结上限由 819 降至 **760**（实测 623，只降不升）；`tools/ui_gate.py` 检查项口径不变，运行结果 `errors=0 warnings=0`（`XY-IMPL-022 §2/§5`） |
+| v1.0（补充） | 2026-12-25 | VS-18 同步：`app.slint` 630 行（仍低于冻结上限 760，不调阈值）；`tools/ui_gate.py` `errors=0 warnings=0`；未新增开关/阈值（`XY-IMPL-023 §4`） |
+| v1.0（补充） | 2026-12-25 | VS-19 同步：`tools/ui_gate.py` 新增规则 6（除 `ui/theme.slint` 外禁止硬编码 `#hex` 颜色与 `font-size: Npx` 字面量）；`app.slint` 648 行（上限 760 不调）；§6 基线更新为五 crate 106 / 根 workspace 244 / 切片 12、切片构建零告警；`errors=0 warnings=0`（`XY-IMPL-024 §4/§5`） |
+| v1.0（补充） | 2026-12-25 | VS-20 同步：§6 基线更新为五 crate 119 / 根 workspace 257 / 切片 12、`app.slint=660`（上限 760 不调）、`errors=0 warnings=0`、切片构建零告警（`XY-IMPL-025 §5`） |
+| v1.0（补充） | 2026-12-25 | 真实源接入准备 P4 同步：§2.3 登记当前人工 allowlist 事实，补充 `xy-reader-platform -> xy-rule` 直接依赖（P4 词典显示规则求值，原因/退出条件同旧引擎过渡依赖）；§6 基线更新为五 crate 171 / 根 workspace 309 / 切片 16 / `app.slint=686`（上限 760）；`arch-gate` 仍未创建，归 `XY-PLAN-009` R-5 |

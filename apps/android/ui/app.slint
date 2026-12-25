@@ -240,6 +240,31 @@ component NavButton inherits Rectangle {
     TouchArea { clicked => { root.clicked(); } }
 }
 
+component DesktopNavButton inherits Rectangle {
+    in property <image> icon;
+    in property <image> icon-active;
+    in property <string> title;
+    in property <bool> active;
+    callback clicked;
+
+    horizontal-stretch: 1;
+    height: 52px;
+    border-radius: 26px;
+    background: root.active ? XyTokens.primary-container : transparent;
+
+    HorizontalLayout {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        alignment: center;
+        spacing: 8px;
+        padding-left: 12px;
+        padding-right: 14px;
+        cross-axis-alignment: center;
+        Image { width: 20px; height: 20px; source: root.active ? root.icon-active : root.icon; image-fit: contain; }
+        Text { text: root.title; font-size: 14px; font-weight: root.active ? 700 : 500; color: root.active ? XyTokens.on-primary-container : XyTokens.on-surface-variant; vertical-alignment: center; }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
 component ToggleSwitch inherits Rectangle {
     in property <bool> on;
     callback toggled;
@@ -717,6 +742,8 @@ export component AppWindow inherits Window {
     forward-focus: key-handler;
 
     in-out property <int> tab-index: 0;
+    /// 桌面（Windows）模式：宽屏顶栏、居中内容列、悬浮胶囊导航、订阅/书源双栏。
+    in property <bool> desktop: false;
     in-out property <bool> show-home: true;
     in-out property <bool> reader-open: false;
     in-out property <bool> sources-open: false;
@@ -731,15 +758,23 @@ export component AppWindow inherits Window {
     in property <string> app-version: "0.1.0";
     property <length> safe-top: root.safe-area-insets.top;
     property <length> safe-bottom: root.safe-area-insets.bottom;
-    property <length> page-height: root.height - root.safe-area-insets.top - root.safe-area-insets.bottom - XyTokens.nav-height;
+    property <length> desktop-top: root.desktop ? 60px : 0px;
+    property <length> nav-space: root.desktop ? 104px : XyTokens.nav-height;
+    property <length> page-height: root.height - root.safe-area-insets.top - root.safe-area-insets.bottom - root.nav-space - root.desktop-top;
     property <length> content-width: min(root.width, 600px) - 32px;
+    property <length> shell-width: root.width;
+    property <length> page-content-width: root.desktop ? min(root.width, 1040px) : root.width;
+    property <length> page-content-x: root.desktop ? max(0px, (root.width - 1040px) / 2) : 0px;
+    property <length> form-content-width: root.desktop ? min(root.width, 920px) : root.width;
+    property <length> form-content-x: root.desktop ? max(0px, (root.width - 920px) / 2) : 0px;
+    property <length> shelf-content-width: root.page-content-width;
 
     init => {
         Palette.color-scheme = ColorScheme.light;
     }
 
     function gridCellWidth() -> length {
-        (root.width - 32px - (root.shelf-columns - 1) * 8px) / root.shelf-columns
+        (root.shelf-content-width - 32px - (root.shelf-columns - 1) * 8px) / root.shelf-columns
     }
     function gridCoverHeight() -> length {
         if root.shelf-cover-ratio == "2:3" { return self.gridCellWidth() * 3 / 2; }
@@ -1024,10 +1059,12 @@ export component AppWindow inherits Window {
     callback tab-changed(int);
 
     key-handler := FocusScope {
-        x: 0;
+        x: 0px;
         y: 0;
-        width: root.width;
+        width: root.shell-width;
         height: root.height;
+        min-width: root.desktop ? 960px : 0px;
+        min-height: root.desktop ? 640px : 0px;
         focus-on-click: false;
 
         key-pressed(event) => {
@@ -1078,15 +1115,61 @@ export component AppWindow inherits Window {
                 } else {
                     if (root.back-requested()) { accept } else { reject }
                 }
+            } else if root.desktop && root.reader-open && root.reader-panel == "" && !root.reader-more-open && (event.text == Key.RightArrow || event.text == Key.Space) {
+                root.reader-next-page();
+                accept
+            } else if root.desktop && root.reader-open && root.reader-panel == "" && !root.reader-more-open && (event.text == Key.LeftArrow || event.text == Key.Backspace) {
+                root.reader-prev-page();
+                accept
+            } else if root.desktop && root.reader-open && event.text == Key.Escape {
+                if root.reader-panel != "" {
+                    root.reader-panel = "";
+                    root.reader-more-open = false;
+                } else if root.reader-chrome {
+                    root.reader-chrome = false;
+                }
+                accept
+            } else if root.desktop && root.reader-open && event.text == Key.F11 {
+                reject
             } else {
                 reject
             }
         }
 
+        // ── 桌面顶栏（Windows）：品牌 + 全局搜索 + 常用入口 ──────────────
+        if root.desktop && !root.reader-open && root.sources-open == false && root.search-open == false && root.detail-open == false && root.explore-open == false && root.subpage == "" : Rectangle {
+            x: 0; y: 0; width: parent.width; height: 60px;
+            background: XyTokens.surface;
+
+            HorizontalLayout {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                padding-left: 24px; padding-right: 20px; spacing: 12px;
+                cross-axis-alignment: center;
+
+                Text { text: "星阅"; font-size: 24px; font-weight: 700; color: XyTokens.primary; vertical-alignment: center; }
+                Rectangle {
+                    width: min(parent.width * 0.36, 420px);
+                    height: 38px;
+                    border-radius: 19px;
+                    background: XyTokens.surface-container;
+                    HorizontalLayout {
+                        padding-left: 16px; padding-right: 14px; spacing: 8px; cross-axis-alignment: center;
+                        Text { text: "搜索书名、作者或关键词…"; font-size: 13px; color: XyTokens.on-surface-variant; horizontal-stretch: 1; vertical-alignment: center; }
+                    }
+                    TouchArea { clicked => { root.search-open = true; root.search-focus(); } }
+                }
+                Rectangle { horizontal-stretch: 1; background: transparent; }
+                TextButton { title: "书源管理"; clicked => { root.open-sources(); } }
+                TextButton { title: "添加订阅"; clicked => { root.sub-add-text = ""; root.sub-add-group = ""; root.sheet = "sub-add"; } }
+                Text { text: "Windows"; font-size: 12px; color: XyTokens.outline; vertical-alignment: center; }
+            }
+            Rectangle { x: 0; y: parent.height - 1px; width: parent.width; height: 1px; background: XyTokens.outline-variant; }
+        }
+
         // ── P1 书架（大标题 + 下划线分组 Tabs + 列表/网格；无续读卡、无 FAB）──
         if !root.reader-open && root.tab-index == 0 : Rectangle {
             x: 0;
-            y: root.safe-top;
+            y: root.safe-top + root.desktop-top;
             width: root.width;
             height: root.page-height;
             background: XyTokens.surface;
@@ -1123,7 +1206,7 @@ export component AppWindow inherits Window {
                     y: 0;
                     width: parent.width;
                     height: parent.height;
-                    padding-left: 16px;
+                    padding-left: root.desktop ? (root.width - root.shelf-content-width) / 2 + 16px : 16px;
                     padding-right: 12px;
                     spacing: 8px;
                     cross-axis-alignment: center;
@@ -1149,7 +1232,7 @@ export component AppWindow inherits Window {
                         y: 0;
                         width: parent.width;
                         height: parent.height;
-                        padding-left: 16px;
+                        padding-left: root.desktop ? (root.width - root.shelf-content-width) / 2 + 16px : 16px;
                         padding-right: 16px;
                         spacing: 22px;
                         cross-axis-alignment: center;
@@ -1178,9 +1261,9 @@ export component AppWindow inherits Window {
                         height: 116px;
                         background: transparent;
                         ShelfListCard {
-                            x: 16px;
+                            x: root.desktop ? (root.width - root.shelf-content-width) / 2 + 16px : 16px;
                             y: 4px;
-                            width: parent.width - 32px;
+                            width: root.shelf-content-width - 32px;
                             height: 108px;
                             book: book;
                             show-badges: root.show-badges;
@@ -1197,7 +1280,8 @@ export component AppWindow inherits Window {
                     width: root.width;
 
                     VerticalLayout {
-                        width: root.width;
+                        x: root.desktop ? (root.width - root.shelf-content-width) / 2 : 0px;
+                        width: root.shelf-content-width;
                         padding-left: 16px;
                         padding-right: 16px;
                         padding-top: 6px;
@@ -1228,7 +1312,11 @@ export component AppWindow inherits Window {
                         }
                         Text { text: root.shelf-group == "全部" ? "书架还是空的" : "这个分组还没有书"; font-size: 17px; font-weight: 600; color: XyTokens.on-surface; horizontal-alignment: center; }
                         Text { text: "切换分组，或先去搜索书籍、从发现里添加吧！"; font-size: 13px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
-                        TonalButton { title: "去发现"; width: 120px; clicked => { root.open-discover(); } }
+                        HorizontalLayout {
+                            width: parent.width;
+                            alignment: center;
+                            TonalButton { title: "去发现"; width: 120px; clicked => { root.open-discover(); } }
+                        }
                     }
                 }
 
@@ -1255,14 +1343,16 @@ export component AppWindow inherits Window {
         // ── P2 发现 v2（来源手风琴 + 8 项筛选）────────────────────
         if !root.reader-open && root.tab-index == 1 : Rectangle {
             x: 0;
-            y: root.safe-top;
+            y: root.safe-top + root.desktop-top;
             width: root.width;
             height: root.page-height;
             background: XyTokens.surface;
 
             VerticalLayout {
-                padding-left: XyTokens.page-padding;
-                padding-right: XyTokens.page-padding;
+                x: root.page-content-x;
+                width: root.page-content-width;
+                padding-left: root.desktop ? 0px : XyTokens.page-padding;
+                padding-right: root.desktop ? 0px : XyTokens.page-padding;
                 padding-top: XyTokens.page-padding;
                 spacing: 8px;
 
@@ -1293,7 +1383,11 @@ export component AppWindow inherits Window {
                         alignment: center;
                         Text { text: "当前没有发现源！"; font-size: 17px; color: XyTokens.on-surface; font-weight: 600; horizontal-alignment: center; }
                         Text { text: "可以切换筛选条件，或到书源管理导入并启用带发现规则的书源。"; font-size: 13px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
-                        TonalButton { title: "去书源管理调整筛选"; width: 190px; clicked => { root.discover-open-sources(); } }
+                        HorizontalLayout {
+                            width: parent.width;
+                            alignment: center;
+                            TonalButton { title: "去书源管理调整筛选"; width: 190px; clicked => { root.discover-open-sources(); } }
+                        }
                     }
                 }
                 if root.discover-sources.length > 0 : ScrollView {
@@ -1301,7 +1395,7 @@ export component AppWindow inherits Window {
                     width: parent.width;
 
                     VerticalLayout {
-                        width: root.width - 32px;
+                        width: root.desktop ? parent.width : root.width - 32px;
                         alignment: start;
                         padding-bottom: 24px;
                         spacing: 10px;
@@ -1460,7 +1554,7 @@ export component AppWindow inherits Window {
         }
 
         // ── P3 订阅（RSS / Atom）──────────────────────────────────
-        if !root.reader-open && !root.articles-open && !root.article-open && root.tab-index == 2 : Rectangle {
+        if !root.desktop && !root.reader-open && !root.articles-open && !root.article-open && root.tab-index == 2 : Rectangle {
             x: 0;
             y: root.safe-top;
             width: root.width;
@@ -1578,8 +1672,218 @@ export component AppWindow inherits Window {
             }
         }
 
+        // ── 桌面订阅工作台（Windows）：左侧订阅源 / 右侧文章列表与正文 ──
+        if root.desktop && !root.reader-open && root.tab-index == 2 : Rectangle {
+            x: 0; y: root.safe-top + root.desktop-top; width: root.width; height: root.height - root.safe-top - root.desktop-top - root.safe-bottom;
+            background: XyTokens.surface;
+
+            HorizontalLayout {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                padding-left: 20px; padding-right: 20px; padding-top: 8px; padding-bottom: 96px; spacing: 16px;
+
+                // 左栏：订阅源列表
+                Rectangle {
+                    width: 336px;
+                    vertical-stretch: 1;
+                    background: XyTokens.surface-low;
+                    border-radius: 20px;
+                    clip: true;
+                    VerticalLayout {
+                        x: 0; y: 0; width: parent.width; height: parent.height;
+                        padding: 14px; spacing: 10px;
+
+                        HorizontalLayout {
+                            height: 40px; spacing: 4px; cross-axis-alignment: center;
+                            Text { text: "订阅"; font-size: 22px; font-weight: 700; color: XyTokens.on-surface; horizontal-stretch: 1; vertical-alignment: center; }
+                            PrimaryButton { title: "添加"; width: 78px; height: 36px; clicked => { root.sub-add-text = ""; root.sub-add-group = ""; root.sheet = "sub-add"; } }
+                            TopIconButton { kind: "more"; clicked => { root.sheet = "sub-menu"; } }
+                        }
+                        Text { text: root.subscribe-status; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                        if root.subscribe-busy : Text { text: "正在处理订阅任务…"; font-size: 12px; color: XyTokens.primary; }
+
+                        ScrollView {
+                            height: 38px;
+                            width: parent.width;
+                            HorizontalLayout {
+                                spacing: 6px;
+                                for c in root.subscribe-chips : Rectangle {
+                                    height: 32px;
+                                    width: 76px;
+                                    border-radius: 16px;
+                                    background: c.selected ? XyTokens.primary-container : XyTokens.surface-container;
+                                    Text { text: c.label; font-size: 12px; font-weight: c.selected ? 700 : 500; color: c.selected ? XyTokens.on-primary-container : XyTokens.on-surface; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                                    TouchArea { clicked => { root.subscribe-set-filter(c.key); } }
+                                }
+                            }
+                        }
+
+                        if root.subscribe-items.length == 0 : Rectangle {
+                            vertical-stretch: 1;
+                            background: transparent;
+                            VerticalLayout {
+                                alignment: start; spacing: 8px; padding: 16px; padding-top: 56px;
+                                Text { text: root.subscribe-filter == "all" ? "还没有订阅源" : "该筛选下暂无订阅"; font-size: 16px; font-weight: 600; color: XyTokens.on-surface; horizontal-alignment: center; }
+                                Text { text: "支持 RSS / Atom 链接与 OPML 导入。"; font-size: 12px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
+                                PrimaryButton { title: "添加 RSS / Atom 订阅"; width: 190px; clicked => { root.sheet = "sub-add"; } }
+                            }
+                        }
+
+                        if root.subscribe-items.length > 0 : ScrollView {
+                            vertical-stretch: 1;
+                            width: parent.width;
+                            VerticalLayout {
+                                width: parent.width - 4px;
+                                alignment: start; spacing: 6px; padding-bottom: 8px;
+                                for s in root.subscribe-items : Rectangle {
+                                    height: 70px;
+                                    border-radius: 14px;
+                                    background: root.articles-open && root.articles-title == s.title ? XyTokens.surface-container : transparent;
+                                    TouchArea { clicked => { root.subscribe-open(s.feed_id); } }
+                                    HorizontalLayout {
+                                        padding-left: 10px; padding-right: 6px; spacing: 8px; cross-axis-alignment: center;
+                                        Rectangle {
+                                            width: 38px; height: 38px; border-radius: 12px;
+                                            background: s.failed ? XyTokens.error-container : XyTokens.primary-container;
+                                            Text { text: "R"; font-size: 17px; font-weight: 700; color: s.failed ? XyTokens.error : XyTokens.primary; horizontal-alignment: center; vertical-alignment: center; }
+                                        }
+                                        VerticalLayout {
+                                            horizontal-stretch: 1; spacing: 2px;
+                                            Text { text: s.title; font-size: 14px; font-weight: 600; color: XyTokens.on-surface; overflow: elide; }
+                                            Text { text: s.group + " · " + s.subtitle; font-size: 11px; color: s.failed ? XyTokens.error : XyTokens.on-surface-variant; overflow: elide; }
+                                        }
+                                        if s.unread > 0 : Rectangle {
+                                            width: 26px; height: 20px; border-radius: 10px; background: XyTokens.primary;
+                                            Text { text: s.unread > 99 ? "99+" : s.unread; font-size: 10px; font-weight: 700; color: XyTokens.on-primary; horizontal-alignment: center; vertical-alignment: center; }
+                                        }
+                                        Rectangle {
+                                            width: 28px; height: 28px; background: transparent; border-radius: 14px;
+                                            Text { text: s.starred ? "★" : "☆"; font-size: 17px; color: s.starred ? XyTokens.primary : XyTokens.outline; horizontal-alignment: center; vertical-alignment: center; }
+                                            TouchArea { clicked => { root.subscribe-toggle-star(s.feed_id); } }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 右栏：文章列表 / 文章正文 / 空态
+                Rectangle {
+                    horizontal-stretch: 1;
+                    vertical-stretch: 1;
+                    background: XyTokens.surface-low;
+                    border-radius: 20px;
+                    clip: true;
+
+                    if !root.articles-open : Rectangle {
+                        x: 0; y: 0; width: parent.width; height: parent.height; background: transparent;
+                        VerticalLayout {
+                            alignment: center; spacing: 12px; padding: 32px;
+                            HorizontalLayout {
+                                alignment: center;
+                                Rectangle { width: 72px; height: 72px; border-radius: 22px; background: XyTokens.surface-container; Text { text: "R"; font-size: 30px; font-weight: 700; color: XyTokens.primary; horizontal-alignment: center; vertical-alignment: center; } }
+                            }
+                            Text { text: "选择左侧订阅开始阅读"; font-size: 20px; font-weight: 700; color: XyTokens.on-surface; horizontal-alignment: center; }
+                            Text { text: "文章列表与正文会在这里并排展示，刷新、筛选和收藏都不用离开当前页。"; font-size: 13px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
+                        }
+                    }
+
+                    if root.articles-open && !root.article-open : Rectangle {
+                        x: 0; y: 0; width: parent.width; height: parent.height; background: transparent;
+                        VerticalLayout {
+                            x: 0; y: 0; width: parent.width; height: parent.height; spacing: 0;
+                            HorizontalLayout {
+                                height: 64px; padding-left: 20px; padding-right: 14px; spacing: 4px; cross-axis-alignment: center;
+                                VerticalLayout {
+                                    horizontal-stretch: 1; spacing: 2px; alignment: center;
+                                    Text { text: root.articles-title; font-size: 21px; font-weight: 700; color: XyTokens.on-surface; overflow: elide; }
+                                    if root.articles-status != "" : Text { text: root.articles-status; font-size: 11.5px; color: XyTokens.on-surface-variant; overflow: elide; }
+                                }
+                                TextButton { title: "刷新"; clicked => { root.articles-refresh(); } }
+                                SecondaryButton { title: "全部已读"; width: 104px; height: 38px; clicked => { root.articles-mark-all(); } }
+                            }
+                            Rectangle { height: 1px; background: XyTokens.outline-variant; x: 16px; width: parent.width - 32px; }
+                            HorizontalLayout {
+                                padding-left: 20px; padding-right: 20px; padding-top: 10px; padding-bottom: 6px; spacing: 8px; height: 50px; cross-axis-alignment: center;
+                                SubscribeFilterChip { title: "全部"; selected: root.articles-filter == "all"; clicked => { root.articles-set-filter("all"); } }
+                                SubscribeFilterChip { title: "未读"; selected: root.articles-filter == "unread"; clicked => { root.articles-set-filter("unread"); } }
+                                SubscribeFilterChip { title: "收藏"; selected: root.articles-filter == "starred"; clicked => { root.articles-set-filter("starred"); } }
+                                Rectangle { horizontal-stretch: 1; background: transparent; }
+                                Text { text: root.articles.length + " 篇"; font-size: 12px; color: XyTokens.outline; vertical-alignment: center; }
+                            }
+                            if root.articles.length == 0 : VerticalLayout {
+                                vertical-stretch: 1; padding: 24px;
+                                Rectangle {
+                                    vertical-stretch: 1; background: XyTokens.surface; border-radius: 16px;
+                                    VerticalLayout {
+                                        padding: 24px; spacing: 8px; alignment: center;
+                                        Text { text: root.articles-filter == "starred" ? "还没有收藏文章" : (root.articles-filter == "unread" ? "没有未读文章" : "暂无文章"); font-size: 17px; font-weight: 600; color: XyTokens.on-surface; horizontal-alignment: center; }
+                                        Text { text: "可点击右上「刷新」重新抓取该订阅源。"; font-size: 12px; color: XyTokens.on-surface-variant; horizontal-alignment: center; }
+                                    }
+                                }
+                            }
+                            if root.articles.length > 0 : ScrollView {
+                                vertical-stretch: 1;
+                                VerticalLayout {
+                                    x: 20px; width: parent.width - 40px; alignment: start; spacing: 8px; padding-top: 4px; padding-bottom: 20px;
+                                    for a in root.articles : Rectangle {
+                                        height: 86px;
+                                        border-radius: 14px;
+                                        background: XyTokens.surface;
+                                        TouchArea { clicked => { root.articles-open-article(a.id); } }
+                                        HorizontalLayout {
+                                            padding-left: 14px; padding-right: 14px; padding-top: 10px; padding-bottom: 10px; spacing: 10px; cross-axis-alignment: start;
+                                            Rectangle { width: 8px; height: 8px; border-radius: 4px; background: a.unread ? XyTokens.primary : XyTokens.outline-variant; }
+                                            VerticalLayout {
+                                                horizontal-stretch: 1; spacing: 3px;
+                                                Text { text: a.title; font-size: 15px; font-weight: 600; color: XyTokens.on-surface; overflow: elide; }
+                                                Text { text: a.summary; font-size: 12px; color: XyTokens.on-surface-variant; overflow: elide; }
+                                                HorizontalLayout {
+                                                    spacing: 6px;
+                                                    Text { text: a.time; font-size: 11px; color: XyTokens.outline; horizontal-stretch: 1; }
+                                                    if a.starred : Text { text: "★ 已收藏"; font-size: 11px; color: XyTokens.primary; }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.articles-open && root.article-open : Rectangle {
+                        x: 0; y: 0; width: parent.width; height: parent.height; background: transparent;
+                        VerticalLayout {
+                            x: 0; y: 0; width: parent.width; height: parent.height; spacing: 0;
+                            HorizontalLayout {
+                                height: 58px; padding-left: 8px; padding-right: 12px; spacing: 4px; cross-axis-alignment: center;
+                                TopIconButton { kind: "back"; clicked => { root.article-close(); } }
+                                Text { text: "文章"; font-size: 16px; font-weight: 600; color: XyTokens.on-surface; horizontal-stretch: 1; vertical-alignment: center; }
+                                TextButton { title: root.article-starred ? "★ 已收藏" : "☆ 收藏"; clicked => { root.article-toggle-star(); } }
+                                TextButton { title: "链接"; clicked => { root.article-show-link(); } }
+                            }
+                            Rectangle { height: 1px; background: XyTokens.outline-variant; }
+                            ScrollView {
+                                vertical-stretch: 1;
+                                VerticalLayout {
+                                    x: max(28px, (parent.width - 780px) / 2);
+                                    width: min(parent.width - 56px, 780px);
+                                    alignment: start; padding-top: 24px; padding-bottom: 54px; spacing: 12px;
+                                    Text { text: root.article-title; font-size: 26px; font-weight: 700; color: XyTokens.on-surface; wrap: word-wrap; }
+                                    Text { text: root.article-meta; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                                    Rectangle { height: 1px; background: XyTokens.outline-variant; }
+                                    Text { text: root.article-body; font-size: 17px; color: XyTokens.on-surface; wrap: word-wrap; }
+                                    if root.article-body == "" : Text { text: "该文章没有正文内容，可尝试点击「链接」查看原文。"; font-size: 13px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // ── S7 订阅文章列表 ────────────────────────────────────────
-        if !root.reader-open && root.articles-open && !root.article-open : Rectangle {
+        if !root.desktop && !root.reader-open && root.articles-open && !root.article-open : Rectangle {
             x: 0; y: 0; width: root.width; height: root.height;
             background: XyTokens.surface;
             VerticalLayout {
@@ -1654,7 +1958,7 @@ export component AppWindow inherits Window {
         }
 
         // ── S8 文章阅读 ────────────────────────────────────────────
-        if !root.reader-open && root.article-open : Rectangle {
+        if !root.desktop && !root.reader-open && root.article-open : Rectangle {
             x: 0; y: 0; width: root.width; height: root.height;
             background: XyTokens.surface;
             VerticalLayout {
@@ -1691,7 +1995,7 @@ export component AppWindow inherits Window {
         // ── P4 首页 ──────────────────────────────────────────────
         if !root.reader-open && root.tab-index == 3 : Rectangle {
             x: 0;
-            y: root.safe-top;
+            y: root.safe-top + root.desktop-top;
             width: root.width;
             height: root.page-height;
             background: XyTokens.surface;
@@ -1768,15 +2072,15 @@ export component AppWindow inherits Window {
         // ── P5 我的（Web 服务卡 + 规则 / 设置 / 其它 三组）─────────
         if !root.reader-open && root.tab-index == 4 : Rectangle {
             x: 0;
-            y: root.safe-top;
+            y: root.safe-top + root.desktop-top;
             width: root.width;
             height: root.page-height;
             background: XyTokens.surface;
 
             HorizontalLayout {
-                x: 0;
+                x: root.form-content-x;
                 y: 0;
-                width: parent.width;
+                width: root.desktop ? root.form-content-width : parent.width;
                 height: 64px;
                 padding-left: 16px;
                 padding-right: 12px;
@@ -1787,12 +2091,13 @@ export component AppWindow inherits Window {
             }
 
             ScrollView {
+                x: root.form-content-x;
                 y: 64px;
-                width: root.width;
+                width: root.desktop ? root.form-content-width : root.width;
                 height: root.page-height - 64px;
 
                 VerticalLayout {
-                    width: root.width;
+                    width: root.desktop ? root.form-content-width : root.width;
                     padding-left: 16px;
                     padding-right: 16px;
                     padding-top: 4px;
@@ -1874,8 +2179,33 @@ export component AppWindow inherits Window {
             }
         }
 
+        // ── 桌面悬浮胶囊导航（Windows 宽屏）────────────────────────
+        if root.desktop && !root.reader-open && !root.sources-open && !root.search-open && !root.detail-open && !root.explore-open && root.subpage == "" && root.sheet == "" : Rectangle {
+            x: (root.width - 520px) / 2;
+            y: root.height - 82px;
+            width: 520px;
+            height: 64px;
+            border-radius: 32px;
+            background: XyTokens.surface-lowest;
+            border-width: 1px;
+            border-color: #e6dfd5;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000030;
+            drop-shadow-offset-y: 6px;
+
+            HorizontalLayout {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                padding: 6px; spacing: 4px;
+                DesktopNavButton { icon: @image-url("icons/shelf.png"); icon-active: @image-url("icons/shelf-active.png"); title: "书架"; active: root.tab-index == 0; clicked => { root.tab-index = 0; key-handler.focus(); root.tab-changed(0); } }
+                DesktopNavButton { icon: @image-url("icons/discover.png"); icon-active: @image-url("icons/discover-active.png"); title: "发现"; active: root.tab-index == 1; clicked => { root.tab-index = 1; key-handler.focus(); root.tab-changed(1); } }
+                DesktopNavButton { icon: @image-url("icons/subscribe.png"); icon-active: @image-url("icons/subscribe-active.png"); title: "订阅"; active: root.tab-index == 2; clicked => { root.tab-index = 2; key-handler.focus(); root.tab-changed(2); } }
+                if root.show-home : DesktopNavButton { icon: @image-url("icons/home.png"); icon-active: @image-url("icons/home-active.png"); title: "首页"; active: root.tab-index == 3; clicked => { root.tab-index = 3; key-handler.focus(); root.tab-changed(3); } }
+                DesktopNavButton { icon: @image-url("icons/settings.png"); icon-active: @image-url("icons/settings-active.png"); title: "我的"; active: root.tab-index == 4; clicked => { root.tab-index = 4; key-handler.focus(); root.tab-changed(4); } }
+            }
+        }
+
         // ── 底部导航（书架 / 发现 / 订阅 / 首页(可隐藏) / 我的）────
-        if !root.reader-open && !root.sources-open : Rectangle {
+        if !root.desktop && !root.reader-open && !root.sources-open : Rectangle {
             x: 0;
             y: root.safe-top + root.page-height;
             width: root.width;
@@ -1916,9 +2246,9 @@ export component AppWindow inherits Window {
                 height: 64px;
                 background: XyTokens.surface;
                 HorizontalLayout {
-                    x: 0;
+                    x: root.form-content-x;
                     y: 0;
-                    width: parent.width;
+                    width: root.desktop ? root.form-content-width : parent.width;
                     height: parent.height;
                     padding-left: 6px;
                     padding-right: 12px;
@@ -1931,13 +2261,13 @@ export component AppWindow inherits Window {
             }
 
             ScrollView {
-                x: 0;
+                x: root.form-content-x;
                 y: root.safe-top + 64px;
-                width: root.width;
+                width: root.desktop ? root.form-content-width : root.width;
                 height: root.height - root.safe-top - root.safe-bottom - 64px;
 
                 VerticalLayout {
-                    width: root.width;
+                    width: root.desktop ? root.form-content-width : root.width;
                     alignment: start;
                     padding-left: 16px;
                     padding-right: 16px;
@@ -2341,9 +2671,9 @@ export component AppWindow inherits Window {
             y: 0;
             width: root.width;
             height: root.height;
-            background: XyTokens.reader-chrome;
+            background: root.desktop ? (root.theme-current == "sepia" ? #f2e8d5 : (root.theme-current == "dark" ? #121417 : #f5efe3)) : XyTokens.reader-chrome;
 
-            if root.reader-has-book : Image { x: 0; y: 0; width: root.width; height: root.height; source: root.reader-image; image-fit: fill; }
+            if root.reader-has-book : Image { x: 0; y: 0; width: root.width; height: root.height; source: root.reader-image; image-fit: root.desktop ? contain : fill; }
             if !root.reader-has-book : ReaderTopButton {
                 x: 6px; y: root.safe-top + 4px; kind: "back";
                 clicked => { root.reader-back(); }
@@ -2718,7 +3048,7 @@ export component AppWindow inherits Window {
             Rectangle {
                 x: 0;
                 y: root.safe-top;
-                width: root.width;
+                width: root.desktop ? 360px : root.width;
                 height: 64px;
                 background: XyTokens.surface;
                 HorizontalLayout {
@@ -2746,11 +3076,11 @@ export component AppWindow inherits Window {
             ScrollView {
                 x: 0;
                 y: root.safe-top + 64px;
-                width: root.width;
+                width: root.desktop ? 360px : root.width;
                 height: root.height - root.safe-top - root.safe-bottom - 64px;
 
                 VerticalLayout {
-                    width: root.width;
+                    width: root.desktop ? 360px : root.width;
                     alignment: start;
                     padding-left: 16px;
                     padding-right: 16px;
@@ -2803,7 +3133,7 @@ export component AppWindow inherits Window {
                         height: 72px;
                         background: XyTokens.surface-low;
                         border-radius: 16px;
-                        TouchArea { clicked => { root.source-detail-open-url(s.url); } }
+                        TouchArea { width: parent.width - 96px; clicked => { root.source-detail-open-url(s.url); } }
                         HorizontalLayout {
                             padding-left: 14px;
                             padding-right: 10px;
@@ -2823,6 +3153,21 @@ export component AppWindow inherits Window {
                 }
             }
 
+            // 桌面双栏：右侧未选中书源时的空态
+            if root.desktop && !root.source-detail-open && root.sheet == "" : Rectangle {
+                x: 360px; y: 0; width: root.width - 360px; height: root.height;
+                background: XyTokens.surface-low;
+                VerticalLayout {
+                    alignment: center; spacing: 12px; padding: 32px;
+                    HorizontalLayout {
+                        alignment: center;
+                        Rectangle { width: 72px; height: 72px; border-radius: 22px; background: XyTokens.surface-container; Text { text: "源"; font-size: 28px; font-weight: 700; color: XyTokens.primary; horizontal-alignment: center; vertical-alignment: center; } }
+                    }
+                    Text { text: "选择一个书源查看详情"; font-size: 20px; font-weight: 700; color: XyTokens.on-surface; horizontal-alignment: center; }
+                    Text { text: "概览、规则 JSON 与逐阶段测试会显示在右侧，无需离开列表。"; font-size: 13px; color: XyTokens.on-surface-variant; horizontal-alignment: center; wrap: word-wrap; }
+                }
+            }
+
             // 书源管理内部 Sheet（M4/M5/筛选/排序/分组）
             if root.sheet == "source-more" || root.sheet == "source-import" || root.sheet == "source-net" || root.sheet == "source-sort" || root.sheet == "source-groups" : Rectangle {
                 x: 0;
@@ -2833,14 +3178,18 @@ export component AppWindow inherits Window {
                 TouchArea { clicked => { root.sheet = ""; } }
 
                 if root.sheet == "source-more" : Rectangle {
-                    y: root.height - 520px - root.safe-bottom;
-                    width: root.width;
+                    x: root.desktop ? (root.width - 560px) / 2 : 0px;
+                    y: root.desktop ? max(24px, (root.height - 520px) / 2) : root.height - 520px - root.safe-bottom;
+                    width: root.desktop ? 560px : root.width;
                     height: 520px;
                     background: XyTokens.surface-low;
-                    border-top-left-radius: 28px;
-                    border-top-right-radius: 28px;
+                    border-top-left-radius: root.desktop ? 24px : 28px;
+                    border-top-right-radius: root.desktop ? 24px : 28px;
+                    border-bottom-left-radius: root.desktop ? 24px : 0px;
+                    border-bottom-right-radius: root.desktop ? 24px : 0px;
                     TouchArea { }
                     VerticalLayout {
+                        alignment: start;
                         padding-left: 8px;
                         padding-right: 8px;
                         padding-top: 10px;
@@ -2859,14 +3208,23 @@ export component AppWindow inherits Window {
                 }
 
                 if root.sheet == "source-import" : Rectangle {
-                    y: root.height - 560px - root.safe-bottom;
-                    width: root.width;
-                    height: 560px;
+                    x: root.desktop ? (root.width - 560px) / 2 : 0px;
+                    y: root.desktop ? max(24px, (root.height - 460px) / 2) : root.height - 560px - root.safe-bottom;
+                    width: root.desktop ? 560px : root.width;
+                    height: root.desktop ? 460px : 560px;
                     background: XyTokens.surface-low;
-                    border-top-left-radius: 28px;
-                    border-top-right-radius: 28px;
+                    border-width: root.desktop ? 1px : 0px;
+                    border-color: XyTokens.outline-variant;
+                    drop-shadow-blur: root.desktop ? 32px : 0px;
+                    drop-shadow-color: root.desktop ? #00000050 : transparent;
+                    drop-shadow-offset-y: root.desktop ? 8px : 0px;
+                    border-top-left-radius: root.desktop ? 24px : 28px;
+                    border-top-right-radius: root.desktop ? 24px : 28px;
+                    border-bottom-left-radius: root.desktop ? 24px : 0px;
+                    border-bottom-right-radius: root.desktop ? 24px : 0px;
                     TouchArea { }
                     VerticalLayout {
+                        alignment: start;
                         padding: 16px;
                         spacing: 10px;
                         Text { text: "粘贴 JSON"; font-size: 18px; font-weight: 700; color: XyTokens.on-surface; }
@@ -2885,14 +3243,18 @@ export component AppWindow inherits Window {
                 }
 
                 if root.sheet == "source-net" : Rectangle {
-                    y: root.height - 360px - root.safe-bottom;
-                    width: root.width;
+                    x: root.desktop ? (root.width - 560px) / 2 : 0px;
+                    y: root.desktop ? max(24px, (root.height - 360px) / 2) : root.height - 360px - root.safe-bottom;
+                    width: root.desktop ? 560px : root.width;
                     height: 360px;
                     background: XyTokens.surface-low;
-                    border-top-left-radius: 28px;
-                    border-top-right-radius: 28px;
+                    border-top-left-radius: root.desktop ? 24px : 28px;
+                    border-top-right-radius: root.desktop ? 24px : 28px;
+                    border-bottom-left-radius: root.desktop ? 24px : 0px;
+                    border-bottom-right-radius: root.desktop ? 24px : 0px;
                     TouchArea { }
                     VerticalLayout {
+                        alignment: start;
                         padding: 18px;
                         spacing: 12px;
                         Text { text: "网络导入"; font-size: 18px; font-weight: 700; color: XyTokens.on-surface; }
@@ -2905,14 +3267,18 @@ export component AppWindow inherits Window {
                 }
 
                 if root.sheet == "source-sort" : Rectangle {
-                    y: root.height - 420px - root.safe-bottom;
-                    width: root.width;
+                    x: root.desktop ? (root.width - 560px) / 2 : 0px;
+                    y: root.desktop ? max(24px, (root.height - 420px) / 2) : root.height - 420px - root.safe-bottom;
+                    width: root.desktop ? 560px : root.width;
                     height: 420px;
                     background: XyTokens.surface-low;
-                    border-top-left-radius: 28px;
-                    border-top-right-radius: 28px;
+                    border-top-left-radius: root.desktop ? 24px : 28px;
+                    border-top-right-radius: root.desktop ? 24px : 28px;
+                    border-bottom-left-radius: root.desktop ? 24px : 0px;
+                    border-bottom-right-radius: root.desktop ? 24px : 0px;
                     TouchArea { }
                     VerticalLayout {
+                        alignment: start;
                         padding-left: 8px;
                         padding-right: 8px;
                         padding-top: 10px;
@@ -2928,14 +3294,18 @@ export component AppWindow inherits Window {
                 }
 
                 if root.sheet == "source-groups" : Rectangle {
-                    y: root.height - 400px - root.safe-bottom;
-                    width: root.width;
+                    x: root.desktop ? (root.width - 560px) / 2 : 0px;
+                    y: root.desktop ? max(24px, (root.height - 400px) / 2) : root.height - 400px - root.safe-bottom;
+                    width: root.desktop ? 560px : root.width;
                     height: 400px;
                     background: XyTokens.surface-low;
-                    border-top-left-radius: 28px;
-                    border-top-right-radius: 28px;
+                    border-top-left-radius: root.desktop ? 24px : 28px;
+                    border-top-right-radius: root.desktop ? 24px : 28px;
+                    border-bottom-left-radius: root.desktop ? 24px : 0px;
+                    border-bottom-right-radius: root.desktop ? 24px : 0px;
                     TouchArea { }
                     VerticalLayout {
+                        alignment: start;
                         padding: 18px;
                         spacing: 10px;
                         Text { text: "分组管理"; font-size: 18px; font-weight: 700; color: XyTokens.on-surface; }
@@ -2950,7 +3320,7 @@ export component AppWindow inherits Window {
             // 批量启停 / 清理失效确认层
             if root.source-confirm-action != "" : Rectangle {
                 x: 0; y: 0; width: root.width; height: root.height;
-                background: #66000000;
+                background: #00000066;
                 TouchArea { clicked => { root.source-confirm-action = ""; } }
                 Rectangle {
                     x: 24px; y: (root.height - 210px) / 2; width: root.width - 48px; height: 210px;
@@ -2979,20 +3349,21 @@ export component AppWindow inherits Window {
 
         // ── S6 书源详情（概览 / 规则 / 测试 三 Tab）────────────────
         if root.source-detail-open && root.sources-open : Rectangle {
-            x: 0;
+            x: root.desktop ? 360px : 0px;
             y: 0;
-            width: root.width;
+            width: root.desktop ? root.width - 360px : root.width;
             height: root.height;
             background: XyTokens.surface;
 
             Rectangle {
                 x: 0;
                 y: root.safe-top;
-                width: root.width;
+                width: parent.width;
                 height: 64px;
                 background: XyTokens.surface;
                 HorizontalLayout {
-                    x: 0; y: 0; width: parent.width; height: parent.height;
+                    x: root.desktop ? max(0px, (parent.width - 820px) / 2) : 0px;
+                    y: 0; width: root.desktop ? min(parent.width, 820px) : parent.width; height: parent.height;
                     padding-left: 6px; padding-right: 12px; spacing: 4px;
                     cross-axis-alignment: center;
                     TopIconButton { kind: "back"; clicked => { root.source-detail-close(); } }
@@ -3008,12 +3379,12 @@ export component AppWindow inherits Window {
             }
 
             VerticalLayout {
-                x: 0;
+                x: root.desktop ? max(0px, (parent.width - 820px) / 2) : 0px;
                 y: root.safe-top + 64px;
-                width: root.width;
+                width: root.desktop ? min(parent.width, 820px) : parent.width;
                 height: root.height - root.safe-top - root.safe-bottom - 64px;
-                padding-left: 16px;
-                padding-right: 16px;
+                padding-left: 22px;
+                padding-right: 22px;
                 padding-top: 4px;
                 spacing: 10px;
 
@@ -3031,6 +3402,7 @@ export component AppWindow inherits Window {
                     vertical-stretch: 1;
                     VerticalLayout {
                         width: parent.width;
+                        alignment: start;
                         spacing: 12px;
                         Rectangle {
                             background: XyTokens.surface-low;
@@ -3056,6 +3428,7 @@ export component AppWindow inherits Window {
                     vertical-stretch: 1;
                     VerticalLayout {
                         width: parent.width;
+                        alignment: start;
                         spacing: 10px;
                         Text { text: "搜索 URL"; font-size: 12px; font-weight: 700; color: XyTokens.primary; }
                         Text { text: root.source-detail-search-url == "" ? "（未配置）" : root.source-detail-search-url; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
@@ -3071,6 +3444,7 @@ export component AppWindow inherits Window {
                     vertical-stretch: 1;
                     VerticalLayout {
                         width: parent.width;
+                        alignment: start;
                         spacing: 10px;
                         Text { text: "逐阶段测试"; font-size: 15px; font-weight: 700; color: XyTokens.on-surface; }
                         Text { text: "搜索关键词（详情/目录/正文会在缺少候选书时自动先搜索）："; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }
@@ -3178,7 +3552,7 @@ export component AppWindow inherits Window {
         }
 
         // ── 菜单 / 浮层（右上锚定 MD3 弹层 + 布局/分组底部 Sheet）──
-        if root.sheet != "" && !root.reader-open && !root.sources-open && !root.articles-open : Rectangle {
+        if root.sheet != "" && !root.reader-open && !root.sources-open && (!root.articles-open || root.desktop) : Rectangle {
             x: 0;
             y: 0;
             width: root.width;
@@ -3456,10 +3830,15 @@ export component AppWindow inherits Window {
             }
 
             if root.sheet == "sub-add" : Rectangle {
-                x: 0; y: root.height - 430px - root.safe-bottom; width: root.width; height: 430px;
-                background: XyTokens.surface-low; border-top-left-radius: 28px; border-top-right-radius: 28px;
+                x: root.desktop ? (root.width - 560px) / 2 : 0px;
+                y: root.desktop ? max(24px, (root.height - 350px) / 2) : root.height - 430px - root.safe-bottom;
+                width: root.desktop ? 560px : root.width; height: root.desktop ? 350px : 430px;
+                background: XyTokens.surface-low; border-top-left-radius: root.desktop ? 24px : 28px; border-top-right-radius: root.desktop ? 24px : 28px; border-bottom-left-radius: root.desktop ? 24px : 0px; border-bottom-right-radius: root.desktop ? 24px : 0px;
+                border-width: root.desktop ? 1px : 0px; border-color: XyTokens.outline-variant;
+                drop-shadow-blur: root.desktop ? 32px : 0px; drop-shadow-color: root.desktop ? #00000050 : transparent; drop-shadow-offset-y: root.desktop ? 8px : 0px;
                 TouchArea { }
                 VerticalLayout {
+                    alignment: start;
                     padding: 18px; spacing: 10px;
                     Text { text: "添加订阅"; font-size: 19px; font-weight: 700; color: XyTokens.on-surface; }
                     Text { text: "粘贴 RSS / Atom 地址，或直接粘贴整份 OPML XML；添加后自动抓取文章。"; font-size: 12px; color: XyTokens.on-surface-variant; wrap: word-wrap; }

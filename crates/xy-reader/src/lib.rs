@@ -648,7 +648,10 @@ impl ReadingService {
     }
 
     /// 修改排版参数并即时重排当前章节，尽量保持当前阅读字符偏移不变。
-    pub fn set_layout_options(&mut self, options: LayoutOptions) -> Result<Option<ChapterOpened>, ReaderError> {
+    pub fn set_layout_options(
+        &mut self,
+        options: LayoutOptions,
+    ) -> Result<Option<ChapterOpened>, ReaderError> {
         options.validate()?;
         let current = self.state.as_ref().map(|s| (s.idx, s.current_char_offset));
         self.options = options;
@@ -670,7 +673,11 @@ impl ReadingService {
             return Ok(Vec::new());
         }
         let total = self.source.chapter_count();
-        let limit = if max_chapters == 0 { total } else { total.min(max_chapters) };
+        let limit = if max_chapters == 0 {
+            total
+        } else {
+            total.min(max_chapters)
+        };
         let mut out = Vec::new();
         for idx in 0..limit {
             if out.len() >= max_results {

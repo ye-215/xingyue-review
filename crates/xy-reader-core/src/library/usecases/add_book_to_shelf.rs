@@ -1,0 +1,120 @@
+use std::sync::Arc;
+
+use crate::library::{Book, BookGroupRepository, BookRepository, Chapter};
+use crate::search::{BookDetail, ChapterDraft};
+use crate::shared::BookId;
+use crate::ReadingError;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AddBookResult {
+    pub book_id: BookId,
+    pub created: bool,
+    pub chapter_count: usize,
+}
+
+/// B 主路径：加入书架由单一 UseCase 组合写入书籍元数据与初始目录。
+pub struct AddBookToShelf {
+    books: Arc<dyn BookRepository>,
+    groups: Arc<dyn BookGroupRepository>,
+}
+
+impl AddBookToShelf {
+    pub fn new(books: Arc<dyn BookRepository>, groups: Arc<dyn BookGroupRepository>) -> Self {
+        Self { books, groups }
+    }
+
+    pub fn execute(&self, detail: &BookDetail, now_ms: i64) -> Result<AddBookResult, ReadingError> {
+        self.execute_with_group(detail, None, now_ms)
+    }
+
+    pub fn execute_with_group(
+        &self,
+        detail: &BookDetail,
+        group_name: Option<&str>,
+        now_ms: i64,
+    ) -> Result<AddBookResult, ReadingError> {
+        if detail.name.trim().is_empty() {
+            return Err(ReadingError::InvalidInput("书名不能为空".into()));
+        }
+        if detail.book_url.trim().is_empty() || detail.source_key.trim().is_empty() {
+            return Err(ReadingError::InvalidInput("书源或书籍 URL 不能为空".into()));
+        }
+
+        let existing = self
+            .books
+            .find_by_source_url(&detail.source_key, &detail.book_url)?;
+        let created = existing.is_none();
+        let mut book = match existing {
+            Some(book) => book,
+            None => Book::new(
+                detail.name.trim(),
+                detail.author.trim(),
+                &detail.source_key,
+                &detail.source_name,
+                &detail.book_url,
+                &detail.toc_url,
+                now_ms,
+            ),
+        };
+
+        book.name = detail.name.trim().to_string();
+        book.author = detail.author.trim().to_string();
+        book.source_id = detail.source_id.clone().or(book.source_id);
+        book.source_name = detail.source_name.clone();
+        book.toc_url = detail.toc_url.clone();
+        book.book_type = detail.book_type.clone();
+        book.cover_url = detail.cover_url.clone();
+        book.intro = detail.intro.clone();
+        let chapter_count = if !detail.chapters.is_empty() {
+            detail.chapters.len()
+        } else {
+            book.total_chapter_count.max(0) as usize
+        };
+        book.total_chapter_count = chapter_count as i64;
+        if let Some(last) = detail
+            .chapters
+            .iter()
+            .rev()
+            .find(|draft| !draft.is_volume)
+            .or_else(|| detail.chapters.last())
+        {
+            book.latest_chapter_title = Some(last.title.clone());
+        }
+        book.updated_at = now_ms;
+
+        if detail.chapters.is_empty() {
+            self.books.upsert_book(&book)?;
+        } else {
+            let chapters = build_chapters(&book.id, &detail.chapters);
+            // 书籍元数据与初始目录在同一事务内写入。
+            self.books
+                .replace_book_with_chapters(&book, &chapters, None, &[], None, now_ms)?;
+        }
+        if let Some(group_name) = group_name.map(str::trim).filter(|name| !name.is_empty()) {
+            let group = self.groups.ensure_group(group_name, now_ms)?;
+            self.groups.assign_book(&book.id, &group.id, now_ms)?;
+        }
+        Ok(AddBookResult {
+            book_id: book.id,
+            created,
+            chapter_count,
+        })
+    }
+}
+
+pub(crate) fn build_chapters(book_id: &str, drafts: &[ChapterDraft]) -> Vec<Chapter> {
+    drafts
+        .iter()
+        .enumerate()
+        .map(|(index, draft)| {
+            let mut chapter = Chapter::new(
+                book_id,
+                index as i64,
+                draft.url.clone(),
+                draft.title.clone(),
+            );
+            chapter.is_volume = draft.is_volume;
+            chapter
+        })
+        .collect()
+}

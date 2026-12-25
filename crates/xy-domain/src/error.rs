@@ -5,6 +5,9 @@ use crate::model::SourcePhase;
 
 /// 响应摘要上限：与 S2 诊断口径一致（2048 字符，按字符边界截断）。
 pub const RESPONSE_SNIPPET_LIMIT: usize = 2048;
+/// `xy-js` 规则钩子把脚本失败包装为 `String` 错误返回给 `xy-rule` 时使用的前缀；
+/// `XyError::rule` 识别该前缀后转成结构化 `XyError::Script`，避免 JS 异常被误归类为 Rule。
+pub const JS_SCRIPT_ERROR_PREFIX: &str = "\u{1}xy-js-script\u{1}";
 
 /// 统一错误模型（XY-SPEC-003 §3）；可序列化，跨 FFI 只传 JSON。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, thiserror::Error)]
@@ -60,16 +63,26 @@ impl XyError {
         message: impl Into<String>,
         response_body: &str,
     ) -> Self {
+        let rule = rule.into();
+        let message = message.into();
+        if let Some(script_message) = message.strip_prefix(JS_SCRIPT_ERROR_PREFIX) {
+            return XyError::script(stage, script_message, "", rule, response_body);
+        }
         XyError::Rule {
             stage,
             field: field.into(),
-            rule: rule.into(),
-            message: message.into(),
+            rule,
+            message,
             response_snippet: truncate_snippet(response_body),
         }
     }
 
-    pub fn network(url: impl Into<String>, status: Option<u16>, message: impl Into<String>, retryable: bool) -> Self {
+    pub fn network(
+        url: impl Into<String>,
+        status: Option<u16>,
+        message: impl Into<String>,
+        retryable: bool,
+    ) -> Self {
         XyError::Network {
             status,
             url: url.into(),
@@ -95,15 +108,21 @@ impl XyError {
     }
 
     pub fn parse(message: impl Into<String>) -> Self {
-        XyError::Parse { message: message.into() }
+        XyError::Parse {
+            message: message.into(),
+        }
     }
 
     pub fn storage(message: impl Into<String>) -> Self {
-        XyError::Storage { message: message.into() }
+        XyError::Storage {
+            message: message.into(),
+        }
     }
 
     pub fn platform(message: impl Into<String>) -> Self {
-        XyError::Platform { message: message.into() }
+        XyError::Platform {
+            message: message.into(),
+        }
     }
 
     pub fn is_cancelled(&self) -> bool {
@@ -112,7 +131,8 @@ impl XyError {
 
     /// 供 UI / 日志使用的结构化诊断 JSON。
     pub fn to_diagnostic_json(&self) -> String {
-        serde_json::to_string(self).unwrap_or_else(|_| format!("{{\"kind\":\"unknown\",\"message\":\"{}\"}}", self))
+        serde_json::to_string(self)
+            .unwrap_or_else(|_| format!("{{\"kind\":\"unknown\",\"message\":\"{}\"}}", self))
     }
 }
 

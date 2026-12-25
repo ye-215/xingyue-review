@@ -1,0 +1,119 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use crate::navigation::{reconcile_layout_route, DetailOrigin, Route};
+use crate::ui_model::WindowUiExt;
+use crate::{AppState, ExploreUi, ReaderSliceWindow};
+use slint::ComponentHandle;
+
+mod appearance;
+pub(crate) use appearance::*;
+mod book_detail;
+pub(crate) use book_detail::*;
+mod bookmark;
+pub(crate) use bookmark::*;
+mod bookshelf;
+pub(crate) use bookshelf::*;
+mod book_switch;
+pub(crate) use book_switch::*;
+mod confirm;
+pub(crate) use confirm::*;
+mod explore;
+pub(crate) use explore::*;
+mod home;
+pub(crate) use home::*;
+mod import_book;
+pub(crate) use import_book::*;
+mod maintenance;
+pub(crate) use maintenance::*;
+mod reader;
+pub(crate) use reader::*;
+mod restore;
+pub(crate) use restore::*;
+mod rule;
+pub(crate) use rule::*;
+mod search;
+pub(crate) use search::*;
+mod settings;
+pub(crate) use settings::*;
+mod source;
+pub(crate) use source::*;
+mod subscription;
+pub(crate) use subscription::*;
+
+/// 把所有路由/跨断点字段从 AppState 投影到 Slint 窗口（唯一写入口）。
+pub(crate) fn sync_route_projection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let borrowed = state.borrow();
+    let current = borrowed.routes.current();
+    let destination = borrowed.routes.active_destination();
+    window.set_current_route(current.code());
+    window.set_search_detail(borrowed.search_detail);
+    window.set_sub_has_articles(borrowed.sub_has_articles);
+    window.set_sub_has_reader(borrowed.sub_has_reader);
+    window.set_active_destination(destination.code());
+    window.set_detail_back_label(
+        match borrowed.detail_origin {
+            Some(DetailOrigin::Search) => "← 搜索",
+            Some(DetailOrigin::Home) => "← 首页",
+            Some(DetailOrigin::Discover) => "← 发现",
+            Some(DetailOrigin::Bookshelf) | Some(DetailOrigin::Other) | None => "← 书架",
+        }
+        .into(),
+    );
+    let explore_ui = window.global::<ExploreUi>();
+    explore_ui.set_layout_class(borrowed.layout_class.code());
+    let from_discover = borrowed
+        .routes
+        .snapshot()
+        .iter()
+        .any(|route| matches!(route, Route::Discover | Route::ExploreBooks));
+    explore_ui.set_search_back_label(
+        if from_discover {
+            "← 发现"
+        } else {
+            "← 书架"
+        }
+        .into(),
+    );
+}
+
+/// 布局断点变化时调用：由纯函数归一化路由/双栏状态并重写页面栈。
+pub(crate) fn reconcile_route_for_layout(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+) {
+    let changed = {
+        let mut borrowed = state.borrow_mut();
+        let current = borrowed.route_layout();
+        let result = reconcile_layout_route(current, borrowed.layout_class.code());
+        let changed = result.state != current;
+        if changed {
+            borrowed.search_detail = result.state.search_detail;
+            borrowed.detail_origin = result.state.detail_origin;
+            borrowed.sub_has_articles = result.state.sub_has_articles;
+            borrowed.sub_has_reader = result.state.sub_has_reader;
+            if let Some(routes) = result.routes {
+                borrowed.routes.replace_all(routes);
+            }
+        }
+        changed
+    };
+    if changed {
+        sync_route_projection(state, window);
+    } else {
+        sync_explore_ui_layout(state, window);
+    }
+}
+
+/// 重置到书架根路由（供页面返回书架与入口重置返回栈）。
+pub(crate) fn reset_route_to_shelf(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    {
+        let mut borrowed = state.borrow_mut();
+        borrowed.routes.clear_to(Route::Shelf);
+        borrowed.search_detail = false;
+        borrowed.detail_origin = None;
+        borrowed.sub_has_articles = false;
+        borrowed.sub_has_reader = false;
+    }
+    sync_route_projection(state, window);
+}

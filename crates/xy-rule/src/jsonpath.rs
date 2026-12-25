@@ -97,10 +97,17 @@ fn parse_path(path: &str) -> Result<Vec<Step>, String> {
                 let op_pos = expr.find("==").or_else(|| expr.find("!="));
                 match op_pos {
                     Some(pos) => {
-                        let op = if &expr[pos..pos + 2] == "!=" { "!=" } else { "==" };
+                        let op = if &expr[pos..pos + 2] == "!=" {
+                            "!="
+                        } else {
+                            "=="
+                        };
                         let left = expr[..pos].trim();
                         let right = expr[pos + 2..].trim();
-                        let field = left.trim_start_matches('@').trim_start_matches('.').to_string();
+                        let field = left
+                            .trim_start_matches('@')
+                            .trim_start_matches('.')
+                            .to_string();
                         let val_t = right.trim();
                         let value = if (val_t.starts_with('\'') && val_t.ends_with('\''))
                             || (val_t.starts_with('"') && val_t.ends_with('"'))
@@ -113,7 +120,9 @@ fn parse_path(path: &str) -> Result<Vec<Step>, String> {
                         } else if let Ok(n) = val_t.parse::<i64>() {
                             Value::Number(n.into())
                         } else if let Ok(n) = val_t.parse::<f64>() {
-                            serde_json::Number::from_f64(n).map(Value::Number).unwrap_or(Value::Null)
+                            serde_json::Number::from_f64(n)
+                                .map(Value::Number)
+                                .unwrap_or(Value::Null)
                         } else {
                             Value::String(val_t.to_string())
                         };

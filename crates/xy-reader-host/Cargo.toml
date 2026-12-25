@@ -1,0 +1,21 @@
+[package]
+name = "xy-reader-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅阅读切片 App Host：组装 Core/Data/Platform/Feature 并做端到端验收测试"
+
+[features]
+test-support = []
+
+[dependencies]
+xy-reader-core = { path = "../xy-reader-core" }
+xy-reader-data = { path = "../xy-reader-data" }
+xy-reader-platform = { path = "../xy-reader-platform" }
+xy-reader-feature = { path = "../xy-reader-feature" }
+thiserror = "2"
+
+[dev-dependencies]
+serde_json = "1"
+tempfile = "3"
+xy-reader-host = { path = ".", features = ["test-support"] }

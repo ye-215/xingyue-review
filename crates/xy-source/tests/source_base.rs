@@ -19,10 +19,16 @@ fn source(search: Option<&str>, explore: Option<&str>) -> BookSource {
 
 #[test]
 fn search_url_utf8_and_page_default() {
-    let src = source(Some("https://example.invalid/search?q={{key}}&page={{page}}"), None);
+    let src = source(
+        Some("https://example.invalid/search?q={{key}}&page={{page}}"),
+        None,
+    );
     let r = analyze_search_url(&src, "剑 来", 2, None, None).unwrap();
     assert_eq!(r.method, "GET");
-    assert_eq!(r.url, "https://example.invalid/search?q=%E5%89%91+%E6%9D%A5&page=2");
+    assert_eq!(
+        r.url,
+        "https://example.invalid/search?q=%E5%89%91+%E6%9D%A5&page=2"
+    );
     assert_eq!(r.charset, "utf-8");
     assert!(r.body.is_none());
 
@@ -34,17 +40,31 @@ fn search_url_utf8_and_page_default() {
 
 #[test]
 fn search_url_gbk_post_body_and_headers() {
-    let mut src = source(Some(r#"https://example.invalid/s?q={{key}},{"charset":"gbk","method":"POST","body":"kw={{key}}&p={{page}}","headers":{"X-Test":"1","X-Both":"opt"}}"#), None);
+    let mut src = source(
+        Some(
+            r#"https://example.invalid/s?q={{key}},{"charset":"gbk","method":"POST","body":"kw={{key}}&p={{page}}","headers":{"X-Test":"1","X-Both":"opt"}}"#,
+        ),
+        None,
+    );
     src.header_json = r#"{"User-Agent":"XY-Test","X-Both":"src"}"#.to_string();
     let r = analyze_search_url(&src, "中文", 1, None, None).unwrap();
     assert_eq!(r.url, "https://example.invalid/s?q=%D6%D0%CE%C4");
     assert_eq!(r.charset, "gbk");
     assert_eq!(r.method, "POST");
     assert_eq!(r.body.as_deref(), Some(b"kw=%D6%D0%CE%C4&p=1".as_slice()));
-    assert_eq!(r.headers.iter().find(|(k, _)| k == "User-Agent").unwrap().1, "XY-Test");
+    assert_eq!(
+        r.headers.iter().find(|(k, _)| k == "User-Agent").unwrap().1,
+        "XY-Test"
+    );
     // options 覆盖 source 同名 header
-    assert_eq!(r.headers.iter().find(|(k, _)| k == "X-Both").unwrap().1, "opt");
-    assert_eq!(r.headers.iter().find(|(k, _)| k == "X-Test").unwrap().1, "1");
+    assert_eq!(
+        r.headers.iter().find(|(k, _)| k == "X-Both").unwrap().1,
+        "opt"
+    );
+    assert_eq!(
+        r.headers.iter().find(|(k, _)| k == "X-Test").unwrap().1,
+        "1"
+    );
 }
 
 #[test]
@@ -54,19 +74,31 @@ fn template_arithmetic_and_js_expression() {
     assert_eq!(eval_arith("page / 0", 4), None);
     assert_eq!(eval_arith("foo + 1", 4), None);
 
-    let src = source(Some("https://example.invalid/list/{{(page-1)*10}}/{{page*2+3}}"), None);
+    let src = source(
+        Some("https://example.invalid/list/{{(page-1)*10}}/{{page*2+3}}"),
+        None,
+    );
     let r = analyze_search_url(&src, "k", 3, None, None).unwrap();
     assert_eq!(r.url, "https://example.invalid/list/20/9");
 
     let js = xy_js::QuickJsEvaluator::new();
-    let src = source(Some("https://example.invalid/list/{{page*10 + (key == '剑' ? 1 : 0)}}"), None);
+    let src = source(
+        Some("https://example.invalid/list/{{page*10 + (key == '剑' ? 1 : 0)}}"),
+        None,
+    );
     let r = analyze_search_url(&src, "剑", 2, Some(&js), None).unwrap();
     assert_eq!(r.url, "https://example.invalid/list/21");
 
     // 无 JS 求值器时，复杂表达式给完整 Rule 诊断字段而不是 panic
     let err = analyze_search_url(&src, "剑", 2, None, None).unwrap_err();
     match &err {
-        XyError::Rule { stage, field, rule, message, response_snippet } => {
+        XyError::Rule {
+            stage,
+            field,
+            rule,
+            message,
+            response_snippet,
+        } => {
             assert_eq!(*stage, SourcePhase::Search);
             assert_eq!(field, "searchUrl");
             assert!(rule.contains("{{page*10"));
@@ -99,9 +131,14 @@ fn relative_search_url_and_js_url_template() {
 
     // `@js:` 返回「URL,{options}」：key/page/source.getKey() 可用，随后继续解析 POST 与相对地址。
     let js = xy_js::QuickJsEvaluator::new();
-    let mut src = source(Some(r#"@js:
+    let mut src = source(
+        Some(
+            r#"@js:
 
-"/search," + JSON.stringify({ body: "keyword=" + key + "&p=" + page, method: "POST", charset: "utf-8" })"#), None);
+"/search," + JSON.stringify({ body: "keyword=" + key + "&p=" + page, method: "POST", charset: "utf-8" })"#,
+        ),
+        None,
+    );
     src.url = "https://example.invalid/".into();
     let r = analyze_search_url(&src, "剑 来", 2, Some(&js), None).unwrap();
     assert_eq!(r.url, "https://example.invalid/search");
@@ -109,7 +146,10 @@ fn relative_search_url_and_js_url_template() {
     assert_eq!(r.body.as_deref(), Some("keyword=剑 来&p=2".as_bytes()));
 
     // `@js:` 返回对象形式（含 url）也兼容；source.getKey() 作为基址。
-    let mut src = source(Some(r#"@js:({ url: source.getKey() + "/search?q=" + key, method: "GET" })"#), None);
+    let mut src = source(
+        Some(r#"@js:({ url: source.getKey() + "/search?q=" + key, method: "GET" })"#),
+        None,
+    );
     src.url = "https://example.invalid".into();
     let r = analyze_search_url(&src, "a", 1, Some(&js), None).unwrap();
     assert_eq!(r.url, "https://example.invalid/search?q=a");
@@ -128,19 +168,31 @@ fn relative_content_and_toc_url_follow_page_base() {
         "/chapter/1.html",
         &src,
         SourcePhase::Content,
-        &xy_source::UrlVars { key: String::new(), search_key: String::new(), page: 1, base_url: "https://example.invalid/book/9/".into() },
+        &xy_source::UrlVars {
+            key: String::new(),
+            search_key: String::new(),
+            page: 1,
+            base_url: "https://example.invalid/book/9/".into(),
+        },
         None,
         None,
-    ).unwrap();
+    )
+    .unwrap();
     assert_eq!(r.url, "https://example.invalid/chapter/1.html");
     let r = xy_source::analyze_url(
         "chapter/2.html",
         &src,
         SourcePhase::Content,
-        &xy_source::UrlVars { key: String::new(), search_key: String::new(), page: 1, base_url: "https://example.invalid/book/9/index.html".into() },
+        &xy_source::UrlVars {
+            key: String::new(),
+            search_key: String::new(),
+            page: 1,
+            base_url: "https://example.invalid/book/9/index.html".into(),
+        },
         None,
         None,
-    ).unwrap();
+    )
+    .unwrap();
     assert_eq!(r.url, "https://example.invalid/book/9/chapter/2.html");
 }
 
@@ -161,7 +213,8 @@ fn analyze_url_options_split_and_explore_defaults() {
     let r = analyze_explore_url(&src, Some(&entries[0].url), 0, None, None).unwrap();
     assert_eq!(r.url, "https://example.invalid/new/1");
 
-    let json_explore = r#"[{"title":"分类","url":"https://e.invalid/{{page}}","style":{"layout_flexGrow":1}}]"#;
+    let json_explore =
+        r#"[{"title":"分类","url":"https://e.invalid/{{page}}","style":{"layout_flexGrow":1}}]"#;
     let entries = parse_explore_entries(json_explore);
     assert_eq!(entries[0].title, "分类");
     assert_eq!(entries[0].style["layout_flexGrow"], 1);
@@ -190,13 +243,29 @@ fn stage_context_injects_defaults_and_bindings() {
 
     let d = StageContext::for_detail(&src, "https://example.invalid/book/1", tok.clone());
     assert_eq!(d.env.borrow().base_url, "https://example.invalid/book/1");
-    assert_eq!(d.env.borrow().book["bookUrl"], "https://example.invalid/book/1");
+    assert_eq!(
+        d.env.borrow().book["bookUrl"],
+        "https://example.invalid/book/1"
+    );
 
-    let t = StageContext::for_toc(&src, "https://example.invalid/book/1", "\n  https://example.invalid/toc/1  \nignored", tok.clone());
-    assert_eq!(t.env.borrow().book["tocUrl"], "https://example.invalid/toc/1");
+    let t = StageContext::for_toc(
+        &src,
+        "https://example.invalid/book/1",
+        "\n  https://example.invalid/toc/1  \nignored",
+        tok.clone(),
+    );
+    assert_eq!(
+        t.env.borrow().book["tocUrl"],
+        "https://example.invalid/toc/1"
+    );
 
     let c = StageContext::for_content(
-        &src, "https://example.invalid/ch/1", "第一章", json!({"name":"书"}), json!({"url":"https://example.invalid/ch/1"}), tok,
+        &src,
+        "https://example.invalid/ch/1",
+        "第一章",
+        json!({"name":"书"}),
+        json!({"url":"https://example.invalid/ch/1"}),
+        tok,
     );
     {
         let g = c.env.borrow();
@@ -237,7 +306,13 @@ fn content_cleaning_and_threshold() {
     let short = clean_content("<p>太短</p>");
     let err = ensure_min_content(&short, "<p>太短</p>", MIN_CONTENT_CHARS).unwrap_err();
     match &err {
-        XyError::Rule { stage, field, rule, response_snippet, .. } => {
+        XyError::Rule {
+            stage,
+            field,
+            rule,
+            response_snippet,
+            ..
+        } => {
             assert_eq!(*stage, SourcePhase::Content);
             assert_eq!(field, "content");
             assert_eq!(rule, "clean_content");
@@ -248,7 +323,9 @@ fn content_cleaning_and_threshold() {
     let v: Value = serde_json::from_str(&err.to_diagnostic_json()).unwrap();
     assert_eq!(v["kind"], "rule");
     assert_eq!(v["stage"], "content");
-    assert!(v.get("field").is_some() && v.get("rule").is_some() && v.get("response_snippet").is_some());
+    assert!(
+        v.get("field").is_some() && v.get("rule").is_some() && v.get("response_snippet").is_some()
+    );
 
     let long = "中".repeat(MIN_CONTENT_CHARS);
     assert!(ensure_min_content(&long, &long, MIN_CONTENT_CHARS).is_ok());

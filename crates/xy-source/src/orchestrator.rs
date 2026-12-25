@@ -159,16 +159,32 @@ impl SourceEngine {
                 let task_start = Instant::now();
                 thread::spawn(move || {
                     let result = if explore_fallback {
-                        engine.search_with_fallback(&source, &key_for_task, &fallback_for_task, page, task_token)
+                        engine.search_with_fallback(
+                            &source,
+                            &key_for_task,
+                            &fallback_for_task,
+                            page,
+                            task_token,
+                        )
                     } else if !fallback_for_task.is_empty() {
-                        engine.search_keys(&source, &key_for_task, &fallback_for_task, page, task_token)
+                        engine.search_keys(
+                            &source,
+                            &key_for_task,
+                            &fallback_for_task,
+                            page,
+                            task_token,
+                        )
                     } else {
                         engine.search(&source, &key_for_task, page, task_token)
                     };
                     let elapsed = task_start.elapsed().as_millis() as u64;
                     let _ = tx_worker.send((idx, result, elapsed));
                 });
-                active.push(ActiveTask { index: idx, token, started: Instant::now() });
+                active.push(ActiveTask {
+                    index: idx,
+                    token,
+                    started: Instant::now(),
+                });
             }
 
             if active.is_empty() {
@@ -185,7 +201,9 @@ impl SourceEngine {
                 .map(|t| t.started + timeout)
                 .min()
                 .unwrap_or(now + Duration::from_millis(50));
-            let wait = earliest_deadline.saturating_duration_since(now).min(Duration::from_millis(50));
+            let wait = earliest_deadline
+                .saturating_duration_since(now)
+                .min(Duration::from_millis(50));
             match rx.recv_timeout(wait) {
                 Ok((idx, result, elapsed_ms)) => {
                     // 仅接受仍在途任务的结果；已超时任务的迟到消息不得覆盖超时报告。

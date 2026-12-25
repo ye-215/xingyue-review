@@ -1,5 +1,5 @@
-use xy_net::resolve_url;
 use scraper::{ElementRef, Html, Selector};
+use xy_net::resolve_url;
 
 #[derive(Debug, Clone)]
 enum Idx {
@@ -48,7 +48,10 @@ fn parse_index_suffix(tok: &str) -> (String, Idx) {
             if !inner.contains('=') && inner.contains(':') && open > 0 {
                 let parts: Vec<&str> = inner.split(':').collect();
                 if parts.len() == 2 {
-                    if let (Ok(a), Ok(b)) = (parts[0].trim().parse::<i64>(), parts[1].trim().parse::<i64>()) {
+                    if let (Ok(a), Ok(b)) = (
+                        parts[0].trim().parse::<i64>(),
+                        parts[1].trim().parse::<i64>(),
+                    ) {
                         return (tok[..open].to_string(), Idx::Range(a, b));
                     }
                 }
@@ -60,14 +63,20 @@ fn parse_index_suffix(tok: &str) -> (String, Idx) {
         let num = &tail[1..];
         let num_clean = num.strip_prefix('-').unwrap_or(num);
         let head = head.trim_end_matches('.');
-        if !head.is_empty() && !num_clean.is_empty() && num_clean.chars().all(|c| c.is_ascii_digit()) {
+        if !head.is_empty()
+            && !num_clean.is_empty()
+            && num_clean.chars().all(|c| c.is_ascii_digit())
+        {
             if let Ok(n) = num.parse::<i64>() {
                 return (head.to_string(), Idx::Exclude(n));
             }
         }
         // Legado 扩展：`sel!-1:-2:-3` / `sel.!0:1:2` 排除多个索引
         if !head.is_empty() && num.contains(':') {
-            let nums: Vec<i64> = num.split(':').filter_map(|x| x.parse::<i64>().ok()).collect();
+            let nums: Vec<i64> = num
+                .split(':')
+                .filter_map(|x| x.parse::<i64>().ok())
+                .collect();
             let parts = num.split(':').count();
             if parts > 1 && nums.len() == parts {
                 return (head.to_string(), Idx::ExcludeMany(nums));
@@ -80,13 +89,20 @@ fn parse_index_suffix(tok: &str) -> (String, Idx) {
         if !head.is_empty() && !suf.is_empty() {
             if let Some(_colon) = suf.find(':') {
                 let nums: Vec<&str> = suf.split(':').collect();
-                if nums.iter().all(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_digit() || c == '-')) {
+                if nums
+                    .iter()
+                    .all(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_digit() || c == '-'))
+                {
                     if nums.len() == 2 {
                         if let (Ok(ai), Ok(bi)) = (nums[0].parse::<i64>(), nums[1].parse::<i64>()) {
                             return (head.to_string(), Idx::Range(ai, bi));
                         }
                     } else if nums.len() > 2 {
-                        if let Ok(list) = nums.iter().map(|x| x.parse::<i64>()).collect::<Result<Vec<_>, _>>() {
+                        if let Ok(list) = nums
+                            .iter()
+                            .map(|x| x.parse::<i64>())
+                            .collect::<Result<Vec<_>, _>>()
+                        {
                             return (head.to_string(), Idx::List(list));
                         }
                     }
@@ -104,9 +120,16 @@ fn parse_index_suffix(tok: &str) -> (String, Idx) {
 fn css_of(tok: &str) -> (String, Option<String>) {
     if let Some(rest) = tok.strip_prefix("class.") {
         // Legado 的 `class.a b` 表示同时具备多个 class 的元素。
-        let class_sel = rest.split_whitespace().filter(|x| !x.is_empty())
-            .map(|c| format!(".{}", c.replace('.', "\\."))).collect::<String>();
-        if class_sel.is_empty() { (".".to_string(), None) } else { (class_sel, None) }
+        let class_sel = rest
+            .split_whitespace()
+            .filter(|x| !x.is_empty())
+            .map(|c| format!(".{}", c.replace('.', "\\.")))
+            .collect::<String>();
+        if class_sel.is_empty() {
+            (".".to_string(), None)
+        } else {
+            (class_sel, None)
+        }
     } else if let Some(rest) = tok.strip_prefix("tag.") {
         (rest.to_string(), None)
     } else if let Some(rest) = tok.strip_prefix("id.") {
@@ -238,7 +261,10 @@ fn apply_idx<'a>(items: Vec<ElementRef<'a>>, idx: &Idx) -> Vec<ElementRef<'a>> {
         }
         Idx::List(ns) => {
             let len = items.len() as i64;
-            let reals: Vec<i64> = ns.iter().map(|n| if *n < 0 { len + *n } else { *n }).collect();
+            let reals: Vec<i64> = ns
+                .iter()
+                .map(|n| if *n < 0 { len + *n } else { *n })
+                .collect();
             items
                 .into_iter()
                 .enumerate()
@@ -258,7 +284,10 @@ fn apply_idx<'a>(items: Vec<ElementRef<'a>>, idx: &Idx) -> Vec<ElementRef<'a>> {
         }
         Idx::ExcludeMany(ns) => {
             let len = items.len() as i64;
-            let reals: Vec<i64> = ns.iter().map(|n| if *n < 0 { len + *n } else { *n }).collect();
+            let reals: Vec<i64> = ns
+                .iter()
+                .map(|n| if *n < 0 { len + *n } else { *n })
+                .collect();
             items
                 .into_iter()
                 .enumerate()
@@ -302,7 +331,8 @@ fn attr_of(el: &ElementRef, name: &str, base: &str) -> String {
     }
     match name {
         "href" | "src" | "data-src" | "data-original" | "data-url" => {
-            if raw.starts_with("javascript:") || raw.starts_with("#") || raw.starts_with("mailto:") {
+            if raw.starts_with("javascript:") || raw.starts_with("#") || raw.starts_with("mailto:")
+            {
                 raw.to_string()
             } else if let Some((url_part, opts_part)) = split_trailing_json_options(raw) {
                 // Legado 章节 URL 可带 `,{options}`；只解析 URL 部分，避免 url::Url 把 JSON 百分号编码
@@ -346,7 +376,12 @@ fn extract_prop(el: &ElementRef, prop: &str, base: &str) -> String {
 fn run(html: &str, rule: &str, base: &str, list_mode: bool) -> Result<Vec<String>, String> {
     let rtrim = rule.trim();
     if rtrim.starts_with("//") || rtrim.starts_with("@xpath:") {
-        return run_xpath(html, rtrim.trim_start_matches("@xpath:").trim(), base, list_mode);
+        return run_xpath(
+            html,
+            rtrim.trim_start_matches("@xpath:").trim(),
+            base,
+            list_mode,
+        );
     }
     let doc = Html::parse_document(html);
     let steps = parse_steps(rule)?;
@@ -454,7 +489,10 @@ pub fn eval_html_list(html: &str, rule: &str, base: &str) -> Result<Vec<String>,
 pub fn eval_html_string(html: &str, rule: &str, base: &str) -> Result<String, String> {
     let v = run(html, rule, base, false)?;
     // 多元素命中（如正文 #booktxt@p@html）以换行拼接，与 Legado getString 对齐
-    Ok(v.into_iter().filter(|s| !s.trim().is_empty()).collect::<Vec<_>>().join("\n"))
+    Ok(v.into_iter()
+        .filter(|s| !s.trim().is_empty())
+        .collect::<Vec<_>>()
+        .join("\n"))
 }
 
 /// 在已选元素 outer HTML 上抽取文本（给 getElements 用）。
@@ -485,7 +523,11 @@ pub fn jsoup_attr(html: &str, name: &str, base: &str) -> String {
     };
     if let Some(attr_name) = name.strip_prefix("abs:") {
         let v = el.value().attr(attr_name).unwrap_or("");
-        if v.is_empty() { String::new() } else { resolve_url(base, v) }
+        if v.is_empty() {
+            String::new()
+        } else {
+            resolve_url(base, v)
+        }
     } else {
         el.value().attr(name).unwrap_or("").to_string()
     }
@@ -494,7 +536,8 @@ pub fn jsoup_attr(html: &str, name: &str, base: &str) -> String {
 /// 给未加引号的属性选择器值补引号（如 `[href^=/novel]` -> `[href^="/novel"]`）。
 #[allow(dead_code)]
 fn normalize_jsoup_selector(css: &str) -> String {
-    let re = regex::Regex::new(r#"(\[[A-Za-z0-9_-]+\s*[~|^$*]?=\s*)([^"'\]\s][^\]]*?)(\s*\])"#).unwrap();
+    let re =
+        regex::Regex::new(r#"(\[[A-Za-z0-9_-]+\s*[~|^$*]?=\s*)([^"'\]\s][^\]]*?)(\s*\])"#).unwrap();
     re.replace_all(css, |caps: &regex::Captures| {
         let val = caps[2].trim();
         if val.starts_with('"') || val.starts_with('\'') {
@@ -506,15 +549,19 @@ fn normalize_jsoup_selector(css: &str) -> String {
     .to_string()
 }
 
-
 fn normalize_css_attr(css: &str) -> String {
     let trimmed = css.trim();
-    let css = if trimmed.starts_with('>') || trimmed.starts_with('+') || trimmed.starts_with('~') || trimmed.starts_with('-') {
+    let css = if trimmed.starts_with('>')
+        || trimmed.starts_with('+')
+        || trimmed.starts_with('~')
+        || trimmed.starts_with('-')
+    {
         trimmed[1..].trim()
     } else {
         trimmed
     };
-    let re = regex::Regex::new(r#"(\[[A-Za-z0-9_-]+\s*[~|^$*]?=\s*)([^"'\]\s][^\]]*?)(\s*\])"#).unwrap();
+    let re =
+        regex::Regex::new(r#"(\[[A-Za-z0-9_-]+\s*[~|^$*]?=\s*)([^"'\]\s][^\]]*?)(\s*\])"#).unwrap();
     re.replace_all(css, |caps: &regex::Captures| {
         let val = caps[2].trim();
         if val.starts_with('"') || val.starts_with('\'') {
@@ -525,7 +572,6 @@ fn normalize_css_attr(css: &str) -> String {
     })
     .to_string()
 }
-
 
 fn extract_contains_pseudo(css: &str) -> (String, Option<String>) {
     if let Some(pos) = css.find(":contains(") {
@@ -537,13 +583,19 @@ fn extract_contains_pseudo(css: &str) -> (String, Option<String>) {
                 '(' => depth += 1,
                 ')' => {
                     depth -= 1;
-                    if depth == 0 { end = Some(i); break; }
+                    if depth == 0 {
+                        end = Some(i);
+                        break;
+                    }
                 }
                 _ => {}
             }
         }
         if let Some(e) = end {
-            let text = rest[..e].trim().trim_matches(|c| c == '\'' || c == '"').to_string();
+            let text = rest[..e]
+                .trim()
+                .trim_matches(|c| c == '\'' || c == '"')
+                .to_string();
             let mut base = css[..pos].to_string();
             base.push_str(&rest[e + 1..]);
             return (base.trim().to_string(), Some(text));
@@ -562,7 +614,10 @@ fn extract_matches_pseudo(css: &str) -> (String, Option<String>) {
                 '(' => depth += 1,
                 ')' => {
                     depth -= 1;
-                    if depth == 0 { end = Some(i); break; }
+                    if depth == 0 {
+                        end = Some(i);
+                        break;
+                    }
                 }
                 _ => {}
             }
@@ -576,7 +631,6 @@ fn extract_matches_pseudo(css: &str) -> (String, Option<String>) {
     }
     (css.to_string(), None)
 }
-
 
 /// 简化 XPath 子集：`//tag[@attr="v"]`, `/child`, `[tag]`, `[-1]`, `following-sibling::tag`。
 fn run_xpath(html: &str, xp: &str, _base: &str, list_mode: bool) -> Result<Vec<String>, String> {
@@ -601,33 +655,48 @@ fn run_xpath(html: &str, xp: &str, _base: &str, list_mode: bool) -> Result<Vec<S
             match ch {
                 '[' => depth += 1,
                 ']' => depth -= 1,
-                '/' if depth == 0 => { cut = i; break; }
+                '/' if depth == 0 => {
+                    cut = i;
+                    break;
+                }
                 _ => {}
             }
         }
         let seg = &rest[..cut];
         rest = &rest[cut..];
         let seg = seg.trim();
-        if seg.is_empty() { continue; }
+        if seg.is_empty() {
+            continue;
+        }
         let (axis, seg) = if let Some(p) = seg.find("::") {
             (&seg[..p], &seg[p + 2..])
-        } else { ("", seg) };
+        } else {
+            ("", seg)
+        };
         let (name, pred) = if let Some(open) = seg.find('[') {
             if let Some(close) = seg.rfind(']') {
                 (&seg[..open], Some(&seg[open + 1..close]))
-            } else { (seg, None) }
-        } else { (seg, None) };
+            } else {
+                (seg, None)
+            }
+        } else {
+            (seg, None)
+        };
         let name = name.trim();
         let mut next: Vec<ElementRef> = Vec::new();
         if first {
             let iter_desc = descendant || axis.is_empty();
             if iter_desc {
                 for el in root.descendants().filter_map(|n| ElementRef::wrap(n)) {
-                    if name == "*" || el.value().name() == name { next.push(el); }
+                    if name == "*" || el.value().name() == name {
+                        next.push(el);
+                    }
                 }
             } else {
                 for el in root.children().filter_map(|n| ElementRef::wrap(n)) {
-                    if name == "*" || el.value().name() == name { next.push(el); }
+                    if name == "*" || el.value().name() == name {
+                        next.push(el);
+                    }
                 }
             }
             first = false;
@@ -636,16 +705,22 @@ fn run_xpath(html: &str, xp: &str, _base: &str, list_mode: bool) -> Result<Vec<S
                 if axis == "following-sibling" {
                     for sib in el.next_siblings() {
                         if let Some(s) = ElementRef::wrap(sib) {
-                            if name == "*" || s.value().name() == name { next.push(s); }
+                            if name == "*" || s.value().name() == name {
+                                next.push(s);
+                            }
                         }
                     }
                 } else if descendant {
                     for d in el.descendants().filter_map(|n| ElementRef::wrap(n)) {
-                        if name == "*" || d.value().name() == name { next.push(d); }
+                        if name == "*" || d.value().name() == name {
+                            next.push(d);
+                        }
                     }
                 } else {
                     for c in el.children().filter_map(|n| ElementRef::wrap(n)) {
-                        if name == "*" || c.value().name() == name { next.push(c); }
+                        if name == "*" || c.value().name() == name {
+                            next.push(c);
+                        }
                     }
                 }
             }
@@ -663,17 +738,33 @@ fn run_xpath(html: &str, xp: &str, _base: &str, list_mode: bool) -> Result<Vec<S
             } else if let Ok(idx) = p.parse::<i64>() {
                 let len = next.len() as i64;
                 let real = if idx < 0 { len + idx } else { idx };
-                next = if real >= 0 && real < len { vec![next[real as usize]] } else { vec![] };
-            } else if !p.is_empty() && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '*' || c == '-') {
-                next.retain(|e| e.children().filter_map(|n| ElementRef::wrap(n)).any(|c| c.value().name() == p));
+                next = if real >= 0 && real < len {
+                    vec![next[real as usize]]
+                } else {
+                    vec![]
+                };
+            } else if !p.is_empty()
+                && p.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '*' || c == '-')
+            {
+                next.retain(|e| {
+                    e.children()
+                        .filter_map(|n| ElementRef::wrap(n))
+                        .any(|c| c.value().name() == p)
+                });
             }
         }
         cur = next;
-        if cur.is_empty() { break; }
+        if cur.is_empty() {
+            break;
+        }
     }
     if list_mode {
         Ok(cur.iter().map(|e| e.html()).collect())
     } else {
-        Ok(cur.first().map(|e| vec![norm_ws(&e.text().collect::<String>())]).unwrap_or_default())
+        Ok(cur
+            .first()
+            .map(|e| vec![norm_ws(&e.text().collect::<String>())])
+            .unwrap_or_default())
     }
 }

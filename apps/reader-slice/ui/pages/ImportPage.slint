@@ -1,0 +1,167 @@
+import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export component ImportPage inherits Rectangle {
+    in property <string> message: "";
+    in property <string> error: "";
+    in-out property <string> txt-path: "";
+    in-out property <string> book-url: "";
+    in property <int> layout-class: 0;
+
+    callback close-import();
+    callback import-local-txt();
+    callback add-book-url();
+
+    property <length> pad: root.layout-class >= 2 ? Theme.space-xl : Theme.space-lg;
+    property <length> content-width: Math.min(root.width - root.pad - root.pad, 760px);
+
+    background: Theme.paper-bg;
+
+    // 最小窗（720×520）提示条出现时仍可纵向滚动到底部操作按钮（W1-P2-03）。
+    ScrollView {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+
+        Rectangle {
+            x: (root.width - root.content-width) / 2;
+            y: 0;
+            width: root.content-width;
+            height: Math.max(root.height - 16px, 640px);
+
+            VerticalLayout {
+            alignment: start;
+            padding: root.pad;
+            spacing: Theme.space-md;
+
+            HorizontalLayout {
+                height: 44px;
+                spacing: Theme.space-sm;
+                Button { text: "← 书架"; clicked => { root.close-import(); } }
+                Text {
+                    text: "导入 / URL";
+                    font-size: Theme.font-page;
+                    font-weight: 700;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                height: 38px;
+                text: "导入本地 TXT 或添加网络书籍地址；导入成功后书籍会出现在书架并按需加载目录。";
+                font-size: Theme.font-caption;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+
+            if root.message != "" : Rectangle {
+                min-height: 38px;
+                border-radius: Theme.radius-sm;
+                background: Theme.accent-soft;
+                Text {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    y: 0;
+                    height: parent.height;
+                    text: root.message;
+                    font-size: Theme.font-caption;
+                    color: Theme.accent;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+
+            if root.error != "" : Rectangle {
+                min-height: 38px;
+                border-radius: Theme.radius-sm;
+                background: Theme.danger-soft;
+                Text {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    y: 0;
+                    height: parent.height;
+                    text: root.error;
+                    font-size: Theme.font-caption;
+                    color: Theme.danger;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+
+            Rectangle {
+                height: 178px;
+                border-radius: Theme.radius-md;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                VerticalLayout {
+                    alignment: start;
+                    padding: Theme.space-md;
+                    spacing: Theme.space-sm;
+                    Text {
+                        text: "导入本地 TXT";
+                        font-size: Theme.font-section;
+                        font-weight: 600;
+                        color: Theme.ink;
+                    }
+                    Text {
+                        text: "填写本地 TXT 文件的绝对路径，支持按章节目录规则拆分。";
+                        font-size: Theme.font-caption;
+                        color: Theme.muted;
+                        wrap: word-wrap;
+                    }
+                    LineEdit {
+                        height: 34px;
+                        text <=> root.txt-path;
+                        placeholder-text: "本地 TXT 文件绝对路径";
+                        accepted => { root.import-local-txt(); }
+                    }
+                    Button {
+                        height: 34px;
+                        text: "导入本地 TXT";
+                        clicked => { root.import-local-txt(); }
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 190px;
+                border-radius: Theme.radius-md;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                VerticalLayout {
+                    alignment: start;
+                    padding: Theme.space-md;
+                    spacing: Theme.space-sm;
+                    Text {
+                        text: "添加网络地址";
+                        font-size: Theme.font-section;
+                        font-weight: 600;
+                        color: Theme.ink;
+                    }
+                    Text {
+                        text: "填写书籍页面或文本链接；添加后需要对应书源解析正文与目录。";
+                        font-size: Theme.font-caption;
+                        color: Theme.muted;
+                        wrap: word-wrap;
+                    }
+                    LineEdit {
+                        height: 34px;
+                        text <=> root.book-url;
+                        placeholder-text: "网络书籍地址（URL）";
+                        accepted => { root.add-book-url(); }
+                    }
+                    Button {
+                        height: 34px;
+                        text: "添加 URL";
+                        clicked => { root.add-book-url(); }
+                    }
+                }
+            }
+        }
+    }
+    }
+}

@@ -1,0 +1,108 @@
+use std::sync::Arc;
+
+use regex::Regex;
+use xy_reader_core::{
+    Book, Chapter, ChapterTextFilterPort, FilteredChapterText, ReplaceRule, Rule, RuleKind,
+};
+
+use crate::source::RuleStore;
+
+/// 替换净化执行器：每次加载章节时读取已启用规则并作用在标题/正文的展示副本上。
+/// 原始正文缓存不被改写；规则修改后重新加载即可生效。
+pub struct ReplaceRuleTextFilter {
+    rules: Arc<dyn RuleStore>,
+}
+
+impl ReplaceRuleTextFilter {
+    pub fn new(rules: Arc<dyn RuleStore>) -> Self {
+        Self { rules }
+    }
+}
+
+impl ChapterTextFilterPort for ReplaceRuleTextFilter {
+    fn filter_chapter(
+        &self,
+        _book: &Book,
+        chapter: &Chapter,
+        title: &str,
+        text: &str,
+    ) -> FilteredChapterText {
+        let Ok(rules) = self.rules.list_rules(RuleKind::Replace) else {
+            return FilteredChapterText {
+                title: title.to_string(),
+                text: text.to_string(),
+            };
+        };
+        let replace_rules: Vec<ReplaceRule> = rules
+            .into_iter()
+            .filter_map(|rule| match rule {
+                Rule::Replace(rule) if rule.is_enabled => Some(rule),
+                _ => None,
+            })
+            .collect();
+        apply_replace_rules(&replace_rules, chapter, title, text)
+    }
+}
+
+fn apply_replace_rules(
+    rules: &[ReplaceRule],
+    chapter: &Chapter,
+    title: &str,
+    text: &str,
+) -> FilteredChapterText {
+    let mut output_title = title.to_string();
+    let mut output_text = text.to_string();
+    for rule in rules {
+        if !scope_matches(rule, &chapter.title) {
+            continue;
+        }
+        if rule.is_regex {
+            let Ok(compiled) = Regex::new(&rule.pattern) else {
+                // 非法正则跳过，不影响其余规则与章节可读性。
+                continue;
+            };
+            if rule.scope_title {
+                output_title = compiled
+                    .replace_all(&output_title, rule.replacement.as_str())
+                    .into_owned();
+            }
+            if rule.scope_content {
+                output_text = compiled
+                    .replace_all(&output_text, rule.replacement.as_str())
+                    .into_owned();
+            }
+        } else {
+            if rule.scope_title {
+                output_title = output_title.replace(&rule.pattern, &rule.replacement);
+            }
+            if rule.scope_content {
+                output_text = output_text.replace(&rule.pattern, &rule.replacement);
+            }
+        }
+    }
+    FilteredChapterText {
+        title: output_title,
+        text: output_text,
+    }
+}
+
+/// scope / exclude_scope 按章节标题正则判断：不满足包含范围或被排除范围命中时跳过规则。
+fn scope_matches(rule: &ReplaceRule, chapter_title: &str) -> bool {
+    if !rule.scope.trim().is_empty() {
+        let Ok(scope) = Regex::new(rule.scope.trim()) else {
+            return false;
+        };
+        if !scope.is_match(chapter_title) {
+            return false;
+        }
+    }
+    if !rule.exclude_scope.trim().is_empty() {
+        let Ok(exclude) = Regex::new(rule.exclude_scope.trim()) else {
+            return false;
+        };
+        if exclude.is_match(chapter_title) {
+            return false;
+        }
+    }
+    true
+}

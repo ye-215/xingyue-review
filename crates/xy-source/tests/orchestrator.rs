@@ -23,7 +23,13 @@ fn spawn_server(handler: Handler) -> String {
                 let mut buf = [0u8; 8192];
                 let n = s.read(&mut buf).unwrap_or(0);
                 let req = String::from_utf8_lossy(&buf[..n]);
-                let target = req.lines().next().unwrap_or("").split_whitespace().nth(1).unwrap_or("/");
+                let target = req
+                    .lines()
+                    .next()
+                    .unwrap_or("")
+                    .split_whitespace()
+                    .nth(1)
+                    .unwrap_or("/");
                 let (status, ct, body) = h(target);
                 let head = format!(
                     "HTTP/1.1 {status} X\r\nContent-Type: {ct}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
@@ -73,9 +79,17 @@ fn engine() -> SourceEngine {
 fn batch_search_merges_dedupes_and_keeps_source_order() {
     let base = spawn_server(Arc::new(|target: &str| {
         if target.starts_with("/s/a") {
-            (200, "text/html; charset=utf-8", book_html(&[("Shared", "/book/shared"), ("OnlyA", "/book/a")]))
+            (
+                200,
+                "text/html; charset=utf-8",
+                book_html(&[("Shared", "/book/shared"), ("OnlyA", "/book/a")]),
+            )
         } else if target.starts_with("/s/b") {
-            (200, "text/html; charset=utf-8", book_html(&[("Shared", "/book/shared"), ("OnlyB", "/book/b")]))
+            (
+                200,
+                "text/html; charset=utf-8",
+                book_html(&[("Shared", "/book/shared"), ("OnlyB", "/book/b")]),
+            )
         } else {
             (404, "text/plain; charset=utf-8", "not found".into())
         }
@@ -85,14 +99,37 @@ fn batch_search_merges_dedupes_and_keeps_source_order() {
         source(&base, "ERR", "/s/err"),
         source(&base, "B", "/s/b"),
     ];
-    let opts = SearchBatchOptions::default().with_concurrency(3).with_timeout(Duration::from_secs(3)).with_explore_fallback(false);
-    let out = engine().search_batch(&sources, "剑来", 1, &opts, CancelToken::new()).unwrap();
-    assert_eq!(out.items.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(), vec!["Shared", "OnlyA", "OnlyB"]);
+    let opts = SearchBatchOptions::default()
+        .with_concurrency(3)
+        .with_timeout(Duration::from_secs(3))
+        .with_explore_fallback(false);
+    let out = engine()
+        .search_batch(&sources, "剑来", 1, &opts, CancelToken::new())
+        .unwrap();
+    assert_eq!(
+        out.items
+            .iter()
+            .map(|i| i.name.as_str())
+            .collect::<Vec<_>>(),
+        vec!["Shared", "OnlyA", "OnlyB"]
+    );
     assert_eq!(out.deduped_count, 1);
-    assert_eq!(out.sources.iter().map(|s| s.source_name.as_str()).collect::<Vec<_>>(), vec!["A", "ERR", "B"]);
+    assert_eq!(
+        out.sources
+            .iter()
+            .map(|s| s.source_name.as_str())
+            .collect::<Vec<_>>(),
+        vec!["A", "ERR", "B"]
+    );
     assert!(out.sources[0].ok && out.sources[2].ok);
     assert!(!out.sources[1].ok);
-    assert!(matches!(out.sources[1].error, Some(XyError::Network { status: Some(404), .. })));
+    assert!(matches!(
+        out.sources[1].error,
+        Some(XyError::Network {
+            status: Some(404),
+            ..
+        })
+    ));
     assert_eq!(out.succeeded_sources, 2);
     assert_eq!(out.failed_sources, 1);
     assert!(out.sources[0].via == Some(SearchVia::Search));
@@ -115,13 +152,28 @@ fn batch_search_respects_concurrency_limit() {
             .and_then(|v| v.split('&').next())
             .unwrap_or("x")
             .to_string();
-        (200, "text/html; charset=utf-8", book_html(&[(&name, &format!("/book/{name}"))]))
+        (
+            200,
+            "text/html; charset=utf-8",
+            book_html(&[(&name, &format!("/book/{name}"))]),
+        )
     }));
-    let sources: Vec<BookSource> = (0..4).map(|i| source(&base, &format!("S{i}"), &format!("/work?src={i}"))).collect();
-    let opts = SearchBatchOptions::default().with_concurrency(2).with_timeout(Duration::from_secs(5)).with_explore_fallback(false);
-    let out = engine().search_batch(&sources, "k", 1, &opts, CancelToken::new()).unwrap();
+    let sources: Vec<BookSource> = (0..4)
+        .map(|i| source(&base, &format!("S{i}"), &format!("/work?src={i}")))
+        .collect();
+    let opts = SearchBatchOptions::default()
+        .with_concurrency(2)
+        .with_timeout(Duration::from_secs(5))
+        .with_explore_fallback(false);
+    let out = engine()
+        .search_batch(&sources, "k", 1, &opts, CancelToken::new())
+        .unwrap();
     assert_eq!(out.items.len(), 4);
-    assert_eq!(max_active.load(Ordering::SeqCst), 2, "在途源数量必须被 max_concurrency 限制");
+    assert_eq!(
+        max_active.load(Ordering::SeqCst),
+        2,
+        "在途源数量必须被 max_concurrency 限制"
+    );
 }
 
 #[test]
@@ -129,34 +181,60 @@ fn per_source_timeout_is_reported_without_blocking_batch() {
     let base = spawn_server(Arc::new(|target: &str| {
         if target.starts_with("/slow") {
             thread::sleep(Duration::from_millis(500));
-            (200, "text/html; charset=utf-8", book_html(&[("Slow", "/book/slow")]))
+            (
+                200,
+                "text/html; charset=utf-8",
+                book_html(&[("Slow", "/book/slow")]),
+            )
         } else {
-            (200, "text/html; charset=utf-8", book_html(&[("Fast", "/book/fast")]))
+            (
+                200,
+                "text/html; charset=utf-8",
+                book_html(&[("Fast", "/book/fast")]),
+            )
         }
     }));
-    let sources = vec![source(&base, "SLOW", "/slow"), source(&base, "FAST", "/fast")];
+    let sources = vec![
+        source(&base, "SLOW", "/slow"),
+        source(&base, "FAST", "/fast"),
+    ];
     let opts = SearchBatchOptions::default()
         .with_concurrency(2)
         .with_timeout(Duration::from_millis(120))
         .with_explore_fallback(false);
     let started = Instant::now();
-    let out = engine().search_batch(&sources, "k", 1, &opts, CancelToken::new()).unwrap();
+    let out = engine()
+        .search_batch(&sources, "k", 1, &opts, CancelToken::new())
+        .unwrap();
     let elapsed = started.elapsed();
-    assert!(elapsed < Duration::from_millis(450), "超时源不应阻塞整体返回: {elapsed:?}");
+    assert!(
+        elapsed < Duration::from_millis(450),
+        "超时源不应阻塞整体返回: {elapsed:?}"
+    );
     assert!(out.sources[0].timed_out && !out.sources[0].ok);
     assert!(matches!(
         &out.sources[0].error,
         Some(XyError::Network { message, retryable: true, .. }) if message.contains("source_timeout")
     ));
     assert!(out.sources[1].ok, "其他源应正常返回");
-    assert_eq!(out.items.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(), vec!["Fast"]);
+    assert_eq!(
+        out.items
+            .iter()
+            .map(|i| i.name.as_str())
+            .collect::<Vec<_>>(),
+        vec!["Fast"]
+    );
 }
 
 #[test]
 fn cancel_aborts_batch_promptly() {
     let base = spawn_server(Arc::new(|_target: &str| {
         thread::sleep(Duration::from_millis(500));
-        (200, "text/html; charset=utf-8", book_html(&[("Slow", "/book/slow")]))
+        (
+            200,
+            "text/html; charset=utf-8",
+            book_html(&[("Slow", "/book/slow")]),
+        )
     }));
     let sources = vec![source(&base, "SLOW", "/slow")];
     let opts = SearchBatchOptions::default().with_timeout(Duration::from_secs(5));
@@ -170,8 +248,14 @@ fn cancel_aborts_batch_promptly() {
     thread::sleep(Duration::from_millis(100));
     token.cancel();
     let (result, elapsed) = handle.join().unwrap();
-    assert!(matches!(result, Err(XyError::Cancelled)), "父令牌取消应返回 Cancelled");
-    assert!(elapsed < Duration::from_millis(450), "取消应及时生效: {elapsed:?}");
+    assert!(
+        matches!(result, Err(XyError::Cancelled)),
+        "父令牌取消应返回 Cancelled"
+    );
+    assert!(
+        elapsed < Duration::from_millis(450),
+        "取消应及时生效: {elapsed:?}"
+    );
 
     // 预取消立即返回
     let pre = CancelToken::new();
@@ -188,12 +272,24 @@ fn fallback_keys_and_explore_fallback_options() {
     let base = spawn_server(Arc::new(|target: &str| {
         if target.starts_with("/s/fallback") {
             if target.contains("q=hit") {
-                (200, "text/html; charset=utf-8", book_html(&[("HitBook", "/book/hit")]))
+                (
+                    200,
+                    "text/html; charset=utf-8",
+                    book_html(&[("HitBook", "/book/hit")]),
+                )
             } else {
-                (200, "text/html; charset=utf-8", "<div class=\"empty\">无结果</div>".into())
+                (
+                    200,
+                    "text/html; charset=utf-8",
+                    "<div class=\"empty\">无结果</div>".into(),
+                )
             }
         } else if target.starts_with("/explore") {
-            (200, "text/html; charset=utf-8", book_html(&[("ExploreBook", "/book/exp")]))
+            (
+                200,
+                "text/html; charset=utf-8",
+                book_html(&[("ExploreBook", "/book/exp")]),
+            )
         } else {
             (404, "text/plain; charset=utf-8", "not found".into())
         }
@@ -202,7 +298,9 @@ fn fallback_keys_and_explore_fallback_options() {
     let opts = SearchBatchOptions::default()
         .with_fallback_keys(vec!["miss".into(), "hit".into()])
         .with_explore_fallback(false);
-    let out = engine().search_batch(&[src], "miss", 1, &opts, CancelToken::new()).unwrap();
+    let out = engine()
+        .search_batch(&[src], "miss", 1, &opts, CancelToken::new())
+        .unwrap();
     assert!(out.sources[0].ok);
     assert_eq!(out.sources[0].used_key.as_deref(), Some("hit"));
     assert_eq!(out.items[0].name, "HitBook");
@@ -212,12 +310,16 @@ fn fallback_keys_and_explore_fallback_options() {
     err_src.explore_url = Some(format!("{base}/explore/{{{{page}}}}"));
     err_src.rule_explore_json = json!({"bookList": "class.book"}).to_string();
     let opts = SearchBatchOptions::default().with_explore_fallback(false);
-    let out = engine().search_batch(&[err_src.clone()], "miss", 1, &opts, CancelToken::new()).unwrap();
+    let out = engine()
+        .search_batch(&[err_src.clone()], "miss", 1, &opts, CancelToken::new())
+        .unwrap();
     assert!(!out.sources[0].ok);
 
     // 开启发现回退 → via=ExploreFallback
     let opts = SearchBatchOptions::default().with_explore_fallback(true);
-    let out = engine().search_batch(&[err_src], "miss", 1, &opts, CancelToken::new()).unwrap();
+    let out = engine()
+        .search_batch(&[err_src], "miss", 1, &opts, CancelToken::new())
+        .unwrap();
     assert!(out.sources[0].ok);
     assert_eq!(out.sources[0].via, Some(SearchVia::ExploreFallback));
     assert_eq!(out.items[0].name, "ExploreBook");
@@ -229,10 +331,18 @@ fn late_completion_after_timeout_does_not_overwrite_timeout_report() {
     let base = spawn_server(Arc::new(|target: &str| {
         if target.starts_with("/slow-a") {
             thread::sleep(Duration::from_millis(550));
-            (200, "text/html; charset=utf-8", book_html(&[("LateA", "/book/a")]))
+            (
+                200,
+                "text/html; charset=utf-8",
+                book_html(&[("LateA", "/book/a")]),
+            )
         } else {
             thread::sleep(Duration::from_millis(300));
-            (200, "text/html; charset=utf-8", book_html(&[("B", "/book/b")]))
+            (
+                200,
+                "text/html; charset=utf-8",
+                book_html(&[("B", "/book/b")]),
+            )
         }
     }));
     let sources = vec![source(&base, "A", "/slow-a"), source(&base, "B", "/fast-b")];
@@ -240,9 +350,20 @@ fn late_completion_after_timeout_does_not_overwrite_timeout_report() {
         .with_concurrency(1)
         .with_timeout(Duration::from_millis(400))
         .with_explore_fallback(false);
-    let out = engine().search_batch(&sources, "k", 1, &opts, CancelToken::new()).unwrap();
-    assert!(out.sources[0].timed_out && !out.sources[0].ok, "迟到结果不得覆盖超时: {:?}", out.sources[0]);
+    let out = engine()
+        .search_batch(&sources, "k", 1, &opts, CancelToken::new())
+        .unwrap();
+    assert!(
+        out.sources[0].timed_out && !out.sources[0].ok,
+        "迟到结果不得覆盖超时: {:?}",
+        out.sources[0]
+    );
     assert!(out.sources[1].ok, "B 应正常成功: {:?}", out.sources[1]);
-    assert_eq!(out.items.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(), vec!["B"]);
+    assert_eq!(
+        out.items
+            .iter()
+            .map(|i| i.name.as_str())
+            .collect::<Vec<_>>(),
+        vec!["B"]
+    );
 }
-

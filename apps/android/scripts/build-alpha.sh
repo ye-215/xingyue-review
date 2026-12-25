@@ -11,6 +11,7 @@ cd "$APP_DIR"
 
 # ---- 环境（可用外部变量覆盖）----
 export PATH="$HOME/.cargo/bin:$PATH"
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 export JAVA_HOME="${JAVA_HOME:-/home/user/android-build/jdk/jdk-17.0.12+7}"
 export ANDROID_HOME="${ANDROID_HOME:-/home/user/android-build/sdk}"
 export ANDROID_NDK_ROOT="${ANDROID_NDK_ROOT:-$ANDROID_HOME/ndk/android-ndk-r30}"

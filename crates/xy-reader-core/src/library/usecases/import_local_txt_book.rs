@@ -1,0 +1,203 @@
+use std::path::Path;
+use std::sync::Arc;
+
+use crate::library::content_relocation::{relocate_bookmarks, relocate_progress};
+use crate::library::{
+    local_txt_chapter_url, BookRepository, BookmarkRepository, LocalBookFile, LocalTxtParserPort,
+    ParsedLocalTxt, ReadingProgressRepository, LOCAL_TXT_BOOK_TYPE, LOCAL_TXT_SOURCE_KEY,
+    LOCAL_TXT_SOURCE_NAME,
+};
+use crate::shared::BookId;
+use crate::source::{Rule, RuleKind, RuleRepository};
+use crate::ReadingError;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportLocalTxtResult {
+    pub book_id: BookId,
+    pub book_name: String,
+    pub created: bool,
+    pub chapter_count: usize,
+    pub encoding: String,
+    pub rule_name: String,
+}
+
+/// 本地 TXT 导入：按启用的 TXT 目录规则依次尝试分章，全部未命中时回退内置规则，
+/// 再未识别到标题则把全文作为单章；书籍与目录写入书架，原始文件只登记路径不复制。
+pub struct ImportLocalTxtBook {
+    parser: Arc<dyn LocalTxtParserPort>,
+    rules: Arc<dyn RuleRepository>,
+    books: Arc<dyn BookRepository>,
+    progress: Arc<dyn ReadingProgressRepository>,
+    bookmarks: Arc<dyn BookmarkRepository>,
+}
+
+impl ImportLocalTxtBook {
+    pub fn new(
+        parser: Arc<dyn LocalTxtParserPort>,
+        rules: Arc<dyn RuleRepository>,
+        books: Arc<dyn BookRepository>,
+        progress: Arc<dyn ReadingProgressRepository>,
+        bookmarks: Arc<dyn BookmarkRepository>,
+    ) -> Self {
+        Self {
+            parser,
+            rules,
+            books,
+            progress,
+            bookmarks,
+        }
+    }
+
+    pub fn execute(
+        &self,
+        file_path: &str,
+        now_ms: i64,
+    ) -> Result<ImportLocalTxtResult, ReadingError> {
+        let path = file_path.trim();
+        if path.is_empty() {
+            return Err(ReadingError::InvalidInput("TXT 文件路径不能为空".into()));
+        }
+        if !Path::new(path)
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("txt"))
+        {
+            return Err(ReadingError::InvalidInput("仅支持导入 .txt 文件".into()));
+        }
+
+        let (parsed, rule_name) = self.parse_with_rules(path)?;
+        if parsed.chapters.is_empty() {
+            return Err(ReadingError::InvalidInput("未识别到可导入的章节".into()));
+        }
+
+        let book_url = format!("{LOCAL_TXT_SOURCE_KEY}://{path}");
+        let existing = self
+            .books
+            .find_by_source_url(LOCAL_TXT_SOURCE_KEY, &book_url)?;
+        let created = existing.is_none();
+        let mut book = match existing {
+            Some(book) => book,
+            None => crate::library::Book::new(
+                &parsed.title,
+                "本地导入",
+                LOCAL_TXT_SOURCE_KEY,
+                LOCAL_TXT_SOURCE_NAME,
+                &book_url,
+                &book_url,
+                now_ms,
+            ),
+        };
+        book.name = parsed.title.trim().to_string();
+        if book.author.trim().is_empty() {
+            book.author = "本地导入".into();
+        }
+        book.source_key = LOCAL_TXT_SOURCE_KEY.into();
+        book.source_name = LOCAL_TXT_SOURCE_NAME.into();
+        book.toc_url = book_url;
+        book.book_type = LOCAL_TXT_BOOK_TYPE.into();
+        book.total_chapter_count = parsed.chapters.len() as i64;
+        book.latest_chapter_title = parsed
+            .chapters
+            .iter()
+            .rev()
+            .find(|chapter| !chapter.is_volume)
+            .or_else(|| parsed.chapters.last())
+            .map(|chapter| chapter.title.clone());
+        book.updated_at = now_ms;
+
+        let chapters: Vec<_> = parsed
+            .chapters
+            .iter()
+            .enumerate()
+            .map(|(index, draft)| {
+                let mut chapter = crate::library::Chapter::new(
+                    book.id.clone(),
+                    index as i64,
+                    local_txt_chapter_url(draft.start, draft.end),
+                    draft.title.clone(),
+                );
+                chapter.is_volume = draft.is_volume;
+                chapter
+            })
+            .collect();
+        // 重导同一本书时，按新目录重定位旧进度与书签；首次导入两者均为空。
+        let old_progress = if created {
+            None
+        } else {
+            self.progress.get_progress(&book.id)?
+        };
+        let relocated_progress = old_progress
+            .as_ref()
+            .map(|old| relocate_progress(old, &chapters, now_ms));
+        let old_bookmarks = if created {
+            Vec::new()
+        } else {
+            self.bookmarks.list_bookmarks(Some(&book.id))?
+        };
+        let relocated_bookmarks = relocate_bookmarks(&old_bookmarks, &chapters, now_ms);
+        let local_file = LocalBookFile {
+            book_id: book.id.clone(),
+            file_path: path.to_string(),
+            encoding: parsed.encoding.clone(),
+            file_len: parsed.file_len as i64,
+        };
+        // 书籍、目录、本地文件映射、进度与书签在同一事务内写入，避免半成品书。
+        self.books.replace_book_with_chapters(
+            &book,
+            &chapters,
+            relocated_progress.as_ref(),
+            &relocated_bookmarks,
+            Some(&local_file),
+            now_ms,
+        )?;
+
+        Ok(ImportLocalTxtResult {
+            book_id: book.id,
+            book_name: book.name,
+            created,
+            chapter_count: chapters.len(),
+            encoding: parsed.encoding,
+            rule_name,
+        })
+    }
+
+    fn parse_with_rules(&self, path: &str) -> Result<(ParsedLocalTxt, String), ReadingError> {
+        let mut txt_rules: Vec<_> = self
+            .rules
+            .list_rules(RuleKind::Txt)?
+            .into_iter()
+            .filter_map(|rule| match rule {
+                Rule::Txt(rule) if rule.is_enabled => Some(rule),
+                _ => None,
+            })
+            .filter(|rule| {
+                !rule.chapter_rule.trim().is_empty() || !rule.volume_rule.trim().is_empty()
+            })
+            .collect();
+        txt_rules.sort_by_key(|rule| rule.sort_order);
+
+        for rule in txt_rules {
+            let chapter_rule = rule.chapter_rule.trim();
+            let volume_rule = rule.volume_rule.trim();
+            let parsed = match self.parser.parse(
+                path,
+                (!chapter_rule.is_empty()).then_some(chapter_rule),
+                (!volume_rule.is_empty()).then_some(volume_rule),
+            ) {
+                Ok(parsed) => parsed,
+                // 单条规则正则无效或文件读取失败时跳过；文件读取错误由最终回退再暴露。
+                Err(_) => continue,
+            };
+            if !parsed.chapters.is_empty() {
+                return Ok((parsed, rule.name));
+            }
+        }
+
+        let builtin = self.parser.parse(path, None, None)?;
+        if !builtin.chapters.is_empty() {
+            return Ok((builtin, "内置目录规则".into()));
+        }
+        let whole = self.parser.parse_whole(path)?;
+        Ok((whole, "全文单章".into()))
+    }
+}

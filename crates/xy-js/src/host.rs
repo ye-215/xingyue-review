@@ -1,10 +1,10 @@
-use xy_net::{HttpClient, HttpRequest};
-use xy_rule::rule;
-use xy_rule::html_dom;
 use crate::t2s_data;
 use std::collections::HashMap;
 use std::io::Read;
 use std::sync::OnceLock;
+use xy_net::{HttpClient, HttpRequest};
+use xy_rule::html_dom;
+use xy_rule::rule;
 fn t2s_map() -> &'static HashMap<char, char> {
     static M: OnceLock<HashMap<char, char>> = OnceLock::new();
     M.get_or_init(|| t2s_data::T2S.iter().copied().collect())
@@ -13,13 +13,14 @@ fn s2t_map() -> &'static HashMap<char, char> {
     static M: OnceLock<HashMap<char, char>> = OnceLock::new();
     M.get_or_init(|| {
         let mut m: HashMap<char, char> = t2s_data::T2S.iter().map(|(t, s)| (*s, *t)).collect();
-        for (a, b) in t2s_data::S2T.iter() { m.insert(*a, *b); }
+        for (a, b) in t2s_data::S2T.iter() {
+            m.insert(*a, *b);
+        }
         m
     })
 }
-use xy_rule::state::{self, ContentKind, Env};
 use aes::cipher::block_padding::{NoPadding, Pkcs7};
-use aes::cipher::{BlockDecrypt, BlockEncrypt, BlockDecryptMut, BlockEncryptMut, KeyIvInit};
+use aes::cipher::{BlockDecrypt, BlockDecryptMut, BlockEncrypt, BlockEncryptMut, KeyIvInit};
 use base64::Engine;
 use chrono::{FixedOffset, TimeZone};
 use encoding_rs::{Encoding, GB18030};
@@ -28,6 +29,7 @@ use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
+use xy_rule::state::{self, ContentKind, Env};
 
 fn arg_str(args: &[Value], i: usize) -> String {
     match args.get(i) {
@@ -73,10 +75,7 @@ fn jbytes_to_vec(v: &Value) -> Vec<u8> {
 
 fn arg_bytes(args: &[Value], i: usize) -> Vec<u8> {
     match args.get(i) {
-        Some(Value::Array(arr)) => arr
-            .iter()
-            .map(|v| v.as_i64().unwrap_or(0) as u8)
-            .collect(),
+        Some(Value::Array(arr)) => arr.iter().map(|v| v.as_i64().unwrap_or(0) as u8).collect(),
         Some(Value::String(s)) => s.as_bytes().to_vec(),
         _ => Vec::new(),
     }
@@ -146,7 +145,9 @@ fn http_client() -> Result<&'static HttpClient, String> {
     }
     let c = HttpClient::permissive().map_err(|e| e.to_string())?;
     let _ = CLIENT.set(c);
-    CLIENT.get().ok_or_else(|| "http client init failed".to_string())
+    CLIENT
+        .get()
+        .ok_or_else(|| "http client init failed".to_string())
 }
 
 fn do_http(
@@ -197,27 +198,35 @@ fn safe_cache_path(name: &str) -> Result<PathBuf, String> {
     Ok(cache_dir().join(name))
 }
 
-
 const ARCHIVE_MAX_ENTRIES: usize = 2048;
 const ARCHIVE_MAX_TOTAL: u64 = 128 * 1024 * 1024;
 
 fn archive_out_dir(path: &PathBuf) -> PathBuf {
-    let stem = path.file_name().and_then(|s| s.to_str()).unwrap_or("archive");
+    let stem = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("archive");
     cache_dir().join(format!("{stem}_x"))
 }
 
 fn limited_read(mut r: impl std::io::Read, max: u64) -> Result<Vec<u8>, String> {
     let mut buf = Vec::new();
     let mut limited = (&mut r).take(max + 1);
-    limited.read_to_end(&mut buf).map_err(|e| format!("archive_read: {e}"))?;
-    if buf.len() as u64 > max { return Err("archive_entry_too_large".into()); }
+    limited
+        .read_to_end(&mut buf)
+        .map_err(|e| format!("archive_read: {e}"))?;
+    if buf.len() as u64 > max {
+        return Err("archive_entry_too_large".into());
+    }
     Ok(buf)
 }
 
 fn extract_zip(path: &PathBuf) -> Result<PathBuf, String> {
     let file = std::fs::File::open(path).map_err(|e| format!("zip_open: {e}"))?;
     let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("zip_parse: {e}"))?;
-    if archive.len() > ARCHIVE_MAX_ENTRIES { return Err("zip_too_many_entries".into()); }
+    if archive.len() > ARCHIVE_MAX_ENTRIES {
+        return Err("zip_too_many_entries".into());
+    }
     let out_dir = archive_out_dir(path);
     let _ = std::fs::remove_dir_all(&out_dir);
     std::fs::create_dir_all(&out_dir).map_err(|e| format!("zip_mkdir: {e}"))?;
@@ -252,43 +261,64 @@ fn extract_7z(path: &PathBuf) -> Result<PathBuf, String> {
     let out_dir = archive_out_dir(path);
     let _ = std::fs::remove_dir_all(&out_dir);
     std::fs::create_dir_all(&out_dir).map_err(|e| format!("7z_mkdir: {e}"))?;
-    let mut reader = SevenZReader::open(path, Password::empty()).map_err(|e| format!("7z_open: {e}"))?;
+    let mut reader =
+        SevenZReader::open(path, Password::empty()).map_err(|e| format!("7z_open: {e}"))?;
     let mut total: u64 = 0;
     let mut count: usize = 0;
     let mut bad: Option<String> = None;
-    reader.for_each_entries(|entry, r| {
-        count += 1;
-        if count > ARCHIVE_MAX_ENTRIES {
-            bad = Some("7z_too_many_entries".into());
-            return Ok(false);
-        }
-        let name = entry.name.replace("\\", "/");
-        let rel = match std::path::Path::new(&name).components().collect::<Vec<_>>().as_slice() {
-            comps if comps.iter().any(|c| matches!(c, std::path::Component::ParentDir | std::path::Component::RootDir | std::path::Component::Prefix(_))) => {
-                bad = Some("7z_path_traversal_blocked".into());
+    reader
+        .for_each_entries(|entry, r| {
+            count += 1;
+            if count > ARCHIVE_MAX_ENTRIES {
+                bad = Some("7z_too_many_entries".into());
                 return Ok(false);
             }
-            _ => std::path::PathBuf::from(&name),
-        };
-        let dest = out_dir.join(rel);
-        if entry.is_directory {
-            let _ = std::fs::create_dir_all(&dest);
-            return Ok(true);
-        }
-        if let Some(parent) = dest.parent() { let _ = std::fs::create_dir_all(parent); }
-        let mut out = std::fs::File::create(&dest).map_err(|e| sevenz_rust::Error::io(std::io::Error::other(e.to_string())))?;
-        let remaining = ARCHIVE_MAX_TOTAL.saturating_sub(total);
-        let cap = remaining.min(32 * 1024 * 1024);
-        let n = std::io::copy(&mut (&mut *r).take(cap + 1), &mut out)
-            .map_err(|e| sevenz_rust::Error::io(e))?;
-        if n > cap {
-            bad = Some("7z_uncompressed_limit_exceeded".into());
-            return Ok(false);
-        }
-        total = total.saturating_add(n);
-        Ok(true)
-    }).map_err(|e| format!("7z_extract: {e}"))?;
-    if let Some(e) = bad { return Err(e); }
+            let name = entry.name.replace("\\", "/");
+            let rel = match std::path::Path::new(&name)
+                .components()
+                .collect::<Vec<_>>()
+                .as_slice()
+            {
+                comps
+                    if comps.iter().any(|c| {
+                        matches!(
+                            c,
+                            std::path::Component::ParentDir
+                                | std::path::Component::RootDir
+                                | std::path::Component::Prefix(_)
+                        )
+                    }) =>
+                {
+                    bad = Some("7z_path_traversal_blocked".into());
+                    return Ok(false);
+                }
+                _ => std::path::PathBuf::from(&name),
+            };
+            let dest = out_dir.join(rel);
+            if entry.is_directory {
+                let _ = std::fs::create_dir_all(&dest);
+                return Ok(true);
+            }
+            if let Some(parent) = dest.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let mut out = std::fs::File::create(&dest)
+                .map_err(|e| sevenz_rust::Error::io(std::io::Error::other(e.to_string())))?;
+            let remaining = ARCHIVE_MAX_TOTAL.saturating_sub(total);
+            let cap = remaining.min(32 * 1024 * 1024);
+            let n = std::io::copy(&mut (&mut *r).take(cap + 1), &mut out)
+                .map_err(|e| sevenz_rust::Error::io(e))?;
+            if n > cap {
+                bad = Some("7z_uncompressed_limit_exceeded".into());
+                return Ok(false);
+            }
+            total = total.saturating_add(n);
+            Ok(true)
+        })
+        .map_err(|e| format!("7z_extract: {e}"))?;
+    if let Some(e) = bad {
+        return Err(e);
+    }
     Ok(out_dir)
 }
 
@@ -296,35 +326,54 @@ fn unpack_archive(path: &PathBuf) -> Result<PathBuf, String> {
     let mut f = std::fs::File::open(path).map_err(|e| format!("archive_open: {e}"))?;
     let mut magic = [0u8; 6];
     use std::io::Read;
-    let n = f.read(&mut magic).map_err(|e| format!("archive_read: {e}"))?;
-    if n >= 4 && &magic[..4] == b"PK\x03\x04" { return extract_zip(path); }
-    if n >= 6 && &magic[..6] == b"7z\xBC\xAF\x27\x1C" { return extract_7z(path); }
+    let n = f
+        .read(&mut magic)
+        .map_err(|e| format!("archive_read: {e}"))?;
+    if n >= 4 && &magic[..4] == b"PK\x03\x04" {
+        return extract_zip(path);
+    }
+    if n >= 6 && &magic[..6] == b"7z\xBC\xAF\x27\x1C" {
+        return extract_7z(path);
+    }
     Err("unsupported_archive_format (支持 zip / 7z；rar 列入扩展)".into())
 }
 
 fn read_named_zip_entry(path: &PathBuf, name: &str) -> Result<Vec<u8>, String> {
     let file = std::fs::File::open(path).map_err(|e| format!("zip_open: {e}"))?;
     let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("zip_parse: {e}"))?;
-    let entry = archive.by_name(name).map_err(|e| format!("zip_entry_not_found {name}: {e}"))?;
+    let entry = archive
+        .by_name(name)
+        .map_err(|e| format!("zip_entry_not_found {name}: {e}"))?;
     limited_read(entry, 32 * 1024 * 1024)
 }
 
 fn read_named_7z_entry(path: &PathBuf, name: &str) -> Result<Vec<u8>, String> {
     use sevenz_rust::{Password, SevenZReader};
-    let mut reader = SevenZReader::open(path, Password::empty()).map_err(|e| format!("7z_open: {e}"))?;
+    let mut reader =
+        SevenZReader::open(path, Password::empty()).map_err(|e| format!("7z_open: {e}"))?;
     let wanted = name.replace("\\", "/");
     let mut out: Option<Vec<u8>> = None;
     let mut bad: Option<String> = None;
-    reader.for_each_entries(|entry, r| {
-        if entry.name.replace("\\", "/") == wanted {
-            match limited_read(r, 32 * 1024 * 1024) {
-                Ok(b) => { out = Some(b); return Ok(false); }
-                Err(e) => { bad = Some(e); return Ok(false); }
+    reader
+        .for_each_entries(|entry, r| {
+            if entry.name.replace("\\", "/") == wanted {
+                match limited_read(r, 32 * 1024 * 1024) {
+                    Ok(b) => {
+                        out = Some(b);
+                        return Ok(false);
+                    }
+                    Err(e) => {
+                        bad = Some(e);
+                        return Ok(false);
+                    }
+                }
             }
-        }
-        Ok(true)
-    }).map_err(|e| format!("7z_read: {e}"))?;
-    if let Some(e) = bad { return Err(e); }
+            Ok(true)
+        })
+        .map_err(|e| format!("7z_read: {e}"))?;
+    if let Some(e) = bad {
+        return Err(e);
+    }
     out.ok_or_else(|| format!("7z_entry_not_found: {name}"))
 }
 
@@ -332,14 +381,21 @@ fn folder_txt_merged(dir: &PathBuf) -> Result<String, String> {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
         .map_err(|e| format!("read_dir: {e}"))?
         .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().and_then(|s| s.to_str()).map(|s| s.eq_ignore_ascii_case("txt")).unwrap_or(false))
+        .filter(|p| {
+            p.extension()
+                .and_then(|s| s.to_str())
+                .map(|s| s.eq_ignore_ascii_case("txt"))
+                .unwrap_or(false)
+        })
         .collect();
     files.sort();
     let mut out = String::new();
     for p in files {
         let bytes = std::fs::read(&p).map_err(|e| format!("read_txt: {e}"))?;
         out.push_str(&decode_with(&bytes, "utf-8"));
-        if !out.ends_with('\n') { out.push('\n'); }
+        if !out.ends_with('\n') {
+            out.push('\n');
+        }
     }
     Ok(out)
 }
@@ -433,9 +489,8 @@ fn b64_decode(s: &str, url_safe: bool) -> Result<Vec<u8>, String> {
         base64::engine::general_purpose::STANDARD
     };
     let _ = engines;
-    e.decode(padded.as_bytes()).map_err(|err| {
-        format!("base64_decode: {err}")
-    })
+    e.decode(padded.as_bytes())
+        .map_err(|err| format!("base64_decode: {err}"))
 }
 
 fn b64_encode(bytes: &[u8], url_safe: bool) -> String {
@@ -524,7 +579,8 @@ macro_rules! ecb_dec {
         if $data.len() % 16 != 0 {
             return Err("ecb_decrypt: data length not multiple of block size".to_string());
         }
-        let cipher = <$ty as aes::cipher::KeyInit>::new_from_slice($key).map_err(|e| format!("cipher_init: {e}"))?;
+        let cipher = <$ty as aes::cipher::KeyInit>::new_from_slice($key)
+            .map_err(|e| format!("cipher_init: {e}"))?;
         let mut out = Vec::with_capacity($data.len());
         for chunk in $data.chunks(16) {
             let mut block = aes::cipher::generic_array::GenericArray::clone_from_slice(chunk);
@@ -551,7 +607,8 @@ macro_rules! ecb_enc {
         } else if buf.len() % 16 != 0 {
             return Err("encrypt_nopad: data length not multiple of block size".to_string());
         }
-        let cipher = <$ty as aes::cipher::KeyInit>::new_from_slice($key).map_err(|e| format!("cipher_init: {e}"))?;
+        let cipher = <$ty as aes::cipher::KeyInit>::new_from_slice($key)
+            .map_err(|e| format!("cipher_init: {e}"))?;
         let mut out = Vec::with_capacity(buf.len());
         for chunk in buf.chunks(16) {
             let mut block = aes::cipher::generic_array::GenericArray::clone_from_slice(chunk);
@@ -604,11 +661,7 @@ fn aes_encrypt(
     }
 }
 
-fn sym_decrypt_val(
-    args: &[Value],
-    out_text: bool,
-    charset: Option<&str>,
-) -> Result<Value, String> {
+fn sym_decrypt_val(args: &[Value], out_text: bool, charset: Option<&str>) -> Result<Value, String> {
     let trans = arg_str(args, 0);
     let key = arg_bytes(args, 1);
     let iv = arg_bytes(args, 2);
@@ -642,7 +695,11 @@ fn sym_encrypt_val(args: &[Value], mode_out: &str) -> Result<Value, String> {
         return Err(format!("unsupported_cipher: {algo} (仅实现 AES)"));
     }
     let charset = arg_str(args, 4);
-    let cs = if charset.is_empty() { "utf-8" } else { charset.as_str() };
+    let cs = if charset.is_empty() {
+        "utf-8"
+    } else {
+        charset.as_str()
+    };
     let data = match args.get(3) {
         Some(Value::Array(_)) => arg_bytes(args, 3),
         Some(Value::String(s)) => {
@@ -668,7 +725,8 @@ fn time_format(ts_ms: i64, fmt: &str, offset_hours: i32) -> String {
     } else {
         fmt
     };
-    let off = FixedOffset::east_opt(offset_hours * 3600).unwrap_or_else(|| FixedOffset::east_opt(0).unwrap());
+    let off = FixedOffset::east_opt(offset_hours * 3600)
+        .unwrap_or_else(|| FixedOffset::east_opt(0).unwrap());
     let dt = match off.timestamp_millis_opt(ts_ms) {
         chrono::LocalResult::Single(d) => d,
         _ => return String::new(),
@@ -775,9 +833,7 @@ fn eval_host_string(
         (r.text, k)
     } else {
         match mcontent {
-            Some(Value::String(s)) if !s.trim().is_empty() => {
-                (s.clone(), state::detect_kind(s))
-            }
+            Some(Value::String(s)) if !s.trim().is_empty() => (s.clone(), state::detect_kind(s)),
             Some(v @ Value::Object(_)) | Some(v @ Value::Array(_)) => {
                 (v.to_string(), ContentKind::Json)
             }
@@ -812,60 +868,131 @@ const UNSUPPORTED_APIS: &[&str] = &[
     "get_rar_byte_array_content",
 ];
 
-
 fn tdes_key24(key: &[u8]) -> Vec<u8> {
     let mut k = key.to_vec();
-    if k.len() > 24 { k.truncate(24); }
-    if k.is_empty() { return k; }
-    while k.len() < 24 { let n = k.len(); k.push(key[n % key.len()]); }
+    if k.len() > 24 {
+        k.truncate(24);
+    }
+    if k.is_empty() {
+        return k;
+    }
+    while k.len() < 24 {
+        let n = k.len();
+        k.push(key[n % key.len()]);
+    }
     k
 }
-fn tdes_crypt(key: &[u8], iv: &[u8], data: &[u8], mode: AesMode, pkcs: bool, encrypt: bool) -> Result<Vec<u8>, String> {
+fn tdes_crypt(
+    key: &[u8],
+    iv: &[u8],
+    data: &[u8],
+    mode: AesMode,
+    pkcs: bool,
+    encrypt: bool,
+) -> Result<Vec<u8>, String> {
     use aes::cipher::{BlockDecryptMut, BlockEncryptMut};
     let k = tdes_key24(key);
-    let ivv = if iv.is_empty() { vec![0u8; 8] } else { iv.to_vec() };
+    let ivv = if iv.is_empty() {
+        vec![0u8; 8]
+    } else {
+        iv.to_vec()
+    };
     let mut buf = data.to_vec();
     match (mode, encrypt) {
         (AesMode::Cbc, true) => {
             let mut out = vec![0u8; data.len() + 16];
             out[..data.len()].copy_from_slice(data);
-            let enc = cbc::Encryptor::<des::TdesEde3>::new_from_slices(&k, &ivv).map_err(|e| e.to_string())?;
-            let ct = if pkcs { enc.encrypt_padded_mut::<Pkcs7>(&mut out, data.len()).map_err(|e| e.to_string())?.to_vec() }
-                     else { enc.encrypt_padded_mut::<NoPadding>(&mut out, data.len()).map_err(|e| e.to_string())?.to_vec() };
+            let enc = cbc::Encryptor::<des::TdesEde3>::new_from_slices(&k, &ivv)
+                .map_err(|e| e.to_string())?;
+            let ct = if pkcs {
+                enc.encrypt_padded_mut::<Pkcs7>(&mut out, data.len())
+                    .map_err(|e| e.to_string())?
+                    .to_vec()
+            } else {
+                enc.encrypt_padded_mut::<NoPadding>(&mut out, data.len())
+                    .map_err(|e| e.to_string())?
+                    .to_vec()
+            };
             Ok(ct)
         }
         (AesMode::Cbc, false) => {
-            let dec = cbc::Decryptor::<des::TdesEde3>::new_from_slices(&k, &ivv).map_err(|e| e.to_string())?;
-            let mut pt = if pkcs { dec.decrypt_padded_mut::<Pkcs7>(&mut buf).map_err(|e| e.to_string())?.to_vec() }
-                         else { dec.decrypt_padded_mut::<NoPadding>(&mut buf).map_err(|e| e.to_string())?.to_vec() };
-            while pt.last() == Some(&0) { pt.pop(); }
+            let dec = cbc::Decryptor::<des::TdesEde3>::new_from_slices(&k, &ivv)
+                .map_err(|e| e.to_string())?;
+            let mut pt = if pkcs {
+                dec.decrypt_padded_mut::<Pkcs7>(&mut buf)
+                    .map_err(|e| e.to_string())?
+                    .to_vec()
+            } else {
+                dec.decrypt_padded_mut::<NoPadding>(&mut buf)
+                    .map_err(|e| e.to_string())?
+                    .to_vec()
+            };
+            while pt.last() == Some(&0) {
+                pt.pop();
+            }
             Ok(pt)
         }
         (AesMode::Ecb, true) => ecb_enc!(des::TdesEde3, &k, &buf, pkcs),
         (AesMode::Ecb, false) => ecb_dec!(des::TdesEde3, &k, &buf, pkcs),
     }
 }
-fn des_crypt(key: &[u8], iv: &[u8], data: &[u8], mode: AesMode, pkcs: bool, encrypt: bool) -> Result<Vec<u8>, String> {
+fn des_crypt(
+    key: &[u8],
+    iv: &[u8],
+    data: &[u8],
+    mode: AesMode,
+    pkcs: bool,
+    encrypt: bool,
+) -> Result<Vec<u8>, String> {
     let mut k = key.to_vec();
-    if k.is_empty() { return Err("des_key_empty".into()); }
-    if k.len() > 8 { k.truncate(8); }
-    while k.len() < 8 { let n = k.len(); k.push(key[n % key.len()]); }
-    let ivv = if iv.is_empty() { vec![0u8; 8] } else { iv.to_vec() };
+    if k.is_empty() {
+        return Err("des_key_empty".into());
+    }
+    if k.len() > 8 {
+        k.truncate(8);
+    }
+    while k.len() < 8 {
+        let n = k.len();
+        k.push(key[n % key.len()]);
+    }
+    let ivv = if iv.is_empty() {
+        vec![0u8; 8]
+    } else {
+        iv.to_vec()
+    };
     let mut buf = data.to_vec();
     match (mode, encrypt) {
         (AesMode::Cbc, true) => {
             let mut out = vec![0u8; data.len() + 16];
             out[..data.len()].copy_from_slice(data);
-            let enc = cbc::Encryptor::<des::Des>::new_from_slices(&k, &ivv).map_err(|e| e.to_string())?;
-            let ct = if pkcs { enc.encrypt_padded_mut::<Pkcs7>(&mut out, data.len()).map_err(|e| e.to_string())?.to_vec() }
-                     else { enc.encrypt_padded_mut::<NoPadding>(&mut out, data.len()).map_err(|e| e.to_string())?.to_vec() };
+            let enc =
+                cbc::Encryptor::<des::Des>::new_from_slices(&k, &ivv).map_err(|e| e.to_string())?;
+            let ct = if pkcs {
+                enc.encrypt_padded_mut::<Pkcs7>(&mut out, data.len())
+                    .map_err(|e| e.to_string())?
+                    .to_vec()
+            } else {
+                enc.encrypt_padded_mut::<NoPadding>(&mut out, data.len())
+                    .map_err(|e| e.to_string())?
+                    .to_vec()
+            };
             Ok(ct)
         }
         (AesMode::Cbc, false) => {
-            let dec = cbc::Decryptor::<des::Des>::new_from_slices(&k, &ivv).map_err(|e| e.to_string())?;
-            let mut pt = if pkcs { dec.decrypt_padded_mut::<Pkcs7>(&mut buf).map_err(|e| e.to_string())?.to_vec() }
-                         else { dec.decrypt_padded_mut::<NoPadding>(&mut buf).map_err(|e| e.to_string())?.to_vec() };
-            while pt.last() == Some(&0) { pt.pop(); }
+            let dec =
+                cbc::Decryptor::<des::Des>::new_from_slices(&k, &ivv).map_err(|e| e.to_string())?;
+            let mut pt = if pkcs {
+                dec.decrypt_padded_mut::<Pkcs7>(&mut buf)
+                    .map_err(|e| e.to_string())?
+                    .to_vec()
+            } else {
+                dec.decrypt_padded_mut::<NoPadding>(&mut buf)
+                    .map_err(|e| e.to_string())?
+                    .to_vec()
+            };
+            while pt.last() == Some(&0) {
+                pt.pop();
+            }
             Ok(pt)
         }
         (AesMode::Ecb, _) => Err("des_ecb_unsupported".into()),
@@ -931,7 +1058,9 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
                     for (k, v) in &resp.headers {
                         headers.insert(k.to_lowercase(), Value::String(v.clone()));
                     }
-                    Ok(json!({"code": resp.status, "url": resp.final_url, "headers": Value::Object(headers)}))
+                    Ok(
+                        json!({"code": resp.status, "url": resp.final_url, "headers": Value::Object(headers)}),
+                    )
                 }
                 Err(e) => Err(format!("head_error: {e}")),
             }
@@ -967,7 +1096,11 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
             Ok(Value::String(g.vars.get(&k).cloned().unwrap_or_default()))
         }
         "cache_get" => Ok(Value::String(
-            env.borrow().cache.get(&arg_str(args, 0)).cloned().unwrap_or_default(),
+            env.borrow()
+                .cache
+                .get(&arg_str(args, 0))
+                .cloned()
+                .unwrap_or_default(),
         )),
         "cache_put" => {
             let k = arg_str(args, 0);
@@ -997,10 +1130,16 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
             let css = arg_str(args, 1);
             let base = arg_str(args, 2);
             let v = html_dom::jsoup_select(&html, &css, &base)?;
-            Ok(Value::String(serde_json::to_string(&v).unwrap_or_else(|_| "[]".to_string())))
+            Ok(Value::String(
+                serde_json::to_string(&v).unwrap_or_else(|_| "[]".to_string()),
+            ))
         }
         "jsoup_text" => Ok(Value::String(html_dom::jsoup_text(&arg_str(args, 0)))),
-        "jsoup_attr" => Ok(Value::String(html_dom::jsoup_attr(&arg_str(args, 0), &arg_str(args, 1), &arg_str(args, 2)))),
+        "jsoup_attr" => Ok(Value::String(html_dom::jsoup_attr(
+            &arg_str(args, 0),
+            &arg_str(args, 1),
+            &arg_str(args, 2),
+        ))),
         "webview_ua" => Ok(Value::String(xy_net::DEFAULT_UA.to_string())),
         "base64_decode" => {
             let s = arg_str(args, 0);
@@ -1148,7 +1287,15 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
         "sym_decrypt" => sym_decrypt_val(args, false, None),
         "sym_decrypt_str" => {
             let cs = arg_str(args, 4);
-            sym_decrypt_val(args, true, if cs.is_empty() { None } else { Some(cs.as_str()) })
+            sym_decrypt_val(
+                args,
+                true,
+                if cs.is_empty() {
+                    None
+                } else {
+                    Some(cs.as_str())
+                },
+            )
         }
         "sym_encrypt" => sym_encrypt_val(args, "bytes"),
         "sym_encrypt_str" => sym_encrypt_val(args, "bytes"),
@@ -1157,7 +1304,9 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
         "j_base64_decode" => {
             let s = arg_str(args, 0);
             let b = b64_decode(&s, false)?;
-            Ok(Value::Array(b.into_iter().map(|x| json!(((x as i8) as i64))).collect()))
+            Ok(Value::Array(
+                b.into_iter().map(|x| json!(((x as i8) as i64))).collect(),
+            ))
         }
         "legacy_cipher" => {
             let trans = arg_str(args, 0);
@@ -1175,7 +1324,10 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
                     return Err(format!("desede_key: 需要 24 字节密钥，实际 {}", key.len()));
                 }
                 if data.len() % 8 != 0 {
-                    return Err(format!("desede_decrypt: 数据长度 {} 不是 8 的倍数", data.len()));
+                    return Err(format!(
+                        "desede_decrypt: 数据长度 {} 不是 8 的倍数",
+                        data.len()
+                    ));
                 }
                 if aes_mode != AesMode::Cbc {
                     return Err("desede_decrypt: 仅实现 CBC".to_string());
@@ -1204,7 +1356,10 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
                     aes_decrypt(&key, &iv, &data, aes_mode, pkcs)?
                 };
                 if is_encrypt {
-                    Ok(json!(pt.into_iter().map(|b| (b as i8) as i64).collect::<Vec<_>>()))
+                    Ok(json!(pt
+                        .into_iter()
+                        .map(|b| (b as i8) as i64)
+                        .collect::<Vec<_>>()))
                 } else {
                     let mut p = pt;
                     while p.last() == Some(&0) {
@@ -1253,7 +1408,19 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
                     let mode_s = arg_str(rest, 2);
                     let pad_s = arg_str(rest, 3);
                     let iv = arg_str(rest, 4);
-                    let (_, mode, pkcs, _) = parse_transformation(&format!("DESede/{}/{}", if mode_s.is_empty() { "CBC".to_string() } else { mode_s }, if pad_s.is_empty() { "PKCS5Padding".to_string() } else { pad_s }))?;
+                    let (_, mode, pkcs, _) = parse_transformation(&format!(
+                        "DESede/{}/{}",
+                        if mode_s.is_empty() {
+                            "CBC".to_string()
+                        } else {
+                            mode_s
+                        },
+                        if pad_s.is_empty() {
+                            "PKCS5Padding".to_string()
+                        } else {
+                            pad_s
+                        }
+                    ))?;
                     let ct = tdes_crypt(&key, iv.as_bytes(), &data, mode, pkcs, true)?;
                     Ok(Value::String(b64_encode(&ct, false)))
                 }
@@ -1263,7 +1430,19 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
                     let mode_s = arg_str(rest, 2);
                     let pad_s = arg_str(rest, 3);
                     let iv = arg_str(rest, 4);
-                    let (_, mode, pkcs, _) = parse_transformation(&format!("DESede/{}/{}", if mode_s.is_empty() { "CBC".to_string() } else { mode_s }, if pad_s.is_empty() { "PKCS5Padding".to_string() } else { pad_s }))?;
+                    let (_, mode, pkcs, _) = parse_transformation(&format!(
+                        "DESede/{}/{}",
+                        if mode_s.is_empty() {
+                            "CBC".to_string()
+                        } else {
+                            mode_s
+                        },
+                        if pad_s.is_empty() {
+                            "PKCS5Padding".to_string()
+                        } else {
+                            pad_s
+                        }
+                    ))?;
                     let data = b64_decode(&raw, false)?;
                     let pt = tdes_crypt(&key, iv.as_bytes(), &data, mode, pkcs, false)?;
                     Ok(Value::String(String::from_utf8_lossy(&pt).into_owned()))
@@ -1274,9 +1453,25 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
                     let mode_s = arg_str(rest, 2);
                     let pad_s = arg_str(rest, 3);
                     let iv = arg_str(rest, 4);
-                    let (_, mode, pkcs, _) = parse_transformation(&format!("DES/{}/{}", if mode_s.is_empty() { "CBC".to_string() } else { mode_s }, if pad_s.is_empty() { "PKCS5Padding".to_string() } else { pad_s }))?;
+                    let (_, mode, pkcs, _) = parse_transformation(&format!(
+                        "DES/{}/{}",
+                        if mode_s.is_empty() {
+                            "CBC".to_string()
+                        } else {
+                            mode_s
+                        },
+                        if pad_s.is_empty() {
+                            "PKCS5Padding".to_string()
+                        } else {
+                            pad_s
+                        }
+                    ))?;
                     let ct = des_crypt(&key, iv.as_bytes(), &data, mode, pkcs, true)?;
-                    if op.contains("Base64") { Ok(Value::String(b64_encode(&ct, false))) } else { Ok(Value::String(String::from_utf8_lossy(&ct).into_owned())) }
+                    if op.contains("Base64") {
+                        Ok(Value::String(b64_encode(&ct, false)))
+                    } else {
+                        Ok(Value::String(String::from_utf8_lossy(&ct).into_owned()))
+                    }
                 }
                 "desDecodeToString" | "desBase64DecodeToString" => {
                     let raw = arg_str(rest, 0);
@@ -1284,7 +1479,19 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
                     let mode_s = arg_str(rest, 2);
                     let pad_s = arg_str(rest, 3);
                     let iv = arg_str(rest, 4);
-                    let (_, mode, pkcs, _) = parse_transformation(&format!("DES/{}/{}", if mode_s.is_empty() { "CBC".to_string() } else { mode_s }, if pad_s.is_empty() { "PKCS5Padding".to_string() } else { pad_s }))?;
+                    let (_, mode, pkcs, _) = parse_transformation(&format!(
+                        "DES/{}/{}",
+                        if mode_s.is_empty() {
+                            "CBC".to_string()
+                        } else {
+                            mode_s
+                        },
+                        if pad_s.is_empty() {
+                            "PKCS5Padding".to_string()
+                        } else {
+                            pad_s
+                        }
+                    ))?;
                     let data = b64_decode(&raw, false)?;
                     let pt = des_crypt(&key, iv.as_bytes(), &data, mode, pkcs, false)?;
                     Ok(Value::String(String::from_utf8_lossy(&pt).into_owned()))
@@ -1295,25 +1502,47 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
                     let mode_s = arg_str(rest, 2);
                     let pad_s = arg_str(rest, 3);
                     let iv = arg_str(rest, 4);
-                    let (_, mode, pkcs, _) = parse_transformation(&format!("AES/{}/{}", if mode_s.is_empty() { "CBC".to_string() } else { mode_s }, if pad_s.is_empty() { "PKCS5Padding".to_string() } else { pad_s }))?;
+                    let (_, mode, pkcs, _) = parse_transformation(&format!(
+                        "AES/{}/{}",
+                        if mode_s.is_empty() {
+                            "CBC".to_string()
+                        } else {
+                            mode_s
+                        },
+                        if pad_s.is_empty() {
+                            "PKCS5Padding".to_string()
+                        } else {
+                            pad_s
+                        }
+                    ))?;
                     let ct = aes_encrypt(&key, iv.as_bytes(), &data, mode, pkcs)?;
-                    if op.contains("Base64") { Ok(Value::String(b64_encode(&ct, false))) } else { Ok(Value::String(String::from_utf8_lossy(&ct).into_owned())) }
+                    if op.contains("Base64") {
+                        Ok(Value::String(b64_encode(&ct, false)))
+                    } else {
+                        Ok(Value::String(String::from_utf8_lossy(&ct).into_owned()))
+                    }
                 }
                 other => {
                     env.borrow_mut().note_missing(&format!("java.{other}"));
-                    Err(format!("unsupported_api: java.{other} (DES/3DES/旧式 AES 未实现)"))
+                    Err(format!(
+                        "unsupported_api: java.{other} (DES/3DES/旧式 AES 未实现)"
+                    ))
                 }
             }
         }
         "t2s" => {
             let s = arg_str(args, 0);
             let m = t2s_map();
-            Ok(Value::String(s.chars().map(|c| *m.get(&c).unwrap_or(&c)).collect()))
+            Ok(Value::String(
+                s.chars().map(|c| *m.get(&c).unwrap_or(&c)).collect(),
+            ))
         }
         "s2t" => {
             let s = arg_str(args, 0);
             let m = s2t_map();
-            Ok(Value::String(s.chars().map(|c| *m.get(&c).unwrap_or(&c)).collect()))
+            Ok(Value::String(
+                s.chars().map(|c| *m.get(&c).unwrap_or(&c)).collect(),
+            ))
         }
         "get_string" => {
             let rule = arg_str(args, 0);
@@ -1403,7 +1632,10 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
         // ---- B 档：缓存/文件（沙箱） ----
         "cache_file" => {
             let url = arg_str(args, 0);
-            let fname = format!("{}.txt", hex::encode(&hash_bytes("md5", url.as_bytes())?[..8]));
+            let fname = format!(
+                "{}.txt",
+                hex::encode(&hash_bytes("md5", url.as_bytes())?[..8])
+            );
             let path = cache_dir().join(&fname);
             if let Ok(s) = std::fs::read_to_string(&path) {
                 if !s.is_empty() {
@@ -1431,7 +1663,11 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
             let path = safe_cache_path(&p)?;
             let bytes = std::fs::read(&path).map_err(|e| format!("read_file {p}: {e}"))?;
             let cs = arg_str(args, 1);
-            let cs = if cs.is_empty() { "utf-8".to_string() } else { cs };
+            let cs = if cs.is_empty() {
+                "utf-8".to_string()
+            } else {
+                cs
+            };
             Ok(Value::String(decode_with(&bytes, &cs)))
         }
         "delete_file" => {
@@ -1453,9 +1689,15 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
         "unzip_file" | "un7z_file" | "unarchive_file" => {
             let p = arg_str(args, 0);
             let path = safe_cache_path(&p)?;
-            if !path.exists() { return Err(format!("archive_not_found: {p}")); }
+            if !path.exists() {
+                return Err(format!("archive_not_found: {p}"));
+            }
             let out = unpack_archive(&path)?;
-            let dir_name = out.file_name().and_then(|s| s.to_str()).unwrap_or("").to_string();
+            let dir_name = out
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or("")
+                .to_string();
             Ok(Value::String(dir_name))
         }
         "get_zip_string_content" => {
@@ -1489,19 +1731,27 @@ pub fn call(env: &Rc<RefCell<Env>>, name: &str, args: &[Value]) -> Result<Value,
         "get_txt_in_folder" => {
             let p = arg_str(args, 0);
             let path = safe_cache_path(&p)?;
-            let dir = if path.is_dir() { path } else { cache_dir().join(&p) };
+            let dir = if path.is_dir() {
+                path
+            } else {
+                cache_dir().join(&p)
+            };
             let text = folder_txt_merged(&dir)?;
             Ok(Value::String(text))
         }
-        "webview_start_browser" | "webview_start_browser_await" | "webview_load"
-        | "webview_get_source" | "webview_get_override_url" | "webview_verification_code"
+        "webview_start_browser"
+        | "webview_start_browser_await"
+        | "webview_load"
+        | "webview_get_source"
+        | "webview_get_override_url"
+        | "webview_verification_code"
         | "webview_open_url" => {
             let u = arg_str(args, 0);
-            env.borrow_mut()
-                .webview_calls
-                .push(format!("{name}({u})"));
+            env.borrow_mut().webview_calls.push(format!("{name}({u})"));
             env.borrow_mut().note_missing(&format!("java.{name}"));
-            Err(format!("webview_unavailable: {name} 需要 WebView 通道（桌面 S2 不提供）"))
+            Err(format!(
+                "webview_unavailable: {name} 需要 WebView 通道（桌面 S2 不提供）"
+            ))
         }
         "unsupported" => {
             let api = arg_str(args, 0);

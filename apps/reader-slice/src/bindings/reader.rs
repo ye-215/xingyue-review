@@ -1,0 +1,1259 @@
+use slint::ComponentHandle;
+
+use crate::async_tasks::RequestGenerations;
+use crate::navigation::Route;
+use crate::shell::Overlay;
+use crate::*;
+use xy_reader_feature::DictionaryLookupTask;
+
+pub(crate) fn apply_snapshot(window: &ReaderSliceWindow, snapshot: &ReaderState) {
+    window.set_book_title(snapshot.book_title.clone().unwrap_or_default().into());
+    window.set_chapter_title(snapshot.chapter_title.clone().unwrap_or_default().into());
+    window.set_page_text(snapshot.page_text.clone().into());
+    let progress = if snapshot.page_count == 0 {
+        "准备中".to_string()
+    } else {
+        let percent = (snapshot.page + 1) as f32 / snapshot.page_count as f32 * 100.0;
+        format!(
+            "第 {} / {} 屏 · {:.1}%",
+            snapshot.page + 1,
+            snapshot.page_count,
+            percent
+        )
+    };
+    let status = if snapshot.page_count == 0 {
+        "准备中".to_string()
+    } else {
+        format!(
+            "第 {} / {} 页 · 字符偏移 {}",
+            snapshot.page + 1,
+            snapshot.page_count,
+            snapshot.offset
+        )
+    };
+    window.set_status_text(status.into());
+    window.set_reader_progress_text(progress.into());
+    window.set_reader_page(snapshot.page as i32);
+    window.set_reader_page_count(snapshot.page_count as i32);
+    window.set_error_text(snapshot.error.clone().unwrap_or_default().into());
+    window.set_can_prev_page(snapshot.can_previous_page);
+    window.set_can_next_page(snapshot.can_next_page);
+    window.set_can_prev_chapter(snapshot.can_previous_chapter);
+    window.set_can_next_chapter(snapshot.can_next_chapter);
+}
+
+/// 把当前阅读来源、目录和本书书签投影到 UI；所有数据来自 Reader/Bookmark Feature。
+pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let (book_id, source_name, chapter_url, current_chapter_index, chapters, reversed) = {
+        let borrowed = state.borrow();
+        let reader = borrowed.host.reader();
+        (
+            reader.book().map(|book| book.id.clone()),
+            reader
+                .book()
+                .map(|book| book.source_name.clone())
+                .unwrap_or_default(),
+            reader
+                .chapter()
+                .map(|chapter| chapter.url.clone())
+                .unwrap_or_default(),
+            reader.chapter().map(|chapter| chapter.chapter_index),
+            reader.chapters().to_vec(),
+            borrowed.toc_reversed,
+        )
+    };
+    window.set_reader_source_name(source_name.clone().into());
+    window.set_reader_chapter_url(chapter_url.into());
+
+    let mut items: Vec<ReaderChapterItem> = chapters
+        .iter()
+        .enumerate()
+        .map(|(index, chapter)| {
+            let is_current = current_chapter_index == Some(chapter.chapter_index);
+            ReaderChapterItem {
+                index: index as i32,
+                chapter_index: chapter.chapter_index as i32,
+                title: chapter.title.clone().into(),
+                display_title: format!(
+                    "{}. {}{}",
+                    index + 1,
+                    chapter.title,
+                    if is_current { " · 当前" } else { "" }
+                )
+                .into(),
+                is_current,
+            }
+        })
+        .collect();
+    if reversed {
+        items.reverse();
+    }
+    window.set_reader_chapters(slint::ModelRc::new(slint::VecModel::from(items)));
+    window.set_reader_chapter_count(chapters.len() as i32);
+    window.set_reader_chapter_summary(
+        format!("共 {} 章 · 来源：{}", chapters.len(), source_name).into(),
+    );
+
+    let (chapter_index, offset) = {
+        let borrowed = state.borrow();
+        let reader = borrowed.host.reader();
+        (
+            reader.chapter().map(|chapter| chapter.chapter_index),
+            reader.offset(),
+        )
+    };
+    let bookmark_snapshot = {
+        let mut borrowed = state.borrow_mut();
+        let mut snapshot = match book_id.as_deref() {
+            Some(book_id) => borrowed.host.bookmarks_mut().load_for_book(book_id),
+            None => borrowed.host.bookmarks().snapshot(),
+        };
+        if let (Some(book_id), Some(chapter_index)) = (book_id.as_deref(), chapter_index) {
+            borrowed
+                .host
+                .bookmarks_mut()
+                .refresh_current(book_id, chapter_index, offset);
+            snapshot = borrowed.host.bookmarks_mut().snapshot();
+        }
+        snapshot
+    };
+    let bookmarks: Vec<ReaderBookmarkItem> = bookmark_snapshot
+        .bookmarks
+        .iter()
+        .enumerate()
+        .map(|(index, bookmark)| {
+            let is_current = bookmark_snapshot.current_bookmarked
+                && current_chapter_index == Some(bookmark.chapter_index)
+                && offset == bookmark.chapter_offset;
+            let excerpt = if bookmark.excerpt.trim().is_empty() {
+                "无摘录".to_string()
+            } else {
+                bookmark.excerpt.trim().to_string()
+            };
+            ReaderBookmarkItem {
+                index: index as i32,
+                chapter_index: bookmark.chapter_index as i32,
+                chapter_title: bookmark.chapter_title.clone().into(),
+                offset: bookmark.chapter_offset as i32,
+                excerpt: excerpt.clone().into(),
+                display_title: format!(
+                    "第 {} 章 · {}{}",
+                    bookmark.chapter_index + 1,
+                    bookmark.chapter_title,
+                    if is_current { " · 当前位置" } else { "" }
+                )
+                .into(),
+                display_subtitle: format!("偏移 {} · {}", bookmark.chapter_offset, excerpt).into(),
+                is_current,
+            }
+        })
+        .collect();
+    let count = bookmarks.len() as i32;
+    window.set_reader_bookmarks(slint::ModelRc::new(slint::VecModel::from(bookmarks)));
+    window.set_reader_bookmark_count(count);
+    window.set_reader_bookmark_summary(format!("{} 个书签 · 按章节与偏移排序", count).into());
+    window.set_reader_bookmark_tab_label(format!("书签 · {}", count).into());
+    window.set_bookmarked_current(bookmark_snapshot.current_bookmarked);
+}
+
+pub(crate) fn refresh_after_action(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let (snapshot, settings, settings_error) = {
+        let state = state.borrow();
+        (
+            state.host.reader().snapshot(),
+            state.host.settings().current().clone(),
+            state.host.settings().last_error().map(str::to_string),
+        )
+    };
+    apply_settings_to_window(window, &settings);
+    apply_snapshot(window, &snapshot);
+    rebuild_reader_text(state, window, &snapshot, &settings);
+    if let Some(error) = settings_error {
+        window.set_error_text(error.into());
+    }
+    refresh_reader_meta(state, window);
+    sync_reader_overlays(state, window);
+}
+
+fn logical_window_width(window: &ReaderSliceWindow) -> f32 {
+    let scale = window.window().scale_factor().max(0.1) as f32;
+    window.window().size().width as f32 / scale
+}
+
+/// 按当前窗口宽度与阅读设置重建正文字符命中层；正文/设置变化时清空选区。
+pub(crate) fn rebuild_reader_text(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    snapshot: &ReaderState,
+    settings: &ReaderSettings,
+) {
+    let content_width = (logical_window_width(window) - 48.0).clamp(320.0, 720.0);
+    let layout = crate::reader_text::ReaderTextLayout::build(
+        &snapshot.page_text,
+        content_width,
+        settings.font_size_px,
+        settings.line_height,
+    );
+    let cells: Vec<ReaderCharCell> = layout
+        .cells
+        .iter()
+        .map(|cell| ReaderCharCell {
+            index: cell.index as i32,
+            ch: cell.ch.clone().into(),
+            x: cell.x,
+            y: cell.y,
+            w: cell.w,
+            h: cell.h,
+            line: cell.line as i32,
+        })
+        .collect();
+    window.set_reader_cells(slint::ModelRc::new(slint::VecModel::from(cells)));
+    {
+        let mut borrowed = state.borrow_mut();
+        borrowed.reader_text_layout = layout;
+        borrowed.reader_selection = None;
+        borrowed.reader_selection_anchor = 0;
+    }
+    clear_selection_projection(window);
+}
+
+fn clear_selection_projection(window: &ReaderSliceWindow) {
+    window.set_reader_selection_active(false);
+    window.set_reader_selection_start(0);
+    window.set_reader_selection_end(0);
+    window.set_reader_selection_text("".into());
+    window.set_reader_selection_rect_x(0.0);
+    window.set_reader_selection_rect_y(0.0);
+    window.set_reader_selection_rect_w(0.0);
+    window.set_reader_selection_rect_h(0.0);
+}
+
+fn clear_dictionary_projection(window: &ReaderSliceWindow) {
+    window.set_dictionary_query("".into());
+    window.set_dictionary_status("idle".into());
+    window.set_dictionary_title("".into());
+    window.set_dictionary_definition("".into());
+    window.set_dictionary_rule_name("".into());
+    window.set_dictionary_source("".into());
+    window.set_dictionary_error_text("".into());
+    window.set_dictionary_attempted_text("".into());
+}
+
+fn project_selection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let projection = {
+        let borrowed = state.borrow();
+        match borrowed.reader_selection {
+            Some((start, end)) => {
+                let page_text = borrowed.host.reader().snapshot().page_text;
+                let text = borrowed
+                    .reader_text_layout
+                    .selection_text(&page_text, start, end);
+                let rect = borrowed.reader_text_layout.selection_rect(start, end);
+                Some((start, end, text, rect))
+            }
+            None => None,
+        }
+    };
+    match projection {
+        Some((start, end, text, rect)) => {
+            window.set_reader_selection_active(!text.is_empty());
+            window.set_reader_selection_start(start as i32);
+            window.set_reader_selection_end(end as i32);
+            window.set_reader_selection_text(text.into());
+            if let Some((x, y, w, h)) = rect {
+                window.set_reader_selection_rect_x(x);
+                window.set_reader_selection_rect_y(y);
+                window.set_reader_selection_rect_w(w);
+                window.set_reader_selection_rect_h(h);
+            }
+        }
+        None => clear_selection_projection(window),
+    }
+}
+
+fn project_dictionary_state(window: &ReaderSliceWindow, state: &DictionaryState) {
+    window.set_dictionary_query(state.query.clone().into());
+    let status = if state.status == DictionaryStatus::Loading {
+        "loading"
+    } else if state.error.is_some() {
+        "failed"
+    } else if let Some(result) = &state.result {
+        if let Some(matched) = &result.matched {
+            window.set_dictionary_title(matched.title.clone().into());
+            window.set_dictionary_definition(matched.definition.clone().into());
+            window.set_dictionary_rule_name(matched.rule_name.clone().into());
+            window.set_dictionary_source(matched.source.clone().into());
+            "hit"
+        } else if result.attempted_rules == 0 {
+            "no-rules"
+        } else {
+            window.set_dictionary_attempted_text(
+                format!(
+                    "已尝试 {} 条启用规则，均未命中。此状态为正常结果态，不会打断阅读。",
+                    result.attempted_rules
+                )
+                .into(),
+            );
+            "nomatch"
+        }
+    } else {
+        "idle"
+    };
+    window.set_dictionary_status(status.into());
+    window.set_dictionary_error_text(state.error.clone().unwrap_or_default().into());
+    if status != "hit" {
+        window.set_dictionary_title("".into());
+        window.set_dictionary_definition("".into());
+        window.set_dictionary_rule_name("".into());
+        window.set_dictionary_source("".into());
+    }
+    if status != "nomatch" {
+        window.set_dictionary_attempted_text("".into());
+    }
+}
+
+fn clear_reader_selection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    {
+        let mut borrowed = state.borrow_mut();
+        borrowed.reader_selection = None;
+        borrowed.reader_selection_anchor = 0;
+    }
+    clear_selection_projection(window);
+}
+
+pub(crate) fn save_best_effort(state: &mut AppState) -> Result<(), xy_reader_core::ReadingError> {
+    if matches!(
+        state.host.reader().status(),
+        xy_reader_feature::ReaderStatus::Ready
+    ) {
+        let now = state.host.now_ms();
+        state.host.reader_mut().save_progress(now)?;
+    }
+    Ok(())
+}
+
+pub(crate) enum ReaderOpenTarget<'a> {
+    Resume(&'a str),
+    Anchor {
+        book_id: &'a str,
+        chapter_index: i64,
+        chapter_offset: i64,
+    },
+}
+
+enum ReaderUiLoad {
+    Open(xy_reader_feature::ReaderOpenAction),
+    Jump(xy_reader_feature::ReaderChapterTask),
+}
+
+fn reader_open_error(state: &Rc<RefCell<AppState>>) -> String {
+    state
+        .borrow()
+        .host
+        .reader()
+        .last_error()
+        .map(str::to_string)
+        .unwrap_or_else(|| "打开书籍失败".to_string())
+}
+
+/// 阅读页真正可用后的统一收尾：开始会话、更新记忆、清浮层、切路由并刷新界面。
+fn finish_open_success(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    preserve_forward: bool,
+) {
+    let mut borrowed = state.borrow_mut();
+    let now = borrowed.host.now_ms();
+    borrowed.host.reader_mut().begin_session(now);
+    borrowed.last_reader_book_id = borrowed.host.reader().book().map(|book| book.id.clone());
+    borrowed.overlays.clear();
+    borrowed.host.dictionary_mut().clear();
+    borrowed.reader_selection = None;
+    borrowed.reader_selection_anchor = 0;
+    borrowed.reader_chrome_visible = false;
+    borrowed.reader_exit_armed_until = None;
+    if preserve_forward {
+        borrowed.routes.replace_preserve_forward(Route::Reader);
+    } else {
+        borrowed.routes.replace(Route::Reader);
+    }
+    window.set_error_text("".into());
+    window.set_reader_toast("".into());
+    drop(borrowed);
+    sync_route_projection(state, window);
+    sync_reader_overlays(state, window);
+    refresh_after_action(state, window);
+}
+
+fn dispatch_dictionary_task(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    token: u64,
+    task: DictionaryLookupTask,
+) {
+    let loading = state.borrow().host.dictionary().snapshot();
+    project_dictionary_state(window, &loading);
+    state.borrow().tasks.spawn(
+        move || task.run(),
+        move |result, state, window| {
+            let snapshot = {
+                let mut borrowed = state.borrow_mut();
+                if borrowed.generations.dictionary != token {
+                    return;
+                }
+                borrowed.host.dictionary_mut().apply_lookup_result(result)
+            };
+            sync_reader_overlays(state, window);
+            project_dictionary_state(window, &snapshot);
+        },
+    );
+}
+
+/// 把全局浮层栈与阅读 chrome 投影到 Slint 窗口（阅读页/确认框唯一写入口）。
+pub(crate) fn sync_reader_overlays(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let mut borrowed = state.borrow_mut();
+    let overlays = &borrowed.overlays;
+    let dictionary_open = overlays.contains(Overlay::ReaderDictionary);
+    let has_overlay = !overlays.is_empty();
+    let chrome_visible = borrowed.reader_chrome_visible;
+    let on_reader = borrowed.routes.current() == Route::Reader;
+    let selection_active = on_reader && borrowed.reader_selection.is_some();
+    if !dictionary_open {
+        // 词典浮层关闭后立即清空 query/result/error 并作废在途查词；选区与操作条保留。
+        RequestGenerations::next(&mut borrowed.generations.dictionary);
+        borrowed.host.dictionary_mut().clear();
+    }
+    if !on_reader {
+        borrowed.reader_selection = None;
+        borrowed.reader_selection_anchor = 0;
+    }
+    drop(borrowed);
+    window.set_reader_toc_open(overlays_contains(state, Overlay::ReaderToc));
+    window.set_reader_more_open(overlays_contains(state, Overlay::ReaderMoreMenu));
+    window.set_reader_settings_open(
+        overlays_contains(state, Overlay::ReaderSettings)
+            || overlays_contains(state, Overlay::ReaderMargin),
+    );
+    window.set_reader_cache_open(overlays_contains(state, Overlay::ReaderCache));
+    window.set_reader_switch_menu_open(overlays_contains(state, Overlay::BookSwitchTopMenu));
+    window.set_book_switch_open(overlays_contains(state, Overlay::BookSwitchMain));
+    window.set_reader_dictionary_open(dictionary_open);
+    window.set_reader_overlay_open(has_overlay);
+    window.set_reader_chrome_visible(chrome_visible);
+    if !dictionary_open {
+        clear_dictionary_projection(window);
+    }
+    if selection_active {
+        project_selection(state, window);
+    } else {
+        clear_selection_projection(window);
+    }
+}
+
+fn overlays_contains(state: &Rc<RefCell<AppState>>, overlay: Overlay) -> bool {
+    state.borrow().overlays.contains(overlay)
+}
+
+/// 按 Esc/遮罩语义关闭当前最高优先级浮层；确认框关闭等同取消。
+pub(crate) fn dismiss_top_overlay(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let top = {
+        let mut borrowed = state.borrow_mut();
+        let top = borrowed.overlays.dismiss_top();
+        if top == Some(Overlay::Confirm) {
+            borrowed.pending_confirm = None;
+        }
+        top
+    };
+    if top == Some(Overlay::Confirm) {
+        window.set_confirm_visible(false);
+    }
+    sync_reader_overlays(state, window);
+}
+
+/// 结束阅读会话并清空阅读浮层；保存/会话失败返回错误文本但不阻断跳转。
+pub(crate) fn leave_reader_session(state: &Rc<RefCell<AppState>>) -> Option<String> {
+    let mut errors = Vec::new();
+    {
+        let mut borrowed = state.borrow_mut();
+        if borrowed.routes.current() == Route::Reader
+            && matches!(
+                borrowed.host.reader().status(),
+                xy_reader_feature::ReaderStatus::Ready
+            )
+        {
+            let now = borrowed.host.now_ms();
+            if let Err(error) = borrowed.host.reader_mut().save_progress(now) {
+                errors.push(format!("保存阅读进度失败：{error}"));
+            }
+            let now = borrowed.host.now_ms();
+            if let Err(error) = borrowed.host.reader_mut().finish_session(now) {
+                errors.push(format!("结束阅读会话失败：{error}"));
+            }
+        }
+        borrowed.overlays.clear();
+        borrowed.host.dictionary_mut().clear();
+        borrowed.reader_selection = None;
+        borrowed.reader_selection_anchor = 0;
+        borrowed.reader_chrome_visible = false;
+        borrowed.reader_exit_armed_until = None;
+    }
+    if errors.is_empty() {
+        None
+    } else {
+        Some(errors.join("；"))
+    }
+}
+
+/// 统一异步打开阅读页：只有阅读器真正进入 Ready 才开始会话并切到阅读页；
+/// 失败原样返回错误，且在途结果按代次与来源路由丢弃，避免用户已离开后页面被抢占。
+pub(crate) fn open_reading_async<F>(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    target: ReaderOpenTarget<'_>,
+    preserve_forward: bool,
+    on_done: F,
+) where
+    F: FnOnce(Result<(), String>, &Rc<RefCell<AppState>>, &ReaderSliceWindow) + Send + 'static,
+{
+    let (book_id, anchor) = match target {
+        ReaderOpenTarget::Resume(book_id) => (book_id.to_string(), None),
+        ReaderOpenTarget::Anchor {
+            book_id,
+            chapter_index,
+            chapter_offset,
+        } => (book_id.to_string(), Some((chapter_index, chapter_offset))),
+    };
+    let (token, origin_route, load) = {
+        let mut borrowed = state.borrow_mut();
+        let token = RequestGenerations::next(&mut borrowed.generations.reader_load);
+        let origin_route = borrowed.routes.current();
+        let load = if let Some((chapter_index, chapter_offset)) = anchor {
+            let same_book_ready = matches!(
+                borrowed.host.reader().status(),
+                xy_reader_feature::ReaderStatus::Ready
+            ) && borrowed
+                .host
+                .reader()
+                .book()
+                .map(|book| book.id == book_id)
+                .unwrap_or(false);
+            if same_book_ready {
+                match borrowed
+                    .host
+                    .reader_mut()
+                    .begin_jump_in_book(chapter_index, chapter_offset)
+                {
+                    Some(task) => ReaderUiLoad::Jump(task),
+                    None => ReaderUiLoad::Open(borrowed.host.reader_mut().begin_open_at(
+                        &book_id,
+                        chapter_index,
+                        chapter_offset,
+                    )),
+                }
+            } else {
+                ReaderUiLoad::Open(borrowed.host.reader_mut().begin_open_at(
+                    &book_id,
+                    chapter_index,
+                    chapter_offset,
+                ))
+            }
+        } else {
+            ReaderUiLoad::Open(borrowed.host.reader_mut().begin_open(&book_id))
+        };
+        (token, origin_route, load)
+    };
+
+    match load {
+        ReaderUiLoad::Open(xy_reader_feature::ReaderOpenAction::Completed(status)) => {
+            let result = if matches!(status, xy_reader_feature::ReaderStatus::Ready) {
+                finish_open_success(state, window, preserve_forward);
+                Ok(())
+            } else {
+                Err(reader_open_error(state))
+            };
+            on_done(result, state, window);
+        }
+        ReaderUiLoad::Open(xy_reader_feature::ReaderOpenAction::Load(task)) => {
+            state.borrow().tasks.spawn(
+                move || task.run(),
+                move |outcome, state, window| {
+                    let status = {
+                        let mut borrowed = state.borrow_mut();
+                        if borrowed.generations.reader_load != token
+                            || borrowed.routes.current() != origin_route
+                        {
+                            return;
+                        }
+                        borrowed.host.reader_mut().finish_open(outcome)
+                    };
+                    if matches!(status, xy_reader_feature::ReaderStatus::Ready) {
+                        finish_open_success(state, window, preserve_forward);
+                        on_done(Ok(()), state, window);
+                    } else {
+                        let error = reader_open_error(state);
+                        on_done(Err(error), state, window);
+                    }
+                },
+            );
+        }
+        ReaderUiLoad::Jump(task) => {
+            state.borrow().tasks.spawn(
+                move || task.run(),
+                move |outcome, state, window| {
+                    let ok = {
+                        let mut borrowed = state.borrow_mut();
+                        if borrowed.generations.reader_load != token
+                            || borrowed.routes.current() != origin_route
+                        {
+                            return;
+                        }
+                        borrowed.host.reader_mut().finish_chapter_load(outcome)
+                    };
+                    if ok {
+                        finish_open_success(state, window, preserve_forward);
+                        on_done(Ok(()), state, window);
+                    } else {
+                        let error = reader_open_error(state);
+                        on_done(Err(error), state, window);
+                    }
+                },
+            );
+        }
+    }
+}
+
+fn dispatch_reader_chapter_task<F>(
+    state: &Rc<RefCell<AppState>>,
+    _window: &ReaderSliceWindow,
+    token: u64,
+    task: xy_reader_feature::ReaderChapterTask,
+    on_done: F,
+) where
+    F: FnOnce(bool, &Rc<RefCell<AppState>>, &ReaderSliceWindow) + Send + 'static,
+{
+    state.borrow().tasks.spawn(
+        move || task.run(),
+        move |outcome, state, window| {
+            let ok = {
+                let mut borrowed = state.borrow_mut();
+                if borrowed.generations.reader_load != token
+                    || borrowed.routes.current() != Route::Reader
+                {
+                    return;
+                }
+                borrowed.host.reader_mut().finish_chapter_load(outcome)
+            };
+            on_done(ok, state, window);
+        },
+    );
+}
+
+fn finish_page_action(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    _changed: bool,
+    save_error: Option<xy_reader_core::ReadingError>,
+) {
+    refresh_after_action(state, window);
+    if let Some(error) = save_error {
+        window.set_error_text(format!("保存阅读进度失败：{error}").into());
+    }
+}
+
+/// 统一退出阅读页回书架：先结束会话，再把错误投影到书架错误条。
+fn reader_back_to_shelf(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let session_error = leave_reader_session(state);
+    let query = window.get_shelf_query().to_string();
+    refresh_shelf_view(state, window, &query);
+    if let Some(error) = session_error {
+        window.set_shelf_error(format!("已返回书架，但{error}").into());
+    }
+    reset_route_to_shelf(state, window);
+    window.set_reader_toast("".into());
+    sync_reader_overlays(state, window);
+}
+
+/// 返回键语义：统一覆盖浮层 → 阅读 chrome → 再按一次返回书架。
+pub(crate) fn reader_back(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let has_overlay = !state.borrow().overlays.is_empty();
+    if has_overlay {
+        dismiss_top_overlay(state, window);
+        return;
+    }
+    if state.borrow().reader_selection.is_some() {
+        clear_reader_selection(state, window);
+        return;
+    }
+    let mut borrowed = state.borrow_mut();
+    if borrowed.reader_chrome_visible {
+        borrowed.reader_chrome_visible = false;
+        drop(borrowed);
+        sync_reader_overlays(state, window);
+        return;
+    }
+    let now = borrowed.host.now_ms();
+    let armed = borrowed
+        .reader_exit_armed_until
+        .map(|until| now <= until)
+        .unwrap_or(false);
+    if armed {
+        borrowed.reader_exit_armed_until = None;
+        drop(borrowed);
+        reader_back_to_shelf(state, window);
+        return;
+    }
+    borrowed.reader_exit_armed_until = Some(now + 2_500);
+    drop(borrowed);
+    window.set_reader_toast("再按一次返回书架".into());
+}
+
+/// 上一章/下一章后台加载：先保存旧进度，成功后提交新章并再保存；失败保留旧章与旧进度。
+fn chapter_turn_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow, next: bool) {
+    let (token, task, save_error) = {
+        let mut borrowed = state.borrow_mut();
+        if matches!(
+            borrowed.host.reader().status(),
+            xy_reader_feature::ReaderStatus::Loading | xy_reader_feature::ReaderStatus::Empty
+        ) {
+            return;
+        }
+        let now = borrowed.host.now_ms();
+        let save_error = borrowed.host.reader_mut().save_progress(now).err();
+        let task = if next {
+            borrowed.host.reader_mut().begin_next_chapter()
+        } else {
+            borrowed.host.reader_mut().begin_previous_chapter()
+        };
+        let token = if task.is_some() {
+            RequestGenerations::next(&mut borrowed.generations.reader_load)
+        } else {
+            borrowed.generations.reader_load
+        };
+        (token, task, save_error)
+    };
+    let Some(task) = task else {
+        finish_page_action(state, window, true, save_error);
+        return;
+    };
+    dispatch_reader_chapter_task(state, window, token, task, move |changed, state, window| {
+        let save_error = if changed {
+            let mut borrowed = state.borrow_mut();
+            let now = borrowed.host.now_ms();
+            borrowed.host.reader_mut().save_progress(now).err()
+        } else {
+            save_error
+        };
+        finish_page_action(state, window, changed, save_error);
+    });
+}
+
+/// 登记阅读页全部回调（XY-IMPL-020 R-2b；W1-R1 统一浮层与返回）。
+pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    macro_rules! page_turn {
+        ($callback:ident, $method:ident) => {{
+            let state = state.clone();
+            let ui_weak = window.as_weak();
+            window.$callback(move || {
+                let Some(window) = ui_weak.upgrade() else {
+                    return;
+                };
+                let (changed, save_error) = {
+                    let mut borrowed = state.borrow_mut();
+                    let changed = borrowed.host.reader_mut().$method();
+                    let save_error = if changed {
+                        let now = borrowed.host.now_ms();
+                        borrowed.host.reader_mut().save_progress(now).err()
+                    } else {
+                        None
+                    };
+                    (changed, save_error)
+                };
+                finish_page_action(&state, &window, changed, save_error);
+            });
+        }};
+    }
+    page_turn!(on_prev_page, previous_page);
+    page_turn!(on_next_page, next_page);
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_prev_chapter(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            chapter_turn_async(&state, &window, false);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_next_chapter(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            chapter_turn_async(&state, &window, true);
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_save_now(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let result = {
+                let mut borrowed = state.borrow_mut();
+                save_best_effort(&mut borrowed)
+            };
+            refresh_after_action(&state, &window);
+            match result {
+                Ok(()) => window.set_reader_toast("已保存阅读进度".into()),
+                Err(error) => window.set_error_text(format!("保存阅读进度失败：{error}").into()),
+            }
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_reader_back(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            reader_back(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_reader_dismiss_overlay(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            dismiss_top_overlay(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_toggle_reader_chrome(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            {
+                let mut borrowed = state.borrow_mut();
+                borrowed.reader_chrome_visible = !borrowed.reader_chrome_visible;
+            }
+            sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_toggle_reader_more(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            {
+                let mut borrowed = state.borrow_mut();
+                if borrowed.overlays.contains(Overlay::ReaderMoreMenu) {
+                    borrowed.overlays.remove(Overlay::ReaderMoreMenu);
+                } else {
+                    borrowed.overlays.push(Overlay::ReaderMoreMenu);
+                }
+            }
+            sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_open_reader_toc(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            state.borrow_mut().overlays.push(Overlay::ReaderToc);
+            refresh_reader_meta(&state, &window);
+            sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_open_reader_settings(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            state.borrow_mut().overlays.push(Overlay::ReaderSettings);
+            sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_open_reader_cache(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            {
+                let mut borrowed = state.borrow_mut();
+                borrowed.overlays.remove(Overlay::ReaderMoreMenu);
+                borrowed.overlays.push(Overlay::ReaderCache);
+            }
+            sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_toggle_chapters_order(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            {
+                let mut borrowed = state.borrow_mut();
+                borrowed.toc_reversed = !borrowed.toc_reversed;
+            }
+            refresh_reader_meta(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_open_reader_chapter(move |chapter_index| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let book_id = state
+                .borrow()
+                .host
+                .reader()
+                .book()
+                .map(|book| book.id.clone());
+            let Some(book_id) = book_id else {
+                return;
+            };
+            open_reading_async(
+                &state,
+                &window,
+                ReaderOpenTarget::Anchor {
+                    book_id: &book_id,
+                    chapter_index: chapter_index.max(0) as i64,
+                    chapter_offset: 0,
+                },
+                false,
+                move |result, _state, window| {
+                    if let Err(error) = result {
+                        window.set_error_text(format!("打开章节失败：{error}").into());
+                    }
+                },
+            );
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_open_reader_bookmark(move |index| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let bookmark = state
+                .borrow()
+                .host
+                .bookmarks()
+                .items()
+                .get(index.max(0) as usize)
+                .cloned();
+            let Some(bookmark) = bookmark else {
+                return;
+            };
+            let Some(book_id) = bookmark.book_id.clone() else {
+                window.set_error_text("对应书籍已删除，无法跳转".into());
+                return;
+            };
+            open_reading_async(
+                &state,
+                &window,
+                ReaderOpenTarget::Anchor {
+                    book_id: &book_id,
+                    chapter_index: bookmark.chapter_index,
+                    chapter_offset: bookmark.chapter_offset,
+                },
+                false,
+                move |result, _state, window| {
+                    if let Err(error) = result {
+                        window.set_error_text(format!("跳转书签失败：{error}").into());
+                    }
+                },
+            );
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_remove_reader_bookmark(move |index| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let bookmark_id = state
+                .borrow()
+                .host
+                .bookmarks()
+                .items()
+                .get(index.max(0) as usize)
+                .map(|bookmark| bookmark.id.clone());
+            let Some(bookmark_id) = bookmark_id else {
+                return;
+            };
+            let result = state.borrow_mut().host.bookmarks_mut().remove(&bookmark_id);
+            match result {
+                Ok(removed) => {
+                    refresh_reader_meta(&state, &window);
+                    window.set_reader_toast(
+                        if removed {
+                            "已删除书签"
+                        } else {
+                            "书签不存在或已删除"
+                        }
+                        .into(),
+                    );
+                }
+                Err(error) => window.set_error_text(error.to_string().into()),
+            }
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_refresh_current_chapter(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let (token, task) = {
+                let mut borrowed = state.borrow_mut();
+                if matches!(
+                    borrowed.host.reader().status(),
+                    xy_reader_feature::ReaderStatus::Loading
+                ) {
+                    return;
+                }
+                let task = borrowed.host.reader_mut().begin_retry_current();
+                let token = if task.is_some() {
+                    RequestGenerations::next(&mut borrowed.generations.reader_load)
+                } else {
+                    borrowed.generations.reader_load
+                };
+                (token, task)
+            };
+            let Some(task) = task else {
+                refresh_after_action(&state, &window);
+                let error = state
+                    .borrow()
+                    .host
+                    .reader()
+                    .last_error()
+                    .unwrap_or("刷新当前章失败")
+                    .to_string();
+                window.set_error_text(error.into());
+                return;
+            };
+            window.set_reader_toast("正在刷新当前章…".into());
+            dispatch_reader_chapter_task(
+                &state,
+                &window,
+                token,
+                task,
+                move |refreshed, state, window| {
+                    window.set_reader_toast("".into());
+                    if refreshed {
+                        let save_error = {
+                            let mut borrowed = state.borrow_mut();
+                            let now = borrowed.host.now_ms();
+                            borrowed.host.reader_mut().save_progress(now).err()
+                        };
+                        refresh_after_action(state, window);
+                        if let Some(error) = save_error {
+                            window.set_error_text(format!("保存阅读进度失败：{error}").into());
+                        } else {
+                            window.set_reader_toast("已刷新当前章并保留当前进度".into());
+                        }
+                    } else {
+                        refresh_after_action(state, window);
+                        let error = state
+                            .borrow()
+                            .host
+                            .reader()
+                            .last_error()
+                            .unwrap_or("刷新当前章失败")
+                            .to_string();
+                        window.set_error_text(error.into());
+                    }
+                },
+            );
+        });
+    }
+    {
+        let ui_weak = window.as_weak();
+        window.on_reader_notice(move |message| {
+            if let Some(window) = ui_weak.upgrade() {
+                window.set_reader_toast(message);
+            }
+        });
+    }
+    {
+        let ui_weak = window.as_weak();
+        window.on_dismiss_reader_toast(move || {
+            if let Some(window) = ui_weak.upgrade() {
+                window.set_reader_toast("".into());
+            }
+        });
+    }
+
+    // VS-21：长按选词、拖动扩选、取消/复制、查词浮层关闭与重试。
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_reader_long_press(move |x, y| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            {
+                let mut borrowed = state.borrow_mut();
+                let Some(cell) = borrowed.reader_text_layout.cell_at(x, y).cloned() else {
+                    return;
+                };
+                borrowed.reader_selection_anchor = cell.index;
+                borrowed.reader_selection = Some((cell.index, cell.index + 1));
+                borrowed.reader_chrome_visible = false;
+            }
+            sync_reader_overlays(&state, &window);
+            project_selection(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_reader_select_extend(move |x, y| {
+            let Some(_window) = ui_weak.upgrade() else {
+                return;
+            };
+            {
+                let mut borrowed = state.borrow_mut();
+                if borrowed.reader_selection.is_none() {
+                    return;
+                }
+                let Some(cell) = borrowed.reader_text_layout.cell_at(x, y).cloned() else {
+                    return;
+                };
+                let anchor = borrowed.reader_selection_anchor;
+                let (start, end) = if anchor <= cell.index {
+                    (anchor, cell.index + 1)
+                } else {
+                    (cell.index, anchor + 1)
+                };
+                borrowed.reader_selection = Some((start, end));
+            }
+            if let Some(window) = ui_weak.upgrade() {
+                project_selection(&state, &window);
+            }
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_reader_clear_selection(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            clear_reader_selection(&state, &window);
+        });
+    }
+    {
+        let ui_weak = window.as_weak();
+        window.on_reader_copy_done(move || {
+            if let Some(window) = ui_weak.upgrade() {
+                window.set_reader_toast("已复制选中文字".into());
+            }
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_reader_lookup_selection(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let query = {
+                let borrowed = state.borrow();
+                let Some((start, end)) = borrowed.reader_selection else {
+                    return;
+                };
+                let page_text = borrowed.host.reader().snapshot().page_text;
+                borrowed
+                    .reader_text_layout
+                    .selection_text(&page_text, start, end)
+            };
+            if query.trim().is_empty() {
+                window.set_reader_toast("请选择要查询的文字".into());
+                return;
+            }
+            let (token, task) = {
+                let mut borrowed = state.borrow_mut();
+                borrowed.overlays.push(Overlay::ReaderDictionary);
+                borrowed.reader_chrome_visible = false;
+                let token = RequestGenerations::next(&mut borrowed.generations.dictionary);
+                let task = borrowed.host.dictionary_mut().prepare_lookup(&query);
+                (token, task)
+            };
+            // 后台查词期间保持阅读会话不暂停、不改进度；完成后仅当前代次可回填浮层。
+            match task {
+                Some(task) => dispatch_dictionary_task(&state, &window, token, task),
+                None => {
+                    let snapshot = state.borrow().host.dictionary().snapshot();
+                    project_dictionary_state(&window, &snapshot);
+                }
+            }
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_reader_dictionary_close(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            {
+                let mut borrowed = state.borrow_mut();
+                borrowed.overlays.remove(Overlay::ReaderDictionary);
+            }
+            sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_reader_dictionary_retry(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            if !state.borrow().overlays.contains(Overlay::ReaderDictionary) {
+                return;
+            }
+            let (token, task) = {
+                let mut borrowed = state.borrow_mut();
+                let token = RequestGenerations::next(&mut borrowed.generations.dictionary);
+                let task = borrowed.host.dictionary_mut().prepare_retry();
+                (token, task)
+            };
+            match task {
+                Some(task) => dispatch_dictionary_task(&state, &window, token, task),
+                None => {
+                    let snapshot = state.borrow().host.dictionary().snapshot();
+                    project_dictionary_state(&window, &snapshot);
+                }
+            }
+        });
+    }
+}

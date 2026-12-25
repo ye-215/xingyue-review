@@ -1,0 +1,321 @@
+// 词典查词底部浮层（XY-DESIGN-006 §4.8）：四态互斥、高度随内容、最多占满屏。
+import { Theme } from "../theme.slint";
+
+export component ReaderDictionarySheet inherits Rectangle {
+    in property <bool> open: false;
+    in property <string> query: "";
+    // idle / loading / hit / nomatch / no-rules / failed
+    in property <string> status: "idle";
+    in property <string> title-text: "";
+    in property <string> definition: "";
+    in property <string> rule-name: "";
+    in property <string> source: "";
+    in property <string> error-text: "";
+    in property <string> attempted-text: "";
+    in property <int> theme-index: 0;
+
+    callback backdrop-clicked();
+    callback close-requested();
+    callback retry-requested();
+
+    property <color> fg: Theme.reader-fg(root.theme-index);
+    property <color> muted: Theme.reader-muted(root.theme-index);
+    property <color> accent: Theme.reader-accent(root.theme-index);
+    property <color> panel: Theme.reader-panel(root.theme-index);
+    property <color> border: Theme.reader-border(root.theme-index);
+    property <color> chip: Theme.reader-chip(root.theme-index);
+    property <color> danger: Theme.reader-danger(root.theme-index);
+    property <color> danger-soft: Theme.reader-danger-soft(root.theme-index);
+
+    // 响应式：>760 宽 min(720, 100%-64)、底 16；641–760 宽 100%-24、底 12；≤640 贴底全宽。
+    property <bool> compact: root.width <= 640px;
+    property <bool> narrow: root.width > 640px && root.width <= 760px;
+    property <length> panel-width: root.compact ? root.width : root.narrow ? root.width - 24px : Math.min(720px, root.width - 64px);
+    property <length> panel-bottom: root.compact ? 0px : root.narrow ? 12px : 16px;
+    property <length> sheet-max-height: root.compact ? root.height - 24px : root.narrow ? root.height - 24px : root.height - 32px;
+
+    if root.open : Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        background: Theme.overlay-soft;
+
+        TouchArea {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            clicked => { root.backdrop-clicked(); }
+        }
+
+        panel := Rectangle {
+            x: (root.width - root.panel-width) / 2;
+            width: root.panel-width;
+            height: Math.min(root.sheet-max-height, content.preferred-height);
+            y: root.height - root.panel-bottom - self.height;
+            border-radius: 20px;
+            background: root.panel;
+            border-width: 1px;
+            border-color: root.border;
+
+            content := VerticalLayout {
+                padding-left: 18px;
+                padding-right: 18px;
+                padding-top: root.narrow ? 8px : 12px;
+                padding-bottom: 12px;
+                spacing: 8px;
+
+                // 拖动条仅在 641–760 的窄宽度显示。
+                if root.narrow : Rectangle {
+                    height: 4px;
+                    width: 40px;
+                    x: (parent.width - 40px) / 2;
+                    border-radius: 2px;
+                    background: root.border;
+                }
+
+                // 标题栏：左标题，右关闭。
+                HorizontalLayout {
+                    height: 32px;
+                    spacing: 8px;
+                    Text {
+                        text: "词典查词";
+                        font-size: Theme.font-subtitle;
+                        font-weight: 700;
+                        color: root.fg;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    close-btn := FocusScope {
+                        width: 44px;
+                        height: 32px;
+                        focus-on-click: true;
+                        key-pressed(event) => {
+                            if (event.text == Key.Space || event.text == Key.Return || event.text == Key.Escape) {
+                                root.close-requested();
+                                accept
+                            } else {
+                                reject
+                            }
+                        }
+                        Rectangle {
+                            width: 100%;
+                            height: 100%;
+                            border-radius: 9px;
+                            background: close-btn.has-focus ? root.chip : transparent;
+                            border-width: close-btn.has-focus ? 1px : 0px;
+                            border-color: root.accent;
+                            Text {
+                                text: "关闭";
+                                font-size: Theme.font-caption;
+                                color: root.muted;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                        TouchArea { clicked => { root.close-requested(); } }
+                    }
+                }
+
+                // 查询词条：查询词 + 词头；所有状态均展示，便于确认当前选词。
+                Rectangle {
+                    height: 38px;
+                    border-radius: 10px;
+                    background: Theme.reader-bg(root.theme-index);
+                    border-width: 1px;
+                    border-color: root.border;
+                    Text {
+                        x: 10px;
+                        width: 52px;
+                        height: parent.height;
+                        text: "查询词";
+                        font-size: Theme.font-micro;
+                        color: root.muted;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        x: 60px;
+                        width: parent.width - 70px;
+                        height: parent.height;
+                        text: root.query;
+                        font-size: Theme.font-body;
+                        font-weight: 600;
+                        color: root.fg;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+
+                if root.status == "loading" : Text {
+                    text: "正在按启用顺序查询词典规则…";
+                    font-size: Theme.font-small;
+                    color: root.muted;
+                    wrap: word-wrap;
+                }
+
+                if root.status == "hit" : Rectangle {
+                    height: 28px;
+                    width: 52px;
+                    border-radius: 9px;
+                    background: root.chip;
+                    Text { text: "命中"; font-size: Theme.font-micro; font-weight: 600; color: root.accent; horizontal-alignment: center; vertical-alignment: center; }
+                }
+
+                if root.status == "hit" : Text {
+                    text: root.title-text;
+                    font-size: Theme.font-subtitle;
+                    font-weight: 700;
+                    color: root.fg;
+                    wrap: word-wrap;
+                }
+
+                if root.status == "hit" : Text {
+                    text: root.definition;
+                    font-size: Theme.font-body;
+                    color: root.fg;
+                    wrap: word-wrap;
+                }
+
+                if root.status == "hit" : Text {
+                    text: "规则：" + root.rule-name + "  ·  来源：" + root.source;
+                    font-size: Theme.font-caption;
+                    color: root.muted;
+                    wrap: word-wrap;
+                }
+
+                if root.status == "nomatch" : Text {
+                    text: "未找到释义";
+                    font-size: Theme.font-subtitle;
+                    font-weight: 700;
+                    color: root.fg;
+                }
+
+                if root.status == "nomatch" : Text {
+                    text: root.attempted-text;
+                    font-size: Theme.font-small;
+                    color: root.muted;
+                    wrap: word-wrap;
+                }
+
+                if root.status == "failed" : Rectangle {
+                    height: 28px;
+                    width: 68px;
+                    border-radius: 9px;
+                    background: root.danger-soft;
+                    Text { text: "规则失败"; font-size: Theme.font-micro; font-weight: 600; color: root.danger; horizontal-alignment: center; vertical-alignment: center; }
+                }
+
+                if root.status == "failed" : Text {
+                    text: "查词失败";
+                    font-size: Theme.font-subtitle;
+                    font-weight: 700;
+                    color: root.fg;
+                    wrap: word-wrap;
+                }
+
+                if root.status == "failed" : Text {
+                    text: root.error-text;
+                    font-size: Theme.font-small;
+                    color: root.muted;
+                    wrap: word-wrap;
+                }
+
+                if root.status == "no-rules" : Text {
+                    text: "未配置启用的词典规则";
+                    font-size: Theme.font-subtitle;
+                    font-weight: 700;
+                    color: root.fg;
+                    wrap: word-wrap;
+                }
+
+                if root.status == "no-rules" : Text {
+                    text: "请前往「书源与规则 → 规则管理 → 词典规则」新增并启用规则；此状态不是错误，不会打断当前阅读。";
+                    font-size: Theme.font-small;
+                    color: root.muted;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    height: 40px;
+                    spacing: 8px;
+                    if root.status == "failed" : retry-btn := FocusScope {
+                        width: 88px;
+                        height: 36px;
+                        focus-on-click: true;
+                        key-pressed(event) => {
+                            if (event.text == Key.Space || event.text == Key.Return) {
+                                root.retry-requested();
+                                accept
+                            } else {
+                                reject
+                            }
+                        }
+                        Rectangle {
+                            width: 100%;
+                            height: 100%;
+                            border-radius: 10px;
+                            background: root.accent;
+                            border-width: retry-btn.has-focus ? 2px : 0px;
+                            border-color: root.fg;
+                            Text { text: "重试"; font-size: Theme.font-small; font-weight: 600; color: root.panel; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+                        TouchArea { clicked => { root.retry-requested(); } }
+                    }
+                    Rectangle {
+                        height: 36px;
+                        horizontal-stretch: 1;
+                        background: transparent;
+                    }
+                    footer-close := FocusScope {
+                        width: 88px;
+                        height: 36px;
+                        focus-on-click: true;
+                        key-pressed(event) => {
+                            if (event.text == Key.Space || event.text == Key.Return) {
+                                root.close-requested();
+                                accept
+                            } else {
+                                reject
+                            }
+                        }
+                        Rectangle {
+                            width: 100%;
+                            height: 100%;
+                            border-radius: 10px;
+                            background: root.chip;
+                            border-width: footer-close.has-focus ? 1px : 0px;
+                            border-color: root.accent;
+                            Text { text: "关闭"; font-size: Theme.font-small; font-weight: 600; color: root.accent; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+                        TouchArea { clicked => { root.close-requested(); } }
+                    }
+                }
+
+                Rectangle {
+                    height: 1px;
+                    background: root.border;
+                }
+
+                HorizontalLayout {
+                    height: 18px;
+                    spacing: 8px;
+                    Text {
+                        text: "选中文本查词 · 不暂停阅读会话 · 不改页码/进度/书签/缓存";
+                        font-size: Theme.font-micro;
+                        color: root.muted;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: "Esc 关闭";
+                        font-size: Theme.font-micro;
+                        color: root.muted;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

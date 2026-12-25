@@ -13,7 +13,9 @@ use serde_json::Value;
 use xy_domain::{CancelToken, JsEvaluator, JsRequest, JsResponse, XyError};
 use xy_rule::Env;
 
-pub use js::{eval_js, eval_js_with_cancel, eval_js_with_limits, DEFAULT_TIMEOUT_MS, MEMORY_LIMIT_BYTES};
+pub use js::{
+    eval_js, eval_js_with_cancel, eval_js_with_limits, DEFAULT_TIMEOUT_MS, MEMORY_LIMIT_BYTES,
+};
 
 /// 规则引擎钩子实现：桥接 `xy-rule` 的 `@js:` 调用到本 crate。
 fn rule_js_hook(
@@ -22,8 +24,10 @@ fn rule_js_hook(
     result: Value,
     timeout_ms: u64,
 ) -> Result<Value, String> {
-    // js::eval_js 内部已按 env.js_lib 注入一次，这里不再重复拼接。
-    js::eval_js(env, script, result, timeout_ms)
+    // js::eval_js 内部已按 env.js_lib 注入一次，这里不再重复拼接；取消令牌由 StageContext 注入 Env。
+    let cancel = env.borrow().cancel.clone();
+    js::eval_js_with_cancel(env, script, result, timeout_ms, cancel)
+        .map_err(|e| format!("{}{}", xy_domain::JS_SCRIPT_ERROR_PREFIX, e))
 }
 
 /// 安装 `xy-rule` 的 JS 钩子（幂等）。
@@ -84,8 +88,16 @@ impl JsEvaluator for QuickJsEvaluator {
             }
         }
         let env = Rc::new(RefCell::new(env));
-        let timeout = if req.timeout_ms == 0 { DEFAULT_TIMEOUT_MS } else { req.timeout_ms };
-        let memory = if req.memory_limit_bytes == 0 { js::MEMORY_LIMIT_BYTES as u64 } else { req.memory_limit_bytes };
+        let timeout = if req.timeout_ms == 0 {
+            DEFAULT_TIMEOUT_MS
+        } else {
+            req.timeout_ms
+        };
+        let memory = if req.memory_limit_bytes == 0 {
+            js::MEMORY_LIMIT_BYTES as u64
+        } else {
+            req.memory_limit_bytes
+        };
         match js::eval_js_with_limits(
             &env,
             &req.script,
@@ -96,7 +108,11 @@ impl JsEvaluator for QuickJsEvaluator {
         ) {
             Ok(value) => {
                 let logs = env.borrow().logs.clone();
-                Ok(JsResponse { value, logs, elapsed_ms: start.elapsed().as_millis() as u64 })
+                Ok(JsResponse {
+                    value,
+                    logs,
+                    elapsed_ms: start.elapsed().as_millis() as u64,
+                })
             }
             Err(e) => {
                 if req.cancel.is_cancelled() {

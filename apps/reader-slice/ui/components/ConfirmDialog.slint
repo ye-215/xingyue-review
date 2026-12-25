@@ -1,0 +1,143 @@
+import { Theme } from "../theme.slint";
+
+component DialogButton inherits Rectangle {
+    in property <string> label: "";
+    in property <bool> danger: false;
+    in property <bool> primary: false;
+    callback clicked();
+
+    public function take-focus() {
+        focus-scope.focus();
+    }
+
+    height: 36px;
+    min-width: 96px;
+    border-radius: Theme.radius-sm;
+    border-width: 1px;
+    border-color: root.danger ? Theme.danger : root.primary ? Theme.accent : Theme.border;
+    background: root.danger
+        ? (touch.has-hover ? Theme.danger : Theme.danger-soft)
+        : root.primary
+        ? (touch.has-hover ? Theme.accent : Theme.accent)
+        : (touch.has-hover ? Theme.surface-soft : Theme.surface);
+    accessible-role: button;
+    accessible-label: root.label;
+
+    Text {
+        text: root.label;
+        color: root.danger
+            ? (touch.has-hover ? Theme.surface : Theme.danger)
+            : root.primary ? Theme.surface : Theme.ink;
+        font-size: Theme.font-body;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    focus-scope := FocusScope {
+        focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Space) {
+                root.clicked();
+                accept
+            } else {
+                reject
+            }
+        }
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+
+    if focus-scope.has-focus : Rectangle {
+        border-radius: Theme.radius-sm;
+        border-width: 2px;
+        border-color: Theme.accent;
+        background: transparent;
+    }
+}
+
+/// 全局统一确认框：危险操作使用 error 色，默认焦点落在取消（继续编辑/取消）。
+export component ConfirmDialog inherits Rectangle {
+    in property <bool> shown: false;
+    in property <string> title: "确认操作";
+    in property <string> message: "";
+    in property <string> confirm-label: "确认";
+    in property <string> cancel-label: "取消";
+    in property <bool> danger: true;
+
+    callback accept();
+    callback cancel();
+
+    visible: root.shown;
+    x: 0px;
+    y: 0px;
+    width: 100%;
+    height: 100%;
+
+    accessible-role: groupbox;
+    accessible-label: root.title + "。" + root.message;
+
+    TouchArea {
+        width: parent.width;
+        height: parent.height;
+        clicked => { root.cancel(); }
+    }
+
+    property <bool> focused-once: false;
+    changed visible => { if (root.shown) { root.focused-once = false; } }
+    Timer {
+        interval: 1ms;
+        running: root.shown && !root.focused-once;
+        triggered => {
+            cancel-button.take-focus();
+            root.focused-once = true;
+        }
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: Math.min(420px, parent.width - 48px);
+        height: body-layout.preferred-height + 40px;
+        border-radius: Theme.radius-md;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: root.danger ? Theme.danger : Theme.border;
+        drop-shadow-blur: 18px;
+        drop-shadow-color: Theme.shadow;
+
+        body-layout := VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            alignment: start;
+
+            Text {
+                text: root.title;
+                font-size: Theme.font-heading;
+                font-weight: 700;
+                color: root.danger ? Theme.danger : Theme.ink;
+            }
+            Text {
+                text: root.message;
+                font-size: Theme.font-body;
+                color: Theme.ink-secondary;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: Theme.space-sm;
+                cancel-button := DialogButton {
+                    label: root.cancel-label;
+                    clicked => { root.cancel(); }
+                }
+                DialogButton {
+                    label: root.confirm-label;
+                    danger: root.danger;
+                    clicked => { root.accept(); }
+                }
+            }
+        }
+    }
+}

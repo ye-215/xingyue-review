@@ -1,0 +1,388 @@
+# XY-ARCH-008：多平台 UI 架构规范 v1.0
+
+| 项目 | 内容 |
+|---|---|
+| 编号 | XY-ARCH-008 |
+| 版本 | v1.0 |
+| 日期 | 2026-12-24 |
+| 状态 | 现行；新基线 UI 架构依据 |
+| 适用范围 | 新基线 `apps/reader-slice` 及后续 `apps/<platform>` UI 壳；不涉及旧 `apps/android`、旧 `xy-*` |
+| 上位依据 | `XY-ARCH-004 v1.0`（多平台分档）、`XY-ARCH-005 v1.2`（边界）、`XY-ARCH-007 v1.2`（目录）、`XY-DESIGN-003 v0.4`（MD3 界面）、`XY-DESIGN-004 v1.2`（主路径） |
+| 配套文档 | `XY-DESIGN-005 v1.0`（桌面自适应/W1）、`XY-DESIGN-006 v1.0`（纸墨阅读界面设计，阅读页视觉与交互依据）、`XY-SPEC-003 v1.4`（UI 契约）、`XY-SPEC-007 v2.1`（数据）、`XY-PLAN-006 v1.0`（切片/R-2） |
+
+---
+
+## 0. 决策摘要
+
+新基线采用：
+
+> **共享无头应用核心 + 平台薄表现适配层 + 每端独立声明式 UI 壳；状态单向流动，页面、路由、布局和视觉框架归平台，业务状态与业务契约归共享层。**
+
+固定原则：
+
+1. **共享核心**：`xy-reader-core|data|platform|feature|host` 不依赖任何 UI 框架、窗口系统、控件类型或布局尺寸类型；
+2. **UI 壳独立**：`apps/reader-slice` 使用 Slint；未来新平台建 `apps/<platform>`，共享 `xy-reader-host`，不共享页面实现；
+3. **UI 与业务分离**：页面只读 UiState / Slint Model，只发 callback / Intent；业务状态由共享 Feature 持有，UI 不复制业务状态机；
+4. **单向数据流**：状态向下、事件向上；页面不直接写数据库、HTTP、文件，不访问 Host 裸 store；
+5. **显式路由**：由平台 App Shell 管理 Route、返回栈、浮层栈；禁止用一堆页面布尔值表示整棵页面树；
+6. **自适应布局**：按窗口宽度类别切换导航与面板数量，不按设备类型硬编码；阅读页保持沉浸式单栏；
+7. **简单页面轻量档**：设置、关于、一次性导入等不强制完整 State/Intent/Effect 模板；
+8. **目标与现状分开**：`XY-DESIGN-003 v0.4` 的 28 个全屏页面是目标页面地图，未落地切片不以死入口形式提前暴露。
+
+冲突处理：与 `XY-ARCH-004/005` 冲突时以上位架构为准；目录细节以 `XY-ARCH-007 v1.2` 为准；接口契约以 `XY-SPEC-003 v1.4` 为准。
+
+---
+
+## 1. 分层与依赖方向
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ 平台 UI 壳：apps/reader-slice（当前） / apps/<platform>       │
+│                                                              │
+│  View 层：*.slint 页面与组件、主题、外框                      │
+│       ▲  UiState / Model             │ callback / Intent      │
+│       │                              ▼                       │
+│  平台表现适配层                                                │
+│  App Shell / RouteHost / Navigation / Layout / Bindings      │
+│  只做快照映射、瞬时 UI 状态、路由/浮层/布局、平台交互           │
+└──────────────────────────────┬───────────────────────────────┘
+                               │ UI 无关的业务快照、命令、业务错误、可选路由描述
+┌──────────────────────────────▼───────────────────────────────┐
+│ 共享 Feature 层：xy-reader-feature                             │
+│ 业务状态机、读模型、业务校验、业务错误、命令编排                 │
+└──────────────────────────────┬───────────────────────────────┘
+                               ▼
+                    xy-reader-host 装配层
+                               ▼
+              Core / Data / Platform（无 UI 类型）
+```
+
+允许的依赖方向：
+
+```text
+ui/*.slint  →  platform bindings/shell（仅回调/属性/模型）
+bindings/shell → xy-reader-host / xy-reader-feature
+xy-reader-feature → xy-reader-core（端口/模型/用例）
+xy-reader-data / xy-reader-platform → xy-reader-core 端口
+```
+
+禁止：
+
+- `.slint` / 页面 / View 直接 import 或调用 SQLite、HTTP、文件系统、Repository；
+- `xy-reader-core|data|platform` 出现 Slint、窗口、控件、`LayoutClass`、Toast 等 UI 类型；
+- Feature 之间直接互引状态或页面；
+- Host 暴露裸 store 给 UI；
+- 平台 Binder 复制共享 Feature 的业务状态机。
+
+---
+
+## 2. 契约归属：共享什么、平台自己管什么
+
+| 契约/状态 | 归属 | 说明 |
+|---|---|---|
+| 业务快照 `XxxState` / 读模型 | `xy-reader-feature` | 如书架、搜索、阅读、订阅、规则、维护状态；只读快照，不含 UI 类型 |
+| 业务命令与结构化错误 | `xy-reader-feature` / `xy-reader-host` | 由页面 Binder 调用；错误码在平台层映射为文案 |
+| 可选 `RouteDescriptor` / 语义路由目标 | 共享 Feature / Host 边界 | 只表达“去哪个业务目标”，不包含窗口、栈、控件；接口定义见 `XY-SPEC-003 v1.4 §2.13` |
+| `Route` / 返回栈 / 当前页面 | 平台 App Shell | 平台决定页面容器与返回手势 |
+| `Overlay` / 浮层栈 / Snackbar / Dialog | 平台 App Shell / 表现层 | 由平台组件实现；不进入 Core |
+| `LayoutClass` / 窗口尺寸类别 | 平台 Shell | 由窗口宽度计算；不得进入共享 Feature |
+| `Theme` / Design Tokens | 平台 UI 层 | 共享设计规范，不共享控件实现 |
+| `PageUiState` / Slint Model | 平台 Binder / StateHolder | 将业务快照映射为页面模型；可含格式化文案 |
+| 瞬时 UI 状态 | 页面组件 / 平台 StateHolder | 菜单展开、输入焦点、滚动位置、动画进度、选中项等 |
+
+> 业务状态只存在一处；页面不自行推导业务状态。平台表现层可以缓存“显示用投影”，但不得成为业务事实源。
+
+---
+
+## 3. 页面与状态建模
+
+### 3.1 页面单元
+
+每个业务页面是一个独立页面单元，文件与目录名为业务域，不按 VS 编号命名：
+
+```text
+page/
+  Screen（*.slint 或平台页面组件）
+  Binder / StateHolder（Rust / Kotlin / Swift）
+  PageUiState（页面显示状态）
+  私有 components
+```
+
+规则：
+
+- Screen 只渲染 `PageUiState`，只发出用户意图；
+- Binder 负责“Feature 快照 → PageUiState / Model”和“用户意图 → Host/Feature 命令”；
+- 复杂页面可将 UI 逻辑放入页面级 StateHolder；简单页面允许轻量结构；
+- 同一 Feature 的状态命名统一为 `XxxState` 或 `XxxUiState`，按 `XY-ENG-001` 执行；
+- 单向数据流：
+
+```text
+Screen 事件 → Intent → Binder/StateHolder → Host/Feature 命令
+      ↑                                            │
+      └──────── PageUiState / Model ← Snapshot ────┘
+```
+
+### 3.2 轻量档
+
+满足以下条件可使用轻量结构：单平台、单页面、无跨 Feature 复用、不涉及兼容规则/数据迁移/共享模型。仍须遵守“不直接访问数据、不破坏依赖方向、不把平台类型带进核心”。
+
+---
+
+## 4. 导航与路由
+
+### 4.1 路由责任
+
+- **平台 App Shell** 拥有 Route、返回栈、顶层导航与浮层栈；
+- **共享 Feature** 如产生跳转，只返回语义路由描述（`RouteDescriptor`），不直接操作其他 Feature 或平台页面；
+- **跨 Feature 流程** 由 App Shell Coordinator 或 Core UseCase 协调；
+- 页面组件不得直接 import 其他页面组件。
+
+### 4.2 顶层导航
+
+遵循 `XY-DESIGN-003 v0.4` 的 5 个主页面：
+
+```text
+书架 / 发现 / 订阅 / 首页 / 我的
+```
+
+- 首页可被设置在底栏隐藏；隐藏后变 4 项，当前在首页时回退书架；
+- 阅读页隐藏主导航，保持沉浸式全屏；
+- Windows/桌面可使用 Navigation Rail / 侧栏承载同一组顶层目的地，不另起信息架构；
+- `TopDestination` 编号固定为 `Shelf=0、Discover=1、Subscriptions=2、Home=3、Settings=4`；VS-16 起代码 1 由临时 `Search` 替换为 `Discover`（标签「发现」/图标「探」），`Route::Discover`、`Route::ExploreBooks`、`Route::Search` 及含发现来源的 `BookDetail` 均归属 `Discover`。
+
+### 4.3 页面 ID 与路由映射
+
+路由表必须能映射 `XY-DESIGN-003 v0.4` 的页面 ID：
+
+- 主页面：P1 书架、P2 发现、P3 订阅、P4 首页、P5 我的；
+- 二级页：S1–S20（含 S18 标签规则、S19 阅读设置、S20 高级等）；
+- 三级页：S21–S24；
+- 浮层：M1–M13。
+
+要求：
+
+1. 每个 Route 记录 `页面 ID + 切片状态（已实现/待实现/规划）`；
+2. 已落地切片可用；未落地切片不得暴露可点击但无实现的死入口；`P2 发现`/`S2 分类书单` 已由 VS-16 落地（code 13/14），`S10 分组管理` 已由 VS-17 落地（`Route::BookGroups`，code 15，归属 `Shelf`）；
+3. 二级/三级返回目标遵循 `XY-DESIGN-003 §2.4`；
+4. 若将多个文档页面合并为一个 Route 变体（例如规则页），必须在 `XY-ARCH-008` 附表中登记映射与返回栈语义，避免与文档偏离；
+5. 浮层打开时返回键只关闭浮层；阅读页先关工具栏，再按「再按一次返回书架」规则处理。
+
+### 4.4 桌面返回/历史
+
+桌面端支持 `Esc` 关闭当前浮层、`Alt+Left/Right`（或平台约定快捷键）历史后退/前进；实现属于平台 Shell，不写在业务 Feature 中。
+
+---
+
+## 5. Slint 壳实现规范（当前平台）
+
+### 5.1 组件层级
+
+```text
+AppWindow（ui/app.slint）
+  只做窗口、RouteHost、全局 Theme、全局浮层/Snackbar
+    ├── Theme global（ui/theme.slint）
+    ├── Shell 区域（TopBar / Navigation / OverlayHost）
+    ├── pages/<Page>.slint
+    └── components/*.slint
+```
+
+- `app.slint` 只做根壳与路由装配，不再追加业务页面；
+- 页面和可复用组件分别放 `ui/pages/`、`ui/components/`；
+- 设计 token 放 `ui/theme.slint`（在 `XY-ARCH-007 v1.2` 登记后执行）；VS-19 起 `Theme` 为可注入全局：`theme-dark: bool` 与 `font-scale: float`（in-out），浅/深语义色与 `font-*` 字号统一由它提供；除 `theme.slint` 外页面/组件不得硬编码 `#hex` 颜色或 `font-size: Npx` 字面量（`tools/ui_gate.py` 规则 6 阻断）；
+- 根到全局的主题传递以 Slint 1.19.1 实测方式实现：`app.slint` 根暴露 `theme-dark`/`font-scale`，用 `changed theme-dark => { Theme.theme-dark = root.theme-dark; }` 与 `changed font-scale => ...` 赋值（直接写全局绑定会 Parse error）；Binder 只投影 `AppearanceFeature` 的 `effective_dark` 与 `font_scale`；
+- 阅读页 `ReaderPage` 正文/阅读主题仍仅由 `ReaderSettings` 的 `theme_index/page-font-size` 投影，不绑定 `Theme.theme-dark` / `Theme.font-scale`；应用主题/全局缩放只影响 UI 壳层与字号 token；
+- 不提前创建业务无关 `uikit` 大目录；共享组件确有复用后再放 `components/`。
+
+### 5.2 Slint ↔ Rust 边界
+
+- Slint 的属性/模型只从 Rust 向下注入；用户操作通过 callback 向上发出；
+- callback 捕获窗口 `Weak` 句柄，禁止强引用循环；
+- 长耗时任务（抓取、解析、导入、备份等）不在 UI 线程直接执行，完成后通过事件循环切回 UI 线程更新属性；
+- 列表模型与页面模型由 Binder 更新；避免无意义全量重建；
+- `.slint` 文件不写业务规则、条件分支业务判断、数据访问或平台服务调用；
+- `bindings/<feature>.rs` 只做绑定和投影，不新增业务状态机。
+
+### 5.3 UI 线程与生命周期
+
+- Slint 窗口与组件在事件循环线程创建和更新；
+- 窗口关闭 / 切后台沿用 Host 的 `on_app_background` / `finish_session` 语义；
+- 页面切换只改变路由状态，不重复创建业务 Feature；
+- 退出/恢复由平台 Shell 处理，业务状态从 Host/Feature 读取。
+
+---
+
+## 6. 自适应布局
+
+### 6.1 窗口尺寸类别
+
+按 `XY-DESIGN-005 v1.0` 与 M3 断点，以窗口宽度计算：
+
+| 类别 | 宽度 | 主导航 | 面板 |
+|---|---|---|---|
+| Compact | `< 600dp` | 底部导航栏 | 1 |
+| Medium | `600–839dp` | Navigation Rail（Collapsed） | 1（低密度可 2） |
+| Expanded | `840–1199dp` | Navigation Rail / 侧栏 | 推荐 2 |
+| Large | `1200–1599dp` | 展开 Rail / 侧栏 | 2 |
+| Extra-large | `≥ 1600dp` | 展开 Rail / 侧栏 | 1–3 |
+
+- 断点判定在平台 Shell（`layout.rs` 或对应平台实现），不进入共享 Feature；
+- 页面根据 `LayoutClass` 调整布局，不直接写死 420×760；
+- 阅读页在任何宽度下保持沉浸式单栏，仅限制正文最大阅读宽度。
+
+### 6.2 页面适配
+
+- 列表-详情类页面（搜索/详情、订阅/文章、书源/详情、规则/编辑）在 Expanded 及以上支持双栏；
+- 单页聚焦场景（书架、首页、我的）优先保持单内容区，宽屏增加列数/留白；
+- 旋转、缩放窗口、多窗口模式切换时保留当前路由、选中项和阅读位置，不重置业务状态；
+- 不因为宽屏而改变 `XY-DESIGN-003` 的信息架构和页面语义。
+
+### 6.3 平台交互差异
+
+- Windows/桌面：鼠标 hover、右键菜单、键盘快捷键、窗口菜单、文件选择器、多窗口、托盘按平台规范实现；
+- 移动端：触摸手势、安全区、系统返回、软键盘、系统深浅色按平台规范实现；
+- 平台差异放在 `Platform` / App Shell；业务 Feature 不写平台分支。
+
+---
+
+## 7. 阅读器平台岛
+
+- 共享：章节内容、阅读位置/锚点、分页/渲染状态模型、进度保存语义；
+- 平台私有：手势、翻页动画、字体排版细节、视图渲染、TTS/系统朗读；
+- 接入只通过窄契约（`ReaderHost` / `RenderSessionPort` 或等价接口）；
+- 阅读页路由属于平台 Shell，但阅读业务状态归共享 Feature；不要把排版/渲染控件类型带入 Core。
+
+---
+
+## 8. 多平台 UI 壳
+
+- 每个平台新建 `apps/<platform>` 时：
+  - 共享 `xy-reader-host` 与 UI 无关契约；
+  - 页面、导航容器、设计 token 实现、平台服务使用该平台原生/适配技术；
+  - 不复制业务规则、不复制数据库/网络访问、不绕过 Feature；
+- 平台壳可以共享设计规范（颜色角色、字号、间距、页面清单），但不共享页面代码和控件；
+- 平台能力缺失必须在能力矩阵中显式降级，不能在 Feature 中到处写平台判断；
+- 当前新基线以 `apps/reader-slice` 为唯一现行 UI 壳，其他平台壳在立项时按本文建目录。
+
+---
+
+## 9. 命名与目录
+
+遵循 `XY-ENG-001` 与 `XY-ARCH-007 v1.2`：
+
+- 页面目录按业务域命名，不按 VS 编号建生产目录；
+- Rust 文件 `snake_case`，类型 `PascalCase`，Slint 组件 `PascalCase`，页面文件与组件文件按 `XY-ARCH-007 §2.6`；
+- UI 层目录：
+
+```text
+apps/reader-slice/
+  src/
+    main.rs
+    app_state.rs
+    navigation.rs
+    layout.rs
+    shell/
+    bindings/
+    fixtures/
+  ui/
+    app.slint
+    theme.slint
+    pages/
+    components/
+```
+
+- 不在 `pages/` 或 `components/` 中反向引用 `shell/` 或业务 Feature 实现；依赖由 Binder/Shell 注入。
+
+---
+
+## 10. 文档与治理
+
+1. 新增 UI 共享契约（如 `RouteDescriptor`、UI 无关快照结构）必须先更新 `XY-SPEC-003`；
+2. 新增 UI 目录或文件类型必须先更新 `XY-ARCH-007`；不得先写代码后追认；
+3. 新增跨平台 UI 行为、断点、窗口规范先更新 `XY-DESIGN-005` 或对应平台设计文档；
+4. 页面主路径、能力优先级变更先更新 `XY-DESIGN-004` 与 `XY-PLAN-006`；
+5. 架构例外必须按 `XY-ARCH-004` 记录 ADR（范围、原因、退出条件）；
+6. 评审门禁：
+   - UI 是否直接访问 store/Repository/HTTP/文件；
+   - 是否复制共享 Feature 业务状态；
+   - 是否用布尔值堆叠替代路由；
+   - 页面组件是否跨页面直接引用；
+   - 是否把平台类型带入共享层；
+   - 新目录/新接口是否有对应文档依据。
+
+---
+
+## 11. 落地顺序（R-2 对齐）
+
+**存量事实与迁移原则（2026-12-24 检查）**：当前 `apps/reader-slice` 是 VS-01～VS-15 功能验证阶段的开发壳（固定 `420×760`、`main.rs` 集中 89 个回调、`app.slint` 用页面布尔值切换、页面为线性表单式界面），与本文及 `XY-DESIGN-005/006` 的目标 UI 存在整体差距。R-2 迁移必须**同时按当前文档重做壳、页面视觉与交互**，只复用共享 Feature/Host 业务逻辑、命令语义与 Binder 投影方式；不得把旧 `app.slint` 的页面块原样平移。当前拆分基线、页面映射与批次以 `XY-IMPL-020` 为准。
+
+按切片推进，不做一次性大重写：
+
+1. 定义 `Route` / `LayoutClass` / 页面 Binder 模型与 UI 契约（按 `XY-SPEC-003 v1.4 §2.13`）；
+2. 搭 Shell：`navigation.rs`、`layout.rs`、`shell/`、`theme.slint`、`app.slint` RouteHost；
+3. 选书架页打通垂直切片：`BookshelfPage.slint` + `bindings/bookshelf.rs`，按新规范重做页面并验证快照 → Model → callback → 命令闭环；
+4. 迁移阅读页并验证生命周期/关闭保存/沉浸式路由；阅读页视觉与交互按 `XY-DESIGN-006 v1.0` 纸墨阅读界面整体重做，共享 Feature 暂缺的换源校验、分组筛选、离线缓存统计与日志等能力先登记缺口，不在 UI 假造成功；
+5. 按 `XY-IMPL-020` 的批次迁移搜索、详情、书源、导入、订阅、首页、书签、规则、维护，并同步按当前设计规范重做页面；
+6. 路由稳定后接入 `XY-DESIGN-005` 自适应 Rail/双栏；
+7. 每完成一步跑 `cargo fmt`、测试与 UI 构建，并更新实现记录。
+
+---
+
+## 11.1 Route 与页面 ID 映射登记表（W1-R2-01，2026-12-25）
+
+> 本表是 `apps/reader-slice/src/navigation.rs` 的 `Route::page_id()` 与 `XY-DESIGN-003` 页面地图的唯一对照依据；页面新增/合并/临时替代必须同步此表与 `navigation.rs` 单测。
+
+| Route | code | 页面 ID | 说明 |
+|---|---:|---|---|
+| `Shelf` | 0 | `P1` | 书架主页面 |
+| `Reader` | 1 | `S4` | 纸墨阅读页（含浮层 OverlayStack） |
+| `Search` | 2 | `S1` | 搜索 |
+| `BookDetail` | 3 | `S3` | 书籍详情（可在 Expanded+ 作为 Search 右栏，路由值由 Binder 归一化） |
+| `Source` | 4 | `S5 + S6` | 书源管理 + 书源详情（列表+编辑合并路由） |
+| `SubscriptionSources` | 5 | `P3` | 订阅主页/源列表；`layout_class < 2` 仅渲染全宽源列表，`>= 2` 为源+文章/阅读双栏 |
+| `SubscriptionArticles` | 6 | `S7` | 订阅文章列表（Medium 及以下独立页；Expanded+ 归一为路由 5 + `sub_has_articles`） |
+| `SubscriptionReader` | 7 | `S8` | 订阅文章阅读（Medium 及以下独立页；Expanded+ 归一为路由 5 + `sub_has_reader`） |
+| `Home` | 8 | `P4` | 首页 |
+| `Bookmarks` | 9 | `M10（临时独立页）` | 页面地图 M10 为书签/笔记浮层；当前为独立页，后续按 M10 归并且保留独立页兼容入口 |
+| `Rules` | 10 | `S11/S12/S13 + S22（编辑）` | 三 tab 规则列表+编辑；S18 标签规则未实现，不声称覆盖 |
+| `Maintenance` | 11 | 无页面地图 ID（E2 临时页） | 显示名「设置与维护」，代码模块名保留 `Maintenance`；P5/S15/S20 落地后拆分或替换 |
+| `Import` | 12 | 无直接页面地图 ID（临时独立页） | 本地导入/添加 URL，仅参考 M5/M6 交互；不是 S13 字典规则 |
+| `Discover` | 13 | `P2` | 发现页；Compact/Medium 单栏手风琴，Expanded+ 左来源栏+右分类内容双栏（VS-16） |
+| `ExploreBooks` | 14 | `S2` | 分类书单；返回 Discover 保留展开/筛选；详情来源为 `DetailOrigin::Discover`（VS-16） |
+| `BookGroups` | 15 | `S10` | 书架分组管理二级页；归属 `Shelf` 目的地，返回栈 `[Shelf, BookGroups]`；删除当前分组/失效分组回退「全部」；`window-state.conf` 增 `shelf_group_code` 支持恢复分组筛选（VS-17） |
+
+**顶层导航映射**：`0 书架（P1）`、`1 发现（P2，VS-16 起替代临时 Search）`、`2 订阅（P3）`、`3 首页（P4）`、`4 设置与维护（E2 临时页，P5 我的未落地时的临时替代，P5 落地后替换）`。导航高亮由 `RouteStack::active_destination()` 计算并投影到 `active-destination`，`.slint` 不再手算高亮；`Route::Source` 归属 `设置与维护`，首页来源详情归属首页，搜索/分类书单/发现来源详情归属发现（`DetailOrigin::Discover`）。
+
+> **VS-18 维护页补充（2026-12-25）**：缓存查看与分类清理并入既有 `Maintenance`(11) 页的「缓存概览」区块，不新增 Route/页面 ID；`MaintenanceUi` 在既有页面模型 global 内由 7 属性/8 回调扩为 **12 属性/11 回调**（新增概览/明细/消息/空态与刷新、清理回调），根窗口仍为 6 壳属性/6 壳回调，`app.slint` 623→630 行（上限 760）；`MaintenancePage.slint` 负责概览、分 kind 明细（`Other` 仅展示）、二次确认后的反馈与空/错/成功态，业务状态与命令仍归 `MaintenanceFeature`（详见 `XY-IMPL-023`）。
+
+> **VS-19 应用外观补充（2026-12-25）**：应用外观基础设置仍并入既有 `Maintenance`(11) 页顶部「应用外观」区块，**不新增 Route/页面 ID**；`MaintenanceUi` 由 12 属性/11 回调扩为 **18 属性/15 回调**（新增 `appearance` 主题/缩放/封面/密度/错误/实际明暗 6 属性与 4 回调），根窗口新增 `theme-dark`/`font-scale` 两个注入属性（6→8 壳属性，壳回调仍 6 个），`app.slint` 630→**648 行**（上限 760）；`ShelfUi` 新增 `shelf-show-covers`/`shelf-density`，`ShelfBookItem` 新增 `cover-url` 与 `cover-image: image`（Slint `Image.source` 只接受 `image` 类型；远程封面不抓取、显示纸墨占位）；`Theme` 全局改为浅/深动态 token + `font-*` 缩放 token，`ReaderPage` 正文保持 `ReaderSettings` 独立；`tools/ui_gate.py` 新增规则 6（除 `theme.slint` 外禁止硬编码颜色与字号字面量），运行 `app.slint=648 行；errors=0 warnings=0`；实测与边界见 `XY-IMPL-024`。
+
+> **VS-20 首页补充（2026-12-25）**：首页补缺在既有 `Home`(8/P4) 页落地，**不新增 Route/页面 ID/global**；`HomeUi` 由 6 属性/7 回调扩为 **13 属性/12 回调**（新增 `home-stale`、`home-today`、`home-goal-summary`、`home-goal-progress`、`home-goal-editing`、`home-goal-input-minutes/words` 与 `open-home-goal-editor/cancel-home-goal-editor/save-home-goal/clear-home-goal/open-home-discover`），`HomePage.slint` 增至 **427 行**（今日目标卡片、内联目标表单、最近阅读空态「去发现」、stale 错误条），`page_ui.slint` 383 行，`app.slint` 648→**660 行**（上限 760，仅首页属性/回调接线）；打开首页/刷新先经 Host `ensure_local_date_summaries()` 校验本地日期偏移标记，打开最近阅读失败停留首页并显示错误（`open_reading_inner` 仅 `Ready` 后切换路由）；页面全部使用 `Theme.*` token，`ui_gate` 通过 `app.slint=660 行；errors=0 warnings=0`；实测与边界见 `XY-IMPL-025`。
+
+> **VS-21 词典查词补充（2026-12-25）**：选词查词在既有 `Reader` 页内以 `Overlay::ReaderDictionary`（`dismiss_priority=7`，位于 Settings=6 与 More=8 之间）呈现，**不新增 Route/页面 ID/global**；阅读正文由新组件 `ui/components/ReaderText.slint` 按字符单元格渲染（新增 `ReaderCharCell`，`ReaderTextLayout` 纯 Rust 布局计算命中/选区/包围盒），新增 `ui/components/ReaderDictionarySheet.slint`（`idle/loading/hit/nomatch/no-rules/failed` 六态，宽屏底部居中 `min(720,width-64)`、641–760 窄布局 `width-24` 并显示顶部拖动条、底距 16/12/0px）；`ReaderUi` 由 43 属性/33 回调扩为 **62 属性/40 回调**（新增 `reader-cells`、选区 `active/start/end/text/rect-x/y/w/h`、`reader-dictionary-open`、词典查询词/状态/标题/释义/规则名/来源/错误/已尝试文案与 7 个回调），`page_ui.slint` 409 行、`ReaderPage.slint` 757 行、`app.slint` 660→**686 行**（上限 760）；`theme.slint` 新增 `reader-selection-bg`/`reader-bar-bg`/`reader-bar-fg` 三个主题 token，全部页面经 `Theme.*` 取色；查词状态归 `DictionaryFeature`（`DictionaryState { query, result, error, status }`），Binder 只做投影与把 `RuleFailed` 映射为可读错误；打开词典浮层/取消选区/离开阅读均按既有 `OverlayStack` 与 `reader_back` 顺序处理；`ui_gate` 通过 `app.slint=686 行；errors=0 warnings=0`；实测与已知边界见 `XY-IMPL-026`。
+
+**跨断点归一化**：`RouteLayoutState` + `reconcile_layout_route(state, layout_class)` 为唯一跨断点规则；Binder 只按归一化后的 `search_detail` / `sub_has_*` / `detail_origin` 投影，不各自判断断点。规则与测试见 `navigation.rs` 单测与 `XY-AUDIT-002 §4.2 R1-01`。
+
+---
+
+## 12. 非目标
+
+- 不要求所有平台使用同一 UI 框架或共享 Slint 页面；
+- 不把 UI 布局、动画、控件类型塞入 Core/Data/Platform；
+- 不为了架构拆分中断业务切片推进；
+- 不把旧 `apps/android` / 旧 `xy-*` 结构作为新基线约束；
+- 不提前实现未立项平台壳。
+
+---
+
+## 13. 变更记录
+
+| 版本 | 日期 | 说明 |
+|---|---|---|
+| v1.0 | 2026-12-24 | 首次发布：定义新基线多平台 UI 架构、契约归属、路由/状态/Shell/Binder、自适应与 Slint 落地规则；配套 `XY-ARCH-007 v1.2`、`XY-DESIGN-005 v1.0`、`XY-SPEC-003 v1.4` |
+| v1.0（补充） | 2026-12-25 | 新增 §11.1 Route 与页面 ID 映射登记表、顶层导航临时替代与跨断点归一化说明（W1-R2-01） |
+| v1.0（补充） | 2026-12-25 | VS-16 落地同步：§4.3 标记 P2/S2 已落地；§11.1 登记 `Discover`(13)/`ExploreBooks`(14)、顶层导航第 2 项改为「发现」、`DetailOrigin::Discover` 与 `active_destination` 归属 |
+| v1.0（补充） | 2026-12-25 | VS-17 落地同步：§4.3 标记 `S10` 分组管理已落地；§11.1 登记 `BookGroups`(15,S10)、`Shelf` 归属与返回栈、`shelf_group_code` 恢复；`R2-02` 拆分为 9 个页面模型 global（`app.slint` 623 行，上限 760） |
+| v1.0（补充） | 2026-12-25 | VS-18 落地同步：§11.1 注记维护页(11)新增缓存概览/分 kind 明细/分类与全量清理，不新增 Route；`MaintenanceUi` 12 属性/11 回调，根壳仍 6/6，`app.slint` 630 行（上限 760） |
+| v1.0（补充） | 2026-12-25 | VS-19 落地同步：§5.1 补主题运行时（`Theme` 可注入 `theme-dark`/`font-scale`、根 `changed` 赋值、页面禁硬编码颜色/字号、阅读正文独立）；§11.1 注记维护页(11)新增「应用外观」区块不新增 Route，`MaintenanceUi` 18 属性/15 回调、根壳 8 属性/6 回调、`ShelfUi` 新增封面/密度属性、`app.slint` 648 行（上限 760）与 `ui_gate` 规则 6 |
+| v1.0（补充） | 2026-12-25 | VS-20 落地同步：§11.1 注记首页(8/P4)新增今日目标卡片/进度/内联表单/空态去发现/stale 提示，不新增 Route/global；`HomeUi` 13 属性/12 回调、`HomePage` 427 行、`app.slint` 660 行（上限 760）、`ui_gate` 通过；打开最近阅读失败停留首页；实测与边界见 `XY-IMPL-025` |
+| v1.0（补充） | 2026-12-25 | VS-21 落地同步：§11.1 注记阅读页(3/S4)以 `Overlay::ReaderDictionary`(priority 7) 提供长按选词+操作条「复制｜查词」与词典六态浮层，不新增 Route/global；新增 `ReaderText`/`ReaderDictionarySheet` 组件与 `ReaderCharCell`，`ReaderUi` 62 属性/40 回调、`app.slint` 686 行（上限 760）；`theme` 新增选区/操作条 token；实测与边界见 `XY-IMPL-026` |

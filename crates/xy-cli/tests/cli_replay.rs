@@ -40,7 +40,11 @@ fn cli_chain_runs_five_links_offline() {
             {"url": "https://replay.example/chapter/1", "file": "chapter.html"}
         ]
     });
-    fs::write(dir.path().join("replay.json"), serde_json::to_string(&manifest).unwrap()).unwrap();
+    fs::write(
+        dir.path().join("replay.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
     let source = serde_json::json!({
         "bookSourceUrl": "https://replay.example",
         "bookSourceName": "回放测试源",
@@ -51,7 +55,11 @@ fn cli_chain_runs_five_links_offline() {
         "ruleToc": {"chapterList":"class.ch","chapterName":"tag.a@text","chapterUrl":"tag.a@href"},
         "ruleContent": {"content":"class.content@html","title":"class.ctitle@text","replaceRegex":"##广告##"}
     });
-    fs::write(dir.path().join("source.json"), serde_json::to_string(&source).unwrap()).unwrap();
+    fs::write(
+        dir.path().join("source.json"),
+        serde_json::to_string(&source).unwrap(),
+    )
+    .unwrap();
 
     let output = Command::new(env!("CARGO_BIN_EXE_xy-cli"))
         .args([
@@ -67,15 +75,28 @@ fn cli_chain_runs_five_links_offline() {
         .unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "exit={:?}\nstdout={stdout}\nstderr={stderr}", output.status.code());
+    assert!(
+        output.status.success(),
+        "exit={:?}\nstdout={stdout}\nstderr={stderr}",
+        output.status.code()
+    );
     let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert_eq!(v["ok"], true, "report={stdout}");
     for stage in ["search", "explore", "detail", "toc", "content"] {
-        assert_eq!(v["stages"][stage]["ok"], true, "stage {stage} failed: {stdout}");
+        assert_eq!(
+            v["stages"][stage]["ok"], true,
+            "stage {stage} failed: {stdout}"
+        );
     }
     let content = v["stages"]["content"]["data"]["content"].as_str().unwrap();
     assert!(content.contains("山雨欲来风满楼"));
     assert!(!content.contains("广告"), "replaceRegex 应净化正文");
     assert_eq!(v["stages"]["content"]["data"]["title"], "第一章 开始");
-    assert_eq!(v["stages"]["toc"]["data"]["chapters"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        v["stages"]["toc"]["data"]["chapters"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
 }

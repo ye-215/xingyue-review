@@ -158,7 +158,10 @@ pub struct Anchor {
 
 impl Anchor {
     pub fn new(chapter_idx: usize, char_offset: usize) -> Self {
-        Self { chapter_idx, char_offset }
+        Self {
+            chapter_idx,
+            char_offset,
+        }
     }
 
     /// 将偏移夹到 `[0, chapter_chars]`。
@@ -260,8 +263,12 @@ pub fn recover_offset(text: &str, excerpt: &str, hint: usize, window: usize) -> 
     if needle.len() > chars.len() {
         return None;
     }
-    let lo = hint.saturating_sub(window).min(chars.len().saturating_sub(needle.len()));
-    let hi = hint.saturating_add(window).min(chars.len().saturating_sub(needle.len()));
+    let lo = hint
+        .saturating_sub(window)
+        .min(chars.len().saturating_sub(needle.len()));
+    let hi = hint
+        .saturating_add(window)
+        .min(chars.len().saturating_sub(needle.len()));
     for start in lo..=hi {
         if chars[start..start + needle.len()] == needle[..] {
             return Some(start);

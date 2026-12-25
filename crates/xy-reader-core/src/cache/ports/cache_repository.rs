@@ -1,0 +1,10 @@
+use crate::cache::{CacheClearResult, CacheKind, CacheOverview};
+use crate::ReadingError;
+
+/// 内容缓存统计与清理入口；只操作 `content_cache_entries` 与缓存 Blob，不触碰用户表或 `cache_entries`。
+pub trait CacheRepository: Send + Sync {
+    fn overview(&self) -> Result<CacheOverview, ReadingError>;
+
+    /// `None` 清全部；`Some(Other)` 不支持单独清理，返回 `InvalidInput`。
+    fn clear(&self, kind: Option<CacheKind>) -> Result<CacheClearResult, ReadingError>;
+}

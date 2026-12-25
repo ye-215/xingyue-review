@@ -26,7 +26,11 @@ impl CancelToken {
     }
     pub fn is_cancelled(&self) -> bool {
         self.flag.load(Ordering::SeqCst)
-            || self.parent_flag.as_ref().map(|p| p.load(Ordering::SeqCst)).unwrap_or(false)
+            || self
+                .parent_flag
+                .as_ref()
+                .map(|p| p.load(Ordering::SeqCst))
+                .unwrap_or(false)
     }
     /// 生成子令牌：父令牌取消时自动生效；子令牌取消不会反向影响父令牌。
     pub fn child(&self) -> Self {

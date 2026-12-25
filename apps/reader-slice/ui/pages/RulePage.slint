@@ -1,0 +1,537 @@
+import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { EmptyPane } from "../components/EmptyPane.slint";
+
+export struct RuleItem {
+    index: int,
+    title: string,
+    summary: string,
+    state: string,
+    enabled: bool,
+}
+
+component RuleListPanel inherits Rectangle {
+    in property <[RuleItem]> rules;
+    callback edit-rule(int);
+    callback toggle-rule(int);
+    callback delete-rule(int);
+
+    clip: true;
+
+    ScrollView {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        VerticalLayout {
+            alignment: start;
+            spacing: Theme.space-sm;
+
+            Text {
+                height: 22px;
+                text: "规则列表 · " + root.rules.length + " 条";
+                font-size: Theme.font-section;
+                font-weight: 600;
+                color: Theme.ink;
+                vertical-alignment: center;
+            }
+
+            if root.rules.length == 0 : Rectangle {
+                height: 108px;
+                border-radius: Theme.radius-md;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: Theme.space-xs;
+                    Text {
+                        text: "当前分类还没有规则";
+                        font-size: Theme.font-section;
+                        font-weight: 600;
+                        color: Theme.ink;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "点击右上角「新建规则」添加第一条规则。";
+                        font-size: Theme.font-caption;
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            for item in root.rules : Rectangle {
+                height: 128px;
+                border-radius: Theme.radius-md;
+                background: touch.has-hover ? Theme.surface-soft : Theme.surface;
+                border-width: 1px;
+                border-color: touch.has-hover ? Theme.accent : Theme.border;
+                accessible-role: button;
+                accessible-label: item.title + "。" + item.state;
+                item-scope := FocusScope {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    focus-on-click: true;
+                    focus-on-tab-navigation: true;
+                    key-pressed(event) => {
+                        if (event.text == Key.Space || event.text == Key.Return) {
+                            root.edit-rule(item.index);
+                            accept
+                        } else {
+                            reject
+                        }
+                    }
+                    if self.has-focus : Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        border-radius: Theme.radius-md;
+                        border-width: 2px;
+                        border-color: Theme.accent;
+                        background: transparent;
+                    }
+                }
+
+                touch := TouchArea {
+                    clicked => { root.edit-rule(item.index); }
+                }
+
+                VerticalLayout {
+                    alignment: start;
+                    padding: Theme.space-md;
+                    spacing: 5px;
+
+                    Text {
+                        text: item.title;
+                        font-size: Theme.font-body;
+                        font-weight: 600;
+                        color: Theme.ink;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: item.summary;
+                        font-size: Theme.font-caption;
+                        color: Theme.muted;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: item.state;
+                        font-size: Theme.font-caption;
+                        color: item.enabled ? Theme.accent : Theme.muted;
+                        overflow: elide;
+                    }
+                    HorizontalLayout {
+                        height: 32px;
+                        spacing: Theme.space-sm;
+                        Button {
+                            text: "编辑";
+                            clicked => { root.edit-rule(item.index); }
+                        }
+                        Button {
+                            text: item.enabled ? "停用" : "启用";
+                            clicked => { root.toggle-rule(item.index); }
+                        }
+                        Button {
+                            text: "删除";
+                            clicked => { root.delete-rule(item.index); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component RuleEditorPanel inherits Rectangle {
+    in property <int> kind-index: 0;
+    in-out property <string> rule-name;
+    in-out property <string> rule-group;
+    in-out property <string> rule-pattern;
+    in-out property <string> rule-replacement;
+    in-out property <bool> is-regex;
+    in-out property <bool> scope-title;
+    in-out property <bool> scope-content;
+    in-out property <string> scope;
+    in-out property <string> exclude-scope;
+    in-out property <string> timeout;
+    in-out property <string> chapter;
+    in-out property <string> volume;
+    in-out property <string> example;
+    in-out property <string> url;
+    in-out property <string> dict-show;
+    in-out property <bool> enabled;
+    in-out property <string> order;
+
+    callback toggle-rule-regex();
+    callback toggle-rule-scope-title();
+    callback toggle-rule-scope-content();
+    callback toggle-rule-enabled();
+    callback save-rule();
+    callback cancel-rule-edit();
+
+    clip: true;
+
+    ScrollView {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        content-height: root.kind-index == 0 ? 460px : root.kind-index == 1 ? 300px : 260px;
+        Rectangle {
+            height: root.kind-index == 0 ? 460px : root.kind-index == 1 ? 300px : 260px;
+            border-radius: Theme.radius-md;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            VerticalLayout {
+                alignment: start;
+                padding: Theme.space-md;
+                spacing: Theme.space-sm;
+
+                Text {
+                    height: 22px;
+                    text: root.kind-index == 0 ? "编辑替换净化规则" : root.kind-index == 1 ? "编辑 TXT 目录规则" : "编辑词典规则";
+                    font-size: Theme.font-section;
+                    font-weight: 600;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                }
+
+                LineEdit {
+                    height: 32px;
+                    text <=> root.rule-name;
+                    placeholder-text: "规则名称";
+                }
+
+                if root.kind-index == 0 : LineEdit {
+                    height: 32px;
+                    text <=> root.rule-group;
+                    placeholder-text: "分组（可选）";
+                }
+                if root.kind-index == 0 : LineEdit {
+                    height: 32px;
+                    text <=> root.rule-pattern;
+                    placeholder-text: "匹配模式";
+                }
+                if root.kind-index == 0 : LineEdit {
+                    height: 32px;
+                    text <=> root.rule-replacement;
+                    placeholder-text: "替换为";
+                }
+                if root.kind-index == 0 : HorizontalLayout {
+                    height: 32px;
+                    spacing: Theme.space-sm;
+                    Button {
+                        text: root.is-regex ? "正则：开" : "正则：关";
+                        clicked => { root.toggle-rule-regex(); }
+                    }
+                    Button {
+                        text: root.scope-title ? "标题范围：开" : "标题范围：关";
+                        clicked => { root.toggle-rule-scope-title(); }
+                    }
+                    Button {
+                        text: root.scope-content ? "正文范围：开" : "正文范围：关";
+                        clicked => { root.toggle-rule-scope-content(); }
+                    }
+                }
+                if root.kind-index == 0 : LineEdit {
+                    height: 32px;
+                    text <=> root.scope;
+                    placeholder-text: "适用范围（可选）";
+                }
+                if root.kind-index == 0 : LineEdit {
+                    height: 32px;
+                    text <=> root.exclude-scope;
+                    placeholder-text: "排除范围（可选）";
+                }
+                if root.kind-index == 0 : LineEdit {
+                    height: 32px;
+                    text <=> root.timeout;
+                    placeholder-text: "正则超时（毫秒）";
+                }
+
+                if root.kind-index == 1 : LineEdit {
+                    height: 32px;
+                    text <=> root.chapter;
+                    placeholder-text: "章节匹配规则";
+                }
+                if root.kind-index == 1 : LineEdit {
+                    height: 32px;
+                    text <=> root.volume;
+                    placeholder-text: "卷匹配规则（可选）";
+                }
+                if root.kind-index == 1 : LineEdit {
+                    height: 32px;
+                    text <=> root.example;
+                    placeholder-text: "测试示例文本（可选）";
+                }
+
+                if root.kind-index == 2 : LineEdit {
+                    height: 32px;
+                    text <=> root.url;
+                    placeholder-text: "词典 URL 规则";
+                }
+                if root.kind-index == 2 : LineEdit {
+                    height: 32px;
+                    text <=> root.dict-show;
+                    placeholder-text: "词典显示规则";
+                }
+
+                HorizontalLayout {
+                    height: 32px;
+                    spacing: Theme.space-sm;
+                    Button {
+                        text: root.enabled ? "启用：开" : "启用：关";
+                        clicked => { root.toggle-rule-enabled(); }
+                    }
+                    LineEdit {
+                        text <=> root.order;
+                        placeholder-text: "排序（整数）";
+                    }
+                }
+
+                HorizontalLayout {
+                    height: 34px;
+                    spacing: Theme.space-sm;
+                    Button {
+                        text: "保存规则";
+                        clicked => { root.save-rule(); }
+                    }
+                    Button {
+                        text: "取消";
+                        clicked => { root.cancel-rule-edit(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component RulePage inherits Rectangle {
+    in property <[RuleItem]> rules;
+    in property <int> kind-index: 0;
+    in property <string> message: "";
+    in property <string> error: "";
+    in property <bool> show-editor: false;
+    in property <int> layout-class: 0;
+
+    in-out property <string> rule-name: "";
+    in-out property <string> rule-group: "";
+    in-out property <string> rule-pattern: "";
+    in-out property <string> rule-replacement: "";
+    in-out property <bool> is-regex: true;
+    in-out property <bool> scope-title: false;
+    in-out property <bool> scope-content: true;
+    in-out property <string> scope: "";
+    in-out property <string> exclude-scope: "";
+    in-out property <string> timeout: "3000";
+    in-out property <string> chapter: "";
+    in-out property <string> volume: "";
+    in-out property <string> example: "";
+    in-out property <string> url: "";
+    in-out property <string> dict-show: "";
+    in-out property <bool> enabled: true;
+    in-out property <string> order: "0";
+
+    callback close-rules();
+    callback select-rule-kind(int);
+    callback new-rule();
+    callback edit-rule(int);
+    callback delete-rule(int);
+    callback toggle-rule(int);
+    callback save-rule();
+    callback cancel-rule-edit();
+    callback toggle-rule-regex();
+    callback toggle-rule-scope-title();
+    callback toggle-rule-scope-content();
+    callback toggle-rule-enabled();
+
+    property <length> pad: root.layout-class >= 2 ? Theme.space-xl : Theme.space-lg;
+    property <length> content-width: Math.min(root.width - root.pad - root.pad, 900px);
+    property <bool> wide: root.layout-class >= 2;
+
+    background: Theme.paper-bg;
+
+    Rectangle {
+        x: root.wide ? 0px : (root.width - root.content-width) / 2;
+        y: 0;
+        width: root.wide ? root.width : root.content-width;
+        height: root.height;
+
+        VerticalLayout {
+            alignment: start;
+            padding: root.pad;
+            spacing: Theme.space-sm;
+
+            HorizontalLayout {
+                height: 44px;
+                spacing: Theme.space-sm;
+                Button { text: "← 书架"; clicked => { root.close-rules(); } }
+                Text {
+                    width: parent.width - 170px;
+                    text: "规则中心";
+                    font-size: Theme.font-page;
+                    font-weight: 700;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                }
+                Button {
+                    text: "新建规则";
+                    clicked => { root.new-rule(); }
+                }
+            }
+
+            Text {
+                height: 34px;
+                text: "按分类维护替换净化、TXT 目录与词典规则；修改规则会立即保存并在后续阅读与解析中生效。";
+                font-size: Theme.font-caption;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                height: 34px;
+                spacing: 6px;
+                Button {
+                    text: root.kind-index == 0 ? "● 替换净化" : "替换净化";
+                    clicked => { root.select-rule-kind(0); }
+                }
+                Button {
+                    text: root.kind-index == 1 ? "● TXT 目录" : "TXT 目录";
+                    clicked => { root.select-rule-kind(1); }
+                }
+                Button {
+                    text: root.kind-index == 2 ? "● 词典" : "词典";
+                    clicked => { root.select-rule-kind(2); }
+                }
+            }
+
+            if root.message != "" : Rectangle {
+                height: 36px;
+                border-radius: Theme.radius-sm;
+                background: Theme.accent-soft;
+                Text {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    text: root.message;
+                    font-size: Theme.font-caption;
+                    color: Theme.accent;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+
+            if root.error != "" : Rectangle {
+                height: 36px;
+                border-radius: Theme.radius-sm;
+                background: Theme.danger-soft;
+                Text {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    text: root.error;
+                    font-size: Theme.font-caption;
+                    color: Theme.danger;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+
+            // 宽屏：左列表 + 右编辑 / 空态双栏；窄屏仍按 show-editor 单页切换。
+            if root.wide : HorizontalLayout {
+                vertical-stretch: 1;
+                height: parent.height - root.pad - root.pad - 44px - 34px - 34px - 24px - (root.message != "" ? 44px : 0px) - (root.error != "" ? 44px : 0px);
+
+                RuleListPanel {
+                    width: 380px;
+                    rules: root.rules;
+                    edit-rule(index) => { root.edit-rule(index); }
+                    toggle-rule(index) => { root.toggle-rule(index); }
+                    delete-rule(index) => { root.delete-rule(index); }
+                }
+
+                Rectangle { width: 1px; background: Theme.border; }
+
+                if root.show-editor : RuleEditorPanel {
+                    horizontal-stretch: 1;
+                    kind-index: root.kind-index;
+                    rule-name <=> root.rule-name;
+                    rule-group <=> root.rule-group;
+                    rule-pattern <=> root.rule-pattern;
+                    rule-replacement <=> root.rule-replacement;
+                    is-regex <=> root.is-regex;
+                    scope-title <=> root.scope-title;
+                    scope-content <=> root.scope-content;
+                    scope <=> root.scope;
+                    exclude-scope <=> root.exclude-scope;
+                    timeout <=> root.timeout;
+                    chapter <=> root.chapter;
+                    volume <=> root.volume;
+                    example <=> root.example;
+                    url <=> root.url;
+                    dict-show <=> root.dict-show;
+                    enabled <=> root.enabled;
+                    order <=> root.order;
+                    toggle-rule-regex() => { root.toggle-rule-regex(); }
+                    toggle-rule-scope-title() => { root.toggle-rule-scope-title(); }
+                    toggle-rule-scope-content() => { root.toggle-rule-scope-content(); }
+                    toggle-rule-enabled() => { root.toggle-rule-enabled(); }
+                    save-rule() => { root.save-rule(); }
+                    cancel-rule-edit() => { root.cancel-rule-edit(); }
+                }
+                if !root.show-editor : EmptyPane {
+                    horizontal-stretch: 1;
+                    title: "选择或新建一条规则";
+                    description: "点击左侧规则进入编辑，或点击右上角「新建规则」。";
+                }
+            }
+
+            if !root.wide && !root.show-editor : RuleListPanel {
+                height: parent.height - root.pad - root.pad - 44px - 34px - 34px - 24px
+                    - (root.message != "" ? 44px : 0px) - (root.error != "" ? 44px : 0px) - 30px;
+                rules: root.rules;
+                edit-rule(index) => { root.edit-rule(index); }
+                toggle-rule(index) => { root.toggle-rule(index); }
+                delete-rule(index) => { root.delete-rule(index); }
+            }
+
+            if !root.wide && root.show-editor : Rectangle {
+                height: parent.height - root.pad - root.pad - 44px - 34px - 34px - 24px
+                    - (root.message != "" ? 44px : 0px) - (root.error != "" ? 44px : 0px);
+                clip: true;
+                RuleEditorPanel {
+                    y: 0;
+                    height: parent.height;
+                    kind-index: root.kind-index;
+                    rule-name <=> root.rule-name;
+                    rule-group <=> root.rule-group;
+                    rule-pattern <=> root.rule-pattern;
+                    rule-replacement <=> root.rule-replacement;
+                    is-regex <=> root.is-regex;
+                    scope-title <=> root.scope-title;
+                    scope-content <=> root.scope-content;
+                    scope <=> root.scope;
+                    exclude-scope <=> root.exclude-scope;
+                    timeout <=> root.timeout;
+                    chapter <=> root.chapter;
+                    volume <=> root.volume;
+                    example <=> root.example;
+                    url <=> root.url;
+                    dict-show <=> root.dict-show;
+                    enabled <=> root.enabled;
+                    order <=> root.order;
+                    toggle-rule-regex() => { root.toggle-rule-regex(); }
+                    toggle-rule-scope-title() => { root.toggle-rule-scope-title(); }
+                    toggle-rule-scope-content() => { root.toggle-rule-scope-content(); }
+                    toggle-rule-enabled() => { root.toggle-rule-enabled(); }
+                    save-rule() => { root.save-rule(); }
+                    cancel-rule-edit() => { root.cancel-rule-edit(); }
+                }
+            }
+
+        }
+    }
+}

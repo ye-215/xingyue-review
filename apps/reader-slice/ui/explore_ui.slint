@@ -1,0 +1,88 @@
+export struct ExploreGroupItem {
+    name: string,
+    is-selected: bool,
+}
+
+export struct ExploreCategoryItem {
+    source-id: string,
+    category-key: string,
+    title: string,
+    is-selected: bool,
+}
+
+export struct ExploreEntryItem {
+    source-id: string,
+    name: string,
+    type-label: string,
+    group-text: string,
+    is-pinned: bool,
+    is-expanded: bool,
+    is-selected: bool,
+    categories: [ExploreCategoryItem],
+    categories-message: string,
+    categories-status: string,
+}
+
+export struct ExploreBookItem {
+    detail-key: string,
+    name: string,
+    author: string,
+    source-name: string,
+    book-type-label: string,
+    intro: string,
+}
+
+/// 发现页 UI 状态集：根壳只负责路由挂载，页面与 Binder 经此投影读写，避免继续膨胀 app.slint。
+export global ExploreUi {
+    in-out property <int> layout-class: 0;
+    in-out property <string> search-back-label: "← 书架";
+    in-out property <string> discover-search-query: "";
+    in-out property <[ExploreEntryItem]> entries;
+    in-out property <[ExploreGroupItem]> groups;
+    in-out property <string> entries-status: "idle";
+    in-out property <string> entries-error: "";
+    in-out property <string> entries-message: "";
+    in-out property <bool> entries-stale: false;
+    in-out property <string> selected-source-id: "";
+    in-out property <string> selected-source-name: "";
+    in-out property <[ExploreCategoryItem]> selected-categories;
+    in-out property <string> selected-categories-status: "idle";
+    in-out property <string> selected-categories-message: "";
+    in-out property <string> selected-category-title: "";
+    in-out property <string> books-title: "发现 / 书单";
+    in-out property <string> books-source-name: "";
+    in-out property <[ExploreBookItem]> books;
+    in-out property <string> books-status: "idle";
+    in-out property <string> books-message: "";
+    in-out property <string> books-page-label: "";
+    in-out property <bool> books-has-more: false;
+    in-out property <bool> books-loading-more: false;
+    in-out property <bool> edit-visible: false;
+    in-out property <string> edit-source-id: "";
+    in-out property <string> edit-name: "";
+    in-out property <string> edit-comment: "";
+    in-out property <string> edit-groups: "";
+    in-out property <bool> edit-explore: true;
+    in-out property <string> edit-error: "";
+
+    callback navigate-discover();
+    callback close-discover();
+    callback retry-entries();
+    callback search-submit();
+    callback select-group(string);
+    callback toggle-source(string);
+    callback select-source(string);
+    callback refresh-source(string);
+    callback pin-source(string, bool);
+    callback edit-source(string);
+    callback open-category(string, string);
+    callback open-sources();
+    callback refresh-books();
+    callback load-more();
+    callback retry-books();
+    callback open-book(string);
+    callback close-explore-books();
+    callback save-source-edit();
+    callback cancel-source-edit();
+    callback toggle-edit-explore();
+}

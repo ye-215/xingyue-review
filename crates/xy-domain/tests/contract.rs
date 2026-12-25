@@ -4,9 +4,17 @@ use xy_domain::*;
 #[test]
 fn error_rule_snippet_truncated_and_roundtrips() {
     let body = "汉".repeat(3000);
-    let err = XyError::rule(SourcePhase::Content, "ruleContent.content", "##广告##", "empty result", &body);
+    let err = XyError::rule(
+        SourcePhase::Content,
+        "ruleContent.content",
+        "##广告##",
+        "empty result",
+        &body,
+    );
     match &err {
-        XyError::Rule { response_snippet, .. } => {
+        XyError::Rule {
+            response_snippet, ..
+        } => {
             assert_eq!(response_snippet.chars().count(), RESPONSE_SNIPPET_LIMIT);
         }
         _ => panic!("expected rule error"),
@@ -43,7 +51,9 @@ fn excerpt_recovery_within_window() {
     let hint = 15;
     let found = recover_offset(text, excerpt, hint, EXCERPT_RECOVERY_WINDOW).unwrap();
     let chars: Vec<char> = text.chars().collect();
-    let got: String = chars[found..found + excerpt.chars().count()].iter().collect();
+    let got: String = chars[found..found + excerpt.chars().count()]
+        .iter()
+        .collect();
     assert_eq!(got, excerpt);
     // 超出窗口不命中
     assert_eq!(recover_offset(text, excerpt, 0, 0), None);
@@ -89,30 +99,75 @@ fn cancel_registry_and_token() {
 #[test]
 fn commands_and_events_serde_roundtrip() {
     let cmds = vec![
-        Command::ImportSources { request_id: 1, json: "[]".into() },
-        Command::Search { request_id: 2, source_keys: vec!["a".into()], keyword: "诛仙".into(), page: 1 },
-        Command::LoadDetail { request_id: 3, source_key: "a".into(), book_url: "u".into() },
-        Command::LoadToc { request_id: 4, source_key: "a".into(), book_url: "u".into() },
-        Command::LoadContent { request_id: 5, source_key: "a".into(), book_url: "u".into(), chapter_idx: 0 },
-        Command::OpenLocalBook { request_id: 6, path: "/tmp/a.txt".into() },
-        Command::SaveProgress { request_id: 7, book_id: 1, anchor: Anchor::new(3, 9) },
+        Command::ImportSources {
+            request_id: 1,
+            json: "[]".into(),
+        },
+        Command::Search {
+            request_id: 2,
+            source_keys: vec!["a".into()],
+            keyword: "诛仙".into(),
+            page: 1,
+        },
+        Command::LoadDetail {
+            request_id: 3,
+            source_key: "a".into(),
+            book_url: "u".into(),
+        },
+        Command::LoadToc {
+            request_id: 4,
+            source_key: "a".into(),
+            book_url: "u".into(),
+        },
+        Command::LoadContent {
+            request_id: 5,
+            source_key: "a".into(),
+            book_url: "u".into(),
+            chapter_idx: 0,
+        },
+        Command::OpenLocalBook {
+            request_id: 6,
+            path: "/tmp/a.txt".into(),
+        },
+        Command::SaveProgress {
+            request_id: 7,
+            book_id: 1,
+            anchor: Anchor::new(3, 9),
+        },
         Command::Cancel { request_id: 8 },
     ];
     for c in cmds {
         let s = serde_json::to_string(&c).unwrap();
         let back: Command = serde_json::from_str(&s).unwrap();
         assert_eq!(back.request_id(), c.request_id());
-        assert_eq!(serde_json::to_value(&back).unwrap(), serde_json::to_value(&c).unwrap());
+        assert_eq!(
+            serde_json::to_value(&back).unwrap(),
+            serde_json::to_value(&c).unwrap()
+        );
     }
-    let ev = Event::Error { request_id: 9, phase: Some(SourcePhase::Search), error: XyError::Parse { message: "bad".into() } };
+    let ev = Event::Error {
+        request_id: 9,
+        phase: Some(SourcePhase::Search),
+        error: XyError::Parse {
+            message: "bad".into(),
+        },
+    };
     assert_eq!(ev.request_id(), 9);
     let back: Event = serde_json::from_str(&serde_json::to_string(&ev).unwrap()).unwrap();
-    assert_eq!(serde_json::to_value(&back).unwrap(), serde_json::to_value(&ev).unwrap());
+    assert_eq!(
+        serde_json::to_value(&back).unwrap(),
+        serde_json::to_value(&ev).unwrap()
+    );
 }
 
 #[test]
 fn book_source_defaults_and_raw_json() {
-    let src = BookSource { url: "https://x".into(), name: "测试源".into(), raw_json: "{\"unknown\":1}".into(), ..Default::default() };
+    let src = BookSource {
+        url: "https://x".into(),
+        name: "测试源".into(),
+        raw_json: "{\"unknown\":1}".into(),
+        ..Default::default()
+    };
     assert!(src.enabled);
     assert_eq!(src.source_type, 0);
     let s = serde_json::to_string(&src).unwrap();

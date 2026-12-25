@@ -33,20 +33,31 @@ pub struct OpmlOutline {
 }
 
 fn child<'a, 'i>(node: Node<'a, 'i>, names: &[&str]) -> Option<Node<'a, 'i>> {
-    node.children()
-        .find(|c| c.is_element() && names.iter().any(|n| c.tag_name().name().eq_ignore_ascii_case(n)))
+    node.children().find(|c| {
+        c.is_element()
+            && names
+                .iter()
+                .any(|n| c.tag_name().name().eq_ignore_ascii_case(n))
+    })
 }
 
 fn child_text(node: Node, names: &[&str]) -> Option<String> {
     child(node, names).and_then(|c| {
         let t = c.text().unwrap_or("").trim().to_string();
-        if t.is_empty() { None } else { Some(t) }
+        if t.is_empty() {
+            None
+        } else {
+            Some(t)
+        }
     })
 }
 
 fn atom_link(node: Node) -> Option<String> {
     let mut fallback = None;
-    for c in node.children().filter(|c| c.is_element() && c.tag_name().name().eq_ignore_ascii_case("link")) {
+    for c in node
+        .children()
+        .filter(|c| c.is_element() && c.tag_name().name().eq_ignore_ascii_case("link"))
+    {
         let href = c.attribute("href").map(str::trim).filter(|s| !s.is_empty());
         let Some(href) = href else { continue };
         let rel = c.attribute("rel").unwrap_or("alternate");
@@ -71,7 +82,12 @@ fn parse_date(raw: &str) -> i64 {
     if let Ok(dt) = DateTime::parse_from_rfc3339(s) {
         return dt.with_timezone(&Utc).timestamp_millis();
     }
-    for fmt in ["%Y-%m-%d %H:%M:%S", "%Y/%m/%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"] {
+    for fmt in [
+        "%Y-%m-%d %H:%M:%S",
+        "%Y/%m/%d %H:%M:%S",
+        "%Y-%m-%dT%H:%M:%S",
+        "%Y-%m-%d",
+    ] {
         if let Ok(dt) = NaiveDateTime::parse_from_str(s, fmt) {
             return dt.and_utc().timestamp_millis();
         }
@@ -115,7 +131,9 @@ pub fn html_to_text(html: &str) -> String {
             if ch == '<' {
                 let mut name = String::new();
                 for c in chars.by_ref() {
-                    if c == '>' || c == ' ' || c == '\t' || c == '\n' { break; }
+                    if c == '>' || c == ' ' || c == '\t' || c == '\n' {
+                        break;
+                    }
                     name.push(c);
                 }
                 let closing = name.starts_with('/');
@@ -134,10 +152,28 @@ pub fn html_to_text(html: &str) -> String {
         if in_tag {
             if ch == '>' {
                 in_tag = false;
-                let clean = tag.trim_start_matches('/').split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+                let clean = tag
+                    .trim_start_matches('/')
+                    .split_whitespace()
+                    .next()
+                    .unwrap_or("")
+                    .to_ascii_lowercase();
                 if clean == "script" || clean == "style" {
                     skip_tag = Some(clean);
-                } else if ["br", "p", "div", "li", "h1", "h2", "h3", "h4", "blockquote", "tr"].contains(&clean.as_str()) {
+                } else if [
+                    "br",
+                    "p",
+                    "div",
+                    "li",
+                    "h1",
+                    "h2",
+                    "h3",
+                    "h4",
+                    "blockquote",
+                    "tr",
+                ]
+                .contains(&clean.as_str())
+                {
                     out.push('\n');
                 }
             } else {
@@ -148,7 +184,9 @@ pub fn html_to_text(html: &str) -> String {
         if ch == '&' {
             let mut ent = String::new();
             for c in chars.by_ref() {
-                if c == ';' || ent.len() > 10 { break; }
+                if c == ';' || ent.len() > 10 {
+                    break;
+                }
                 ent.push(c);
             }
             let decoded = match ent.as_str() {
@@ -158,11 +196,19 @@ pub fn html_to_text(html: &str) -> String {
                 "quot" => Some('"'),
                 "apos" => Some('\''),
                 "nbsp" => Some(' '),
-                s if s.starts_with("#x") || s.starts_with("#X") => u32::from_str_radix(&s[2..], 16).ok().and_then(char::from_u32),
+                s if s.starts_with("#x") || s.starts_with("#X") => u32::from_str_radix(&s[2..], 16)
+                    .ok()
+                    .and_then(char::from_u32),
                 s if s.starts_with('#') => s[1..].parse::<u32>().ok().and_then(char::from_u32),
                 _ => None,
             };
-            if let Some(c) = decoded { out.push(c); } else { out.push('&'); out.push_str(&ent); out.push(';'); }
+            if let Some(c) = decoded {
+                out.push(c);
+            } else {
+                out.push('&');
+                out.push_str(&ent);
+                out.push(';');
+            }
             continue;
         }
         out.push(ch);
@@ -180,23 +226,44 @@ pub fn html_to_text(html: &str) -> String {
 /// 解析 RSS 2.0 或 Atom 1.0；不是订阅文档时返回 Parse 错误。
 pub fn parse_feed(xml: &str) -> Result<ParsedFeed, XyError> {
     let xml = xml.trim_start_matches('\u{feff}');
-    let doc = Document::parse(xml).map_err(|e| XyError::parse(format!("订阅 XML 解析失败：{e}")))?;
+    let doc =
+        Document::parse(xml).map_err(|e| XyError::parse(format!("订阅 XML 解析失败：{e}")))?;
     let root = doc.root_element();
     let root_name = root.tag_name().name().to_ascii_lowercase();
     let (channel, entries, atom) = if root_name == "rss" {
         let ch = child(root, &["channel"]).ok_or_else(|| XyError::parse("RSS 缺少 channel"))?;
-        (ch, ch.children().filter(|c| c.is_element() && c.tag_name().name().eq_ignore_ascii_case("item")).collect::<Vec<_>>(), false)
+        (
+            ch,
+            ch.children()
+                .filter(|c| c.is_element() && c.tag_name().name().eq_ignore_ascii_case("item"))
+                .collect::<Vec<_>>(),
+            false,
+        )
     } else if root_name == "feed" {
-        (root, root.children().filter(|c| c.is_element() && c.tag_name().name().eq_ignore_ascii_case("entry")).collect::<Vec<_>>(), true)
+        (
+            root,
+            root.children()
+                .filter(|c| c.is_element() && c.tag_name().name().eq_ignore_ascii_case("entry"))
+                .collect::<Vec<_>>(),
+            true,
+        )
     } else if root_name == "rdf" {
         let ch = child(root, &["channel"]).ok_or_else(|| XyError::parse("RDF 缺少 channel"))?;
-        (ch, root.children().filter(|c| c.is_element() && c.tag_name().name().eq_ignore_ascii_case("item")).collect::<Vec<_>>(), false)
+        (
+            ch,
+            root.children()
+                .filter(|c| c.is_element() && c.tag_name().name().eq_ignore_ascii_case("item"))
+                .collect::<Vec<_>>(),
+            false,
+        )
     } else {
         return Err(XyError::parse(format!("不支持的订阅根节点：{root_name}")));
     };
     let title = child_text(channel, &["title"]).unwrap_or_default();
     let site_url = if atom {
-        atom_link(channel).or_else(|| child_text(channel, &["id"])).unwrap_or_default()
+        atom_link(channel)
+            .or_else(|| child_text(channel, &["id"]))
+            .unwrap_or_default()
     } else {
         child_text(channel, &["link"]).unwrap_or_default()
     };
@@ -205,7 +272,8 @@ pub fn parse_feed(xml: &str) -> Result<ParsedFeed, XyError> {
         .unwrap_or_default();
     let mut articles = Vec::new();
     for (idx, item) in entries.into_iter().enumerate() {
-        let title = child_text(item, &["title"]).unwrap_or_else(|| format!("无标题文章 {}", idx + 1));
+        let title =
+            child_text(item, &["title"]).unwrap_or_else(|| format!("无标题文章 {}", idx + 1));
         let url = if atom {
             atom_link(item).unwrap_or_default()
         } else {
@@ -213,20 +281,43 @@ pub fn parse_feed(xml: &str) -> Result<ParsedFeed, XyError> {
         };
         let guid_raw = child_text(item, &["guid", "id"]).unwrap_or_default();
         let raw_summary = child_text(item, &["description", "summary"]).unwrap_or_default();
-        let raw_content = child_text(item, &["encoded", "content"]).unwrap_or_else(|| raw_summary.clone());
-        if raw_content.trim().is_empty() && raw_summary.trim().is_empty() && url.trim().is_empty() && title.trim().is_empty() {
+        let raw_content =
+            child_text(item, &["encoded", "content"]).unwrap_or_else(|| raw_summary.clone());
+        if raw_content.trim().is_empty()
+            && raw_summary.trim().is_empty()
+            && url.trim().is_empty()
+            && title.trim().is_empty()
+        {
             continue;
         }
-        let date_raw = child_text(item, &["pubDate", "published", "updated", "date"]).unwrap_or_default();
+        let date_raw =
+            child_text(item, &["pubDate", "published", "updated", "date"]).unwrap_or_default();
         let published_at = parse_date(&date_raw);
-        let author = child(item, &["creator", "author"]).map(|a| {
-            // Atom <author><name>..</name></author>；RSS 可能是属性或直接文本
-            let raw: String = a.children().filter_map(|n| n.text()).collect::<Vec<_>>().join(" ");
-            html_to_text(&raw)
-        }).unwrap_or_default();
-        let content_html = if raw_content.trim().is_empty() { raw_summary.clone() } else { raw_content };
+        let author = child(item, &["creator", "author"])
+            .map(|a| {
+                // Atom <author><name>..</name></author>；RSS 可能是属性或直接文本
+                let raw: String = a
+                    .children()
+                    .filter_map(|n| n.text())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                html_to_text(&raw)
+            })
+            .unwrap_or_default();
+        let content_html = if raw_content.trim().is_empty() {
+            raw_summary.clone()
+        } else {
+            raw_content
+        };
         let content_text = html_to_text(&content_html);
-        let summary = truncate_chars(&html_to_text(&if raw_summary.trim().is_empty() { content_html.clone() } else { raw_summary }), 200);
+        let summary = truncate_chars(
+            &html_to_text(&if raw_summary.trim().is_empty() {
+                content_html.clone()
+            } else {
+                raw_summary
+            }),
+            200,
+        );
         let guid = if !guid_raw.trim().is_empty() {
             guid_raw.trim().to_string()
         } else if !url.trim().is_empty() {
@@ -245,11 +336,19 @@ pub fn parse_feed(xml: &str) -> Result<ParsedFeed, XyError> {
             content_text,
         });
     }
-    Ok(ParsedFeed { title, site_url, description, articles })
+    Ok(ParsedFeed {
+        title,
+        site_url,
+        description,
+        articles,
+    })
 }
 
 fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 /// 解析 OPML：读取所有带 xmlUrl 的 outline，父 outline 的 text/title 作为分组。
@@ -261,14 +360,36 @@ pub fn parse_opml(xml: &str) -> Result<Vec<OpmlOutline>, XyError> {
         return Err(XyError::parse("不是 OPML 文件（缺少 <opml> 根节点）"));
     }
     let mut out = Vec::new();
-    for node in root.descendants().filter(|n| n.is_element() && n.tag_name().name().eq_ignore_ascii_case("outline")) {
-        let Some(url) = node.attribute("xmlUrl").or_else(|| node.attribute("xmlurl")).map(str::trim).filter(|s| !s.is_empty()) else { continue };
-        let title = node.attribute("title").or_else(|| node.attribute("text")).unwrap_or(url).trim().to_string();
-        let group = node.parent_element()
+    for node in root
+        .descendants()
+        .filter(|n| n.is_element() && n.tag_name().name().eq_ignore_ascii_case("outline"))
+    {
+        let Some(url) = node
+            .attribute("xmlUrl")
+            .or_else(|| node.attribute("xmlurl"))
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        else {
+            continue;
+        };
+        let title = node
+            .attribute("title")
+            .or_else(|| node.attribute("text"))
+            .unwrap_or(url)
+            .trim()
+            .to_string();
+        let group = node
+            .parent_element()
             .filter(|p| p.tag_name().name().eq_ignore_ascii_case("outline"))
             .and_then(|p| p.attribute("title").or_else(|| p.attribute("text")))
-            .unwrap_or("").trim().to_string();
-        out.push(OpmlOutline { title, url: url.to_string(), group });
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        out.push(OpmlOutline {
+            title,
+            url: url.to_string(),
+            group,
+        });
     }
     if out.is_empty() {
         return Err(XyError::parse("OPML 中没有找到带 xmlUrl 的订阅"));
@@ -282,18 +403,35 @@ pub fn build_opml(feeds: &[(String, String, String)]) -> String {
     use std::collections::BTreeMap;
     let mut groups: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
     for (title, url, group) in feeds {
-        groups.entry(group.trim().to_string()).or_default().push((title.clone(), url.clone()));
+        groups
+            .entry(group.trim().to_string())
+            .or_default()
+            .push((title.clone(), url.clone()));
     }
     let mut body = String::new();
     for (group, list) in groups {
         if group.is_empty() {
             for (title, url) in list {
-                body.push_str(&format!("    <outline type=\"rss\" text=\"{}\" title=\"{}\" xmlUrl=\"{}\"/>\n", xml_escape(&title), xml_escape(&title), xml_escape(&url)));
+                body.push_str(&format!(
+                    "    <outline type=\"rss\" text=\"{}\" title=\"{}\" xmlUrl=\"{}\"/>\n",
+                    xml_escape(&title),
+                    xml_escape(&title),
+                    xml_escape(&url)
+                ));
             }
         } else {
-            body.push_str(&format!("    <outline text=\"{}\" title=\"{}\">\n", xml_escape(&group), xml_escape(&group)));
+            body.push_str(&format!(
+                "    <outline text=\"{}\" title=\"{}\">\n",
+                xml_escape(&group),
+                xml_escape(&group)
+            ));
             for (title, url) in list {
-                body.push_str(&format!("      <outline type=\"rss\" text=\"{}\" title=\"{}\" xmlUrl=\"{}\"/>\n", xml_escape(&title), xml_escape(&title), xml_escape(&url)));
+                body.push_str(&format!(
+                    "      <outline type=\"rss\" text=\"{}\" title=\"{}\" xmlUrl=\"{}\"/>\n",
+                    xml_escape(&title),
+                    xml_escape(&title),
+                    xml_escape(&url)
+                ));
             }
             body.push_str("    </outline>\n");
         }
@@ -353,10 +491,17 @@ mod tests {
         assert_eq!(outlines.len(), 3);
         assert_eq!(outlines[0].group, "技术");
         assert_eq!(outlines[2].group, "");
-        let xml = build_opml(&outlines.iter().map(|o| (o.title.clone(), o.url.clone(), o.group.clone())).collect::<Vec<_>>());
+        let xml = build_opml(
+            &outlines
+                .iter()
+                .map(|o| (o.title.clone(), o.url.clone(), o.group.clone()))
+                .collect::<Vec<_>>(),
+        );
         let again = parse_opml(&xml).unwrap();
         assert_eq!(again.len(), 3);
-        assert!(again.iter().any(|o| o.url == "https://a.example/feed" && o.group == "技术"));
+        assert!(again
+            .iter()
+            .any(|o| o.url == "https://a.example/feed" && o.group == "技术"));
         assert!(parse_opml("<opml><body></body></opml>").is_err());
     }
 }

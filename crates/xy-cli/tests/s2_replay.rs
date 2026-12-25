@@ -13,16 +13,26 @@ fn s2_src_0272_offline_replay_regression() {
         eprintln!("skip: S2 private corpus not present");
         return;
     }
-    let sources: serde_json::Value = serde_json::from_str(&fs::read_to_string(&unique).unwrap()).unwrap();
+    let sources: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&unique).unwrap()).unwrap();
     let source = sources
         .as_array()
         .unwrap()
         .iter()
-        .find(|s| s.get("bookSourceUrl").and_then(|v| v.as_str()).map(str::trim) == Some("http://m.gulongbbs.com"))
+        .find(|s| {
+            s.get("bookSourceUrl")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                == Some("http://m.gulongbbs.com")
+        })
         .expect("SRC-0272 source present")
         .clone();
     let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("source.json"), serde_json::to_string(&source).unwrap()).unwrap();
+    fs::write(
+        dir.path().join("source.json"),
+        serde_json::to_string(&source).unwrap(),
+    )
+    .unwrap();
     let p = |name: &str| pages.join(name).to_string_lossy().to_string();
     let manifest = serde_json::json!({
         "responses": [
@@ -32,7 +42,11 @@ fn s2_src_0272_offline_replay_regression() {
             {"url": "https://m.gulongbbs.com/wuxia/aofeiyang/xldd/", "prefix": true, "file": p("SRC-0272_info.txt")}
         ]
     });
-    fs::write(dir.path().join("replay.json"), serde_json::to_string(&manifest).unwrap()).unwrap();
+    fs::write(
+        dir.path().join("replay.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_xy-cli"))
         .args([
             "chain",
@@ -47,13 +61,23 @@ fn s2_src_0272_offline_replay_regression() {
         .unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(out.status.success(), "exit={:?}\nstdout={stdout}\nstderr={stderr}", out.status.code());
+    assert!(
+        out.status.success(),
+        "exit={:?}\nstdout={stdout}\nstderr={stderr}",
+        out.status.code()
+    );
     let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert_eq!(v["ok"], true);
     for stage in ["search", "explore", "detail", "toc", "content"] {
         assert_eq!(v["stages"][stage]["ok"], true, "stage {stage}: {stdout}");
     }
-    assert_eq!(v["stages"]["toc"]["data"]["chapters"].as_array().unwrap().len(), 6);
+    assert_eq!(
+        v["stages"]["toc"]["data"]["chapters"]
+            .as_array()
+            .unwrap()
+            .len(),
+        6
+    );
     let content = v["stages"]["content"]["data"]["content"].as_str().unwrap();
     assert!(content.contains("铅云低垂"));
     assert_eq!(v["stages"]["content"]["data"]["title"], "第一章");

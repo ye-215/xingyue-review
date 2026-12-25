@@ -1,0 +1,92 @@
+// 平台 Design Tokens（XY-ARCH-007 §2.6 / XY-ARCH-008 §5.1 / XY-DESIGN-005 §2）。
+// 只放颜色、字号、间距、圆角等无业务 Token；页面不访问 Feature/Host。
+// 根组件把 `theme-dark` / `font-scale` 绑定到本全局，Binder 只投影 AppearanceFeature 状态。
+
+export global Theme {
+    in-out property <bool> theme-dark: false;
+    in-out property <float> font-scale: 1.0;
+
+    // 浅色纸墨与暖墨暗色两套 token；页面只引用语义名，不硬编码颜色。
+    out property <color> paper-bg: theme-dark ? #171412 : #F7F4EE;
+    out property <color> paper-warm: theme-dark ? #241F1A : #EFE8D9;
+    out property <color> surface: theme-dark ? #221E1A : #FFFFFF;
+    out property <color> surface-soft: theme-dark ? #2C2722 : #F2EEE5;
+    out property <color> ink: theme-dark ? #EDE4D3 : #1A1917;
+    out property <color> ink-secondary: theme-dark ? #D2C7B4 : #4C463E;
+    out property <color> muted: theme-dark ? #B8AC99 : #6E675D;
+    out property <color> border: theme-dark ? #3A332B : #E4DED3;
+    out property <color> accent: theme-dark ? #D7B377 : #2F5D50;
+    out property <color> accent-soft: theme-dark ? #332B21 : #E4EFEA;
+    out property <color> danger: theme-dark ? #F2B8B5 : #B3261E;
+    out property <color> danger-soft: theme-dark ? #3B211E : #F7E6E4;
+
+    // 模态遮罩/浮层阴影集中管理，页面不再写 #00000000 等透明色。
+    out property <color> overlay-soft: theme-dark ? #66000000 : #33000000;
+    out property <color> overlay-medium: theme-dark ? #88000000 : #55000000;
+    out property <color> overlay-strong: theme-dark ? #99000000 : #66000000;
+    out property <color> shadow: theme-dark ? #66000000 : #33000000;
+
+    out property <length> radius-sm: 10px;
+    out property <length> radius-md: 14px;
+    out property <length> radius-lg: 20px;
+    out property <length> space-xs: 4px;
+    out property <length> space-sm: 8px;
+    out property <length> space-md: 12px;
+    out property <length> space-lg: 18px;
+    out property <length> space-xl: 24px;
+
+    // 全局字体缩放：页面/组件只引用 font-* Token，不写字号字面量。
+    out property <length> font-tiny: 10px * font-scale;
+    out property <length> font-micro: 11px * font-scale;
+    out property <length> font-caption: 12px * font-scale;
+    out property <length> font-small: 13px * font-scale;
+    out property <length> font-body: 14px * font-scale;
+    out property <length> font-item: 15px * font-scale;
+    out property <length> font-subtitle: 16px * font-scale;
+    out property <length> font-section: 17px * font-scale;
+    out property <length> font-heading: 18px * font-scale;
+    out property <length> font-icon: 19px * font-scale;
+    out property <length> font-icon-lg: 20px * font-scale;
+    out property <length> font-page: 22px * font-scale;
+    out property <length> font-display: 24px * font-scale;
+    out property <length> font-title: 26px * font-scale;
+
+    // 纸墨阅读主题映射（theme-index：0 纸墨 / 1 暖纸 / 2 夜间；XY-DESIGN-006 §1）。
+    public pure function reader-bg(theme: int) -> color {
+        return theme == 1 ? #EFE8D9 : theme == 2 ? #1A1917 : #F7F4EE;
+    }
+    public pure function reader-fg(theme: int) -> color {
+        return theme == 2 ? #E6E1D8 : #1A1917;
+    }
+    public pure function reader-muted(theme: int) -> color {
+        return theme == 2 ? #B8B0A4 : #6E675D;
+    }
+    public pure function reader-panel(theme: int) -> color {
+        return theme == 2 ? #262421 : theme == 1 ? #F7F0E1 : #FFFFFF;
+    }
+    public pure function reader-border(theme: int) -> color {
+        return theme == 2 ? #4A453E : #E4DED3;
+    }
+    public pure function reader-chip(theme: int) -> color {
+        return theme == 2 ? #3A4B44 : #E4EFEA;
+    }
+    public pure function reader-accent(theme: int) -> color {
+        return theme == 2 ? #A7C4B6 : #2F5D50;
+    }
+    public pure function reader-danger(theme: int) -> color {
+        return theme == 2 ? #F2B8B5 : #B3261E;
+    }
+    public pure function reader-danger-soft(theme: int) -> color {
+        return theme == 2 ? #3B211E : #F7E6E4;
+    }
+    // 选词高亮与操作条强调（XY-DESIGN-006 §4.8）；颜色只在本文件定义。
+    public pure function reader-selection-bg(theme: int) -> color {
+        return theme == 2 ? #66A7C4B6 : #552F5D50;
+    }
+    public pure function reader-bar-bg(theme: int) -> color {
+        return theme == 2 ? #332F2A : #2B2723;
+    }
+    public pure function reader-bar-fg(theme: int) -> color {
+        return theme == 2 ? #EDE4D3 : #F7F4EE;
+    }
+}

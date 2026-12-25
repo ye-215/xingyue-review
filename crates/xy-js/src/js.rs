@@ -1,11 +1,11 @@
 use crate::host;
-use xy_rule::Env;
 use rquickjs::context::EvalOptions;
 use rquickjs::{Context, Ctx, Function, Object, Runtime, Value as JsValue};
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
+use xy_rule::Env;
 
 pub const DEFAULT_TIMEOUT_MS: u64 = 3000;
 pub const MEMORY_LIMIT_BYTES: usize = 64 * 1024 * 1024;
@@ -342,11 +342,12 @@ pub fn eval_js_with_limits(
     let rt = Runtime::new().map_err(|e| format!("runtime_new: {e}"))?;
     rt.set_memory_limit(memory_limit_bytes.max(256 * 1024));
     let _ = rt.set_max_stack_size(1024 * 1024);
-    let deadline = Rc::new(Cell::new(Instant::now() + Duration::from_millis(timeout_ms)));
+    let deadline = Rc::new(Cell::new(
+        Instant::now() + Duration::from_millis(timeout_ms),
+    ));
     let dl = deadline.clone();
     rt.set_interrupt_handler(Some(Box::new(move || {
-        Instant::now() > dl.get()
-            || cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false)
+        Instant::now() > dl.get() || cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false)
     })));
 
     let ctx = Context::full(&rt).map_err(|e| format!("context_new: {e}"))?;
@@ -509,14 +510,22 @@ pub fn cancel_probe(cancel_after_ms: u64, timeout_ms: u64) -> Result<(String, f6
     let handle = std::thread::spawn(move || {
         let rt = match Runtime::new() {
             Ok(r) => r,
-            Err(e) => { let _ = tx.send(Err(format!("runtime_new: {e}"))); return; }
+            Err(e) => {
+                let _ = tx.send(Err(format!("runtime_new: {e}")));
+                return;
+            }
         };
         rt.set_memory_limit(MEMORY_LIMIT_BYTES);
         let deadline = Instant::now() + Duration::from_millis(timeout_ms);
-        rt.set_interrupt_handler(Some(Box::new(move || flag_t.load(Ordering::Relaxed) || Instant::now() > deadline)));
+        rt.set_interrupt_handler(Some(Box::new(move || {
+            flag_t.load(Ordering::Relaxed) || Instant::now() > deadline
+        })));
         let ctx = match Context::full(&rt) {
             Ok(c) => c,
-            Err(e) => { let _ = tx.send(Err(format!("context_new: {e}"))); return; }
+            Err(e) => {
+                let _ = tx.send(Err(format!("context_new: {e}")));
+                return;
+            }
         };
         let res: Result<(), String> = ctx.with(|ctx| {
             let mut opts = EvalOptions::default();
@@ -525,14 +534,21 @@ pub fn cancel_probe(cancel_after_ms: u64, timeout_ms: u64) -> Result<(String, f6
                 .map_err(|e| js_error_to_string(&ctx, e))
         });
         match res {
-            Ok(()) => { let _ = tx.send(Ok("unexpected_completion".into())); }
-            Err(e) => { let _ = tx.send(Ok(e)); }
+            Ok(()) => {
+                let _ = tx.send(Ok("unexpected_completion".into()));
+            }
+            Err(e) => {
+                let _ = tx.send(Ok(e));
+            }
         }
     });
     std::thread::sleep(Duration::from_millis(cancel_after_ms));
     let t_cancel = Instant::now();
     flag.store(true, Ordering::Relaxed);
-    let outcome = rx.recv_timeout(Duration::from_millis(timeout_ms.max(cancel_after_ms) + 2000))
+    let outcome = rx
+        .recv_timeout(Duration::from_millis(
+            timeout_ms.max(cancel_after_ms) + 2000,
+        ))
         .map_err(|e| format!("cancel_probe_timeout: {e}"))?;
     let latency_ms = t_cancel.elapsed().as_secs_f64() * 1000.0;
     let _ = handle.join();

@@ -134,12 +134,7 @@ fn apply_replacements(s: &str, repls: &[(String, Option<String>)]) -> String {
     out
 }
 
-fn render_one_expr(
-    env: &Rc<RefCell<Env>>,
-    expr: &str,
-    content: &str,
-    kind: ContentKind,
-) -> String {
+fn render_one_expr(env: &Rc<RefCell<Env>>, expr: &str, content: &str, kind: ContentKind) -> String {
     let e = expr.trim();
     if e.is_empty() {
         return String::new();
@@ -276,7 +271,10 @@ fn strip_put(rule: &str) -> (String, Vec<(String, String)>) {
             '{' => depth += 1,
             '}' => {
                 depth -= 1;
-                if depth == 0 { end = Some(i); break; }
+                if depth == 0 {
+                    end = Some(i);
+                    break;
+                }
             }
             _ => {}
         }
@@ -294,22 +292,37 @@ fn strip_put(rule: &str) -> (String, Vec<(String, String)>) {
     for ch in inner.chars() {
         if let Some(q) = in_str {
             cur.push(ch);
-            if escape { escape = false; }
-            else if ch == '\\' { escape = true; }
-            else if ch == q { in_str = None; }
+            if escape {
+                escape = false;
+            } else if ch == '\\' {
+                escape = true;
+            } else if ch == q {
+                in_str = None;
+            }
             continue;
         }
         match ch {
-            '"' | '\'' => { in_str = Some(ch); cur.push(ch); }
-            ',' => { segments.push(std::mem::take(&mut cur)); }
+            '"' | '\'' => {
+                in_str = Some(ch);
+                cur.push(ch);
+            }
+            ',' => {
+                segments.push(std::mem::take(&mut cur));
+            }
             _ => cur.push(ch),
         }
     }
-    if !cur.trim().is_empty() { segments.push(cur); }
+    if !cur.trim().is_empty() {
+        segments.push(cur);
+    }
     for seg in segments {
         let seg = seg.trim();
-        if seg.is_empty() { continue; }
-        let Some((k, v)) = seg.split_once(':') else { continue; };
+        if seg.is_empty() {
+            continue;
+        }
+        let Some((k, v)) = seg.split_once(':') else {
+            continue;
+        };
         let key = k.trim().trim_matches('"').trim_matches('\'').to_string();
         let raw_val = v.trim();
         let val = if raw_val.starts_with('"') || raw_val.starts_with('\'') {
@@ -317,11 +330,18 @@ fn strip_put(rule: &str) -> (String, Vec<(String, String)>) {
             // 优先按 JSON 解析双引号字符串；单引号或非严格转义时手工剥引号。
             serde_json::from_str::<String>(raw_val)
                 .ok()
-                .unwrap_or_else(|| raw_val.trim_matches(quote).replace("\\\"", "\"").replace("\\'", "'"))
+                .unwrap_or_else(|| {
+                    raw_val
+                        .trim_matches(quote)
+                        .replace("\\\"", "\"")
+                        .replace("\\'", "'")
+                })
         } else {
             raw_val.to_string()
         };
-        if !key.is_empty() { pairs.push((key, val)); }
+        if !key.is_empty() {
+            pairs.push((key, val));
+        }
     }
     let mut new_rule = String::new();
     new_rule.push_str(&rule[..pos]);
@@ -397,8 +417,8 @@ fn json_path_or_template(
                 return Ok(vals.join("\n"));
             }
             // @json: 模板
-            let root: Value = serde_json::from_str(content.trim())
-                .map_err(|e| format!("json_parse: {e}"))?;
+            let root: Value =
+                serde_json::from_str(content.trim()).map_err(|e| format!("json_parse: {e}"))?;
             return Ok(render_template_on_value(env, rest, &root));
         }
         // 裸路径：name / data.chapterInfo.content
@@ -435,7 +455,12 @@ pub fn eval_string(
     if let Some(rest) = trimmed.strip_prefix("@get:{") {
         if let Some(key) = rest.strip_suffix('}') {
             if !key.contains('}') {
-                return Ok(env.borrow().vars.get(key.trim()).cloned().unwrap_or_default());
+                return Ok(env
+                    .borrow()
+                    .vars
+                    .get(key.trim())
+                    .cloned()
+                    .unwrap_or_default());
             }
         }
     }
@@ -485,10 +510,12 @@ pub fn eval_string(
     Ok(apply_replacements(&v, &repls))
 }
 
-
 /// 目录/正文 JS 在空响应、非 JSON 输入上抛 JSON 解析类异常时降级为空结果，由上层给出阶段级诊断。
 fn js_input_degradable(content: &str, code: &str, err: &str) -> bool {
     // 仅降级 JS 运行期的输入解析类异常；未安装求值器、超时、取消、语法错误仍向上抛出。
+    let err = err
+        .strip_prefix(xy_domain::JS_SCRIPT_ERROR_PREFIX)
+        .unwrap_or(err);
     let input_parse_error = err.starts_with("js_exception:")
         && (err.contains("Unexpected end of JSON input") || err.contains("Unexpected token"));
     if !input_parse_error && !err.contains("Unexpected end of JSON input") {
@@ -513,9 +540,13 @@ fn eval_string_inner(
         return Ok(String::new());
     }
     // 1) 纯 JS：@js:... / js:... / <js>...</js>
-    if let Some(code) = base.strip_prefix("@js:").or_else(|| base.strip_prefix("js:")) {
+    if let Some(code) = base
+        .strip_prefix("@js:")
+        .or_else(|| base.strip_prefix("js:"))
+    {
         let result_val = if kind == ContentKind::Json {
-            serde_json::from_str::<Value>(content.trim()).unwrap_or(Value::String(content.to_string()))
+            serde_json::from_str::<Value>(content.trim())
+                .unwrap_or(Value::String(content.to_string()))
         } else {
             Value::String(content.to_string())
         };
@@ -537,7 +568,12 @@ fn eval_string_inner(
             } else {
                 Value::String(content.to_string())
             };
-            let v = match crate::js_hook::eval_js(env, code, result_val, crate::DEFAULT_JS_TIMEOUT_MS) {
+            let v = match crate::js_hook::eval_js(
+                env,
+                code,
+                result_val,
+                crate::DEFAULT_JS_TIMEOUT_MS,
+            ) {
                 Ok(v) => v,
                 Err(e) if js_input_degradable(content, code, &e) => return Ok(String::new()),
                 Err(e) => return Err(e),
@@ -562,7 +598,12 @@ fn eval_string_inner(
                 eval_plain_rule(env, selector, content, kind, base_url)?
             };
             // JS 内 result 为刚选出的字符串
-            let v = match crate::js_hook::eval_js(env, code, Value::String(selected.clone()), crate::DEFAULT_JS_TIMEOUT_MS) {
+            let v = match crate::js_hook::eval_js(
+                env,
+                code,
+                Value::String(selected.clone()),
+                crate::DEFAULT_JS_TIMEOUT_MS,
+            ) {
                 Ok(v) => v,
                 Err(e) if js_input_degradable(&selected, code, &e) => return Ok(String::new()),
                 Err(e) => return Err(e),
@@ -584,7 +625,12 @@ fn eval_string_inner(
             } else {
                 eval_plain_rule(env, selector, content, kind, base_url)?
             };
-            let v = match crate::js_hook::eval_js(env, code, Value::String(selected.clone()), crate::DEFAULT_JS_TIMEOUT_MS) {
+            let v = match crate::js_hook::eval_js(
+                env,
+                code,
+                Value::String(selected.clone()),
+                crate::DEFAULT_JS_TIMEOUT_MS,
+            ) {
                 Ok(v) => v,
                 Err(e) if js_input_degradable(&selected, code, &e) => return Ok(String::new()),
                 Err(e) => return Err(e),
@@ -619,8 +665,8 @@ fn eval_plain_rule(
             let vals = jsonpath::eval_on_str(content, rest)?;
             return Ok(vals.into_iter().next().unwrap_or_default());
         }
-        let root: Value = serde_json::from_str(content.trim())
-            .map_err(|e| format!("json_parse: {e}"))?;
+        let root: Value =
+            serde_json::from_str(content.trim()).map_err(|e| format!("json_parse: {e}"))?;
         return Ok(render_template_on_value(env, rest, &root));
     }
     if kind == ContentKind::Json || b.starts_with('$') {
@@ -650,8 +696,15 @@ pub fn eval_list(
         for caps in re.captures_iter(content) {
             let mut m = serde_json::Map::new();
             for (i, g) in caps.iter().enumerate() {
-                let key = if i == 0 { "$0".to_string() } else { format!("${i}") };
-                m.insert(key, Value::String(g.map(|x| x.as_str().to_string()).unwrap_or_default()));
+                let key = if i == 0 {
+                    "$0".to_string()
+                } else {
+                    format!("${i}")
+                };
+                m.insert(
+                    key,
+                    Value::String(g.map(|x| x.as_str().to_string()).unwrap_or_default()),
+                );
             }
             out.push(Item::Json(Value::Object(m)));
         }
@@ -675,7 +728,12 @@ pub fn eval_list(
                     Item::Json(v) => v.clone(),
                 })
                 .collect();
-            let v = match crate::js_hook::eval_js(env, code, Value::Array(arr), crate::DEFAULT_JS_TIMEOUT_MS) {
+            let v = match crate::js_hook::eval_js(
+                env,
+                code,
+                Value::Array(arr),
+                crate::DEFAULT_JS_TIMEOUT_MS,
+            ) {
                 Ok(v) => v,
                 Err(e) if js_input_degradable(content, code, &e) => return Ok(Vec::new()),
                 Err(e) => return Err(e),
@@ -685,12 +743,19 @@ pub fn eval_list(
                 return Ok(out);
             }
             // 尾部继续按字符串规则处理
-            let s0 = out.iter().map(|i| i.content_string()).collect::<Vec<_>>().join("\n");
+            let s0 = out
+                .iter()
+                .map(|i| i.content_string())
+                .collect::<Vec<_>>()
+                .join("\n");
             return eval_list(env, tail, &s0, ContentKind::Html, base_url);
         }
     }
     // JS 前缀
-    if let Some(code) = rule.strip_prefix("@js:").or_else(|| rule.strip_prefix("js:")) {
+    if let Some(code) = rule
+        .strip_prefix("@js:")
+        .or_else(|| rule.strip_prefix("js:"))
+    {
         let result_val = Value::String(content.to_string());
         let v = match crate::js_hook::eval_js(env, code, result_val, crate::DEFAULT_JS_TIMEOUT_MS) {
             Ok(v) => v,
@@ -703,7 +768,12 @@ pub fn eval_list(
         if let Some(end) = rule.find("</js>") {
             let code = &rule[4..end];
             let tail = rule[end + 5..].trim();
-            let v = match crate::js_hook::eval_js(env, code, Value::String(content.to_string()), crate::DEFAULT_JS_TIMEOUT_MS) {
+            let v = match crate::js_hook::eval_js(
+                env,
+                code,
+                Value::String(content.to_string()),
+                crate::DEFAULT_JS_TIMEOUT_MS,
+            ) {
                 Ok(v) => v,
                 Err(e) if js_input_degradable(content, code, &e) => return Ok(Vec::new()),
                 Err(e) => return Err(e),
@@ -733,11 +803,19 @@ pub fn eval_list(
             let selector = rule[..pos].trim();
             let code = &rule[pos + 4..];
             let items = eval_list(env, selector, content, kind, base_url)?;
-            let arr: Vec<Value> = items.iter().map(|it| match it {
-                Item::Html(h) => Value::String(h.clone()),
-                Item::Json(v) => v.clone(),
-            }).collect();
-            let v = match crate::js_hook::eval_js(env, code, Value::Array(arr), crate::DEFAULT_JS_TIMEOUT_MS) {
+            let arr: Vec<Value> = items
+                .iter()
+                .map(|it| match it {
+                    Item::Html(h) => Value::String(h.clone()),
+                    Item::Json(v) => v.clone(),
+                })
+                .collect();
+            let v = match crate::js_hook::eval_js(
+                env,
+                code,
+                Value::Array(arr),
+                crate::DEFAULT_JS_TIMEOUT_MS,
+            ) {
                 Ok(v) => v,
                 Err(e) if js_input_degradable(content, code, &e) => return Ok(Vec::new()),
                 Err(e) => return Err(e),

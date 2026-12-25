@@ -1,0 +1,757 @@
+import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { ReaderText, ReaderCharCell } from "../components/ReaderText.slint";
+import { ReaderDictionarySheet } from "../components/ReaderDictionarySheet.slint";
+
+export struct ReaderChapterItem {
+    index: int,
+    chapter-index: int,
+    title: string,
+    display-title: string,
+    is-current: bool,
+}
+
+export struct ReaderBookmarkItem {
+    index: int,
+    chapter-index: int,
+    chapter-title: string,
+    offset: int,
+    excerpt: string,
+    display-title: string,
+    display-subtitle: string,
+    is-current: bool,
+}
+
+export struct SwitchCandidateItem {
+    index: int,
+    source-name: string,
+    book-name: string,
+    author: string,
+    chapter-count: int,
+    display-source: string,
+    display-detail: string,
+    chapter-count-text: string,
+    is-current: bool,
+}
+
+component ReaderAction inherits Rectangle {
+    in property <string> label;
+    in property <color> fg;
+    in property <color> chip;
+    in property <bool> enabled: true;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 42px;
+    border-radius: 12px;
+    opacity: root.enabled ? 1.0 : 0.45;
+    background: root.active ? root.chip : transparent;
+    border-width: 1px;
+    border-color: active ? root.chip : transparent;
+    Text {
+        text: root.label;
+        font-size: Theme.font-body;
+        font-weight: root.active ? 700 : 500;
+        color: root.fg;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea {
+        clicked => {
+            if (root.enabled) {
+                root.clicked();
+            }
+        }
+    }
+}
+
+component RoundAction inherits Rectangle {
+    in property <string> label;
+    in property <color> fg;
+    in property <color> chip;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    opacity: root.enabled ? 1.0 : 0.45;
+    background: root.chip;
+    Text {
+        text: root.label;
+        font-size: Theme.font-icon-lg;
+        color: root.fg;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea {
+        clicked => {
+            if (root.enabled) {
+                root.clicked();
+            }
+        }
+    }
+}
+
+export component ReaderPage inherits Rectangle {
+    // Reader snapshot (projected by bindings/reader.rs)
+    in property <string> book-title;
+    in property <string> chapter-title;
+    in property <string> reader-source-name;
+    in property <string> reader-chapter-url;
+    in property <int> reader-page: 0;
+    in property <int> reader-page-count: 0;
+    in property <string> page-text;
+    in property <string> reader-progress-text: "准备中";
+    in property <string> error-text;
+    in property <bool> can-prev-page: false;
+    in property <bool> can-next-page: false;
+    in property <bool> can-prev-chapter: false;
+    in property <bool> can-next-chapter: false;
+    in property <bool> bookmarked-current: false;
+
+    // Settings (projected by bindings/settings.rs)
+    in property <length> page-font-size: 17px;
+    in property <string> font-size-text: "17 px";
+    in property <string> line-height-text: "行距 1.6";
+    in property <string> paragraph-spacing-text: "段距 中";
+    in property <string> indent-text: "首行缩进 2 字";
+    in property <string> font-family-text: "字体 默认（内置）";
+    in property <int> theme-index: 0;
+    in property <int> turn-mode-index: 0;
+
+    // TOC / bookmarks (projected by bindings/reader.rs & bookmark.rs)
+    in property <[ReaderChapterItem]> reader-chapters;
+    in property <[ReaderBookmarkItem]> reader-bookmarks;
+    in property <int> reader-chapter-count: 0;
+    in property <string> reader-chapter-summary: "";
+    in property <int> reader-bookmark-count: 0;
+    in property <string> reader-bookmark-summary: "";
+    in property <string> reader-bookmark-tab-label: "书签 · 0";
+
+    // Book switch (projected by bindings/book_switch.rs)
+    in property <[SwitchCandidateItem]> switch-candidates;
+    in property <string> switch-book-title: "";
+    in property <string> switch-message: "";
+    in property <string> switch-error: "";
+    in property <bool> book-switch-open: false;
+    in-out property <string> switch-query: "";
+
+    // Controlled by OverlayStack via bindings/reader.rs
+    in property <bool> chrome-visible: false;
+    in property <bool> toc-open: false;
+    in property <bool> settings-open: false;
+    in property <bool> more-open: false;
+    in property <bool> cache-open: false;
+    in property <bool> switch-menu-open: false;
+
+    // VS-21 选词与词典浮层（projected by bindings/reader.rs）
+    in property <[ReaderCharCell]> reader-cells;
+    in property <bool> selection-active: false;
+    in property <int> selection-start: 0;
+    in property <int> selection-end: 0;
+    in property <string> selection-text: "";
+    in property <length> selection-rect-x: 0px;
+    in property <length> selection-rect-y: 0px;
+    in property <length> selection-rect-w: 0px;
+    in property <length> selection-rect-h: 0px;
+    in property <bool> dictionary-open: false;
+    in property <string> dictionary-query: "";
+    in property <string> dictionary-status: "idle";
+    in property <string> dictionary-title: "";
+    in property <string> dictionary-definition: "";
+    in property <string> dictionary-rule-name: "";
+    in property <string> dictionary-source: "";
+    in property <string> dictionary-error-text: "";
+    in property <string> dictionary-attempted-text: "";
+
+    // Local toast / notices (projected by bindings/reader.rs)
+    in property <string> reader-toast: "";
+    in property <int> layout-class: 0;
+
+    // Local UI state (non-overlay)
+    property <int> toc-tab: 0;
+
+    property <color> reader-bg: Theme.reader-bg(root.theme-index);
+    property <color> reader-fg: Theme.reader-fg(root.theme-index);
+    property <color> reader-muted: Theme.reader-muted(root.theme-index);
+    property <color> reader-panel: Theme.reader-panel(root.theme-index);
+    property <color> reader-border: Theme.reader-border(root.theme-index);
+    property <color> reader-chip: Theme.reader-chip(root.theme-index);
+    property <color> reader-accent: Theme.reader-accent(root.theme-index);
+    property <color> reader-danger: Theme.reader-danger(root.theme-index);
+    property <color> reader-danger-soft: Theme.reader-danger-soft(root.theme-index);
+    property <bool> any-panel-open: root.toc-open || root.settings-open || root.more-open || root.cache-open || root.book-switch-open || root.switch-menu-open;
+    property <length> reader-content-width: Math.min(root.width - 48px, 720px);
+    property <length> drawer-min-width: 280px;
+    property <length> drawer-max-width: Math.min(480px, root.width * 0.6);
+    property <length> drawer-default-width: Math.min(340px, root.width * 0.86);
+    property <length> drawer-current-width: root.drawer-default-width;
+    property <length> drawer-width: Math.min(root.drawer-max-width, Math.max(root.drawer-min-width, root.drawer-current-width));
+    property <length> drag-last-x: 0px;
+    property <length> page-slide-offset: 0px;
+    property <int> previous-page: 0;
+    property <length> sheet-width: root.width > 760px ? Math.min(720px, root.width - 64px) : root.width > 640px ? root.width - 24px : root.width;
+    property <length> sheet-bottom-offset: root.width > 760px ? 16px : root.width > 640px ? 12px : 0px;
+    property <length> sheet-height: Math.max(200px, Math.min(root.height - 32px, 132px + root.switch-candidates.length * 88px));
+    property <length> settings-height: Math.min(root.height - 32px, 560px);
+    property <length> swmenu-y: Math.max(20px - (root.height - root.sheet-height), -230px);
+    property <length> toast-y: root.book-switch-open
+        ? Math.max(36px, root.height - root.sheet-height - 50px)
+        : root.settings-open
+        ? Math.max(36px, root.height - root.settings-height - 50px)
+        : root.cache-open
+        ? root.height / 2 - 170px
+        : root.height - (root.error-text != "" ? 266px : 168px);
+
+    changed toc-open => { if (root.toc-open) { root.drawer-current-width = root.drawer-default-width; root.toc-tab = 0; } }
+    changed reader-page => {
+        if (root.turn-mode-index == 1 && root.reader-page != root.previous-page) {
+            root.page-slide-offset = root.reader-page > root.previous-page ? 36px : -36px;
+        }
+        root.previous-page = root.reader-page;
+    }
+    Timer {
+        interval: 120ms;
+        running: root.page-slide-offset != 0px;
+        triggered => { root.page-slide-offset = 0px; }
+    }
+    // 滑动模式短暂位移后再归位；覆盖模式不做位移（可感知差异）。
+    animate page-slide-offset { duration: 120ms; easing: ease-out; }
+
+    callback reader-back();
+    callback reader-dismiss-overlay();
+    callback toggle-reader-chrome();
+    callback toggle-reader-more();
+    callback open-reader-settings();
+    callback open-reader-cache();
+    callback toggle-switch-menu();
+    callback prev-page();
+    callback next-page();
+    callback prev-chapter();
+    callback next-chapter();
+    callback save-now();
+
+    callback decrease-font-size();
+    callback increase-font-size();
+    callback toggle-font-family();
+    callback cycle-line-height();
+    callback cycle-paragraph-spacing();
+    callback toggle-first-line-indent();
+    callback set-reading-theme(int);
+    callback set-page-turn-mode(int);
+    callback reset-settings();
+
+    callback open-reader-toc();
+    callback toggle-chapters-order();
+    callback open-reader-chapter(int);
+    callback open-reader-bookmark(int);
+    callback remove-reader-bookmark(int);
+    callback toggle-bookmark();
+    callback refresh-current-chapter();
+    callback clear-chapter-cache();
+    callback reader-notice(string);
+    callback dismiss-reader-toast();
+
+    callback open-book-switch();
+    callback close-book-switch();
+    callback select-switch-candidate(int);
+    callback filter-switch-candidates(string);
+    callback open-sources();
+    callback reader-long-press(length, length);
+    callback reader-select-extend(length, length);
+    callback reader-clear-selection();
+    callback reader-copy-done();
+    callback reader-lookup-selection();
+    callback dictionary-close();
+    callback dictionary-retry();
+
+    background: root.reader-bg;
+
+    // 选区外空白（正文列两侧留白）点击取消选区；正文列内由 ReaderText 自行处理。
+    if root.selection-active && !root.dictionary-open : TouchArea {
+        x: 0;
+        y: 44px;
+        width: root.width;
+        height: parent.height - 84px;
+        clicked => { root.reader-clear-selection(); }
+    }
+
+    // ---------- 1. 正文页：逐字命中层 + 长按选词 + 候选 A 操作条（VS-21） ----------
+    ReaderText {
+        x: (root.width - root.reader-content-width) / 2 + root.page-slide-offset;
+        y: 44px;
+        width: root.reader-content-width;
+        height: parent.height - 84px;
+        chapter-title: root.chapter-title;
+        show-title: root.reader-page == 0 && root.chapter-title != "";
+        theme-index: root.theme-index;
+        page-font-size: root.page-font-size;
+        cells: root.reader-cells;
+        selection-active: root.selection-active;
+        selection-start: root.selection-start;
+        selection-end: root.selection-end;
+        selection-text: root.selection-text;
+        selection-rect-x: root.selection-rect-x;
+        selection-rect-y: root.selection-rect-y;
+        selection-rect-w: root.selection-rect-w;
+        selection-rect-h: root.selection-rect-h;
+        dictionary-open: root.dictionary-open;
+        long-press(x, y) => { root.reader-long-press(x, y); }
+        drag-extend(x, y) => { root.reader-select-extend(x, y); }
+        clear-selection() => { root.reader-clear-selection(); }
+        copy-done() => { root.reader-copy-done(); }
+        lookup-requested() => { root.reader-lookup-selection(); }
+        zone-clicked(zone) => {
+            if (zone < 0) {
+                if (root.can-prev-page) { root.prev-page(); }
+            } else if (zone > 0) {
+                if (root.can-next-page) { root.next-page(); }
+            } else {
+                root.toggle-reader-chrome();
+            }
+        }
+    }
+
+    // 页脚：始终显示屏进度（沉浸态也保留状态行）
+    Text {
+        x: (root.width - root.reader-content-width) / 2;
+        y: root.height - 32px;
+        width: root.reader-content-width;
+        height: 22px;
+        text: root.book-title + " · " + root.reader-progress-text;
+        font-size: Theme.font-micro;
+        color: root.reader-muted;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+
+    // ---------- 3. 展开顶栏：返回 / 目录 / ⋮、居中书名、章节与来源 ----------
+    if root.chrome-visible : Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: 128px;
+        background: root.reader-bg;
+
+        TouchArea {
+            x: 8px; y: 6px; width: 40px; height: 40px;
+            clicked => { root.open-reader-toc(); }
+        }
+        Text { x: 8px; y: 6px; width: 40px; height: 40px; text: "☰"; font-size: Theme.font-icon; color: root.reader-fg; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea {
+            x: 48px; y: 6px; width: 40px; height: 40px;
+            clicked => { root.reader-back(); }
+        }
+        Text { x: 48px; y: 6px; width: 40px; height: 40px; text: "←"; font-size: Theme.font-icon-lg; color: root.reader-fg; horizontal-alignment: center; vertical-alignment: center; }
+
+        TouchArea {
+            x: root.width - 48px; y: 6px; width: 40px; height: 40px;
+            clicked => { root.toggle-reader-more(); }
+        }
+        Text { x: root.width - 48px; y: 6px; width: 40px; height: 40px; text: "⋮"; font-size: Theme.font-page; color: root.reader-fg; horizontal-alignment: center; vertical-alignment: center; }
+        Text {
+            x: 24px; y: 50px; width: root.width - 48px; height: 28px;
+            text: root.book-title;
+            font-size: Theme.font-section;
+            font-weight: 700;
+            color: root.reader-fg;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Rectangle {
+            x: 24px; y: 84px; width: root.width - 48px; height: 30px;
+            border-radius: 15px;
+            background: root.reader-panel;
+            border-width: 1px;
+            border-color: root.reader-border;
+            Text {
+                x: 10px; width: parent.width - 20px; height: parent.height;
+                text: root.reader-chapter-url != ""
+                    ? root.chapter-title + " · " + root.reader-source-name + " · " + root.reader-chapter-url
+                    : root.chapter-title + " · " + root.reader-source-name + " · 无链接";
+                font-size: Theme.font-micro;
+                color: root.reader-muted;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+
+    // ---------- 4. 展开底栏：翻屏、目录、设置 ----------
+    if root.chrome-visible : Rectangle {
+        x: 0;
+        y: root.height - 138px;
+        width: root.width;
+        height: 138px;
+        background: root.reader-bg;
+
+        HorizontalLayout {
+            x: 20px; y: 8px; width: parent.width - 40px; height: 48px;
+            spacing: 10px;
+            RoundAction { label: "‹"; fg: root.reader-fg; chip: root.reader-panel; enabled: root.can-prev-page; clicked => { root.prev-page(); } }
+            Text { text: root.reader-progress-text; font-size: Theme.font-small; color: root.reader-muted; horizontal-alignment: center; vertical-alignment: center; }
+            RoundAction { label: "›"; fg: root.reader-fg; chip: root.reader-panel; enabled: root.can-next-page; clicked => { root.next-page(); } }
+        }
+        HorizontalLayout {
+            x: 16px; y: 68px; width: parent.width - 32px; height: 46px;
+            spacing: 6px;
+            ReaderAction { label: "上一章"; fg: root.reader-fg; chip: root.reader-chip; enabled: root.can-prev-chapter; clicked => { root.prev-chapter(); } }
+            ReaderAction { label: "目录"; fg: root.reader-fg; chip: root.reader-chip; clicked => { root.open-reader-toc(); } }
+            ReaderAction { label: "设置"; fg: root.reader-fg; chip: root.reader-chip; active: root.settings-open; clicked => { root.open-reader-settings(); } }
+            ReaderAction { label: "下一章"; fg: root.reader-fg; chip: root.reader-chip; enabled: root.can-next-chapter; clicked => { root.next-chapter(); } }
+        }
+    }
+
+    // ---------- 5. 右上三点操作菜单 ----------
+    if root.more-open : Rectangle {
+        x: 0; y: 0; width: root.width; height: root.height;
+        background: Theme.overlay-soft;
+        TouchArea { clicked => { root.reader-dismiss-overlay(); } }
+        Rectangle {
+            x: root.width - 260px; y: 50px; width: 244px;
+            height: 352px;
+            border-radius: 16px;
+            background: root.reader-panel;
+            border-width: 1px;
+            border-color: root.reader-border;
+            VerticalLayout {
+                padding: 8px;
+                spacing: 2px;
+                Rectangle { height: 26px; Text { x: 8px; width: parent.width - 16px; height: parent.height; text: root.reader-source-name + " · " + root.chapter-title; font-size: Theme.font-micro; color: root.reader-muted; overflow: elide; vertical-alignment: center; } }
+                ReaderAction { label: "换源"; fg: root.reader-fg; chip: root.reader-chip; clicked => { root.open-book-switch(); } }
+                ReaderAction { label: "刷新"; fg: root.reader-fg; chip: root.reader-chip; clicked => { root.toggle-reader-more(); root.refresh-current-chapter(); } }
+                ReaderAction { label: "离线缓存 · 暂不可用"; fg: root.reader-fg; chip: root.reader-chip; clicked => { root.open-reader-cache(); } }
+                Rectangle { height: 1px; background: root.reader-border; }
+                ReaderAction { label: root.bookmarked-current ? "移除书签" : "添加书签"; fg: root.reader-fg; chip: root.reader-chip; active: root.bookmarked-current; clicked => { root.toggle-bookmark(); } }
+                ReaderAction { label: "重新分段 · 暂不可用"; fg: root.reader-fg; chip: root.reader-chip; clicked => { root.toggle-reader-more(); root.reader-notice("重新分段暂未提供（需后端排版能力支持）"); } }
+                ReaderAction { label: "日志 · 暂不可用"; fg: root.reader-fg; chip: root.reader-chip; clicked => { root.toggle-reader-more(); root.reader-notice("阅读日志持久化与日志弹窗暂未提供（需后端支持）"); } }
+            }
+        }
+    }
+
+    // ---------- 6. 左侧目录 / 书签抽屉 ----------
+    if root.toc-open : Rectangle {
+        x: 0; y: 0; width: root.width; height: root.height;
+        background: Theme.overlay-medium;
+        TouchArea { clicked => { root.reader-dismiss-overlay(); } }
+        Rectangle {
+            x: 0; y: 0; width: root.drawer-width; height: root.height;
+            background: root.reader-panel;
+            border-width: 1px;
+            border-color: root.reader-border;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                Text { text: root.toc-tab == 0 ? "目录" : "书签"; font-size: Theme.font-icon-lg; font-weight: 700; color: root.reader-fg; height: 30px; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    ReaderAction { label: "目录"; fg: root.reader-fg; chip: root.reader-chip; active: root.toc-tab == 0; clicked => { root.toc-tab = 0; } }
+                    ReaderAction { label: root.reader-bookmark-tab-label; fg: root.reader-fg; chip: root.reader-chip; active: root.toc-tab == 1; clicked => { root.toc-tab = 1; } }
+                }
+                if root.toc-tab == 0 : VerticalLayout {
+                    spacing: 6px;
+                    Text { text: root.reader-chapter-summary; font-size: Theme.font-caption; color: root.reader-muted; wrap: word-wrap; }
+                    ReaderAction { label: "切换正序 / 倒序"; fg: root.reader-fg; chip: root.reader-chip; clicked => { root.toggle-chapters-order(); } }
+                    ScrollView {
+                        height: root.height - 290px;
+                        VerticalLayout {
+                            spacing: 4px;
+                            for item in root.reader-chapters : Rectangle {
+                                height: 44px;
+                                border-radius: 10px;
+                                background: item.is-current ? root.reader-chip : transparent;
+                                Text { x: 8px; y: 4px; width: parent.width - 16px; height: 36px; text: item.display-title; font-size: Theme.font-small; font-weight: item.is-current ? 700 : 400; color: root.reader-fg; vertical-alignment: center; overflow: elide; }
+                                TouchArea { clicked => { root.open-reader-chapter(item.chapter-index); } }
+                            }
+                        }
+                    }
+                    Text { text: "目录与正文来自当前书源；刷新、换源、缓存收在右上角 ⋮ 菜单。"; font-size: Theme.font-micro; color: root.reader-muted; wrap: word-wrap; height: 48px; }
+                }
+                if root.toc-tab == 1 : VerticalLayout {
+                    spacing: 6px;
+                    Text { text: root.reader-bookmark-summary; font-size: Theme.font-caption; color: root.reader-muted; wrap: word-wrap; }
+                    if root.reader-bookmarks.length == 0 : Text { text: "还没有书签。在阅读页右上角 ⋮ 选择「添加书签」，收藏当前阅读屏。"; font-size: Theme.font-small; color: root.reader-muted; wrap: word-wrap; height: 120px; }
+                    ScrollView {
+                        height: root.height - 220px;
+                        VerticalLayout {
+                            spacing: 6px;
+                            for item in root.reader-bookmarks : Rectangle {
+                                height: 78px;
+                                border-radius: 10px;
+                                background: item.is-current ? root.reader-chip : root.reader-bg;
+                                border-width: 1px;
+                                border-color: root.reader-border;
+                                VerticalLayout {
+                                    padding: 8px;
+                                    spacing: 2px;
+                                    Text { text: item.display-title; font-size: Theme.font-small; font-weight: 600; color: root.reader-fg; overflow: elide; }
+                                    Text { text: item.display-subtitle; font-size: Theme.font-micro; color: root.reader-muted; overflow: elide; }
+                                }
+                                TouchArea { x: 0; width: parent.width - 62px; height: parent.height; clicked => { root.open-reader-bookmark(item.index); } }
+                                Rectangle {
+                                    x: parent.width - 56px; y: 20px; width: 48px; height: 34px;
+                                    border-radius: 10px;
+                                    background: root.reader-panel;
+                                    border-width: 1px;
+                                    border-color: root.reader-border;
+                                    Text { text: "删除"; font-size: Theme.font-caption; color: root.reader-danger; horizontal-alignment: center; vertical-alignment: center; }
+                                    TouchArea { clicked => { root.remove-reader-bookmark(item.index); } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // 右侧拖动手柄：281–min(480px, 窗口宽×0.6)，默认 min(340px, 86%)（实施建议值）。
+        drag-handle := TouchArea {
+            x: parent.width - 7px;
+            y: 0;
+            width: 14px;
+            height: parent.height;
+            mouse-cursor: ew-resize;
+            pointer-event(ev) => {
+                if (ev.kind == PointerEventKind.down) {
+                    root.drag-last-x = self.mouse-x;
+                } else if (ev.kind == PointerEventKind.move && self.pressed) {
+                    root.drawer-current-width = Math.min(
+                        root.drawer-max-width + 7px,
+                        Math.max(root.drawer-min-width - 7px, root.drawer-width + self.mouse-x - root.drag-last-x)
+                    );
+                    root.drag-last-x = self.mouse-x;
+                }
+            }
+        }
+        Rectangle {
+            x: parent.width - 2px;
+            y: parent.height / 2 - 20px;
+            width: 4px;
+            height: 40px;
+            border-radius: 2px;
+            background: root.reader-border;
+        }
+    }
+
+    // ---------- 7. 阅读设置面板 ----------
+    if root.settings-open : Rectangle {
+        x: 0; y: 0; width: root.width; height: root.height;
+        background: Theme.overlay-medium;
+        TouchArea { clicked => { root.reader-dismiss-overlay(); } }
+        Rectangle {
+            x: 0; y: root.height - root.settings-height; width: root.width; height: root.settings-height;
+            border-radius: 20px;
+            background: root.reader-panel;
+            border-width: 1px;
+            border-color: root.reader-border;
+            VerticalLayout {
+                alignment: start;
+                padding: 16px;
+                spacing: 8px;
+                Rectangle {
+                    height: 44px;
+                    Text { x: 0; y: 0; width: parent.width - 164px; height: 44px; text: "阅读设置"; font-size: Theme.font-heading; font-weight: 700; color: root.reader-fg; vertical-alignment: center; }
+                    Button { x: parent.width - 160px; y: 4px; width: 84px; height: 34px; text: "恢复默认"; clicked => { root.reset-settings(); } }
+                    Button { x: parent.width - 70px; y: 4px; width: 70px; height: 34px; text: "关闭"; clicked => { root.reader-dismiss-overlay(); } }
+                }
+                ScrollView {
+                    height: parent.height - 84px;
+                    VerticalLayout {
+                        spacing: 8px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Button { text: "A-"; clicked => { root.decrease-font-size(); } }
+                            Text { text: root.font-size-text; font-size: Theme.font-body; color: root.reader-fg; horizontal-alignment: center; vertical-alignment: center; }
+                            Button { text: "A+"; clicked => { root.increase-font-size(); } }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Button { text: root.line-height-text; clicked => { root.cycle-line-height(); } }
+                            Button { text: root.paragraph-spacing-text; clicked => { root.cycle-paragraph-spacing(); } }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Button { text: root.indent-text; clicked => { root.toggle-first-line-indent(); } }
+                            Button { text: root.font-family-text; clicked => { root.toggle-font-family(); } }
+                        }
+                        Text { text: "阅读主题"; font-size: Theme.font-caption; color: root.reader-muted; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Button { text: root.theme-index == 0 ? "● 纸张" : "纸张"; clicked => { root.set-reading-theme(0); } }
+                            Button { text: root.theme-index == 1 ? "● 护眼" : "护眼"; clicked => { root.set-reading-theme(1); } }
+                            Button { text: root.theme-index == 2 ? "● 深色" : "深色"; clicked => { root.set-reading-theme(2); } }
+                        }
+                        Text { text: "翻页模式"; font-size: Theme.font-caption; color: root.reader-muted; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Button { text: root.turn-mode-index == 0 ? "● 覆盖" : "覆盖"; clicked => { root.set-page-turn-mode(0); } }
+                            Button { text: root.turn-mode-index == 1 ? "● 滑动" : "滑动"; clicked => { root.set-page-turn-mode(1); } }
+                            Button { text: "滚动 · 暂不可用"; enabled: false; clicked => { root.set-page-turn-mode(2); } }
+                        }
+                        Button { text: "保存阅读进度"; clicked => { root.save-now(); root.reader-notice("已保存当前阅读进度"); } }
+                        Text { text: "字距、页宽、正文/页眉/页脚边距与自动翻页暂未提供（需后端排版能力补齐）；整章连续滚动暂未提供，滚动模式已禁用。"; font-size: Theme.font-micro; color: root.reader-muted; wrap: word-wrap; }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------- 8. 离线缓存说明弹窗（后端缺口，不假造统计） ----------
+    if root.cache-open : Rectangle {
+        x: 0; y: 0; width: root.width; height: root.height;
+        background: Theme.overlay-strong;
+        TouchArea { clicked => { root.reader-dismiss-overlay(); } }
+        Rectangle {
+            x: 28px; y: root.height / 2 - 120px; width: root.width - 56px; height: 240px;
+            border-radius: 18px;
+            background: root.reader-panel;
+            border-width: 1px;
+            border-color: root.reader-border;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                Text { text: "离线缓存"; font-size: Theme.font-heading; font-weight: 700; color: root.reader-fg; }
+                Text { text: "缓存统计与分类清理请在「设置与维护 → 缓存概览」查看；这里可快速清理全部章节正文缓存（需二次确认）。"; font-size: Theme.font-small; color: root.reader-muted; wrap: word-wrap; }
+                Button { text: "清理全部章节缓存"; clicked => { root.reader-dismiss-overlay(); root.clear-chapter-cache(); } }
+                Button { text: "关闭"; clicked => { root.reader-dismiss-overlay(); } }
+            }
+        }
+    }
+
+    // ---------- 9. 换源底部弹层（内含候选、顶部 ⋮ 菜单、缺口入口） ----------
+    if root.book-switch-open : Rectangle {
+        x: 0; y: 0; width: root.width; height: root.height;
+        background: Theme.overlay-strong;
+        TouchArea { clicked => { if (root.switch-menu-open) { root.toggle-switch-menu(); } else { root.close-book-switch(); } } }
+        Rectangle {
+            x: (root.width - root.sheet-width) / 2;
+            y: root.height - root.sheet-bottom-offset - root.sheet-height;
+            width: root.sheet-width;
+            height: root.sheet-height;
+            border-radius: 20px;
+            background: root.reader-panel;
+            border-width: 1px;
+            border-color: root.reader-border;
+
+            // 顶部操作栏
+            Rectangle {
+                x: 0; y: 0; width: parent.width; height: 52px;
+                background: root.reader-panel;
+                TouchArea { x: 6px; y: 6px; width: 40px; height: 40px; clicked => { root.toggle-switch-menu(); } }
+                Text { x: 6px; y: 6px; width: 40px; height: 40px; text: "⋮"; font-size: Theme.font-icon-lg; color: root.reader-fg; horizontal-alignment: center; vertical-alignment: center; }
+                Text { x: 46px; y: 6px; width: 40px; height: 40px; text: "⚙"; font-size: Theme.font-section; color: root.reader-fg; horizontal-alignment: center; vertical-alignment: center; }
+                TouchArea { x: 46px; y: 6px; width: 40px; height: 40px; clicked => { if (root.switch-menu-open) { root.toggle-switch-menu(); } root.reader-notice("换源选项（8 项）暂未提供（需后端能力支持）"); } }
+                Text { x: 90px; y: 6px; width: parent.width - 180px; height: 40px; text: "换源"; font-size: Theme.font-subtitle; font-weight: 700; color: root.reader-fg; horizontal-alignment: center; vertical-alignment: center; }
+                TouchArea { x: parent.width - 88px; y: 6px; width: 40px; height: 40px; clicked => { if (root.switch-menu-open) { root.toggle-switch-menu(); } root.reader-notice("候选逐条校验与失败原因暂未提供（需后端校验能力）"); } }
+                Text { x: parent.width - 88px; y: 6px; width: 40px; height: 40px; text: "↻"; font-size: Theme.font-icon; color: root.reader-fg; horizontal-alignment: center; vertical-alignment: center; }
+                TouchArea { x: parent.width - 46px; y: 6px; width: 40px; height: 40px; clicked => { if (root.switch-menu-open) { root.toggle-switch-menu(); } root.reader-notice("书源分组筛选暂未提供（需后端分组数据）"); } }
+                Text { x: parent.width - 46px; y: 6px; width: 40px; height: 40px; text: "☰"; font-size: Theme.font-subtitle; color: root.reader-fg; horizontal-alignment: center; vertical-alignment: center; }
+            }
+
+            if root.switch-message != "" || root.switch-error != "" : Rectangle {
+                x: 12px; y: 54px; width: parent.width - 24px; height: 30px;
+                border-radius: 10px;
+                background: root.switch-error != "" ? root.reader-danger-soft : root.reader-chip;
+                Text { x: 8px; width: parent.width - 16px; height: parent.height; text: root.switch-error != "" ? root.switch-error : root.switch-message; font-size: Theme.font-micro; color: root.switch-error != "" ? root.reader-danger : root.reader-accent; vertical-alignment: center; overflow: elide; }
+            }
+
+            // 筛选框（仅本地过滤真实候选字段）
+            LineEdit {
+                x: 12px; y: 90px; width: parent.width - 24px; height: 34px;
+                text <=> root.switch-query;
+                placeholder-text: "筛选（书源名 / 作者 / 书名）";
+                edited => { root.filter-switch-candidates(root.switch-query); }
+            }
+
+            ScrollView {
+                x: 8px; y: 130px; width: parent.width - 16px; height: parent.height - 138px;
+                VerticalLayout {
+                    spacing: 8px;
+                    if root.switch-candidates.length == 0 : Text { text: "没有匹配的书源"; font-size: Theme.font-small; color: root.reader-muted; horizontal-alignment: center; height: 80px; vertical-alignment: center; }
+                    for item in root.switch-candidates : Rectangle {
+                        height: 80px;
+                        border-radius: 12px;
+                        background: root.reader-bg;
+                        border-width: 1px;
+                        border-color: item.is-current ? root.reader-accent : root.reader-border;
+                        VerticalLayout {
+                            padding: 8px;
+                            spacing: 2px;
+                            Text { text: item.display-source; font-size: Theme.font-body; font-weight: 600; color: root.reader-fg; overflow: elide; }
+                            Text { text: item.display-detail; font-size: Theme.font-caption; color: root.reader-muted; overflow: elide; }
+                            Text { text: item.chapter-count-text; font-size: Theme.font-micro; color: root.reader-muted; overflow: elide; }
+                        }
+                        TouchArea { x: 0; width: parent.width - 48px; height: parent.height; clicked => { root.select-switch-candidate(item.index); } }
+                        Rectangle {
+                            x: parent.width - 42px; y: 22px; width: 36px; height: 36px;
+                            border-radius: 10px;
+                            background: root.reader-panel;
+                            border-width: 1px;
+                            border-color: root.reader-border;
+                            Text { text: "⋮"; font-size: Theme.font-heading; color: root.reader-fg; horizontal-alignment: center; vertical-alignment: center; }
+                            TouchArea { clicked => { root.reader-notice("单源操作（置顶 / 禁用 / 详情）暂未提供，后续补齐"); } }
+                        }
+                    }
+                }
+            }
+
+            // 换源页顶部 ⋮ 菜单（挂载在弹层上方）
+            if root.switch-menu-open : Rectangle {
+                x: 8px; y: root.swmenu-y; width: 244px; height: 224px;
+                border-radius: 14px;
+                background: root.reader-panel;
+                border-width: 1px;
+                border-color: root.reader-border;
+                VerticalLayout {
+                    padding: 8px;
+                    spacing: 2px;
+                    ReaderAction { label: "校验作者 · 暂不可用"; fg: root.reader-fg; chip: root.reader-chip; clicked => { root.toggle-switch-menu(); root.reader-notice("校验作者暂未提供（需后端换源校验能力）"); } }
+                    ReaderAction { label: "加载详情 · 暂不可用"; fg: root.reader-fg; chip: root.reader-chip; clicked => { root.toggle-switch-menu(); root.reader-notice("加载书源详情暂未提供（需后端能力）"); } }
+                    ReaderAction { label: "加载目录 · 暂不可用"; fg: root.reader-fg; chip: root.reader-chip; clicked => { root.toggle-switch-menu(); root.reader-notice("换源前加载目录暂未提供（需后端能力）"); } }
+                    ReaderAction { label: "显示更多信息 · 暂不可用"; fg: root.reader-fg; chip: root.reader-chip; clicked => { root.toggle-switch-menu(); root.reader-notice("候选更多元数据暂未提供（需后端能力）"); } }
+                    ReaderAction { label: "书源管理"; fg: root.reader-fg; chip: root.reader-chip; clicked => { root.close-book-switch(); root.open-sources(); } }
+                }
+            }
+        }
+    }
+
+    // ---------- 9A. 词典查词底部浮层（VS-21，Overlay::ReaderDictionary 优先级 7） ----------
+    ReaderDictionarySheet {
+        open: root.dictionary-open;
+        query: root.dictionary-query;
+        status: root.dictionary-status;
+        title-text: root.dictionary-title;
+        definition: root.dictionary-definition;
+        rule-name: root.dictionary-rule-name;
+        source: root.dictionary-source;
+        error-text: root.dictionary-error-text;
+        attempted-text: root.dictionary-attempted-text;
+        theme-index: root.theme-index;
+        backdrop-clicked() => { root.dictionary-close(); }
+        close-requested() => { root.dictionary-close(); }
+        retry-requested() => { root.dictionary-retry(); }
+    }
+
+    // ---------- 10. 错误与提示 ----------
+    if root.error-text != "" : Rectangle {
+        x: 20px; y: root.height - 220px; width: root.width - 40px; height: 42px;
+        border-radius: 12px;
+        background: root.reader-danger-soft;
+        Text { x: 10px; width: parent.width - 20px; height: 42px; text: root.error-text; font-size: Theme.font-caption; color: root.reader-danger; vertical-alignment: center; wrap: word-wrap; }
+    }
+    if root.reader-toast != "" : Rectangle {
+        x: 20px; y: root.toast-y; width: root.width - 40px; height: 42px;
+        border-radius: 12px;
+        background: root.reader-chip;
+        border-width: 1px;
+        border-color: root.reader-border;
+        Text { x: 10px; width: parent.width - 20px; height: 42px; text: root.reader-toast; font-size: Theme.font-caption; color: root.reader-accent; vertical-alignment: center; wrap: word-wrap; }
+        TouchArea { clicked => { root.dismiss-reader-toast(); } }
+    }
+    Timer {
+        interval: 3s;
+        running: root.reader-toast != "";
+        triggered => { root.dismiss-reader-toast(); }
+    }
+}

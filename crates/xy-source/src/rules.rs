@@ -8,7 +8,11 @@ fn parse_group_value(v: &Value) -> Value {
     match v {
         Value::String(s) => {
             let t = s.trim();
-            if t.is_empty() { Value::Null } else { serde_json::from_str::<Value>(t).unwrap_or(Value::Null) }
+            if t.is_empty() {
+                Value::Null
+            } else {
+                serde_json::from_str::<Value>(t).unwrap_or(Value::Null)
+            }
         }
         other => other.clone(),
     }
@@ -24,11 +28,17 @@ fn group(source: &BookSource, struct_field: &str, raw_key: &str) -> Value {
         return direct;
     }
     let raw = source_raw_value(source);
-    raw.get(raw_key).map(parse_group_value).unwrap_or(Value::Null)
+    raw.get(raw_key)
+        .map(parse_group_value)
+        .unwrap_or(Value::Null)
 }
 
 fn s(v: &Value, key: &str) -> String {
-    v.get(key).and_then(|x| x.as_str()).unwrap_or("").trim().to_string()
+    v.get(key)
+        .and_then(|x| x.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string()
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -71,7 +81,9 @@ impl SearchRule {
     pub fn for_explore(source: &BookSource) -> Self {
         let ex = Self::from_value(&group(source, &source.rule_explore_json, "ruleExplore"));
         let sr = Self::for_search(source);
-        if ex.book_list.is_empty() { return sr; }
+        if ex.book_list.is_empty() {
+            return sr;
+        }
         Self {
             check_key_word: ex.check_key_word,
             book_list: ex.book_list,
@@ -89,7 +101,11 @@ impl SearchRule {
 }
 
 fn first_nonempty(a: String, b: String) -> String {
-    if a.is_empty() { b } else { a }
+    if a.is_empty() {
+        b
+    } else {
+        a
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

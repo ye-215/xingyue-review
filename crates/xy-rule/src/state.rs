@@ -1,5 +1,6 @@
 use serde_json::Value;
 use std::collections::HashMap;
+use xy_domain::CancelToken;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ContentKind {
@@ -27,6 +28,8 @@ pub struct Env {
     pub refresh_toc: bool,
     pub webview_calls: Vec<String>,
     pub js_lib: String,
+    /// 当前阶段取消令牌；JS 规则钩子据此中断死循环/长脚本（不跨线程共享 Env）。
+    pub cancel: Option<CancelToken>,
 }
 
 impl Env {
@@ -62,6 +65,7 @@ impl Env {
             refresh_toc: false,
             webview_calls: Vec::new(),
             js_lib: String::new(),
+            cancel: None,
         }
     }
 
@@ -86,9 +90,9 @@ pub fn parse_header(v: Option<&Value>) -> Vec<(String, String)> {
                         out.push((k, vs.to_string()));
                     }
                 }
-            } else if let Ok(Value::Object(map)) = serde_json::from_str::<Value>(
-                &s.replace('\'', "\""),
-            ) {
+            } else if let Ok(Value::Object(map)) =
+                serde_json::from_str::<Value>(&s.replace('\'', "\""))
+            {
                 for (k, v) in map {
                     if let Some(vs) = v.as_str() {
                         out.push((k, vs.to_string()));

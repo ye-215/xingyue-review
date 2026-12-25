@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>星阅 · VS-21 选词查词交互原型（候选 A / B）</title>
+<link rel="preconnect" href="https://miaoda.feishu.cn" />
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" />
+<style>
+:root{
+  --ui:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --serif:"Noto Serif SC","Songti SC","STSong",serif;
+  --bg:#F2EFE7; --surface:#FBF9F4; --surface-soft:#ECE7DC; --surface-tint:#E3DCCE;
+  --ink:#20261F; --ink-2:#4E594F; --ink-3:#7D877D; --line:rgba(32,38,31,.12); --line-strong:rgba(32,38,31,.22);
+  --primary:#2F5D50; --primary-2:#23473D; --primary-soft:#DCE9E1; --on-primary:#fff;
+  --accent:#BE784E; --accent-soft:#F4E3D5; --danger:#B04B3F; --danger-soft:#F7DFDB;
+  --warn:#946B25; --warn-soft:#F4E8CF; --success:#36735C; --success-soft:#DDECE4;
+  --shadow-md:0 14px 40px rgba(32,38,31,.14);
+  --reader-bg:#EFE8D9; --reader-ink:#2B2620; --reader-muted:#7A6F60; --reader-line:rgba(43,38,32,.14);
+  --reader-panel:#F7F2E6; --reader-accent:#2F5D50; --reader-accent-soft:rgba(47,93,80,.22);
+  --reader-width:660px;
+}
+html[data-theme="dark"]{
+  --bg:#141815; --surface:#1C211C; --surface-soft:#242B25; --surface-tint:#2C342D;
+  --ink:#ECE9DF; --ink-2:#B7BEB4; --ink-3:#899387; --line:rgba(236,233,223,.10); --line-strong:rgba(236,233,223,.18);
+  --primary:#8FBAA7; --primary-2:#B9D8C9; --primary-soft:#293F36; --on-primary:#10241D;
+  --accent:#D89A74; --accent-soft:#3B2B21; --danger:#E08A7F; --danger-soft:#41231F;
+  --warn:#D8B16E; --warn-soft:#3B3020; --success:#84BFA3; --success-soft:#22392F;
+  --reader-bg:#1A1D19; --reader-ink:#DCD7C8; --reader-muted:#969083; --reader-line:rgba(220,215,200,.14);
+  --reader-panel:#232722; --reader-accent:#8FBAA7; --reader-accent-soft:rgba(143,186,167,.26);
+  --shadow-md:0 18px 50px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--ui); color:var(--ink);
+  background:
+    radial-gradient(900px 600px at 90% -10%,rgba(190,120,78,.10),transparent 60%),
+    radial-gradient(900px 700px at -10% 105%,rgba(47,93,80,.09),transparent 62%), var(--bg);
+  min-height:100vh; -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;border:none;background:none;cursor:pointer}
+button:focus-visible, select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* ===== 顶部评审控制区 ===== */
+.review-bar{
+  position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:12px 20px;background:color-mix(in srgb,var(--surface) 92%,transparent);
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:10px;margin-right:6px}
+.brand .seal{width:34px;height:34px;border-radius:10px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:17px}
+.brand b{font-family:var(--serif);font-size:15px;letter-spacing:.04em;white-space:nowrap}
+.brand span{display:block;font-size:10px;color:var(--ink-3);letter-spacing:.05em;margin-top:1px;white-space:nowrap}
+.control-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.control-label{font-size:11px;color:var(--ink-3);white-space:nowrap;margin-right:2px}
+.segmented{display:inline-flex;padding:3px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--line);gap:2px}
+.segmented button{padding:6px 10px;border-radius:7px;font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap;transition:.15s}
+.segmented button:hover{color:var(--ink)}
+.segmented button.active{background:var(--surface);color:var(--primary-2);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+html[data-theme="dark"] .segmented button.active{color:var(--primary-2)}
+.state-select{height:31px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);padding:0 8px;font-size:12px;font-weight:600}
+.review-hint{font-size:11px;color:var(--ink-3);margin-left:auto;max-width:360px;line-height:1.5}
+.review-hint b{color:var(--ink-2);font-weight:600}
+
+/* ===== 主体布局 ===== */
+.stage{display:flex;align-items:flex-start;justify-content:center;gap:22px;padding:20px 24px 40px;flex-wrap:wrap}
+.workspace{display:flex;flex-direction:column;gap:12px;align-items:center;min-width:0;max-width:100%}
+.demo-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;font-size:11px;color:var(--ink-3)}
+.demo-row button{padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:11px;color:var(--ink-2);font-weight:600;transition:.15s}
+.demo-row button:hover{border-color:var(--line-strong);background:var(--surface-soft)}
+.demo-row .tag{font-size:10px;color:var(--ink-3);opacity:.85;font-weight:500}
+
+/* ===== 阅读器帧 ===== */
+.device{
+  position:relative;border-radius:22px;overflow:hidden;box-shadow:var(--shadow-md);
+  border:1px solid var(--line-strong);background:var(--surface);transition:width .25s ease,height .25s ease;
+  container-type:inline-size;container-name:reader-frame;
+}
+.device.wide{width:920px;height:640px}
+.device.narrow{width:720px;height:520px;border-radius:16px}
+.reader{position:relative;width:100%;height:100%;background:var(--reader-bg);color:var(--reader-ink);overflow:hidden;font-family:var(--serif)}
+.reader-top{
+  position:absolute;z-index:12;left:0;right:0;top:0;height:54px;display:flex;align-items:center;gap:4px;
+  padding:0 14px;background:linear-gradient(var(--reader-bg) 70%,transparent);
+  transition:opacity .18s ease;
+}
+.reader-top .tb{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-family:var(--ui);font-size:18px;color:var(--reader-ink);opacity:.82}
+.reader-top .tb:hover{background:var(--reader-panel);opacity:1}
+.reader-top .book-meta{flex:1;text-align:center;min-width:0;line-height:1.25}
+.reader-top .book-meta b{display:block;font-size:14px;font-weight:700;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader-top .book-meta span{display:block;font-family:var(--ui);font-size:10px;color:var(--reader-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.article-scroll{position:absolute;left:0;right:0;top:54px;bottom:62px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--reader-line) transparent}
+.article{
+  width:min(var(--reader-width),calc(100% - 88px));margin:0 auto;padding:12px 0 30px;
+  font-size:20px;line-height:2;letter-spacing:.02em;text-align:justify;user-select:none;-webkit-user-select:none;
+}
+.article h2{font-size:27px;line-height:1.4;font-weight:700;margin-bottom:16px;letter-spacing:.04em}
+.article p{margin-bottom:12px;text-indent:2em}
+.w{cursor:text;border-radius:4px;transition:background .12s ease,box-shadow .12s ease;-webkit-touch-callout:none}
+.w:hover{background:color-mix(in srgb,var(--reader-ink) 7%,transparent)}
+.w.selected{
+  background:var(--reader-accent-soft);
+  box-shadow:inset 0 -2px 0 var(--reader-accent);
+  color:var(--reader-ink);
+}
+.punct{pointer-events:none}
+.reader-footer{
+  position:absolute;z-index:12;left:0;right:0;bottom:62px;height:22px;text-align:center;
+  font-family:var(--ui);font-size:10px;color:var(--reader-muted);pointer-events:none;
+}
+.reader-bottom{
+  position:absolute;z-index:12;left:0;right:0;bottom:0;height:62px;display:flex;align-items:center;justify-content:space-around;
+  gap:4px;padding:0 16px;background:linear-gradient(transparent,var(--reader-bg) 26%);border-top:1px solid transparent;
+  transition:opacity .18s ease;
+}
+.reader-bottom .tool{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:48px;padding:4px 8px;border-radius:10px;font-family:var(--ui);font-size:10px;color:var(--reader-muted)}
+.reader-bottom .tool i{font-style:normal;font-size:17px;line-height:1;color:var(--reader-ink);opacity:.78}
+.reader-bottom .tool:hover{background:var(--reader-panel)}
+.reader-bottom .fixed-note{position:absolute;right:14px;bottom:2px;font-family:var(--ui);font-size:8px;color:var(--reader-muted);opacity:.65;letter-spacing:.03em}
+.device.narrow .article{width:calc(100% - 64px);font-size:18px;line-height:1.9}
+.device.narrow .article h2{font-size:23px;margin-bottom:10px}
+.device.narrow .article p{margin-bottom:8px}
+.device.narrow .article-scroll{bottom:58px}
+.device.narrow .reader-bottom{height:58px}
+.device.narrow .reader-footer{bottom:58px}
+.device.narrow .reader-bottom .fixed-note{display:none}
+.reader.has-selection .reader-top,
+.reader.has-selection .reader-bottom{opacity:.22;pointer-events:none}
+.reader.has-selection .reader-footer{opacity:.5}
+
+/* ===== 选词浮层：候选 A 操作条 / 候选 B 菜单 ===== */
+.popover{
+  position:absolute;z-index:24;display:none;font-family:var(--ui);
+  background:var(--reader-panel);color:var(--reader-ink);
+  border:1px solid var(--reader-line);border-radius:13px;box-shadow:0 10px 28px rgba(0,0,0,.22);
+  animation:popIn .12s ease-out;
+}
+.popover.show{display:flex}
+@keyframes popIn{from{opacity:0;transform:translateY(4px) scale(.97)}to{opacity:1;transform:none}}
+.action-bar{align-items:center;gap:2px;padding:4px}
+.action-bar .pop-btn{height:34px;padding:0 12px;border-radius:9px;font-size:12px;font-weight:700;white-space:nowrap}
+.action-bar .pop-btn.ghost{color:var(--reader-muted);font-weight:600}
+.action-bar .pop-btn.ghost:hover{background:var(--reader-accent-soft);color:var(--reader-ink)}
+.action-bar .pop-btn.primary{background:var(--reader-accent);color:var(--reader-bg)}
+.action-bar .pop-btn.primary:hover{filter:brightness(1.07)}
+.action-bar .pop-divider{width:1px;height:20px;background:var(--reader-line);margin:0 2px}
+.context-menu{flex-direction:column;padding:5px;min-width:148px;gap:1px}
+.context-menu .menu-item{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;text-align:left;font-size:12px;font-weight:600;color:var(--reader-ink);white-space:nowrap}
+.context-menu .menu-item .ico{width:18px;text-align:center;font-size:13px;color:var(--reader-muted)}
+.context-menu .menu-item:hover,.context-menu .menu-item:focus-visible{background:var(--reader-accent-soft);outline:none}
+.context-menu .menu-item.primary{color:var(--reader-accent);font-weight:700}
+.context-menu .menu-item.primary .ico{color:var(--reader-accent)}
+.context-menu .menu-sep{height:1px;background:var(--reader-line);margin:4px 6px}
+
+/* ===== 词典底部浮层 ===== */
+.sheet-backdrop{position:absolute;inset:0;z-index:30;background:rgba(18,20,17,.38);opacity:0;pointer-events:none;transition:opacity .18s ease}
+.sheet-backdrop.show{opacity:1;pointer-events:auto}
+.dict-sheet{
+  position:absolute;z-index:31;left:50%;bottom:16px;transform:translate(-50%,14px);
+  width:min(720px,calc(100% - 64px));max-height:calc(100% - 32px);
+  display:flex;flex-direction:column;background:var(--reader-panel);color:var(--reader-ink);
+  border:1px solid var(--reader-line);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.32);
+  font-family:var(--ui);opacity:0;pointer-events:none;transition:transform .18s ease,opacity .18s ease;
+}
+.dict-sheet.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.sheet-handle{display:none;width:38px;height:4px;border-radius:99px;background:var(--reader-line);margin:8px auto 0;flex:0 0 auto}
+.sheet-head{display:flex;align-items:center;gap:10px;padding:16px 20px 10px;flex:0 0 auto}
+.sheet-head .title{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.04em}
+.sheet-head .sub{font-size:10px;color:var(--reader-muted);margin-left:auto;white-space:nowrap}
+.sheet-close{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:16px;color:var(--reader-muted);flex:0 0 auto}
+.sheet-close:hover{background:var(--reader-accent-soft);color:var(--reader-ink)}
+.sheet-body{padding:2px 20px 20px;overflow-y:auto;font-size:13px;line-height:1.65}
+.query-strip{display:flex;align-items:baseline;gap:10px;padding:10px 12px;background:var(--reader-bg);border:1px solid var(--reader-line);border-radius:12px;margin-bottom:14px;flex-wrap:wrap}
+.query-strip .qlabel{font-size:10px;letter-spacing:.08em;color:var(--reader-muted);white-space:nowrap}
+.query-strip .qword{font-family:var(--serif);font-size:24px;font-weight:700;line-height:1.3;color:var(--reader-ink)}
+.query-strip .qpinyin{font-size:11px;color:var(--reader-muted);letter-spacing:.04em}
+.state-block{display:flex;flex-direction:column;gap:10px}
+.loading-row{display:flex;align-items:center;gap:10px;padding:16px 4px;color:var(--reader-muted)}
+.spinner{width:18px;height:18px;border-radius:50%;border:2px solid var(--reader-line);border-top-color:var(--reader-accent);animation:spin .8s linear infinite;flex:0 0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.def-card{padding:14px 15px;border-radius:14px;background:var(--reader-bg);border:1px solid var(--reader-line)}
+.def-card .def-title{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.def-card .def-title b{font-family:var(--serif);font-size:19px}
+.def-card .def-title .badge{font-size:10px;font-weight:700;color:var(--reader-accent);background:var(--reader-accent-soft);padding:2px 7px;border-radius:99px}
+.def-card p{font-size:14px;line-height:1.85;color:var(--reader-ink);font-family:var(--serif)}
+.def-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px dashed var(--reader-line);font-size:11px;color:var(--reader-muted)}
+.def-meta span{display:inline-flex;align-items:center;gap:4px}
+.def-meta b{font-weight:600;color:var(--reader-ink);opacity:.78}
+.state-title{display:flex;align-items:center;gap:8px;font-family:var(--serif);font-size:16px;font-weight:700}
+.state-title .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:var(--reader-muted)}
+.state-title.warn .dot{background:var(--warn)}
+.state-title.danger .dot{background:var(--danger)}
+.state-desc{font-size:12px;color:var(--reader-muted);line-height:1.7}
+.state-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.state-list li{padding:9px 11px;border-radius:10px;background:var(--reader-bg);border:1px solid var(--reader-line);font-size:12px;color:var(--reader-ink)}
+.state-list li b{font-weight:700}
+.state-list li span{display:block;margin-top:2px;color:var(--reader-muted);font-size:11px;line-height:1.55;word-break:break-word}
+.state-actions{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.btn{height:34px;padding:0 14px;border-radius:10px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn-primary{background:var(--reader-accent);color:var(--reader-bg)}
+.btn-primary:hover{filter:brightness(1.07)}
+.btn-ghost{border:1px solid var(--reader-line);color:var(--reader-ink);background:transparent}
+.btn-ghost:hover{background:var(--reader-accent-soft)}
+.sheet-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 20px 11px;border-top:1px solid var(--reader-line);font-size:10px;color:var(--reader-muted);flex:0 0 auto;flex-wrap:wrap}
+.sheet-foot .keys{display:flex;gap:6px;align-items:center}
+.kbd{font-family:var(--ui);font-size:9px;border:1px solid var(--reader-line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--reader-bg);color:var(--reader-muted)}
+@container reader-frame (max-width:760px){
+  .dict-sheet{width:calc(100% - 24px);bottom:12px;max-height:calc(100% - 24px);border-radius:18px}
+}
+@container reader-frame (max-width:640px){
+  .dict-sheet{width:100%;bottom:0;max-height:calc(100% - 24px);border-radius:18px 18px 0 0}
+  .sheet-handle{display:block}
+}
+.reader-toast{
+  position:absolute;z-index:40;left:50%;bottom:86px;transform:translate(-50%,6px);opacity:0;pointer-events:none;
+  padding:8px 14px;border-radius:99px;background:var(--reader-ink);color:var(--reader-bg);
+  font-family:var(--ui);font-size:11px;font-weight:600;white-space:nowrap;transition:.16s ease;
+}
+.reader-toast.show{opacity:.92;transform:translate(-50%,0)}
+
+/* ===== 右侧说明 ===== */
+.side-panel{width:310px;flex:0 0 auto;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:15px 16px;box-shadow:0 1px 2px rgba(32,38,31,.03)}
+.card h3{font-family:var(--serif);font-size:15px;font-weight:700;letter-spacing:.03em;margin-bottom:8px;display:flex;align-items:center;gap:7px}
+.card h3 .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--primary-soft);color:var(--primary-2);font-family:var(--ui);font-size:11px;font-weight:700}
+.card p{font-size:12px;line-height:1.7;color:var(--ink-2)}
+.card p+p{margin-top:6px}
+.card ul{list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.card li{font-size:11.5px;line-height:1.6;color:var(--ink-2);padding-left:14px;position:relative}
+.card li::before{content:"";position:absolute;left:2px;top:7px;width:5px;height:5px;border-radius:50%;background:var(--primary);opacity:.65}
+.card li b{color:var(--ink);font-weight:600}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.compare .opt{border:1px solid var(--line);border-radius:11px;padding:9px 10px;background:var(--surface-soft);transition:.15s}
+.compare .opt.active{border-color:var(--primary);background:var(--primary-soft)}
+.compare .opt b{display:block;font-size:11px;font-weight:700;margin-bottom:3px}
+.compare .opt span{display:block;font-size:10px;line-height:1.55;color:var(--ink-3)}
+.compare .opt.active span{color:var(--ink-2)}
+.checklist li::before{background:var(--accent)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.pill{font-size:10px;font-weight:600;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--ink-2);background:var(--surface-soft)}
+.note{font-size:10.5px;line-height:1.65;color:var(--ink-3);margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+
+@media (max-width:1000px){
+  .stage{padding:16px 12px 32px;gap:16px}
+  .side-panel{width:min(920px,100%);display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .review-hint{margin-left:0;max-width:none;width:100%}
+}
+@media (max-width:780px){
+  .device.wide{width:calc(100vw - 24px);height:600px}
+  .device.narrow{width:calc(100vw - 24px);height:520px}
+  .review-bar{padding:10px 12px;gap:8px}
+  .brand span{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 顶部评审控制条 ===== -->
+<header class="review-bar">
+  <div class="brand">
+    <div class="seal">阅</div>
+    <div><b>VS-21 · 选词查词交互评审</b><span>星阅阅读页 · 交互原型 v0.1（仅评审，未入 Slint）</span></div>
+  </div>
+
+  <div class="control-group">
+    <span class="control-label">候选方案</span>
+    <div class="segmented" id="candidateSwitch" role="tablist" aria-label="选词入口候选方案">
+      <button type="button" data-candidate="A" class="active" role="tab" aria-selected="true">A · 就近操作条</button>
+      <button type="button" data-candidate="B" role="tab" aria-selected="false">B · 上下文菜单</button>
+    </div>
+  </div>
+  <div class="control-group">
+    <span class="control-label">视口</span>
+    <div class="segmented" id="sizeSwitch" aria-label="阅读视口尺寸">
+      <button type="button" data-size="wide" class="active">宽屏</button>
+      <button type="button" data-size="narrow">720×520</button>
+    </div>
+  </div>
+  <div class="control-group">
+    <span class="control-label">主题</span>
+    <div class="segmented" id="themeSwitch" aria-label="阅读主题">
+      <button type="button" data-theme="light" class="active">纸白</button>
+      <button type="button" data-theme="dark">夜间</button>
+    </div>
+  </div>
+  <div class="control-group">
+    <label class="control-label" for="resultMode">查词结果状态</label>
+    <select id="resultMode" class="state-select">
+      <option value="auto">自动（按示例词）</option>
+      <option value="matched">命中释义</option>
+      <option value="nomatch">未命中</option>
+      <option value="fail">规则失败</option>
+      <option value="norules">未配置规则</option>
+    </select>
+  </div>
+  <div class="review-hint"><b>操作：</b>在正文任意词上按住约 0.45 秒进入选词，按住拖动可扩选；或点下方示例词。按 <b>Esc</b> 先关词典浮层，再按一次取消选词。</div>
+</header>
+
+<main class="stage">
+  <div class="workspace">
+    <div class="demo-row">
+      <span>示例词：</span>
+      <button type="button" data-demo="星阅">星阅 <span class="tag">命中</span></button>
+      <button type="button" data-demo="剑意">剑意 <span class="tag">命中</span></button>
+      <button type="button" data-demo="道心">道心 <span class="tag">未命中</span></button>
+      <button type="button" data-demo="玉简">玉简 <span class="tag">规则失败</span></button>
+      <span class="tag">自动模式按所选示例词呈现对应状态；也可在顶部手动切换。</span>
+    </div>
+
+    <!-- ===== 阅读器帧 ===== -->
+    <section class="device wide" id="device" aria-label="阅读页交互原型">
+      <div class="reader" id="reader">
+        <!-- 顶栏 -->
+        <div class="reader-top" id="readerTop">
+          <button type="button" class="tb" aria-label="目录">☰</button>
+          <button type="button" class="tb" aria-label="返回书架">←</button>
+          <div class="book-meta"><b>长夜问剑</b><span>卷一 · 第一章 灯下旧书</span></div>
+          <button type="button" class="tb" aria-label="更多操作">⋮</button>
+        </div>
+
+        <!-- 正文 -->
+        <div class="article-scroll" id="articleScroll">
+          <article class="article" id="article" aria-label="阅读正文">
+            <h2>第一章 灯下旧书</h2>
+            <div id="readerText"></div>
+          </article>
+        </div>
+
+        <!-- 页脚进度 -->
+        <div class="reader-footer" id="readerFooter">长夜问剑 · 第 1 / 4 屏 · 12%</div>
+
+        <!-- 底栏：固定 5 项，不因查词新增 -->
+        <div class="reader-bottom" id="readerBottom" aria-label="阅读底部工具栏（固定 5 项）">
+          <button type="button" class="tool" aria-label="目录"><i>☰</i><span>目录</span></button>
+          <button type="button" class="tool" aria-label="书签"><i>◈</i><span>书签</span></button>
+          <button type="button" class="tool" aria-label="搜索"><i>⌕</i><span>搜索</span></button>
+          <button type="button" class="tool" aria-label="换源"><i>⇄</i><span>换源</span></button>
+          <button type="button" class="tool" aria-label="阅读设置"><i>Aa</i><span>设置</span></button>
+          <span class="fixed-note">固定 5 项</span>
+        </div>
+
+        <!-- 候选 A：就近操作条 -->
+        <div class="popover action-bar" id="actionBar" role="toolbar" aria-label="选词操作条">
+          <button type="button" class="pop-btn ghost" id="copyA">复制</button>
+          <span class="pop-divider" aria-hidden="true"></span>
+          <button type="button" class="pop-btn primary" id="lookupA">查词</button>
+        </div>
+
+        <!-- 候选 B：上下文菜单 -->
+        <div class="popover context-menu" id="contextMenu" role="menu" aria-label="选词上下文菜单">
+          <button type="button" class="menu-item" id="copyB" role="menuitem"><span class="ico">⧉</span>复制</button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item primary" id="lookupB" role="menuitem"><span class="ico">⌕</span>查词</button>
+        </div>
+
+        <!-- 遮罩 + 词典浮层 -->
+        <div class="sheet-backdrop" id="sheetBackdrop"></div>
+        <section class="dict-sheet" id="dictSheet" role="dialog" aria-modal="false" aria-labelledby="dictTitle" aria-hidden="true">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-head">
+            <span class="title" id="dictTitle">词典查词</span>
+            <span class="sub" id="dictSub">优先级 7 · Esc 先关本层</span>
+            <button type="button" class="sheet-close" id="sheetClose" aria-label="关闭查词浮层">✕</button>
+          </div>
+          <div class="sheet-body" id="sheetBody" aria-live="polite"></div>
+          <div class="sheet-foot">
+            <span>选中文本查词 · 不暂停阅读会话 · 不改页码/进度/书签/缓存</span>
+            <span class="keys"><span class="kbd">Esc</span> 关闭</span>
+          </div>
+        </section>
+
+        <div class="reader-toast" id="readerToast" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== 右侧说明 ===== -->
+  <aside class="side-panel" aria-label="方案说明">
+    <section class="card">
+      <h3><span class="num">1</span>当前候选说明</h3>
+      <div class="compare">
+        <div class="opt active" id="optA"><b>候选 A</b><span>长按选词 → 就近操作条（复制 / 查词）</span></div>
+        <div class="opt" id="optB"><b>候选 B</b><span>长按选词 → 上下文菜单（复制 / 查词）</span></div>
+      </div>
+      <p id="candidateDesc" style="margin-top:9px"></p>
+      <div class="legend">
+        <span class="pill">选中高亮</span>
+        <span class="pill">工具条 5 项不变</span>
+        <span class="pill">三点菜单 6 项不变</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3><span class="num">2</span>两案共用底层与交互</h3>
+      <ul>
+        <li><b>选词：</b>正文长按约 0.45 秒进入选区，默认选中落点词；按住拖动扩选，选区高亮沿用纸墨强调色。</li>
+        <li><b>词典浮层：</b>底部居中自适应高度；宽屏宽 ≤720px 距底 16px，720 断点留 12px，≤640px 贴底全宽。</li>
+        <li><b>状态分离：</b>命中有词头/释义/规则名/来源；未命中与规则失败区分；无启用规则不算异常错误。</li>
+        <li><b>不阻断阅读：</b>打开/关闭浮层不暂停会话、不改页码、进度、书签与缓存；关闭后选区仍可再次查词或取消。</li>
+        <li><b>Esc 顺序：</b>词典浮层（优先级 7）→ 选词操作条/菜单 → 取消选区；离开阅读页清空全部状态。</li>
+        <li><b>键盘可达：</b>操作条/菜单按钮可 Tab 聚焦、Enter 触发；词典浮层 Esc 关闭，重试/关闭可聚焦。</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h3><span class="num">3</span>评审确认点</h3>
+      <ul class="checklist">
+        <li>选择 <b>候选 A</b>（就近操作条）还是 <b>候选 B</b>（上下文菜单）作为主入口？</li>
+        <li>操作条/菜单内是否保留「复制」作为并列操作？两案原型均按“复制 + 查词”展示。</li>
+        <li>确认后才更新 <b>XY-DESIGN-006 §1/§3/§4.7/§7</b> 与必要 <b>XY-SPEC-004 S4/M7</b>，再进入 Slint/选区命中实现。</li>
+      </ul>
+      <p class="note">本原型仅验证选词入口、浮层层级与状态表达；释义为固定示例数据，不代表已接入网络/规则执行器。工具条与三点菜单未新增任何入口。</p>
+    </section>
+  </aside>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  // ===== 正文样例（关键词由词典决定切分，仅用于原型选区） =====
+  const PARAGRAPHS = [
+    "夜色如墨，长夜未央。星阅合上手中的旧书，指尖仍停留在那一行小字上。窗外风声渐起，他握紧玉简，将神识沉入其中，只见剑意如霜雪般铺展开来。",
+    "“道可道，非常道。”他低声念了一句，道心微动，忽然觉得心中那道门似乎松动了一线。灯影摇曳，纸页上的墨字仿佛活了过来，沿着经脉缓缓游走。",
+    "修行之路漫长，若每一次顿悟都要独自摸索，未免太过寂寞。若有先贤留下的释义可查，或许能少走许多弯路。",
+    "他重新坐直，把书页压平，准备再去寻那一处被遗忘的注解。窗外竹影婆娑，月光落在案几上，像一层薄薄的银霜。"
+  ];
+  const WORDS = ["修行之路","那一处","每一次","道可道","非常道","星阅","夜色","长夜","未央","旧书","指尖","小字","窗外","风声","玉简","神识","剑意","霜雪","先贤","释义","道心","顿悟","竹影","月光","合上","手中","停留","握紧","沉入","其中","只见","铺展","开来","低声","念了","一句","微动","忽然","觉得","心中","那道","似乎","松动","一线","灯影","摇曳","纸页","墨字","仿佛","活了","过来","沿着","经脉","缓缓","游走","漫长","独自","摸索","未免","太过","寂寞","留下","可查","或许","少走","许多","弯路","重新","坐直","书页","压平","准备","再去","遗忘","注解","婆娑","落在","案几","薄薄","银霜"].sort((a,b)=>b.length-a.length);
+  const PUNCT = "，。、“”‘’；：！？—…·";
+  const DICT_RESULTS = {
+    "星阅": {
+      word: "星阅",
+      pinyin: "xīng yuè",
+      definition: "① 星光照耀下阅读，喻夜读不辍。② 星阅跨平台阅读器之名，取“星夜阅书”之意。",
+      rule: "星阅示例词典",
+      source: "fixture://dict · 本地示例"
+    },
+    "剑意": {
+      word: "剑意",
+      pinyin: "jiàn yì",
+      definition: "剑修以心御剑所凝之意志；形未至而意先至，常喻锋芒与决断。",
+      rule: "通用汉语词典",
+      source: "fixture://dict · 本地示例"
+    }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const device = $("device");
+  const reader = $("reader");
+  const readerText = $("readerText");
+  const actionBar = $("actionBar");
+  const contextMenu = $("contextMenu");
+  const sheetBackdrop = $("sheetBackdrop");
+  const dictSheet = $("dictSheet");
+  const sheetBody = $("sheetBody");
+  const readerToast = $("readerToast");
+
+  const state = {
+    candidate: "A",
+    size: "wide",
+    theme: "light",
+    resultMode: "auto",
+    anchor: null,
+    cur: null,
+    holdTimer: null,
+    holdActive: false,
+    holdStart: null,
+    selected: "",
+    sheetOpen: false,
+    sheetPhase: "idle",
+    sheetState: "matched",
+    query: "",
+    sheetTimer: null,
+    toastTimer: null,
+    lastTrigger: null
+  };
+
+  let words = [];
+
+  // ===== 生成正文词元 =====
+  function buildArticle(){
+    let idx = 0;
+    PARAGRAPHS.forEach((text) => {
+      const p = document.createElement("p");
+      let i = 0;
+      while (i < text.length) {
+        const ch = text[i];
+        if (PUNCT.includes(ch)) {
+          const s = document.createElement("span");
+          s.className = "punct";
+          s.textContent = ch;
+          p.appendChild(s);
+          i += 1;
+          continue;
+        }
+        let matched = "";
+        for (const w of WORDS) {
+          if (text.startsWith(w, i)) { matched = w; break; }
+        }
+        if (!matched) matched = ch;
+        const s = document.createElement("span");
+        s.className = "w";
+        s.dataset.i = String(idx++);
+        s.textContent = matched;
+        p.appendChild(s);
+        i += matched.length;
+      }
+      readerText.appendChild(p);
+    });
+    words = Array.from(readerText.querySelectorAll(".w"));
+  }
+
+  function selectionRange(){
+    if (state.anchor == null || state.cur == null) return null;
+    return [Math.min(state.anchor, state.cur), Math.max(state.anchor, state.cur)];
+  }
+
+  function updateSelection(){
+    const r = selectionRange();
+    words.forEach((w) => {
+      const i = Number(w.dataset.i);
+      w.classList.toggle("selected", !!r && i >= r[0] && i <= r[1]);
+    });
+    if (!r) { state.selected = ""; return; }
+    state.selected = words
+      .filter((w) => { const i = Number(w.dataset.i); return i >= r[0] && i <= r[1]; })
+      .map((w) => w.textContent).join("");
+    reader.classList.toggle("has-selection", state.selected.length > 0);
+  }
+
+  function clearPopover(){
+    actionBar.classList.remove("show");
+    contextMenu.classList.remove("show");
+  }
+
+  function positionPopover(){
+    const r = selectionRange();
+    if (!r) return;
+    const first = words[r[0]].getBoundingClientRect();
+    const last = words[r[1]].getBoundingClientRect();
+    const box = reader.getBoundingClientRect();
+    const pop = state.candidate === "A" ? actionBar : contextMenu;
+    const w = pop.offsetWidth || 150;
+    const h = pop.offsetHeight || 44;
+    const centerX = (Math.min(first.left, last.left) + Math.max(first.right, last.right)) / 2 - box.left;
+    const top = Math.min(first.top, last.top) - box.top;
+    const bottom = Math.max(first.bottom, last.bottom) - box.top;
+    let left = centerX - w / 2;
+    left = Math.max(8, Math.min(box.width - w - 8, left));
+    let y = top - h - 10;
+    if (y < 0) y = bottom + 10;
+    pop.style.left = left + "px";
+    pop.style.top = Math.max(4, Math.min(box.height - h - 4, y)) + "px";
+  }
+
+  function showPopover(){
+    clearPopover();
+    const pop = state.candidate === "A" ? actionBar : contextMenu;
+    pop.classList.add("show");
+    positionPopover();
+    const focusTarget = state.candidate === "A" ? $("lookupA") : $("copyB");
+    window.requestAnimationFrame(() => { try { focusTarget.focus({ preventScroll: true }); } catch(e){} });
+  }
+
+  function focusPopoverTrigger(){
+    const el = state.candidate === "A" ? $("lookupA") : $("copyB");
+    if (el && el.offsetParent !== null) { try { el.focus({ preventScroll: true }); } catch(e){} }
+  }
+
+  function clearSelection(){
+    state.anchor = null;
+    state.cur = null;
+    state.selected = "";
+    updateSelection();
+    clearPopover();
+  }
+
+  function selectWordByText(text){
+    closeSheet(true);
+    const target = words.find((w) => w.textContent === text) || words.find((w) => w.textContent.includes(text));
+    if (!target) {
+      showToast("示例词未在正文中找到");
+      return;
+    }
+    state.anchor = Number(target.dataset.i);
+    state.cur = state.anchor;
+    updateSelection();
+    showPopover();
+  }
+
+  function showToast(msg){
+    readerToast.textContent = msg;
+    readerToast.classList.add("show");
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => readerToast.classList.remove("show"), 1500);
+  }
+
+  async function copySelection(){
+    const text = state.selected;
+    if (!text) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      showToast("已复制「" + text + "」");
+    } catch (err) {
+      showToast("已选中「" + text + "」（演示环境未授予剪贴板）");
+    }
+  }
+
+  // ===== 长按选词与拖动扩选 =====
+  function cancelHoldTimer(){
+    if (state.holdTimer) { clearTimeout(state.holdTimer); state.holdTimer = null; }
+  }
+
+  readerText.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const w = e.target.closest(".w");
+    if (!w) return;
+    if (state.sheetOpen) return;
+    cancelHoldTimer();
+    state.holdStart = { x: e.clientX, y: e.clientY, idx: Number(w.dataset.i) };
+    state.holdActive = false;
+    const start = state.holdStart;
+    state.holdTimer = setTimeout(() => {
+      state.holdActive = true;
+      state.holdTimer = null;
+      state.anchor = start.idx;
+      state.cur = start.idx;
+      updateSelection();
+      clearPopover();
+      showPopover();
+    }, 450);
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (state.holdTimer && state.holdStart && !state.holdActive) {
+      const dx = e.clientX - state.holdStart.x;
+      const dy = e.clientY - state.holdStart.y;
+      if (Math.hypot(dx, dy) > 10) cancelHoldTimer();
+      return;
+    }
+    if (!state.holdActive) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const w = el && el.closest ? el.closest(".w") : null;
+    if (!w) return;
+    const i = Number(w.dataset.i);
+    if (i !== state.cur) {
+      state.cur = i;
+      updateSelection();
+      positionPopover();
+    }
+  });
+
+  window.addEventListener("pointerup", () => {
+    cancelHoldTimer();
+    if (state.holdActive) {
+      state.holdActive = false;
+      state.holdStart = null;
+      positionPopover();
+    }
+  });
+
+  window.addEventListener("pointercancel", () => {
+    cancelHoldTimer();
+    state.holdActive = false;
+  });
+
+  // 点击空白处：只清选区与操作条，不误关最上层词典浮层
+  reader.addEventListener("pointerdown", (e) => {
+    if (state.sheetOpen) return;
+    if (e.target.closest(".w")) return;
+    if (e.target.closest(".popover")) return;
+    if (e.target.closest(".reader-top") || e.target.closest(".reader-bottom")) return;
+    if (state.anchor != null) clearSelection();
+  });
+
+  // ===== 词典状态判定 =====
+  function resolveSheetState(query){
+    if (state.resultMode !== "auto") return state.resultMode;
+    if (query.includes("玉简")) return "fail";
+    if (DICT_RESULTS[query]) return "matched";
+    return "nomatch";
+  }
+
+  function matchForQuery(query){
+    if (DICT_RESULTS[query]) return DICT_RESULTS[query];
+    return {
+      word: query,
+      pinyin: "",
+      definition: "（原型示例释义）此处展示启用词典规则返回的词条释义；实际内容由规则执行器提供。",
+      rule: "星阅示例词典",
+      source: "fixture://dict · 本地示例"
+    };
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  }
+
+  function renderSheet(){
+    const q = state.query;
+    const qHtml = escapeHtml(q);
+
+    if (state.sheetPhase === "loading") {
+      sheetBody.innerHTML =
+        '<div class="query-strip"><span class="qlabel">查询词</span><span class="qword">' + qHtml + '</span></div>' +
+        '<div class="loading-row"><span class="spinner" aria-hidden="true"></span><span>正在按启用顺序查询词典规则…</span></div>';
+      return;
+    }
+
+    const st = state.sheetState;
+    if (st === "matched") {
+      const m = matchForQuery(q);
+      sheetBody.innerHTML =
+        '<div class="query-strip"><span class="qlabel">查询词</span><span class="qword">' + escapeHtml(m.word) + '</span>' +
+        (m.pinyin ? '<span class="qpinyin">' + escapeHtml(m.pinyin) + '</span>' : '') + '</div>' +
+        '<div class="state-block"><div class="def-card">' +
+          '<div class="def-title"><b>' + escapeHtml(m.word) + '</b><span class="badge">命中</span></div>' +
+          '<p>' + escapeHtml(m.definition) + '</p>' +
+          '<div class="def-meta"><span>规则 <b>' + escapeHtml(m.rule) + '</b></span><span>来源 <b>' + escapeHtml(m.source) + '</b></span></div>' +
+        '</div></div>';
+      return;
+    }
+
+    if (st === "nomatch") {
+      sheetBody.innerHTML =
+        '<div class="query-strip"><span class="qlabel">查询词</span><span class="qword">' + qHtml + '</span></div>' +
+        '<div class="state-block">' +
+          '<div class="state-title warn"><span class="dot"></span>未找到释义</div>' +
+          '<p class="state-desc">已尝试 2 条启用规则：<b>星阅示例词典</b>、<b>通用汉语词典</b>，均未命中。此状态为正常结果态，不代表查词异常，也不会打断阅读。</p>' +
+          '<div class="state-actions"><button type="button" class="btn btn-ghost" data-sheet-action="close">关闭</button></div>' +
+        '</div>';
+      return;
+    }
+
+    if (st === "fail") {
+      sheetBody.innerHTML =
+        '<div class="query-strip"><span class="qlabel">查询词</span><span class="qword">' + qHtml + '</span></div>' +
+        '<div class="state-block">' +
+          '<div class="state-title danger"><span class="dot"></span>查词失败</div>' +
+          '<p class="state-desc">没有规则命中，且至少一条启用规则执行失败。失败规则如下，可重试或关闭：</p>' +
+          '<ul class="state-list">' +
+            '<li><b>通用汉语词典</b><span>词典规则执行器尚未接入网络/规则引擎（原型示意：当前无真实执行器，不伪造释义）。</span></li>' +
+          '</ul>' +
+          '<div class="state-actions">' +
+            '<button type="button" class="btn btn-primary" data-sheet-action="retry">重试</button>' +
+            '<button type="button" class="btn btn-ghost" data-sheet-action="close">关闭</button>' +
+          '</div>' +
+        '</div>';
+      return;
+    }
+
+    // norules
+    sheetBody.innerHTML =
+      '<div class="query-strip"><span class="qlabel">查询词</span><span class="qword">' + qHtml + '</span></div>' +
+      '<div class="state-block">' +
+        '<div class="state-title"><span class="dot"></span>未配置启用的词典规则</div>' +
+        '<p class="state-desc">当前没有已启用的词典规则（已尝试 0 条）。可前往 <b>规则管理 → 词典规则</b> 新增或启用规则后再查词；这不是异常错误。</p>' +
+        '<div class="state-actions"><button type="button" class="btn btn-ghost" data-sheet-action="close">关闭</button></div>' +
+      '</div>';
+  }
+
+  function startLookupPhase(){
+    clearTimeout(state.sheetTimer);
+    state.sheetPhase = "loading";
+    renderSheet();
+    const seq = state.query;
+    state.sheetTimer = setTimeout(() => {
+      if (!state.sheetOpen || state.query !== seq) return;
+      state.sheetPhase = "ready";
+      state.sheetState = resolveSheetState(state.query);
+      renderSheet();
+      try { $("sheetClose").focus({ preventScroll: true }); } catch(e){}
+    }, 380);
+  }
+
+  function openDictionary(query){
+    state.query = query;
+    state.sheetOpen = true;
+    state.sheetState = resolveSheetState(query);
+    state.sheetPhase = "loading";
+    state.lastTrigger = document.activeElement;
+    sheetBackdrop.classList.add("show");
+    dictSheet.classList.add("show");
+    dictSheet.setAttribute("aria-hidden", "false");
+    renderSheet();
+    startLookupPhase();
+  }
+
+  function closeSheet(silent){
+    if (!state.sheetOpen) return;
+    clearTimeout(state.sheetTimer);
+    state.sheetOpen = false;
+    state.sheetPhase = "idle";
+    sheetBackdrop.classList.remove("show");
+    dictSheet.classList.remove("show");
+    dictSheet.setAttribute("aria-hidden", "true");
+    if (!silent) focusPopoverTrigger();
+  }
+
+  // ===== 事件绑定 =====
+  function bindCandidate(){
+    document.querySelectorAll("#candidateSwitch button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.candidate = btn.dataset.candidate;
+        document.querySelectorAll("#candidateSwitch button").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        $("optA").classList.toggle("active", state.candidate === "A");
+        $("optB").classList.toggle("active", state.candidate === "B");
+        $("candidateDesc").textContent = state.candidate === "A"
+          ? "正文长按选词后，在选区就近浮出一条紧凑操作条：主操作「查词」，次操作「复制」。路径短、对正文遮挡小，适合以查词为主的阅读场景。"
+          : "正文长按选词后，在选区旁弹出上下文菜单：「复制」「查词」。与常见桌面/移动端选词习惯一致，后续若需扩展菜单项空间更规整。";
+        if (state.anchor != null && !state.sheetOpen) showPopover();
+      });
+    });
+  }
+
+  function bindSize(){
+    document.querySelectorAll("#sizeSwitch button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.size = btn.dataset.size;
+        document.querySelectorAll("#sizeSwitch button").forEach((b) => b.classList.toggle("active", b === btn));
+        device.classList.toggle("wide", state.size === "wide");
+        device.classList.toggle("narrow", state.size === "narrow");
+        if (state.anchor != null && !state.sheetOpen) positionPopover();
+      });
+    });
+  }
+
+  function bindTheme(){
+    document.querySelectorAll("#themeSwitch button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.theme = btn.dataset.theme;
+        document.documentElement.dataset.theme = state.theme;
+        document.querySelectorAll("#themeSwitch button").forEach((b) => b.classList.toggle("active", b === btn));
+      });
+    });
+  }
+
+  function bindActions(){
+    $("lookupA").addEventListener("click", () => openDictionary(state.selected));
+    $("lookupB").addEventListener("click", () => openDictionary(state.selected));
+    $("copyA").addEventListener("click", copySelection);
+    $("copyB").addEventListener("click", copySelection);
+
+    $("sheetClose").addEventListener("click", () => closeSheet(false));
+    sheetBackdrop.addEventListener("click", () => closeSheet(false));
+
+    sheetBody.addEventListener("click", (e) => {
+      const actionBtn = e.target.closest("[data-sheet-action]");
+      if (!actionBtn) return;
+      const action = actionBtn.dataset.sheetAction;
+      if (action === "close") closeSheet(false);
+      if (action === "retry") startLookupPhase();
+    });
+
+    $("resultMode").addEventListener("change", (e) => {
+      state.resultMode = e.target.value;
+      if (state.sheetOpen && state.sheetPhase === "ready") {
+        state.sheetState = resolveSheetState(state.query);
+        renderSheet();
+      }
+    });
+
+    document.querySelectorAll("[data-demo]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.resultMode = "auto";
+        $("resultMode").value = "auto";
+        selectWordByText(btn.dataset.demo);
+      });
+    });
+  }
+
+  function bindKeyboard(){
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (state.sheetOpen) {
+          e.preventDefault();
+          closeSheet(false);
+          return;
+        }
+        if (state.anchor != null) {
+          e.preventDefault();
+          clearSelection();
+        }
+      }
+    });
+  }
+
+  function init(){
+    buildArticle();
+    bindCandidate();
+    bindSize();
+    bindTheme();
+    bindActions();
+    bindKeyboard();
+    $("candidateDesc").textContent = "正文长按选词后，在选区就近浮出一条紧凑操作条：主操作「查词」，次操作「复制」。路径短、对正文遮挡小，适合以查词为主的阅读场景。";
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

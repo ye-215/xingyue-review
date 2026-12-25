@@ -1,0 +1,242 @@
+import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export component BookDetailPage inherits Rectangle {
+    in property <string> back-label: "← 搜索";
+    in property <string> title: "";
+    in property <string> subtitle: "";
+    in property <string> intro: "";
+    in property <string> chapters: "";
+    in property <string> message: "";
+    in property <bool> failed: false;
+    in property <string> error-text: "";
+    in property <bool> added: false;
+    in-out property <string> group: "";
+    in property <int> layout-class: 0;
+
+    callback close-detail();
+    callback add-to-shelf();
+    callback update-catalog();
+    callback read-detail-book();
+    callback retry-detail();
+
+    property <length> pad: root.layout-class >= 2 ? Theme.space-xl : Theme.space-lg;
+    property <length> content-width: Math.min(root.width - root.pad - root.pad, 820px);
+
+    background: Theme.paper-bg;
+
+    Rectangle {
+        x: (root.width - root.content-width) / 2;
+        y: 0;
+        width: root.content-width;
+        height: root.height;
+
+        VerticalLayout {
+            alignment: start;
+            padding: root.pad;
+            spacing: Theme.space-md;
+
+            HorizontalLayout {
+                height: 44px;
+                spacing: Theme.space-sm;
+                Button { text: root.back-label; clicked => { root.close-detail(); } }
+                Text {
+                    width: parent.width - 180px;
+                    text: "书籍详情";
+                    font-size: Theme.font-page;
+                    font-weight: 700;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                }
+                Button {
+                    text: "更新目录";
+                    enabled: root.added;
+                    clicked => { root.update-catalog(); }
+                }
+            }
+
+            // 加载中与失败态互斥（W1-P2-04）：失败时显示原因 + 重试，不伪装成加载中。
+            if root.title == "" && root.failed : Rectangle {
+                height: 180px;
+                border-radius: Theme.radius-lg;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.danger;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: Theme.space-sm;
+                    padding: Theme.space-lg;
+                    Text {
+                        text: "书籍详情加载失败";
+                        font-size: Theme.font-section;
+                        font-weight: 600;
+                        color: Theme.danger;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: root.error-text == "" ? "请稍后重试。" : root.error-text;
+                        font-size: Theme.font-caption;
+                        color: Theme.danger;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    Button {
+                        width: 120px;
+                        text: "重试";
+                        clicked => { root.retry-detail(); }
+                    }
+                }
+            }
+
+            if root.title == "" && !root.failed : Rectangle {
+                height: 180px;
+                border-radius: Theme.radius-lg;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: Theme.space-sm;
+                    Text {
+                        text: "正在加载书籍详情…";
+                        font-size: Theme.font-section;
+                        font-weight: 600;
+                        color: Theme.ink;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "正在读取当前书源的书籍信息与目录。";
+                        font-size: Theme.font-caption;
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            if root.title != "" : ScrollView {
+                height: parent.height - 106px;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: Theme.space-md;
+
+                    Rectangle {
+                        height: 216px;
+                        border-radius: Theme.radius-lg;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalLayout {
+                            alignment: start;
+                            padding: Theme.space-lg;
+                            spacing: Theme.space-sm;
+                            Text {
+                                text: root.title;
+                                font-size: Theme.font-display;
+                                font-weight: 700;
+                                color: Theme.ink;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: root.subtitle;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                wrap: word-wrap;
+                            }
+                            Rectangle { height: 1px; background: Theme.border; }
+                            Text {
+                                text: root.intro;
+                                font-size: Theme.font-body;
+                                color: Theme.ink-secondary;
+                                wrap: word-wrap;
+                                overflow: elide;
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 136px;
+                        border-radius: Theme.radius-md;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalLayout {
+                            alignment: start;
+                            padding: Theme.space-md;
+                            spacing: Theme.space-sm;
+                            Text {
+                                text: "加入书架";
+                                font-size: Theme.font-section;
+                                font-weight: 600;
+                                color: Theme.ink;
+                            }
+                            LineEdit {
+                                height: 34px;
+                                text <=> root.group;
+                                placeholder-text: "加入分组（可选，留空则只加入书架）";
+                            }
+                            HorizontalLayout {
+                                height: 34px;
+                                spacing: Theme.space-sm;
+                                Button {
+                                    text: root.added ? "已加入书架" : "加入书架";
+                                    enabled: !root.added;
+                                    clicked => { root.add-to-shelf(); }
+                                }
+                                Button {
+                                    text: "开始阅读";
+                                    enabled: root.added;
+                                    clicked => { root.read-detail-book(); }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.message != "" : Rectangle {
+                        min-height: 38px;
+                        border-radius: Theme.radius-sm;
+                        background: Theme.accent-soft;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        Text {
+                            x: 12px;
+                            width: parent.width - 24px;
+                            y: 0;
+                            height: parent.height;
+                            text: root.message;
+                            font-size: Theme.font-caption;
+                            color: Theme.accent;
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    Rectangle {
+                        height: 106px;
+                        border-radius: Theme.radius-md;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalLayout {
+                            alignment: start;
+                            padding: Theme.space-md;
+                            spacing: Theme.space-xs;
+                            Text {
+                                text: "目录";
+                                font-size: Theme.font-section;
+                                font-weight: 600;
+                                color: Theme.ink;
+                            }
+                            Text {
+                                text: root.chapters;
+                                font-size: Theme.font-body;
+                                color: Theme.ink-secondary;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

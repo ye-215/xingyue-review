@@ -1,0 +1,172 @@
+import { Button, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { ExploreUi, ExploreBookItem } from "../explore_ui.slint";
+
+export component ExploreBooksPage inherits Rectangle {
+    background: Theme.paper-bg;
+
+    VerticalLayout {
+        padding: Theme.space-lg;
+        spacing: Theme.space-sm;
+
+        HorizontalLayout {
+            height: 42px;
+            spacing: 8px;
+            Button {
+                text: "← 发现";
+                clicked => { ExploreUi.close-explore-books(); }
+            }
+            Text {
+                text: ExploreUi.books-title;
+                font-size: Theme.font-title;
+                font-weight: 700;
+                color: Theme.ink;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Button {
+                text: "刷新";
+                clicked => { ExploreUi.refresh-books(); }
+            }
+        }
+
+        if ExploreUi.books-source-name != "" : Text {
+            height: 20px;
+            text: ExploreUi.books-source-name;
+            font-size: Theme.font-caption;
+            color: Theme.muted;
+            overflow: elide;
+        }
+
+        if ExploreUi.books-message != "" : Rectangle {
+            height: 34px;
+            border-radius: Theme.radius-sm;
+            background: Theme.danger-soft;
+            Text {
+                x: 10px;
+                width: parent.width - 70px;
+                text: ExploreUi.books-message;
+                font-size: Theme.font-caption;
+                color: Theme.danger;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Button {
+                x: parent.width - 58px;
+                y: 2px;
+                width: 54px;
+                height: 30px;
+                text: "重试";
+                clicked => { ExploreUi.retry-books(); }
+            }
+        }
+
+        if ExploreUi.books-status == "loading" && ExploreUi.books.length == 0 : Text {
+            height: 48px;
+            text: "正在加载分类书单…";
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+        if ExploreUi.books-status == "error" && ExploreUi.books.length == 0 : Rectangle {
+            height: 120px;
+            border-radius: Theme.radius-md;
+            background: Theme.danger-soft;
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                Text { text: "加载书单失败"; color: Theme.danger; horizontal-alignment: center; }
+                Button { text: "重试"; clicked => { ExploreUi.retry-books(); } }
+            }
+        }
+        if ExploreUi.books-status == "empty" : Rectangle {
+            height: 120px;
+            border-radius: Theme.radius-md;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            VerticalLayout {
+                alignment: center;
+                spacing: 6px;
+                Text { text: "该分类暂无书籍"; color: Theme.muted; horizontal-alignment: center; }
+                Text { text: "可刷新或换一个分类再试。"; font-size: Theme.font-caption; color: Theme.muted; horizontal-alignment: center; }
+            }
+        }
+
+        if ExploreUi.books.length > 0 : ScrollView {
+            height: parent.height - 170px;
+            VerticalLayout {
+                spacing: 8px;
+                for book in ExploreUi.books : Rectangle {
+                    height: 104px;
+                    border-radius: Theme.radius-md;
+                    background: bookTa.has-hover ? Theme.surface-soft : Theme.surface;
+                    border-width: 1px;
+                    border-color: Theme.border;
+
+                    VerticalLayout {
+                        padding: 10px;
+                        spacing: 2px;
+                        HorizontalLayout {
+                            height: 22px;
+                            spacing: 6px;
+                            Text {
+                                text: book.name;
+                                font-size: Theme.font-item;
+                                font-weight: 600;
+                                color: Theme.ink;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                            }
+                            Text {
+                                text: book.source-name + " · " + book.book-type-label;
+                                font-size: Theme.font-micro;
+                                color: Theme.muted;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Text {
+                            text: "作者：" + book.author;
+                            font-size: Theme.font-caption;
+                            color: Theme.muted;
+                            overflow: elide;
+                        }
+                        Text {
+                            height: 34px;
+                            text: book.intro == "" ? "暂无简介" : book.intro;
+                            font-size: Theme.font-caption;
+                            color: Theme.ink-secondary;
+                            wrap: word-wrap;
+                            overflow: elide;
+                        }
+                    }
+
+                    bookTa := TouchArea {
+                        x: 0;
+                        y: 0;
+                        width: parent.width;
+                        height: parent.height;
+                        clicked => { ExploreUi.open-book(book.detail-key); }
+                    }
+                }
+            }
+        }
+
+        if ExploreUi.books.length > 0 : HorizontalLayout {
+            height: 36px;
+            spacing: 8px;
+            Button {
+                text: ExploreUi.books-loading-more ? "加载中…" : (ExploreUi.books-has-more ? "加载更多" : "已到底");
+                enabled: ExploreUi.books-has-more && !ExploreUi.books-loading-more;
+                clicked => { ExploreUi.load-more(); }
+            }
+            Text {
+                text: ExploreUi.books-page-label;
+                font-size: Theme.font-caption;
+                color: Theme.muted;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}

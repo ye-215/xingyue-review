@@ -3289,6 +3289,70 @@ dependencies = [
 ]
 
 [[package]]
+name = "xy-reader-core"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
+name = "xy-reader-data"
+version = "0.0.1"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "xy-reader-core",
+]
+
+[[package]]
+name = "xy-reader-feature"
+version = "0.0.1"
+dependencies = [
+ "xy-reader-core",
+]
+
+[[package]]
+name = "xy-reader-host"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "xy-reader-core",
+ "xy-reader-data",
+ "xy-reader-feature",
+ "xy-reader-host",
+ "xy-reader-platform",
+]
+
+[[package]]
+name = "xy-reader-platform"
+version = "0.0.1"
+dependencies = [
+ "chrono",
+ "regex",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "windows-sys 0.61.2",
+ "xy-domain",
+ "xy-js",
+ "xy-local",
+ "xy-net",
+ "xy-reader-core",
+ "xy-reader-data",
+ "xy-rule",
+ "xy-source",
+ "xy-text",
+]
+
+[[package]]
 name = "xy-render"
 version = "0.0.1"
 dependencies = [

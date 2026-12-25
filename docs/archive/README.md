@@ -24,5 +24,27 @@
 | `test/XY-AUDIT-001_项目全面复核报告_v1.0.md` | `docs/test/` | 由 `XY-AUDIT-001 v1.1` 替代：新增 v0.3 设计修订复核 §6 | 2026-12-23 |
 | `design/XY-DESIGN-002_UI视觉与交互规范_v0.2.md` | `docs/design/` | 由生效的 `XY-DESIGN-003 v0.4` 替代（T23 冻结） | 2026-12-23 |
 | `spec/XY-SPEC-001_数据模型与互通协议规范_v0.6.md` | `docs/spec/` | 由 `XY-SPEC-001 v0.7` 替代：增补 RSS/文章/统计表草案 | 2026-12-23 |
+| `design/XY-ARCH-003_MD3优化后的结构体系_v1.0.md` | `docs/design/` | 由 `XY-ARCH-003 v1.1` 替代：外部架构资料复核后恢复 Data 层、uikit 移出 Core、收紧 Feature 边界并补数据层规范 | 2026-12-24 |
+| `spec/XY-SPEC-007_主路径数据基础设计_v1.0.md` | `docs/spec/` | 由 `XY-SPEC-007 v2.0` 替代：初稿基于现有代码/迁移推导，按要求废弃并按架构/命名标准与主路径清洁重设计 | 2026-12-24 |
+| `design/XY-DESIGN-004_页面主路径与功能分层_v1.0.md` | `docs/design/` | 由 `XY-DESIGN-004 v1.1` 替代：路径复核修订 E 拆分、补基础编辑/书架定位/媒体分支并统一分类口径 | 2026-12-24 |
+| `design/XY-ARCH-005_主路径边界与模块职责_v1.0.md` | `docs/design/` | 由 `XY-ARCH-005 v1.1` 替代：同步 DESIGN-004 v1.1，拆分 E1/E2、补端口与 P1/P2 边界 | 2026-12-24 |
+
+| `engineering/XY-IMPL-001_VS-01阅读续读实现记录_v1.0.md` | `docs/engineering/` | 由 `XY-IMPL-001 v1.1` 替代：补排版分页适配、Feature 翻页与 `ReaderUiState` | 2026-12-24 |
+
+| `engineering/XY-IMPL-001_VS-01阅读续读实现记录_v1.1.md` | `docs/engineering/` | 由 `XY-IMPL-001 v1.2` 替代：新增独立 Slint UI 壳 `apps/reader-slice` 与构建/启动验证 | 2026-12-24 |
+
+| `design/XY-ARCH-007_目录组织与模块划分规范_v1.0.md` | `docs/design/` | 由 `XY-ARCH-007 v1.1` 替代：去重瘦身，删除与 ARCH-003/004/005/ENG-001 重复内容，Core/Data 改为业务域优先布局 | 2026-12-24 |
+| `design/XY-DESIGN-004_页面主路径与功能分层_v1.1.md` | `docs/design/` | 由 `XY-DESIGN-004 v1.2` 替代：登记诊断导出 P1、统一阅读目标 P1 并补 VS-16～VS-21 映射 | 2026-12-24 |
+| `design/XY-ARCH-005_主路径边界与模块职责_v1.1.md` | `docs/design/` | 由 `XY-ARCH-005 v1.2` 替代：补齐端口/Store、统一 P1/P2 裁决并补切片映射 | 2026-12-24 |
+| `spec/XY-SPEC-007_主路径数据基础设计_v2.0.md` | `docs/spec/` | 由 `XY-SPEC-007 v2.1` 替代：补 `local_book_files`、诊断边界、端口与已发布迁移序列 | 2026-12-24 |
+| `spec/XY-SPEC-003_内部接口契约_v1.2.md` | `docs/spec/` | 由 `XY-SPEC-003 v1.3` 替代：新增 §2.12 新基线端口/用例契约 | 2026-12-24 |
+| `design/XY-ARCH-007_目录组织与模块划分规范_v1.1.md` | `docs/design/` | 由 `XY-ARCH-007 v1.2` 替代：登记新基线 UI 目标目录（Shell/路由/布局/主题）与 R-2 迁移要求 | 2026-12-24 |
+| `spec/XY-SPEC-003_内部接口契约_v1.3.md` | `docs/spec/` | 由 `XY-SPEC-003 v1.4` 替代：新增 §2.13 新基线 UI 契约与规划 `RouteDescriptor` | 2026-12-24 |
+| `guide/XY-OVERVIEW-001_项目总览_架构流程与文档地图_v1.6.md` | `docs/guide/` | 由 `XY-OVERVIEW-001 v1.7` 替代：切换新基线口径，更新状态、架构总览与文档地图 | 2026-12-24 |
+| `XY-ADR-0000_ADR模板与决策索引_v1.2.md` | `docs/adr/` | 由 `XY-ADR-0000 v1.3` 替代：补登 ADR-0010/0011 | 2026-12-24 |
+| `plan/XY-PLAN-006_剩余切片计划_VS-16起_v1.0.md` | `docs/plan/` | 由 `XY-PLAN-006 v1.1` 替代：依据列同步现行架构文档并补 W1 并行计划；范围不变 | 2026-12-24 |
+| `plan/XY-PLAN-007_后续切片VS-16至VS-21约束与实施方案_v1.0.md` | `docs/plan/` | 由 `XY-PLAN-007 v1.1` 替代：更正章节引用、缓存表与迁移、代码现状、置顶排序、范围缺口、本地日期与选词入口方案 | 2026-12-25 |
+| `plan/XY-PLAN-007_后续切片VS-16至VS-21约束与实施方案_v1.1.md` | `docs/plan/` | 由 `XY-PLAN-007 v1.2` 替代：二次复核修正发现页双栏约束、源域端口/阈值、置顶事务端口、缓存清理/错误映射、统计列名与时区偏移重算、词典三态与架构滞后条款 | 2026-12-25 |
+| `plan/XY-PLAN-007_后续切片VS-16至VS-21约束与实施方案_v1.2.md` | `docs/plan/` | 由 `XY-PLAN-007 v1.3` 替代：第三次复核修正 §0 顺序与上位文档待同步表、VS-16 源置顶事务/夹具门槛/缓存过期、VS-17 `PIN_BASE`/历史保留名/`BookGroupSummary`/Route 15、VS-19/20 跨切片编译与 `LocalDateProvider` 注入/`HomeSourceOption`、SPEC-006 缺口与 `ui_gate` 阈值 | 2026-12-25 |
 
 规则：归档文件不改内容；若需修正事实，在现行文档中修订并在变更记录说明，不回头改归档。

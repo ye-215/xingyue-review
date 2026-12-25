@@ -20,7 +20,11 @@ fn main() -> ExitCode {
     match run() {
         Ok((value, ok)) => {
             println!("{}", serde_json::to_string_pretty(&value).unwrap());
-            if ok { ExitCode::SUCCESS } else { ExitCode::from(1) }
+            if ok {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            }
         }
         Err(msg) => {
             eprintln!("xy-cli: {msg}");
@@ -106,12 +110,15 @@ struct ReplayEntryJson {
     body: Option<String>,
 }
 
-fn default_status() -> u16 { 200 }
+fn default_status() -> u16 {
+    200
+}
 
 impl ReplayFetcher {
     fn load(path: &Path) -> Result<Self, String> {
         let text = fs::read_to_string(path).map_err(|e| format!("读取回放 manifest 失败: {e}"))?;
-        let manifest: ReplayManifest = serde_json::from_str(&text).map_err(|e| format!("解析回放 manifest 失败: {e}"))?;
+        let manifest: ReplayManifest =
+            serde_json::from_str(&text).map_err(|e| format!("解析回放 manifest 失败: {e}"))?;
         let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
         let mut entries = Vec::new();
         for item in manifest.responses {
@@ -120,7 +127,8 @@ impl ReplayFetcher {
             } else if let Some(file) = item.file {
                 let p = PathBuf::from(&file);
                 let full = if p.is_absolute() { p } else { base_dir.join(p) };
-                fs::read_to_string(&full).map_err(|e| format!("读取回放文件 {} 失败: {e}", full.display()))?
+                fs::read_to_string(&full)
+                    .map_err(|e| format!("读取回放文件 {} 失败: {e}", full.display()))?
             } else {
                 return Err(format!("回放条目 {} 缺少 file/body", item.url));
             };
@@ -128,7 +136,9 @@ impl ReplayFetcher {
                 url: item.url,
                 prefix: item.prefix,
                 status: item.status,
-                content_type: item.content_type.unwrap_or_else(|| "text/html; charset=utf-8".into()),
+                content_type: item
+                    .content_type
+                    .unwrap_or_else(|| "text/html; charset=utf-8".into()),
                 charset: item.charset.unwrap_or_else(|| "utf-8".into()),
                 body,
             });
@@ -139,13 +149,20 @@ impl ReplayFetcher {
 
 impl HttpFetcher for ReplayFetcher {
     fn fetch(&self, req: &HttpRequest) -> Result<HttpResponse, XyError> {
-        if req.cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) {
+        if req
+            .cancel
+            .as_ref()
+            .map(|c| c.is_cancelled())
+            .unwrap_or(false)
+        {
             return Err(XyError::Cancelled);
         }
         // 精确匹配优先于前缀匹配，避免前缀条目吞掉更具体的 URL。
         let exact = self.entries.iter().find(|e| !e.prefix && e.url == req.url);
         let prefix = if exact.is_none() {
-            self.entries.iter().find(|e| e.prefix && req.url.starts_with(&e.url))
+            self.entries
+                .iter()
+                .find(|e| e.prefix && req.url.starts_with(&e.url))
         } else {
             None
         };
@@ -171,7 +188,8 @@ impl HttpFetcher for ReplayFetcher {
 
 fn load_sources(path: &Path) -> Result<Vec<BookSource>, String> {
     let text = fs::read_to_string(path).map_err(|e| format!("读取书源文件失败: {e}"))?;
-    let value: Value = serde_json::from_str(&text).map_err(|e| format!("解析书源 JSON 失败: {e}"))?;
+    let value: Value =
+        serde_json::from_str(&text).map_err(|e| format!("解析书源 JSON 失败: {e}"))?;
     let items: Vec<Value> = match value {
         Value::Array(a) => a,
         Value::Object(mut o) => {
@@ -186,10 +204,12 @@ fn load_sources(path: &Path) -> Result<Vec<BookSource>, String> {
     let mut out = Vec::new();
     for item in items {
         if item.get("bookSourceUrl").is_some() {
-            let src = xy_storage::parse_legado_source(&item).map_err(|e| format!("解析 Legado 书源失败: {e}"))?;
+            let src = xy_storage::parse_legado_source(&item)
+                .map_err(|e| format!("解析 Legado 书源失败: {e}"))?;
             out.push(src);
         } else {
-            let src: BookSource = serde_json::from_value(item).map_err(|e| format!("解析内部书源失败: {e}"))?;
+            let src: BookSource =
+                serde_json::from_value(item).map_err(|e| format!("解析内部书源失败: {e}"))?;
             out.push(src);
         }
     }
@@ -200,9 +220,12 @@ fn load_sources(path: &Path) -> Result<Vec<BookSource>, String> {
 }
 
 fn load_replace_rules(path: Option<&Path>) -> Result<Vec<ReplaceRule>, String> {
-    let Some(path) = path else { return Ok(Vec::new()) };
+    let Some(path) = path else {
+        return Ok(Vec::new());
+    };
     let text = fs::read_to_string(path).map_err(|e| format!("读取替换规则文件失败: {e}"))?;
-    let value: Value = serde_json::from_str(&text).map_err(|e| format!("解析替换规则 JSON 失败: {e}"))?;
+    let value: Value =
+        serde_json::from_str(&text).map_err(|e| format!("解析替换规则 JSON 失败: {e}"))?;
     let arr = match value {
         Value::Array(a) => a,
         Value::Object(mut o) => match o.remove("rules") {
@@ -214,7 +237,11 @@ fn load_replace_rules(path: Option<&Path>) -> Result<Vec<ReplaceRule>, String> {
     let mut out = Vec::new();
     for v in arr {
         let obj = v.as_object().ok_or("替换规则条目必须是对象")?;
-        let pattern = obj.get("pattern").and_then(Value::as_str).unwrap_or("").to_string();
+        let pattern = obj
+            .get("pattern")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
         let scope = match obj.get("scope").and_then(Value::as_str).unwrap_or("all") {
             "title" => ReplaceScope::Title,
             "content" => ReplaceScope::Content,
@@ -223,15 +250,33 @@ fn load_replace_rules(path: Option<&Path>) -> Result<Vec<ReplaceRule>, String> {
         };
         out.push(ReplaceRule {
             id: obj.get("id").and_then(Value::as_i64),
-            name: obj.get("name").and_then(Value::as_str).unwrap_or("").to_string(),
-            group_name: obj.get("group_name").and_then(Value::as_str).map(String::from),
+            name: obj
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string(),
+            group_name: obj
+                .get("group_name")
+                .and_then(Value::as_str)
+                .map(String::from),
             pattern,
-            replacement: obj.get("replacement").and_then(Value::as_str).unwrap_or("").to_string(),
-            is_regex: obj.get("is_regex").and_then(Value::as_bool).unwrap_or(false),
+            replacement: obj
+                .get("replacement")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string(),
+            is_regex: obj
+                .get("is_regex")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
             scope,
             enabled: obj.get("enabled").and_then(Value::as_bool).unwrap_or(true),
             sort_order: obj.get("sort_order").and_then(Value::as_i64).unwrap_or(0),
-            raw_json: obj.get("raw_json").and_then(Value::as_str).unwrap_or("{}").to_string(),
+            raw_json: obj
+                .get("raw_json")
+                .and_then(Value::as_str)
+                .unwrap_or("{}")
+                .to_string(),
         });
     }
     Ok(out)
@@ -251,23 +296,38 @@ fn build_engine(args: &ParsedArgs) -> Result<SourceEngine, String> {
 
 fn pick_source(path: &str, idx: usize) -> Result<BookSource, String> {
     let sources = load_sources(Path::new(path))?;
-    sources.get(idx).cloned().ok_or_else(|| format!("书源索引 {idx} 越界（共 {} 条）", sources.len()))
+    sources
+        .get(idx)
+        .cloned()
+        .ok_or_else(|| format!("书源索引 {idx} 越界（共 {} 条）", sources.len()))
 }
 
 fn parse_fallback(args: &ParsedArgs) -> Vec<String> {
     args.get("fallback")
-        .map(|s| s.split(',').map(|v| v.trim().to_string()).filter(|v| !v.is_empty()).collect())
+        .map(|s| {
+            s.split(',')
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty())
+                .collect()
+        })
         .unwrap_or_default()
 }
 
 fn parse_batch_options(args: &ParsedArgs) -> Result<SearchBatchOptions, String> {
-    let mut opts = SearchBatchOptions { fallback_keys: parse_fallback(args), ..Default::default() };
+    let mut opts = SearchBatchOptions {
+        fallback_keys: parse_fallback(args),
+        ..Default::default()
+    };
     if let Some(ms) = args.get("timeout-ms") {
-        let ms: u64 = ms.parse().map_err(|_| "--timeout-ms 必须是整数".to_string())?;
+        let ms: u64 = ms
+            .parse()
+            .map_err(|_| "--timeout-ms 必须是整数".to_string())?;
         opts.per_source_timeout = Duration::from_millis(ms.max(1));
     }
     if let Some(n) = args.get("concurrency") {
-        let n: usize = n.parse().map_err(|_| "--concurrency 必须是正整数".to_string())?;
+        let n: usize = n
+            .parse()
+            .map_err(|_| "--concurrency 必须是正整数".to_string())?;
         opts.max_concurrency = n.max(1);
     }
     opts.explore_fallback = !args.flag("no-explore-fallback");
@@ -311,7 +371,13 @@ fn run() -> Result<(Value, bool), String> {
             let page = parse_page(&args)?;
             let opts = parse_batch_options(&args)?;
             let outcome = engine
-                .search_batch(std::slice::from_ref(&source), key, page, &opts, CancelToken::new())
+                .search_batch(
+                    std::slice::from_ref(&source),
+                    key,
+                    page,
+                    &opts,
+                    CancelToken::new(),
+                )
                 .map_err(|e| format!("搜索失败: {e}"))?;
             let ok = outcome.succeeded_sources > 0;
             Ok((serde_json::to_value(outcome).unwrap(), ok))
@@ -326,13 +392,22 @@ fn run() -> Result<(Value, bool), String> {
         "detail" => {
             let source = pick_source(args.req("source")?, parse_num(&args, "source-index", 0)?)?;
             let book_url = args.req("book-url")?;
-            Ok(wrap_outcome(engine.detail(&source, book_url, CancelToken::new())))
+            Ok(wrap_outcome(engine.detail(
+                &source,
+                book_url,
+                CancelToken::new(),
+            )))
         }
         "toc" => {
             let source = pick_source(args.req("source")?, parse_num(&args, "source-index", 0)?)?;
             let book_url = args.req("book-url")?;
             let toc_url = args.get("toc-url");
-            Ok(wrap_outcome(engine.toc(&source, book_url, toc_url, CancelToken::new())))
+            Ok(wrap_outcome(engine.toc(
+                &source,
+                book_url,
+                toc_url,
+                CancelToken::new(),
+            )))
         }
         "content" => {
             let source = pick_source(args.req("source")?, parse_num(&args, "source-index", 0)?)?;
@@ -340,7 +415,10 @@ fn run() -> Result<(Value, bool), String> {
             let chapter_url = args.req("chapter-url")?;
             let title = args.get("title").unwrap_or("");
             let chapter_options: Option<Value> = match args.get("chapter-options") {
-                Some(s) => Some(serde_json::from_str(s).map_err(|e| format!("--chapter-options 不是合法 JSON: {e}"))?),
+                Some(s) => Some(
+                    serde_json::from_str(s)
+                        .map_err(|e| format!("--chapter-options 不是合法 JSON: {e}"))?,
+                ),
                 None => None,
             };
             Ok(wrap_outcome(engine.content(
@@ -361,16 +439,17 @@ fn usage() -> String {
     "xy-cli <search|explore|detail|toc|content|chain|read> --source <file> [--source-index N] [--key K] [--fallback a,b] [--page N] [--timeout-ms MS] [--concurrency N] [--no-explore-fallback] [--book-url URL] [--toc-url URL] [--chapter-url URL] [--title T] [--chapter-options JSON] [--detail-attempts N] [--replace-rules FILE] [--replay MANIFEST] | read --txt <file> --db <sqlite> [--font FILE] [--resume] [--chapter N] [--offset N] [--pages N] [--theme paper|sepia|dark] [--width W] [--height H]".into()
 }
 
-
 /// T18 阅读服务 CLI：本地 TXT 打开→布局→分页→光栅事件流，并读写 SQLite 进度。
 /// 每次进程退出都会 shutdown flush；`--resume` 从上次进度恢复，用于跨进程验证。
 fn run_read(args: &ParsedArgs) -> Result<(Value, bool), String> {
     let txt = args.req("txt")?;
     let db = args.req("db")?;
-    let font_path = args
-        .get("font")
-        .map(str::to_string)
-        .unwrap_or_else(|| format!("{}/../../assets/fonts/XingYueTestSans.otf", env!("CARGO_MANIFEST_DIR")));
+    let font_path = args.get("font").map(str::to_string).unwrap_or_else(|| {
+        format!(
+            "{}/../../assets/fonts/XingYueTestSans.otf",
+            env!("CARGO_MANIFEST_DIR")
+        )
+    });
     let font = fs::read(&font_path).map_err(|e| format!("读取字体 {font_path} 失败: {e}"))?;
 
     let storage = xy_storage::Storage::open(db).map_err(|e| format!("打开数据库失败: {e}"))?;
@@ -489,18 +568,38 @@ fn run_chain(engine: &SourceEngine, args: &ParsedArgs) -> Result<(Value, bool), 
     let page = parse_page(args)?;
     let fallback = parse_fallback(args);
 
-    let search_present = source.search_url.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false);
+    let search_present = source
+        .search_url
+        .as_deref()
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false);
     let search_out: Result<SearchOutcome, XyError> = if search_present {
         engine.search_with_fallback(&source, key, &fallback, page, CancelToken::new())
     } else {
-        Err(XyError::rule(xy_domain::SourcePhase::Search, "searchUrl", "", "未配置 searchUrl", ""))
+        Err(XyError::rule(
+            xy_domain::SourcePhase::Search,
+            "searchUrl",
+            "",
+            "未配置 searchUrl",
+            "",
+        ))
     };
 
-    let explore_present = source.explore_url.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false);
+    let explore_present = source
+        .explore_url
+        .as_deref()
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false);
     let explore_out: Result<SearchOutcome, XyError> = if explore_present {
         engine.explore(&source, page, 0, CancelToken::new())
     } else {
-        Err(XyError::rule(xy_domain::SourcePhase::Explore, "exploreUrl", "", "未配置 exploreUrl", ""))
+        Err(XyError::rule(
+            xy_domain::SourcePhase::Explore,
+            "exploreUrl",
+            "",
+            "未配置 exploreUrl",
+            "",
+        ))
     };
 
     // 详情/目录/正文候选：搜索条目在前、发现条目在后，按 book_url 去重；首条详情失败时继续尝试后续候选。
@@ -511,7 +610,13 @@ fn run_chain(engine: &SourceEngine, args: &ParsedArgs) -> Result<(Value, bool), 
         .ok()
         .into_iter()
         .flat_map(|o| o.items.iter())
-        .chain(explore_out.as_ref().ok().into_iter().flat_map(|o| o.items.iter()))
+        .chain(
+            explore_out
+                .as_ref()
+                .ok()
+                .into_iter()
+                .flat_map(|o| o.items.iter()),
+        )
     {
         if seen_urls.insert(item.book_url.trim().to_string()) {
             catalog.push(item.clone());
@@ -542,10 +647,20 @@ fn run_chain(engine: &SourceEngine, args: &ParsedArgs) -> Result<(Value, bool), 
             let toc = match &detail_out {
                 Ok(d) => {
                     let toc_url = d.toc_url.trim();
-                    let toc_url_opt = if toc_url.is_empty() { None } else { Some(toc_url) };
+                    let toc_url_opt = if toc_url.is_empty() {
+                        None
+                    } else {
+                        Some(toc_url)
+                    };
                     engine.toc(&source, &book.book_url, toc_url_opt, CancelToken::new())
                 }
-                Err(e) => Err(XyError::rule(xy_domain::SourcePhase::Toc, "tocUrl", "", format!("详情失败，无法读取目录: {e}"), "")),
+                Err(e) => Err(XyError::rule(
+                    xy_domain::SourcePhase::Toc,
+                    "tocUrl",
+                    "",
+                    format!("详情失败，无法读取目录: {e}"),
+                    "",
+                )),
             };
             let content = match &toc {
                 Ok(t) => {
@@ -559,15 +674,44 @@ fn run_chain(engine: &SourceEngine, args: &ParsedArgs) -> Result<(Value, bool), 
                             t.chapter_options.get(idx),
                             CancelToken::new(),
                         ),
-                        None => Err(XyError::rule(xy_domain::SourcePhase::Content, "chapterList", "", "目录为空，无法读取正文", "")),
+                        None => Err(XyError::rule(
+                            xy_domain::SourcePhase::Content,
+                            "chapterList",
+                            "",
+                            "目录为空，无法读取正文",
+                            "",
+                        )),
                     }
                 }
-                Err(e) => Err(XyError::rule(xy_domain::SourcePhase::Content, "chapterList", "", format!("目录失败，无法读取正文: {e}"), "")),
+                Err(e) => Err(XyError::rule(
+                    xy_domain::SourcePhase::Content,
+                    "chapterList",
+                    "",
+                    format!("目录失败，无法读取正文: {e}"),
+                    "",
+                )),
             };
             (toc, content)
         } else {
-            let err = || XyError::rule(xy_domain::SourcePhase::Toc, "chapterList", "", "没有任何候选书详情读取成功，无法继续目录/正文", "");
-            (Err(err()), Err(XyError::rule(xy_domain::SourcePhase::Content, "chapterList", "", "没有任何候选书详情读取成功，无法继续目录/正文", "")))
+            let err = || {
+                XyError::rule(
+                    xy_domain::SourcePhase::Toc,
+                    "chapterList",
+                    "",
+                    "没有任何候选书详情读取成功，无法继续目录/正文",
+                    "",
+                )
+            };
+            (
+                Err(err()),
+                Err(XyError::rule(
+                    xy_domain::SourcePhase::Content,
+                    "chapterList",
+                    "",
+                    "没有任何候选书详情读取成功，无法继续目录/正文",
+                    "",
+                )),
+            )
         };
 
     let search_ok = search_out.is_ok();

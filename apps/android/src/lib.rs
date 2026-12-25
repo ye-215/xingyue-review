@@ -5,6 +5,10 @@
 #![cfg_attr(not(target_os = "android"), allow(dead_code))]
 
 mod app_core;
+pub mod desktop;
+mod reader_prefs;
+mod util;
+mod view_models;
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -20,9 +24,18 @@ use app_core::{
     ShelfBook, ShelfPrefs, SourceDetailView, SourceItemView, SourceTestOutcome,
 };
 use xy_domain::{Book, BookOrigin, Bookmark, CancelToken, Chapter, PageFrame};
+use desktop::{
+    READER_MARGIN_BOTTOM, READER_MARGIN_SIDE, READER_MARGIN_TOP, READER_VIEWPORT,
+    WINDOW_HEIGHT, WINDOW_WIDTH,
+};
+use reader_prefs::ReaderPrefs;
+use util::{format_epoch_ms, now_unix_ms};
+use view_models::*;
 use xy_reader::LayoutOptions;
 
 slint::include_modules!();
+
+const SEARCH_HISTORY_KEY: &str = "ui_search_history";
 
 static ACTIVITY_ADDR: AtomicUsize = AtomicUsize::new(0);
 static IME_REQUEST_COUNT: AtomicUsize = AtomicUsize::new(0);
@@ -173,106 +186,6 @@ fn apply_system_bars(_reader: bool) {}
 
 // ── 阅读设置（Aa 面板：排版/翻页/亮度；主题沿用 app_settings.reader_theme）──
 
-const READER_PREFS_KEY: &str = "reader_prefs";
-const SEARCH_HISTORY_KEY: &str = "ui_search_history";
-
-#[derive(Clone, Debug)]
-struct ReaderPrefs {
-    font_size: f32,
-    line_height: f32,
-    paragraph_spacing: f32,
-    indent: f32,
-    flip_mode: String,
-    brightness: f32,
-}
-
-impl Default for ReaderPrefs {
-    fn default() -> Self {
-        Self {
-            font_size: 44.0,
-            line_height: 1.75,
-            paragraph_spacing: 0.8,
-            indent: 2.0,
-            flip_mode: "edge".to_string(),
-            brightness: 1.0,
-        }
-    }
-}
-
-impl ReaderPrefs {
-    fn normalized(mut self) -> Self {
-        if ![38.0, 44.0, 50.0, 58.0].contains(&self.font_size) {
-            self.font_size = 44.0;
-        }
-        if ![1.55, 1.75, 1.95].contains(&self.line_height) {
-            self.line_height = 1.75;
-        }
-        if ![0.4, 0.8, 1.2].contains(&self.paragraph_spacing) {
-            self.paragraph_spacing = 0.8;
-        }
-        if ![0.0, 2.0].contains(&self.indent) {
-            self.indent = 2.0;
-        }
-        if !["edge", "half"].contains(&self.flip_mode.as_str()) {
-            self.flip_mode = "edge".to_string();
-        }
-        if ![0.7, 0.8, 0.9, 1.0].contains(&self.brightness) {
-            self.brightness = 1.0;
-        }
-        self
-    }
-
-    fn load(storage: &xy_storage::Storage) -> Self {
-        let mut prefs = Self::default();
-        if let Some(raw) = storage.get_setting(READER_PREFS_KEY).ok().flatten() {
-            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
-                if let Some(x) = v.get("font_size").and_then(|x| x.as_f64()) {
-                    prefs.font_size = x as f32;
-                }
-                if let Some(x) = v.get("line_height").and_then(|x| x.as_f64()) {
-                    prefs.line_height = x as f32;
-                }
-                if let Some(x) = v.get("paragraph_spacing").and_then(|x| x.as_f64()) {
-                    prefs.paragraph_spacing = x as f32;
-                }
-                if let Some(x) = v.get("indent").and_then(|x| x.as_f64()) {
-                    prefs.indent = x as f32;
-                }
-                if let Some(x) = v.get("flip_mode").and_then(|x| x.as_str()) {
-                    prefs.flip_mode = x.to_string();
-                }
-                if let Some(x) = v.get("brightness").and_then(|x| x.as_f64()) {
-                    prefs.brightness = x as f32;
-                }
-            }
-        }
-        prefs.normalized()
-    }
-
-    fn save(&self, storage: &xy_storage::Storage) -> Result<(), String> {
-        let value = serde_json::json!({
-            "font_size": self.font_size,
-            "line_height": self.line_height,
-            "paragraph_spacing": self.paragraph_spacing,
-            "indent": self.indent,
-            "flip_mode": self.flip_mode,
-            "brightness": self.brightness,
-        });
-        storage
-            .set_setting(READER_PREFS_KEY, &value.to_string())
-            .map_err(|e| format!("保存阅读设置失败：{e}"))
-    }
-
-    fn layout(&self) -> LayoutOptions {
-        let mut opts = LayoutOptions::default();
-        opts.font_size_px = self.font_size;
-        opts.line_height = self.line_height;
-        opts.paragraph_spacing_em = self.paragraph_spacing;
-        opts.first_line_indent_em = self.indent;
-        opts
-    }
-}
-
 struct ReaderReload {
     session: ReaderSession,
     delete_book: Option<i64>,
@@ -288,6 +201,8 @@ struct UiContext {
     nav: NavState,
     theme_name: String,
     theme: RenderTheme,
+    /// Windows/桌面模式：阅读按横屏桌面视口排版，界面切到桌面导航与大屏布局。
+    desktop_mode: bool,
     reader: Option<ReaderSession>,
     search_rx: Option<mpsc::Receiver<Result<SearchReport, String>>>,
     search_busy: bool,
@@ -354,25 +269,6 @@ enum SubTaskResult {
     Opml(Result<app_core::OpmlImportReport, String>),
 }
 
-fn format_epoch_ms(ms: i64) -> String {
-    if ms <= 0 {
-        return "时间未知".to_string();
-    }
-    let shifted = ms + 8 * 3600 * 1000;
-    let days = shifted.div_euclid(86_400_000);
-    let z = days + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = mp + if mp < 10 { 3 } else { -9 };
-    let year = y + if m <= 2 { 1 } else { 0 };
-    format!("{year:04}-{m:02}-{d:02}")
-}
-
 #[derive(Clone, Copy, Debug)]
 enum ReaderNav {
     PrevChapter,
@@ -406,13 +302,6 @@ struct ReaderUi {
     vm: ReaderViewModel,
 }
 
-fn now_unix_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
-}
-
 fn load_search_history(storage: &xy_storage::Storage) -> Vec<String> {
     storage
         .get_setting(SEARCH_HISTORY_KEY)
@@ -423,6 +312,20 @@ fn load_search_history(storage: &xy_storage::Storage) -> Vec<String> {
 }
 
 impl UiContext {
+    /// 当前端使用的阅读排版参数：桌面使用横屏页面并收窄正文栏，Android 保持 1080×2400。
+    fn reader_layout(&self) -> LayoutOptions {
+        let mut opts = self.reader_prefs.layout();
+        if self.desktop_mode {
+            opts.viewport = READER_VIEWPORT;
+            opts.margins.top = READER_MARGIN_TOP;
+            opts.margins.right = READER_MARGIN_SIDE;
+            opts.margins.bottom = READER_MARGIN_BOTTOM;
+            opts.margins.left = READER_MARGIN_SIDE;
+            opts.font_size_px = (self.reader_prefs.font_size * 0.72).clamp(22.0, 46.0);
+        }
+        opts
+    }
+
     fn new(data_dir: PathBuf) -> Self {
         let mut ctx = Self {
             data_dir: data_dir.clone(),
@@ -431,6 +334,7 @@ impl UiContext {
             nav: NavState::default(),
             theme_name: "paper".to_string(),
             theme: RenderTheme::paper(),
+            desktop_mode: false,
             reader: None,
             search_rx: None,
             search_busy: false,
@@ -772,7 +676,7 @@ impl UiContext {
         }
         let db_path = app_core::db_path(&self.data_dir);
         let theme = self.theme;
-        let layout = self.reader_prefs.layout();
+        let layout = self.reader_layout();
         let (tx, rx) = mpsc::channel();
         self.reader_rx = Some(rx);
         std::thread::spawn(move || {
@@ -793,7 +697,7 @@ impl UiContext {
     fn start_reader_thread(&mut self, opened: OpenedBook) -> Result<(), String> {
         let db_path = app_core::db_path(&self.data_dir);
         let theme = self.theme;
-        let layout = self.reader_prefs.layout();
+        let layout = self.reader_layout();
         let (tx, rx) = mpsc::channel();
         self.reader_rx = Some(rx);
         std::thread::spawn(move || {
@@ -853,7 +757,7 @@ impl UiContext {
             .ok_or_else(|| "书籍不存在".to_string())?;
         self.close_reader();
         let db_path = app_core::db_path(&self.data_dir);
-        let layout = self.reader_prefs.layout();
+        let layout = self.reader_layout();
         let mut session = ReaderSession::open(&db_path, &book, self.theme)?;
         session.apply_layout(layout)?;
         let vm = session
@@ -934,7 +838,7 @@ impl UiContext {
         if !relayout {
             return Ok(None);
         }
-        let layout = self.reader_prefs.layout();
+        let layout = self.reader_layout();
         let Some(reader) = self.reader.as_mut() else {
             return Ok(None);
         };
@@ -1094,7 +998,7 @@ impl UiContext {
         }
         let db_path = app_core::db_path(&self.data_dir);
         let theme = self.theme;
-        let layout = self.reader_prefs.layout();
+        let layout = self.reader_layout();
         let (tx, rx) = mpsc::channel();
         self.reader_reload_rx = Some(rx);
         std::thread::spawn(move || {
@@ -1154,7 +1058,7 @@ impl UiContext {
         let old_title = vm.chapter_title.clone();
         let db_path = app_core::db_path(&self.data_dir);
         let theme = self.theme;
-        let layout = self.reader_prefs.layout();
+        let layout = self.reader_layout();
         let source_url = source_url.to_string();
         let book_url = book_url.to_string();
         let (tx, rx) = mpsc::channel();
@@ -1656,38 +1560,11 @@ impl UiContext {
     }
 
     fn subscription_chips(&self) -> Vec<(String, String, bool)> {
-        let mut chips = vec![
-            ("all".to_string(), "全部".to_string(), self.sub_filter == "all"),
-            ("starred".to_string(), "收藏".to_string(), self.sub_filter == "starred"),
-        ];
-        let mut groups: Vec<String> = self
-            .subscriptions()
-            .into_iter()
-            .map(|s| s.group_name.trim().to_string())
-            .filter(|g| !g.is_empty())
-            .collect();
-        groups.sort();
-        groups.dedup();
-        for g in groups {
-            let key = format!("group:{g}");
-            chips.push((key.clone(), g.clone(), self.sub_filter == key));
-        }
-        chips
+        subscription_chips_from(&self.subscriptions(), &self.sub_filter)
     }
 
     fn filtered_subscriptions(&self) -> Vec<xy_storage::SubscriptionView> {
-        self.subscriptions()
-            .into_iter()
-            .filter(|s| {
-                if self.sub_filter == "starred" {
-                    s.starred
-                } else if let Some(g) = self.sub_filter.strip_prefix("group:") {
-                    s.group_name == g
-                } else {
-                    true
-                }
-            })
-            .collect()
+        filter_subscription_views(&self.subscriptions(), &self.sub_filter)
     }
 
     fn spawn_sub_task(&mut self, f: impl FnOnce(PathBuf) -> SubTaskResult + Send + 'static) {
@@ -2243,151 +2120,6 @@ impl UiContext {
 
 // ── ViewModel ↔ Slint 适配 ────────────────────────────────────────────────
 
-fn page_frame_to_slint(frame: &PageFrame) -> slint::Image {
-    let mut buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(frame.width, frame.height);
-    let dst = buffer.make_mut_bytes();
-    if dst.len() == frame.rgba.len() {
-        dst.copy_from_slice(&frame.rgba);
-    }
-    slint::Image::from_rgba8(buffer)
-}
-
-fn first_char(s: &str) -> String {
-    s.chars()
-        .find(|c| !c.is_whitespace())
-        .map(|c| c.to_string())
-        .unwrap_or_else(|| "书".to_string())
-}
-
-fn author_from_subtitle(subtitle: &str) -> String {
-    subtitle
-        .rsplit(" · ")
-        .next()
-        .unwrap_or("")
-        .trim()
-        .to_string()
-}
-
-fn empty_book_item() -> BookItem {
-    BookItem {
-        id: 0,
-        title: "".into(),
-        author: "".into(),
-        subtitle: "".into(),
-        progress: "".into(),
-        cover: "".into(),
-        unread: 0,
-        selected: false,
-    }
-}
-
-fn to_book_items(books: Vec<ShelfBook>, selected: &HashSet<i64>) -> Vec<BookItem> {
-    books
-        .into_iter()
-        .map(|b| BookItem {
-            id: b.id as i32,
-            title: b.title.clone().into(),
-            author: author_from_subtitle(&b.subtitle).into(),
-            subtitle: b.subtitle.into(),
-            progress: b.progress.into(),
-            cover: first_char(&b.title).into(),
-            unread: b.unread,
-            selected: selected.contains(&b.id),
-        })
-        .collect()
-}
-
-fn to_shelf_rows(books: &[BookItem], columns: i32) -> Vec<ShelfRow> {
-    let cols = columns.clamp(2, 4) as usize;
-    books
-        .chunks(cols)
-        .map(|chunk| {
-            let mut it = chunk.iter().cloned();
-            ShelfRow {
-                count: chunk.len() as i32,
-                c0: it.next().unwrap_or_else(empty_book_item),
-                c1: it.next().unwrap_or_else(empty_book_item),
-                c2: it.next().unwrap_or_else(empty_book_item),
-                c3: it.next().unwrap_or_else(empty_book_item),
-            }
-        })
-        .collect()
-}
-
-fn to_source_items(sources: Vec<SourceItemView>) -> Vec<SourceItem> {
-    sources
-        .into_iter()
-        .map(|s| SourceItem {
-            url: s.url.into(),
-            name: s.name.into(),
-            subtitle: s.subtitle.into(),
-            enabled: s.enabled,
-        })
-        .collect()
-}
-
-fn to_search_items(report: &SearchReport) -> Vec<SearchItem> {
-    report
-        .items
-        .iter()
-        .map(|item| SearchItem {
-            title: item.title.clone().into(),
-            subtitle: item.subtitle.clone().into(),
-            book_url: item.book_url.clone().into(),
-            source_url: item.source_url.clone().into(),
-            intro: item.intro.clone().into(),
-        })
-        .collect()
-}
-
-fn to_search_item_views(items: &[SearchItemView]) -> Vec<SearchItem> {
-    items
-        .iter()
-        .map(|item| SearchItem {
-            title: item.title.clone().into(),
-            subtitle: item.subtitle.clone().into(),
-            book_url: item.book_url.clone().into(),
-            source_url: item.source_url.clone().into(),
-            intro: item.intro.clone().into(),
-        })
-        .collect()
-}
-
-fn to_explore_models(
-    sources: Vec<(ExploreSourceView, bool)>,
-) -> (Vec<ExploreSourceItem>, Vec<ExploreCategoryItem>) {
-    let mut cats = Vec::new();
-    let items = sources
-        .into_iter()
-        .map(|(s, expanded)| {
-            let count = s.categories.len() as i32;
-            let rows = ((s.categories.len() as i32) + 2) / 3;
-            if expanded {
-                for (i, c) in s.categories.iter().enumerate() {
-                    cats.push(ExploreCategoryItem {
-                        source_url: s.url.clone().into(),
-                        idx: c.idx as i32,
-                        title: c.title.clone().into(),
-                        row: (i / 3) as i32,
-                        col: (i % 3) as i32,
-                    });
-                }
-            }
-            ExploreSourceItem {
-                url: s.url.into(),
-                name: s.name.into(),
-                subtitle: s.subtitle.into(),
-                badges: s.badges.into(),
-                expanded,
-                failed: s.failed,
-                category_count: count,
-                category_rows: rows,
-            }
-        })
-        .collect();
-    (items, cats)
-}
-
 fn sync_discover_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
     let c = ctx.borrow();
     let sources = c.discover_sources();
@@ -2403,46 +2135,55 @@ fn sync_discover_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
     ui.set_discover_status(format!("共 {} 个来源 · 当前筛选「{}」", count, label).into());
 }
 
-fn to_subscribe_items(subs: Vec<xy_storage::SubscriptionView>) -> Vec<SubscribeItem> {
-    subs.into_iter()
-        .enumerate()
-        .map(|(i, s)| {
-            let failed = s.enabled && !s.last_status.is_empty() && s.last_status != "ok";
-            let subtitle = if !s.enabled {
-                "已停用".to_string()
-            } else if failed {
-                let detail = if s.last_error.trim().is_empty() { &s.last_status } else { &s.last_error };
-                format!("刷新失败：{}", detail.chars().take(28).collect::<String>())
-            } else if s.last_status.is_empty() {
-                format!("{} 篇 · {} 未读", s.article_count, s.unread_count)
+fn filter_subscription_views(
+    all: &[xy_storage::SubscriptionView],
+    filter: &str,
+) -> Vec<xy_storage::SubscriptionView> {
+    all.iter()
+        .filter(|s| {
+            if filter == "starred" {
+                s.starred
+            } else if let Some(g) = filter.strip_prefix("group:") {
+                s.group_name == g
             } else {
-                format!("{} 篇 · {} 未读", s.article_count, s.unread_count)
-            };
-            SubscribeItem {
-                feed_id: s.feed_id as i32,
-                title: if s.title.trim().is_empty() { s.url.clone() } else { s.title.clone() }.into(),
-                subtitle: subtitle.into(),
-                group: s.group_name.clone().into(),
-                unread: s.unread_count as i32,
-                total: s.article_count as i32,
-                starred: s.starred,
-                failed,
-                row: (i / 2) as i32,
-                col: (i % 2) as i32,
+                true
             }
         })
+        .cloned()
         .collect()
+}
+
+fn subscription_chips_from(
+    all: &[xy_storage::SubscriptionView],
+    filter: &str,
+) -> Vec<(String, String, bool)> {
+    let mut chips = vec![
+        ("all".to_string(), "全部".to_string(), filter == "all"),
+        ("starred".to_string(), "收藏".to_string(), filter == "starred"),
+    ];
+    let mut groups: Vec<String> = all
+        .iter()
+        .map(|s| s.group_name.trim().to_string())
+        .filter(|g| !g.is_empty())
+        .collect();
+    groups.sort();
+    groups.dedup();
+    for g in groups {
+        let key = format!("group:{g}");
+        chips.push((key.clone(), g, filter == key));
+    }
+    chips
 }
 
 fn sync_subscriptions_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
     let (subs, chips, filter, msg, busy, total_unread, total_count) = {
         let c = ctx.borrow();
-        let subs = c.filtered_subscriptions();
+        // 同一次刷新只查询一次订阅表，筛选结果与分组 chips 复用同一份内存数据。
         let all = c.subscriptions();
         let total_unread: i64 = all.iter().map(|s| s.unread_count).sum();
         let total_count = all.len();
-        let chips = c
-            .subscription_chips()
+        let subs = filter_subscription_views(&all, &c.sub_filter);
+        let chips = subscription_chips_from(&all, &c.sub_filter)
             .into_iter()
             .map(|(key, label, selected)| SubscribeChip { key: key.into(), label: label.into(), selected })
             .collect::<Vec<_>>();
@@ -2553,27 +2294,6 @@ fn sync_source_detail_into(ui: &AppWindow, ctx: &Rc<RefCell<UiContext>>) {
     } else {
         ui.set_source_detail_open(false);
     }
-}
-
-fn to_scope_items(scopes: &[(String, String)]) -> Vec<ScopeItem> {
-    scopes
-        .iter()
-        .map(|(url, name)| ScopeItem {
-            key: url.clone().into(),
-            name: name.clone().into(),
-        })
-        .collect()
-}
-
-fn to_hit_items(hits: &[BookSearchHit]) -> Vec<HitItem> {
-    hits.iter()
-        .map(|hit| HitItem {
-            chapter: hit.chapter_idx as i32,
-            offset: hit.char_offset as i32,
-            title: format!("第 {} 章 · {}", hit.chapter_idx + 1, hit.chapter_title).into(),
-            snippet: hit.snippet.clone().into(),
-        })
-        .collect()
 }
 
 fn to_toc_items(ctx: &UiContext) -> Vec<TocItem> {
@@ -2783,8 +2503,15 @@ fn apply_reader_update(
 }
 
 fn run_ui(ctx: Rc<RefCell<UiContext>>) {
+    let desktop = cfg!(not(target_os = "android"));
+    ctx.borrow_mut().desktop_mode = desktop;
     let ui = AppWindow::new().expect("failed to create AppWindow");
     apply_system_bars(false);
+    if desktop {
+        ui.set_desktop(true);
+        ui.window()
+            .set_size(slint::LogicalSize::new(WINDOW_WIDTH, WINDOW_HEIGHT));
+    }
     ui.set_tab_index(0);
     refresh_shelf_into(&ui, &ctx);
     refresh_sources_into(&ui, &ctx);
@@ -4779,6 +4506,12 @@ fn run_ui(ctx: Rc<RefCell<UiContext>>) {
     }
     drop(poll_timer);
     drop(progress_timer);
+}
+
+/// 桌面（Windows/Linux 开发）入口：复用同一套 UiContext、核心服务与 Slint 界面。
+pub fn run_desktop(data_dir: PathBuf) {
+    let ctx = Rc::new(RefCell::new(UiContext::new(data_dir)));
+    run_ui(ctx);
 }
 
 #[cfg(target_os = "android")]

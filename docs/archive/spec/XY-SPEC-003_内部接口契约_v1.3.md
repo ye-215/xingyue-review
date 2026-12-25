@@ -1,0 +1,551 @@
+# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v1.3
+
+| 项目 | 内容 |
+|---|---|
+| 编号 | XY-SPEC-003 |
+| 版本 | v1.3（新增 §2.12 新基线 `xy-reader-*` 端口/用例契约同步；Phase 1a 旧基线保留） |
+| 状态 | 评审中（§1–§2.11 为 Phase 1a 旧基线；§2.12 起为新基线契约） |
+| 关联 | XY-DESIGN-001 §3.2/§3.3/§3.5/§4/§4.4/§4.5；XY-COMPAT-001 v0.4；XY-SPEC-001；XY-SPEC-002 v0.2；XY-PLAN-004 v1.1（Android 优先） |
+
+## 1. 边界与依赖方向
+
+```
+xy-app ──► xy-ui ──► ViewModel ──► xy-source / xy-library / xy-local / xy-text / xy-render
+             │                         │
+             └── PlatformBridge ◄──────┤（trait 定义放 xy-domain，由 xy-platform 实现）
+xy-rule ──► JsEvaluator (trait, xy-domain) ◄── xy-js
+xy-render ──► xy-text（PageScene）+ xy-domain（PageFrame / ReaderSurface）
+xy-reader ──► xy-local（章节源）+ xy-text（排版）+ xy-render（光栅）+ xy-storage（进度）+ xy-domain（实体）
+xy-cli（read 子命令）──► xy-reader
+apps/android（Slint 同进程壳）──► xy-storage / xy-local / xy-reader / xy-source / xy-net / xy-js
+xy-text 不依赖 UI/渲染/网络/存储；xy-net 不懂书源语义
+```
+
+- `xy-domain` 不依赖 UI、网络、存储实现；所有 trait 对象安全（`Send + Sync`，除 `ReaderSurface` 绑定 UI 线程的约束另注）。
+- 依赖方向实现说明（T17）：`PageScene` 当前定义在 `xy-text`，因此 `xy-render` 单向依赖 `xy-text`（取 `PageScene`）与 `xy-domain`（`PageFrame`/`ReaderSurface`）；`xy-text` 不依赖 `xy-render`，`xy-render` 不依赖 Slint 与任何 `spikes/*`。后续若把 `PageScene` 迁入 `xy-domain`，可去掉 `xy-render → xy-text` 边。
+- 跨 FFI/跨进程只传可序列化 DTO（`serde`），不传 trait 对象与 `anyhow`。
+- `xy-rule` 的 XY-IR 方案实施待定（ADR-0008 v1.1）；本契约只冻结 `JsEvaluator` 抽象与规则阶段输入/输出，不绑定内部规则实现。
+- 1a-2 实现说明：为支持规则内嵌 JS（`@js:` / `<js>` / `getString` 递归）并避免 `xy-rule` ↔ `xy-js` 循环依赖，`xy-rule` 暴露进程级 `install_js_hook` 钩子，由 `xy-js::install_js_hook()` 安装；对外统一通过 `xy-domain::JsEvaluator`（默认实现 `xy-js::QuickJsEvaluator`）调用。
+- T18 实现说明：`xy-reader` 是阅读编排层，单向依赖本地书/排版/光栅/存储/领域实体，不反向依赖 UI；`xy-local`/`xy-text`/`xy-render` 均不感知 `xy-reader`。
+- T19 实现说明：`apps/android`（独立 `[workspace]`，crate `xingyue-android`）是 Slint + 核心同进程壳；UI 层不持有核心 trait 对象，通过 `app_core`/`UiContext` 调用 `xy-reader`/`xy-storage`/`xy-source`；搜索 HTTP/JS 在后台线程，结果经 `mpsc` 回 UI；不改变核心 crate 依赖方向。
+
+## 2. 核心 trait
+
+### 2.1 `JsEvaluator`（xy-domain）
+
+```rust
+pub struct JsRequest {
+    pub script: String,
+    pub phase: SourcePhase,           // Search/Explore/Detail/Toc/Content
+    pub bindings: serde_json::Value,  // key/page/baseUrl/book/chapter/source 等
+    pub timeout: Duration,            // 默认 3000ms
+    pub memory_limit_bytes: u64,      // 默认 64MB
+    pub cancel: CancelToken,
+}
+pub struct JsResponse { pub value: serde_json::Value, pub logs: Vec<String>, pub elapsed_ms: u64 }
+
+pub trait JsEvaluator: Send + Sync {
+    fn eval(&self, req: JsRequest) -> Result<JsResponse, XyError>;
+    fn eval_sync_bridge(&self, req: JsRequest) -> Result<JsResponse, XyError>; // 允许 java.ajax 阻塞桥（工作线程池内）
+}
+```
+
+- 实现：`xy-js`（rquickjs + Rhino-lite，复用 S2 harness 语义）；每次调用独立 Runtime 或受限池，超时/取消/内存上限必生效；`XyError::Script` 携带 `message/stack/phase`。
+- 同步桥 `java.ajax` 在 JS 工作线程内阻塞 HTTP 客户端（独立 HTTP 客户端，不复用 tokio 主运行时），超时与取消沿用 `JsRequest`。
+
+### 2.2 `PlatformBridge`（xy-domain）
+
+```rust
+pub trait PlatformBridge: Send + Sync {
+    fn platform(&self) -> Platform;                       // Windows/Android/Desktop
+    fn app_dirs(&self) -> AppDirs;                        // data_dir/cache_dir/log_dir/backups_dir
+    fn read_file(&self, uri: &str, max_bytes: u64) -> Result<Vec<u8>, XyError>;
+    fn write_file(&self, dir: AppDirKind, name: &str, bytes: &[u8]) -> Result<String, XyError>;
+    fn delete_file(&self, uri: &str) -> Result<(), XyError>;
+    fn pick_file(&self) -> Result<Option<PickedFile>, XyError>;   // 桌面 rfd / Android SAF
+    fn show_toast(&self, msg: &str);
+    fn copy_text(&self, text: &str) -> Result<(), XyError>;
+    fn open_url(&self, url: &str) -> Result<(), XyError>;
+    fn log(&self, level: LogLevel, target: &str, msg: &str);
+    fn network_status(&self) -> NetworkStatus;
+}
+```
+
+- `WebViewBridge` 作为独立可选 trait（Phase 1b）：`open(&self, req: WebViewRequest) -> Result<WebViewResult, XyError>`，仅 Android 实现；未注入时依赖 WebView 的源返回可解释 `XyError::Platform("webview_unavailable")`。
+
+### 2.3 `ReaderSurface`（xy-domain，由 `xy-render` 实现）
+
+```rust
+pub trait ReaderSurface {
+    fn resize(&mut self, width_px: u32, height_px: u32, scale: f32);
+    fn present(&mut self, frame: &PageFrame);   // CPU 后端：RGBA8 缓冲；GPU 后端可走纹理句柄
+    fn clear(&mut self);
+}
+```
+
+- `xy-render` 只输出页图/场景，不依赖 Slint；Slint 通过 `slint::Image` 显示。页面 LRU 见设计 §4.4。
+- T17 实现：`xy_render::CpuReaderSurface`（CPU 表面）实现本 trait：`resize` 记录视口/缩放并清空上一帧；`present` 保存 `PageFrame` 克隆并累计 `present_count`；`clear` 丢弃上一帧；`last_frame()`/`dimensions()`/`scale()` 供 UI/测试读取。`PageFrame` 像素为 RGBA8（不透明背景，alpha=255），与 `slint::Image::from_rgba8` 对齐。
+
+### 2.4 `TtsEngine`（Phase 2 实现，先冻结）
+
+```rust
+pub trait TtsEngine: Send + Sync {
+    fn speak(&self, req: TtsRequest) -> Result<TtsHandle, XyError>;
+    fn stop(&self, handle: &TtsHandle) -> Result<(), XyError>;
+    fn pause(&self, handle: &TtsHandle) -> Result<(), XyError>;
+    fn resume(&self, handle: &TtsHandle) -> Result<(), XyError>;
+}
+```
+
+### 2.5 `ContentCache` 与 `SourceEngine::content`（xy-source，T13）
+
+```rust
+pub fn content_cache_key(book_url: &str, chapter_url: &str) -> String;
+
+pub trait ContentCache: Send + Sync {
+    fn get(&self, key: &str) -> Result<Option<String>, XyError>;
+    fn put(&self, key: &str, content: &str) -> Result<(), XyError>;
+}
+
+pub struct ContentOutcome {
+    pub title: String,
+    pub content: String,
+    pub from_cache: bool,
+    pub pages: usize,
+}
+```
+
+- 缓存键为 `book_url + "\n" + chapter_url`（规范化后的章节 URL）；只缓存成功清洗并通过 50 字阈值的正文。命中时 `from_cache=true`、`pages=0`，不发起网络请求。缓存读写属尽力而为：存储层异常不阻断在线正文获取。
+- `MemoryContentCache` 为进程内实现（测试/CLI 冒烟）；持久化由上层在 `xy-storage` 按 `chapter_cache(book_id, idx, content)` 适配，`xy-source` 不反向依赖存储。
+- `SourceEngine::content(source, book_url, chapter_url, chapter_title, chapter_options, cancel)` 支持 `ruleContent.title/content/nextContentUrl`、章节 `,{options}`（headers/charset 等）透传、多页正文拼接（上限 `CONTENT_MAX_PAGES = 10`）、去脚本/样式/注释/标签与块级换行、实体解码、有效正文 ≥50 字校验；错误统一带 `stage=content`、`field`、`rule` 与 2KB `response_snippet`。
+- 正文下一页沿用前页请求头与非显式覆盖时的 charset；循环 URL 去重（记录每页最终重定向 URL）；`chapter_options` 中的 headers 优先于书源默认 header。
+- T14 正文净化顺序：提取规则结果 → HTML 规范化（去脚本/样式/注释/标签、块级换行、实体解码，保留原始空白）→ 书源 `ruleContent.replaceRegex`（`##` 或 `@js:`/`<js>`）→ 段落清理 → 全局替换规则 → 50 字阈值校验并写入缓存。
+- 注意：缓存的是替换后的正文；全局替换规则变更时由上层负责清空/失效章节缓存（`xy-source` 不感知规则版本）。
+
+### 2.6 编排器、取回抽象与替换净化（xy-source，T14）
+
+```rust
+// xy-domain：取消令牌（T14 增加单向继承子令牌）
+impl CancelToken {
+    pub fn child(&self) -> CancelToken; // 父取消 → 子生效；子取消不反向影响父
+}
+
+// xy-source：HTTP 取回抽象（生产默认 HttpClient；离线回放/测试可注入）
+pub trait HttpFetcher: Send + Sync {
+    fn fetch(&self, req: &HttpRequest) -> Result<HttpResponse, XyError>;
+}
+impl SourceEngine {
+    pub fn with_fetcher(fetcher: Arc<dyn HttpFetcher>, js: Option<Arc<dyn JsEvaluator>>) -> Self;
+    pub fn with_replace_rules(self, rules: Vec<ReplaceRule>) -> Self;
+    pub fn search_keys(&self, source: &BookSource, key: &str, fallback_keys: &[String], page: i64, cancel: CancelToken) -> Result<SearchOutcome, XyError>;
+    pub fn search_with_fallback(&self, source: &BookSource, key: &str, fallback_keys: &[String], page: i64, cancel: CancelToken) -> Result<SearchOutcome, XyError>;
+    pub fn search_batch(&self, sources: &[BookSource], key: &str, page: i64, options: &SearchBatchOptions, cancel: CancelToken) -> Result<SearchBatchOutcome, XyError>;
+    pub fn search_batch_default(&self, sources: &[BookSource], key: &str, page: i64, cancel: CancelToken) -> Result<SearchBatchOutcome, XyError>;
+}
+
+pub struct SearchBatchOptions {
+    pub max_concurrency: usize,          // 默认 4
+    pub per_source_timeout: Duration,    // 默认 30s
+    pub fallback_keys: Vec<String>,      // 备用关键词
+    pub explore_fallback: bool,          // 关键词全部失败后是否回退 exploreUrl 首分类（默认 true）
+}
+pub struct SourceSearchResult { source_url, source_name, ok, items, via, used_key, warnings, error, timed_out, elapsed_ms }
+pub struct SearchBatchOutcome { items, sources, succeeded_sources, failed_sources, deduped_count, elapsed_ms }
+
+// 替换净化
+pub fn parse_legacy_replace_rule(raw: &str) -> Vec<(String, Option<String>)>;
+pub fn apply_legacy_replace_regex(text: &str, raw_rule: &str) -> String;
+pub fn apply_replace_rules(text: &str, rules: &[ReplaceRule], target: ReplaceScope) -> Result<String, XyError>;
+```
+
+- 单源/多源统一走 `search_batch`：按 `max_concurrency` 控制在途源数量；每源独立子 `CancelToken` 与 wall-clock 超时；父令牌取消时整体返回 `Err(XyError::Cancelled)`；单源失败/超时记录在 `sources[*]`，不中断其他源。
+- 结果合并：按输入源顺序收集成功源条目，按 `book_url` 去重并保留首次出现；`deduped_count` 记录去重条数。
+- 超时错误口径：`XyError::Network { status: None, url: source.url, message: "source_timeout_<ms>ms", retryable: true }`，`timed_out=true`。
+- 书源 `ruleContent.replaceRegex`：支持 `##pattern##replacement`（多段连续 `##`、单段删除、非法正则退化为字面量）以及 `@js:` / `<js>...</js>`（`result` 为提取内容，JS 环境保留 `src`/书源变量）；`<js>` 后可跟尾部 `##` 规则。
+- 全局替换规则：仅启用项生效；`ReplaceScope` 为 `title`/`content`/`all`；按 `sort_order` 稳定排序；`is_regex=true` 走 Rust `regex`（无效正则返回 `XyError::Parse`），否则字面量替换；空 pattern 忽略。书源 `replaceRegex` 先执行，全局规则后执行。
+- `sourceRegex` 暂未进入 T14 最小集（保留字段，后续正文/资源阶段再定）。
+
+### 2.7 调试 CLI（xy-cli，T14）
+
+- 子命令：`search`、`explore`、`detail`、`toc`、`content`、`chain`（串联 5 链路并输出 JSON 报告）；`chain` 支持多候选书详情重试（`--detail-attempts`，默认 3）；T18 新增 `read`（本地 TXT 阅读/排版/光栅事件流与 SQLite 进度恢复，见 §2.10）。
+- 离线模式：`--replay <manifest.json>` 注入 `ReplayFetcher`，manifest 条目按 URL 精确匹配优先、前缀匹配其次返回录制响应；不访问网络。`--replace-rules <json>` 加载全局替换规则。
+- 用途：开发调试、真机外冒烟与 S2 录制语料离线回放回归；不进入 Android APK。
+
+### 2.8 本地书（`xy-local`，T15）
+
+`crates/xy-local` 迁入 Phase 0 S4 的 TXT 能力；EPUB 只冻结接口，当前返回 `Unsupported`。依赖仅 `encoding_rs` / `regex` / `serde`（不引入 zip/XML 依赖）。
+
+```rust
+pub enum LocalFormat { Txt, Epub }                     // from_path() 大小写不敏感
+pub struct LocalOpenOptions { pub custom_toc_rule: Option<String> }
+
+pub struct TxtChapter { pub title: String, pub start: u64, pub end: u64 }
+pub struct TxtIndex {
+    pub encoding: String,
+    pub file_len: u64,
+    pub streaming: bool,
+    pub chapters: Vec<TxtChapter>,
+}
+pub struct LocalBookIndex {                            // 统一 DTO（format + TxtIndex 字段）
+    pub format: LocalFormat,
+    pub encoding: String,
+    pub file_len: u64,
+    pub streaming: bool,
+    pub chapters: Vec<TxtChapter>,
+}
+
+pub struct TxtBook { /* 内存模式 text: Some；流式模式 path: Some + text: None */ }
+impl TxtBook {
+    pub fn from_bytes(bytes: &[u8], custom_toc_rule: Option<&str>) -> Result<Self, LocalError>;
+    pub fn open(path: &Path, custom_toc_rule: Option<&str>) -> Result<Self, LocalError>;
+    pub fn encoding(&self) -> &str;
+    pub fn file_len(&self) -> u64;
+    pub fn is_streaming(&self) -> bool;
+    pub fn path(&self) -> Option<&Path>;
+    pub fn chapters(&self) -> &[TxtChapter];
+    pub fn decoded_text(&self) -> Option<&str>;         // 仅内存模式有值
+    pub fn index(&self) -> TxtIndex;
+    pub fn chapter_text(&self, index: usize) -> Result<String, LocalError>; // 换行规范化为 \n
+}
+
+pub enum LocalDocument { Txt(TxtBook) }                // 后续可扩展 Epub 变体
+impl LocalDocument {
+    pub fn format(&self) -> LocalFormat;
+    pub fn index(&self) -> LocalBookIndex;
+    pub fn chapters(&self) -> &[TxtChapter];
+    pub fn chapter_text(&self, index: usize) -> Result<String, LocalError>;
+}
+
+pub trait LocalParser: Send + Sync {
+    fn format(&self) -> LocalFormat;
+    fn open(&self, path: &Path, options: &LocalOpenOptions) -> Result<LocalDocument, LocalError>;
+}
+pub struct TxtParser;                                  // 已实现
+pub struct EpubParser;                                 // 占位：open 返回 Unsupported
+pub fn parser_for(format: LocalFormat) -> Box<dyn LocalParser>;
+pub fn open_local(path: &Path, options: &LocalOpenOptions) -> Result<LocalDocument, LocalError>;
+
+pub enum LocalError {
+    Io(String), Decode(String), Rule(String),
+    Unsupported { format: String, message: String },
+    OutOfRange { index: usize, len: usize },
+}
+
+pub fn decode_text(bytes: &[u8]) -> Result<(String, &'static str), LocalError>;
+pub fn index_chapters_str(text: &str, rule: Option<&str>) -> Result<Vec<TxtChapter>, LocalError>;
+pub fn index_txt_streaming(path: &Path, rule: Option<&str>) -> Result<TxtIndex, LocalError>;
+pub fn read_txt_range(path: &Path, start: u64, end: u64) -> Result<String, LocalError>;
+pub fn normalize_newlines(s: &str) -> String;
+```
+
+- **编码检测**：BOM（UTF-8 / UTF-16LE / UTF-16BE）优先 → 严格 UTF-8 → GB18030 与 Big5 严格解码候选按常用字比例择优；全失败返回 `LocalError::Decode`。BOM 不包含在解码文本内。
+- **分章**：内置规则支持中文 `第N章/回/节/卷/部/集/篇`、`序章/楔子/引子/前言/尾声/后记/番外`、英文 `Chapter N`；标题行 trim 后 ≤60 字符。`custom_toc_rule` 为额外正则，空白视为未设置；非法正则返回 `LocalError::Rule`（不 panic）。无标题行与空文件返回 0 章（与 S4 黄金口径一致，兜底展示由阅读服务决定）。
+- **打开策略**：文件 ≤ `DEFAULT_STREAM_THRESHOLD`（2MiB）或非 UTF-8 大文件走全量解码内存模式；>2MiB 的 UTF-8 文件优先流式索引（仅按行扫描，不载入正文）。非 UTF-8 大文件在流式检测到非 UTF-8 后回退全量解码，保证 GBK/UTF-16 可读。
+- **流式索引**：固定 64KiB 块读取，逐块严格校验 UTF-8（跨块多字节序列拼接到下一块校验），单行缓存上限 512 字节（超长行不可能是标题，直接跳过）；支持标题行跨块边界。偏移为原始文件字节偏移（UTF-8 BOM 计入，首章 `start` 可为 3）。
+- **读章**：`chapter_text` 小文件从解码文本切片，大文件按 `start..end` seek 读取；统一把 `\r\n`/`\r` 规范化为 `\n`，会保留章节标题行。流式区间严格要求为合法 UTF-8。`read_txt_range` 返回原始换行、校验 `start ≤ end`、不越界且单次 ≤ `MAX_READ_RANGE_BYTES`（256MiB）。
+- **TXT 偏移语义**：内存模式的 `start/end` 是解码后 UTF-8 文本的字节偏移；流式模式是原文件字节偏移。持久化 `TxtIndex` 时需同时保存 `streaming` 与文件路径，不可混用。
+- **EPUB**：`EpubParser::open` 固定返回 `LocalError::Unsupported { format: "EPUB", ... }`，不读文件；后续实现替换占位即可，`LocalParser` 与 `LocalDocument` 接口不变。
+- **实现验收（T15）**：S4 黄金样本 TXT 19/19 编码与解码 SHA-256 一致、69/69 分章一致；`xy-local` 15 项测试（黄金 2 + 接口/错误 6 + 流式/大文件 7）；Linux release 100MB UTF-8 流式索引 394.3ms / 1200 章（目标 ≤3000ms）；`aarch64-linux-android` check 通过。K40 真机耗时沿用 S4 基线，T15 不新增真机结论。
+
+### 2.9 页面光栅与缓存（`xy-render`，T17）
+
+```rust
+pub const DEFAULT_PAGE_CACHE_BYTES: usize = 40 * 1024 * 1024; // 约 4 张 1080×2400 RGBA
+
+pub enum RenderError { EmptyFont, InvalidDimensions { width: f32, height: f32 },
+                       GlyphRun(String), InvalidFrame { expected: usize, actual: usize } }
+
+pub struct RenderTheme { pub background: [u8; 3], pub ink: [u8; 3], pub divider: [u8; 3],
+                         pub image_fill: [u8; 3], pub image_stroke: [u8; 3] }
+impl RenderTheme { pub const fn paper() -> Self; pub const fn sepia() -> Self; pub const fn dark() -> Self; }
+impl Default for RenderTheme { /* paper */ }
+
+pub struct PageRenderer; // 单字体；内部复用 RenderContext / Resources / Pixmap
+impl PageRenderer {
+    pub fn new(font_data: &[u8]) -> Result<Self, RenderError>;
+    pub fn font_bytes(&self) -> usize;
+    pub fn render_scene(&mut self, scene: &PageScene, theme: &RenderTheme)
+        -> Result<PageFrame, RenderError>;
+}
+pub fn render_single_page(font_data: &[u8], scene: &PageScene, theme: &RenderTheme)
+    -> Result<PageFrame, RenderError>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PageCacheKey { pub scene_hash: u64, pub theme_hash: u64, pub page: usize }
+pub fn cache_key(scene: &PageScene, theme: &RenderTheme) -> PageCacheKey;
+pub fn scene_fingerprint(scene: &PageScene) -> u64; // FNV-1a，覆盖视觉字段
+pub fn theme_fingerprint(theme: &RenderTheme) -> u64;
+
+pub struct PageCache;
+impl PageCache {
+    pub fn new(capacity_bytes: usize) -> Self; // Default = 40 MiB
+    pub fn get(&mut self, key: PageCacheKey) -> Option<&PageFrame>; // 命中即刷新 LRU
+    pub fn insert(&mut self, key: PageCacheKey, frame: PageFrame) -> bool; // 超容量淘汰 LRU；单页过大不缓存
+    pub fn get_or_render<F>(&mut self, key: PageCacheKey, render: F) -> Result<CachedFrame<'_>, RenderError>
+        where F: FnOnce() -> Result<PageFrame, RenderError>;
+    pub fn remove(&mut self, key: PageCacheKey) -> Option<PageFrame>;
+    pub fn clear(&mut self);
+    pub fn len(&self) -> usize; pub fn used_bytes(&self) -> usize; pub fn capacity_bytes(&self) -> usize;
+}
+pub enum CachedFrame<'a> { Cached(&'a PageFrame), Rendered(PageFrame) } // Deref<Target=PageFrame>
+
+pub struct CpuReaderSurface; // 实现 xy_domain::ReaderSurface（见 §2.3）
+impl CpuReaderSurface {
+    pub fn new() -> Self; pub fn with_viewport(width_px: u32, height_px: u32, scale: f32) -> Self;
+    pub fn dimensions(&self) -> (u32, u32); pub fn scale(&self) -> f32;
+    pub fn last_frame(&self) -> Option<&PageFrame>; pub fn present_count(&self) -> u64;
+}
+```
+
+- **光栅**：`vello_cpu 0.5`（`features=["text"]`）直接消费 `xy-text::PageScene`；`PageRenderer` 复用 `RenderContext`/`Resources`/像素缓冲，页面尺寸变化（四舍五入到 `u16`，要求 1..=65535）时重建缓冲。输出 RGBA8、背景整页重绘，重复渲染逐字节一致。
+- **主题**：颜色在光栅阶段烘焙；默认 `paper()` 与 S3 / Phase 0 参考配色一致（背景 `#F5EFE3`、正文 `#2B2B2B`、分隔线 `#888888`、图片占位 `#C9D7E6` / `#8AA4C0`）；同时提供 `sepia()` 与 `dark()`。
+- **内容限制**：当前单字体（与 `xy-text` 一致）；图片块只画占位框与描边，真实图片解码/裁剪留待后续任务；未实现 GPU 纹理句柄（Phase 3）。
+- **页面缓存**：键 = 场景视觉指纹（含几何、字形 id/位置、字号、文本、图片 id、分隔线）+ 主题指纹 + 页码；按字节容量 LRU 淘汰，默认 40 MiB（可容纳 4 张 1080×2400 页图）；单页超过总容量时 `insert` 返回 `false`，`get_or_render` 返回 `CachedFrame::Rendered` 且不缓存。
+- **T17 验证**：
+  - `crates/xy-render/tests/render.rs` 10 项通过：Phase 0 布局指纹 `e7b294a6d938d4de5d72a540d7cd3b0fc125cc9412214ce0a005b3c4fa829d1c` 与 S3 参考一致；Phase 0 样本第 1/2 页渲染像素 SHA-256 与 S3 `vello_cpu` 参考逐字节一致（`7a4e29e8…f75c` / `163c51a4…7a86`）；主题/图片/分隔线、输入校验、`CpuReaderSurface` 生命周期、LRU 淘汰与 `get_or_render`、缓存键变化、尺寸切换复现。
+  - Linux release 1080×2400 单页 30 次：P50 **3.74 ms**、P90 **3.79 ms**、max 4.04 ms（门槛 P90 ≤30ms；`cargo run --release -p xy-render --example bench`）。
+  - `aarch64-linux-android` check 通过；无 Slint/`spikes/*` 依赖。
+
+### 2.10 阅读/排版服务与进度（`xy-reader`，T18）
+
+`crates/xy-reader` 是阅读编排层：把章节来源、`xy-text` 排版分页、`xy-render` 页面光栅与 `xy-storage` 进度持久化串成闭环。依赖 `xy-domain`/`xy-local`/`xy-storage`/`xy-text`/`xy-render`。
+
+```rust
+pub const PROGRESS_DEBOUNCE: Duration = Duration::from_millis(500);
+pub const LOCAL_SOURCE_URL: &str = "local://local";
+
+pub enum ReaderError {
+    ChapterOutOfRange { idx: usize, count: usize }, PageOutOfRange { page: usize, count: usize },
+    NoChapterOpen, EmptyBook, EmptyLayout,
+    Io(std::io::Error), Local(LocalError), Layout(LayoutError), Render(RenderError), Storage(XyError),
+}
+
+pub trait ChapterSource {
+    fn chapter_count(&self) -> usize;
+    fn chapter_title(&self, chapter_idx: usize) -> Option<String>;
+    fn chapter_text(&self, chapter_idx: usize) -> Result<String, ReaderError>;
+}
+pub struct LocalBookSource;  // open(path, &LocalOpenOptions); title/to_book/storage_chapters/register_in_storage
+impl ChapterSource for LocalBookSource; // TXT 0 章时以「正文」单章兜底
+pub struct MemoryBook { pub title: String, pub chapters: Vec<MemoryChapter> }
+impl MemoryBook { pub fn long(title, chapter_count, chars_per_chapter) -> Self; }
+pub fn chapter_doc_from_text(title: &str, text: &str) -> ChapterDoc;
+
+pub trait ProgressStore {
+    fn save_progress(&mut self, progress: &Progress) -> Result<(), XyError>;
+    fn load_progress(&mut self, book_id: i64) -> Result<Option<Progress>, XyError>;
+}
+impl ProgressStore for Storage;          // 直接委托 Storage::save_progress/get_progress
+pub struct MemoryProgressStore { /* 内存实现，记录 save_calls */ }
+pub struct ProgressManager;              // 500ms trailing debounce，注入 Instant
+impl ProgressManager {
+    pub fn new(debounce: Duration) -> Self;
+    pub fn record(&mut self, progress: Progress, now: Instant);
+    pub fn take_due(&mut self, now: Instant) -> Option<Progress>;
+    pub fn flush(&mut self) -> Option<Progress>;
+}
+
+pub struct ReaderConfig { pub book_id: i64, pub book_title: String, pub device_id: Option<String>,
+    pub layout: LayoutOptions, pub theme: RenderTheme, pub cache_capacity_bytes: usize,
+    pub progress_debounce: Duration }
+pub struct ReadingService;
+impl ReadingService {
+    pub fn new(font_data: &[u8], source: Box<dyn ChapterSource>, config: ReaderConfig,
+               store: Box<dyn ProgressStore>) -> Result<Self, ReaderError>;
+    pub fn open_chapter(&mut self, chapter_idx: usize, char_offset: usize) -> Result<ChapterOpened, ReaderError>;
+    pub fn open_resumed(&mut self) -> Result<ChapterOpened, ReaderError>;
+    pub fn load_saved_progress(&mut self) -> Result<Option<Progress>, ReaderError>;
+    pub fn render_page(&mut self, page: usize) -> Result<PageRendered, ReaderError>;
+    pub fn stream_chapter(&mut self, chapter_idx: usize, char_offset: usize, max_pages: Option<usize>,
+                          sink: &mut dyn FnMut(ReaderEvent)) -> Result<ChapterOpened, ReaderError>;
+    pub fn go_to_page(&mut self, page: usize) -> Result<ReaderViewModel, ReaderError>;
+    pub fn next_page(&mut self) -> Result<Option<ReaderViewModel>, ReaderError>;
+    pub fn prev_page(&mut self) -> Result<Option<ReaderViewModel>, ReaderError>;
+    pub fn view_model(&self) -> Option<ReaderViewModel>;
+    pub fn tick_progress(&mut self) -> Result<Option<Progress>, ReaderError>;
+    pub fn tick_progress_at(&mut self, now: Instant) -> Result<Option<Progress>, ReaderError>;
+    pub fn flush_progress(&mut self) -> Result<Option<Progress>, ReaderError>;
+    pub fn shutdown(self) -> Result<Option<Progress>, ReaderError>;
+}
+
+pub struct ChapterOpened { pub chapter_idx: usize, pub title: String, pub chapter_count: usize,
+    pub page: usize, pub page_count: usize, pub char_count: usize,
+    pub anchor: Anchor, pub block_anchor: xy_text::Anchor }
+pub struct PageRendered { pub chapter_idx: usize, pub page: usize, pub page_count: usize,
+    pub char_offset: usize, pub frame: PageFrame, pub cached: bool }
+pub enum ReaderEvent { ChapterOpened(ChapterOpened), PageRendered(PageRendered) }
+
+pub struct ReaderViewModel { // 纯数据、可序列化；另有 ReaderViewModel::fixture()/sample_view_model()
+    pub book_id: i64, pub book_title: String, pub chapter_idx: usize, pub chapter_title: String,
+    pub chapter_count: usize, pub page: usize, pub page_count: usize, pub anchor: Anchor,
+    pub percent: f64, pub can_prev_page: bool, pub can_next_page: bool,
+    pub can_prev_chapter: bool, pub can_next_chapter: bool,
+    pub page_indicator: String, pub chapter_indicator: String,
+}
+```
+
+- **章节打开/事件流**：`open_chapter` 切章前先立即 flush 上一章 pending 进度；`chapter_doc_from_text` 规范 `\r\n`/`\r`、逐行 trim、忽略空行，首个非空行与章节标题完全相同时剥离（标题由 UI 单独展示，使 `char_offset` 只统计规范化正文）。随后 `LayoutEngine::try_layout` 分页，`char_offset` 夹到 `[0, char_len]` 后经 `locate_char_offset` 定位起始页与块锚点。`stream_chapter` 先发 `ChapterOpened`，从恢复页起逐页调用 `render_page` 发 `PageRendered`；页图复用 40MiB `PageCache`（键含场景/主题/页码），命中返回 `cached=true`。
+- **进度节流**：翻页/跳页/打开章节调用 `record_current_position`，按 **500ms trailing debounce** 覆盖合并（窗口内多次只保留最后一份并重置到期时间）；`tick_progress`/`tick_progress_at` 到期写库；切章（`open_chapter`）、`flush_progress`、`shutdown` 立即 flush；`Drop` 尽力 flush 兜底。`Progress.updated_at` 使用 Unix 毫秒，`device_id` 来自配置；跨端后写胜出由 `Storage::save_progress` 的条件更新保证（Phase 3 同步协议另实现）。`percent = (chapter_idx + char_offset / chapter_char_len) / chapter_count`，夹到 `[0,1]`。
+- **本地书入库**：`LocalBookSource::register_in_storage` 以 `source_url="local://local"`、`book_url`/`local_path`=规范化路径、`local_format="txt"` upsert `books`，并用 `Storage::replace_chapters` 写入目录；TXT 无标题行（T15 返回 0 章）时生成 1 个「正文」兜底章，读写该单章全文。`url` 章节目录为 `local:{idx}`。
+- **T18 验证**：
+  - `crates/xy-reader/tests/reader.rs` 12 项通过：文档规范化/标题剥离；500ms 合并与即时 flush；章节→分页→光栅事件流（先 `ChapterOpened` 后 `PageRendered`、1080×2400 RGBA、二次渲染命中缓存）；ViewModel 翻页/切章边界与 JSON fixture；切章立即 flush + `shutdown` flush；SQLite 服务重启后 `open_resumed` 恢复同章同偏移；0 章 TXT 单章兜底；**20 万字长文（40 章×5000 字）连续切章**在 12MiB 页面缓存下缓存始终 ≤1 页且 `used_bytes ≤ capacity`（结构化验证无累积泄漏，未做真机 RSS 断言）；主题切换缓存键隔离；`Drop` 兜底 flush。
+  - `crates/xy-cli/tests/reader_cli.rs` 1 项通过：**真实双进程**依次运行 `xy-cli read --chapter 1 --offset 33 ...` 与 `xy-cli read --resume ...`，第二次从同一 SQLite 恢复第 2 章偏移 33。
+  - workspace 全量 **129** 测试通过（原 116 + `xy-reader` 12 + `xy-cli` 1）；`aarch64-linux-android` check（`-p xy-reader -p xy-cli`）通过；`cargo clippy --no-deps -D warnings` 对两 crate 通过（既有 `xy-net`/`xy-storage`/`xy-domain` 告警不在本轮修改范围）。
+- **当前限制**：在线正文→章节源适配器尚未接入（`ChapterSource` trait 已留口，`xy-source::ContentCache` 后续可适配）；仅本地 TXT/内存来源；单字体与图片占位框沿用 T15/T17；无跨章预取；无真机 RSS/PSS 结论（环境无 adb，结构化缓存上限与状态替换已验证）。
+
+### 2.11 Android 最小壳（`apps/android`，T19）
+
+- **工程形态**：独立 `[workspace]`（不进入根 workspace、不参与根 `cargo test`）；crate `xingyue-android`（`crate-type=["cdylib","rlib"]`，`lib name = xingyue_android`）；`build.rs` 调 `slint_build::compile("ui/app.slint")`；包名 `com.xingyue.reader`，应用名「星阅」，`minSdk 26 / targetSdk 35`，`has_code=false`，`uses_cleartext_traffic=true`，`INTERNET` 权限，`android.app.NativeActivity` + `windowSoftInputMode="adjustResize"` + `config_changes=orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|density`；release `opt-level="s"` / `strip=true`，debug 签名（`~/.android/debug.keystore`）。
+- **依赖**：`slint = "=1.19.1"`（feature `backend-android-activity-06`）、`jni = "0.22.5"`（仅 Android）、`slint-build = "=1.19.1"`；核心 `xy-domain`/`xy-storage`/`xy-local`/`xy-reader`/`xy-source`/`xy-net`/`xy-js` 以 path 依赖；测试用 `tempfile`。
+- **模块边界**：
+  - `src/app_core.rs`：无 Slint/Android 依赖，可在 Linux 主机运行单测；包含 `ensure_sample_book`、`load_shelf`、`import_sources_json`、`perform_search`、主题读写、`NavState`、`ReaderSession`（封装 `ReadingService` + `LocalBookSource` + `open_resumed`）与 `FONT_DATA`（`include_bytes!("../../../assets/fonts/XingYueTestSans.otf")`）。
+  - `src/lib.rs`：`UiContext`（UI 线程状态：`Storage`、`ReaderSession`、`NavState`、主题、搜索 `mpsc::Receiver`）、Slint 属性/回调绑定、Android IME JNI、`android_main`、`run_ui`。
+  - `ui/app.slint`：5 页签（书架/阅读/搜索/书源/设置）；只接收 `BookItem`/`SearchItem`/`image`/字符串等纯数据 property，核心对象不进 Slint。
+- **核心接口（app_core）**：
+  - 示例书：`ensure_sample_book(&Storage, data_dir) -> Result<i64,String>` 首次写 `星阅示例书.txt`（`include_str!`，3 章，约 2.2k 字），每次启动复用 `LocalBookSource::register_in_storage` upsert；`load_shelf(&Storage) -> Vec<ShelfBook{id,title,subtitle,progress,local_path}>`。
+  - 阅读：`ReaderSession::open(db_path, &Book, RenderTheme)` 打开独立 `Storage` 进度连接、`LocalBookSource`、`ReadingService`（`device_id="android"`、默认 `LayoutOptions`、`open_resumed`）；`render_current() -> Result<PageFrame,String>`；`next_page/prev_page` 在章末/章首返回 `false` 时自动切到下一章开头/上一章末页（`open_chapter(idx±1, 0|usize::MAX)`）；`next_chapter/prev_chapter`、`set_theme`、`tick_progress`、`flush_progress`、`shutdown`。`ReaderUi{frame,vm}` 经 `SharedPixelBuffer<Rgba8Pixel>` 拷贝转 `slint::Image::from_rgba8`（RGBA8 1080×2400）。
+  - 搜索：`perform_search(&[BookSource], query) -> Result<SearchReport,String>` 校验空关键词/空源；后台线程内构造 `SourceEngine::permissive(Some(Arc::new(QuickJsEvaluator::new())))`，`SearchBatchOptions{max_concurrency:2}` 调 `search_batch(..., CancelToken::new())`；输出 `SearchReport{items:Vec<SearchItemView{title,subtitle,book_url}>, succeeded_sources, failed_sources, message}`。`UiContext::start_search` 禁止并发搜索（`search_busy`），UI 200ms `Timer` 轮询 `poll_search`；错误（含线程断连）转为状态文字。
+  - 书源导入：`import_sources_json(&Storage, &str) -> Result<ImportReport,String>`；`ImportReport{added,updated,failed,enabled,total,message}`；空文本与非法 JSON 返回中文可读错误；示例 JSON 为 `example.invalid` 占位源，仅验证导入链路。
+  - 设置：`THEME_SETTING_KEY="reader_theme"`；`load_theme`/`save_theme` 仅接受 `paper/sepia/dark`（未知值读取回退 paper、写入报错）；`theme_name(theme)` 反向映射；`settings_message` 输出版本、数据目录、DB、当前主题、书架/书源计数；`UiContext::set_theme` 写入 `app_settings`，若存在阅读会话则立即 `set_theme` + 重绘当前页并返回新 `PageFrame`。
+- **返回手势（`NavState`）**：`tab: i32`（0 书架/1 阅读/2 搜索/3 书源/4 设置）、`overlay_open: bool`、`last_back_at: Option<Instant>`；`on_back(now) -> BackAction`：
+  1. `overlay_open` → 置 false，`CloseOverlay`；
+  2. `tab==1` → 距上次 ≤ `BACK_CONFIRM_WINDOW_MS=2500ms` 则 `GoShelf`（tab=0），否则记录 `now` 并 `InterceptAndHint`；
+  3. `tab!=0` → tab=0，`GoShelf`；
+  4. `tab==0` → `Exit`（不拦截，允许系统退出）。
+  - UI 侧 `FocusScope` 拦截 `Key.Back`；`GoShelf`/`Exit` 前 flush/关闭阅读会话；`InterceptAndHint` 显示红色提示并由 2.5s 单次 Timer 自动隐藏。
+- **生命周期与线程**：`android_main` 保存 `app.activity_as_ptr()` 到 `static AtomicUsize`（必须 `static`，不能 `const`），`internal_data_path` 作为数据目录；`slint::android::init_with_event_listener` 监听 `Pause`（flush 进度）与 `Destroy`（flush + 关闭会话）；`ui.run()` 返回后再 flush 兜底。IME：`InputMethodManager.showSoftInput` 对当前焦点 View（空则 DecorView）；`search-focus` 立即发起并 120ms/280ms 两次重试；`Palette.color-scheme = ColorScheme.light` 避免浅底白字。
+- **T19 验证（Linux 开发机）**：
+  - `apps/android` 主机 `cargo test --lib` **10 passed**：示例书注册与 `ReadingService` 阅读/页图/进度恢复；书架进度；书源示例导入/重复导入/非法输入；搜索空输入/空源前置校验；主题持久化与非法值；返回手势状态机（浮层/首次拦截/2.5s 内回书架/超时/其它页签/书架退出）；设置信息；页图转换（2×2 RGBA）；`UiContext` 主链路（打开→翻页→切主题→返回拦截→回书架保存）与导入/搜索前置。
+  - `cargo clippy --all-targets --no-deps -- -D warnings` 通过；`cargo check --lib --target aarch64-linux-android` 通过；`cargo apk2 build --target aarch64-linux-android --lib --release` 产出 `dist/星阅T19-shell.apk`（21,484,004 字节 / 约 20.5 MiB，sha256 `def54f8884c954769a8a2bc80019c021940e8183498f40a7ab19747a9ab3a37b`，apksigner v2/v3 通过，arm64-v8a）。
+  - 根 workspace 129 测试保持通过（T19 未改核心 crates）。
+- **当前限制（1a 最小）**：仅本地 TXT/内置示例书可读，无 SAF 文件选择器；搜索仅显示结果，不落库/不打开在线书（在线 `ChapterSource` 适配器仍待后续）；单字体 `XingYueTestSans.otf`（约 11MB 全字库，未子集化）；未接入应用图标（三张候选在 `assets/icons/`）；排版/光栅与轻量 SQLite 读写仍在 UI 线程同步执行（示例书规模可接受），未引入渲染线程池/跨章预取；K40 真机未验证（环境无 adb），已提供单 APK + `PHASE1A-T19-DEVICE-CHECKLIST.md`。
+- **T18 复查记录**：`XY-SPEC-001 §2` 的「本地书 `source_url` 存 `local://<id>`」与 T18 实现/本契约 §2.10 的固定 `local://local` 文案不一致；本地书以 `(source_url="local://local", book_url=规范化路径)` 唯一，功能与测试无影响，待下一次 `XY-SPEC-001` 修订统一为 `local://local` 口径（本轮不改核心 crate 以免影响已验证产物）。
+
+### 2.12 新基线端口与用例契约（`crates/xy-reader-core`，VS-01～VS-15 已落地）
+
+> 说明：`§2.1–§2.11` 记录 Phase 1a（`xy-*` + 旧 `apps/android`）的已冻结契约，保留备查；新基线以 `crates/xy-reader-core|data|platform|feature|host` 与 `apps/reader-slice` 为实现载体，本小节同步其端口与用例清单，方法签名以 Core 源码为准、不跨层暴露 SQL/路径/HTTP 类型。
+
+**Core 端口（`Send + Sync`，由 Data/Platform 适配实现）**
+
+| 端口 | 归属域 | 能力边界 |
+|---|---|---|
+| `BookSourceRepository` / `BookSourceImportPort` | Source | 书源 CRUD/启停/分组；Legado JSON 导入预检与幂等导入 |
+| `RuleRepository` | Source | 三类规则（替换/TXT 目录/词典）读取、保存、启停、排序、删除 |
+| `BookRepository` | Library | 书架查询、加书架、删书、置顶、整书原子替换（书+目录+进度+书签+本地映射） |
+| `BookGroupRepository` | Library | 书架分组查询/归属（分组写用例 VS-17 补齐） |
+| `ChapterRepository` | Library | 目录查询与整体替换 |
+| `BookmarkRepository` | Library/Reader | 书签切换、列表、按锚点查找、删除 |
+| `LocalBookFileRepository` | Library | 本地文件映射保存/查询 |
+| `LocalTxtParserPort` | Library/Platform | TXT 读取、编码识别、按规则分章与全文兜底 |
+| `ReadingProgressRepository` | Reader | 进度读取、覆盖保存、清空/重定位 |
+| `ChapterContentPort` | Reader | 章节正文读取（缓存命中 → 来源/本地适配） |
+| `ChapterLayoutPort` | Reader/Platform | 章节分页排版 |
+| `ChapterTextFilterPort` | Reader/Data | 替换净化过滤（不写回原始缓存） |
+| `ContentCacheRepository` / `CacheRepository` | Cache | 正文等缓存元数据、命中、按范围清理；`CacheRepository` 统计/清理入口（统计 VS-18） |
+| `ReaderSettingsRepository` | Reader | 阅读设置读写 |
+| `BookDiscoveryPort` | Search/Explore | 搜索、详情、URL 解析与加书架（实际找书端口） |
+| `SubscriptionRepository` / `FeedFetchPort` / `ArticleContentPort` | Subscription | 订阅源/条目/已读/进度；抓取解析；正文/媒体加载 |
+| `ReadingSessionRepository` | Statistics | 会话写入、统计汇总重建、首页读模型 |
+| `SettingsRepository` | Settings | 非敏感设置读写（`app_settings`） |
+| `BackupPort` | Backup | 备份导出、最新备份读取、恢复 |
+| `DiagnosticsPort` | Diagnostics | 只读计数快照与诊断报告写入 |
+| `Clock` | Shared | 注入毫秒时间源 |
+
+**Core 用例（按域）**
+
+| 域 | 用例 |
+|---|---|
+| Library | `AddBookToShelf`、`DeleteShelfBook`、`LoadBookshelf`、`ListBookGroups`、`LoadBookGroupBooks`、`SetBookPinned`、`UpdateCatalog`、`FindBookSourceCandidates`、`SwitchBookSource`、`ImportLocalTxtBook`、`ToggleBookmark`、`ListBookmarks`、`FindBookmarkAt`、`RemoveBookmark` |
+| Reader | `ResumeReading`、`LoadChapter`、`SaveReadingProgress`、`LoadReaderSettings`、`SaveReaderSettings`、`RecordReadingSession`、`LoadReadingHome`、`ClearChapterCache`、`CreateBackup`、`LatestBackup`、`RestoreBackup`、`ExportDiagnosticReport` |
+| Search / Explore | `SearchBooks`、`LoadBookDetail`、`LoadBookDetailForBook`、`AddBookByUrl`；`Explore*`（VS-16 新增） |
+| Source | `ImportBookSources`、`ListBookSources`、`UpdateBookSource`、`ListRules`、`SaveRule`、`SetRuleEnabled`、`DeleteRule` |
+| Subscription | `AddSubscriptionSource`、`ListSubscriptionSources`、`ListSubscriptionArticles`、`RefreshSubscription`、`LoadSubscriptionArticle`、`SaveArticleProgress` |
+
+**分层与调用约束**
+
+- Core 只定义模型、端口与用例，不依赖 SQLite/Slint/文件系统具体实现；Data 实现仓储并依赖 Platform 的 Store/文件适配；Host 只负责装配与 Clock 注入；
+- Feature 之间禁止横向依赖；UI 只调用 Host/Feature 暴露的状态与命令，不直接访问 Repository、SQLite 或网络；
+- 一个业务命令对应一个原子操作：换源/本地导入/加书架等“书+目录+进度+书签+映射”组合写入须在同一事务完成；
+- 新增端口或用例时须同步本表、`XY-ARCH-005` §4.2、`XY-SPEC-007` §6，并在 `XY-IMPL-*` 记录测试证据。
+
+## 3. 错误模型（xy-domain）
+
+```rust
+pub enum XyError {
+    Network { status: Option<u16>, url: String, message: String, retryable: bool },
+    Rule { stage: SourcePhase, field: String, rule: String, message: String, response_snippet: String },
+    Script {
+        phase: SourcePhase,
+        message: String,
+        stack: String,
+        rule: String,                 // 1a-2：触发脚本错误/URL 模板 JS 的原文
+        response_snippet: String,     // 1a-2：响应前 2048 字符（无响应时为空）
+    },
+    Parse { message: String },
+    Storage { message: String },
+    Platform { message: String },
+    Quota { message: String },
+    Cancelled,
+}
+```
+
+- `Rule/Script` 位于书源阶段失败时必须填 `stage/field/rule/response_snippet(≤2048 字符)`（沿用 S2 诊断口径）；`Script` 的 `rule` 存脚本原文，`response_snippet` 存触发时响应正文（新建 `XyError::script(...)` 自动按 2048 字符截断）。`Network` 保留 `status/url/message/retryable`，由上层附带阶段与字段上下文。
+- `XyError` 可序列化；UI 只展示用户文案 + 「复制诊断」按钮，技术细节进调试日志。
+
+## 4. 命令与事件协议（UI ↔ 核心）
+
+- 采用消息枚举（`Command` / `Event`）+ 有界 channel；UI 发 `Command`，核心回 `Event`（请求 ID 关联），ViewModel 纯数据可单测。
+- 关键命令（Phase 1a 最小集）：
+
+| 命令 | 输入 | 成功事件 | 失败事件 |
+|---|---|---|---|
+| `ImportSources` | 文件路径/JSON 文本 | `SourcesImported{added,updated,failed}` | `Error{id,XyError}` |
+| `Search` | `{source_keys?, keyword, page}` | `SearchProgress`、`SearchDone{items}` | `Error{id,XyError}` |
+| `LoadDetail` | `{source_key, book_url}` | `DetailLoaded` | `Error` |
+| `LoadToc` | `{source_key, book_url}` | `TocLoaded` | `Error` |
+| `LoadContent` | `{source_key, book_url, chapter_idx}` | `ContentLoaded{text, cached}` | `Error` |
+| `OpenLocalBook` | `{path}` | `LocalBookOpened{book_id, chapters}` | `Error` |
+| `SaveProgress` | `{book_id, anchor}` | `ProgressSaved` | `Error` |
+| `Cancel` | `{request_id}` | `Cancelled{id}` | — |
+
+- 事件必须可序列化、带 `request_id`；进度事件做 500ms 合并；`Cancel` 命中 `CancelToken`，所有等待点返回 `XyError::Cancelled`。
+
+## 5. 线程、取消与背压
+
+| 工作 | 所在线程/池 | 规则 |
+|---|---|---|
+| UI 事件循环 | 主线程 | 禁止阻塞网络/JS；T19 最小壳的示例书排版/光栅与轻量 SQLite 读写同步执行（后续迁移排版/渲染线程池）；搜索 HTTP/JS 已放后台线程 |
+| 书源编排 | 受控工作线程（当前阻塞 HTTP/JS 实现；T14） | 在途源上限可配（默认 4）；单源独立超时与子取消令牌；后续可替换为 tokio 实现而不改对外契约 |
+| JS 评估 | JS 工作池（默认 3 线程） | 每任务独立 QuickJS；超时 3s、取消、内存 64MB、递归/栈上限 |
+| SQLite | 单写连接 + 读连接池 | 写经 mpsc 命令串行；WAL；busy_timeout 5s |
+| 排版/光栅 | 排版线程池 + 渲染线程 | `generation` 版本号，过期结果丢弃；预取窗口当前+下一章 |
+| 本地书索引/读取 | 工作线程（T15 契约） | 打开 TXT、100MB 流式扫描与章节区间读取可阻塞，禁止在 UI 线程直接调用；EPUB 占位直接返回 `Unsupported` |
+
+- `CancelToken`：`Arc<AtomicBool>`（可带父令牌）+ 子令牌单向继承；打开新书/切章/退出时触发；取消后所有阶段停止发起新请求。
+- 背压：搜索/目录任务队列有界（默认 64）；章节预取最多 1；进度写合并队列上限 1（只保留最新）。
+
+## 6. FFI / 平台边界
+
+- **Android（Phase 1a 主目标）**：Slint Android 活动内直接承载 Rust 核心（NativeActivity + `cargo-apk2`/NDK r30 流水线）。T19 当前实现：核心与 Slint 同处 `xingyue-android` `cdylib`，UI 状态在 `UiContext`，搜索 HTTP/JS 走后台线程 + `mpsc`；JNI 目前仅用于 IME 兜底（`InputMethodManager.showSoftInput`）。原设想的 `nativeInit/nativeCommand/nativePollEvent` 命令桥与 Kotlin helper（`PlatformBridge` 的 SAF、剪贴板、文件选择）尚未实现，待需要时再补；复杂对象跨 FFI 仍只传可序列化 DTO/JSON。无 WebView 时依赖 C3 的源返回可解释错误。
+- Linux 主机（仅开发/测试/CLI 冒烟）：Rust 单进程，用文件系统实现 `PlatformBridge`；不交付桌面安装包。
+- Windows 桌面壳：**延后至 Phase 1b/后续 backlog**（用户 2026-12-22 决定 Android 优先）；届时实现 `PlatformBridge` 桌面版，暂不引入 WebView2。
+- 所有 FFI 函数 `catch_unwind`，panic 转为 `XyError::Platform`，不允许跨 FFI  unwind。
+
+## 7. 冻结范围与待定
+
+- **冻结（1a-1，Android 优先）**：`XyError`、`JsEvaluator`、`PlatformBridge`（不含 WebView）、`ReaderSurface`、`Command/Event` 最小集、线程与取消规则；核心 crate 以 `aarch64-linux-android` 为第一构建目标（Linux 主机仅测试/CLI）。
+- **待定**：`xy-rule` 内部结构（XY-IR 实施时点待定，先用现有规则子集迁入 `crates/xy-rule`）；EPUB 解析实现（T15 已冻结 `LocalParser`/`LocalDocument` 接口，占位返回 `Unsupported`，实现排期后续任务）；`TtsEngine` 字段细节（Phase 2 前评审）；GPU `ReaderSurface` 纹理句柄（Phase 3）；`xy-render` 真实图片解码与裁剪、字形/图集缓存上限（T17 复用 vello `Resources`，尚未做独立 8–16MB LRU）与多字体回退（随 `xy-text` 字体回退链推进）；`xy-reader` 在线章节源适配器（`ChapterSource` 已留口，后续接 `xy-source::ContentCache`）、跨章预取与跨端同步（Phase 3）；T19 Android 壳的 SAF 文件选择器、在线书详情/目录/正文落库、应用图标定稿、字体子集化、排版/渲染线程池、T20 构建脚本/NOTICE/`XY-RUNBOOK-001`。
+
+## 8. 修订记录
+
+| 日期 | 版本 | 变更 |
+|---|---|---|
+| 2026-12-22 | v0.5 | Phase 1a 1a-1 冻结草案（Android 优先修订） |
+| 2026-12-22 | v0.6 | 1a-2 实现同步：`XyError::Script` 补 `rule`/`response_snippet` 字段（与代码一致）；记录 `xy-rule` JS 钩子与 `JsEvaluator` 实现关系；明确 `Rule/Script` 诊断字段与 `Network` 上下文分工 |
+| 2026-12-22 | v0.7 | T13 实现同步：新增 `ContentCache` trait、`MemoryContentCache`、`content_cache_key` 与 `ContentOutcome`；记录 `SourceEngine::content` 的正文分页/清洗/50 字阈值/缓存命中语义 |
+| 2026-12-23 | v0.8 | T14 实现同步：新增 `CancelToken::child`、`HttpFetcher`/`with_fetcher`、`with_replace_rules`、`search_keys`/`search_batch` 与多源编排 DTO；新增 replace 模块与正文净化顺序；记录 `xy-cli` 调试入口与离线回放 manifest；补充缓存尽力而为/重定向 URL 去重说明 |
+| 2026-12-23 | v0.9 | T15 实现同步：新增 §2.8 `xy-local`（`LocalFormat`/`LocalOpenOptions`/`TxtBook`/`TxtIndex`/`TxtChapter`/`LocalBookIndex`/`LocalDocument`/`LocalParser`/`TxtParser`/`EpubParser` 占位、`LocalError` 与 TXT 工具函数）；记录编码检测、分章规则、2MiB 流式阈值、有界分块扫描/偏移语义/读章与区间上限；§5 补本地书工作线程口径；§7 记录 EPUB 接口冻结但实现待定。另 T14 复查修正 `search_batch` 超时源迟到结果覆盖超时报告的问题，并补回归测试 |
+| 2026-12-23 | v1.0 | T17 实现同步：新增 §2.9 `xy-render`（`PageRenderer`/`render_single_page`/`RenderTheme`/`RenderError`、`PageCacheKey`/`cache_key`/`scene_fingerprint`/`theme_fingerprint`、`PageCache` LRU 与 `CachedFrame`、`CpuReaderSurface`）；§2.3 补 `CpuReaderSurface` 实现语义与 RGBA8 口径；§1 明确 `xy-render → xy-text + xy-domain` 单向依赖（无 Slint/无 spike）；§7 记录图片解码/字形缓存上限/多字体回退待定；记录 T17 像素与布局指纹、Linux P90 3.79ms 与 Android check 结果 |
+| 2026-12-23 | v1.1 | T18 实现同步：新增 §2.10 `xy-reader`（`ChapterSource`/`LocalBookSource`/`MemoryBook`、`chapter_doc_from_text`、`ProgressStore`/`MemoryProgressStore`/`ProgressManager`、`ReaderConfig`/`ReadingService`、`ChapterOpened`/`PageRendered`/`ReaderEvent`/`ReaderViewModel` fixture）；明确 500ms trailing debounce 与切章/退出/Drop flush、Unix 毫秒 `updated_at`、本地书入库约定与 0 章兜底；§2.7 新增 `xy-cli read`；§1 补 `xy-reader`/`xy-cli` 依赖方向；§7 记录在线章节源适配器/跨章预取/跨端同步待定；记录 T18 12+1 测试、20 万字缓存有界与真实双进程进度恢复 |
+| 2026-12-23 | v1.2 | T19 实现同步：新增 §2.11 `apps/android` Android 最小壳（独立 workspace、5 页签、`app_core` 纯逻辑/`UiContext`/Slint 绑定/Android IME JNI、`NavState` 返回手势、示例书/书架/阅读/搜索后台线程/书源导入/主题、验证与限制）；修正 §6 Android FFI 说明（当前同进程 `cdylib` + 仅 IME JNI，命令桥/Kotlin helper 未实现）；§5 更新 UI 线程口径；§7 补 T19/T20 待定；§1 补 `apps/android` 依赖方向；记录 T18 复查发现（SPEC-001 的 `local://<id>` 与实现 `local://local` 文案不一致，非阻断，待 SPEC-001 下版统一） |
+| 2026-12-24 | v1.3 | 新基线契约同步：新增 §2.12，登记 `xy-reader-*` Core 端口、用例清单、分层与原子操作约束；关联 `XY-ARCH-005 v1.2`、`XY-SPEC-007 v2.1`、`XY-PLAN-006 v1.0` |

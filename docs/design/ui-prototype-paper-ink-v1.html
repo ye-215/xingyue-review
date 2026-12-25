@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>星阅 · 纸墨 UI 原型 v1</title>
+<link rel="preconnect" href="https://miaoda.feishu.cn" />
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;600;700;900&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" />
+<style>
+/* ========== 基础令牌 ========== */
+:root{
+  --font-ui:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-serif:"Noto Serif SC","Songti SC","STSong",serif;
+  --bg:#F2EFE7;
+  --bg-translucent:rgba(242,239,231,.86);
+  --surface:#FBF9F4;
+  --surface-soft:#F0ECE3;
+  --surface-tint:#E8E2D5;
+  --ink:#20261F;
+  --ink-2:#4E594F;
+  --ink-3:#7D877D;
+  --line:rgba(32,38,31,.11);
+  --line-strong:rgba(32,38,31,.18);
+  --primary:#2F5D50;
+  --primary-2:#23473D;
+  --primary-soft:#DCE9E1;
+  --on-primary:#FFFFFF;
+  --accent:#BE784E;
+  --accent-soft:#F4E3D5;
+  --danger:#B04B3F;
+  --danger-soft:#F7DFDB;
+  --warn:#946B25;
+  --warn-soft:#F4E8CF;
+  --success:#36735C;
+  --success-soft:#DDECE4;
+  --info:#3D6086;
+  --info-soft:#DFE8F3;
+  --shadow-sm:0 1px 2px rgba(32,38,31,.04),0 8px 24px rgba(32,38,31,.045);
+  --shadow-md:0 14px 40px rgba(32,38,31,.12);
+  --sidebar:248px;
+  --r-xs:8px;
+  --r-sm:12px;
+  --r-md:16px;
+  --r-lg:22px;
+  --r-xl:28px;
+  --r-pill:999px;
+  --reader-bg:#EFE8D9;
+  --reader-ink:#2B2620;
+  --reader-muted:#7A6F60;
+  --reader-font-size:20px;
+  --reader-line-height:1.95;
+  --reader-font:var(--font-serif);
+  --reader-width:720px;
+}
+html[data-theme="dark"]{
+  --bg:#141815;
+  --bg-translucent:rgba(20,24,21,.86);
+  --surface:#1C211C;
+  --surface-soft:#242B25;
+  --surface-tint:#2C342D;
+  --ink:#ECE9DF;
+  --ink-2:#B7BEB4;
+  --ink-3:#899387;
+  --line:rgba(236,233,223,.10);
+  --line-strong:rgba(236,233,223,.18);
+  --primary:#8FBAA7;
+  --primary-2:#B9D8C9;
+  --primary-soft:#293F36;
+  --on-primary:#10241D;
+  --accent:#D89A74;
+  --accent-soft:#3B2B21;
+  --danger:#E08A7F;
+  --danger-soft:#41231F;
+  --warn:#D8B16E;
+  --warn-soft:#3B3020;
+  --success:#84BFA3;
+  --success-soft:#22392F;
+  --info:#9ABCE0;
+  --info-soft:#243447;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.2),0 10px 30px rgba(0,0,0,.18);
+  --shadow-md:0 18px 50px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  font-family:var(--font-ui);
+  color:var(--ink);
+  background:
+    radial-gradient(900px 600px at 88% -10%,rgba(190,120,78,.10),transparent 60%),
+    radial-gradient(900px 700px at -10% 105%,rgba(47,93,80,.09),transparent 62%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+a{color:inherit;text-decoration:none}
+svg.ic{width:20px;height:20px;display:block;flex:0 0 auto}
+svg.ic-sm{width:16px;height:16px}
+svg.ic-lg{width:24px;height:24px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+::selection{background:rgba(47,93,80,.22)}
+
+/* ========== 布局骨架 ========== */
+.app{min-height:100vh}
+.sidebar{
+  position:fixed;z-index:40;left:0;top:0;bottom:0;width:var(--sidebar);
+  display:flex;flex-direction:column;padding:22px 14px 18px;
+  background:var(--surface);border-right:1px solid var(--line);
+  transition:width .22s ease,transform .22s ease;
+}
+.brand{display:flex;align-items:center;gap:12px;padding:2px 8px 22px}
+.seal{width:40px;height:40px;border-radius:11px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-family:var(--font-serif);font-weight:700;font-size:20px;box-shadow:0 6px 16px rgba(47,93,80,.22);flex:0 0 auto}
+.brand-text{min-width:0}
+.brand-name{font-family:var(--font-serif);font-weight:700;font-size:19px;letter-spacing:.08em;line-height:1.1}
+.brand-sub{font-size:10px;letter-spacing:.15em;color:var(--ink-3);margin-top:4px;white-space:nowrap}
+.nav-group{padding:4px 0}
+.nav-title{font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--ink-3);padding:12px 12px 7px;white-space:nowrap}
+.nav-item{
+  width:100%;height:44px;border-radius:12px;display:flex;align-items:center;gap:12px;
+  padding:0 13px;color:var(--ink-2);font-size:14px;font-weight:500;text-align:left;
+  transition:background .16s ease,color .16s ease,transform .16s ease;
+  position:relative;
+}
+.nav-item:hover{background:var(--surface-soft);color:var(--ink)}
+.nav-item.active{background:var(--primary-soft);color:var(--primary-2);font-weight:600}
+.nav-item.active::before{content:"";position:absolute;left:4px;top:12px;bottom:12px;width:3px;border-radius:99px;background:var(--primary)}
+.nav-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-item .ic{color:currentColor;opacity:.9}
+.nav-spacer{flex:1;min-height:12px}
+.side-card{
+  margin:8px 2px 12px;padding:14px;border-radius:16px;background:var(--surface-soft);border:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;
+}
+.ring{width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--primary) 0 68%,var(--surface-tint) 68% 100%);display:grid;place-items:center;flex:0 0 auto}
+.ring::after{content:"42";width:28px;height:28px;border-radius:50%;background:var(--surface-soft);display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--primary-2)}
+.side-card b{font-size:12px;display:block}
+.side-card span{font-size:10px;color:var(--ink-3);display:block;margin-top:2px}
+.side-foot{display:flex;align-items:center;gap:8px;padding:0 2px}
+.side-foot .icon-btn{flex:0 0 auto}
+.side-foot-text{font-size:11px;color:var(--ink-3);line-height:1.35;padding-left:2px}
+.side-foot-text b{display:block;color:var(--ink-2);font-weight:600;font-size:11px}
+
+.main{margin-left:var(--sidebar);min-height:100vh;transition:margin-left .22s ease}
+.topbar{
+  position:sticky;top:0;z-index:30;height:64px;display:flex;align-items:center;gap:16px;
+  padding:0 28px;background:var(--bg-translucent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid transparent;
+}
+.topbar.scrolled{border-bottom-color:var(--line)}
+.crumbs{font-size:12px;color:var(--ink-3);display:flex;align-items:center;gap:7px;white-space:nowrap}
+.crumbs b{color:var(--ink-2);font-weight:600}
+.crumbs .sep{opacity:.45}
+.global-search{
+  flex:1;max-width:430px;margin:0 auto;height:38px;border-radius:var(--r-pill);
+  background:var(--surface-soft);border:1px solid var(--line);display:flex;align-items:center;gap:9px;
+  padding:0 12px 0 14px;color:var(--ink-3);font-size:13px;cursor:pointer;transition:.16s;
+}
+.global-search:hover{border-color:var(--line-strong);background:var(--surface)}
+.global-search .kbd{margin-left:auto;font-size:10px;border:1px solid var(--line);border-radius:6px;padding:1px 5px;background:var(--surface);color:var(--ink-3);white-space:nowrap}
+.top-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.viewport-pill{font-size:10px;color:var(--ink-3);border:1px solid var(--line);border-radius:99px;padding:4px 9px;white-space:nowrap;background:var(--surface)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-family:var(--font-serif);font-weight:700;font-size:13px;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line)}
+.icon-btn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--ink-2);background:transparent;transition:.16s;flex:0 0 auto}
+.icon-btn:hover{background:var(--surface-soft);color:var(--ink)}
+.icon-btn.tonal{background:var(--surface-soft);border:1px solid var(--line)}
+.icon-btn.tonal:hover{background:var(--surface-tint)}
+.icon-btn:focus-visible,.btn:focus-visible,.nav-item:focus-visible,.book-card:focus-visible,.result-item:focus-visible,.source-item:focus-visible,.sub-source:focus-visible,.sub-article:focus-visible,.rule-item:focus-visible,.tab:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* ========== 通用视图 ========== */
+.view{display:none;padding:26px 30px 52px;max-width:1480px;animation:viewIn .24s cubic-bezier(.2,0,.2,1)}
+.view.active{display:block}
+@keyframes viewIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-end;gap:18px;margin-bottom:22px;flex-wrap:wrap}
+.page-head-main{min-width:0;flex:1}
+.eyebrow{font-size:10px;letter-spacing:.18em;color:var(--primary);font-weight:700;margin-bottom:8px}
+.page-head h1{font-family:var(--font-serif);font-size:34px;line-height:1.2;letter-spacing:.01em;font-weight:700}
+.page-head p{font-size:13px;color:var(--ink-3);margin-top:8px;line-height:1.6}
+.head-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{height:40px;border-radius:12px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:600;transition:.16s;white-space:nowrap;border:1px solid transparent}
+.btn-primary{background:var(--primary);color:var(--on-primary);box-shadow:0 8px 18px rgba(47,93,80,.16)}
+.btn-primary:hover{background:var(--primary-2)}
+.btn-soft{background:var(--primary-soft);color:var(--primary-2)}
+.btn-soft:hover{background:var(--surface-tint)}
+.btn-ghost{border-color:var(--line);color:var(--ink-2);background:var(--surface)}
+.btn-ghost:hover{border-color:var(--line-strong);color:var(--ink)}
+.btn-danger{background:var(--danger-soft);color:var(--danger)}
+.btn-sm{height:32px;padding:0 11px;border-radius:10px;font-size:12px}
+.btn-block{width:100%}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:4px 9px;font-size:10px;font-weight:600;line-height:1.3;white-space:nowrap}
+.pill-green{background:var(--success-soft);color:var(--success)}
+.pill-amber{background:var(--warn-soft);color:var(--warn)}
+.pill-red{background:var(--danger-soft);color:var(--danger)}
+.pill-blue{background:var(--info-soft);color:var(--info)}
+.pill-neutral{background:var(--surface-soft);color:var(--ink-2);border:1px solid var(--line)}
+.pill-accent{background:var(--accent-soft);color:var(--accent)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.divider{height:1px;background:var(--line);margin:16px 0}
+.muted{color:var(--ink-3)}
+.small{font-size:11px}
+.kbd{font-size:10px;border:1px solid var(--line);border-radius:6px;padding:1px 5px;background:var(--surface);color:var(--ink-3)}
+
+/* 封面：纯 CSS 纸墨设计，避免外部图片依赖 */
+.cover{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;color:#F9F4E8;display:flex;flex-direction:column;justify-content:space-between;padding:14px 12px 12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),0 10px 22px rgba(32,38,31,.14);flex:0 0 auto}
+.cover::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.15),transparent 38%),radial-gradient(120% 100% at 100% 100%,rgba(0,0,0,.22),transparent 58%)}
+.cover::after{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:rgba(0,0,0,.16);box-shadow:1px 0 0 rgba(255,255,255,.08)}
+.cover > *{position:relative;z-index:1}
+.cover .cover-top{font-size:9px;letter-spacing:.14em;opacity:.8;display:flex;justify-content:space-between;gap:4px}
+.cover .cover-title{font-family:var(--font-serif);font-weight:700;font-size:17px;line-height:1.35;letter-spacing:.04em;text-shadow:0 1px 6px rgba(0,0,0,.18);word-break:break-all}
+.cover .cover-author{font-family:var(--font-serif);font-size:10px;opacity:.82;text-align:right}
+.c1{background:linear-gradient(150deg,#2E5C50,#173A34 72%,#102A25)}
+.c2{background:linear-gradient(150deg,#5E4A63,#382B40 72%,#241B2A)}
+.c3{background:linear-gradient(150deg,#8B5A3C,#583523 72%,#3A2115)}
+.c4{background:linear-gradient(150deg,#3E5D7A,#233B52 72%,#142636)}
+.c5{background:linear-gradient(150deg,#6B6A39,#40401F 72%,#282815)}
+.c6{background:linear-gradient(150deg,#7B433D,#4A2623 72%,#2F1816)}
+
+/* ========== 书架 ========== */
+.shelf-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.tabs{display:flex;gap:24px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{font-size:13px;color:var(--ink-3);padding:0 0 10px;border-bottom:2px solid transparent;white-space:nowrap;font-weight:500;position:relative}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--ink);font-weight:700;border-bottom-color:var(--primary)}
+.tab .count{font-size:10px;color:var(--ink-3);margin-left:4px;font-weight:500}
+.toolbar-right{display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;background:var(--surface-soft);border:1px solid var(--line);border-radius:11px;padding:3px}
+.seg button{height:28px;border-radius:8px;padding:0 9px;font-size:11px;color:var(--ink-3);display:flex;align-items:center;gap:4px}
+.seg button.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.06);font-weight:600}
+.shelf-layout{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:22px;align-items:start}
+.book-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.book-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:13px;display:flex;flex-direction:column;gap:11px;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;text-align:left;color:inherit}
+.book-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:var(--line-strong)}
+.book-card.selected{border-color:var(--primary);box-shadow:0 0 0 2px rgba(47,93,80,.10)}
+.book-card .cover{width:100%}
+.book-card.list-mode{display:none}
+.book-meta{min-width:0}
+.book-title{font-family:var(--font-serif);font-weight:700;font-size:16px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-author{font-size:11px;color:var(--ink-3);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-progress{height:4px;background:var(--surface-tint);border-radius:99px;overflow:hidden;margin-top:11px}
+.book-progress span{display:block;height:100%;background:var(--primary);border-radius:99px}
+.book-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px;font-size:10px;color:var(--ink-3)}
+.book-row .pct{color:var(--primary-2);font-weight:700}
+.book-grid:not(.list) .book-side{display:none}
+.book-grid.list{display:flex;flex-direction:column;gap:10px}
+.book-grid.list .book-card{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:14px;padding:11px 14px;border-radius:16px}
+.book-grid.list .book-card .cover{width:58px;border-radius:8px;padding:5px 4px;box-shadow:none}
+.book-grid.list .book-card .cover .cover-top,.book-grid.list .book-card .cover .cover-author{display:none}
+.book-grid.list .book-card .cover .cover-title{font-size:8px;line-height:1.3;text-align:center}
+.book-grid.list .book-meta{display:flex;flex-direction:column;gap:2px}
+.book-grid.list .book-meta .book-title{font-size:15px}
+.book-grid.list .book-progress{margin-top:4px;width:170px;max-width:40vw}
+.book-grid.list .book-side{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.book-grid.list .book-row{margin:0}
+.book-grid.list .book-card .list-title-extra{display:block}
+.list-title-extra{display:none}
+.detail-panel{position:sticky;top:84px;padding:20px;border-radius:var(--r-lg)}
+.detail-label{font-size:10px;letter-spacing:.13em;color:var(--ink-3);font-weight:700;margin-bottom:13px}
+.feature-book{display:flex;gap:15px;align-items:flex-start}
+.feature-book .cover{width:96px;border-radius:10px;padding:9px 7px;box-shadow:0 10px 22px rgba(32,38,31,.16)}
+.feature-book .cover .cover-title{font-size:14px}
+.feature-book .cover .cover-top{font-size:7px}
+.feature-book .cover .cover-author{font-size:8px}
+.feature-info{min-width:0;flex:1}
+.feature-info h3{font-family:var(--font-serif);font-size:21px;line-height:1.28;font-weight:700}
+.feature-info .author{font-size:12px;color:var(--ink-2);margin-top:5px}
+.feature-info .source{font-size:11px;color:var(--ink-3);margin-top:3px}
+.detail-actions{display:flex;gap:8px;margin-top:16px}
+.detail-actions .btn{flex:1;padding:0 10px}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.meta-cell{background:var(--surface-soft);border-radius:11px;padding:10px}
+.meta-cell span{font-size:10px;color:var(--ink-3);display:block}
+.meta-cell b{font-size:13px;display:block;margin-top:3px;font-weight:600}
+.chapter-preview{margin-top:15px}
+.chapter-preview h4{font-size:11px;color:var(--ink-3);font-weight:600;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.chapter-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:12px;color:var(--ink-2)}
+.chapter-row .ch-no{color:var(--ink-3);font-size:10px;flex:0 0 auto}
+.chapter-row.current{color:var(--primary-2);font-weight:600}
+.book-card[data-search]{display:none}
+
+/* ========== 搜索 / 详情 ========== */
+.search-layout{display:grid;grid-template-columns:370px minmax(0,1fr);gap:22px;align-items:start}
+.list-panel{padding:18px;border-radius:var(--r-lg)}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--surface-soft);border:1px solid var(--line);border-radius:13px;padding:0 12px;height:42px}
+.search-box input{border:none;outline:none;background:transparent;width:100%;font-size:13px}
+.search-box:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px rgba(47,93,80,.10)}
+.history-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;border:1px solid var(--line);padding:5px 10px;font-size:11px;color:var(--ink-2);background:var(--surface);white-space:nowrap}
+.chip.active{background:var(--primary-soft);border-color:transparent;color:var(--primary-2);font-weight:600}
+.chip:hover{border-color:var(--line-strong)}
+.result-list{margin-top:14px;display:flex;flex-direction:column;gap:4px}
+.result-item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 10px;border-radius:12px;transition:.15s;border:1px solid transparent}
+.result-item:hover{background:var(--surface-soft)}
+.result-item.active{background:var(--primary-soft);border-color:rgba(47,93,80,.12)}
+.mini-cover{width:42px;height:56px;border-radius:6px;flex:0 0 auto;padding:5px 4px;box-shadow:none}
+.mini-cover .cover-title{font-size:8px;line-height:1.3;text-align:center}
+.mini-cover .cover-top,.mini-cover .cover-author{display:none}
+.result-text{min-width:0;flex:1}
+.result-text b{display:block;font-family:var(--font-serif);font-size:14px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.result-text span{display:block;font-size:11px;color:var(--ink-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-card{padding:24px;border-radius:var(--r-lg)}
+.detail-hero{display:flex;gap:22px;align-items:flex-start}
+.detail-hero .cover{width:142px;border-radius:12px;padding:14px 11px}
+.detail-hero .cover .cover-title{font-size:19px}
+.detail-copy{min-width:0;flex:1}
+.detail-copy h2{font-family:var(--font-serif);font-size:28px;line-height:1.3;font-weight:700}
+.detail-copy .byline{font-size:12px;color:var(--ink-2);margin-top:7px}
+.detail-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.detail-copy .desc{font-size:13px;color:var(--ink-2);line-height:1.8;margin-top:13px}
+.detail-cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:17px}
+.detail-section{margin-top:24px}
+.detail-section h3{font-size:13px;font-weight:700;margin-bottom:11px;display:flex;align-items:center;justify-content:space-between}
+.detail-section h3 small{font-size:10px;color:var(--ink-3);font-weight:500}
+.chapter-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px}
+.chapter-grid .chapter-row{border-top:1px solid var(--line)}
+.info-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.info-tile{background:var(--surface-soft);border-radius:13px;padding:11px 12px}
+.info-tile span{font-size:10px;color:var(--ink-3);display:block}
+.info-tile b{font-size:12px;display:block;margin-top:4px;font-weight:600}
+.source-note{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink-3);margin-top:12px}
+
+/* ========== 订阅 ========== */
+.sub-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.sub-layout{display:grid;grid-template-columns:218px 350px minmax(0,1fr);gap:16px;align-items:start}
+.sub-col{height:calc(100vh - 196px);min-height:520px;overflow:auto;padding:14px;border-radius:18px}
+.sub-col-title{font-size:10px;letter-spacing:.13em;color:var(--ink-3);font-weight:700;margin:4px 6px 10px;display:flex;justify-content:space-between;align-items:center}
+.sub-source{width:100%;text-align:left;display:flex;align-items:center;gap:10px;padding:10px 10px;border-radius:12px;border:1px solid transparent;transition:.15s;margin-bottom:3px}
+.sub-source:hover{background:var(--surface-soft)}
+.sub-source.active{background:var(--primary-soft);border-color:rgba(47,93,80,.12)}
+.sub-source-icon{width:34px;height:34px;border-radius:10px;background:var(--surface-soft);display:grid;place-items:center;font-family:var(--font-serif);font-weight:700;font-size:14px;color:var(--primary-2);flex:0 0 auto}
+.sub-source.active .sub-source-icon{background:var(--surface)}
+.sub-source-text{min-width:0;flex:1}
+.sub-source-text b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub-source-text span{display:block;font-size:10px;color:var(--ink-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub-source-meta{font-size:10px;color:var(--ink-3);flex:0 0 auto}
+.sub-article{width:100%;text-align:left;padding:13px 12px;border-radius:13px;border:1px solid transparent;margin-bottom:4px;transition:.15s;display:block;background:transparent}
+.sub-article:hover{background:var(--surface-soft)}
+.sub-article.active{background:var(--surface);border-color:var(--line-strong);box-shadow:0 4px 16px rgba(32,38,31,.06)}
+.sub-article .art-top{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.sub-article b{display:block;font-family:var(--font-serif);font-size:14px;line-height:1.45;font-weight:700}
+.sub-article p{font-size:11px;color:var(--ink-3);line-height:1.6;margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub-article .art-time{font-size:10px;color:var(--ink-3);margin-top:8px;display:flex;justify-content:space-between}
+.sub-preview{padding:24px;border-radius:18px;overflow:auto}
+.preview-kicker{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.preview-title{font-family:var(--font-serif);font-size:24px;line-height:1.4;font-weight:700}
+.preview-byline{font-size:11px;color:var(--ink-3);margin-top:8px}
+.preview-body{margin-top:18px;font-family:var(--font-serif);font-size:15px;line-height:1.95;color:var(--ink-2)}
+.preview-body p{margin-bottom:1em;text-indent:2em}
+.media-card{background:var(--surface-soft);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;gap:16px;align-items:center;margin-top:18px}
+.media-cover{width:74px;height:74px;border-radius:14px;display:grid;place-items:center;background:var(--primary);color:var(--on-primary);flex:0 0 auto}
+.media-info b{display:block;font-size:14px}
+.media-info span{display:block;font-size:11px;color:var(--ink-3);margin-top:4px}
+.waveform{display:flex;align-items:flex-end;gap:3px;height:28px;margin-top:10px}
+.waveform i{display:block;width:3px;border-radius:99px;background:var(--primary);opacity:.55}
+.empty-state{padding:54px 20px;text-align:center;color:var(--ink-3)}
+.empty-state .empty-mark{font-family:var(--font-serif);font-size:38px;color:var(--primary);opacity:.55;margin-bottom:10px}
+.empty-state b{display:block;color:var(--ink-2);font-size:14px;margin-bottom:6px}
+.empty-state span{font-size:12px;line-height:1.7}
+
+/* ========== 首页 ========== */
+.home-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:22px;align-items:start}
+.continue-card{padding:24px;border-radius:var(--r-lg);display:flex;gap:21px;align-items:center;position:relative;overflow:hidden}
+.continue-card::after{content:"";position:absolute;right:-60px;bottom:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(47,93,80,.11),transparent 68%);pointer-events:none}
+.continue-card .cover{width:118px;border-radius:11px;padding:12px 9px}
+.continue-card .cover .cover-title{font-size:16px}
+.continue-copy{min-width:0;flex:1;position:relative;z-index:1}
+.continue-copy .eyebrow{margin-bottom:6px}
+.continue-copy h2{font-family:var(--font-serif);font-size:26px;line-height:1.32;font-weight:700}
+.continue-copy .chapter{margin-top:9px;font-size:12px;color:var(--ink-3)}
+.continue-copy .bar{height:5px;border-radius:99px;background:var(--surface-tint);overflow:hidden;margin-top:15px;max-width:280px}
+.continue-copy .bar span{display:block;height:100%;width:42%;border-radius:99px;background:var(--primary)}
+.continue-copy .continue-actions{display:flex;gap:8px;align-items:center;margin-top:15px;flex-wrap:wrap}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.stat-card{padding:16px;border-radius:16px}
+.stat-card .stat-label{font-size:10px;color:var(--ink-3);letter-spacing:.05em}
+.stat-card .stat-value{font-family:var(--font-serif);font-size:25px;font-weight:700;line-height:1.2;margin-top:8px}
+.stat-card .stat-value small{font-size:10px;font-family:var(--font-ui);font-weight:500;color:var(--ink-3);margin-left:3px}
+.stat-card .stat-foot{font-size:10px;color:var(--ink-3);margin-top:7px}
+.stat-card .spark{display:flex;gap:3px;align-items:flex-end;height:26px;margin-top:11px}
+.stat-card .spark i{display:block;flex:1;border-radius:3px 3px 1px 1px;background:var(--primary-soft)}
+.stat-card .spark i:nth-child(5){background:var(--primary)}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}
+.section-title h3{font-family:var(--font-serif);font-size:17px;font-weight:700}
+.section-title a,.section-title button{font-size:11px;color:var(--primary-2);font-weight:600;display:inline-flex;align-items:center;gap:3px}
+.home-side{display:flex;flex-direction:column;gap:16px}
+.recent-panel{padding:18px;border-radius:var(--r-lg)}
+.recent-item{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--line);width:100%;text-align:left;color:inherit;transition:.15s;border-radius:10px}
+.recent-item:first-of-type{border-top:none}
+.recent-item:hover{background:var(--surface-soft)}
+.recent-item .cover{width:38px;border-radius:6px;padding:4px 3px;box-shadow:none}
+.recent-item .cover .cover-title{font-size:7px;line-height:1.25;text-align:center}
+.recent-item .cover .cover-top,.recent-item .cover .cover-author{display:none}
+.recent-item .r-text{min-width:0;flex:1}
+.recent-item b{font-family:var(--font-serif);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-item span{font-size:10px;color:var(--ink-3);display:block;margin-top:3px}
+.recent-item .r-pct{font-size:10px;font-weight:700;color:var(--primary-2);flex:0 0 auto}
+.recommend-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.recommend-card{padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.15s;text-align:left}
+.recommend-card:hover{border-color:var(--line-strong);transform:translateY(-1px)}
+.recommend-card .rec-cover{height:88px;border-radius:11px;margin-bottom:11px;position:relative;overflow:hidden;padding:10px;color:#F8F3E8;display:flex;align-items:flex-end;font-family:var(--font-serif);font-weight:700;font-size:15px;line-height:1.3}
+.recommend-card b{font-family:var(--font-serif);font-size:13px;display:block}
+.recommend-card span{font-size:10px;color:var(--ink-3);display:block;margin-top:4px;line-height:1.5}
+.rec-bg-1{background:linear-gradient(140deg,#3D6355,#1E3A32)}
+.rec-bg-2{background:linear-gradient(140deg,#7A4F5B,#3E2932)}
+.rec-bg-3{background:linear-gradient(140deg,#4C5D7B,#273449)}
+.rec-bg-4{background:linear-gradient(140deg,#80633D,#46331E)}
+
+/* ========== 书源 ========== */
+.split-layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px;align-items:start}
+.source-list{padding:16px;border-radius:var(--r-lg);max-height:calc(100vh - 190px);overflow:auto;min-height:480px}
+.source-item{width:100%;display:flex;align-items:center;gap:11px;padding:11px 10px;border-radius:12px;text-align:left;border:1px solid transparent;transition:.15s;margin-bottom:3px}
+.source-item:hover{background:var(--surface-soft)}
+.source-item.active{background:var(--primary-soft);border-color:rgba(47,93,80,.12)}
+.source-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--surface-soft);color:var(--primary-2);font-family:var(--font-serif);font-weight:700;font-size:14px;flex:0 0 auto}
+.source-item.active .source-icon{background:var(--surface)}
+.source-text{min-width:0;flex:1}
+.source-text b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.source-text span{display:block;font-size:10px;color:var(--ink-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.source-detail{padding:24px;border-radius:var(--r-lg)}
+.source-head{display:flex;align-items:flex-start;gap:16px}
+.source-logo{width:56px;height:56px;border-radius:16px;background:var(--primary-soft);color:var(--primary-2);display:grid;place-items:center;font-family:var(--font-serif);font-size:24px;font-weight:700;flex:0 0 auto}
+.source-head-text{min-width:0;flex:1}
+.source-head h2{font-family:var(--font-serif);font-size:24px;font-weight:700;line-height:1.3}
+.source-head .url{font-size:11px;color:var(--ink-3);margin-top:6px;word-break:break-all;line-height:1.5}
+.source-head-actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.rule-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:20px}
+.rule-tile{background:var(--surface-soft);border-radius:13px;padding:13px 12px}
+.rule-tile .tile-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:var(--ink-3)}
+.rule-tile b{font-size:13px;display:block;margin-top:9px;font-weight:600}
+.rule-tile span{font-size:10px;color:var(--ink-3);display:block;margin-top:3px}
+.health-card{margin-top:18px;border-radius:16px;border:1px solid var(--line);padding:16px;background:var(--surface-soft)}
+.health-card h3{font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px}
+.health-card p{font-size:11px;color:var(--ink-3);line-height:1.7;margin-top:7px}
+.health-list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.health-row{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:var(--ink-2);align-items:center}
+.health-row span:last-child{color:var(--ink-3);font-size:10px}
+
+/* ========== 规则 ========== */
+.rules-layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px;align-items:start}
+.rule-list{padding:15px;border-radius:var(--r-lg)}
+.rule-item{width:100%;display:flex;align-items:flex-start;gap:9px;padding:11px 8px;border-radius:12px;text-align:left;border:1px solid transparent;transition:.15s;margin-bottom:2px}
+.rule-item:hover{background:var(--surface-soft)}
+.rule-item.active{background:var(--primary-soft);border-color:rgba(47,93,80,.12)}
+.rule-main{min-width:0;flex:1}
+.rule-main b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rule-main span{display:block;font-size:10px;color:var(--ink-3);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rule-switch{width:32px;height:18px;border-radius:99px;background:var(--surface-tint);border:1px solid var(--line);position:relative;flex:0 0 auto;transition:.15s;margin-top:1px}
+.rule-switch::after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:var(--surface);left:2px;top:2px;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.rule-switch.on{background:var(--primary);border-color:var(--primary)}
+.rule-switch.on::after{left:16px;background:var(--on-primary)}
+.rule-editor{padding:24px;border-radius:var(--r-lg)}
+.editor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:20px}
+.editor-head h2{font-family:var(--font-serif);font-size:22px;font-weight:700}
+.editor-head p{font-size:11px;color:var(--ink-3);margin-top:6px;line-height:1.6}
+.editor-note{display:flex;align-items:flex-start;gap:8px;padding:11px 12px;border-radius:12px;background:var(--info-soft);color:var(--info);font-size:11px;line-height:1.6;margin-bottom:18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-row{display:flex;flex-direction:column;gap:7px}
+.form-row.full{grid-column:1/-1}
+.form-row label{font-size:11px;font-weight:600;color:var(--ink-2)}
+.form-row input,.form-row textarea,.form-row select{background:var(--surface-soft);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:13px;outline:none;transition:.15s;width:100%}
+.form-row textarea{min-height:86px;resize:vertical;line-height:1.6}
+.form-row input:focus,.form-row textarea:focus,.form-row select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(47,93,80,.10);background:var(--surface)}
+.form-hint{font-size:10px;color:var(--ink-3);line-height:1.5}
+.editor-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+
+/* ========== 我的 ========== */
+.mine-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:22px;align-items:start}
+.profile-card{padding:24px;border-radius:var(--r-lg);background:linear-gradient(135deg,var(--primary-2),var(--primary));color:var(--on-primary);position:relative;overflow:hidden}
+.profile-card::after{content:"";position:absolute;right:-30px;top:-50px;width:210px;height:210px;border-radius:50%;border:34px solid rgba(255,255,255,.08)}
+.profile-top{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.profile-avatar{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);display:grid;place-items:center;font-family:var(--font-serif);font-size:22px;font-weight:700}
+.profile-top h2{font-family:var(--font-serif);font-size:22px;font-weight:700}
+.profile-top p{font-size:11px;opacity:.78;margin-top:5px}
+.profile-badges{display:flex;gap:7px;flex-wrap:wrap;margin-top:18px;position:relative;z-index:1}
+.profile-badges span{font-size:10px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:5px 10px}
+.mine-section{margin-top:18px}
+.mine-section-title{font-size:10px;letter-spacing:.14em;font-weight:700;color:var(--ink-3);margin:0 4px 9px}
+.mine-list{border-radius:18px;overflow:hidden}
+.mine-row{width:100%;display:flex;align-items:center;gap:12px;padding:13px 15px;background:var(--surface);border-bottom:1px solid var(--line);text-align:left;transition:.15s;color:inherit}
+.mine-row:last-child{border-bottom:none}
+.mine-row:hover{background:var(--surface-soft)}
+.mine-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--surface-soft);color:var(--primary-2);flex:0 0 auto}
+.mine-text{min-width:0;flex:1}
+.mine-text b{font-size:12px;display:block;font-weight:600}
+.mine-text span{font-size:10px;color:var(--ink-3);display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mine-row .chev{color:var(--ink-3);flex:0 0 auto}
+.mine-right{padding:22px;border-radius:var(--r-lg)}
+.mine-right h3{font-family:var(--font-serif);font-size:18px;font-weight:700;margin-bottom:4px}
+.mine-right > p{font-size:11px;color:var(--ink-3);line-height:1.6;margin-bottom:14px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+.setting-row:first-of-type{border-top:none}
+.setting-row b{font-size:12px;display:block}
+.setting-row span{font-size:10px;color:var(--ink-3);display:block;margin-top:3px}
+.theme-switch{display:flex;gap:3px;background:var(--surface-soft);padding:3px;border-radius:10px;border:1px solid var(--line)}
+.theme-switch button{font-size:10px;padding:5px 9px;border-radius:7px;color:var(--ink-3)}
+.theme-switch button.active{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+
+/* ========== 阅读器（沉浸式单栏） ========== */
+.reader{position:fixed;inset:0;z-index:100;display:none;background:var(--reader-bg);color:var(--reader-ink);transition:background .2s ease,color .2s ease}
+body.reader-open{overflow:hidden}
+body.reader-open .reader{display:block}
+.reader-progress{position:fixed;top:0;left:0;height:2px;background:var(--reader-accent,#2F5D50);z-index:110;width:42%;transition:width .2s ease}
+.reader-top{position:fixed;top:0;left:0;right:0;height:64px;z-index:106;display:flex;align-items:center;gap:14px;padding:0 22px;background:linear-gradient(to bottom,var(--reader-bg) 55%,transparent);color:var(--reader-ink)}
+.reader-top .icon-btn{color:var(--reader-ink)}
+.reader-top .icon-btn:hover{background:rgba(127,127,127,.13)}
+.reader-book-meta{min-width:0;flex:1;text-align:center}
+.reader-book-meta b{display:block;font-family:var(--font-serif);font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader-book-meta span{display:block;font-size:10px;color:var(--reader-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader-actions{display:flex;align-items:center;gap:4px}
+.reader-content{max-width:var(--reader-width);margin:0 auto;padding:104px 24px 150px}
+.reader-content h1{font-family:var(--font-serif);font-size:30px;line-height:1.4;font-weight:700;margin-bottom:9px;color:var(--reader-ink)}
+.reader-chapter-meta{font-size:11px;color:var(--reader-muted);margin-bottom:38px;letter-spacing:.05em}
+.reader-text p{font-family:var(--reader-font);font-size:var(--reader-font-size);line-height:var(--reader-line-height);text-indent:2em;margin:0 0 1.05em;color:var(--reader-ink);transition:font-size .12s ease,line-height .12s ease}
+.reader-bottom{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:106;display:flex;align-items:center;gap:8px;background:var(--reader-bg);border:1px solid rgba(120,110,95,.18);border-radius:99px;padding:6px 10px;box-shadow:0 10px 30px rgba(0,0,0,.12);color:var(--reader-ink);max-width:calc(100vw - 28px)}
+.reader-bottom button{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--reader-ink)}
+.reader-bottom button:hover{background:rgba(127,127,127,.12)}
+.reader-bottom .page-info{font-size:11px;color:var(--reader-muted);padding:0 6px;white-space:nowrap}
+.reader-bottom .bottom-track{width:94px;height:3px;border-radius:99px;background:rgba(120,110,95,.18);overflow:hidden}
+.reader-bottom .bottom-track span{display:block;height:100%;background:var(--reader-accent,#2F5D50);border-radius:99px}
+.reader-scrim{position:fixed;inset:0;background:rgba(10,12,10,.26);z-index:104;opacity:0;pointer-events:none;transition:opacity .2s}
+.reader-scrim.show{opacity:1;pointer-events:auto}
+.reader-drawer{position:fixed;z-index:108;right:0;top:0;bottom:0;width:322px;max-width:92vw;background:var(--surface);color:var(--ink);border-left:1px solid var(--line);box-shadow:-18px 0 50px rgba(0,0,0,.14);padding:22px 20px;overflow:auto;transform:translateX(104%);transition:transform .24s cubic-bezier(.2,0,.2,1)}
+.reader-drawer.open{transform:none}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.drawer-head h3{font-family:var(--font-serif);font-size:18px;font-weight:700}
+.drawer-group{margin-bottom:20px}
+.drawer-group label{font-size:11px;font-weight:600;color:var(--ink-3);display:block;margin-bottom:9px}
+.reader-theme-dots{display:flex;gap:8px}
+.reader-theme-dot{width:42px;height:42px;border-radius:12px;border:2px solid transparent;position:relative;display:grid;place-items:center;font-size:10px;color:var(--reader-dot-ink);background:var(--reader-dot-bg)}
+.reader-theme-dot.active{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft)}
+.reader-theme-dot[data-theme="paper"]{--reader-dot-bg:#EFE8D9;--reader-dot-ink:#2B2620}
+.reader-theme-dot[data-theme="sepia"]{--reader-dot-bg:#E3D2B3;--reader-dot-ink:#3B2D1F}
+.reader-theme-dot[data-theme="dark"]{--reader-dot-bg:#1C1A17;--reader-dot-ink:#D8D3C7}
+.font-opts{display:flex;gap:6px}
+.font-opts button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:12px}
+.font-opts button.active{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-2);font-weight:600}
+.range-row{display:flex;align-items:center;gap:10px}
+.range-row input[type=range]{flex:1;accent-color:var(--primary)}
+.range-row span{font-size:10px;color:var(--ink-3);min-width:40px;text-align:right}
+.reader-save-note{font-size:10px;color:var(--ink-3);line-height:1.7;padding:10px 12px;border-radius:11px;background:var(--surface-soft);margin-top:8px}
+
+/* ========== 反馈与通用 ========== */
+.toast{position:fixed;z-index:200;left:50%;bottom:30px;transform:translate(-50%,12px);background:var(--ink);color:var(--bg);border-radius:99px;padding:10px 16px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;box-shadow:var(--shadow-md);white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.scrim{position:fixed;inset:0;background:rgba(15,18,15,.28);z-index:70;display:none}
+.scrim.show{display:block}
+.dialog{position:fixed;z-index:80;left:50%;top:50%;transform:translate(-50%,-46%) scale(.98);width:min(460px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px;opacity:0;pointer-events:none;transition:.18s;box-shadow:var(--shadow-md)}
+.dialog.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.dialog h3{font-family:var(--font-serif);font-size:20px;font-weight:700}
+.dialog p{font-size:12px;color:var(--ink-3);line-height:1.7;margin-top:8px}
+.dialog .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+
+/* ========== 响应式 ========== */
+@media(max-width:1240px){
+  :root{--sidebar:82px}
+  .sidebar{padding:18px 10px 16px}
+  .brand{padding:2px 2px 20px;justify-content:center}
+  .brand-text,.nav-title,.nav-label,.side-card,.side-foot-text{display:none}
+  .nav-item{justify-content:center;padding:0;height:46px}
+  .nav-item.active::before{left:-2px;top:14px;bottom:14px}
+  .nav-group{padding:2px 0}
+  .side-foot{justify-content:center}
+  .shelf-layout{grid-template-columns:minmax(0,1fr) 290px}
+  .sub-layout{grid-template-columns:200px 320px minmax(0,1fr)}
+  .page-head h1{font-size:30px}
+}
+@media(max-width:1020px){
+  .shelf-layout,.search-layout,.home-layout,.split-layout,.rules-layout,.mine-grid{grid-template-columns:1fr}
+  .detail-panel{position:static}
+  .book-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sub-layout{grid-template-columns:190px minmax(0,1fr)}
+  .sub-preview{grid-column:1/-1;height:auto;min-height:0}
+  .source-list,.sub-col{max-height:none;height:auto;min-height:0}
+}
+@media(max-width:900px){
+  :root{--sidebar:0px}
+  .sidebar{top:auto;bottom:0;left:0;right:0;width:100%;height:66px;flex-direction:row;align-items:center;padding:6px 8px;border-right:none;border-top:1px solid var(--line);overflow-x:auto;gap:2px}
+  .brand,.side-card,.side-foot,.nav-title{display:none}
+  .nav-group{display:flex;align-items:center;gap:2px;padding:0}
+  .nav-group + .nav-group{border-left:1px solid var(--line);padding-left:4px;margin-left:2px}
+  .nav-item{display:flex;flex-direction:column;justify-content:center;gap:3px;height:52px;min-width:58px;padding:0 9px;border-radius:12px}
+  .nav-item.active::before{display:none}
+  .nav-label{display:block;font-size:9px;line-height:1.1}
+  .main{margin-left:0;padding-bottom:72px}
+  .topbar{padding:0 16px;gap:10px}
+  .crumbs{display:none}
+  .viewport-pill{display:none}
+  .global-search{margin:0;max-width:none}
+  .view{padding:20px 16px 42px}
+  .page-head h1{font-size:28px}
+  .form-grid{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .book-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .sub-layout{grid-template-columns:1fr}
+  .sub-col{min-height:0;height:auto;max-height:340px}
+  .detail-hero,.continue-card{flex-direction:column;align-items:flex-start}
+  .detail-hero .cover{width:112px}
+  .continue-card .cover{width:96px}
+  .rule-summary{grid-template-columns:1fr 1fr}
+  .info-strip{grid-template-columns:1fr 1fr}
+  .chapter-grid{grid-template-columns:1fr}
+  .stat-row{grid-template-columns:1fr}
+  .recommend-grid{grid-template-columns:1fr 1fr}
+  .topbar .global-search .kbd{display:none}
+  .reader-content{padding:88px 20px 138px}
+  .reader-content h1{font-size:25px}
+  .reader-text p{font-size:calc(var(--reader-font-size) - 2px)}
+  .reader-bottom .bottom-track{width:52px}
+  .reader-bottom .page-info{font-size:10px}
+  .reader-book-meta b{font-size:12px}
+  .head-actions{width:100%}
+  .head-actions .btn{flex:1}
+  .book-grid.list .book-progress{width:110px}
+  .book-grid.list .book-card{grid-template-columns:50px minmax(0,1fr)}
+  .book-grid.list .book-side{display:none}
+}
+</style>
+</head>
+<body>
+<!-- ========== 图标库 ========== -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-shelf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2v-13Z"/><path d="M5 17.5a2 2 0 0 1 2-2h11"/><path d="M9 8.5h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11.5a8 8 0 0 1 8 8"/><path d="M5 7a12.5 12.5 0 0 1 12.5 12.5"/><circle cx="5.5" cy="18.5" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 10.5 7.5-6 7.5 6"/><path d="M6.5 9.5v9a1 1 0 0 0 1 1h3.5v-5h2v5H16a1 1 0 0 0 1-1v-9"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></symbol>
+  <symbol id="i-source" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5 12 4l7.5 3.5L12 11 4.5 7.5Z"/><path d="m4.5 12 7.5 3.5 7.5-3.5"/><path d="m4.5 16.5 7.5 3.5 7.5-3.5"/></symbol>
+  <symbol id="i-rules" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/><circle cx="8.5" cy="7" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="10.5" cy="17" r="2" fill="var(--surface)"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M5.8 5.8l1.4 1.4M16.8 16.8l1.4 1.4M18.2 5.8l-1.4 1.4M7.2 16.8l-1.4 1.4"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5.5 6.5 6.5L9 18.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4.5" y="4.5" width="6" height="6" rx="1"/><rect x="13.5" y="4.5" width="6" height="6" rx="1"/><rect x="4.5" y="13.5" width="6" height="6" rx="1"/><rect x="13.5" y="13.5" width="6" height="6" rx="1"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><circle cx="5" cy="6.5" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="17.5" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15l-5.5 6.5v5l-4 1.5v-6.5L4.5 6.5Z"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5h11v15l-5.5-3.5-5.5 3.5v-15Z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4.4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4.4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 7.5 12 4l4 3.5M5 14.5v4h14v-4"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 11.5 12 15l4-3.5M5 14.5v4h14v-4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5h7l4 4v11h-11v-15Z"/><path d="M13.5 4.5v4h4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5c2.5-.8 5-.5 7.5 1v12c-2.5-1.5-5-1.8-7.5-1v-12ZM19.5 6.5c-2.5-.8-5-.5-7.5 1v12c2.5-1.5 5-1.8 7.5-1v-12Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-headphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13a7.5 7.5 0 0 1 15 0"/><path d="M4.5 13.5h2.5v4h-2.5zM17 13.5h2.5v4H17z"/></symbol>
+</svg>
+
+<!-- ========== 侧栏 ========== -->
+<aside class="sidebar">
+  <a class="brand" href="#" onclick="showView('shelf');return false;" aria-label="星阅首页">
+    <span class="seal">阅</span>
+    <span class="brand-text">
+      <span class="brand-name">星阅</span>
+      <span class="brand-sub">XINGYUE READER</span>
+    </span>
+  </a>
+  <div class="nav-group">
+    <div class="nav-title">阅读</div>
+    <button class="nav-item active" data-nav="shelf" onclick="showView('shelf')"><svg class="ic"><use href="#i-shelf"/></svg><span class="nav-label">书架</span></button>
+    <button class="nav-item" data-nav="subscription" onclick="showView('subscription')"><svg class="ic"><use href="#i-sub"/></svg><span class="nav-label">订阅</span></button>
+    <button class="nav-item" data-nav="home" onclick="showView('home')"><svg class="ic"><use href="#i-home"/></svg><span class="nav-label">首页</span></button>
+    <button class="nav-item" data-nav="mine" onclick="showView('mine')"><svg class="ic"><use href="#i-user"/></svg><span class="nav-label">我的</span></button>
+  </div>
+  <div class="nav-group">
+    <div class="nav-title">工具</div>
+    <button class="nav-item" data-nav="search" onclick="showView('search')"><svg class="ic"><use href="#i-search"/></svg><span class="nav-label">搜索</span></button>
+    <button class="nav-item" data-nav="sources" onclick="showView('sources')"><svg class="ic"><use href="#i-source"/></svg><span class="nav-label">书源</span></button>
+    <button class="nav-item" data-nav="rules" onclick="showView('rules')"><svg class="ic"><use href="#i-rules"/></svg><span class="nav-label">规则</span></button>
+  </div>
+  <div class="nav-spacer"></div>
+  <div class="side-card">
+    <div class="ring"></div>
+    <div><b>今日阅读 42 分钟</b><span>连续 7 天 · 目标 60 分钟</span></div>
+  </div>
+  <div class="side-foot">
+    <button class="icon-btn tonal" id="themeBtn" onclick="toggleTheme()" title="切换深浅色" aria-label="切换深浅色"><svg class="ic" id="themeIcon"><use href="#i-moon"/></svg></button>
+    <div class="side-foot-text"><b>纸墨 · 新基线</b><span>本地优先 · 数据仅存本机</span></div>
+  </div>
+</aside>
+
+<!-- ========== 主区域 ========== -->
+<div class="main">
+  <header class="topbar" id="topbar">
+    <div class="crumbs"><span>星阅</span><span class="sep">/</span><b id="crumbText">书架</b></div>
+    <div class="global-search" onclick="focusSearch()" role="button" tabindex="0" onkeydown="if(event.key==='Enter')focusSearch()">
+      <svg class="ic ic-sm"><use href="#i-search"/></svg>
+      <span>搜索书名、作者或书源…</span>
+      <span class="kbd">Ctrl F</span>
+    </div>
+    <div class="top-actions">
+      <span class="viewport-pill" id="viewportPill">桌面 · 1280px</span>
+      <button class="icon-btn tonal" onclick="focusSearch()" title="搜索 (Ctrl+F)" aria-label="搜索"><svg class="ic"><use href="#i-search"/></svg></button>
+      <span class="avatar" title="本地读者">读</span>
+    </div>
+  </header>
+
+  <!-- ========== 书架 ========== -->
+  <section class="view active" id="view-shelf" aria-label="书架">
+    <div class="page-head">
+      <div class="page-head-main">
+        <div class="eyebrow">LIBRARY</div>
+        <h1>书架</h1>
+        <p>3 本在读 · 共 6 本 · 最近同步 2 分钟前</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-ghost" onclick="toast('打开本地 TXT/EPUB 文件选择器（原型演示）')"><svg class="ic ic-sm"><use href="#i-import"/></svg>导入本地</button>
+        <button class="btn btn-primary" onclick="toast('布局设置：列表 / 网格、列数、排序（原型演示）')"><svg class="ic ic-sm"><use href="#i-grid"/></svg>布局设置</button>
+      </div>
+    </div>
+
+    <div class="shelf-toolbar">
+      <div class="tabs" role="tablist" aria-label="书架分组">
+        <button class="tab active" data-shelf-tab="全部" onclick="filterShelf('全部')">全部<span class="count">6</span></button>
+        <button class="tab" data-shelf-tab="在读" onclick="filterShelf('在读')">在读<span class="count">3</span></button>
+        <button class="tab" data-shelf-tab="文学" onclick="filterShelf('文学')">文学<span class="count">3</span></button>
+        <button class="tab" data-shelf-tab="悬疑" onclick="filterShelf('悬疑')">悬疑<span class="count">2</span></button>
+        <button class="tab" data-shelf-tab="科幻" onclick="filterShelf('科幻')">科幻<span class="count">1</span></button>
+      </div>
+      <div class="toolbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="toast('按最近阅读排序（原型演示）')"><svg class="ic ic-sm"><use href="#i-filter"/></svg>排序</button>
+        <div class="seg" aria-label="书架视图">
+          <button class="active" id="gridBtn" onclick="setShelfLayout('grid')" aria-label="网格视图"><svg class="ic ic-sm"><use href="#i-grid"/></svg>网格</button>
+          <button id="listBtn" onclick="setShelfLayout('list')" aria-label="列表视图"><svg class="ic ic-sm"><use href="#i-list"/></svg>列表</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="shelf-layout">
+      <div class="book-grid" id="bookGrid">
+        <!-- 书架卡片由 JS 渲染 -->
+      </div>
+      <aside class="panel detail-panel" id="shelfDetail" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- ========== 搜索 / 详情 ========== -->
+  <section class="view" id="view-search" aria-label="搜索与书籍详情">
+    <div class="page-head">
+      <div class="page-head-main">
+        <div class="eyebrow">SEARCH &amp; DETAIL</div>
+        <h1>搜索</h1>
+        <p>搜索书源，进入详情；桌面端保持搜索上下文不丢失</p>
+      </div>
+    </div>
+    <div class="search-layout">
+      <div class="panel list-panel">
+        <div class="search-box">
+          <svg class="ic ic-sm"><use href="#i-search"/></svg>
+          <input id="searchInput" type="search" placeholder="输入书名、作者或关键词…" oninput="renderSearchResults()" autocomplete="off" />
+        </div>
+        <div class="history-row">
+          <span class="small muted" style="align-self:center;margin-right:2px">最近</span>
+          <button class="chip" onclick="fillSearch('山河')">山河</button>
+          <button class="chip" onclick="fillSearch('雨夜')">雨夜</button>
+          <button class="chip" onclick="fillSearch('旧书')">旧书</button>
+          <button class="chip" onclick="toast('搜索范围：全部已启用源（原型演示）')">全部源</button>
+        </div>
+        <div class="divider"></div>
+        <div class="result-list" id="searchResults"></div>
+      </div>
+      <div class="panel detail-card" id="searchDetail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ========== 订阅 ========== -->
+  <section class="view" id="view-subscription" aria-label="订阅">
+    <div class="page-head">
+      <div class="page-head-main">
+        <div class="eyebrow">SUBSCRIPTION</div>
+        <h1>订阅</h1>
+        <p>文章、音频、视频与漫画统一在一个订阅视图里</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-ghost" onclick="toast('导入 OPML / RSS 链接（原型演示）')"><svg class="ic ic-sm"><use href="#i-import"/></svg>添加订阅</button>
+        <button class="btn btn-primary" onclick="toast('刷新全部订阅源（原型演示）')"><svg class="ic ic-sm"><use href="#i-rules"/></svg>刷新全部</button>
+      </div>
+    </div>
+    <div class="sub-toolbar">
+      <div class="history-row" style="margin-top:0">
+        <button class="chip active" data-sub-filter="全部" onclick="filterSub('全部')">全部</button>
+        <button class="chip" data-sub-filter="文章" onclick="filterSub('文章')">文章</button>
+        <button class="chip" data-sub-filter="音频" onclick="filterSub('音频')">音频</button>
+        <button class="chip" data-sub-filter="视频" onclick="filterSub('视频')">视频</button>
+        <button class="chip" data-sub-filter="漫画" onclick="filterSub('漫画')">漫画</button>
+      </div>
+      <span class="small muted">上次刷新：2 分钟前 · 1 个源更新失败</span>
+    </div>
+    <div class="sub-layout">
+      <div class="panel sub-col">
+        <div class="sub-col-title">订阅源 <span id="subSourceCount">4</span></div>
+        <div id="subSources"></div>
+      </div>
+      <div class="panel sub-col">
+        <div class="sub-col-title">条目 <span id="subArticleCount">5</span></div>
+        <div id="subArticles"></div>
+      </div>
+      <div class="panel sub-col sub-preview" id="subPreview" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ========== 首页 ========== -->
+  <section class="view" id="view-home" aria-label="首页">
+    <div class="page-head">
+      <div class="page-head-main">
+        <div class="eyebrow">TODAY</div>
+        <h1>晚上好，今晚读点什么？</h1>
+        <p>2026 年 12 月 24 日 · 星期四 · 读书是最低成本的远行</p>
+      </div>
+    </div>
+    <div class="home-layout">
+      <div>
+        <div class="panel continue-card">
+          <div class="cover c1"><div class="cover-top"><span>星阅 · 在读</span><span>01</span></div><div class="cover-title">山河入卷</div><div class="cover-author">陈砚 著</div></div>
+          <div class="continue-copy">
+            <div class="eyebrow">CONTINUE READING</div>
+            <h2>山河入卷</h2>
+            <div class="chapter">第二章 · 夜雨灯窗 · 第 2 / 5 页</div>
+            <div class="bar"><span></span></div>
+            <div class="continue-actions">
+              <button class="btn btn-primary" onclick="openReader()"><svg class="ic ic-sm"><use href="#i-play"/></svg>继续阅读</button>
+              <button class="btn btn-ghost" onclick="showView('shelf');selectBook('b1')">查看书架</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div class="panel stat-card">
+            <div class="stat-label">今日阅读</div>
+            <div class="stat-value">42<small>分钟</small></div>
+            <div class="stat-foot">比昨天多 12 分钟</div>
+            <div class="spark"><i style="height:35%"></i><i style="height:55%"></i><i style="height:45%"></i><i style="height:72%"></i><i style="height:80%"></i><i style="height:58%"></i><i style="height:90%"></i></div>
+          </div>
+          <div class="panel stat-card">
+            <div class="stat-label">本周阅读</div>
+            <div class="stat-value">5.2<small>小时</small></div>
+            <div class="stat-foot">连续 7 天 · 目标 7 小时</div>
+            <div class="spark"><i style="height:50%"></i><i style="height:68%"></i><i style="height:42%"></i><i style="height:78%"></i><i style="height:62%"></i><i style="height:88%"></i><i style="height:72%"></i></div>
+          </div>
+          <div class="panel stat-card">
+            <div class="stat-label">累计读完</div>
+            <div class="stat-value">12<small>本</small></div>
+            <div class="stat-foot">书架共 6 本 · 在读 3 本</div>
+            <div class="spark"><i style="height:20%"></i><i style="height:30%"></i><i style="height:40%"></i><i style="height:52%"></i><i style="height:64%"></i><i style="height:76%"></i><i style="height:92%"></i></div>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-top:26px"><h3>最近阅读</h3><button onclick="showView('mine')">全部记录<svg class="ic ic-sm"><use href="#i-right"/></svg></button></div>
+        <div class="panel" style="padding:10px 14px">
+          <button class="recent-item" onclick="openReader()"><div class="cover c1"><div class="cover-title">山河入卷</div></div><div class="r-text"><b>山河入卷</b><span>第二章 · 夜雨灯窗</span></div><span class="r-pct">42%</span></button>
+          <button class="recent-item" onclick="openReader()"><div class="cover c3"><div class="cover-title">旧书店的夏天</div></div><div class="r-text"><b>旧书店的夏天</b><span>第七章 · 蝉鸣之后</span></div><span class="r-pct">68%</span></button>
+          <button class="recent-item" onclick="openReader()"><div class="cover c4"><div class="cover-title">零号观测者</div></div><div class="r-text"><b>零号观测者</b><span>序章 · 静默频段</span></div><span class="r-pct">18%</span></button>
+        </div>
+      </div>
+
+      <div class="home-side">
+        <div class="panel recent-panel" style="padding:18px 18px 14px">
+          <div class="section-title" style="margin-bottom:12px"><h3>今日一句</h3><span class="pill pill-accent">阅读签</span></div>
+          <div style="font-family:var(--font-serif);font-size:17px;line-height:1.85;color:var(--ink-2)">“书页翻过去的声音，像小雨落在旧瓦上。”</div>
+          <div style="font-size:11px;color:var(--ink-3);margin-top:12px">——《山河入卷》第二章</div>
+        </div>
+        <div class="section-title" style="margin-top:4px"><h3>编辑推荐</h3><button onclick="showView('search')">去搜索<svg class="ic ic-sm"><use href="#i-right"/></svg></button></div>
+        <div class="recommend-grid">
+          <button class="recommend-card" onclick="showView('search');selectBook('b2')"><div class="rec-cover rec-bg-1">雾中行舟</div><b>雾中行舟</b><span>悬疑 · 陈砚 著 · 已完结</span></button>
+          <button class="recommend-card" onclick="showView('search');selectBook('b3')"><div class="rec-cover rec-bg-2">长安十二封信</div><b>长安十二封信</b><span>历史 · 沈青禾 著 · 连载</span></button>
+          <button class="recommend-card" onclick="showView('search');selectBook('b4')"><div class="rec-cover rec-bg-3">零号观测者</div><b>零号观测者</b><span>科幻 · 林渡 著 · 连载</span></button>
+          <button class="recommend-card" onclick="showView('search');selectBook('b5')"><div class="rec-cover rec-bg-4">旧书店的夏天</div><b>旧书店的夏天</b><span>文学 · 周遥 著 · 已完结</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 书源 ========== -->
+  <section class="view" id="view-sources" aria-label="书源管理">
+    <div class="page-head">
+      <div class="page-head-main">
+        <div class="eyebrow">SOURCES</div>
+        <h1>书源</h1>
+        <p>导入、启用与维护书源；规则执行由共享源引擎统一处理</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-ghost" onclick="toast('按 JSON 导入书源（原型演示）')"><svg class="ic ic-sm"><use href="#i-file"/></svg>导入 JSON</button>
+        <button class="btn btn-primary" onclick="toast('新建书源（原型演示）')"><svg class="ic ic-sm"><use href="#i-plus"/></svg>新建书源</button>
+      </div>
+    </div>
+    <div class="split-layout">
+      <div class="panel source-list">
+        <div class="search-box" style="height:38px;margin-bottom:10px"><svg class="ic ic-sm"><use href="#i-search"/></svg><input id="sourceSearch" type="search" placeholder="筛选书源…" oninput="renderSources()" /></div>
+        <div class="history-row" style="margin:10px 0 8px"><button class="chip active" data-source-filter="全部" onclick="filterSources('全部')">全部</button><button class="chip" data-source-filter="已启用" onclick="filterSources('已启用')">已启用</button><button class="chip" data-source-filter="已停用" onclick="filterSources('已停用')">已停用</button></div>
+        <div id="sourceList"></div>
+      </div>
+      <div class="panel source-detail" id="sourceDetail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ========== 规则 ========== -->
+  <section class="view" id="view-rules" aria-label="规则管理">
+    <div class="page-head">
+      <div class="page-head-main">
+        <div class="eyebrow">RULES</div>
+        <h1>规则</h1>
+        <p>替换净化、TXT 目录与词典规则；规则只负责配置，执行由共享用例完成</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-primary" onclick="newRule()"><svg class="ic ic-sm"><use href="#i-plus"/></svg>新建规则</button>
+      </div>
+    </div>
+    <div class="rules-layout">
+      <div class="panel rule-list">
+        <div class="history-row" style="margin:0 0 10px">
+          <button class="chip active" data-rule-tab="替换净化" onclick="switchRuleTab('替换净化')">替换净化</button>
+          <button class="chip" data-rule-tab="TXT目录" onclick="switchRuleTab('TXT目录')">TXT 目录</button>
+          <button class="chip" data-rule-tab="词典规则" onclick="switchRuleTab('词典规则')">词典</button>
+        </div>
+        <div id="ruleList"></div>
+      </div>
+      <div class="panel rule-editor" id="ruleEditor"></div>
+    </div>
+  </section>
+
+  <!-- ========== 我的 ========== -->
+  <section class="view" id="view-mine" aria-label="我的">
+    <div class="page-head">
+      <div class="page-head-main">
+        <div class="eyebrow">PROFILE &amp; SETTINGS</div>
+        <h1>我的</h1>
+        <p>阅读数据、规则、备份与界面偏好都收在这里</p>
+      </div>
+    </div>
+    <div class="mine-grid">
+      <div>
+        <div class="profile-card">
+          <div class="profile-top">
+            <div class="profile-avatar">读</div>
+            <div><h2>本地读者</h2><p>所有阅读数据仅保存在这台设备</p></div>
+          </div>
+          <div class="profile-badges"><span>连续阅读 7 天</span><span>累计 5.2 小时</span><span>书架 6 本</span><span>版本 0.1.0 新基线</span></div>
+        </div>
+        <div class="mine-section">
+          <div class="mine-section-title">内容与记录</div>
+          <div class="mine-list">
+            <button class="mine-row" onclick="toast('书签：VS-08 已实现（原型未展开）')"><span class="mine-icon"><svg class="ic"><use href="#i-bookmark"/></svg></span><span class="mine-text"><b>书签</b><span>跳回书签，或继续上次阅读</span></span><span class="pill pill-neutral">3 个</span><svg class="ic ic-sm chev"><use href="#i-right"/></svg></button>
+            <button class="mine-row" onclick="showView('home')"><span class="mine-icon"><svg class="ic"><use href="#i-clock"/></svg></span><span class="mine-text"><b>阅读记录</b><span>最近阅读与今日阅读概览</span></span><svg class="ic ic-sm chev"><use href="#i-right"/></svg></button>
+            <button class="mine-row" onclick="showView('rules')"><span class="mine-icon"><svg class="ic"><use href="#i-rules"/></svg></span><span class="mine-text"><b>规则管理</b><span>替换净化 / TXT 目录 / 词典规则</span></span><span class="pill pill-green">已启用 7</span><svg class="ic ic-sm chev"><use href="#i-right"/></svg></button>
+            <button class="mine-row" onclick="showView('sources')"><span class="mine-icon"><svg class="ic"><use href="#i-source"/></svg></span><span class="mine-text"><b>书源管理</b><span>导入、启用与规则分组</span></span><span class="pill pill-neutral">4 个</span><svg class="ic ic-sm chev"><use href="#i-right"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="mine-section-title">数据与维护</div>
+        <div class="panel mine-right">
+          <h3>维护与迁移</h3>
+          <p>本地备份、恢复、缓存清理与诊断导出都在本机完成，不上传云端。</p>
+          <button class="mine-row" style="padding:13px 0;background:transparent" onclick="toast('本地备份：VS-06 已实现（原型演示）')"><span class="mine-icon"><svg class="ic"><use href="#i-export"/></svg></span><span class="mine-text"><b>本地备份与恢复</b><span>版本化 manifest，恢复前二次确认</span></span><svg class="ic ic-sm chev"><use href="#i-right"/></svg></button>
+          <button class="mine-row" style="padding:13px 0;background:transparent" onclick="toast('缓存清理：VS-06 已实现，缓存查看待 VS-18')"><span class="mine-icon"><svg class="ic"><use href="#i-file"/></svg></span><span class="mine-text"><b>缓存与清理</b><span>清理章节缓存，保留书架、进度与书签</span></span><svg class="ic ic-sm chev"><use href="#i-right"/></svg></button>
+          <button class="mine-row" style="padding:13px 0;background:transparent;border-bottom:none" onclick="toast('诊断导出：VS-15 已实现，不含正文与规则内容')"><span class="mine-icon"><svg class="ic"><use href="#i-file"/></svg></span><span class="mine-text"><b>导出诊断报告</b><span>版本、schema、表计数与最近备份摘要</span></span><svg class="ic ic-sm chev"><use href="#i-right"/></svg></button>
+        </div>
+        <div class="mine-section-title" style="margin-top:20px">外观与阅读</div>
+        <div class="panel mine-right">
+          <div class="setting-row"><div><b>界面主题</b><span>纸墨浅色 / 墨夜深色，跟随阅读正文主题独立</span></div><div class="theme-switch"><button class="active" id="lightSet" onclick="setTheme('light')">浅色</button><button id="darkSet" onclick="setTheme('dark')">深色</button></div></div>
+          <div class="setting-row"><div><b>阅读设置</b><span>字号、字体、行距与翻页模式在阅读页内即时调整</span></div><button class="btn btn-soft btn-sm" onclick="openReader(true)">打开设置</button></div>
+          <div class="setting-row"><div><b>应用信息</b><span>星阅 · 新基线 UI 原型 v1 · 本地优先</span></div><span class="pill pill-green">原型</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ========== 阅读器 ========== -->
+<div class="reader" id="reader" aria-label="阅读器">
+  <div class="reader-progress" id="readerProgress"></div>
+  <header class="reader-top">
+    <button class="icon-btn" onclick="closeReader()" title="返回书架" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="reader-book-meta"><b id="readerBookTitle">山河入卷</b><span id="readerChapterLabel">第二章 · 夜雨灯窗</span></div>
+    <div class="reader-actions">
+      <button class="icon-btn" id="bookmarkBtn" onclick="toggleReaderBookmark()" title="书签" aria-label="书签"><svg class="ic"><use href="#i-bookmark"/></svg></button>
+      <button class="icon-btn" onclick="toast('目录：共 3 章（原型演示）')" title="目录" aria-label="目录"><svg class="ic"><use href="#i-list"/></svg></button>
+      <button class="icon-btn" onclick="toggleReaderDrawer()" title="阅读设置 Aa" aria-label="阅读设置"><span style="font-family:var(--font-serif);font-size:17px;font-weight:700">Aa</span></button>
+    </div>
+  </header>
+  <article class="reader-content">
+    <h1 id="readerChapterTitle">第二章 · 夜雨灯窗</h1>
+    <div class="reader-chapter-meta" id="readerChapterMeta">《山河入卷》 · 陈砚 著 · 约 6 分钟</div>
+    <div class="reader-text" id="readerText"></div>
+  </article>
+  <div class="reader-bottom">
+    <button onclick="changeChapter(-1)" title="上一章" aria-label="上一章"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="page-info" id="readerPageInfo">42% · 约 4 分钟</div>
+    <div class="bottom-track"><span id="readerBottomTrack" style="width:42%"></span></div>
+    <button onclick="changeChapter(1)" title="下一章" aria-label="下一章"><svg class="ic"><use href="#i-right"/></svg></button>
+  </div>
+  <div class="reader-scrim" id="readerScrim" onclick="toggleReaderDrawer(false)"></div>
+  <aside class="reader-drawer" id="readerDrawer" aria-label="阅读设置面板">
+    <div class="drawer-head"><h3>阅读设置</h3><button class="icon-btn" onclick="toggleReaderDrawer(false)" aria-label="关闭设置"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="drawer-group">
+      <label>纸张主题</label>
+      <div class="reader-theme-dots">
+        <button class="reader-theme-dot active" data-rt="paper" data-bg="#EFE8D9" data-ink="#2B2620" data-muted="#7A6F60" data-accent="#2F5D50" onclick="setReaderTheme(this)">纸白</button>
+        <button class="reader-theme-dot" data-rt="sepia" data-bg="#E3D2B3" data-ink="#3B2D1F" data-muted="#85705A" data-accent="#7C5B3D" onclick="setReaderTheme(this)">护眼</button>
+        <button class="reader-theme-dot" data-rt="dark" data-bg="#1C1A17" data-ink="#D8D3C7" data-muted="#928B7F" data-accent="#A7C4B6" onclick="setReaderTheme(this)">墨夜</button>
+      </div>
+    </div>
+    <div class="drawer-group">
+      <label>正文字体</label>
+      <div class="font-opts">
+        <button class="active" data-rfont="serif" onclick="setReaderFont(this)">宋体</button>
+        <button data-rfont="sans" onclick="setReaderFont(this)">黑体</button>
+      </div>
+    </div>
+    <div class="drawer-group">
+      <label>字号 <span id="fontSizeVal" style="float:right;font-weight:500;color:var(--ink-3)">20 px</span></label>
+      <div class="range-row"><button class="btn btn-ghost btn-sm" onclick="stepReaderFont(-1)">A-</button><input type="range" id="fontSizeRange" min="16" max="28" step="1" value="20" oninput="setReaderFontSize(this.value)" /><button class="btn btn-ghost btn-sm" onclick="stepReaderFont(1)">A+</button></div>
+    </div>
+    <div class="drawer-group">
+      <label>行距 <span id="lineHeightVal" style="float:right;font-weight:500;color:var(--ink-3)">1.95</span></label>
+      <div class="range-row"><span style="min-width:28px">紧凑</span><input type="range" id="lineHeightRange" min="1.55" max="2.25" step="0.05" value="1.95" oninput="setReaderLineHeight(this.value)" /><span style="min-width:28px">宽松</span></div>
+    </div>
+    <div class="reader-save-note">阅读设置即时生效并持久化；深色阅读主题独立于应用界面深浅色。</div>
+  </aside>
+</div>
+
+<!-- 浮层/反馈 -->
+<div class="toast" id="toast"></div>
+<div class="dialog" id="dialog" role="dialog" aria-modal="true"><h3 id="dialogTitle">提示</h3><p id="dialogBody"></p><div class="dialog-actions"><button class="btn btn-ghost" onclick="closeDialog()">取消</button><button class="btn btn-primary" onclick="closeDialog()">知道了</button></div></div>
+<div class="scrim" id="scrim" onclick="closeDialog()"></div>
+
+<script>
+/* ========== 数据 ========== */
+const books = [
+  {id:'b1',title:'山河入卷',author:'陈砚',group:'文学',status:'在读',progress:42,chapter:'第二章 · 夜雨灯窗',updated:'2 分钟前',source:'示例书源',cover:'c1',desc:'一本关于旧城、河流与缓慢告别的长篇小说。' },
+  {id:'b2',title:'雾中行舟',author:'陈砚',group:'悬疑',status:'在读',progress:18,chapter:'第一章 · 渡口来信',updated:'昨天',source:'示例书源',cover:'c2',desc:'雾起时，渡口来了一封没有署名的信。' },
+  {id:'b3',title:'长安十二封信',author:'沈青禾',group:'文学',status:'在读',progress:67,chapter:'第七封 · 雪落朱雀街',updated:'3 天前',source:'示例书源',cover:'c3',desc:'十二封信穿过冬夜，落在一座城的命运里。' },
+  {id:'b4',title:'零号观测者',author:'林渡',group:'科幻',status:'已完结',progress:100,chapter:'终章 · 静默频段',updated:'上周',source:'示例书源',cover:'c4',desc:'在静默的宇宙里，有人替所有文明保存回声。' },
+  {id:'b5',title:'旧书店的夏天',author:'周遥',group:'文学',status:'已完结',progress:68,chapter:'第七章 · 蝉鸣之后',updated:'上周',source:'示例书源',cover:'c5',desc:'旧书店、梅雨和一场迟到很多年的重逢。' },
+  {id:'b6',title:'石阶上的风',author:'许知白',group:'悬疑',status:'已完结',progress:100,chapter:'尾声 · 风过旧桥',updated:'上月',source:'示例书源',cover:'c6',desc:'一座山城，几级石阶，和风里没说完的话。' }
+];
+const searchBooks = [
+  {id:'s1',bookId:'b1',title:'山河入卷',author:'陈砚',group:'文学',status:'连载',source:'示例书源',score:'9.2',chapters:3,desc:'旧城临河，雨季漫长。一个整理旧书的人，在一册残卷里读到祖父从未讲完的往事。河流、纸页与缓慢的告别，构成了这部安静的长篇。'},
+  {id:'s2',bookId:'b2',title:'雾中行舟',author:'陈砚',group:'悬疑',status:'已完结',source:'示例书源',score:'8.9',chapters:18,desc:'雾起时，渡口来了一封没有署名的信。摆渡人沿着字迹回到二十年前那个失踪的夜晚。'},
+  {id:'s3',bookId:'b3',title:'长安十二封信',author:'沈青禾',group:'历史',status:'连载',source:'示例书源',score:'9.0',chapters:12,desc:'十二封信，十二个雪夜。从朱雀街到曲江池，一座城的秘密被慢慢拆开。'},
+  {id:'s4',bookId:'b4',title:'零号观测者',author:'林渡',group:'科幻',status:'连载',source:'示例书源',score:'8.8',chapters:26,desc:'一束来自静默频段的信号，让年轻的观测员开始怀疑，宇宙里最先消失的并不是光。'}
+];
+const subSources = [
+  {id:'all',name:'全部订阅源',letter:'全',desc:'4 个源 · 按时间排序',kind:'全部',unread:3,state:'ok'},
+  {id:'sub1',name:'山窗夜谈',letter:'山',desc:'文学 · 每周三更',kind:'文章',unread:2,state:'ok'},
+  {id:'sub2',name:'读诗电台',letter:'诗',desc:'音频 · 每日 20:00',kind:'音频',unread:1,state:'ok'},
+  {id:'sub3',name:'旧城影像志',letter:'影',desc:'视频 · 纪录片',kind:'视频',unread:0,state:'ok'},
+  {id:'sub4',name:'纸上剧场',letter:'纸',desc:'漫画 · 双周更',kind:'漫画',unread:0,state:'error'}
+];
+const subArticles = [
+  {id:'a1',source:'sub1',kind:'文章',title:'夜雨落在旧瓦上：关于一座城的缓慢记忆',excerpt:'雨从傍晚下到深夜，旧书页受潮之后，会散发出一股很淡的墨与木头的味道。',time:'2 小时前',read:false,body:'雨从傍晚下到深夜。旧书页受潮之后，会散发出一股很淡的墨与木头的味道。我坐在窗边，听见屋檐把雨滴一颗颗数下去。\n\n很多年后我才明白，所谓故乡，并不是地图上的一个点，而是这些重复的、细小的声音。你走得很远，它们仍会在某一个雨夜响起。\n\n那一晚，父亲把一本旧册子放在桌上，说：这本书，等你愿意慢慢读的时候再打开。'},
+  {id:'a2',source:'sub1',kind:'文章',title:'为什么我们仍然需要纸质书',excerpt:'翻页的动作、纸的重量，会让时间变慢一点。',time:'昨天',read:false,body:'电子屏幕让阅读变得无处不可，但纸质书仍然保留着一种身体的记忆。\n\n翻页的动作，书脊的重量，铅笔划过行间的声响，都会让时间变慢一点。慢下来并不是落后，而是让文字有机会追上我们。'},
+  {id:'a3',source:'sub2',kind:'音频',title:'Vol.18 读诗：秋天的最后一页',excerpt:'本期读三首关于告别与远行的短诗，配乐来自雨声与木吉他。',time:'昨天',read:true,body:'本期节目读三首关于秋天、告别与远行的短诗，配乐来自雨声与木吉他。',duration:'32:14'},
+  {id:'a4',source:'sub3',kind:'视频',title:'旧城影像志 03：河埠头的一天',excerpt:'从清晨第一条船靠岸，到傍晚炊烟升起，记录一座老河埠的十二小时。',time:'3 天前',read:false,body:'清晨五点半，河面还浮着薄雾。第一班渡船靠岸，卖菜的人把担子挑上石阶。镜头跟着他们穿过巷子，记录旧城醒来时的声音。',duration:'18:40'},
+  {id:'a5',source:'sub4',kind:'漫画',title:'纸上剧场 · 第三幕：借灯的人',excerpt:'雨夜，一个陌生人敲开了灯铺的门，只为借一盏不灭的灯。',time:'上周',read:true,body:'雨夜，一个陌生人敲开了灯铺的门。掌柜问：你要借多久？来人说：借到我把回家的路认出来为止。'}
+];
+const rulesData = {
+  '替换净化':[
+    {id:'r1',name:'去除广告尾注',summary:'正则 · 正文 · 替换为空',enabled:true,mode:'正则',scope:'正文',find:'（本章完）|请收藏本站.*',replace:'',hint:'匹配“本章完”“请收藏本站”等尾注并删除。'},
+    {id:'r2',name:'统一引号',summary:'字面量 · 标题与正文',enabled:true,mode:'字面量',scope:'标题与正文',find:'“”',replace:'""',hint:'把弯引号统一为直引号。'},
+    {id:'r3',name:'压缩多余空行',summary:'正则 · 正文 · 替换为一个换行',enabled:false,mode:'正则',scope:'正文',find:'\\n{3,}',replace:'\\n\\n',hint:'把三段以上连续空行压成两行。'}
+  ],
+  'TXT目录':[
+    {id:'r4',name:'中文章节标题',summary:'正则 · 第 N 章',enabled:true,mode:'正则',scope:'目录',find:'^第[零一二三四五六七八九十百千万0-9]+章.*',replace:'',hint:'匹配“第 1 章 / 第一章”等章节标题。'},
+    {id:'r5',name:'卷标题排除',summary:'正则 · 排除“卷”标题',enabled:true,mode:'正则',scope:'目录',find:'^卷.*',replace:'',hint:'匹配以“卷”开头的行，不切为章节。'}
+  ],
+  '词典规则':[
+    {id:'r6',name:'文言词条占位',summary:'词典 · 2 条',enabled:true,mode:'正则',scope:'词典',find:'曰|云',replace:'',hint:'匹配文言常见词并展示释义。'},
+    {id:'r7',name:'地名别称',summary:'字面量 · 1 条',enabled:false,mode:'字面量',scope:'词典',find:'长安',replace:'',hint:'匹配“长安”并展示别称释义。'}
+  ]
+};
+
+let state = {
+  view:'shelf',
+  shelfFilter:'全部',
+  shelfLayout:'grid',
+  selectedBook:'b1',
+  selectedSearch:'s1',
+  searchQuery:'',
+  subFilter:'全部',
+  selectedSubSource:'all',
+  selectedSubArticle:'a1',
+  sourceFilter:'全部',
+  selectedSource:'src1',
+  ruleTab:'替换净化',
+  selectedRule:'r1',
+  readerChapter:1,
+  readerBookmarked:false,
+  readerTheme:'paper',
+  sourceData:[
+    {id:'src1',name:'示例书源',letter:'示',url:'https://example.com/book',group:'默认',enabled:true,note:'用于验证书源导入、启停与规则列表。',search:'已配置',detail:'已配置',toc:'已配置',content:'已配置',health:'正常'},
+    {id:'src2',name:'本地测试源',letter:'本',url:'https://example.org/reader',group:'默认',enabled:true,note:'本地夹具源，用于离线验证详情与目录解析。',search:'已配置',detail:'已配置',toc:'已配置',content:'已配置',health:'正常'},
+    {id:'src3',name:'备用书源',letter:'备',url:'https://example.net/books',group:'备用',enabled:false,note:'已停用；启用前请确认规则完整。',search:'待配置',detail:'已配置',toc:'已配置',content:'待配置',health:'已停用'},
+    {id:'src4',name:'旧站快照',letter:'旧',url:'https://old.example.com',group:'归档',enabled:false,note:'历史书源，仅保留作兼容对照。',search:'已配置',detail:'已配置',toc:'待配置',content:'已配置',health:'已停用'}
+  ]
+};
+const $ = (s,el=document)=>el.querySelector(s);
+const $$ = (s,el=document)=>[...el.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ========== 导航 ========== */
+const viewCrumb = {shelf:'书架',search:'搜索与详情',subscription:'订阅',home:'首页',sources:'书源',rules:'规则管理',mine:'我的'};
+function showView(name){
+  state.view=name;
+  $$('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));
+  $$('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.nav===name));
+  $('#crumbText').textContent=viewCrumb[name]||'书架';
+  $('#topbar').classList.toggle('scrolled',name!=='shelf');
+  window.scrollTo({top:0,behavior:'instant'});
+  if(name==='search') setTimeout(()=>{const i=$('#searchInput'); if(i&&!state.searchQuery) i.focus();},60);
+  if(name==='subscription') renderSub();
+  if(name==='sources') renderSources();
+  if(name==='rules') renderRules();
+  if(name==='shelf') renderShelf();
+}
+function focusSearch(){showView('search');setTimeout(()=>$('#searchInput')?.focus(),80);}
+function fillSearch(q){$('#searchInput').value=q;state.searchQuery=q;renderSearchResults();}
+function toast(msg){const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>t.classList.remove('show'),2400);}
+function openDialog(title,body){$('#dialogTitle').textContent=title;$('#dialogBody').textContent=body;$('#dialog').classList.add('show');$('#scrim').classList.add('show');}
+function closeDialog(){$('#dialog').classList.remove('show');$('#scrim').classList.remove('show');}
+
+/* ========== 主题 ========== */
+function setTheme(theme){
+  document.documentElement.dataset.theme=theme;
+  $('#themeIcon').innerHTML = `<use href="${theme==='dark'?'#i-sun':'#i-moon'}"/>`;
+  $('#lightSet')?.classList.toggle('active',theme==='light');
+  $('#darkSet')?.classList.toggle('active',theme==='dark');
+  toast(theme==='dark'?'已切换为墨夜深色界面':'已切换为纸墨浅色界面');
+}
+function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');}
+
+/* ========== 书架 ========== */
+function coverHtml(book,mini=false){
+  return `<div class="cover ${book.cover} ${mini?'mini-cover':''}"><div class="cover-top"><span>星阅</span><span>${book.status==='在读'?'在读':'馆藏'}</span></div><div class="cover-title">${esc(book.title)}</div><div class="cover-author">${esc(book.author)} 著</div></div>`;
+}
+function renderShelf(){
+  const grid=$('#bookGrid');
+  let list=books.slice();
+  if(state.shelfFilter==='在读') list=list.filter(b=>b.status==='在读');
+  else if(state.shelfFilter!=='全部') list=list.filter(b=>b.group===state.shelfFilter);
+  if(!list.length){grid.innerHTML=`<div class="empty-state" style="grid-column:1/-1"><div class="empty-mark">(>﹏<)</div><b>这个分组还没有书</b><span>切换分组，或先去搜索书籍、从本地导入吧。</span></div>`; renderShelfDetail(); return;}
+  grid.classList.toggle('list',state.shelfLayout==='list');
+  grid.innerHTML=list.map(b=>`<button class="book-card ${b.id===state.selectedBook?'selected':''}" onclick="selectBook('${b.id}')" data-book="${b.id}">
+    ${coverHtml(b)}
+    <div class="book-meta">
+      <div class="book-title">${esc(b.title)}</div>
+      <div class="book-author">${esc(b.author)} · ${b.status} · ${b.chapter}</div>
+      <div class="book-progress"><span style="width:${b.progress}%"></span></div>
+      <div class="book-row"><span>${b.updated}</span><span class="pct">${b.progress}%</span></div>
+    </div>
+    <div class="book-side"><span class="pill ${b.progress===100?'pill-green':'pill-neutral'}">${b.progress===100?'已读完':'在读'}</span><span class="book-row"><span>${b.progress}%</span></span></div>
+  </button>`).join('');
+  renderShelfDetail();
+}
+function renderShelfDetail(){
+  const b=books.find(x=>x.id===state.selectedBook)||books[0];
+  const d=$('#shelfDetail');
+  d.innerHTML=`<div class="detail-label">当前选择</div>
+    <div class="feature-book">${coverHtml(b)}<div class="feature-info"><h3>${esc(b.title)}</h3><div class="author">${esc(b.author)} 著</div><div class="source">${b.source} · ${b.group}</div><div class="detail-tags" style="margin-top:10px"><span class="pill ${b.status==='在读'?'pill-green':'pill-neutral'}">${b.status}</span><span class="pill pill-neutral">${b.progress===100?'已读完':b.progress+'%'}</span></div></div></div>
+    <div class="detail-actions"><button class="btn btn-primary" onclick="openReader()"><svg class="ic ic-sm"><use href="#i-play"/></svg>${b.progress===100?'重新阅读':'继续阅读'}</button><button class="btn btn-ghost" onclick="showView('search');selectBook('${b.id}')">详情</button></div>
+    <div class="meta-grid"><div class="meta-cell"><span>当前章节</span><b>${b.chapter}</b></div><div class="meta-cell"><span>阅读进度</span><b>${b.progress}%</b></div><div class="meta-cell"><span>最近阅读</span><b>${b.updated}</b></div><div class="meta-cell"><span>书源</span><b>${b.source}</b></div></div>
+    <div class="chapter-preview"><h4><span>目录预览</span><span>共 3 章</span></h4>
+      <div class="chapter-row"><span class="ch-no">01</span><span style="flex:1">第一章 · 风起青萍</span><span class="small muted">已读</span></div>
+      <div class="chapter-row current"><span class="ch-no">02</span><span style="flex:1">第二章 · 夜雨灯窗</span><span class="small">42%</span></div>
+      <div class="chapter-row"><span class="ch-no">03</span><span style="flex:1">第三章 · 纸上山河</span><span class="small muted">未读</span></div>
+    </div>`;
+}
+function selectBook(id){
+  state.selectedBook=id;
+  if(state.view==='shelf') renderShelf();
+  if(state.view==='search'){const s=searchBooks.find(x=>x.bookId===id); if(s) selectSearchResult(s.id);}
+}
+function filterShelf(tab){
+  state.shelfFilter=tab;
+  $$('[data-shelf-tab]').forEach(t=>t.classList.toggle('active',t.dataset.shelfTab===tab));
+  renderShelf();
+}
+function setShelfLayout(layout){
+  state.shelfLayout=layout;
+  $('#gridBtn').classList.toggle('active',layout==='grid');
+  $('#listBtn').classList.toggle('active',layout==='list');
+  renderShelf();
+}
+
+/* ========== 搜索 ========== */
+function renderSearchResults(){
+  const q=($('#searchInput')?.value||'').trim();
+  state.searchQuery=q;
+  const list=searchBooks.filter(b=>!q||b.title.includes(q)||b.author.includes(q)||b.desc.includes(q));
+  const box=$('#searchResults');
+  if(!list.length){box.innerHTML=`<div class="empty-state"><div class="empty-mark">?</div><b>没有找到相关书籍</b><span>换个关键词，或检查已启用书源。</span></div>`;return;}
+  box.innerHTML=list.map(b=>`<button class="result-item ${b.id===state.selectedSearch?'active':''}" onclick="selectSearchResult('${b.id}')">${coverHtml(books.find(x=>x.id===b.bookId)||{title:b.title,author:b.author,status:'连载',cover:'c1'},true)}<span class="result-text"><b>${esc(b.title)}</b><span>${esc(b.author)} · ${b.group} · ${b.status}</span></span><span class="pill pill-neutral">${b.score}</span></button>`).join('');
+  if(!list.find(b=>b.id===state.selectedSearch)){state.selectedSearch=list[0].id; renderSearchDetail();}
+}
+function selectSearchResult(id){
+  state.selectedSearch=id;
+  const b=searchBooks.find(x=>x.id===id);
+  if(!b)return;
+  state.selectedBook=b.bookId;
+  renderSearchResults();
+  renderSearchDetail();
+}
+function renderSearchDetail(){
+  const b=searchBooks.find(x=>x.id===state.selectedSearch)||searchBooks[0];
+  const book=books.find(x=>x.id===b.bookId)||books[0];
+  const d=$('#searchDetail');
+  d.innerHTML=`<div class="detail-hero">${coverHtml({...book,title:b.title,author:b.author,status:b.status})}<div class="detail-copy"><h2>${esc(b.title)}</h2><div class="byline">${esc(b.author)} 著 · ${b.group} · ${b.status}</div><div class="detail-tags"><span class="pill pill-green">评分 ${b.score}</span><span class="pill pill-neutral">${b.chapters} 章</span><span class="pill pill-accent">${b.source}</span></div><p class="desc">${esc(b.desc)}</p><div class="detail-cta"><button class="btn btn-primary" onclick="openReader()"><svg class="ic ic-sm"><use href="#i-play"/></svg>开始阅读</button><button class="btn btn-soft" onclick="toast('已加入书架（原型演示）')"><svg class="ic ic-sm"><use href="#i-plus"/></svg>加入书架</button><button class="btn btn-ghost" onclick="toast('换源：搜索其他已启用书源（原型演示）')">换源</button></div></div></div>
+  <div class="info-strip"><div class="info-tile"><span>来源</span><b>${b.source}</b></div><div class="info-tile"><span>更新</span><b>${book.updated}</b></div><div class="info-tile"><span>阅读进度</span><b>${book.progress}%</b></div></div>
+  <div class="detail-section"><h3>目录 <small>共 ${b.chapters} 章 · 展示前 6 章</small></h3><div class="chapter-grid">
+    ${['第一章 · 风起青萍','第二章 · 夜雨灯窗','第三章 · 纸上山河','第四章 · 河埠旧事','第五章 · 灯下有人','第六章 · 远行之前'].map((c,i)=>`<div class="chapter-row ${i===1?'current':''}"><span class="ch-no">${String(i+1).padStart(2,'0')}</span><span style="flex:1">${c}</span><span class="small muted">${i===0?'已读':i===1?'在读':'未读'}</span></div>`).join('')}
+  </div></div>
+  <div class="source-note"><span class="pill pill-green"><span class="dot"></span>源解析正常</span><span>详情与会话状态由 Feature 管理，不保存在页面内。</span></div>`;
+}
+
+/* ========== 订阅 ========== */
+function renderSub(){
+  const sources=$('#subSources'), articles=$('#subArticles'), preview=$('#subPreview');
+  sources.innerHTML=subSources.map(s=>`<button class="sub-source ${s.id===state.selectedSubSource?'active':''}" onclick="selectSubSource('${s.id}')"><span class="sub-source-icon">${s.letter}</span><span class="sub-source-text"><b>${esc(s.name)}</b><span>${esc(s.desc)}</span></span><span class="sub-source-meta">${s.unread?`<span class="pill pill-accent">${s.unread}</span>`:s.state==='error'?'<span class="pill pill-red">!</span>':''}</span></button>`).join('');
+  let list=subArticles.filter(a=>state.subFilter==='全部'||a.kind===state.subFilter);
+  if(state.selectedSubSource!=='all') list=list.filter(a=>a.source===state.selectedSubSource);
+  $('#subArticleCount').textContent=list.length;
+  if(!list.length){articles.innerHTML=`<div class="empty-state"><div class="empty-mark">○</div><b>这个订阅类型暂无条目</b><span>切换类型，或添加新的订阅源。</span></div>`;}
+  else{
+    if(!list.find(a=>a.id===state.selectedSubArticle)) state.selectedSubArticle=list[0].id;
+    articles.innerHTML=list.map(a=>`<button class="sub-article ${a.id===state.selectedSubArticle?'active':''}" onclick="selectSubArticle('${a.id}')"><div class="art-top"><span class="pill ${a.kind==='文章'?'pill-green':a.kind==='音频'?'pill-blue':a.kind==='视频'?'pill-accent':'pill-neutral'}">${a.kind}</span>${a.read?'<span class="pill pill-neutral">已读</span>':'<span class="pill pill-accent">未读</span>'}</div><b>${esc(a.title)}</b><p>${esc(a.excerpt)}</p><div class="art-time"><span>${esc(subSources.find(s=>s.id===a.source)?.name||'')}</span><span>${a.time}</span></div></button>`).join('');
+  }
+  renderSubPreview();
+}
+function selectSubSource(id){
+  state.selectedSubSource=id;
+  state.subFilter='全部';
+  $$('[data-sub-filter]').forEach(c=>c.classList.toggle('active',c.dataset.subFilter==='全部'));
+  const first=subArticles.find(a=>a.source===id);
+  if(first) state.selectedSubArticle=first.id;
+  renderSub();
+}
+function selectSubArticle(id){state.selectedSubArticle=id;renderSub();}
+function filterSub(kind){
+  state.subFilter=kind;
+  state.selectedSubSource='all';
+  $$('[data-sub-filter]').forEach(c=>c.classList.toggle('active',c.dataset.subFilter===kind));
+  renderSub();
+}
+function renderSubPreview(){
+  const a=subArticles.find(x=>x.id===state.selectedSubArticle)||subArticles[0];
+  const p=$('#subPreview');
+  const paras=a.body.split('\n\n').map(x=>`<p>${esc(x)}</p>`).join('');
+  const kindPill=a.kind==='文章'?'pill-green':a.kind==='音频'?'pill-blue':a.kind==='视频'?'pill-accent':'pill-neutral';
+  p.innerHTML=`<div class="preview-kicker"><span class="pill ${kindPill}">${a.kind}</span><span class="pill pill-neutral">${esc(subSources.find(s=>s.id===a.source)?.name||'')}</span><span class="small muted">${a.time}</span></div><div class="preview-title">${esc(a.title)}</div><div class="preview-byline">${a.kind==='音频'||a.kind==='视频'?`时长 ${a.duration} · `:''}由订阅条目统一归一化呈现</div>${a.kind==='音频'?`<div class="media-card"><div class="media-cover"><svg class="ic ic-lg"><use href="#i-headphone"/></svg></div><div class="media-info"><b>音频播放</b><span>播放器由平台岛接入；当前展示占位与控制位</span><div class="waveform">${[10,18,26,14,22,30,18,12,24,16,8,20,28,15,22,10,18,12].map(h=>`<i style="height:${h}px"></i>`).join('')}</div></div></div>`:''}${a.kind==='视频'?`<div class="media-card"><div class="media-cover"><svg class="ic ic-lg"><use href="#i-play"/></svg></div><div class="media-info"><b>视频 · ${a.duration}</b><span>视频播放由平台岛接入；当前展示占位与控制位</span></div></div>`:''}${a.kind==='漫画'?`<div class="media-card"><div class="media-cover"><svg class="ic ic-lg"><use href="#i-book"/></svg></div><div class="media-info"><b>漫画阅读</b><span>漫画阅读以图像分镜模式展示，资源按需缓存</span></div></div>`:''}<div class="preview-body">${paras}</div>`;
+}
+
+/* ========== 书源 ========== */
+function renderSources(){
+  const q=($('#sourceSearch')?.value||'').trim();
+  const list=state.sourceData.filter(s=>(state.sourceFilter==='全部'||(state.sourceFilter==='已启用'?s.enabled:!s.enabled)) && (!q||s.name.includes(q)||s.url.includes(q)));
+  const box=$('#sourceList');
+  if(!list.length){box.innerHTML=`<div class="empty-state"><div class="empty-mark">∅</div><b>没有匹配的源</b><span>调整筛选或导入新的书源。</span></div>`;}
+  else{
+    if(!list.find(s=>s.id===state.selectedSource)) state.selectedSource=list[0].id;
+    box.innerHTML=list.map(s=>`<button class="source-item ${s.id===state.selectedSource?'active':''}" onclick="selectSource('${s.id}')"><span class="source-icon">${s.letter}</span><span class="source-text"><b>${esc(s.name)}</b><span>${esc(s.url)}</span></span><span class="pill ${s.enabled?'pill-green':'pill-neutral'}">${s.enabled?'启用':'停用'}</span></button>`).join('');
+  }
+  renderSourceDetail();
+}
+function selectSource(id){state.selectedSource=id;renderSources();}
+function filterSources(f){
+  state.sourceFilter=f;
+  $$('[data-source-filter]').forEach(c=>c.classList.toggle('active',c.dataset.sourceFilter===f));
+  renderSources();
+}
+function renderSourceDetail(){
+  const s=state.sourceData.find(x=>x.id===state.selectedSource)||state.sourceData[0];
+  const tile=(label,val,good)=>`<div class="rule-tile"><div class="tile-top"><span>${label}</span><span class="pill ${good?'pill-green':'pill-amber'}">${good?'已配置':'待配置'}</span></div><b>${val}</b><span>当前书源字段</span></div>`;
+  $('#sourceDetail').innerHTML=`<div class="source-head"><div class="source-logo">${s.letter}</div><div class="source-head-text"><h2>${esc(s.name)}</h2><div class="url">${esc(s.url)}</div><div class="detail-tags"><span class="pill ${s.enabled?'pill-green':'pill-neutral'}">${s.enabled?'已启用':'已停用'}</span><span class="pill pill-neutral">分组：${esc(s.group)}</span><span class="pill pill-neutral">导入方式：Legado JSON</span></div></div></div>
+  <div class="source-head-actions"><button class="btn btn-primary" onclick="toast('编辑书源：名称、URL、分组与规则（原型演示）')">编辑书源</button><button class="btn btn-ghost" onclick="toggleSource()">${s.enabled?'停用':'启用'}</button><button class="btn btn-ghost" onclick="toast('已复制书源 URL（原型演示）')">复制 URL</button><button class="btn btn-danger" onclick="toast('删除书源需要确认（原型演示）')">删除</button></div>
+  <div class="rule-summary">${tile('搜索规则','1 条',s.search==='已配置')}${tile('详情规则','4 条',s.detail==='已配置')}${tile('目录规则','3 条',s.toc==='已配置')}${tile('正文规则','2 条',s.content==='已配置')}</div>
+  <div class="health-card"><h3><span class="pill ${s.enabled?'pill-green':'pill-neutral'}"><span class="dot"></span>${s.health}</span>来源状态</h3><p>${esc(s.note)}</p><div class="health-list"><div class="health-row"><span>最近导入</span><span>2026-12-24 14:02</span></div><div class="health-row"><span>规则数量</span><span>搜索 1 · 详情 4 · 目录 3 · 正文 2</span></div><div class="health-row"><span>执行引擎</span><span>${s.enabled?'共享源引擎（待新基线接入）':'已停用'}</span></div></div></div>`;
+}
+function toggleSource(){const s=state.sourceData.find(x=>x.id===state.selectedSource);if(!s)return;s.enabled=!s.enabled;s.health=s.enabled?'正常':'已停用';renderSources();toast(s.enabled?'已启用书源':'已停用书源');}
+
+/* ========== 规则 ========== */
+function renderRules(){
+  const list=rulesData[state.ruleTab]||[];
+  if(!list.find(r=>r.id===state.selectedRule)) state.selectedRule=list[0]?.id;
+  const box=$('#ruleList');
+  box.innerHTML=list.length?list.map(r=>`<button class="rule-item ${r.id===state.selectedRule?'active':''}" onclick="selectRule('${r.id}')"><span class="rule-main"><b>${esc(r.name)}</b><span>${esc(r.summary)}</span></span><span class="rule-switch ${r.enabled?'on':''}" onclick="event.stopPropagation();toggleRule('${r.id}')" role="switch" aria-checked="${r.enabled}"></span></button>`).join(''):`<div class="empty-state"><div class="empty-mark">∅</div><b>暂无规则</b><span>点击右上角新建规则。</span></div>`;
+  renderRuleEditor();
+}
+function switchRuleTab(tab){
+  state.ruleTab=tab;
+  $$('[data-rule-tab]').forEach(c=>c.classList.toggle('active',c.dataset.ruleTab===tab));
+  state.selectedRule=(rulesData[tab]||[])[0]?.id;
+  renderRules();
+}
+function selectRule(id){state.selectedRule=id;renderRules();}
+function toggleRule(id){const list=rulesData[state.ruleTab]||[];const r=list.find(x=>x.id===id);if(r){r.enabled=!r.enabled;r.summary=r.summary;renderRules();toast(r.enabled?'规则已启用':'规则已停用');}}
+function renderRuleEditor(){
+  const list=rulesData[state.ruleTab]||[];const r=list.find(x=>x.id===state.selectedRule)||list[0];
+  const ed=$('#ruleEditor');
+  if(!r){ed.innerHTML=`<div class="empty-state"><div class="empty-mark">+</div><b>新建一条规则</b><span>选择左侧规则编辑，或点击“新建规则”。</span></div>`;return;}
+  ed.innerHTML=`<div class="editor-head"><div><h2>${esc(r.name)}</h2><p>${esc(r.hint)}</p></div><span class="pill ${r.enabled?'pill-green':'pill-neutral'}">${r.enabled?'已启用':'已停用'}</span></div>
+  <div class="editor-note"><svg class="ic ic-sm" style="margin-top:1px"><use href="#i-rules"/></svg><span>规则配置在保存时校验语法；运行期坏正则会跳过该条并记录上下文，不影响章节加载。</span></div>
+  <div class="form-grid"><div class="form-row"><label>名称</label><input value="${esc(r.name)}" /></div><div class="form-row"><label>作用范围</label><select><option ${r.scope==='正文'?'selected':''}>正文</option><option ${r.scope==='标题'?'selected':''}>标题</option><option ${r.scope==='标题与正文'?'selected':''}>标题与正文</option><option ${r.scope==='目录'?'selected':''}>目录</option><option ${r.scope==='词典'?'selected':''}>词典</option></select></div><div class="form-row"><label>匹配模式</label><select><option ${r.mode==='正则'?'selected':''}>正则</option><option ${r.mode==='字面量'?'selected':''}>字面量</option></select></div><div class="form-row"><label>顺序</label><input value="1" type="number" min="1" /></div><div class="form-row full"><label>查找内容</label><textarea>${esc(r.find)}</textarea><span class="form-hint">支持字面量与正则；保存时会静态校验。</span></div><div class="form-row full"><label>替换为</label><textarea style="min-height:64px">${esc(r.replace)}</textarea><span class="form-hint">留空表示删除匹配内容；替换不会改写原始章节缓存。</span></div></div>
+  <div class="editor-foot"><button class="btn btn-ghost" onclick="toast('已还原修改（原型演示）')">重置</button><button class="btn btn-primary" onclick="toast('规则已保存（原型演示）')"><svg class="ic ic-sm"><use href="#i-check"/></svg>保存规则</button></div>`;
+}
+function newRule(){toast('新建规则：选择类型后填写查找与替换条件（原型演示）');}
+
+/* ========== 阅读器 ========== */
+const chapters=[
+  {title:'第一章 · 风起青萍',meta:'《山河入卷》 · 陈砚 著 · 约 5 分钟',progress:12,text:[
+    '清晨的河面浮着一层薄雾，风从石桥下穿过来，把岸边晾着的旧纸吹得沙沙作响。',
+    '陈望把最后一摞书搬进铺子的时候，巷口的早点摊刚刚支起棚子。他在这里住了七年，认得每一块被雨水磨亮的青石板，也认得那些在天亮之前就出门的人。',
+    '祖父留下的这间旧书店不大，靠墙三排木架，门口一张矮桌，午后阳光会从西窗斜斜地照进来，落在那些无人问津的旧书脊上。',
+    '他弯腰去捡门边被风吹落的一册书时，一张夹在扉页里的纸滑了出来。纸已经发黄，折痕处却干净，像是这些年一直被人小心地收着。',
+    '上面只有一行字：山河入卷，先读旧城。字迹是他熟悉的，却又想不起在哪里见过。'
+  ]},
+  {title:'第二章 · 夜雨灯窗',meta:'《山河入卷》 · 陈砚 著 · 约 6 分钟',progress:42,text:[
+    '雨从傍晚下到深夜。旧书页受潮之后，会散发出一股很淡的墨与木头的味道，陈望坐在窗边，听见屋檐把雨滴一颗颗数下去。',
+    '灯下摊着白天翻出来的那册旧书。纸页很薄，字是竖排的，每一页的角落里都有一个极小的圆圈，像是有人读到那里，停下来想了一会儿。',
+    '他翻到第三十七页的时候，看见了一段被朱笔轻轻圈过的句子：河流从不记得自己走过多少桥，但桥记得每一场水。',
+    '门外忽然传来三下敲门声，不轻不重，隔了一会儿，又是三下。陈望抬头，看见门缝里渗进来的雨水，在灯光里慢慢地向屋里爬。',
+    '他起身去开门。门外站着一个撑伞的人，伞沿压得很低，只露出一截被雨打湿的衣袖。来人问：这里，是不是收旧书的地方？',
+    '陈望侧身让开，说：收，也修。只是有些书，修不好了。来人收起伞，把一本用油纸包着的册子放在柜台上，轻声说：那这一本，您先看看。',
+    '油纸打开的时候，陈望闻到一股熟悉的味道。窗外雨声忽然大了，像是在替谁把没说完的话接下去。'
+  ]},
+  {title:'第三章 · 纸上山河',meta:'《山河入卷》 · 陈砚 著 · 约 7 分钟',progress:100,text:[
+    '天亮雨停，屋檐还在滴水。陈望一夜没睡，把两本相隔许多年的册子并排放在桌上，终于看出了它们之间的联系。',
+    '书页边缘的圆圈不是记号，而是另一种读法。顺着圆圈连起来，是一张旧城的地图：河埠、书院、石桥、钟楼，以及早已拆掉的南门。',
+    '他把灯芯拨亮一点，继续往下读。书里没有写什么惊天动地的大事，只记着某年某月某日，谁在桥头种了一棵树，谁把一封信寄去了远方。',
+    '可正是这些小事，把一座城的骨头和血脉都留了下来。纸会旧，墨会淡，人也会走，但总有人愿意把字接下去。',
+    '天亮之后，陈望推开铺门。街上的水洼映着淡青色的天光，早点摊的棚子又支起来了，油条下锅的声音隔着半条街都能听见。',
+    '他把那册书放回柜台，取来一张干净的白纸，在右上角写下日期，然后落下第一行字。',
+    '风从河面上来，吹动窗边的纸页，像有人轻轻翻过了一页山河。'
+  ]}
+];
+let readerReturnView='shelf';
+function openReader(openSettings=false){
+  readerReturnView=state.view;
+  $('#readerBookTitle').textContent='山河入卷';
+  state.readerChapter=1;
+  renderReaderChapter();
+  document.body.classList.add('reader-open');
+  if(openSettings) setTimeout(()=>toggleReaderDrawer(true),120);
+}
+function closeReader(){
+  document.body.classList.remove('reader-open');
+  toggleReaderDrawer(false);
+  if(readerReturnView==='home'||readerReturnView==='search') showView(readerReturnView); else showView('shelf');
+}
+function renderReaderChapter(){
+  const ch=chapters[state.readerChapter];
+  $('#readerChapterTitle').textContent=ch.title;
+  $('#readerChapterLabel').textContent=ch.title;
+  $('#readerChapterMeta').textContent=ch.meta;
+  $('#readerText').innerHTML=ch.text.map(p=>`<p>${esc(p)}</p>`).join('');
+  $('#readerProgress').style.width=ch.progress+'%';
+  $('#readerBottomTrack').style.width=ch.progress+'%';
+  $('#readerPageInfo').textContent=ch.progress+'% · 约 '+(ch.progress===100?'3':ch.progress<20?'6':'4')+' 分钟';
+}
+function changeChapter(delta){
+  const next=Math.max(0,Math.min(chapters.length-1,state.readerChapter+delta));
+  if(next===state.readerChapter){toast(delta<0?'已经是第一章':'已经是最后一章');return;}
+  state.readerChapter=next;renderReaderChapter();
+  toast(next===chapters.length-1?'已读完最后一章':'已切换章节');
+}
+function toggleReaderBookmark(){
+  state.readerBookmarked=!state.readerBookmarked;
+  $('#bookmarkBtn').style.color=state.readerBookmarked?'#2F5D50':'';
+  toast(state.readerBookmarked?'已添加书签':'已移除书签');
+}
+function toggleReaderDrawer(force){
+  const drawer=$('#readerDrawer'),scrim=$('#readerScrim');
+  const open=typeof force==='boolean'?force:!drawer.classList.contains('open');
+  drawer.classList.toggle('open',open);scrim.classList.toggle('show',open);
+}
+function setReaderTheme(el){
+  $$('.reader-theme-dot').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  state.readerTheme=el.dataset.rt;
+  const r=$('#reader');
+  r.style.setProperty('--reader-bg',el.dataset.bg);
+  r.style.setProperty('--reader-ink',el.dataset.ink);
+  r.style.setProperty('--reader-muted',el.dataset.muted);
+  r.style.setProperty('--reader-accent',el.dataset.accent);
+}
+function setReaderFont(el){
+  $$('[data-rfont]').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  $('#reader').style.setProperty('--reader-font', el.dataset.rfont==='sans'?'var(--font-ui)':'var(--font-serif)');
+}
+function setReaderFontSize(v){
+  $('#reader').style.setProperty('--reader-font-size',v+'px');
+  $('#fontSizeVal').textContent=v+' px';
+  $('#fontSizeRange').value=v;
+}
+function stepReaderFont(d){setReaderFontSize(Math.max(16,Math.min(28,parseInt($('#fontSizeRange').value,10)+d)));}
+function setReaderLineHeight(v){
+  $('#reader').style.setProperty('--reader-line-height',v);
+  $('#lineHeightVal').textContent=(+v).toFixed(2);
+}
+
+/* ========== 全局事件 ========== */
+window.addEventListener('resize',()=>{
+  const w=window.innerWidth;
+  let label = w<600?'紧凑 · '+w+'px':w<840?'中等 · '+w+'px':w<1200?'扩展 · '+w+'px':'桌面 · '+w+'px';
+  $('#viewportPill').textContent=label;
+});
+window.addEventListener('scroll',()=>{ if(state.view!=='shelf') return; },{passive:true});
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();focusSearch();return;}
+  if(e.key==='Escape'){
+    if($('#readerDrawer').classList.contains('open')){toggleReaderDrawer(false);return;}
+    if($('#dialog').classList.contains('show')){closeDialog();return;}
+    if(document.body.classList.contains('reader-open')){closeReader();return;}
+  }
+});
+/* 初始化 */
+renderShelf();
+renderSearchResults();
+renderSearchDetail();
+renderSub();
+renderSources();
+renderRules();
+window.dispatchEvent(new Event('resize'));
+</script>
+</body>
+</html>

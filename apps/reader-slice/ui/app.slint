@@ -1,0 +1,686 @@
+import { Button, LineEdit, ScrollView, TextEdit } from "std-widgets.slint";
+import { BookshelfPage, ShelfBookItem, GroupItem, ShelfGroupChipItem, ShelfMoveOptionItem, ShelfSwitchCandidateItem } from "pages/BookshelfPage.slint";
+import { BookGroupsPage, ManageGroupItem } from "pages/BookGroupsPage.slint";
+import { Theme } from "theme.slint";
+import { ReaderPage, ReaderChapterItem, ReaderBookmarkItem, SwitchCandidateItem } from "pages/ReaderPage.slint";
+import { ReaderCharCell } from "components/ReaderText.slint";
+import { SearchPage, SearchResultItem } from "pages/SearchPage.slint";
+import { BookDetailPage } from "pages/BookDetailPage.slint";
+import { SourcePage, SourceItem } from "pages/SourcePage.slint";
+import { ImportPage } from "pages/ImportPage.slint";
+import { SubscriptionSourcesPage, SubscriptionSourceItem } from "pages/SubscriptionSourcesPage.slint";
+import { SubscriptionArticlesPage, SubscriptionArticleItem } from "pages/SubscriptionArticlesPage.slint";
+import { SubscriptionReaderPage } from "pages/SubscriptionReaderPage.slint";
+import { HomePage, HomeRecommendItem, HomeRecentItem, HomeRecordItem } from "pages/HomePage.slint";
+import { BookmarksPage, BookmarkItem } from "pages/BookmarksPage.slint";
+import { RulePage, RuleItem } from "pages/RulePage.slint";
+import { MaintenancePage } from "pages/MaintenancePage.slint";
+import { DiscoverPage } from "pages/DiscoverPage.slint";
+import { ExploreBooksPage } from "pages/ExploreBooksPage.slint";
+import { ExploreUi, ExploreGroupItem, ExploreCategoryItem, ExploreEntryItem, ExploreBookItem } from "explore_ui.slint";
+import { ShelfUi, SearchUi, ReaderUi, SubscriptionUi, HomeUi, BookmarkUi, RuleUi, MaintenanceUi, ConfirmUi } from "page_ui.slint";
+import { AppNavigation } from "components/AppNavigation.slint";
+import { EmptyPane } from "components/EmptyPane.slint";
+import { ConfirmDialog } from "components/ConfirmDialog.slint";
+export { ExploreUi, ExploreGroupItem, ExploreCategoryItem, ExploreEntryItem, ExploreBookItem }
+export { ShelfUi, SearchUi, ReaderUi, SubscriptionUi, HomeUi, BookmarkUi, RuleUi, MaintenanceUi, ConfirmUi }
+export { ShelfBookItem, GroupItem, ShelfGroupChipItem, ShelfMoveOptionItem, ShelfSwitchCandidateItem, ManageGroupItem, ReaderChapterItem, ReaderBookmarkItem, SwitchCandidateItem, ReaderCharCell, SearchResultItem, SourceItem, SubscriptionSourceItem, SubscriptionArticleItem, HomeRecommendItem, HomeRecentItem, HomeRecordItem, BookmarkItem, RuleItem }
+export component ReaderSliceWindow inherits Window {
+    title: "星阅";
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    min-width: 720px;
+    min-height: 520px;
+    background: Theme.paper-bg;
+    // 根主题入口：只由 bindings/appearance.rs 按 AppearanceFeature 投影写入。
+    in-out property <bool> theme-dark: false;
+    in-out property <float> font-scale: 1.0;
+    changed theme-dark => { Theme.theme-dark = root.theme-dark; }
+    changed font-scale => { Theme.font-scale = root.font-scale; }
+
+    in property <int> layout-class: 0;
+    in property <int> current-route: 0;
+    in property <bool> search-detail: false;
+    in property <bool> sub-has-articles: false;
+    in property <bool> sub-has-reader: false;
+    in property <int> active-destination: 0;
+
+    property <color> reader-bg: Theme.reader-bg(ReaderUi.theme-index);
+    property <color> reader-fg: Theme.reader-fg(ReaderUi.theme-index);
+    property <color> reader-muted: Theme.reader-muted(ReaderUi.theme-index);
+    property <color> panel-bg: Theme.reader-panel(ReaderUi.theme-index);
+    property <color> panel-border: Theme.reader-border(ReaderUi.theme-index);
+
+    callback shell-back();
+    callback shell-forward();
+    callback shell-escape();
+    callback shell-save();
+    callback shell-settings();
+    callback shell-find();
+
+
+
+    forward-focus: key-scope;
+    // 根键盘作用域包住全部界面：任意子控件/空白处点击后 Esc、返回与阅读翻页键仍可达。
+    key-scope := FocusScope {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        focus-on-click: true;
+        KeyBinding { keys: @keys(Control + S); activated => { root.shell-save(); } }
+        KeyBinding { keys: @keys(Control + W); activated => { root.close(); } }
+        KeyBinding { keys: @keys(Control + Comma); activated => { root.shell-settings(); } }
+        KeyBinding { keys: @keys(Control + F); activated => { root.shell-find(); } }
+
+        // Escape 与 Alt+Left 走捕获阶段，避免焦点停留在 Button/LineEdit 时被子控件吞掉。
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.shell-escape();
+                accept
+            } else if (event.modifiers.alt && event.text == Key.LeftArrow) {
+                root.shell-back();
+                accept
+            } else if (event.modifiers.alt && event.text == Key.RightArrow) {
+                root.shell-forward();
+                accept
+            } else {
+                reject
+            }
+        }
+
+        key-pressed(event) => {
+            if (root.current-route == 1 && !ReaderUi.reader-overlay-open && event.text == Key.Space) {
+                ReaderUi.next-page();
+                accept
+            } else if (root.current-route == 1 && !ReaderUi.reader-overlay-open && event.text == Key.PageDown) {
+                ReaderUi.next-page();
+                accept
+            } else if (root.current-route == 1 && !ReaderUi.reader-overlay-open && event.text == Key.PageUp) {
+                ReaderUi.prev-page();
+                accept
+            } else if (event.text == Key.Backspace) {
+                // 仅在焦点控件未消费（非文本编辑）时触发返回。
+                root.shell-back();
+                accept
+            } else {
+                reject
+            }
+        }
+
+        // 桌面 Shell：主导航位于左侧/底部；阅读页沉浸式铺满并隐藏主导航。
+        if root.current-route != 1 : AppNavigation {
+            x: 0px;
+            y: root.layout-class == 0 ? root.height - 64px : 0px;
+            width: root.layout-class == 0 ? root.width : root.layout-class >= 3 ? 240px : 80px;
+            height: root.layout-class == 0 ? 64px : root.height;
+            layout-class: root.layout-class;
+            active-destination: root.active-destination;
+
+            navigate(index) => {
+                if (index == 0) {
+                    ShelfUi.back-to-shelf();
+                } else if (index == 1) {
+                    ExploreUi.navigate-discover();
+                } else if (index == 2) {
+                    SubscriptionUi.open-subscriptions();
+                } else if (index == 3) {
+                    HomeUi.open-home();
+                } else if (index == 4) {
+                    MaintenanceUi.open-maintenance();
+                }
+            }
+        }
+
+        // 页面承载区：Compact 底部导航让位；桌面侧栏让出左侧宽度；阅读页铺满。
+        page-host := Rectangle {
+            x: root.current-route == 1 ? 0px : root.layout-class == 0 ? 0px : root.layout-class >= 3 ? 240px : 80px;
+            y: 0px;
+            width: root.current-route == 1 ? root.width : root.width - (root.layout-class == 0 ? 0px : root.layout-class >= 3 ? 240px : 80px);
+            height: root.current-route == 1 ? root.height : root.height - (root.layout-class == 0 ? 64px : 0px);
+            background: Theme.paper-bg;
+
+                    if root.current-route == 0 : BookshelfPage {
+                        make-transfer() => { return ShelfUi.shelf-drag-transfer(); }
+                        books: ShelfUi.books;
+                        show-covers: ShelfUi.shelf-show-covers;
+                        density: ShelfUi.shelf-density;
+                        groups: ShelfUi.groups;
+                        group-chips: ShelfUi.shelf-group-chips;
+                        active-group-label: ShelfUi.active-group-label;
+                        shelf-message: ShelfUi.shelf-message;
+                        shelf-error: ShelfUi.shelf-error;
+                        query <=> ShelfUi.shelf-query;
+                        confirm-delete-index <=> ShelfUi.shelf-confirm-delete-index;
+                        layout-class: root.layout-class;
+                        focus-tick: ShelfUi.shelf-focus-tick;
+                        selection-mode: ShelfUi.shelf-selection-mode;
+                        selected-count: ShelfUi.shelf-selected-count;
+                        can-drag: ShelfUi.shelf-can-drag;
+                        move-options: ShelfUi.shelf-move-options;
+                        move-menu-open: ShelfUi.shelf-move-menu-open;
+                        info-visible: ShelfUi.shelf-info-visible;
+                        info-title: ShelfUi.shelf-info-title;
+                        info-author: ShelfUi.shelf-info-author;
+                        info-source: ShelfUi.shelf-info-source;
+                        info-chapters: ShelfUi.shelf-info-chapters;
+                        info-progress: ShelfUi.shelf-info-progress;
+                        info-added: ShelfUi.shelf-info-added;
+                        switch-open: ShelfUi.shelf-switch-open;
+                        switch-candidates: ShelfUi.shelf-switch-candidates;
+                        switch-message: ShelfUi.shelf-switch-message;
+                        switch-error: ShelfUi.shelf-switch-error;
+
+                        open-book(index) => { ShelfUi.open-book(index); }
+                        open-detail(index) => { ShelfUi.open-shelf-detail(index); }
+                        pin-book(index) => { ShelfUi.pin-book(index); }
+                        delete-shelf-book(index) => { ShelfUi.delete-shelf-book(index); }
+                        filter-shelf() => { ShelfUi.filter-shelf(); }
+                        filter-group-code(code) => { ShelfUi.filter-group-code(code); }
+                        enter-selection() => { ShelfUi.enter-shelf-selection(); }
+                        exit-selection() => { ShelfUi.exit-shelf-selection(); }
+                        toggle-select(index) => { ShelfUi.toggle-shelf-select(index); }
+                        select-all() => { ShelfUi.shelf-select-all(); }
+                        clear-selection() => { ShelfUi.shelf-clear-selection(); }
+                        open-move-menu() => { ShelfUi.open-shelf-move-menu(); }
+                        close-move-menu() => { ShelfUi.close-shelf-move-menu(); }
+                        move-selected(code) => { ShelfUi.shelf-move-selected(code); }
+                        delete-selected() => { ShelfUi.shelf-delete-selected(); }
+                        open-group-manage() => { ShelfUi.open-book-groups(); }
+                        drag-reorder(source, target) => { ShelfUi.shelf-drag-reorder(source, target); }
+                        open-shelf-info(index) => { ShelfUi.open-shelf-info(index); }
+                        close-shelf-info() => { ShelfUi.close-shelf-info(); }
+                        open-shelf-switch() => { ShelfUi.open-shelf-switch(); }
+                        close-shelf-switch() => { ShelfUi.close-shelf-switch(); }
+                        select-shelf-switch(index) => { ShelfUi.select-shelf-switch(index); }
+                        open-discover() => { ExploreUi.navigate-discover(); }
+                        open-home() => { HomeUi.open-home(); }
+                        open-search() => { SearchUi.open-search(); }
+                        open-subscriptions() => { SubscriptionUi.open-subscriptions(); }
+                        open-sources() => { SearchUi.open-sources(); }
+                        open-import() => { SearchUi.open-import(); }
+                        open-rules(kind) => { RuleUi.open-rules(kind); }
+                    }
+
+                    if root.current-route == 15 : BookGroupsPage {
+                        items: ShelfUi.book-group-items;
+                        message: ShelfUi.book-groups-message;
+                        error: ShelfUi.book-groups-error;
+                        new-name <=> ShelfUi.book-groups-new-name;
+                        renaming-id: ShelfUi.book-groups-renaming-id;
+                        rename-name <=> ShelfUi.book-groups-rename-name;
+                        layout-class: root.layout-class;
+                        back-to-shelf() => { ShelfUi.back-to-book-groups(); }
+                        create-group(name) => { ShelfUi.create-book-group(name); }
+                        start-rename(id, name) => { ShelfUi.start-rename-book-group(id, name); }
+                        save-rename(id, name) => { ShelfUi.save-rename-book-group(id, name); }
+                        cancel-rename() => { ShelfUi.cancel-rename-book-group(); }
+                        move-group(id, offset) => { ShelfUi.move-book-group(id, offset); }
+                        delete-group(id) => { ShelfUi.delete-book-group(id); }
+                        open-group(code) => { ShelfUi.open-book-group-from-manage(code); }
+                    }
+
+            // 搜索工作区：Expanded 及以上为「搜索结果 + 详情」双栏；窄屏仍按路由进入详情页。
+            if root.current-route == 2 : HorizontalLayout {
+                SearchPage {
+                    focus-tick: SearchUi.search-focus-tick;
+                    width: root.layout-class >= 2 ? Math.max(page-host.width * 0.42, 360px) : page-host.width;
+            results: SearchUi.search-results;
+            query <=> SearchUi.search-query;
+            message: SearchUi.search-message;
+            layout-class: root.layout-class;
+            close-search() => { SearchUi.close-search(); }
+            run-search() => { SearchUi.run-search(); }
+            select-result(index) => { SearchUi.select-search-result(index); }
+                }
+                if root.layout-class >= 2 : Rectangle {
+                    horizontal-stretch: 1;
+                    background: Theme.paper-bg;
+
+                    if root.search-detail : BookDetailPage {
+            back-label: SearchUi.detail-back-label;
+            title: SearchUi.detail-title;
+            subtitle: SearchUi.detail-subtitle;
+            intro: SearchUi.detail-intro;
+            chapters: SearchUi.detail-chapters;
+            message: SearchUi.detail-message;
+            failed: SearchUi.detail-failed;
+            error-text: SearchUi.detail-error-text;
+            retry-detail() => { SearchUi.retry-detail(); }
+            added: SearchUi.detail-added;
+            group <=> SearchUi.detail-group;
+            layout-class: root.layout-class;
+            close-detail() => { SearchUi.close-detail(); }
+            add-to-shelf() => { SearchUi.add-to-shelf(); }
+            update-catalog() => { SearchUi.update-catalog(); }
+            read-detail-book() => { SearchUi.read-detail-book(); }
+                    }
+                    if !root.search-detail : EmptyPane {
+                        title: "从左侧搜索结果选择一本书";
+                        description: "选中后在这里查看简介、加入书架或开始阅读；列表与搜索条件会保留。";
+                    }
+                }
+            }
+
+            if root.current-route == 3 : BookDetailPage {
+            back-label: SearchUi.detail-back-label;
+            title: SearchUi.detail-title;
+            subtitle: SearchUi.detail-subtitle;
+            intro: SearchUi.detail-intro;
+            chapters: SearchUi.detail-chapters;
+            message: SearchUi.detail-message;
+            failed: SearchUi.detail-failed;
+            error-text: SearchUi.detail-error-text;
+            retry-detail() => { SearchUi.retry-detail(); }
+            added: SearchUi.detail-added;
+            group <=> SearchUi.detail-group;
+            layout-class: root.layout-class;
+            close-detail() => { SearchUi.close-detail(); }
+            add-to-shelf() => { SearchUi.add-to-shelf(); }
+            update-catalog() => { SearchUi.update-catalog(); }
+            read-detail-book() => { SearchUi.read-detail-book(); }
+            }
+
+            if root.current-route == 13 : DiscoverPage {}
+
+            if root.current-route == 14 : ExploreBooksPage {}
+
+                    if root.current-route == 4 : SourcePage {
+                        sources: SearchUi.sources;
+                        import-json <=> SearchUi.import-json;
+                        summary: SearchUi.source-summary;
+                        error: SearchUi.source-error;
+                        show-editor <=> SearchUi.show-source-editor;
+                        edit-name <=> SearchUi.edit-name;
+                        edit-url <=> SearchUi.edit-url;
+                        edit-comment <=> SearchUi.edit-comment;
+                        edit-groups <=> SearchUi.edit-groups;
+                        edit-enabled <=> SearchUi.edit-enabled;
+                        edit-explore <=> SearchUi.edit-explore;
+                        layout-class: root.layout-class;
+                        close-sources() => { SearchUi.close-sources(); }
+                        import-sources() => { SearchUi.import-sources(); }
+                        select-source(index) => { SearchUi.select-source(index); }
+                        toggle-edit-enabled() => { SearchUi.toggle-edit-enabled(); }
+                        toggle-edit-explore() => { SearchUi.toggle-edit-explore(); }
+                        save-source() => { SearchUi.save-source(); }
+                        cancel-source-edit() => { SearchUi.cancel-source-edit(); }
+                    }
+
+                    if root.current-route == 12 : ImportPage {
+                        message: SearchUi.import-message;
+                        error: SearchUi.import-error;
+                        txt-path <=> SearchUi.import-txt-path;
+                        book-url <=> SearchUi.import-book-url;
+                        layout-class: root.layout-class;
+                        close-import() => { SearchUi.close-import(); }
+                        import-local-txt() => { SearchUi.import-local-txt(); }
+                        add-book-url() => { SearchUi.add-book-url(); }
+                    }
+
+            // 订阅工作区：Expanded 双栏（源 + 文章/阅读）；Large 及以上在阅读时三栏（源 + 文章 + 阅读）。
+            if root.current-route == 5 && root.layout-class >= 2 : HorizontalLayout {
+                SubscriptionSourcesPage {
+                    width: root.layout-class >= 4 ? 300px : root.layout-class >= 3 ? 260px : 280px;
+                    embedded: true;
+            sources: SubscriptionUi.subscription-sources;
+            message: SubscriptionUi.sub-message;
+            sub-kind-label: SubscriptionUi.sub-kind-label;
+            sub-url <=> SubscriptionUi.sub-url;
+            sub-name <=> SubscriptionUi.sub-name;
+            sub-group <=> SubscriptionUi.sub-group;
+            layout-class: root.layout-class;
+            close-subscriptions() => { SubscriptionUi.close-subscriptions(); }
+            cycle-sub-kind() => { SubscriptionUi.cycle-sub-kind(); }
+            add-subscription() => { SubscriptionUi.add-subscription(); }
+            select-source(index) => { SubscriptionUi.select-subscription-source(index); }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    background: Theme.paper-bg;
+
+                    if root.sub-has-reader && root.layout-class >= 3 : HorizontalLayout {
+                        SubscriptionArticlesPage {
+                            width: root.layout-class >= 4 ? 360px : 300px;
+                            embedded: true;
+            articles: SubscriptionUi.subscription-articles;
+            message: SubscriptionUi.sub-message;
+            active-source: SubscriptionUi.sub-active-source;
+            layout-class: root.layout-class;
+            back-to-subscriptions() => { SubscriptionUi.back-to-subscriptions(); }
+            refresh-source() => { SubscriptionUi.refresh-subscription-source(); }
+            open-article(index) => { SubscriptionUi.open-subscription-article(index); }
+                        }
+                        SubscriptionReaderPage {
+                            horizontal-stretch: 1;
+                            embedded: true;
+            title: SubscriptionUi.sub-reader-title;
+            subtitle: SubscriptionUi.sub-reader-subtitle;
+            text: SubscriptionUi.sub-reader-text;
+            status: SubscriptionUi.sub-reader-status;
+            is-media: SubscriptionUi.sub-reader-is-media;
+            step: SubscriptionUi.sub-reader-step;
+            message: SubscriptionUi.sub-message;
+            layout-class: root.layout-class;
+            close-reader() => { SubscriptionUi.close-subscription-reader(); }
+            refresh-source() => { SubscriptionUi.refresh-subscription-source(); }
+            prev() => { SubscriptionUi.sub-reader-prev(); }
+            next() => { SubscriptionUi.sub-reader-next(); }
+            save() => { SubscriptionUi.sub-reader-save(); }
+            mark-read() => { SubscriptionUi.sub-reader-mark-read(); }
+                        }
+                    }
+                    if root.sub-has-reader && root.layout-class == 2 : SubscriptionReaderPage {
+                        embedded: true;
+            title: SubscriptionUi.sub-reader-title;
+            subtitle: SubscriptionUi.sub-reader-subtitle;
+            text: SubscriptionUi.sub-reader-text;
+            status: SubscriptionUi.sub-reader-status;
+            is-media: SubscriptionUi.sub-reader-is-media;
+            step: SubscriptionUi.sub-reader-step;
+            message: SubscriptionUi.sub-message;
+            layout-class: root.layout-class;
+            close-reader() => { SubscriptionUi.close-subscription-reader(); }
+            refresh-source() => { SubscriptionUi.refresh-subscription-source(); }
+            prev() => { SubscriptionUi.sub-reader-prev(); }
+            next() => { SubscriptionUi.sub-reader-next(); }
+            save() => { SubscriptionUi.sub-reader-save(); }
+            mark-read() => { SubscriptionUi.sub-reader-mark-read(); }
+                    }
+                    if !root.sub-has-reader && root.sub-has-articles : SubscriptionArticlesPage {
+                        embedded: true;
+            articles: SubscriptionUi.subscription-articles;
+            message: SubscriptionUi.sub-message;
+            active-source: SubscriptionUi.sub-active-source;
+            layout-class: root.layout-class;
+            back-to-subscriptions() => { SubscriptionUi.back-to-subscriptions(); }
+            refresh-source() => { SubscriptionUi.refresh-subscription-source(); }
+            open-article(index) => { SubscriptionUi.open-subscription-article(index); }
+                    }
+                    if !root.sub-has-reader && !root.sub-has-articles : EmptyPane {
+                        title: "从左侧选择订阅源";
+                        description: "选中订阅源后在这里查看条目；打开条目后进入阅读。";
+                    }
+                }
+            }
+
+            // Compact/Medium 订阅主页：单栏源列表，不并排 280px 源列 + 空白面板（W1-P0-02）。
+            if root.current-route == 5 && root.layout-class < 2 : SubscriptionSourcesPage {
+                embedded: true;
+                sources: SubscriptionUi.subscription-sources;
+                message: SubscriptionUi.sub-message;
+                sub-kind-label: SubscriptionUi.sub-kind-label;
+                sub-url <=> SubscriptionUi.sub-url;
+                sub-name <=> SubscriptionUi.sub-name;
+                sub-group <=> SubscriptionUi.sub-group;
+                layout-class: root.layout-class;
+                close-subscriptions() => { SubscriptionUi.close-subscriptions(); }
+                cycle-sub-kind() => { SubscriptionUi.cycle-sub-kind(); }
+                add-subscription() => { SubscriptionUi.add-subscription(); }
+                select-source(index) => { SubscriptionUi.select-subscription-source(index); }
+            }
+
+            if root.current-route == 6 && root.layout-class < 2 : SubscriptionArticlesPage {
+            articles: SubscriptionUi.subscription-articles;
+            message: SubscriptionUi.sub-message;
+            active-source: SubscriptionUi.sub-active-source;
+            layout-class: root.layout-class;
+            back-to-subscriptions() => { SubscriptionUi.back-to-subscriptions(); }
+            refresh-source() => { SubscriptionUi.refresh-subscription-source(); }
+            open-article(index) => { SubscriptionUi.open-subscription-article(index); }
+            }
+
+            if root.current-route == 7 && root.layout-class < 2 : SubscriptionReaderPage {
+            title: SubscriptionUi.sub-reader-title;
+            subtitle: SubscriptionUi.sub-reader-subtitle;
+            text: SubscriptionUi.sub-reader-text;
+            status: SubscriptionUi.sub-reader-status;
+            is-media: SubscriptionUi.sub-reader-is-media;
+            step: SubscriptionUi.sub-reader-step;
+            message: SubscriptionUi.sub-message;
+            layout-class: root.layout-class;
+            close-reader() => { SubscriptionUi.close-subscription-reader(); }
+            refresh-source() => { SubscriptionUi.refresh-subscription-source(); }
+            prev() => { SubscriptionUi.sub-reader-prev(); }
+            next() => { SubscriptionUi.sub-reader-next(); }
+            save() => { SubscriptionUi.sub-reader-save(); }
+            mark-read() => { SubscriptionUi.sub-reader-mark-read(); }
+            }
+
+                    if root.current-route == 8 : HomePage {
+                        stats: HomeUi.home-stats;
+                        error: HomeUi.home-error;
+                        stale: HomeUi.home-stale;
+                        today: HomeUi.home-today;
+                        goal-summary: HomeUi.home-goal-summary;
+                        goal-progress: HomeUi.home-goal-progress;
+                        goal-editing: HomeUi.home-goal-editing;
+                        goal-input-minutes <=> HomeUi.home-goal-input-minutes;
+                        goal-input-words <=> HomeUi.home-goal-input-words;
+                        recommendations: HomeUi.home-recommendations;
+                        source-label: HomeUi.home-source-label;
+                        recent: HomeUi.home-recent;
+                        records: HomeUi.home-records;
+                        layout-class: root.layout-class;
+                        close-home() => { HomeUi.close-home(); }
+                        refresh-home() => { HomeUi.refresh-home(); }
+                        cycle-home-source() => { HomeUi.cycle-home-source(); }
+                        open-home-detail(index) => { HomeUi.open-home-detail(index); }
+                        open-home-book(index) => { HomeUi.open-home-book(index); }
+                        open-home-book-detail(index) => { HomeUi.open-home-book-detail(index); }
+                        open-home-goal-editor() => { HomeUi.open-home-goal-editor(); }
+                        cancel-home-goal-editor() => { HomeUi.cancel-home-goal-editor(); }
+                        save-home-goal(minutes, words) => { HomeUi.save-home-goal(minutes, words); }
+                        clear-home-goal() => { HomeUi.clear-home-goal(); }
+                        open-home-discover() => { ExploreUi.navigate-discover(); }
+                    }
+
+                    if root.current-route == 9 : BookmarksPage {
+                        items: BookmarkUi.bookmark-items;
+                        message: BookmarkUi.bookmark-message;
+                        error: BookmarkUi.bookmark-error;
+                        layout-class: root.layout-class;
+                        close-bookmarks() => { BookmarkUi.close-bookmarks(); }
+                        open-bookmark(index) => { BookmarkUi.open-bookmark(index); }
+                        remove-bookmark(index) => { BookmarkUi.remove-bookmark(index); }
+                    }
+
+                    if root.current-route == 10 : RulePage {
+                        rules: RuleUi.rule-items;
+                        kind-index: RuleUi.rule-kind;
+                        message: RuleUi.rule-message;
+                        error: RuleUi.rule-error;
+                        show-editor <=> RuleUi.show-rule-editor;
+                        rule-name <=> RuleUi.rule-name;
+                        rule-group <=> RuleUi.rule-group;
+                        rule-pattern <=> RuleUi.rule-pattern;
+                        rule-replacement <=> RuleUi.rule-replacement;
+                        is-regex <=> RuleUi.rule-is-regex;
+                        scope-title <=> RuleUi.rule-scope-title;
+                        scope-content <=> RuleUi.rule-scope-content;
+                        scope <=> RuleUi.rule-scope;
+                        exclude-scope <=> RuleUi.rule-exclude-scope;
+                        timeout <=> RuleUi.rule-timeout;
+                        chapter <=> RuleUi.rule-chapter;
+                        volume <=> RuleUi.rule-volume;
+                        example <=> RuleUi.rule-example;
+                        url <=> RuleUi.rule-url;
+                        dict-show <=> RuleUi.rule-show;
+                        enabled <=> RuleUi.rule-enabled;
+                        order <=> RuleUi.rule-order;
+                        layout-class: root.layout-class;
+                        close-rules() => { RuleUi.close-rules(); }
+                        select-rule-kind(index) => { RuleUi.select-rule-kind(index); }
+                        new-rule() => { RuleUi.new-rule(); }
+                        edit-rule(index) => { RuleUi.edit-rule(index); }
+                        delete-rule(index) => { RuleUi.delete-rule(index); }
+                        toggle-rule(index) => { RuleUi.toggle-rule(index); }
+                        save-rule() => { RuleUi.save-rule(); }
+                        cancel-rule-edit() => { RuleUi.cancel-rule-edit(); }
+                        toggle-rule-regex() => { RuleUi.toggle-rule-regex(); }
+                        toggle-rule-scope-title() => { RuleUi.toggle-rule-scope-title(); }
+                        toggle-rule-scope-content() => { RuleUi.toggle-rule-scope-content(); }
+                        toggle-rule-enabled() => { RuleUi.toggle-rule-enabled(); }
+                    }
+
+                    if root.current-route == 11 : MaintenancePage {
+                        cache-rows: MaintenanceUi.maintenance-cache-rows;
+                        cache-summary: MaintenanceUi.maintenance-cache-summary;
+                        cache-message: MaintenanceUi.maintenance-cache-message;
+                        cache-error: MaintenanceUi.maintenance-cache-error;
+                        cache-has-overview: MaintenanceUi.maintenance-cache-has-overview;
+                        cache-empty: MaintenanceUi.maintenance-cache-empty;
+                        backup-message: MaintenanceUi.maintenance-backup-message;
+                        diagnostics-message: MaintenanceUi.maintenance-diagnostics-message;
+                        latest-backup: MaintenanceUi.maintenance-latest-backup;
+                        entry-notice: MaintenanceUi.maintenance-entry-notice;
+                        error: MaintenanceUi.maintenance-error;
+                        restore-confirming <=> MaintenanceUi.maintenance-restore-confirming;
+                        appearance-theme-mode: MaintenanceUi.maintenance-appearance-theme-mode;
+                        appearance-font-scale: MaintenanceUi.maintenance-appearance-font-scale;
+                        appearance-show-covers: MaintenanceUi.maintenance-appearance-show-covers;
+                        appearance-density: MaintenanceUi.maintenance-appearance-density;
+                        appearance-error: MaintenanceUi.maintenance-appearance-error;
+                        appearance-effective-text: MaintenanceUi.maintenance-appearance-effective-text;
+                        layout-class: root.layout-class;
+                        close-maintenance() => { MaintenanceUi.close-maintenance(); }
+                        refresh-cache() => { MaintenanceUi.refresh-cache(); }
+                        request-clear-cache(kind) => { MaintenanceUi.request-clear-cache(kind); }
+                        request-clear-all-cache() => { MaintenanceUi.request-clear-all-cache(); }
+                        export-backup() => { MaintenanceUi.export-backup(); }
+                        export-diagnostics() => { MaintenanceUi.export-diagnostics(); }
+                        restore-backup() => { MaintenanceUi.restore-backup(); }
+                        cancel-restore() => { MaintenanceUi.cancel-restore(); }
+                        open-entry(index) => { MaintenanceUi.open-maintenance-entry(index); }
+                        set-appearance-theme-mode(index) => { MaintenanceUi.set-maintenance-appearance-theme-mode(index); }
+                        set-appearance-font-scale(index) => { MaintenanceUi.set-maintenance-appearance-font-scale(index); }
+                        set-appearance-show-covers(show) => { MaintenanceUi.set-maintenance-appearance-show-covers(show); }
+                        set-appearance-density(index) => { MaintenanceUi.set-maintenance-appearance-density(index); }
+                    }
+
+            // 阅读页：任何宽度均为沉浸式单栏，隐藏主导航。
+            if root.current-route == 1 : ReaderPage {
+                    chrome-visible: ReaderUi.reader-chrome-visible;
+                    toc-open: ReaderUi.reader-toc-open;
+                    settings-open: ReaderUi.reader-settings-open;
+                    more-open: ReaderUi.reader-more-open;
+                    cache-open: ReaderUi.reader-cache-open;
+                    switch-menu-open: ReaderUi.reader-switch-menu-open;
+                    book-title: ReaderUi.book-title;
+                    chapter-title: ReaderUi.chapter-title;
+                    reader-source-name: ReaderUi.reader-source-name;
+                    reader-chapter-url: ReaderUi.reader-chapter-url;
+                    reader-page: ReaderUi.reader-page;
+                    reader-page-count: ReaderUi.reader-page-count;
+                    page-text: ReaderUi.page-text;
+                    reader-progress-text: ReaderUi.reader-progress-text;
+                    error-text: ReaderUi.error-text;
+                    can-prev-page: ReaderUi.can-prev-page;
+                    can-next-page: ReaderUi.can-next-page;
+                    can-prev-chapter: ReaderUi.can-prev-chapter;
+                    can-next-chapter: ReaderUi.can-next-chapter;
+                    bookmarked-current: BookmarkUi.bookmarked-current;
+        
+                    page-font-size: ReaderUi.page-font-size;
+                    font-size-text: ReaderUi.font-size-text;
+                    line-height-text: ReaderUi.line-height-text;
+                    paragraph-spacing-text: ReaderUi.paragraph-spacing-text;
+                    indent-text: ReaderUi.indent-text;
+                    font-family-text: ReaderUi.font-family-text;
+                    theme-index: ReaderUi.theme-index;
+                    turn-mode-index: ReaderUi.turn-mode-index;
+        
+                    reader-chapters: ReaderUi.reader-chapters;
+                    reader-bookmarks: ReaderUi.reader-bookmarks;
+                    reader-chapter-count: ReaderUi.reader-chapter-count;
+                    reader-chapter-summary: ReaderUi.reader-chapter-summary;
+                    reader-bookmark-count: ReaderUi.reader-bookmark-count;
+                    reader-bookmark-summary: ReaderUi.reader-bookmark-summary;
+                    reader-bookmark-tab-label: ReaderUi.reader-bookmark-tab-label;
+        
+                    switch-candidates: ReaderUi.switch-candidates;
+                    switch-book-title: ReaderUi.switch-book-title;
+                    switch-message: ReaderUi.switch-message;
+                    switch-error: ReaderUi.switch-error;
+                    book-switch-open: ReaderUi.book-switch-open;
+                    switch-query <=> ReaderUi.switch-query;
+        
+                    reader-toast: ReaderUi.reader-toast;
+                    reader-cells: ReaderUi.reader-cells;
+                    selection-active: ReaderUi.reader-selection-active;
+                    selection-start: ReaderUi.reader-selection-start;
+                    selection-end: ReaderUi.reader-selection-end;
+                    selection-text: ReaderUi.reader-selection-text;
+                    selection-rect-x: ReaderUi.reader-selection-rect-x;
+                    selection-rect-y: ReaderUi.reader-selection-rect-y;
+                    selection-rect-w: ReaderUi.reader-selection-rect-w;
+                    selection-rect-h: ReaderUi.reader-selection-rect-h;
+                    dictionary-open: ReaderUi.reader-dictionary-open;
+                    dictionary-query: ReaderUi.dictionary-query;
+                    dictionary-status: ReaderUi.dictionary-status;
+                    dictionary-title: ReaderUi.dictionary-title;
+                    dictionary-definition: ReaderUi.dictionary-definition;
+                    dictionary-rule-name: ReaderUi.dictionary-rule-name;
+                    dictionary-source: ReaderUi.dictionary-source;
+                    dictionary-error-text: ReaderUi.dictionary-error-text;
+                    dictionary-attempted-text: ReaderUi.dictionary-attempted-text;
+                    layout-class: root.layout-class;
+        
+                    reader-back() => { ReaderUi.reader-back(); }
+                    reader-dismiss-overlay() => { ReaderUi.reader-dismiss-overlay(); }
+                    toggle-reader-chrome() => { ReaderUi.toggle-reader-chrome(); }
+                    toggle-reader-more() => { ReaderUi.toggle-reader-more(); }
+                    open-reader-settings() => { ReaderUi.open-reader-settings(); }
+                    open-reader-cache() => { ReaderUi.open-reader-cache(); }
+                    toggle-switch-menu() => { ReaderUi.toggle-switch-menu(); }
+                    prev-page() => { ReaderUi.prev-page(); }
+                    next-page() => { ReaderUi.next-page(); }
+                    prev-chapter() => { ReaderUi.prev-chapter(); }
+                    next-chapter() => { ReaderUi.next-chapter(); }
+                    save-now() => { ReaderUi.save-now(); }
+                    decrease-font-size() => { ReaderUi.decrease-font-size(); }
+                    increase-font-size() => { ReaderUi.increase-font-size(); }
+                    toggle-font-family() => { ReaderUi.toggle-font-family(); }
+                    cycle-line-height() => { ReaderUi.cycle-line-height(); }
+                    cycle-paragraph-spacing() => { ReaderUi.cycle-paragraph-spacing(); }
+                    toggle-first-line-indent() => { ReaderUi.toggle-first-line-indent(); }
+                    set-reading-theme(index) => { ReaderUi.set-reading-theme(index); }
+                    set-page-turn-mode(index) => { ReaderUi.set-page-turn-mode(index); }
+                    reset-settings() => { ReaderUi.reset-settings(); }
+                    open-reader-toc() => { ReaderUi.open-reader-toc(); }
+                    toggle-chapters-order() => { ReaderUi.toggle-chapters-order(); }
+                    open-reader-chapter(index) => { ReaderUi.open-reader-chapter(index); }
+                    open-reader-bookmark(index) => { ReaderUi.open-reader-bookmark(index); }
+                    remove-reader-bookmark(index) => { ReaderUi.remove-reader-bookmark(index); }
+                    toggle-bookmark() => { BookmarkUi.toggle-bookmark(); }
+                    refresh-current-chapter() => { ReaderUi.refresh-current-chapter(); }
+                    clear-chapter-cache() => { MaintenanceUi.clear-chapter-cache(); }
+                    reader-notice(message) => { ReaderUi.reader-notice(message); }
+                    dismiss-reader-toast() => { ReaderUi.dismiss-reader-toast(); }
+                    open-book-switch() => { ReaderUi.open-book-switch(); }
+                    close-book-switch() => { ReaderUi.close-book-switch(); }
+                    select-switch-candidate(index) => { ReaderUi.select-switch-candidate(index); }
+                    filter-switch-candidates(query) => { ReaderUi.filter-switch-candidates(query); }
+                    reader-long-press(x, y) => { ReaderUi.reader-long-press(x, y); }
+                    reader-select-extend(x, y) => { ReaderUi.reader-select-extend(x, y); }
+                    reader-clear-selection() => { ReaderUi.reader-clear-selection(); }
+                    reader-copy-done() => { ReaderUi.reader-copy-done(); }
+                    reader-lookup-selection() => { ReaderUi.reader-lookup-selection(); }
+                    dictionary-close() => { ReaderUi.reader-dictionary-close(); }
+                    dictionary-retry() => { ReaderUi.reader-dictionary-retry(); }
+                    open-sources() => { SearchUi.open-sources(); }
+            }
+        }
+
+        ConfirmDialog {
+            shown: ConfirmUi.confirm-visible;
+            title: ConfirmUi.confirm-title;
+            message: ConfirmUi.confirm-message;
+            confirm-label: ConfirmUi.confirm-label;
+            cancel-label: ConfirmUi.confirm-cancel-label;
+            danger: ConfirmUi.confirm-danger;
+            accept => { ConfirmUi.confirm-accept(); }
+            cancel => { ConfirmUi.confirm-cancel(); }
+        }
+    }
+}

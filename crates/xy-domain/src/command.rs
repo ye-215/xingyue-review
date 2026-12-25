@@ -8,14 +8,44 @@ use crate::traits::CancelToken;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Command {
-    ImportSources { request_id: u64, json: String },
-    Search { request_id: u64, source_keys: Vec<String>, keyword: String, page: u32 },
-    LoadDetail { request_id: u64, source_key: String, book_url: String },
-    LoadToc { request_id: u64, source_key: String, book_url: String },
-    LoadContent { request_id: u64, source_key: String, book_url: String, chapter_idx: usize },
-    OpenLocalBook { request_id: u64, path: String },
-    SaveProgress { request_id: u64, book_id: i64, anchor: Anchor },
-    Cancel { request_id: u64 },
+    ImportSources {
+        request_id: u64,
+        json: String,
+    },
+    Search {
+        request_id: u64,
+        source_keys: Vec<String>,
+        keyword: String,
+        page: u32,
+    },
+    LoadDetail {
+        request_id: u64,
+        source_key: String,
+        book_url: String,
+    },
+    LoadToc {
+        request_id: u64,
+        source_key: String,
+        book_url: String,
+    },
+    LoadContent {
+        request_id: u64,
+        source_key: String,
+        book_url: String,
+        chapter_idx: usize,
+    },
+    OpenLocalBook {
+        request_id: u64,
+        path: String,
+    },
+    SaveProgress {
+        request_id: u64,
+        book_id: i64,
+        anchor: Anchor,
+    },
+    Cancel {
+        request_id: u64,
+    },
 }
 
 impl Command {
@@ -50,16 +80,53 @@ pub struct SearchItem {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
-    SourcesImported { request_id: u64, added: usize, updated: usize, failed: usize },
-    SearchProgress { request_id: u64, source_key: String, done: usize, total: usize, status: String },
-    SearchDone { request_id: u64, items: Vec<SearchItem> },
-    DetailLoaded { request_id: u64, book: Book },
-    TocLoaded { request_id: u64, chapters: Vec<Chapter> },
-    ContentLoaded { request_id: u64, text: String, cached: bool },
-    LocalBookOpened { request_id: u64, book_id: i64, chapters: usize },
-    ProgressSaved { request_id: u64, book_id: i64 },
-    Cancelled { request_id: u64 },
-    Error { request_id: u64, phase: Option<SourcePhase>, error: XyError },
+    SourcesImported {
+        request_id: u64,
+        added: usize,
+        updated: usize,
+        failed: usize,
+    },
+    SearchProgress {
+        request_id: u64,
+        source_key: String,
+        done: usize,
+        total: usize,
+        status: String,
+    },
+    SearchDone {
+        request_id: u64,
+        items: Vec<SearchItem>,
+    },
+    DetailLoaded {
+        request_id: u64,
+        book: Book,
+    },
+    TocLoaded {
+        request_id: u64,
+        chapters: Vec<Chapter>,
+    },
+    ContentLoaded {
+        request_id: u64,
+        text: String,
+        cached: bool,
+    },
+    LocalBookOpened {
+        request_id: u64,
+        book_id: i64,
+        chapters: usize,
+    },
+    ProgressSaved {
+        request_id: u64,
+        book_id: i64,
+    },
+    Cancelled {
+        request_id: u64,
+    },
+    Error {
+        request_id: u64,
+        phase: Option<SourcePhase>,
+        error: XyError,
+    },
 }
 
 impl Event {

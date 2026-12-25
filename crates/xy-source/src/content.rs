@@ -22,7 +22,10 @@ fn re_br() -> &'static Regex {
 }
 fn re_block() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
-    R.get_or_init(|| Regex::new(r"(?i)<\s*/?\s*(?:p|div|li|ul|ol|h[1-6]|tr|section|article|blockquote)\b[^>]*>").unwrap())
+    R.get_or_init(|| {
+        Regex::new(r"(?i)<\s*/?\s*(?:p|div|li|ul|ol|h[1-6]|tr|section|article|blockquote)\b[^>]*>")
+            .unwrap()
+    })
 }
 fn re_tag() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
@@ -52,11 +55,16 @@ pub fn decode_entities(input: &str) -> String {
                         "quot" => Some("\"".into()),
                         "apos" => Some("'".into()),
                         _ if ent.starts_with("#x") || ent.starts_with("#X") => {
-                            u32::from_str_radix(&ent[2..], 16).ok().and_then(char::from_u32).map(|c| c.to_string())
+                            u32::from_str_radix(&ent[2..], 16)
+                                .ok()
+                                .and_then(char::from_u32)
+                                .map(|c| c.to_string())
                         }
-                        _ if ent.starts_with('#') => {
-                            ent[1..].parse::<u32>().ok().and_then(char::from_u32).map(|c| c.to_string())
-                        }
+                        _ if ent.starts_with('#') => ent[1..]
+                            .parse::<u32>()
+                            .ok()
+                            .and_then(char::from_u32)
+                            .map(|c| c.to_string()),
                         _ => None,
                     };
                     if let Some(d) = decoded {

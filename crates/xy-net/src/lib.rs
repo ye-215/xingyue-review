@@ -8,7 +8,9 @@ use encoding_rs::{Encoding, GB18030};
 use xy_domain::{CancelToken, XyError};
 
 mod feed;
-pub use feed::{build_opml, html_to_text, parse_feed, parse_opml, OpmlOutline, ParsedArticle, ParsedFeed};
+pub use feed::{
+    build_opml, html_to_text, parse_feed, parse_opml, OpmlOutline, ParsedArticle, ParsedFeed,
+};
 
 pub const DEFAULT_UA: &str = "Mozilla/5.0 (Linux; Android 12; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 pub const DEFAULT_MAX_BYTES: usize = 4 * 1024 * 1024;
@@ -43,7 +45,11 @@ impl HttpRequest {
     }
 
     pub fn post(url: impl Into<String>, body: impl Into<Vec<u8>>) -> Self {
-        Self { method: "POST".into(), body: Some(body.into()), ..Self::get(url) }
+        Self {
+            method: "POST".into(),
+            body: Some(body.into()),
+            ..Self::get(url)
+        }
     }
 
     pub fn header(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
@@ -114,31 +120,54 @@ impl HttpClient {
         if permissive {
             b = b.danger_accept_invalid_certs(true);
         }
-        let client = b.build().map_err(|e| XyError::platform(format!("http client init: {e}")))?;
+        let client = b
+            .build()
+            .map_err(|e| XyError::platform(format!("http client init: {e}")))?;
         Ok(Self { client })
     }
 
     pub fn fetch(&self, req: &HttpRequest) -> Result<HttpResponse, XyError> {
         let mut last_err: Option<XyError> = None;
         for attempt in 0..req.max_attempts {
-            if req.cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) {
+            if req
+                .cancel
+                .as_ref()
+                .map(|c| c.is_cancelled())
+                .unwrap_or(false)
+            {
                 return Err(XyError::Cancelled);
             }
             match self.fetch_once(req) {
                 Ok(resp) => {
                     // 503 为常见上游瞬断，重试；其它状态码直接交给上层判定（与 S2 语义一致）
                     if resp.status == 503 && attempt + 1 < req.max_attempts {
-                        last_err = Some(XyError::network(&req.url, Some(503), "http_status_503", true));
+                        last_err = Some(XyError::network(
+                            &req.url,
+                            Some(503),
+                            "http_status_503",
+                            true,
+                        ));
                         std::thread::sleep(Duration::from_millis(400));
                         continue;
                     }
                     return Ok(resp);
                 }
                 Err(e) => {
-                    if req.cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) {
+                    if req
+                        .cancel
+                        .as_ref()
+                        .map(|c| c.is_cancelled())
+                        .unwrap_or(false)
+                    {
                         return Err(XyError::Cancelled);
                     }
-                    let retryable = matches!(e, XyError::Network { retryable: true, .. });
+                    let retryable = matches!(
+                        e,
+                        XyError::Network {
+                            retryable: true,
+                            ..
+                        }
+                    );
                     last_err = Some(e);
                     if !retryable || attempt + 1 >= req.max_attempts {
                         break;
@@ -147,13 +176,17 @@ impl HttpClient {
                 }
             }
         }
-        Err(last_err.unwrap_or_else(|| XyError::network(&req.url, None, "unknown http error", true)))
+        Err(last_err
+            .unwrap_or_else(|| XyError::network(&req.url, None, "unknown http error", true)))
     }
 
     fn fetch_once(&self, req: &HttpRequest) -> Result<HttpResponse, XyError> {
         let method = reqwest::Method::from_bytes(req.method.as_bytes())
             .map_err(|e| XyError::platform(format!("bad method: {e}")))?;
-        let mut rb = self.client.request(method, &req.url).timeout(Duration::from_secs(req.timeout_secs.max(1)));
+        let mut rb = self
+            .client
+            .request(method, &req.url)
+            .timeout(Duration::from_secs(req.timeout_secs.max(1)));
         let mut has_ua = false;
         let mut has_accept = false;
         for (k, v) in &req.headers {
@@ -173,23 +206,43 @@ impl HttpClient {
         }
         let resp = rb.send().map_err(|e| {
             let retryable = e.is_timeout() || e.is_connect() || e.is_request();
-            XyError::network(&req.url, e.status().map(|s| s.as_u16()), e.without_url().to_string(), retryable)
+            XyError::network(
+                &req.url,
+                e.status().map(|s| s.as_u16()),
+                e.without_url().to_string(),
+                retryable,
+            )
         })?;
         let status = resp.status().as_u16();
         let final_url = resp.url().to_string();
-        let content_type = resp.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+        let content_type = resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
         let headers: Vec<(String, String)> = resp
             .headers()
             .iter()
-            .filter_map(|(k, v)| v.to_str().ok().map(|s| (k.as_str().to_string(), s.to_string())))
+            .filter_map(|(k, v)| {
+                v.to_str()
+                    .ok()
+                    .map(|s| (k.as_str().to_string(), s.to_string()))
+            })
             .collect();
         let mut buf = Vec::new();
         resp.take(req.max_bytes.max(1) as u64)
             .read_to_end(&mut buf)
-            .map_err(|e| XyError::network(&req.url, Some(status), format!("read_error: {e}"), false))?;
+            .map_err(|e| {
+                XyError::network(&req.url, Some(status), format!("read_error: {e}"), false)
+            })?;
         let header_cs = charset_from_content_type(&content_type);
         let meta_cs = charset_from_meta(&buf);
-        let (text, charset) = decode_bytes(&buf, header_cs.as_deref().or(meta_cs.as_deref()), req.charset_hint.as_deref());
+        let (text, charset) = decode_bytes(
+            &buf,
+            header_cs.as_deref().or(meta_cs.as_deref()),
+            req.charset_hint.as_deref(),
+        );
         Ok(HttpResponse {
             status,
             final_url,
@@ -207,7 +260,12 @@ fn charset_from_content_type(ct: &str) -> Option<String> {
     let idx = low.find("charset=")?;
     let rest = &ct[idx + 8..];
     let end = rest.find(|c| c == ';' || c == ' ').unwrap_or(rest.len());
-    Some(rest[..end].trim_matches(|c| c == '"' || c == '\'').to_string()).filter(|s| !s.is_empty())
+    Some(
+        rest[..end]
+            .trim_matches(|c| c == '"' || c == '\'')
+            .to_string(),
+    )
+    .filter(|s| !s.is_empty())
 }
 
 fn charset_from_meta(bytes: &[u8]) -> Option<String> {
@@ -220,7 +278,11 @@ fn charset_from_meta(bytes: &[u8]) -> Option<String> {
     if end == 0 {
         None
     } else {
-        Some(rest[..end].trim_matches(|c| c == '"' || c == '\'').to_string())
+        Some(
+            rest[..end]
+                .trim_matches(|c| c == '"' || c == '\'')
+                .to_string(),
+        )
     }
 }
 
@@ -237,7 +299,9 @@ fn encoding_for(label: &str) -> Option<&'static Encoding> {
 
 /// 解码顺序：显式声明（响应头 > meta > 请求 hint）；否则合法 UTF-8；再否则回退 GB18030（中文站点常见）。
 pub fn decode_bytes(bytes: &[u8], declared: Option<&str>, hint: Option<&str>) -> (String, String) {
-    let declared_label = declared.map(|s| s.to_string()).or_else(|| hint.map(|s| s.to_string()));
+    let declared_label = declared
+        .map(|s| s.to_string())
+        .or_else(|| hint.map(|s| s.to_string()));
     if let Some(ref lab) = declared_label {
         if let Some(enc) = encoding_for(lab) {
             let (cow, _, _) = enc.decode(bytes);
