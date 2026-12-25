@@ -1,6 +1,6 @@
 # E1 引擎基准基线（旧引擎 `xy-rule`，`e1-legacy`）
 
-> 日期：2026-12-25｜归属：`XY-PLAN-014` E1（`XY-SPEC-005 v0.2 §6`）；机器可读：`docs/test/evidence/e1/engine_bench_baseline_e1-legacy.json`
+> 日期：2026-12-25｜归属：`XY-PLAN-014` E1（`XY-SPEC-005 v0.2 §6`）；机器可读：`docs/test/evidence/engine-slice/e1/engine_bench_baseline_e1-legacy.json`
 
 ## 环境与命令
 

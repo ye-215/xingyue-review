@@ -49,3 +49,4 @@
 | 日期 | 说明 |
 |---|---|
 | 2026-12-25 | v1.0 初版并接受（E1 文档闸门，冲3）：锁定 D3 线程/Context/Runtime 模型，关闭 `XY-ARCH-010 §10` JS 选型未决 |
+| 2026-12-25 | E1 S-2 实测回填：`Runtime::new()` 9.7µs、`Context::full()` 91.8µs、每 job 新 Context 108µs vs 持久 Context 13.3µs（85% 为 Context 创建）；隔离探针：新 Context 无 `globalThis` 泄漏、持久 Context 泄漏（true）；4 线程吞吐 17.2k jobs/s（6 线程无增益）；ajax 模拟 8×20ms：1 线程 161ms vs 4 线程 40.5ms。结论：**维持 D3（每 job 新 Context）与默认 4 线程**；数据见 `docs/plan/spike-reports/S-2.md` |

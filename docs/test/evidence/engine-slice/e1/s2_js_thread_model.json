@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-25",
+  "env": {
+    "os": "Linux 6.6.95.bck.4-rc6-amd64 x86_64",
+    "rustc": "1.100.1"
+  },
+  "source": "spikes/s6-rquickjs013/examples/s2_ctx_bench.rs",
+  "note": "Context/Runtime 成本与线程吞吐为单机微基准；java.ajax 为 20ms host 阻塞模拟；不含真实站点请求",
+  "data": {
+    "spike": "S-2",
+    "rquickjs": "0.13.0",
+    "runtime_new_mean_us": 9.7,
+    "context_full_mean_us": 91.8,
+    "job_new_context_mean_us": 108.0,
+    "job_persistent_context_mean_us": 13.3,
+    "context_share_of_new_job_pct": 85.0,
+    "persistent_vs_new_ratio": 0.12,
+    "isolation_global_leak_new_context": false,
+    "isolation_global_leak_persistent_context": true,
+    "job_js": "for(0..200) sum; single eval",
+    "threads_scaling": {
+      "1": {
+        "wall_ms": 45.4,
+        "jobs_per_s": 8809
+      },
+      "4": {
+        "wall_ms": 93.0,
+        "jobs_per_s": 17200
+      },
+      "6": {
+        "wall_ms": 139.7,
+        "jobs_per_s": 17183
+      }
+    },
+    "ajax_sim_8jobs_20ms": {
+      "1_thread_ms": 161.3,
+      "4_threads_ms": 40.5,
+      "6_threads_ms": 40.4
+    }
+  }
+}

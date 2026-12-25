@@ -49,4 +49,4 @@ compat-scan --dump-api-list > api-list.json      # 导出内置 API 清单（XY-
 | `tools/engine-bench/` | criterion 基准骨架（独立包，不占 workspace.members）：旧 `xy-rule` 基线 `e1-legacy`，E2 起加 `xy-reader-rule` 对照 | `cargo bench --manifest-path tools/engine-bench/Cargo.toml -- --save-baseline e1-legacy` |
 
 - CI 入口骨架：`.github/workflows/ci.yml`（含 fmt/test/ui_gate/engine_gate/fixture/bench 冒烟；暂无远端，首次启用后以实跑结果回填）。
-- 基线证据：`docs/test/evidence/e1/engine_bench_baseline_20261225.md`、`engine_bench_baseline_e1-legacy.json`。
+- 基线证据：`docs/test/evidence/engine-slice/e1/engine_bench_baseline_20261225.md`、`engine_bench_baseline_e1-legacy.json`。
