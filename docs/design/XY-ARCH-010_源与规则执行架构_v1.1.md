@@ -7,8 +7,8 @@
 | 日期 | 2026-12-25 |
 | 状态 | 现行目标架构；新基线按切片接入，未接部分标 🟡/⬜ |
 | 适用范围 | 新基线 `xy-reader-*` 的源、发现、搜索、详情、目录、正文、替换/目录/词典规则、订阅抓取；旧 `xy-source/xy-rule/xy-js/xy-net` 作为迁移来源 |
-| 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-007 v1.3`、`XY-ARCH-009 v1.0`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ARCH-005 v1.2`、`XY-ARCH-004 v1.0` |
-| 同步依据 | `XY-COMPAT-001 v0.5（补充 1）`、`XY-SPEC-003 v1.5`、`XY-SPEC-005 v0.2（校订 1）`、`XY-SPEC-007 v2.1`、`XY-ADR-0008`（加注）、`XY-PLAN-006 v1.1`、`XY-PLAN-008 v1.0`、`XY-PLAN-013 v1.0（补充 3）`、`XY-PLAN-014 v1.0（补充 1）` |
+| 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ADR-0015`、`XY-ARCH-005 v1.2`、`XY-ARCH-004 v1.0` |
+| 同步依据 | `XY-COMPAT-001 v0.5（补充 1）`、`XY-SPEC-003 v1.5`、`XY-SPEC-005 v0.2（校订 1）`、`XY-SPEC-007 v2.1`、`XY-ADR-0008`（加注）、`XY-PLAN-006 v1.1`、`XY-PLAN-008 v1.0`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）` |
 
 ---
 
@@ -172,7 +172,7 @@ LoadChapter(book_id, chapter_ref)
 ### 4.2 Legado 兼容层与 XY-IR
 
 - 外部保留 Legado 书源 JSON/JS 方言兼容（`XY-COMPAT-001 v0.5（补充 1）`）；
-- 内部规则规范化以 `XY-ADR-0008`（实施时点经 `XY-ADR-0012` 修订）/ `XY-SPEC-005 v0.2（校订 1）` / `XY-PLAN-013 §5.1` 为准：**1.0 前在 `XY-PLAN-014` E2 新写 `xy-reader-rule`（IR + 执行器），E3–E5 接入 Host 并经 `EngineBackend { Legacy, Native }` 灰度切换；1.0 后 M5 收口**；旧 `xy-rule` 1.0 前保留为回退与词典现状实现，不得把未实施项写成已落地；
+- 内部规则规范化以 `XY-ADR-0008`（实施时点经 `XY-ADR-0012` 修订）/ `XY-SPEC-005 v0.2（校订 1）` / `XY-PLAN-013 §5.1` 为准：**1.0 内在 `XY-PLAN-014` E2 新写 `xy-reader-rule`（IR + 执行器），E3–E5 接入 Host 并经 `EngineBackend { Legacy, Native }` 灰度切换；E6-M5 收口（G0-A Go 后，M5-5 删除旧 `xy-rule`/`source_bridge`，`XY-ADR-0015`）**；旧 `xy-rule` 在 G0-A 前保留为回退与词典现状实现，不得把未实施项写成已落地；
 - **MD3 开发文档对照**：`Legado-with-MD3` 开发文档仅作为规则语义与差异发现参考，不自动扩大 1.0 范围；1.0 边界以 `XY-COMPAT-001 v0.5（补充 1）§12.6` 与 `XY-SPEC-005 §4.1` 为准（`@@` 为模板标志、`%%` 为交替取值、XPath/正则按声明范围、URL options `retry/proxy/type` 显式映射或 `Unsupported`，WebView/登录/Rhino 全量互操作/扩展字段不做）；差异按四分类归因，未说明差异不得进入 S-3 通过结论；
 - 兼容层职责：Legado 字段/DTO 映射、模板/函数语义、JS 宿主桥接、编码与解析差异；Core 只看到归一化规则与结果；
 - 同一规则在跨平台引擎实现上跑同一套契约测试/语料；能力缺失在 `XY-ARCH-009` 显式标记，不静默降级。
@@ -289,8 +289,8 @@ JS 规则/脚本是不可信输入，必须按沙箱边界执行：
 
 1. **文档/夹具/门禁（E1）**：关闭 `XY-PLAN-013 §12.2` 冲突，固化 200 源夹具、criterion 基准与 `tools/engine_gate.py`；
 2. **新内核五 crate**：`xy-reader-model`（E2 前拆出）+ `xy-reader-rule`（E2）+ `xy-reader-js`（E3，`XY-ADR-0013`）+ `xy-reader-net`（E4）+ `xy-reader-source`（E5）；
-3. **Host 切换（E5）**：`EngineBackend { Legacy, Native }` 灰度切到 `Native`，旧四件与 `source_bridge` 保留作回退与词典/订阅，1.0 后 M5 删除；
-4. **1.0 后（M5）**：`xy-reader-store/text/local/render` 迁移、`platform/browser` 与 `lifecycle.rs`、`xy-reader-app` 合并、`apps/*` 改名、`apps/xy-doctor`；
+3. **Host 切换（E5，已完成）**：`EngineBackend { Legacy, Native }` 灰度切到 `Native`，旧四件与 `source_bridge` 在 G0-A 前保留作回退与词典/订阅；G0-A No-Go 时停止 M5、以 `Legacy` 发布 1.0；
+4. **1.0 内结构收口（E6-M5，G0-A Go 后；`XY-ADR-0015`、`XY-PLAN-014（补充 2）`）**：M5-0 文档/基线冻结 → M5-1 真实外网 R-1 + Native-only 基线 + G0-A → M5-2 `xy-reader-app` 合并 → M5-3 `xy-reader-store` → M5-4 `text/local/render` 合并 → M5-5 词典/订阅迁移并删除旧四件/`source_bridge`/运行时 `Legacy` → M5-6 `apps/reader-desktop` 改名/`apps/xy-doctor`/门禁扩写 → M5-7 R-1～R-7 全量复跑 + G0-B；随后 E6 最终发布门；
 5. **持续回归**：每次引擎/规则修改跑兼容扫描、200 源差分与失败注入；按 `XY-ARCH-009` 逐项更新平台能力状态（Android/Windows 未实测保持 🟡/⬜）。
 
 ---
@@ -298,7 +298,7 @@ JS 规则/脚本是不可信输入，必须按沙箱边界执行：
 ## 10. 未决问题
 
 - ~~Android 新基线壳的 JS 引擎选型（rquickjs 复用/其他）需平台 ADR~~ **已由 `XY-ADR-0013` 关闭**：1.0 统一 `rquickjs 0.13`（S-1 验证），Android 不引入第二 JS 引擎；壳立项另见 `XY-PLAN-010`；
-- ~~旧 `xy-*` 是长期保留为内部 crate 还是合并进 `xy-reader-platform`~~ **已由 `XY-ADR-0012` 关闭**：1.0 前保留为 `EngineBackend::Legacy` 回退与词典/订阅现状实现，1.0 后 M5 按 `XY-PLAN-013 §10.1` 删除/收拢；
+- ~~旧 `xy-*` 是长期保留为内部 crate 还是合并进 `xy-reader-platform`~~ **已由 `XY-ADR-0012` 关闭并经 `XY-ADR-0015` 修订时点**：G0-A 前保留为 `EngineBackend::Legacy` 回退与词典/订阅现状实现；G0-A Go 后在 E6-M5-5 按 `XY-PLAN-013 §10.1`/`XY-PLAN-014（补充 2）` 删除/收拢，1.0 不保留运行时 `Legacy`；G0-A No-Go 则停止 M5 并按原路径以 `Legacy` 发布 1.0；
 - 源健康冷却是否持久化、是否需要用户可见的源状态页，留待对应切片；
 - XY-IR 全量替换 Legado 方言的时机由 `XY-ADR-0008` 后续决策，不在当前切片内。
 

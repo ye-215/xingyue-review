@@ -7,8 +7,10 @@
 | 日期 | 2026-12-25 |
 | 状态 | 现行工程规范；2026-12-25 已落地切片级 `tools/ui_gate.py`（R2-06）与引擎切片门禁 `tools/engine_gate.py`（E1，`XY-PLAN-014`），其余按本文分阶段实施 |
 | 适用范围 | 根 workspace `crates/*`、独立 workspace `apps/reader-slice`、后续 `apps/<platform>` |
-| 上位依据 | `XY-ARCH-003 v1.1` §5/§12、`XY-ARCH-004 v1.0` §6/§12、`XY-ARCH-007 v1.3`、`XY-ARCH-008 v1.0`、`XY-ARCH-009 v1.0`、`XY-ENG-001 v1.1`、`XY-ADR-0012`、`XY-ADR-0013` |
-| 配套文档 | `XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-SPEC-003 v1.5`、`XY-PLAN-013 v1.0（补充 2）`、`XY-PLAN-014 v1.0` |
+| 上位依据 | `XY-ARCH-003 v1.1` §5/§12、`XY-ARCH-004 v1.0` §6/§12、`XY-ARCH-007 v1.3`、`XY-ARCH-008 v1.0`、`XY-ARCH-009 v1.0`、`XY-ENG-001 v1.1`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ADR-0015` |
+| 配套文档 | `XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-SPEC-003 v1.5`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-ARCH-007 v2.0` |
+
+> **M5 口径注记（2026-12-25，`XY-ADR-0015`、`XY-PLAN-014（补充 2）`）**：本文正文的依赖矩阵与 allowlist 是 E1–E5 的门禁基线（10 个 `xy-reader-*` 过渡 + 23 members）；1.0 已纳入完整 M0–M5，E6-M5 的 M5-6 将按 `XY-PLAN-014 §6.2`/`XY-ARCH-007 v2.0 §2.8` 扩写为 **11 个目标 `xy-reader-*` + `apps/reader-desktop`/`apps/xy-doctor`** 检查（`xy-reader-app` 内部依赖仅 `xy-reader-model`；旧 `xy-*` 边在 M5-5 后为 0；平台外无 `cfg(target_os)`；迁移旧文件按长度棘轮）。M5-6 前现有门禁不降低，M5-5 后旧边必须清零，不得以本文旧矩阵为保留 `Legacy` 的依据。
 
 ---
 

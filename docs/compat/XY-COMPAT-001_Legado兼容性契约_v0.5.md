@@ -429,7 +429,7 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 
 ### 11.5 后续
 
-- XY-IR 实施时点已确定：2026-12-25 用户确认启动 `XY-PLAN-014`（`XY-ADR-0012` 修订 `XY-ADR-0008` 时点）；1.0 前 E2 落 `xy-reader-rule`（`XY-SPEC-005 v0.2`），1.0 后 M5 收口。落地后以本契约为差分基线；R-02 XPath 与 `js_template_expr` 列入后续规则测试项。
+- XY-IR 实施时点已确定：2026-12-25 用户确认启动 `XY-PLAN-014`（`XY-ADR-0012` 修订 `XY-ADR-0008` 时点）；1.0 内 E2 落 `xy-reader-rule`（`XY-SPEC-005 v0.2`），G0-A 后由 `E6-M5` 收口（M5-5 删除旧引擎/`source_bridge`；`XY-ADR-0015`）。落地后以本契约为差分基线；R-02 XPath 与 `js_template_expr` 列入后续规则测试项。
 - T3 原版 Legado 对照（2026-12-29 前）保留为 Phase 1 兼容性验证行动项。
 
 ---

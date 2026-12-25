@@ -647,7 +647,7 @@ pub enum XyError {
 ## 7. 冻结范围与待定
 
 - **冻结（1a-1，Android 优先）**：`XyError`、`JsEvaluator`、`PlatformBridge`（不含 WebView）、`ReaderSurface`、`Command/Event` 最小集、线程与取消规则；核心 crate 以 `aarch64-linux-android` 为第一构建目标（Linux 主机仅测试/CLI）。
-- **待定**：`xy-rule` 内部结构（实施时点由 `XY-ADR-0012` 修订为 `XY-PLAN-013/014`：1.0 前 E2 新写 `xy-reader-rule`，1.0 后 M5 收口，旧 `crates/xy-rule` 仅保留为 `EngineBackend::Legacy` 回退）；EPUB 解析实现（T15 已冻结 `LocalParser`/`LocalDocument` 接口，占位返回 `Unsupported`，实现排期后续任务）；`TtsEngine` 字段细节（Phase 2 前评审）；GPU `ReaderSurface` 纹理句柄（Phase 3）；`xy-render` 真实图片解码与裁剪、字形/图集缓存上限（T17 复用 vello `Resources`，尚未做独立 8–16MB LRU）与多字体回退（随 `xy-text` 字体回退链推进）；`xy-reader` 在线章节源适配器（`ChapterSource` 已留口，后续接 `xy-source::ContentCache`）、跨章预取与跨端同步（Phase 3）；T19 Android 壳的 SAF 文件选择器、在线书详情/目录/正文落库、应用图标定稿、字体子集化、排版/渲染线程池、T20 构建脚本/NOTICE/`XY-RUNBOOK-001`。
+- **待定**：`xy-rule` 内部结构（实施时点由 `XY-ADR-0012` 修订为 `XY-PLAN-013/014`：1.0 内 E2 新写 `xy-reader-rule`，G0-A 后由 `E6-M5` 收口（M5-5 删除旧 `xy-rule`/`source_bridge`；`XY-ADR-0015`），G0-A 前旧 `crates/xy-rule` 仅保留为 `EngineBackend::Legacy` 回退）；EPUB 解析实现（T15 已冻结 `LocalParser`/`LocalDocument` 接口，占位返回 `Unsupported`，实现排期后续任务）；`TtsEngine` 字段细节（Phase 2 前评审）；GPU `ReaderSurface` 纹理句柄（Phase 3）；`xy-render` 真实图片解码与裁剪、字形/图集缓存上限（T17 复用 vello `Resources`，尚未做独立 8–16MB LRU）与多字体回退（随 `xy-text` 字体回退链推进）；`xy-reader` 在线章节源适配器（`ChapterSource` 已留口，后续接 `xy-source::ContentCache`）、跨章预取与跨端同步（Phase 3）；T19 Android 壳的 SAF 文件选择器、在线书详情/目录/正文落库、应用图标定稿、字体子集化、排版/渲染线程池、T20 构建脚本/NOTICE/`XY-RUNBOOK-001`。
 
 ## 8. 修订记录
 

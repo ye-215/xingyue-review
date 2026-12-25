@@ -332,12 +332,12 @@ ShelfRoute
 - 禁止无 owner 的通用模块：`core:common`、`core:utils`、`shared:base`；
 - 模块或包迁移后旧路径不得保留空壳转发，除非有明确兼容期限与删除条件。
 
-### 5.5 引擎 crate 命名（1.0 前白名单，`XY-ADR-0012` / `XY-ARCH-007 v1.3 §2.7`）
+### 5.5 引擎 crate 命名（1.0 目标白名单，`XY-ADR-0015` / `XY-ARCH-007 v2.0 §2.8`）
 
 - 引擎 crate 统一用 `xy-reader-<capability>`（小写连字符）：`xy-reader-model`、`xy-reader-rule`、`xy-reader-js`、`xy-reader-net`、`xy-reader-source`；
-- crate 内模块用 `snake_case`，目录按 `XY-ARCH-007 v1.3 §2.7`（`ir/`、`exec/`、`host/`、`pipeline/` 等）；
+- crate 内模块用 `snake_case`，目录按 `XY-ARCH-007 v2.0` §2.7（E1–E5 已落位）与 §2.8（目标 11 crate）；
 - 一个文件一个主要变化原因，新文件 ≤400 行；禁止 `utils.rs`/`helpers.rs`/`common.rs`/`misc.rs`；
-- 1.0 前只允许上述 5 个新 crate；其余 `xy-reader-store/text/local/render` 与 `xy-reader-app` 命名留 1.0 后 M5 按 `XY-PLAN-013 §4.2` 启用。
+- E1–E5 只允许新增上述 5 个 crate；E6-M5（G0-A Go 后）按 `XY-ARCH-007 v2.0 §2.8` 与 `XY-PLAN-014（补充 2）` 落位 `xy-reader-store/text/local/render/app`（新增 4 个 crate 并合并 `core/feature/host`），旧四件与 `source_bridge` 在 M5-5 删除；1.0 目标白名单为 11 个 `xy-reader-*` + `apps/reader-desktop`/`apps/xy-doctor`，不再保留运行时 `Legacy`。
 
 ### 5.3 资源命名
 

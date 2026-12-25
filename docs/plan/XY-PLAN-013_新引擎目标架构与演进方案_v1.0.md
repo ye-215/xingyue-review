@@ -2,13 +2,13 @@
 
 | 项目 | 内容 |
 |---|---|
-| 编号 / 版本 | XY-PLAN-013 v1.0（2026-12-25 补充 3：按 Legado-with-MD3 开发文档校订规则语法与 1.0 兼容边界，衔接 `XY-PLAN-014`） |
+| 编号 / 版本 | XY-PLAN-013 v1.0（2026-12-25 **补充 4：按 `XY-ADR-0015` 将 M5 前置到 1.0 内**，1.0 目标改为完整 M0–M5，新增 E6-M5 与 G0-A/G0-B 双门；替代补充 2 中“M5 后置/1.0 只做 M0–M4 子集”的时点口径） |
 | 日期 | 2026-12-25 |
-| 状态 | **已立项（2026-12-25，`XY-ADR-0012`）· 设计冻结 · 按 `XY-PLAN-014` 实施中（E0–E5 已完成，待用户确认进入 E6）**：架构方向、命名空间、迁移顺序以本文为准；1.0 前只执行 M0–M4 子集（E1–E5），M5 后置；§9 Spike 的 E1 必做项（S-1/S-2）、E2 项（S-3/S-4）与 E4 项 S-5a 已完成并回填，其余项按 `XY-PLAN-014` 时点；不占 VS 编号 |
+| 状态 | **已立项（2026-12-25，`XY-ADR-0012`）· 设计冻结 · 按 `XY-PLAN-014 v1.0（补充 2）` 实施**：E0–E5 已完成（HEAD `37fb6cc`）；2026-12-25 用户确认将本文 M5 前置到 1.0 内（`XY-ADR-0015`），**1.0 交付完整 M0–M5（11 个 `xy-reader-*` crate + `apps/reader-desktop` + `apps/xy-doctor`，取消运行时 `Legacy` 回退）**，当前待进入 E6-M5（先 M5-0/G0-A）；§9 Spike 的 S-1/S-2/S-3/S-4/S-5a/S-7 子集已完成并回填，S-5b/S-6 后置 1.0 后；不占 VS 编号 |
 | 性质 | 目标架构建议稿。按用户明确指示"暂时不要管原来的约束"，在放开现行五 crate、`XY-ARCH-007`、`XY-ENG-002` 约束后重新设计的引擎目标蓝图，作为后续正式立项与规范修订的依据 |
 | 记录依据 | 用户 2026-12-25 指示"就按这个记入文档"；此前四轮架构审查 + 一轮同类项目对比检查的收敛结论；参考项目源码核对（`legado-with-MD3`、`legado-rust-engine 0.1.0`、`TRNovel`、`LNReader`、`AnyReader`、`Reader-Rust`、`So Novel`） |
 | 事实口径 | 兼容语料 `corpus/private/unique.json`（4458 条去重书源）与 `docs/compat/corpus/20261222-200/scan.json`，2026-12-25 复核；语料统计为静态初筛，最终以 S2 执行结果为准（`scan.md` 口径声明） |
-| 与现行计划关系 | 不改变 `XY-PLAN-008`（已收口）、`XY-PLAN-009/010/011/012` 与 `XY-IMPL-031/032` 的现状（`XY-PLAN-009` 已增补 1，允许 1.0 前按 `XY-PLAN-014` 做引擎切片并设 Go/No-Go）；1.0 前只执行 `XY-PLAN-014` 的 E1–E5（= 本文 M0–M4 子集，旧四件与 `source_bridge` 保留为回退/词典/订阅，M5 后置）；整条路线启动实施前先处理 §12 的文档/ADR/索引同步，并明确本文与 `XY-PLAN-011`（XY-IR）的替代关系，禁止两套并行实施 |
+| 与现行计划关系 | 不改变 `XY-PLAN-008`（已收口）、`XY-PLAN-010/011/012` 与 `XY-IMPL-031/032` 的现状（`XY-PLAN-009` 已增补 1/2，衔接 1.0 切片、M5 前置与 G0-A/G0-B）；1.0 按 `XY-PLAN-014（补充 2）` 执行完整 M0–M5：E0–E5 = M0–M4 子集已完成，E6-M5 = M5 前置（M5-0～M5-7），E6 为 M5 后的最终发布门；G0-A Go 后才删除旧四件/`source_bridge` 并做破坏性 M5，G0-A No-Go 停止 M5 回 `XY-ADR-0012` 原路径；整条路线已按 §12 完成文档/ADR/索引同步，`XY-PLAN-011` 归档，禁止两套并行实施 |
 | 阅读顺序 | §1 摘要 → §4 目标架构 → §9 Spike → §10 迁移方案（每步含核查项）→ §11 启动条件 → §12 影响文档；§3 是数据依据，§8 是对外对比 |
 
 ---
@@ -112,7 +112,7 @@
 2. **端口集中**：所有跨能力 trait 放 `xy-reader-model::ports`，方法用 `BoxFuture` 保持对象安全，不引入 `async_trait` 依赖。
 3. **平台下沉**：`cfg(target_os)` 与 WebView/文件/通知/生命周期判断只出现在 `xy-reader-platform`（含 `browser/`）；其余 crate 零平台判断。
 4. **重活离异步线程**：tokio 只做网络与调度；DOM 解析/规则抽取进 CPU 专用池；JS 进 JS 专用 OS 线程（rquickjs `Runtime` 是 `!Send`，每线程独占 1 个）。
-5. **替换即删旧**：每完成一个新 crate 并对旧 crate 验收通过，立即把对应旧 crate 从 workspace members 移出（归档到 git tag），不允许两套引擎长期并存。**1.0 前切片例外（§11.1）**：按 `XY-PLAN-014` 在 1.0 前只替换在线主链路的四个能力 crate，旧 `xy-rule/js/net/source` 与 `source_bridge` 保留为回退路径和词典/订阅现状实现（Host 内部 `EngineBackend` 二选一，默认只走一个引擎），待 1.0 发布后在 M5 再删除。
+5. **替换即删旧**：每完成一个新 crate 并对旧 crate 验收通过，立即把对应旧 crate 从 workspace members 移出（归档到 git tag），不允许两套引擎长期并存。**1.0 内时点（补充 4，`XY-ADR-0015`）**：E1–E5 已完成在线主链路四能力 crate；按 `XY-PLAN-014（补充 2）`，旧 `xy-rule/js/net/source` 与 `source_bridge` 为词典/订阅迁移与回退保护保留到 **E6-M5-5（G0-A Go 之后）**集中删除（`xy-reader-core/feature/host` 在 M5-2 后归档，`data` 在 M5-3 后归档，`text/local/render` 在 M5-4 后归档）；M5-5 后不再有双引擎与运行时 `Legacy`，回退按 `pre-e6-m5` tag/上一发布版本。G0-A No-Go 则停止 M5 回 `XY-ADR-0012` 原路径。
 
 ### 4.2 crate 清单
 
@@ -363,7 +363,7 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 
 ### 10.2 分步执行与核查（每步：动作 → 核查项 → 退出条件 → 回退）
 
-> **1.0 前切片口径（2026-12-25 补充 2）**：按 `XY-PLAN-014`，1.0 前只执行 M0 + M1–M4 的子集（= E1–E5：不做 `wreq`/WebView、`concurrentRate` 不改 DB、`source` 写库经旧 store 端口、M4 后不删旧 crate 且追加 Reader 在线路径异步化），M5 与未做的 S-5b/S-6 全部后置；细节与差异见 §11.1 与 `XY-PLAN-014 §9`。
+> **1.0 范围口径（2026-12-25 补充 4，`XY-ADR-0015`）**：按 `XY-PLAN-014（补充 2）`，**1.0 交付完整 M0–M5**：E0–E5（M0–M4 子集）已完成；E6-M5（M5-0～M5-7）将 M5 前置到 1.0 内（先过 G0-A 真实外网 R-1 + Native 基线，再做结构收口；M5 后 R-1～R-7 全量复跑与 G0-B）；`wreq`/WebView（S-5b/S-6）、`concurrentRate` 数据库列迁移与 TTS/备份等 1.0 后能力仍后置；`browser/` 仅接口与降级占位；Android 新壳/真机验收仍归 `XY-PLAN-010`。细节与差异见 §11.1 与 `XY-PLAN-014 §5 E6-M5/§9`。
 
 #### M0 冻结与基线准备（不动生产代码）
 
@@ -433,7 +433,8 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 
 #### M5 拆分合并与归档（结构收口）
 
-- **动作**：`xy-reader-core` 拆为 `xy-reader-model` + `xy-reader-app`；`xy-reader-data` + platform 的 DB/备份/诊断实现迁入 `xy-reader-store`；`xy-reader-feature` + `xy-reader-host` 合并为 `xy-reader-app`；`xy-reader-platform` 去 `source_bridge/`、加 `browser/` 与 `lifecycle.rs`；新增 `apps/xy-doctor`，桌面/Android 壳按计划接管；每完成一个替代即从 `Cargo.toml` members 移出对应旧 crate。
+- **1.0 纳入 M5（2026-12-25 补充 4，`XY-ADR-0015`）**：本 M5 已前置为 `XY-PLAN-014（补充 2）` 的 **E6-M5（M5-0～M5-7）**，是 1.0 发布前必做阶段；先完成 M5-0 文档/基线冻结与 M5-1/G0-A（真实外网 R-1 + Native-only 基线），Go 后才进入 M5-2 起的破坏性收口；M5-5 删除旧四件/`source_bridge` 后无运行时 `Legacy`，回退靠 `pre-e6-m5` tag；M5 后 M5-7/E6 全量复跑 R-1～R-7 与 G0-B。**当前状态：待进入 M5-0（未勾选以下核查）；执行分解与逐项核查以 `XY-PLAN-014 §5 E6-M5` 为准。** 不变量：功能范围冻结、UI 视觉/交互不改（`app.slint=686`）、schema v11 无 `0012+`、`RequestGenerations` 9 槽保持。
+- **动作**：`xy-reader-core` 拆为 `xy-reader-model` + `xy-reader-app`（`xy-reader-core` 剩余用例 + `xy-reader-feature` + `xy-reader-host` 合并为 `xy-reader-app`，吸收旧 `xy-domain` 类型；`xy-reader-app` 只依赖 `xy-reader-model`，组合根归壳层/平台）；`xy-reader-data` + platform 的 DB/备份/诊断实现迁入 `xy-reader-store`（schema v11 与迁移序列不变）；`xy-reader-platform` 去 `source_bridge/` 与旧 crate 依赖、迁移词典/订阅到新 `xy-reader-rule/js/net`、加 `browser/`（仅接口与降级占位，不做 L2）与 `lifecycle.rs`；旧 `xy-text/local/render` 迁为 `xy-reader-text/local/render`；M5-5 删除 `EngineBackend::Legacy`、旧四件等旧 crate 并移出 members、打归档 tag；M5-6 `apps/reader-slice` 改名 `apps/reader-desktop`（UI 内容等价）、新增 `apps/xy-doctor`、扩写 `engine_gate.py`/`ui_gate.py` 与 `XY-ENG-002`；`apps/reader-android` 新壳与真机验收仍归 `XY-PLAN-010`，不在本 M5 1.0 范围。
 - **核查**：
   - [ ] 依赖门禁：无环（`cargo tree`/脚本检查）、platform 之外无 `cfg(target_os)`（grep）、`xy-reader-app` 不依赖实现 crate、新 crate 不依赖旧 `xy-*`；
   - [ ] 测试基线不下降：现有各 crate 单测全部迁移并跑通（测试数对比表，不减少）；`tools/ui_gate.py` 通过；
@@ -441,8 +442,8 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
   - [ ] UI 桥：`XY-IMPL-031/032` 的异步任务/代次语义保持（含 `reader_load` 第 9 槽）；`apps/reader-slice` 可构建且单测通过（直至被新壳替代）；
   - [ ] workspace members 清单与旧 crate 处置记录一一对应（每移出一个旧 crate 有记录与对应验收文档）；
   - [ ] 文档同步（§12）全部完成，索引/README 更新。
-- **退出**：全部核查通过；旧引擎只余归档引用（git tag）；用户确认后发布本文 v1.1 或标记完成。
-- **回退**：M5 的每一步以"拆一个、跑一遍全量测试"推进，出问题可按 crate 回滚。
+- **退出**：全部核查通过；旧引擎只余归档引用（git tag）；M5-7/E6 通过 G0-B 且用户确认后冻结 1.0（本文标记完成并回填 §14/§15）。
+- **回退**：M5 的每一步以"拆一个、跑一遍全量测试、单独提交"推进；M5-5 前可按 crate/提交回滚，M5-5 后按 `pre-e6-m5` tag 整体回退（schema 未变无需回滚 DB）；G0-A No-Go 时不进入 M5-2。
 
 ---
 
@@ -460,25 +461,23 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 3. §12 的文档/ADR 更新启动，且 §12.2 的**冲类**（直接冲突，7 条，编号 冲1–冲7）**全部关闭**（修订落入对应文档或新 ADR 生效）；至少完成 `XY-ARCH-007`、`XY-ARCH-010`、`XY-ARCH-011`、`XY-ENG-001/002` 修订与 `XY-ADR-0012/0013` 第一版；
 4. 明确本文与 `XY-PLAN-011` 的关系：**本文取代其"新规则引擎"范围**，`XY-PLAN-011` 标记为被合并/归档，禁止两个路线并行实施。
 
-### 11.1 1.0 前引擎切片的启动口径（2026-12-25 补充 2，衔接 `XY-PLAN-014`）
+### 11.1 1.0 纳入 M5 与双门发布口径（2026-12-25 补充 4，衔接 `XY-PLAN-014（补充 2）`、`XY-ADR-0015`）
 
-**启动状态（2026-12-25）**：用户已确认启动 1.0 前引擎切片（`XY-PLAN-014` E0–E5 已完成，待用户确认进入 E6），本节口径生效。
+> 历史说明：补充 2 曾规定“1.0 前只执行 M0–M4 子集、M5 与旧四件删除后置 1.0 后”；2026-12-25 用户确认采用第二项方案，将 M5 整块前置到 1.0 前，补充 2 的范围/时点口径由本节替代（补充 2/3 的规则语义与 MD3 对照、E1–E5 结果继续有效）。
 
-用户决定在 1.0 前以"旧壳 + 新引擎内核"的最小切片方式逐步改造（阅读/发现/书源为主，TTS/备份等 1.0 后）。`XY-PLAN-014` 是该切片的执行计划；本节只定启动口径与对全文的例外，不改变 D1–D4 与目标架构。
+**确认状态（2026-12-25）**：E0–E5 已完成并提交 `37fb6cc`（根 419 / 切片 18 / `app.slint=686` / schema v11）；用户确认 M5 前置，接受 1.0 延期与最终删除运行时 `Legacy` 回退；当前待进入 `XY-PLAN-014` 的 **E6-M5-0**（文档/基线冻结）与 **M5-1/G0-A**。
 
-**1.0 前切片范围（= `XY-PLAN-014` E1–E5）**：
+**1.0 范围（= `XY-PLAN-014（补充 2）` 完整 M0–M5）**：
 
-1. **只做**：从 `xy-reader-core` 拆出 `xy-reader-model`；新写 `xy-reader-rule`（M1）、`xy-reader-js`（M2）、`xy-reader-net`（M3，**不含** `wreq`/L1、不含 L2 WebView）、`xy-reader-source`（M4，写库经现有端口、无 schema 变更）；M4 后把 `xy-reader-host` 在线路径切到新引擎，并沿用已完成的 `XY-IMPL-031`/`XY-IMPL-032` UI 异步边界（Reader 打开/切章/重试/换源后打开已迁出主线程，`RequestGenerations` 9 个代次槽）做接入回归与主线程耗时验证（**不重做/不改 UI 桥**）。旧 `xy-rule/js/net/source` 与 `source_bridge` **保留**：既是 Host 内部 `EngineBackend { Legacy, Native }` 的回退路径，也继续承担词典（`RealDictionaryExecutor`）与订阅（`RealFeedFetch`）的现状实现；不对外暴露引擎开关，1.0 发布候选默认 `Native`。
-2. **不做（全部后置）**：M5 全部内容（`store/text/local/render`、`platform/browser/lifecycle`、`xy-reader-app` 合并、`apps/*` 改名、`apps/xy-doctor`、删除 `source_bridge` 与旧四件）；L1 `wreq`（S-5b）、L2 WebView 回注（S-6）、L3 外部 solver；`concurrentRate` 数据库类型定论（1.0 不改 schema，SPEC-006/007 加注，E1 只做解析函数与单测）；「替换即删旧」的删旧时点（见 §4.1.5 例外）；`XY-PLAN-012` P-01～P-12 全部（含 TTS P-06、WebDAV P-04、备份扩展 P-12）；任何 `.slint`/`XY-ARCH-008`/`XY-DESIGN-005/006` 的视觉、交互、路由、浮层变更。
-3. **启动条件（按 `XY-PLAN-014` 的 E0/E1 落实，替代 §11 的"四条"用于 1.0 前切片）**：
-   - 用户明确确认启动（E0）；
-   - §12.2 的**冲类 7 条全部关闭**，并完成 **张1、张3、张4、缺2、缺4** 的修订（E1）；至少新建 `XY-ADR-0012`（立项 + 1.0 切片白名单 + 取代 `XY-PLAN-011` 并归档）、`XY-ADR-0013` 第一版，完成 `XY-ARCH-007` v1.3（只白名单 5 个引擎 crate；v2.0 留 M5 后）、`XY-ARCH-010/011`、`XY-ENG-001/002`、`XY-SPEC-003 v1.5`、`XY-SPEC-005`、`XY-COMPAT-001 v0.5` 修订，`XY-PLAN-011` 标归档；
-   - S-1、S-2 完成且结论支持（E1）；S-3 夹具与差分 harness 就绪（E1），差分结论在 E2 退出；S-4 在 E2 内定论；S-5a 在 E4 前；S-7 子集在 E5 退出；**S-5b、S-6 不进 1.0 门槛**；
-   - 200 条夹具 + 基准脚本 + `tools/engine_gate.py`（E1 新建）就绪并接入 CI；`XY-PLAN-009` R-1 验收集启动（E0）。
-4. **Go/No-Go 与发布衔接**：1.0 发布准入前按 `XY-PLAN-014 §7` 做 G0 判定；Go = 1.0 默认 `Native`；No-Go = 默认改回 `Legacy`，1.0 按 `XY-PLAN-009` 照常发布，新引擎延至 1.1/M5，不阻塞 1.0。
-5. **其余后置冲突的时点**：张2、缺1（L1/L2 新行）、名1/名2/名4 → 1.0 后（M5 或 L2 立项时）；缺3 定论 → 1.0 后 M5 前；缺5 的实现部分已由 `XY-IMPL-032` 关闭（Reader 打开/切章/重试/换源后打开全部迁出主线程），E5 仅做新引擎接入后的回归、耗时验证与衔接注记；名3 现状段 → E6 小改、M5 全量；合1–合4 无需改。E1 不必等这些后置项。
-6. **差异登记**：`XY-PLAN-014 §9` 列出的口径差异（迁移范围、删旧时点、Spike 门槛、`XY-ARCH-007` 版本、`concurrentRate`）以本节为准；其余仍以本文为准。1.0 切片完成后在 §14/§15 追加实施结果并升 v1.1。
-7. **MD3 开发文档对照（2026-12-25 补充 3）**：`Legado-with-MD3` 开发文档仅作为规则语义核对与差异发现输入，不改变 D1–D4、C2 范围与本切片边界。1.0 以 `XY-SPEC-005 v0.2（校订 1）§4.1` 的对照范围与四分类归因为准：XPath 完整语义由 S-4 定论、Java 正则按特性矩阵、`retry/proxy/type` 显式映射或 `Unsupported`、Rhino/Java 互操作仅旧宿主范围、登录/WebView/TTS/字典/TXT/首页模块/关联书籍/`themeAware`/`bookInfoInit` 等不进入 1.0 承诺；MD3 文档与旧 `xy-js` 行为不一致时，1.0 仍以 `XY-COMPAT-001 v0.5（补充 1）` 与旧行为基线为准并登记，不暗改契约。
+1. **必须完成**：`XY-PLAN-013` 全部 11 个 `xy-reader-*` crate（`model/rule/js/net/source/store/text/local/render/platform/app`）与 1.0 壳 `apps/reader-desktop`、`apps/xy-doctor`；旧 `xy-rule/js/net/source`、`source_bridge` 及不再使用的旧 `xy-*` 在 E6-M5-5 前迁移/删除并归档；1.0 发布时不存在 `EngineBackend::Legacy` 与双引擎。
+2. **保持不变**：功能范围冻结为 `XY-SPEC-004` + VS-21 现状（不新增页面/功能/表）；UI 视觉/交互不改（`app.slint=686`，上限 760；`apps/reader-slice/ui/**` 改名前零 diff、改名后等价）；schema v11 无 `0012+` 迁移；`RequestGenerations` 9 槽（含 `reader_load`）与 Reader 异步边界保持；`concurrent_rate` 类型只在 M5-0 落文档/映射结论，不迁移 DB。
+3. **仍后置 1.0 后**：L1 `wreq`（S-5b）、L2 WebView 回注/浏览器实现（S-6；`browser/` 仅接口与降级占位）、L3 外部 solver；`XY-PLAN-012` P-01～P-12（TTS、WebDAV、备份扩展、词典增强等）；`apps/reader-android` 新壳与 Android 新基线验收（归 `XY-PLAN-010`，不因 M5 前置进入 1.0）；旧 `apps/android` 不动。
+4. **双门**：
+   - **G0-A（M5-1，破坏性 M5 前）**：真实外网 R-1（Native/Legacy 对照，不得以进程内夹具替代）+ Native-only S-7/主线程/取消/内存基线 + 全量测试/门禁/切片 + M5-0 快照 + 六维判据；Go 才能进入 M5-2～M5-7；No-Go → 停止 E6-M5，回到 `XY-ADR-0012` 原路径：1.0 以 `Legacy` 发布、按 009 照常收口，M5 另立项延后。
+   - **G0-B（M5-7/E6，最终发布门）**：M5 后重新执行 R-1～R-7 全量（真实外网 R-1、R-2 稳定性/性能、R-3 安全、R-4 备份恢复/清缓存/删书级联、R-5 新门禁 CI、R-6 发布包/合规、R-7 功能验收）+ M5 结构验收 + 文档收口；Go → 冻结并发布 1.0；No-Go → 不得发布，修复复验或按 `pre-e6-m5` tag 整体回退 E6-M5 分支后重评，不提供运行时切回 `Legacy`。
+5. **文档与门禁**：补充 4 已同步 `XY-ADR-0015`、`XY-ADR-0000 v1.5`、`XY-ADR-0012` 修订提示、`XY-ARCH-007 v2.0`、`XY-PLAN-014（补充 2）`、`XY-PLAN-009（增补 2）`、总索引与 README；其余目标文档按 `XY-PLAN-014 §6.2` 在 M5-2/M5-3/M5-6/M5-7 更新。E6-M5 的逐项 核查以 `XY-PLAN-014 §5 E6-M5/§6.2/§7` 为准。
+6. **MD3 开发文档对照（保留）**：`Legado-with-MD3` 仅作规则语义核对与差异发现输入，不改变 D1–D4、C2 范围与边界；口径仍以 `XY-SPEC-005 v0.2（校订 1）§4.1`、`XY-COMPAT-001 v0.5（补充 1）` 与旧行为基线为准（补充 3 条文继续有效）。
+7. **实施结果回填**：E6-M5 完成后在 §14/§15 追加“1.0 纳入 M5 实施结果”，并将本文标记 1.0 完成（不另造第二份架构文档）。
 
 ---
 
@@ -486,26 +485,26 @@ apps/{reader-desktop/, reader-android/, xy-doctor/}
 
 | 文档 / 产物 | 需要的更新 | 触发时机 |
 |---|---|---|
-| `XY-ARCH-007` 目录组织与模块划分规范 | 升 v2.0：重写 crate 清单（11 个 `xy-reader-*`）、目录树、旧 crate 退出与"替换即删旧"规则；统一新文件行数阈值口径（§12.2 冲1/冲2） | 启动 M1 前 |
+| `XY-ARCH-007` 目录组织与模块划分规范 | 升 v2.0：重写 crate 清单（11 个 `xy-reader-*` + 2 壳）、目标落位/依赖、旧 crate 退出与"替换即删旧"规则、迁移旧文件长度棘轮；统一新文件行数阈值口径（§12.2 冲1/冲2） | E6-M5-0（**已完成**，`XY-ARCH-007 v2.0`；v1.3 已归档） |
 | `XY-ARCH-005` 主路径边界与模块职责 | 随替代切片同步 §4.2 端口表（新增 `JsEvaluator`/`RuleBridge`/`HttpFetcher`/`CookieStore`/`SourceCache` 等）与 §8.1 现状，撤下 `source_bridge` 过渡描述（§12.2 名3） | 随 M3/M4/M5 |
-| `XY-ARCH-008` 多平台 UI 架构规范 | 原则不变；按 §10.1 映射替换 crate 名称、依赖箭头与禁用清单（`feature+host`→`app`、`core`→`model+app`）；`XY-ADR-0011` 的名称引用经 ADR 0012 注明部分取代（§12.2 名1/名4） | M5 前 |
-| `XY-ARCH-009` 平台能力矩阵 | 升 v1.1：补"挑战回注（L2）""TLS 指纹档（L1，桌面）"两行；更新网络/规则与 JS 行（新引擎替代 `source_bridge`）、测试快照与"应用内安全存储"行（会话 CookieJar 仅内存）（§12.2 缺1/张3） | 启动 M2/M3 前 |
+| `XY-ARCH-008` 多平台 UI 架构规范 | 原则不变；按 §10.1 映射替换 crate 名称、依赖箭头与禁用清单（`feature+host`→`app`、`core`→`model+app`）；`XY-ADR-0011` 的名称引用经 ADR 0012/0015 注明部分取代（§12.2 名1/名4） | M5-2 前（E6-M5 内） |
+| `XY-ARCH-009` 平台能力矩阵 | 升 v1.1：L2/L1 两行 1.0 后；更新网络/规则与 JS 行（新引擎替代 `source_bridge`、`lifecycle.rs` + `browser/` 占位）、测试快照与"应用内安全存储"行（会话 CookieJar 仅内存）（§12.2 缺1/张3） | 现状段 M5-3；L2/L1 新行 1.0 后 |
 | `XY-ARCH-010` 源与规则执行架构 | §9 迁移路线改指本文 M1–M5、§10 未决由 ADR 0012/0013 关闭、§1.2 补 WebView 边界；§4.3/§6 JS 线程模型与 Context 策略；§5.1/§5.2 增 `Challenge`/`RateLimited` 并拆分"连接重置"（§12.2 冲3/冲4/张1/张2） | 启动 M1 前（文本与 ADR；实现随 M2/M3 验证） |
 | `XY-ARCH-011` 横切与非功能架构 | 升 v1.1：§1.1 线程表与 §1.3（tokio + 三池；取消/生命周期由 platform 驱动、app 装配）、§4 状态持有者称呼、§6.1 参考值、§8 增会话 Cookie 与 WebView 边界注记（§12.2 冲5/张2/张3） | 启动 M1 前（文档/ADR；实现随 M4 验证） |
-| `XY-SPEC-003` 内部接口契约 | 升 v1.5：`SourceErrorKind` 增 `Challenge`/`RateLimited`，同步 `user_message()` 与穷举 `match`；端口/错误类型增项（`SourceFailure` 扩展）；§2.12 现状段（M2 起）更新 JS 线程模型（§12.2 冲3/冲4） | 启动 M1 前（契约文本；代码随 M3/M4 同步） |
+| `XY-SPEC-003` 内部接口契约 | E1 升 v1.5 已完成（`Challenge`/`RateLimited` 等）；补充 4 后 §2.12 现状段随 M5-2/M5-3 更新为新 crate 名称/最终引擎现状（无 `source_bridge`），契约路径若因结构收口变化按需升版，不改业务契约语义（§12.2 冲3/冲4/名3） | E1 已完成；现状段 M5-2/M5-3（E6-M5） |
 | `XY-SPEC-005` XY-IR 规则引擎规格书 | 升版对齐 §5.1 IR 结构（词法器、AST 节点命名、Span、正则三档、伪类 lowering、两级缓存键）；`Put/Get` 存活域与"是否保留运行期回退"由 S-3 定论（§12.2 张4） | 启动 M1 前 |
-| `XY-SPEC-006/007` 数据库设计 | 定论 `book_sources.concurrent_rate` 类型（SPEC 写 TEXT、迁移 0001 与 `BookSource` 为 INTEGER）及 `N/ms`、纯毫秒解析规则；`subscriptions` 保持 TEXT；备份/诊断归属 store（§12.2 缺3） | 启动 M3/M5 前 |
+| `XY-SPEC-006/007` 数据库设计 | E1 已加注不改 schema；补充 4 后 M5-0 以文档/映射方式收口 `book_sources.concurrent_rate`（保持 INTEGER、不迁移；`subscriptions` 保持 TEXT）及 `N/ms`、纯毫秒解析边界；DB 列类型迁移留 1.0 后另立项；备份/诊断归属 `xy-reader-store`（M5-3） | 类型结论 M5-0；归属 M5-3（E6-M5） |
 | `XY-COMPAT-001` Legado 兼容性契约 | 升 v0.5：登记三套 JS 占比口径（整源 1229/27.57% vs 规则字段 1875/42.1% vs C2 1892/42.44%）、边界用例集、L1/L2/L3 分级与覆盖矩阵、Rhino 扩展范围、L2 ≠ C 档 `java.webView*`（§12.2 缺2/张2） | 启动 M1 前 |
-| `XY-ENG-001/002` 工程规范与门禁 | ENG-002 升版：重画 §2.1 依赖矩阵、重写 §2.2 allowlist 与退出条件、新依赖 allowlist（rquickjs 0.13、reqwest features、wreq 0.16.5 仅桌面）；ENG-001 补 `xy-reader-<capability>` crate 命名约定；统一行数阈值口径（§12.2 冲2/冲6/缺4） | 启动 M1 前 |
+| `XY-ENG-001/002` 工程规范与门禁 | E1 升 v1.1 已完成（5 引擎 crate 依赖矩阵/allowlist、命名约定、行数阈值）；补充 4 后 M5-6 扩写为目标 11 crate + 2 壳矩阵：`app` 只依赖 `model`、旧 `xy-*` 边 0、旧 crate 退场、迁移旧文件棘轮、`apps/reader-desktop`/`apps/xy-doctor` 命名与 CI 实跑（§12.2 冲2/冲6/缺4） | 扩写 M5-6（E6-M5）；旧边清零 0（M5-5 后） |
 | `XY-ADR-0008` 规则引擎 ADR + `XY-PLAN-011` XY-IR 与新规则引擎演进方案 | `XY-ADR-0008` 加"实施时点与范围被 XY-PLAN-013 修订"注记（经 ADR 0012 或新 ADR）；`XY-PLAN-011` 标记为被本文取代/归档（保留历史记录与 I-0～I-6 中仍适用的条目）（§12.2 冲7） | 启动实施前 |
 | `XY-PLAN-012` 1.0 后产品能力候选清单 | P-01（凭证安全存储）、P-02（源健康/高级请求）、P-03（规则调试）与本文 §5/§9 的衔接说明 | M4 完成后 |
 | `XY-IMPL-031`、`XY-IMPL-032` UI 在线接口异步化两增量记录 | 加衔接注记：保留 `AsyncTasks` 契约（4 线程、队列各 256、16ms、9 个代次槽含 `reader_load`；Reader 用 `begin_*/finish_*`、其余用 `prepare_*/apply_*_result`），池实现可替换为 tokio；Reader 异步化已由 `XY-IMPL-032` 完成，M4/E5 只做新引擎接入回归与耗时验证；token 级取消仍按 013 在 M4/后续评估（§12.2 缺5） | M4 前 |
 | `XY-DESIGN-005/006` 桌面自适应与纸墨阅读设计 | 仅称呼同步（"共享 Feature/Host"→ `xy-reader-app` 内模块）；无设计原则冲突（§12.2 名2） | M5（可选） |
-| 新 ADR：`XY-ADR-0012` 新引擎命名空间与分层；`XY-ADR-0013` JS 运行时模型与 Context 策略；`XY-ADR-0014` TLS 指纹档 vs 平台 WebView 通道 | 记录决策与替代关系（0012 同时注明对 `XY-ADR-0011` crate 名称清单的部分取代；0013 同时关闭 `XY-ARCH-010 §10` 的 JS 引擎选型未决） | 分别随 D1/D3/S-5 落地 |
+| 新 ADR：`XY-ADR-0012`（立项/命名空间/1.0 切片白名单）、`XY-ADR-0013`（JS 运行时模型）、`XY-ADR-0014`（TLS/WebView 通道，1.0 后）、**`XY-ADR-0015`（1.0 纳入 M5 与 G0-A/G0-B 双门）** | 记录决策与替代关系（0012 部分修订 ADR-0008 时点与 ADR-0010/0011 名称清单；0013 关闭 ARCH-010 §10 JS 选型未决；0015 部分修订 0012 的 1.0 范围/M5 时点/旧引擎删除与 No-Go 回退，保留其立项与命名空间）；ADR-0000 升 v1.5 登记 | 随 D1/D3/S-5 落地；0015 已随补充 4 落库（M5-0） |
 | `00-项目文档总索引.md`、`README.md` | 登记本文（索引升版本、文档地图/文档表加行）；补充 1/2 后同步更新说明与核查项数 | 本文落库时（已完成，见 §14） |
-| `XY-PLAN-014` 1.0 前引擎切片实施方案 | 1.0 前切片（E0–E6）的执行文件：范围切分、阶段核查、G0 Go/No-Go、与 `XY-PLAN-009` R-1～R-7 衔接；是 §11.1 的落地分解 | 本文落库时（已完成） |
+| `XY-PLAN-014` 1.0 引擎切片与 M5 结构收口实施方案（原文件名 `1.0前引擎切片实施方案_v1.0.md` 保留） | 1.0 的执行文件（补充 2）：E0–E5 已完成；新增 E6-M5（M5-0～M5-7）、G0-A/G0-B 双门、K1–K7、目标 11 crate + 2 壳范围、文档闸门 §6.2、R-1～R-7 全量复跑与验收命令；是 §11.1 的落地分解 | 已随补充 4 落库（M5-0）；后续按 M5 阶段更新 |
 
-> **1.0 前切片的文档闸门**以 `XY-PLAN-014 §6` 为准（只把冲1–冲7、张1/张3/张4、缺2/缺4 列为 E1 必须；其余随后置时点）。本表其余"启动 M1 前"的完整版修订时点适用于 M5 全量收口或 1.0 后收口。
+> **文档闸门**：E1 原闸门（冲1–冲7、张1/张3/张4、缺2/缺4）已关闭并见 `XY-PLAN-014 §6.1`；补充 4 的 M5 前置闸门见 `XY-PLAN-014 §6.2`（M5-0 已完成 ADR-0015、PLAN 三件、ARCH-007 v2.0；其余按 M5-2/M5-3/M5-6/M5-7 阶段）。1.0 后仅保留 L1/L2/L3 新行与 1.0 后能力相关文档。
 
 ### 12.2 条款级冲突对照（2026-12-25 补充核查）
 
@@ -617,8 +616,9 @@ D1–D4，见 §1.1。
 | 17 | 补充 2 后与 `XY-PLAN-014` 口径一致：§11.1 的 1.0 前切片范围（M0 + M1–M4 子集）、K2 删旧时点例外、S-1/S-2/S-3/S-4/S-5a/S-7 子集门槛、S-5b/S-6 后置、文档闸门（E1 关闭冲1–冲7 + 张1/张3/张4 + 缺2/缺4）、G0 Go/No-Go 与 §9 差异表逐项对应 | 对照 `XY-PLAN-014` §1–§9 逐项核对；修订 §4.1.5、§10.2、§11.1、§12 表尾注 | 一致；未改 D1–D4、§4–§7、§9 的架构口径 |
 | 18 | 补充 2 后文件结构：表格列数、引用路径存在性（新增 `XY-PLAN-014_1.0前引擎切片实施方案_v1.0.md` 已存在） | 脚本检查全部表格列数与新增链接路径 | 一致：18 个表格 0 处列数不一致（修复了核查表 16→17 行间的空行）；新增 `XY-PLAN-014` 链接文件存在；补充 2 新增引用 `XY-IMPL-032`、`tools/ui_gate.py` 均存在 |
 | 19 | 补充 3 与 MD3 开发文档对照：`%%`/`@@` 语义与切分、`{{}}` 上下文标志、`@js:`/`<js>` 位置、连接符同种限制、`@put/@get`、XPath/正则范围、URL options 与扩展字段边界 | 对照 Legado-with-MD3 开发文档（语法、URL 参数、源字段、JS、XPath、正则、调试与扩展页）与 `XY-SPEC-005 v0.2（校订 1）§4.1`、`XY-COMPAT-001 v0.5（补充 1）§12.6` | 一致：`%%` → `Interleave`；`@@` → 模板默认规则标志；其余按 1.0 支持/显式 `Unsupported`/后置登记，不改架构与 C2 范围 |
+| 20 | 补充 4（M5 前置，`XY-ADR-0015`）：1.0 范围改完整 M0–M5；E6-M5 与 G0-A/G0-B；旧四件/`source_bridge` 删除时点 M5-5；K1–K7 与 `XY-PLAN-014（补充 2）`/`XY-PLAN-009（增补 2）`/`XY-ARCH-007 v2.0`/ADR-0000 v1.5 一致；Android 新壳留 PLAN-010 | 对照 `XY-ADR-0015`、`XY-PLAN-014` 补充 2、`XY-PLAN-009` 增补 2、`XY-ARCH-007 v2.0` 逐项核对；脚本检查表格列数、链接/路径存在与旧口径残留 | 通过：无“M5 后置到 1.0 后/1.0 只做 5 引擎 crate”现行口径残留（历史归档与旧记录保留）；见 `XY-PLAN-014 §11.1` |
 
-**核查门槛**：以上 19 项任一项不一致时不得冻结本文；当前全部通过。
+**核查门槛**：以上 20 项任一项不一致时不得冻结本文；当前全部通过。
 
 ---
 
@@ -637,3 +637,4 @@ D1–D4，见 §1.1。
 | v1.0（E3 完成同步） | 2026-12-25 | E3 完成：新建 `xy-reader-js`（`rquickjs 0.13`、每线程 Runtime/每 job Context、默认 4/clamp 1–6、3s/64MB 与重建、`HttpFetcher`/`CookieStore`/`RuleBridge` 端口；Host 过渡适配 `SharedCookieStore`/`LegacyHttpFetcher`/`HostRuleBridge`）；§6 回填 JS 单次调用/Context/RSS 实测（1/4/6 worker 各 1000 job、ajax 回环 4/6 worker 各 1000 job，证据 `docs/test/evidence/engine-slice/e3/`）；API 对照 92 项（77 支持/15 登记不支持）；根 367 / 切片 18 / 门禁通过；详见 `XY-IMPL-035`，等待用户确认进入 E4 |
 | v1.0（E4 完成同步） | 2026-12-25 | E4 完成：`xy-reader-net`（异步 reqwest H2+br、内存 Cookie、限流解析、挑战三分类、重试退避、`HttpFetcher` 同步端口）与 Host 切换；§6 回填 HTTP 回环基准与 RSS 近似、§9 S-5 改为部分完成（S-5a 默认栈已验，S-5b 后置）、§11.1 同步 E4 完成待确认 E5；详见 `XY-IMPL-036` 与证据 `docs/test/evidence/engine-slice/e4/` |
 | v1.0（E5 完成同步） | 2026-12-25 | E5 完成：`xy-reader-source` 与 Host Native 默认切换、Legacy 回退、R-1/E5 回归与 S-7 子集；§6 回填 20 源并发/取消/内存与 Host 耗时口径，§9 S-7 改 🟡 部分完成（E5 子集已验，真实站点/启动/翻页帧待 R-2），§10.2 增 E5 进展，§11.1 同步 E5 完成待确认 E6；详见 `XY-IMPL-037` 与证据 `docs/test/evidence/engine-slice/e5/` |
+| v1.0（补充 4：M5 前置） | 2026-12-25 | 按用户确认与 `XY-ADR-0015`：1.0 目标改为完整 M0–M5（11 个 `xy-reader-*` + `apps/reader-desktop`/`apps/xy-doctor`），E0–E5 后进入 E6-M5（M5-0～M5-7）与 G0-A/G0-B 双门，M5-5 删除旧四件/`source_bridge`/`Legacy`（`pre-e6-m5` tag 回退）；替代补充 2 的 M5 后置口径：重写 §4.1.5 删旧时点、§10.2 注、M5 动作/进度/退出/回退、§11.1（补充 4 口径）、§12 影响文档表（归档/版本/阶段）、§14 增核查项 20（门槛 19→20）、§15；Android 新壳仍留 `XY-PLAN-010`；同步 `XY-PLAN-014（补充 2）`、`XY-PLAN-009（增补 2）`、`XY-ARCH-007 v2.0`、`XY-ADR-0000 v1.5`、总索引与 README |

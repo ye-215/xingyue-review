@@ -57,3 +57,5 @@
 | `spec/XY-SPEC-003_内部接口契约_v1.4.md` | `docs/spec/` | 由 `XY-SPEC-003 v1.5` 替代：`SourceErrorKind` 10 类（+Challenge/RateLimited）、`SourceFailure.user_message`、`ChallengeKind` 与重试口径 | 2026-12-25 |
 | `spec/XY-SPEC-005_XY-IR规则引擎规格书_v0.1.md` | `docs/spec/` | 由 `XY-SPEC-005 v0.2` 替代：对齐 `XY-PLAN-013 §5.1/§5.2` 与 ADR-0012/0013（词法器、正则三档、缓存键、不持久化、job 作用域、E2→E5→M5 里程碑） | 2026-12-25 |
 | `compat/XY-COMPAT-001_Legado兼容性契约_v0.4.md` | `docs/compat/` | 由 `XY-COMPAT-001 v0.5` 替代：三套 JS 占比口径、L1/L2/L3 覆盖矩阵、C 档 1.0 边界、Rhino 范围收窄、边界用例 B-1～B-10 | 2026-12-25 |
+| `adr/XY-ADR-0000_ADR模板与决策索引_v1.4.md` | `docs/adr/` | 由 `XY-ADR-0000 v1.5` 替代：补登 ADR-0015，ADR-0012 标为部分条款被 ADR-0015 修订 | 2026-12-25 |
+| `design/XY-ARCH-007_目录组织与模块划分规范_v1.3.md` | `docs/design/` | 由 `XY-ARCH-007 v2.0` 替代：crate 白名单改为 1.0 目标 11 crate + 2 壳，新增 §2.8 目标落位与 §5 P4 E6-M5 迁移路线 | 2026-12-25 |

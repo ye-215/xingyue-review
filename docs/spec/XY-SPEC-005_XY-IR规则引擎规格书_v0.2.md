@@ -3,9 +3,9 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-005 |
-| 版本 | v0.2（校订 1：按 Legado-with-MD3 开发文档校订规则语法与 1.0 范围口径；对齐 `XY-PLAN-013 v1.0（补充 3）§5.1/§5.2`、`XY-ADR-0012`、`XY-ADR-0013`） |
-| 状态 | 现行草案·待实施：2026-12-25 用户确认启动 `XY-PLAN-014`（1.0 前引擎切片）；1.0 前 E2 落 `crates/xy-reader-rule`，1.0 后 M5 收口；旧 `crates/xy-rule` 保留为 `EngineBackend::Legacy` 回退与词典现状实现 |
-| 关联 | `XY-ADR-0008`（加注实施时点）、`XY-ADR-0012`、`XY-ADR-0013`、`XY-PLAN-013 v1.0（补充 3）`、`XY-PLAN-014 v1.0（补充 1）`、`XY-ARCH-007 v1.3`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-ENG-002 v1.1`、`XY-SPEC-003 v1.5`、`XY-COMPAT-001 v0.5（补充 1）` |
+| 版本 | v0.2（校订 1：按 Legado-with-MD3 开发文档校订规则语法与 1.0 范围口径；对齐 `XY-PLAN-013 v1.0（补充 4）§5.1/§5.2`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ADR-0015`） |
+| 状态 | 现行草案·E0–E5 已实施：`xy-reader-rule` 于 E2 落地（`XY-IMPL-034`）；1.0 纳入完整 M0–M5（`XY-ADR-0015`），E6-M5 待进入 M5-0/G0-A；G0-A Go 后由 M5-5 删除旧 `crates/xy-rule`/`source_bridge`，G0-A 前旧 `xy-rule` 保留为 `EngineBackend::Legacy` 回退与词典现状实现 |
+| 关联 | `XY-ADR-0008`（加注实施时点）、`XY-ADR-0012`、`XY-ADR-0013`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-ARCH-007 v2.0`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-ENG-002 v1.1`、`XY-SPEC-003 v1.5`、`XY-COMPAT-001 v0.5（补充 1）` |
 
 > v0.2 变更：以 `XY-PLAN-013 §5.1` 为准重写 §2–§7（模块落位 `ir/` + `exec/`；切分为感知引号/括号/注释/JS 的词法器；正则三档；Jsoup 伪类与 XPath 子集边界；缓存版本键与 1.0 不持久化 IR；`put/get` job 作用域与 `XY-ADR-0013` 线程模型）；里程碑改为 `XY-PLAN-014` E2 起实施。v0.1 移入归档区。
 >
@@ -146,16 +146,16 @@ exec::{step, dom/css/xpath/json/regex/template/replace, fastpath, trace} ◄─ 
 4. **性能门禁**：空脚本/典型规则 P90、取消延迟、RSS 增长、`java.ajax` 宿主开销不得劣于 E1 基准骨架产出的旧引擎基线（`XY-PLAN-013 §6` 指标表）；criterion 基准脚本 Linux 可跑、输出格式统一。
 5. **发布策略**：以「Legado 前端 + XY-IR 执行器」起步；原生 YAML 前端在 IR 稳定后另行评审，不强制迁移；1.0 前不删旧 `xy-rule`（回退与词典）。
 
-## 7. 里程碑（以 `XY-PLAN-014` 为准）
+## 7. 里程碑（以 `XY-PLAN-014` 与 `XY-ADR-0015` 为准）
 
 | 阶段 | 内容 | 验收 |
 |---|---|---|
-| E1（已启动，文档/夹具/基准/门禁） | 本规格书 v0.2（校订 1）；200 源夹具；criterion 基准骨架；`tools/engine_gate.py`；S-1/S-2 结论 | 全部勾选、`engine_gate.py` 通过；不改生产代码 |
-| E2（1.0 前） | `crates/xy-reader-rule`：`ir/`（lexer/split/ast/compile/validate/pretty/cache_key）+ `exec/`（dom/css/xpath/json/regex/template/replace/step/trace/fastpath）；不接 Host 生产路径 | 夹具差分/单测通过（含 `@@` 模板标志与 `%%` 交替用例、差异四分类）；≤400 行与零旧 `xy-*` 依赖（`engine_gate.py`）；与旧引擎等价性影子对照达标 |
-| E3–E5（1.0 前） | E3 `xy-reader-js`（`XY-ADR-0013` 线程模型）；E4 `xy-reader-net`；E5 `xy-reader-source` 接 Host `EngineBackend { Legacy, Native }` 灰度 | 200 源 shadows 差分、性能基线、回退演练；G0 六维判据（`XY-PLAN-014 §7`） |
-| 1.0 后 M5 | 全量 XY-IR 收口：旧 `xy-rule`/`source_bridge` 删除、`xy-reader-app` 合并、持久化/原生前端重新评审 | `XY-PLAN-013` M5 验收；`XY-PLAN-009` R-7 记录 G0 结论与证据 |
+| E0–E1（已完成） | 范围冻结、文档闸门/夹具/基准/门禁；本规格书 v0.2（校订 1）；200 源夹具；criterion 基准骨架；`tools/engine_gate.py`；S-1/S-2 结论 | 已通过（`XY-IMPL-033`） |
+| E2（已完成，1.0 内） | `crates/xy-reader-rule`：`ir/`（lexer/split/ast/compile/validate/pretty/cache_key）+ `exec/`（dom/css/xpath/json/regex/template/replace/step/trace/fastpath）；不接 Host 生产路径 | 已通过（`XY-IMPL-034`：夹具差分/单测、差异四分类、≤400 行与零旧 `xy-*`，S-3/S-4 结论回填） |
+| E3–E5（已完成，1.0 内） | E3 `xy-reader-js`（`XY-ADR-0013`）；E4 `xy-reader-net`；E5 `xy-reader-source` 接 Host `EngineBackend { Legacy, Native }` 灰度，默认 `Native` | 已通过（`XY-IMPL-035/036/037`；200 源 shadows 差分、性能基线、回退演练） |
+| E6-M5（1.0 内，待进入 M5-0/G0-A） | M5-0 文档与基线冻结 → M5-1 真实外网 R-1 + Native-only 基线 + G0-A → M5-2 `xy-reader-app` → M5-3 `xy-reader-store` → M5-4 `text/local/render` → M5-5 词典/订阅迁移并删除旧 `xy-rule`/`source_bridge`/运行时 `Legacy` → M5-6 壳改名/`xy-doctor`/门禁 → M5-7 R-1～R-7 全量复跑 + G0-B；持久化/原生前端重新评审仍后置 | 各子阶段核查与 `XY-PLAN-013` M5 验收；G0-A/G0-B 六维判据与 `XY-PLAN-009` R-7 结论；G0-A No-Go 停 M5 回 `Legacy` 发布，G0-B No-Go 不得发布 |
 
-> 实施时点：**已确定**——2026-12-25 用户确认启动 `XY-PLAN-014`（E0、E1、E2 已完成，待用户确认进入 E3）；1.0 前 E2 落 `xy-reader-rule`（`XY-IMPL-034`），1.0 后 M5 收口（`XY-ADR-0012`）。
+> 实施时点：**已确定并修订**——2026-12-25 用户确认 `XY-PLAN-014`；E0–E5 已完成（E2 `XY-IMPL-034`），原“1.0 后 M5”改由 `XY-ADR-0015` 纳入 1.0 的 E6-M5（G0-A Go 后，M5-5 删除旧 `xy-rule`/`source_bridge`）；G0-A No-Go 时回原路径以 `Legacy` 发布 1.0。
 
 ## 8. 待定项
 
