@@ -175,7 +175,7 @@ where
                     );
                     continue;
                 }
-                let actual = xy_text::font_sha256(&bytes);
+                let actual = xy_reader_text::font_sha256(&bytes);
                 if !actual.eq_ignore_ascii_case(&spec.sha256) {
                     last_error = format!("字体 SHA-256 校验失败：{actual} != {}", spec.sha256);
                     continue;
@@ -241,7 +241,7 @@ fn validate_builtin_bytes(spec: &BuiltinFontSpec, font_bytes: &[u8]) -> Result<(
             spec.size_bytes
         ));
     }
-    let actual = xy_text::font_sha256(font_bytes);
+    let actual = xy_reader_text::font_sha256(font_bytes);
     if !actual.eq_ignore_ascii_case(&spec.sha256) {
         return Err(format!(
             "字体 SHA-256 校验失败：{actual} != {}",

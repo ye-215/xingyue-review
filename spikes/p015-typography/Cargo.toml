@@ -6,8 +6,8 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [dependencies]
-xy-text = { path = "../../crates/xy-text" }
-xy-render = { path = "../../crates/xy-render" }
+xy-reader-text = { path = "../../crates/xy-reader-text" }
+xy-reader-render = { path = "../../crates/xy-reader-render" }
 parley = { version = "0.14.0", default-features = false, features = ["std", "system", "complex-scripts"] }
 ferrous-opencc = "0.4.0"
 serde = { version = "1", features = ["derive"] }

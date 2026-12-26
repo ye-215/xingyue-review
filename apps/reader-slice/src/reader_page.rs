@@ -1,10 +1,10 @@
 //! 当前页场景的选区几何（XY-PLAN-015 Phase 5）。
 //!
-//! 前端不再估算字宽或重排正文：页内每个字符的命中矩形直接取自 `xy-text` 产出的
+//! 前端不再估算字宽或重排正文：页内每个字符的命中矩形直接取自 `xy-reader-text` 产出的
 //! `PageScene` 行/字形坐标（合成标题不参与选区与复制）。
 
 use crate::ReaderCharCell;
-use xy_render::{PageItem, PageScene};
+use xy_reader_render::{PageItem, PageScene};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct PageCell {
@@ -202,7 +202,7 @@ fn distance_sq(cell: &PageCell, px: f32, py: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use xy_render::{PositionedGlyph, TextLine};
+    use xy_reader_render::{PositionedGlyph, TextLine};
 
     fn glyph(id: u32, x: f32, advance: f32) -> PositionedGlyph {
         PositionedGlyph {

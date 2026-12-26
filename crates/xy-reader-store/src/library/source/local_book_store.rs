@@ -1,8 +1,2 @@
-use xy_reader_model::LocalBookFile;
-
-use crate::DataError;
-
-pub trait LocalBookStore: Send + Sync {
-    fn save_local_book_file(&self, file: &LocalBookFile, now_ms: i64) -> Result<(), DataError>;
-    fn get_local_book_file(&self, book_id: &str) -> Result<Option<LocalBookFile>, DataError>;
-}
+//! M5-4：`LocalBookStore` 端口已上移 `xy-reader-model`，store 仅重导出以保持存储实现与内部路径。
+pub use xy_reader_model::LocalBookStore;

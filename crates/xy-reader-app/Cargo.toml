@@ -16,6 +16,8 @@ test-support = [
   "dep:xy-reader-js",
   "dep:xy-reader-net",
   "dep:xy-reader-source",
+  "dep:xy-reader-text",
+  "dep:xy-reader-local",
   "dep:xy-domain",
   "dep:xy-js",
   "dep:xy-net",
@@ -31,12 +33,14 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 uuid = { version = "1", features = ["v7"] }
-xy-reader-store = { path = "../xy-reader-store", optional = true, features = ["compat-ports"] }
+xy-reader-store = { path = "../xy-reader-store", optional = true }
 xy-reader-platform = { path = "../xy-reader-platform", optional = true }
 xy-reader-rule = { path = "../xy-reader-rule", optional = true }
 xy-reader-js = { path = "../xy-reader-js", optional = true }
 xy-reader-net = { path = "../xy-reader-net", optional = true }
 xy-reader-source = { path = "../xy-reader-source", optional = true }
+xy-reader-text = { path = "../xy-reader-text", optional = true }
+xy-reader-local = { path = "../xy-reader-local", optional = true }
 xy-domain = { path = "../xy-domain", optional = true }
 xy-js = { path = "../xy-js", optional = true }
 xy-net = { path = "../xy-net", optional = true }

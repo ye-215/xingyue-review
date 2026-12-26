@@ -6,7 +6,7 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [dependencies]
-xy-text = { path = "../../crates/xy-text" }
+xy-reader-text = { path = "../../crates/xy-reader-text" }
 tiny-skia = "0.12"
 swash = "0.2.11"
 vello_cpu = { version = "0.5.0", features = ["text"] }

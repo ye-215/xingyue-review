@@ -23,7 +23,7 @@ use parley::{
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use xy_text::{Block, ChapterDoc, LayoutEngine, LayoutOptions, PageScene, RichText};
+use xy_reader_text::{Block, ChapterDoc, LayoutEngine, LayoutOptions, PageScene, RichText};
 
 const FONT_SIZE: f32 = 20.0;
 const LINE_HEIGHT: f32 = 1.8;
@@ -1195,9 +1195,9 @@ fn render_probe() -> Value {
     };
     let res = engine.try_layout(&doc, &opts).expect("layout");
     let scene: &PageScene = &res.scenes[0];
-    let mut renderer = xy_render::PageRenderer::new(&font).expect("renderer");
-    let paper = xy_render::RenderTheme::paper();
-    let dark = xy_render::RenderTheme::dark();
+    let mut renderer = xy_reader_render::PageRenderer::new(&font).expect("renderer");
+    let paper = xy_reader_render::RenderTheme::paper();
+    let dark = xy_reader_render::RenderTheme::dark();
     let mut times = Vec::new();
     let mut frame_paper = None;
     for i in 0..5 {
@@ -1213,14 +1213,14 @@ fn render_probe() -> Value {
     let t = Instant::now();
     let frame_dark = renderer.render_scene(scene, &dark).expect("render dark");
     let dark_first_ms = t.elapsed().as_secs_f64() * 1000.0;
-    let key_paper = xy_render::cache_key(scene, &paper);
-    let key_dark = xy_render::cache_key(scene, &dark);
-    let mut cache = xy_render::PageCache::new(16 * 1024 * 1024);
+    let key_paper = xy_reader_render::cache_key(scene, &paper);
+    let key_dark = xy_reader_render::cache_key(scene, &dark);
+    let mut cache = xy_reader_render::PageCache::new(16 * 1024 * 1024);
     let mut render_calls = 0usize;
     let rendered = cache
         .get_or_render(key_paper, || {
             render_calls += 1;
-            Ok::<_, xy_render::RenderError>(frame_paper.clone())
+            Ok::<_, xy_reader_render::RenderError>(frame_paper.clone())
         })
         .expect("first cache get_or_render");
     let first_call_renders = render_calls;
@@ -1228,7 +1228,7 @@ fn render_probe() -> Value {
     let second = cache
         .get_or_render(key_paper, || {
             render_calls += 1;
-            Ok::<_, xy_render::RenderError>(frame_paper.clone())
+            Ok::<_, xy_reader_render::RenderError>(frame_paper.clone())
         })
         .expect("second cache get_or_render");
     let second_call_hit = render_calls == first_call_renders;

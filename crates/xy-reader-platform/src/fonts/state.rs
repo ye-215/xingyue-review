@@ -47,7 +47,7 @@ impl Default for FontsStateFile {
     fn default() -> Self {
         Self {
             schema_version: STATE_SCHEMA,
-            active_font: xy_text::SYSTEM_DEFAULT_FONT_ID.to_string(),
+            active_font: xy_reader_text::SYSTEM_DEFAULT_FONT_ID.to_string(),
             builtins: BTreeMap::new(),
             imported: Vec::new(),
         }
@@ -121,7 +121,7 @@ impl FontManager {
             match fs::read(&font_path) {
                 Ok(bytes)
                     if bytes.len() as u64 == record.size_bytes
-                        && xy_text::font_sha256(&bytes) == record.sha256
+                        && xy_reader_text::font_sha256(&bytes) == record.sha256
                         && license_path.is_file() =>
                 {
                     self.installed_builtins.insert(id, record);
@@ -138,7 +138,7 @@ impl FontManager {
             match fs::read(&path) {
                 Ok(bytes)
                     if bytes.len() as u64 == record.size_bytes
-                        && xy_text::font_sha256(&bytes) == record.sha256 =>
+                        && xy_reader_text::font_sha256(&bytes) == record.sha256 =>
                 {
                     self.imported.push(record);
                 }
@@ -151,7 +151,7 @@ impl FontManager {
             }
         }
         let active = normalize_id(&state.active_font);
-        let active_ok = if active == xy_text::SYSTEM_DEFAULT_FONT_ID {
+        let active_ok = if active == xy_reader_text::SYSTEM_DEFAULT_FONT_ID {
             self.system.is_some()
         } else if active.starts_with("builtin:") {
             self.installed_builtins.contains_key(&active)
@@ -163,11 +163,11 @@ impl FontManager {
         if active_ok {
             self.active_font = active;
         } else {
-            if active != xy_text::SYSTEM_DEFAULT_FONT_ID {
+            if active != xy_reader_text::SYSTEM_DEFAULT_FONT_ID {
                 self.diagnostics
                     .push(format!("active 字体 {active} 不可用，已回退系统默认"));
             }
-            self.active_font = xy_text::SYSTEM_DEFAULT_FONT_ID.to_string();
+            self.active_font = xy_reader_text::SYSTEM_DEFAULT_FONT_ID.to_string();
         }
     }
 
@@ -186,10 +186,10 @@ impl FontManager {
 
 pub(crate) fn normalize_id(raw: &str) -> String {
     match raw.trim().to_ascii_lowercase().as_str() {
-        "" | "default" | xy_text::SYSTEM_DEFAULT_FONT_ID => {
-            xy_text::SYSTEM_DEFAULT_FONT_ID.to_string()
+        "" | "default" | xy_reader_text::SYSTEM_DEFAULT_FONT_ID => {
+            xy_reader_text::SYSTEM_DEFAULT_FONT_ID.to_string()
         }
-        "serif" => xy_text::BUILTIN_SOURCE_HAN_SERIF_CN.to_string(),
+        "serif" => xy_reader_text::BUILTIN_SOURCE_HAN_SERIF_CN.to_string(),
         other => other.to_string(),
     }
 }

@@ -7,9 +7,8 @@ description = "星阅平台层：系统时钟/本地日期/主题、应用生命
 
 [dependencies]
 xy-reader-model = { path = "../xy-reader-model" }
-# Phase 3 字体注册表/下载管理需要在平台层解析系统字体并构造受限字体栈；
-# M5-4 迁入 xy-reader-text/local 时再整体搬迁，不新增新基线依赖边。
-xy-text = { path = "../xy-text" }
+# M5-4 起字体注册表/下载管理直接使用新文本层，不再依赖旧 xy-text。
+xy-reader-text = { path = "../xy-reader-text" }
 parley = { version = "0.14.0", default-features = false, features = ["std", "system"] }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 serde = { version = "1", features = ["derive"] }

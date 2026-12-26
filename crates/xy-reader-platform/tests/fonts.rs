@@ -9,7 +9,7 @@ use xy_reader_platform::fonts::{
     official_builtin_specs, resolve_system_default_font, BuiltinFontSpec, FontDownloadTransport,
     FontError, FontManager, FontStatus,
 };
-use xy_text::{font_sha256, FontFace, FontSource, SYSTEM_DEFAULT_FONT_ID};
+use xy_reader_text::{font_sha256, FontFace, FontSource, SYSTEM_DEFAULT_FONT_ID};
 
 const SANS: &[u8] = include_bytes!("../../../assets/fonts/XingYueTestSans.otf");
 const SERIF: &[u8] = include_bytes!("../../../assets/fonts/XingYueSerif.otf");

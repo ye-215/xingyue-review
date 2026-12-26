@@ -12,6 +12,7 @@ use xy_reader_app::{
     ReaderSliceHost, ReadingProgressRepository, RuleRepository, SettingsRepository,
     SubscriptionKind, SubscriptionSourceDraft, SummaryMaintenance, SystemThemeSource,
 };
+use xy_reader_local::{LocalTxtFileSource, LocalTxtParser};
 use xy_reader_net::feed::RealFeedFetch;
 use xy_reader_platform::{
     DefaultLocalDateProvider, DesktopSystemThemeSource, Lifecycle, SystemClock,
@@ -29,10 +30,8 @@ use xy_reader_store::{
     ReaderSettingsStore, ReadingProgressStore, ReadingSessionStore, ReplaceRuleTextFilter,
     RuleStore, SourceStore, SubscriptionStore,
 };
-use xy_reader_store::{
-    DiagnosticService, FileBackupArchive, FileBlobStore, LayoutOptions, LocalTxtFileSource,
-    LocalTxtParser, SqliteReaderStore, TextChapterLayout,
-};
+use xy_reader_store::{DiagnosticService, FileBackupArchive, FileBlobStore, SqliteReaderStore};
+use xy_reader_text::{LayoutOptions, TextChapterLayout};
 
 use crate::composition::dictionary_router::{
     build_real_dictionary_executor, CompositeDictionaryExecutor,
@@ -736,7 +735,7 @@ pub fn open_with_viewport_and_fixture_options(
 ) -> Result<OpenSliceResult, HostError> {
     let layout_options = LayoutOptions {
         viewport: (viewport_width.max(1.0), viewport_height.max(1.0)),
-        margins: xy_reader_store::EdgeInsets {
+        margins: xy_reader_text::EdgeInsets {
             top: 16.0,
             right: 24.0,
             bottom: 16.0,

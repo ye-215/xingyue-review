@@ -4,15 +4,15 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use xy_domain::{Anchor, BookOrigin, Progress};
-use xy_local::LocalOpenOptions;
 use xy_reader::{
     chapter_doc_from_text, sample_view_model, ChapterSource, LocalBookSource, MemoryBook,
     MemoryChapter, MemoryProgressStore, PageRendered, ProgressManager, ProgressStore, ReaderConfig,
     ReaderError, ReaderEvent, ReaderViewModel, ReadingService, PROGRESS_DEBOUNCE,
 };
-use xy_render::RenderTheme;
+use xy_reader_local::LocalOpenOptions;
+use xy_reader_render::RenderTheme;
+use xy_reader_text::LayoutOptions;
 use xy_storage::Storage;
-use xy_text::LayoutOptions;
 
 fn font_bytes() -> Vec<u8> {
     let path = format!(

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/xy-domain", "crates/xy-storage", "crates/xy-net", "crates/xy-rule", "crates/xy-js", "crates/xy-source", "crates/xy-cli", "crates/xy-text", "crates/xy-local", "crates/xy-render", "crates/xy-reader", "crates/xy-reader-app", "crates/xy-reader-model", "crates/xy-reader-rule", "crates/xy-reader-js", "crates/xy-reader-net", "crates/xy-reader-store", "crates/xy-reader-platform", "crates/xy-reader-source", "spikes/s3-render", "spikes/s4-local-books", "spikes/p015-typography"]
+members = ["crates/xy-domain", "crates/xy-storage", "crates/xy-net", "crates/xy-rule", "crates/xy-js", "crates/xy-source", "crates/xy-cli", "crates/xy-reader-text", "crates/xy-reader-local", "crates/xy-reader-render", "crates/xy-reader", "crates/xy-reader-app", "crates/xy-reader-model", "crates/xy-reader-rule", "crates/xy-reader-js", "crates/xy-reader-net", "crates/xy-reader-store", "crates/xy-reader-platform", "crates/xy-reader-source", "spikes/s3-render", "spikes/s4-local-books", "spikes/p015-typography"]
 exclude = ["apps/android", "spikes/s1-slint-android", "spikes/s2-js-host", "spikes/s4-ebookrs-eval"]
 
 [workspace.package]

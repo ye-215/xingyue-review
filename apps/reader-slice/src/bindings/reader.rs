@@ -210,12 +210,12 @@ fn refresh_after_action_with(
     sync_reader_overlays(state, window);
 }
 
-fn render_theme_for(theme: xy_reader_model::ReadingTheme) -> xy_render::RenderTheme {
+fn render_theme_for(theme: xy_reader_model::ReadingTheme) -> xy_reader_render::RenderTheme {
     match theme {
-        xy_reader_model::ReadingTheme::Paper => xy_render::RenderTheme::paper(),
-        xy_reader_model::ReadingTheme::EyeCare => xy_render::RenderTheme::sepia(),
-        xy_reader_model::ReadingTheme::Dark => xy_render::RenderTheme::dark(),
-        xy_reader_model::ReadingTheme::Bean => xy_render::RenderTheme::bean(),
+        xy_reader_model::ReadingTheme::Paper => xy_reader_render::RenderTheme::paper(),
+        xy_reader_model::ReadingTheme::EyeCare => xy_reader_render::RenderTheme::sepia(),
+        xy_reader_model::ReadingTheme::Dark => xy_reader_render::RenderTheme::dark(),
+        xy_reader_model::ReadingTheme::Bean => xy_reader_render::RenderTheme::bean(),
     }
 }
 

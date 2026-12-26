@@ -1,15 +1,15 @@
-//! 壳层渲染桥：从最近章节排版快照取当前页场景，经 `xy-render` 输出 RGBA 页图。
+//! 壳层渲染桥：从最近章节排版快照取当前页场景，经 `xy-reader-render` 输出 RGBA 页图。
 //!
-//! 属于组合根/壳层职责（XY-ARCH-007 G7）：Core 不依赖 `xy-text`/`xy-render`，
+//! 属于组合根/壳层职责（XY-ARCH-007 G7）：Core 不依赖 `xy-reader-text`/`xy-reader-render`，
 //! `ReaderUiState` 不携带 `PageScene`；核心进度仍由 `ChapterLayout` 管理。
 
 use std::sync::Arc;
 
-use xy_reader_store::{PageRenderSnapshot, TextChapterLayout};
-use xy_render::{
+use xy_reader_render::{
     cache_key_with, stream_cache_key, PageCache, PageRenderer, RenderContextKey, RenderTheme,
     StreamCache, DEFAULT_PAGE_CACHE_BYTES, DEFAULT_STREAM_CACHE_BYTES,
 };
+use xy_reader_text::{PageRenderSnapshot, TextChapterLayout};
 
 use crate::reader_page::ReaderPageGeometry;
 
@@ -252,7 +252,7 @@ impl ReaderPageRenderer {
                         renderer.render_scene_with_dpr(&tile_scene, theme, dpr_value)
                     })
                     .map_err(|error| error.to_string())?;
-                let frame: &xy_render::PageFrame = frame.as_frame();
+                let frame: &xy_reader_render::PageFrame = frame.as_frame();
                 blit_tile_into_viewport(
                     frame,
                     &mut rgba,
@@ -324,15 +324,15 @@ impl ReaderPageRenderer {
     }
 }
 
-fn tile_block_range(scene: &xy_render::PageScene) -> (usize, usize) {
+fn tile_block_range(scene: &xy_reader_render::PageScene) -> (usize, usize) {
     let mut first = usize::MAX;
     let mut last = 0usize;
     let mut any = false;
     for item in &scene.items {
         let block = match item {
-            xy_render::PageItem::Line(line) => line.block_idx,
-            xy_render::PageItem::Image(image) => image.block_idx,
-            xy_render::PageItem::Divider(divider) => divider.block_idx,
+            xy_reader_render::PageItem::Line(line) => line.block_idx,
+            xy_reader_render::PageItem::Image(image) => image.block_idx,
+            xy_reader_render::PageItem::Divider(divider) => divider.block_idx,
         };
         first = first.min(block);
         last = last.max(block);
@@ -347,7 +347,7 @@ fn tile_block_range(scene: &xy_render::PageScene) -> (usize, usize) {
 
 #[allow(clippy::too_many_arguments)]
 fn blit_tile_into_viewport(
-    tile: &xy_render::PageFrame,
+    tile: &xy_reader_render::PageFrame,
     viewport: &mut [u8],
     out_w: usize,
     out_h: usize,
@@ -390,7 +390,7 @@ fn hash_label(label: &str) -> u64 {
 mod tests {
     use super::*;
     use xy_reader_model::{ChapterLayoutPort, LayoutSpec};
-    use xy_reader_store::LayoutOptions;
+    use xy_reader_text::LayoutOptions;
 
     fn load_font() -> Vec<u8> {
         let path = concat!(
@@ -402,11 +402,11 @@ mod tests {
 
     #[test]
     fn renders_current_page_from_layout_snapshot() {
-        let stack = xy_reader_store::FontStack::new(
-            xy_reader_store::FontFace::new(
-                xy_reader_store::SYSTEM_DEFAULT_FONT_ID,
+        let stack = xy_reader_text::FontStack::new(
+            xy_reader_text::FontFace::new(
+                xy_reader_text::SYSTEM_DEFAULT_FONT_ID,
                 "",
-                xy_reader_store::FontSource::System,
+                xy_reader_text::FontSource::System,
                 load_font(),
                 0,
             )
@@ -441,11 +441,11 @@ mod tests {
     /// XY-PLAN-015 Phase 7：滚动视口按瓦片合成、锚点定位、选区几何与主题/缓存隔离。
     #[test]
     fn scroll_viewport_renders_tiles_from_continuous_layout() {
-        let stack = xy_reader_store::FontStack::new(
-            xy_reader_store::FontFace::new(
-                xy_reader_store::SYSTEM_DEFAULT_FONT_ID,
+        let stack = xy_reader_text::FontStack::new(
+            xy_reader_text::FontFace::new(
+                xy_reader_text::SYSTEM_DEFAULT_FONT_ID,
                 "",
-                xy_reader_store::FontSource::System,
+                xy_reader_text::FontSource::System,
                 load_font(),
                 0,
             )
@@ -562,11 +562,11 @@ mod tests {
         use std::time::Instant;
 
         let font = load_font();
-        let stack = xy_reader_store::FontStack::new(
-            xy_reader_store::FontFace::new(
-                xy_reader_store::SYSTEM_DEFAULT_FONT_ID,
+        let stack = xy_reader_text::FontStack::new(
+            xy_reader_text::FontFace::new(
+                xy_reader_text::SYSTEM_DEFAULT_FONT_ID,
                 "",
-                xy_reader_store::FontSource::System,
+                xy_reader_text::FontSource::System,
                 font,
                 0,
             )

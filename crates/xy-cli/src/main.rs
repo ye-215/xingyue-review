@@ -453,8 +453,9 @@ fn run_read(args: &ParsedArgs) -> Result<(Value, bool), String> {
     let font = fs::read(&font_path).map_err(|e| format!("读取字体 {font_path} 失败: {e}"))?;
 
     let storage = xy_storage::Storage::open(db).map_err(|e| format!("打开数据库失败: {e}"))?;
-    let source = xy_reader::LocalBookSource::open(txt, &xy_local::LocalOpenOptions::default())
-        .map_err(|e| format!("打开本地书失败: {e}"))?;
+    let source =
+        xy_reader::LocalBookSource::open(txt, &xy_reader_local::LocalOpenOptions::default())
+            .map_err(|e| format!("打开本地书失败: {e}"))?;
     let title = source.title();
     let now_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

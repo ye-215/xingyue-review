@@ -7371,13 +7371,15 @@ dependencies = [
  "url",
  "xy-reader-app",
  "xy-reader-js",
+ "xy-reader-local",
  "xy-reader-model",
  "xy-reader-net",
  "xy-reader-platform",
+ "xy-reader-render",
  "xy-reader-rule",
  "xy-reader-source",
  "xy-reader-store",
- "xy-render",
+ "xy-reader-text",
 ]
 
 [[package]]
@@ -7423,25 +7425,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
-name = "xy-domain"
-version = "0.0.1"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.24",
- "uuid",
-]
-
-[[package]]
-name = "xy-local"
-version = "0.0.1"
-dependencies = [
- "encoding_rs",
- "regex",
- "serde",
-]
-
-[[package]]
 name = "xy-reader-app"
 version = "0.0.1"
 dependencies = [
@@ -7477,6 +7460,16 @@ dependencies = [
  "uuid",
  "xy-reader-model",
  "zip",
+]
+
+[[package]]
+name = "xy-reader-local"
+version = "0.0.1"
+dependencies = [
+ "encoding_rs",
+ "regex",
+ "serde",
+ "xy-reader-model",
 ]
 
 [[package]]
@@ -7517,7 +7510,17 @@ dependencies = [
  "thiserror 2.0.24",
  "windows-sys 0.61.2",
  "xy-reader-model",
- "xy-text",
+ "xy-reader-text",
+]
+
+[[package]]
+name = "xy-reader-render"
+version = "0.0.1"
+dependencies = [
+ "thiserror 2.0.24",
+ "vello_cpu",
+ "xy-reader-model",
+ "xy-reader-text",
 ]
 
 [[package]]
@@ -7556,23 +7559,11 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.24",
- "xy-local",
  "xy-reader-model",
- "xy-text",
 ]
 
 [[package]]
-name = "xy-render"
-version = "0.0.1"
-dependencies = [
- "thiserror 2.0.24",
- "vello_cpu",
- "xy-domain",
- "xy-text",
-]
-
-[[package]]
-name = "xy-text"
+name = "xy-reader-text"
 version = "0.0.1"
 dependencies = [
  "parley 0.14.0",
@@ -7580,6 +7571,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "thiserror 2.0.24",
+ "xy-reader-model",
 ]
 
 [[package]]

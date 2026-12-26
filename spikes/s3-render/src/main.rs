@@ -14,7 +14,9 @@ use tiny_skia::{Color as TsColor, Paint, Pixmap, Rect as TsRect, Transform};
 use vello_cpu::kurbo::{Affine, Rect as VelloRect};
 use vello_cpu::peniko::{Blob, Color as VelloColor, FontData};
 use vello_cpu::{Glyph as VelloGlyph, Pixmap as VelloPixmap, RenderContext, Resources};
-use xy_text::{Block, ChapterDoc, LayoutEngine, LayoutOptions, PageItem, PageScene, RichText};
+use xy_reader_text::{
+    Block, ChapterDoc, LayoutEngine, LayoutOptions, PageItem, PageScene, RichText,
+};
 
 const BG: (u8, u8, u8) = (0xF5, 0xEF, 0xE3);
 const INK: (u8, u8, u8) = (0x2B, 0x2B, 0x2B);
@@ -134,17 +136,17 @@ fn main() {
         res.page_index_json(),
     )
     .unwrap();
-    let fp = xy_text::layout_fingerprint_sha256(&res);
+    let fp = xy_reader_text::layout_fingerprint_sha256(&res);
     std::fs::write(out_dir.join("layout-fingerprint.txt"), &fp).unwrap();
     println!("layout_fingerprint_sha256 = {fp}");
 }
 
 fn sample_doc() -> ChapterDoc {
-    xy_text::phase0_sample_doc()
+    xy_reader_text::phase0_sample_doc()
 }
 
 fn long_doc(chars: usize) -> ChapterDoc {
-    xy_text::long_doc(chars)
+    xy_reader_text::long_doc(chars)
 }
 
 fn rss_mb() -> f64 {

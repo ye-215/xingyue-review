@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""引擎切片架构门禁（XY-PLAN-014 E1 / M5-2 过渡 / XY-ENG-002 v1.1 §2.3 / XY-ARCH-007 v2.0 §2.7）。
+"""引擎切片架构门禁（XY-PLAN-014 E1 / M5-4 过渡 / XY-ENG-002 v1.1 §2.3 / XY-ARCH-007 v2.0 §2.7）。
 
 检查项（E1 起，CI 与本地同一脚本）：
   G1 workspace.members 白名单：只允许存量 members + 1.0 前引擎 crate
-     （xy-reader-model / xy-reader-rule / xy-reader-js / xy-reader-net / xy-reader-source / xy-reader-store）
+     （xy-reader-model / xy-reader-text / xy-reader-local / xy-reader-render /
+      xy-reader-rule / xy-reader-js / xy-reader-net / xy-reader-source / xy-reader-store）
      + M5-2 应用层 crate（xy-reader-app）
   G2 新引擎 crate 不依赖任何旧 xy-*（xy-rule/xy-js/xy-net/xy-source/xy-domain/xy-storage/xy-text/xy-local/xy-render/xy-reader/xy-cli）
      且不依赖 xy-reader-data/platform/feature/host/... 等非引擎新基线 crate
-  G3 新引擎 crate 内部依赖矩阵：model 零内部依赖；rule→model；js→model(+net)；net→model；
-     source→model+rule（dev-dependencies 允许 js；net/js 生产依赖不经 Cargo 直接引入）
+  G3 新引擎 crate 内部依赖矩阵：model 零内部依赖；text→model；local→model；render→model+text；
+     rule→model；js→model(+net)；net→model；source→model+rule；store→model（dev-dependencies 允许 js）
   G4 新引擎 crate 源码不含 cfg(target_os) / cfg(not(target_os)) 平台判断
   G5 新引擎 crate 新文件 ≤ 400 行（含 tests/benches 下的 .rs；逐文件告警+错误）
   G6 禁止万能文件：utils.rs / helpers.rs / common.rs / misc.rs（大小写不敏感，也不允许
@@ -16,7 +17,7 @@
   G7 旧引擎四件（xy-rule/xy-js/xy-net/xy-source）只允许被 xy-reader-platform
      或旧工具链 crate（xy-cli/xy-source/xy-reader/xy-local/xy-render/xy-js/xy-rule/xy-net/xy-storage/spikes/*）依赖；
      其他 xy-reader-* 新基线 crate 不得直接依赖旧引擎；
-     apps/reader-slice 作为 M5-2 壳层组合根允许依赖 xy-reader-platform，但仍不得直接依赖旧引擎/xy-text
+     apps/reader-slice 作为 M5-2 壳层组合根允许依赖 xy-reader-platform/新文本渲染层，但仍不得直接依赖旧引擎/旧 xy-text|local|render
   G9 xy-reader-app 默认（非 optional）正常依赖的内部 crate 只允许 xy-reader-model
   G8 新引擎 crate 必须出现在根 Cargo.toml 的 workspace.members 且位于 crates/<name>/（若存在）
      （xy-reader-app 同样检查）
@@ -36,28 +37,37 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-ENGINE_CRATES = ("xy-reader-model", "xy-reader-rule", "xy-reader-js", "xy-reader-net", "xy-reader-source", "xy-reader-store")
+ENGINE_CRATES = ("xy-reader-model", "xy-reader-text", "xy-reader-local", "xy-reader-render", "xy-reader-rule", "xy-reader-js", "xy-reader-net", "xy-reader-source", "xy-reader-store")
 APP_CRATE = "xy-reader-app"
 ENGINE_DEV_DEP_ALLOW = {
     "xy-reader-model": set(),
+    # M5-4：旧 xy-text/xy-local/xy-render 迁入新基线文本、本地、渲染层，内部仅依赖 model（渲染另依赖 text）。
+    "xy-reader-text": {"xy-reader-model"},
+    "xy-reader-local": {"xy-reader-model"},
+    "xy-reader-render": {"xy-reader-model", "xy-reader-text"},
     "xy-reader-rule": {"xy-reader-model"},
     "xy-reader-js": {"xy-reader-model", "xy-reader-net"},
     "xy-reader-net": {"xy-reader-model"},
     "xy-reader-source": {"xy-reader-model", "xy-reader-rule", "xy-reader-js"},
-    # M5-3 存储层合并原 data/platform DB/备份/诊断实现，默认只依赖 model；
-    # compat-ports 可选 feature 暂承接旧文本/本地适配（M5-4 迁出后删除）。
+    # M5-3 存储层合并原 data/platform DB/备份/诊断实现；M5-4 已迁出 compat-ports，仅依赖 model。
     "xy-reader-store": {"xy-reader-model"},
 }
-# M5-3 迁移旧文件长度棘轮：原 xy-reader-data 中两个既有超 400 行文件迁入 store 时保持不增长；
-# 其余 store 文件（含新增）仍严格遵守 ≤400。M5-4 文本/本地迁移沿用同类棘轮。
-STORE_MIGRATED_OVER_400 = {
+# 迁移旧文件长度棘轮：既有超 400 行文件迁入 store/text/local/render 时保持不增长；
+# 其余文件（含新增）仍严格遵守 ≤400。M5-4 文本/本地/渲染迁移沿用同类棘轮。
+MIGRATED_OVER_400 = {
     "crates/xy-reader-store/src/explore/repository.rs": 508,
     "crates/xy-reader-store/src/database/stores/book_group_store.rs": 444,
+    "crates/xy-reader-text/src/lib.rs": 1589,
+    "crates/xy-reader-text/src/parley_continuous.rs": 526,
+    "crates/xy-reader-text/src/parley_line.rs": 419,
+    "crates/xy-reader-text/tests/golden.rs": 677,
+    "crates/xy-reader-local/src/txt.rs": 503,
+    "crates/xy-reader-render/src/lib.rs": 723,
+    "crates/xy-reader-render/tests/render.rs": 478,
 }
-STORE_COMPAT_OPTIONAL_ALLOW = {"xy-text", "xy-local"}
 LEGACY_ENGINE = {"xy-rule", "xy-js", "xy-net", "xy-source"}
 LEGACY_ENGINE_CARRIERS = {"xy-reader-platform"}
-LEGACY_TOOLCHAIN = {"xy-cli", "xy-source", "xy-rule", "xy-js", "xy-net", "xy-domain", "xy-storage", "xy-text", "xy-local", "xy-render", "xy-reader", "xy-reader-core", "xy-reader-data", "xy-reader-feature", "xy-reader-platform", "xy-reader-host"}
+LEGACY_TOOLCHAIN = {"xy-cli", "xy-source", "xy-rule", "xy-js", "xy-net", "xy-domain", "xy-storage", "xy-reader", "xy-reader-core", "xy-reader-data", "xy-reader-feature", "xy-reader-platform", "xy-reader-host"}
 BANNED_STEMS = {"utils", "helpers", "common", "misc"}
 BANNED_DIRS = {"utils", "helpers", "common", "misc"}
 MAX_LINES = 400
@@ -150,16 +160,10 @@ def main() -> int:
         crate_dir = ROOT / "crates" / name
         data = load_toml(crate_dir / "Cargo.toml")
         deps = dep_names(data)
-        # G2 禁止旧 xy-* 与非引擎新基线 crate
-        allowed_compat_optional: set[str] = set()
-        if name == "xy-reader-store":
-            for key, value in (data.get("dependencies") or {}).items():
-                if isinstance(value, dict) and value.get("optional") and key in STORE_COMPAT_OPTIONAL_ALLOW:
-                    allowed_compat_optional.add(key)
+        # G2 禁止旧 xy-* 与非引擎新基线 crate（M5-4 起不再放行 store compat 可选旧依赖）
         bad_old = sorted(
             d for d in deps
-            if (d in LEGACY_TOOLCHAIN or d.startswith("xy-") and not d.startswith("xy-reader-"))
-            and d not in allowed_compat_optional
+            if d in LEGACY_TOOLCHAIN or (d.startswith("xy-") and not d.startswith("xy-reader-"))
         )
         if bad_old:
             errors.append(f"G2 {name} 依赖了旧/非引擎 crate：{bad_old}")
@@ -179,7 +183,7 @@ def main() -> int:
             lines = len(p.read_text(encoding="utf-8").splitlines())
             max_lines = max(max_lines, lines)
             rel_text = str(rel).replace("\\", "/")
-            baseline = STORE_MIGRATED_OVER_400.get(rel_text)
+            baseline = MIGRATED_OVER_400.get(rel_text)
             if baseline is not None:
                 if lines > baseline:
                     errors.append(f"G5 {rel} 迁移旧文件行数增长到 {lines}，超过基线 {baseline}")
@@ -229,13 +233,13 @@ def main() -> int:
     slice_toml = ROOT / "apps" / "reader-slice" / "Cargo.toml"
     if slice_toml.exists():
         deps = dep_names(load_toml(slice_toml))
-        hit = sorted(d for d in deps if d in LEGACY_ENGINE or d == "xy-text")
+        hit = sorted(d for d in deps if d in LEGACY_ENGINE or d in {"xy-text", "xy-local", "xy-render"})
         if hit:
-            errors.append(f"G7 apps/reader-slice 直接依赖旧引擎/xy-text crate：{hit}")
+            errors.append(f"G7 apps/reader-slice 直接依赖旧引擎/旧文本渲染 crate：{hit}")
 
     result = {
         "gate": "engine_gate",
-        "version": "v1.3",
+        "version": "v1.4",
         "engine_crates_present": present_engine,
         "engine_stats": engine_stats,
         "members": len(members),

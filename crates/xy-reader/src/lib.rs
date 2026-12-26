@@ -24,15 +24,15 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use xy_domain::{Anchor, Book, BookOrigin, Chapter, PageFrame, Progress, XyError};
-use xy_local::{decode_text, open_local, LocalDocument, LocalError, LocalOpenOptions};
-use xy_render::{cache_key, PageCache, PageRenderer, RenderError, DEFAULT_PAGE_CACHE_BYTES};
-use xy_storage::Storage;
-use xy_text::{
+use xy_reader_local::{decode_text, open_local, LocalDocument, LocalError, LocalOpenOptions};
+use xy_reader_render::{cache_key, PageCache, PageRenderer, RenderError, DEFAULT_PAGE_CACHE_BYTES};
+use xy_reader_text::{
     Anchor as BlockAnchor, Block, ChapterDoc, LayoutEngine, LayoutError, LayoutResult, RichText,
 };
+use xy_storage::Storage;
 
-pub use xy_render::RenderTheme;
-pub use xy_text::LayoutOptions;
+pub use xy_reader_render::RenderTheme;
+pub use xy_reader_text::LayoutOptions;
 
 /// 进度写库合并窗口：500ms（XY-SPEC-001 §3）。
 pub const PROGRESS_DEBOUNCE: Duration = Duration::from_millis(500);

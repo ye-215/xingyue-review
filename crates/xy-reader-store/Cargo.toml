@@ -3,7 +3,7 @@ name = "xy-reader-store"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "星阅存储层：仓储编排、SQLite 实现、备份/恢复、文件 blob、诊断与过渡文本/本地端口适配（XY-PLAN-014 M5-3）"
+description = "星阅存储层：仓储编排、SQLite 实现、备份/恢复、文件 blob 与诊断（XY-PLAN-014 M5-3）"
 
 [dependencies]
 xy-reader-model = { path = "../xy-reader-model" }
@@ -13,13 +13,6 @@ serde_json = "1"
 regex = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
-# 过渡兼容：M5-3 承接原 platform layout/local 适配，M5-4 迁入 xy-reader-text/local 后移除。
-xy-text = { path = "../xy-text", optional = true }
-xy-local = { path = "../xy-local", optional = true }
-
-[features]
-default = []
-compat-ports = ["dep:xy-text", "dep:xy-local"]
 
 [dev-dependencies]
 tempfile = "3"

@@ -6,7 +6,7 @@ use tempfile::TempDir;
 use xy_reader_app::shared::OPENCC_VERSION;
 use xy_reader_app::{Chapter, ChapterContent, LayoutSpec, LoadChapter, ScriptMode};
 use xy_reader_platform::{FontManager, FontStatus};
-use xy_reader_store::{
+use xy_reader_text::{
     FontFace, FontSource, FontStack, FontStackProvider, TextChapterLayout, SYSTEM_DEFAULT_FONT_ID,
 };
 
@@ -56,12 +56,12 @@ fn setup() -> (TempDir, Arc<Mutex<FontManager>>, String) {
 }
 
 fn parley_layout(manager: &Arc<Mutex<FontManager>>) -> Arc<dyn xy_reader_app::ChapterLayoutPort> {
-    let options = xy_reader_store::LayoutOptions {
+    let options = xy_reader_text::LayoutOptions {
         viewport: (360.0, 640.0),
-        margins: xy_reader_store::EdgeInsets::all(24.0),
+        margins: xy_reader_text::EdgeInsets::all(24.0),
         font_size_px: 20.0,
         line_height: 1.6,
-        ..xy_reader_store::LayoutOptions::default()
+        ..xy_reader_text::LayoutOptions::default()
     };
     let provider = Arc::new(RegistryProvider {
         manager: Arc::clone(manager),

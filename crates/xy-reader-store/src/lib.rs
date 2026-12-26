@@ -1,8 +1,7 @@
 //! 存储层：承接原 `xy-reader-data` 的仓储编排与原 `xy-reader-platform` 的
 //! SQLite、文件 blob、备份归档与诊断实现（`XY-PLAN-014` E6-M5-3）。
 //!
-//! 默认只依赖 `xy-reader-model` 与存储实现所需第三方库；`compat-ports` feature 仅用于
-//! 过渡期承接原排版/本地 TXT 端口适配（M5-4 迁出）。
+//! M5-4 起只依赖 `xy-reader-model` 与存储实现所需第三方库；排版与本地 TXT 适配已迁出。
 
 mod backup;
 mod blob;
@@ -19,9 +18,6 @@ pub mod search;
 pub mod settings;
 pub mod source;
 pub mod subscription;
-
-#[cfg(feature = "compat-ports")]
-pub mod compat;
 
 pub use backup::FileBackupArchive;
 pub use blob::FileBlobStore;
@@ -63,11 +59,4 @@ pub use source::{
 
 pub use subscription::{
     DefaultSubscriptionRepository, FixtureArticleContent, FixtureFeedFetch, SubscriptionStore,
-};
-
-#[cfg(feature = "compat-ports")]
-pub use compat::{
-    EdgeInsets, FixedFontStackProvider, FontFace, FontSource, FontStack, FontStackProvider,
-    LayoutOptions, LocalTxtFileSource, LocalTxtParser, PageRenderSnapshot, ParleyChapterAdapter,
-    TextChapterLayout, SYSTEM_DEFAULT_FONT_ID,
 };

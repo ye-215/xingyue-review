@@ -3,13 +3,13 @@
 use std::fs;
 use std::path::Path;
 
-use xy_text::{inspect_font, SYSTEM_DEFAULT_FONT_ID};
+use xy_reader_text::{inspect_font, SYSTEM_DEFAULT_FONT_ID};
 
 use super::manager::{
     FontError, FontManager, MAX_IMPORT_FONT_BYTES, MAX_IMPORT_FONT_COUNT, MAX_IMPORT_TOTAL_BYTES,
 };
 use super::state::{normalize_id, now_unix_secs, write_atomic, ImportedFont};
-use xy_text::font_sha256;
+use xy_reader_text::font_sha256;
 
 impl FontManager {
     /// 删除内置字体（当前使用中拒绝删除）。

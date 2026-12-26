@@ -1779,8 +1779,8 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "xy-render",
- "xy-text",
+ "xy-reader-render",
+ "xy-reader-text",
 ]
 
 [[package]]
@@ -2565,7 +2565,7 @@ dependencies = [
  "swash",
  "tiny-skia",
  "vello_cpu",
- "xy-text",
+ "xy-reader-text",
 ]
 
 [[package]]
@@ -3650,9 +3650,9 @@ dependencies = [
  "tempfile",
  "xy-domain",
  "xy-js",
- "xy-local",
  "xy-net",
  "xy-reader",
+ "xy-reader-local",
  "xy-source",
  "xy-storage",
 ]
@@ -3665,6 +3665,7 @@ dependencies = [
  "serde_json",
  "thiserror",
  "uuid",
+ "xy-reader-model",
 ]
 
 [[package]]
@@ -3695,17 +3696,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "xy-local"
-version = "0.0.1"
-dependencies = [
- "encoding_rs",
- "regex",
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
 name = "xy-net"
 version = "0.0.1"
 dependencies = [
@@ -3726,10 +3716,10 @@ dependencies = [
  "tempfile",
  "thiserror",
  "xy-domain",
- "xy-local",
- "xy-render",
+ "xy-reader-local",
+ "xy-reader-render",
+ "xy-reader-text",
  "xy-storage",
- "xy-text",
 ]
 
 [[package]]
@@ -3750,12 +3740,14 @@ dependencies = [
  "xy-net",
  "xy-reader-app",
  "xy-reader-js",
+ "xy-reader-local",
  "xy-reader-model",
  "xy-reader-net",
  "xy-reader-platform",
  "xy-reader-rule",
  "xy-reader-source",
  "xy-reader-store",
+ "xy-reader-text",
  "xy-source",
  "zip",
 ]
@@ -3784,6 +3776,18 @@ dependencies = [
  "uuid",
  "xy-reader-model",
  "zip",
+]
+
+[[package]]
+name = "xy-reader-local"
+version = "0.0.1"
+dependencies = [
+ "encoding_rs",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "xy-reader-model",
 ]
 
 [[package]]
@@ -3830,7 +3834,19 @@ dependencies = [
  "thiserror",
  "windows-sys 0.61.2",
  "xy-reader-model",
- "xy-text",
+ "xy-reader-text",
+]
+
+[[package]]
+name = "xy-reader-render"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "vello_cpu",
+ "xy-reader-model",
+ "xy-reader-text",
 ]
 
 [[package]]
@@ -3872,21 +3888,19 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
- "xy-local",
  "xy-reader-model",
- "xy-text",
 ]
 
 [[package]]
-name = "xy-render"
+name = "xy-reader-text"
 version = "0.0.1"
 dependencies = [
+ "parley",
+ "serde",
  "serde_json",
  "sha2",
  "thiserror",
- "vello_cpu",
- "xy-domain",
- "xy-text",
+ "xy-reader-model",
 ]
 
 [[package]]
@@ -3922,17 +3936,6 @@ dependencies = [
  "serde_json",
  "tempfile",
  "xy-domain",
-]
-
-[[package]]
-name = "xy-text"
-version = "0.0.1"
-dependencies = [
- "parley",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
 ]
 
 [[package]]

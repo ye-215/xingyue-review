@@ -2,9 +2,10 @@
 """W1-R2 UI 边界门禁（XY-ENG-002 §4 / XY-AUDIT-002 R2-06）。
 
 只在独立 UI 切片 `apps/reader-slice` 上检查新增硬约束：
-1. Cargo.toml 不允许依赖 xy-text；M5-2 起允许壳层组合根依赖 xy-reader-platform（XY-PLAN-014 M5-2）；
-2. src 不允许直接引用 xy_text；xy_reader_platform 仅允许在 `src/composition/` 组合根内引用，
-   页面/bindings/shell/AppState 等 UI 代码仍不得直接引用；
+1. Cargo.toml 不允许依赖旧 xy-text/xy-local/xy-render（M5-4 起改用 xy-reader-text/local/render）；
+   M5-2 起允许壳层组合根依赖 xy-reader-platform（XY-PLAN-014 M5-2）；
+2. src 不允许直接引用旧 xy_text/xy_local/xy_render；允许壳层使用新基线 xy-reader-text/local/render；
+   xy_reader_platform 仅允许在 `src/composition/` 组合根内引用，页面/bindings/shell/AppState 等 UI 代码仍不得直接引用；
 3. src/bindings 不允许 `let _ =` 吞错；
 4. src 不允许 `#![allow(dead_code)]`；
 5. ui/app.slint 根壳不得再增长（VS-17 R2-02 拆分后冻结上限 760 行，实测 630 行，上限不突破）；
@@ -20,16 +21,16 @@ errors: list[str] = []
 warnings: list[str] = []
 
 cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
-for banned in ("xy-text",):
+for banned in ("xy-text", "xy-local", "xy-render"):
     if banned in cargo:
-        errors.append(f"Cargo.toml 仍依赖 {banned}")
+        errors.append(f"Cargo.toml 仍依赖旧 {banned}")
 
 src = ROOT / "src"
 composition = src / "composition"
 for path in src.rglob("*.rs"):
     text = path.read_text(encoding="utf-8")
     in_composition = composition in path.parents
-    for token in ("xy_reader_platform", "xy_text"):
+    for token in ("xy_reader_platform", "xy_text", "xy_local", "xy_render"):
         if token == "xy_reader_platform" and in_composition:
             continue
         if token in text:

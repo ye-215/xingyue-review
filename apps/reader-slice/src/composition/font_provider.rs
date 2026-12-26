@@ -1,6 +1,6 @@
-//! 壳层组合根字体端口：平台 `FontManager` → store `FontStackProvider`（XY-PLAN-015 Phase 3/5/6）。
+//! 壳层组合根字体端口：平台 `FontManager` → `xy-reader-text` `FontStackProvider`（XY-PLAN-015 Phase 3/5/6；M5-4 迁入新文本层）。
 //!
-//! 平台字体注册表只在组合根内部持有；store 只接收受限 `FontStack`，不反向依赖 platform。
+//! 平台字体注册表只在组合根内部持有；文本层只接收受限 `FontStack`，不反向依赖 platform。
 //! 下载/导入等耗时动作由 Binder 在后台线程完成网络与文件读取，管理器锁内只做短临界区校验/落盘。
 
 use std::path::PathBuf;
@@ -9,7 +9,7 @@ use std::sync::Mutex;
 #[cfg(test)]
 use xy_reader_model::FONT_FAMILY_SYSTEM_DEFAULT;
 use xy_reader_platform::{FontManager, ImportedFont};
-use xy_reader_store::{FontStack, FontStackProvider};
+use xy_reader_text::{FontStack, FontStackProvider};
 
 // Binder 只依赖组合根端口：在此重导出平台字体 DTO/状态与官方规格查询，避免 UI 层直引 platform。
 pub(crate) use xy_reader_platform::{BuiltinFontSpec, FontEntry, FontStatus};

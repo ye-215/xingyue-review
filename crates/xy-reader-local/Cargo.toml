@@ -1,0 +1,17 @@
+[package]
+name = "xy-reader-local"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅本地书层：TXT 编码检测、分章与流式索引、本地 TXT 端口适配（XY-PLAN-014 M5-4）"
+
+[dependencies]
+xy-reader-model = { path = "../xy-reader-model" }
+encoding_rs = "0.8"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+encoding_rs = "0.8"
+serde_json = "1"
+sha2 = "0.10"

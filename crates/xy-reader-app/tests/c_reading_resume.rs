@@ -326,7 +326,7 @@ fn page_navigation_maps_to_offset_and_resumes_after_restart() {
         .join("\n");
 
     let (book, chapters, saved_page, saved_offset) = {
-        let options = xy_reader_store::LayoutOptions::default().with_viewport(420.0, 760.0);
+        let options = xy_reader_text::LayoutOptions::default().with_viewport(420.0, 760.0);
         let mut host = ReaderSliceHost::open_with_layout_options(
             &db_path,
             &cache_dir,
@@ -376,7 +376,7 @@ fn page_navigation_maps_to_offset_and_resumes_after_restart() {
         (book, chapters, saved_page, saved_offset)
     };
 
-    let options = xy_reader_store::LayoutOptions::default().with_viewport(420.0, 760.0);
+    let options = xy_reader_text::LayoutOptions::default().with_viewport(420.0, 760.0);
     let mut host = ReaderSliceHost::open_with_layout_options(
         &db_path,
         &cache_dir,
@@ -410,7 +410,7 @@ fn reading_settings_apply_immediately_and_persist_across_restart() {
     let db_path = dir.path().join("reader.db");
     let cache_dir = dir.path().join("cache");
     let source = Arc::new(FixtureSource::new());
-    let options = xy_reader_store::LayoutOptions::default().with_viewport(420.0, 760.0);
+    let options = xy_reader_text::LayoutOptions::default().with_viewport(420.0, 760.0);
     let long_text = (0..80)
         .map(|index| format!("第 {index} 段，这是用于验证阅读设置即时生效的正文内容。"))
         .collect::<Vec<_>>()

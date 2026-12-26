@@ -2,6 +2,7 @@ mod backup;
 mod layout;
 mod reader_settings;
 mod reading_session;
+mod render_surface;
 
 pub mod ports;
 
@@ -27,3 +28,4 @@ pub use reading_session::{
     DailyReadingTotals, ReadingBookTotal, ReadingHomeView, ReadingSession, ReadingStatsOverview,
     RecentReadingItem, HOME_RECENT_LIMIT,
 };
+pub use render_surface::{PageFrame, ReaderSurface};

@@ -6,6 +6,8 @@ license.workspace = true
 description = "星阅核心实体、错误、trait 与命令/事件协议（XY-SPEC-001 / XY-SPEC-003）"
 
 [dependencies]
+# M5-4：PageFrame/ReaderSurface 已上移 xy-reader-model；旧 xy-domain 以重导出过渡至 M5-5 退场。
+xy-reader-model = { path = "../xy-reader-model" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

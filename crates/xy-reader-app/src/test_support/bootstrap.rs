@@ -13,6 +13,7 @@ use crate::{
     ReadingProgressRepository, RuleRepository, SettingsRepository, SummaryMaintenance,
     SystemThemeSource,
 };
+use xy_reader_local::{LocalTxtFileSource, LocalTxtParser};
 use xy_reader_model::{FONT_FAMILY_SOURCE_HAN_SERIF_CN, FONT_FAMILY_SYSTEM_DEFAULT};
 use xy_reader_net::feed::RealFeedFetch;
 use xy_reader_platform::{DefaultLocalDateProvider, DesktopSystemThemeSource, SystemClock};
@@ -29,10 +30,10 @@ use xy_reader_store::{
     ReaderSettingsStore, ReadingProgressStore, ReadingSessionStore, ReplaceRuleTextFilter,
     RuleStore, SourceStore, SubscriptionStore,
 };
-use xy_reader_store::{
-    DiagnosticService, FileBackupArchive, FileBlobStore, FontFace, FontSource, FontStack,
-    FontStackProvider, LayoutOptions, LocalTxtFileSource, LocalTxtParser, SqliteReaderStore,
-    TextChapterLayout, SYSTEM_DEFAULT_FONT_ID,
+use xy_reader_store::{DiagnosticService, FileBackupArchive, FileBlobStore, SqliteReaderStore};
+use xy_reader_text::{
+    FontFace, FontSource, FontStack, FontStackProvider, LayoutOptions, TextChapterLayout,
+    SYSTEM_DEFAULT_FONT_ID,
 };
 
 use crate::test_support::dictionary_router::{
@@ -555,7 +556,7 @@ impl ReaderSliceHost {
     ) -> Result<Self, HostError> {
         let layout_options = LayoutOptions {
             viewport: (viewport_width.max(1.0), viewport_height.max(1.0)),
-            margins: xy_reader_store::EdgeInsets {
+            margins: xy_reader_text::EdgeInsets {
                 top: 16.0,
                 right: 24.0,
                 bottom: 16.0,
@@ -652,7 +653,7 @@ impl ReaderSliceHost {
     ) -> Result<Self, HostError> {
         let layout_options = LayoutOptions {
             viewport: (viewport_width.max(1.0), viewport_height.max(1.0)),
-            margins: xy_reader_store::EdgeInsets {
+            margins: xy_reader_text::EdgeInsets {
                 top: 16.0,
                 right: 24.0,
                 bottom: 16.0,

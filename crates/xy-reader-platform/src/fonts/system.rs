@@ -7,7 +7,7 @@ use parley::fontique::{
     Attributes, Collection, CollectionOptions, FallbackKey, FontInfo, FontStyle, FontWeight,
     FontWidth, Language, QueryFamily, QueryStatus, Script, SourceCache, SourceKind,
 };
-use xy_text::{FontFace, FontSource, SYSTEM_DEFAULT_FONT_ID};
+use xy_reader_text::{FontFace, FontSource, SYSTEM_DEFAULT_FONT_ID};
 
 const SAMPLE_CHARS: &str = "星阅中文测试天地玄黄字体排版";
 const FALLBACK_FAMILIES: [&str; 6] = [

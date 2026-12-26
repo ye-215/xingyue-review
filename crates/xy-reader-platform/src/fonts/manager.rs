@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use thiserror::Error;
-use xy_text::{FontFace, FontSource, FontStack, SYSTEM_DEFAULT_FONT_ID};
+use xy_reader_text::{FontFace, FontSource, FontStack, SYSTEM_DEFAULT_FONT_ID};
 
 use super::spec::{BuiltinFontSpec, FontEntry, FontStatus};
 use super::state::{normalize_id, ImportedFont, InstalledBuiltin};
