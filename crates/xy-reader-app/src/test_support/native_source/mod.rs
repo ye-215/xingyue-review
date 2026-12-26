@@ -1,5 +1,6 @@
 //! Host 侧新引擎（Native）装配：`xy-reader-net` + `xy-reader-js` + `xy-reader-source`，
-//! 并以 `SyncSource` 把 async 源引擎桥接到 Core 的同步发现/章节端口；旧 `source_bridge` 不动，保留回退。
+//! 并以 `SyncSource` 把 async 源引擎桥接到 Core 的同步发现/章节端口；
+//! M5-5 起为唯一在线引擎，旧 `source_bridge` 与 Legacy 回退已在 `pre-e6-m5` tag 归档。
 
 mod cache;
 mod chapter;

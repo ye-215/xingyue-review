@@ -130,7 +130,7 @@ fn assemble(
     fixture_options: HostFixtureOptions,
     clock: Arc<dyn Clock>,
     local_date: Arc<dyn LocalDateProvider>,
-    backend: EngineBackend,
+    _backend: EngineBackend,
 ) -> Result<OpenSliceResult, HostError> {
     seed_sample_source_if_enabled(&store, &clock, fixture_options)?;
     seed_source_demo_if_enabled(&store, &clock)?;
@@ -153,40 +153,32 @@ fn assemble(
     let source_repo = Arc::new(DefaultSourceRepository::new(source_store.clone()));
     let source_repo_port: Arc<dyn BookSourceRepository> = source_repo.clone();
     let blob_port: Arc<dyn BlobStore> = blobs;
-    // 在线书源后端：默认 Native（新源引擎）；Legacy 保留旧 source_bridge 便于回退演练。
+    // 在线书源后端：M5-5 起仅装配 Native（新源引擎）；Legacy 回退已在 pre-e6-m5 tag 归档。
     let (real_discovery, online_source): (
         Arc<dyn BookDiscoveryPort>,
         Arc<dyn ChapterSourceAdapter>,
-    ) = match backend {
-        // M5-3：生产组合根只装配 Native；Legacy 仅留在 app test-support 作回退对照，M5-5 清除。
-        EngineBackend::Legacy => {
-            return Err(HostError::Source(
-                "Legacy 引擎仅用于 test-support 回退对照，生产壳层仅支持 Native".to_string(),
-            ));
-        }
-        EngineBackend::Native => {
-            // 平台生命周期控制器生成共享 AppScope；后续窗口前后台/退出切换通过同一 scope 传播取消。
-            let lifecycle = Lifecycle::new();
-            let (engine, sync) = build_native_engine_with_cache_and_scope(
-                cache_store.clone(),
-                blob_port.clone(),
-                clock.clone(),
-                lifecycle.scope(),
-            )
-            .map_err(HostError::Source)?;
-            (
-                Arc::new(NativeBookDiscovery::new(
-                    source_repo_port.clone(),
-                    engine.clone(),
-                    sync.clone(),
-                )),
-                Arc::new(NativeChapterSource::new(
-                    source_repo_port.clone(),
-                    engine,
-                    sync,
-                )),
-            )
-        }
+    ) = {
+        // 平台生命周期控制器生成共享 AppScope；后续窗口前后台/退出切换通过同一 scope 传播取消。
+        let lifecycle = Lifecycle::new();
+        let (engine, sync) = build_native_engine_with_cache_and_scope(
+            cache_store.clone(),
+            blob_port.clone(),
+            clock.clone(),
+            lifecycle.scope(),
+        )
+        .map_err(HostError::Source)?;
+        (
+            Arc::new(NativeBookDiscovery::new(
+                source_repo_port.clone(),
+                engine.clone(),
+                sync.clone(),
+            )),
+            Arc::new(NativeChapterSource::new(
+                source_repo_port.clone(),
+                engine,
+                sync,
+            )),
+        )
     };
     let source_router: Arc<dyn ChapterSourceAdapter> = Arc::new(HostChapterSourceRouter::new(
         local_source,

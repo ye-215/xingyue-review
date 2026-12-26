@@ -1,31 +1,20 @@
-//! E1 引擎基准骨架（`XY-PLAN-014` E1 / `XY-SPEC-005 v0.2 §6`）。
+//! E1 引擎基准骨架（`XY-PLAN-014` E1 / `XY-SPEC-005 v0.2 §6`；M5-5 移除旧引擎对照组）。
 //!
-//! `rule_eval/legacy` 为旧引擎 `xy-rule` 基线；`rule_eval/new` 为 E2 新引擎
-//! `xy-reader-rule` 同输入对照组（编译后复用规则，每次新建执行器）；`rule_compile/new`
-//! 对比未缓存编译与 `RuleCache` 命中。E5 用同一脚本做 G0 性能对照。
+//! `rule_eval/new` 为新引擎 `xy-reader-rule`（编译后复用规则，每次新建执行器）；
+//! `rule_compile/new` 对比未缓存编译与 `RuleCache` 命中。旧引擎 `xy-rule` 基线已在
+//! `archive-e6-m5-5-old-engine` / `pre-e6-m5` tag 归档，运行时不再保留。
 //!
 //! 运行（Linux）：
-//!   cargo bench --manifest-path tools/engine-bench/Cargo.toml -- --save-baseline e1-legacy
+//!   cargo bench --manifest-path tools/engine-bench/Cargo.toml -- --save-baseline e1-new
 //! 只跑某组：
 //!   cargo bench --manifest-path tools/engine-bench/Cargo.toml -- rule_eval
 
-use criterion::{black_box, criterion_group, criterion_main, BatchSize, Criterion};
+use criterion::{black_box, criterion_group, criterion_main, Criterion};
 use serde_json::json;
-use std::cell::RefCell;
-use std::rc::Rc;
 use xy_reader_model::failure::RuleStage;
 use xy_reader_rule::ir::cache_key::RuleCache;
 use xy_reader_rule::ir::compile::compile_rule;
 use xy_reader_rule::{ContentKind as NewKind, RuleContext, RuleExecutor as NewEx};
-use xy_rule::state::{ContentKind, Env};
-use xy_rule::{eval_field, eval_list, eval_string};
-
-fn host() -> Rc<RefCell<Env>> {
-    Rc::new(RefCell::new(Env::new(&json!({
-        "bookSourceUrl": "https://bench.invalid",
-        "bookSourceName": "bench"
-    }))))
-}
 
 /// 合成列表页：200 条书籍项（无真实站点数据/正文），覆盖列表定位 + 字段抽取。
 fn list_html() -> String {
@@ -66,101 +55,6 @@ fn json_api() -> String {
     }
     s.push_str("]}");
     s
-}
-
-fn bench_rule_eval(c: &mut Criterion) {
-    let list = list_html();
-    let content = content_html();
-    let json_api = json_api();
-    let base = "https://bench.invalid/";
-
-    let mut g = c.benchmark_group("rule_eval/legacy");
-    g.bench_function("static/css_list_200_items", |b| {
-        b.iter(|| {
-            let env = host();
-            let items = eval_list(&env, black_box("tag.li"), black_box(&list), ContentKind::Html, base)
-                .expect("list rule");
-            black_box(items)
-        })
-    });
-    g.bench_function("static/css_field_on_list_item", |b| {
-        let env = host();
-        let items = eval_list(&env, "tag.li", &list, ContentKind::Html, base).expect("list rule");
-        let first = items.into_iter().next().expect("first item");
-        b.iter(|| {
-            let v = eval_field(&env, black_box("tag.a@href"), black_box(&first), base).expect("field rule");
-            black_box(v)
-        })
-    });
-    g.bench_function("static/css_field_list_200", |b| {
-        b.iter_batched(
-            host,
-            |env| {
-                let v = eval_string(&env, black_box("class.book-item@tag.a@text"), black_box(&list), ContentKind::Html, base)
-                    .expect("field rule");
-                black_box(v)
-            },
-            BatchSize::SmallInput,
-        )
-    });
-    g.bench_function("static/content_extract_120_paras", |b| {
-        b.iter_batched(
-            host,
-            |env| {
-                let v = eval_string(&env, black_box("id.chapter@tag.p@text"), black_box(&content), ContentKind::Html, base)
-                    .expect("content rule");
-                black_box(v)
-            },
-            BatchSize::SmallInput,
-        )
-    });
-    g.bench_function("static/content_replace_chain", |b| {
-        b.iter_batched(
-            host,
-            |env| {
-                let v = eval_string(
-                    &env,
-                    black_box("id.chapter@tag.p@text##示例##样例###标点##、"),
-                    black_box(&content),
-                    ContentKind::Html,
-                    base,
-                )
-                .expect("replace rule");
-                black_box(v)
-            },
-            BatchSize::SmallInput,
-        )
-    });
-    g.bench_function("json/list_200_items", |b| {
-        b.iter_batched(
-            host,
-            |env| {
-                let items = eval_list(&env, black_box("@json:$.items[*]"), black_box(&json_api), ContentKind::Json, base)
-                    .expect("json list");
-                let v = eval_field(&env, black_box("$.title"), &items[0], base).expect("json field");
-                black_box(v)
-            },
-            BatchSize::SmallInput,
-        )
-    });
-    g.bench_function("template/basic", |b| {
-        b.iter_batched(
-            host,
-            |env| {
-                let v = eval_string(
-                    &env,
-                    black_box("{{id.chapter@tag.h1@text}} / {{tag.p.0@text}}"),
-                    black_box(&content),
-                    ContentKind::Html,
-                    base,
-                )
-                .expect("template rule");
-                black_box(v)
-            },
-            BatchSize::SmallInput,
-        )
-    });
-    g.finish();
 }
 
 fn new_ex(base: &str) -> NewEx {
@@ -256,5 +150,5 @@ fn bench_rule_eval_new(c: &mut Criterion) {
     cg.finish();
 }
 
-criterion_group!(benches, bench_rule_eval, bench_rule_eval_new);
+criterion_group!(benches, bench_rule_eval_new);
 criterion_main!(benches);

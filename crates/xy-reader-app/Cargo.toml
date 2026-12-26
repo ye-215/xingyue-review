@@ -18,10 +18,6 @@ test-support = [
   "dep:xy-reader-source",
   "dep:xy-reader-text",
   "dep:xy-reader-local",
-  "dep:xy-domain",
-  "dep:xy-js",
-  "dep:xy-net",
-  "dep:xy-source",
   "dep:url",
   "dep:regex",
 ]
@@ -41,10 +37,6 @@ xy-reader-net = { path = "../xy-reader-net", optional = true }
 xy-reader-source = { path = "../xy-reader-source", optional = true }
 xy-reader-text = { path = "../xy-reader-text", optional = true }
 xy-reader-local = { path = "../xy-reader-local", optional = true }
-xy-domain = { path = "../xy-domain", optional = true }
-xy-js = { path = "../xy-js", optional = true }
-xy-net = { path = "../xy-net", optional = true }
-xy-source = { path = "../xy-source", optional = true }
 url = { version = "2", optional = true }
 regex = { version = "1", optional = true }
 

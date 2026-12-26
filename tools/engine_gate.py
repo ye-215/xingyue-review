@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""引擎切片架构门禁（XY-PLAN-014 E1 / M5-4 过渡 / XY-ENG-002 v1.1 §2.3 / XY-ARCH-007 v2.0 §2.7）。
+"""引擎切片架构门禁（XY-PLAN-014 E1 / M5-5 旧引擎退场 / XY-ENG-002 §2.3 / XY-ARCH-007 §2.7）。
 
-检查项（E1 起，CI 与本地同一脚本）：
-  G1 workspace.members 白名单：只允许存量 members + 1.0 前引擎 crate
+检查项（E1 起，CI 与本地同一脚本；M5-5 起旧引擎与 Legacy 适配已全部删除）：
+  G1 workspace.members 白名单：只允许 1.0 前引擎 crate
      （xy-reader-model / xy-reader-text / xy-reader-local / xy-reader-render /
       xy-reader-rule / xy-reader-js / xy-reader-net / xy-reader-source / xy-reader-store）
-     + M5-2 应用层 crate（xy-reader-app）
+     + M5-2 应用层 crate（xy-reader-app）+ spikes/*；旧工具链 crate 已于 M5-5 移出
   G2 新引擎 crate 不依赖任何旧 xy-*（xy-rule/xy-js/xy-net/xy-source/xy-domain/xy-storage/xy-text/xy-local/xy-render/xy-reader/xy-cli）
      且不依赖 xy-reader-data/platform/feature/host/... 等非引擎新基线 crate
   G3 新引擎 crate 内部依赖矩阵：model 零内部依赖；text→model；local→model；render→model+text；
@@ -14,10 +14,9 @@
   G5 新引擎 crate 新文件 ≤ 400 行（含 tests/benches 下的 .rs；逐文件告警+错误）
   G6 禁止万能文件：utils.rs / helpers.rs / common.rs / misc.rs（大小写不敏感，也不允许
      utils/helpers/common/misc 目录下的 .rs）
-  G7 旧引擎四件（xy-rule/xy-js/xy-net/xy-source）只允许被 xy-reader-platform
-     或旧工具链 crate（xy-cli/xy-source/xy-reader/xy-local/xy-render/xy-js/xy-rule/xy-net/xy-storage/spikes/*）依赖；
-     其他 xy-reader-* 新基线 crate 不得直接依赖旧引擎；
-     apps/reader-slice 作为 M5-2 壳层组合根允许依赖 xy-reader-platform/新文本渲染层，但仍不得直接依赖旧引擎/旧 xy-text|local|render
+  G7 M5-5 起旧引擎四件与旧 xy-* 已从 members 删除，任何成员（含 apps/reader-slice 与
+     xy-reader-app test-support）对旧引擎/旧 xy-* 的依赖边必须为 0；
+     LEGACY_* 常量保留为退场旧名黑名单用于检测，不再作为放行白名单
   G9 xy-reader-app 默认（非 optional）正常依赖的内部 crate 只允许 xy-reader-model
   G8 新引擎 crate 必须出现在根 Cargo.toml 的 workspace.members 且位于 crates/<name>/（若存在）
      （xy-reader-app 同样检查）
@@ -66,8 +65,11 @@ MIGRATED_OVER_400 = {
     "crates/xy-reader-render/tests/render.rs": 478,
 }
 LEGACY_ENGINE = {"xy-rule", "xy-js", "xy-net", "xy-source"}
-LEGACY_ENGINE_CARRIERS = {"xy-reader-platform"}
-LEGACY_TOOLCHAIN = {"xy-cli", "xy-source", "xy-rule", "xy-js", "xy-net", "xy-domain", "xy-storage", "xy-reader", "xy-reader-core", "xy-reader-data", "xy-reader-feature", "xy-reader-platform", "xy-reader-host"}
+LEGACY_ENGINE_CARRIERS = set()  # M5-5：旧引擎已清零，不再有过渡承载层
+# M5-5 已退场的旧工具链/旧业务 crate（黑名单，用于检测残留，不再作为放行白名单）
+LEGACY_TOOLCHAIN = {"xy-cli", "xy-source", "xy-rule", "xy-js", "xy-net", "xy-domain", "xy-storage", "xy-reader", "xy-reader-core", "xy-reader-data", "xy-reader-feature", "xy-reader-host"}
+# M5-5 保留的新基线系统能力 crate（去 source_bridge 后仍在 workspace）
+PLATFORM_CRATE = "xy-reader-platform"
 BANNED_STEMS = {"utils", "helpers", "common", "misc"}
 BANNED_DIRS = {"utils", "helpers", "common", "misc"}
 MAX_LINES = 400
@@ -123,17 +125,16 @@ def main() -> int:
     errors: list[str] = []
     warnings: list[str] = []
 
-    # G1: members 白名单：只允许存量 members + 5 个引擎 crate；spikes/* 放行
-    allowed_extra = set(ENGINE_CRATES) | {APP_CRATE}
+    # G1: members 白名单：只允许 9 引擎 crate + app + platform + spikes/*；旧工具链不得再出现
+    allowed_extra = set(ENGINE_CRATES) | {APP_CRATE, PLATFORM_CRATE}
     baseline_names = {n for n in member_names if not member_paths.get(n, "").startswith("spikes/")} - allowed_extra
-    # 允许的存量成员：仓库历史成员（旧工具链 + 新基线五 crate；spikes/* 放行）
-    baseline_allow = LEGACY_TOOLCHAIN
-    unknown = sorted(baseline_names - baseline_allow)
-    if unknown:
-        errors.append(f"G1 workspace.members 含白名单之外的 crate：{unknown}（1.0 前只允许新增 {list(ENGINE_CRATES)}）")
+    if baseline_names:
+        errors.append(f"G1 workspace.members 含白名单之外的 crate：{sorted(baseline_names)}（M5-5 起只允许 {sorted(allowed_extra)} + spikes/*）")
     for m in members:
         name = Path(m).name
-        if name.startswith("xy-reader-") and name not in set(ENGINE_CRATES) | set(LEGACY_TOOLCHAIN) | {APP_CRATE}:
+        if name in LEGACY_TOOLCHAIN or name in LEGACY_ENGINE:
+            errors.append(f"G1 workspace.members 仍含已退场的旧 crate：{m}")
+        if name.startswith("xy-reader-") and name not in allowed_extra:
             errors.append(f"G1 workspace.members 含未批准的 xy-reader-* crate：{m}")
 
     present_engine = [name for name in ENGINE_CRATES if (ROOT / "crates" / name / "Cargo.toml").exists()]
@@ -210,36 +211,22 @@ def main() -> int:
         if name in LEGACY_TOOLCHAIN or name in LEGACY_ENGINE:
             continue
         deps = dep_names(data)
-        hit = sorted(d for d in deps if d in LEGACY_ENGINE)
-        if name == APP_CRATE and hit:
-            # M5-3 过渡：app 默认/非 optional 依赖不得含旧引擎；test-support 可选 feature
-            # 可保留 legacy_bridge 对照依赖，但 default feature 不得开启它。
-            optional_legacy = set()
-            for key, value in (data.get("dependencies") or {}).items():
-                if isinstance(value, dict) and value.get("optional") and key in LEGACY_ENGINE:
-                    optional_legacy.add(key)
-            default_features = (data.get("features") or {}).get("default") or []
-            if "test-support" in default_features or any(
-                str(item).endswith("test-support") for item in default_features
-            ):
-                errors.append("G7 xy-reader-app default feature 不得开启 test-support 旧引擎过渡依赖")
-            non_optional_legacy = sorted(set(hit) - optional_legacy)
-            if non_optional_legacy:
-                errors.append(f"G7 {name} 非 optional 依赖旧引擎 {non_optional_legacy}")
-        elif hit and name not in LEGACY_ENGINE_CARRIERS:
-            errors.append(f"G7 {name} 直接依赖旧引擎 {hit}（只允许 xy-reader-platform / xy-reader-host 过渡层）")
+        # M5-5：旧引擎四件与旧 xy-* 已全部删除，任何成员（含 app test-support 可选依赖）不得再依赖
+        hit = sorted(d for d in deps if d in LEGACY_ENGINE or d in LEGACY_TOOLCHAIN)
+        if hit:
+            errors.append(f"G7 {name} 仍依赖已退场的旧引擎/旧工具链 crate：{hit}")
 
-    # 额外：apps/reader-slice 在 M5-2 作为壳层组合根允许依赖 platform，但不得直接依赖旧引擎
+    # 额外：apps/reader-slice 为壳层组合根，不得直接依赖旧引擎/旧文本渲染 crate
     slice_toml = ROOT / "apps" / "reader-slice" / "Cargo.toml"
     if slice_toml.exists():
         deps = dep_names(load_toml(slice_toml))
-        hit = sorted(d for d in deps if d in LEGACY_ENGINE or d in {"xy-text", "xy-local", "xy-render"})
+        hit = sorted(d for d in deps if d in LEGACY_ENGINE or d in LEGACY_TOOLCHAIN or d in {"xy-text", "xy-local", "xy-render"})
         if hit:
             errors.append(f"G7 apps/reader-slice 直接依赖旧引擎/旧文本渲染 crate：{hit}")
 
     result = {
         "gate": "engine_gate",
-        "version": "v1.4",
+        "version": "v1.5",
         "engine_crates_present": present_engine,
         "engine_stats": engine_stats,
         "members": len(members),
