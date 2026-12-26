@@ -158,9 +158,9 @@ cd /workspace/xingyue-review && git worktree remove /tmp/xingyue-pre-e6-m5
 
 1. `f98d456` — `refactor(engine): M5-5 删除 Legacy 与旧引擎 crate 并收紧门禁 v1.5`（69 文件实现改动）
 2. `5208b32` — `docs(collab): 记录 M5-5 旧引擎与 Legacy 退场实施、证据与当前状态同步`（实现记录 + 证据 + 文档同步）
-3. `<本次回填提交号>` — 回填本报告提交列表与实现提交号（不改写已有提交）
+3. 文档回填提交（即本列表所在提交）— 回填本报告提交列表与实现提交号（不改写已有提交）
 
 - 分支名：`task/m5-5-417d314`
-- 最新提交号：见本列表最后一项（最终回传中给出完整哈希）
+- 最新提交号：最终回传中给出的完整 HEAD 哈希
 - 回退 tag 演练：`pre-e6-m5`@`cf63f7e` 通过（根 check 0、切片 check 0、Legacy `source_bridge` 19 passed）
 - 归档 tag 候选：`archive-e6-m5-5-old-engine` → `417d314da7612e32cdae44a3c8049056f3ebb77a`（未推送 tag）
