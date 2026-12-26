@@ -59,6 +59,28 @@ struct CachedEngine {
     engine: ParleyLayoutEngine,
 }
 
+/// 一次 Parley 章节排版的完整输出（进度映射 + 页面场景 + 字体/繁简身份）。
+pub(super) struct ParleyChapterOutput {
+    pub chapter: ChapterLayout,
+    pub scene: Arc<LayoutResult>,
+    pub stack: FontStack,
+    pub script_fingerprint: u64,
+}
+
+fn hash_script_identity(identity: &ScriptIdentity) -> u64 {
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    for byte in identity
+        .mode
+        .bytes()
+        .chain([u8::from(identity.convert), 0])
+        .chain(identity.opencc_version.bytes())
+    {
+        hash ^= byte as u64;
+        hash = hash.wrapping_mul(0x1000_0000_01b3);
+    }
+    hash
+}
+
 pub struct ParleyChapterAdapter {
     options: Mutex<LayoutOptions>,
     provider: Arc<dyn FontStackProvider>,
@@ -125,9 +147,22 @@ impl ParleyChapterAdapter {
         &self,
         chapter_title: &str,
         text: &str,
-        _requested_offset: i64,
+        requested_offset: i64,
         spec: &LayoutSpec,
     ) -> Result<ChapterLayout, ReadingError> {
+        Ok(self
+            .layout_chapter_with_scene(chapter_title, text, requested_offset, spec)?
+            .chapter)
+    }
+
+    /// 排版并返回章节进度映射、完整页场景与所用字体栈（Phase 5 渲染桥）。
+    pub(super) fn layout_chapter_with_scene(
+        &self,
+        chapter_title: &str,
+        text: &str,
+        _requested_offset: i64,
+        spec: &LayoutSpec,
+    ) -> Result<ParleyChapterOutput, ReadingError> {
         let options = self.effective_options(spec)?;
         let stack = self
             .provider
@@ -135,9 +170,22 @@ impl ParleyChapterAdapter {
             .map_err(ReadingError::LayoutFailed)?;
         let fingerprint = stack.fingerprint_sha256();
         let (doc, line_starts) = build_doc(text);
-        let result =
-            self.layout_with_stack(stack, fingerprint, &doc, &options, spec, chapter_title)?;
-        Ok(map_result_to_chapter(result, text, &line_starts))
+        let result = self.layout_with_stack(
+            stack.clone(),
+            fingerprint,
+            &doc,
+            &options,
+            spec,
+            chapter_title,
+        )?;
+        let chapter = map_result_to_chapter(&result, text, &line_starts);
+        let script_fingerprint = hash_script_identity(&self.script_identity(spec));
+        Ok(ParleyChapterOutput {
+            chapter,
+            scene: Arc::new(result),
+            stack,
+            script_fingerprint,
+        })
     }
 
     fn layout_with_stack(
@@ -209,7 +257,11 @@ fn anchor_to_text_offset(anchor: Anchor, line_starts: &[usize], char_count: usiz
     (line_start + anchor.char_offset).min(char_count)
 }
 
-fn map_result_to_chapter(layout: LayoutResult, text: &str, line_starts: &[usize]) -> ChapterLayout {
+fn map_result_to_chapter(
+    layout: &LayoutResult,
+    text: &str,
+    line_starts: &[usize],
+) -> ChapterLayout {
     let char_count = text.chars().count();
     if layout.pages.is_empty() {
         return ChapterLayout {

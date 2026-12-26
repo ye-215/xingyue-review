@@ -487,6 +487,14 @@ pub struct PositionedGlyph {
     pub x: f32,
     pub y: f32,
     pub advance: f32,
+    /// 字形实际使用的字体槽位：0=主字体，1=系统默认回退，2=异常字体（诊断）。
+    /// 旧场景反序列化缺省为 0；为 0 时不写入 JSON，保持既有快照兼容。
+    #[serde(default, skip_serializing_if = "is_zero_font_slot")]
+    pub font_slot: u16,
+}
+
+pub(crate) fn is_zero_font_slot(slot: &u16) -> bool {
+    *slot == 0
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1403,6 +1411,7 @@ fn place_paragraph(
                     x: gx + g.x,
                     y: baseline + g.y,
                     advance: g.advance,
+                    font_slot: 0,
                 });
                 gx += g.advance;
             }

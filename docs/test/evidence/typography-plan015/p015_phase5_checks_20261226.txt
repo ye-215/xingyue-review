@@ -1,0 +1,46 @@
+# XY-PLAN-015 Phase 5 checks (2026-12-26)
+HEAD: c428d0d (Phase 4) + 未提交 Phase 5 改动
+working tree: 含并行 UI WIP（未混入本阶段提交）
+
+## cargo test -q -p xy-text -p xy-render
+xy-text: 53 passed (lib 25, anchors 5, golden 25, parley_pipeline 7, phase4_thin 4, phase4_block 9, phase4_paging 3)
+xy-render: 12 passed（含多字体/DPR 缓存键扩展与旧像素 golden）
+result: 0 failed
+
+## cargo test -q -p xy-reader-store --features compat-ports
+30 passed; 0 failed
+（仅既有无关 warning: dictionary_repository.rs MemoryRules::with_dicts never used）
+
+## cargo test -q -p xy-reader-app
+（含在 root workspace 全量内）通过，含 parley_font_registry 3 项
+
+## cargo test -q --workspace --exclude xy-local
+targets=105 passed=474 failed=0
+
+## cargo test -q -p xy-local
+targets=5 passed=15 failed=0
+
+## cd apps/reader-slice && cargo test -q
+18 passed; 0 failed（干净基线；reader_page 2 项 + reader_render 1 项等）
+
+## engine_gate
+python3 tools/engine_gate.py --json: members=22 errors=0 warnings=0
+
+## ui_gate
+python3 tools/ui_gate.py: app.slint=687 行；errors=0 warnings=0
+
+## ReaderTextLayout 残留检查
+rg "ReaderTextLayout|reader_text" apps/reader-slice crates → 0 命中（仅另有 sub_reader_text 订阅正文无关字段）
+
+## fmt check touched paths
+rustfmt --edition 2021 --check（本阶段触碰的 14 个 Rust 文件）通过
+（cargo fmt --all -- --check 剩余差异仅来自并行 UI WIP：font_catalog.rs / shell/overlay.rs / shell/window.rs / ui_model.rs 既有行）
+
+## line budgets (new/changed files)
+  229 apps/reader-slice/src/reader_page.rs
+  176 apps/reader-slice/src/reader_render.rs
+   39 apps/reader-slice/src/composition/font_provider.rs
+  395 apps/reader-slice/src/composition/bootstrap.rs
+  708 crates/xy-render/src/lib.rs（既有大文件）
+  318 crates/xy-reader-store/src/compat/text_layout.rs
+  309 crates/xy-reader-store/src/compat/parley_adapter.rs

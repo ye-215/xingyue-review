@@ -240,7 +240,7 @@ fn extract_layout(
         let mut clusters: Vec<(usize, usize)> = Vec::new();
         for item in line.items() {
             if let PositionedLayoutItem::GlyphRun(run) = item {
-                identify_run_font(run.run().font(), stack, &mut resolved);
+                let font_slot = identify_run_font(run.run().font(), stack, &mut resolved);
                 let mut positioned = run.positioned_glyphs().peekable();
                 for cluster in run.run().visual_clusters() {
                     let want = cluster.glyphs().count();
@@ -255,6 +255,7 @@ fn extract_layout(
                                 x: g.x,
                                 y: g.y,
                                 advance: g.advance,
+                                font_slot,
                             });
                         }
                     }
@@ -272,6 +273,7 @@ fn extract_layout(
                         x: g.x,
                         y: g.y,
                         advance: g.advance,
+                        font_slot,
                     });
                     clusters.push((start, glyphs.len()));
                 }
@@ -338,7 +340,7 @@ fn identify_run_font(
     font: &parley::FontData,
     stack: &FontStack,
     resolved: &mut Vec<FontFingerprint>,
-) {
+) -> u16 {
     let data = font.data.as_ref();
     let mut push = |face: &crate::fonts::FontFace| {
         let mut fp = face.fingerprint();
@@ -349,23 +351,33 @@ fn identify_run_font(
     };
     if data == stack.primary().bytes.as_ref() {
         push(stack.primary());
+        0
     } else if let Some(system) = stack.system_default() {
         if data == system.bytes.as_ref() {
             push(system);
+            1
+        } else {
+            push_unexpected_font(font, resolved);
+            2
         }
     } else {
         // 理论上受限集合不会出现第三种字体；保留诊断痕迹而不是静默吞掉。
-        let fp = FontFingerprint {
-            logical_id: format!("unexpected:{}", font.index),
-            family_name: "unknown".to_string(),
-            face_index: font.index,
-            sha256: sha256_hex(data),
-            weight: 400,
-            style: "normal".to_string(),
-        };
-        if !resolved.contains(&fp) {
-            resolved.push(fp);
-        }
+        push_unexpected_font(font, resolved);
+        2
+    }
+}
+
+fn push_unexpected_font(font: &parley::FontData, resolved: &mut Vec<FontFingerprint>) {
+    let fp = FontFingerprint {
+        logical_id: format!("unexpected:{}", font.index),
+        family_name: "unknown".to_string(),
+        face_index: font.index,
+        sha256: sha256_hex(font.data.as_ref()),
+        weight: 400,
+        style: "normal".to_string(),
+    };
+    if !resolved.contains(&fp) {
+        resolved.push(fp);
     }
 }
 

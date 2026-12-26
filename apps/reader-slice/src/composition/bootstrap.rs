@@ -53,6 +53,8 @@ impl SummaryMaintenance for StoreSummary {
     }
 }
 
+type OpenSliceResult = (ReaderSliceHost, Arc<TextChapterLayout>);
+
 fn assemble_from_path_with_fixture_options(
     db_path: &Path,
     cache_dir: &Path,
@@ -60,7 +62,7 @@ fn assemble_from_path_with_fixture_options(
     device_id: String,
     layout_options: Option<LayoutOptions>,
     fixture_options: HostFixtureOptions,
-) -> Result<ReaderSliceHost, HostError> {
+) -> Result<OpenSliceResult, HostError> {
     assemble_from_path_with_backend(
         db_path,
         cache_dir,
@@ -81,7 +83,7 @@ fn assemble_from_path_with_backend(
     layout_options: Option<LayoutOptions>,
     fixture_options: HostFixtureOptions,
     backend: EngineBackend,
-) -> Result<ReaderSliceHost, HostError> {
+) -> Result<OpenSliceResult, HostError> {
     let local_date: Arc<dyn LocalDateProvider> = Arc::new(DefaultLocalDateProvider::new());
     let store = Arc::new(SqliteReaderStore::open_with_local_date_provider(
         db_path,
@@ -94,12 +96,14 @@ fn assemble_from_path_with_backend(
         .unwrap_or_else(|| cache_dir.join("backups"));
     let archive = Arc::new(FileBackupArchive::new(backup_dir)?);
     let diagnostics_dir = cache_dir.join("diagnostics");
+    let data_dir = db_path.parent().unwrap_or(cache_dir).to_path_buf();
     let clock: Arc<dyn Clock> = Arc::new(SystemClock::new());
     assemble(
         store,
         blobs,
         archive,
         diagnostics_dir,
+        data_dir,
         source,
         device_id,
         layout_options,
@@ -116,6 +120,7 @@ fn assemble(
     blobs: Arc<FileBlobStore>,
     archive: Arc<FileBackupArchive>,
     diagnostics_dir: PathBuf,
+    data_dir: PathBuf,
     source: Arc<dyn ChapterSourceAdapter>,
     device_id: String,
     layout_options: Option<LayoutOptions>,
@@ -123,7 +128,7 @@ fn assemble(
     clock: Arc<dyn Clock>,
     local_date: Arc<dyn LocalDateProvider>,
     backend: EngineBackend,
-) -> Result<ReaderSliceHost, HostError> {
+) -> Result<OpenSliceResult, HostError> {
     seed_sample_source_if_enabled(&store, &clock, fixture_options)?;
     let book_store: Arc<dyn BookStore> = store.clone();
     let chapter_store: Arc<dyn ChapterStore> = store.clone();
@@ -183,12 +188,25 @@ fn assemble(
         fixture_source,
         online_source,
     ));
-    let layout = match layout_options {
-        Some(options) => TextChapterLayout::with_options(options),
-        None => TextChapterLayout::new(),
-    }
-    .map_err(|error| HostError::Layout(error.to_string()))?;
-    let layout_port: Arc<dyn ChapterLayoutPort> = Arc::new(layout);
+    let base_options = layout_options.unwrap_or_default();
+    let font_provider =
+        Arc::new(crate::composition::font_provider::RegistryFontProvider::open(data_dir));
+    // 验收前保留旧兼容排版开关：设 XY_LEGACY_LAYOUT=1 可强制回退旧引擎；系统字体缺失也自动回退。
+    let force_legacy = std::env::var("XY_LEGACY_LAYOUT").ok().as_deref() == Some("1");
+    let layout = Arc::new(
+        if !force_legacy && font_provider.system_default_ready() {
+            TextChapterLayout::with_font_provider(
+                base_options,
+                font_provider,
+                xy_reader_app::shared::OPENCC_VERSION,
+            )
+        } else {
+            // 系统默认中文字体缺失：保留旧兼容排版路径，保证离线启动仍可用。
+            TextChapterLayout::with_options(base_options)
+        }
+        .map_err(|error| HostError::Layout(error.to_string()))?,
+    );
+    let layout_port: Arc<dyn ChapterLayoutPort> = layout.clone();
 
     let books: Arc<dyn BookRepository> = Arc::new(DefaultBookRepository::new(book_store));
     let chapters: Arc<dyn ChapterRepository> =
@@ -291,7 +309,7 @@ fn assemble(
         fixture_options,
     };
     let host = ReaderSliceHost::from_parts(parts);
-    Ok(host)
+    Ok((host, layout))
 }
 
 /// 仅在显式开启夹具开关且尚未标记时写入示例源；已有任何书源或已标记删除则不写回。
@@ -355,7 +373,7 @@ pub fn open_with_viewport_and_fixture_options(
     viewport_width: f32,
     viewport_height: f32,
     fixture_options: HostFixtureOptions,
-) -> Result<xy_reader_app::ReaderSliceHost, HostError> {
+) -> Result<OpenSliceResult, HostError> {
     let layout_options = LayoutOptions {
         viewport: (viewport_width.max(1.0), viewport_height.max(1.0)),
         margins: xy_reader_store::EdgeInsets {

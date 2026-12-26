@@ -1,8 +1,8 @@
 use sha2::{Digest, Sha256};
 use xy_domain::{PageFrame, ReaderSurface};
 use xy_render::{
-    cache_key, render_single_page, CachedFrame, CpuReaderSurface, PageCache, PageRenderer,
-    RenderError, RenderTheme, DEFAULT_PAGE_CACHE_BYTES,
+    cache_key, cache_key_with, render_single_page, CachedFrame, CpuReaderSurface, PageCache,
+    PageRenderer, RenderContextKey, RenderError, RenderTheme, DEFAULT_PAGE_CACHE_BYTES,
 };
 use xy_text::{
     layout_fingerprint_sha256, phase0_sample_doc, DividerBox, ImageBox, LayoutEngine,
@@ -53,7 +53,88 @@ fn key(n: u64) -> xy_render::PageCacheKey {
         scene_hash: n,
         theme_hash: n,
         page: n as usize,
+        dpr_bits: 1000,
+        font_hash: 0,
+        script_hash: 0,
     }
+}
+
+#[test]
+fn multi_font_renderer_uses_fallback_slot_and_rejects_bad_dpr() {
+    let font = test_font();
+    let scenes = sample_scenes();
+    let mut renderer = PageRenderer::new_with_fallback(&font, Some(&font)).unwrap();
+    assert_eq!(renderer.font_count(), 2);
+    assert_eq!(renderer.font_bytes(), font.len() * 2);
+
+    let mut styled = scenes[0].clone();
+    if let Some(PageItem::Line(line)) = styled
+        .items
+        .iter_mut()
+        .find(|i| matches!(i, PageItem::Line(_)))
+    {
+        if let Some(g) = line.glyphs.first_mut() {
+            g.font_slot = 1;
+        }
+    }
+    assert_ne!(
+        xy_render::scene_fingerprint(&styled),
+        xy_render::scene_fingerprint(&scenes[0])
+    );
+    let rendered = renderer
+        .render_scene(&styled, &RenderTheme::paper())
+        .unwrap();
+    assert_eq!((rendered.width, rendered.height), (1080, 2400));
+    assert_eq!(
+        renderer
+            .render_scene_with_dpr(&scenes[0], &RenderTheme::paper(), 0.0)
+            .unwrap_err(),
+        RenderError::InvalidDpr(0.0)
+    );
+
+    let single = PageRenderer::new(&font).unwrap();
+    assert_eq!(single.font_count(), 1);
+}
+
+#[test]
+fn dpr_scales_canvas_and_cache_isolation_tracks_font_and_script() {
+    let font = test_font();
+    let scenes = sample_scenes();
+    let mut renderer = PageRenderer::new(&font).unwrap();
+    let logical = renderer
+        .render_scene(&scenes[0], &RenderTheme::paper())
+        .unwrap();
+    let hi = renderer
+        .render_scene_with_dpr(&scenes[0], &RenderTheme::paper(), 2.0)
+        .unwrap();
+    assert_eq!((logical.width, logical.height), (1080, 2400));
+    assert_eq!((hi.width, hi.height), (2160, 4800));
+    assert_eq!(hi.rgba.len(), 2160 * 4800 * 4);
+
+    let base = cache_key_with(
+        &scenes[0],
+        &RenderTheme::paper(),
+        RenderContextKey::default(),
+    );
+    let dpr = cache_key_with(
+        &scenes[0],
+        &RenderTheme::paper(),
+        RenderContextKey::new(2.0, 0, 0),
+    );
+    let font_change = cache_key_with(
+        &scenes[0],
+        &RenderTheme::paper(),
+        RenderContextKey::new(1.0, 7, 0),
+    );
+    let script_change = cache_key_with(
+        &scenes[0],
+        &RenderTheme::paper(),
+        RenderContextKey::new(1.0, 0, 9),
+    );
+    assert_ne!(base, dpr);
+    assert_ne!(base, font_change);
+    assert_ne!(base, script_change);
+    assert_eq!(RenderContextKey::new(f32::NAN, 0, 0).dpr_millis, 1000);
 }
 
 #[test]

@@ -109,6 +109,7 @@ export component ReaderPage inherits Rectangle {
     in property <bool> can-prev-chapter: false;
     in property <bool> can-next-chapter: false;
     in property <bool> bookmarked-current: false;
+    in property <image> page-image;
 
     // Settings (projected by bindings/settings.rs)
     in property <length> page-font-size: 17px;
@@ -183,6 +184,8 @@ export component ReaderPage inherits Rectangle {
     property <color> reader-danger-soft: Theme.reader-danger-soft(root.theme-index);
     property <bool> any-panel-open: root.toc-open || root.settings-open || root.more-open || root.cache-open || root.book-switch-open || root.switch-menu-open;
     property <length> reader-content-width: Math.min(root.width - 48px, 720px);
+    // 页图视口 = 正文内容列宽 + 左右各 24px 页边距，与后端 LayoutOptions.viewport 一致。
+    property <length> page-viewport-width: root.reader-content-width + 48px;
     property <length> drawer-min-width: 280px;
     property <length> drawer-max-width: Math.min(480px, root.width * 0.6);
     property <length> drawer-default-width: Math.min(340px, root.width * 0.86);
@@ -277,16 +280,15 @@ export component ReaderPage inherits Rectangle {
         clicked => { root.reader-clear-selection(); }
     }
 
-    // ---------- 1. 正文页：逐字命中层 + 长按选词 + 候选 A 操作条（VS-21） ----------
+    // ---------- 1. 正文页：后端页场景光栅页图 + 选区覆盖层（XY-PLAN-015 Phase 5） ----------
     ReaderText {
-        x: (root.width - root.reader-content-width) / 2 + root.page-slide-offset;
-        y: 44px;
-        width: root.reader-content-width;
+        x: (root.width - root.page-viewport-width) / 2 + root.page-slide-offset;
+        // 展开悬浮顶栏时正文下移 16px；页图尺寸保持排版视口，不重排、不缩放。
+        y: root.chrome-visible ? 60px : 44px;
+        width: root.page-viewport-width;
         height: parent.height - 84px;
-        chapter-title: root.chapter-title;
-        show-title: root.reader-page == 0 && root.chapter-title != "";
+        page-image: root.page-image;
         theme-index: root.theme-index;
-        page-font-size: root.page-font-size;
         cells: root.reader-cells;
         selection-active: root.selection-active;
         selection-start: root.selection-start;

@@ -4,6 +4,7 @@
 mod bootstrap;
 mod dictionary_router;
 mod engine_adapters;
+mod font_provider;
 mod native_source;
 
 pub use bootstrap::open_with_viewport_and_fixture_options;

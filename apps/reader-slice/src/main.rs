@@ -27,7 +27,8 @@ mod fixtures;
 mod form_state;
 mod layout;
 mod navigation;
-mod reader_text;
+mod reader_page;
+mod reader_render;
 mod shell;
 mod ui_model;
 
@@ -38,7 +39,8 @@ use fixtures::SampleSource;
 slint::include_modules!();
 
 use layout::LayoutClass;
-use reader_text::ReaderTextLayout;
+use reader_page::ReaderPageGeometry;
+use reader_render::ReaderPageRenderer;
 
 use app_state::AppState;
 use ui_model::WindowUiExt;
@@ -93,7 +95,7 @@ fn run() -> Result<(), String> {
     let fixture_options = HostFixtureOptions {
         seed_sample_source: std::env::var("XINGYUE_SLICE_SEED_SAMPLE").ok().as_deref() == Some("1"),
     };
-    let mut host = composition::open_with_viewport_and_fixture_options(
+    let (host, page_layout) = composition::open_with_viewport_and_fixture_options(
         dir.join("reader-slice.db"),
         &cache_dir,
         source.clone(),
@@ -102,8 +104,8 @@ fn run() -> Result<(), String> {
         viewport_height,
         fixture_options,
     )
-    .map_err(|error| format!("打开阅读切片存储失败：{error}"))?
-    .with_app_version(env!("CARGO_PKG_VERSION"));
+    .map_err(|error| format!("打开阅读切片存储失败：{error}"))?;
+    let mut host = host.with_app_version(env!("CARGO_PKG_VERSION"));
     host.ensure_sample_book()
         .map_err(|error| format!("初始化示例书失败：{error}"))?;
 
@@ -137,7 +139,8 @@ fn run() -> Result<(), String> {
         routes: Default::default(),
         overlays: Default::default(),
         toc_reversed: false,
-        reader_text_layout: ReaderTextLayout::default(),
+        reader_page_renderer: ReaderPageRenderer::new(page_layout),
+        reader_page_geometry: ReaderPageGeometry::default(),
         reader_selection: None,
         reader_selection_anchor: 0,
         reader_chrome_visible: false,

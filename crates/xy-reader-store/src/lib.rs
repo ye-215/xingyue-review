@@ -68,6 +68,6 @@ pub use subscription::{
 #[cfg(feature = "compat-ports")]
 pub use compat::{
     EdgeInsets, FixedFontStackProvider, FontFace, FontSource, FontStack, FontStackProvider,
-    LayoutOptions, LocalTxtFileSource, LocalTxtParser, ParleyChapterAdapter, TextChapterLayout,
-    SYSTEM_DEFAULT_FONT_ID,
+    LayoutOptions, LocalTxtFileSource, LocalTxtParser, PageRenderSnapshot, ParleyChapterAdapter,
+    TextChapterLayout, SYSTEM_DEFAULT_FONT_ID,
 };

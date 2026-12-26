@@ -7,7 +7,8 @@ use crate::form_state::{
 };
 use crate::layout::LayoutClass;
 use crate::navigation::{DetailOrigin, RouteLayoutState, RouteStack};
-use crate::reader_text::ReaderTextLayout;
+use crate::reader_page::ReaderPageGeometry;
+use crate::reader_render::ReaderPageRenderer;
 use crate::shell::OverlayStack;
 
 pub struct AppState {
@@ -38,8 +39,9 @@ pub struct AppState {
     pub routes: RouteStack,
     pub overlays: OverlayStack,
     pub toc_reversed: bool,
-    // VS-21 阅读选词/词典：正文命中布局与选区（anchor/focus 为 page_text 字符索引）
-    pub reader_text_layout: ReaderTextLayout,
+    // VS-21 阅读选词/词典：当前页选区几何取自后端页场景（anchor/focus 为页内字符索引）
+    pub reader_page_renderer: ReaderPageRenderer,
+    pub reader_page_geometry: ReaderPageGeometry,
     pub reader_selection: Option<(usize, usize)>,
     pub reader_selection_anchor: usize,
     // W1-R 阅读页/Shell 统一状态

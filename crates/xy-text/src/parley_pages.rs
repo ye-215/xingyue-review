@@ -343,6 +343,7 @@ impl PageBuilder {
                 x: self.content_x + g.x,
                 y: line_top + (g.y - line.y_top),
                 advance: g.advance,
+                font_slot: g.font_slot,
             })
             .collect();
         self.cur.index.line_count += 1;

@@ -1,4 +1,5 @@
-// 阅读正文逐字命中层 + 选区 + 候选 A 就近操作条（XY-DESIGN-006 §4.8）。
+// 阅读页图 + 选区覆盖层（XY-DESIGN-006 §4.8 / XY-PLAN-015 Phase 5）。
+// 正文由后端 PageScene 光栅为页图；cells 仅作选区命中/高亮几何，不渲染文字、不估算字宽。
 import { Theme } from "../theme.slint";
 
 export struct ReaderCharCell {
@@ -12,10 +13,9 @@ export struct ReaderCharCell {
 }
 
 export component ReaderText inherits Rectangle {
-    in property <string> chapter-title: "";
-    in property <bool> show-title: false;
+    clip: true;
+    in property <image> page-image;
     in property <int> theme-index: 0;
-    in property <length> page-font-size: 17px;
     in property <[ReaderCharCell]> cells;
     in property <bool> selection-active: false;
     in property <int> selection-start: 0;
@@ -34,11 +34,6 @@ export component ReaderText inherits Rectangle {
     callback copy-done();
     callback lookup-requested();
 
-    property <color> fg: Theme.reader-fg(root.theme-index);
-    property <color> muted: Theme.reader-muted(root.theme-index);
-    property <color> accent: Theme.reader-accent(root.theme-index);
-    property <length> title-height: root.show-title ? root.page-font-size + 30px : 0px;
-
     // 长按 450ms 计时；拖动超过 7px 取消长按，避免翻页手势误触选词。
     property <bool> pressing: false;
     property <bool> moved: false;
@@ -51,7 +46,7 @@ export component ReaderText inherits Rectangle {
 
     property <length> bar-width: 152px;
     property <length> bar-height: 44px;
-    property <bool> bar-below: root.selection-rect-y < 2px && root.title-height < 2px;
+    property <bool> bar-below: root.selection-rect-y < 56px;
     property <length> bar-x: Math.max(8px, Math.min(root.width - 8px - root.bar-width, root.selection-rect-x + root.selection-rect-w / 2 - root.bar-width / 2));
     property <length> bar-y: root.bar-below ? root.selection-rect-y + root.selection-rect-h + 10px : root.selection-rect-y - 56px;
 
@@ -67,52 +62,32 @@ export component ReaderText inherits Rectangle {
         }
     }
 
-    if root.show-title : Text {
+    // 后端光栅化页图（尺寸与排版视口一致，不在此处缩放/重排）。
+    Image {
         x: 0;
         y: 0;
         width: root.width;
-        height: root.title-height;
-        text: root.chapter-title;
-        font-size: root.page-font-size + 6px;
-        font-weight: 700;
-        color: root.fg;
-        vertical-alignment: center;
-        overflow: elide;
+        height: root.height;
+        source: root.page-image;
+        image-fit: fill;
     }
 
-    // 正文色块与逐字文本；选中字符叠加主题选区底色。
-    Rectangle {
-        x: 0;
-        y: root.title-height;
-        width: root.width;
-        height: root.height - root.title-height;
-        background: transparent;
-        for cell in root.cells : Rectangle {
-            x: cell.x;
-            y: cell.y;
-            width: cell.w;
-            height: cell.h;
-            background: root.selection-active && cell.index >= root.selection-start && cell.index < root.selection-end
-                ? Theme.reader-selection-bg(root.theme-index)
-                : transparent;
-            Text {
-                width: parent.width;
-                height: parent.height;
-                text: cell.ch;
-                font-size: root.page-font-size;
-                color: root.fg;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-        }
+    // 选区高亮：直接用页场景行/字形几何。
+    for cell in root.cells : Rectangle {
+        visible: root.selection-active && cell.index >= root.selection-start && cell.index < root.selection-end;
+        x: cell.x;
+        y: cell.y;
+        width: cell.w;
+        height: cell.h;
+        background: Theme.reader-selection-bg(root.theme-index);
     }
 
     // 手势层：长按选词、拖动扩选、单击左/中/右区域翻页或呼出 chrome。
     TouchArea {
         x: 0;
-        y: root.title-height;
+        y: 0;
         width: root.width;
-        height: Math.max(0px, root.height - root.title-height);
+        height: root.height;
         pointer-event(ev) => {
             if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) {
                 root.pressing = true;
@@ -173,10 +148,10 @@ export component ReaderText inherits Rectangle {
 
     // 候选 A：就近操作条「复制｜查词」，位于选词上方（不足时翻到下方）。
     if root.selection-active && !root.dictionary-open && root.selection-text != "" : Rectangle {
-        x: root.title-height == 0px ? 0px : 0px;
-        y: root.title-height;
+        x: 0;
+        y: 0;
         width: root.width;
-        height: root.height - root.title-height;
+        height: root.height;
         background: transparent;
 
         Rectangle {

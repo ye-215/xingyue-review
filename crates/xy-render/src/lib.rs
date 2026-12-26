@@ -3,12 +3,13 @@
 //! 输入是 `xy-text` 产出的与设备无关的 [`xy_text::PageScene`]（绝对坐标字形、图片块、
 //! 分隔线），本 crate 用 `vello_cpu` 将其光栅化为 RGBA8 页图，并提供：
 //!
-//! - [`PageRenderer`]：单字体页光栅器（默认纸张主题与 Phase 0 / S3 视觉一致）；
+//! - [`PageRenderer`]：主字体 + 系统默认回退字体的多字体页光栅器；
 //! - [`PageCache`]：按字节容量淘汰的 LRU 页面缓存（默认 40 MiB）；
 //! - [`CpuReaderSurface`]：实现 `xy-domain` 的 [`ReaderSurface`]，保存最近一帧页图与视口；
 //! - [`RenderTheme`]：背景/文字/分隔线/图片占位色（纸张、护眼、深色）。
 //!
-//! 不依赖 Slint，也不依赖 `spikes/s3-render`。当前只支持单字体（与 `xy-text` 一致），
+//! 不依赖 Slint，也不依赖 `spikes/s3-render`。字形按 `PositionedGlyph.font_slot` 选择主字体
+//! 或唯一回退字体；页图按 DPR 缩放输出，缓存键覆盖场景/主题/DPR/字体与繁简身份。
 //! 图片块按占位框绘制（真实图片解码留待后续任务）。
 
 use std::collections::HashMap;
@@ -20,7 +21,7 @@ use vello_cpu::kurbo::{Affine, Rect as VelloRect};
 use vello_cpu::peniko::{Blob, Color as VelloColor, FontData};
 use vello_cpu::{Glyph as VelloGlyph, Pixmap as VelloPixmap, RenderContext, Resources};
 use xy_domain::{PageFrame, ReaderSurface};
-use xy_text::{PageItem, PageScene};
+pub use xy_text::{PageItem, PageScene, PositionedGlyph, TextLine};
 
 /// 默认页缓存容量：40 MiB（约可容纳 4 张 1080×2400 RGBA 页图）。
 pub const DEFAULT_PAGE_CACHE_BYTES: usize = 40 * 1024 * 1024;
@@ -32,6 +33,8 @@ pub enum RenderError {
     EmptyFont,
     #[error("invalid scene dimensions: {width}x{height}")]
     InvalidDimensions { width: f32, height: f32 },
+    #[error("invalid device pixel ratio: {0}")]
+    InvalidDpr(f32),
     #[error("glyph render failed: {0}")]
     GlyphRun(String),
     #[error("renderer produced an invalid RGBA buffer (expected {expected} bytes, got {actual})")]
@@ -89,11 +92,12 @@ impl Default for RenderTheme {
     }
 }
 
-/// 单字体页光栅器：`PageScene` → RGBA8 页图（`PageFrame`）。
+/// 多字体页光栅器：`PageScene` → RGBA8 页图（`PageFrame`）。
 ///
-/// 当前一个渲染器只使用一份字体数据（与 `xy-text` 的单字体排版一致）。
+/// 槽位 0 为主字体；槽位 1 为系统默认回退字体（未提供时降级到主字体）；
+/// 槽位 2 为异常字体诊断（降级到主字体，不丢字）。
 pub struct PageRenderer {
-    font: FontData,
+    fonts: Vec<FontData>,
     font_bytes: usize,
     /// 复用渲染上下文、字形资源与像素缓冲，避免每页重复分配大块内存与重建字形缓存。
     ctx: Option<RenderContext>,
@@ -105,6 +109,7 @@ pub struct PageRenderer {
 impl std::fmt::Debug for PageRenderer {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("PageRenderer")
+            .field("font_count", &self.fonts.len())
             .field("font_bytes", &self.font_bytes)
             .field("scratch_dims", &self.scratch_dims)
             .finish()
@@ -112,14 +117,25 @@ impl std::fmt::Debug for PageRenderer {
 }
 
 impl PageRenderer {
-    /// 用字体文件字节创建渲染器。
+    /// 用单份字体字节创建渲染器（兼容单字体场景；字体槽位均使用主字体）。
     pub fn new(font_data: &[u8]) -> Result<Self, RenderError> {
-        if font_data.is_empty() {
+        Self::new_with_fallback(font_data, None)
+    }
+
+    /// 用主字体与唯一允许的系统默认回退字体创建渲染器。
+    pub fn new_with_fallback(primary: &[u8], fallback: Option<&[u8]>) -> Result<Self, RenderError> {
+        if primary.is_empty() {
             return Err(RenderError::EmptyFont);
         }
+        let mut fonts = vec![FontData::new(Blob::new(Arc::new(primary.to_vec())), 0)];
+        let mut font_bytes = primary.len();
+        if let Some(fallback) = fallback.filter(|bytes| !bytes.is_empty()) {
+            fonts.push(FontData::new(Blob::new(Arc::new(fallback.to_vec())), 0));
+            font_bytes += fallback.len();
+        }
         Ok(Self {
-            font: FontData::new(Blob::new(Arc::new(font_data.to_vec())), 0),
-            font_bytes: font_data.len(),
+            fonts,
+            font_bytes,
             ctx: None,
             resources: Resources::new(),
             pixmap: None,
@@ -127,23 +143,38 @@ impl PageRenderer {
         })
     }
 
-    /// 渲染器使用的字体字节数（供诊断/内存估算）。
+    /// 渲染器使用的字体字节总数（供诊断/内存估算）。
     pub fn font_bytes(&self) -> usize {
         self.font_bytes
     }
 
-    /// 把一页场景光栅化为 RGBA8 页图。
-    ///
-    /// 画布尺寸取 `scene.width` / `scene.height` 的四舍五入值，必须为正且不超过 u16 上限。
-    /// 输出像素布局为 RGBA8（不透明背景，alpha=255）；同一场景与主题重复渲染结果逐字节一致。
+    /// 渲染器已注册的字体槽位数（单字体为 1，主字体+回退为 2）。
+    pub fn font_count(&self) -> usize {
+        self.fonts.len()
+    }
+
+    /// 把一页场景按逻辑像素（DPR=1）光栅化为 RGBA8 页图。
     pub fn render_scene(
         &mut self,
         scene: &PageScene,
         theme: &RenderTheme,
     ) -> Result<PageFrame, RenderError> {
-        let (width, height) = page_dimensions(scene.width, scene.height)?;
-        let width_f = width as f32;
-        let height_f = height as f32;
+        self.render_scene_with_dpr(scene, theme, 1.0)
+    }
+
+    /// 按设备像素比渲染一页；画布像素为逻辑尺寸 × DPR，字形坐标同比例缩放。
+    pub fn render_scene_with_dpr(
+        &mut self,
+        scene: &PageScene,
+        theme: &RenderTheme,
+        dpr: f32,
+    ) -> Result<PageFrame, RenderError> {
+        if !dpr.is_finite() || dpr <= 0.0 {
+            return Err(RenderError::InvalidDpr(dpr));
+        }
+        let (width, height) = page_dimensions(scene.width * dpr, scene.height * dpr)?;
+        let width_f = width as f32 / dpr;
+        let height_f = height as f32 / dpr;
 
         if self.scratch_dims != Some((width, height)) {
             self.ctx = Some(RenderContext::new(width, height));
@@ -155,7 +186,7 @@ impl PageRenderer {
         let ctx = self.ctx.as_mut().expect("render context initialized");
         let resources = &mut self.resources;
 
-        ctx.set_transform(Affine::IDENTITY);
+        ctx.set_transform(Affine::scale(dpr as f64));
         ctx.set_paint(vc_color(theme.background));
         ctx.fill_rect(&vello_rect(0.0, 0.0, width_f, height_f));
 
@@ -183,20 +214,31 @@ impl PageRenderer {
                 }
                 PageItem::Line(line) => {
                     ctx.set_paint(vc_color(theme.ink));
-                    let glyphs: Vec<VelloGlyph> = line
-                        .glyphs
-                        .iter()
-                        .map(|g| VelloGlyph {
-                            id: g.glyph_id,
-                            x: g.x,
-                            y: g.y,
-                        })
-                        .collect();
-                    ctx.glyph_run(resources, &self.font)
-                        .font_size(line.font_size)
-                        .hint(true)
-                        .fill_glyphs(glyphs.into_iter())
-                        .map_err(|e| RenderError::GlyphRun(format!("{e:?}")))?;
+                    // 同一行内回退字形可能切换字体，按槽位分组绘制连续段。
+                    let mut index = 0usize;
+                    while index < line.glyphs.len() {
+                        let slot = line.glyphs[index].font_slot as usize;
+                        let mut end = index + 1;
+                        while end < line.glyphs.len() && line.glyphs[end].font_slot as usize == slot
+                        {
+                            end += 1;
+                        }
+                        let glyphs: Vec<VelloGlyph> = line.glyphs[index..end]
+                            .iter()
+                            .map(|g| VelloGlyph {
+                                id: g.glyph_id,
+                                x: g.x,
+                                y: g.y,
+                            })
+                            .collect();
+                        let font = self.fonts.get(slot).unwrap_or(&self.fonts[0]);
+                        ctx.glyph_run(resources, font)
+                            .font_size(line.font_size)
+                            .hint(true)
+                            .fill_glyphs(glyphs.into_iter())
+                            .map_err(|e| RenderError::GlyphRun(format!("{e:?}")))?;
+                        index = end;
+                    }
                 }
             }
         }
@@ -259,22 +301,69 @@ fn vello_rect(x: f32, y: f32, w: f32, h: f32) -> VelloRect {
 // 页面缓存（LRU）
 // ---------------------------------------------------------------------------
 
-/// 页面缓存键：场景视觉指纹 + 主题指纹 + 页码。
+/// 页面缓存键：场景视觉指纹 + 主题指纹 + 页码 + DPR/字体/繁简上下文。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PageCacheKey {
     pub scene_hash: u64,
     pub theme_hash: u64,
     pub page: usize,
+    pub dpr_bits: u32,
+    pub font_hash: u64,
+    pub script_hash: u64,
 }
 
-/// 计算场景/主题的稳定缓存键（FNV-1a，覆盖几何、字形 id、字号与主题色）。
-///
-/// 同一进程内同一场景与主题得到相同键；不依赖随机种子，可用于跨进程记录/测试。
+/// 页图缓存上下文（XY-PLAN-015 §5.3）：除场景/主题外，DPR、实际字体/回退链与繁简身份
+/// 也必须参与缓存隔离，避免换字体或切繁简后读到旧页图。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct RenderContextKey {
+    pub dpr_millis: u32,
+    pub font_hash: u64,
+    pub script_hash: u64,
+}
+
+impl Default for RenderContextKey {
+    fn default() -> Self {
+        Self::new(1.0, 0, 0)
+    }
+}
+
+impl RenderContextKey {
+    pub fn new(dpr: f32, font_hash: u64, script_hash: u64) -> Self {
+        let normalized = if dpr.is_finite() && dpr > 0.0 {
+            dpr
+        } else {
+            1.0
+        };
+        Self {
+            dpr_millis: (normalized * 1000.0).round().max(1.0) as u32,
+            font_hash,
+            script_hash,
+        }
+    }
+
+    pub fn dpr(&self) -> f32 {
+        self.dpr_millis as f32 / 1000.0
+    }
+}
+
+/// 计算场景/主题的基础缓存键（DPR=1、无字体/繁简上下文）。
 pub fn cache_key(scene: &PageScene, theme: &RenderTheme) -> PageCacheKey {
+    cache_key_with(scene, theme, RenderContextKey::default())
+}
+
+/// 计算包含 DPR、字体与繁简身份的完整缓存键。
+pub fn cache_key_with(
+    scene: &PageScene,
+    theme: &RenderTheme,
+    context: RenderContextKey,
+) -> PageCacheKey {
     PageCacheKey {
         scene_hash: scene_fingerprint(scene),
         theme_hash: theme_fingerprint(theme),
         page: scene.page,
+        dpr_bits: context.dpr_millis,
+        font_hash: context.font_hash,
+        script_hash: context.script_hash,
     }
 }
 
@@ -334,6 +423,7 @@ pub fn scene_fingerprint(scene: &PageScene) -> u64 {
                     h = fnv_f32(h, g.x);
                     h = fnv_f32(h, g.y);
                     h = fnv_f32(h, g.advance);
+                    h = fnv_u32(h, g.font_slot as u32);
                 }
             }
             PageItem::Image(im) => {

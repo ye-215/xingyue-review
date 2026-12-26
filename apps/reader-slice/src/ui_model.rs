@@ -655,6 +655,7 @@ pub trait WindowUiExt {
     fn invoke_confirm_accept(&self);
     fn on_confirm_cancel<F: Fn() + 'static>(&self, callback: F);
     fn invoke_confirm_cancel(&self);
+    fn set_reader_page_image(&self, value: slint::Image);
     fn set_reader_cells(&self, value: slint::ModelRc<crate::ReaderCharCell>);
     fn set_reader_selection_active(&self, value: bool);
     fn get_reader_selection_active(&self) -> bool;
@@ -2885,6 +2886,10 @@ impl WindowUiExt for crate::ReaderSliceWindow {
     }
     fn invoke_confirm_cancel(&self) {
         self.global::<crate::ConfirmUi>().invoke_confirm_cancel();
+    }
+    fn set_reader_page_image(&self, value: slint::Image) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_page_image(value);
     }
     fn set_reader_cells(&self, value: slint::ModelRc<crate::ReaderCharCell>) {
         self.global::<crate::ReaderUi>().set_reader_cells(value);

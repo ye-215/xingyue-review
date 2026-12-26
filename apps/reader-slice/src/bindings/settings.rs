@@ -56,7 +56,7 @@ pub(crate) fn commit_settings(state: &Rc<RefCell<AppState>>, window: &ReaderSlic
     };
     apply_settings_to_window(window, &settings);
     apply_snapshot(window, &snapshot);
-    rebuild_reader_text(state, window, &snapshot, &settings);
+    rebuild_reader_page(state, window, &snapshot, &settings);
     if let Some(error) = error {
         window.set_error_text(error.into());
     } else {

@@ -14,12 +14,55 @@ const DEFAULT_FONT_DATA: &[u8] = include_bytes!("../../../../assets/fonts/XingYu
 const SERIF_FONT_DATA: &[u8] = include_bytes!("../../../../assets/fonts/XingYueSerif.otf");
 const SERIF_FONT_FAMILY: &str = "Noto Serif CJK SC";
 
-/// 基于 `xy-text` 的章节排版适配器：只输出页与字符偏移的映射，不生成像素。
+/// 最近一次成功章节排版的渲染快照（Phase 5 渲染桥）。
+///
+/// 只保留场景、字体字节与身份指纹，不反向进入 ReaderUiState；进度仍由 `ChapterLayout` 管理。
+#[derive(Clone)]
+pub struct PageRenderSnapshot {
+    pub chapter_title: String,
+    pub scene: Arc<xy_text::LayoutResult>,
+    pub primary_font: Arc<[u8]>,
+    pub fallback_font: Option<Arc<[u8]>>,
+    pub font_fingerprint: String,
+    pub script_fingerprint: u64,
+}
+
+impl PageRenderSnapshot {
+    pub fn page_count(&self) -> usize {
+        self.scene.scenes.len()
+    }
+
+    pub fn page_scene(&self, page: usize) -> Option<&xy_text::PageScene> {
+        self.scene.scenes.iter().find(|scene| scene.page == page)
+    }
+}
+
+fn fnv_bytes(mut hash: u64, bytes: &[u8]) -> u64 {
+    for &byte in bytes {
+        hash ^= byte as u64;
+        hash = hash.wrapping_mul(0x1000_0000_01b3);
+    }
+    hash
+}
+
+fn legacy_script_fingerprint(spec: &LayoutSpec) -> u64 {
+    let mode = match spec.script_mode {
+        xy_reader_model::ScriptMode::Simplified => "simplified",
+        xy_reader_model::ScriptMode::Traditional => "traditional",
+    };
+    fnv_bytes(
+        0xcbf2_9ce4_8422_2325,
+        format!("{mode}:{}:legacy", spec.script_convert).as_bytes(),
+    )
+}
+
+/// 基于 `xy-text` 的章节排版适配器：进度映射输出 `ChapterLayout`，并保留最近页场景供页图渲染。
 pub struct TextChapterLayout {
     engine: Mutex<LayoutEngine>,
     serif_engine: Mutex<LayoutEngine>,
     options: Mutex<LayoutOptions>,
     parley: Option<ParleyChapterAdapter>,
+    last_render: Mutex<Option<PageRenderSnapshot>>,
 }
 
 impl TextChapterLayout {
@@ -37,6 +80,7 @@ impl TextChapterLayout {
             serif_engine: Mutex::new(serif_engine),
             options: Mutex::new(options),
             parley: None,
+            last_render: Mutex::new(None),
         })
     }
 
@@ -67,6 +111,17 @@ impl TextChapterLayout {
 
     pub fn is_parley(&self) -> bool {
         self.parley.is_some()
+    }
+
+    /// 取最近一次成功排版的页面场景/字体快照；供壳层组合根渲染当前页，不进入核心状态。
+    pub fn last_render_snapshot(&self) -> Option<PageRenderSnapshot> {
+        self.last_render.lock().ok().and_then(|guard| guard.clone())
+    }
+
+    fn remember_render(&self, snapshot: PageRenderSnapshot) {
+        if let Ok(mut guard) = self.last_render.lock() {
+            *guard = Some(snapshot);
+        }
     }
 
     pub fn options(&self) -> Result<LayoutOptions, ReadingError> {
@@ -177,11 +232,40 @@ impl ChapterLayoutPort for TextChapterLayout {
         spec: &LayoutSpec,
     ) -> Result<ChapterLayout, ReadingError> {
         if let Some(parley) = &self.parley {
-            return parley.layout_chapter(_chapter_title, text, _requested_offset, spec);
+            let output =
+                parley.layout_chapter_with_scene(_chapter_title, text, _requested_offset, spec)?;
+            let snapshot = PageRenderSnapshot {
+                chapter_title: _chapter_title.to_string(),
+                scene: output.scene.clone(),
+                primary_font: output.stack.primary().bytes.clone(),
+                fallback_font: output.stack.system_default().map(|face| face.bytes.clone()),
+                font_fingerprint: output.stack.fingerprint_sha256(),
+                script_fingerprint: output.script_fingerprint,
+            };
+            self.remember_render(snapshot);
+            return Ok(output.chapter);
         }
         let char_count = text.chars().count();
         let options = self.effective_options(spec)?;
         let (_doc, line_starts, layout) = self.layout_inner(text, &options)?;
+        let is_serif = options.font_family == SERIF_FONT_FAMILY;
+        let snapshot = PageRenderSnapshot {
+            chapter_title: _chapter_title.to_string(),
+            scene: Arc::new(layout.clone()),
+            primary_font: Arc::from(if is_serif {
+                SERIF_FONT_DATA
+            } else {
+                DEFAULT_FONT_DATA
+            }),
+            fallback_font: None,
+            font_fingerprint: if is_serif {
+                "legacy:serif".to_string()
+            } else {
+                "legacy:default".to_string()
+            },
+            script_fingerprint: legacy_script_fingerprint(spec),
+        };
+        self.remember_render(snapshot);
 
         if layout.pages.is_empty() {
             return Ok(ChapterLayout {

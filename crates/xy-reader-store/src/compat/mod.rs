@@ -7,7 +7,7 @@ mod text_layout;
 
 pub use local_txt::{LocalTxtFileSource, LocalTxtParser};
 pub use parley_adapter::{FixedFontStackProvider, FontStackProvider, ParleyChapterAdapter};
-pub use text_layout::TextChapterLayout;
+pub use text_layout::{PageRenderSnapshot, TextChapterLayout};
 pub use xy_text::{
     EdgeInsets, FontFace, FontSource, FontStack, LayoutOptions, SYSTEM_DEFAULT_FONT_ID,
 };

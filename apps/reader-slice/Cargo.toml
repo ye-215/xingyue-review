@@ -17,6 +17,7 @@ xy-reader-app = { path = "../../crates/xy-reader-app" }
 xy-reader-store = { path = "../../crates/xy-reader-store", features = ["compat-ports"] }
 xy-reader-platform = { path = "../../crates/xy-reader-platform" }
 xy-reader-model = { path = "../../crates/xy-reader-model" }
+xy-render = { path = "../../crates/xy-render" }
 xy-reader-rule = { path = "../../crates/xy-reader-rule" }
 xy-reader-js = { path = "../../crates/xy-reader-js" }
 xy-reader-net = { path = "../../crates/xy-reader-net" }

@@ -167,7 +167,7 @@ pub(crate) fn refresh_after_action(state: &Rc<RefCell<AppState>>, window: &Reade
     };
     apply_settings_to_window(window, &settings);
     apply_snapshot(window, &snapshot);
-    rebuild_reader_text(state, window, &snapshot, &settings);
+    rebuild_reader_page(state, window, &snapshot, &settings);
     if let Some(error) = settings_error {
         window.set_error_text(error.into());
     }
@@ -175,42 +175,62 @@ pub(crate) fn refresh_after_action(state: &Rc<RefCell<AppState>>, window: &Reade
     sync_reader_overlays(state, window);
 }
 
-fn logical_window_width(window: &ReaderSliceWindow) -> f32 {
-    let scale = window.window().scale_factor().max(0.1) as f32;
-    window.window().size().width as f32 / scale
+fn render_theme_for(theme: xy_reader_model::ReadingTheme) -> xy_render::RenderTheme {
+    match theme {
+        xy_reader_model::ReadingTheme::Paper => xy_render::RenderTheme::paper(),
+        xy_reader_model::ReadingTheme::EyeCare => xy_render::RenderTheme::sepia(),
+        xy_reader_model::ReadingTheme::Dark => xy_render::RenderTheme::dark(),
+    }
 }
 
-/// 按当前窗口宽度与阅读设置重建正文字符命中层；正文/设置变化时清空选区。
-pub(crate) fn rebuild_reader_text(
+/// 从后端当前页 `PageScene` 取页图与选区几何；前端不再估算字宽或重排正文。
+pub(crate) fn rebuild_reader_page(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
     snapshot: &ReaderState,
     settings: &ReaderSettings,
 ) {
-    let content_width = (logical_window_width(window) - 48.0).clamp(320.0, 720.0);
-    let layout = crate::reader_text::ReaderTextLayout::build(
-        &snapshot.page_text,
-        content_width,
-        settings.font_size_px,
-        settings.line_height,
-    );
-    let cells: Vec<ReaderCharCell> = layout
-        .cells
-        .iter()
-        .map(|cell| ReaderCharCell {
-            index: cell.index as i32,
-            ch: cell.ch.clone().into(),
-            x: cell.x,
-            y: cell.y,
-            w: cell.w,
-            h: cell.h,
-            line: cell.line as i32,
-        })
-        .collect();
-    window.set_reader_cells(slint::ModelRc::new(slint::VecModel::from(cells)));
+    let title = snapshot.chapter_title.clone().unwrap_or_default();
+    let page = snapshot.page;
+    let dpr = window.window().scale_factor().max(0.1) as f32;
+    let theme = render_theme_for(settings.reading_theme);
+    let result = {
+        let mut borrowed = state.borrow_mut();
+        let rendered = borrowed
+            .reader_page_renderer
+            .render_page(&title, page, dpr, &theme);
+        match rendered {
+            Ok(Some(page)) => {
+                borrowed.reader_page_geometry = page.geometry.clone();
+                Some(page)
+            }
+            _ => {
+                borrowed.reader_page_geometry = crate::reader_page::ReaderPageGeometry::default();
+                None
+            }
+        }
+    };
+    match result {
+        Some(page) => {
+            let cells = page.geometry.to_slint_cells();
+            let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                &page.rgba,
+                page.width,
+                page.height,
+            );
+            window.set_reader_page_image(slint::Image::from_rgba8(buffer));
+            window.set_reader_cells(slint::ModelRc::new(slint::VecModel::from(cells)));
+        }
+        None => {
+            window.set_reader_page_image(slint::Image::default());
+            window.set_reader_cells(slint::ModelRc::new(slint::VecModel::from(Vec::<
+                ReaderCharCell,
+            >::new(
+            ))));
+        }
+    }
     {
         let mut borrowed = state.borrow_mut();
-        borrowed.reader_text_layout = layout;
         borrowed.reader_selection = None;
         borrowed.reader_selection_anchor = 0;
     }
@@ -244,11 +264,8 @@ fn project_selection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) 
         let borrowed = state.borrow();
         match borrowed.reader_selection {
             Some((start, end)) => {
-                let page_text = borrowed.host.reader().snapshot().page_text;
-                let text = borrowed
-                    .reader_text_layout
-                    .selection_text(&page_text, start, end);
-                let rect = borrowed.reader_text_layout.selection_rect(start, end);
+                let text = borrowed.reader_page_geometry.selection_text(start, end);
+                let rect = borrowed.reader_page_geometry.selection_rect(start, end);
                 Some((start, end, text, rect))
             }
             None => None,
@@ -1121,7 +1138,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             };
             {
                 let mut borrowed = state.borrow_mut();
-                let Some(cell) = borrowed.reader_text_layout.cell_at(x, y).cloned() else {
+                let Some(cell) = borrowed.reader_page_geometry.cell_at(x, y).cloned() else {
                     return;
                 };
                 borrowed.reader_selection_anchor = cell.index;
@@ -1144,7 +1161,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 if borrowed.reader_selection.is_none() {
                     return;
                 }
-                let Some(cell) = borrowed.reader_text_layout.cell_at(x, y).cloned() else {
+                let Some(cell) = borrowed.reader_page_geometry.cell_at(x, y).cloned() else {
                     return;
                 };
                 let anchor = borrowed.reader_selection_anchor;
@@ -1190,10 +1207,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 let Some((start, end)) = borrowed.reader_selection else {
                     return;
                 };
-                let page_text = borrowed.host.reader().snapshot().page_text;
-                borrowed
-                    .reader_text_layout
-                    .selection_text(&page_text, start, end)
+                borrowed.reader_page_geometry.selection_text(start, end)
             };
             if query.trim().is_empty() {
                 window.set_reader_toast("请选择要查询的文字".into());
