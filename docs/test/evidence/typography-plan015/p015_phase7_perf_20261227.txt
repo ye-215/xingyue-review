@@ -1,0 +1,24 @@
+XY-PLAN-015 Phase 7 Scroll Mode Perf Evidence
+Date: 2026-12-27 (+08)
+Host: Linux cloud VM, 2 CPU cores / 4 GiB RAM (cgroup), release build
+Command: CARGO_TARGET_DIR=/home/user/.cache/xy-m5-target cargo run --release -j 1 -p xy-render --example scroll_bench -- --runs 11
+Binary: /home/user/.cache/xy-m5-target/release/examples/scroll_bench
+
+scroll_bench runs=11 tile_h=512 dpr=1.25 viewport=720x900
+layout chars=5000 lines=451 items=451 height=36826.8 max_scroll=35926.8 p50=2.096ms p90=2.282ms min=2.084 max=2.327
+viewport_scene p50=0.0056ms p90=0.0057ms max=0.0069ms (min=0.0054)
+anchor_lookup p50=0.00353ms p90=0.00362ms max=0.00465ms (min=0.0035)
+layout chars=10000 lines=901 items=901 height=73236.8 max_scroll=72336.8 p50=4.143ms p90=4.161ms min=4.117 max=4.225
+viewport_scene p50=0.0060ms p90=0.0062ms max=0.0081ms (min=0.0059)
+anchor_lookup p50=0.00376ms p90=0.00408ms max=0.00534ms (min=0.0037)
+tile_render_cold count=12 p50=6.397ms p90=6.614ms min=1.015 max=13.005
+first_tile cold=5.987ms pixels=900x640 bytes=2304000
+first_cache_hit per=0.00046ms cached=900x640 bytes_used=27648000
+scroll_sim steps=4521 tile_misses=144 p50=0.018ms p90=0.019ms min=0.012 max=6.733 >16.7ms=0 cache_entries=21 cache_bytes=48384000
+memory rss=102.3MiB hwm=102.3MiB cache_limit=48MiB
+
+Notes:
+- Layout timing measured once per scroll chapter/settings/width change; subsequent scroll steps do not re-layout the chapter.
+- Tile cold render p50 includes first-use glyph/raster cache warmup; cached tile hit is a cache lookup only.
+- Scroll simulation moves 16 logical px per step (~4,521 steps over a 10k-char chapter) and touches every intersecting tile (including the prefetched next tile) through StreamCache LRU 48 MiB.
+- No step exceeded 16.7 ms in this environment; actual window compositing/blit and GPU/display frame pacing are not included and remain for Phase 8 on-device visual acceptance.

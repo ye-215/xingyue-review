@@ -325,7 +325,7 @@ pub(crate) fn install_window_observer(
                 .update_reader_viewport(viewport.0, viewport.1);
             memory.inner.borrow_mut().applied_viewport = viewport;
             if updated && window.get_current_route() == Route::Reader.code() {
-                crate::bindings::refresh_after_action(&state, &window);
+                crate::bindings::refresh_after_action_reanchor(&state, &window);
             }
         },
     );

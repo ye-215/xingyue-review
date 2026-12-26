@@ -295,3 +295,51 @@ fn missing_system_font_is_diagnostic_not_panic() {
     let system_entry = &mgr.catalog()[0];
     assert!(matches!(system_entry.status, FontStatus::Failed { .. }));
 }
+
+#[test]
+fn install_builtin_bytes_validates_hash_persists_and_saves_license() {
+    let temp = TempDir::new().unwrap();
+    let mut mgr = manager(&temp, Some(system_face()));
+    // 非法字节不落盘，状态为可重试失败。
+    let err = mgr
+        .install_builtin_bytes("builtin:test-font", vec![0u8; 16], "SIL OFL 1.1".into())
+        .expect_err("invalid font bytes must be rejected");
+    assert!(matches!(err, FontError::DownloadFailed(_)), "{err:?}");
+    assert!(matches!(mgr.catalog()[1].status, FontStatus::Failed { .. }));
+    // 正确字节 + 许可证原子安装并持久化。
+    mgr.install_builtin_bytes(
+        "builtin:test-font",
+        SERIF.to_vec(),
+        "SIL OFL 1.1\nLicensed test".into(),
+    )
+    .unwrap();
+    let entry = &mgr.catalog()[1];
+    assert_eq!(entry.status, FontStatus::Ready);
+    let dir = temp.path().join("fonts/builtin/test-font/1.0");
+    assert_eq!(fs::read(dir.join("TestFont.otf")).unwrap(), SERIF);
+    assert!(fs::read_to_string(dir.join("OFL.txt"))
+        .unwrap()
+        .contains("SIL OFL 1.1"));
+    // 重新打开同一数据目录仍识别为已安装。
+    let reopened = manager(&temp, Some(system_face()));
+    assert_eq!(reopened.catalog()[1].status, FontStatus::Ready);
+}
+
+#[test]
+fn record_failure_marks_retryable_status_and_success_clears_it() {
+    let temp = TempDir::new().unwrap();
+    let mut mgr = manager(&temp, Some(system_face()));
+    mgr.record_failure("builtin:test-font", "网络中断");
+    mgr.record_failure("builtin:unknown", "不应写入");
+    match &mgr.catalog()[1].status {
+        FontStatus::Failed { message } => assert!(message.contains("网络中断")),
+        other => panic!("expected Failed, got {other:?}"),
+    }
+    mgr.install_builtin_bytes(
+        "builtin:test-font",
+        SERIF.to_vec(),
+        "SIL OFL 1.1\nLicensed test".into(),
+    )
+    .unwrap();
+    assert_eq!(mgr.catalog()[1].status, FontStatus::Ready);
+}

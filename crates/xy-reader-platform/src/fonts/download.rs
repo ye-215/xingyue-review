@@ -74,6 +74,63 @@ impl FontManager {
         }
     }
 
+    /// 安装已由壳层下载好的内置字体字节（网络抓取在管理器锁外完成，避免阻塞 UI 读取目录）。
+    /// 壳层在管理器锁外抓取失败后回写可重试的失败状态（不落盘、不改变已安装记录）。
+    pub fn record_failure(&mut self, logical_id: &str, message: impl Into<String>) {
+        let id = super::state::normalize_id(logical_id);
+        if self.specs.iter().any(|spec| spec.logical_id == id) {
+            self.failed.insert(id, message.into());
+        }
+    }
+
+    pub fn install_builtin_bytes(
+        &mut self,
+        logical_id: &str,
+        font_bytes: Vec<u8>,
+        license_text: String,
+    ) -> Result<(), FontError> {
+        let id = super::state::normalize_id(logical_id);
+        let spec = self
+            .specs
+            .iter()
+            .find(|s| s.logical_id == id)
+            .cloned()
+            .ok_or_else(|| FontError::UnknownFont(id.clone()))?;
+        if self.installed_builtins.contains_key(&id) {
+            self.failed.remove(&id);
+            return Ok(());
+        }
+        if self.downloading.contains_key(&id) {
+            return Err(FontError::DownloadFailed(format!("{id} 正在下载中")));
+        }
+        validate_builtin_bytes(&spec, &font_bytes).map_err(|message| {
+            self.failed.insert(id.clone(), message.clone());
+            FontError::DownloadFailed(message)
+        })?;
+        if license_text.trim().is_empty() {
+            return Err(FontError::DownloadFailed("许可证内容为空".to_string()));
+        }
+        self.downloading.insert(id.clone(), ());
+        let result = write_builtin_files(&self.data_dir, &spec, &font_bytes, &license_text);
+        self.downloading.remove(&id);
+        match result {
+            Ok(record) => {
+                self.installed_builtins.insert(id.clone(), record);
+                if let Err(err) = self.persist_state() {
+                    self.installed_builtins.remove(&id);
+                    let _ = fs::remove_dir_all(self.builtin_dir_for(&spec));
+                    self.failed.insert(id, err.to_string());
+                    return Err(err);
+                }
+                Ok(())
+            }
+            Err(message) => {
+                self.failed.insert(id, message.clone());
+                Err(FontError::DownloadFailed(message))
+            }
+        }
+    }
+
     fn builtin_dir_for(&self, spec: &BuiltinFontSpec) -> std::path::PathBuf {
         self.builtin_font_path(spec)
             .parent()
@@ -167,6 +224,74 @@ where
         return Err(format!("原子安装字体失败：{err}"));
     }
     on_progress(spec.size_bytes, spec.size_bytes);
+    Ok(InstalledBuiltin {
+        version: spec.version.clone(),
+        sha256: spec.sha256.clone(),
+        size_bytes: spec.size_bytes,
+        filename: spec.filename.clone(),
+        license_file: "OFL.txt".to_string(),
+    })
+}
+
+fn validate_builtin_bytes(spec: &BuiltinFontSpec, font_bytes: &[u8]) -> Result<(), String> {
+    if font_bytes.len() as u64 != spec.size_bytes {
+        return Err(format!(
+            "字体大小不符：下载 {} 字节，预期 {} 字节",
+            font_bytes.len(),
+            spec.size_bytes
+        ));
+    }
+    let actual = xy_text::font_sha256(font_bytes);
+    if !actual.eq_ignore_ascii_case(&spec.sha256) {
+        return Err(format!(
+            "字体 SHA-256 校验失败：{actual} != {}",
+            spec.sha256
+        ));
+    }
+    Ok(())
+}
+
+fn write_builtin_files(
+    data_dir: &Path,
+    spec: &BuiltinFontSpec,
+    font_bytes: &[u8],
+    license_text: &str,
+) -> Result<InstalledBuiltin, String> {
+    let short = spec
+        .logical_id
+        .strip_prefix("builtin:")
+        .unwrap_or(&spec.logical_id)
+        .replace([':', '/', '\\'], "-");
+    let dir = data_dir
+        .join("fonts/builtin")
+        .join(short)
+        .join(&spec.version);
+    let font_final = dir.join(&spec.filename);
+    let license_final = dir.join("OFL.txt");
+    fs::create_dir_all(&dir).map_err(|err| format!("创建字体目录失败：{err}"))?;
+    let font_part = part_path(&font_final);
+    let license_part = part_path(&license_final);
+    let cleanup = || {
+        let _ = fs::remove_file(&font_part);
+        let _ = fs::remove_file(&license_part);
+    };
+    if let Err(err) = fs::write(&font_part, font_bytes) {
+        cleanup();
+        return Err(format!("写字体重临时文件失败：{err}"));
+    }
+    if let Err(err) = fs::write(&license_part, license_text.as_bytes()) {
+        cleanup();
+        return Err(format!("写许可证临时文件失败：{err}"));
+    }
+    if let Err(err) = fs::rename(&license_part, &license_final) {
+        cleanup();
+        return Err(format!("写入许可证失败：{err}"));
+    }
+    if let Err(err) = fs::rename(&font_part, &font_final) {
+        let _ = fs::remove_file(&license_final);
+        cleanup();
+        return Err(format!("原子安装字体失败：{err}"));
+    }
     Ok(InstalledBuiltin {
         version: spec.version.clone(),
         sha256: spec.sha256.clone(),

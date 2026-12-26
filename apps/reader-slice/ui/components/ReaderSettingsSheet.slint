@@ -594,11 +594,10 @@ export component ReaderSettingsSheet inherits Rectangle {
                             }
                             SettingsTurnCard {
                                 title: "上下滚动";
-                                subtitle: "整章连续滚动，作为后续独立阶段实现";
-                                active: false;
-                                unavailable: true;
+                                subtitle: "整章连续滚动，长章节按视口分块渲染";
+                                active: root.turn-mode-index == 2;
                                 fg: root.fg; muted: root.muted; bg: root.bg; border: root.border; accent: root.accent;
-                                clicked => { root.notice-requested("上下滚动将在后续阶段提供"); }
+                                clicked => { root.set-page-turn-mode(2); }
                             }
                             SettingsToggleRow {
                                 title: "自动翻页";
@@ -611,7 +610,7 @@ export component ReaderSettingsSheet inherits Rectangle {
                                 }
                             }
                             Text {
-                                text: "翻页模式只影响阅读页的翻屏方式，不改变分页结果与当前阅读进度。自动翻页尚未接入真实翻页，当前仅为界面预览。";
+                                text: "翻页模式只影响阅读页的翻屏方式；切换模式、调整排版或窗口宽度后按原文偏移回到同一阅读位置。自动翻页尚未接入真实翻页，当前仅为界面预览。";
                                 height: 32px;
                                 font-family: Theme.font-ui;
                                 font-size: Theme.font-tiny;

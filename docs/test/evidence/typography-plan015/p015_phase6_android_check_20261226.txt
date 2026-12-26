@@ -1,0 +1,27 @@
+# XY-PLAN-015 Phase 6 Android 检查（2026-12-26）
+
+- 结果：rc=0（Finished `dev` profile；10 个核心 crate 全部通过）
+- NDK：`/home/user/android-build/sdk/ndk/android-ndk-r30`（r30，clang 21）
+- 检查 crate：`xy-text xy-render xy-reader-model xy-reader-rule xy-reader-net xy-reader-js xy-reader-source xy-reader-store xy-reader-app xy-reader-platform`
+- 环境变量：
+  ```bash
+  export PATH="$HOME/.cargo/bin:$PATH"
+  NDK=/home/user/android-build/sdk/ndk/android-ndk-r30
+  LLVM=$NDK/toolchains/llvm/prebuilt/linux-x86_64
+  export ANDROID_NDK_HOME=$NDK
+  export CC_aarch64_linux_android=$LLVM/bin/aarch64-linux-android24-clang
+  export CXX_aarch64_linux_android=$LLVM/bin/aarch64-linux-android24-clang++
+  export AR_aarch64_linux_android=$LLVM/bin/llvm-ar
+  export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$LLVM/bin/aarch64-linux-android24-clang
+  export LIBCLANG_PATH=$LLVM/lib
+  export LD_LIBRARY_PATH=$LLVM/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+  export BINDGEN_EXTRA_CLANG_ARGS="--target=aarch64-linux-android24 --sysroot=$LLVM/sysroot -resource-dir $LLVM/lib/clang/21"
+  ```
+- 命令与输出：
+  ```text
+  $ CARGO_TARGET_DIR=/home/user/.cache/xy-m5-target cargo check --target aarch64-linux-android \
+      -p xy-text -p xy-render -p xy-reader-model -p xy-reader-rule -p xy-reader-net \
+      -p xy-reader-js -p xy-reader-source -p xy-reader-store -p xy-reader-app -p xy-reader-platform
+      Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.82s
+  ```
+- 备注：无环境变量直接运行会在 `cc-rs` 找不到 `aarch64-linux-android-ar`；补 NDK clang/ar、`LIBCLANG_PATH` 与 sysroot 后通过。未做真机安装/运行。

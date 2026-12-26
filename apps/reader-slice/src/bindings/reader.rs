@@ -37,6 +37,14 @@ pub(crate) fn apply_snapshot(window: &ReaderSliceWindow, snapshot: &ReaderState)
     window.set_reader_progress_text(progress.into());
     window.set_reader_page(snapshot.page as i32);
     window.set_reader_page_count(snapshot.page_count as i32);
+    window.set_reader_progress_ratio(if snapshot.page_count == 0 {
+        0.0
+    } else {
+        (snapshot.page + 1) as f32 / snapshot.page_count as f32
+    });
+    window.set_reader_scroll_ratio(0.0);
+    window.set_reader_scroll_thumb_ratio(1.0);
+    window.set_reader_scrollable(false);
     window.set_error_text(snapshot.error.clone().unwrap_or_default().into());
     window.set_can_prev_page(snapshot.can_previous_page);
     window.set_can_next_page(snapshot.can_next_page);
@@ -159,6 +167,22 @@ pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &Reader
 }
 
 pub(crate) fn refresh_after_action(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    refresh_after_action_with(state, window, false);
+}
+
+/// 设置/窗口宽度变化导致重排时，滚动模式按原文锚点重新定位（不清空阅读位置）。
+pub(crate) fn refresh_after_action_reanchor(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+) {
+    refresh_after_action_with(state, window, true);
+}
+
+fn refresh_after_action_with(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    reanchor_scroll: bool,
+) {
     let (snapshot, settings, settings_error) = {
         let state = state.borrow();
         (
@@ -169,7 +193,16 @@ pub(crate) fn refresh_after_action(state: &Rc<RefCell<AppState>>, window: &Reade
     };
     apply_settings_to_window(window, &settings);
     apply_snapshot(window, &snapshot);
-    rebuild_reader_page(state, window, &snapshot, &settings);
+    if settings.page_turn_mode == PageTurnMode::Scroll {
+        if !rebuild_scroll_reader_page(state, window, &snapshot, reanchor_scroll) {
+            state.borrow_mut().reader_scroll_active = false;
+            rebuild_reader_page(state, window, &snapshot, &settings);
+            window.set_error_text("当前章节不支持滚动排版，已回退分页显示".into());
+        }
+    } else {
+        state.borrow_mut().reader_scroll_active = false;
+        rebuild_reader_page(state, window, &snapshot, &settings);
+    }
     if let Some(error) = settings_error {
         window.set_error_text(error.into());
     }
@@ -262,12 +295,350 @@ fn clear_dictionary_projection(window: &ReaderSliceWindow) {
     window.set_dictionary_attempted_text("".into());
 }
 
+fn is_scroll_reading(settings: &ReaderSettings) -> bool {
+    settings.page_turn_mode == PageTurnMode::Scroll
+}
+
+fn selection_text_for_state(state: &AppState, start: usize, end: usize) -> String {
+    if is_scroll_reading(state.host.settings().current()) && state.reader_scroll_active {
+        let title = state
+            .host
+            .reader()
+            .chapter()
+            .map(|chapter| chapter.title.clone())
+            .unwrap_or_default();
+        if let Some(text) = state
+            .reader_page_renderer
+            .chapter_text_range(&title, start, end)
+        {
+            return text;
+        }
+    }
+    state.reader_page_geometry.selection_text(start, end)
+}
+
+fn apply_rendered_frame(
+    window: &ReaderSliceWindow,
+    rendered: Option<crate::reader_render::RenderedPage>,
+) {
+    match rendered {
+        Some(page) => {
+            let cells = page.geometry.to_slint_cells();
+            let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                &page.rgba,
+                page.width,
+                page.height,
+            );
+            window.set_reader_page_image(slint::Image::from_rgba8(buffer));
+            window.set_reader_cells(slint::ModelRc::new(slint::VecModel::from(cells)));
+        }
+        None => {
+            window.set_reader_page_image(slint::Image::default());
+            window.set_reader_cells(slint::ModelRc::new(slint::VecModel::from(Vec::<
+                ReaderCharCell,
+            >::new(
+            ))));
+        }
+    }
+}
+
+fn apply_scroll_chrome(
+    window: &ReaderSliceWindow,
+    snapshot: &ReaderState,
+    scroll_y: f32,
+    max_scroll: f32,
+    total_height: f32,
+    viewport_height: f32,
+    offset: usize,
+    char_count: usize,
+) {
+    let safe_chars = char_count.max(1);
+    let progress = (offset as f32 / safe_chars as f32).clamp(0.0, 1.0);
+    let ratio = if max_scroll <= 0.01 {
+        0.0
+    } else {
+        (scroll_y / max_scroll).clamp(0.0, 1.0)
+    };
+    let thumb = if total_height <= viewport_height + 0.5 {
+        1.0
+    } else {
+        (viewport_height / total_height.max(1.0)).clamp(0.08, 1.0)
+    };
+    window.set_reader_progress_ratio(progress);
+    window.set_reader_progress_text(
+        format!(
+            "本章 {:.1}% · 字符 {} / {}",
+            progress * 100.0,
+            offset,
+            char_count
+        )
+        .into(),
+    );
+    window.set_status_text(format!("滚动阅读 · 字符偏移 {} / {}", offset, char_count).into());
+    window.set_reader_scroll_ratio(ratio);
+    window.set_reader_scroll_thumb_ratio(thumb);
+    window.set_reader_scrollable(total_height > viewport_height + 0.5);
+    window.set_can_prev_page(scroll_y > 0.5 || snapshot.can_previous_chapter);
+    window.set_can_next_page(scroll_y < max_scroll - 0.5 || snapshot.can_next_chapter);
+}
+
+/// 从当前 `reader_scroll_y` 渲染滚动视口帧、更新选区几何与底栏进度；不清空核心字符偏移。
+fn render_scroll_from_state(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    clear_selection: bool,
+) -> bool {
+    let (title, scroll_y, dpr, theme, total_height, viewport_height, max_scroll) = {
+        let borrowed = state.borrow();
+        let title = borrowed
+            .host
+            .reader()
+            .chapter()
+            .map(|chapter| chapter.title.clone())
+            .unwrap_or_default();
+        let dpr = window.window().scale_factor().max(0.1) as f32;
+        let theme = render_theme_for(borrowed.host.settings().current().reading_theme);
+        (
+            title,
+            borrowed.reader_scroll_y,
+            dpr,
+            theme,
+            borrowed.reader_scroll_total_height,
+            borrowed.reader_scroll_viewport_height,
+            borrowed.reader_scroll_max,
+        )
+    };
+    let rendered = {
+        let mut borrowed = state.borrow_mut();
+        let rendered = borrowed
+            .reader_page_renderer
+            .render_scroll_viewport(&title, scroll_y, dpr, &theme);
+        match rendered {
+            Ok(Some(page)) => {
+                borrowed.reader_page_geometry = page.geometry.clone();
+                Some(page)
+            }
+            _ => {
+                borrowed.reader_page_geometry = crate::reader_page::ReaderPageGeometry::default();
+                None
+            }
+        }
+    };
+    apply_rendered_frame(window, rendered);
+    if clear_selection {
+        let mut borrowed = state.borrow_mut();
+        borrowed.reader_selection = None;
+        borrowed.reader_selection_anchor = 0;
+        drop(borrowed);
+        clear_selection_projection(window);
+    }
+    let (snapshot, offset, char_count) = {
+        let borrowed = state.borrow();
+        let snapshot = borrowed.host.reader().snapshot();
+        let offset = borrowed.host.reader().offset().max(0) as usize;
+        let char_count = borrowed
+            .host
+            .reader()
+            .content()
+            .map(|content| content.char_len())
+            .unwrap_or(0);
+        let bookmarked_current = borrowed.host.bookmarks().snapshot().current_bookmarked;
+        drop(borrowed);
+        window.set_bookmarked_current(bookmarked_current);
+        (snapshot, offset, char_count)
+    };
+    apply_scroll_chrome(
+        window,
+        &snapshot,
+        scroll_y,
+        max_scroll,
+        total_height,
+        viewport_height,
+        offset,
+        char_count,
+    );
+    if state.borrow().reader_selection.is_some() {
+        project_selection(state, window);
+    }
+    true
+}
+
+/// 进入/恢复/重排滚动模式：按原文锚点定位，再渲染当前视口。
+pub(crate) fn rebuild_scroll_reader_page(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    snapshot: &ReaderState,
+    reanchor: bool,
+) -> bool {
+    let title = snapshot.chapter_title.clone().unwrap_or_default();
+    let offset = snapshot.offset.max(0) as usize;
+    let anchor = {
+        let mut borrowed = state.borrow_mut();
+        let Some((total, viewport_height, max_scroll)) =
+            borrowed.reader_page_renderer.scroll_metrics(&title)
+        else {
+            borrowed.reader_scroll_active = false;
+            return false;
+        };
+        let layout_fp = borrowed
+            .reader_page_renderer
+            .scroll_layout_fingerprint(&title)
+            .unwrap_or(0);
+        let external_change = !borrowed.reader_scroll_active
+            || borrowed.reader_scroll_chapter.as_deref() != Some(title.as_str())
+            || borrowed.reader_scroll_chapter_index != snapshot.chapter_index
+            || borrowed.reader_scroll_synced_offset != snapshot.offset
+            || borrowed.reader_scroll_layout_fp != layout_fp;
+        let anchor = reanchor || external_change;
+        let y = if anchor {
+            borrowed
+                .reader_page_renderer
+                .scroll_y_for_offset(&title, offset)
+                .unwrap_or(0.0)
+        } else {
+            borrowed.reader_scroll_y
+        }
+        .clamp(0.0, max_scroll);
+        borrowed.reader_scroll_y = y;
+        borrowed.reader_scroll_max = max_scroll;
+        borrowed.reader_scroll_total_height = total;
+        borrowed.reader_scroll_viewport_height = viewport_height;
+        borrowed.reader_scroll_active = true;
+        borrowed.reader_scroll_chapter = Some(title);
+        borrowed.reader_scroll_chapter_index = snapshot.chapter_index;
+        borrowed.reader_scroll_layout_fp = layout_fp;
+        if anchor {
+            borrowed.reader_scroll_synced_offset = snapshot.offset;
+        }
+        anchor
+    };
+    render_scroll_from_state(state, window, anchor)
+}
+
+/// 滚动到目标 y：更新核心字符偏移与节流保存，再重绘当前视口（保留选区）。
+fn scroll_reader_to_y(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    target_y: f32,
+    save_now: bool,
+) -> bool {
+    let title = state
+        .borrow()
+        .host
+        .reader()
+        .chapter()
+        .map(|chapter| chapter.title.clone())
+        .unwrap_or_default();
+    {
+        let mut borrowed = state.borrow_mut();
+        if !borrowed.reader_scroll_active {
+            return false;
+        }
+        let max = borrowed.reader_scroll_max.max(0.0);
+        let y = target_y.clamp(0.0, max);
+        if (y - borrowed.reader_scroll_y).abs() < 0.01 {
+            return false;
+        }
+        let snapshot_offset = borrowed.host.reader().offset();
+        let offset = borrowed
+            .reader_page_renderer
+            .offset_for_scroll_y(&title, y)
+            .unwrap_or(snapshot_offset.max(0) as usize);
+        borrowed.reader_scroll_y = y;
+        borrowed.reader_scroll_synced_offset = offset as i64;
+        borrowed.host.reader_mut().set_offset(offset as i64);
+        let now = borrowed.host.now_ms();
+        if save_now || now - borrowed.reader_scroll_last_save_ms >= 400 {
+            match borrowed.host.reader_mut().save_progress(now) {
+                Ok(_) => borrowed.reader_scroll_last_save_ms = now,
+                // 保存失败保留上一次节流时间，下一次滚动继续重试并明确提示。
+                Err(error) => window.set_error_text(format!("保存阅读进度失败：{error}").into()),
+            }
+        }
+    }
+    render_scroll_from_state(state, window, false);
+    true
+}
+
+/// 滚轮/触控板/触屏拖动：正 delta 向下滚；到达章首/章末继续滚动时切换相邻章。
+fn scroll_reader_by(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow, delta: f32) {
+    if delta.abs() < 0.01 {
+        return;
+    }
+    let (at_top, at_bottom, can_prev_chapter, can_next_chapter, scroll_y) = {
+        let borrowed = state.borrow();
+        if !borrowed.reader_scroll_active {
+            return;
+        }
+        let snapshot = borrowed.host.reader().snapshot();
+        (
+            borrowed.reader_scroll_y <= 0.5,
+            borrowed.reader_scroll_y >= borrowed.reader_scroll_max - 0.5,
+            snapshot.can_previous_chapter,
+            snapshot.can_next_chapter,
+            borrowed.reader_scroll_y,
+        )
+    };
+    if delta > 0.0 && at_bottom {
+        if can_next_chapter {
+            chapter_turn_async(state, window, true);
+        }
+        return;
+    }
+    if delta < 0.0 && at_top {
+        if can_prev_chapter {
+            chapter_turn_async(state, window, false);
+        }
+        return;
+    }
+    scroll_reader_to_y(state, window, scroll_y + delta, false);
+}
+
+/// 滚动翻屏（PageUp/PageDown/Space/底栏按钮）：按一屏高度滚动，章界沿用滚轮口径。
+fn scroll_reader_page(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow, down: bool) {
+    let step = state.borrow().reader_scroll_viewport_height.max(1.0) * 0.85;
+    scroll_reader_by(state, window, if down { step } else { -step });
+}
+
+/// 方向键逐行滚动：一次 3 行左右的舒适步长。
+fn scroll_reader_line(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow, direction: i32) {
+    let delta = if direction >= 0 { 48.0 } else { -48.0 };
+    scroll_reader_by(state, window, delta);
+}
+
+/// 拖动/点击滚动条：ratio 为 0–1 的滚动进度。
+fn scroll_reader_to_ratio(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow, ratio: f32) {
+    let max_scroll = state.borrow().reader_scroll_max.max(0.0);
+    let target = ratio.clamp(0.0, 1.0) * max_scroll;
+    scroll_reader_to_y(state, window, target, true);
+}
+
+fn scroll_reader_end(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    if !state.borrow().reader_scroll_active {
+        return;
+    }
+    let result = {
+        let mut borrowed = state.borrow_mut();
+        let now = borrowed.host.now_ms();
+        let result = borrowed.host.reader_mut().save_progress(now);
+        if result.is_ok() {
+            borrowed.reader_scroll_last_save_ms = now;
+        }
+        result
+    };
+    if let Err(error) = result {
+        window.set_error_text(format!("保存阅读进度失败：{error}").into());
+    }
+    refresh_reader_meta(state, window);
+    sync_reader_overlays(state, window);
+}
+
 fn project_selection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let projection = {
         let borrowed = state.borrow();
         match borrowed.reader_selection {
             Some((start, end)) => {
-                let text = borrowed.reader_page_geometry.selection_text(start, end);
+                let text = selection_text_for_state(&borrowed, start, end);
                 let rect = borrowed.reader_page_geometry.selection_rect(start, end);
                 Some((start, end, text, rect))
             }
@@ -280,12 +651,12 @@ fn project_selection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) 
             window.set_reader_selection_start(start as i32);
             window.set_reader_selection_end(end as i32);
             window.set_reader_selection_text(text.into());
-            if let Some((x, y, w, h)) = rect {
-                window.set_reader_selection_rect_x(x);
-                window.set_reader_selection_rect_y(y);
-                window.set_reader_selection_rect_w(w);
-                window.set_reader_selection_rect_h(h);
-            }
+            // 滚动到选区完全离开视口时清空高亮矩形，避免残留旧位置。
+            let (x, y, w, h) = rect.unwrap_or((0.0, 0.0, 0.0, 0.0));
+            window.set_reader_selection_rect_x(x);
+            window.set_reader_selection_rect_y(y);
+            window.set_reader_selection_rect_w(w);
+            window.set_reader_selection_rect_h(h);
         }
         None => clear_selection_projection(window),
     }
@@ -500,11 +871,7 @@ pub(crate) fn project_reader_cache(state: &Rc<RefCell<AppState>>, window: &Reade
                     .map(|row| (row.entry_count, row.byte_size))
                     .unwrap_or((0, 0));
                 (
-                    format!(
-                        "章节缓存 {} 项 · 约 {}",
-                        entries,
-                        format_bytes(bytes)
-                    ),
+                    format!("章节缓存 {} 项 · 约 {}", entries, format_bytes(bytes)),
                     format!("{entries} 项"),
                     format!(
                         "全部缓存 {} 项 · 约 {}",
@@ -650,10 +1017,7 @@ pub(crate) fn run_reader_search(
                 };
                 (hits, count)
             } else {
-                (
-                    Vec::new(),
-                    "当前章节正文尚未加载，暂无法搜索。".to_string(),
-                )
+                (Vec::new(), "当前章节正文尚未加载，暂无法搜索。".to_string())
             }
         };
         computed
@@ -762,7 +1126,8 @@ fn overlays_contains(state: &Rc<RefCell<AppState>>, overlay: Overlay) -> bool {
 pub(crate) fn dismiss_top_overlay(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     // 设置子页打开时 Esc 先返回设置首页，再按一次才关闭抽屉。
     let settings_page = state.borrow().reader_settings_page;
-    let settings_top = state.borrow().overlays.top_dismiss_target() == Some(Overlay::ReaderSettings);
+    let settings_top =
+        state.borrow().overlays.top_dismiss_target() == Some(Overlay::ReaderSettings);
     if settings_top && settings_page != 0 {
         state.borrow_mut().reader_settings_page = 0;
         sync_reader_overlays(state, window);
@@ -1072,13 +1437,21 @@ fn chapter_turn_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow,
 /// 登记阅读页全部回调（XY-IMPL-020 R-2b；W1-R1 统一浮层与返回）。
 pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     macro_rules! page_turn {
-        ($callback:ident, $method:ident) => {{
+        ($callback:ident, $method:ident, $scroll_down:expr) => {{
             let state = state.clone();
             let ui_weak = window.as_weak();
             window.$callback(move || {
                 let Some(window) = ui_weak.upgrade() else {
                     return;
                 };
+                // 滚动模式且滚动视口已激活：上一屏/下一屏改为滚动一屏，章末继续触发下一章；
+                // 若旧布局回退分页（reader_scroll_active=false），仍走普通分页。
+                if is_scroll_reading(state.borrow().host.settings().current())
+                    && state.borrow().reader_scroll_active
+                {
+                    scroll_reader_page(&state, &window, $scroll_down);
+                    return;
+                }
                 let (changed, save_error) = {
                     let mut borrowed = state.borrow_mut();
                     let changed = borrowed.host.reader_mut().$method();
@@ -1094,8 +1467,54 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             });
         }};
     }
-    page_turn!(on_prev_page, previous_page);
-    page_turn!(on_next_page, next_page);
+    page_turn!(on_prev_page, previous_page, false);
+    page_turn!(on_next_page, next_page, true);
+
+    // XY-PLAN-015 Phase 7：滚轮/触控板/拖动滚动条/方向键滚动入口。
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        let ui = window.global::<ReaderUi>();
+        ui.on_scroll_reader_by(move |delta| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            scroll_reader_by(&state, &window, delta as f32);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        let ui = window.global::<ReaderUi>();
+        ui.on_scroll_reader_to(move |ratio| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            scroll_reader_to_ratio(&state, &window, ratio);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        let ui = window.global::<ReaderUi>();
+        ui.on_scroll_reader_line(move |direction| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            scroll_reader_line(&state, &window, direction);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        let ui = window.global::<ReaderUi>();
+        ui.on_scroll_reader_end(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            scroll_reader_end(&state, &window);
+        });
+    }
 
     {
         let state = state.clone();
@@ -1282,9 +1701,9 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             let query = state.borrow().reader_search_query.clone();
             if query.trim().is_empty() {
                 window.set_reader_search_query(query.into());
-                window.set_reader_search_results(slint::ModelRc::new(
-                    slint::VecModel::from(Vec::<ReaderSearchItem>::new()),
-                ));
+                window.set_reader_search_results(slint::ModelRc::new(slint::VecModel::from(
+                    Vec::<ReaderSearchItem>::new(),
+                )));
                 window.set_reader_search_count_text("".into());
             } else {
                 run_reader_search(&state, &window, &query);
@@ -1562,7 +1981,12 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                             .chapter()
                             .map(|chapter| chapter.title.clone())
                             .unwrap_or_default();
-                        record_reader_log(state, window, "刷新", format!("刷新当前章：{chapter_title}"));
+                        record_reader_log(
+                            state,
+                            window,
+                            "刷新",
+                            format!("刷新当前章：{chapter_title}"),
+                        );
                     } else {
                         refresh_after_action(state, window);
                         let error = state
@@ -1572,7 +1996,12 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                             .last_error()
                             .unwrap_or("刷新当前章失败")
                             .to_string();
-                        record_reader_log(state, window, "刷新", format!("刷新当前章失败：{error}"));
+                        record_reader_log(
+                            state,
+                            window,
+                            "刷新",
+                            format!("刷新当前章失败：{error}"),
+                        );
                         window.set_error_text(error.into());
                     }
                 },
@@ -1675,7 +2104,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 let Some((start, end)) = borrowed.reader_selection else {
                     return;
                 };
-                borrowed.reader_page_geometry.selection_text(start, end)
+                selection_text_for_state(&borrowed, start, end)
             };
             if query.trim().is_empty() {
                 window.set_reader_toast("请选择要查询的文字".into());

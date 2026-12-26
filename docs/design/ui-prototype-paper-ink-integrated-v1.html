@@ -1679,6 +1679,8 @@ body.impl-reader-open{overflow:hidden}
 .impl-reader .ir-content{width:min(720px,calc(100% - 48px));padding:42px 0 64px;overflow:hidden;font-family:var(--font-ui)}
 .impl-reader .ir-content h1{font-family:var(--font-serif);font-size:21px;line-height:1.35;font-weight:700;letter-spacing:.01em;margin:0 0 8px;color:var(--ir-fg)}
 .impl-reader .ir-content p{font-size:16px;line-height:1.62;color:var(--ir-fg);margin:0 0 1px;text-indent:0;letter-spacing:0}
+.impl-reader.scroll-mode .ir-body{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;align-items:flex-start}
+.impl-reader.scroll-mode .ir-content{padding-bottom:188px;overflow:visible}
 .impl-reader .ir-content .ir-blank{height:10px}
 .impl-reader .ir-foot{position:absolute;left:26px;right:26px;bottom:14px;z-index:4;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--ir-muted);pointer-events:none;transition:opacity .18s}
 .impl-reader.chrome .ir-foot{opacity:0}
@@ -2640,7 +2642,7 @@ body.impl-reader-open{overflow:hidden}
 
 <!-- ========== 整合：阅读页（以当前已实现 UI 为准） ========== -->
 <div class="impl-reader" id="implReader" aria-label="阅读器">
-  <div class="ir-body" id="irBody" onclick="irBodyClick(event)">
+  <div class="ir-body" id="irBody" onclick="irBodyClick(event)" onscroll="irUpdateScrollChrome()">
     <div class="ir-content" id="irContent"></div>
   </div>
   <div class="ir-foot" id="irFoot"><span id="irFootBook">星阅示例书</span><span id="irFootPos">第 1 / 2 屏 · 50.0%</span></div>
@@ -2737,9 +2739,9 @@ body.impl-reader-open{overflow:hidden}
           <span class="radio"></span>
           <span><b>左右滑动</b><small>左右滑动按屏幕页翻页，桌面端支持触控板横滑</small></span>
         </button>
-        <button class="ir-turn-card disabled" data-turn="scroll" onclick="irSetTurnMode('scroll')">
+        <button class="ir-turn-card" data-turn="scroll" onclick="irSetTurnMode('scroll')">
           <span class="radio"></span>
-          <span><b>上下滚动</b><small>整章连续滚动，作为后续独立阶段实现</small></span>
+          <span><b>上下滚动</b><small>整章连续滚动，长章节按视口分块渲染</small></span>
         </button>
       </div>
       <div class="ir-row" style="display:block;padding:9px 11px">
@@ -6758,7 +6760,12 @@ function irRenderReaderPage(){
   const page=IR_PAGES[irPage]||IR_PAGES[0];
   const content=$('#irContent');
   const chapterTitle=irChapterTitle||page.chapter;
-  content.innerHTML=`<h1>${chapterTitle}</h1>`+page.paras.map(t=>`<p>${t}</p>`).join('');
+  const scrollMode=irTurnMode==='scroll';
+  const body=$('#irBody');
+  const prevMax=body?Math.max(0,body.scrollHeight-body.clientHeight):0;
+  const prevRatio=scrollMode&&body&&prevMax>0?Math.max(0,Math.min(1,body.scrollTop/prevMax)):0;
+  const paras=scrollMode?IR_PAGES.flatMap(p=>p.paras):page.paras;
+  content.innerHTML=`<h1>${chapterTitle}</h1>`+paras.map(t=>`<p>${t}</p>`).join('');
   content.style.fontFamily=irCurrentFont().css;
   content.querySelectorAll('p').forEach(p=>{
     p.style.fontSize=(irFontSize*16/17)+'px';
@@ -6769,13 +6776,39 @@ function irRenderReaderPage(){
     p.style.textAlign=irAlign;
   });
   $('#irChapterLabel').textContent=chapterTitle;
-  $('#irPageLabel').textContent=`第 ${irPage+1} / ${IR_PAGES.length} 屏`;
-  $('#irFootPos').textContent=`第 ${irPage+1} / ${IR_PAGES.length} 屏 · ${irPage===0?'50.0%':'100.0%'}`;
   const sub=$('#irMoreSub'); if(sub) sub.textContent='本地示例 · '+chapterTitle;
-  $('#irProgressFill').style.width=(irPage===0?'50%':'100%');
+  if(scrollMode){
+    if(body){
+      const max=Math.max(0,body.scrollHeight-body.clientHeight);
+      body.scrollTop=prevRatio*max;
+    }
+    irUpdateScrollChrome();
+  }else{
+    if(body) body.scrollTop=0;
+    $('#irPageLabel').textContent=`第 ${irPage+1} / ${IR_PAGES.length} 屏`;
+    $('#irFootPos').textContent=`第 ${irPage+1} / ${IR_PAGES.length} 屏 · ${irPage===0?'50.0%':'100.0%'}`;
+    $('#irProgressFill').style.width=(irPage===0?'50%':'100%');
+  }
   irSyncBookmarkFromCurrent();
 }
+function irUpdateScrollChrome(){
+  if(irTurnMode!=='scroll') return;
+  const body=$('#irBody'); if(!body) return;
+  const max=Math.max(0,body.scrollHeight-body.clientHeight);
+  const ratio=max>0?Math.max(0,Math.min(1,body.scrollTop/max)):1;
+  const total=IR_PAGES.flatMap(p=>p.paras).reduce((n,p)=>n+p.length,0);
+  const chars=Math.round(total*ratio);
+  const pct=Math.round(ratio*100);
+  $('#irPageLabel').textContent=`本章 ${pct}%`;
+  $('#irFootPos').textContent=`本章 ${pct}% · 字符 ${chars} / ${total}`;
+  $('#irProgressFill').style.width=(ratio*100)+'%';
+}
 function irStepPage(delta){
+  if(irTurnMode==='scroll'){
+    const body=$('#irBody'); if(!body) return;
+    body.scrollBy({top:delta*body.clientHeight*0.85,behavior:'auto'});
+    return;
+  }
   const next=Math.max(0,Math.min(IR_PAGES.length-1,irPage+delta));
   if(next===irPage) return;
   irPage=next;
@@ -7575,6 +7608,7 @@ function irDeleteImportedFont(id){
 /* ----- 翻页模式 ----- */
 function irSyncTurnUi(){
   $$('#irTurnGrid .ir-turn-card').forEach(b=>b.classList.toggle('active',b.dataset.turn===irTurnMode));
+  const reader=$('#implReader'); if(reader) reader.classList.toggle('scroll-mode',irTurnMode==='scroll');
   const tg=$('#irAutoTurnToggle'); if(tg) tg.classList.toggle('on',irAutoTurn);
   const av=$('#irAutoTurnVal'); if(av) av.textContent=irAutoTurn?'已开启 · 每 30 秒翻一屏':'已关闭 · 离线';
   const hv=$('#irHomeTurnVal'); if(hv){
@@ -7583,10 +7617,10 @@ function irSyncTurnUi(){
   }
 }
 function irSetTurnMode(mode){
-  if(mode==='scroll'){ irToast('上下滚动将在后续独立阶段提供'); return; }
   irTurnMode=mode;
   irSyncTurnUi();
   irUpdateSettingsHome();
+  const reader=$('#implReader'); if(reader&&reader.classList.contains('open')) irRenderReaderPage();
 }
 function irToggleAutoTurn(){
   irAutoTurn=!irAutoTurn;

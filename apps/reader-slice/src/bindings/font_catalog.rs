@@ -1,11 +1,19 @@
-//! 阅读字体目录投影（UI 系列 XY-IMPL-041）：名称、版本、URL、SHA-256 由 Rust 注入，
-//! 不在 Slint 中硬编码；按需下载/导入等真实后端接线由 XY-PLAN-015 Phase 6 单独提交。
+//! 阅读字体目录投影（XY-ARCH-008 §5.2 / XY-PLAN-015 Phase 6）：名称、版本、URL、SHA-256、
+//! 下载/导入状态全部从 Rust 字体注册表注入 Slint，不在 Slint 中硬编码或伪造状态。
 
-use slint::{ComponentHandle, ModelRc, VecModel};
+use std::collections::HashMap;
+
+use crate::composition::{official_builtin_specs, BuiltinFontSpec, FontEntry, FontStatus};
 use xy_reader_model::FONT_FAMILY_SYSTEM_DEFAULT;
-use xy_reader_platform::{official_builtin_specs, BuiltinFontSpec, FontEntry, FontStatus};
 
-use crate::{ReaderFontItem, ReaderSliceWindow, ReaderUi};
+use crate::composition::RegistryFontProvider;
+use crate::ReaderFontItem;
+
+pub(crate) struct FontCatalogView<'a> {
+    pub(crate) provider: Option<&'a RegistryFontProvider>,
+    pub(crate) active_id: &'a str,
+    pub(crate) progress: &'a HashMap<String, (u64, u64)>,
+}
 
 pub(crate) fn format_font_size(size_bytes: u64) -> String {
     if size_bytes == 0 {
@@ -30,7 +38,7 @@ fn thousands(value: u64) -> String {
     out
 }
 
-fn static_catalog() -> Vec<FontEntry> {
+fn fallback_catalog() -> Vec<FontEntry> {
     let mut entries = vec![FontEntry {
         logical_id: FONT_FAMILY_SYSTEM_DEFAULT.into(),
         display_name: "系统默认".into(),
@@ -40,7 +48,7 @@ fn static_catalog() -> Vec<FontEntry> {
         style: "跟随系统".into(),
         coverage: "由系统默认中文字体决定；离线可用".into(),
         license_name: "系统字体许可".into(),
-        status: FontStatus::Ready,
+        status: FontStatus::NotDownloaded,
     }];
     entries.extend(official_builtin_specs().into_iter().map(|spec| FontEntry {
         logical_id: spec.logical_id,
@@ -60,9 +68,131 @@ fn spec_for<'a>(specs: &'a [BuiltinFontSpec], logical_id: &str) -> Option<&'a Bu
     specs.iter().find(|spec| spec.logical_id == logical_id)
 }
 
-pub(crate) fn build_reader_font_catalog(active_id: &str) -> Vec<ReaderFontItem> {
-    let entries = static_catalog();
-    let specs = official_builtin_specs();
+fn status_fields(
+    entry: &FontEntry,
+    active_id: &str,
+    progress: &HashMap<String, (u64, u64)>,
+) -> (bool, String, String, f32, bool, String) {
+    let ready = matches!(
+        entry.status,
+        FontStatus::Ready | FontStatus::Active | FontStatus::Downloading
+    ) || (entry.source == "system"
+        && !matches!(entry.status, FontStatus::Failed { .. }));
+    let system_failed =
+        entry.source == "system" && matches!(entry.status, FontStatus::Failed { .. });
+    let active = !system_failed
+        && (entry.logical_id == active_id || matches!(entry.status, FontStatus::Active));
+    if active {
+        return (
+            true,
+            "使用中".into(),
+            "使用中".into(),
+            1.0,
+            false,
+            if entry.source == "system" {
+                "默认正文字体，无需下载".into()
+            } else if entry.source == "imported" {
+                "本地字体 · 当前正文字体".into()
+            } else {
+                "已下载 · 当前正文字体".into()
+            },
+        );
+    }
+    if let Some((done, total)) = progress.get(&entry.logical_id) {
+        let fraction = if *total > 0 {
+            (*done as f32 / *total as f32).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let percent = (fraction * 100.0).round() as u32;
+        return (
+            false,
+            format!("下载中 {percent}%"),
+            "下载中…".into(),
+            fraction,
+            false,
+            "正在下载并校验字体，请稍候".into(),
+        );
+    }
+    match (&entry.status, entry.source.as_str()) {
+        (FontStatus::Failed { message }, "system") => (
+            false,
+            "不可用".into(),
+            "不可用".into(),
+            0.0,
+            false,
+            format!("系统字体不可用：{message}"),
+        ),
+        (FontStatus::Failed { message }, _) => (
+            ready,
+            "失败".into(),
+            "重试".into(),
+            0.0,
+            false,
+            format!("下载失败：{message}"),
+        ),
+        (FontStatus::NotDownloaded, "system") => (
+            true,
+            "无需下载".into(),
+            "使用".into(),
+            1.0,
+            false,
+            "默认正文字体，无需下载".into(),
+        ),
+        (FontStatus::NotDownloaded, _) => (
+            false,
+            "未下载".into(),
+            "下载".into(),
+            0.0,
+            false,
+            "未下载 · 下载后可预览".into(),
+        ),
+        (FontStatus::Downloading, _) => (
+            false,
+            "下载中…".into(),
+            "下载中…".into(),
+            0.0,
+            false,
+            "正在下载并校验字体，请稍候".into(),
+        ),
+        (FontStatus::Ready, "imported") => (
+            true,
+            "本地".into(),
+            "使用".into(),
+            1.0,
+            true,
+            "本地字体 · 点击使用".into(),
+        ),
+        (FontStatus::Ready, _) => (
+            true,
+            "已下载".into(),
+            "使用".into(),
+            1.0,
+            true,
+            "已下载 · 点击使用".into(),
+        ),
+        (FontStatus::Active, _) => (
+            true,
+            "使用中".into(),
+            "使用中".into(),
+            1.0,
+            false,
+            "使用中".into(),
+        ),
+    }
+}
+
+pub(crate) fn build_reader_font_catalog(view: FontCatalogView<'_>) -> Vec<ReaderFontItem> {
+    let entries = view
+        .provider
+        .map(|provider| provider.catalog())
+        .filter(|entries| !entries.is_empty())
+        .unwrap_or_else(fallback_catalog);
+    let specs = view
+        .provider
+        .map(|provider| provider.official_specs())
+        .filter(|specs| !specs.is_empty())
+        .unwrap_or_else(official_builtin_specs);
     entries
         .iter()
         .enumerate()
@@ -73,25 +203,22 @@ pub(crate) fn build_reader_font_catalog(active_id: &str) -> Vec<ReaderFontItem> 
             } else {
                 None
             };
-            let is_active = entry.logical_id == active_id;
-            let downloaded = is_system || is_active;
-            let action_label = if is_active {
-                "使用中"
-            } else if is_system {
-                "使用"
-            } else {
-                "下载"
-            };
-            let status = if downloaded { "已安装" } else { "未下载" };
-            let note = if is_system {
-                "离线可用"
-            } else {
-                "按需下载 · 不随安装包分发"
-            };
+            let (downloaded, status, action_label, progress, can_delete, note) =
+                status_fields(entry, view.active_id, view.progress);
             let meta = if is_system {
                 "跟随系统 · 离线可用".into()
+            } else if entry.source == "imported" {
+                format!(
+                    "用户导入 · 仅本地使用 · {}",
+                    format_font_size(entry.size_bytes)
+                )
             } else {
                 format!("{} · {}", entry.style, format_font_size(entry.size_bytes))
+            };
+            let size = if entry.source == "imported" {
+                format_font_size(entry.size_bytes)
+            } else {
+                format_font_size(entry.size_bytes)
             };
             ReaderFontItem {
                 index: index as i32,
@@ -107,51 +234,61 @@ pub(crate) fn build_reader_font_catalog(active_id: &str) -> Vec<ReaderFontItem> 
                 },
                 version: spec
                     .map(|spec| spec.version.clone())
-                    .unwrap_or_else(|| "跟随系统".into())
+                    .unwrap_or_else(|| {
+                        if is_system {
+                            "跟随系统".into()
+                        } else {
+                            "本地导入".into()
+                        }
+                    })
                     .into(),
                 weight: entry.style.clone().into(),
-                size: format_font_size(entry.size_bytes).into(),
+                size: size.into(),
                 coverage: entry.coverage.clone().into(),
                 license: entry.license_name.clone().into(),
                 license_url: spec
                     .map(|spec| spec.license_url.clone())
-                    .unwrap_or_else(|| "随操作系统字体许可".into())
+                    .unwrap_or_else(|| "随操作系统/本地字体许可，不随本应用分发".into())
                     .into(),
                 source_url: spec
                     .map(|spec| spec.download_url.clone())
-                    .unwrap_or_else(|| "操作系统字体".into())
+                    .unwrap_or_else(|| {
+                        if is_system {
+                            "操作系统字体".into()
+                        } else {
+                            "本地导入字体".into()
+                        }
+                    })
                     .into(),
                 download_url: spec
                     .map(|spec| spec.download_url.clone())
                     .unwrap_or_else(|| "无需下载".into())
                     .into(),
-                sha256: spec.map(|spec| spec.sha256.clone()).unwrap_or_else(|| "—".into()).into(),
+                sha256: spec
+                    .map(|spec| spec.sha256.clone())
+                    .unwrap_or_else(|| {
+                        entry
+                            .logical_id
+                            .strip_prefix("imported:")
+                            .unwrap_or("—")
+                            .into()
+                    })
+                    .into(),
                 detail_note: if is_system {
                     "默认字体离线可用；缺字时使用系统替代字形。".into()
+                } else if entry.source == "imported" {
+                    "导入字体仅在本机私有目录使用，不上传、不分发；缺字只回退系统默认。".into()
                 } else {
                     "字体只影响显示，不转换文字；缺字只回退系统默认字体。".into()
                 },
                 downloaded,
                 status: status.into(),
                 action_label: action_label.into(),
-                progress: 0.0,
-                can_delete: false,
+                progress,
+                can_delete,
             }
         })
         .collect()
-}
-
-/// 启动/设置提交后把字体目录与当前选中项投影到 ReaderUi。
-pub(crate) fn install_font_catalog(window: &ReaderSliceWindow, active_id: &str) {
-    let items = build_reader_font_catalog(active_id);
-    let choice = items
-        .iter()
-        .find(|item| item.logical_id.as_str() == active_id)
-        .map(|item| item.index)
-        .unwrap_or(0);
-    let ui = window.global::<ReaderUi>();
-    ui.set_reader_fonts(ModelRc::new(VecModel::from(items)));
-    ui.set_reader_font_choice(choice);
 }
 
 #[cfg(test)]
@@ -159,8 +296,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_has_fixed_order_and_complete_builtin_metadata() {
-        let items = build_reader_font_catalog(FONT_FAMILY_SYSTEM_DEFAULT);
+    fn fallback_catalog_has_fixed_order_and_complete_builtin_metadata() {
+        let progress = HashMap::new();
+        let items = build_reader_font_catalog(FontCatalogView {
+            provider: None,
+            active_id: FONT_FAMILY_SYSTEM_DEFAULT,
+            progress: &progress,
+        });
         assert_eq!(items.len(), 4);
         assert!(items[0].is_system && items[0].downloaded);
         assert_eq!(items[0].action_label, "使用中");
@@ -175,11 +317,22 @@ mod tests {
             assert_eq!(item.sha256.len(), 64);
             assert_eq!(item.action_label, "下载");
             assert!(!item.downloaded);
+            assert!(!item.can_delete);
         }
     }
 
     #[test]
-    fn format_font_size_keeps_binary_units() {
+    fn progress_and_imported_font_status_are_projected_from_backend() {
+        let mut progress = HashMap::new();
+        progress.insert("builtin:source-han-serif-cn".to_string(), (50, 100));
+        let items = build_reader_font_catalog(FontCatalogView {
+            provider: None,
+            active_id: FONT_FAMILY_SYSTEM_DEFAULT,
+            progress: &progress,
+        });
+        assert_eq!(items[1].action_label, "下载中…");
+        assert_eq!(items[1].status, "下载中 50%");
+        assert!((items[1].progress - 0.5).abs() < f32::EPSILON);
         assert_eq!(format_font_size(11_626_108), "11.1 MiB（11,626,108 B）");
     }
 }

@@ -9,6 +9,8 @@ pub struct NetResponse {
     pub content_type: String,
     pub charset: String,
     pub bytes: usize,
+    /// 原始响应体字节；二进制下载（如字体文件）使用，文本字段仍按原逻辑解码。
+    pub raw_bytes: Vec<u8>,
     pub truncated: bool,
 }
 

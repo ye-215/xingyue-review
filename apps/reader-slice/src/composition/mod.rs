@@ -4,7 +4,12 @@
 mod bootstrap;
 mod dictionary_router;
 mod engine_adapters;
+mod font_picker;
 mod font_provider;
+pub(crate) use font_picker::pick_font_file;
+pub(crate) use font_provider::{
+    official_builtin_specs, BuiltinFontSpec, FontEntry, FontStatus, RegistryFontProvider,
+};
 mod native_source;
 
 pub use bootstrap::open_with_viewport_and_fixture_options;

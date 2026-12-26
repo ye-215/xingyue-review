@@ -1,9 +1,13 @@
 use std::collections::HashMap;
+use std::sync::mpsc::{Receiver, Sender};
+use std::sync::Arc;
 
 use xy_reader_app::BookGroup;
 use xy_reader_app::ReaderSliceHost;
 
 use crate::async_tasks::{AsyncTasks, RequestGenerations};
+use crate::bindings::FontEvent;
+use crate::composition::RegistryFontProvider;
 use crate::form_state::{
     ExploreFormBaseline, PendingConfirm, RuleFormBaseline, SourceFormBaseline,
 };
@@ -118,6 +122,24 @@ pub struct AppState {
     pub reader_page_geometry: ReaderPageGeometry,
     pub reader_selection: Option<(usize, usize)>,
     pub reader_selection_anchor: usize,
+    // XY-PLAN-015 Phase 7 滚动模式：视口偏移与锚点同步（仅会话内；持久化仍走章节字符偏移）。
+    pub reader_scroll_y: f32,
+    pub reader_scroll_max: f32,
+    pub reader_scroll_total_height: f32,
+    pub reader_scroll_viewport_height: f32,
+    pub reader_scroll_active: bool,
+    pub reader_scroll_chapter: Option<String>,
+    /// 当前滚动章节索引；用于区分同名章节（仅标题相等不能判定未换章）。
+    pub reader_scroll_chapter_index: Option<usize>,
+    /// 当前滚动视口对应的整章连续布局指纹；布局因宽度/设置/字体变化而改变时强制重锚。
+    pub reader_scroll_layout_fp: u64,
+    pub reader_scroll_synced_offset: i64,
+    pub reader_scroll_last_save_ms: i64,
+    // XY-PLAN-015 Phase 6：字体管理（后台下载/导入/删除结果回到 UI 线程）+ 预算进度。
+    pub font_provider: Arc<RegistryFontProvider>,
+    pub font_progress: HashMap<String, (u64, u64)>,
+    pub font_event_tx: Sender<FontEvent>,
+    pub font_event_rx: Receiver<FontEvent>,
     // W1-R 阅读页/Shell 统一状态
     pub reader_chrome_visible: bool,
     /// 阅读设置抽屉当前子页（0 首页 / 1 主题 / 2 字体 / 3 排版 / 4 简繁 / 5 翻页）；仅会话内状态。

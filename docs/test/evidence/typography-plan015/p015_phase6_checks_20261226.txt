@@ -1,0 +1,51 @@
+# XY-PLAN-015 Phase 6 检查与证据摘要（2026-12-26）
+
+- HEAD：`1abf382`（Phase 5 完成）+ 本阶段未提交改动；主工作区同时含并行 UI/壳层 WIP，本阶段只记录/验证，不将其混入 Phase 6 隔离提交。
+- 环境：Linux x86_64 / 2 核 / rustc 1.100.1 / cargo 1.100.1；root 目标目录 `/home/user/.cache/xy-m5-target`，slice 目标目录 `/home/user/.cache/xy-slice-target`。
+- 说明：本阶段字体真实联网下载/安装/重开证据见 `p015_phase6_font_live_20261226.txt`；性能基准见 `p015_phase6_perf_20261226.txt`；差异/实现说明见 `p015_phase6_diff_report_20261226.md`。
+
+## 构建与测试
+
+- `cargo test -q --workspace --exclude xy-local`：rc=0；**105 目标，477 passed / 0 failed / 0 ignored**（较 Phase 5 基线 474 passed 新增 3 项：网络原始字节响应、平台字体安装/失败重试；Phase 6 其它修改无回归）。
+- `cargo test -q -p xy-local`：rc=0；**5 目标，15 passed / 0 failed**。
+- `cargo test -q -p xy-reader-store --features compat-ports`：rc=0；**30 passed / 0 failed**（仅既有 `dictionary_repository.rs MemoryRules::with_dicts never used` 告警；数据库代码无 diff，schema v11 未变）。
+- `cd apps/reader-slice && cargo test -q`：rc=0；**22 passed / 0 failed / 2 ignored**（ignored 为真实联网字体测试与 Phase 6 性能基准；并行 UI WIP 工作区较 Phase 5 干净基线多 1 个通过用例，计入并行会话变化，不作为本阶段新增断言）。
+- `cd apps/reader-slice && cargo test -q live_download_builtin_font_through_net_transport -- --ignored --nocapture`：rc=0；1 passed（3.69s；经生产 `NetHttpFetcher` + `FontManager::install_builtin_bytes` 下载思源宋体与 OFL 许可证并校验安装）。
+- `cargo test -q -p xy-text`：rc=0；全部通过（lib/anchors/golden/parley_pipeline/phase4 等；新增字体 Blob ID 识别后无回归）。
+- 字体真实联网三款证据：`p015_phase6_font_live_20261226.txt`（思源宋体/霞鹜文楷/霞鹜文楷屏幕版均为 `OK` + 重开 `REOPEN_OK` + `fonts_json=true|license_files=3`）。
+
+## 门禁与格式
+
+- `python3 tools/ui_gate.py`：rc=0；`app.slint=715 行；errors=0 warnings=0`（行数包含并行 UI WIP）。
+- `python3 tools/engine_gate.py --json`：rc=0；`v1.3，members=22，errors=0 / warnings=0`。
+- 本阶段触碰的 22 个 Rust 文件 `rustfmt --edition 2021 --check`：rc=0（全部通过；`xy-text` 另已 `cargo fmt -p xy-text`）。
+- 已知既有/并行告警：`xy-reader-store` 既有 `MemoryRules::with_dicts` dead_code 告警；`apps/reader-slice` release 构建有并行 UI WIP `ReaderPage.slint:46 ReaderAction` 的 Slint 可访问性告警（本阶段未触碰该 WIP 告警）。
+
+## Android 检查
+
+- 工具链：NDK `/home/user/android-build/sdk/ndk/android-ndk-r30`；环境变量：
+  `ANDROID_NDK_HOME=$NDK`、`CC_aarch64_linux_android=$LLVM/bin/aarch64-linux-android24-clang`、`CXX_...`、`AR_aarch64_linux_android=$LLVM/bin/llvm-ar`、`CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=.../aarch64-linux-android24-clang`、`LIBCLANG_PATH=$LLVM/lib`、`LD_LIBRARY_PATH=$LLVM/lib`、`BINDGEN_EXTRA_CLANG_ARGS="--target=aarch64-linux-android24 --sysroot=$LLVM/sysroot -resource-dir $LLVM/lib/clang/21"`。
+- 命令：`cargo check --target aarch64-linux-android -p xy-text -p xy-render -p xy-reader-model -p xy-reader-rule -p xy-reader-net -p xy-reader-js -p xy-reader-source -p xy-reader-store -p xy-reader-app -p xy-reader-platform`
+- 结果：rc=0，10 个核心 crate 全部通过；日志 `p015_phase6_android_check_20261226.txt`。
+- 说明：直接裸跑 `cargo check` 会因缺 NDK `ar`/`libclang`/Android sysroot 头文件失败；按上述环境变量复用本机已有 NDK r30 后通过。未构建 Android 真机 APK。
+
+## Schema v11 与安装包体积
+
+- schema：`git diff --name-only ea8ac8b -- crates/xy-reader-store/src/database` 为 0 行；`xy-reader-store --features compat-ports` 30 passed，未新增表/迁移，schema v11 不变。
+- 字体资产：`assets/fonts` 仍只有既有测试/默认字体与 OFL：`OFL-NotoSansCJK.txt` 14,716 B、`XingYueDeviceSans.otf` 152,896 B、`XingYueSerif.otf` 4,210,688 B、`XingYueTestSans.otf` 11,108,700 B；三款按需下载字体未进入资产目录。
+- slice release 可执行文件：`cargo build --release --bin xingyue-reader-slice` 成功；产物 `63,980,840 B`（约 61.0 MiB）。二进制仅含三款字体的逻辑 ID/URL/SHA-256/OFL 元数据，不含字体文件本体（三款体积合计约 64.1 MB，未入包）；未构建桌面安装器/Android APK，二进制体积作为本阶段代理记录。
+- 边界：桌面端打包安装器与 Android APK 未在本阶段生成/计量，留 Phase 8/发布验收复核。
+
+## 缓存容量与内存峰值
+
+- 页图缓存：`xy-render::DEFAULT_PAGE_CACHE_BYTES = 40 * 1024 * 1024`（40 MiB，约 4 张 1080×2400 RGBA 页图），`apps/reader-slice/src/reader_render.rs` 与 `xy-reader` 独立入口均使用该默认值。
+- 繁简转换缓存：`ScriptConversionCache` 默认 `32` 条 / `400,000` 显示字符（FIFO 淘汰，`xy-reader-app/src/reader/usecases/load_chapter.rs` 持有）。
+- 章节排版：`TextChapterLayout` 仅保留当前章节布局与最后 `PageRenderSnapshot`，无全局布局缓存表；`xy-text/src/layout_cache.rs` 只计算缓存键。
+- 实测内存峰值：
+  - `typography_bench`：`rss_mib=57.0 peak_rss_mib=57.0`
+  - `script_bench`：`rss_mib=4.6 peak_rss_mib=4.6`
+  - slice 翻页/选区基准（4 页 1080×2400、3050 cells/页）：`rss_mib=142.7 peak_rss_mib=142.7`
+
+## 行数预算
+
+- 新增/改动主要文件：`font_picker.rs` 122、`font_provider.rs` 111、`font_catalog.rs` 338、`settings.rs` 273、`reader_render.rs` 318、`typography_bench.rs` 122、`script_bench.rs` 100、`download.rs` 302；`bindings/fonts.rs` 522（含 `#[cfg(test)]` 真实联网测试与单测）、`xy-text/src/parley_line.rs` 419（既有文件，Phase 6 仅增加 Blob ID 识别）、`bootstrap.rs` 401、`xy-text/src/fonts.rs` 308。均在 `engine_gate.py` 校验范围内无新增违规（`engine_gate` 0 errors / 0 warnings）。

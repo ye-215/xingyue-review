@@ -295,6 +295,7 @@ impl NetClient {
                 content_type,
                 charset,
                 bytes: bytes.len(),
+                raw_bytes: bytes,
                 truncated,
             });
         }

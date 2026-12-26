@@ -8,10 +8,9 @@ use xy_reader_app::{
     BookSourceImportPort, BookSourceRepository, BookSourceType, ChapterLayoutPort,
     ChapterRepository, ChapterSourceAdapter, ChapterTextFilterPort, Clock, ContentCacheRepository,
     FeedArticleDraft, FeedFetchPort, HostChapterSourceRouter, HostError, HostFixtureOptions,
-    LocalDateProvider, SubscriptionKind, SubscriptionSourceDraft,
-    LocalTxtParserPort, ReaderAppParts, ReaderSettingsRepository, ReaderSliceHost,
-    ReadingProgressRepository, RuleRepository, SettingsRepository, SummaryMaintenance,
-    SystemThemeSource,
+    LocalDateProvider, LocalTxtParserPort, ReaderAppParts, ReaderSettingsRepository,
+    ReaderSliceHost, ReadingProgressRepository, RuleRepository, SettingsRepository,
+    SubscriptionKind, SubscriptionSourceDraft, SummaryMaintenance, SystemThemeSource,
 };
 use xy_reader_net::feed::RealFeedFetch;
 use xy_reader_platform::{
@@ -54,7 +53,11 @@ impl SummaryMaintenance for StoreSummary {
     }
 }
 
-type OpenSliceResult = (ReaderSliceHost, Arc<TextChapterLayout>);
+type OpenSliceResult = (
+    ReaderSliceHost,
+    Arc<TextChapterLayout>,
+    Arc<crate::composition::font_provider::RegistryFontProvider>,
+);
 
 fn assemble_from_path_with_fixture_options(
     db_path: &Path,
@@ -200,7 +203,7 @@ fn assemble(
         if !force_legacy && font_provider.system_default_ready() {
             TextChapterLayout::with_font_provider(
                 base_options,
-                font_provider,
+                font_provider.clone(),
                 xy_reader_app::shared::OPENCC_VERSION,
             )
         } else {
@@ -312,7 +315,7 @@ fn assemble(
         fixture_options,
     };
     let host = ReaderSliceHost::from_parts(parts);
-    Ok((host, layout))
+    Ok((host, layout, font_provider))
 }
 
 /// 仅在显式开启夹具开关且尚未标记时写入示例源；已有任何书源或已标记删除则不写回。
@@ -373,7 +376,11 @@ fn seed_source_demo_if_enabled(
     store: &Arc<SqliteReaderStore>,
     clock: &Arc<dyn Clock>,
 ) -> Result<(), HostError> {
-    if std::env::var("XINGYUE_SLICE_SEED_SOURCES_DEMO").ok().as_deref() != Some("1") {
+    if std::env::var("XINGYUE_SLICE_SEED_SOURCES_DEMO")
+        .ok()
+        .as_deref()
+        != Some("1")
+    {
         return Ok(());
     }
     const SEEDED_KEY: &str = "bootstrap.source_demo_seeded";
@@ -514,7 +521,11 @@ fn seed_subscription_demo_if_enabled(
     store: &Arc<SqliteReaderStore>,
     clock: &Arc<dyn Clock>,
 ) -> Result<(), HostError> {
-    if std::env::var("XINGYUE_SLICE_SEED_SUBSCRIPTION_DEMO").ok().as_deref() != Some("1") {
+    if std::env::var("XINGYUE_SLICE_SEED_SUBSCRIPTION_DEMO")
+        .ok()
+        .as_deref()
+        != Some("1")
+    {
         return Ok(());
     }
     const SEEDED_KEY: &str = "bootstrap.subscription_demo_seeded";

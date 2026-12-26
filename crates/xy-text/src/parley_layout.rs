@@ -5,7 +5,8 @@
 //! 缩进、对齐，薄规则（成对标点不拆、标点挤压）在 `parley_line` 通过 Parley
 //! 公开能力实现；旧引擎仍为默认，本引擎通过 [`ParleyLayoutEngine`] 显式启用。
 
-use crate::fonts::{build_engine_fonts, FontFingerprint, FontStack};
+use crate::fonts::{build_engine_fonts, EngineFontIds, FontFingerprint, FontStack};
+use crate::parley_continuous::ContinuousLayout;
 use crate::parley_contract::{ScriptIdentity, PARLEY_PIPELINE_VERSION};
 use crate::parley_line::{shape_paragraph, LineRole, ShapedParagraph};
 use crate::{ChapterDoc, LayoutError, LayoutOptions, LayoutResult, RichText};
@@ -17,6 +18,8 @@ pub struct ParleyLayoutEngine {
     font_cx: FontContext,
     layout_cx: LayoutContext<[u8; 4]>,
     families: Vec<String>,
+    /// 已注册字体集合的 Blob 身份键，用于以 O(1) 识别每条字形运行所属字体。
+    font_ids: EngineFontIds,
 }
 
 impl ParleyLayoutEngine {
@@ -24,12 +27,13 @@ impl ParleyLayoutEngine {
         if stack.primary().bytes.is_empty() {
             return Err(LayoutError::EmptyFont);
         }
-        let (font_cx, families) = build_engine_fonts(&stack);
+        let (font_cx, families, font_ids) = build_engine_fonts(&stack);
         Ok(Self {
             stack,
             font_cx,
             layout_cx: LayoutContext::new(),
             families,
+            font_ids,
         })
     }
 
@@ -56,6 +60,27 @@ impl ParleyLayoutEngine {
     ) -> Result<LayoutResult, LayoutError> {
         opts.validate()?;
         self.layout_inner(doc, opts, Some(chapter_title))
+    }
+
+    /// 连续布局（滚动模式）：与分页共用整形/标题/间距规则，不按视口高度切页。
+    pub fn try_layout_continuous_with_title(
+        &mut self,
+        doc: &ChapterDoc,
+        opts: &LayoutOptions,
+        chapter_title: &str,
+    ) -> Result<ContinuousLayout, LayoutError> {
+        opts.validate()?;
+        crate::parley_continuous::layout_continuous(self, doc, opts, Some(chapter_title))
+    }
+
+    /// 连续布局（不带目录标题，供测试/无题场景）。
+    pub fn try_layout_continuous(
+        &mut self,
+        doc: &ChapterDoc,
+        opts: &LayoutOptions,
+    ) -> Result<ContinuousLayout, LayoutError> {
+        opts.validate()?;
+        crate::parley_continuous::layout_continuous(self, doc, opts, None)
     }
 
     /// 计算布局缓存键：文本摘要 + 全部排版参数 + 实际字体/回退链指纹 + 繁简/OCC 版本。
@@ -99,6 +124,7 @@ impl ParleyLayoutEngine {
             &mut self.layout_cx,
             &self.stack,
             &self.families,
+            &self.font_ids,
             &text,
             font_size,
             weight,

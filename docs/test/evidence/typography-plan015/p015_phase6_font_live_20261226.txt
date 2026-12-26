@@ -1,0 +1,7 @@
+OK|builtin:source-han-serif-cn|思源宋体|11626108|sha256=3754ea669c530e2473354f8f6d9f79680a44d7e26ec7d00eeabee4a7e0753c5d|4358ms
+OK|builtin:lxgw-wenkai-gb|霞鹜文楷|26170696|sha256=5561d48097d92e5ab99fe7b1459d381bbcdff533bfc479207b089c6860c3990e|3332ms
+OK|builtin:lxgw-wenkai-gb-screen|霞鹜文楷屏幕版|26456786|sha256=0df4009ac9dce6eb3b8cb4c4e90de67bb9745e8992a255c03a58dd5fe3f1e503|3651ms
+REOPEN_OK|builtin:source-han-serif-cn|11626108
+REOPEN_OK|builtin:lxgw-wenkai-gb|26170696
+REOPEN_OK|builtin:lxgw-wenkai-gb-screen|26456786
+SUMMARY|fonts_json=true|license_files=3|dir=/tmp/xy-p015-font-live-848

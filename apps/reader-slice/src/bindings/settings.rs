@@ -67,7 +67,18 @@ pub(crate) fn commit_settings(state: &Rc<RefCell<AppState>>, window: &ReaderSlic
     };
     apply_settings_to_window(window, &settings);
     apply_snapshot(window, &snapshot);
-    rebuild_reader_page(state, window, &snapshot, &settings);
+    if settings.page_turn_mode == PageTurnMode::Scroll {
+        if !super::rebuild_scroll_reader_page(state, window, &snapshot, true) {
+            state.borrow_mut().reader_scroll_active = false;
+            rebuild_reader_page(state, window, &snapshot, &settings);
+            window.set_error_text("当前章节不支持滚动排版，已回退分页显示".into());
+        }
+    } else {
+        state.borrow_mut().reader_scroll_active = false;
+        rebuild_reader_page(state, window, &snapshot, &settings);
+    }
+    // 字体族变化（选择/下载/导入/删除/重置）后同步字体弹层选中项与按钮状态。
+    super::sync_font_catalog(state, window);
     if let Some(error) = error {
         window.set_error_text(error.into());
     } else {

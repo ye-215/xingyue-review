@@ -73,6 +73,57 @@ impl ReaderPageGeometry {
         }
     }
 
+    /// 滚动视口几何：`index` 使用章节级字符偏移（`block_bases[block_idx] + line.start_char + ci`），
+    /// 这样选区在视口滚动、跨出屏幕后仍按同一原文偏移记录/复制/查词。
+    pub(crate) fn from_scene_with_block_bases(scene: &PageScene, block_bases: &[usize]) -> Self {
+        let mut cells = Vec::new();
+        let mut page_text = String::new();
+        let mut line_no = 0usize;
+        for item in &scene.items {
+            let PageItem::Line(line) = item else {
+                continue;
+            };
+            if line.synthetic || line.text.is_empty() {
+                continue;
+            }
+            let chars: Vec<char> = line.text.chars().collect();
+            let char_count = chars.len();
+            let line_width = line.width.max(1.0);
+            let glyph_count = line.glyphs.len();
+            let base_index = block_bases
+                .get(line.block_idx)
+                .copied()
+                .unwrap_or(0)
+                .saturating_add(line.start_char);
+            for (ci, ch) in chars.iter().enumerate() {
+                let (x, w) = if glyph_count == char_count && char_count > 0 {
+                    let glyph = &line.glyphs[ci];
+                    (glyph.x, glyph.advance.max(0.01))
+                } else {
+                    let cw = line_width / char_count.max(1) as f32;
+                    (line.x + cw * ci as f32, cw)
+                };
+                cells.push(PageCell {
+                    index: base_index + ci,
+                    ch: ch.to_string(),
+                    x,
+                    y: line.y,
+                    w,
+                    h: line.height.max(1.0),
+                    line: line_no,
+                });
+            }
+            page_text.extend(chars);
+            line_no += 1;
+        }
+        Self {
+            cells,
+            page_text,
+            width: scene.width,
+            height: scene.height,
+        }
+    }
+
     /// 把正文容器内坐标映射到最近字符；空页返回 None。
     pub(crate) fn cell_at(&self, px: f32, py: f32) -> Option<&PageCell> {
         if self.cells.is_empty() {

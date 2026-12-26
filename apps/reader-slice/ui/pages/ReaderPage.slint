@@ -204,6 +204,10 @@ export component ReaderPage inherits Rectangle {
     in property <string> page-text;
     in property <image> page-image;
     in property <string> reader-progress-text: "准备中";
+    in property <float> reader-progress-ratio: 0.0;
+    in property <float> reader-scroll-ratio: 0.0;
+    in property <float> reader-scroll-thumb-ratio: 1.0;
+    in property <bool> reader-scrollable: false;
     in property <string> error-text;
     in property <bool> can-prev-page: false;
     in property <bool> can-next-page: false;
@@ -412,6 +416,10 @@ export component ReaderPage inherits Rectangle {
     callback switch-verify-tick();
     callback prev-page();
     callback next-page();
+    callback scroll-reader-by(length);
+    callback scroll-reader-to(float);
+    callback scroll-reader-line(int);
+    callback scroll-reader-end();
     callback prev-chapter();
     callback next-chapter();
     callback save-now();
@@ -458,6 +466,18 @@ export component ReaderPage inherits Rectangle {
     callback dictionary-close();
     callback dictionary-retry();
 
+    property <bool> scroll-mode: root.turn-mode-index == 2;
+    property <bool> scroll-dragging: false;
+    property <length> scroll-track-h: Math.max(80px, root.height - 200px);
+    property <length> scroll-thumb-h: Math.max(36px, root.scroll-track-h * root.reader-scroll-thumb-ratio);
+    property <length> scroll-track-y: root.chrome-visible ? 122px : 56px;
+
+    function scroll-ratio-from-y(y: length) -> float {
+        let available = root.scroll-track-h - root.scroll-thumb-h;
+        if (available <= 1px) { return 0.0; }
+        return Math.max(0.0, Math.min(1.0, (y - root.scroll-thumb-h / 2) / available));
+    }
+
     background: root.reader-bg;
 
     // 选区外空白（正文列两侧留白）点击取消选区；正文列内由 ReaderText 自行处理。
@@ -488,18 +508,58 @@ export component ReaderPage inherits Rectangle {
         selection-rect-w: root.selection-rect-w;
         selection-rect-h: root.selection-rect-h;
         dictionary-open: root.dictionary-open;
+        scroll-mode: root.scroll-mode;
+        scroll-by(delta) => { root.scroll-reader-by(delta); }
+        scroll-drag-end() => { root.scroll-reader-end(); }
         long-press(x, y) => { root.reader-long-press(x, y); }
         drag-extend(x, y) => { root.reader-select-extend(x, y); }
         clear-selection() => { root.reader-clear-selection(); }
         copy-done() => { root.reader-copy-done(); }
         lookup-requested() => { root.reader-lookup-selection(); }
         zone-clicked(zone) => {
-            if (zone < 0) {
+            if (root.scroll-mode) {
+                // 滚动模式不做横向翻页：正文任意单击都切换 chrome。
+                root.toggle-reader-chrome();
+            } else if (zone < 0) {
                 if (root.can-prev-page) { root.prev-page(); }
             } else if (zone > 0) {
                 if (root.can-next-page) { root.next-page(); }
             } else {
                 root.toggle-reader-chrome();
+            }
+        }
+    }
+
+    // 滚动条：仅在上下滚动模式且本章超出视口时显示；支持点击定位与拖动。
+    if root.scroll-mode && root.reader-scrollable : Rectangle {
+        x: root.width - 14px;
+        y: root.scroll-track-y;
+        width: 14px;
+        height: root.scroll-track-h;
+        background: transparent;
+        Rectangle {
+            x: 5px;
+            y: (parent.height - root.scroll-thumb-h) * root.reader-scroll-ratio;
+            width: 4px;
+            height: root.scroll-thumb-h;
+            border-radius: 2px;
+            background: root.reader-muted;
+            opacity: root.scroll-dragging ? 0.85 : 0.45;
+        }
+        TouchArea {
+            x: 0; y: 0; width: parent.width; height: parent.height;
+            pointer-event(ev) => {
+                if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) {
+                    root.scroll-dragging = true;
+                    root.scroll-reader-to(root.scroll-ratio-from-y(self.mouse-y));
+                } else if (ev.kind == PointerEventKind.move && root.scroll-dragging) {
+                    root.scroll-reader-to(root.scroll-ratio-from-y(self.mouse-y));
+                } else if (ev.kind == PointerEventKind.up || ev.kind == PointerEventKind.cancel) {
+                    if (root.scroll-dragging) {
+                        root.scroll-dragging = false;
+                        root.scroll-reader-end();
+                    }
+                }
             }
         }
     }
@@ -741,14 +801,14 @@ export component ReaderPage inherits Rectangle {
                         Rectangle {
                             x: 0; y: 0; height: 4px; border-radius: 2px;
                             background: root.reader-accent;
-                            width: Math.max(4px, parent.width * (root.reader-page + 1) / root.safe-page-count);
+                            width: Math.max(4px, parent.width * (root.scroll-mode ? root.reader-progress-ratio : (root.reader-page + 1) / root.safe-page-count));
                         }
                     }
                     HorizontalLayout {
                         height: 18px;
                         spacing: 8px;
                         Text {
-                            text: "第 " + (root.reader-page + 1) + " / " + root.safe-page-count + " 屏";
+                            text: root.scroll-mode ? root.reader-progress-text : ("第 " + (root.reader-page + 1) + " / " + root.safe-page-count + " 屏");
                             font-family: Theme.font-ui; font-size: Theme.font-tiny; color: root.reader-muted;
                             vertical-alignment: center; horizontal-stretch: 1;
                         }

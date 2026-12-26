@@ -129,6 +129,12 @@ export component ReaderSliceWindow inherits Window {
             } else if (root.current-route == 1 && !ReaderUi.reader-overlay-open && event.text == Key.PageUp) {
                 ReaderUi.prev-page();
                 accept
+            } else if (root.current-route == 1 && !ReaderUi.reader-overlay-open && ReaderUi.turn-mode-index == 2 && event.text == Key.DownArrow) {
+                ReaderUi.scroll-reader-line(1);
+                accept
+            } else if (root.current-route == 1 && !ReaderUi.reader-overlay-open && ReaderUi.turn-mode-index == 2 && event.text == Key.UpArrow) {
+                ReaderUi.scroll-reader-line(-1);
+                accept
             } else if (event.text == Key.Backspace) {
                 // 仅在焦点控件未消费（非文本编辑）时触发返回。
                 root.shell-back();
@@ -533,6 +539,10 @@ export component ReaderSliceWindow inherits Window {
                     page-text: ReaderUi.page-text;
                     page-image: ReaderUi.reader-page-image;
                     reader-progress-text: ReaderUi.reader-progress-text;
+                    reader-progress-ratio: ReaderUi.reader-progress-ratio;
+                    reader-scroll-ratio: ReaderUi.reader-scroll-ratio;
+                    reader-scroll-thumb-ratio: ReaderUi.reader-scroll-thumb-ratio;
+                    reader-scrollable: ReaderUi.reader-scrollable;
                     error-text: ReaderUi.error-text;
                     can-prev-page: ReaderUi.can-prev-page;
                     can-next-page: ReaderUi.can-next-page;
@@ -623,6 +633,10 @@ export component ReaderSliceWindow inherits Window {
                     toggle-switch-menu() => { ReaderUi.toggle-switch-menu(); }
                     prev-page() => { ReaderUi.prev-page(); }
                     next-page() => { ReaderUi.next-page(); }
+                    scroll-reader-by(delta) => { ReaderUi.scroll-reader-by(delta); }
+                    scroll-reader-to(ratio) => { ReaderUi.scroll-reader-to(ratio); }
+                    scroll-reader-line(direction) => { ReaderUi.scroll-reader-line(direction); }
+                    scroll-reader-end() => { ReaderUi.scroll-reader-end(); }
                     prev-chapter() => { ReaderUi.prev-chapter(); }
                     next-chapter() => { ReaderUi.next-chapter(); }
                     save-now() => { ReaderUi.save-now(); }

@@ -196,6 +196,10 @@ export global ReaderUi {
     in-out property <int> reader-page: 0;
     in-out property <int> reader-page-count: 0;
     in-out property <string> reader-progress-text: "准备中";
+    in-out property <float> reader-progress-ratio: 0.0;
+    in-out property <float> reader-scroll-ratio: 0.0;
+    in-out property <float> reader-scroll-thumb-ratio: 1.0;
+    in-out property <bool> reader-scrollable: false;
     in-out property <[ReaderChapterItem]> reader-chapters;
     in-out property <[ReaderBookmarkItem]> reader-bookmarks;
     in-out property <int> reader-chapter-count: 0;
@@ -286,6 +290,10 @@ export global ReaderUi {
     callback toggle-switch-menu();
     callback prev-page();
     callback next-page();
+    callback scroll-reader-by(length);
+    callback scroll-reader-to(float);
+    callback scroll-reader-line(int);
+    callback scroll-reader-end();
     callback prev-chapter();
     callback next-chapter();
     callback save-now();

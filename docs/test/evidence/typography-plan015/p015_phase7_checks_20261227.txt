@@ -1,0 +1,21 @@
+# XY-PLAN-015 Phase 7 检查证据（2026-12-27）
+
+- 结果：全部通过（滚动坐标基准修复后重跑）
+- 关键修复：`scroll_y` 统一以整章布局顶边为 0；`scroll_y_for_char_offset` 返回 `line.y`（不再减 `content_top`），`char_offset_for_scroll_y` 以 `scroll_y` 为视口顶边锚点，`viewport_scene`/`tile_scene`/`visible_lines` 使用同一坐标系。
+
+## 测试
+- `xy-text --test parley_phase7_continuous`：4 passed
+- `xy-render stream::tests`：3 passed
+- `apps/reader-slice`（`cargo test --manifest-path apps/reader-slice/Cargo.toml -j 1`）：24 passed，2 ignored（live network 字体测试、Phase 6 手动性能基准）
+- 根 workspace（`cargo test -j 1 --workspace --exclude xy-local`）：106 个测试目标，484 passed，0 failed
+- `xy-local`：全部通过（6 + 7 + 2 passed，其余空目标 0 passed）
+
+## 门禁与格式
+- `python3 tools/ui_gate.py`：`app.slint=741 行；errors=0 warnings=0`
+- `python3 tools/engine_gate.py`：members=22 errors=0 warnings=0
+- `rustfmt --check`（39 个改动/新增 Rust 文件）：通过
+
+## Android 检查
+- 结果：rc=0，Finished `dev` profile（26.70s）
+- 目标：`aarch64-linux-android`；10 个核心 crate：`xy-text xy-render xy-reader-model xy-reader-rule xy-reader-net xy-reader-js xy-reader-source xy-reader-store xy-reader-app xy-reader-platform`
+- 环境：NDK `/home/user/android-build/sdk/ndk/android-ndk-r30`（clang 21），`CARGO_TARGET_DIR=/home/user/.cache/xy-m5-target`

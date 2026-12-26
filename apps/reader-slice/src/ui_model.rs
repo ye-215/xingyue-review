@@ -319,6 +319,14 @@ pub trait WindowUiExt {
     fn get_reader_page_count(&self) -> i32;
     fn set_reader_progress_text(&self, value: slint::SharedString);
     fn get_reader_progress_text(&self) -> slint::SharedString;
+    fn set_reader_progress_ratio(&self, value: f32);
+    fn get_reader_progress_ratio(&self) -> f32;
+    fn set_reader_scroll_ratio(&self, value: f32);
+    fn get_reader_scroll_ratio(&self) -> f32;
+    fn set_reader_scroll_thumb_ratio(&self, value: f32);
+    fn get_reader_scroll_thumb_ratio(&self) -> f32;
+    fn set_reader_scrollable(&self, value: bool);
+    fn get_reader_scrollable(&self) -> bool;
     fn set_reader_chapters(&self, value: slint::ModelRc<crate::ReaderChapterItem>);
     fn get_reader_chapters(&self) -> slint::ModelRc<crate::ReaderChapterItem>;
     fn set_reader_bookmarks(&self, value: slint::ModelRc<crate::ReaderBookmarkItem>);
@@ -440,6 +448,14 @@ pub trait WindowUiExt {
     fn invoke_prev_page(&self);
     fn on_next_page<F: Fn() + 'static>(&self, callback: F);
     fn invoke_next_page(&self);
+    fn on_scroll_reader_by<F: Fn(f32) + 'static>(&self, callback: F);
+    fn invoke_scroll_reader_by(&self, arg0: f32);
+    fn on_scroll_reader_to<F: Fn(f32) + 'static>(&self, callback: F);
+    fn invoke_scroll_reader_to(&self, arg0: f32);
+    fn on_scroll_reader_line<F: Fn(i32) + 'static>(&self, callback: F);
+    fn invoke_scroll_reader_line(&self, arg0: i32);
+    fn on_scroll_reader_end<F: Fn() + 'static>(&self, callback: F);
+    fn invoke_scroll_reader_end(&self);
     fn on_prev_chapter<F: Fn() + 'static>(&self, callback: F);
     fn invoke_prev_chapter(&self);
     fn on_next_chapter<F: Fn() + 'static>(&self, callback: F);
@@ -1430,7 +1446,8 @@ impl WindowUiExt for crate::ReaderSliceWindow {
         self.global::<crate::SearchUi>().get_source_message()
     }
     fn set_source_import_open(&self, value: bool) {
-        self.global::<crate::SearchUi>().set_source_import_open(value);
+        self.global::<crate::SearchUi>()
+            .set_source_import_open(value);
     }
     fn get_source_import_open(&self) -> bool {
         self.global::<crate::SearchUi>().get_source_import_open()
@@ -1627,16 +1644,20 @@ impl WindowUiExt for crate::ReaderSliceWindow {
         self.global::<crate::SearchUi>().invoke_cancel_source_edit();
     }
     fn on_set_source_query<F: Fn(slint::SharedString) + 'static>(&self, callback: F) {
-        self.global::<crate::SearchUi>().on_set_source_query(callback);
+        self.global::<crate::SearchUi>()
+            .on_set_source_query(callback);
     }
     fn invoke_set_source_query(&self, arg0: slint::SharedString) {
-        self.global::<crate::SearchUi>().invoke_set_source_query(arg0);
+        self.global::<crate::SearchUi>()
+            .invoke_set_source_query(arg0);
     }
     fn on_set_source_filter<F: Fn(i32) + 'static>(&self, callback: F) {
-        self.global::<crate::SearchUi>().on_set_source_filter(callback);
+        self.global::<crate::SearchUi>()
+            .on_set_source_filter(callback);
     }
     fn invoke_set_source_filter(&self, arg0: i32) {
-        self.global::<crate::SearchUi>().invoke_set_source_filter(arg0);
+        self.global::<crate::SearchUi>()
+            .invoke_set_source_filter(arg0);
     }
     fn on_toggle_source_enabled<F: Fn(i32) + 'static>(&self, callback: F) {
         self.global::<crate::SearchUi>()
@@ -1647,7 +1668,8 @@ impl WindowUiExt for crate::ReaderSliceWindow {
             .invoke_toggle_source_enabled(arg0);
     }
     fn on_open_source_import<F: Fn() + 'static>(&self, callback: F) {
-        self.global::<crate::SearchUi>().on_open_source_import(callback);
+        self.global::<crate::SearchUi>()
+            .on_open_source_import(callback);
     }
     fn invoke_open_source_import(&self) {
         self.global::<crate::SearchUi>().invoke_open_source_import();
@@ -1657,7 +1679,8 @@ impl WindowUiExt for crate::ReaderSliceWindow {
             .on_close_source_import(callback);
     }
     fn invoke_close_source_import(&self) {
-        self.global::<crate::SearchUi>().invoke_close_source_import();
+        self.global::<crate::SearchUi>()
+            .invoke_close_source_import();
     }
     fn on_recheck_source<F: Fn() + 'static>(&self, callback: F) {
         self.global::<crate::SearchUi>().on_recheck_source(callback);
@@ -1666,13 +1689,15 @@ impl WindowUiExt for crate::ReaderSliceWindow {
         self.global::<crate::SearchUi>().invoke_recheck_source();
     }
     fn on_reset_source_form<F: Fn() + 'static>(&self, callback: F) {
-        self.global::<crate::SearchUi>().on_reset_source_form(callback);
+        self.global::<crate::SearchUi>()
+            .on_reset_source_form(callback);
     }
     fn invoke_reset_source_form(&self) {
         self.global::<crate::SearchUi>().invoke_reset_source_form();
     }
     fn on_source_more_hint<F: Fn() + 'static>(&self, callback: F) {
-        self.global::<crate::SearchUi>().on_source_more_hint(callback);
+        self.global::<crate::SearchUi>()
+            .on_source_more_hint(callback);
     }
     fn invoke_source_more_hint(&self) {
         self.global::<crate::SearchUi>().invoke_source_more_hint();
@@ -1732,10 +1757,12 @@ impl WindowUiExt for crate::ReaderSliceWindow {
         self.global::<crate::ReaderUi>().get_reader_cache_open()
     }
     fn set_reader_cache_subtitle(&self, value: slint::SharedString) {
-        self.global::<crate::ReaderUi>().set_reader_cache_subtitle(value);
+        self.global::<crate::ReaderUi>()
+            .set_reader_cache_subtitle(value);
     }
     fn set_reader_cache_pill(&self, value: slint::SharedString) {
-        self.global::<crate::ReaderUi>().set_reader_cache_pill(value);
+        self.global::<crate::ReaderUi>()
+            .set_reader_cache_pill(value);
     }
     fn set_reader_cache_current_title(&self, value: slint::SharedString) {
         self.global::<crate::ReaderUi>()
@@ -1754,7 +1781,8 @@ impl WindowUiExt for crate::ReaderSliceWindow {
             .set_reader_cache_total_line(value);
     }
     fn set_reader_cache_error(&self, value: slint::SharedString) {
-        self.global::<crate::ReaderUi>().set_reader_cache_error(value);
+        self.global::<crate::ReaderUi>()
+            .set_reader_cache_error(value);
     }
     fn set_reader_cache_can_clear(&self, value: bool) {
         self.global::<crate::ReaderUi>()
@@ -1834,6 +1862,35 @@ impl WindowUiExt for crate::ReaderSliceWindow {
     }
     fn get_reader_progress_text(&self) -> slint::SharedString {
         self.global::<crate::ReaderUi>().get_reader_progress_text()
+    }
+    fn set_reader_progress_ratio(&self, value: f32) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_progress_ratio(value);
+    }
+    fn get_reader_progress_ratio(&self) -> f32 {
+        self.global::<crate::ReaderUi>().get_reader_progress_ratio()
+    }
+    fn set_reader_scroll_ratio(&self, value: f32) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_scroll_ratio(value);
+    }
+    fn get_reader_scroll_ratio(&self) -> f32 {
+        self.global::<crate::ReaderUi>().get_reader_scroll_ratio()
+    }
+    fn set_reader_scroll_thumb_ratio(&self, value: f32) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_scroll_thumb_ratio(value);
+    }
+    fn get_reader_scroll_thumb_ratio(&self) -> f32 {
+        self.global::<crate::ReaderUi>()
+            .get_reader_scroll_thumb_ratio()
+    }
+    fn set_reader_scrollable(&self, value: bool) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_scrollable(value);
+    }
+    fn get_reader_scrollable(&self) -> bool {
+        self.global::<crate::ReaderUi>().get_reader_scrollable()
     }
     fn set_reader_chapters(&self, value: slint::ModelRc<crate::ReaderChapterItem>) {
         self.global::<crate::ReaderUi>().set_reader_chapters(value);
@@ -2238,6 +2295,37 @@ impl WindowUiExt for crate::ReaderSliceWindow {
     }
     fn invoke_next_page(&self) {
         self.global::<crate::ReaderUi>().invoke_next_page();
+    }
+    fn on_scroll_reader_by<F: Fn(f32) + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_scroll_reader_by(callback);
+    }
+    fn invoke_scroll_reader_by(&self, arg0: f32) {
+        self.global::<crate::ReaderUi>()
+            .invoke_scroll_reader_by(arg0);
+    }
+    fn on_scroll_reader_to<F: Fn(f32) + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_scroll_reader_to(callback);
+    }
+    fn invoke_scroll_reader_to(&self, arg0: f32) {
+        self.global::<crate::ReaderUi>()
+            .invoke_scroll_reader_to(arg0);
+    }
+    fn on_scroll_reader_line<F: Fn(i32) + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_scroll_reader_line(callback);
+    }
+    fn invoke_scroll_reader_line(&self, arg0: i32) {
+        self.global::<crate::ReaderUi>()
+            .invoke_scroll_reader_line(arg0);
+    }
+    fn on_scroll_reader_end<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_scroll_reader_end(callback);
+    }
+    fn invoke_scroll_reader_end(&self) {
+        self.global::<crate::ReaderUi>().invoke_scroll_reader_end();
     }
     fn on_prev_chapter<F: Fn() + 'static>(&self, callback: F) {
         self.global::<crate::ReaderUi>().on_prev_chapter(callback);

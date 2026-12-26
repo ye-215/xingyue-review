@@ -11,8 +11,8 @@ use xy_reader_model::{
     FONT_FAMILY_SYSTEM_DEFAULT, LEGACY_FONT_FAMILY_DEFAULT, LEGACY_FONT_FAMILY_SERIF,
 };
 use xy_text::{
-    Anchor, Block, ChapterDoc, FontStack, LayoutOptions, LayoutResult, ParleyLayoutEngine,
-    RichText, ScriptIdentity,
+    Anchor, Block, ChapterDoc, ContinuousLayout, FontStack, LayoutOptions, LayoutResult,
+    ParleyLayoutEngine, RichText, ScriptIdentity,
 };
 
 /// 逻辑字体 ID → 受限字体栈的解析端口（由平台字体注册表实现）。
@@ -63,6 +63,10 @@ struct CachedEngine {
 pub(super) struct ParleyChapterOutput {
     pub chapter: ChapterLayout,
     pub scene: Arc<LayoutResult>,
+    /// 与分页结果同一次整形规则产出的整章连续布局（滚动模式）。
+    pub continuous: ContinuousLayout,
+    pub line_starts: Arc<Vec<usize>>,
+    pub chapter_text: Arc<str>,
     pub stack: FontStack,
     pub script_fingerprint: u64,
 }
@@ -170,7 +174,7 @@ impl ParleyChapterAdapter {
             .map_err(ReadingError::LayoutFailed)?;
         let fingerprint = stack.fingerprint_sha256();
         let (doc, line_starts) = build_doc(text);
-        let result = self.layout_with_stack(
+        let (result, continuous) = self.layout_with_stack(
             stack.clone(),
             fingerprint,
             &doc,
@@ -183,6 +187,9 @@ impl ParleyChapterAdapter {
         Ok(ParleyChapterOutput {
             chapter,
             scene: Arc::new(result),
+            continuous,
+            line_starts: Arc::new(line_starts),
+            chapter_text: Arc::from(text),
             stack,
             script_fingerprint,
         })
@@ -196,7 +203,7 @@ impl ParleyChapterAdapter {
         options: &LayoutOptions,
         spec: &LayoutSpec,
         chapter_title: &str,
-    ) -> Result<LayoutResult, ReadingError> {
+    ) -> Result<(LayoutResult, ContinuousLayout), ReadingError> {
         let mut guard = self
             .engine
             .lock()
@@ -217,12 +224,15 @@ impl ParleyChapterAdapter {
                 engine,
             });
         }
-        guard
-            .as_mut()
-            .expect("cached engine inserted")
-            .engine
+        let engine = &mut guard.as_mut().expect("cached engine inserted").engine;
+        let paged = engine
             .try_layout_with_title(doc, options, chapter_title)
-            .map_err(|error| ReadingError::LayoutFailed(error.to_string()))
+            .map_err(|error| ReadingError::LayoutFailed(error.to_string()))?;
+        // 滚动模式与分页共用同一引擎/整形规则；连续布局不按视口高度切页。
+        let continuous = engine
+            .try_layout_continuous_with_title(doc, options, chapter_title)
+            .map_err(|error| ReadingError::LayoutFailed(error.to_string()))?;
+        Ok((paged, continuous))
     }
 }
 

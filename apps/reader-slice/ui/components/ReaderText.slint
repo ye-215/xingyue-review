@@ -26,7 +26,11 @@ export component ReaderText inherits Rectangle {
     in property <length> selection-rect-w: 0px;
     in property <length> selection-rect-h: 0px;
     in property <bool> dictionary-open: false;
+    // XY-PLAN-015 Phase 7：滚动模式；页图始终是当前视口帧，cells 为视口内字符几何。
+    in property <bool> scroll-mode: false;
 
+    callback scroll-by(length);
+    callback scroll-drag-end();
     callback long-press(length, length);
     callback drag-extend(length, length);
     callback zone-clicked(int);
@@ -43,6 +47,7 @@ export component ReaderText inherits Rectangle {
     property <length> down-y: 0px;
     property <length> last-x: 0px;
     property <length> last-y: 0px;
+    property <length> last-scroll-y: 0px;
 
     property <length> bar-width: 152px;
     property <length> bar-height: 44px;
@@ -96,6 +101,7 @@ export component ReaderText inherits Rectangle {
                 root.down-y = self.mouse-y;
                 root.last-x = self.mouse-x;
                 root.last-y = self.mouse-y;
+                root.last-scroll-y = self.mouse-y;
                 if (root.selection-active) {
                     // 已有选区时按住可直接拖动扩选；未拖动则在抬手时按位置决定保留或取消。
                     root.long-fired = true;
@@ -114,21 +120,35 @@ export component ReaderText inherits Rectangle {
                     }
                     if (root.long-fired && root.selection-active) {
                         root.drag-extend(self.mouse-x, self.mouse-y);
+                    } else if (root.scroll-mode && root.moved && !root.long-fired) {
+                        // 触控/鼠标拖动正文滚动（纵向）；拖动方向与视口内容移动一致，偏移取负。
+                        let delta = root.last-scroll-y - self.mouse-y;
+                        if (delta != 0px) {
+                            root.scroll-by(delta);
+                        }
+                        root.last-scroll-y = self.mouse-y;
                     }
                 }
             } else if (ev.kind == PointerEventKind.up) {
                 root.pressing = false;
                 root.arm-timer = false;
                 if (!root.moved && !root.long-fired) {
-                    let x = self.mouse-x;
-                    let w = self.width;
-                    if (x < w * 0.28) {
-                        root.zone-clicked(-1);
-                    } else if (x > w * 0.72) {
-                        root.zone-clicked(1);
-                    } else {
+                    // 滚动模式不做左右分区翻页：任意正文单击都切换顶栏/底栏显隐。
+                    if (root.scroll-mode) {
                         root.zone-clicked(0);
+                    } else {
+                        let x = self.mouse-x;
+                        let w = self.width;
+                        if (x < w * 0.28) {
+                            root.zone-clicked(-1);
+                        } else if (x > w * 0.72) {
+                            root.zone-clicked(1);
+                        } else {
+                            root.zone-clicked(0);
+                        }
                     }
+                } else if (root.moved && !root.long-fired && root.scroll-mode) {
+                    root.scroll-drag-end();
                 } else if (!root.moved && root.long-fired && root.selection-active) {
                     // 选区外单击取消选区；选区内抬手保留。
                     let inside = self.mouse-x >= root.selection-rect-x && self.mouse-x <= root.selection-rect-x + root.selection-rect-w
@@ -142,6 +162,15 @@ export component ReaderText inherits Rectangle {
                 root.pressing = false;
                 root.arm-timer = false;
                 root.long-fired = false;
+            }
+        }
+        scroll-event(event) => {
+            if (root.scroll-mode && event.delta-y != 0) {
+                // Slint 滚轮 delta-y 为屏幕内容移动方向；向上滚为负，对应滚动偏移减小。
+                root.scroll-by(-event.delta-y);
+                accept
+            } else {
+                reject
             }
         }
     }

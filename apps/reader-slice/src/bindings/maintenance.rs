@@ -153,7 +153,12 @@ pub(crate) fn confirm_clear_cache(
                 let message = snapshot
                     .cache_error
                     .unwrap_or_else(|| "清理章节缓存失败".to_string());
-                record_reader_log(state, window, "缓存", format!("清理章节缓存失败：{message}"));
+                record_reader_log(
+                    state,
+                    window,
+                    "缓存",
+                    format!("清理章节缓存失败：{message}"),
+                );
                 window.set_error_text(message.into());
             }
         }

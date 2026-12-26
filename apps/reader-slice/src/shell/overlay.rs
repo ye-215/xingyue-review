@@ -64,9 +64,7 @@ impl OverlayStack {
             .iter()
             .copied()
             .enumerate()
-            .min_by_key(|(index, overlay)| {
-                (overlay.dismiss_priority(), std::cmp::Reverse(*index))
-            })
+            .min_by_key(|(index, overlay)| (overlay.dismiss_priority(), std::cmp::Reverse(*index)))
             .map(|(_, overlay)| overlay)
     }
 

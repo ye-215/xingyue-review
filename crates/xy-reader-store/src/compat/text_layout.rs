@@ -7,7 +7,8 @@ use xy_reader_model::{
     LEGACY_FONT_FAMILY_SERIF,
 };
 use xy_text::{
-    Block, ChapterDoc, FontStack, LayoutEngine, LayoutOptions, RichText, DEFAULT_FONT_FAMILY,
+    Block, ChapterDoc, ContinuousLayout, FontStack, LayoutEngine, LayoutOptions, RichText,
+    DEFAULT_FONT_FAMILY,
 };
 
 const DEFAULT_FONT_DATA: &[u8] = include_bytes!("../../../../assets/fonts/XingYueTestSans.otf");
@@ -21,6 +22,11 @@ const SERIF_FONT_FAMILY: &str = "Noto Serif CJK SC";
 pub struct PageRenderSnapshot {
     pub chapter_title: String,
     pub scene: Arc<xy_text::LayoutResult>,
+    /// 整章连续布局（Parley 主链路）；旧兼容布局为 `None`，滚动模式不可用。
+    pub continuous: Option<Arc<ContinuousLayout>>,
+    /// 章节块起点表与原文：滚动偏移 ↔ 正文字符偏移 / 选区文本共用。
+    pub line_starts: Arc<Vec<usize>>,
+    pub chapter_text: Arc<str>,
     pub primary_font: Arc<[u8]>,
     pub fallback_font: Option<Arc<[u8]>>,
     pub font_fingerprint: String,
@@ -34,6 +40,60 @@ impl PageRenderSnapshot {
 
     pub fn page_scene(&self, page: usize) -> Option<&xy_text::PageScene> {
         self.scene.scenes.iter().find(|scene| scene.page == page)
+    }
+
+    pub fn char_count(&self) -> usize {
+        self.chapter_text.chars().count()
+    }
+
+    /// 滚动模式总高度（整章连续布局）；旧兼容布局或尚无快照时返回 `None`。
+    pub fn continuous_height(&self) -> Option<f32> {
+        self.continuous.as_ref().map(|layout| layout.height)
+    }
+
+    /// 视口顶部可滚动上限。
+    pub fn continuous_max_scroll(&self, viewport_height: f32) -> Option<f32> {
+        self.continuous
+            .as_ref()
+            .map(|layout| layout.max_scroll(viewport_height))
+    }
+
+    /// 原文锚点（章节字符偏移）→ 滚动视口 y；用于模式切换、恢复阅读与设置/宽度重排。
+    pub fn continuous_scroll_y_for_offset(
+        &self,
+        char_offset: usize,
+        viewport_height: f32,
+    ) -> Option<f32> {
+        let layout = self.continuous.as_ref()?;
+        layout.scroll_y_for_char_offset(char_offset, &self.line_starts, viewport_height)
+    }
+
+    /// 滚动视口 y → 视口顶部正文行的章节字符偏移。
+    pub fn continuous_offset_for_scroll_y(&self, scroll_y: f32) -> Option<usize> {
+        let layout = self.continuous.as_ref()?;
+        Some(layout.char_offset_for_scroll_y(scroll_y, &self.line_starts, self.char_count()))
+    }
+
+    /// 按滚动偏移切片当前视口场景；不重排整章，只克隆可见行盒/图片/分隔线。
+    pub fn continuous_viewport_scene(
+        &self,
+        scroll_y: f32,
+        viewport_height: f32,
+    ) -> Option<xy_text::PageScene> {
+        let layout = self.continuous.as_ref()?;
+        Some(layout.viewport_scene(scroll_y, viewport_height, 0))
+    }
+
+    /// 按章节字符偏移取原文子串（滚动选区跨出视口时仍取完整原文）。
+    pub fn chapter_text_range(&self, start: usize, end: usize) -> String {
+        let total = self.char_count();
+        let start = start.min(total);
+        let end = end.min(total).max(start);
+        self.chapter_text
+            .chars()
+            .skip(start)
+            .take(end - start)
+            .collect()
     }
 }
 
@@ -237,6 +297,9 @@ impl ChapterLayoutPort for TextChapterLayout {
             let snapshot = PageRenderSnapshot {
                 chapter_title: _chapter_title.to_string(),
                 scene: output.scene.clone(),
+                continuous: Some(Arc::new(output.continuous)),
+                line_starts: output.line_starts.clone(),
+                chapter_text: output.chapter_text.clone(),
                 primary_font: output.stack.primary().bytes.clone(),
                 fallback_font: output.stack.system_default().map(|face| face.bytes.clone()),
                 font_fingerprint: output.stack.fingerprint_sha256(),
@@ -252,6 +315,9 @@ impl ChapterLayoutPort for TextChapterLayout {
         let snapshot = PageRenderSnapshot {
             chapter_title: _chapter_title.to_string(),
             scene: Arc::new(layout.clone()),
+            continuous: None,
+            line_starts: Arc::new(line_starts.clone()),
+            chapter_text: Arc::from(text),
             primary_font: Arc::from(if is_serif {
                 SERIF_FONT_DATA
             } else {

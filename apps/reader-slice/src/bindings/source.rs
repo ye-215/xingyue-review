@@ -13,9 +13,7 @@ fn non_empty_text(value: &str) -> bool {
 }
 
 fn non_empty_rule(value: &Option<String>) -> bool {
-    value
-        .as_deref()
-        .is_some_and(|text| !text.trim().is_empty())
+    value.as_deref().is_some_and(|text| !text.trim().is_empty())
 }
 
 /// 五项规则校验状态仅基于已保存书源字段重算，不发起网络请求：
@@ -86,7 +84,12 @@ fn project_source_item(
         index: ui.index,
         title: ui.name.clone().into(),
         subtitle: format!("{} · {}", group_label, ui.source_type_label).into(),
-        state: if ui.is_enabled { "已启用" } else { "已停用" }.into(),
+        state: if ui.is_enabled {
+            "已启用"
+        } else {
+            "已停用"
+        }
+        .into(),
         enabled: ui.is_enabled,
         group: ui.group_text.clone().into(),
         url: raw.source.source_url.clone().into(),

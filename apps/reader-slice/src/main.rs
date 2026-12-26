@@ -95,7 +95,7 @@ fn run() -> Result<(), String> {
     let fixture_options = HostFixtureOptions {
         seed_sample_source: std::env::var("XINGYUE_SLICE_SEED_SAMPLE").ok().as_deref() == Some("1"),
     };
-    let (host, page_layout) = composition::open_with_viewport_and_fixture_options(
+    let (host, page_layout, font_provider) = composition::open_with_viewport_and_fixture_options(
         dir.join("reader-slice.db"),
         &cache_dir,
         source.clone(),
@@ -111,6 +111,7 @@ fn run() -> Result<(), String> {
 
     let layout_class = LayoutClass::from_width(window_memory.width());
     let window = shell::create_window(layout_class, &window_memory)?;
+    let (font_event_tx, font_event_rx) = std::sync::mpsc::channel();
     let state = Rc::new(RefCell::new(AppState {
         host,
         tasks: async_tasks::AsyncTasks::new(),
@@ -155,6 +156,20 @@ fn run() -> Result<(), String> {
         reader_page_geometry: ReaderPageGeometry::default(),
         reader_selection: None,
         reader_selection_anchor: 0,
+        reader_scroll_y: 0.0,
+        reader_scroll_max: 0.0,
+        reader_scroll_total_height: 0.0,
+        reader_scroll_viewport_height: 0.0,
+        reader_scroll_active: false,
+        reader_scroll_chapter: None,
+        reader_scroll_chapter_index: None,
+        reader_scroll_layout_fp: 0,
+        reader_scroll_synced_offset: 0,
+        reader_scroll_last_save_ms: 0,
+        font_provider,
+        font_progress: std::collections::HashMap::new(),
+        font_event_tx,
+        font_event_rx,
         reader_chrome_visible: false,
         reader_settings_page: 0,
         reader_search_query: String::new(),
@@ -173,7 +188,8 @@ fn run() -> Result<(), String> {
     if let Some(group_error) = refresh_groups_view(&state, &window) {
         window.set_shelf_error(group_error.into());
     }
-    install_font_catalog(&window, &state.borrow().host.settings().current().font_family);
+    sync_font_catalog(&state, &window);
+    install_font_callbacks(&state, &window);
     install_appearance_callbacks(&state, &window);
     install_bookshelf_callbacks(&state, &window);
     install_reader_callbacks(&state, &window);
@@ -193,6 +209,8 @@ fn run() -> Result<(), String> {
 
     // UI 主线程轮询后台在线任务完成回调；定时器由本函数栈帧持有直到窗口退出。
     let _task_timer = async_tasks::install_task_polling(state.clone(), &window);
+    // 字体下载/导入后台事件回到 UI 线程刷新目录与应用字体；定时器同样持有到窗口退出。
+    let _font_event_timer = install_font_event_poll(state.clone(), &window);
 
     // 平台 Shell 接管关窗前的进度保存、窗口尺寸记忆、快捷键与尺寸观察。
     shell::install_shortcut_handlers(state.clone(), &window);

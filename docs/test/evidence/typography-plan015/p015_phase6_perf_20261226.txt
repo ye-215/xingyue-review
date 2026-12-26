@@ -1,0 +1,123 @@
+# XY-PLAN-015 Phase 6 性能基准与根因记录（2026-12-26）
+
+## 结论
+
+- 章节排版：新 Parley 主链路已从发现性能退化时的 **`NEW p50=153.996ms / OLD p50=1.619ms`（95.124×，FAIL）** 修复到 **`NEW p50=1.169ms / OLD p50=1.490ms`（`RATIO=0.785`，阈值 1.150，PASS）**；优于旧引擎约 21.5%。
+- 当前页渲染：`xy-render` 1080×2400 vello_cpu 基准 `P50=4.87ms / P90=6.05ms / max=6.10ms`（阈值 P90≤30ms，PASS）。
+- 繁简转换：3080 字章节 `s2t p50=0.291ms / p90=0.337ms`、`t2s p50=0.275ms / p90=0.293ms`、关闭转换 `0.001ms`；FIFO 缓存命中均值 `0.140µs`（不重复执行 OpenCC）。
+- 翻页（slice 真实渲染桥，4 页 1080×2400，3050 cells/页）：首页含初始化 `104.28ms`；后续页首次渲染 `p50=35.30ms / p90=54.54ms`；**缓存命中翻页 `p50=1.06ms / p90=1.24ms`**（含 RGBA 克隆与选区几何重建）。
+- 选区拖动（真实 `ReaderPageGeometry::cell_at + selection_text + selection_rect`，300 步）：`p50=18.7µs / p90=33.4µs`。
+- 内存峰值：typography `57.0 MiB`、script `4.6 MiB`、slice 翻页/选区基准 `142.7 MiB`（4 页场景 + 40 MiB 页缓存 + Slint 测试进程）。
+
+## 章节排版 95× 退化根因与修复
+
+### 现象
+
+`crates/xy-text/examples/typography_bench.rs` 对同一 `long_doc(3000)`、同一测试字体、同一默认 `LayoutOptions` 比较旧 `LayoutEngine` 与 `ParleyLayoutEngine`，release 初测：
+
+```
+typography_bench chars=3000 runs=21 old_pages=8 new_pages=8
+OLD ms min=1.588 p50=1.619 p90=1.645 max=2.229
+NEW ms min=152.913 p50=153.996 p90=155.306 max=156.936
+RATIO new_p50/old_p50=95.124 (threshold 1.150)
+FAIL
+```
+
+### 根因定位
+
+临时插桩拆分 `shape_once` 三阶段（仅 101 字/段）：
+
+```
+PARLEY_PROFILE build=5.20ms break=6.98µs extract=5.12ms chars=101 lines=6
+```
+
+- `build` + `extract` 各占约一半，断行本身仅微秒级；独立微基准复现相同 Parley 选项（`Strict`/`BreakWord`/`LineBreakOverride`/标点挤压 `LetterSpacing` ranges/首行缩进）单段仅约 `0.018ms`，排除 Parley 配置问题。
+- 定位到 `parley_line.rs::identify_run_font`：每个字形 run 通过 `data == stack.primary().bytes.as_ref()` 对整份字体字节做切片内容比较；测试字体 `XingYueTestSans.otf` 为 11.1 MB，每行一次约 1ms，若干行直接放大到 5ms/段、150ms/章；不匹配时还会对整份字体重复 `sha256_hex`，风险更大。
+- 该开销线性绑定字体文件大小，真实下载字体（11.6–26.5 MB）会更严重，属于必须修复的主链路热点而非基准口径问题。
+
+### 修复
+
+- `crates/xy-text/src/fonts.rs`：`build_engine_fonts` 持有注册 `Blob` 时记录其稳定唯一 `Blob::id()`，返回 `EngineFontIds { primary_blob_id, system_blob_id }`。
+- `crates/xy-text/src/parley_layout.rs`：`ParleyLayoutEngine` 保存 `font_ids` 并下传 `shape_rich`。
+- `crates/xy-text/src/parley_line.rs`：`identify_run_font` 改为比较 `font.data.id()`（O(1) 整数比较），仅按 ID 命中主字体/系统默认回退槽位；异常第三种字体才计算 SHA-256，并按 Blob ID 在本次提取内缓存，避免重复哈希；保留注释说明根因与避免回归。
+- 验证：`xy-text` 全部测试通过；`typography_bench` 最终复测见下。
+
+### 最终输出（原始）
+
+```
+typography_bench chars=3000 runs=21 old_pages=8 new_pages=8
+OLD ms min=1.456 p50=1.490 p90=1.619 max=2.075
+NEW ms min=1.149 p50=1.169 p90=1.380 max=1.674
+RATIO new_p50/old_p50=0.785 (threshold 1.150)
+MEM rss_mib=57.0 peak_rss_mib=57.0
+PASS
+```
+
+## 其它性能基准原始输出
+
+### 繁简转换（`cargo run --release -q -p xy-reader-app --example script_bench`）
+
+```
+script_bench chars=3080 runs=21 s2t_p50=0.291ms s2t_p90=0.337ms t2s_p50=0.275ms t2s_p90=0.293ms off_p50=0.001ms cache_hit_avg=0.140us cache_entries=1
+MEM rss_mib=4.6 peak_rss_mib=4.6
+PASS
+```
+
+### 页图渲染（`cargo run --release -q -p xy-render --example bench`）
+
+```
+xy-render 1080x2400 vello_cpu: n=30, P50=4.87ms, P90=6.05ms, max=6.10ms (threshold 30ms)
+PASS
+```
+
+### 翻页与选区拖动（slice release ignored 基准）
+
+命令：`cd apps/reader-slice && cargo test --release -q phase6_page_turn_and_selection_drag_bench -- --ignored --nocapture`
+
+```
+PHASE6_SLICE_PERF pages=4 cells=3050 page_size=1080x2400
+PHASE6_SLICE_PERF first_page_ms=104.28 cold_turn_p50=35.30 cold_turn_p90=54.54
+PHASE6_SLICE_PERF cached_turn_p50=1.06ms cached_turn_p90=1.24ms selection_drag_p50=18.7us selection_drag_p90=33.4us
+PHASE6_SLICE_PERF rss_mib=142.7 peak_rss_mib=142.7 PASS
+```
+
+说明：该基准章节为 12000 字（4 页，每页约 3050 字符），比 `xy-render` 固定基准场景（3000 字/8 页，约 400 字符/页）单页字形数高约 7 倍，所以首次冷渲染 p50 约 35ms；缓存命中翻页（真实翻页主路径）p50 仅 1.06ms。渲染器本阶段未改动；Phase 6 的性能修复集中在章节排版主链路。
+
+## 对照 Phase 0 基线口径
+
+- 章节排版：Phase 0 只记录旧引擎固定样例微探针（`p015_phase0_checks_20261226.txt`：pure_chinese 1571µs 等，无 release 新链路性能基线）；Phase 3 明确“release 性能基准留 Phase 6”。本阶段用同机同字体同文档的旧/新引擎对照，`RATIO=0.785 ≤ 1.15`。
+- 当前页渲染：Phase 0 基线为 `xy-render` T17 阈值 `P90≤30ms`（Linux 主机代理）；当前 `P90=6.05ms` 达标。slice 真实翻页数据为 Phase 5 页图桥接通后的本阶段首次量化，Phase 0 尚无等价页图翻页实现可逐值比较。
+- 繁简转换：`xy-reader-app/src/shared/script.rs` 于 Phase 3 新增（相对 Phase 0 为新增功能，无旧基线）；本阶段记录真实转换/缓存命中绝对耗时，未在 Phase 6 改动转换算法。
+- 选区拖动：Phase 5 才引入真实 `PageScene` 几何（Phase 0 为旧估算排版，无同口径选区拖动基线）；本阶段为首次量化，`p50=18.7µs`，Phase 6 未修改 `reader_page.rs` 热路径。
+- 结论：所有可对照项（章节排版、页图渲染阈值）均无劣化且达标；新增能力项记录真实测量值、缓存上限与内存峰值，不伪造 Phase 0 不存在的数字。
+
+## 缓存容量与内存峰值汇总
+
+| 项 | 容量/上限 | 实测/说明 |
+|---|---|---|
+| 页图缓存 `PageCache` | `DEFAULT_PAGE_CACHE_BYTES = 40 MiB`（约 4 张 1080×2400 RGBA） | slice `ReaderPageRenderer` 与 `xy-reader` 独立入口默认使用 |
+| 繁简转换缓存 `ScriptConversionCache` | 32 条 / 400,000 显示字符（FIFO） | 缓存命中均值 0.137–0.140µs；关闭转换 0.001ms |
+| 章节排版缓存 | 仅 `TextChapterLayout` 当前章节/最后场景快照；`layout_cache.rs` 只计算键，无全局表 | 新引擎单章 3000 字约 1.17ms |
+| 布局指纹/字体指纹 | 字体栈 SHA-256 + 全部排版参数 + 繁简/OpenCC + pipeline version | 字体/设置变化即失效 |
+| 内存峰值 | 进程实测 | typography 57.0 MiB；script 4.6 MiB；slice 4 页+缓存 142.7 MiB |
+
+## 复现命令
+
+```bash
+# 1) 章节排版对照（release；P50 比值 >1.15 退出码 1）
+CARGO_TARGET_DIR=/home/user/.cache/xy-m5-target \
+  cargo run --release -q -p xy-text --example typography_bench -- --chars 3000 --runs 21
+
+# 2) 繁简转换
+CARGO_TARGET_DIR=/home/user/.cache/xy-m5-target \
+  cargo run --release -q -p xy-reader-app --example script_bench
+
+# 3) 页图渲染
+CARGO_TARGET_DIR=/home/user/.cache/xy-m5-target \
+  cargo run --release -q -p xy-render --example bench
+
+# 4) slice 翻页 + 选区拖动（ignored 基准）
+cd apps/reader-slice
+CARGO_TARGET_DIR=/home/user/.cache/xy-slice-target \
+  cargo test --release -q phase6_page_turn_and_selection_drag_bench -- --ignored --nocapture
+```

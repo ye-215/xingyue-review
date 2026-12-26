@@ -175,7 +175,29 @@ async fn body_truncates_at_max_bytes_and_reports_flag() {
     let resp = net.fetch(&request, &cancel).await.expect("ok");
     assert_eq!(resp.bytes, 10);
     assert_eq!(resp.text.len(), 10);
+    assert_eq!(resp.raw_bytes.len(), 10);
     assert!(resp.truncated);
+}
+
+#[tokio::test]
+async fn binary_response_preserves_raw_bytes_for_font_download() {
+    let body = vec![0x00, 0x9f, 0x92, 0x96, 0xff, 0x80, 0x01];
+    let expected = body.clone();
+    let server = TestServer::spawn(1, move |_, _| {
+        (
+            Duration::ZERO,
+            response(200, &[("Content-Type", "font/otf")], &body),
+        )
+    });
+    let (net, _) = client();
+    let request = NetRequest::get(server.url("/font.otf"));
+    let resp = net
+        .fetch(&request, &SourceCancel::new())
+        .await
+        .expect("binary response");
+    assert_eq!(resp.raw_bytes, expected);
+    assert_eq!(resp.bytes, expected.len());
+    assert!(resp.text.chars().any(|ch| ch == '\u{FFFD}'));
 }
 
 #[tokio::test]

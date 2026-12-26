@@ -125,7 +125,11 @@ fn source_state_text(source: &xy_reader_app::SubscriptionSource) -> String {
     format!(
         "{} · {} · {}",
         source.kind.label(),
-        if source.is_enabled { "启用" } else { "停用" },
+        if source.is_enabled {
+            "启用"
+        } else {
+            "停用"
+        },
         status
     )
 }
@@ -256,7 +260,11 @@ fn project_subscription_list(state: &Rc<RefCell<AppState>>, window: &ReaderSlice
     let mut borrowed = state.borrow_mut();
     let ui = sub_ui(window);
 
-    let SubscriptionArticlesState::Ready { source_id, articles } = snapshot else {
+    let SubscriptionArticlesState::Ready {
+        source_id,
+        articles,
+    } = snapshot
+    else {
         let (status, message) = match snapshot {
             SubscriptionArticlesState::Empty { .. } => ("empty".to_string(), String::new()),
             SubscriptionArticlesState::Error(error) => {
@@ -311,7 +319,9 @@ fn project_subscription_list(state: &Rc<RefCell<AppState>>, window: &ReaderSlice
         }
     }
     if borrowed.sub_active_category != "全部"
-        && !groups.iter().any(|group| group == &borrowed.sub_active_category)
+        && !groups
+            .iter()
+            .any(|group| group == &borrowed.sub_active_category)
     {
         borrowed.sub_active_category = "全部".to_string();
     }
@@ -379,14 +389,7 @@ fn project_subscription_list(state: &Rc<RefCell<AppState>>, window: &ReaderSlice
     let has_more = filtered.len() > visible.len();
     ui.set_sub_categories(slint::ModelRc::new(slint::VecModel::from(categories)));
     ui.set_sub_resources(slint::ModelRc::new(slint::VecModel::from(items)));
-    ui.set_sub_resources_status(
-        if visible.is_empty() {
-            "empty"
-        } else {
-            "ready"
-        }
-        .into(),
-    );
+    ui.set_sub_resources_status(if visible.is_empty() { "empty" } else { "ready" }.into());
     ui.set_sub_resources_message("".into());
     ui.set_sub_has_more(has_more);
     ui.set_sub_grid_view(borrowed.sub_grid_view);
@@ -466,11 +469,13 @@ fn apply_subscription_detail(state: &Rc<RefCell<AppState>>, window: &ReaderSlice
         ui.set_sub_reader_text("".into());
         ui.set_sub_reader_status("".into());
         ui.set_sub_reader_is_media(kind != SubscriptionKind::Article);
-        ui.set_sub_reader_step(if matches!(kind, SubscriptionKind::Comic | SubscriptionKind::Image) {
-            1
-        } else {
-            25
-        });
+        ui.set_sub_reader_step(
+            if matches!(kind, SubscriptionKind::Comic | SubscriptionKind::Image) {
+                1
+            } else {
+                25
+            },
+        );
     } else {
         ui.set_sub_detail_title("".into());
         ui.set_sub_detail_category("".into());
@@ -1056,7 +1061,9 @@ pub(crate) fn install_subscription_callbacks(
                 borrowed.sub_grid_view = !borrowed.sub_grid_view;
                 borrowed.sub_grid_view
             };
-            window.global::<crate::SubscriptionUi>().set_sub_grid_view(grid_view);
+            window
+                .global::<crate::SubscriptionUi>()
+                .set_sub_grid_view(grid_view);
         });
     }
 
@@ -1069,7 +1076,8 @@ pub(crate) fn install_subscription_callbacks(
             };
             {
                 let mut borrowed = state.borrow_mut();
-                borrowed.sub_resource_limit = borrowed.sub_resource_limit.saturating_add(SUB_PAGE_SIZE);
+                borrowed.sub_resource_limit =
+                    borrowed.sub_resource_limit.saturating_add(SUB_PAGE_SIZE);
             }
             project_subscription_list(&state, &window);
         });

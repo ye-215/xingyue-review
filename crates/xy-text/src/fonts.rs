@@ -248,19 +248,32 @@ pub fn inspect_font(bytes: &[u8]) -> Result<FontMetadata, String> {
 /// - 选中即系统默认：按原族名注册一次（TTC 保留声明的正确 face 族名）；
 /// - 选中非系统字体：选中字体用隔离别名 `xingyue:selected` 注册，系统默认字体
 ///   按原族名注册，回退族列表严格为 `[xingyue:selected, 系统默认族名]`。
-pub(crate) fn build_engine_fonts(stack: &FontStack) -> (parley::FontContext, Vec<String>) {
+/// 已注册字体 Blob 的稳定身份键：排版结果里的 `FontData` 携带同一 `Blob::id()`，
+/// 赛后识别字形所属字体时用 O(1) 整数比较，避免逐行比较整份字体字节或重算 SHA-256。
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct EngineFontIds {
+    pub primary_blob_id: u64,
+    pub system_blob_id: Option<u64>,
+}
+
+pub(crate) fn build_engine_fonts(
+    stack: &FontStack,
+) -> (parley::FontContext, Vec<String>, EngineFontIds) {
     let mut collection = Collection::new(CollectionOptions {
         shared: false,
         system_fonts: false,
     });
     let mut families = Vec::new();
+    let mut ids = EngineFontIds::default();
     let primary_is_system = stack.primary.logical_id == SYSTEM_DEFAULT_FONT_ID;
+    let primary_blob = Blob::new(Arc::new(stack.primary.bytes.to_vec()));
+    ids.primary_blob_id = primary_blob.id();
     if primary_is_system {
-        collection.register_fonts(Blob::new(Arc::new(stack.primary.bytes.to_vec())), None);
+        collection.register_fonts(primary_blob, None);
         families.push(stack.primary.family_name.clone());
     } else {
         collection.register_fonts(
-            Blob::new(Arc::new(stack.primary.bytes.to_vec())),
+            primary_blob,
             Some(FontInfoOverride {
                 family_name: Some(PRIMARY_FAMILY_ALIAS),
                 ..Default::default()
@@ -268,7 +281,9 @@ pub(crate) fn build_engine_fonts(stack: &FontStack) -> (parley::FontContext, Vec
         );
         families.push(PRIMARY_FAMILY_ALIAS.to_string());
         if let Some(face) = &stack.system_default {
-            collection.register_fonts(Blob::new(Arc::new(face.bytes.to_vec())), None);
+            let system_blob = Blob::new(Arc::new(face.bytes.to_vec()));
+            ids.system_blob_id = Some(system_blob.id());
+            collection.register_fonts(system_blob, None);
             families.push(face.family_name.clone());
         }
     }
@@ -278,6 +293,7 @@ pub(crate) fn build_engine_fonts(stack: &FontStack) -> (parley::FontContext, Vec
             source_cache: SourceCache::default(),
         },
         families,
+        ids,
     )
 }
 

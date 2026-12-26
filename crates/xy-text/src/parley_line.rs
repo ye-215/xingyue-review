@@ -20,7 +20,7 @@ use parley::{
     StyleProperty,
 };
 
-use crate::fonts::{sha256_hex, FontFingerprint, FontStack};
+use crate::fonts::{sha256_hex, EngineFontIds, FontFingerprint, FontStack};
 use crate::{LayoutError, LayoutOptions, PositionedGlyph, TextAlign};
 
 #[derive(Debug, Clone)]
@@ -80,6 +80,7 @@ pub(crate) fn shape_paragraph(
     layout_cx: &mut LayoutContext<[u8; 4]>,
     stack: &FontStack,
     families: &[String],
+    font_ids: &EngineFontIds,
     text: &str,
     font_size: f32,
     weight: f32,
@@ -97,6 +98,7 @@ pub(crate) fn shape_paragraph(
         layout_cx,
         stack,
         families,
+        font_ids,
         text,
         font_size,
         weight,
@@ -113,6 +115,7 @@ pub(crate) fn shape_paragraph(
             layout_cx,
             stack,
             families,
+            font_ids,
             text,
             font_size,
             weight,
@@ -132,6 +135,7 @@ fn shape_once(
     layout_cx: &mut LayoutContext<[u8; 4]>,
     stack: &FontStack,
     families: &[String],
+    font_ids: &EngineFontIds,
     text: &str,
     font_size: f32,
     weight: f32,
@@ -200,10 +204,13 @@ fn shape_once(
         },
     );
     layout.break_all_lines(Some(available_width.max(1.0)));
+    let mut unexpected_cache = std::collections::HashMap::new();
     Ok(extract_layout(
         layout,
         text,
         stack,
+        font_ids,
+        &mut unexpected_cache,
         justify,
         available_width,
     ))
@@ -213,6 +220,8 @@ fn extract_layout(
     layout: Layout<[u8; 4]>,
     text: &str,
     stack: &FontStack,
+    font_ids: &EngineFontIds,
+    unexpected_cache: &mut std::collections::HashMap<u64, FontFingerprint>,
     justify: bool,
     available_width: f32,
 ) -> ShapedParagraph {
@@ -240,7 +249,13 @@ fn extract_layout(
         let mut clusters: Vec<(usize, usize)> = Vec::new();
         for item in line.items() {
             if let PositionedLayoutItem::GlyphRun(run) = item {
-                let font_slot = identify_run_font(run.run().font(), stack, &mut resolved);
+                let font_slot = identify_run_font(
+                    run.run().font(),
+                    stack,
+                    font_ids,
+                    unexpected_cache,
+                    &mut resolved,
+                );
                 let mut positioned = run.positioned_glyphs().peekable();
                 for cluster in run.run().visual_clusters() {
                     let want = cluster.glyphs().count();
@@ -339,45 +354,61 @@ fn extract_layout(
 fn identify_run_font(
     font: &parley::FontData,
     stack: &FontStack,
+    font_ids: &EngineFontIds,
+    unexpected_cache: &mut std::collections::HashMap<u64, FontFingerprint>,
     resolved: &mut Vec<FontFingerprint>,
 ) -> u16 {
-    let data = font.data.as_ref();
-    let mut push = |face: &crate::fonts::FontFace| {
-        let mut fp = face.fingerprint();
-        fp.face_index = font.index;
-        if !resolved.contains(&fp) {
-            resolved.push(fp);
-        }
-    };
-    if data == stack.primary().bytes.as_ref() {
-        push(stack.primary());
+    // 优先用 Blob 唯一 ID 做 O(1) 身份判定；旧实现逐 run 比较整份字体字节，
+    // 在 10MB+ 字体上会被放大成每次排版数百毫秒的热点。
+    let blob_id = font.data.id();
+    if blob_id == font_ids.primary_blob_id {
+        push_face_fingerprint(stack.primary(), font.index, resolved);
         0
-    } else if let Some(system) = stack.system_default() {
-        if data == system.bytes.as_ref() {
-            push(system);
+    } else if font_ids.system_blob_id == Some(blob_id) {
+        if let Some(system) = stack.system_default() {
+            push_face_fingerprint(system, font.index, resolved);
             1
         } else {
-            push_unexpected_font(font, resolved);
+            push_unexpected_font(font, unexpected_cache, resolved);
             2
         }
     } else {
         // 理论上受限集合不会出现第三种字体；保留诊断痕迹而不是静默吞掉。
-        push_unexpected_font(font, resolved);
+        push_unexpected_font(font, unexpected_cache, resolved);
         2
     }
 }
 
-fn push_unexpected_font(font: &parley::FontData, resolved: &mut Vec<FontFingerprint>) {
-    let fp = FontFingerprint {
-        logical_id: format!("unexpected:{}", font.index),
-        family_name: "unknown".to_string(),
-        face_index: font.index,
-        sha256: sha256_hex(font.data.as_ref()),
-        weight: 400,
-        style: "normal".to_string(),
-    };
+fn push_face_fingerprint(
+    face: &crate::fonts::FontFace,
+    face_index: u32,
+    resolved: &mut Vec<FontFingerprint>,
+) {
+    let mut fp = face.fingerprint();
+    fp.face_index = face_index;
     if !resolved.contains(&fp) {
         resolved.push(fp);
+    }
+}
+
+fn push_unexpected_font(
+    font: &parley::FontData,
+    unexpected_cache: &mut std::collections::HashMap<u64, FontFingerprint>,
+    resolved: &mut Vec<FontFingerprint>,
+) {
+    let blob_id = font.data.id();
+    let fp = unexpected_cache
+        .entry(blob_id)
+        .or_insert_with(|| FontFingerprint {
+            logical_id: format!("unexpected:{}", font.index),
+            family_name: "unknown".to_string(),
+            face_index: font.index,
+            sha256: sha256_hex(font.data.as_ref()),
+            weight: 400,
+            style: "normal".to_string(),
+        });
+    if !resolved.contains(fp) {
+        resolved.push(fp.clone());
     }
 }
 

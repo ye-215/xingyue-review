@@ -1,0 +1,67 @@
+# XY-PLAN-015 Phase 7 差异报告（2026-12-27）
+
+- 基线：`HEAD` = `faea592 feat(ui): 完成 UI 按整合原型改造系列（XY-IMPL-040–052）`
+- 范围：Phase 6（设置 UI/字体管理/性能收口，未提交）+ Phase 7（滚动模式）工作区改动
+- 统计：42 个已跟踪文件修改（+2257 / -247），15 个未跟踪新增文件
+- 说明：Phase 7 修复 `ContinuousLayout` 滚动坐标基准（`scroll_y` 以整章顶边为 0），`viewport_scene`/`tile_scene`/锚点定位/偏移回读统一同一坐标系；设计规范与实现记录已同步该口径
+- 未包含：人工 UI 视觉/手感验收（无显示环境，留 Phase 8）；Phase 8 文档/旧路径清理
+
+## 变更清单
+- `M` `Cargo.lock`
+- `M` `apps/reader-slice/Cargo.lock`
+- `M` `apps/reader-slice/src/app_state.rs`
+- `M` `apps/reader-slice/src/bindings/explore.rs`
+- `M` `apps/reader-slice/src/bindings/font_catalog.rs`
+- `M` `apps/reader-slice/src/bindings/maintenance.rs`
+- `M` `apps/reader-slice/src/bindings/mod.rs`
+- `M` `apps/reader-slice/src/bindings/reader.rs`
+- `M` `apps/reader-slice/src/bindings/settings.rs`
+- `M` `apps/reader-slice/src/bindings/source.rs`
+- `M` `apps/reader-slice/src/bindings/subscription.rs`
+- `M` `apps/reader-slice/src/composition/bootstrap.rs`
+- `M` `apps/reader-slice/src/composition/font_provider.rs`
+- `M` `apps/reader-slice/src/composition/mod.rs`
+- `M` `apps/reader-slice/src/main.rs`
+- `M` `apps/reader-slice/src/reader_page.rs`
+- `M` `apps/reader-slice/src/reader_render.rs`
+- `M` `apps/reader-slice/src/shell/overlay.rs`
+- `M` `apps/reader-slice/src/shell/window.rs`
+- `M` `apps/reader-slice/src/ui_model.rs`
+- `M` `apps/reader-slice/ui/app.slint`
+- `M` `apps/reader-slice/ui/components/ReaderSettingsSheet.slint`
+- `M` `apps/reader-slice/ui/components/ReaderText.slint`
+- `M` `apps/reader-slice/ui/page_ui.slint`
+- `M` `apps/reader-slice/ui/pages/ReaderPage.slint`
+- `M` `crates/xy-reader-app/src/features/settings/mod.rs`
+- `M` `crates/xy-reader-net/Cargo.toml`
+- `M` `crates/xy-reader-net/src/client.rs`
+- `M` `crates/xy-reader-net/src/response.rs`
+- `M` `crates/xy-reader-net/tests/behavior.rs`
+- `M` `crates/xy-reader-platform/src/fonts/download.rs`
+- `M` `crates/xy-reader-platform/tests/fonts.rs`
+- `M` `crates/xy-reader-store/src/compat/parley_adapter.rs`
+- `M` `crates/xy-reader-store/src/compat/text_layout.rs`
+- `M` `crates/xy-render/src/lib.rs`
+- `M` `crates/xy-text/src/fonts.rs`
+- `M` `crates/xy-text/src/lib.rs`
+- `M` `crates/xy-text/src/parley_layout.rs`
+- `M` `crates/xy-text/src/parley_line.rs`
+- `M` `docs/design/XY-DESIGN-006_\347\272\270\345\242\250\351\230\205\350\257\273\347\225\214\351\235\242\350\256\276\350\256\241\350\247\204\350\214\203_v1.0.md`
+- `M` `docs/design/ui-prototype-paper-ink-integrated-v1.html`
+- `M` `docs/plan/XY-PLAN-015_\346\216\222\347\211\210\345\206\205\347\275\256\344\274\230\345\205\210\344\270\216\345\215\225\344\270\200\347\234\237\346\272\220\346\224\271\351\200\240\345\256\236\346\226\275\346\226\271\346\241\210_v1.0.md`
+- `??` `apps/reader-slice/src/bindings/fonts.rs`
+- `??` `apps/reader-slice/src/composition/font_picker.rs`
+- `??` `crates/xy-reader-app/examples/script_bench.rs`
+- `??` `crates/xy-render/examples/scroll_bench.rs`
+- `??` `crates/xy-render/src/stream.rs`
+- `??` `crates/xy-text/examples/typography_bench.rs`
+- `??` `crates/xy-text/src/parley_continuous.rs`
+- `??` `crates/xy-text/tests/parley_phase7_continuous.rs`
+- `??` `docs/engineering/XY-IMPL-053_\346\216\222\347\211\210Phase7\346\273\232\345\212\250\346\250\241\345\274\217\345\256\236\347\216\260\350\256\260\345\275\225_v1.0.md`
+- `??` `docs/test/evidence/typography-plan015/p015_phase6_android_check_20261226.txt`
+- `??` `docs/test/evidence/typography-plan015/p015_phase6_checks_20261226.txt`
+- `??` `docs/test/evidence/typography-plan015/p015_phase6_diff_report_20261226.md`
+- `??` `docs/test/evidence/typography-plan015/p015_phase6_font_live_20261226.txt`
+- `??` `docs/test/evidence/typography-plan015/p015_phase6_perf_20261226.txt`
+- `??` `docs/test/evidence/typography-plan015/p015_phase7_checks_20261227.txt`
+- `??` `docs/test/evidence/typography-plan015/p015_phase7_perf_20261227.txt`

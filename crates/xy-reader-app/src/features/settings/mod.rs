@@ -2,9 +2,9 @@ mod appearance;
 mod maintenance;
 use crate::{
     LoadReaderSettings, PageTurnMode, ReaderSettings, ReadingError, ReadingTheme,
-    SaveReaderSettings, ScriptMode, FONT_FAMILY_DEFAULT, FONT_FAMILY_SERIF,
-    MAX_FIRST_LINE_INDENT_EM, MAX_FONT_SIZE_PX, MAX_LETTER_SPACING_EM, MAX_PARAGRAPH_SPACING_EM,
-    MIN_FIRST_LINE_INDENT_EM, MIN_FONT_SIZE_PX, MIN_LETTER_SPACING_EM, MIN_PARAGRAPH_SPACING_EM,
+    SaveReaderSettings, ScriptMode, FONT_FAMILY_DEFAULT, FONT_FAMILY_SERIF, MAX_FONT_SIZE_PX,
+    MAX_LETTER_SPACING_EM, MAX_PARAGRAPH_SPACING_EM, MIN_FIRST_LINE_INDENT_EM, MIN_FONT_SIZE_PX,
+    MIN_LETTER_SPACING_EM, MIN_PARAGRAPH_SPACING_EM,
 };
 pub use appearance::{AppearanceFeature, AppearanceState, AppearanceStatus};
 pub use maintenance::{CacheStatus, MaintenanceEntry, MaintenanceFeature, MaintenanceState};
@@ -199,11 +199,14 @@ impl ReaderSettingsFeature {
         self.set_paragraph_spacing_em(next)
     }
 
+    /// 首行缩进三档循环：不缩进 → 1 字 → 2 字 → 不缩进（整合原型口径）。
     pub fn toggle_first_line_indent(&mut self) -> Result<ReaderSettings, ReadingError> {
-        let next = if self.current.first_line_indent_em > 0.5 {
-            MIN_FIRST_LINE_INDENT_EM
+        let next = if self.current.first_line_indent_em < 0.5 {
+            1.0
+        } else if self.current.first_line_indent_em < 1.5 {
+            2.0
         } else {
-            MAX_FIRST_LINE_INDENT_EM
+            MIN_FIRST_LINE_INDENT_EM
         };
         self.set_first_line_indent_em(next)
     }

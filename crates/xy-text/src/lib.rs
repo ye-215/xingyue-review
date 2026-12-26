@@ -17,6 +17,7 @@ use thiserror::Error;
 
 mod fonts;
 mod layout_cache;
+mod parley_continuous;
 mod parley_contract;
 mod parley_layout;
 mod parley_line;
@@ -30,6 +31,7 @@ pub use fonts::{
     BUILTIN_SOURCE_HAN_SERIF_CN, PRIMARY_FAMILY_ALIAS, SYSTEM_DEFAULT_FONT_ID,
 };
 pub use layout_cache::{layout_cache_key, layout_cache_key_sha256, LayoutCacheKey};
+pub use parley_continuous::{ContinuousLayout, ContinuousLineRef};
 pub use parley_contract::{layout_chapter_parley, ScriptIdentity, PARLEY_PIPELINE_VERSION};
 pub use parley_layout::ParleyLayoutEngine;
 

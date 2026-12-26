@@ -371,11 +371,9 @@ pub(crate) fn open_explore_book(
         borrowed.search_detail = false;
         if is_wide_layout(borrowed.layout_class.code()) {
             // Expanded+：详情从 Discover 右栏书单进入，返回时回到原右栏书单与选中分类。
-            borrowed.routes.replace_all(vec![
-                Route::Shelf,
-                Route::Discover,
-                Route::BookDetail,
-            ]);
+            borrowed
+                .routes
+                .replace_all(vec![Route::Shelf, Route::Discover, Route::BookDetail]);
         } else if borrowed.routes.current() == Route::ExploreBooks {
             borrowed.routes.push(Route::BookDetail);
         } else {

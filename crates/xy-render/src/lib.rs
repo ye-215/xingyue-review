@@ -20,7 +20,11 @@ use thiserror::Error;
 use vello_cpu::kurbo::{Affine, Rect as VelloRect};
 use vello_cpu::peniko::{Blob, Color as VelloColor, FontData};
 use vello_cpu::{Glyph as VelloGlyph, Pixmap as VelloPixmap, RenderContext, Resources};
-use xy_domain::{PageFrame, ReaderSurface};
+use xy_domain::ReaderSurface;
+
+mod stream;
+pub use stream::{stream_cache_key, StreamCache, StreamCacheKey, DEFAULT_STREAM_CACHE_BYTES};
+pub use xy_domain::PageFrame;
 pub use xy_text::{PageItem, PageScene, PositionedGlyph, TextLine};
 
 /// 默认页缓存容量：40 MiB（约可容纳 4 张 1080×2400 RGBA 页图）。
