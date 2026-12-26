@@ -1,0 +1,15 @@
+# XY-PLAN-015 Phase 8 文档收口检查（2026-12-27）
+
+- 状态：文档与证据收口完成；旧兼容排版回退路径清理、人工 UI 验收与计划关闭待用户确认
+- 新增/升版：
+  - XY-ADR-0016（排版内置优先/薄自研/单一真源与多来源字体，补充修订 ADR-0005 决策 1）
+  - XY-ADR-0000 v1.6（登记 ADR-0016）
+  - XY-SPEC-002 v0.3（新增 §11 新基线口径）
+  - XY-SPEC-003 v1.5（补充滚动模式平台投影契约）
+  - XY-IMPL-054（Phase 8 文档收口与验收记录）
+  - p015_phase8_fonts_manifest_20261227.md（三款字体清单/OFL/SHA-256）
+  - XY-PLAN-015 补充 11、00-项目文档总索引 v4.76、README 同步
+- 门禁：ui_gate app.slint=741 errors=0 warnings=0；engine_gate members=22 errors=0 warnings=0
+- 引用校验：现行文档旧文件名引用 0 处（XY-SPEC-002 v0.2 / XY-ADR-0000 v1.5）
+- 沿用 Phase 7 验证：根 workspace 106 目标 484 passed；slice 24 passed/2 ignored；xy-local 通过；Android 核心 crate check rc=0；39 个 Rust 文件 rustfmt 通过
+- 未执行：旧兼容排版回退路径删除（bootstrap.rs XY_LEGACY_LAYOUT=1/系统字体缺失回退与 xy-reader-store/src/compat 旧引擎布局桥）；无显示环境人工 UI 视觉/手感与 Android 真机帧率验收
