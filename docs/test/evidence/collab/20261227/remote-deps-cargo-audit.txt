@@ -1,0 +1,116 @@
+# cargo audit 证据（基线 a1c8a89）
+复现命令：cargo audit --no-fetch ; cargo audit --json
+工具版本：cargo-audit 0.23.0；advisory-db 1691 条（2026-12-24），lockfile 410 crate 依赖
+
+      Loaded 1691 security advisories (from /root/.cargo/advisory-db)
+warning: directory /root/.cargo/advisory-db is locked, waiting for up to 300 seconds for it to become available
+    Scanning Cargo.lock for vulnerabilities (410 crate dependencies)
+Crate:     libsqlite3-sys
+Version:   0.30.1
+Title:     `libsqlite3-sys` via C SQLite CVE-2026-119375
+Date:      2026-10-30
+ID:        RUSTSEC-2026-0459
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0459
+Severity:  6.8 (medium)
+Solution:  Upgrade to >=0.39.0 (patched)
+
+Crate:     rquickjs-sys
+Version:   0.13.0
+Title:     `rquickjs-sys` before 0.15.0 vendors a quickjs-ng snapshot with known use-after-free bugs
+Date:      2026-12-21
+ID:        RUSTSEC-2026-0709
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0709
+Solution:  Upgrade to >=0.15.0 (patched)
+
+Crate:     sevenz-rust
+Version:   0.6.1
+Title:     Relative/Absolute Path Traversal (CWE-23/CWE-36) in `decompress_impl` that enables an arbitrary file write.
+Date:      2026-08-06
+ID:        RUSTSEC-2026-0245
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0245
+Severity:  8.3 (high)
+Solution:  No fixed upgrade is available!
+
+Crate:     zip
+Version:   2.6.1
+Title:     ZipStreamReader::extract() and ZipArchive::extract() apply Unix permissions through symlinks without confining the target
+Date:      2026-10-10
+ID:        RUSTSEC-2026-0369
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0369
+Severity:  9.1 (critical)
+Solution:  Upgrade to >=9.0.0 (patched)
+
+Crate:     zip
+Version:   2.6.1
+Title:     AES entries returned without checking their authentication code when the data ends early or is empty
+Date:      2026-10-22
+ID:        RUSTSEC-2026-0545
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0545
+Severity:  6.5 (medium)
+Solution:  Upgrade to >=9.0.0 (patched)
+
+Crate:     zip
+Version:   2.6.1
+Title:     `ZipStreamReader` extracts entries under local-header names that can differ from the central directory
+Date:      2026-10-17
+ID:        RUSTSEC-2026-0548
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0548
+Solution:  Upgrade to >=9.0.5 (patched)
+
+Crate:     zip
+Version:   2.6.1
+Title:     zip: `ZipArchive::extract` aborts the process on a symlink entry with a large declared size
+Date:      2026-10-22
+ID:        RUSTSEC-2026-0429
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0429
+Severity:  7.5 (high)
+Solution:  Upgrade to >=9.0.0 (patched)
+
+Crate:     zip
+Version:   2.6.1
+Title:     zip: `ZipArchive::extract` creates symbolic links whose attacker-controlled targets are outside the destination directory
+Date:      2026-10-09
+ID:        RUSTSEC-2026-0368
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0368
+Solution:  Upgrade to >=9.0.0 (patched)
+
+Crate:     zip
+Version:   2.6.1
+Title:      Insecure Preservation of SUID/SGID Bits during ZIP Extraction Leading to Potential Privilege Escalation
+Date:      2026-10-09
+ID:        RUSTSEC-2026-0367
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0367
+Severity:  7.3 (high)
+Solution:  Upgrade to >=9.0.0 (patched)
+
+Crate:     chrono
+Version:   0.4.46
+Warning:   unmaintained
+Title:     chrono is unmaintained
+Date:      2026-09-14
+ID:        RUSTSEC-2026-0543
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0543
+Solution:  No fixed upgrade is available!
+
+Crate:     fxhash
+Version:   0.2.1
+Warning:   unmaintained
+Title:     fxhash - no longer maintained
+Date:      2025-09-05
+ID:        RUSTSEC-2025-0057
+URL:       https://rustsec.org/advisories/RUSTSEC-2025-0057
+Solution:  No fixed upgrade is available!
+
+Crate:     sevenz-rust
+Version:   0.6.1
+Warning:   unmaintained
+Title:     `sevenz-rust` is unmaintained
+Date:      2026-08-06
+ID:        RUSTSEC-2026-0246
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0246
+Solution:  No fixed upgrade is available!
+
+error: 9 vulnerabilities found!
+warning: 3 allowed warnings found
+
+补充说明：首次 cargo audit --json 未带 --no-fetch 时，因代理超时在 yanked 检查阶段报错（registry: request could not be completed in the allotted timeframe），但 vulnerabilities/warnings 已完整输出；改用 --no-fetch 后文本输出退出码 1（9 vulnerabilities found），属预期。

@@ -1,0 +1,94 @@
+# cargo deny 证据（基线 a1c8a89）
+工具版本：cargo-deny 0.22.3
+
+## A. 仓库现状（无 deny.toml，回退默认配置）
+复现命令：cargo deny check
+结果：advisories FAILED, bans ok, licenses FAILED, sources ok（默认配置拒绝所有非显式允许许可；同时报出 9 条真实漏洞与 3 条 unmaintained）
+原始完整输出 22605 行（1.1 MB），未全量附入以保持精简；关键错误摘要如下：
+
+    385 error[rejected]: failed to satisfy license requirements
+      1 warning[unlicensed]: a valid license expression could not be retrieved for the crate
+      1 warning[no-license-field]: license expression was not specified in manifest for crate 'xy-reader-source = 0.1.0'
+      1 warning[duplicate]: found 3 duplicate entries for crate 'windows-sys'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'windows-link'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'syn'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'shlex'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'png'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'phf_shared'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'phf_macros'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'phf_generator'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'phf_codegen'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'phf'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'miniz_oxide'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'hashbrown'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'getrandom'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'bit-vec'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'bit-set'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'bitflags'
+      1 warning[duplicate]: found 2 duplicate entries for crate 'base64'
+      1 error[vulnerability]: zip: `ZipArchive::extract` creates symbolic links whose attacker-controlled targets are outside the destination directory
+      1 error[vulnerability]: zip: `ZipArchive::extract` aborts the process on a symlink entry with a large declared size
+      1 error[vulnerability]: `ZipStreamReader` extracts entries under local-header names that can differ from the central directory
+      1 error[vulnerability]: ZipStreamReader::extract() and ZipArchive::extract() apply Unix permissions through symlinks without confining the target
+      1 error[vulnerability]: `rquickjs-sys` before 0.15.0 vendors a quickjs-ng snapshot with known use-after-free bugs
+      1 error[vulnerability]: Relative/Absolute Path Traversal (CWE-23/CWE-36) in `decompress_impl` that enables an arbitrary file write.
+      1 error[vulnerability]: `libsqlite3-sys` via C SQLite CVE-2026-119375
+      1 error[vulnerability]:  Insecure Preservation of SUID/SGID Bits during ZIP Extraction Leading to Potential Privilege Escalation
+      1 error[vulnerability]: AES entries returned without checking their authentication code when the data ends early or is empty
+      1 error[unmaintained]: `sevenz-rust` is unmaintained
+      1 error[unmaintained]: chrono is unmaintained
+      1 error[unlicensed]: xy-reader-source = 0.1.0 is unlicensed
+      1 advisories FAILED, bans ok, licenses FAILED, sources ok
+
+## B. 候选 deny.toml（不忽略真实安全公告）
+复现命令：
+  cargo deny --config <候选 deny.toml> check licenses bans sources
+  cargo deny --config <候选 deny.toml> check advisories
+  cargo deny --config <候选 deny.toml> check
+
+结果：bans ok, licenses FAILED, sources ok, advisories FAILED
+- licenses FAILED 仅 1 项：crates/xy-reader-source/Cargo.toml 缺少 license 字段（error[unlicensed]）
+- advisories FAILED：9 条真实漏洞 + 3 条 unmaintained（未对任何真实漏洞做 ignore）
+
+候选配置全文（建议版，仅作评估，未提交仓库）：
+
+# 候选 cargo-deny 配置（仅用于验证，未提交仓库）
+# 目标：不通过 blanket ignore 掩盖真实安全公告
+
+[licenses]
+version = 2
+allow = [
+    "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause",
+    "ISC", "Zlib", "Unicode-3.0", "Unicode-DFS-2016",
+    "MPL-2.0", "0BSD", "Unlicense", "BSL-1.0",
+    "CDLA-Permissive-2.0", "Apache-2.0 WITH LLVM-exception",
+    "LGPL-2.1-or-later", "GPL-3.0-or-later",
+]
+confidence-threshold = 0.8
+exceptions = []
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"  # workspace path 依赖无 version 字段，需允许
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+
+[advisories]
+version = 2
+# 不 ignore 任何真实安全公告；unmaintained/unsound 告警按默认策略处理
+
+advisories 失败明细（9 条漏洞 + 3 条 unmaintained 的 ID）：
+RUSTSEC-2026-0245
+RUSTSEC-2026-0246
+RUSTSEC-2026-0367
+RUSTSEC-2026-0368
+RUSTSEC-2026-0369
+RUSTSEC-2026-0429
+RUSTSEC-2026-0459
+RUSTSEC-2026-0543
+RUSTSEC-2026-0545
+RUSTSEC-2026-0548
+RUSTSEC-2026-0709
