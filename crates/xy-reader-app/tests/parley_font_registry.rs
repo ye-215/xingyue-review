@@ -133,3 +133,51 @@ impl xy_reader_app::ChapterContentPort for NoContent {
         ))
     }
 }
+
+#[test]
+fn script_switch_and_font_change_keep_progress_on_original_offsets() {
+    let (_temp, manager, _font_id) = setup();
+    let layout = parley_layout(&manager);
+    let loader = LoadChapter::new(Arc::new(NoContent), layout);
+    let chapter = Chapter::new("book-1", 0, "/ch/0", "第一章 风起");
+    let source = "漢字測試天地玄黃，宇宙洪荒。\n夜雨初歇，山道清冷，少年提燈而上。\n".repeat(12);
+    let content = ChapterContent {
+        chapter_id: chapter.id.clone(),
+        title: chapter.title.clone(),
+        text: source.clone(),
+        cached: false,
+    };
+    let offset = source.chars().count() / 2;
+    let mut spec = LayoutSpec::default();
+    spec.script_mode = ScriptMode::Simplified;
+    spec.script_convert = true;
+    let converted = loader.reflow(&chapter, &content, 0, &spec).unwrap();
+    assert_ne!(converted.display_text, source);
+    let page = converted.layout.page_for_offset(offset as i64);
+    let span = converted.layout.page_span(page).unwrap();
+    assert!(span.start_offset <= offset as i64 && offset as i64 <= span.end_offset);
+
+    // 关闭繁简转换：显示文本回到原文，同一个原文偏移仍定位到包含它的页。
+    let mut off = spec.clone();
+    off.script_convert = false;
+    let plain = loader.reflow(&chapter, &content, 0, &off).unwrap();
+    assert_eq!(plain.display_text, source);
+    let page = plain.layout.page_for_offset(offset as i64);
+    let span = plain.layout.page_span(page).unwrap();
+    assert!(span.start_offset <= offset as i64 && offset as i64 <= span.end_offset);
+
+    // 字号/行距变化后重新分页：内容保留，同一原文偏移仍落在覆盖它的页。
+    let mut big = spec.clone();
+    big.font_size_px = 28.0;
+    big.line_height = 2.0;
+    let resized = loader.reflow(&chapter, &content, 0, &big).unwrap();
+    assert!(resized.layout.page_count() >= converted.layout.page_count());
+    let page = resized.layout.page_for_offset(offset as i64);
+    let span = resized.layout.page_span(page).unwrap();
+    assert!(span.start_offset <= offset as i64 && offset as i64 <= span.end_offset);
+    assert_eq!(resized.layout.pages.first().unwrap().start_offset, 0);
+    assert_eq!(
+        resized.layout.pages.last().unwrap().end_offset,
+        source.chars().count() as i64
+    );
+}

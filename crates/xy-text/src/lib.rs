@@ -20,6 +20,9 @@ mod layout_cache;
 mod parley_contract;
 mod parley_layout;
 mod parley_line;
+mod parley_pages;
+mod parley_scene;
+mod parley_title;
 
 pub use fonts::{
     font_sha256, inspect_font, sha256_hex, FontError, FontFace, FontFingerprint, FontMetadata,
@@ -500,6 +503,9 @@ pub struct TextLine {
     pub text: String,
     pub font_size: f32,
     pub glyphs: Vec<PositionedGlyph>,
+    /// 是否为排版输入合成的章首标题（不占正文字符偏移，不参与选区/复制/查词）。
+    #[serde(default)]
+    pub synthetic: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -682,7 +688,7 @@ impl LayoutResult {
         let mut last = None;
         for item in &scene.items {
             if let PageItem::Line(line) = item {
-                if line.block_idx != block_idx {
+                if line.synthetic || line.block_idx != block_idx {
                     continue;
                 }
                 if let Some(off) = char_offset {
@@ -701,7 +707,7 @@ impl LayoutResult {
         for scene in &self.scenes {
             for item in &scene.items {
                 if let PageItem::Line(line) = item {
-                    if line.block_idx != block_idx {
+                    if line.synthetic || line.block_idx != block_idx {
                         continue;
                     }
                     if let Some(off) = char_offset {
@@ -719,7 +725,7 @@ impl LayoutResult {
     fn last_text_line_on_page(&self, page: usize) -> Option<LineLocation> {
         let scene = self.scenes.iter().find(|s| s.page == page)?;
         scene.items.iter().rev().find_map(|item| match item {
-            PageItem::Line(line) => Some(LineLocation::from_line(page, line)),
+            PageItem::Line(line) if !line.synthetic => Some(LineLocation::from_line(page, line)),
             _ => None,
         })
     }
@@ -730,7 +736,9 @@ impl LayoutResult {
         let mut out = String::new();
         for item in &scene.items {
             if let PageItem::Line(l) = item {
-                out.push_str(&l.text);
+                if !l.synthetic {
+                    out.push_str(&l.text);
+                }
             }
         }
         Some(out)
@@ -1425,6 +1433,7 @@ fn place_paragraph(
             text,
             font_size: shaped.font_size,
             glyphs,
+            synthetic: false,
         }));
         *y += line_h;
         *has_content = true;

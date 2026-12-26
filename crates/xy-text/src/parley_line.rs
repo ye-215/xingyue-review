@@ -1,16 +1,23 @@
-//! Parley 段落排版结果提取（XY-PLAN-015 Phase 3）。
+//! Parley 段落排版结果提取（XY-PLAN-015 Phase 3/4）。
 //!
-//! 每个正文段/标题块独立构建一个 `parley::Layout`：传入完整样式、首行缩进、
-//! `LineBreak::Strict` 与 `OverflowWrap::BreakWord`，调用 `break_all_lines(Some(width))`
-//! 后把行盒、字符区间、绝对坐标字形与逐 run 实际字体提取为自有数据。
+//! 每个正文段/标题块独立构建一个 `parley::Layout`：整形、断行、首行缩进与对齐交给
+//! Parley；中文薄规则只使用其公开能力补齐 Parley 未覆盖部分：
+//! - `kinsoku=true`：`LineBreak::Strict` + 断点回调抑制 `——` / `……` 成对内部断行；
+//! - `punctuation_compression=true`：按规格对停顿/闭合标点组合的后一个标点施加
+//!   `-0.5em` 的 `LetterSpacing`（等价于其 advance 减 `0.5 × font_size`，不小于 0），
+//!   由 Parley 在测宽与断行前计入，不恢复自研整行断行；
+//! - 两端对齐按规格在 Parley 行结果上按簇分配剩余宽度（Parley `Justify` 仅统计空白词分隔，
+//!   纯中文行没有可用机会）；末行/显式换行行不拉伸，行宽修正到内容右缘；
+//! - 章首标题先按 `Start` 断行，单行再居中，多行保持整块左对齐；正文内标题始终左对齐。
 
 use std::borrow::Cow;
 
 use parley::fontique::{FontStyle as FiqueStyle, FontWeight as FiqueWeight};
 use parley::style::{FontFamily, FontFamilyName, FontWeight, LineHeight};
 use parley::{
-    Alignment, AlignmentOptions, FontContext, IndentOptions, LayoutContext, LineBreak,
-    OverflowWrap, PositionedLayoutItem, StyleProperty,
+    Alignment, AlignmentOptions, BreakReason, FontContext, IndentOptions, Layout, LayoutContext,
+    LineBreak, LineBreakContext, LineBreakOverrideFn, OverflowWrap, PositionedLayoutItem,
+    StyleProperty,
 };
 
 use crate::fonts::{sha256_hex, FontFingerprint, FontStack};
@@ -35,14 +42,39 @@ pub(crate) struct ShapedLine {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ShapedParagraph {
     pub lines: Vec<ShapedLine>,
-    pub height: f32,
     /// 本章实际解析到的字体（族/face/SHA/字重样式），用于缓存键与诊断。
     pub resolved_fonts: Vec<FontFingerprint>,
     pub missing_glyphs: usize,
 }
 
+/// 段落角色：正文 / 正文内标题 / 章首标题（决定缩进与对齐）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LineRole {
+    Body,
+    Heading,
+    ChapterTitle,
+}
+
+/// 抑制 `——` / `……` 成对内部断点及破折号/省略号前断点（对应 NO_LINE_START）。
+fn suppress_punctuation_break(cx: LineBreakContext) -> Option<bool> {
+    if matches!(cx.after, '—' | '…') {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+static PAIR_BREAK_OVERRIDE: &LineBreakOverrideFn =
+    &(suppress_punctuation_break as fn(LineBreakContext) -> Option<bool>);
+
+/// 标点挤压：仅规格表列出的停顿/闭合标点组合对后一个标点生效。
+fn compresses_punctuation(prev: char, cur: char) -> bool {
+    let stop = |c: char| crate::STOP_PUNCT.contains(c);
+    let close = |c: char| crate::CLOSE_PUNCT.contains(c);
+    (stop(prev) && (stop(cur) || close(cur))) || (close(prev) && stop(cur))
+}
+
 /// 按 `LayoutOptions` 构建并断行一个段落/标题；返回行数据与实际字体列表。
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn shape_paragraph(
     font_cx: &mut FontContext,
     layout_cx: &mut LayoutContext<[u8; 4]>,
@@ -51,13 +83,64 @@ pub(crate) fn shape_paragraph(
     text: &str,
     font_size: f32,
     weight: f32,
-    heading: bool,
+    role: LineRole,
     opts: &LayoutOptions,
     available_width: f32,
 ) -> Result<ShapedParagraph, LayoutError> {
     if text.is_empty() {
         return Ok(ShapedParagraph::default());
     }
+    // 正文（含两端对齐，薄规则在提取行结果后按簇分配）与标题均先按 Start 断行。
+    let justify = role == LineRole::Body && opts.alignment == TextAlign::Justify;
+    let shaped = shape_once(
+        font_cx,
+        layout_cx,
+        stack,
+        families,
+        text,
+        font_size,
+        weight,
+        role,
+        opts,
+        available_width,
+        Alignment::Start,
+        justify,
+    )?;
+    // 章首标题：先按 Start 断行；只有单行才改为居中，多行保持整块左对齐。
+    if role == LineRole::ChapterTitle && shaped.lines.len() == 1 {
+        return shape_once(
+            font_cx,
+            layout_cx,
+            stack,
+            families,
+            text,
+            font_size,
+            weight,
+            role,
+            opts,
+            available_width,
+            Alignment::Center,
+            false,
+        );
+    }
+    Ok(shaped)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn shape_once(
+    font_cx: &mut FontContext,
+    layout_cx: &mut LayoutContext<[u8; 4]>,
+    stack: &FontStack,
+    families: &[String],
+    text: &str,
+    font_size: f32,
+    weight: f32,
+    role: LineRole,
+    opts: &LayoutOptions,
+    available_width: f32,
+    alignment: Alignment,
+    justify: bool,
+) -> Result<ShapedParagraph, LayoutError> {
     let family_names: Vec<FontFamilyName<'_>> = families
         .iter()
         .map(|name| FontFamilyName::Named(Cow::Borrowed(name.as_str())))
@@ -71,15 +154,36 @@ pub(crate) fn shape_paragraph(
         opts.line_height,
     )));
     builder.push_default(StyleProperty::FontWeight(FontWeight::new(weight)));
-    builder.push_default(StyleProperty::LineBreak(LineBreak::Strict));
+    builder.push_default(StyleProperty::LineBreak(if opts.kinsoku {
+        LineBreak::Strict
+    } else {
+        LineBreak::Normal
+    }));
     builder.push_default(StyleProperty::OverflowWrap(OverflowWrap::BreakWord));
+    if opts.kinsoku {
+        builder.set_line_break_override(Some(PAIR_BREAK_OVERRIDE));
+    }
     if opts.letter_spacing_em != 0.0 {
         builder.push_default(StyleProperty::LetterSpacing(
             opts.letter_spacing_em * font_size,
         ));
     }
+    // 成对标点挤压：只对后一个标点所在字符范围施加 -0.5em 调整（在字距基础上叠加）。
+    if opts.punctuation_compression {
+        let mut prev = None;
+        for (byte_idx, ch) in text.char_indices() {
+            if prev.is_some_and(|p| compresses_punctuation(p, ch)) {
+                let range = byte_idx..byte_idx + ch.len_utf8();
+                builder.push(
+                    StyleProperty::LetterSpacing((opts.letter_spacing_em - 0.5) * font_size),
+                    range,
+                );
+            }
+            prev = Some(ch);
+        }
+    }
     let mut layout = builder.build(text);
-    if !heading && opts.first_line_indent_em > 0.0 {
+    if role == LineRole::Body && opts.first_line_indent_em > 0.0 {
         layout.set_text_indent(
             opts.first_line_indent_em * font_size,
             IndentOptions {
@@ -88,10 +192,6 @@ pub(crate) fn shape_paragraph(
             },
         );
     }
-    let alignment = match opts.alignment {
-        TextAlign::Left => Alignment::Start,
-        TextAlign::Justify => Alignment::Justify,
-    };
     layout.set_alignment(
         alignment,
         AlignmentOptions {
@@ -100,7 +200,22 @@ pub(crate) fn shape_paragraph(
         },
     );
     layout.break_all_lines(Some(available_width.max(1.0)));
+    Ok(extract_layout(
+        layout,
+        text,
+        stack,
+        justify,
+        available_width,
+    ))
+}
 
+fn extract_layout(
+    layout: Layout<[u8; 4]>,
+    text: &str,
+    stack: &FontStack,
+    justify: bool,
+    available_width: f32,
+) -> ShapedParagraph {
     let mut lines = Vec::new();
     let mut resolved: Vec<FontFingerprint> = Vec::new();
     let mut missing_glyphs = 0usize;
@@ -109,8 +224,6 @@ pub(crate) fn shape_paragraph(
         .next()
         .map(|line| line.metrics().block_min_coord)
         .unwrap_or(0.0);
-    let mut block_bottom = layout_top;
-
     for line in layout.lines() {
         let m = line.metrics();
         let byte_range = line.text_range();
@@ -124,39 +237,83 @@ pub(crate) fn shape_paragraph(
             .map(|s| s.chars().count())
             .unwrap_or(start_char);
         let mut glyphs = Vec::new();
-        let mut line_x_min = m.offset;
-        let mut line_x_max = m.offset;
-        let mut saw_glyph = false;
+        let mut clusters: Vec<(usize, usize)> = Vec::new();
         for item in line.items() {
             if let PositionedLayoutItem::GlyphRun(run) = item {
                 identify_run_font(run.run().font(), stack, &mut resolved);
-                for g in run.positioned_glyphs() {
+                let mut positioned = run.positioned_glyphs().peekable();
+                for cluster in run.run().visual_clusters() {
+                    let want = cluster.glyphs().count();
+                    let start = glyphs.len();
+                    for _ in 0..want {
+                        if let Some(g) = positioned.next() {
+                            if g.id == 0 {
+                                missing_glyphs += 1;
+                            }
+                            glyphs.push(PositionedGlyph {
+                                glyph_id: g.id,
+                                x: g.x,
+                                y: g.y,
+                                advance: g.advance,
+                            });
+                        }
+                    }
+                    if glyphs.len() > start {
+                        clusters.push((start, glyphs.len()));
+                    }
+                }
+                for g in positioned {
                     if g.id == 0 {
                         missing_glyphs += 1;
                     }
-                    line_x_min = line_x_min.min(g.x);
-                    line_x_max = line_x_max.max(g.x + g.advance);
-                    saw_glyph = true;
+                    let start = glyphs.len();
                     glyphs.push(PositionedGlyph {
                         glyph_id: g.id,
                         x: g.x,
                         y: g.y,
                         advance: g.advance,
                     });
+                    clusters.push((start, glyphs.len()));
                 }
             }
+        }
+        let can_justify = justify
+            && matches!(
+                line.break_reason(),
+                BreakReason::Regular | BreakReason::Emergency
+            );
+        if can_justify && clusters.len() >= 2 {
+            let natural = (m.advance - m.hanging_advance).max(0.0);
+            let free = available_width - m.offset - natural;
+            if free > 0.01 {
+                let extra = free / (clusters.len() - 1) as f32;
+                for (ci, (start, end)) in clusters.iter().enumerate() {
+                    let shift = extra * ci as f32;
+                    for glyph in &mut glyphs[*start..*end] {
+                        glyph.x += shift;
+                    }
+                    if ci + 1 < clusters.len() {
+                        glyphs[end - 1].advance += extra;
+                    }
+                }
+            }
+        }
+        let mut line_x_min = m.offset;
+        let mut line_x_max = m.offset;
+        for g in &glyphs {
+            line_x_min = line_x_min.min(g.x);
+            line_x_max = line_x_max.max(g.x + g.advance);
         }
         let height = if m.block_max_coord > m.block_min_coord {
             m.block_max_coord - m.block_min_coord
         } else {
             m.line_height
         };
-        let width = if saw_glyph {
-            (line_x_max - line_x_min).max(0.0)
-        } else {
+        let width = if glyphs.is_empty() {
             m.advance.max(0.0)
+        } else {
+            (line_x_max - line_x_min).max(0.0)
         };
-        block_bottom = block_bottom.max(m.block_max_coord);
         lines.push(ShapedLine {
             x_offset: m.offset,
             y_top: m.block_min_coord - layout_top,
@@ -170,12 +327,11 @@ pub(crate) fn shape_paragraph(
         });
     }
 
-    Ok(ShapedParagraph {
+    ShapedParagraph {
         lines,
-        height: (block_bottom - layout_top).max(0.0),
         resolved_fonts: resolved,
         missing_glyphs,
-    })
+    }
 }
 
 fn identify_run_font(

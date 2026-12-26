@@ -232,3 +232,43 @@ fn parley_mode_rejects_unknown_or_mismatched_font_ids() {
     let err = layout.layout_chapter("标题", "测试", 0, &spec).unwrap_err();
     assert!(matches!(err, ReadingError::LayoutFailed(_)));
 }
+
+#[test]
+fn parley_mode_uses_directory_title_and_dedups_first_body_line() {
+    use xy_text::{FontFace, FontSource, SYSTEM_DEFAULT_FONT_ID};
+
+    let face = FontFace::new(
+        SYSTEM_DEFAULT_FONT_ID,
+        "",
+        FontSource::System,
+        DEFAULT_FONT_DATA.to_vec(),
+        0,
+    )
+    .unwrap();
+    let stack = FontStack::new(face.clone(), Some(face));
+    let options = LayoutOptions {
+        viewport: (200.0, 120.0),
+        margins: EdgeInsets::all(20.0),
+        font_size_px: 20.0,
+        line_height: 1.5,
+        ..LayoutOptions::default()
+    };
+    let layout = TextChapterLayout::with_font_stack(options, stack, "test-opencc").unwrap();
+    let title = "很长很长的章节标题用于验证章首标题去重与独立分页";
+    let spec = default_spec();
+    // 正文首行与目录标题规范化后相同：视为标题块，不再合成第二份。
+    let dedup = layout.layout_chapter(title, title, 0, &spec).unwrap();
+    assert_eq!(dedup.char_count, title.chars().count());
+    assert_eq!(dedup.page_count(), 1);
+    assert_eq!(dedup.pages[0].start_offset, 0);
+    assert_eq!(dedup.pages[0].end_offset, title.chars().count() as i64);
+    // 否则由排版输入提供非锚点合成标题：标题过高独占一页，正文从下一页开始且偏移覆盖正文。
+    let with_body = layout.layout_chapter(title, "正文", 0, &spec).unwrap();
+    assert!(with_body.page_count() >= 2);
+    assert_eq!(with_body.char_count, 2);
+    assert_eq!(with_body.pages.first().unwrap().start_offset, 0);
+    assert_eq!(with_body.pages.last().unwrap().end_offset, 2);
+    for pair in with_body.pages.windows(2) {
+        assert_eq!(pair[0].end_offset, pair[1].start_offset);
+    }
+}

@@ -123,7 +123,7 @@ impl ParleyChapterAdapter {
 
     pub fn layout_chapter(
         &self,
-        _chapter_title: &str,
+        chapter_title: &str,
         text: &str,
         _requested_offset: i64,
         spec: &LayoutSpec,
@@ -135,7 +135,8 @@ impl ParleyChapterAdapter {
             .map_err(ReadingError::LayoutFailed)?;
         let fingerprint = stack.fingerprint_sha256();
         let (doc, line_starts) = build_doc(text);
-        let result = self.layout_with_stack(stack, fingerprint, &doc, &options, spec)?;
+        let result =
+            self.layout_with_stack(stack, fingerprint, &doc, &options, spec, chapter_title)?;
         Ok(map_result_to_chapter(result, text, &line_starts))
     }
 
@@ -146,6 +147,7 @@ impl ParleyChapterAdapter {
         doc: &ChapterDoc,
         options: &LayoutOptions,
         spec: &LayoutSpec,
+        chapter_title: &str,
     ) -> Result<LayoutResult, ReadingError> {
         let mut guard = self
             .engine
@@ -157,9 +159,10 @@ impl ParleyChapterAdapter {
         if needs_new {
             let engine = ParleyLayoutEngine::new(stack)
                 .map_err(|error| ReadingError::LayoutFailed(error.to_string()))?;
-            // 缓存键覆盖文本、全部排版参数、实际字体/回退链指纹与繁简/OpenCC 版本。
+            // 缓存键覆盖目录标题、正文、全部排版参数、实际字体/回退链指纹与繁简/OpenCC 版本。
+            let cache_text = format!("{chapter_title}\0{}", doc_plain_text(doc));
             let _cache_key = engine
-                .cache_key_sha256(&doc_plain_text(doc), options, &self.script_identity(spec))
+                .cache_key_sha256(&cache_text, options, &self.script_identity(spec))
                 .map_err(|error| ReadingError::LayoutFailed(error.to_string()))?;
             *guard = Some(CachedEngine {
                 fingerprint,
@@ -170,7 +173,7 @@ impl ParleyChapterAdapter {
             .as_mut()
             .expect("cached engine inserted")
             .engine
-            .try_layout(doc, options)
+            .try_layout_with_title(doc, options, chapter_title)
             .map_err(|error| ReadingError::LayoutFailed(error.to_string()))
     }
 }

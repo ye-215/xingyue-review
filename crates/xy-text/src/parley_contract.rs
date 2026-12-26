@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::{ChapterDoc, FontStack, LayoutError, LayoutOptions, LayoutResult, ParleyLayoutEngine};
 
 /// 新 Parley 主链路实现版本（参与布局缓存键）。
-pub const PARLEY_PIPELINE_VERSION: &str = "parley-0.14/strict/breakword/phase3-v1";
+pub const PARLEY_PIPELINE_VERSION: &str = "parley-0.14/strict/breakword/phase4-v1";
 
 /// 繁简转换缓存身份（由共享文本/Feature 层提供；xy-text 不依赖 OpenCC）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

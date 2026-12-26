@@ -248,6 +248,14 @@ fn identity_result(text: &str, conversion: ScriptConversion, fallback: bool) -> 
 /// 按设置转换文本（无缓存）；逐行转换并保留原始换行符，生成行级偏移映射。
 pub fn convert_text(text: &str, mode: ScriptMode, enabled: bool) -> ConvertedText {
     let conversion = ScriptConversion::from_settings(mode, enabled);
+    convert_text_with(text, conversion, convert_body)
+}
+
+fn convert_text_with(
+    text: &str,
+    conversion: ScriptConversion,
+    convert: impl Fn(ScriptConversion, &str) -> Result<String, ()>,
+) -> ConvertedText {
     if conversion == ScriptConversion::None {
         return identity_result(text, conversion, false);
     }
@@ -263,7 +271,7 @@ pub fn convert_text(text: &str, mode: ScriptMode, enabled: bool) -> ConvertedTex
         } else {
             (piece, "")
         };
-        let converted = match convert_body(conversion, body) {
+        let converted = match convert(conversion, body) {
             Ok(converted) => converted,
             Err(()) => return identity_result(text, conversion, true),
         };
@@ -350,5 +358,30 @@ impl ScriptConversionCache {
                 .saturating_sub(evicted.display_text.chars().count());
         }
         converted
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn conversion_failure_falls_back_to_source_with_identity_map() {
+        let out = convert_text_with(
+            "漢字\n測試",
+            ScriptConversion::SimplifiedT2s,
+            |_, body| {
+                if body.contains('測') {
+                    Err(())
+                } else {
+                    Ok(body.replace('漢', "汉"))
+                }
+            },
+        );
+        assert_eq!(out.display_text, "漢字\n測試");
+        assert!(out.fallback_to_source);
+        assert!(out.map.is_identity());
+        assert_eq!(out.conversion, ScriptConversion::SimplifiedT2s);
+        assert_eq!(out.map_display_to_source(3), 3);
     }
 }

@@ -102,11 +102,9 @@ fn parley_pipeline_keeps_latin_words_and_kinsoku() {
             );
         }
         let first = t.chars().next().unwrap();
-        // Phase 3 预期与 Phase 2 一致：Parley Strict 对 `——` 可能把后一 `—` 放行首，Phase 4 薄规则修复；
-        // 其它闭标点/停顿标点不得出现在行首。
-        let allowed_dash = first == '—';
+        // Phase 4 薄规则已修复 `——`/`……` 行首与成对拆分：所有禁则标点都不得到行首。
         assert!(
-            allowed_dash || !NO_LINE_START.contains(first),
+            !NO_LINE_START.contains(first),
             "line starts with {first:?}: {t:?}"
         );
         let last = t.chars().last().unwrap();
