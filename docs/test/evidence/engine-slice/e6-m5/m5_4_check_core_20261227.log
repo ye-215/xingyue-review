@@ -1,0 +1,11 @@
+    Checking xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-model)
+   Compiling rkyv v0.8.18
+   Compiling ferrous-opencc-compiler v0.4.0
+   Compiling ferrous-opencc v0.4.0
+    Checking xy-reader-text v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-text)
+    Checking xy-reader-render v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-render)
+    Checking xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-app)
+    Checking xy-reader-local v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-local)
+    Checking xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-store)
+    Checking xy-reader-platform v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-platform)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.63s

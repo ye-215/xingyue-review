@@ -1,14 +1,14 @@
-# XY-ARCH-009：平台能力矩阵与适配边界 v1.1
+# XY-ARCH-009：平台能力矩阵与适配边界 v1.2
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-ARCH-009 |
-| 版本 | v1.1（文件名沿用 v1.0 以保持既有链接稳定） |
-| 日期 | 2026-12-26 |
-| 状态 | 现行；平台能力声明、适配边界与降级依据（M5-3 存储/平台收口后现状） |
+| 版本 | v1.2（文件名沿用 v1.0 以保持既有链接稳定） |
+| 日期 | 2026-12-27 |
+| 状态 | 现行；平台能力声明、适配边界与降级依据（M5-4 文本/本地/渲染迁移后现状） |
 | 适用范围 | 新基线 `crates/xy-reader-*`、`apps/reader-slice` 及后续 `apps/<platform>`；旧 `apps/android`、旧 `xy-*` 仅作迁移来源 |
-| 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-004 v1.0` §10.5、`XY-ARCH-005 v1.2`、`XY-ARCH-007 v1.2`、`XY-ARCH-008 v1.0` |
-| 同步依据 | `XY-DESIGN-005 v1.0`（W1）、`XY-SPEC-003 v1.5`（UI 契约）、`XY-PLAN-006 v1.0`（切片）、`XY-PLAN-014 v1.0（补充 2）` §5 M5-3、`XY-IMPL-039` |
+| 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-004 v1.0` §10.5、`XY-ARCH-005 v1.2`、`XY-ARCH-007 v2.0`、`XY-ARCH-008 v1.0` |
+| 同步依据 | `XY-DESIGN-005 v1.0`（W1）、`XY-SPEC-003 v1.5`（UI 契约）、`XY-PLAN-006 v1.0`（切片）、`XY-PLAN-014 v1.0（补充 2）` §5 M5-4、`XY-IMPL-055` |
 
 ---
 
@@ -43,15 +43,15 @@
 
 ## 1. 当前平台能力矩阵
 
-> 基线快照：2026-12-26（E6-M5-3，`XY-IMPL-039`，代码提交 `618605f`）。原 `xy-reader-data` 与平台 DB/备份/诊断/blob 已合并为 **`xy-reader-store`**（schema v11 不变、无 `0012+`）；`xy-reader-platform` 仅保留系统能力 `clock/local_date/system_theme` 与新增 `lifecycle.rs`、`browser/` 降级占位，删除 `source_bridge/`；`AppScope` 迁入 `xy-reader-model`（`xy-reader-source` 兼容重导出）；真实词典执行器迁入 `xy-reader-rule::RealDictionaryExecutor`，订阅解析/抓取迁入 `xy-reader-net::feed::RealFeedFetch`（`roxmltree`+`chrono`）。生产壳层组合根只装配 Native 新引擎；旧 `LegacySourceDiscovery`/`LegacyChapterSource` 仅保留在 `xy-reader-app/test-support` 的回退对照模块，M5-5 删除。`xy-reader-app` 默认仍只依赖 `xy-reader-model`；根 workspace **436 项**测试通过（102 test-result 目标），切片 **18 项**通过、构建 0 warning；`engine_gate` v1.3（21 members，errors=0/warnings=0）；`tools/ui_gate.py` 与 UI 25 文件哈希保持 686/25/25；fixture 200 源通过；真实外网/自签证书、Windows 实机与 Android 新壳仍未验证；UI 主线程同步调用在线路径的异步化不在 M5-3 范围。
+> 基线快照：2026-12-27（E6-M5-4，`XY-IMPL-055`，代码提交 `b8b163a`）。旧 `xy-text`/`xy-local`/`xy-render` 已迁入 `xy-reader-text`/`xy-reader-local`/`xy-reader-render`（旧目录删除，归档 tag `archive-e6-m5-4-text-local-render`@`4581b51`）；`xy-reader-store` 的 `compat-ports` 与 `src/compat/` 已删除，恢复纯存储定位；`xy-reader-platform` 正常依赖为 `xy-reader-model` + `xy-reader-text`，不再依赖旧 `xy-text`/`xy-local`/`xy-render`；`PageFrame`/`ReaderSurface` 与 `LocalBookStore` trait 已上移 `xy-reader-model`。生产壳层仍 Native-only，Legacy 仅 `xy-reader-app/test-support` 回退对照（M5-5 删除）；`xy-reader-app` 默认仍只依赖 `xy-reader-model`。根 workspace **484 passed**（106 test-result 目标，不含 `xy-reader-local`；`xy-reader-local` 独立 15 passed）；`apps/reader-slice` `cargo check --tests` 通过（当前 4 GiB 主机全量 `cargo test` 代码生成内存不足未重跑，待 8 GiB 主机基于 `b8b163a` 补跑；迁移前 `4581b51` 远端基线为 24 passed / 2 ignored）；`engine_gate` **v1.4**（22 members，9 个引擎 crate：model/text/local/render/rule/js/net/source/store，0/0）；`ui_gate` `app.slint=741` 0/0；Android 11 个核心 crate `aarch64-linux-android` check rc=0；schema 仍 v11、无 `0012+`；旧四件/`source_bridge`/Legacy 待 M5-5 退场。
 
 | 能力域 | Linux 开发主机（`apps/reader-slice`） | Windows 桌面（W1） | Android 新基线壳 | macOS / iOS / Web | 归属层 | 说明与降级 |
 |---|---|---|---|---|---|---|
 | 分层核心与业务用例 | ✅ | ✅（Rust 可移植） | ✅（Rust 可移植） | — | `xy-reader-model` / `xy-reader-app` / `xy-reader-store` | 平台无关；`app` 只依赖 `model`，`store` 默认只依赖 `model`；跨平台行为由测试与契约保证 |
 | SQLite 持久化 | ✅ `rusqlite` bundled（`xy-reader-store::SqliteReaderStore`，M5-3 迁入） | ⬜ 随 W1 验证 | ⬜ 需平台驱动验证 | — | `xy-reader-store` 实现 Data 端口 | 无数据库即不可用；启动返回结构化 `Storage` 错误；迁移序列 `0001`～`0011` 与 schema v11 不变 |
 | 文件内容缓存 | ✅ `xy-reader-store::FileBlobStore`（M5-3 自 platform 迁入） | ⬜ 随 W1 验证 | ⬜ 需应用私有目录/SAF 策略 | — | `xy-reader-store` | 缓存失败不得删除用户数据；降级为仅数据库元数据/空缓存；备份归档与诊断同由 store 承接 |
-| 本地 TXT 读取与分章 | 🟡 过渡：`xy-reader-store::compat::{LocalTxtParser,LocalTxtFileSource}`（`compat-ports` feature 启用，M5-4 迁往 `xy-reader-local` 并删除） | ⬜ | ⬜ | — | `xy-reader-store` 过渡 → M5-4 `xy-reader-local` | 无文件权限或路径不可读时返回明确错误；M5-3 不改本地导入行为 |
-| 正文排版与分页 | 🟡 过渡：`xy-reader-store::compat::{TextChapterLayout,LayoutOptions}`（`compat-ports` feature 启用，底层仍 `xy-text`，M5-4 迁往 `xy-reader-text` 并删除） | 🟡 W1 宽屏/窗口变化需验证 | ⬜ 移动端渲染与输入需另验 | — | `xy-reader-store` 过渡 → M5-4 `xy-reader-text` | 只共享排版模型与窄契约；失败时提供纯文本降级；M5-3 不改 UI 分页/布局实现 |
+| 本地 TXT 读取与分章 | ✅ `xy-reader-local::{LocalTxtParser,LocalTxtFileSource}`（M5-4 自 `xy-reader-store::compat` 迁入；M5-3/4 行为等价） | ⬜ | ⬜ | — | `xy-reader-local`（`xy-reader-model` 端口/模型） | 无文件权限或路径不可读时返回明确错误；M5-4 不改本地导入行为；本地文件选择/SAF 仍待平台后续 |
+| 正文排版与分页 | ✅ `xy-reader-text::{TextChapterLayout,LayoutOptions,ParleyChapterAdapter,PageRenderSnapshot}`（M5-4 自 `xy-reader-store::compat` 迁入；Parley 单一真源；`viewport`/页图缓存经 `xy-reader-render`） | 🟡 W1 宽屏/窗口变化需验证 | ⬜ 移动端渲染与输入需另验 | — | `xy-reader-text` 排版 + `xy-reader-render` 渲染（`xy-reader-model` 端口/类型） | 只共享排版模型与窄契约；系统默认字体缺失返回明确 `LayoutFailed`；M5-4 不改 UI 分页/布局实现 |
 | Slint 桌面窗口 | ✅ 开发壳（固定窗口） | ⬜ W1：自适应/双栏/快捷键 | — | — | App Shell | 不共享页面代码；窗口能力缺失时保持单栏；M5-3 生产壳层通过 `xy-reader-platform::Lifecycle` 生成 `AppScope` 注入 Native 引擎（窗口事件接线随 W1） |
 | 移动触控/软键盘/手势 | — | — | ⬜ | — | 平台 Shell | 桌面不模拟移动手势 |
 | 文件选择/导入导出 | 🟡 本地路径输入与文件导入已有 | ⬜ 系统文件对话框待接 | ⬜ SAF/权限待接 | — | Platform + Host | 无选择器时允许“粘贴 JSON/路径”；不得在 Feature 直接拼路径 |
@@ -85,7 +85,8 @@
 |---|---|---|
 | Model（`xy-reader-model`） | 定义能力语义、端口、关键模型/错误、`AppScope` 根取消作用域 | 平台判断、SDK/FFI/UI/SQL/HTTP 类型 |
 | App（`xy-reader-app`） | 用例/Feature/Host 门面、消费端口、输出业务快照与结构化错误 | 依赖实现 crate；判断平台；直接访问 SQL/网络/JS |
-| Store（`xy-reader-store`） | 数据仓储编排、SQLite 实现、备份/恢复、文件 blob、诊断；`compat-ports` 过渡承接排版/本地 TXT 适配（M5-4 迁出） | 直接调用平台 SDK 能力（系统时钟/日期/主题由调用方注入或回退）；按 `target_os` 分支 |
+| Store（`xy-reader-store`） | 数据仓储编排、SQLite 实现、备份/恢复、文件 blob、诊断；M5-4 起为纯存储定位，不再承接排版/本地 TXT 适配 | 直接调用平台 SDK 能力（系统时钟/日期/主题由调用方注入或回退）；按 `target_os` 分支 |
+| 排版/本地/渲染实现（`xy-reader-text`/`xy-reader-local`/`xy-reader-render`） | 实现正文排版/分页/连续布局（Parley 适配）、本地 TXT 读取分章、页图/滚动瓦片渲染；只依赖 `xy-reader-model`（render 另依赖 text），不感知平台/UI | 旧 `xy-*` 依赖、平台判断、写业务数据库 |
 | Engine 实现（`xy-reader-net/rule/js/source`） | 实现网络/规则/JS/调度端口，不感知平台与 UI | 旧 `xy-*` 依赖、写库（经 `SourceCache`/`CacheStore` 端口）、平台判断 |
 | Platform（`xy-reader-platform`） | 实现系统能力端口：时钟、本地日期、系统主题；驱动生命周期 `Lifecycle`→`AppScope`；`browser/` 接口与降级占位 | 写业务编排、持有 Feature 状态、决定页面跳转；承载数据库/网络/JS/`source_bridge` |
 | App Shell（`apps/reader-slice/src/composition`） | 组装 model/app/store/rule/js/net/source/platform 实现、查询能力、把能力缺失映射到 UI 提示/隐藏入口 | 把平台对象泄漏进共享快照 |
@@ -95,11 +96,11 @@
 E6-M5-3 起依赖口径按目标架构收口（取代此前 `platform → data` 实现数据源端口的过渡解释）：
 
 - `xy-reader-store` 独立承接 SQLite/迁移/备份/blob/诊断实现，默认（非 optional）内部依赖**只允许** `xy-reader-model`；它实现 Data 数据源端口与仓储编排，不再存在 `xy-reader-data`；
-- `xy-reader-platform` 默认内部依赖只保留 `xy-reader-model`，只放系统能力（`clock/local_date/system_theme`）、`lifecycle.rs` 与 `browser/` 接口占位；**不得**再依赖旧 `xy-*`、数据库、网络/规则/JS 实现或 UI/业务用例，也不再含 `source_bridge/`；
+- `xy-reader-platform` 默认内部依赖为 `xy-reader-model` + `xy-reader-text`，只放系统能力（`clock/local_date/system_theme`）、`lifecycle.rs`、`browser/` 接口占位与字体管理（使用 `xy-reader-text` 字体注册）；**不得**再依赖旧 `xy-*`、数据库、网络/规则/JS 实现或 UI/业务用例，也不再含 `source_bridge/`；
 - `xy-reader-app` 默认正常依赖仅 `xy-reader-model`；具体实现全部由壳层组合根（`apps/reader-slice/src/composition/`，M5-6 改名）经 `ReaderAppParts` 注入；
-- 新引擎实现 `xy-reader-rule/js/net/source` 不依赖旧 `xy-*`、不按 `target_os` 分支；平台判断只允许出现在 `xy-reader-platform`；
-- 过渡例外只保留两处并登记门禁：`xy-reader-store` 的 `compat-ports` 可选 feature 暂带 `xy-text`/`xy-local`（M5-4 迁出删除）；`xy-reader-app` 的 `test-support` 可选 feature 暂带旧引擎依赖用于 `legacy_bridge` 回退对照（M5-5 删除）。两处均不得进入默认依赖；
-- `tools/engine_gate.py` v1.3 已按上述口径检查（`xy-reader-store` 纳入 G1/G2/G3/G4/G5/G6，迁移旧文件超 400 行按不增长棘轮；G7 对 app 仅允许 optional `test-support` 旧依赖且 default 不得启用）。
+- 新引擎实现 `xy-reader-rule/js/net/source` 与 `xy-reader-text/local/render` 不依赖旧 `xy-*`、不按 `target_os` 分支；平台判断只允许出现在 `xy-reader-platform`；
+- 过渡例外只剩一处并登记门禁：`xy-reader-app` 的 `test-support` 可选 feature 暂带旧引擎依赖用于 `legacy_bridge` 回退对照（M5-5 删除），不得进入默认依赖；M5-4 已删除 `xy-reader-store` 的 `compat-ports` 过渡 feature；
+- `tools/engine_gate.py` **v1.4** 已按上述口径检查（9 个引擎 crate：model/text/local/render/rule/js/net/source/store；G3 矩阵允许 `text→model`、`local→model`、`render→model+text`；G5 迁移旧文件超 400 行按不增长棘轮；G7 对 app 仅允许 optional `test-support` 旧依赖且 default 不得启用）。
 
 ### 2.3 能力语义契约（规划）
 
@@ -152,6 +153,14 @@ pub enum CapabilitySupport {
 - **订阅解析/抓取**：`xy-reader-net::feed`（`mod.rs` 解析 RSS 2.0/Atom 1.0/RDF、`html.rs` HTML→文本、`opml.rs` OPML 2.0 导入导出、`fetch.rs` `RealFeedFetch`）；`NetHttpFetcher::fetch_net(&NetRequest,&SourceCancel)` 复用内部网络线程，订阅请求 20s/8MB/2 attempts/Accept 头，非 2xx 与解析失败映射固定 `SourceFailure`（query/fragment 去除，不泄露响应）；2 个解析单测 + 4 个本地回环抓取集成测试通过。
 - **装配切换**：`apps/reader-slice` 与 `xy-reader-app(test-support)` 导入切到 `xy-reader-store`（`compat-ports`）、新 `xy-reader-rule`/`xy-reader-net` 与 platform 系统能力；生产壳层 `EngineBackend::Legacy` 分支改为显式报错（仅 Native），`Legacy...` 迁至 `xy-reader-app/src/test_support/legacy_bridge/`；壳层 Native 引擎通过 `build_native_engine_with_cache_and_scope` 共享 `Lifecycle::scope()`（窗口事件接线留 W1）。
 - **门禁**：`tools/engine_gate.py` 升 **v1.3**：`ENGINE_CRATES` 加入 `xy-reader-store`，G3 矩阵 `store→model`，G2 对 store 仅放行 `compat-ports` 可选 `xy-text`/`xy-local`，G5 对迁入的两个超 400 行旧文件应用不增长棘轮（`explore/repository.rs` 508、`database/stores/book_group_store.rs` 444），G7 对 `xy-reader-app` 仅允许 optional `test-support` 旧引擎依赖且 default 不启用；仍锁定 G9（app 默认依赖仅 model）。
+
+### 2.7 已落地：M5-4 文本/本地/渲染迁移（2026-12-27，`XY-IMPL-055`，`b8b163a`）
+
+- **新三 crate**：旧 `xy-text`/`xy-local`/`xy-render` 以 git mv 级迁入 `crates/xy-reader-text`/`crates/xy-reader-local`/`crates/xy-reader-render`；`parley_adapter.rs`、`text_layout.rs`、`text_layout_tests.rs` 从 `xy-reader-store::compat` 迁入 `xy-reader-text/src/`，`local_txt.rs` 迁入 `xy-reader-local/src/`；旧目录删除并归档 tag `archive-e6-m5-4-text-local-render`@`4581b51`。
+- **store 收口**：删除 `compat-ports` feature、旧可选依赖与 `src/compat/`；`PageFrame`/`ReaderSurface` 上移 `xy-reader-model::reader::render_surface`，`LocalBookStore` trait 上移 `xy-reader-model::library::ports` 并保留 store 兼容重导出；store 正常依赖仅 `xy-reader-model`。
+- **消费者切换**：`xy-reader-platform` 字体管理改用 `xy-reader-text`；`xy-reader-app`（含 `test-support`）、`apps/reader-slice`、旧 `xy-reader`、`xy-cli`、`spikes/s3-render`、`spikes/p015-typography` 改用新三 crate；旧 `apps/android` 与 excluded `spikes/s1-slint-android` 保持不动。
+- **门禁**：`engine_gate.py` 升 **v1.4**（9 引擎 crate；text→model、local→model、render→model+text；迁移旧文件棘轮；删除 store `compat-ports` 放行；切片 G7 禁止旧三 crate）；`ui_gate.py` 禁止切片依赖/引用旧三 crate。
+- **验证与边界**：根 484/106 目标（不含 `xy-reader-local`）+ `xy-reader-local` 15 通过；`xy-reader-platform`/`store` 依赖树符合目标；Android 11 个核心 crate `aarch64-linux-android` check rc=0；UI/`layout.rs` 零 diff、`app.slint=741`、`ui_gate` 0/0；schema v11 无 `0012+`；切片 `cargo check --tests` 通过，当前 4 GiB 主机切片全量 `cargo test` 代码生成受限，待 8 GiB 主机基于 `b8b163a` 补跑。
 
 ---
 
@@ -239,3 +248,4 @@ pub enum CapabilitySupport {
 | 2026-12-25 | v1.0（补充） | 真实源接入准备 P4 同步：「网络」行补真实词典/订阅回环与 `XY-IMPL-030`；「书源规则与 JS 引擎」补真实词典规则接入与方言边界；「订阅抓取」改为 Linux 🟡（真实 RSS/Atom 本地回环、失败保旧不回落、媒体扩展未映射）；§3 降级口径同步；基线 171/309/16；真实外网/证书/Windows/Android 仍未验证，不标 ✅ |
 | 2026-12-25 | v1.0（补充） | E1 文档闸门（张3）：§1「应用内安全存储」行改为登录态 Token/凭据，补按源会话 CookieJar（`enabledCookieJar`，新引擎内存 `CookieStore`）1.0 仅内存、不落盘、不入备份/诊断；登录态凭证仍归 P-01 |
 | 2026-12-26 | v1.1 | E6-M5-3 存储/平台收口（`XY-IMPL-039`，`618605f`）：基线更新为根 436 / 切片 18 / engine_gate v1.3 21 members；矩阵 SQLite/blob 改归 `xy-reader-store`，排版/本地 TXT 标过渡 `store::compat`（M5-4 迁出），网络/规则 JS/订阅改为新引擎最终现状（`xy-reader-net/rule/js/source`，生产壳层 Native-only，Legacy 仅 app test-support），新增「应用生命周期与根取消作用域」「浏览器挑战回注（L2）/WebView」行；§2.1/§2.2 改为 model/app/store/engine/platform/shell 口径并登记两处 optional 过渡例外；§2.5 更新 store 本地日期回退；新增 §2.6 记录 M5-3 实施细节 |
+| 2026-12-27 | v1.2 | E6-M5-4 文本/本地/渲染迁移（`XY-IMPL-055`，`b8b163a`）：矩阵本地 TXT 与正文排版/分页改为 `xy-reader-local`/`xy-reader-text` + `xy-reader-render` 最终路径；§2.1/§2.2 更新 platform 依赖与 store 纯存储定位、删除 `compat-ports` 过渡例外、门禁升至 v1.4；新增 §2.7 记录 M5-4 实施细节；基线更新为根 484 / local 15 / engine_gate v1.4 22 members 9 引擎 crate / UI 741 / Android 11 crate check 通过 |

@@ -1,0 +1,48 @@
+   Compiling xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-model)
+   Compiling xy-reader-local v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-local)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.13s
+     Running unittests src/lib.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-local/5df130ce8c82841a/out/xy_reader_local-5df130ce8c82841a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/local_api.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-local/c8555170c9b9d984/out/local_api-c8555170c9b9d984)
+
+running 6 tests
+test epub_parser_keeps_interface_but_is_not_implemented ... ok
+test invalid_custom_rule_returns_error_instead_of_panicking ... ok
+test custom_rule_is_applied_and_empty_rule_means_builtin_only ... ok
+test txt_parser_open_and_typed_index ... ok
+test unknown_extension_is_unsupported ... ok
+test streaming_index_reads_same_chapters_as_memory_for_utf8_sample ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/streaming_large.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-local/2bcb0e6a1d148e00/out/streaming_large-2bcb0e6a1d148e00)
+
+running 7 tests
+test empty_and_single_line_files_are_handled ... ok
+test heading_crossing_chunk_boundary_is_detected ... ok
+test large_100mb_txt_streaming_index_within_3s_and_on_demand_read ... ok
+test read_txt_range_rejects_invalid_or_out_of_bounds_ranges ... ok
+test overlong_line_is_skipped_without_breaking_streaming_index ... ok
+test streaming_small_utf8_bom_offsets_include_bom ... ok
+test streaming_rejects_non_utf8_large_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.82s
+
+     Running tests/txt_golden.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-local/a80674c1917a5ae8/out/txt_golden-a80674c1917a5ae8)
+
+running 2 tests
+test golden_manifest_large_case_is_present_in_manifest ... ok
+test golden_txt_small_decode_hash_and_chapters ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+   Doc-tests xy_reader_local
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

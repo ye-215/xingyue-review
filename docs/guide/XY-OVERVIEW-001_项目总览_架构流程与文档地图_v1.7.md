@@ -2,16 +2,16 @@
 
 | 项目 | 内容 |
 |---|---|
-| 版本 | v1.7（2026-12-27 补记：`XY-PLAN-015` Phase 0–8 已完成并提交（`dfb7c46` Phase 6 字体设置/Phase 7 滚动模式、`332ebb4` Phase 8 文档收口、`d8f9316` 旧兼容排版生产回退路径清理；根 484 / 切片 Phase 7 24 passed + 2 ignored（Phase 8 清理后 slice `cargo check --tests` 通过，4 GiB 全量测试 OOM 未重跑）/ `app.slint=741` / `engine_gate` 22 members 0/0）；`XY-PLAN-016` Phase 0–7 已完成（`XY-IMPL-045`～`052`）；`XY-PLAN-014` M5-0～M5-3 已完成、G0-A Go、M5-4 待确认；仅人工 UI 验收与计划关闭待确认；最新状态以 `00-项目文档总索引.md` v4.77、`XY-PLAN-013/014/015` 与 `XY-IMPL-040`～`054` 为准；后续见 `XY-PLAN-009`～`015`。原 v1.7 历史说明保留在 §9 变更记录） |
-| 当前阶段 | **VS-01～VS-21 全部完成**；`XY-PLAN-008` P1～P4 完成；UI 在线接口异步化完成（`XY-IMPL-031/032`）；UI 按整合原型改造 Phase 0–7 完成（`XY-IMPL-040`～`052`）；`XY-PLAN-015` 排版与字体 Phase 0–8 完成（`XY-IMPL-053/054`，含旧兼容排版生产回退路径清理；仅人工 UI 验收与计划关闭待确认）；引擎切片 E0–E5 与 E6-M5 的 M5-0～M5-3 完成（G0-A Go、生产壳层 Native-only）；**待用户确认进入 M5-4（`xy-reader-text/local/render` 迁移与 `xy-reader-store::compat` 过渡清理）**；`XY-PLAN-009` R-1～R-7、`XY-PLAN-010` T-1～T-5 未启动，`XY-PLAN-012` 产品候选未立项 |
-| 验证基线 | 根 workspace **484 passed / 0 failed**（106 个测试目标，`--exclude xy-local`；`xy-local` 独立通过）；`apps/reader-slice` **24 passed / 2 ignored**；`app.slint=741`（上限 760）；`tools/ui_gate.py` 0 errors / 0 warnings；`tools/engine_gate.py` 22 members / 0 errors / 0 warnings；Android 10 个核心 crate `aarch64-linux-android` check rc=0；schema v11 无 `0012+`；E5 后历史基线（419/105 目标/18/686/23 members）见各实现记录 |
-| 唯一入口 | `00-项目文档总索引.md`（v4.77；最新状态以索引与 `XY-IMPL-040`～`054` 为准） |
-| 活跃执行计划 | `XY-PLAN-014 v1.0（补充 2）`（M5-0～M5-3 完成，待确认 M5-4）+ `XY-PLAN-015 v1.0（补充 11）`（Phase 0–8 完成，旧路径清理/人工 UI 验收待确认）+ `XY-PLAN-009`（1.0 发布收口，未启动）+ `XY-PLAN-010`（平台验收/Android 立项，未启动）+ `XY-PLAN-012`（产品候选，未立项）+ `XY-PLAN-016`（UI 整合原型改造 Phase 0–7 完成）；`XY-PLAN-006/007/008` 已收口，`XY-PLAN-011` 已归档 |
+| 版本 | v1.7（2026-12-27 补记 10：`XY-PLAN-014` **M5-4 已实现并提交 `b8b163a`（`XY-IMPL-055`）**：旧 `xy-text`/`xy-local`/`xy-render` → `xy-reader-text`/`xy-reader-local`/`xy-reader-render`，store `compat-ports` 删除，`PageFrame`/`ReaderSurface`/`LocalBookStore` 上移 model；`engine_gate` v1.4（22 members，9 引擎 crate）；根 484 + `xy-reader-local` 15、`cargo check`（core/workspace/slice tests）、Android 11 核心 crate check、fmt、`ui_gate` 741、UI/`layout.rs` 零 diff、schema v11 通过；当前 4 GiB 主机切片全量 `cargo test` 代码生成受限，待 8 GiB 主机基于 `b8b163a` 补跑；同步 ARCH-007 §2.8、ARCH-009 v1.2、ARCH-005 §8.1、PLAN-009/014/015、README、总索引 v4.78；`XY-PLAN-015` Phase 0–8 与旧兼容排版生产回退路径清理已完成（`dfb7c46`/`332ebb4`/`d8f9316`）；`XY-PLAN-016` Phase 0–7 已完成（`XY-IMPL-045`～`052`）；最新状态以总索引、`XY-PLAN-013/014/015` 与 `XY-IMPL-040`～`055` 为准；原 v1.7 历史说明保留在 §9 变更记录） |
+| 当前阶段 | **VS-01～VS-21 全部完成**；`XY-PLAN-008` P1～P4 完成；UI 在线接口异步化完成（`XY-IMPL-031/032`）；UI 按整合原型改造 Phase 0–7 完成（`XY-IMPL-040`～`052`）；`XY-PLAN-015` 排版与字体 Phase 0–8 完成（`XY-IMPL-053/054`，含旧兼容排版生产回退路径清理；仅人工 UI 验收与计划关闭待确认）；引擎切片 E0–E5 与 E6-M5 的 M5-0～M5-4 已完成/已实现（G0-A Go、生产壳层 Native-only；M5-4 `b8b163a`）；**待 8 GiB 主机补跑 `apps/reader-slice` 全量测试后请用户确认进入 M5-5（旧四件/`source_bridge`/Legacy 删除）**；`XY-PLAN-009` R-1～R-7、`XY-PLAN-010` T-1～T-5 未启动，`XY-PLAN-012` 产品候选未立项 |
+| 验证基线 | 根 workspace **484 passed / 0 failed**（106 个测试目标，`--exclude xy-reader-local`；`xy-reader-local` 独立 15 passed）；`apps/reader-slice` `cargo check --tests` 通过（全量测试 4 GiB 代码生成受限，待 8 GiB 主机基于 `b8b163a` 补跑）；`app.slint=741`（上限 760）；`tools/ui_gate.py` 0 errors / 0 warnings；`tools/engine_gate.py` v1.4 22 members（9 引擎 crate）/ 0 errors / 0 warnings；Android 11 个核心 crate `aarch64-linux-android` check rc=0；schema v11 无 `0012+`；E5 后历史基线（419/105 目标/18/686/23 members）见各实现记录 |
+| 唯一入口 | `00-项目文档总索引.md`（v4.78；最新状态以索引与 `XY-IMPL-040`～`055` 为准） |
+| 活跃执行计划 | `XY-PLAN-014 v1.0（补充 2）`（M5-0～M5-4 已完成/已实现，待切片全量补跑后确认 M5-5）+ `XY-PLAN-015 v1.0（补充 12）`（Phase 0–8 完成，已随 M5-4 迁入新 crate；仅人工 UI 验收与计划关闭待确认）+ `XY-PLAN-009`（1.0 发布收口，未启动）+ `XY-PLAN-010`（平台验收/Android 立项，未启动）+ `XY-PLAN-012`（产品候选，未立项）+ `XY-PLAN-016`（UI 整合原型改造 Phase 0–7 完成）；`XY-PLAN-006/007/008` 已收口，`XY-PLAN-011` 已归档 |
 
 ## 1. 定位与边界
 
 - **是什么**：兼容 Legado 3.x 生态的跨平台原生阅读器；**Rust 共享无头核心 + 每端独立 UI 壳 + 自研中文排版 + Material 3**。
-- **当前新基线**：`crates/xy-reader-*`（`model/rule/js/net/source/store/app/platform`，`text/local/render` 待 M5-4 迁移）+ `apps/reader-slice`（Slint 开发壳）；旧 `xy-*` 与 `apps/android` 只作迁移来源/历史保留，按 M5-4/M5-5 退场。
+- **当前新基线**：`crates/xy-reader-*`（`model/text/local/render/rule/js/net/source/store/app/platform`）+ `apps/reader-slice`（Slint 开发壳）；旧 `xy-*` 与 `apps/android` 只作迁移来源/历史保留，按 M5-5 退场（旧 `xy-text/local/render` 已由 M5-4 迁出并归档）。
 - **不是什么**：不内置任何书源或书籍内容；不承诺 100% 兼容；不支持 WebView 登录态/验证码绕过/RAR/非对称签名（C3）。
 - **平台顺序**：先以 `apps/reader-slice` 打通共享核心与纵向切片，当前推进 Windows 桌面 W1；Android 新基线壳需独立立项；不把旧 Android 壳能力当作新基线证据。
 
@@ -23,23 +23,23 @@
 | 语言 | 全 Rust 核心；Go 只做兼容性工具链，不进安装包 | ADR-0002 |
 | 排版/渲染 | Parley/HarfRust + vello_cpu 优先（旧基线验证）；平台排版按端口接入 | ADR-0005 |
 | EPUB | 受控最小解析器方向，不引入 ebook-rs | ADR-0006 |
-| 规则引擎 | 外部保留 Legado 方言，内部 XY-IR；按 `XY-ADR-0012/0013` 与 `XY-PLAN-013/014` 实施（E0–E5、M5-0～M5-3 完成，M5-4 待确认）；`XY-SPEC-005 v0.2（校订 1）` 为前端/执行规格；排版/字体口径见 `XY-SPEC-002 v0.3` + `XY-ADR-0016` | ADR-0008（加注）、ADR-0012、ADR-0013、ADR-0015、ADR-0016、SPEC-005、COMPAT-001 v0.5（补充 1） |
+| 规则引擎 | 外部保留 Legado 方言，内部 XY-IR；按 `XY-ADR-0012/0013` 与 `XY-PLAN-013/014` 实施（E0–E5、M5-0～M5-4 已完成/已实现，M5-4 `b8b163a` 待切片全量补跑）；`XY-SPEC-005 v0.2（校订 1）` 为前端/执行规格；排版/字体口径见 `XY-SPEC-002 v0.3` + `XY-ADR-0016` | ADR-0008（加注）、ADR-0012、ADR-0013、ADR-0015、ADR-0016、SPEC-005、COMPAT-001 v0.5（补充 1） |
 | 多平台分档 | 标准档骨架 + 严格档共享核心 + 轻量档边缘；旧代码棘轮迁移 | ADR-0010、ARCH-004 |
 | 多平台 UI | 共享无头核心 + 薄 Binder + 每端独立 Shell；业务状态归 Feature，路由/布局/主题归平台 | ADR-0011、ARCH-008 |
 | 数据基线 | 新基线独立迁移序列 `0001`～`0011`；用户权威数据与缓存分离 | SPEC-007 v2.1 |
-| 当前推进 | **`XY-PLAN-014` 已推进到 M5-3 完成（`ea8ac8b`，`G0-A Go`）：M5-0 基线冻结、M5-1 真实外网 R-1 + Native-only 基线、M5-2 app 合并、M5-3 store/platform 收口均完成；下一步等待用户确认进入 M5-4（`xy-reader-text/local/render` 迁移 + `xy-reader-store::compat` 过渡清理）**；并行 `XY-PLAN-015` Phase 0–8 文档收口与旧兼容排版生产回退路径清理完成（`332ebb4` / `d8f9316`），仅人工 UI 验收与计划关闭待用户确认；**`XY-PLAN-016` Phase 0–7 完成并收口**；后续 `XY-PLAN-009` R-1～R-7、`XY-PLAN-010` T-1～T-5 未启动；旧 Android 线不作为约束 | 用户 2026-12-27 状态同步 |
+| 当前推进 | **`XY-PLAN-014` 已推进到 M5-4 实现完成（`b8b163a`，`XY-IMPL-055`，`G0-A Go`）：M5-0 基线冻结、M5-1 真实外网 R-1 + Native-only 基线、M5-2 app 合并、M5-3 store/platform 收口、M5-4 text/local/render 迁移均完成/已实现；待 8 GiB 主机补跑切片全量测试后请用户确认进入 M5-5（旧四件/`source_bridge`/Legacy 删除）**；并行 `XY-PLAN-015` Phase 0–8 文档收口与旧兼容排版生产回退路径清理完成（`332ebb4` / `d8f9316`），已随 M5-4 迁入新 crate，仅人工 UI 验收与计划关闭待用户确认；**`XY-PLAN-016` Phase 0–7 完成并收口**；后续 `XY-PLAN-009` R-1～R-7、`XY-PLAN-010` T-1～T-5 未启动；旧 Android 线不作为约束 | 用户 2026-12-27 状态同步 |
 
 ## 3. 当前真实状态（截至 2026-12-27）
 
 | 能力 | 状态 | 说明 |
 |---|---|---|
-| 新基线核心 crate | ✅ | 现行为 `xy-reader-model/rule/js/net/source/store/app/platform` + 待 M5-4 迁移的 `xy-text/local/render`；E2–E5 与 M5-0～M5-3 已完成；根 workspace **484 passed**（106 目标，`--exclude xy-local`；`xy-local` 独立通过）；`engine_gate` 22 members 0/0；旧四件与 `source_bridge` 待 M5-5 退场 |
+| 新基线核心 crate | ✅ | 现行为 `xy-reader-model/text/local/render/rule/js/net/source/store/app/platform`（M5-4 已迁移旧三 crate，store `compat-ports` 已删除）；E2–E5 与 M5-0～M5-4 已完成/已实现；根 workspace **484 passed**（106 目标，`--exclude xy-reader-local`；`xy-reader-local` 独立 15 passed）；`engine_gate` v1.4 22 members 9 引擎 crate 0/0；旧四件与 `source_bridge` 待 M5-5 退场 |
 | 垂直切片 VS-01～VS-21 | ✅ | VS-01～VS-16 见 `XY-IMPL-001`～`016`/`021`；VS-17 见 `XY-IMPL-022`；VS-18 见 `XY-IMPL-023`；VS-19 见 `XY-IMPL-024`（应用外观基础设置）；VS-20 首页补缺见 `XY-IMPL-025`（今日目标/进度/清除、14-1 保旧、14-3 `source_key`、14-4 失败不跳转、07-3 最近阅读 ≤3、本地日期重建与偏移标记）；VS-21 词典查词见 `XY-IMPL-026`（候选 A 长按按字选词 + 操作条「复制｜查词」、词典六态浮层与夹具执行器；无新表/迁移） |
-| 新基线 UI 壳 | ✅ | `apps/reader-slice` 可构建（零告警）；按整合原型完成 UI 改造 Phase 0–7（`XY-IMPL-040`～`052`），当前 `app.slint=741`（上限 760）、切片 **24 passed / 2 ignored**、`ui_gate` 0/0；`XY-PLAN-015` Phase 6A/6B/7/8 的字体/排版设置与滚动模式已接入；阅读页以用户修改版为准；最终构建三尺寸回归 33 张 + 前序 125 张有效 |
-| 剩余计划切片 | 🟡 | 无既定 VS 切片（VS-16～VS-21 完成）；`XY-PLAN-015` Phase 0–8 与旧兼容排版生产回退路径清理完成，仅人工 UI 验收与计划关闭待确认；`XY-PLAN-014` 待 M5-4～M5-7；`XY-PLAN-009` R-1～R-7、`XY-PLAN-010` T-1～T-5 未启动；`XY-PLAN-012` P-01～P-12 未立项 |
+| 新基线 UI 壳 | ✅ | `apps/reader-slice` 可构建（零告警）；按整合原型完成 UI 改造 Phase 0–7（`XY-IMPL-040`～`052`），当前 `app.slint=741`（上限 760）、`ui_gate` 0/0；M5-4 后切片 `cargo check --tests` 通过（4 GiB 全量测试待 8 GiB 主机基于 `b8b163a` 补跑；迁移前 `4581b51` 远端基线 24 passed / 2 ignored）；`XY-PLAN-015` Phase 6A/6B/7/8 的字体/排版设置与滚动模式已接入；阅读页以用户修改版为准；最终构建三尺寸回归 33 张 + 前序 125 张有效 |
+| 剩余计划切片 | 🟡 | 无既定 VS 切片（VS-16～VS-21 完成）；`XY-PLAN-015` Phase 0–8 与旧兼容排版生产回退路径清理完成，仅人工 UI 验收与计划关闭待确认；`XY-PLAN-014` M5-4 已实现（`b8b163a`，切片全量补跑待 8 GiB 主机），M5-5～M5-7 待开始；`XY-PLAN-009` R-1～R-7、`XY-PLAN-010` T-1～T-5 未启动；`XY-PLAN-012` P-01～P-12 未立项 |
 | W1 桌面端 | ✅ | 按 `XY-DESIGN-005` 实现窗口默认/最小尺寸与尺寸记忆、动态断点、Rail/侧栏/双栏、桌面快捷键；`W1-R` 整改与遗留收口见 `XY-IMPL-020 §11/§12`、`XY-IMPL-022` |
-| 在线源/真实规则引擎 | 🟡 | `XY-PLAN-014` E0–E5 + M5-0～M5-3 已完成（Native 默认、生产壳层 Native-only，Legacy 仅 app `test-support` 回退对照）；G0-A 的 M5-1 真实外网 R-1 全链路通过；`XY-PLAN-015` 排版/字体 Phase 0–8 文档收口完成（`xy-text`/`xy-render` 新基线链路）；真实外网全量 R-1 仍待 M5-7 复跑，自签证书/Windows/Android 未验证；`xy-reader-text/local/render` 待 M5-4、旧引擎待 M5-5 退场 |
-| 架构门禁/CI | 🟡 | `XY-ENG-002` 已定原则与检查项；`tools/ui_gate.py` 通过（`app.slint=741`，上限 760，0/0）；`tools/engine_gate.py` 通过（22 members，6 个引擎 crate：`model/rule/js/net/source/store`，0/0）；M5-6 将扩写为 11 目标 crate + 2 壳矩阵并接入完整 CI；旧 crate 清理与 CI 全量运行仍待 M5-5～M5-7 / R-5 |
+| 在线源/真实规则引擎 | 🟡 | `XY-PLAN-014` E0–E5 + M5-0～M5-4 已完成/已实现（Native 默认、生产壳层 Native-only，Legacy 仅 app `test-support` 回退对照）；G0-A 的 M5-1 真实外网 R-1 全链路通过；`XY-PLAN-015` 排版/字体 Phase 0–8 文档收口完成并随 M5-4 迁入 `xy-reader-text`/`xy-reader-render`；真实外网全量 R-1 仍待 M5-7 复跑，自签证书/Windows/Android 未验证；旧引擎/`source_bridge` 待 M5-5 退场 |
+| 架构门禁/CI | 🟡 | `XY-ENG-002` 已定原则与检查项；`tools/ui_gate.py` 通过（`app.slint=741`，上限 760，0/0）；`tools/engine_gate.py` 通过（v1.4，22 members，9 个引擎 crate：`model/text/local/render/rule/js/net/source/store`，0/0）；M5-6 将扩写为 11 目标 crate + 2 壳矩阵并接入完整 CI；旧 crate 清理与 CI 全量运行仍待 M5-5～M5-7 / R-5 |
 | 旧 Android 分支 | 历史保留 | `apps/android`、`XY-PLAN-005` 保留用于追溯；不参与新基线设计与验收 |
 
 ## 4. 架构总览
@@ -63,12 +63,12 @@ Data（xy-reader-data：Repository、数据源端口、缓存/导入适配）
 Platform（xy-reader-platform：SQLite、文件 Blob、排版、时钟、未来网络/JS/平台能力）
 ```
 
-> 注：上图为 R-2 五层历史示意；M5-2/M5-3 已合并为 `xy-reader-app` + `xy-reader-store` 并去掉 platform `source_bridge`，M5-4/M5-5 继续迁移 `text/local/render` 与旧 crate。现行依赖与目标白名单以 `XY-ARCH-007 v2.0 §2.8`、`XY-ARCH-005 v1.2`、`XY-SPEC-003 v1.5 §2.12` 为准。
+> 注：上图为 R-2 五层历史示意；M5-2/M5-3 已合并为 `xy-reader-app` + `xy-reader-store` 并去掉 platform `source_bridge`，M5-4 已迁移 `xy-reader-text/local/render` 并删除 store `compat`；M5-5 继续迁移旧四件并退场。现行依赖与目标白名单以 `XY-ARCH-007 v2.0 §2.8`、`XY-ARCH-005 v1.2`、`XY-SPEC-003 v1.5 §2.12` 为准。
 
 - **依赖方向**：以 `XY-ARCH-007 v2.0` 与 `XY-ARCH-005` 现行口径为准；M5 目标为 11 个 `xy-reader-*` crate + 2 壳，`xy-reader-app` 只依赖 `xy-reader-model`，禁止反向、跨 Feature 直连、UI 直访存储/网络；
 - **UI 边界**：业务状态/快照归 Feature，路由栈、布局类别、Theme、PageUiState、临时 Effect 归平台 Shell；共享 UI 契约见 `XY-SPEC-003 v1.5 §2.13`（含 VS-21 `Overlay::ReaderDictionary` 优先级 7、`ReaderUi` 属性/回调与 Phase 7 滚动模式 4 属性/4 回调）；
 - **平台能力**：现状矩阵与降级见 `XY-ARCH-009 v1.0`；未实现能力不得暴露死入口；
-- **源与规则**：目标分层、JS 沙箱、失败/缓存/并发边界见 `XY-ARCH-010 v1.1（补充 1）`；E0–E5、M5-0～M5-3 已完成，按 `XY-PLAN-014` 继续 M5-4～M5-7；MD3 开发文档对照边界见 `XY-COMPAT-001 v0.5（补充 1）§12.6` 与 `XY-SPEC-005 v0.2（校订 1）§4.1`；排版/字体口径见 `XY-SPEC-002 v0.3` 与 `XY-ADR-0016`；
+- **源与规则**：目标分层、JS 沙箱、失败/缓存/并发边界见 `XY-ARCH-010 v1.1（补充 1）`；E0–E5、M5-0～M5-4 已完成/已实现，按 `XY-PLAN-014` 继续 M5-5～M5-7；MD3 开发文档对照边界见 `XY-COMPAT-001 v0.5（补充 1）§12.6` 与 `XY-SPEC-005 v0.2（校订 1）§4.1`；排版/字体口径见 `XY-SPEC-002 v0.3` 与 `XY-ADR-0016`；
 - **横切约束**：线程、取消、错误、日志、性能预算、安全底线见 `XY-ARCH-011 v1.1`。
 
 ## 5. 流程（新基线）
@@ -102,7 +102,7 @@ Platform（xy-reader-platform：SQLite、文件 Blob、排版、时钟、未来�
 | 分档与共享边界 | `XY-ARCH-004 v1.0` + `ADR-0010` | 标准/严格/轻量分档；`platform→data` 口径见 ARCH-009 §2.2 |
 | 主路径边界 | `XY-ARCH-005 v1.2` | 页面/Feature/Core 端口/数据归属/P1-P2 边界 |
 | 垂直切片示例 | `XY-ARCH-006 v1.0` | 阅读续读端到端示例 |
-| 目录与模块 | `XY-ARCH-007 v2.0` | 新基线目录树、拆分标准、11 目标 crate + 2 壳目标白名单与旧 crate 退场；M5-4/M5-5 按计划执行 |
+| 目录与模块 | `XY-ARCH-007 v2.0` | 新基线目录树、拆分标准、11 目标 crate + 2 壳目标白名单与旧 crate 退场；M5-4 已落位 text/local/render，M5-5 按计划退场旧四件 |
 | 多平台 UI | `XY-ARCH-008 v1.0` + `ADR-0011` | 共享核心/薄 Binder/独立 Shell、路由/状态/布局 |
 | 平台能力矩阵 | `XY-ARCH-009 v1.0` | 各平台能力现状、归属层、降级与验收 |
 | 源与规则执行 | `XY-ARCH-010 v1.1（补充 1）` | 源生命周期、规则/JS 沙箱、并发/缓存/失败/迁移；MD3 对照边界 |
@@ -112,7 +112,7 @@ Platform（xy-reader-platform：SQLite、文件 Blob、排版、时钟、未来�
 | 数据设计 | `XY-SPEC-006 v1.0`、`XY-SPEC-007 v2.1` | 数据库设计、主路径数据基础、端口与迁移 |
 | 接口契约 | `XY-SPEC-003 v1.5` | 核心 trait、Phase1a 旧契约、§2.12 新基线端口、§2.13 UI 契约（含 Phase 7 滚动投影补充） |
 | 兼容/规则 | `XY-COMPAT-001 v0.5（补充 1）`、`XY-SPEC-005 v0.2（校订 1）`、`XY-SPEC-002 v0.3` | Legado 兼容基线与 C2 清单（§12.6 MD3 文档差异）；XY-IR 现行草案与 §4.1 对照范围；排版引擎规格 v0.3（§11 新基线） |
-| 切片计划 | `XY-PLAN-006 v1.1`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-PLAN-015 v1.0（补充 11）`、`XY-PLAN-016 v1.0（补充 11）` | VS-16 起顺序、新引擎目标架构、1.0 前 E0–E6 / M5 切片（M5-0～M5-3 完成，待 M5-4）、排版字体 Phase 0–8（文档收口）、UI 整合原型改造 Phase 0–7（完成） |
+| 切片计划 | `XY-PLAN-006 v1.1`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-PLAN-015 v1.0（补充 12）`、`XY-PLAN-016 v1.0（补充 11）` | VS-16 起顺序、新引擎目标架构、1.0 前 E0–E6 / M5 切片（M5-0～M5-4 已完成/已实现，切片全量补跑后确认 M5-5）、排版字体 Phase 0–8（已随 M5-4 迁入新 crate）、UI 整合原型改造 Phase 0–7（完成） |
 | 实现记录 | `XY-IMPL-001`～`054`、`XY-AUDIT-001` | 已完成切片、引擎/UI/排版实现记录与证据；最新 `XY-IMPL-053`（滚动模式）、`XY-IMPL-054`（Phase 8 文档收口） |
 | 发布/运行 | `XY-RUNBOOK-001 v0.2`、`XY-TEST-003 v0.1` | 构建/发布/故障手册；T24 引擎复测报告 |
 | 决策记录 | `XY-ADR-0000 v1.6` 及 ADR-0001/0002/0005/0006/0008/0009/0010/0011/0012/0013/0015/0016 | 已接受决策索引；`XY-ADR-0016` 排版内置优先/单一真源与多来源字体 |
@@ -121,15 +121,15 @@ Platform（xy-reader-platform：SQLite、文件 Blob、排版、时钟、未来�
 ## 7. 下一步
 
 1. **已完成并收口**：VS-01～VS-21、`XY-PLAN-008` P1～P4、UI 在线接口异步化（`XY-IMPL-031/032`）、UI 按整合原型改造 Phase 0–7（`XY-IMPL-040`～`052`）、`XY-PLAN-015` 排版与字体 Phase 0–8 文档收口（`XY-IMPL-053/054`）均已落地；`XY-PLAN-016` 已收口。
-2. **引擎切片当前下一步**：`XY-PLAN-014` E0–E5、M5-0～M5-3 已完成（G0-A Go）；**等待用户确认进入 M5-4**（`xy-reader-text/local/render` 迁移 + `xy-reader-store::compat` 过渡清理），随后 M5-5（旧引擎/`source_bridge` 退场）、M5-6（`apps/reader-desktop`/`apps/xy-doctor`/门禁扩写）、M5-7/E6（R-1～R-7 全量 + G0-B）。
-3. **排版 Phase 8 剩余待确认项**：旧兼容排版生产回退路径已按用户确认删除（`d8f9316`）；当前仅无显示环境人工 UI 验收与计划关闭待用户确认；确认后再关闭 `XY-PLAN-015`，不阻塞 M5-4 前基线核对。
+2. **引擎切片当前下一步**：`XY-PLAN-014` E0–E5、M5-0～M5-4 已完成/已实现（G0-A Go；M5-4 `b8b163a`，`XY-IMPL-055`）；**待 8 GiB 主机基于 `b8b163a` 补跑切片全量测试，随后请用户确认进入 M5-5**（旧四件/`source_bridge`/Legacy 退场），再推进 M5-6（`apps/reader-desktop`/`apps/xy-doctor`/门禁扩写）、M5-7/E6（R-1～R-7 全量 + G0-B）。
+3. **排版 Phase 8 剩余待确认项**：旧兼容排版生产回退路径已按用户确认删除（`d8f9316`），并已随 M5-4 迁入 `xy-reader-text`/`xy-reader-local`/`xy-reader-render`（`b8b163a`）；当前仅无显示环境人工 UI 验收与计划关闭待用户确认；确认后再关闭 `XY-PLAN-015`。
 4. **1.0 发布收口**：`XY-PLAN-009` 的 R-1～R-7 尚未正式启动；R-1 已作为 G0-A 输入在 M5-1 做过真实外网基线，最终结论须在 M5-7 后复跑；补齐 R-2 连接级取消/主线程耗时/并发压测、R-3 安全与自签证书策略、R-4 数据恢复矩阵、R-5 门禁与 CI、R-6 安装包/签名/NOTICE、R-7 G0-B。
 5. **平台验收**：`XY-PLAN-010` T-1 Windows 实机验收、T-2 Android 新基线立项（需用户确认）、T-3 首切片、T-4 macOS/iOS/Web 决策门、T-5 既有 UI 待优化复核（部分已由 UI 系列解决，需去重确认）均未启动。
 6. **1.0 后候选**：`XY-PLAN-012` 的 P-01～P-12 未立项，不阻塞当前发布；`XY-PLAN-011` 已归档（被 `XY-PLAN-013/014` 取代）。
 
 ## 8. 风险与约束（摘要）
 
-- 新基线真实在线源/JS 通过 `XY-PLAN-014` E0–E5 与 M5-0～M5-3 落地，G0-A 的 M5-1 真实外网 R-1 全链路通过；但自签证书/Windows/Android 未验证，M5-5 前旧引擎仍保留、M5-4 前 `xy-reader-text/local/render` 尚未迁移；R-2 连接级取消/全量并发压测未完成，不按全平台完成对外描述；
+- 新基线真实在线源/JS 通过 `XY-PLAN-014` E0–E5 与 M5-0～M5-4 落地，G0-A 的 M5-1 真实外网 R-1 全链路通过；但自签证书/Windows/Android 未验证，M5-5 前旧引擎仍保留；R-2 连接级取消/全量并发压测未完成，不按全平台完成对外描述；
 - 书架换源 UI 当前仅验证空候选提示（示例源无备用源），真实切换由 Host 测试覆盖；信息面板加入时间固定 UTC+8 格式化；
 - 订阅源网格按可用内容宽度分 3/2/1 列，960/1280 双栏嵌入左栏实测单列（不宣称 2/3 列）；未新增未读数统计；
 - VS-18 缓存统计/清理只覆盖 `content_cache_entries` + Blob（不含 `cache_entries`）；`Other` 未知类型仅展示不单清；无配额/自动淘汰；最近访问按系统本地时区显示；
@@ -168,3 +168,4 @@ Platform（xy-reader-platform：SQLite、文件 Blob、排版、时钟、未来�
 | 2026-12-26 | v1.7（补充） | 页面数据边界专项同步：新增 `XY-IMPL-041 v1.0`，DiscoverPage/DiscoverPanels/ExploreBooksPage 移除 ExploreUi 直读并新增 DiscoverRoute 装配层，字体名称/版本/URL/SHA-256 等元数据迁至 Rust `font_catalog` 投影；`app.slint=668`、切片 20 passed、`ui_gate` 通过；Compact 560×780 实机复验（临时放宽最小宽度后恢复 720）；证据 `docs/test/evidence/ui-data-boundary-20261226/`；索引同步 v4.61；关闭 XY-IMPL-040 页面边界/字体元数据/Compact 三项遗留 |
 | 2026-12-27 | v1.7（补充 8） | 状态同步至 `332ebb4`：`XY-PLAN-015` Phase 0–8 文档收口完成（根 484 / 切片 24+2 ignored / `app.slint=741` / `engine_gate` 22 members 0/0）、`XY-PLAN-014` M5-0～M5-3 完成（M5-4 待确认）、`XY-PLAN-016` Phase 0–7 完成；刷新顶部状态/验证基线/真实状态/文档地图/下一步/风险；索引 v4.76 与 README 同步 |
 | 2026-12-27 | v1.7（补充 9） | 状态同步至 `d8f9316`：`XY-PLAN-015` Phase 8 旧兼容排版生产回退路径删除并更新 `XY-IMPL-054`、`XY-ADR-0016`、`XY-SPEC-002`、`XY-PLAN-015`；store `compat-ports` 30 passed、app 147 passed、根 484/106 目标、slice `cargo check --tests` 通过（4 GiB 全量测试 OOM 未重跑）、`ui_gate` 741/0/0、`engine_gate` 22/0/0；仅人工 UI 验收与计划关闭待确认；索引 v4.77 与 README/总索引同步 |
+| 2026-12-27 | v1.7（补充 10） | 状态同步至 M5-4 `b8b163a`（`XY-IMPL-055`）：`xy-text`/`xy-local`/`xy-render` → `xy-reader-text`/`xy-reader-local`/`xy-reader-render`，store `compat-ports` 删除，`PageFrame`/`ReaderSurface`/`LocalBookStore` 上移 model；根 484 + local 15、`engine_gate` v1.4 22 members 9 引擎 crate、Android 11 核心 crate check、`ui_gate` 741、UI/`layout.rs` 零 diff、schema v11；切片 `cargo check --tests` 通过，全量测试待 8 GiB 主机补跑；同步 ARCH-007 §2.8、ARCH-009 v1.2、ARCH-005 §8.1、PLAN-009/014/015、README、总索引 v4.78 |

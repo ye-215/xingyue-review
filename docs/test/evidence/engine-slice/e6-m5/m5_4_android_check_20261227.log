@@ -1,0 +1,12 @@
+    Checking xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-model)
+    Checking xy-reader-text v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-text)
+    Checking xy-reader-rule v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-rule)
+    Checking xy-reader-net v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-net)
+    Checking xy-reader-js v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-js)
+    Checking xy-reader-render v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-render)
+    Checking xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-app)
+    Checking xy-reader-source v0.1.0 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-source)
+    Checking xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-store)
+    Checking xy-reader-platform v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-platform)
+    Checking xy-reader-local v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-local)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 29.93s

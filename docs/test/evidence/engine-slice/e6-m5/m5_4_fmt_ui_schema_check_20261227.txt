@@ -1,0 +1,15 @@
+# M5-4 fmt / UI / schema / legacy crate check（2026-12-27）
+
+cargo fmt --all -- --check: ROOT_FMT_RC=0
+(cd apps/reader-slice && cargo fmt -- --check): SLICE_FMT_RC=0
+git diff --name-only -- apps/reader-slice/ui apps/reader-slice/src/layout.rs: (0 lines)
+git status --short -- crates/xy-reader-store/src/database/migrations: (0 lines)
+migrations: 0001..0011 (11 SQL + mod.rs), schema_version=11; no 0012+
+crates/xy-text: gone
+crates/xy-local: gone
+crates/xy-render: gone
+crates/xy-reader-store/src/compat: gone
+xy-reader-platform normal crate deps: xy-reader-model, xy-reader-text (no old xy-text/local/render)
+xy-reader-store normal crate deps: xy-reader-model (no compat deps)
+apps/reader-slice/Cargo.toml: xy-reader-text / xy-reader-local / xy-reader-render
+apps/reader-slice cargo check --offline -j1 --tests: rc=0 (see m5_4_slice_check_20261227.log)

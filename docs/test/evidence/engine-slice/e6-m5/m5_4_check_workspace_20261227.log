@@ -1,0 +1,138 @@
+    Checking xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-model)
+    Checking harfrust v0.16.2
+    Checking parley_engine v0.14.0
+    Checking openssl-probe v0.2.2
+    Checking rustls-native-certs v0.8.5
+    Checking parley v0.14.0
+    Checking hyper-rustls v0.27.11
+    Checking reqwest v0.12.28
+    Checking xy-reader-text v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-text)
+    Checking xy-domain v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-domain)
+    Checking tempfile v3.27.0
+    Checking xy-net v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-net)
+    Checking xy-rule v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-rule)
+    Checking rusqlite v0.32.1
+    Checking xy-reader-local v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-local)
+    Checking xy-reader-rule v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-rule)
+    Checking xy-js v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-js)
+    Checking xy-reader-net v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-net)
+    Checking xy-source v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-source)
+    Checking xy-reader-js v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-js)
+   Compiling rustix v1.1.7
+   Compiling ferrous-opencc v0.4.0
+    Checking xy-reader-source v0.1.0 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-source)
+    Checking xy-reader-platform v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-platform)
+    Checking xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-store)
+    Checking xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-app)
+    Checking glifo v0.6.0
+    Checking vello_cpu v0.5.0
+    Checking xy-reader-render v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader-render)
+    Checking xy-storage v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-storage)
+    Checking xy-reader v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-reader)
+    Checking s4-local-books v0.1.0 (/home/user/Doubao/chats/38461405970773506-integration/spikes/s4-local-books)
+    Checking s3-render v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/spikes/s3-render)
+warning: unused imports: `Block` and `RichText`
+  --> spikes/s3-render/src/main.rs:18:5
+   |
+18 |     Block, ChapterDoc, LayoutEngine, LayoutOptions, PageItem, PageScene, RichText,
+   |     ^^^^^                                                                ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `s3-render` (bin "s3-render" test) generated 1 warning (run `cargo fix --bin "s3-render" -p s3-render --tests` to apply 1 suggestion)
+warning: `s3-render` (bin "s3-render") generated 1 warning (1 duplicate)
+    Checking xy-cli v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/crates/xy-cli)
+    Checking p015-typography v0.0.1 (/home/user/Doubao/chats/38461405970773506-integration/spikes/p015-typography)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/common/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "n_export_diagnostics") generated 1 warning
+warning: `xy-reader-app` (test "e_basic_maintenance") generated 1 warning (1 duplicate)
+warning: methods `set_text`, `fail`, and `fetches` are never used
+  --> crates/xy-reader-app/tests/common/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/common/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "u_p4_dictionary_feed_host") generated 2 warnings
+warning: `xy-reader-app` (test "j_book_switch") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "s_vs20_home_goal") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "g_bookmarks") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "m_home_completion") generated 1 warning (1 duplicate)
+warning: methods `set_text` and `fail` are never used
+  --> crates/xy-reader-app/tests/common/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "e5_native_source_host") generated 2 warnings (1 duplicate)
+warning: `xy-reader-app` (test "u_p3_real_source_host") generated 2 warnings (2 duplicates)
+warning: `xy-reader-app` (test "p_bookshelf_groups") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "i_rule_application") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "r_appearance") generated 2 warnings (2 duplicates)
+warning: `xy-reader-app` (test "b_find_and_add_book") generated 2 warnings (2 duplicates)
+warning: `xy-reader-app` (test "l_local_import") generated 2 warnings (2 duplicates)
+warning: `xy-reader-app` (test "t_vs21_dictionary") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "o_explore") generated 2 warnings (2 duplicates)
+warning: `xy-reader-app` (test "h_rules") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "f_home_statistics") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "q_cache_maintenance") generated 1 warning (1 duplicate)
+warning: unused import: `xy_reader_app`
+ --> crates/xy-reader-app/tests/a_source_ready.rs:8:5
+  |
+8 | use xy_reader_app::*;
+  |     ^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "a_source_ready") generated 3 warnings (2 duplicates)
+warning: `xy-reader-app` (test "k_bookshelf_management") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "d_subscription") generated 2 warnings (2 duplicates)
+warning: associated function `with_dicts` is never used
+  --> crates/xy-reader-store/src/dictionary/dictionary_repository.rs:99:12
+   |
+98 |     impl MemoryRules {
+   |     ---------------- associated function in this implementation
+99 |         fn with_dicts(dicts: Vec<DictRule>) -> Self {
+   |            ^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-store` (lib test) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 52s
