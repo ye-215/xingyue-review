@@ -9,7 +9,8 @@
 | 执行日期 | 2026-12-27（+08） |
 | 回退 tag | `pre-e6-m5` → `cf63f7ea279d52ad83a38e66eeca97cbe37e393e`（M5-0 冻结提交；原记录 `7b52ecd` 已不在当前历史） |
 | 主机参数 | Ubuntu 24.04.5 LTS，x86_64，内核 `6.6.69-cube.guest.3.3.1.2`；AMD EPYC 9K65（系统 5 核，cgroup 硬限 **4 核** `400000/100000`）；内存 8.2 GiB（cgroup 硬限 **8 GiB** `8589934592`，无 Swap）；125 GB overlay（可用 >100 GB）；rustc/cargo `1.99.1`、Python 3.11；root（uid=0） |
-| 实现提交 | 见 §8 提交列表（实现提交 + 文档/证据提交） |
+| 实现提交 | `f98d456`（`refactor(engine): M5-5 删除 Legacy 与旧引擎 crate 并收紧门禁 v1.5`） |
+| 文档/证据提交 | `5208b32`（`docs(collab): 记录 M5-5 旧引擎与 Legacy 退场实施、证据与当前状态同步`） |
 | 归档 tag 候选 | **`archive-e6-m5-5-old-engine`**，应指向删除前提交 **`417d314da7612e32cdae44a3c8049056f3ebb77a`**（本任务**未创建/未推送任何 tag**，交主线审查后统一打 tag） |
 
 证据附件（同目录，均入库）：`remote-m5-5-pre-e6-m5-root-check.txt`、`remote-m5-5-pre-e6-m5-slice-check.txt`、`remote-m5-5-pre-e6-m5-legacy-test.txt`、`remote-m5-5-fmt-root.txt`、`remote-m5-5-fmt-slice.txt`、`remote-m5-5-ui-gate.txt`、`remote-m5-5-engine-gate.txt`、`remote-m5-5-slice-test.txt`、`remote-m5-5-slice-build.txt`、`remote-m5-5-root-test-full.txt`、`remote-m5-5-fixture.txt`、`remote-m5-5-checks.txt`。
@@ -155,9 +156,11 @@ cd /workspace/xingyue-review && git worktree remove /tmp/xingyue-pre-e6-m5
 
 ## 8. 提交列表与回传
 
-（提交完成后填写：实现提交、文档/证据提交）
+1. `f98d456` — `refactor(engine): M5-5 删除 Legacy 与旧引擎 crate 并收紧门禁 v1.5`（69 文件实现改动）
+2. `5208b32` — `docs(collab): 记录 M5-5 旧引擎与 Legacy 退场实施、证据与当前状态同步`（实现记录 + 证据 + 文档同步）
+3. `<本次回填提交号>` — 回填本报告提交列表与实现提交号（不改写已有提交）
 
 - 分支名：`task/m5-5-417d314`
-- 最新提交号：见下方最终回传
+- 最新提交号：见本列表最后一项（最终回传中给出完整哈希）
 - 回退 tag 演练：`pre-e6-m5`@`cf63f7e` 通过（根 check 0、切片 check 0、Legacy `source_bridge` 19 passed）
 - 归档 tag 候选：`archive-e6-m5-5-old-engine` → `417d314da7612e32cdae44a3c8049056f3ebb77a`（未推送 tag）
