@@ -206,6 +206,8 @@ impl ReaderSettings {
             first_line_indent_em: self.first_line_indent_em,
             letter_spacing_em: self.letter_spacing_em,
             heading_gap_em: DEFAULT_HEADING_GAP_EM,
+            script_mode: self.script_mode,
+            script_convert: self.script_convert,
         }
     }
 

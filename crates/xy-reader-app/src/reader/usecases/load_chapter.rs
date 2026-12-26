@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use crate::library::{Book, Chapter, ChapterContent};
 use crate::reader::rules::clamp_offset;
@@ -6,6 +6,7 @@ use crate::reader::{
     ChapterContentPort, ChapterLayout, ChapterLayoutPort, ChapterTextFilterPort,
     FilteredChapterText, LayoutSpec,
 };
+use crate::shared::{ConvertedText, OffsetMap, ScriptConversionCache};
 use crate::ReadingError;
 
 pub struct LoadChapterResult {
@@ -14,6 +15,10 @@ pub struct LoadChapterResult {
     pub offset: i64,
     pub layout: ChapterLayout,
     pub page: usize,
+    /// 排版使用的显示文本（繁简转换后）；`content.text` 始终保留转换前原文。
+    pub display_text: String,
+    /// 显示偏移 → 原文偏移映射（与 `display_text` 对应；无转换时为恒等映射）。
+    pub offset_map: OffsetMap,
 }
 
 #[derive(Clone)]
@@ -21,6 +26,7 @@ pub struct LoadChapter {
     content: Arc<dyn ChapterContentPort>,
     layout: Arc<dyn ChapterLayoutPort>,
     text_filter: Option<Arc<dyn ChapterTextFilterPort>>,
+    script_cache: Arc<Mutex<ScriptConversionCache>>,
 }
 
 impl LoadChapter {
@@ -29,6 +35,7 @@ impl LoadChapter {
             content,
             layout,
             text_filter: None,
+            script_cache: Arc::new(Mutex::new(ScriptConversionCache::default())),
         }
     }
 
@@ -41,6 +48,38 @@ impl LoadChapter {
         self.layout.update_viewport(width, height)
     }
 
+    /// 排版前按 `spec.script_mode/script_convert` 生成显示文本（不写回原文），并缓存结果。
+    fn convert_for_layout(
+        &self,
+        text: &str,
+        spec: &LayoutSpec,
+    ) -> Result<Arc<ConvertedText>, ReadingError> {
+        let mut cache = self.script_cache.lock().map_err(|_| {
+            ReadingError::LayoutFailed("script conversion cache lock poisoned".into())
+        })?;
+        Ok(cache.convert(text, spec.script_mode, spec.script_convert))
+    }
+
+    /// 对原文执行排版，并把 display 页偏移映射回原文偏移；返回 (原文坐标分页, 显示文本, 映射)。
+    fn layout_with_script(
+        &self,
+        chapter_title: &str,
+        source_text: &str,
+        requested_offset: i64,
+        spec: &LayoutSpec,
+    ) -> Result<(ChapterLayout, Arc<ConvertedText>), ReadingError> {
+        let converted = self.convert_for_layout(source_text, spec)?;
+        let display_layout = self.layout.layout_chapter(
+            chapter_title,
+            &converted.display_text,
+            requested_offset,
+            spec,
+        )?;
+        let layout =
+            map_layout_to_source(display_layout, &converted.map, source_text.chars().count());
+        Ok((layout, converted))
+    }
+
     /// 只对内存中已加载（含文本净化结果）的章节按新排版规格重排，不触网也不重读缓存。
     pub fn reflow(
         &self,
@@ -50,9 +89,8 @@ impl LoadChapter {
         spec: &LayoutSpec,
     ) -> Result<LoadChapterResult, ReadingError> {
         let offset = clamp_offset(requested_offset, content.char_len());
-        let layout = self
-            .layout
-            .layout_chapter(&chapter.title, &content.text, offset, spec)?;
+        let (layout, converted) =
+            self.layout_with_script(&chapter.title, &content.text, offset, spec)?;
         let page = layout.page_for_offset(offset);
         Ok(LoadChapterResult {
             chapter: chapter.clone(),
@@ -60,6 +98,8 @@ impl LoadChapter {
             offset,
             layout,
             page,
+            display_text: converted.display_text.clone(),
+            offset_map: converted.map.clone(),
         })
     }
 
@@ -87,9 +127,8 @@ impl LoadChapter {
             cached: content.cached,
         };
         let offset = clamp_offset(requested_offset, content.char_len());
-        let layout =
-            self.layout
-                .layout_chapter(&display_chapter.title, &content.text, offset, spec)?;
+        let (layout, converted) =
+            self.layout_with_script(&display_chapter.title, &content.text, offset, spec)?;
         let page = layout.page_for_offset(offset);
         Ok(LoadChapterResult {
             chapter: display_chapter,
@@ -97,6 +136,62 @@ impl LoadChapter {
             offset,
             layout,
             page,
+            display_text: converted.display_text.clone(),
+            offset_map: converted.map.clone(),
         })
+    }
+}
+
+/// 分页由显示文本字符偏移回映到原文偏移；保证首 0、末原文长度、单调且连续。
+fn map_layout_to_source(
+    display_layout: ChapterLayout,
+    map: &OffsetMap,
+    source_chars: usize,
+) -> ChapterLayout {
+    if display_layout.pages.is_empty() {
+        return ChapterLayout {
+            pages: vec![crate::reader::PageSpan {
+                page_index: 0,
+                start_offset: 0,
+                end_offset: source_chars as i64,
+            }],
+            char_count: source_chars,
+        };
+    }
+    let mut starts: Vec<usize> = display_layout
+        .pages
+        .iter()
+        .map(|page| {
+            map.map_display_to_source(page.start_offset.max(0) as usize)
+                .min(source_chars)
+        })
+        .collect();
+    if let Some(first) = starts.first_mut() {
+        *first = 0;
+    }
+    for index in 1..starts.len() {
+        if starts[index] < starts[index - 1] {
+            starts[index] = starts[index - 1];
+        }
+    }
+    let pages = (0..starts.len())
+        .map(|index| {
+            let start = starts[index];
+            let end = starts
+                .get(index + 1)
+                .copied()
+                .unwrap_or(source_chars)
+                .max(start)
+                .min(source_chars);
+            crate::reader::PageSpan {
+                page_index: index,
+                start_offset: start as i64,
+                end_offset: end as i64,
+            }
+        })
+        .collect();
+    ChapterLayout {
+        pages,
+        char_count: source_chars,
     }
 }

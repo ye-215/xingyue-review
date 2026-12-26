@@ -1,0 +1,289 @@
+{
+  "schema_version": 1,
+  "mode": "old",
+  "font_family": "Noto Sans CJK SC",
+  "options": {
+    "viewport": [
+      600.0,
+      800.0
+    ],
+    "margins": [
+      50.0,
+      50.0,
+      50.0,
+      50.0
+    ],
+    "font_size_px": 32.0,
+    "line_height": 1.5,
+    "paragraph_spacing_em": 1.0,
+    "first_line_indent_em": 2.0,
+    "alignment": "justify",
+    "letter_spacing_em": 0.0
+  },
+  "samples": [
+    {
+      "name": "pure_chinese",
+      "page_count": 1,
+      "line_count": 12,
+      "char_count": 168,
+      "doc_sha256": "557452c437d598a06b04b33ac372451e6e073e8c78b090f3ef815936c626ca17",
+      "page_text_sha256": "557452c437d598a06b04b33ac372451e6e073e8c78b090f3ef815936c626ca17",
+      "fingerprint": "a8e17d5ee2728214ca54f0f883e7b714b1e497e06eee07093d38d9059d7063e2",
+      "first_anchor": [
+        0,
+        0
+      ],
+      "last_anchor": [
+        1,
+        71
+      ],
+      "pages": [
+        {
+          "page": 0,
+          "first_block": 0,
+          "first_char": 0,
+          "last_block": 1,
+          "last_char": 71,
+          "line_count": 12
+        }
+      ],
+      "missing_glyphs": 0,
+      "elapsed_us": 2057
+    },
+    {
+      "name": "mixed_latin_numbers",
+      "page_count": 1,
+      "line_count": 8,
+      "char_count": 167,
+      "doc_sha256": "6d1289f868a830a7392d2ac80b670280a3ff89a2936455899c49c7a9df99767d",
+      "page_text_sha256": "6d1289f868a830a7392d2ac80b670280a3ff89a2936455899c49c7a9df99767d",
+      "fingerprint": "6388fd197c8a4bf8ccd0679ef48aa059a743be6c5efc5bf99b0a17dbf509ec8a",
+      "first_anchor": [
+        0,
+        0
+      ],
+      "last_anchor": [
+        0,
+        166
+      ],
+      "pages": [
+        {
+          "page": 0,
+          "first_block": 0,
+          "first_char": 0,
+          "last_block": 0,
+          "last_char": 166,
+          "line_count": 8
+        }
+      ],
+      "missing_glyphs": 0,
+      "elapsed_us": 1310
+    },
+    {
+      "name": "punctuation",
+      "page_count": 1,
+      "line_count": 14,
+      "char_count": 236,
+      "doc_sha256": "4a9253c75510f7f5fefff05d41217e546088989109d527e994ee105db04101f9",
+      "page_text_sha256": "4a9253c75510f7f5fefff05d41217e546088989109d527e994ee105db04101f9",
+      "fingerprint": "c4eb7c3e947620962fcf004f0e6fbe671de9cd1b9ee309300f475ba94fe497b6",
+      "first_anchor": [
+        0,
+        0
+      ],
+      "last_anchor": [
+        0,
+        235
+      ],
+      "pages": [
+        {
+          "page": 0,
+          "first_block": 0,
+          "first_char": 0,
+          "last_block": 0,
+          "last_char": 235,
+          "line_count": 14
+        }
+      ],
+      "missing_glyphs": 0,
+      "elapsed_us": 2273
+    },
+    {
+      "name": "long_paragraph",
+      "page_count": 3,
+      "line_count": 41,
+      "char_count": 600,
+      "doc_sha256": "99a1dd72239efe254caddc73d96d9165f0e6dc497f897ff8c0891f4ef2119aac",
+      "page_text_sha256": "99a1dd72239efe254caddc73d96d9165f0e6dc497f897ff8c0891f4ef2119aac",
+      "fingerprint": "c391e48848ae9597a336f2527f6f4e87b3dd328ecbad823e4676d68d727f17c3",
+      "first_anchor": [
+        0,
+        0
+      ],
+      "last_anchor": [
+        0,
+        599
+      ],
+      "pages": [
+        {
+          "page": 0,
+          "first_block": 0,
+          "first_char": 0,
+          "last_block": 0,
+          "last_char": 207,
+          "line_count": 14
+        },
+        {
+          "page": 1,
+          "first_block": 0,
+          "first_char": 208,
+          "last_block": 0,
+          "last_char": 417,
+          "line_count": 14
+        },
+        {
+          "page": 2,
+          "first_block": 0,
+          "first_char": 418,
+          "last_block": 0,
+          "last_char": 599,
+          "line_count": 13
+        }
+      ],
+      "missing_glyphs": 0,
+      "elapsed_us": 6570
+    },
+    {
+      "name": "heading",
+      "page_count": 2,
+      "line_count": 16,
+      "char_count": 209,
+      "doc_sha256": "3ea77a780216490879fd2c7efef574634c6e076e470cf264e6c300d8fbb0f4b2",
+      "page_text_sha256": "3ea77a780216490879fd2c7efef574634c6e076e470cf264e6c300d8fbb0f4b2",
+      "fingerprint": "259f413e3ba0a46a57d0d96ad14b5e9fa0a1543350c0276f98559f39fe6194b2",
+      "first_anchor": [
+        0,
+        0
+      ],
+      "last_anchor": [
+        2,
+        79
+      ],
+      "pages": [
+        {
+          "page": 0,
+          "first_block": 0,
+          "first_char": 0,
+          "last_block": 2,
+          "last_char": 27,
+          "line_count": 12
+        },
+        {
+          "page": 1,
+          "first_block": 2,
+          "first_char": 28,
+          "last_block": 2,
+          "last_char": 79,
+          "line_count": 4
+        }
+      ],
+      "missing_glyphs": 0,
+      "elapsed_us": 2647
+    },
+    {
+      "name": "image_divider",
+      "page_count": 2,
+      "line_count": 8,
+      "char_count": 103,
+      "doc_sha256": "8dadd5d30fa71b6c8441732aa6c25105275e71f3e27ac1de5a13bb8590081a4d",
+      "page_text_sha256": "8dadd5d30fa71b6c8441732aa6c25105275e71f3e27ac1de5a13bb8590081a4d",
+      "fingerprint": "c07fb9990ca5b6f88b97458a96dcd297f62a20b8b7340d9841efa5d3562cdf26",
+      "first_anchor": [
+        0,
+        0
+      ],
+      "last_anchor": [
+        3,
+        12
+      ],
+      "pages": [
+        {
+          "page": 0,
+          "first_block": 0,
+          "first_char": 0,
+          "last_block": 2,
+          "last_char": 0,
+          "line_count": 7
+        },
+        {
+          "page": 1,
+          "first_block": 3,
+          "first_char": 0,
+          "last_block": 3,
+          "last_char": 12,
+          "line_count": 1
+        }
+      ],
+      "missing_glyphs": 0,
+      "elapsed_us": 1315
+    },
+    {
+      "name": "empty_chapter",
+      "page_count": 1,
+      "line_count": 0,
+      "char_count": 0,
+      "doc_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "page_text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fingerprint": "b7474e27651c850c696ef07ad2379b109e4b415ab0062b6f25eac112cdb5f347",
+      "first_anchor": [
+        0,
+        0
+      ],
+      "last_anchor": [
+        0,
+        0
+      ],
+      "pages": [
+        {
+          "page": 0,
+          "first_block": 0,
+          "first_char": 0,
+          "last_block": 0,
+          "last_char": 0,
+          "line_count": 0
+        }
+      ],
+      "missing_glyphs": 0,
+      "elapsed_us": 1
+    },
+    {
+      "name": "missing_glyph",
+      "page_count": 1,
+      "line_count": 2,
+      "char_count": 22,
+      "doc_sha256": "806a2c65cd924783573800501caae1aba47091f49dee69eb737f2b6adf6c4064",
+      "page_text_sha256": "806a2c65cd924783573800501caae1aba47091f49dee69eb737f2b6adf6c4064",
+      "fingerprint": "5c0b49d584bb453cf035916d3520476da4c7299dc27570e16e63d151fe53320c",
+      "first_anchor": [
+        0,
+        0
+      ],
+      "last_anchor": [
+        0,
+        21
+      ],
+      "pages": [
+        {
+          "page": 0,
+          "first_block": 0,
+          "first_char": 0,
+          "last_block": 0,
+          "last_char": 21,
+          "line_count": 2
+        }
+      ],
+      "missing_glyphs": 2,
+      "elapsed_us": 333
+    }
+  ]
+}

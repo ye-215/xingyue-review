@@ -3677,6 +3677,7 @@ dependencies = [
 name = "xy-reader-app"
 version = "0.0.1"
 dependencies = [
+ "ferrous-opencc",
  "regex",
  "serde",
  "serde_json",
@@ -3762,8 +3763,15 @@ name = "xy-reader-platform"
 version = "0.0.1"
 dependencies = [
  "chrono",
+ "parley",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
  "windows-sys 0.61.2",
  "xy-reader-model",
+ "xy-text",
 ]
 
 [[package]]

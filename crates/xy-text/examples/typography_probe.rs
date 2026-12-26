@@ -1,8 +1,8 @@
 //! 排版旧/新模式对比探针（`XY-PLAN-015` Phase 0 脚手架）。
 //!
-//! 默认使用当前旧排版模式输出固定样例指标，供 `tools/typography_compare.py`
-//! 与后续新 Parley 模式的 probe 结果做结构化对比。本文件只读取公开 API，
-//! 不改变默认排版行为。
+//! 默认使用当前旧排版模式输出固定样例指标；`--mode new` 使用 Phase 3 的
+//! Parley 主链路（显式对比模式，不改变默认排版行为），供 `tools/typography_compare.py`
+//! 与新模式的 probe 结果做结构化对比。
 
 use std::time::Instant;
 
@@ -170,20 +170,43 @@ fn sample_docs() -> Vec<(&'static str, ChapterDoc)> {
     out
 }
 
-fn measure(name: &'static str, doc: &ChapterDoc, opts: &LayoutOptions) -> SampleMetric {
-    let mut engine = LayoutEngine::new(FONT).expect("probe test font must load");
-    // 第一次布局预热字体/整形缓存，随后取三次中最快耗时作为稳定参考。
-    let _ = engine.try_layout(doc, opts).expect("probe layout");
+fn measure(name: &'static str, doc: &ChapterDoc, opts: &LayoutOptions, mode: &str) -> SampleMetric {
     let mut best_us = u128::MAX;
     let mut result: Option<LayoutResult> = None;
-    for _ in 0..3 {
-        let started = Instant::now();
-        let res = engine.try_layout(doc, opts).expect("probe layout");
-        let elapsed = started.elapsed().as_micros();
-        if elapsed < best_us {
-            best_us = elapsed;
+    if mode == "new" {
+        let face = FontFace::new(
+            SYSTEM_DEFAULT_FONT_ID,
+            "",
+            FontSource::System,
+            FONT.to_vec(),
+            0,
+        )
+        .expect("probe new-mode system face");
+        let stack = FontStack::system_default_only(face).expect("system-only stack");
+        let mut engine = ParleyLayoutEngine::new(stack).expect("probe parley engine");
+        let _ = engine.try_layout(doc, opts).expect("probe new layout");
+        for _ in 0..3 {
+            let started = Instant::now();
+            let res = engine.try_layout(doc, opts).expect("probe new layout");
+            let elapsed = started.elapsed().as_micros();
+            if elapsed < best_us {
+                best_us = elapsed;
+            }
+            result = Some(res);
         }
-        result = Some(res);
+    } else {
+        let mut engine = LayoutEngine::new(FONT).expect("probe test font must load");
+        // 第一次布局预热字体/整形缓存，随后取三次中最快耗时作为稳定参考。
+        let _ = engine.try_layout(doc, opts).expect("probe layout");
+        for _ in 0..3 {
+            let started = Instant::now();
+            let res = engine.try_layout(doc, opts).expect("probe layout");
+            let elapsed = started.elapsed().as_micros();
+            if elapsed < best_us {
+                best_us = elapsed;
+            }
+            result = Some(res);
+        }
     }
     let res = result.expect("layout result");
     let mut page_text = String::new();
@@ -250,23 +273,21 @@ fn main() {
                 std::process::exit(2);
             });
         } else if arg == "--help" || arg == "-h" {
-            println!("usage: typography_probe [--mode old]");
+            println!("usage: typography_probe [--mode old|new]");
             return;
         } else {
             eprintln!("unknown argument: {arg}");
             std::process::exit(2);
         }
     }
-    if mode != "old" {
-        eprintln!(
-            "layout mode `{mode}` is not implemented yet (XY-PLAN-015 Phase 0 scaffold only has `old`; default is `old`)"
-        );
+    if mode != "old" && mode != "new" {
+        eprintln!("layout mode `{mode}` must be `old` or `new`");
         std::process::exit(2);
     }
     let opts = standard_options();
     let samples = sample_docs()
         .into_iter()
-        .map(|(name, doc)| measure(name, &doc, &opts))
+        .map(|(name, doc)| measure(name, &doc, &opts, &mode))
         .collect();
     let output = ProbeOutput {
         schema_version: 1,

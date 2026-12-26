@@ -15,6 +15,21 @@ use parley::{FontContext, LayoutContext, PositionedLayoutItem, StyleProperty};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+mod fonts;
+mod layout_cache;
+mod parley_contract;
+mod parley_layout;
+mod parley_line;
+
+pub use fonts::{
+    font_sha256, inspect_font, sha256_hex, FontError, FontFace, FontFingerprint, FontMetadata,
+    FontSource, FontStack, BUILTIN_LXGW_WENKAI_GB, BUILTIN_LXGW_WENKAI_GB_SCREEN,
+    BUILTIN_SOURCE_HAN_SERIF_CN, PRIMARY_FAMILY_ALIAS, SYSTEM_DEFAULT_FONT_ID,
+};
+pub use layout_cache::{layout_cache_key, layout_cache_key_sha256, LayoutCacheKey};
+pub use parley_contract::{layout_chapter_parley, ScriptIdentity, PARLEY_PIPELINE_VERSION};
+pub use parley_layout::ParleyLayoutEngine;
+
 pub const DEFAULT_FONT_FAMILY: &str = "Noto Sans CJK SC";
 
 /// 行首禁则：不能出现在行首的闭合/停顿标点
@@ -536,6 +551,15 @@ pub struct PageScene {
 pub struct LayoutResult {
     pub pages: Vec<PageIndex>,
     pub scenes: Vec<PageScene>,
+    /// 本结果实际解析到的字体（族/face/SHA-256/字重样式）；旧引擎暂为空。
+    #[serde(default)]
+    pub resolved_fonts: Vec<FontFingerprint>,
+    /// 有序回退链指纹（选中字体 → 系统默认字体）；旧引擎暂为空。
+    #[serde(default)]
+    pub fallback_chain: Vec<FontFingerprint>,
+    /// 缺字（glyph id 0）总数（诊断用）。
+    #[serde(default)]
+    pub missing_glyphs: usize,
 }
 
 impl LayoutResult {
@@ -932,6 +956,9 @@ impl LayoutEngine {
         Ok(LayoutResult {
             pages: page_indices,
             scenes,
+            resolved_fonts: Vec::new(),
+            fallback_chain: Vec::new(),
+            missing_glyphs: 0,
         })
     }
 

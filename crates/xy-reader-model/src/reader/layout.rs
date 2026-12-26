@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::reader::ScriptMode;
+
 fn default_heading_gap_em() -> f32 {
     crate::reader::DEFAULT_HEADING_GAP_EM
 }
@@ -16,6 +18,12 @@ pub struct LayoutSpec {
     pub letter_spacing_em: f32,
     #[serde(default = "default_heading_gap_em")]
     pub heading_gap_em: f32,
+    /// 显示文字模式（简体/繁体）；仅决定排版前繁简转换目标，不写回原文。
+    #[serde(default)]
+    pub script_mode: ScriptMode,
+    /// 繁简转换开关；默认关闭，关闭时保持原文。
+    #[serde(default)]
+    pub script_convert: bool,
 }
 
 impl Default for LayoutSpec {
@@ -28,6 +36,8 @@ impl Default for LayoutSpec {
             first_line_indent_em: 2.0,
             letter_spacing_em: crate::reader::DEFAULT_LETTER_SPACING_EM,
             heading_gap_em: crate::reader::DEFAULT_HEADING_GAP_EM,
+            script_mode: ScriptMode::Simplified,
+            script_convert: false,
         }
     }
 }
@@ -83,5 +93,7 @@ mod tests {
         let spec: LayoutSpec = serde_json::from_str(old).unwrap();
         assert_eq!(spec.letter_spacing_em, 0.0);
         assert_eq!(spec.heading_gap_em, 1.5);
+        assert_eq!(spec.script_mode, ScriptMode::Simplified);
+        assert!(!spec.script_convert);
     }
 }

@@ -5,6 +5,7 @@
 
 pub mod browser;
 mod clock;
+pub mod fonts;
 pub mod lifecycle;
 mod local_date;
 pub mod system_theme;
@@ -14,6 +15,10 @@ pub use browser::{
     BrowserSolver, UnsupportedBrowserSolver,
 };
 pub use clock::SystemClock;
+pub use fonts::{
+    official_builtin_specs, resolve_system_default_font, BuiltinFontSpec, FontDownloadTransport,
+    FontEntry, FontError, FontManager, FontStatus, ImportedFont,
+};
 pub use lifecycle::{Lifecycle, LifecyclePhase};
 pub use local_date::DefaultLocalDateProvider;
 pub use system_theme::DesktopSystemThemeSource;
