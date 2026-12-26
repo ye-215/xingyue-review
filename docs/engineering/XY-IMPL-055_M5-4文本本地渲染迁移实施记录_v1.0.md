@@ -65,8 +65,8 @@
 ## 5. 已知限制与后续
 
 1. **切片全量测试已完成**：本机 4 GiB 内存限制导致 `apps/reader-slice` 全量 `cargo test` 在测试代码生成阶段无法完成；已由 8 GiB 主机基于 `main a1c8a89` 建立 `task/m5-4-slice-test` 补跑通过（24 passed / 2 ignored），报告见 `docs/test/evidence/collab/20261227/remote-m5-4-slice-test.md`；后续重编译仍建议在 8 GiB 主机执行。
-2. **远端基线证据分支已合并**：`origin/task/heavy-4581b51`（`d129acac...`）基于 `4581b51` 的 5 个 collab 证据文件已 cherry-pick 为 `a09f36a`，审计统计已在 `a1c8a89` 修正为 9 条实际安全漏洞 + 4 条 unmaintained（共 13 条）。
-3. **依赖治理待办**：远端审计发现 `zip`、`sevenz-rust`、`libsqlite3-sys`、`rquickjs-sys` 的 RustSec 安全公告及 `NOTICE` 中 cargo-deny/CI 声明与实际配置不一致；按约束本轮不改依赖/lockfile，后续在 8 GiB 主机单独执行轻量依赖治理任务，核实调用路径并另行安排升级/声明修正。
+2. **远端基线证据分支已合并**：`origin/task/heavy-4581b51`（`d129acac...`）基于 `4581b51` 的 5 个 collab 证据文件已 cherry-pick 为 `a09f36a`，旧审计统计已在 `a1c8a89` 记录；后续正式 `cargo audit`（1691 条公告、410 个依赖）复核为 **9 条实际安全漏洞 + 3 条现行 unmaintained（共 12 条；`ring` RUSTSEC-2025-0007 已 withdrawn，不再计入）**，见 `docs/test/evidence/collab/20261227/remote-deps-governance.md`。
+3. **依赖治理调查已完成**：`origin/task/deps-governance-a1c8a89`（`553f9c3`）已合入；核实 `rquickjs-sys 0.13.0` 为不可信书源 JS 直接可达的 P0（建议 `>=0.15.0`），`zip`/`sevenz-rust`/`libsqlite3-sys` 为 P1，`xy-reader-source` 缺 `license` 字段导致 `cargo-deny licenses` 失败；`NOTICE` 已修正“CI 已启用 cargo-deny”的过早声明。依赖升级、`Cargo.lock`、`deny.toml` 与 CI 接入仍待另立实施任务；本轮不改依赖/lockfile。
 4. **旧 excluded spike**：`spikes/s1-slint-android` 仍引用旧 `xy-text` 路径（保持不改）；其不属于根 workspace，不阻塞本阶段。
 
 ## 6. 证据与文档同步
@@ -78,4 +78,4 @@
 ## 7. 下一步
 
 - 切片全量补跑已通过并合入，M5-4 全部核查项已勾选；等待用户确认进入 **M5-5**（旧四件与 app `test-support` 的 Legacy 删除；`platform::source_bridge` 已于 M5-3 删除），不提前开工。
-- 依赖治理另行在 8 GiB 主机开展：调用路径核实、RustSec 公告处置方案、`cargo-deny`/CI 口径与 `NOTICE` 修正；不改业务代码或依赖以掩盖问题。
+- 依赖治理调查已完成并合入（`remote-deps-governance.md`）：`rquickjs-sys` 升级为 P0、`zip`/`sevenz-rust`/`libsqlite3-sys` 升级与 `xy-reader-source` license/`deny.toml`/CI 为 P1；后续另立实施任务，不改业务代码或依赖以掩盖问题。
