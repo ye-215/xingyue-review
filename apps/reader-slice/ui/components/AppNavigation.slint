@@ -1,4 +1,5 @@
 import { Theme } from "../theme.slint";
+import { PaperIconButton } from "./PaperControls.slint";
 
 component NavEntryRail inherits Rectangle {
     in property <string> icon;
@@ -7,56 +8,58 @@ component NavEntryRail inherits Rectangle {
     in property <bool> expanded: false;
     callback clicked();
 
-    height: root.expanded ? 44px : 58px;
+    height: 46px;
     border-radius: Theme.radius-sm;
     background: root.active
         ? Theme.accent-soft
         : (touch.has-hover ? Theme.surface-soft : transparent);
-    border-width: root.active ? 1px : 0px;
-    border-color: Theme.accent;
 
     accessible-role: button;
     accessible-label: root.label;
 
-    HorizontalLayout {
-        visible: root.expanded;
-        padding-left: Theme.space-sm;
-        padding-right: Theme.space-sm;
-        spacing: Theme.space-sm;
+    if root.active : Rectangle {
+        x: root.expanded ? 4px : -2px;
+        y: root.expanded ? 12px : 14px;
+        width: 3px;
+        height: root.expanded ? 22px : 18px;
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+
+    if root.expanded : HorizontalLayout {
+        padding-left: 13px;
+        padding-right: 13px;
+        spacing: 12px;
         Text {
-            width: 26px;
+            width: 24px;
             text: root.icon;
-            font-size: Theme.font-subtitle;
-            font-weight: 700;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-icon-lg;
+            font-weight: root.active ? 700 : 400;
             color: root.active ? Theme.accent : Theme.ink-secondary;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
         Text {
             text: root.label;
-            font-size: Theme.font-body;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-item;
             font-weight: root.active ? 700 : 500;
-            color: root.active ? Theme.accent : Theme.ink;
+            color: root.active ? Theme.accent-strong : Theme.ink-secondary;
             vertical-alignment: center;
         }
     }
 
     if !root.expanded : VerticalLayout {
         alignment: center;
-        spacing: 2px;
         Text {
             text: root.icon;
-            font-size: Theme.font-section;
-            font-weight: 700;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-icon-lg;
+            font-weight: root.active ? 700 : 400;
             color: root.active ? Theme.accent : Theme.ink-secondary;
             horizontal-alignment: center;
-        }
-        Text {
-            text: root.label;
-            font-size: Theme.font-micro;
-            font-weight: root.active ? 700 : 400;
-            color: root.active ? Theme.accent : Theme.muted;
-            horizontal-alignment: center;
+            vertical-alignment: center;
         }
     }
 
@@ -77,7 +80,6 @@ component NavEntryRail inherits Rectangle {
         clicked => { root.clicked(); }
     }
 
-    // focus-visible ring for keyboard navigation
     if focus-scope.has-focus : Rectangle {
         border-radius: Theme.radius-sm;
         border-width: 2px;
@@ -106,13 +108,15 @@ component NavEntryBottom inherits Rectangle {
         spacing: 1px;
         Text {
             text: root.icon;
+            font-family: Theme.font-ui;
             font-size: Theme.font-item;
-            font-weight: 700;
+            font-weight: root.active ? 700 : 400;
             color: root.active ? Theme.accent : Theme.ink-secondary;
             horizontal-alignment: center;
         }
         Text {
             text: root.label;
+            font-family: Theme.font-ui;
             font-size: Theme.font-tiny;
             font-weight: root.active ? 700 : 400;
             color: root.active ? Theme.accent : Theme.muted;
@@ -145,15 +149,35 @@ component NavEntryBottom inherits Rectangle {
     }
 }
 
-/// 顶层导航：Compact 底部导航；Medium/Expanded 折叠 Rail；Large/Extra-large 展开侧栏。
-/// 只呈现已落地目的地，未落地 P2/P5 不建死入口（XY-ARCH-008 §4.3）。
+component BrandSeal inherits Rectangle {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: Theme.accent;
+    drop-shadow-blur: 12px;
+    drop-shadow-offset-y: 5px;
+    drop-shadow-color: Theme.shadow;
+    Text {
+        text: "阅";
+        font-family: Theme.font-serif;
+        font-size: Theme.font-icon-lg;
+        font-weight: 700;
+        color: Theme.surface;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+/// 顶层导航：展开态为纸墨侧栏（印章品牌 + 4 个阅读目的地 + 底部主题切换）；
+/// 窄侧栏仅图标；Compact 底部导航保留 5 项（含「我的」）。桌面「我的」入口收在顶栏头像菜单（AppTopBar）。
 export component AppNavigation inherits Rectangle {
     in property <int> layout-class: 0;
     in property <int> active-destination: 0;
+    in property <bool> theme-dark: false;
     callback navigate(int);
+    callback toggle-theme();
 
     background: Theme.surface;
-    border-color: Theme.border;
 
     if root.layout-class == 0 : Rectangle {
         background: Theme.surface;
@@ -165,11 +189,11 @@ export component AppNavigation inherits Rectangle {
             padding-top: 4px;
             padding-bottom: 4px;
             spacing: 4px;
-            NavEntryBottom { icon: "书"; label: "书架"; active: root.active-destination == 0; clicked => { root.navigate(0); } }
-            NavEntryBottom { icon: "探"; label: "发现"; active: root.active-destination == 1; clicked => { root.navigate(1); } }
-            NavEntryBottom { icon: "订"; label: "订阅"; active: root.active-destination == 2; clicked => { root.navigate(2); } }
-            NavEntryBottom { icon: "首"; label: "首页"; active: root.active-destination == 3; clicked => { root.navigate(3); } }
-            NavEntryBottom { icon: "设"; label: "设置与维护"; active: root.active-destination == 4; clicked => { root.navigate(4); } }
+            NavEntryBottom { icon: "▤"; label: "书架"; active: root.active-destination == 0; clicked => { root.navigate(0); } }
+            NavEntryBottom { icon: "◎"; label: "发现"; active: root.active-destination == 1; clicked => { root.navigate(1); } }
+            NavEntryBottom { icon: "≋"; label: "订阅"; active: root.active-destination == 2; clicked => { root.navigate(2); } }
+            NavEntryBottom { icon: "⌂"; label: "首页"; active: root.active-destination == 3; clicked => { root.navigate(3); } }
+            NavEntryBottom { icon: "◉"; label: "我的"; active: root.active-destination == 4; clicked => { root.navigate(4); } }
         }
     }
 
@@ -177,33 +201,81 @@ export component AppNavigation inherits Rectangle {
         background: Theme.surface;
         border-width: 1px;
         border-color: Theme.border;
+        clip: true;
 
         VerticalLayout {
-            padding: root.layout-class >= 3 ? Theme.space-md : Theme.space-xs;
-            spacing: 6px;
+            padding-left: root.layout-class >= 3 ? 14px : 10px;
+            padding-right: root.layout-class >= 3 ? 14px : 10px;
+            padding-top: root.layout-class >= 3 ? 22px : 18px;
+            padding-bottom: root.layout-class >= 3 ? 18px : 16px;
+            spacing: 0px;
 
-            if root.layout-class >= 3 : VerticalLayout {
-                height: 58px;
-                padding-left: Theme.space-sm;
-                padding-top: Theme.space-xs;
-                spacing: 1px;
-                Text { text: "星阅"; font-size: Theme.font-icon-lg; font-weight: 700; color: Theme.ink; }
-                Text { text: "纸墨阅读"; font-size: Theme.font-micro; color: Theme.muted; }
+            // 品牌：Large+ 印章 + 名称；Rail 仅居中印章（对齐整合原型响应式规则）。
+            if root.layout-class >= 3 : HorizontalLayout {
+                height: 64px;
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-top: 2px;
+                padding-bottom: 22px;
+                spacing: 12px;
+                BrandSeal {}
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    Text {
+                        text: "星阅";
+                        font-family: Theme.font-serif;
+                        font-size: Theme.font-heading;
+                        font-weight: 700;
+                        color: Theme.ink;
+                    }
+                    Text {
+                        text: "XINGYUE READER";
+                        font-family: Theme.font-ui;
+                        font-size: Theme.font-tiny;
+                        letter-spacing: 1.5px;
+                        color: Theme.muted;
+                    }
+                }
+            }
+            if root.layout-class < 3 : HorizontalLayout {
+                height: 62px;
+                alignment: center;
+                padding-top: 2px;
+                padding-bottom: 20px;
+                BrandSeal {}
             }
 
-            NavEntryRail { icon: "书"; label: "书架"; expanded: root.layout-class >= 3; active: root.active-destination == 0; clicked => { root.navigate(0); } }
-            NavEntryRail { icon: "探"; label: "发现"; expanded: root.layout-class >= 3; active: root.active-destination == 1; clicked => { root.navigate(1); } }
-            NavEntryRail { icon: "订"; label: "订阅"; expanded: root.layout-class >= 3; active: root.active-destination == 2; clicked => { root.navigate(2); } }
-            NavEntryRail { icon: "首"; label: "首页"; expanded: root.layout-class >= 3; active: root.active-destination == 3; clicked => { root.navigate(3); } }
-            NavEntryRail { icon: "设"; label: "设置与维护"; expanded: root.layout-class >= 3; active: root.active-destination == 4; clicked => { root.navigate(4); } }
+            // 导航组：去掉与整合原型冲突的「阅读」分组标题；展开态间距 12px。
+            VerticalLayout {
+                padding-top: root.layout-class >= 3 ? 20px : 2px;
+                padding-bottom: root.layout-class >= 3 ? 6px : 0px;
+                spacing: 12px;
+                NavEntryRail { icon: "▤"; label: "书架"; expanded: root.layout-class >= 3; active: root.active-destination == 0; clicked => { root.navigate(0); } }
+                NavEntryRail { icon: "◎"; label: "发现"; expanded: root.layout-class >= 3; active: root.active-destination == 1; clicked => { root.navigate(1); } }
+                NavEntryRail { icon: "≋"; label: "订阅"; expanded: root.layout-class >= 3; active: root.active-destination == 2; clicked => { root.navigate(2); } }
+                NavEntryRail { icon: "⌂"; label: "首页"; expanded: root.layout-class >= 3; active: root.active-destination == 3; clicked => { root.navigate(3); } }
+            }
 
-            if root.layout-class >= 3 : VerticalLayout {
-                alignment: end;
-                Text {
-                    text: "Ctrl+W 关闭 · Ctrl+S 保存";
-                    font-size: Theme.font-tiny;
-                    color: Theme.muted;
-                    wrap: word-wrap;
+            Rectangle { vertical-stretch: 1; background: transparent; }
+
+            // 底部主题切换：对齐整合原型仅保留 38×38 tonal 图标按钮，无说明文字。
+            if root.layout-class >= 3 : HorizontalLayout {
+                padding-left: 2px;
+                PaperIconButton {
+                    glyph: root.theme-dark ? "☀" : "☾";
+                    description: root.theme-dark ? "切换到浅色" : "切换到深色";
+                    tonal: true;
+                    clicked => { root.toggle-theme(); }
+                }
+            }
+            if root.layout-class < 3 : HorizontalLayout {
+                alignment: center;
+                PaperIconButton {
+                    glyph: root.theme-dark ? "☀" : "☾";
+                    description: root.theme-dark ? "切换到浅色" : "切换到深色";
+                    tonal: true;
+                    clicked => { root.toggle-theme(); }
                 }
             }
         }

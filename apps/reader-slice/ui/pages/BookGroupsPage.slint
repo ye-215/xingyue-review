@@ -1,5 +1,6 @@
-import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperButton } from "../components/PaperControls.slint";
 
 export struct ManageGroupItem {
     index: int,
@@ -45,8 +46,8 @@ export component BookGroupsPage inherits Rectangle {
             HorizontalLayout {
                 height: 44px;
                 spacing: Theme.space-sm;
-                Button { text: "← 书架"; clicked => { root.back-to-shelf(); } }
-                Text { text: "分组管理"; font-size: Theme.font-title; font-weight: 700; color: Theme.ink; vertical-alignment: center; }
+                PaperButton { kind: 2; label: "← 书架"; clicked => { root.back-to-shelf(); } }
+                Text { text: "分组管理"; font-family: Theme.font-serif; font-size: Theme.font-display; font-weight: 700; color: Theme.ink; vertical-alignment: center; }
             }
             Text {
                 text: "「全部」「默认」为内置只读分组；自定义分组支持新建、重命名、排序与删除，删除分组不会删除书籍。";
@@ -61,7 +62,7 @@ export component BookGroupsPage inherits Rectangle {
                     placeholder-text: "新分组名称（≤12 字，不含「全部」「默认」）";
                     accepted => { root.create-group(root.new-name); }
                 }
-                Button { text: "新建分组"; clicked => { root.create-group(root.new-name); } }
+                PaperButton { kind: 2; label: "新建分组"; clicked => { root.create-group(root.new-name); } }
             }
             if root.error != "" : Text { text: root.error; font-size: Theme.font-caption; color: Theme.danger; wrap: word-wrap; }
             if root.message != "" : Text { text: root.message; font-size: Theme.font-caption; color: Theme.accent; wrap: word-wrap; }
@@ -84,19 +85,19 @@ export component BookGroupsPage inherits Rectangle {
                                 Text { text: item.count-text + " 本"; font-size: Theme.font-caption; color: Theme.muted; vertical-alignment: center; }
                                 if item.builtin : Text { text: "内置"; font-size: Theme.font-caption; color: Theme.accent; vertical-alignment: center; }
                                 Rectangle { horizontal-stretch: 1; }
-                                Button { text: "查看"; clicked => { root.open-group(item.id); } }
-                                if !item.builtin : Button {
+                                PaperButton { kind: 2; label: "查看"; clicked => { root.open-group(item.id); } }
+                                if !item.builtin : PaperButton { kind: 2;
                                     enabled: !item.is-first;
-                                    text: "上移";
+                                    label: "上移";
                                     clicked => { root.move-group(item.id, -1); }
                                 }
-                                if !item.builtin : Button {
+                                if !item.builtin : PaperButton { kind: 2;
                                     enabled: !item.is-last;
-                                    text: "下移";
+                                    label: "下移";
                                     clicked => { root.move-group(item.id, 1); }
                                 }
-                                if !item.builtin : Button { text: "重命名"; clicked => { root.start-rename(item.id, item.name); } }
-                                if !item.builtin : Button { text: "删除"; clicked => { root.delete-group(item.id); } }
+                                if !item.builtin : PaperButton { kind: 2; label: "重命名"; clicked => { root.start-rename(item.id, item.name); } }
+                                if !item.builtin : PaperButton { kind: 3; label: "删除"; clicked => { root.delete-group(item.id); } }
                             }
                             if root.renaming-id == item.id : HorizontalLayout {
                                 spacing: Theme.space-sm;
@@ -105,8 +106,8 @@ export component BookGroupsPage inherits Rectangle {
                                     placeholder-text: "新名称";
                                     accepted => { root.save-rename(item.id, root.rename-name); }
                                 }
-                                Button { text: "保存"; clicked => { root.save-rename(item.id, root.rename-name); } }
-                                Button { text: "取消"; clicked => { root.cancel-rename(); } }
+                                PaperButton { kind: 0; label: "保存"; clicked => { root.save-rename(item.id, root.rename-name); } }
+                                PaperButton { kind: 2; label: "取消"; clicked => { root.cancel-rename(); } }
                             }
                         }
                     }

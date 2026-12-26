@@ -130,10 +130,22 @@ fn run() -> Result<(), String> {
         active_group_code: "all".to_string(),
         shelf_info_book_id: None,
         shelf_switch_keys: Vec::new(),
+        book_switch_menu_options: 11,
+        book_switch_options: 95,
+        book_switch_verify_running: false,
+        book_switch_verify_done: 0,
+        book_switch_verify_ok: 0,
+        book_switch_verify_status: std::collections::HashMap::new(),
+        book_switch_group_draft: None,
+        book_switch_group_filter: Default::default(),
         sub_source_ids: Vec::new(),
         sub_article_ids: Vec::new(),
         sub_active_source_name: String::new(),
         sub_active_article_id: None,
+        sub_source_filter: 0,
+        sub_active_category: "全部".to_string(),
+        sub_grid_view: false,
+        sub_resource_limit: 4,
         home_book_ids: Vec::new(),
         home_recommendation_keys: Vec::new(),
         routes: Default::default(),
@@ -144,6 +156,10 @@ fn run() -> Result<(), String> {
         reader_selection: None,
         reader_selection_anchor: 0,
         reader_chrome_visible: false,
+        reader_settings_page: 0,
+        reader_search_query: String::new(),
+        reader_search_results: Vec::new(),
+        reader_log_entries: Vec::new(),
         reader_exit_armed_until: None,
         last_reader_book_id: None,
         source_baseline: None,
@@ -157,6 +173,7 @@ fn run() -> Result<(), String> {
     if let Some(group_error) = refresh_groups_view(&state, &window) {
         window.set_shelf_error(group_error.into());
     }
+    install_font_catalog(&window, &state.borrow().host.settings().current().font_family);
     install_appearance_callbacks(&state, &window);
     install_bookshelf_callbacks(&state, &window);
     install_reader_callbacks(&state, &window);

@@ -1,0 +1,168 @@
+// 字体详情内容（XY-DESIGN-006 §1.1 / XY-PLAN-015 §5.5）；由 ReaderFontSettings 在详情态嵌入。
+import { Theme } from "../theme.slint";
+import { ReaderFontItem } from "../font_catalog.slint";
+
+component DetailLine inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <color> fg;
+    in property <color> muted;
+    spacing: 10px;
+    Text { width: 70px; text: root.label; font-size: Theme.font-micro; color: root.muted; vertical-alignment: top; }
+    Text { horizontal-stretch: 1; text: root.value; font-size: Theme.font-small; color: root.fg; wrap: word-wrap; }
+}
+
+export component ReaderFontDetail inherits VerticalLayout {
+    in property <int> theme-index: 0;
+    in property <ReaderFontItem> font;
+    in property <bool> can-delete: false;
+    callback delete-requested();
+
+    property <color> fg: Theme.reader-fg(root.theme-index);
+    property <color> muted: Theme.reader-muted(root.theme-index);
+    property <color> accent: Theme.reader-accent(root.theme-index);
+    property <color> bg: Theme.reader-bg(root.theme-index);
+    property <color> border: Theme.reader-border(root.theme-index);
+    property <color> chip: Theme.reader-chip(root.theme-index);
+    property <int> detail-panel: 0;
+
+    property <string> detail-name: root.font.name;
+    property <string> detail-full-name: root.font.full-name;
+    property <string> detail-version: root.font.version;
+    property <string> detail-weight: root.font.weight;
+    property <string> detail-size: root.font.size;
+    property <string> detail-coverage: root.font.coverage;
+    property <string> detail-license: root.font.license;
+    property <string> detail-note: root.font.detail-note;
+    property <string> detail-license-url: root.font.license-url;
+    property <string> detail-source-url: root.font.source-url;
+    property <string> detail-download-url: root.font.download-url;
+    property <string> detail-sha: root.font.sha256;
+
+    spacing: 10px;
+    changed font => { root.detail-panel = 0; }
+
+    Rectangle {
+        height: 72px;
+        border-radius: 14px;
+        background: root.bg;
+        border-width: 1px;
+        border-color: root.border;
+        VerticalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            alignment: center;
+            spacing: 3px;
+            Text { text: "山河入卷，岁月成章。"; font-family: root.font.is-system ? "" : Theme.font-serif; font-size: Theme.font-subtitle; color: root.fg; horizontal-alignment: center; }
+            if root.font.is-system : Text { text: "山河入卷，歲月成章。"; font-family: ""; font-size: Theme.font-tiny; color: root.muted; horizontal-alignment: center; }
+            if !root.font.is-system && !root.font.downloaded : Text { text: "下载后可预览该字体的实际效果"; font-size: Theme.font-tiny; color: root.muted; horizontal-alignment: center; }
+            if !root.font.is-system && root.font.downloaded : Text { text: "已下载 · 正文排版使用已安装字体"; font-size: Theme.font-tiny; color: root.muted; horizontal-alignment: center; }
+        }
+    }
+
+    Rectangle {
+        border-radius: 14px;
+        background: root.bg;
+        border-width: 1px;
+        border-color: root.border;
+        VerticalLayout {
+            padding: 12px;
+            spacing: 7px;
+            DetailLine { label: "名称"; value: root.detail-name; fg: root.fg; muted: root.muted; }
+            DetailLine { label: "完整名"; value: root.detail-full-name; fg: root.fg; muted: root.muted; }
+            DetailLine { label: "版本"; value: root.detail-version; fg: root.fg; muted: root.muted; }
+            DetailLine { label: "字重"; value: root.detail-weight; fg: root.fg; muted: root.muted; }
+            DetailLine { label: "大小"; value: root.detail-size; fg: root.fg; muted: root.muted; }
+            DetailLine { label: "覆盖"; value: root.detail-coverage; fg: root.fg; muted: root.muted; }
+            DetailLine { label: "授权"; value: root.detail-license; fg: root.fg; muted: root.muted; }
+        }
+    }
+
+    HorizontalLayout {
+        height: 34px;
+        spacing: 8px;
+        Rectangle {
+            height: 34px;
+            horizontal-stretch: 1;
+            border-radius: 10px;
+            background: lic-hit.has-hover ? root.chip : root.bg;
+            border-width: 1px;
+            border-color: root.detail-panel == 1 || lic-scope.has-focus ? root.accent : root.border;
+            accessible-role: button;
+            accessible-label: "查看许可证";
+            Text { text: "查看许可证"; font-size: Theme.font-caption; color: root.accent; horizontal-alignment: center; vertical-alignment: center; }
+            lic-scope := FocusScope {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                focus-on-click: true; focus-on-tab-navigation: true;
+                key-pressed(event) => {
+                    if event.text == Key.Return || event.text == Key.Space { root.detail-panel = root.detail-panel == 1 ? 0 : 1; accept } else { reject }
+                }
+                if self.has-focus : Rectangle { border-width: 2px; border-radius: 10px; border-color: root.accent; background: transparent; }
+            }
+            lic-hit := TouchArea { clicked => { root.detail-panel = root.detail-panel == 1 ? 0 : 1; } }
+        }
+        Rectangle {
+            height: 34px;
+            horizontal-stretch: 1;
+            border-radius: 10px;
+            background: src-hit.has-hover ? root.chip : root.bg;
+            border-width: 1px;
+            border-color: root.detail-panel == 2 || src-scope.has-focus ? root.accent : root.border;
+            accessible-role: button;
+            accessible-label: "查看来源";
+            Text { text: "查看来源"; font-size: Theme.font-caption; color: root.accent; horizontal-alignment: center; vertical-alignment: center; }
+            src-scope := FocusScope {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                focus-on-click: true; focus-on-tab-navigation: true;
+                key-pressed(event) => {
+                    if event.text == Key.Return || event.text == Key.Space { root.detail-panel = root.detail-panel == 2 ? 0 : 2; accept } else { reject }
+                }
+                if self.has-focus : Rectangle { border-width: 2px; border-radius: 10px; border-color: root.accent; background: transparent; }
+            }
+            src-hit := TouchArea { clicked => { root.detail-panel = root.detail-panel == 2 ? 0 : 2; } }
+        }
+    }
+
+    if root.detail-panel == 1 : Rectangle {
+        border-radius: 12px;
+        background: root.bg;
+        border-width: 1px;
+        border-color: root.border;
+        VerticalLayout {
+            padding: 10px;
+            spacing: 4px;
+            Text { text: "许可证"; font-size: Theme.font-micro; font-weight: 700; color: root.muted; }
+            Text { text: root.detail-license-url; font-size: Theme.font-tiny; color: root.fg; wrap: char-wrap; }
+        }
+    }
+    if root.detail-panel == 2 : Rectangle {
+        border-radius: 12px;
+        background: root.bg;
+        border-width: 1px;
+        border-color: root.border;
+        VerticalLayout {
+            padding: 10px;
+            spacing: 5px;
+            Text { text: "发布页"; font-size: Theme.font-micro; font-weight: 700; color: root.muted; }
+            Text { text: root.detail-source-url; font-size: Theme.font-tiny; color: root.fg; wrap: char-wrap; }
+            if !root.font.is-system : Text { text: "下载直链"; font-size: Theme.font-micro; font-weight: 700; color: root.muted; }
+            if !root.font.is-system : Text { text: root.detail-download-url; font-size: Theme.font-tiny; color: root.fg; wrap: char-wrap; }
+            Text { text: "SHA-256"; font-size: Theme.font-micro; font-weight: 700; color: root.muted; }
+            Text { text: root.detail-sha; font-size: Theme.font-tiny; color: root.fg; wrap: char-wrap; }
+        }
+    }
+
+    if root.can-delete : Rectangle {
+        height: 34px;
+        border-radius: 10px;
+        background: del-hit.has-hover ? root.chip : root.bg;
+        border-width: 1px;
+        border-color: root.border;
+        accessible-role: button;
+        accessible-label: "删除字体";
+        Text { text: "删除字体"; font-size: Theme.font-caption; color: root.fg; horizontal-alignment: center; vertical-alignment: center; }
+        del-hit := TouchArea { clicked => { root.delete-requested(); } }
+    }
+
+    Text { text: root.detail-note; font-size: Theme.font-tiny; color: root.muted; wrap: word-wrap; }
+}

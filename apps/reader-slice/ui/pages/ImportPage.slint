@@ -1,5 +1,6 @@
-import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperButton } from "../components/PaperControls.slint";
 
 export component ImportPage inherits Rectangle {
     in property <string> message: "";
@@ -38,10 +39,11 @@ export component ImportPage inherits Rectangle {
             HorizontalLayout {
                 height: 44px;
                 spacing: Theme.space-sm;
-                Button { text: "← 书架"; clicked => { root.close-import(); } }
+                PaperButton { kind: 2; label: "← 书架"; clicked => { root.close-import(); } }
                 Text {
                     text: "导入 / URL";
-                    font-size: Theme.font-page;
+                    font-family: Theme.font-serif;
+                    font-size: Theme.font-display;
                     font-weight: 700;
                     color: Theme.ink;
                     vertical-alignment: center;
@@ -118,9 +120,8 @@ export component ImportPage inherits Rectangle {
                         placeholder-text: "本地 TXT 文件绝对路径";
                         accepted => { root.import-local-txt(); }
                     }
-                    Button {
-                        height: 34px;
-                        text: "导入本地 TXT";
+                    PaperButton { kind: 0;
+                        label: "导入本地 TXT";
                         clicked => { root.import-local-txt(); }
                     }
                 }
@@ -154,9 +155,8 @@ export component ImportPage inherits Rectangle {
                         placeholder-text: "网络书籍地址（URL）";
                         accepted => { root.add-book-url(); }
                     }
-                    Button {
-                        height: 34px;
-                        text: "添加 URL";
+                    PaperButton { kind: 0;
+                        label: "添加 URL";
                         clicked => { root.add-book-url(); }
                     }
                 }

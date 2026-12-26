@@ -1,0 +1,280 @@
+// 发现与订阅共用的书单/资源卡片（XY-ARCH-008 §5.2 / XY-DESIGN-005 §2.4 / XY-PLAN-016 Phase 3）。
+// 纯展示组件：所有字段由页面/Route 传入，不直接访问 Feature 或 Host。
+
+import { Theme } from "../theme.slint";
+import { PaperButton } from "PaperControls.slint";
+
+/// 书单列表行：38×52 3:4 小封面 + 书名 + 作者/来源 + 类型胶囊（对齐整合原型 .book-row）。
+export component ContentBookRow inherits Rectangle {
+    in property <int> cover-index: 0;
+    in property <string> title;
+    in property <string> author;
+    in property <string> source-name;
+    in property <string> type-label;
+    callback clicked();
+
+    height: 68px;
+    border-radius: Theme.radius-sm;
+    background: touch.has-hover ? Theme.surface-soft : transparent;
+    accessible-role: button;
+    accessible-label: root.title + " " + root.author + " " + root.type-label;
+
+    row-scope := FocusScope {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        focus-on-click: true; focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if event.text == Key.Space || event.text == Key.Return { touch.clicked(); accept } else { reject }
+        }
+        if self.has-focus : Rectangle { border-radius: Theme.radius-sm; border-width: 2px; border-color: Theme.accent; background: transparent; }
+    }
+    touch := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.clicked(); } mouse-cursor: pointer; }
+
+    HorizontalLayout {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        padding-left: 8px; padding-right: 10px; padding-top: 8px; padding-bottom: 8px;
+        spacing: 10px;
+        Rectangle {
+            width: 38px; height: 52px;
+            border-radius: 7px;
+            background: Theme.cover-spine-color(root.cover-index);
+            border-width: 1px;
+            border-color: Theme.cover-border;
+            clip: true;
+            Rectangle { x: 0px; y: 0px; width: 4px; height: parent.height; background: Theme.overlay-soft; }
+            Text {
+                x: 6px; y: 2px; width: parent.width - 9px; height: parent.height - 4px;
+                text: root.title;
+                font-family: Theme.font-serif;
+                font-size: Theme.font-tiny;
+                font-weight: 600;
+                color: Theme.content-cover-ink;
+                wrap: word-wrap;
+                overflow: elide;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        VerticalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            Text {
+                text: root.title;
+                font-family: Theme.font-serif;
+                font-size: Theme.font-subtitle;
+                font-weight: 700;
+                color: Theme.ink;
+                overflow: elide;
+            }
+            Text {
+                text: root.author + (root.source-name != "" ? " · " + root.source-name : "");
+                font-family: Theme.font-ui;
+                font-size: Theme.font-caption;
+                color: Theme.muted;
+                overflow: elide;
+            }
+        }
+        if root.type-label != "" : Rectangle {
+            height: 22px;
+            width: type-text.preferred-width + 18px;
+            border-radius: 99px;
+            background: Theme.surface-tint;
+            border-width: 1px;
+            border-color: Theme.border;
+            type-text := Text {
+                x: 9px; y: 0px; width: parent.width - 18px; height: 22px;
+                text: root.type-label;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-tiny;
+                color: Theme.muted;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+/// 书单网格卡：3:4 封面 + 书名 + 作者/类型（对齐整合原型 .grid-card 的紧凑书卡）。
+export component ContentBookGridCard inherits Rectangle {
+    in property <int> cover-index: 0;
+    in property <string> title;
+    in property <string> author;
+    in property <string> type-label;
+    callback clicked();
+
+    property <length> cover-height: Math.max(0px, (root.width - 16px) * 4 / 3);
+    height: root.cover-height + 60px;
+    border-radius: 14px;
+    background: touch.has-hover ? Theme.surface-soft : Theme.surface;
+    border-width: 1px;
+    border-color: touch.has-hover ? Theme.border-strong : Theme.border;
+    drop-shadow-blur: touch.has-hover ? 12px : 0px;
+    drop-shadow-offset-y: touch.has-hover ? 4px : 0px;
+    drop-shadow-color: Theme.shadow;
+    accessible-role: button;
+    accessible-label: root.title + " " + root.author + " " + root.type-label;
+
+    card-scope := FocusScope {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        focus-on-click: true; focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if event.text == Key.Space || event.text == Key.Return { touch.clicked(); accept } else { reject }
+        }
+        if self.has-focus : Rectangle { border-radius: 14px; border-width: 2px; border-color: Theme.accent; background: transparent; }
+    }
+    touch := TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.clicked(); } mouse-cursor: pointer; }
+
+    Rectangle {
+        x: 8px; y: 8px; width: parent.width - 16px; height: root.cover-height;
+        border-radius: 10px;
+        background: Theme.cover-spine-color(root.cover-index);
+        border-width: 1px;
+        border-color: Theme.cover-border;
+        clip: true;
+        Rectangle { x: 0px; y: 0px; width: 5px; height: parent.height; background: Theme.overlay-soft; }
+        Text {
+            x: 12px; y: 10px; width: parent.width - 22px; height: parent.height - 20px;
+            text: root.title;
+            font-family: Theme.font-serif;
+            font-size: Theme.font-body;
+            font-weight: 600;
+            color: Theme.content-cover-ink;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-alignment: top;
+        }
+    }
+    Text {
+        x: 10px; y: root.cover-height + 18px; width: parent.width - 20px; height: 18px;
+        text: root.title;
+        font-family: Theme.font-serif;
+        font-size: Theme.font-small;
+        font-weight: 700;
+        color: Theme.ink;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        x: 10px; y: root.cover-height + 38px; width: parent.width - 20px; height: 14px;
+        text: root.author + (root.type-label != "" ? " · " + root.type-label : "");
+        font-family: Theme.font-ui;
+        font-size: Theme.font-tiny;
+        color: Theme.muted;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+/// 统一空态/错误态提示（对齐整合原型 .empty-tip 的紧凑样式）。
+export component ContentEmptyTip inherits Rectangle {
+    in property <string> glyph: "◎";
+    in property <string> title;
+    in property <string> description: "";
+    in property <bool> retry-visible: false;
+    in property <string> retry-label: "重试";
+    in property <bool> action-visible: false;
+    in property <string> action-label: "";
+    in property <length> tip-height: 200px;
+    callback retry();
+    callback action();
+
+    height: root.tip-height;
+    background: transparent;
+
+    VerticalLayout {
+        alignment: center;
+        padding: 18px;
+        spacing: 8px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 42px; height: 42px;
+                border-radius: 13px;
+                background: Theme.surface-tint;
+                border-width: 1px;
+                border-color: Theme.border;
+                Text {
+                    text: root.glyph;
+                    font-family: Theme.font-serif;
+                    font-size: Theme.font-icon;
+                    color: Theme.muted;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        Text {
+            text: root.title;
+            font-family: Theme.font-serif;
+            font-size: Theme.font-small;
+            font-weight: 700;
+            color: Theme.ink;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.description != "" : Text {
+            text: root.description;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-caption;
+            color: Theme.muted;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.retry-visible : HorizontalLayout {
+            alignment: center;
+            PaperButton {
+                label: root.retry-label;
+                kind: 2;
+                compact: true;
+                button-width: 82px;
+                clicked => { root.retry(); }
+            }
+        }
+        if root.action-visible : HorizontalLayout {
+            alignment: center;
+            PaperButton {
+                label: root.action-label;
+                kind: 1;
+                compact: true;
+                button-width: 82px;
+                clicked => { root.action(); }
+            }
+        }
+    }
+}
+
+/// 书单/资源区右上角的列表↔网格视图切换按钮（对齐整合原型 .icon-btn，30×30）。
+export component ContentViewToggle inherits Rectangle {
+    in property <bool> grid-view: false;
+    callback toggled();
+
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: root.grid-view ? Theme.border-strong : Theme.border;
+    background: touch.has-hover ? Theme.surface-soft : Theme.surface;
+    accessible-role: button;
+    accessible-label: root.grid-view ? "切换为列表视图" : "切换为网格视图";
+
+    Text {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        text: root.grid-view ? "☰" : "▦";
+        font-family: Theme.font-ui;
+        font-size: Theme.font-body;
+        color: Theme.ink-secondary;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    scope := FocusScope {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        focus-on-click: true;
+        focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.toggled(); accept } else { reject }
+        }
+    }
+    touch := TouchArea { clicked => { root.toggled(); } mouse-cursor: pointer; }
+    if scope.has-focus : Rectangle { border-radius: 10px; border-width: 2px; border-color: Theme.accent; background: transparent; }
+}

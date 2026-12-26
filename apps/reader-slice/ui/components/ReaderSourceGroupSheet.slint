@@ -1,0 +1,354 @@
+// 选择书源分组二级底部弹层（XY-DESIGN-006 §4.5 / §5.2）。
+// 全部书源 + 分组/书源页签 + 筛选 + 多选草稿由 Binder 持有，确认后应用过滤。
+import { LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export struct SourceGroupFilterItem {
+    name: string,
+    count-text: string,
+    selected: bool,
+}
+
+export struct SourceFilterSourceItem {
+    index: int,
+    name: string,
+    subtitle: string,
+    selected: bool,
+}
+
+export component ReaderSourceGroupSheet inherits Rectangle {
+    in property <bool> open: false;
+    in property <int> theme-index: 0;
+    in property <int> tab: 0;
+    in-out property <string> query: "";
+    in property <[SourceGroupFilterItem]> groups;
+    in property <[SourceFilterSourceItem]> sources;
+    in property <bool> all-selected: true;
+    in property <int> total-count: 0;
+
+    callback backdrop-clicked();
+    callback confirm-requested();
+    callback select-all();
+    callback toggle-group(string);
+    callback toggle-source(int);
+    callback set-tab(int);
+    callback filter-query(string);
+
+    property <color> fg: Theme.reader-fg(root.theme-index);
+    property <color> muted: Theme.reader-muted(root.theme-index);
+    property <color> bg: Theme.reader-bg(root.theme-index);
+    property <color> panel: Theme.reader-panel(root.theme-index);
+    property <color> border: Theme.reader-border(root.theme-index);
+    property <color> chip: Theme.reader-chip(root.theme-index);
+    property <color> accent: Theme.reader-accent(root.theme-index);
+    property <bool> compact: root.width <= 640px;
+    property <bool> narrow: root.width > 640px && root.width <= 760px;
+    property <length> panel-width: root.compact ? root.width : root.narrow ? root.width - 24px : Math.min(720px, root.width - 64px);
+    property <length> panel-bottom: root.compact ? 0px : root.narrow ? 20px : 28px;
+    property <length> sheet-max-height: root.compact ? root.height - 24px : root.narrow ? root.height - 40px : root.height - 56px;
+    property <length> sheet-height: Math.min(root.sheet-max-height, 560px);
+    property <bool> show-handle: root.width <= 760px;
+    property <length> row-width: root.panel-width - 32px;
+
+    if root.open : Rectangle {
+        x: 0; y: 0; width: root.width; height: root.height;
+        background: Theme.overlay-medium;
+        TouchArea { clicked => { root.backdrop-clicked(); } }
+
+        Rectangle {
+            x: (root.width - root.panel-width) / 2;
+            y: root.height - root.panel-bottom - root.sheet-height;
+            width: root.panel-width;
+            height: root.sheet-height;
+            border-radius: 20px;
+            background: root.panel;
+            border-width: 1px;
+            border-color: root.border;
+            // 面板空白处也要吃掉点击，避免穿透到遮罩把弹层关掉。
+            TouchArea { }
+
+            VerticalLayout {
+                if root.show-handle : HorizontalLayout {
+                    height: 12px;
+                    alignment: center;
+                    Rectangle {
+                        width: 38px;
+                        height: 4px;
+                        border-radius: 2px;
+                        background: root.border;
+                    }
+                }
+                // 标题 + 右上角圆形确认按钮
+                Rectangle {
+                    height: 46px;
+                    Text {
+                        x: 48px; y: 0; width: parent.width - 96px; height: parent.height;
+                        text: "选择书源分组";
+                        font-size: Theme.font-subtitle;
+                        font-weight: 700;
+                        color: root.fg;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    Rectangle {
+                        x: parent.width - 48px;
+                        y: 7px;
+                        width: 34px;
+                        height: 34px;
+                        border-radius: 17px;
+                        background: confirm-hit.has-hover ? Theme.reader-chip(root.theme-index) : root.accent;
+                        Text {
+                            x: 0; y: 0; width: parent.width; height: parent.height;
+                            text: "✓";
+                            font-size: Theme.font-caption;
+                            font-weight: 700;
+                            color: root.panel;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        confirm-hit := TouchArea { clicked => { root.confirm-requested(); } mouse-cursor: pointer; }
+                    }
+                }
+                // 搜索框
+                HorizontalLayout {
+                    height: 46px;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-bottom: 8px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 38px;
+                        border-radius: 12px;
+                        background: root.bg;
+                        border-width: 1px;
+                        border-color: root.border;
+                        LineEdit {
+                            x: 8px; y: 2px; width: parent.width - 16px; height: parent.height - 4px;
+                            text <=> root.query;
+                            placeholder-text: "筛选";
+                            font-size: Theme.font-caption;
+                            edited => { root.filter-query(root.query); }
+                        }
+                    }
+                }
+                ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-bottom: 14px;
+                        spacing: 0px;
+
+                        // 全部书源
+                        Rectangle {
+                            height: 44px;
+                            border-radius: 12px;
+                            background: root.all-selected ? root.chip : root.bg;
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                spacing: 11px;
+                                Rectangle {
+                                    width: 22px; height: 22px;
+                                    border-radius: 11px;
+                                    background: root.all-selected ? root.accent : transparent;
+                                    border-width: 1px;
+                                    border-color: root.all-selected ? root.accent : root.border;
+                                    Text {
+                                        x: 0; y: 0; width: parent.width; height: parent.height;
+                                        text: "✓";
+                                        font-size: Theme.font-caption;
+                                        font-weight: 700;
+                                        color: root.panel;
+                                        opacity: root.all-selected ? 1.0 : 0.0;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                Text {
+                                    text: "全部书源";
+                                    font-size: Theme.font-caption;
+                                    font-weight: 600;
+                                    color: root.all-selected ? root.accent : root.fg;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+                                Text {
+                                    text: root.total-count + " 个源";
+                                    font-size: Theme.font-tiny;
+                                    color: root.muted;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            TouchArea { clicked => { root.select-all(); } mouse-cursor: pointer; }
+                        }
+
+                        // 分组 / 书源 页签
+                        Rectangle {
+                            height: 40px;
+                            background: transparent;
+                            HorizontalLayout {
+                                spacing: 0px;
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    background: transparent;
+                                    Text {
+                                        text: "分组";
+                                        font-size: Theme.font-caption;
+                                        font-weight: root.tab == 0 ? 700 : 500;
+                                        color: root.tab == 0 ? root.accent : root.muted;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    if root.tab == 0 : Rectangle {
+                                        x: parent.width * 0.28;
+                                        width: parent.width * 0.44;
+                                        y: parent.height - 2px;
+                                        height: 2px;
+                                        border-radius: 1px;
+                                        background: root.accent;
+                                    }
+                                    TouchArea { clicked => { root.set-tab(0); } mouse-cursor: pointer; }
+                                }
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    background: transparent;
+                                    Text {
+                                        text: "书源";
+                                        font-size: Theme.font-caption;
+                                        font-weight: root.tab == 1 ? 700 : 500;
+                                        color: root.tab == 1 ? root.accent : root.muted;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    if root.tab == 1 : Rectangle {
+                                        x: parent.width * 0.28;
+                                        width: parent.width * 0.44;
+                                        y: parent.height - 2px;
+                                        height: 2px;
+                                        border-radius: 1px;
+                                        background: root.accent;
+                                    }
+                                    TouchArea { clicked => { root.set-tab(1); } mouse-cursor: pointer; }
+                                }
+                            }
+                        }
+                        Rectangle { height: 1px; background: root.border; }
+
+                        if root.tab == 0 : VerticalLayout {
+                            spacing: 5px;
+                            padding-top: 6px;
+                            if root.groups.length == 0 : Text {
+                                height: 70px;
+                                text: "没有找到匹配的书源分组";
+                                font-size: Theme.font-caption;
+                                color: root.muted;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            for group in root.groups : Rectangle {
+                                height: 42px;
+                                border-radius: 12px;
+                                background: group-hit.has-hover ? root.bg : transparent;
+                                HorizontalLayout {
+                                    padding-left: 12px;
+                                    padding-right: 12px;
+                                    spacing: 11px;
+                                    Rectangle {
+                                        width: 22px; height: 22px;
+                                        border-radius: 11px;
+                                        background: group.selected ? root.accent : root.bg;
+                                        border-width: 1px;
+                                        border-color: group.selected ? root.accent : root.border;
+                                        Text {
+                                            x: 0; y: 0; width: parent.width; height: parent.height;
+                                            text: "✓";
+                                            font-size: Theme.font-caption;
+                                            font-weight: 700;
+                                            color: root.panel;
+                                            opacity: group.selected ? 1.0 : 0.0;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    Text {
+                                        text: group.name;
+                                        font-size: Theme.font-caption;
+                                        color: root.fg;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 1;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: group.count-text;
+                                        font-size: Theme.font-tiny;
+                                        color: root.muted;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                group-hit := TouchArea { clicked => { root.toggle-group(group.name); } mouse-cursor: pointer; }
+                            }
+                        }
+                        if root.tab == 1 : VerticalLayout {
+                            spacing: 5px;
+                            padding-top: 6px;
+                            if root.sources.length == 0 : Text {
+                                height: 70px;
+                                text: "没有找到匹配的书源";
+                                font-size: Theme.font-caption;
+                                color: root.muted;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            for source in root.sources : Rectangle {
+                                height: 42px;
+                                border-radius: 12px;
+                                background: source-hit.has-hover ? root.bg : transparent;
+                                HorizontalLayout {
+                                    padding-left: 12px;
+                                    padding-right: 12px;
+                                    spacing: 11px;
+                                    Rectangle {
+                                        width: 22px; height: 22px;
+                                        border-radius: 11px;
+                                        background: source.selected ? root.accent : root.bg;
+                                        border-width: 1px;
+                                        border-color: source.selected ? root.accent : root.border;
+                                        Text {
+                                            x: 0; y: 0; width: parent.width; height: parent.height;
+                                            text: "✓";
+                                            font-size: Theme.font-caption;
+                                            font-weight: 700;
+                                            color: root.panel;
+                                            opacity: source.selected ? 1.0 : 0.0;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    Text {
+                                        text: source.name;
+                                        font-size: Theme.font-caption;
+                                        color: root.fg;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 1;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: source.subtitle;
+                                        font-size: Theme.font-tiny;
+                                        color: root.muted;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                source-hit := TouchArea {
+                                    clicked => { root.toggle-source(source.index); }
+                                    mouse-cursor: pointer;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

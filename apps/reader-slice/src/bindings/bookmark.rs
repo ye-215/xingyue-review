@@ -232,6 +232,24 @@ pub(crate) fn install_bookmark_callbacks(
                     } else {
                         "已移除书签"
                     };
+                    let chapter_title = state
+                        .borrow()
+                        .host
+                        .reader()
+                        .chapter()
+                        .map(|chapter| chapter.title.clone())
+                        .unwrap_or_default();
+                    record_reader_log(
+                        &state,
+                        &window,
+                        "书签",
+                        format!(
+                            "{}：{} · 第 {} 屏",
+                            message,
+                            chapter_title,
+                            window.get_reader_page() + 1
+                        ),
+                    );
                     window.set_reader_toast(message.into());
                 }
                 Err(error) => window.set_error_text(error.to_string().into()),

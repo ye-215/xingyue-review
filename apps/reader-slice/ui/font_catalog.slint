@@ -1,0 +1,26 @@
+// 字体目录模型（Binder 注入；页面/组件不硬编码名称、版本、URL、SHA-256）。
+export struct ReaderFontItem {
+    index: int,
+    logical-id: string,
+    name: string,
+    meta: string,
+    note: string,
+    is-system: bool,
+    full-name: string,
+    version: string,
+    weight: string,
+    size: string,
+    coverage: string,
+    license: string,
+    license-url: string,
+    source-url: string,
+    download-url: string,
+    sha256: string,
+    detail-note: string,
+    // 字体注册表投影（Phase 6）：状态/进度/动作由 Rust 注入，Slint 不伪造下载或安装。
+    downloaded: bool,
+    status: string,
+    action-label: string,
+    progress: float,
+    can-delete: bool,
+}

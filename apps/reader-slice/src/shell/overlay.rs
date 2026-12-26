@@ -9,12 +9,14 @@ pub(crate) enum Overlay {
     Confirm,
     ReaderCache,
     ReaderLog,
+    ReaderSearch,
     BookSwitchTopMenu,
     BookSwitchOptions,
     BookSwitchGroups,
     BookSwitchMain,
     ReaderSettings,
     ReaderMargin,
+    ReaderFont,
     ReaderDictionary,
     ReaderMoreMenu,
     ReaderToc,
@@ -25,12 +27,13 @@ impl Overlay {
     pub(crate) fn dismiss_priority(self) -> u8 {
         match self {
             Self::Confirm => 0,
-            Self::ReaderCache | Self::ReaderLog => 1,
+            Self::ReaderCache | Self::ReaderLog | Self::ReaderSearch => 1,
             Self::BookSwitchTopMenu => 2,
             Self::BookSwitchOptions => 3,
             Self::BookSwitchGroups => 4,
             Self::BookSwitchMain => 5,
-            Self::ReaderSettings | Self::ReaderMargin => 6,
+            // 字体弹层是阅读设置子层：同优先级，后压入者先关闭。
+            Self::ReaderSettings | Self::ReaderMargin | Self::ReaderFont => 6,
             Self::ReaderDictionary => 7,
             Self::ReaderMoreMenu => 8,
             Self::ReaderToc => 9,
@@ -55,14 +58,33 @@ impl OverlayStack {
         self.stack.pop()
     }
 
-    /// 关闭当前最上层（按规范关闭顺序，而不是压栈顺序）。
-    pub(crate) fn dismiss_top(&mut self) -> Option<Overlay> {
-        let top = self
-            .stack
+    /// 当前按 Esc/遮罩语义将关闭的浮层（不实际移除）。
+    pub(crate) fn top_dismiss_target(&self) -> Option<Overlay> {
+        self.stack
             .iter()
             .copied()
-            .min_by_key(|overlay| overlay.dismiss_priority())?;
-        self.remove(top);
+            .enumerate()
+            .min_by_key(|(index, overlay)| {
+                (overlay.dismiss_priority(), std::cmp::Reverse(*index))
+            })
+            .map(|(_, overlay)| overlay)
+    }
+
+    /// 关闭当前最上层（按规范关闭顺序，而不是压栈顺序）。
+    pub(crate) fn dismiss_top(&mut self) -> Option<Overlay> {
+        let (index, top) =
+            self.stack
+                .iter()
+                .copied()
+                .enumerate()
+                .min_by_key(|(index, overlay)| {
+                    (overlay.dismiss_priority(), std::cmp::Reverse(*index))
+                })?;
+        self.stack.remove(index);
+        if top == Overlay::ReaderSettings {
+            // 设置关闭时一并清理其字体子层，避免孤儿浮层。
+            self.remove(Overlay::ReaderFont);
+        }
         Some(top)
     }
 
@@ -77,7 +99,10 @@ impl OverlayStack {
 
     pub(crate) fn remove(&mut self, overlay: Overlay) -> bool {
         let before = self.stack.len();
-        self.stack.retain(|item| *item != overlay);
+        self.stack.retain(|item| {
+            *item != overlay
+                && !(overlay == Overlay::ReaderSettings && *item == Overlay::ReaderFont)
+        });
         before != self.stack.len()
     }
 
@@ -139,6 +164,19 @@ mod tests {
         assert_eq!(stack.dismiss_top(), Some(Overlay::ReaderDictionary));
         assert_eq!(stack.dismiss_top(), Some(Overlay::ReaderToc));
         assert_eq!(stack.dismiss_top(), None);
+    }
+
+    #[test]
+    fn reader_font_closes_before_settings_and_settings_cleans_child() {
+        let mut stack = OverlayStack::default();
+        stack.push(Overlay::ReaderSettings);
+        stack.push(Overlay::ReaderFont);
+        assert_eq!(stack.dismiss_top(), Some(Overlay::ReaderFont));
+        assert_eq!(stack.snapshot(), vec![Overlay::ReaderSettings]);
+        stack.push(Overlay::ReaderFont);
+        // 关闭设置（非栈顶逐层 Esc 路径）时一并清理其字体子层。
+        assert!(stack.remove(Overlay::ReaderSettings));
+        assert!(stack.is_empty());
     }
 
     #[test]

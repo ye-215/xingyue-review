@@ -1,0 +1,129 @@
+import { Theme } from "../theme.slint";
+
+/// 桌面/平板顶栏（对齐纸墨原型 v9）：面包屑「星阅 / 页面」+ 右侧头像入口。
+/// 头像不切换独立业务路由，只由根壳展开「我的」菜单；阅读页沉浸铺满时不显示本组件。
+export component AppTopBar inherits Rectangle {
+    in property <string> page-title: "书架";
+    in property <int> layout-class: 0;
+    in property <bool> account-open: false;
+    callback account-clicked();
+
+    height: 64px;
+    background: Theme.paper-bg;
+
+    HorizontalLayout {
+        padding-left: root.layout-class == 0 ? Theme.space-lg : 28px;
+        padding-right: root.layout-class == 0 ? Theme.space-lg : 28px;
+        spacing: 7px;
+
+        Text {
+            text: "星阅";
+            font-family: Theme.font-ui;
+            font-size: Theme.font-caption;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+        Text {
+            text: "/";
+            font-family: Theme.font-ui;
+            font-size: Theme.font-caption;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.page-title;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-caption;
+            font-weight: 600;
+            color: Theme.ink-secondary;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Rectangle { horizontal-stretch: 1; background: transparent; }
+        Rectangle {
+            width: 34px;
+            height: 34px;
+            border-radius: 17px;
+            background: Theme.accent;
+            border-width: 2px;
+            border-color: root.account-open || account-scope.has-focus ? Theme.accent-soft : Theme.surface;
+            drop-shadow-blur: 4px;
+            drop-shadow-offset-y: 1px;
+            drop-shadow-color: Theme.shadow;
+            accessible-role: button;
+            accessible-label: "我的菜单";
+            Text {
+                text: "读";
+                font-family: Theme.font-serif;
+                font-size: Theme.font-item;
+                font-weight: 700;
+                color: Theme.surface;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            account-scope := FocusScope {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                focus-on-click: true; focus-on-tab-navigation: true;
+                key-pressed(event) => {
+                    if event.text == Key.Return || event.text == Key.Space { root.account-clicked(); accept } else { reject }
+                }
+            }
+            TouchArea { clicked => { root.account-clicked(); } mouse-cursor: pointer; }
+            if account-scope.has-focus : Rectangle { border-width: 2px; border-radius: 17px; border-color: Theme.accent; background: transparent; }
+        }
+    }
+}
+
+export component AccountMenuItem inherits Rectangle {
+    in property <string> label;
+    in property <string> hint: "";
+    in property <string> glyph: "";
+    callback clicked();
+
+    height: 36px;
+    border-radius: 10px;
+    background: touch.has-hover || scope.has-focus ? Theme.surface-soft : transparent;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    accessible-role: button;
+    accessible-label: root.label + (root.hint != "" ? "，" + root.hint : "");
+
+    HorizontalLayout {
+        padding-left: Theme.space-md;
+        padding-right: Theme.space-md;
+        spacing: Theme.space-sm;
+        if root.glyph != "" : Text {
+            width: 18px;
+            text: root.glyph;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-item;
+            color: Theme.muted;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.label;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-small;
+            font-weight: 500;
+            color: Theme.ink;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Text {
+            text: root.hint;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-micro;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+    }
+    scope := FocusScope {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        focus-on-click: true; focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.clicked(); accept } else { reject }
+        }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } mouse-cursor: pointer; }
+}

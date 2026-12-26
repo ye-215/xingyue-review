@@ -1,5 +1,6 @@
-import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperButton, PaperPill, PaperPanel } from "../components/PaperControls.slint";
 
 export struct HomeRecommendItem {
     index: int,
@@ -19,11 +20,227 @@ export struct HomeRecordItem {
     subtitle: string,
 }
 
+/// 纸墨首页列表行：继续阅读/最近阅读/阅读记录共用（小封面 + 标题 + 说明 + 箭头）。
+component HomeListRow inherits Rectangle {
+    in property <string> glyph: "阅";
+    in property <int> item-index: 0;
+    in property <string> title;
+    in property <string> subtitle;
+    in property <bool> muted-row: false;
+    callback open();
+
+    height: 62px;
+    border-radius: Theme.radius-sm;
+    background: row-ta.has-hover ? Theme.surface-soft : transparent;
+
+    accessible-role: button;
+    accessible-label: root.title + "。" + root.subtitle;
+    row-scope := FocusScope {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        focus-on-click: true;
+        focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if event.text == Key.Space || event.text == Key.Return { root.open(); accept } else { reject }
+        }
+        if self.has-focus : Rectangle { border-radius: Theme.radius-sm; border-width: 2px; border-color: Theme.accent; background: transparent; }
+    }
+    row-ta := TouchArea { x: 0; y: 0; width: parent.width; height: parent.height; clicked => { root.open(); } }
+    HorizontalLayout {
+        padding-left: Theme.space-sm;
+        padding-right: Theme.space-sm;
+        spacing: Theme.space-md;
+        Rectangle {
+            width: 34px; height: 46px; border-radius: 7px;
+            background: root.muted-row ? Theme.surface-soft : Theme.cover-color(root.item-index);
+            border-width: 1px; border-color: Theme.cover-border;
+            clip: true;
+            Rectangle { x: 0; y: 0; width: 4px; height: parent.height; background: Theme.cover-spine-color(root.item-index); }
+            Text {
+                x: 4px; width: parent.width - 4px; height: parent.height;
+                text: root.glyph;
+                font-family: Theme.font-serif;
+                font-size: Theme.font-tiny;
+                font-weight: 700;
+                color: Theme.cover-ink;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            Text { text: root.title; font-family: Theme.font-serif; font-size: Theme.font-item; font-weight: 700; color: Theme.ink; overflow: elide; }
+            Text { text: root.subtitle; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; overflow: elide; }
+        }
+        Rectangle { horizontal-stretch: 1; background: transparent; }
+        Text { text: "›"; font-size: Theme.font-icon; color: Theme.muted; vertical-alignment: center; }
+    }
+}
+
+/// 纸墨首页统计卡（今日阅读 / 阅读目标 / 数据概览）。底部柱形为装饰底纹，不表示真实趋势。
+component HomeStatCard inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <string> note: "";
+    in property <int> tone: 0;
+    in property <int> seed: 0;
+    callback clicked();
+
+    border-radius: Theme.radius-lg;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: stat-ta.has-hover ? Theme.border-strong : Theme.border;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 5px;
+        Text {
+            text: root.label;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-tiny;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            color: root.tone == 1 ? Theme.accent : Theme.muted;
+        }
+        Text {
+            text: root.value;
+            font-family: Theme.font-serif;
+            font-size: Theme.font-subtitle;
+            font-weight: 700;
+            color: Theme.ink;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-stretch: 1;
+            vertical-alignment: top;
+        }
+        if root.note != "" : Text {
+            text: root.note;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-micro;
+            color: root.tone == 1 ? Theme.accent-strong : Theme.muted;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            height: 18px;
+            spacing: 4px;
+            alignment: start;
+            for i in 7 : VerticalLayout {
+                width: 8px;
+                height: 18px;
+                alignment: end;
+                Rectangle {
+                    width: 8px;
+                    height: 4px + Math.mod(i * 3 + root.seed * 5, 4) * 3px;
+                    border-radius: 2px;
+                    background: i == 3 + Math.mod(root.seed, 3) ? Theme.accent : Theme.surface-tint;
+                }
+            }
+        }
+    }
+    stat-ta := TouchArea {
+        clicked => { root.clicked(); }
+        mouse-cursor: pointer;
+    }
+}
+
+/// 编辑推荐封面卡：无真实封面图时用主题封面底色 + 书名占位，与书架纸本封面一致。
+component HomeRecommendCard inherits Rectangle {
+    in property <int> item-index: 0;
+    in property <string> title;
+    in property <string> subtitle;
+    callback open();
+
+    height: 168px;
+    border-radius: Theme.radius-lg;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: card-ta.has-hover ? Theme.accent : Theme.border;
+
+    accessible-role: button;
+    accessible-label: root.title + "。" + root.subtitle;
+    card-scope := FocusScope {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        focus-on-click: true;
+        focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if event.text == Key.Space || event.text == Key.Return { root.open(); accept } else { reject }
+        }
+        if self.has-focus : Rectangle { border-radius: Theme.radius-lg; border-width: 2px; border-color: Theme.accent; background: transparent; }
+    }
+    card-ta := TouchArea { x: 0; y: 0; width: parent.width; height: parent.height; clicked => { root.open(); } }
+    VerticalLayout {
+        padding: 10px;
+        spacing: 7px;
+        Rectangle {
+            height: 92px;
+            border-radius: Theme.radius-sm;
+            background: Theme.cover-spine-color(root.item-index);
+            clip: true;
+            Rectangle {
+                x: 10px; y: 10px; width: 24px; height: 16px;
+                border-radius: 4px;
+                background: Theme.overlay-soft;
+                Text { text: "星阅"; font-family: Theme.font-serif; font-size: Theme.font-tiny; color: Theme.reader-bar-fg(1); horizontal-alignment: center; vertical-alignment: center; }
+            }
+            Text {
+                x: 12px; width: parent.width - 24px; y: parent.height - 38px; height: 26px;
+                text: root.title;
+                font-family: Theme.font-serif;
+                font-size: Theme.font-subtitle;
+                font-weight: 700;
+                color: Theme.reader-bar-fg(1);
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        Text {
+            text: root.title;
+            font-family: Theme.font-serif;
+            font-size: Theme.font-item;
+            font-weight: 700;
+            color: Theme.ink;
+            overflow: elide;
+        }
+        Text {
+            text: root.subtitle;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-micro;
+            color: Theme.muted;
+            overflow: elide;
+        }
+    }
+}
+
+/// 次级文字入口（推荐源切换 / 刷新 / 去发现 / 全部记录）。
+component HomeLink inherits Rectangle {
+    in property <string> label;
+    in property <bool> muted: false;
+    callback clicked();
+    height: 24px;
+    width: link-text.preferred-width + 10px;
+    border-radius: Theme.radius-xs;
+    background: link-ta.has-hover ? Theme.surface-soft : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    link-text := Text {
+        x: 5px; width: parent.width - 10px; height: parent.height;
+        text: root.label;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-micro;
+        font-weight: 600;
+        color: root.muted ? Theme.muted : Theme.accent;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    link-ta := TouchArea { clicked => { root.clicked(); } mouse-cursor: pointer; }
+}
+
+/// 纸墨原型 v9 首页：左列（继续阅读 / 三格统计 / 最近阅读 / 阅读记录），右列（本地读者 / 今日一句 / 编辑推荐）。
+/// 仅使用后端已提供的字段；本周趋势、累计读完、连续天数、阅读进度百分比等未落地指标不伪造。
 export component HomePage inherits Rectangle {
     in property <string> stats: "";
     in property <string> error: "";
     in property <bool> stale: false;
-    in property <string> today: "今日阅读 0 秒 · 0 字";
+    in property <string> today: "0 秒 · 0 字";
     in property <string> goal-summary: "未设置目标";
     in property <string> goal-progress: "";
     in property <bool> goal-editing: false;
@@ -47,377 +264,330 @@ export component HomePage inherits Rectangle {
     callback clear-home-goal();
     callback open-home-discover();
 
-    property <length> pad: root.layout-class >= 2 ? Theme.space-xl : Theme.space-lg;
-    property <length> content-width: Math.min(root.width - root.pad - root.pad, 900px);
-    property <length> scroll-height: root.height - (root.error != "" ? 210px : 170px);
+    property <length> pad-x: root.layout-class >= 2 ? 30px : 18px;
+    property <length> pad-y: root.layout-class >= 2 ? 24px : 16px;
+    // 纸墨原型在约 1020px 以下收成单列；这里按页面可用宽度判断，避免右栏被压窄。
+    property <bool> two-col: root.width >= 900px;
+    property <length> content-width: Math.min(root.width - root.pad-x * 2, 1440px);
+    property <length> col-gap: 18px;
+    property <length> left-w: root.two-col ? (root.content-width - root.col-gap) * 0.54 : root.content-width;
+    property <length> right-w: root.two-col ? (root.content-width - root.col-gap) * 0.46 : root.content-width;
+    property <length> stat-w: (root.two-col ? root.left-w : root.content-width - 24px) / 3 - 8px;
+    property <length> rec-w: root.right-w >= 360px ? (root.right-w - 12px) / 2 : root.right-w;
 
     background: Theme.paper-bg;
 
-    Rectangle {
-        x: (root.width - root.content-width) / 2;
-        y: 0;
-        width: root.content-width;
-        height: root.height;
+    VerticalLayout {
+        padding-left: root.pad-x;
+        padding-right: root.pad-x;
+        padding-top: root.pad-y;
+        padding-bottom: root.pad-y;
+        spacing: Theme.space-md;
 
-        VerticalLayout {
-            alignment: start;
-            padding: root.pad;
+        HorizontalLayout {
+            height: 52px;
             spacing: Theme.space-sm;
+            Text { text: "首页"; font-family: Theme.font-serif; font-size: Theme.font-display; font-weight: 700; color: Theme.ink; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+        }
 
+        if root.error != "" : Rectangle {
+            min-height: 38px;
+            border-radius: Theme.radius-sm;
+            background: Theme.danger-soft;
             HorizontalLayout {
-                height: 44px;
-                spacing: Theme.space-sm;
-                Button { text: "← 书架"; clicked => { root.close-home(); } }
+                padding-left: Theme.space-md;
+                padding-right: Theme.space-md;
                 Text {
-                    width: parent.width - 160px;
-                    text: "首页";
-                    font-size: Theme.font-title;
-                    font-weight: 700;
-                    color: Theme.ink;
-                    vertical-alignment: center;
-                }
-                Button { text: "刷新"; clicked => { root.refresh-home(); } }
-            }
-
-            Button {
-                height: 34px;
-                text: root.source-label + " · 点击切换";
-                clicked => { root.cycle-home-source(); }
-            }
-
-            Text {
-                height: 22px;
-                text: root.stats;
-                font-size: Theme.font-caption;
-                color: Theme.ink-secondary;
-                overflow: elide;
-            }
-
-            if root.error != "" : Rectangle {
-                height: 34px;
-                border-radius: Theme.radius-sm;
-                background: Theme.danger-soft;
-                Text {
-                    x: 10px;
-                    width: parent.width - 20px;
                     text: root.error + (root.stale ? "（显示的是上次成功内容）" : "");
+                    font-family: Theme.font-ui;
                     font-size: Theme.font-caption;
                     color: Theme.danger;
                     vertical-alignment: center;
-                    overflow: elide;
+                    wrap: word-wrap;
                 }
             }
+        }
 
-            ScrollView {
-                height: root.scroll-height;
+        ScrollView {
+            vertical-stretch: 1;
+            FlexboxLayout {
+                spacing: root.col-gap;
+                flex-wrap: wrap;
+                alignment: start;
+
+                // ================= 左列 =================
                 VerticalLayout {
-                    alignment: start;
-                    spacing: Theme.space-sm;
+                    width: root.left-w;
+                    spacing: 14px;
 
-                    Rectangle {
-                        height: root.goal-editing ? 184px : 146px;
-                        border-radius: Theme.radius-md;
+                    // 继续阅读大横卡（有最近阅读时按原型白纸卡；空态仍沿用同一卡片骨架）
+                    if root.recent.length > 0 : Rectangle {
+                        height: 184px;
+                        border-radius: Theme.radius-lg;
                         background: Theme.surface;
                         border-width: 1px;
                         border-color: Theme.border;
+                        drop-shadow-blur: 18px;
+                        drop-shadow-offset-y: 7px;
+                        drop-shadow-color: Theme.shadow;
+                        clip: true;
+                        continue-ta := TouchArea { x: 0; y: 0; width: parent.width; height: parent.height; clicked => { root.open-home-book(root.recent[0].index); } }
+                        HorizontalLayout {
+                            padding: 18px;
+                            spacing: 18px;
+                            Rectangle {
+                                width: 98px;
+                                height: 148px;
+                                border-radius: 11px;
+                                background: Theme.cover-spine-color(root.recent[0].index);
+                                border-width: 1px;
+                                border-color: Theme.cover-border;
+                                clip: true;
+                                Rectangle { x: 0; y: 0; width: 6px; height: parent.height; background: Theme.overlay-soft; }
+                                Text { x: 12px; y: 9px; text: "星阅 · 在读"; font-family: Theme.font-ui; font-size: Theme.font-tiny; color: Theme.reader-bar-fg(1); }
+                                Text { x: 12px; width: parent.width - 22px; height: parent.height - 50px; text: root.recent[0].title; font-family: Theme.font-serif; font-size: Theme.font-section; font-weight: 700; color: Theme.reader-bar-fg(1); wrap: word-wrap; overflow: elide; vertical-alignment: center; }
+                                Text { x: 12px; y: parent.height - 24px; text: "纸墨馆藏"; font-family: Theme.font-serif; font-size: Theme.font-tiny; color: Theme.reader-bar-fg(1); }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 6px;
+                                Text { text: "CONTINUE READING"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: 700; letter-spacing: 1.4px; color: Theme.accent; }
+                                Text { text: root.recent[0].title; font-family: Theme.font-serif; font-size: Theme.font-page; font-weight: 700; color: Theme.ink; wrap: word-wrap; overflow: elide; }
+                                Text { text: root.recent[0].subtitle; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; overflow: elide; }
+                                Rectangle { height: 1px; background: Theme.border; }
+                                HorizontalLayout {
+                                    spacing: Theme.space-sm;
+                                    PaperButton { label: "继续阅读"; kind: 0; compact: true; button-width: 92px; clicked => { root.open-home-book(root.recent[0].index); } }
+                                    PaperButton { label: "查看书架"; kind: 2; compact: true; button-width: 84px; clicked => { root.close-home(); } }
+                                }
+                            }
+                        }
+                    }
+                    if root.recent.length == 0 : Rectangle {
+                        height: 168px;
+                        border-radius: Theme.radius-lg;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        HorizontalLayout {
+                            padding: 18px;
+                            spacing: 18px;
+                            Rectangle {
+                                width: 84px; height: 124px; border-radius: 11px;
+                                background: Theme.cover-color(0);
+                                border-width: 1px; border-color: Theme.cover-border;
+                                clip: true;
+                                Rectangle { x: 0; y: 0; width: 6px; height: parent.height; background: Theme.cover-spine-color(0); }
+                                Text { x: 6px; width: parent.width - 6px; height: parent.height; text: "阅"; font-family: Theme.font-serif; font-size: Theme.font-hero; font-weight: 700; color: Theme.cover-ink; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 6px;
+                                Text { text: "还没有最近阅读"; font-family: Theme.font-serif; font-size: Theme.font-section; font-weight: 700; color: Theme.ink; }
+                                Text { text: "打开一本书开始阅读后，这里会显示继续阅读入口。"; font-family: Theme.font-ui; font-size: Theme.font-small; color: Theme.muted; wrap: word-wrap; }
+                                HorizontalLayout {
+                                    PaperButton { label: "去发现"; kind: 0; compact: true; button-width: 78px; clicked => { root.open-home-discover(); } }
+                                    PaperButton { label: "查看书架"; kind: 2; compact: true; button-width: 84px; clicked => { root.close-home(); } }
+                                }
+                            }
+                        }
+                    }
 
+                    // 三格统计卡（原型结构；仅显示已有数据）
+                    HorizontalLayout {
+                        height: 136px;
+                        spacing: 12px;
+                        HomeStatCard {
+                            width: root.stat-w;
+                            label: "今日阅读";
+                            value: root.today;
+                            note: root.today == "0 秒 · 0 字" ? "读一页也算开始" : "";
+                            seed: 0;
+                        }
+                        HomeStatCard {
+                            width: root.stat-w;
+                            label: "阅读目标";
+                            value: root.goal-summary;
+                            note: root.goal-progress != "" ? root.goal-progress : (root.goal-summary == "未设置目标" ? "点击设置目标" : "点击修改目标");
+                            tone: 1;
+                            seed: 1;
+                            clicked => { root.open-home-goal-editor(); }
+                        }
+                        HomeStatCard {
+                            width: root.stat-w;
+                            label: "数据概览";
+                            value: root.stats == "" ? "暂无统计" : root.stats;
+                            note: "";
+                            seed: 2;
+                        }
+                    }
+
+                    // 目标编辑区（点击「阅读目标」卡展开，作为不抢主视觉的次级功能保留）
+                    if root.goal-editing : PaperPanel {
                         VerticalLayout {
-                            padding: 12px;
-                            spacing: 6px;
-
+                            padding: Theme.space-md;
+                            spacing: Theme.space-sm;
+                            Text { text: "每日阅读目标"; font-family: Theme.font-serif; font-size: Theme.font-section; font-weight: 700; color: Theme.ink; }
                             HorizontalLayout {
-                                height: 32px;
+                                height: 36px;
                                 spacing: Theme.space-sm;
-                                Text {
-                                    horizontal-stretch: 1;
-                                    text: "今日阅读目标";
-                                    font-size: Theme.font-body;
-                                    font-weight: 600;
-                                    color: Theme.ink;
-                                    vertical-alignment: center;
+                                LineEdit { horizontal-stretch: 1; text <=> root.goal-input-minutes; placeholder-text: "每日时长（分钟）"; }
+                                LineEdit { horizontal-stretch: 1; text <=> root.goal-input-words; placeholder-text: "每日字数（字）"; }
+                            }
+                            HorizontalLayout {
+                                height: 36px;
+                                spacing: Theme.space-sm;
+                                PaperButton { label: "保存目标"; kind: 0; horizontal-stretch: 1; clicked => { root.save-home-goal(root.goal-input-minutes, root.goal-input-words); } }
+                                PaperButton { label: "清除目标"; kind: 2; horizontal-stretch: 1; clicked => { root.clear-home-goal(); } }
+                                PaperButton { label: "取消"; kind: 2; horizontal-stretch: 1; clicked => { root.cancel-home-goal-editor(); } }
+                            }
+                        }
+                    }
+
+                    // 最近阅读
+                    HorizontalLayout {
+                        height: 28px;
+                        Text { text: "最近阅读"; font-family: Theme.font-serif; font-size: Theme.font-section; font-weight: 700; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
+                        if root.records.length > 0 : HomeLink { label: "全部记录 ›"; muted: true; clicked => { root.open-home-book-detail(0); } }
+                    }
+                    if root.recent.length == 0 : Text { text: "暂无最近阅读，打开一本新书后会自动出现在这里。"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; }
+                    if root.recent.length > 0 : PaperPanel {
+                        VerticalLayout {
+                            padding: 6px;
+                            spacing: 0;
+                            for item in root.recent : HomeListRow {
+                                item-index: item.index;
+                                glyph: "阅";
+                                title: item.title;
+                                subtitle: item.subtitle;
+                                open => { root.open-home-book(item.index); }
+                            }
+                        }
+                    }
+
+                    // 阅读记录（有数据才展示；作为次级信息保留）
+                    if root.records.length > 0 : HorizontalLayout {
+                        height: 28px;
+                        Text { text: "阅读记录"; font-family: Theme.font-serif; font-size: Theme.font-section; font-weight: 700; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
+                        Text { text: root.records.length + " 条"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; vertical-alignment: center; }
+                    }
+                    if root.records.length > 0 : PaperPanel {
+                        VerticalLayout {
+                            padding: 6px;
+                            spacing: 0;
+                            for item in root.records : HomeListRow {
+                                item-index: item.index;
+                                glyph: "记";
+                                title: item.title;
+                                subtitle: item.subtitle;
+                                muted-row: true;
+                                open => { root.open-home-book-detail(item.index); }
+                            }
+                        }
+                    }
+                }
+
+                // ================= 右列 =================
+                VerticalLayout {
+                    width: root.right-w;
+                    spacing: 14px;
+
+                    // 本地读者卡（沿用原型深绿大卡 + 胶囊信息）
+                    Rectangle {
+                        height: 136px;
+                        border-radius: Theme.radius-lg;
+                        background: Theme.accent-strong;
+                        clip: true;
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 9px;
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Rectangle {
+                                    width: 44px; height: 44px; border-radius: 22px;
+                                    background: Theme.accent-soft;
+                                    border-width: 3px; border-color: Theme.accent;
+                                    Text { text: "读"; font-family: Theme.font-serif; font-size: Theme.font-heading; font-weight: 700; color: Theme.accent-strong; horizontal-alignment: center; vertical-alignment: center; }
                                 }
-                                if root.goal-editing : Button {
-                                    text: "取消";
-                                    clicked => { root.cancel-home-goal-editor(); }
-                                }
-                                if !root.goal-editing : Button {
-                                    text: root.goal-summary == "未设置目标" ? "设置目标" : "修改";
-                                    clicked => { root.open-home-goal-editor(); }
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 2px;
+                                    Text { text: "本地读者"; font-family: Theme.font-serif; font-size: Theme.font-section; font-weight: 700; color: Theme.surface; }
+                                    Text { text: "所有阅读数据仅保存在这台设备"; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.accent-soft; overflow: elide; }
                                 }
                             }
+                            Rectangle { vertical-stretch: 1; background: transparent; }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                Rectangle {
+                                    height: 22px; width: 76px; border-radius: 11px;
+                                    background: Theme.accent;
+                                    Text { text: "最近 " + root.recent.length + " 本"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: 600; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                                Rectangle {
+                                    height: 22px; width: 66px; border-radius: 11px;
+                                    background: Theme.accent;
+                                    Text { text: "推荐 " + root.recommendations.length + " 本"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: 600; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                                Rectangle {
+                                    height: 22px; width: 68px; border-radius: 11px;
+                                    background: Theme.accent;
+                                    Text { text: "本地数据"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: 600; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                            }
+                        }
+                    }
 
-                            Text {
+                    // 今日一句（原型暖色「阅读签」胶囊）
+                    Rectangle {
+                        height: 108px;
+                        border-radius: Theme.radius-lg;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 6px;
+                            HorizontalLayout {
                                 height: 22px;
-                                text: root.today;
-                                font-size: Theme.font-caption;
-                                color: Theme.ink-secondary;
-                                overflow: elide;
+                                Text { text: "今日一句"; font-family: Theme.font-serif; font-size: Theme.font-item; font-weight: 700; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
+                                PaperPill { label: "阅读签"; tone: 2; compact: true; pill-width: 48px; }
                             }
-
-                            if !root.goal-editing : VerticalLayout {
-                                alignment: start;
-                                spacing: 2px;
-                                Text {
-                                    height: 22px;
-                                    text: root.goal-summary;
-                                    font-size: Theme.font-caption;
-                                    color: root.goal-summary == "未设置目标" ? Theme.muted : Theme.ink;
-                                    overflow: elide;
-                                }
-                                Text {
-                                    height: 22px;
-                                    visible: root.goal-progress != "";
-                                    text: root.goal-progress;
-                                    font-size: Theme.font-caption;
-                                    color: Theme.accent;
-                                    overflow: elide;
-                                }
-                            }
-
-                            if root.goal-editing : VerticalLayout {
-                                alignment: start;
-                                spacing: 8px;
-                                HorizontalLayout {
-                                    height: 34px;
-                                    spacing: Theme.space-sm;
-                                    LineEdit {
-                                        horizontal-stretch: 1;
-                                        height: 34px;
-                                        text <=> root.goal-input-minutes;
-                                        placeholder-text: "每日时长（分钟）";
-                                    }
-                                    LineEdit {
-                                        horizontal-stretch: 1;
-                                        height: 34px;
-                                        text <=> root.goal-input-words;
-                                        placeholder-text: "每日字数（字）";
-                                    }
-                                }
-                                HorizontalLayout {
-                                    height: 32px;
-                                    spacing: Theme.space-sm;
-                                    Button {
-                                        horizontal-stretch: 1;
-                                        text: "保存目标";
-                                        clicked => { root.save-home-goal(root.goal-input-minutes, root.goal-input-words); }
-                                    }
-                                    Button {
-                                        horizontal-stretch: 1;
-                                        text: "清除目标";
-                                        clicked => { root.clear-home-goal(); }
-                                    }
-                                }
-                            }
+                            Text { text: "“书页翻过去的声音，像小雨落在旧瓦上。”"; font-family: Theme.font-serif; font-size: Theme.font-item; font-weight: 600; color: Theme.ink; wrap: word-wrap; overflow: elide; vertical-stretch: 1; }
+                            Text { text: "—《山河入卷》第二章"; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; }
                         }
                     }
 
-                    Text {
-                        height: 22px;
-                        text: "推荐";
-                        font-size: Theme.font-section;
-                        font-weight: 600;
-                        color: Theme.ink;
-                        vertical-alignment: center;
+                    // 编辑推荐：标题与「去发现」入口对齐原型；推荐源切换/刷新降为次级文字入口
+                    HorizontalLayout {
+                        height: 28px;
+                        Text { text: "编辑推荐"; font-family: Theme.font-serif; font-size: Theme.font-section; font-weight: 700; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
+                        HomeLink { label: "去发现 ›"; clicked => { root.open-home-discover(); } }
                     }
-
-                    if root.recommendations.length == 0 : Text {
+                    HorizontalLayout {
                         height: 24px;
-                        text: "暂无推荐内容，可点击刷新或切换推荐源。";
-                        font-size: Theme.font-caption;
-                        color: Theme.muted;
-                        wrap: word-wrap;
+                        spacing: 4px;
+                        HomeLink { label: root.source-label + " · 切换"; muted: true; clicked => { root.cycle-home-source(); } }
+                        HomeLink { label: "刷新"; muted: true; clicked => { root.refresh-home(); } }
+                        Rectangle { horizontal-stretch: 1; background: transparent; }
                     }
-
-                    for item in root.recommendations : Rectangle {
-                        height: 66px;
-                        border-radius: Theme.radius-md;
-                        background: recTa.has-hover ? Theme.surface-soft : Theme.surface;
-                        border-width: 1px;
-                        border-color: Theme.border;
-                        accessible-role: button;
-                        accessible-label: item.title + "。" + item.subtitle;
-                        rec-scope := FocusScope {
-                            x: 0;
-                            y: 0;
-                            width: parent.width;
-                            height: parent.height;
-                            focus-on-click: true;
-                            focus-on-tab-navigation: true;
-                            key-pressed(event) => {
-                                if (event.text == Key.Space || event.text == Key.Return) {
-                                    root.open-home-detail(item.index);
-                                    accept
-                                } else {
-                                    reject
-                                }
-                            }
-                            if self.has-focus : Rectangle {
-                                width: parent.width;
-                                height: parent.height;
-                                border-radius: Theme.radius-md;
-                                border-width: 2px;
-                                border-color: Theme.accent;
-                                background: transparent;
-                            }
-                        }
-
-                        recTa := TouchArea {
-                            x: 0;
-                            y: 0;
-                            width: parent.width;
-                            height: parent.height;
-                            clicked => { root.open-home-detail(item.index); }
-                        }
-
+                    if root.recommendations.length == 0 : PaperPanel {
+                        height: 84px;
                         VerticalLayout {
                             alignment: center;
-                            padding: 10px;
-                            spacing: 2px;
-                            Text { text: item.title; font-size: Theme.font-body; font-weight: 600; color: Theme.ink; overflow: elide; }
-                            Text { text: item.subtitle; font-size: Theme.font-caption; color: Theme.muted; overflow: elide; }
+                            Text { text: "暂无推荐内容，可刷新或切换推荐源。"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; wrap: word-wrap; horizontal-alignment: center; }
                         }
                     }
-
-                    Text {
-                        height: 22px;
-                        text: "最近阅读";
-                        font-size: Theme.font-section;
-                        font-weight: 600;
-                        color: Theme.ink;
-                        vertical-alignment: center;
-                    }
-
-                    if root.recent.length == 0 : VerticalLayout {
-                        alignment: start;
-                        spacing: 6px;
-                        Text {
-                            height: 24px;
-                            text: "暂无最近阅读，打开一本书开始阅读后会显示在这里。";
-                            font-size: Theme.font-caption;
-                            color: Theme.muted;
-                            wrap: word-wrap;
-                        }
-                        Button {
-                            height: 32px;
-                            text: "去发现";
-                            clicked => { root.open-home-discover(); }
-                        }
-                    }
-
-                    for item in root.recent : Rectangle {
-                        height: 66px;
-                        border-radius: Theme.radius-md;
-                        background: recentTa.has-hover ? Theme.surface-soft : Theme.surface;
-                        border-width: 1px;
-                        border-color: Theme.border;
-                        accessible-role: button;
-                        accessible-label: item.title + "。" + item.subtitle;
-                        recent-scope := FocusScope {
-                            x: 0;
-                            y: 0;
-                            width: parent.width;
-                            height: parent.height;
-                            focus-on-click: true;
-                            focus-on-tab-navigation: true;
-                            key-pressed(event) => {
-                                if (event.text == Key.Space || event.text == Key.Return) {
-                                    root.open-home-book(item.index);
-                                    accept
-                                } else {
-                                    reject
-                                }
-                            }
-                            if self.has-focus : Rectangle {
-                                width: parent.width;
-                                height: parent.height;
-                                border-radius: Theme.radius-md;
-                                border-width: 2px;
-                                border-color: Theme.accent;
-                                background: transparent;
-                            }
-                        }
-
-                        recentTa := TouchArea {
-                            x: 0;
-                            y: 0;
-                            width: parent.width;
-                            height: parent.height;
-                            clicked => { root.open-home-book(item.index); }
-                        }
-
-                        VerticalLayout {
-                            alignment: center;
-                            padding: 10px;
-                            spacing: 2px;
-                            Text { text: item.title; font-size: Theme.font-body; font-weight: 600; color: Theme.ink; overflow: elide; }
-                            Text { text: item.subtitle; font-size: Theme.font-caption; color: Theme.muted; overflow: elide; }
-                        }
-                    }
-
-                    Text {
-                        height: 22px;
-                        text: "阅读记录";
-                        font-size: Theme.font-section;
-                        font-weight: 600;
-                        color: Theme.ink;
-                        vertical-alignment: center;
-                    }
-
-                    if root.records.length == 0 : Text {
-                        height: 24px;
-                        text: "暂无阅读记录。";
-                        font-size: Theme.font-caption;
-                        color: Theme.muted;
-                        wrap: word-wrap;
-                    }
-
-                    for item in root.records : Rectangle {
-                        height: 62px;
-                        border-radius: Theme.radius-md;
-                        background: recordTa.has-hover ? Theme.surface-soft : Theme.surface;
-                        border-width: 1px;
-                        border-color: Theme.border;
-                        accessible-role: button;
-                        accessible-label: item.title + "。" + item.subtitle;
-                        record-scope := FocusScope {
-                            x: 0;
-                            y: 0;
-                            width: parent.width;
-                            height: parent.height;
-                            focus-on-click: true;
-                            focus-on-tab-navigation: true;
-                            key-pressed(event) => {
-                                if (event.text == Key.Space || event.text == Key.Return) {
-                                    root.open-home-book-detail(item.index);
-                                    accept
-                                } else {
-                                    reject
-                                }
-                            }
-                            if self.has-focus : Rectangle {
-                                width: parent.width;
-                                height: parent.height;
-                                border-radius: Theme.radius-md;
-                                border-width: 2px;
-                                border-color: Theme.accent;
-                                background: transparent;
-                            }
-                        }
-
-                        recordTa := TouchArea {
-                            x: 0;
-                            y: 0;
-                            width: parent.width;
-                            height: parent.height;
-                            clicked => { root.open-home-book-detail(item.index); }
-                        }
-
-                        VerticalLayout {
-                            alignment: center;
-                            padding: 10px;
-                            spacing: 2px;
-                            Text { text: item.title; font-size: Theme.font-body; font-weight: 600; color: Theme.ink; overflow: elide; }
-                            Text { text: item.subtitle; font-size: Theme.font-caption; color: Theme.muted; overflow: elide; }
+                    FlexboxLayout {
+                        spacing: 12px;
+                        flex-wrap: wrap;
+                        for item in root.recommendations : HomeRecommendCard {
+                            width: root.rec-w;
+                            item-index: item.index;
+                            title: item.title;
+                            subtitle: item.subtitle;
+                            open => { root.open-home-detail(item.index); }
                         }
                     }
                 }

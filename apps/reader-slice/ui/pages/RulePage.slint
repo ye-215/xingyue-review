@@ -1,5 +1,6 @@
-import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
 import { EmptyPane } from "../components/EmptyPane.slint";
 
 export struct RuleItem {
@@ -126,16 +127,16 @@ component RuleListPanel inherits Rectangle {
                     HorizontalLayout {
                         height: 32px;
                         spacing: Theme.space-sm;
-                        Button {
-                            text: "编辑";
+                        PaperButton { kind: 2;
+                            label: "编辑";
                             clicked => { root.edit-rule(item.index); }
                         }
-                        Button {
-                            text: item.enabled ? "停用" : "启用";
+                        PaperButton { kind: 2;
+                            label: item.enabled ? "停用" : "启用";
                             clicked => { root.toggle-rule(item.index); }
                         }
-                        Button {
-                            text: "删除";
+                        PaperButton { kind: 3;
+                            label: "删除";
                             clicked => { root.delete-rule(item.index); }
                         }
                     }
@@ -225,16 +226,16 @@ component RuleEditorPanel inherits Rectangle {
                 if root.kind-index == 0 : HorizontalLayout {
                     height: 32px;
                     spacing: Theme.space-sm;
-                    Button {
-                        text: root.is-regex ? "正则：开" : "正则：关";
+                    PaperButton { kind: 2;
+                        label: root.is-regex ? "正则：开" : "正则：关";
                         clicked => { root.toggle-rule-regex(); }
                     }
-                    Button {
-                        text: root.scope-title ? "标题范围：开" : "标题范围：关";
+                    PaperButton { kind: 2;
+                        label: root.scope-title ? "标题范围：开" : "标题范围：关";
                         clicked => { root.toggle-rule-scope-title(); }
                     }
-                    Button {
-                        text: root.scope-content ? "正文范围：开" : "正文范围：关";
+                    PaperButton { kind: 2;
+                        label: root.scope-content ? "正文范围：开" : "正文范围：关";
                         clicked => { root.toggle-rule-scope-content(); }
                     }
                 }
@@ -284,8 +285,8 @@ component RuleEditorPanel inherits Rectangle {
                 HorizontalLayout {
                     height: 32px;
                     spacing: Theme.space-sm;
-                    Button {
-                        text: root.enabled ? "启用：开" : "启用：关";
+                    PaperButton { kind: 2;
+                        label: root.enabled ? "启用：开" : "启用：关";
                         clicked => { root.toggle-rule-enabled(); }
                     }
                     LineEdit {
@@ -297,12 +298,12 @@ component RuleEditorPanel inherits Rectangle {
                 HorizontalLayout {
                     height: 34px;
                     spacing: Theme.space-sm;
-                    Button {
-                        text: "保存规则";
+                    PaperButton { kind: 0;
+                        label: "保存规则";
                         clicked => { root.save-rule(); }
                     }
-                    Button {
-                        text: "取消";
+                    PaperButton { kind: 2;
+                        label: "取消";
                         clicked => { root.cancel-rule-edit(); }
                     }
                 }
@@ -368,19 +369,20 @@ export component RulePage inherits Rectangle {
             spacing: Theme.space-sm;
 
             HorizontalLayout {
-                height: 44px;
+                height: 56px;
                 spacing: Theme.space-sm;
-                Button { text: "← 书架"; clicked => { root.close-rules(); } }
+                PaperIconButton { glyph: "←"; clicked => { root.close-rules(); } }
                 Text {
                     width: parent.width - 170px;
                     text: "规则中心";
-                    font-size: Theme.font-page;
+                    font-family: Theme.font-serif;
+                    font-size: Theme.font-display;
                     font-weight: 700;
                     color: Theme.ink;
                     vertical-alignment: center;
                 }
-                Button {
-                    text: "新建规则";
+                PaperButton { kind: 2;
+                    label: "新建规则";
                     clicked => { root.new-rule(); }
                 }
             }
@@ -396,16 +398,16 @@ export component RulePage inherits Rectangle {
             HorizontalLayout {
                 height: 34px;
                 spacing: 6px;
-                Button {
-                    text: root.kind-index == 0 ? "● 替换净化" : "替换净化";
+                PaperButton { kind: 2;
+                    label: root.kind-index == 0 ? "● 替换净化" : "替换净化";
                     clicked => { root.select-rule-kind(0); }
                 }
-                Button {
-                    text: root.kind-index == 1 ? "● TXT 目录" : "TXT 目录";
+                PaperButton { kind: 2;
+                    label: root.kind-index == 1 ? "● TXT 目录" : "TXT 目录";
                     clicked => { root.select-rule-kind(1); }
                 }
-                Button {
-                    text: root.kind-index == 2 ? "● 词典" : "词典";
+                PaperButton { kind: 2;
+                    label: root.kind-index == 2 ? "● 词典" : "词典";
                     clicked => { root.select-rule-kind(2); }
                 }
             }
@@ -443,7 +445,7 @@ export component RulePage inherits Rectangle {
             // 宽屏：左列表 + 右编辑 / 空态双栏；窄屏仍按 show-editor 单页切换。
             if root.wide : HorizontalLayout {
                 vertical-stretch: 1;
-                height: parent.height - root.pad - root.pad - 44px - 34px - 34px - 24px - (root.message != "" ? 44px : 0px) - (root.error != "" ? 44px : 0px);
+                height: parent.height - root.pad - root.pad - 56px - 34px - 34px - 24px - (root.message != "" ? 44px : 0px) - (root.error != "" ? 44px : 0px);
 
                 RuleListPanel {
                     width: 380px;
@@ -490,7 +492,7 @@ export component RulePage inherits Rectangle {
             }
 
             if !root.wide && !root.show-editor : RuleListPanel {
-                height: parent.height - root.pad - root.pad - 44px - 34px - 34px - 24px
+                height: parent.height - root.pad - root.pad - 56px - 34px - 34px - 24px
                     - (root.message != "" ? 44px : 0px) - (root.error != "" ? 44px : 0px) - 30px;
                 rules: root.rules;
                 edit-rule(index) => { root.edit-rule(index); }
@@ -499,7 +501,7 @@ export component RulePage inherits Rectangle {
             }
 
             if !root.wide && root.show-editor : Rectangle {
-                height: parent.height - root.pad - root.pad - 44px - 34px - 34px - 24px
+                height: parent.height - root.pad - root.pad - 56px - 34px - 34px - 24px
                     - (root.message != "" ? 44px : 0px) - (root.error != "" ? 44px : 0px);
                 clip: true;
                 RuleEditorPanel {

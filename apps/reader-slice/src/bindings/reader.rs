@@ -1,5 +1,7 @@
+use chrono::Local;
 use slint::ComponentHandle;
 
+use crate::app_state::{ReaderLogEntry, ReaderSearchHit};
 use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
 use crate::shell::Overlay;
@@ -180,6 +182,7 @@ fn render_theme_for(theme: xy_reader_model::ReadingTheme) -> xy_render::RenderTh
         xy_reader_model::ReadingTheme::Paper => xy_render::RenderTheme::paper(),
         xy_reader_model::ReadingTheme::EyeCare => xy_render::RenderTheme::sepia(),
         xy_reader_model::ReadingTheme::Dark => xy_render::RenderTheme::dark(),
+        xy_reader_model::ReadingTheme::Bean => xy_render::RenderTheme::bean(),
     }
 }
 
@@ -400,6 +403,16 @@ fn finish_open_success(
     sync_route_projection(state, window);
     sync_reader_overlays(state, window);
     refresh_after_action(state, window);
+    let chapter_title = state
+        .borrow()
+        .host
+        .reader()
+        .chapter()
+        .map(|chapter| chapter.title.clone())
+        .unwrap_or_default();
+    if !chapter_title.is_empty() {
+        record_reader_log(state, window, "加载", format!("加载章节：{chapter_title}"));
+    }
 }
 
 fn dispatch_dictionary_task(
@@ -424,6 +437,245 @@ fn dispatch_dictionary_task(
             project_dictionary_state(window, &snapshot);
         },
     );
+}
+
+/// 仅保留本次会话的阅读日志（倒序、最多 30 条）；不写库、不伪造演示条目。
+pub(crate) fn record_reader_log(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    tag: &str,
+    message: String,
+) {
+    let timestamp = Local::now().format("%H:%M").to_string();
+    {
+        let mut borrowed = state.borrow_mut();
+        borrowed.reader_log_entries.insert(
+            0,
+            ReaderLogEntry {
+                time: timestamp,
+                tag: tag.to_string(),
+                message,
+            },
+        );
+        borrowed.reader_log_entries.truncate(30);
+    }
+    project_reader_log(state, window);
+}
+
+/// 把会话日志投影到日志浮层（空态由组件渲染）。
+pub(crate) fn project_reader_log(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let items: Vec<ReaderLogItem> = {
+        let borrowed = state.borrow();
+        borrowed
+            .reader_log_entries
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| ReaderLogItem {
+                index: index as i32,
+                time: entry.time.clone().into(),
+                tag: entry.tag.clone().into(),
+                message: entry.message.clone().into(),
+            })
+            .collect()
+    };
+    let meta = format!("最近 {} 条记录 · 仅保留本次会话", items.len());
+    window.set_reader_log_items(slint::ModelRc::new(slint::VecModel::from(items)));
+    window.set_reader_log_meta_text(meta.into());
+}
+
+/// 真实缓存概览投影：章节缓存汇总 + 当前章 cached 状态；无逐章明细能力时由组件明示。
+pub(crate) fn project_reader_cache(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let snapshot = {
+        let mut borrowed = state.borrow_mut();
+        borrowed.host.maintenance_mut().refresh_cache_overview()
+    };
+    let (subtitle, pill, total_line, can_clear, error, chapter_cache_entries) =
+        match snapshot.cache_overview.as_ref() {
+            Some(overview) => {
+                let chapter = overview
+                    .by_kind
+                    .iter()
+                    .find(|row| row.kind == xy_reader_app::CacheKind::Chapter);
+                let (entries, bytes) = chapter
+                    .map(|row| (row.entry_count, row.byte_size))
+                    .unwrap_or((0, 0));
+                (
+                    format!(
+                        "章节缓存 {} 项 · 约 {}",
+                        entries,
+                        format_bytes(bytes)
+                    ),
+                    format!("{entries} 项"),
+                    format!(
+                        "全部缓存 {} 项 · 约 {}",
+                        overview.total_entries,
+                        format_bytes(overview.total_bytes)
+                    ),
+                    entries > 0,
+                    snapshot.cache_error.clone().unwrap_or_default(),
+                    entries,
+                )
+            }
+            None => (
+                "缓存统计暂不可用".to_string(),
+                "—".to_string(),
+                "全部缓存统计暂不可用".to_string(),
+                false,
+                snapshot
+                    .cache_error
+                    .clone()
+                    .unwrap_or_else(|| "缓存概览尚未读取".to_string()),
+                0,
+            ),
+        };
+    let (current_title, current_state, current_cached) = {
+        let borrowed = state.borrow();
+        let reader = borrowed.host.reader();
+        let title = reader
+            .chapter()
+            .map(|chapter| chapter.title.clone())
+            .unwrap_or_default();
+        let (state_text, cached) = match reader.content() {
+            // `content.cached` 只表示本次打开是否命中缓存；清空章节缓存后概览为 0 项时不能继续显示“已缓存”。
+            Some(content) if content.cached && chapter_cache_entries > 0 => ("已缓存", true),
+            Some(_) => ("未缓存", false),
+            None => ("未加载", false),
+        };
+        (title, state_text, cached)
+    };
+    window.set_reader_cache_subtitle(subtitle.into());
+    window.set_reader_cache_pill(pill.into());
+    window.set_reader_cache_current_title(current_title.into());
+    window.set_reader_cache_current_state(current_state.into());
+    window.set_reader_cache_current_cached(current_cached);
+    window.set_reader_cache_total_line(total_line.into());
+    window.set_reader_cache_error(error.into());
+    window.set_reader_cache_can_clear(can_clear);
+}
+
+/// 在字符层面做大小写无关匹配，返回命中的字符偏移与上下文片段（最多 limit 条）。
+fn find_text_hits(text: &str, query: &str, limit: usize) -> (usize, Vec<(usize, String)>) {
+    let hay: Vec<char> = text.chars().collect();
+    let needle: Vec<char> = query.chars().collect();
+    if needle.is_empty() {
+        return (0, Vec::new());
+    }
+    let mut hits = Vec::new();
+    let mut total = 0usize;
+    let mut index = 0usize;
+    while index + needle.len() <= hay.len() {
+        let matched = (0..needle.len()).all(|offset| {
+            hay[index + offset]
+                .to_lowercase()
+                .eq(needle[offset].to_lowercase())
+        });
+        if matched {
+            total += 1;
+            if hits.len() < limit {
+                hits.push((index, build_search_snippet(&hay, index, needle.len())));
+            }
+            index += needle.len();
+        } else {
+            index += 1;
+        }
+    }
+    (total, hits)
+}
+
+fn build_search_snippet(hay: &[char], start: usize, len: usize) -> String {
+    let from = start.saturating_sub(24);
+    let to = (start + len + 36).min(hay.len());
+    let mut snippet = String::new();
+    if from > 0 {
+        snippet.push('…');
+    }
+    for &ch in &hay[from..to] {
+        let ch = if ch.is_whitespace() { ' ' } else { ch };
+        if ch == ' ' && snippet.ends_with(' ') {
+            continue;
+        }
+        snippet.push(ch);
+    }
+    if to < hay.len() {
+        snippet.push('…');
+    }
+    snippet.trim().to_string()
+}
+
+/// 首版搜索：只对当前章真实正文做本地匹配，并投影范围说明与计数。
+pub(crate) fn run_reader_search(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    query: &str,
+) {
+    let trimmed = query.trim();
+    let (hits, count_text) = if trimmed.is_empty() {
+        (Vec::new(), String::new())
+    } else {
+        let computed = {
+            let borrowed = state.borrow();
+            let reader = borrowed.host.reader();
+            if let Some(content) = reader.content() {
+                let chapter_title = reader
+                    .chapter()
+                    .map(|chapter| chapter.title.clone())
+                    .unwrap_or_default();
+                let chapter_index = reader
+                    .chapter()
+                    .map(|chapter| chapter.chapter_index)
+                    .unwrap_or(0);
+                let layout = reader.layout();
+                let (total, raw) = find_text_hits(&content.text, trimmed, 6);
+                let hits: Vec<ReaderSearchHit> = raw
+                    .into_iter()
+                    .map(|(char_index, snippet)| {
+                        let page = layout
+                            .map(|layout| layout.page_for_offset(char_index as i64))
+                            .unwrap_or(0);
+                        ReaderSearchHit {
+                            chapter_index,
+                            chapter_offset: char_index as i64,
+                            chapter_title: chapter_title.clone(),
+                            page_label: format!("第 {} 屏", page + 1),
+                            snippet,
+                        }
+                    })
+                    .collect();
+                let count = if total == 0 {
+                    format!("在当前章未找到「{trimmed}」相关内容")
+                } else if total > hits.len() {
+                    format!("在当前章找到 {total} 条结果 · 仅显示前 {} 条", hits.len())
+                } else {
+                    format!("在当前章找到 {total} 条结果")
+                };
+                (hits, count)
+            } else {
+                (
+                    Vec::new(),
+                    "当前章节正文尚未加载，暂无法搜索。".to_string(),
+                )
+            }
+        };
+        computed
+    };
+    let items: Vec<ReaderSearchItem> = hits
+        .iter()
+        .enumerate()
+        .map(|(index, hit)| ReaderSearchItem {
+            index: index as i32,
+            chapter_title: hit.chapter_title.clone().into(),
+            page_label: hit.page_label.clone().into(),
+            snippet: hit.snippet.clone().into(),
+        })
+        .collect();
+    {
+        let mut borrowed = state.borrow_mut();
+        borrowed.reader_search_query = query.to_string();
+        borrowed.reader_search_results = hits;
+    }
+    window.set_reader_search_query(query.into());
+    window.set_reader_search_results(slint::ModelRc::new(slint::VecModel::from(items)));
+    window.set_reader_search_count_text(count_text.into());
 }
 
 /// 把全局浮层栈与阅读 chrome 投影到 Slint 窗口（阅读页/确认框唯一写入口）。
@@ -451,9 +703,44 @@ pub(crate) fn sync_reader_overlays(state: &Rc<RefCell<AppState>>, window: &Reade
         overlays_contains(state, Overlay::ReaderSettings)
             || overlays_contains(state, Overlay::ReaderMargin),
     );
+    // 设置抽屉子页仅在抽屉打开时有效；关闭后下次打开从首页开始。
+    let settings_open = overlays_contains(state, Overlay::ReaderSettings)
+        || overlays_contains(state, Overlay::ReaderMargin);
+    let settings_page = {
+        let mut borrowed = state.borrow_mut();
+        if !settings_open {
+            borrowed.reader_settings_page = 0;
+        }
+        borrowed.reader_settings_page
+    };
+    window.set_reader_settings_page(settings_page);
+    window.set_reader_font_open(overlays_contains(state, Overlay::ReaderFont));
     window.set_reader_cache_open(overlays_contains(state, Overlay::ReaderCache));
+    window.set_reader_search_open(overlays_contains(state, Overlay::ReaderSearch));
+    window.set_reader_log_open(overlays_contains(state, Overlay::ReaderLog));
     window.set_reader_switch_menu_open(overlays_contains(state, Overlay::BookSwitchTopMenu));
     window.set_book_switch_open(overlays_contains(state, Overlay::BookSwitchMain));
+    window.set_switch_options_open(overlays_contains(state, Overlay::BookSwitchOptions));
+    window.set_switch_groups_open(overlays_contains(state, Overlay::BookSwitchGroups));
+    {
+        let mut borrowed = state.borrow_mut();
+        if !borrowed.overlays.contains(Overlay::BookSwitchMain) {
+            borrowed.book_switch_verify_running = false;
+        }
+        let menu_options = borrowed.book_switch_menu_options;
+        let options = borrowed.book_switch_options;
+        let running = borrowed.book_switch_verify_running;
+        let done = borrowed.book_switch_verify_done as i32;
+        let ok = borrowed.book_switch_verify_ok as i32;
+        let total = borrowed.host.book_switch().candidates().len() as i32;
+        drop(borrowed);
+        window.set_switch_menu_options(menu_options);
+        window.set_switch_options(options);
+        window.set_switch_verify_running(running);
+        window.set_switch_verify_done(done);
+        window.set_switch_verify_total(total);
+        window.set_switch_verify_ok(ok);
+    }
     window.set_reader_dictionary_open(dictionary_open);
     window.set_reader_overlay_open(has_overlay);
     window.set_reader_chrome_visible(chrome_visible);
@@ -473,6 +760,14 @@ fn overlays_contains(state: &Rc<RefCell<AppState>>, overlay: Overlay) -> bool {
 
 /// 按 Esc/遮罩语义关闭当前最高优先级浮层；确认框关闭等同取消。
 pub(crate) fn dismiss_top_overlay(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    // 设置子页打开时 Esc 先返回设置首页，再按一次才关闭抽屉。
+    let settings_page = state.borrow().reader_settings_page;
+    let settings_top = state.borrow().overlays.top_dismiss_target() == Some(Overlay::ReaderSettings);
+    if settings_top && settings_page != 0 {
+        state.borrow_mut().reader_settings_page = 0;
+        sync_reader_overlays(state, window);
+        return;
+    }
     let top = {
         let mut borrowed = state.borrow_mut();
         let top = borrowed.overlays.dismiss_top();
@@ -761,6 +1056,16 @@ fn chapter_turn_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow,
             save_error
         };
         finish_page_action(state, window, changed, save_error);
+        if changed {
+            let chapter_title = state
+                .borrow()
+                .host
+                .reader()
+                .chapter()
+                .map(|chapter| chapter.title.clone())
+                .unwrap_or_default();
+            record_reader_log(state, window, "加载", format!("切换章节：{chapter_title}"));
+        }
     });
 }
 
@@ -903,7 +1208,50 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            state.borrow_mut().overlays.push(Overlay::ReaderSettings);
+            {
+                let mut borrowed = state.borrow_mut();
+                borrowed.reader_settings_page = 0;
+                borrowed.overlays.push(Overlay::ReaderSettings);
+            }
+            sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_set_reader_settings_page(move |page| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            state.borrow_mut().reader_settings_page = page.clamp(0, 5);
+            sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_open_reader_font(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            {
+                let mut borrowed = state.borrow_mut();
+                if !borrowed.overlays.contains(Overlay::ReaderSettings) {
+                    borrowed.overlays.push(Overlay::ReaderSettings);
+                }
+                borrowed.overlays.push(Overlay::ReaderFont);
+            }
+            sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_close_reader_font(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            state.borrow_mut().overlays.remove(Overlay::ReaderFont);
             sync_reader_overlays(&state, &window);
         });
     }
@@ -919,7 +1267,118 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 borrowed.overlays.remove(Overlay::ReaderMoreMenu);
                 borrowed.overlays.push(Overlay::ReaderCache);
             }
+            project_reader_cache(&state, &window);
             sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_open_reader_search(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            state.borrow_mut().overlays.push(Overlay::ReaderSearch);
+            let query = state.borrow().reader_search_query.clone();
+            if query.trim().is_empty() {
+                window.set_reader_search_query(query.into());
+                window.set_reader_search_results(slint::ModelRc::new(
+                    slint::VecModel::from(Vec::<ReaderSearchItem>::new()),
+                ));
+                window.set_reader_search_count_text("".into());
+            } else {
+                run_reader_search(&state, &window, &query);
+            }
+            sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_reader_search_requested(move |query| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            run_reader_search(&state, &window, query.as_str());
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_reader_search_jump(move |index| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let (hit, book_id) = {
+                let borrowed = state.borrow();
+                let hit = borrowed
+                    .reader_search_results
+                    .get(index.max(0) as usize)
+                    .cloned();
+                let book_id = borrowed.host.reader().book().map(|book| book.id.clone());
+                (hit, book_id)
+            };
+            let (Some(hit), Some(book_id)) = (hit, book_id) else {
+                return;
+            };
+            let title = hit.chapter_title.clone();
+            let page_label = hit.page_label.clone();
+            open_reading_async(
+                &state,
+                &window,
+                ReaderOpenTarget::Anchor {
+                    book_id: &book_id,
+                    chapter_index: hit.chapter_index,
+                    chapter_offset: hit.chapter_offset,
+                },
+                false,
+                move |result, state, window| match result {
+                    Ok(()) => {
+                        let query = state.borrow().reader_search_query.clone();
+                        let query = query.trim().to_string();
+                        record_reader_log(
+                            state,
+                            window,
+                            "搜索",
+                            format!("搜索跳转到 {title} · {page_label}（关键词：{query}）"),
+                        );
+                        window.set_reader_toast(
+                            format!("已跳转到搜索结果：{title} · {page_label}").into(),
+                        );
+                    }
+                    Err(error) => {
+                        window.set_error_text(format!("跳转搜索结果失败：{error}").into());
+                    }
+                },
+            );
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_open_reader_log(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            {
+                let mut borrowed = state.borrow_mut();
+                borrowed.overlays.remove(Overlay::ReaderMoreMenu);
+                borrowed.overlays.push(Overlay::ReaderLog);
+            }
+            project_reader_log(&state, &window);
+            sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_clear_reader_log(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            state.borrow_mut().reader_log_entries.clear();
+            project_reader_log(&state, &window);
+            window.set_reader_toast("阅读日志已清空".into());
         });
     }
     {
@@ -1096,6 +1555,14 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                         } else {
                             window.set_reader_toast("已刷新当前章并保留当前进度".into());
                         }
+                        let chapter_title = state
+                            .borrow()
+                            .host
+                            .reader()
+                            .chapter()
+                            .map(|chapter| chapter.title.clone())
+                            .unwrap_or_default();
+                        record_reader_log(state, window, "刷新", format!("刷新当前章：{chapter_title}"));
                     } else {
                         refresh_after_action(state, window);
                         let error = state
@@ -1105,6 +1572,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                             .last_error()
                             .unwrap_or("刷新当前章失败")
                             .to_string();
+                        record_reader_log(state, window, "刷新", format!("刷新当前章失败：{error}"));
                         window.set_error_text(error.into());
                     }
                 },

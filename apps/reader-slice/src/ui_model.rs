@@ -182,6 +182,22 @@ pub trait WindowUiExt {
     fn get_source_summary(&self) -> slint::SharedString;
     fn set_source_error(&self, value: slint::SharedString);
     fn get_source_error(&self) -> slint::SharedString;
+    fn set_source_query(&self, value: slint::SharedString);
+    fn get_source_query(&self) -> slint::SharedString;
+    fn set_source_filter(&self, value: i32);
+    fn get_source_filter(&self) -> i32;
+    fn set_source_all_count(&self, value: i32);
+    fn get_source_all_count(&self) -> i32;
+    fn set_source_enabled_count(&self, value: i32);
+    fn get_source_enabled_count(&self) -> i32;
+    fn set_source_disabled_count(&self, value: i32);
+    fn get_source_disabled_count(&self) -> i32;
+    fn set_source_selected(&self, value: crate::SourceItem);
+    fn get_source_selected(&self) -> crate::SourceItem;
+    fn set_source_message(&self, value: slint::SharedString);
+    fn get_source_message(&self) -> slint::SharedString;
+    fn set_source_import_open(&self, value: bool);
+    fn get_source_import_open(&self) -> bool;
     fn set_search_focus_tick(&self, value: i32);
     fn get_search_focus_tick(&self) -> i32;
     fn set_show_source_editor(&self, value: bool);
@@ -242,6 +258,24 @@ pub trait WindowUiExt {
     fn invoke_save_source(&self);
     fn on_cancel_source_edit<F: Fn() + 'static>(&self, callback: F);
     fn invoke_cancel_source_edit(&self);
+    fn on_set_source_query<F: Fn(slint::SharedString) + 'static>(&self, callback: F);
+    fn invoke_set_source_query(&self, arg0: slint::SharedString);
+    fn on_set_source_filter<F: Fn(i32) + 'static>(&self, callback: F);
+    fn invoke_set_source_filter(&self, arg0: i32);
+    fn on_toggle_source_enabled<F: Fn(i32) + 'static>(&self, callback: F);
+    fn invoke_toggle_source_enabled(&self, arg0: i32);
+    fn on_open_source_import<F: Fn() + 'static>(&self, callback: F);
+    fn invoke_open_source_import(&self);
+    fn on_close_source_import<F: Fn() + 'static>(&self, callback: F);
+    fn invoke_close_source_import(&self);
+    fn on_recheck_source<F: Fn() + 'static>(&self, callback: F);
+    fn invoke_recheck_source(&self);
+    fn on_reset_source_form<F: Fn() + 'static>(&self, callback: F);
+    fn invoke_reset_source_form(&self);
+    fn on_source_more_hint<F: Fn() + 'static>(&self, callback: F);
+    fn invoke_source_more_hint(&self);
+    fn on_dismiss_source_message<F: Fn() + 'static>(&self, callback: F);
+    fn invoke_dismiss_source_message(&self);
     fn set_reader_chrome_visible(&self, value: bool);
     fn get_reader_chrome_visible(&self) -> bool;
     fn set_reader_toc_open(&self, value: bool);
@@ -250,8 +284,27 @@ pub trait WindowUiExt {
     fn get_reader_more_open(&self) -> bool;
     fn set_reader_settings_open(&self, value: bool);
     fn get_reader_settings_open(&self) -> bool;
+    fn set_reader_settings_page(&self, value: i32);
+    fn get_reader_settings_page(&self) -> i32;
+    fn set_reader_font_open(&self, value: bool);
+    fn get_reader_font_open(&self) -> bool;
     fn set_reader_cache_open(&self, value: bool);
     fn get_reader_cache_open(&self) -> bool;
+    fn set_reader_cache_subtitle(&self, value: slint::SharedString);
+    fn set_reader_cache_pill(&self, value: slint::SharedString);
+    fn set_reader_cache_current_title(&self, value: slint::SharedString);
+    fn set_reader_cache_current_state(&self, value: slint::SharedString);
+    fn set_reader_cache_current_cached(&self, value: bool);
+    fn set_reader_cache_total_line(&self, value: slint::SharedString);
+    fn set_reader_cache_error(&self, value: slint::SharedString);
+    fn set_reader_cache_can_clear(&self, value: bool);
+    fn set_reader_search_open(&self, value: bool);
+    fn set_reader_search_query(&self, value: slint::SharedString);
+    fn set_reader_search_results(&self, value: slint::ModelRc<crate::ReaderSearchItem>);
+    fn set_reader_search_count_text(&self, value: slint::SharedString);
+    fn set_reader_log_open(&self, value: bool);
+    fn set_reader_log_items(&self, value: slint::ModelRc<crate::ReaderLogItem>);
+    fn set_reader_log_meta_text(&self, value: slint::SharedString);
     fn set_reader_switch_menu_open(&self, value: bool);
     fn get_reader_switch_menu_open(&self) -> bool;
     fn set_reader_overlay_open(&self, value: bool);
@@ -294,6 +347,36 @@ pub trait WindowUiExt {
     fn get_switch_message(&self) -> slint::SharedString;
     fn set_switch_error(&self, value: slint::SharedString);
     fn get_switch_error(&self) -> slint::SharedString;
+    fn set_switch_menu_options(&self, value: i32);
+    fn get_switch_menu_options(&self) -> i32;
+    fn set_switch_options_open(&self, value: bool);
+    fn get_switch_options_open(&self) -> bool;
+    fn set_switch_options(&self, value: i32);
+    fn get_switch_options(&self) -> i32;
+    fn set_switch_groups_open(&self, value: bool);
+    fn get_switch_groups_open(&self) -> bool;
+    fn set_switch_group_items(&self, value: slint::ModelRc<crate::SourceGroupFilterItem>);
+    fn get_switch_group_items(&self) -> slint::ModelRc<crate::SourceGroupFilterItem>;
+    fn set_switch_source_items(&self, value: slint::ModelRc<crate::SourceFilterSourceItem>);
+    fn get_switch_source_items(&self) -> slint::ModelRc<crate::SourceFilterSourceItem>;
+    fn set_switch_group_all(&self, value: bool);
+    fn get_switch_group_all(&self) -> bool;
+    fn set_switch_group_total(&self, value: i32);
+    fn get_switch_group_total(&self) -> i32;
+    fn set_switch_group_tab(&self, value: i32);
+    fn get_switch_group_tab(&self) -> i32;
+    fn set_switch_group_query(&self, value: slint::SharedString);
+    fn get_switch_group_query(&self) -> slint::SharedString;
+    fn set_switch_group_active(&self, value: bool);
+    fn get_switch_group_active(&self) -> bool;
+    fn set_switch_verify_running(&self, value: bool);
+    fn get_switch_verify_running(&self) -> bool;
+    fn set_switch_verify_done(&self, value: i32);
+    fn get_switch_verify_done(&self) -> i32;
+    fn set_switch_verify_total(&self, value: i32);
+    fn get_switch_verify_total(&self) -> i32;
+    fn set_switch_verify_ok(&self, value: i32);
+    fn get_switch_verify_ok(&self) -> i32;
     fn set_show_settings(&self, value: bool);
     fn get_show_settings(&self) -> bool;
     fn set_book_title(&self, value: slint::SharedString);
@@ -324,8 +407,6 @@ pub trait WindowUiExt {
     fn get_paragraph_spacing_text(&self) -> slint::SharedString;
     fn set_indent_text(&self, value: slint::SharedString);
     fn get_indent_text(&self) -> slint::SharedString;
-    fn set_font_family_text(&self, value: slint::SharedString);
-    fn get_font_family_text(&self) -> slint::SharedString;
     fn set_theme_index(&self, value: i32);
     fn get_theme_index(&self) -> i32;
     fn set_turn_mode_index(&self, value: i32);
@@ -340,8 +421,19 @@ pub trait WindowUiExt {
     fn invoke_toggle_reader_more(&self);
     fn on_open_reader_settings<F: Fn() + 'static>(&self, callback: F);
     fn invoke_open_reader_settings(&self);
+    fn on_set_reader_settings_page<F: Fn(i32) + 'static>(&self, callback: F);
+    fn invoke_set_reader_settings_page(&self, page: i32);
+    fn on_open_reader_font<F: Fn() + 'static>(&self, callback: F);
+    fn invoke_open_reader_font(&self);
+    fn on_close_reader_font<F: Fn() + 'static>(&self, callback: F);
+    fn invoke_close_reader_font(&self);
     fn on_open_reader_cache<F: Fn() + 'static>(&self, callback: F);
     fn invoke_open_reader_cache(&self);
+    fn on_open_reader_search<F: Fn() + 'static>(&self, callback: F);
+    fn on_reader_search_requested<F: Fn(slint::SharedString) + 'static>(&self, callback: F);
+    fn on_reader_search_jump<F: Fn(i32) + 'static>(&self, callback: F);
+    fn on_open_reader_log<F: Fn() + 'static>(&self, callback: F);
+    fn on_clear_reader_log<F: Fn() + 'static>(&self, callback: F);
     fn on_toggle_switch_menu<F: Fn() + 'static>(&self, callback: F);
     fn invoke_toggle_switch_menu(&self);
     fn on_prev_page<F: Fn() + 'static>(&self, callback: F);
@@ -358,8 +450,6 @@ pub trait WindowUiExt {
     fn invoke_decrease_font_size(&self);
     fn on_increase_font_size<F: Fn() + 'static>(&self, callback: F);
     fn invoke_increase_font_size(&self);
-    fn on_toggle_font_family<F: Fn() + 'static>(&self, callback: F);
-    fn invoke_toggle_font_family(&self);
     fn on_cycle_line_height<F: Fn() + 'static>(&self, callback: F);
     fn invoke_cycle_line_height(&self);
     fn on_cycle_paragraph_spacing<F: Fn() + 'static>(&self, callback: F);
@@ -395,11 +485,23 @@ pub trait WindowUiExt {
     fn on_dismiss_reader_toast<F: Fn() + 'static>(&self, callback: F);
     fn invoke_dismiss_reader_toast(&self);
     fn on_filter_switch_candidates<F: Fn(slint::SharedString) + 'static>(&self, callback: F);
+    fn on_toggle_switch_menu_option<F: Fn(i32) + 'static>(&self, callback: F);
+    fn on_open_switch_options<F: Fn() + 'static>(&self, callback: F);
+    fn on_close_switch_options<F: Fn() + 'static>(&self, callback: F);
+    fn on_confirm_switch_options<F: Fn(i32) + 'static>(&self, callback: F);
+    fn on_open_switch_groups<F: Fn() + 'static>(&self, callback: F);
+    fn on_close_switch_groups<F: Fn() + 'static>(&self, callback: F);
+    fn on_confirm_switch_groups<F: Fn() + 'static>(&self, callback: F);
+    fn on_select_all_switch_groups<F: Fn() + 'static>(&self, callback: F);
+    fn on_toggle_switch_group<F: Fn(slint::SharedString) + 'static>(&self, callback: F);
+    fn on_toggle_switch_source<F: Fn(i32) + 'static>(&self, callback: F);
+    fn on_set_switch_group_tab<F: Fn(i32) + 'static>(&self, callback: F);
+    fn on_filter_switch_groups<F: Fn(slint::SharedString) + 'static>(&self, callback: F);
+    fn on_toggle_switch_verify<F: Fn() + 'static>(&self, callback: F);
+    fn on_switch_verify_tick<F: Fn() + 'static>(&self, callback: F);
     fn invoke_filter_switch_candidates(&self, arg0: slint::SharedString);
     fn set_subscription_sources(&self, value: slint::ModelRc<crate::SubscriptionSourceItem>);
     fn get_subscription_sources(&self) -> slint::ModelRc<crate::SubscriptionSourceItem>;
-    fn set_subscription_articles(&self, value: slint::ModelRc<crate::SubscriptionArticleItem>);
-    fn get_subscription_articles(&self) -> slint::ModelRc<crate::SubscriptionArticleItem>;
     fn set_sub_message(&self, value: slint::SharedString);
     fn get_sub_message(&self) -> slint::SharedString;
     fn set_sub_active_source(&self, value: slint::SharedString);
@@ -1283,6 +1385,56 @@ impl WindowUiExt for crate::ReaderSliceWindow {
     fn get_source_error(&self) -> slint::SharedString {
         self.global::<crate::SearchUi>().get_source_error()
     }
+    fn set_source_query(&self, value: slint::SharedString) {
+        self.global::<crate::SearchUi>().set_source_query(value);
+    }
+    fn get_source_query(&self) -> slint::SharedString {
+        self.global::<crate::SearchUi>().get_source_query()
+    }
+    fn set_source_filter(&self, value: i32) {
+        self.global::<crate::SearchUi>().set_source_filter(value);
+    }
+    fn get_source_filter(&self) -> i32 {
+        self.global::<crate::SearchUi>().get_source_filter()
+    }
+    fn set_source_all_count(&self, value: i32) {
+        self.global::<crate::SearchUi>().set_source_all_count(value);
+    }
+    fn get_source_all_count(&self) -> i32 {
+        self.global::<crate::SearchUi>().get_source_all_count()
+    }
+    fn set_source_enabled_count(&self, value: i32) {
+        self.global::<crate::SearchUi>()
+            .set_source_enabled_count(value);
+    }
+    fn get_source_enabled_count(&self) -> i32 {
+        self.global::<crate::SearchUi>().get_source_enabled_count()
+    }
+    fn set_source_disabled_count(&self, value: i32) {
+        self.global::<crate::SearchUi>()
+            .set_source_disabled_count(value);
+    }
+    fn get_source_disabled_count(&self) -> i32 {
+        self.global::<crate::SearchUi>().get_source_disabled_count()
+    }
+    fn set_source_selected(&self, value: crate::SourceItem) {
+        self.global::<crate::SearchUi>().set_source_selected(value);
+    }
+    fn get_source_selected(&self) -> crate::SourceItem {
+        self.global::<crate::SearchUi>().get_source_selected()
+    }
+    fn set_source_message(&self, value: slint::SharedString) {
+        self.global::<crate::SearchUi>().set_source_message(value);
+    }
+    fn get_source_message(&self) -> slint::SharedString {
+        self.global::<crate::SearchUi>().get_source_message()
+    }
+    fn set_source_import_open(&self, value: bool) {
+        self.global::<crate::SearchUi>().set_source_import_open(value);
+    }
+    fn get_source_import_open(&self) -> bool {
+        self.global::<crate::SearchUi>().get_source_import_open()
+    }
     fn set_search_focus_tick(&self, value: i32) {
         self.global::<crate::SearchUi>()
             .set_search_focus_tick(value);
@@ -1474,6 +1626,65 @@ impl WindowUiExt for crate::ReaderSliceWindow {
     fn invoke_cancel_source_edit(&self) {
         self.global::<crate::SearchUi>().invoke_cancel_source_edit();
     }
+    fn on_set_source_query<F: Fn(slint::SharedString) + 'static>(&self, callback: F) {
+        self.global::<crate::SearchUi>().on_set_source_query(callback);
+    }
+    fn invoke_set_source_query(&self, arg0: slint::SharedString) {
+        self.global::<crate::SearchUi>().invoke_set_source_query(arg0);
+    }
+    fn on_set_source_filter<F: Fn(i32) + 'static>(&self, callback: F) {
+        self.global::<crate::SearchUi>().on_set_source_filter(callback);
+    }
+    fn invoke_set_source_filter(&self, arg0: i32) {
+        self.global::<crate::SearchUi>().invoke_set_source_filter(arg0);
+    }
+    fn on_toggle_source_enabled<F: Fn(i32) + 'static>(&self, callback: F) {
+        self.global::<crate::SearchUi>()
+            .on_toggle_source_enabled(callback);
+    }
+    fn invoke_toggle_source_enabled(&self, arg0: i32) {
+        self.global::<crate::SearchUi>()
+            .invoke_toggle_source_enabled(arg0);
+    }
+    fn on_open_source_import<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::SearchUi>().on_open_source_import(callback);
+    }
+    fn invoke_open_source_import(&self) {
+        self.global::<crate::SearchUi>().invoke_open_source_import();
+    }
+    fn on_close_source_import<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::SearchUi>()
+            .on_close_source_import(callback);
+    }
+    fn invoke_close_source_import(&self) {
+        self.global::<crate::SearchUi>().invoke_close_source_import();
+    }
+    fn on_recheck_source<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::SearchUi>().on_recheck_source(callback);
+    }
+    fn invoke_recheck_source(&self) {
+        self.global::<crate::SearchUi>().invoke_recheck_source();
+    }
+    fn on_reset_source_form<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::SearchUi>().on_reset_source_form(callback);
+    }
+    fn invoke_reset_source_form(&self) {
+        self.global::<crate::SearchUi>().invoke_reset_source_form();
+    }
+    fn on_source_more_hint<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::SearchUi>().on_source_more_hint(callback);
+    }
+    fn invoke_source_more_hint(&self) {
+        self.global::<crate::SearchUi>().invoke_source_more_hint();
+    }
+    fn on_dismiss_source_message<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::SearchUi>()
+            .on_dismiss_source_message(callback);
+    }
+    fn invoke_dismiss_source_message(&self) {
+        self.global::<crate::SearchUi>()
+            .invoke_dismiss_source_message();
+    }
     fn set_reader_chrome_visible(&self, value: bool) {
         self.global::<crate::ReaderUi>()
             .set_reader_chrome_visible(value);
@@ -1500,12 +1711,80 @@ impl WindowUiExt for crate::ReaderSliceWindow {
     fn get_reader_settings_open(&self) -> bool {
         self.global::<crate::ReaderUi>().get_reader_settings_open()
     }
+    fn set_reader_settings_page(&self, value: i32) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_settings_page(value);
+    }
+    fn get_reader_settings_page(&self) -> i32 {
+        self.global::<crate::ReaderUi>().get_reader_settings_page()
+    }
+    fn set_reader_font_open(&self, value: bool) {
+        self.global::<crate::ReaderUi>().set_reader_font_open(value);
+    }
+    fn get_reader_font_open(&self) -> bool {
+        self.global::<crate::ReaderUi>().get_reader_font_open()
+    }
     fn set_reader_cache_open(&self, value: bool) {
         self.global::<crate::ReaderUi>()
             .set_reader_cache_open(value);
     }
     fn get_reader_cache_open(&self) -> bool {
         self.global::<crate::ReaderUi>().get_reader_cache_open()
+    }
+    fn set_reader_cache_subtitle(&self, value: slint::SharedString) {
+        self.global::<crate::ReaderUi>().set_reader_cache_subtitle(value);
+    }
+    fn set_reader_cache_pill(&self, value: slint::SharedString) {
+        self.global::<crate::ReaderUi>().set_reader_cache_pill(value);
+    }
+    fn set_reader_cache_current_title(&self, value: slint::SharedString) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_cache_current_title(value);
+    }
+    fn set_reader_cache_current_state(&self, value: slint::SharedString) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_cache_current_state(value);
+    }
+    fn set_reader_cache_current_cached(&self, value: bool) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_cache_current_cached(value);
+    }
+    fn set_reader_cache_total_line(&self, value: slint::SharedString) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_cache_total_line(value);
+    }
+    fn set_reader_cache_error(&self, value: slint::SharedString) {
+        self.global::<crate::ReaderUi>().set_reader_cache_error(value);
+    }
+    fn set_reader_cache_can_clear(&self, value: bool) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_cache_can_clear(value);
+    }
+    fn set_reader_search_open(&self, value: bool) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_search_open(value);
+    }
+    fn set_reader_search_query(&self, value: slint::SharedString) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_search_query(value);
+    }
+    fn set_reader_search_results(&self, value: slint::ModelRc<crate::ReaderSearchItem>) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_search_results(value);
+    }
+    fn set_reader_search_count_text(&self, value: slint::SharedString) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_search_count_text(value);
+    }
+    fn set_reader_log_open(&self, value: bool) {
+        self.global::<crate::ReaderUi>().set_reader_log_open(value);
+    }
+    fn set_reader_log_items(&self, value: slint::ModelRc<crate::ReaderLogItem>) {
+        self.global::<crate::ReaderUi>().set_reader_log_items(value);
+    }
+    fn set_reader_log_meta_text(&self, value: slint::SharedString) {
+        self.global::<crate::ReaderUi>()
+            .set_reader_log_meta_text(value);
     }
     fn set_reader_switch_menu_open(&self, value: bool) {
         self.global::<crate::ReaderUi>()
@@ -1650,6 +1929,107 @@ impl WindowUiExt for crate::ReaderSliceWindow {
     fn get_switch_error(&self) -> slint::SharedString {
         self.global::<crate::ReaderUi>().get_switch_error()
     }
+    fn set_switch_menu_options(&self, value: i32) {
+        self.global::<crate::ReaderUi>()
+            .set_switch_menu_options(value);
+    }
+    fn get_switch_menu_options(&self) -> i32 {
+        self.global::<crate::ReaderUi>().get_switch_menu_options()
+    }
+    fn set_switch_options_open(&self, value: bool) {
+        self.global::<crate::ReaderUi>()
+            .set_switch_options_open(value);
+    }
+    fn get_switch_options_open(&self) -> bool {
+        self.global::<crate::ReaderUi>().get_switch_options_open()
+    }
+    fn set_switch_options(&self, value: i32) {
+        self.global::<crate::ReaderUi>().set_switch_options(value);
+    }
+    fn get_switch_options(&self) -> i32 {
+        self.global::<crate::ReaderUi>().get_switch_options()
+    }
+    fn set_switch_groups_open(&self, value: bool) {
+        self.global::<crate::ReaderUi>()
+            .set_switch_groups_open(value);
+    }
+    fn get_switch_groups_open(&self) -> bool {
+        self.global::<crate::ReaderUi>().get_switch_groups_open()
+    }
+    fn set_switch_group_items(&self, value: slint::ModelRc<crate::SourceGroupFilterItem>) {
+        self.global::<crate::ReaderUi>()
+            .set_switch_group_items(value);
+    }
+    fn get_switch_group_items(&self) -> slint::ModelRc<crate::SourceGroupFilterItem> {
+        self.global::<crate::ReaderUi>().get_switch_group_items()
+    }
+    fn set_switch_source_items(&self, value: slint::ModelRc<crate::SourceFilterSourceItem>) {
+        self.global::<crate::ReaderUi>()
+            .set_switch_source_items(value);
+    }
+    fn get_switch_source_items(&self) -> slint::ModelRc<crate::SourceFilterSourceItem> {
+        self.global::<crate::ReaderUi>().get_switch_source_items()
+    }
+    fn set_switch_group_all(&self, value: bool) {
+        self.global::<crate::ReaderUi>().set_switch_group_all(value);
+    }
+    fn get_switch_group_all(&self) -> bool {
+        self.global::<crate::ReaderUi>().get_switch_group_all()
+    }
+    fn set_switch_group_total(&self, value: i32) {
+        self.global::<crate::ReaderUi>()
+            .set_switch_group_total(value);
+    }
+    fn get_switch_group_total(&self) -> i32 {
+        self.global::<crate::ReaderUi>().get_switch_group_total()
+    }
+    fn set_switch_group_tab(&self, value: i32) {
+        self.global::<crate::ReaderUi>().set_switch_group_tab(value);
+    }
+    fn get_switch_group_tab(&self) -> i32 {
+        self.global::<crate::ReaderUi>().get_switch_group_tab()
+    }
+    fn set_switch_group_query(&self, value: slint::SharedString) {
+        self.global::<crate::ReaderUi>()
+            .set_switch_group_query(value);
+    }
+    fn get_switch_group_query(&self) -> slint::SharedString {
+        self.global::<crate::ReaderUi>().get_switch_group_query()
+    }
+    fn set_switch_group_active(&self, value: bool) {
+        self.global::<crate::ReaderUi>()
+            .set_switch_group_active(value);
+    }
+    fn get_switch_group_active(&self) -> bool {
+        self.global::<crate::ReaderUi>().get_switch_group_active()
+    }
+    fn set_switch_verify_running(&self, value: bool) {
+        self.global::<crate::ReaderUi>()
+            .set_switch_verify_running(value);
+    }
+    fn get_switch_verify_running(&self) -> bool {
+        self.global::<crate::ReaderUi>().get_switch_verify_running()
+    }
+    fn set_switch_verify_done(&self, value: i32) {
+        self.global::<crate::ReaderUi>()
+            .set_switch_verify_done(value);
+    }
+    fn get_switch_verify_done(&self) -> i32 {
+        self.global::<crate::ReaderUi>().get_switch_verify_done()
+    }
+    fn set_switch_verify_total(&self, value: i32) {
+        self.global::<crate::ReaderUi>()
+            .set_switch_verify_total(value);
+    }
+    fn get_switch_verify_total(&self) -> i32 {
+        self.global::<crate::ReaderUi>().get_switch_verify_total()
+    }
+    fn set_switch_verify_ok(&self, value: i32) {
+        self.global::<crate::ReaderUi>().set_switch_verify_ok(value);
+    }
+    fn get_switch_verify_ok(&self) -> i32 {
+        self.global::<crate::ReaderUi>().get_switch_verify_ok()
+    }
     fn set_show_settings(&self, value: bool) {
         self.global::<crate::ReaderUi>().set_show_settings(value);
     }
@@ -1742,12 +2122,6 @@ impl WindowUiExt for crate::ReaderSliceWindow {
     fn get_indent_text(&self) -> slint::SharedString {
         self.global::<crate::ReaderUi>().get_indent_text()
     }
-    fn set_font_family_text(&self, value: slint::SharedString) {
-        self.global::<crate::ReaderUi>().set_font_family_text(value);
-    }
-    fn get_font_family_text(&self) -> slint::SharedString {
-        self.global::<crate::ReaderUi>().get_font_family_text()
-    }
     fn set_theme_index(&self, value: i32) {
         self.global::<crate::ReaderUi>().set_theme_index(value);
     }
@@ -1797,12 +2171,54 @@ impl WindowUiExt for crate::ReaderSliceWindow {
         self.global::<crate::ReaderUi>()
             .invoke_open_reader_settings();
     }
+    fn on_set_reader_settings_page<F: Fn(i32) + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_set_reader_settings_page(callback);
+    }
+    fn invoke_set_reader_settings_page(&self, page: i32) {
+        self.global::<crate::ReaderUi>()
+            .invoke_set_reader_settings_page(page);
+    }
+    fn on_open_reader_font<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_open_reader_font(callback);
+    }
+    fn invoke_open_reader_font(&self) {
+        self.global::<crate::ReaderUi>().invoke_open_reader_font();
+    }
+    fn on_close_reader_font<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_close_reader_font(callback);
+    }
+    fn invoke_close_reader_font(&self) {
+        self.global::<crate::ReaderUi>().invoke_close_reader_font();
+    }
     fn on_open_reader_cache<F: Fn() + 'static>(&self, callback: F) {
         self.global::<crate::ReaderUi>()
             .on_open_reader_cache(callback);
     }
     fn invoke_open_reader_cache(&self) {
         self.global::<crate::ReaderUi>().invoke_open_reader_cache();
+    }
+    fn on_open_reader_search<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_open_reader_search(callback);
+    }
+    fn on_reader_search_requested<F: Fn(slint::SharedString) + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_reader_search_requested(callback);
+    }
+    fn on_reader_search_jump<F: Fn(i32) + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_reader_search_jump(callback);
+    }
+    fn on_open_reader_log<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_open_reader_log(callback);
+    }
+    fn on_clear_reader_log<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_clear_reader_log(callback);
     }
     fn on_toggle_switch_menu<F: Fn() + 'static>(&self, callback: F) {
         self.global::<crate::ReaderUi>()
@@ -1854,13 +2270,6 @@ impl WindowUiExt for crate::ReaderSliceWindow {
     }
     fn invoke_increase_font_size(&self) {
         self.global::<crate::ReaderUi>().invoke_increase_font_size();
-    }
-    fn on_toggle_font_family<F: Fn() + 'static>(&self, callback: F) {
-        self.global::<crate::ReaderUi>()
-            .on_toggle_font_family(callback);
-    }
-    fn invoke_toggle_font_family(&self) {
-        self.global::<crate::ReaderUi>().invoke_toggle_font_family();
     }
     fn on_cycle_line_height<F: Fn() + 'static>(&self, callback: F) {
         self.global::<crate::ReaderUi>()
@@ -1994,6 +2403,63 @@ impl WindowUiExt for crate::ReaderSliceWindow {
         self.global::<crate::ReaderUi>()
             .on_filter_switch_candidates(callback);
     }
+    fn on_toggle_switch_menu_option<F: Fn(i32) + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_toggle_switch_menu_option(callback);
+    }
+    fn on_open_switch_options<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_open_switch_options(callback);
+    }
+    fn on_close_switch_options<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_close_switch_options(callback);
+    }
+    fn on_confirm_switch_options<F: Fn(i32) + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_confirm_switch_options(callback);
+    }
+    fn on_open_switch_groups<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_open_switch_groups(callback);
+    }
+    fn on_close_switch_groups<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_close_switch_groups(callback);
+    }
+    fn on_confirm_switch_groups<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_confirm_switch_groups(callback);
+    }
+    fn on_select_all_switch_groups<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_select_all_switch_groups(callback);
+    }
+    fn on_toggle_switch_group<F: Fn(slint::SharedString) + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_toggle_switch_group(callback);
+    }
+    fn on_toggle_switch_source<F: Fn(i32) + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_toggle_switch_source(callback);
+    }
+    fn on_set_switch_group_tab<F: Fn(i32) + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_set_switch_group_tab(callback);
+    }
+    fn on_filter_switch_groups<F: Fn(slint::SharedString) + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_filter_switch_groups(callback);
+    }
+    fn on_toggle_switch_verify<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_toggle_switch_verify(callback);
+    }
+    fn on_switch_verify_tick<F: Fn() + 'static>(&self, callback: F) {
+        self.global::<crate::ReaderUi>()
+            .on_switch_verify_tick(callback);
+    }
+
     fn invoke_filter_switch_candidates(&self, arg0: slint::SharedString) {
         self.global::<crate::ReaderUi>()
             .invoke_filter_switch_candidates(arg0);
@@ -2005,14 +2471,6 @@ impl WindowUiExt for crate::ReaderSliceWindow {
     fn get_subscription_sources(&self) -> slint::ModelRc<crate::SubscriptionSourceItem> {
         self.global::<crate::SubscriptionUi>()
             .get_subscription_sources()
-    }
-    fn set_subscription_articles(&self, value: slint::ModelRc<crate::SubscriptionArticleItem>) {
-        self.global::<crate::SubscriptionUi>()
-            .set_subscription_articles(value);
-    }
-    fn get_subscription_articles(&self) -> slint::ModelRc<crate::SubscriptionArticleItem> {
-        self.global::<crate::SubscriptionUi>()
-            .get_subscription_articles()
     }
     fn set_sub_message(&self, value: slint::SharedString) {
         self.global::<crate::SubscriptionUi>()

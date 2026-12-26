@@ -23,6 +23,8 @@ pub(crate) enum Route {
     Discover,
     ExploreBooks,
     BookGroups,
+    SubscriptionResource,
+    SubscriptionStage,
 }
 
 impl Route {
@@ -38,6 +40,8 @@ impl Route {
             Self::SubscriptionSources => "P3",
             Self::SubscriptionArticles => "S7",
             Self::SubscriptionReader => "S8",
+            Self::SubscriptionResource => "S7a",
+            Self::SubscriptionStage => "S7b",
             Self::Home => "P4",
             Self::Bookmarks => "M10（临时独立页）",
             Self::Rules => "S11/S12/S13/S22",
@@ -68,6 +72,8 @@ impl Route {
             Self::Discover => 13,
             Self::ExploreBooks => 14,
             Self::BookGroups => 15,
+            Self::SubscriptionResource => 16,
+            Self::SubscriptionStage => 17,
         }
     }
 
@@ -89,6 +95,8 @@ impl Route {
             13 => Self::Discover,
             14 => Self::ExploreBooks,
             15 => Self::BookGroups,
+            16 => Self::SubscriptionResource,
+            17 => Self::SubscriptionStage,
             _ => return None,
         })
     }
@@ -158,6 +166,14 @@ pub(crate) fn reconcile_layout_route(
     let wide = is_wide_layout(layout_code);
     if wide {
         match state.route {
+            Route::ExploreBooks => {
+                // 窄屏书单页进入 Expanded+：并回 Discover 双栏，右栏沿用已选分类与书单。
+                state.route = Route::Discover;
+                return ReconcileResult {
+                    state,
+                    routes: Some(vec![Route::Shelf, Route::Discover]),
+                };
+            }
             Route::SubscriptionArticles => {
                 // 路由 6（订阅文章）进入 Expanded+：并回订阅双栏并保留选中源。
                 state.route = Route::SubscriptionSources;
@@ -381,7 +397,9 @@ impl RouteStack {
             | Route::Import => TopDestination::Settings,
             Route::SubscriptionSources
             | Route::SubscriptionArticles
-            | Route::SubscriptionReader => TopDestination::Subscriptions,
+            | Route::SubscriptionReader
+            | Route::SubscriptionResource
+            | Route::SubscriptionStage => TopDestination::Subscriptions,
             Route::Home => TopDestination::Home,
         }
     }
@@ -443,6 +461,8 @@ mod tests {
             Route::Discover,
             Route::ExploreBooks,
             Route::BookGroups,
+            Route::SubscriptionResource,
+            Route::SubscriptionStage,
         ];
         let mut ids: Vec<&str> = routes.iter().map(|route| route.page_id()).collect();
         ids.sort_unstable();
@@ -452,8 +472,8 @@ mod tests {
 
     #[test]
     fn top_destination_has_no_unmapped_page() {
-        for code in 0..=15 {
-            let route = Route::from_code(code).expect("16 个 Route 编号连续");
+        for code in 0..=17 {
+            let route = Route::from_code(code).expect("18 个 Route 编号连续");
             let mut stack = RouteStack::default();
             stack.clear_to(route);
             let dest = stack.active_destination().code();
@@ -478,6 +498,27 @@ mod tests {
         home_detail.push(Route::Home);
         home_detail.push(Route::BookDetail);
         assert_eq!(home_detail.active_destination(), TopDestination::Home);
+    }
+
+    #[test]
+    fn discover_explore_books_reconciles_to_wide_pane() {
+        let narrow = RouteLayoutState {
+            route: Route::ExploreBooks,
+            ..Default::default()
+        };
+        let wide = reconcile_layout_route(narrow, 2);
+        assert_eq!(wide.state.route, Route::Discover);
+        assert_eq!(wide.routes, Some(vec![Route::Shelf, Route::Discover]));
+        // 窄屏 Discover 本身不被改写（左栏/单列由组件按断点渲染）。
+        let narrow_stay = reconcile_layout_route(
+            RouteLayoutState {
+                route: Route::Discover,
+                ..Default::default()
+            },
+            1,
+        );
+        assert_eq!(narrow_stay.state.route, Route::Discover);
+        assert_eq!(narrow_stay.routes, None);
     }
 
     #[test]
@@ -556,6 +597,22 @@ mod tests {
         );
         assert_eq!(plain.state.route, Route::SubscriptionSources);
         assert!(plain.routes.is_none());
+
+        // 资源详情/内容舞台是独立二级页，跨断点保持原路由，由返回栈逐级回退。
+        for route in [Route::SubscriptionResource, Route::SubscriptionStage] {
+            for layout_code in [1, 2] {
+                let result = reconcile_layout_route(
+                    RouteLayoutState {
+                        route,
+                        sub_has_articles: true,
+                        ..Default::default()
+                    },
+                    layout_code,
+                );
+                assert_eq!(result.state.route, route);
+                assert!(result.routes.is_none());
+            }
+        }
     }
 
     #[test]

@@ -58,6 +58,7 @@ pub(crate) enum SourceNavAction {
     Close,
     Select(usize),
     CancelEdit,
+    ToggleEnabled(usize),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,0 +1,131 @@
+// 订阅路由装配层（路由 5）：Expanded+ 双栏（固定源列表 + 右栏动态分类/资源），窄屏单栏源列表。
+// 不包含业务逻辑；业务状态与命令仍由 Binder / SubscriptionFeature 持有。
+
+import { Theme } from "../theme.slint";
+import { SubscriptionUi } from "../page_ui.slint";
+import { PaperButton } from "../components/PaperControls.slint";
+import { SubscriptionSourcesPage } from "../pages/SubscriptionSourcesPage.slint";
+import { SubscriptionSourcePane, SubscriptionDetailPane } from "../components/SubscriptionPanels.slint";
+import { SubscriptionAddDialog } from "../components/SubscriptionAddDialog.slint";
+
+export component SubscriptionWorkspace inherits Rectangle {
+    in property <int> layout-class: 0;
+    in property <bool> sub-has-articles: false;
+    in property <bool> sub-has-reader: false;
+
+    background: Theme.paper-bg;
+
+    // Expanded+：页头 + 左侧源列表卡片 + 右侧资源/分类双栏。
+    if root.layout-class >= 2 : VerticalLayout {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        padding-left: 24px;
+        padding-right: 24px;
+        padding-top: 14px;
+        padding-bottom: 20px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            height: 44px;
+            spacing: 10px;
+            Text {
+                text: "订阅";
+                font-family: Theme.font-serif;
+                font-size: Theme.font-display;
+                font-weight: 700;
+                color: Theme.ink;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            PaperButton {
+                label: "添加订阅";
+                kind: 0;
+                compact: true;
+                button-width: 104px;
+                clicked => { SubscriptionUi.sub-add-open = true; }
+            }
+        }
+
+        if SubscriptionUi.sub-message != "" : Rectangle {
+            height: 34px;
+            vertical-stretch: 0;
+            clip: true;
+            border-radius: Theme.radius-sm;
+            background: Theme.accent-soft;
+            Text {
+                x: 12px; width: parent.width - 24px;
+                text: SubscriptionUi.sub-message;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-caption;
+                color: Theme.accent-strong;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 16px;
+
+            SubscriptionSourcePane {
+                width: Math.min(300px, Math.max(260px, (root.width - 48px) * 0.30));
+                vertical-stretch: 1;
+                sources: SubscriptionUi.subscription-sources;
+                filter: SubscriptionUi.sub-source-filter;
+                all-count: SubscriptionUi.sub-all-count;
+                failed-count: SubscriptionUi.sub-failed-count;
+                unread-label: SubscriptionUi.sub-unread-label;
+                select-filter(filter) => { SubscriptionUi.select-sub-source-filter(filter); }
+                select-source(index) => { SubscriptionUi.select-subscription-source(index); }
+                source-more() => { SubscriptionUi.sub-more-hint("订阅源"); }
+            }
+
+            SubscriptionDetailPane {
+                horizontal-stretch: 1;
+                vertical-stretch: 1;
+                has-source: root.sub-has-articles;
+                active-source: SubscriptionUi.sub-active-source;
+                categories: SubscriptionUi.sub-categories;
+                resources: SubscriptionUi.sub-resources;
+                status: SubscriptionUi.sub-resources-status;
+                message: SubscriptionUi.sub-resources-message;
+                grid-view: SubscriptionUi.sub-grid-view;
+                has-more: SubscriptionUi.sub-has-more;
+                refresh-source() => { SubscriptionUi.refresh-subscription-source(); }
+                detail-more() => { SubscriptionUi.sub-more-hint("当前订阅源"); }
+                select-category(category) => { SubscriptionUi.select-sub-category(category); }
+                toggle-view() => { SubscriptionUi.toggle-sub-view(); }
+                open-resource(id) => { SubscriptionUi.open-subscription-resource(id); }
+                load-more() => { SubscriptionUi.load-more-sub-resources(); }
+                retry() => { SubscriptionUi.retry-subscription-resources(); }
+            }
+        }
+    }
+
+    // Medium/Compact：整页源列表（窄屏打开源后进入路由 6 资源列表）。
+    if root.layout-class < 2 : SubscriptionSourcesPage {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        layout-class: root.layout-class;
+        sources: SubscriptionUi.subscription-sources;
+        filter: SubscriptionUi.sub-source-filter;
+        all-count: SubscriptionUi.sub-all-count;
+        failed-count: SubscriptionUi.sub-failed-count;
+        unread-label: SubscriptionUi.sub-unread-label;
+        message: SubscriptionUi.sub-message;
+        add-requested() => { SubscriptionUi.sub-add-open = true; }
+        select-filter(filter) => { SubscriptionUi.select-sub-source-filter(filter); }
+        select-source(index) => { SubscriptionUi.select-subscription-source(index); }
+        source-more() => { SubscriptionUi.sub-more-hint("订阅源"); }
+    }
+
+    if SubscriptionUi.sub-add-open : SubscriptionAddDialog {
+        x: 0; y: 0; width: root.width; height: root.height;
+        message: SubscriptionUi.sub-message;
+        kind-label: SubscriptionUi.sub-kind-label;
+        sub-url <=> SubscriptionUi.sub-url;
+        sub-name <=> SubscriptionUi.sub-name;
+        sub-group <=> SubscriptionUi.sub-group;
+        close-requested() => { SubscriptionUi.sub-add-open = false; }
+        cycle-kind() => { SubscriptionUi.cycle-sub-kind(); }
+        add-requested() => { SubscriptionUi.add-subscription(); }
+    }
+}

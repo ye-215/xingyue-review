@@ -1,5 +1,6 @@
-import { Button, ScrollView } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
 
 export struct CacheKindRow {
     kind: string,
@@ -47,7 +48,7 @@ export component MaintenancePage inherits Rectangle {
 
     property <length> pad: root.layout-class >= 2 ? Theme.space-xl : Theme.space-lg;
     property <length> content-width: Math.min(root.width - root.pad - root.pad, 820px);
-    property <length> scroll-height: root.height - root.pad - root.pad - 44px - 34px - 16px - 6px;
+    property <length> scroll-height: root.height - root.pad - root.pad - 56px - 34px - 16px - 6px;
 
     background: Theme.paper-bg;
 
@@ -63,13 +64,14 @@ export component MaintenancePage inherits Rectangle {
             spacing: Theme.space-sm;
 
             HorizontalLayout {
-                height: 44px;
+                height: 56px;
                 spacing: Theme.space-sm;
-                Button { text: "← 书架"; clicked => { root.close-maintenance(); } }
+                PaperIconButton { glyph: "←"; clicked => { root.close-maintenance(); } }
                 Text {
                     width: parent.width - 90px;
                     text: "设置与维护";
-                    font-size: Theme.font-page;
+                    font-family: Theme.font-serif;
+                    font-size: Theme.font-display;
                     font-weight: 700;
                     color: Theme.ink;
                     vertical-alignment: center;
@@ -166,19 +168,19 @@ export component MaintenancePage inherits Rectangle {
                                     color: Theme.ink-secondary;
                                     vertical-alignment: center;
                                 }
-                                Button {
+                                PaperButton { kind: 2;
                                     horizontal-stretch: 1;
-                                    text: root.appearance-theme-mode == 0 ? "跟随系统 ✓" : "跟随系统";
+                                    label: root.appearance-theme-mode == 0 ? "跟随系统 ✓" : "跟随系统";
                                     clicked => { root.set-appearance-theme-mode(0); }
                                 }
-                                Button {
+                                PaperButton { kind: 2;
                                     horizontal-stretch: 1;
-                                    text: root.appearance-theme-mode == 1 ? "浅色 ✓" : "浅色";
+                                    label: root.appearance-theme-mode == 1 ? "浅色 ✓" : "浅色";
                                     clicked => { root.set-appearance-theme-mode(1); }
                                 }
-                                Button {
+                                PaperButton { kind: 2;
                                     horizontal-stretch: 1;
-                                    text: root.appearance-theme-mode == 2 ? "深色 ✓" : "深色";
+                                    label: root.appearance-theme-mode == 2 ? "深色 ✓" : "深色";
                                     clicked => { root.set-appearance-theme-mode(2); }
                                 }
                             }
@@ -192,19 +194,19 @@ export component MaintenancePage inherits Rectangle {
                                     color: Theme.ink-secondary;
                                     vertical-alignment: center;
                                 }
-                                Button {
+                                PaperButton { kind: 2;
                                     horizontal-stretch: 1;
-                                    text: root.appearance-font-scale == 0 ? "小 90% ✓" : "小 90%";
+                                    label: root.appearance-font-scale == 0 ? "小 90% ✓" : "小 90%";
                                     clicked => { root.set-appearance-font-scale(0); }
                                 }
-                                Button {
+                                PaperButton { kind: 2;
                                     horizontal-stretch: 1;
-                                    text: root.appearance-font-scale == 1 ? "标准 100% ✓" : "标准 100%";
+                                    label: root.appearance-font-scale == 1 ? "标准 100% ✓" : "标准 100%";
                                     clicked => { root.set-appearance-font-scale(1); }
                                 }
-                                Button {
+                                PaperButton { kind: 2;
                                     horizontal-stretch: 1;
-                                    text: root.appearance-font-scale == 2 ? "大 115% ✓" : "大 115%";
+                                    label: root.appearance-font-scale == 2 ? "大 115% ✓" : "大 115%";
                                     clicked => { root.set-appearance-font-scale(2); }
                                 }
                             }
@@ -218,9 +220,8 @@ export component MaintenancePage inherits Rectangle {
                                     color: Theme.ink-secondary;
                                     vertical-alignment: center;
                                 }
-                                Button {
-                                    width: 140px;
-                                    text: root.appearance-show-covers ? "已开启 ✓" : "已关闭";
+                                PaperButton { kind: 2;
+                                    label: root.appearance-show-covers ? "已开启 ✓" : "已关闭";
                                     clicked => { root.set-appearance-show-covers(!root.appearance-show-covers); }
                                 }
                             }
@@ -234,14 +235,12 @@ export component MaintenancePage inherits Rectangle {
                                     color: Theme.ink-secondary;
                                     vertical-alignment: center;
                                 }
-                                Button {
-                                    width: 120px;
-                                    text: root.appearance-density == 0 ? "舒适 ✓" : "舒适";
+                                PaperButton { kind: 2;
+                                    label: root.appearance-density == 0 ? "舒适 ✓" : "舒适";
                                     clicked => { root.set-appearance-density(0); }
                                 }
-                                Button {
-                                    width: 120px;
-                                    text: root.appearance-density == 1 ? "紧凑 ✓" : "紧凑";
+                                PaperButton { kind: 2;
+                                    label: root.appearance-density == 1 ? "紧凑 ✓" : "紧凑";
                                     clicked => { root.set-appearance-density(1); }
                                 }
                             }
@@ -309,12 +308,12 @@ export component MaintenancePage inherits Rectangle {
                             HorizontalLayout {
                                 height: 34px;
                                 spacing: Theme.space-sm;
-                                Button {
-                                    text: "刷新概览";
+                                PaperButton { kind: 2;
+                                    label: "刷新概览";
                                     clicked => { root.refresh-cache(); }
                                 }
-                                Button {
-                                    text: "清理全部缓存";
+                                PaperButton { kind: 2;
+                                    label: "清理全部缓存";
                                     enabled: root.cache-has-overview && !root.cache-empty;
                                     clicked => { root.request-clear-all-cache(); }
                                 }
@@ -365,10 +364,8 @@ export component MaintenancePage inherits Rectangle {
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
-                            if row.clearable : Button {
-                                width: 64px;
-                                height: 30px;
-                                text: "清理";
+                            if row.clearable : PaperButton { kind: 2;
+                                label: "清理";
                                 clicked => { root.request-clear-cache(row.kind); }
                             }
                             if !row.clearable : Text {
@@ -415,9 +412,8 @@ export component MaintenancePage inherits Rectangle {
                                 color: Theme.ink-secondary;
                                 overflow: elide;
                             }
-                            Button {
-                                height: 34px;
-                                text: "导出诊断";
+                            PaperButton { kind: 2;
+                                label: "导出诊断";
                                 clicked => { root.export-diagnostics(); }
                             }
                         }
@@ -465,20 +461,20 @@ export component MaintenancePage inherits Rectangle {
                             HorizontalLayout {
                                 height: 34px;
                                 spacing: Theme.space-sm;
-                                if !root.restore-confirming : Button {
-                                    text: "导出备份";
+                                if !root.restore-confirming : PaperButton { kind: 2;
+                                    label: "导出备份";
                                     clicked => { root.export-backup(); }
                                 }
-                                if !root.restore-confirming : Button {
-                                    text: "从备份恢复";
+                                if !root.restore-confirming : PaperButton { kind: 2;
+                                    label: "从备份恢复";
                                     clicked => { root.restore-backup(); }
                                 }
-                                if root.restore-confirming : Button {
-                                    text: "确认恢复";
+                                if root.restore-confirming : PaperButton { kind: 0;
+                                    label: "确认恢复";
                                     clicked => { root.restore-backup(); }
                                 }
-                                if root.restore-confirming : Button {
-                                    text: "取消";
+                                if root.restore-confirming : PaperButton { kind: 2;
+                                    label: "取消";
                                     clicked => { root.cancel-restore(); }
                                 }
                             }
@@ -503,29 +499,24 @@ export component MaintenancePage inherits Rectangle {
                                 color: Theme.ink;
                                 vertical-alignment: center;
                             }
-                            Button {
-                                height: 34px;
-                                text: "书签";
+                            PaperButton { kind: 2;
+                                label: "书签";
                                 clicked => { root.open-entry(0); }
                             }
-                            Button {
-                                height: 34px;
-                                text: "阅读记录";
+                            PaperButton { kind: 2;
+                                label: "阅读记录";
                                 clicked => { root.open-entry(1); }
                             }
-                            Button {
-                                height: 34px;
-                                text: "替换净化";
+                            PaperButton { kind: 2;
+                                label: "替换净化";
                                 clicked => { root.open-entry(2); }
                             }
-                            Button {
-                                height: 34px;
-                                text: "TXT 目录";
+                            PaperButton { kind: 2;
+                                label: "TXT 目录";
                                 clicked => { root.open-entry(3); }
                             }
-                            Button {
-                                height: 34px;
-                                text: "词典";
+                            PaperButton { kind: 2;
+                                label: "词典";
                                 clicked => { root.open-entry(4); }
                             }
                         }

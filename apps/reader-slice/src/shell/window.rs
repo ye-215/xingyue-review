@@ -355,7 +355,9 @@ pub(crate) fn install_close_handler(
             let (sub_source_id, sub_article_id) = match route {
                 Route::SubscriptionSources
                 | Route::SubscriptionArticles
-                | Route::SubscriptionReader => (
+                | Route::SubscriptionReader
+                | Route::SubscriptionResource
+                | Route::SubscriptionStage => (
                     borrowed
                         .host
                         .subscription()
@@ -425,7 +427,9 @@ fn navigate_back(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let route = window.get_current_route();
     match route {
         0 => {
-            if window.global::<crate::ShelfUi>().get_shelf_selection_mode() {
+            if window.global::<crate::ShelfUi>().get_shelf_more_open() {
+                window.global::<crate::ShelfUi>().set_shelf_more_open(false);
+            } else if window.global::<crate::ShelfUi>().get_shelf_selection_mode() {
                 window.invoke_exit_shelf_selection();
             } else if window.global::<crate::ShelfUi>().get_shelf_info_visible() {
                 window.invoke_close_shelf_info();
@@ -433,7 +437,18 @@ fn navigate_back(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
                 window.invoke_close_shelf_move_menu();
             }
         }
-        1 => window.invoke_reader_back(),
+        1 => {
+            if window
+                .global::<crate::ReaderUi>()
+                .get_reader_source_pop_open()
+            {
+                window
+                    .global::<crate::ReaderUi>()
+                    .set_reader_source_pop_open(false);
+            } else {
+                window.invoke_reader_back();
+            }
+        }
         2 => {
             if window.get_search_detail() {
                 window.invoke_close_detail();
@@ -450,16 +465,22 @@ fn navigate_back(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
             }
         }
         5 => {
-            if window.get_sub_has_reader() {
-                window.invoke_close_subscription_reader();
-            } else if window.get_sub_has_articles() {
-                window.invoke_back_to_subscriptions();
+            if window.global::<crate::SubscriptionUi>().get_sub_add_open() {
+                window
+                    .global::<crate::SubscriptionUi>()
+                    .set_sub_add_open(false);
             } else {
                 window.invoke_close_subscriptions();
             }
         }
         6 => window.invoke_back_to_subscriptions(),
         7 => window.invoke_close_subscription_reader(),
+        16 => window
+            .global::<crate::SubscriptionUi>()
+            .invoke_close_subscription_resource(),
+        17 => window
+            .global::<crate::SubscriptionUi>()
+            .invoke_close_subscription_stage(),
         8 => window.invoke_close_home(),
         9 => window.invoke_close_bookmarks(),
         10 => {
@@ -600,6 +621,31 @@ fn navigate_forward(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
                     if let Some(article_index) = article_index {
                         window.invoke_open_subscription_article(article_index as i32);
                     }
+                }
+            }
+            restore(state);
+        }
+        Route::SubscriptionResource | Route::SubscriptionStage => {
+            window.invoke_open_subscriptions();
+            let source_index = {
+                let borrowed = state.borrow();
+                borrowed
+                    .host
+                    .subscription()
+                    .active_source_id()
+                    .and_then(|id| borrowed.sub_source_ids.iter().position(|item| item == id))
+            };
+            if let Some(source_index) = source_index {
+                window.invoke_select_subscription_source(source_index as i32);
+            }
+            if let Some(article_id) = state.borrow().sub_active_article_id.clone() {
+                window
+                    .global::<crate::SubscriptionUi>()
+                    .invoke_open_subscription_resource(article_id.into());
+                if target == Route::SubscriptionStage {
+                    window
+                        .global::<crate::SubscriptionUi>()
+                        .invoke_open_subscription_stage();
                 }
             }
             restore(state);

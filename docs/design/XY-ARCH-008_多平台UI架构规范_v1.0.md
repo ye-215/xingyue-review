@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-ARCH-008 |
-| 版本 | v1.0 |
+| 版本 | v1.0（补充：XY-PLAN-016 Phase 6A 阅读设置子页，2026-12-26） |
 | 日期 | 2026-12-24 |
 | 状态 | 现行；新基线 UI 架构依据 |
 | 适用范围 | 新基线 `apps/reader-slice` 及后续 `apps/<platform>` UI 壳；不涉及旧 `apps/android`、旧 `xy-*` |
@@ -155,6 +155,8 @@ Screen 事件 → Intent → Binder/StateHolder → Host/Feature 命令
 - 阅读页隐藏主导航，保持沉浸式全屏；
 - Windows/桌面可使用 Navigation Rail / 侧栏承载同一组顶层目的地，不另起信息架构；
 - `TopDestination` 编号固定为 `Shelf=0、Discover=1、Subscriptions=2、Home=3、Settings=4`；VS-16 起代码 1 由临时 `Search` 替换为 `Discover`（标签「发现」/图标「探」），`Route::Discover`、`Route::ExploreBooks`、`Route::Search` 及含发现来源的 `BookDetail` 均归属 `Discover`。
+
+**桌面端「我的」入口形态（2026-12-26 纸墨原型对齐确认）**：桌面端（Rail / 展开侧栏）侧栏只显示 `书架 / 发现 / 订阅 / 首页` 4 个阅读目的地；第 5 个主页面「我的」由顶栏右上角头像打开的**账户菜单**承载（书源管理、规则、字典规则、设置、备份、外观、缓存、诊断、应用信息）。窄屏 / 移动端（Compact 底部导航）仍保留第 5 项「我的」及完整页面。`TopDestination::Settings=4`、`Route::Maintenance` 与相关跨断点状态不变，仅桌面入口形态不同；账户菜单项必须复用既有 Route / 回调，不新增页面或 Route。
 
 ### 4.3 页面 ID 与路由映射
 
@@ -347,8 +349,8 @@ apps/reader-slice/
 | `BookDetail` | 3 | `S3` | 书籍详情（可在 Expanded+ 作为 Search 右栏，路由值由 Binder 归一化） |
 | `Source` | 4 | `S5 + S6` | 书源管理 + 书源详情（列表+编辑合并路由） |
 | `SubscriptionSources` | 5 | `P3` | 订阅主页/源列表；`layout_class < 2` 仅渲染全宽源列表，`>= 2` 为源+文章/阅读双栏 |
-| `SubscriptionArticles` | 6 | `S7` | 订阅文章列表（Medium 及以下独立页；Expanded+ 归一为路由 5 + `sub_has_articles`） |
-| `SubscriptionReader` | 7 | `S8` | 订阅文章阅读（Medium 及以下独立页；Expanded+ 归一为路由 5 + `sub_has_reader`） |
+| `SubscriptionArticles` | 6 | `S7` | 订阅资源列表（整合原型：当前源分类 + 资源列表/网格；Medium 及以下独立页；Expanded+ 归一为路由 5 + `sub_has_articles`） |
+| `SubscriptionReader` | 7 | `S8` | 旧订阅文章阅读（保留历史窗口恢复兼容；新资源流统一经 `SubscriptionResource`/`SubscriptionStage`） |
 | `Home` | 8 | `P4` | 首页 |
 | `Bookmarks` | 9 | `M10（临时独立页）` | 页面地图 M10 为书签/笔记浮层；当前为独立页，后续按 M10 归并且保留独立页兼容入口 |
 | `Rules` | 10 | `S11/S12/S13 + S22（编辑）` | 三 tab 规则列表+编辑；S18 标签规则未实现，不声称覆盖 |
@@ -357,8 +359,12 @@ apps/reader-slice/
 | `Discover` | 13 | `P2` | 发现页；Compact/Medium 单栏手风琴，Expanded+ 左来源栏+右分类内容双栏（VS-16） |
 | `ExploreBooks` | 14 | `S2` | 分类书单；返回 Discover 保留展开/筛选；详情来源为 `DetailOrigin::Discover`（VS-16） |
 | `BookGroups` | 15 | `S10` | 书架分组管理二级页；归属 `Shelf` 目的地，返回栈 `[Shelf, BookGroups]`；删除当前分组/失效分组回退「全部」；`window-state.conf` 增 `shelf_group_code` 支持恢复分组筛选（VS-17） |
+| `SubscriptionResource` | 16 | `S7a` | 订阅资源详情（整合原型 `#view-int-resource-detail`）；归属 `Subscriptions` 目的地；由路由 5/6 的资源列表 push，展示当前源已加载资源的真实字段；返回保留分类/视图/limit；`window-state.conf` 复用 `sub_source_id`/`sub_article_id` 恢复，源或资源缺失回订阅（XY-PLAN-016 Phase 4） |
+| `SubscriptionStage` | 17 | `S7b` | 订阅内容舞台（整合原型 `#view-int-resource-stage`）；归属 `Subscriptions` 目的地；由 `SubscriptionResource` push，按真实 `SubscriptionKind` 分发视频/漫画/音频/文章/图片占位舞台并复用现有进度保存/标记已读；返回逐级回资源详情；不改 Core/Data/schema（XY-PLAN-016 Phase 4） |
 
 **顶层导航映射**：`0 书架（P1）`、`1 发现（P2，VS-16 起替代临时 Search）`、`2 订阅（P3）`、`3 首页（P4）`、`4 设置与维护（E2 临时页，P5 我的未落地时的临时替代，P5 落地后替换）`。导航高亮由 `RouteStack::active_destination()` 计算并投影到 `active-destination`，`.slint` 不再手算高亮；`Route::Source` 归属 `设置与维护`，首页来源详情归属首页，搜索/分类书单/发现来源详情归属发现（`DetailOrigin::Discover`）。
+
+**桌面端入口补充（2026-12-26）**：桌面 Rail / 侧栏只渲染前 4 个阅读目的地，第 5 项「我的」不显示；顶栏头像账户菜单承载 P5 入口及既有二级页快捷入口（书源管理/规则/字典规则/设置/备份/外观/缓存/诊断/应用信息），`active-destination` 仍由根路由计算（账户菜单打开的 `Maintenance` 归属 `Settings=4`）。Compact 底部导航保留 5 项。账户菜单保持为当前「我的」页面与既有页面的入口集合，不新增 Route。
 
 > **VS-18 维护页补充（2026-12-25）**：缓存查看与分类清理并入既有 `Maintenance`(11) 页的「缓存概览」区块，不新增 Route/页面 ID；`MaintenanceUi` 在既有页面模型 global 内由 7 属性/8 回调扩为 **12 属性/11 回调**（新增概览/明细/消息/空态与刷新、清理回调），根窗口仍为 6 壳属性/6 壳回调，`app.slint` 623→630 行（上限 760）；`MaintenancePage.slint` 负责概览、分 kind 明细（`Other` 仅展示）、二次确认后的反馈与空/错/成功态，业务状态与命令仍归 `MaintenanceFeature`（详见 `XY-IMPL-023`）。
 
@@ -367,6 +373,12 @@ apps/reader-slice/
 > **VS-20 首页补充（2026-12-25）**：首页补缺在既有 `Home`(8/P4) 页落地，**不新增 Route/页面 ID/global**；`HomeUi` 由 6 属性/7 回调扩为 **13 属性/12 回调**（新增 `home-stale`、`home-today`、`home-goal-summary`、`home-goal-progress`、`home-goal-editing`、`home-goal-input-minutes/words` 与 `open-home-goal-editor/cancel-home-goal-editor/save-home-goal/clear-home-goal/open-home-discover`），`HomePage.slint` 增至 **427 行**（今日目标卡片、内联目标表单、最近阅读空态「去发现」、stale 错误条），`page_ui.slint` 383 行，`app.slint` 648→**660 行**（上限 760，仅首页属性/回调接线）；打开首页/刷新先经 Host `ensure_local_date_summaries()` 校验本地日期偏移标记，打开最近阅读失败停留首页并显示错误（`open_reading_inner` 仅 `Ready` 后切换路由）；页面全部使用 `Theme.*` token，`ui_gate` 通过 `app.slint=660 行；errors=0 warnings=0`；实测与边界见 `XY-IMPL-025`。
 
 > **VS-21 词典查词补充（2026-12-25）**：选词查词在既有 `Reader` 页内以 `Overlay::ReaderDictionary`（`dismiss_priority=7`，位于 Settings=6 与 More=8 之间）呈现，**不新增 Route/页面 ID/global**；阅读正文由新组件 `ui/components/ReaderText.slint` 按字符单元格渲染（新增 `ReaderCharCell`，`ReaderTextLayout` 纯 Rust 布局计算命中/选区/包围盒），新增 `ui/components/ReaderDictionarySheet.slint`（`idle/loading/hit/nomatch/no-rules/failed` 六态，宽屏底部居中 `min(720,width-64)`、641–760 窄布局 `width-24` 并显示顶部拖动条、底距 16/12/0px）；`ReaderUi` 由 43 属性/33 回调扩为 **62 属性/40 回调**（新增 `reader-cells`、选区 `active/start/end/text/rect-x/y/w/h`、`reader-dictionary-open`、词典查询词/状态/标题/释义/规则名/来源/错误/已尝试文案与 7 个回调），`page_ui.slint` 409 行、`ReaderPage.slint` 757 行、`app.slint` 660→**686 行**（上限 760）；`theme.slint` 新增 `reader-selection-bg`/`reader-bar-bg`/`reader-bar-fg` 三个主题 token，全部页面经 `Theme.*` 取色；查词状态归 `DictionaryFeature`（`DictionaryState { query, result, error, status }`），Binder 只做投影与把 `RuleFailed` 映射为可读错误；打开词典浮层/取消选区/离开阅读均按既有 `OverlayStack` 与 `reader_back` 顺序处理；`ui_gate` 通过 `app.slint=686 行；errors=0 warnings=0`；实测与已知边界见 `XY-IMPL-026`。
+
+> **VS-23 书源管理补充（2026-12-26，XY-PLAN-016 Phase 5）**：书源管理仍使用既有 `Source`(4, `S5 + S6`)，**不新增 Route/页面 ID/global**；路由 4 由独立装配层 `ui/routes/SourceRoute.slint` 将 `SearchUi` 书源投影与回调注入 `ui/pages/SourcePage.slint`，页面组件拆分为 `ui/components/SourcePanels.slint`（导出 `SourceItem` 与 `SourceListPane`/`SourceDetailPane`/`SourceImportDialog`），`app.slint` 仅替换路由 4 挂载并继续导出 `SourceItem`（703 行，≤760）；适配规则为 `layout-class >= 2`（Expanded 及以上 ≥840）双栏（左列表+右详情），`< 2`（Medium/Compact）单列列表 + 详情模态（`show-back:true`、内部滚动、遮罩关闭）；导入为页内模态弹窗而不是新 Route/Overlay；左栏搜索/状态筛选与五项配置校验均为平台投影层本地过滤/推导，不访问数据库/网络；架构与 `XY-SPEC-003` VS-23 一致。
+
+> **Phase 6A 阅读设置子页补充（2026-12-26，XY-PLAN-016 Phase 6A）**：阅读设置拆分在既有 `Reader`(1, `S4`) 页内以 `Overlay::ReaderSettings` 呈现，**不新增 Route/页面 ID/global**；抽屉宿主拆为 `ui/components/ReaderSettingsSheet.slint`（首页 + 阅读主题/字体/排版/简繁设置/翻页模式五子页框架、子页返回与 Esc 先回首页），排版控件拆为 `ui/components/ReaderLayoutSettings.slint`，`ReaderFontSettings.slint` 抽出可复用 `ReaderFontPage`（原底部字体弹层兼容保留），`ReaderScriptSettings.slint` 增 `show-title`；`pages/ReaderPage.slint` 仅挂载抽屉并转发回调（1686→**1389 行**），`app.slint` 705 行（≤760）；`ReaderUi` 新增 `reader-settings-page`（in-out）与 `set-reader-settings-page(int)`，`app_state.reader_settings_page` 仅会话内保存且抽屉关闭/重开归 0，`shell/overlay.rs` 增只读 `top_dismiss_target()` 供 Esc 判断；`theme.slint` 新增豆沙主题色板/token，`ReadingTheme::Bean`/`RenderTheme::bean()` 经 Binder 投影与渲染主题映射；对齐方式/页边距/自动翻页仅为 UI 本地预览不写业务状态，上下滚动仅 toast 提示（`XY-PLAN-015` Phase 7）。
+
+> **Phase 6B 阅读浮层补充（2026-12-26，XY-PLAN-016 Phase 6B）**：在既有 `Reader`(1, `S4`) 页内新增/启用三个平台浮层：`Overlay::ReaderSearch`（新增，`dismiss_priority=1`，与 `ReaderCache`/`ReaderLog` 同层，共用通用模态层关闭顺序；阅读页底栏搜索图标打开底部搜索浮层）、`Overlay::ReaderCache`（沿用既有枚举，替换旧占位缓存弹窗为独立居中浮层组件）与 `Overlay::ReaderLog`（沿用既有枚举，新增居中日志浮层）；**不新增 Route/页面 ID/global**。浮层开关与 Esc/遮罩仍归平台 Shell 的 `OverlayStack`，`ReaderPage` 只发回调；新增组件 `ui/components/ReaderSearchSheet.slint`、`ReaderCacheSheet.slint`、`ReaderLogSheet.slint`，`ReaderPage.slint` 挂载并转发投影/回调；`ReaderUi` 新增搜索查询/结果/计数、缓存统计/当前章状态、日志条目/元信息等只读投影与开关/提交/跳转/清空回调（具体字段清单同步 `XY-SPEC-003 §2.13.4`）。会话内 `AppState` 记录搜索查询与结果、日志条目（不落库）；搜索首版仅对当前章真实正文做本地匹配并显式标注「当前仅检索当前章」，点击结果按 `ReaderOpenTarget::Anchor` 跳转当前书对应章/偏移；离线缓存使用 `MaintenanceFeature` 真实 `CacheOverview` 章节汇总与当前章 `cached` 状态，清理沿用 `PendingConfirm::ClearCache{kind: Some(CacheKind::Chapter)}` 二次确认，不伪造逐章明细或「缓存全部章节」；阅读日志记录本次会话真实加载/刷新/书签/缓存/换源/搜索操作，标明不持久化。详见 `XY-IMPL-051`。
 
 **跨断点归一化**：`RouteLayoutState` + `reconcile_layout_route(state, layout_class)` 为唯一跨断点规则；Binder 只按归一化后的 `search_detail` / `sub_has_*` / `detail_origin` 投影，不各自判断断点。规则与测试见 `navigation.rs` 单测与 `XY-AUDIT-002 §4.2 R1-01`。
 
@@ -393,5 +405,9 @@ apps/reader-slice/
 | v1.0（补充） | 2026-12-25 | VS-18 落地同步：§11.1 注记维护页(11)新增缓存概览/分 kind 明细/分类与全量清理，不新增 Route；`MaintenanceUi` 12 属性/11 回调，根壳仍 6/6，`app.slint` 630 行（上限 760） |
 | v1.0（补充） | 2026-12-25 | VS-19 落地同步：§5.1 补主题运行时（`Theme` 可注入 `theme-dark`/`font-scale`、根 `changed` 赋值、页面禁硬编码颜色/字号、阅读正文独立）；§11.1 注记维护页(11)新增「应用外观」区块不新增 Route，`MaintenanceUi` 18 属性/15 回调、根壳 8 属性/6 回调、`ShelfUi` 新增封面/密度属性、`app.slint` 648 行（上限 760）与 `ui_gate` 规则 6 |
 | v1.0（补充） | 2026-12-25 | VS-20 落地同步：§11.1 注记首页(8/P4)新增今日目标卡片/进度/内联表单/空态去发现/stale 提示，不新增 Route/global；`HomeUi` 13 属性/12 回调、`HomePage` 427 行、`app.slint` 660 行（上限 760）、`ui_gate` 通过；打开最近阅读失败停留首页；实测与边界见 `XY-IMPL-025` |
+| v1.0（补充） | 2026-12-26 | XY-PLAN-016 Phase 4 订阅完整流程路由登记：§11.1 新增 `SubscriptionResource`(16,S7a)/`SubscriptionStage`(17,S7b)，明确归属 `Subscriptions`、push/back 栈语义、`window-state.conf` 恢复与缺省回订阅；路由 6 升级为资源列表（窄屏独立页/宽屏并回路由 5），路由 7 仅保留旧窗口恢复兼容（VS-22） |
 | v1.0（补充） | 2026-12-25 | VS-21 落地同步：§11.1 注记阅读页(3/S4)以 `Overlay::ReaderDictionary`(priority 7) 提供长按选词+操作条「复制｜查词」与词典六态浮层，不新增 Route/global；新增 `ReaderText`/`ReaderDictionarySheet` 组件与 `ReaderCharCell`，`ReaderUi` 62 属性/40 回调、`app.slint` 686 行（上限 760）；`theme` 新增选区/操作条 token；实测与边界见 `XY-IMPL-026` |
 | v1.0（补充） | 2026-12-26 | M5-2 应用层合并同步（`XY-IMPL-038`）：固定原则/分层图/依赖方向/契约归属/§8 共享壳统一改为 `xy-reader-app`（合并原 `xy-reader-feature`/`xy-reader-host` 与 `xy-reader-core` 剩余用例），`xy-reader-app → xy-reader-model`，`data/platform → model` 端口；壳层新增 `composition/` 组合根注入实现（`ReaderAppParts`）；不改 UI 原则、页面、路由与交互 |
+| v1.0（补充） | 2026-12-26 | XY-PLAN-016 Phase 5 书源管理补充：§11.1 注记 `Source`(4) 由 `SourceRoute.slint` 装配、`SourcePanels.slint` 拆分列表/详情/导入弹窗，`layout-class >= 2` 双栏、Medium/Compact 单列 + 详情模态，导入为页内模态弹窗不新增 Route/Overlay，本地筛选与配置校验不发网络；`app.slint` 703 行；详见 `XY-IMPL-049` |
+| v1.0（补充） | 2026-12-26 | XY-PLAN-016 Phase 6B 阅读浮层补充（`XY-IMPL-051`）：§11.1 登记阅读页内 `Overlay::ReaderSearch`（新增，priority 1，与 `ReaderCache`/`ReaderLog` 同层）、`ReaderCache`/`ReaderLog` 独立浮层组件（`ReaderSearchSheet`/`ReaderCacheSheet`/`ReaderLogSheet`）；浮层开关归 Shell、页面只发回调；搜索首版真实匹配当前章并标注范围，缓存取真实 `CacheOverview` 章节汇总 + 当前章状态并沿用二次确认清理，日志记录会话内真实操作不持久化；无新 Route/global，详见 `XY-IMPL-051` |
+| v1.0（补充） | 2026-12-26 | XY-PLAN-016 Phase 6A 阅读设置子页补充（`XY-IMPL-050`）：§11.1 登记 `Reader` 页内 `Overlay::ReaderSettings` 抽屉拆为 `ReaderSettingsSheet.slint`（首页+五子页框架）+ `ReaderLayoutSettings.slint`（三滑杆/字号/缩进/对齐/页边距预览）、`ReaderFontPage` 复用与 `show-title`；`ReaderUi` 增 `reader-settings-page`/`set-reader-settings-page`，会话状态 `reader_settings_page` 与只读 `top_dismiss_target()` 支持 Esc 子页回首页；`ReaderPage` 1686→1389 行、`app.slint=705`；`theme.slint` 豆沙主题 + `ReadingTheme::Bean`/`RenderTheme::bean()`；无新 Route/Overlay/global，对齐/页边距/自动翻页仅本地预览；详见 `XY-IMPL-050` |

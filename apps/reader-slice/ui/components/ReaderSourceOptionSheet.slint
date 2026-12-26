@@ -1,0 +1,236 @@
+// 换源选项二级底部弹层（XY-DESIGN-006 §4.4 / §5.2）。
+// 8 项圆形勾选 + 底部说明 + 取消/确定；打开复制草稿，确定回传新掩码。
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+component OptionRow inherits Rectangle {
+    in property <string> label;
+    in property <string> note: "";
+    in property <bool> checked: false;
+    in property <int> theme-index: 0;
+    callback toggled();
+
+    property <color> fg: Theme.reader-fg(root.theme-index);
+    property <color> muted: Theme.reader-muted(root.theme-index);
+    property <color> bg: Theme.reader-bg(root.theme-index);
+    property <color> border: Theme.reader-border(root.theme-index);
+    property <color> accent: Theme.reader-accent(root.theme-index);
+    property <color> panel: Theme.reader-panel(root.theme-index);
+
+    height: root.note == "" ? 46px : 60px;
+    border-radius: 12px;
+    background: root.bg;
+    border-width: 1px;
+    border-color: row-hit.has-hover ? root.border : transparent;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 11px;
+        Rectangle {
+            width: 22px;
+            height: 22px;
+            border-radius: 11px;
+            background: root.checked ? root.accent : transparent;
+            border-width: 1px;
+            border-color: root.checked ? root.accent : root.border;
+            Text {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                text: "✓";
+                font-size: Theme.font-caption;
+                font-weight: 700;
+                color: root.panel;
+                opacity: root.checked ? 1.0 : 0.0;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.label;
+                font-size: Theme.font-caption;
+                font-weight: 600;
+                color: root.fg;
+                vertical-alignment: center;
+            }
+            if root.note != "" : Text {
+                text: root.note;
+                font-size: Theme.font-tiny;
+                color: root.muted;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+        }
+    }
+    row-hit := TouchArea { clicked => { root.toggled(); } mouse-cursor: pointer; }
+}
+
+export component ReaderSourceOptionSheet inherits Rectangle {
+    in property <bool> open: false;
+    in property <int> options: 0;
+    in property <int> theme-index: 0;
+    callback backdrop-clicked();
+    callback close-requested();
+    callback confirm-requested(int);
+
+    property <color> fg: Theme.reader-fg(root.theme-index);
+    property <color> muted: Theme.reader-muted(root.theme-index);
+    property <color> panel: Theme.reader-panel(root.theme-index);
+    property <color> border: Theme.reader-border(root.theme-index);
+    property <color> accent: Theme.reader-accent(root.theme-index);
+    property <bool> compact: root.width <= 640px;
+    property <bool> narrow: root.width > 640px && root.width <= 760px;
+    property <length> panel-width: root.compact ? root.width : root.narrow ? root.width - 24px : Math.min(720px, root.width - 64px);
+    property <length> panel-bottom: root.compact ? 0px : root.narrow ? 20px : 28px;
+    property <length> sheet-max-height: root.compact ? root.height - 24px : root.narrow ? root.height - 40px : root.height - 56px;
+    property <length> sheet-height: Math.min(root.sheet-max-height, 584px);
+    property <bool> show-handle: root.width <= 760px;
+    property <int> draft: 0;
+    changed open => { if (root.open) { root.draft = root.options; } }
+
+    if root.open : Rectangle {
+        x: 0; y: 0; width: root.width; height: root.height;
+        background: Theme.overlay-medium;
+        TouchArea { clicked => { root.backdrop-clicked(); } }
+
+        Rectangle {
+            x: (root.width - root.panel-width) / 2;
+            y: root.height - root.panel-bottom - root.sheet-height;
+            width: root.panel-width;
+            height: root.sheet-height;
+            border-radius: 20px;
+            background: root.panel;
+            border-width: 1px;
+            border-color: root.border;
+            // 面板空白处也要吃掉点击，避免穿透到遮罩把弹层关掉。
+            TouchArea { }
+
+            VerticalLayout {
+                if root.show-handle : HorizontalLayout {
+                    height: 12px;
+                    alignment: center;
+                    Rectangle {
+                        width: 38px;
+                        height: 4px;
+                        border-radius: 2px;
+                        background: root.border;
+                    }
+                }
+                Text {
+                    height: 44px;
+                    text: "换源选项";
+                    font-size: Theme.font-subtitle;
+                    font-weight: 700;
+                    color: root.fg;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        spacing: 7px;
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-bottom: 10px;
+                        OptionRow {
+                            label: "阅读进度";
+                            note: "若新源总章节比进度更少，阅读进度将调整至最后一章。";
+                            checked: Math.mod(root.draft, 2) >= 1;
+                            theme-index: root.theme-index;
+                            toggled => { root.draft = Math.mod(root.draft, 2) >= 1 ? root.draft - 1 : root.draft + 1; }
+                        }
+                        OptionRow {
+                            label: "分组和排序";
+                            checked: Math.mod(root.draft, 4) >= 2;
+                            theme-index: root.theme-index;
+                            toggled => { root.draft = Math.mod(root.draft, 4) >= 2 ? root.draft - 2 : root.draft + 2; }
+                        }
+                        OptionRow {
+                            label: "自定义封面";
+                            checked: Math.mod(root.draft, 8) >= 4;
+                            theme-index: root.theme-index;
+                            toggled => { root.draft = Math.mod(root.draft, 8) >= 4 ? root.draft - 4 : root.draft + 4; }
+                        }
+                        OptionRow {
+                            label: "分类与标签";
+                            checked: Math.mod(root.draft, 16) >= 8;
+                            theme-index: root.theme-index;
+                            toggled => { root.draft = Math.mod(root.draft, 16) >= 8 ? root.draft - 8 : root.draft + 8; }
+                        }
+                        OptionRow {
+                            label: "备注和自定义简介";
+                            checked: Math.mod(root.draft, 32) >= 16;
+                            theme-index: root.theme-index;
+                            toggled => { root.draft = Math.mod(root.draft, 32) >= 16 ? root.draft - 16 : root.draft + 16; }
+                        }
+                        OptionRow {
+                            label: "作者";
+                            checked: Math.mod(root.draft, 64) >= 32;
+                            theme-index: root.theme-index;
+                            toggled => { root.draft = Math.mod(root.draft, 64) >= 32 ? root.draft - 32 : root.draft + 32; }
+                        }
+                        OptionRow {
+                            label: "阅读设置";
+                            checked: Math.mod(root.draft, 128) >= 64;
+                            theme-index: root.theme-index;
+                            toggled => { root.draft = Math.mod(root.draft, 128) >= 64 ? root.draft - 64 : root.draft + 64; }
+                        }
+                        OptionRow {
+                            label: "删除已下载章节";
+                            checked: Math.mod(root.draft, 256) >= 128;
+                            theme-index: root.theme-index;
+                            toggled => { root.draft = Math.mod(root.draft, 256) >= 128 ? root.draft - 128 : root.draft + 128; }
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 1px;
+                    background: root.border;
+                }
+                HorizontalLayout {
+                    height: 64px;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 10px;
+                    padding-bottom: 14px;
+                    spacing: 10px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 20px;
+                        background: cancel-hit.has-hover ? Theme.reader-chip(root.theme-index) : transparent;
+                        border-width: 1px;
+                        border-color: root.border;
+                        Text {
+                            text: "取消";
+                            font-size: Theme.font-caption;
+                            font-weight: 600;
+                            color: root.fg;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        cancel-hit := TouchArea { clicked => { root.close-requested(); } mouse-cursor: pointer; }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 20px;
+                        background: root.accent;
+                        border-width: 1px;
+                        border-color: root.accent;
+                        Text {
+                            text: "确定";
+                            font-size: Theme.font-caption;
+                            font-weight: 600;
+                            color: root.panel;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        TouchArea { clicked => { root.confirm-requested(root.draft); } mouse-cursor: pointer; }
+                    }
+                }
+            }
+        }
+    }
+}

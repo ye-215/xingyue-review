@@ -1,0 +1,405 @@
+// 阅读设置 → 排版子页（XY-PLAN-016 Phase 6A / XY-DESIGN-006）。
+// 已接入 ReaderSettings 的字号/字距/行距/段距/缩进真实生效；
+// 对齐、页边距等后端尚未消费的参数为本地界面预览，底部统一说明，不宣称作用于正文。
+import { Theme } from "../theme.slint";
+
+component LayoutSliderRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value-text;
+    in property <int> step: 0;
+    in property <int> min-step: 0;
+    in property <int> max-step: 10;
+    in property <color> fg;
+    in property <color> muted;
+    in property <color> bg;
+    in property <color> border;
+    in property <color> accent;
+    callback changed(int);
+
+    property <int> span: Math.max(1, root.max-step - root.min-step);
+    property <float> fraction: Math.clamp((root.step - root.min-step) * 1.0 / root.span, 0.0, 1.0);
+
+    height: 44px;
+    border-radius: 10px;
+    background: root.bg;
+    border-width: slider-scope.has-focus ? 2px : 1px;
+    border-color: slider-scope.has-focus ? root.accent : root.border;
+    accessible-role: slider;
+    accessible-label: root.label + " " + root.value-text;
+    accessible-value: root.value-text;
+
+    slider-scope := FocusScope {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        focus-on-click: true;
+        focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow { root.changed(Math.max(root.min-step, root.step - 1)); accept }
+            else if event.text == Key.RightArrow { root.changed(Math.min(root.max-step, root.step + 1)); accept }
+            else if event.text == Key.Home { root.changed(root.min-step); accept }
+            else if event.text == Key.End { root.changed(root.max-step); accept }
+            else { reject }
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+
+        Text {
+            width: 56px;
+            text: root.label;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-caption;
+            color: root.fg;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+            height: 26px;
+            background: transparent;
+            clip: false;
+
+            Rectangle { x: 0; y: 11px; width: parent.width; height: 4px; border-radius: 2px; background: root.border; }
+            Rectangle {
+                x: 0; y: 11px;
+                width: Math.max(4px, (parent.width - 16px) * root.fraction + 8px);
+                height: 4px;
+                border-radius: 2px;
+                background: root.accent;
+            }
+            Rectangle {
+                x: (parent.width - 16px) * root.fraction;
+                y: 4px;
+                width: 16px;
+                height: 16px;
+                border-radius: 8px;
+                background: root.accent;
+                border-width: 2px;
+                border-color: root.bg;
+            }
+            TouchArea {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                clicked => {
+                    root.changed(root.min-step + Math.round(Math.clamp((self.mouse-x - 8px) / Math.max(1px, self.width - 16px), 0, 1) * root.span));
+                }
+                moved => {
+                    if (self.pressed) {
+                        root.changed(root.min-step + Math.round(Math.clamp((self.mouse-x - 8px) / Math.max(1px, self.width - 16px), 0, 1) * root.span));
+                    }
+                }
+            }
+        }
+
+        Text {
+            width: 56px;
+            text: root.value-text;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-caption;
+            color: root.muted;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            overflow: elide;
+        }
+    }
+}
+
+component LayoutSegButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    in property <color> fg;
+    in property <color> muted;
+    in property <color> bg;
+    in property <color> border;
+    in property <color> accent;
+    callback clicked();
+
+    height: 30px;
+    border-radius: 8px;
+    background: root.active ? root.bg : transparent;
+    border-width: root.active || scope.has-focus ? 1px : 0px;
+    border-color: scope.has-focus ? root.accent : root.active ? root.border : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    Text {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        text: root.label;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-tiny;
+        font-weight: root.active ? 700 : 500;
+        color: root.active ? root.fg : root.muted;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    scope := FocusScope {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        focus-on-click: true;
+        focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.clicked(); accept } else { reject }
+        }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+component LayoutMarginCell inherits Rectangle {
+    in property <string> label;
+    in property <int> value: 0;
+    in property <color> fg;
+    in property <color> muted;
+    in property <color> bg;
+    in property <color> border;
+    in property <color> accent;
+    in property <color> panel;
+    callback adjust(int);
+
+    property <bool> can-dec: root.value > 0;
+    property <bool> can-inc: root.value < 120;
+
+    height: 66px;
+    border-radius: 10px;
+    background: root.bg;
+    border-width: 1px;
+    border-color: root.border;
+    VerticalLayout {
+        padding-top: 5px;
+        padding-bottom: 5px;
+        padding-left: 2px;
+        padding-right: 2px;
+        spacing: 2px;
+        alignment: center;
+        Text {
+            text: root.label;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-tiny;
+            color: root.muted;
+            horizontal-alignment: center;
+        }
+        HorizontalLayout {
+            height: 28px;
+            spacing: 1px;
+            Rectangle {
+                width: 18px; height: 26px; border-radius: 7px;
+                background: dec-hit.has-hover ? root.panel : transparent;
+                opacity: root.can-dec ? 1.0 : 0.35;
+                Text { text: "−"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: root.fg; horizontal-alignment: center; vertical-alignment: center; }
+                dec-hit := TouchArea { clicked => { if (root.can-dec) { root.adjust(-1); } } }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.value;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-caption;
+                color: root.fg;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                width: 18px; height: 26px; border-radius: 7px;
+                background: inc-hit.has-hover ? root.panel : transparent;
+                opacity: root.can-inc ? 1.0 : 0.35;
+                Text { text: "+"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: root.fg; horizontal-alignment: center; vertical-alignment: center; }
+                inc-hit := TouchArea { clicked => { if (root.can-inc) { root.adjust(1); } } }
+            }
+        }
+        Text {
+            text: "px";
+            font-family: Theme.font-ui;
+            font-size: Theme.font-tiny;
+            color: root.muted;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+export component ReaderLayoutSettings inherits VerticalLayout {
+    in property <int> theme-index: 0;
+    in property <string> font-size-text: "17 px";
+    in property <string> letter-spacing-text: "0.00 em";
+    in property <int> letter-spacing-step: 0;
+    in property <string> line-height-text: "1.60";
+    in property <int> line-height-step: 12;
+    in property <string> paragraph-spacing-text: "0.50 em";
+    in property <int> paragraph-spacing-step: 5;
+    in property <string> indent-text: "不缩进";
+    in property <int> align-index: 0;
+    in property <int> margin-tab: 0;
+    in property <int> margin-top: 28;
+    in property <int> margin-right: 28;
+    in property <int> margin-bottom: 24;
+    in property <int> margin-left: 24;
+
+    callback decrease-font-size();
+    callback increase-font-size();
+    callback set-letter-spacing(int);
+    callback set-line-height(int);
+    callback set-paragraph-spacing(int);
+    callback toggle-indent();
+    callback set-align(int);
+    callback select-margin-tab(int);
+    callback adjust-margin(int, int);
+
+    property <color> fg: Theme.reader-fg(root.theme-index);
+    property <color> muted: Theme.reader-muted(root.theme-index);
+    property <color> bg: Theme.reader-bg(root.theme-index);
+    property <color> panel: Theme.reader-panel(root.theme-index);
+    property <color> border: Theme.reader-border(root.theme-index);
+    property <color> accent: Theme.reader-accent(root.theme-index);
+
+    spacing: 7px;
+
+    Text { height: 16px; text: "字号与字间距"; font-family: Theme.font-ui; font-size: Theme.font-micro; font-weight: 600; color: root.muted; }
+
+    Rectangle {
+        height: 42px;
+        border-radius: 10px;
+        background: root.bg;
+        border-width: 1px;
+        border-color: root.border;
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 8px;
+            spacing: 6px;
+            Text { width: 56px; text: "字号"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: root.fg; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; height: 1px; background: transparent; }
+            Rectangle {
+                width: 44px; height: 30px; border-radius: 9px;
+                background: minus-hit.has-hover ? root.panel : root.bg;
+                border-width: 1px; border-color: minus-scope.has-focus ? root.accent : root.border;
+                Text { text: "A-"; font-family: Theme.font-ui; font-size: Theme.font-caption; font-weight: 600; color: root.fg; horizontal-alignment: center; vertical-alignment: center; }
+                minus-scope := FocusScope {
+                    x: 0; y: 0; width: parent.width; height: parent.height;
+                    focus-on-click: true; focus-on-tab-navigation: true;
+                    key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space { root.decrease-font-size(); accept } else { reject } }
+                }
+                minus-hit := TouchArea { clicked => { root.decrease-font-size(); } }
+            }
+            Text { width: 52px; text: root.font-size-text; font-family: Theme.font-ui; font-size: Theme.font-caption; font-weight: 600; color: root.fg; horizontal-alignment: center; vertical-alignment: center; }
+            Rectangle {
+                width: 44px; height: 30px; border-radius: 9px;
+                background: plus-hit.has-hover ? root.panel : root.bg;
+                border-width: 1px; border-color: plus-scope.has-focus ? root.accent : root.border;
+                Text { text: "A+"; font-family: Theme.font-ui; font-size: Theme.font-caption; font-weight: 600; color: root.fg; horizontal-alignment: center; vertical-alignment: center; }
+                plus-scope := FocusScope {
+                    x: 0; y: 0; width: parent.width; height: parent.height;
+                    focus-on-click: true; focus-on-tab-navigation: true;
+                    key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space { root.increase-font-size(); accept } else { reject } }
+                }
+                plus-hit := TouchArea { clicked => { root.increase-font-size(); } }
+            }
+        }
+    }
+
+    LayoutSliderRow {
+        label: "字间距";
+        value-text: root.letter-spacing-text;
+        step: root.letter-spacing-step;
+        min-step: 0;
+        max-step: 50;
+        fg: root.fg; muted: root.muted; bg: root.bg; border: root.border; accent: root.accent;
+        changed(step) => { root.set-letter-spacing(step); }
+    }
+
+    Text { height: 16px; text: "段落"; font-family: Theme.font-ui; font-size: Theme.font-micro; font-weight: 600; color: root.muted; }
+
+    LayoutSliderRow {
+        label: "行间距";
+        value-text: root.line-height-text;
+        step: root.line-height-step;
+        min-step: 0;
+        max-step: 40;
+        fg: root.fg; muted: root.muted; bg: root.bg; border: root.border; accent: root.accent;
+        changed(step) => { root.set-line-height(step); }
+    }
+    LayoutSliderRow {
+        label: "段落间距";
+        value-text: root.paragraph-spacing-text;
+        step: root.paragraph-spacing-step;
+        min-step: 0;
+        max-step: 30;
+        fg: root.fg; muted: root.muted; bg: root.bg; border: root.border; accent: root.accent;
+        changed(step) => { root.set-paragraph-spacing(step); }
+    }
+
+    Rectangle {
+        height: 40px;
+        border-radius: 10px;
+        background: indent-hit.has-hover ? root.panel : root.bg;
+        border-width: indent-scope.has-focus ? 2px : 1px;
+        border-color: indent-scope.has-focus ? root.accent : root.border;
+        accessible-role: button;
+        accessible-label: "缩进 " + root.indent-text;
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            Text { text: "缩进"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: root.fg; vertical-alignment: center; horizontal-stretch: 1; }
+            Text { text: root.indent-text; font-family: Theme.font-ui; font-size: Theme.font-caption; color: root.muted; vertical-alignment: center; }
+        }
+        indent-scope := FocusScope {
+            x: 0; y: 0; width: parent.width; height: parent.height;
+            focus-on-click: true; focus-on-tab-navigation: true;
+            key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space { root.toggle-indent(); accept } else { reject } }
+        }
+        indent-hit := TouchArea { clicked => { root.toggle-indent(); } }
+    }
+
+    Text { height: 16px; text: "对齐方式"; font-family: Theme.font-ui; font-size: Theme.font-micro; font-weight: 600; color: root.muted; }
+    Rectangle {
+        height: 38px;
+        border-radius: 10px;
+        background: root.bg;
+        border-width: 1px;
+        border-color: root.border;
+        HorizontalLayout {
+            padding: 4px;
+            spacing: 4px;
+            LayoutSegButton { horizontal-stretch: 1; label: "左对齐"; active: root.align-index == 0; fg: root.fg; muted: root.muted; bg: root.panel; border: root.border; accent: root.accent; clicked => { root.set-align(0); } }
+            LayoutSegButton { horizontal-stretch: 1; label: "两端对齐"; active: root.align-index == 1; fg: root.fg; muted: root.muted; bg: root.panel; border: root.border; accent: root.accent; clicked => { root.set-align(1); } }
+            LayoutSegButton { horizontal-stretch: 1; label: "居中"; active: root.align-index == 2; fg: root.fg; muted: root.muted; bg: root.panel; border: root.border; accent: root.accent; clicked => { root.set-align(2); } }
+            LayoutSegButton { horizontal-stretch: 1; label: "右对齐"; active: root.align-index == 3; fg: root.fg; muted: root.muted; bg: root.panel; border: root.border; accent: root.accent; clicked => { root.set-align(3); } }
+        }
+    }
+
+    Text { height: 16px; text: "页边距"; font-family: Theme.font-ui; font-size: Theme.font-micro; font-weight: 600; color: root.muted; }
+    HorizontalLayout {
+        height: 30px;
+        spacing: 6px;
+        LayoutSegButton { horizontal-stretch: 1; label: "正文"; active: root.margin-tab == 0; fg: root.fg; muted: root.muted; bg: root.bg; border: root.accent; accent: root.accent; clicked => { root.select-margin-tab(0); } }
+        LayoutSegButton { horizontal-stretch: 1; label: "页眉"; active: root.margin-tab == 1; fg: root.fg; muted: root.muted; bg: root.bg; border: root.accent; accent: root.accent; clicked => { root.select-margin-tab(1); } }
+        LayoutSegButton { horizontal-stretch: 1; label: "页脚"; active: root.margin-tab == 2; fg: root.fg; muted: root.muted; bg: root.bg; border: root.accent; accent: root.accent; clicked => { root.select-margin-tab(2); } }
+    }
+    HorizontalLayout {
+        height: 66px;
+        spacing: 6px;
+        LayoutMarginCell { horizontal-stretch: 1; label: "上"; value: root.margin-top; fg: root.fg; muted: root.muted; bg: root.bg; border: root.border; accent: root.accent; panel: root.panel; adjust(delta) => { root.adjust-margin(0, delta); } }
+        LayoutMarginCell { horizontal-stretch: 1; label: "右"; value: root.margin-right; fg: root.fg; muted: root.muted; bg: root.bg; border: root.border; accent: root.accent; panel: root.panel; adjust(delta) => { root.adjust-margin(1, delta); } }
+        LayoutMarginCell { horizontal-stretch: 1; label: "下"; value: root.margin-bottom; fg: root.fg; muted: root.muted; bg: root.bg; border: root.border; accent: root.accent; panel: root.panel; adjust(delta) => { root.adjust-margin(2, delta); } }
+        LayoutMarginCell { horizontal-stretch: 1; label: "左"; value: root.margin-left; fg: root.fg; muted: root.muted; bg: root.bg; border: root.border; accent: root.accent; panel: root.panel; adjust(delta) => { root.adjust-margin(3, delta); } }
+    }
+
+    Text {
+        height: 32px;
+        text: "分别设置正文、页眉、页脚的上、右、下、左四边边距（0–120 px）；页边距当前为界面预览，暂不改变实际排版。";
+        font-family: Theme.font-ui;
+        font-size: Theme.font-tiny;
+        color: root.muted;
+        wrap: word-wrap;
+    }
+    Rectangle {
+        height: 42px;
+        border-radius: 10px;
+        background: root.bg;
+        Text {
+            x: 10px; y: 0; width: parent.width - 20px; height: parent.height;
+            text: "部分排版参数为界面预览，实际排版接线见 XY-PLAN-015 Phase 6+";
+            font-family: Theme.font-ui;
+            font-size: Theme.font-tiny;
+            color: root.muted;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+    }
+}

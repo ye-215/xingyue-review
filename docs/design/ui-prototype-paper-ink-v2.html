@@ -1497,6 +1497,26 @@ html[data-theme="dark"][data-accent="rose"]{--primary:#DDA3AC;--primary-2:#EAC0C
   .source-option-foot{padding:9px 12px 13px}
   .source-group-body{padding:0 12px 13px}
 }
+
+/* ===== v10：书架紧凑化（说明文字收起、整体上移、书籍卡片缩小） ===== */
+#view-shelf{padding:14px 30px 44px}
+#view-shelf .view-bar{margin-bottom:8px;min-height:36px}
+#view-shelf .shelf-top-controls{margin-bottom:10px}
+#view-shelf #shelfPageSub{display:none}
+#view-shelf .book-grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
+#view-shelf .book-card{padding:10px;border-radius:14px;gap:8px}
+#view-shelf .book-card .cover{padding:10px 9px 9px;border-radius:10px}
+#view-shelf .book-card .cover .cover-top{font-size:8px}
+#view-shelf .book-card .cover .cover-title{font-size:15px}
+#view-shelf .book-card .cover .cover-author{font-size:9px}
+#view-shelf .book-title{font-size:14px}
+#view-shelf .book-author{font-size:10px;margin-top:2px}
+#view-shelf .book-progress{margin-top:8px}
+#view-shelf .book-row{margin-top:5px;font-size:9.5px}
+@media(max-width:640px){
+  #view-shelf{padding:12px 16px 36px}
+  #view-shelf .book-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
 </style>
 </head>
 <body>

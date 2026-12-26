@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use xy_reader_app::BookGroup;
 use xy_reader_app::ReaderSliceHost;
 
@@ -10,6 +12,64 @@ use crate::navigation::{DetailOrigin, RouteLayoutState, RouteStack};
 use crate::reader_page::ReaderPageGeometry;
 use crate::reader_render::ReaderPageRenderer;
 use crate::shell::OverlayStack;
+
+/// 换源「选择书源分组」草稿（打开二级弹层时复制，取消丢弃、确定写回）。
+#[derive(Debug, Clone)]
+pub struct BookSwitchGroupDraft {
+    pub all: bool,
+    pub groups: Vec<String>,
+    pub sources: Vec<String>,
+    pub tab: i32,
+    pub query: String,
+}
+
+impl Default for BookSwitchGroupDraft {
+    fn default() -> Self {
+        Self {
+            all: true,
+            groups: Vec::new(),
+            sources: Vec::new(),
+            tab: 0,
+            query: String::new(),
+        }
+    }
+}
+
+/// 已应用的换源书源分组过滤（会话内 UI 状态）。
+#[derive(Debug, Clone)]
+pub struct BookSwitchGroupFilter {
+    pub all: bool,
+    pub groups: Vec<String>,
+    pub sources: Vec<String>,
+}
+
+impl Default for BookSwitchGroupFilter {
+    fn default() -> Self {
+        Self {
+            all: true,
+            groups: Vec::new(),
+            sources: Vec::new(),
+        }
+    }
+}
+
+/// 阅读搜索命中项（会话内、仅当前章真实文本匹配结果）。
+#[derive(Debug, Clone)]
+pub struct ReaderSearchHit {
+    pub chapter_index: i64,
+    pub chapter_offset: i64,
+    pub chapter_title: String,
+    pub page_label: String,
+    pub snippet: String,
+}
+
+/// 阅读日志条目（会话内真实操作记录，不持久化）。
+#[derive(Debug, Clone)]
+pub struct ReaderLogEntry {
+    pub time: String,
+    pub tag: String,
+    pub message: String,
+}
 
 pub struct AppState {
     pub host: ReaderSliceHost,
@@ -30,10 +90,24 @@ pub struct AppState {
     pub active_group_code: String,
     pub shelf_info_book_id: Option<String>,
     pub shelf_switch_keys: Vec<String>,
+    // 换源页会话内 UI 状态（XY-DESIGN-006 §4.1–§4.6；不落库）。
+    pub book_switch_menu_options: i32,
+    pub book_switch_options: i32,
+    pub book_switch_verify_running: bool,
+    pub book_switch_verify_done: usize,
+    pub book_switch_verify_ok: usize,
+    pub book_switch_verify_status: HashMap<String, u8>,
+    pub book_switch_group_draft: Option<BookSwitchGroupDraft>,
+    pub book_switch_group_filter: BookSwitchGroupFilter,
     pub sub_source_ids: Vec<String>,
     pub sub_article_ids: Vec<String>,
     pub sub_active_source_name: String,
     pub sub_active_article_id: Option<String>,
+    // Phase 4 订阅列表本地交互状态（源筛选/动态分类/视图/分批 limit；不落库）。
+    pub sub_source_filter: i32,
+    pub sub_active_category: String,
+    pub sub_grid_view: bool,
+    pub sub_resource_limit: i32,
     pub home_book_ids: Vec<String>,
     pub home_recommendation_keys: Vec<String>,
     pub routes: RouteStack,
@@ -46,6 +120,13 @@ pub struct AppState {
     pub reader_selection_anchor: usize,
     // W1-R 阅读页/Shell 统一状态
     pub reader_chrome_visible: bool,
+    /// 阅读设置抽屉当前子页（0 首页 / 1 主题 / 2 字体 / 3 排版 / 4 简繁 / 5 翻页）；仅会话内状态。
+    pub reader_settings_page: i32,
+    /// Phase 6B：阅读搜索查询与命中结果（仅会话内；首版只匹配当前章正文）。
+    pub reader_search_query: String,
+    pub reader_search_results: Vec<ReaderSearchHit>,
+    /// Phase 6B：阅读日志（会话内倒序，最多 30 条；不持久化）。
+    pub reader_log_entries: Vec<ReaderLogEntry>,
     pub reader_exit_armed_until: Option<i64>,
     pub last_reader_book_id: Option<String>,
     // W1-R1 编辑/确认状态

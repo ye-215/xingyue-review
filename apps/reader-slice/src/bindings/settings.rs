@@ -1,31 +1,42 @@
 use super::*;
 use crate::*;
+use xy_reader_app::ScriptMode;
 
+/// 把 ReaderSettings 投影到阅读设置 UI（XY-DESIGN-006 补充 3 整合原型控件范围）。
 pub(crate) fn apply_settings_to_window(window: &ReaderSliceWindow, settings: &ReaderSettings) {
     window.set_page_font_size(settings.font_size_px);
     window.set_font_size_text(format!("{:.0} px", settings.font_size_px).into());
-    window.set_line_height_text(format!("行距 {:.1}", settings.line_height).into());
-    let paragraph_label = if settings.paragraph_spacing_em < 0.4 {
-        "小"
-    } else if settings.paragraph_spacing_em < 1.05 {
-        "中"
-    } else {
-        "大"
-    };
-    window.set_paragraph_spacing_text(format!("段距 {paragraph_label}").into());
-    window.set_indent_text(
-        if settings.first_line_indent_em > 0.5 {
+    let ui = window.global::<ReaderUi>();
+    ui.set_line_height_text(format!("{:.2}", settings.line_height).into());
+    ui.set_paragraph_spacing_text(format!("{:.2} em", settings.paragraph_spacing_em).into());
+    ui.set_indent_text(
+        if settings.first_line_indent_em >= 1.5 {
             "首行缩进 2 字"
+        } else if settings.first_line_indent_em >= 0.5 {
+            "首行缩进 1 字"
         } else {
-            "首行缩进 无"
+            "不缩进"
         }
         .into(),
     );
-    window.set_font_family_text(format!("字体 {}", settings.font_family_label()).into());
+    // 字间距滑块内部 0–50 对应 0.00–0.50em（步进 0.01em），显示两位小数。
+    let letter_step = (settings.letter_spacing_em * 100.0).round() as i32;
+    ui.set_reader_letter_spacing_step(letter_step.clamp(0, 50));
+    ui.set_reader_letter_spacing_text(format!("{:.2} em", settings.letter_spacing_em).into());
+    let line_step = ((settings.line_height - 1.0) / 0.05).round() as i32;
+    ui.set_reader_line_height_step(line_step.clamp(0, 40));
+    let paragraph_step = (settings.paragraph_spacing_em * 10.0).round() as i32;
+    ui.set_reader_paragraph_spacing_step(paragraph_step.clamp(0, 30));
+    ui.set_reader_script_mode(match settings.script_mode {
+        ScriptMode::Simplified => 0,
+        ScriptMode::Traditional => 1,
+    });
+    ui.set_reader_script_convert(settings.script_convert);
     window.set_theme_index(match settings.reading_theme {
         ReadingTheme::Paper => 0,
         ReadingTheme::EyeCare => 1,
         ReadingTheme::Dark => 2,
+        ReadingTheme::Bean => 3,
     });
     window.set_turn_mode_index(match settings.page_turn_mode {
         PageTurnMode::Cover => 0,
@@ -64,11 +75,13 @@ pub(crate) fn commit_settings(state: &Rc<RefCell<AppState>>, window: &ReaderSlic
     }
 }
 
+/// 执行一次设置动作并提交重排；返回是否成功（供字体切换失败回滚判断）。
 pub(crate) fn run_settings_action<F>(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
     action: F,
-) where
+) -> bool
+where
     F: FnOnce(&mut ReaderSettingsFeature) -> Result<ReaderSettings, ReadingError>,
 {
     let outcome = {
@@ -76,8 +89,14 @@ pub(crate) fn run_settings_action<F>(
         action(state.host.settings_mut())
     };
     match outcome {
-        Ok(_) => commit_settings(state, window),
-        Err(error) => window.set_error_text(error.to_string().into()),
+        Ok(_) => {
+            commit_settings(state, window);
+            true
+        }
+        Err(error) => {
+            window.set_error_text(error.to_string().into());
+            false
+        }
     }
 }
 
@@ -105,10 +124,6 @@ pub(crate) fn install_settings_callbacks(
     simple_action!(
         on_increase_font_size,
         |settings: &mut ReaderSettingsFeature| { settings.increase_font_size() }
-    );
-    simple_action!(
-        on_toggle_font_family,
-        |settings: &mut ReaderSettingsFeature| { settings.toggle_font_family() }
     );
     {
         let state = state.clone();
@@ -147,6 +162,7 @@ pub(crate) fn install_settings_callbacks(
             let theme = match index {
                 1 => ReadingTheme::EyeCare,
                 2 => ReadingTheme::Dark,
+                3 => ReadingTheme::Bean,
                 _ => ReadingTheme::Paper,
             };
             run_settings_action(&state, &window, move |settings| {
@@ -168,6 +184,80 @@ pub(crate) fn install_settings_callbacks(
             };
             run_settings_action(&state, &window, move |settings| {
                 settings.set_page_turn_mode(mode)
+            });
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        let ui_handle = window.global::<ReaderUi>();
+        ui_handle.on_set_letter_spacing(move |step| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let em = (step.clamp(0, 50) as f32) * 0.01;
+            run_settings_action(&state, &window, move |settings| {
+                settings.set_letter_spacing_em(em)
+            });
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        let ui_handle = window.global::<ReaderUi>();
+        ui_handle.on_set_line_height(move |step| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let line_height = 1.0 + (step.clamp(0, 40) as f32) * 0.05;
+            run_settings_action(&state, &window, move |settings| {
+                settings.set_line_height(line_height)
+            });
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        let ui_handle = window.global::<ReaderUi>();
+        ui_handle.on_set_paragraph_spacing(move |step| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let em = (step.clamp(0, 30) as f32) * 0.1;
+            run_settings_action(&state, &window, move |settings| {
+                settings.set_paragraph_spacing_em(em)
+            });
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        let ui_handle = window.global::<ReaderUi>();
+        ui_handle.on_set_script_mode(move |mode| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let script_mode = if mode == 1 {
+                ScriptMode::Traditional
+            } else {
+                ScriptMode::Simplified
+            };
+            run_settings_action(&state, &window, move |settings| {
+                settings.set_script_mode(script_mode)
+            });
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        let ui_handle = window.global::<ReaderUi>();
+        ui_handle.on_toggle_script_convert(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let next = !state.borrow().host.settings().current().script_convert;
+            run_settings_action(&state, &window, move |settings| {
+                settings.set_script_convert(next)
             });
         });
     }

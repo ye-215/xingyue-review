@@ -121,9 +121,10 @@ pub(crate) fn apply_home_snapshot(
         .unwrap_or_else(|| "全部".to_string());
     window.set_home_source_label(format!("推荐源：{active_source_name}").into());
     window.set_home_stale(snapshot.stale);
+    // 统计卡已有「今日阅读」标题，投影值只保留时长与字数；旧值「今日阅读 0 秒 · 0 字」会与标题重复。
     window.set_home_today(
         format!(
-            "今日阅读 {} · {} 字",
+            "{} · {} 字",
             format_duration(snapshot.today_read_ms),
             snapshot.today_read_words
         )

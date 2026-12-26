@@ -20,6 +20,8 @@ mod confirm;
 pub(crate) use confirm::*;
 mod explore;
 pub(crate) use explore::*;
+mod font_catalog;
+pub(crate) use font_catalog::*;
 mod home;
 pub(crate) use home::*;
 mod import_book;

@@ -1,231 +1,82 @@
-import { Button, LineEdit, ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+// 订阅页（窄屏整页 / 宽屏左栏宿主）：页头 + 真实源列表与筛选（XY-PLAN-016 Phase 4）。
 
-export struct SubscriptionSourceItem {
-    index: int,
-    title: string,
-    subtitle: string,
-    state: string,
-    icon: string,
-}
+import { Theme } from "../theme.slint";
+import { PaperButton } from "../components/PaperControls.slint";
+import { SubscriptionSourceItem, SubscriptionSourcePane } from "../components/SubscriptionPanels.slint";
 
 export component SubscriptionSourcesPage inherits Rectangle {
-    in property <[SubscriptionSourceItem]> sources;
-    in property <string> message: "";
-    in property <string> sub-kind-label: "文章";
-    in-out property <string> sub-url: "";
-    in-out property <string> sub-name: "";
-    in-out property <string> sub-group: "";
     in property <int> layout-class: 0;
-    in property <bool> embedded: false;
+    in property <[SubscriptionSourceItem]> sources;
+    in property <int> filter: 0;
+    in property <int> all-count: 0;
+    in property <int> failed-count: 0;
+    in property <string> unread-label: "未读 —";
+    in property <string> message: "";
 
-    callback close-subscriptions();
-    callback cycle-sub-kind();
-    callback add-subscription();
+    callback add-requested();
+    callback select-filter(int);
     callback select-source(int);
-
-    property <length> pad: root.embedded ? Theme.space-md : root.layout-class >= 2 ? Theme.space-xl : Theme.space-lg;
-    property <length> content-width: root.embedded ? root.width : Math.min(root.width - root.pad - root.pad, 880px);
-    // 预留垂直滚动条宽度，避免最右列卡片贴边被裁切。
-    property <length> list-width: root.content-width - root.pad * 2 - 18px;
-    // 按可用内容宽度（list-width）分档：>=720 三列、>=480 两列、其余单列；双栏壳嵌入窄栏时自动退回单列。
-    property <int> grid-cols: root.list-width >= 720px ? 3 : (root.list-width >= 480px ? 2 : 1);
-    property <length> card-width: (root.list-width - (root.grid-cols - 1) * Theme.space-md) / root.grid-cols;
+    callback source-more();
 
     background: Theme.paper-bg;
+    property <length> page-pad: root.layout-class >= 1 ? 20px : 14px;
 
-    Rectangle {
-        x: (root.width - root.content-width) / 2;
-        y: 0;
-        width: root.content-width;
-        height: root.height;
+    VerticalLayout {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        padding-left: root.page-pad;
+        padding-right: root.page-pad;
+        padding-top: 14px;
+        padding-bottom: 20px;
+        spacing: 12px;
 
-        VerticalLayout {
-            alignment: start;
-            padding: root.pad;
-            spacing: Theme.space-md;
-
-            HorizontalLayout {
-                height: 44px;
-                spacing: Theme.space-sm;
-                if !root.embedded : Button { text: "← 书架"; clicked => { root.close-subscriptions(); } }
-                Text {
-                    text: "订阅";
-                    font-size: Theme.font-title;
-                    font-weight: 700;
-                    color: Theme.ink;
-                    vertical-alignment: center;
-                }
+        HorizontalLayout {
+            height: 44px;
+            spacing: 10px;
+            Text {
+                text: "订阅";
+                font-family: Theme.font-serif;
+                font-size: Theme.font-display;
+                font-weight: 700;
+                color: Theme.ink;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
             }
-
-            ScrollView {
-                height: parent.height - root.pad - root.pad - 56px;
-                VerticalLayout {
-                    alignment: start;
-                    spacing: Theme.space-md;
-
-                    Text {
-                        height: 34px;
-                        text: "添加订阅源 → 刷新条目 → 打开文章 / 音频 / 视频 / 漫画 → 保存已读与进度。";
-                        font-size: Theme.font-caption;
-                        color: Theme.muted;
-                        wrap: word-wrap;
-                    }
-
-                    Rectangle {
-                        height: 222px;
-                        border-radius: Theme.radius-md;
-                        background: Theme.surface;
-                        border-width: 1px;
-                        border-color: Theme.border;
-                        VerticalLayout {
-                            alignment: start;
-                            padding: Theme.space-md;
-                            spacing: Theme.space-sm;
-                            Text {
-                                height: 20px;
-                                text: "添加订阅源";
-                                font-size: Theme.font-section;
-                                font-weight: 600;
-                                color: Theme.ink;
-                            }
-                            HorizontalLayout {
-                                height: 34px;
-                                spacing: Theme.space-sm;
-                                Button {
-                                    text: "类型 · " + root.sub-kind-label;
-                                    clicked => { root.cycle-sub-kind(); }
-                                }
-                                Button {
-                                    text: "添加订阅源";
-                                    clicked => { root.add-subscription(); }
-                                }
-                            }
-                            LineEdit { height: 32px; text <=> root.sub-url; placeholder-text: "订阅地址（RSS / Atom / 媒体页）"; accepted => { root.add-subscription(); } }
-                            LineEdit { height: 32px; text <=> root.sub-name; placeholder-text: "名称（可选）"; accepted => { root.add-subscription(); } }
-                            LineEdit { height: 32px; text <=> root.sub-group; placeholder-text: "分组（可选）"; accepted => { root.add-subscription(); } }
-                        }
-                    }
-
-                    if root.message != "" : Rectangle {
-                        min-height: 36px;
-                        border-radius: Theme.radius-sm;
-                        background: Theme.surface-soft;
-                        border-width: 1px;
-                        border-color: Theme.border;
-                        Text {
-                            x: 12px;
-                            width: parent.width - 24px;
-                            y: 0;
-                            height: parent.height;
-                            text: root.message;
-                            font-size: Theme.font-caption;
-                            color: Theme.ink-secondary;
-                            vertical-alignment: center;
-                            wrap: word-wrap;
-                        }
-                    }
-
-                    if root.sources.length == 0 : Rectangle {
-                        height: 92px;
-                        border-radius: Theme.radius-md;
-                        background: Theme.surface;
-                        border-width: 1px;
-                        border-color: Theme.border;
-                        VerticalLayout {
-                            alignment: center;
-                            spacing: Theme.space-xs;
-                            Text {
-                                text: "还没有订阅源";
-                                font-size: Theme.font-body;
-                                font-weight: 600;
-                                color: Theme.ink;
-                                horizontal-alignment: center;
-                            }
-                            Text {
-                                text: "在上方填写 RSS / Atom / 媒体页地址并添加，订阅源会显示在这里。";
-                                font-size: Theme.font-caption;
-                                color: Theme.muted;
-                                horizontal-alignment: center;
-                                wrap: word-wrap;
-                            }
-                        }
-                    }
-
-                    FlexboxLayout {
-                        spacing: Theme.space-md;
-                        flex-wrap: wrap;
-                        for item in root.sources : Rectangle {
-                            width: root.card-width;
-                            height: 104px;
-                            border-radius: Theme.radius-md;
-                            background: srcTa.has-hover ? Theme.surface-soft : Theme.surface;
-                            border-width: 1px;
-                            border-color: srcTa.has-hover ? Theme.accent : Theme.border;
-                            accessible-role: button;
-                            accessible-label: item.title + "。" + item.state;
-                            item-scope := FocusScope {
-                                x: 0;
-                                y: 0;
-                                width: parent.width;
-                                height: parent.height;
-                                focus-on-click: true;
-                                focus-on-tab-navigation: true;
-                                key-pressed(event) => {
-                                    if (event.text == Key.Space || event.text == Key.Return) {
-                                        root.select-source(item.index);
-                                        accept
-                                    } else {
-                                        reject
-                                    }
-                                }
-                                if self.has-focus : Rectangle {
-                                    width: parent.width;
-                                    height: parent.height;
-                                    border-radius: Theme.radius-md;
-                                    border-width: 2px;
-                                    border-color: Theme.accent;
-                                    background: transparent;
-                                }
-                            }
-
-                            srcTa := TouchArea {
-                                x: 0;
-                                y: 0;
-                                width: parent.width;
-                                height: parent.height;
-                                clicked => { root.select-source(item.index); }
-                            }
-
-                            HorizontalLayout {
-                                padding: 12px;
-                                spacing: 10px;
-                                Rectangle {
-                                    width: 48px;
-                                    height: 48px;
-                                    border-radius: Theme.radius-md;
-                                    background: Theme.accent-soft;
-                                    Text {
-                                        text: item.icon;
-                                        font-size: Theme.font-heading;
-                                        font-weight: 700;
-                                        color: Theme.accent;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                }
-                                VerticalLayout {
-                                    alignment: start;
-                                    spacing: 3px;
-                                    Text { text: item.title; font-size: Theme.font-item; font-weight: 600; color: Theme.ink; overflow: elide; }
-                                    Text { text: item.subtitle; font-size: Theme.font-caption; color: Theme.muted; overflow: elide; }
-                                    Text { text: item.state; font-size: Theme.font-caption; color: Theme.accent; overflow: elide; }
-                                }
-                            }
-                        }
-                    }
-                }
+            PaperButton {
+                label: "添加订阅";
+                kind: 0;
+                compact: true;
+                button-width: 104px;
+                clicked => { root.add-requested(); }
             }
+        }
+
+        if root.message != "" : Rectangle {
+            height: 34px;
+            vertical-stretch: 0;
+            clip: true;
+            border-radius: Theme.radius-sm;
+            background: Theme.accent-soft;
+            Text {
+                x: 12px; width: parent.width - 24px;
+                text: root.message;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-caption;
+                color: Theme.accent-strong;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        SubscriptionSourcePane {
+            vertical-stretch: 1;
+            sources: root.sources;
+            filter: root.filter;
+            all-count: root.all-count;
+            failed-count: root.failed-count;
+            unread-label: root.unread-label;
+            select-filter(filter) => { root.select-filter(filter); }
+            select-source(index) => { root.select-source(index); }
+            source-more() => { root.source-more(); }
         }
     }
 }

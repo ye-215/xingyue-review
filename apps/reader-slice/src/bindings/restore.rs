@@ -295,6 +295,42 @@ pub(crate) fn restore_navigation(
                 }
             }
         }
+        Route::SubscriptionResource | Route::SubscriptionStage => {
+            window.invoke_open_subscriptions();
+            let source_index = {
+                let borrowed = state.borrow();
+                saved
+                    .sub_source_id
+                    .as_ref()
+                    .and_then(|id| borrowed.sub_source_ids.iter().position(|item| item == id))
+            };
+            let Some(source_index) = source_index else {
+                window.set_sub_message("上次订阅源不存在，已返回订阅源列表".into());
+                return;
+            };
+            window.invoke_select_subscription_source(source_index as i32);
+            let Some(article_id) = saved.sub_article_id.clone() else {
+                window.set_sub_message("上次资源不存在，已返回订阅列表".into());
+                return;
+            };
+            let exists = state
+                .borrow()
+                .sub_article_ids
+                .iter()
+                .any(|id| id == &article_id);
+            if !exists {
+                window.set_sub_message("上次资源不存在，已返回订阅列表".into());
+                return;
+            }
+            window
+                .global::<crate::SubscriptionUi>()
+                .invoke_open_subscription_resource(article_id.into());
+            if route == Route::SubscriptionStage {
+                window
+                    .global::<crate::SubscriptionUi>()
+                    .invoke_open_subscription_stage();
+            }
+        }
         Route::Home => open_home_view(state, window),
         Route::Bookmarks => window.invoke_open_bookmarks(),
         Route::Rules => open_rules_view(state, window, 0),

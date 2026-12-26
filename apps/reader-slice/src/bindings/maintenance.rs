@@ -3,6 +3,7 @@ use xy_reader_app::{CacheKind, CacheKindSummary, CacheOverview};
 
 use crate::form_state::PendingConfirm;
 use crate::navigation::Route;
+use crate::shell::Overlay;
 use crate::*;
 
 pub(crate) fn apply_maintenance_snapshot(window: &ReaderSliceWindow, snapshot: &MaintenanceState) {
@@ -92,7 +93,7 @@ fn format_cache_summary(overview: &CacheOverview) -> String {
     }
 }
 
-fn format_bytes(bytes: u64) -> String {
+pub(crate) fn format_bytes(bytes: u64) -> String {
     const KB: u64 = 1024;
     const MB: u64 = 1024 * 1024;
     const GB: u64 = 1024 * 1024 * 1024;
@@ -121,22 +122,40 @@ pub(crate) fn confirm_clear_cache(
     window: &ReaderSliceWindow,
     kind: Option<CacheKind>,
 ) {
-    let (snapshot, clear_error) = {
+    let (snapshot, clear_outcome) = {
         let mut borrowed = state.borrow_mut();
         let result = borrowed.host.maintenance_mut().clear_cache(kind);
         let snapshot = borrowed.host.maintenance().snapshot();
-        (snapshot, result.err())
+        (snapshot, result)
     };
     apply_maintenance_snapshot(window, &snapshot);
     if window.get_current_route() == Route::Reader.code() {
-        if clear_error.is_some() {
-            let message = snapshot
-                .cache_error
-                .unwrap_or_else(|| "清理章节缓存失败".to_string());
-            window.set_error_text(message.into());
-        } else {
-            window.set_error_text("".into());
-            window.set_reader_toast("已清空章节正文缓存".into());
+        match clear_outcome {
+            Ok(result) => {
+                window.set_error_text("".into());
+                window.set_reader_toast("已清空章节正文缓存".into());
+                record_reader_log(
+                    state,
+                    window,
+                    "缓存",
+                    format!(
+                        "清理章节缓存：{} 条 · 释放 {}",
+                        result.cleared_entries,
+                        format_bytes(result.freed_bytes)
+                    ),
+                );
+                let cache_open = state.borrow().overlays.contains(Overlay::ReaderCache);
+                if cache_open {
+                    project_reader_cache(state, window);
+                }
+            }
+            Err(_) => {
+                let message = snapshot
+                    .cache_error
+                    .unwrap_or_else(|| "清理章节缓存失败".to_string());
+                record_reader_log(state, window, "缓存", format!("清理章节缓存失败：{message}"));
+                window.set_error_text(message.into());
+            }
         }
     }
 }

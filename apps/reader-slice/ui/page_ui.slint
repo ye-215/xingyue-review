@@ -1,15 +1,22 @@
 import { ShelfBookItem, GroupItem, ShelfGroupChipItem, ShelfMoveOptionItem, ShelfSwitchCandidateItem } from "pages/BookshelfPage.slint";
 import { ManageGroupItem } from "pages/BookGroupsPage.slint";
 import { SearchResultItem } from "pages/SearchPage.slint";
-import { SourceItem } from "pages/SourcePage.slint";
-import { SubscriptionSourceItem } from "pages/SubscriptionSourcesPage.slint";
-import { SubscriptionArticleItem } from "pages/SubscriptionArticlesPage.slint";
+import { SourceItem } from "components/SourcePanels.slint";
+import {
+    SubscriptionSourceItem,
+    SubscriptionCategoryItem,
+    SubscriptionResourceItem,
+} from "components/SubscriptionPanels.slint";
 import { HomeRecommendItem, HomeRecentItem, HomeRecordItem } from "pages/HomePage.slint";
 import { BookmarkItem } from "pages/BookmarksPage.slint";
 import { RuleItem } from "pages/RulePage.slint";
 import { ReaderChapterItem, ReaderBookmarkItem, SwitchCandidateItem } from "pages/ReaderPage.slint";
+import { SourceGroupFilterItem, SourceFilterSourceItem } from "components/ReaderSourceGroupSheet.slint";
 import { ReaderCharCell } from "components/ReaderText.slint";
 import { CacheKindRow } from "pages/MaintenancePage.slint";
+import { ReaderFontItem } from "font_catalog.slint";
+import { ReaderSearchItem } from "components/ReaderSearchSheet.slint";
+import { ReaderLogItem } from "components/ReaderLogSheet.slint";
 
 export global ShelfUi {
     in-out property <[ShelfBookItem]> books;
@@ -37,6 +44,7 @@ export global ShelfUi {
     in-out property <bool> shelf-can-drag: false;
     in-out property <string> shelf-active-code: "all";
     in-out property <[ShelfMoveOptionItem]> shelf-move-options;
+    in-out property <bool> shelf-more-open: false;
     in-out property <bool> shelf-move-menu-open: false;
     in-out property <bool> shelf-info-visible: false;
     in-out property <string> shelf-info-title: "";
@@ -106,6 +114,14 @@ export global SearchUi {
     in-out property <string> import-json: "";
     in-out property <string> source-summary: "";
     in-out property <string> source-error: "";
+    in-out property <string> source-query: "";
+    in-out property <int> source-filter: 0;
+    in-out property <int> source-all-count: 0;
+    in-out property <int> source-enabled-count: 0;
+    in-out property <int> source-disabled-count: 0;
+    in-out property <SourceItem> source-selected;
+    in-out property <string> source-message: "";
+    in-out property <bool> source-import-open: false;
     in-out property <int> search-focus-tick: 0;
     in-out property <bool> show-source-editor: false;
     in-out property <int> editing-index: -1;
@@ -137,6 +153,15 @@ export global SearchUi {
     callback toggle-edit-explore();
     callback save-source();
     callback cancel-source-edit();
+    callback set-source-query(string);
+    callback set-source-filter(int);
+    callback toggle-source-enabled(int);
+    callback open-source-import();
+    callback close-source-import();
+    callback recheck-source();
+    callback reset-source-form();
+    callback source-more-hint();
+    callback dismiss-source-message();
 }
 
 export global ReaderUi {
@@ -144,7 +169,26 @@ export global ReaderUi {
     in-out property <bool> reader-toc-open: false;
     in-out property <bool> reader-more-open: false;
     in-out property <bool> reader-settings-open: false;
+    in-out property <int> reader-settings-page: 0;
+    in-out property <bool> reader-font-open: false;
+    in-out property <[ReaderFontItem]> reader-fonts;
+    in-out property <bool> reader-source-pop-open: false;
     in-out property <bool> reader-cache-open: false;
+    in-out property <string> reader-cache-subtitle: "";
+    in-out property <string> reader-cache-pill: "";
+    in-out property <string> reader-cache-current-title: "";
+    in-out property <string> reader-cache-current-state: "";
+    in-out property <bool> reader-cache-current-cached: false;
+    in-out property <string> reader-cache-total-line: "";
+    in-out property <string> reader-cache-error: "";
+    in-out property <bool> reader-cache-can-clear: false;
+    in-out property <bool> reader-search-open: false;
+    in-out property <string> reader-search-query: "";
+    in-out property <[ReaderSearchItem]> reader-search-results;
+    in-out property <string> reader-search-count-text: "";
+    in-out property <bool> reader-log-open: false;
+    in-out property <[ReaderLogItem]> reader-log-items;
+    in-out property <string> reader-log-meta-text: "";
     in-out property <bool> reader-switch-menu-open: false;
     in-out property <bool> reader-overlay-open: false;
     in-out property <string> reader-source-name: "";
@@ -166,6 +210,21 @@ export global ReaderUi {
     in-out property <string> switch-book-title: "";
     in-out property <string> switch-message: "";
     in-out property <string> switch-error: "";
+    in-out property <int> switch-menu-options: 11;
+    in-out property <bool> switch-options-open: false;
+    in-out property <int> switch-options: 95;
+    in-out property <bool> switch-groups-open: false;
+    in-out property <[SourceGroupFilterItem]> switch-group-items;
+    in-out property <[SourceFilterSourceItem]> switch-source-items;
+    in-out property <bool> switch-group-all: true;
+    in-out property <int> switch-group-total: 0;
+    in-out property <int> switch-group-tab: 0;
+    in-out property <string> switch-group-query: "";
+    in-out property <bool> switch-group-active: false;
+    in-out property <bool> switch-verify-running: false;
+    in-out property <int> switch-verify-done: 0;
+    in-out property <int> switch-verify-total: 0;
+    in-out property <int> switch-verify-ok: 0;
     in-out property <bool> show-settings: false;
     in-out property <string> book-title: "";
     in-out property <string> chapter-title: "";
@@ -178,12 +237,18 @@ export global ReaderUi {
     in-out property <bool> can-next-chapter: false;
     in-out property <length> page-font-size: 17px;
     in-out property <string> font-size-text: "17 px";
-    in-out property <string> line-height-text: "行距 1.6";
-    in-out property <string> paragraph-spacing-text: "段距 中";
-    in-out property <string> indent-text: "首行缩进 2 字";
-    in-out property <string> font-family-text: "字体 默认（内置）";
+    in-out property <string> line-height-text: "1.60";
+    in-out property <string> paragraph-spacing-text: "0.50 em";
+    in-out property <string> indent-text: "不缩进";
     in-out property <int> theme-index: 0;
     in-out property <int> turn-mode-index: 0;
+    in-out property <int> reader-font-choice: 0;
+    in-out property <string> reader-letter-spacing-text: "0 em";
+    in-out property <int> reader-letter-spacing-step: 0;
+    in-out property <int> reader-line-height-step: 12;
+    in-out property <int> reader-paragraph-spacing-step: 5;
+    in-out property <int> reader-script-mode: 0;
+    in-out property <bool> reader-script-convert: false;
     in-out property <image> reader-page-image;
     in-out property <[ReaderCharCell]> reader-cells;
     in-out property <bool> reader-selection-active: false;
@@ -209,7 +274,15 @@ export global ReaderUi {
     callback toggle-reader-chrome();
     callback toggle-reader-more();
     callback open-reader-settings();
+    callback set-reader-settings-page(int);
+    callback open-reader-font();
+    callback close-reader-font();
     callback open-reader-cache();
+    callback open-reader-search();
+    callback reader-search-requested(string);
+    callback reader-search-jump(int);
+    callback open-reader-log();
+    callback clear-reader-log();
     callback toggle-switch-menu();
     callback prev-page();
     callback next-page();
@@ -218,12 +291,20 @@ export global ReaderUi {
     callback save-now();
     callback decrease-font-size();
     callback increase-font-size();
-    callback toggle-font-family();
     callback cycle-line-height();
     callback cycle-paragraph-spacing();
     callback toggle-first-line-indent();
     callback set-reading-theme(int);
     callback set-page-turn-mode(int);
+    callback set-letter-spacing(int);
+    callback set-line-height(int);
+    callback set-paragraph-spacing(int);
+    callback set-script-mode(int);
+    callback toggle-script-convert();
+    callback select-font(int);
+    callback download-font(int);
+    callback import-font();
+    callback delete-font(int);
     callback reset-settings();
     callback open-book-switch();
     callback close-book-switch();
@@ -237,6 +318,20 @@ export global ReaderUi {
     callback reader-notice(string);
     callback dismiss-reader-toast();
     callback filter-switch-candidates(string);
+    callback toggle-switch-menu-option(int);
+    callback open-switch-options();
+    callback close-switch-options();
+    callback confirm-switch-options(int);
+    callback open-switch-groups();
+    callback close-switch-groups();
+    callback confirm-switch-groups();
+    callback select-all-switch-groups();
+    callback toggle-switch-group(string);
+    callback toggle-switch-source(int);
+    callback set-switch-group-tab(int);
+    callback filter-switch-groups(string);
+    callback toggle-switch-verify();
+    callback switch-verify-tick();
     callback reader-long-press(length, length);
     callback reader-select-extend(length, length);
     callback reader-clear-selection();
@@ -248,15 +343,38 @@ export global ReaderUi {
 
 export global SubscriptionUi {
     in-out property <[SubscriptionSourceItem]> subscription-sources;
-    in-out property <[SubscriptionArticleItem]> subscription-articles;
+    in-out property <[SubscriptionCategoryItem]> sub-categories;
+    in-out property <[SubscriptionResourceItem]> sub-resources;
     in-out property <string> sub-message: "";
     in-out property <string> sub-active-source: "";
+    in-out property <int> sub-source-filter: 0;
+    in-out property <int> sub-all-count: 0;
+    in-out property <int> sub-failed-count: 0;
+    in-out property <string> sub-unread-label: "未读 —";
+    in-out property <string> sub-resources-status: "idle";
+    in-out property <string> sub-resources-message: "";
+    in-out property <bool> sub-grid-view: false;
+    in-out property <bool> sub-has-more: false;
+    in-out property <string> sub-detail-title: "";
+    in-out property <string> sub-detail-category: "";
+    in-out property <string> sub-detail-kind: "";
+    in-out property <string> sub-detail-meta: "";
+    in-out property <string> sub-detail-summary: "";
+    in-out property <string> sub-detail-action-label: "";
+    in-out property <int> sub-detail-cover-index: 0;
+    in-out property <string> sub-detail-cover-text: "";
+    in-out property <string> sub-stage-kind: "article";
+    in-out property <string> sub-stage-kind-label: "文章阅读";
+    in-out property <int> sub-stage-progress: 0;
+    in-out property <string> sub-stage-progress-label: "";
+    in-out property <string> sub-stage-meta: "";
     in-out property <string> sub-reader-title: "";
     in-out property <string> sub-reader-subtitle: "";
     in-out property <string> sub-reader-text: "";
     in-out property <string> sub-reader-status: "";
     in-out property <bool> sub-reader-is-media: false;
     in-out property <int> sub-reader-step: 1;
+    in-out property <bool> sub-add-open: false;
     in-out property <string> sub-url: "";
     in-out property <string> sub-name: "";
     in-out property <string> sub-group: "";
@@ -276,6 +394,16 @@ export global SubscriptionUi {
     callback sub-reader-next();
     callback sub-reader-save();
     callback sub-reader-mark-read();
+    callback select-sub-source-filter(int);
+    callback select-sub-category(string);
+    callback toggle-sub-view();
+    callback load-more-sub-resources();
+    callback open-subscription-resource(string);
+    callback close-subscription-resource();
+    callback open-subscription-stage();
+    callback close-subscription-stage();
+    callback retry-subscription-resources();
+    callback sub-more-hint(string);
 }
 
 export global HomeUi {

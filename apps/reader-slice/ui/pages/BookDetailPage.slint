@@ -1,5 +1,6 @@
-import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperButton } from "../components/PaperControls.slint";
 
 export component BookDetailPage inherits Rectangle {
     in property <string> back-label: "← 搜索";
@@ -39,17 +40,18 @@ export component BookDetailPage inherits Rectangle {
             HorizontalLayout {
                 height: 44px;
                 spacing: Theme.space-sm;
-                Button { text: root.back-label; clicked => { root.close-detail(); } }
+                PaperButton { kind: 2; label: root.back-label; clicked => { root.close-detail(); } }
                 Text {
                     width: parent.width - 180px;
                     text: "书籍详情";
-                    font-size: Theme.font-page;
+                    font-family: Theme.font-serif;
+                    font-size: Theme.font-display;
                     font-weight: 700;
                     color: Theme.ink;
                     vertical-alignment: center;
                 }
-                Button {
-                    text: "更新目录";
+                PaperButton { kind: 2;
+                    label: "更新目录";
                     enabled: root.added;
                     clicked => { root.update-catalog(); }
                 }
@@ -80,9 +82,8 @@ export component BookDetailPage inherits Rectangle {
                         horizontal-alignment: center;
                         wrap: word-wrap;
                     }
-                    Button {
-                        width: 120px;
-                        text: "重试";
+                    PaperButton { kind: 0;
+                        label: "重试";
                         clicked => { root.retry-detail(); }
                     }
                 }
@@ -178,13 +179,13 @@ export component BookDetailPage inherits Rectangle {
                             HorizontalLayout {
                                 height: 34px;
                                 spacing: Theme.space-sm;
-                                Button {
-                                    text: root.added ? "已加入书架" : "加入书架";
+                                PaperButton { kind: 2;
+                                    label: root.added ? "已加入书架" : "加入书架";
                                     enabled: !root.added;
                                     clicked => { root.add-to-shelf(); }
                                 }
-                                Button {
-                                    text: "开始阅读";
+                                PaperButton { kind: 2;
+                                    label: "开始阅读";
                                     enabled: root.added;
                                     clicked => { root.read-detail-book(); }
                                 }

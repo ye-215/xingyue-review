@@ -1,39 +1,55 @@
 // 平台 Design Tokens（XY-ARCH-007 §2.6 / XY-ARCH-008 §5.1 / XY-DESIGN-005 §2）。
 // 只放颜色、字号、间距、圆角等无业务 Token；页面不访问 Feature/Host。
 // 根组件把 `theme-dark` / `font-scale` 绑定到本全局，Binder 只投影 AppearanceFeature 状态。
+// 色值与圆角对齐现行纸墨 UI 原型 v9（ui-prototype-paper-ink-v2.html）。
 
 export global Theme {
     in-out property <bool> theme-dark: false;
     in-out property <float> font-scale: 1.0;
 
-    // 浅色纸墨与暖墨暗色两套 token；页面只引用语义名，不硬编码颜色。
-    out property <color> paper-bg: theme-dark ? #171412 : #F7F4EE;
-    out property <color> paper-warm: theme-dark ? #241F1A : #EFE8D9;
-    out property <color> surface: theme-dark ? #221E1A : #FFFFFF;
-    out property <color> surface-soft: theme-dark ? #2C2722 : #F2EEE5;
-    out property <color> ink: theme-dark ? #EDE4D3 : #1A1917;
-    out property <color> ink-secondary: theme-dark ? #D2C7B4 : #4C463E;
-    out property <color> muted: theme-dark ? #B8AC99 : #6E675D;
-    out property <color> border: theme-dark ? #3A332B : #E4DED3;
-    out property <color> accent: theme-dark ? #D7B377 : #2F5D50;
-    out property <color> accent-soft: theme-dark ? #332B21 : #E4EFEA;
-    out property <color> danger: theme-dark ? #F2B8B5 : #B3261E;
-    out property <color> danger-soft: theme-dark ? #3B211E : #F7E6E4;
+    // 纸墨浅色 / 墨夜深色两套 token；页面只引用语义名，不硬编码颜色。
+    out property <color> paper-bg: theme-dark ? #141815 : #F2EFE7;
+    out property <color> paper-warm: theme-dark ? #242B25 : #EFE8D9;
+    out property <color> surface: theme-dark ? #1C211C : #FBF9F4;
+    out property <color> surface-soft: theme-dark ? #242B25 : #F0ECE3;
+    out property <color> surface-tint: theme-dark ? #2C342D : #E8E2D5;
+    out property <color> ink: theme-dark ? #ECE9DF : #20261F;
+    out property <color> ink-secondary: theme-dark ? #B7BEB4 : #4E594F;
+    out property <color> muted: theme-dark ? #899387 : #7D877D;
+    out property <color> border: theme-dark ? #1AECE9DF : #1C20261F;
+    out property <color> border-strong: theme-dark ? #2EECE9DF : #2E20261F;
+    out property <color> accent: theme-dark ? #8FBAA7 : #2F5D50;
+    out property <color> accent-strong: theme-dark ? #B9D8C9 : #23473D;
+    out property <color> accent-soft: theme-dark ? #293F36 : #DCE9E1;
+    out property <color> accent-warm: theme-dark ? #D89A74 : #BE784E;
+    out property <color> accent-warm-soft: theme-dark ? #3B2B21 : #F4E3D5;
+    out property <color> danger: theme-dark ? #E08A7F : #B04B3F;
+    out property <color> danger-soft: theme-dark ? #41231F : #F7DFDB;
+    out property <color> success: theme-dark ? #84BFA3 : #36735C;
+    out property <color> success-soft: theme-dark ? #22392F : #DDECE4;
 
-    // 模态遮罩/浮层阴影集中管理，页面不再写 #00000000 等透明色。
+    // 模态遮罩/浮层阴影集中管理，页面不再写透明色。
     out property <color> overlay-soft: theme-dark ? #66000000 : #33000000;
-    out property <color> overlay-medium: theme-dark ? #88000000 : #55000000;
+    out property <color> overlay-medium: theme-dark ? #88000000 : #44000000;
     out property <color> overlay-strong: theme-dark ? #99000000 : #66000000;
-    out property <color> shadow: theme-dark ? #66000000 : #33000000;
+    out property <color> shadow: theme-dark ? #66000000 : #1A20261F;
+    out property <color> shadow-strong: theme-dark ? #99000000 : #3320261F;
 
-    out property <length> radius-sm: 10px;
-    out property <length> radius-md: 14px;
-    out property <length> radius-lg: 20px;
+    out property <length> radius-xs: 8px;
+    out property <length> radius-sm: 12px;
+    out property <length> radius-md: 16px;
+    out property <length> radius-lg: 22px;
+    out property <length> radius-xl: 28px;
     out property <length> space-xs: 4px;
     out property <length> space-sm: 8px;
     out property <length> space-md: 12px;
     out property <length> space-lg: 18px;
     out property <length> space-xl: 24px;
+    out property <length> space-2xl: 30px;
+
+    // 衬线用于页面标题、书名与封面；无衬线用于控件与正文 UI。
+    out property <string> font-ui: "Noto Sans CJK SC";
+    out property <string> font-serif: "Noto Serif CJK SC";
 
     // 全局字体缩放：页面/组件只引用 font-* Token，不写字号字面量。
     out property <length> font-tiny: 10px * font-scale;
@@ -48,37 +64,108 @@ export global Theme {
     out property <length> font-icon: 19px * font-scale;
     out property <length> font-icon-lg: 20px * font-scale;
     out property <length> font-page: 22px * font-scale;
-    out property <length> font-display: 24px * font-scale;
+    out property <length> font-display: 26px * font-scale;
     out property <length> font-title: 26px * font-scale;
+    out property <length> font-hero: 34px * font-scale;
 
-    // 纸墨阅读主题映射（theme-index：0 纸墨 / 1 暖纸 / 2 夜间；XY-DESIGN-006 §1）。
+    // 书架纸墨占位封面（无封面图时按书序循环取色）：低饱和纸本底色 + 深色书脊。
+    public pure function cover-color(index: int) -> color {
+        return Math.mod(index, 6) == 0 ? #DCE6D5
+            : Math.mod(index, 6) == 1 ? #E8DED1
+            : Math.mod(index, 6) == 2 ? #DDE2E6
+            : Math.mod(index, 6) == 3 ? #E5DCE0
+            : Math.mod(index, 6) == 4 ? #E7E1C9
+            : #D8E0D8;
+    }
+    public pure function cover-spine-color(index: int) -> color {
+        return Math.mod(index, 6) == 0 ? #3F6157
+            : Math.mod(index, 6) == 1 ? #8A6A52
+            : Math.mod(index, 6) == 2 ? #4A5C6B
+            : Math.mod(index, 6) == 3 ? #635B6E
+            : Math.mod(index, 6) == 4 ? #5E6B4F
+            : #47685C;
+    }
+    // 纸本封面上的文字/描边（封面恒为浅色纸本，深色模式下也不随主题反转）。
+    out property <color> cover-ink: #20261F;
+    out property <color> cover-muted: #4E594F;
+    out property <color> cover-border: #1C20261F;
+    // 发现/订阅等内容封面的反白文字（深色封面恒为深底浅字）。
+    out property <color> content-cover-ink: #F7F4EE;
+    // 订阅舞台：视频暗色画面、播放控制与漫画占位页（XY-PLAN-016 Phase 4）。
+    out property <color> content-stage-screen-top: #1C2822;
+    out property <color> content-stage-screen-bottom: #101712;
+    out property <color> content-stage-ink: #F7F4EE;
+    out property <color> content-stage-muted: #C3CEC5;
+    out property <color> content-stage-border: #40FFFFFF;
+    out property <color> content-stage-track: #33FFFFFF;
+    out property <color> content-stage-fill: #8FBAA7;
+    out property <color> content-stage-play: #66000000;
+    out property <color> content-comic-paper: theme-dark ? #252B25 : #F5F1E7;
+    out property <color> content-comic-panel: theme-dark ? #2F372F : #E8E2D5;
+    out property <color> content-comic-panel-soft: theme-dark ? #384239 : #F0EBDF;
+    // 书架卡片层次（对齐整合原型 .book-card / #view-shelf v10）：卡面使用纸墨 surface，悬停提亮。
+    out property <color> shelf-card: theme-dark ? #1C211C : #FBF9F4;
+    out property <color> shelf-card-hover: theme-dark ? #242B25 : #FFFDF9;
+
+    // 纸墨阅读主题映射（theme-index：0 米白 / 1 护眼 / 2 墨夜 / 3 豆沙；XY-DESIGN-006 §1 / 整合原型）。
+    // 默认主题为米白（暖白纸感）；对比度核验：正文 >=9.8:1，弱化文字 >=4.7:1，强调色 >=5.7:1。
+    // 顶栏/底栏用比正文略亮一点的同色系浅层 + 描边 + 投影分层，避免大色块突兀。
     public pure function reader-bg(theme: int) -> color {
-        return theme == 1 ? #EFE8D9 : theme == 2 ? #1A1917 : #F7F4EE;
+        return theme == 1 ? #EADFC7 : theme == 2 ? #1B1A17 : theme == 3 ? #F0E2DC : #F7F3EA;
     }
     public pure function reader-fg(theme: int) -> color {
-        return theme == 2 ? #E6E1D8 : #1A1917;
+        return theme == 1 ? #3A2F21 : theme == 2 ? #D9D4C8 : theme == 3 ? #5B403A : #2B2620;
     }
     public pure function reader-muted(theme: int) -> color {
-        return theme == 2 ? #B8B0A4 : #6E675D;
+        return theme == 1 ? #6F5D48 : theme == 2 ? #A8A296 : theme == 3 ? #8A6E65 : #6D6356;
     }
     public pure function reader-panel(theme: int) -> color {
-        return theme == 2 ? #262421 : theme == 1 ? #F7F0E1 : #FFFFFF;
+        return theme == 1 ? #F4EBDA : theme == 2 ? #25231F : theme == 3 ? #FAF3F0 : #FCFAF5;
     }
     public pure function reader-border(theme: int) -> color {
-        return theme == 2 ? #4A453E : #E4DED3;
+        return theme == 1 ? #C5AD84 : theme == 2 ? #423C34 : theme == 3 ? #D9C1B8 : #D6C9B4;
     }
     public pure function reader-chip(theme: int) -> color {
-        return theme == 2 ? #3A4B44 : #E4EFEA;
+        return theme == 1 ? #DCC9A6 : theme == 2 ? #35312A : theme == 3 ? #EAD5CD : #E9E0CE;
     }
     public pure function reader-accent(theme: int) -> color {
-        return theme == 2 ? #A7C4B6 : #2F5D50;
+        return theme == 1 ? #6B4A2E : theme == 2 ? #A7C4B6 : theme == 3 ? #8A4F43 : #2F5D50;
     }
     public pure function reader-danger(theme: int) -> color {
-        return theme == 2 ? #F2B8B5 : #B3261E;
+        return theme == 1 ? #A84337 : theme == 2 ? #E08A7F : theme == 3 ? #A34135 : #B3261E;
     }
     public pure function reader-danger-soft(theme: int) -> color {
-        return theme == 2 ? #3B211E : #F7E6E4;
+        return theme == 1 ? #F3D9D3 : theme == 2 ? #41231F : theme == 3 ? #EEDAD5 : #F7E6E4;
     }
+    // 顶栏 / 底部悬浮坞：同色系浅一层（深色略亮），配合细描边、轻投影、悬停提亮来区分组件。
+    public pure function reader-chrome-bg(theme: int) -> color {
+        return theme == 1 ? #F1E8D5 : theme == 2 ? #23211D : theme == 3 ? #F5EAE5 : #FBF8F2;
+    }
+    public pure function reader-chrome-border(theme: int) -> color {
+        return theme == 1 ? #C8B087 : theme == 2 ? #473F36 : theme == 3 ? #DBC6BE : #D8CCB8;
+    }
+    // 章节/书源宽胶囊：只做很浅的底色 + 细描边，不抢正文。
+    public pure function reader-chrome-field(theme: int) -> color {
+        return theme == 1 ? #EADDC4 : theme == 2 ? #28251F : theme == 3 ? #F2E3DD : #F3EDE1;
+    }
+    // 圆形图标按钮：比宽胶囊略深一点，悬停再加深。
+    public pure function reader-chrome-chip(theme: int) -> color {
+        return theme == 1 ? #E3D4B7 : theme == 2 ? #2E2B25 : theme == 3 ? #E9D4CC : #ECE4D4;
+    }
+    public pure function reader-chrome-chip-hover(theme: int) -> color {
+        return theme == 1 ? #D8C5A2 : theme == 2 ? #3A352D : theme == 3 ? #DFC5BC : #E2D8C4;
+    }
+    // 阅读主题预设色块（阅读设置 → 阅读主题子页使用；豆沙为现行四主题之一）。
+    out property <color> reader-swatch-paper: #F7F3EA;
+    out property <color> reader-swatch-sepia: #EADFC7;
+    out property <color> reader-swatch-dark: #1B1A17;
+    out property <color> reader-swatch-green: #DEE7D6;
+    out property <color> reader-swatch-bean: #F0E2DC;
+    out property <color> reader-swatch-ink: #2B2620;
+    out property <color> reader-swatch-dark-ink: #D8D5C8;
+    out property <color> reader-swatch-bean-ink: #5B403A;
+    out property <color> reader-swatch-light: #FBF9F4;
+
     // 选词高亮与操作条强调（XY-DESIGN-006 §4.8）；颜色只在本文件定义。
     public pure function reader-selection-bg(theme: int) -> color {
         return theme == 2 ? #66A7C4B6 : #552F5D50;

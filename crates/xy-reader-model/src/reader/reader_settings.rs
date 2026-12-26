@@ -5,12 +5,13 @@ use crate::reader::layout::LayoutSpec;
 pub const MIN_FONT_SIZE_PX: f32 = 13.0;
 pub const MAX_FONT_SIZE_PX: f32 = 28.0;
 pub const DEFAULT_FONT_SIZE_PX: f32 = 17.0;
-pub const MIN_LINE_HEIGHT: f32 = 1.2;
-pub const MAX_LINE_HEIGHT: f32 = 2.2;
+pub const MIN_LINE_HEIGHT: f32 = 1.0;
+pub const MAX_LINE_HEIGHT: f32 = 3.0;
 pub const DEFAULT_LINE_HEIGHT: f32 = 1.6;
 pub const MIN_PARAGRAPH_SPACING_EM: f32 = 0.0;
-pub const MAX_PARAGRAPH_SPACING_EM: f32 = 1.5;
-pub const DEFAULT_PARAGRAPH_SPACING_EM: f32 = 0.8;
+pub const MAX_PARAGRAPH_SPACING_EM: f32 = 3.0;
+/// 与整合原型 `XY-DESIGN-006` 阅读排版默认值一致（0.50em）；旧数据仍按 sanitized 保留合法值。
+pub const DEFAULT_PARAGRAPH_SPACING_EM: f32 = 0.5;
 pub const MIN_FIRST_LINE_INDENT_EM: f32 = 0.0;
 pub const MAX_FIRST_LINE_INDENT_EM: f32 = 2.0;
 pub const DEFAULT_FIRST_LINE_INDENT_EM: f32 = 2.0;
@@ -76,6 +77,8 @@ pub enum ReadingTheme {
     Paper,
     EyeCare,
     Dark,
+    /// 豆沙：低饱和暖粉纸面（XY-PLAN-016 Phase 6A 阅读主题之一）。
+    Bean,
 }
 
 /// 繁简显示模式；转换开关关闭时不影响原文。
@@ -240,7 +243,7 @@ mod tests {
         assert_eq!(settings.font_size_px, 17.0);
         assert_eq!(settings.font_family, FONT_FAMILY_SYSTEM_DEFAULT);
         assert_eq!(settings.line_height, 1.6);
-        assert_eq!(settings.paragraph_spacing_em, 0.8);
+        assert_eq!(settings.paragraph_spacing_em, 0.5);
         assert_eq!(settings.first_line_indent_em, 2.0);
         assert_eq!(settings.letter_spacing_em, 0.0);
         assert_eq!(settings.script_mode, ScriptMode::Simplified);

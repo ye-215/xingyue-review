@@ -2,7 +2,7 @@ use xy_reader_app::{ExploreBooksState, ExploreState, ExploreStatus};
 use xy_reader_app::{ExploreSourceEdit, ReadingError};
 
 use crate::form_state::{ExploreFormBaseline, PendingConfirm};
-use crate::navigation::{DetailOrigin, Route};
+use crate::navigation::{is_wide_layout, DetailOrigin, Route};
 use crate::*;
 
 fn status_code(status: ExploreStatus) -> &'static str {
@@ -293,7 +293,16 @@ pub(crate) fn open_explore_books(
             .host
             .explore_mut()
             .select_category(source_id, category_key, false);
-        if borrowed.routes.current() == Route::ExploreBooks {
+        if is_wide_layout(borrowed.layout_class.code()) {
+            // Expanded+：分类书单在当前 Discover 右栏加载，不推入独立书单页（Phase 3）。
+            if borrowed.routes.current() == Route::ExploreBooks {
+                borrowed.routes.replace(Route::Discover);
+            } else if borrowed.routes.current() != Route::Discover {
+                borrowed
+                    .routes
+                    .replace_all(vec![Route::Shelf, Route::Discover]);
+            }
+        } else if borrowed.routes.current() == Route::ExploreBooks {
             borrowed.routes.replace(Route::ExploreBooks);
         } else if borrowed.routes.current() == Route::Discover {
             borrowed.routes.push(Route::ExploreBooks);
@@ -360,15 +369,15 @@ pub(crate) fn open_explore_book(
     {
         let mut borrowed = state.borrow_mut();
         borrowed.search_detail = false;
-        if borrowed.routes.current() == Route::ExploreBooks {
-            borrowed.routes.push(Route::BookDetail);
-        } else if borrowed.routes.current() == Route::BookDetail {
+        if is_wide_layout(borrowed.layout_class.code()) {
+            // Expanded+：详情从 Discover 右栏书单进入，返回时回到原右栏书单与选中分类。
             borrowed.routes.replace_all(vec![
                 Route::Shelf,
                 Route::Discover,
-                Route::ExploreBooks,
                 Route::BookDetail,
             ]);
+        } else if borrowed.routes.current() == Route::ExploreBooks {
+            borrowed.routes.push(Route::BookDetail);
         } else {
             borrowed.routes.replace_all(vec![
                 Route::Shelf,

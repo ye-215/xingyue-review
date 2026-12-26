@@ -1,0 +1,389 @@
+// 阅读搜索浮层（XY-PLAN-016 Phase 6B；整合原型 #irSearchLayer）。
+// 首版真实匹配当前章正文，范围与不支持项在界面明示，不写死演示结果。
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export struct ReaderSearchItem {
+    index: int,
+    chapter-title: string,
+    page-label: string,
+    snippet: string,
+}
+
+component SearchChip inherits FocusScope {
+    in property <string> label;
+    in property <int> theme-index: 0;
+    callback picked();
+    property <color> fg: Theme.reader-fg(root.theme-index);
+    property <color> chip: Theme.reader-chip(root.theme-index);
+    property <color> border: Theme.reader-border(root.theme-index);
+    width: 54px;
+    height: 24px;
+    focus-on-click: true;
+    key-pressed(event) => {
+        if (event.text == Key.Space || event.text == Key.Return) {
+            root.picked();
+            accept
+        } else { reject }
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 12px;
+        background: chip-hit.has-hover ? root.border : root.chip;
+        border-width: root.has-focus ? 1px : 0px;
+        border-color: Theme.reader-accent(root.theme-index);
+        Text {
+            text: root.label;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-micro;
+            color: root.fg;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    chip-hit := TouchArea { clicked => { root.picked(); } mouse-cursor: pointer; }
+}
+
+component SearchResultRow inherits FocusScope {
+    in property <string> title;
+    in property <string> snippet;
+    in property <int> theme-index: 0;
+    callback picked();
+    property <color> fg: Theme.reader-fg(root.theme-index);
+    property <color> muted: Theme.reader-muted(root.theme-index);
+    property <color> bg: Theme.reader-bg(root.theme-index);
+    property <color> border: Theme.reader-border(root.theme-index);
+    property <color> accent: Theme.reader-accent(root.theme-index);
+    height: 56px;
+    focus-on-click: true;
+    key-pressed(event) => {
+        if (event.text == Key.Space || event.text == Key.Return) {
+            root.picked();
+            accept
+        } else { reject }
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 11px;
+        background: row-hit.has-hover ? Theme.reader-chip(root.theme-index) : root.bg;
+        border-width: root.has-focus ? 2px : 1px;
+        border-color: root.has-focus ? root.accent : root.border;
+        VerticalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            spacing: 2px;
+            Text {
+                height: 18px;
+                text: root.title;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-caption;
+                font-weight: 700;
+                color: root.accent;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+            Text {
+                height: 18px;
+                text: root.snippet;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-micro;
+                color: root.muted;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+        }
+    }
+    row-hit := TouchArea { clicked => { root.picked(); } mouse-cursor: pointer; }
+}
+
+export component ReaderSearchSheet inherits Rectangle {
+    in property <bool> open: false;
+    in-out property <string> query: "";
+    in property <[ReaderSearchItem]> results;
+    in property <string> count-text: "";
+    in property <string> book-title: "";
+    in property <int> chapter-count: 0;
+    in property <int> theme-index: 0;
+    callback close-requested();
+    callback search-requested(string);
+    callback result-picked(int);
+
+    property <color> fg: Theme.reader-fg(root.theme-index);
+    property <color> muted: Theme.reader-muted(root.theme-index);
+    property <color> bg: Theme.reader-bg(root.theme-index);
+    property <color> panel: Theme.reader-panel(root.theme-index);
+    property <color> border: Theme.reader-border(root.theme-index);
+    property <color> accent: Theme.reader-accent(root.theme-index);
+    property <color> chip: Theme.reader-chip(root.theme-index);
+    property <bool> compact: root.width <= 640px;
+    property <bool> narrow: root.width > 640px && root.width <= 760px;
+    property <length> panel-width: root.compact ? root.width : root.narrow ? root.width - 24px : Math.min(580px, root.width - 32px);
+    property <length> panel-bottom: root.compact ? 0px : 12px;
+    property <bool> has-query: root.query != "";
+    property <int> shown-count: Math.min(root.results.length, 6);
+    property <length> content-height: root.has-query
+        ? (root.results.length == 0
+            ? 224px
+            : Math.min(Math.min(root.height - 32px, root.height * 0.76), 142px + root.shown-count * 62px))
+        : 152px;
+    property <bool> show-handle: root.width <= 760px;
+
+    if root.open : Rectangle {
+        x: 0; y: 0; width: root.width; height: root.height;
+        background: Theme.overlay-medium;
+        TouchArea { clicked => { root.close-requested(); } }
+
+        Rectangle {
+            x: (root.width - root.panel-width) / 2;
+            y: root.height - root.panel-bottom - root.content-height;
+            width: root.panel-width;
+            height: root.content-height;
+            border-radius: 20px;
+            background: root.panel;
+            border-width: 1px;
+            border-color: root.border;
+            drop-shadow-blur: 28px;
+            drop-shadow-offset-y: -4px;
+            drop-shadow-color: Theme.shadow-strong;
+            TouchArea { }
+            // 打开时聚焦搜索输入框：既便于直接输入，也让根壳的 Esc 关闭浮层保持可达。
+            focus-anchor := FocusScope {
+                x: 0; y: 0; width: 1px; height: 1px;
+                init => { focus-anchor.focus(); }
+            }
+
+            VerticalLayout {
+                if root.show-handle : HorizontalLayout {
+                    height: 12px;
+                    alignment: center;
+                    Rectangle { width: 38px; height: 4px; border-radius: 2px; background: root.border; }
+                }
+                // 头部：标题 + 副标题 + 关闭
+                HorizontalLayout {
+                    height: root.show-handle ? 50px : 58px;
+                    padding-left: 18px;
+                    padding-right: 14px;
+                    spacing: 8px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 1px;
+                        Text {
+                            height: 24px;
+                            text: "搜索本书";
+                            font-family: Theme.font-serif;
+                            font-size: Theme.font-section;
+                            font-weight: 700;
+                            color: root.fg;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            height: 16px;
+                            text: "全书 " + root.chapter-count + " 章 · 当前书籍《" + root.book-title + "》";
+                            font-family: Theme.font-ui;
+                            font-size: Theme.font-micro;
+                            color: root.muted;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                    }
+                    close-hit := FocusScope {
+                        width: 30px;
+                        height: 30px;
+                        focus-on-click: true;
+                        key-pressed(event) => {
+                            if (event.text == Key.Space || event.text == Key.Return) {
+                                root.close-requested();
+                                accept
+                            } else { reject }
+                        }
+                        Rectangle {
+                            width: 100%; height: 100%;
+                            border-radius: 15px;
+                            background: close-touch.has-hover ? root.chip : transparent;
+                            border-width: close-hit.has-focus ? 2px : 0px;
+                            border-color: root.accent;
+                            Text { text: "×"; font-family: Theme.font-ui; font-size: Theme.font-icon; color: root.muted; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+                        close-touch := TouchArea { clicked => { root.close-requested(); } mouse-cursor: pointer; }
+                    }
+                }
+
+                // 搜索框 + 搜索按钮
+                HorizontalLayout {
+                    height: 38px;
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    spacing: 8px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 34px;
+                        border-radius: 11px;
+                        background: root.bg;
+                        border-width: search-input.has-focus ? 2px : 1px;
+                        border-color: search-input.has-focus ? root.accent : root.border;
+                        Text {
+                            x: 10px; y: 0px;
+                            width: 18px; height: parent.height;
+                            text: "⌕";
+                            font-family: Theme.font-ui;
+                            font-size: Theme.font-icon;
+                            color: root.muted;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            x: 32px; y: 2px;
+                            width: parent.width - 40px;
+                            height: parent.height - 4px;
+                            background: transparent;
+                            search-input := TextInput {
+                                x: 0px; y: 0px;
+                                width: parent.width; height: parent.height;
+                                text <=> root.query;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-small;
+                                color: root.fg;
+                                vertical-alignment: center;
+                                single-line: true;
+                                edited => { root.search-requested(search-input.text); }
+                                accepted => { root.search-requested(search-input.text); }
+                            }
+                            if root.query == "" : Text {
+                                x: 0px; y: 0px;
+                                width: parent.width; height: parent.height;
+                                text: "输入关键词，搜索本书内容";
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-small;
+                                color: root.muted;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                    search-btn := FocusScope {
+                        width: 58px;
+                        height: 34px;
+                        focus-on-click: true;
+                        key-pressed(event) => {
+                            if (event.text == Key.Space || event.text == Key.Return) {
+                                root.search-requested(root.query);
+                                accept
+                            } else { reject }
+                        }
+                        Rectangle {
+                            width: 100%; height: 100%;
+                            border-radius: 11px;
+                            background: search-touch.has-hover ? Theme.accent-strong : root.accent;
+                            border-width: search-btn.has-focus ? 2px : 0px;
+                            border-color: root.fg;
+                            Text { text: "搜索"; font-family: Theme.font-ui; font-size: Theme.font-caption; font-weight: 600; color: root.panel; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+                        search-touch := TouchArea { clicked => { root.search-requested(root.query); } mouse-cursor: pointer; }
+                    }
+                }
+
+                // 检索范围说明：诚实告知仅当前章
+                HorizontalLayout {
+                    height: 16px;
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "当前仅检索当前章正文；全书跨章检索与持久化缓存明细暂未接入。";
+                        font-family: Theme.font-ui;
+                        font-size: Theme.font-tiny;
+                        color: root.muted;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                }
+
+                if !root.has-query : HorizontalLayout {
+                    height: 28px;
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    spacing: 6px;
+                    Text { horizontal-stretch: 0; text: "试试："; font-family: Theme.font-ui; font-size: Theme.font-micro; color: root.muted; vertical-alignment: center; }
+                    SearchChip { label: "星阅"; theme-index: root.theme-index; picked => { root.query = "星阅"; root.search-requested("星阅"); } }
+                    SearchChip { label: "章节"; theme-index: root.theme-index; picked => { root.query = "章节"; root.search-requested("章节"); } }
+                    SearchChip { label: "阅读进度"; theme-index: root.theme-index; picked => { root.query = "阅读进度"; root.search-requested("阅读进度"); } }
+                    Rectangle { horizontal-stretch: 1; background: transparent; }
+                }
+
+                if root.has-query : HorizontalLayout {
+                    height: 24px;
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.count-text;
+                        font-family: Theme.font-ui;
+                        font-size: Theme.font-micro;
+                        color: root.muted;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                }
+
+                if root.has-query && root.results.length > 0 : ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        padding-bottom: 12px;
+                        spacing: 6px;
+                        for item[index] in root.results : SearchResultRow {
+                            title: item.chapter-title + " · " + item.page-label;
+                            snippet: item.snippet;
+                            theme-index: root.theme-index;
+                            picked => { root.result-picked(item.index); }
+                        }
+                    }
+                }
+
+                if root.has-query && root.results.length == 0 : HorizontalLayout {
+                    height: 86px;
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    padding-bottom: 10px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 100%;
+                        border-radius: 12px;
+                        background: root.bg;
+                        border-width: 1px;
+                        border-color: root.border;
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 4px;
+                            Text {
+                                height: 22px;
+                                text: "没有找到匹配内容";
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-small;
+                                font-weight: 600;
+                                color: root.fg;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                height: 18px;
+                                text: "换一个关键词试试，例如「星阅」「章节」「阅读进度」。";
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-micro;
+                                color: root.muted;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

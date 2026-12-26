@@ -1,6 +1,8 @@
-import { Button, ScrollView } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperButton, PaperIconButton, PaperPill, PaperPanel } from "../components/PaperControls.slint";
 
+/// 订阅文章阅读页（纸墨原型 v9）：衬线标题 + 纸墨正文卡 + 底部进度操作。
 export component SubscriptionReaderPage inherits Rectangle {
     in property <string> title: "";
     in property <string> subtitle: "";
@@ -19,122 +21,60 @@ export component SubscriptionReaderPage inherits Rectangle {
     callback save();
     callback mark-read();
 
-    property <length> pad: root.layout-class >= 2 ? Theme.space-xl : Theme.space-lg;
-    property <length> content-width: Math.min(root.width - root.pad - root.pad, 820px);
-    property <length> scroll-height: root.height - (root.message != "" ? 316px : 274px);
+    property <length> pad-x: root.layout-class >= 2 ? 24px : 18px;
+    property <length> pad-y: root.layout-class >= 2 ? 24px : 16px;
 
     background: Theme.paper-bg;
 
-    Rectangle {
-        x: (root.width - root.content-width) / 2;
-        y: 0;
-        width: root.content-width;
-        height: root.height;
+    VerticalLayout {
+        padding-left: root.pad-x; padding-right: root.pad-x; padding-top: root.pad-y; padding-bottom: root.pad-y;
+        spacing: 12px;
 
-        VerticalLayout {
-            alignment: start;
-            padding: root.pad;
+        HorizontalLayout {
+            height: 44px;
             spacing: Theme.space-sm;
+            PaperIconButton { glyph: "←"; clicked => { root.close-reader(); } }
+            Text { text: "订阅阅读"; font-family: Theme.font-serif; font-size: Theme.font-page; font-weight: 700; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
+            PaperButton { label: "刷新"; kind: 2; compact: true; clicked => { root.refresh-source(); } }
+        }
 
-            HorizontalLayout {
-                height: 44px;
-                spacing: Theme.space-sm;
-                Button { text: "← 条目"; clicked => { root.close-reader(); } }
-                Text {
-                    width: parent.width - 160px;
-                    text: "订阅阅读";
-                    font-size: Theme.font-icon-lg;
-                    font-weight: 700;
-                    color: Theme.ink;
-                    vertical-alignment: center;
-                }
-                Button { text: "刷新"; clicked => { root.refresh-source(); } }
-            }
-
-            Text {
-                height: 26px;
-                text: root.title;
-                font-size: Theme.font-section;
-                font-weight: 600;
-                color: Theme.ink;
-                overflow: elide;
-            }
-
-            Text {
-                height: 18px;
-                text: root.subtitle;
-                font-size: Theme.font-caption;
-                color: Theme.muted;
-                overflow: elide;
-            }
-
-            Rectangle {
-                height: 26px;
-                border-radius: Theme.radius-sm;
-                background: Theme.accent-soft;
-                Text {
-                    x: 10px;
-                    width: parent.width - 20px;
-                    text: root.status;
-                    font-size: Theme.font-caption;
-                    color: Theme.accent;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-            }
-
-            if root.message != "" : Rectangle {
-                height: 34px;
-                border-radius: Theme.radius-sm;
-                background: Theme.surface-soft;
-                border-width: 1px;
-                border-color: Theme.border;
-                Text {
-                    x: 10px;
-                    width: parent.width - 20px;
-                    text: root.message;
-                    font-size: Theme.font-caption;
-                    color: Theme.ink-secondary;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-            }
-
-            ScrollView {
-                height: root.scroll-height;
-                VerticalLayout {
-                    alignment: start;
-                    padding: Theme.space-md;
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                spacing: 10px;
+                Text { text: root.title; font-family: Theme.font-serif; font-size: Theme.font-display; font-weight: 700; color: Theme.ink; wrap: word-wrap; overflow: elide; }
+                HorizontalLayout {
+                    height: 24px;
                     spacing: Theme.space-sm;
+                    Text { text: root.subtitle; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                    if root.status != "" : PaperPill { label: root.status; tone: 2; compact: true; pill-width: 64px; }
+                }
+                if root.message != "" : Rectangle {
+                    min-height: 34px; border-radius: 10px; background: Theme.accent-soft;
+                    HorizontalLayout { padding-left: Theme.space-sm; padding-right: Theme.space-sm; Text { text: root.message; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.accent-strong; vertical-alignment: center; wrap: word-wrap; } }
+                }
+                PaperPanel {
+                    height: 380px;
                     Text {
+                        x: 20px; y: 18px; width: parent.width - 40px; height: parent.height - 36px;
                         text: root.text;
-                        font-size: Theme.font-item;
+                        font-family: Theme.font-serif;
+                        font-size: Theme.font-subtitle;
                         color: Theme.ink;
                         wrap: word-wrap;
+                        overflow: elide;
                     }
                 }
             }
+        }
 
-            if root.is-media : HorizontalLayout {
-                height: 36px;
-                spacing: Theme.space-sm;
-                Button { text: "减少进度"; clicked => { root.prev(); } }
-                Button { text: "增加进度"; clicked => { root.next(); } }
-            }
-
-            if !root.is-media : HorizontalLayout {
-                height: 36px;
-                spacing: Theme.space-sm;
-                Button { text: "上一页"; clicked => { root.prev(); } }
-                Button { text: "下一页"; clicked => { root.next(); } }
-            }
-
-            HorizontalLayout {
-                height: 36px;
-                spacing: Theme.space-sm;
-                Button { text: "保存进度"; clicked => { root.save(); } }
-                Button { text: "标记已读"; clicked => { root.mark-read(); } }
-            }
+        HorizontalLayout {
+            height: 38px;
+            spacing: Theme.space-sm;
+            PaperButton { label: root.is-media ? "减少进度" : "上一页"; kind: 2; horizontal-stretch: 1; clicked => { root.prev(); } }
+            PaperButton { label: root.is-media ? "增加进度" : "下一页"; kind: 0; horizontal-stretch: 1; clicked => { root.next(); } }
+            PaperButton { label: "保存进度"; kind: 2; horizontal-stretch: 1; clicked => { root.save(); } }
+            PaperButton { label: "标记已读"; kind: 1; horizontal-stretch: 1; clicked => { root.mark-read(); } }
         }
     }
 }

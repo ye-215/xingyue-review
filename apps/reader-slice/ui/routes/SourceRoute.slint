@@ -1,0 +1,47 @@
+// 书源路由装配层（路由 4）：只把 SearchUi 书源投影注入纯视图 SourcePage，并转发用户意图。
+import { SearchUi } from "../page_ui.slint";
+import { SourcePage } from "../pages/SourcePage.slint";
+
+export component SourceRoute inherits Rectangle {
+    in property <int> layout-class: 0;
+
+    background: transparent;
+
+    SourcePage {
+        x: 0; y: 0; width: 100%; height: 100%;
+        layout-class: root.layout-class;
+        sources: SearchUi.sources;
+        all-count: SearchUi.source-all-count;
+        enabled-count: SearchUi.source-enabled-count;
+        disabled-count: SearchUi.source-disabled-count;
+        filter: SearchUi.source-filter;
+        query: SearchUi.source-query;
+        import-json <=> SearchUi.import-json;
+        summary: SearchUi.source-summary;
+        error: SearchUi.source-error;
+        message: SearchUi.source-message;
+        import-open: SearchUi.source-import-open;
+        show-editor: SearchUi.show-source-editor;
+        selected: SearchUi.source-selected;
+        edit-name <=> SearchUi.edit-name;
+        edit-url <=> SearchUi.edit-url;
+        edit-comment <=> SearchUi.edit-comment;
+        edit-groups <=> SearchUi.edit-groups;
+        edit-explore: SearchUi.edit-explore;
+        close-sources() => { SearchUi.close-sources(); }
+        query-changed(query) => { SearchUi.set-source-query(query); }
+        filter-changed(filter) => { SearchUi.set-source-filter(filter); }
+        select-source(index) => { SearchUi.select-source(index); }
+        toggle-source-enabled(index) => { SearchUi.toggle-source-enabled(index); }
+        open-source-import() => { SearchUi.open-source-import(); }
+        close-source-import() => { SearchUi.close-source-import(); }
+        import-sources() => { SearchUi.import-sources(); }
+        toggle-edit-explore() => { SearchUi.toggle-edit-explore(); }
+        save-source() => { SearchUi.save-source(); }
+        cancel-source-edit() => { SearchUi.cancel-source-edit(); }
+        recheck-source() => { SearchUi.recheck-source(); }
+        reset-source-form() => { SearchUi.reset-source-form(); }
+        source-more-hint() => { SearchUi.source-more-hint(); }
+        dismiss-source-message() => { SearchUi.dismiss-source-message(); }
+    }
+}

@@ -1,0 +1,257 @@
+// 阅读日志浮层（XY-PLAN-016 Phase 6B；整合原型 #irLogLayer）。
+// 仅展示本次会话真实操作记录（倒序），不持久化、不写死演示条目。
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export struct ReaderLogItem {
+    index: int,
+    time: string,
+    tag: string,
+    message: string,
+}
+
+component LogTag inherits Rectangle {
+    in property <string> label;
+    in property <int> theme-index: 0;
+    width: 38px;
+    height: 20px;
+    border-radius: 7px;
+    background: Theme.reader-chip(root.theme-index);
+    Text {
+        text: root.label;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-tiny;
+        font-weight: 600;
+        color: Theme.reader-accent(root.theme-index);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+component LogRow inherits Rectangle {
+    in property <string> time;
+    in property <string> tag;
+    in property <string> message;
+    in property <int> theme-index: 0;
+    property <color> fg: Theme.reader-fg(root.theme-index);
+    property <color> muted: Theme.reader-muted(root.theme-index);
+    property <color> border: Theme.reader-border(root.theme-index);
+    height: 46px;
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 18px;
+        spacing: 8px;
+        Text {
+            width: 36px;
+            text: root.time;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-micro;
+            color: root.muted;
+            vertical-alignment: center;
+        }
+        LogTag { label: root.tag; theme-index: root.theme-index; }
+        Text {
+            horizontal-stretch: 1;
+            height: 34px;
+            text: root.message;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-caption;
+            color: root.fg;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+    }
+    Rectangle {
+        x: 18px; y: parent.height - 1px;
+        width: parent.width - 36px; height: 1px;
+        background: root.border;
+        opacity: 0.45;
+    }
+}
+
+export component ReaderLogSheet inherits Rectangle {
+    in property <bool> open: false;
+    in property <[ReaderLogItem]> items;
+    in property <string> meta-text: "最近 0 条记录 · 仅保留本次会话";
+    in property <int> theme-index: 0;
+    callback close-requested();
+    callback clear-requested();
+
+    property <color> fg: Theme.reader-fg(root.theme-index);
+    property <color> muted: Theme.reader-muted(root.theme-index);
+    property <color> panel: Theme.reader-panel(root.theme-index);
+    property <color> border: Theme.reader-border(root.theme-index);
+    property <color> accent: Theme.reader-accent(root.theme-index);
+    property <color> chip: Theme.reader-chip(root.theme-index);
+    property <length> panel-width: root.width <= 640px ? root.width - 20px : Math.min(440px, root.width - 32px);
+    // 窄高窗口（如 720×520）保留顶部 54px 给清空结果 toast，避免遮挡标题与关闭按钮。
+    property <length> panel-height: Math.min(root.height - 40px, 440px, root.height - 108px);
+
+    if root.open : Rectangle {
+        x: 0; y: 0; width: root.width; height: root.height;
+        background: Theme.overlay-medium;
+        TouchArea { clicked => { root.close-requested(); } }
+
+        Rectangle {
+            x: (root.width - root.panel-width) / 2;
+            y: (root.height - root.panel-height) / 2;
+            width: root.panel-width;
+            height: root.panel-height;
+            border-radius: 20px;
+            background: root.panel;
+            border-width: 1px;
+            border-color: root.border;
+            drop-shadow-blur: 28px;
+            drop-shadow-offset-y: 10px;
+            drop-shadow-color: Theme.shadow-strong;
+            TouchArea { }
+            // 打开时把键盘焦点落在面板内，保证根壳的 Esc 关闭浮层始终可达（菜单项关闭后焦点会丢失）。
+            focus-anchor := FocusScope {
+                x: 0; y: 0; width: 1px; height: 1px;
+                init => { focus-anchor.focus(); }
+            }
+
+            VerticalLayout {
+                // 头部
+                HorizontalLayout {
+                    height: 58px;
+                    padding-left: 18px;
+                    padding-right: 14px;
+                    spacing: 8px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 1px;
+                        Text {
+                            height: 24px;
+                            text: "阅读日志";
+                            font-family: Theme.font-serif;
+                            font-size: Theme.font-section;
+                            font-weight: 700;
+                            color: root.fg;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            height: 16px;
+                            text: "加载、换源、刷新、缓存与书签操作记录";
+                            font-family: Theme.font-ui;
+                            font-size: Theme.font-micro;
+                            color: root.muted;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                    }
+                    close-hit := FocusScope {
+                        width: 30px; height: 30px;
+                        focus-on-click: true;
+                        key-pressed(event) => {
+                            if (event.text == Key.Space || event.text == Key.Return) {
+                                root.close-requested(); accept
+                            } else { reject }
+                        }
+                        Rectangle {
+                            width: 100%; height: 100%;
+                            border-radius: 15px;
+                            background: close-touch.has-hover ? root.chip : transparent;
+                            border-width: close-hit.has-focus ? 2px : 0px;
+                            border-color: root.accent;
+                            Text { text: "×"; font-family: Theme.font-ui; font-size: Theme.font-icon; color: root.muted; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+                        close-touch := TouchArea { clicked => { root.close-requested(); } mouse-cursor: pointer; }
+                    }
+                }
+                Rectangle { height: 1px; background: root.border; }
+
+                if root.items.length == 0 : Rectangle {
+                    vertical-stretch: 1;
+                    background: transparent;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 5px;
+                        Text {
+                            height: 24px;
+                            text: "暂无阅读日志";
+                            font-family: Theme.font-ui;
+                            font-size: Theme.font-small;
+                            font-weight: 600;
+                            color: root.fg;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        HorizontalLayout {
+                            height: 36px;
+                            padding-left: 30px;
+                            padding-right: 30px;
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "加载章节、换源、刷新、缓存与书签操作会记录在这里；仅保留本次会话。";
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-micro;
+                                color: root.muted;
+                                wrap: word-wrap;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+
+                if root.items.length > 0 : HorizontalLayout {
+                    height: 38px;
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    spacing: 8px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.meta-text;
+                        font-family: Theme.font-ui;
+                        font-size: Theme.font-micro;
+                        color: root.muted;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                    clear-btn := FocusScope {
+                        width: 66px; height: 26px;
+                        focus-on-click: true;
+                        key-pressed(event) => {
+                            if (event.text == Key.Space || event.text == Key.Return) {
+                                root.clear-requested(); accept
+                            } else { reject }
+                        }
+                        Rectangle {
+                            width: 100%; height: 100%;
+                            border-radius: 8px;
+                            background: clear-touch.has-hover ? root.border : root.chip;
+                            border-width: clear-btn.has-focus ? 2px : 0px;
+                            border-color: root.accent;
+                            Text { text: "清空日志"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: 600; color: root.accent; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+                        clear-touch := TouchArea { clicked => { root.clear-requested(); } mouse-cursor: pointer; }
+                    }
+                }
+
+                if root.items.length > 0 : ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        spacing: 0px;
+                        for item[index] in root.items : LogRow {
+                            time: item.time;
+                            tag: item.tag;
+                            message: item.message;
+                            theme-index: root.theme-index;
+                        }
+                        Rectangle { height: 8px; background: transparent; }
+                    }
+                }
+
+                if root.items.length == 0 : Rectangle {
+                    height: 26px;
+                    background: transparent;
+                }
+            }
+        }
+    }
+}

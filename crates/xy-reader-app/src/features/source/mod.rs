@@ -73,6 +73,14 @@ impl BookSourceFeature {
         self.last_error.as_deref()
     }
 
+    /// 清除上一次导入/写入失败留下的错误，避免关闭弹窗或切换书源后被旧错误重新投影。
+    pub fn clear_error(&mut self) {
+        self.last_error = None;
+        if self.status == BookSourceStatus::Error {
+            self.status = BookSourceStatus::Ready;
+        }
+    }
+
     pub fn load(&mut self) -> BookSourceState {
         self.status = BookSourceStatus::Loading;
         match self.list_sources.execute() {

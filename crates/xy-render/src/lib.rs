@@ -74,6 +74,17 @@ impl RenderTheme {
         }
     }
 
+    /// 豆沙（暖粉纸面）主题，对应阅读主题索引 3。
+    pub const fn bean() -> Self {
+        Self {
+            background: [0xF0, 0xE2, 0xDC],
+            ink: [0x5B, 0x40, 0x3A],
+            divider: [0x9A, 0x80, 0x76],
+            image_fill: [0xE7, 0xD2, 0xC8],
+            image_stroke: [0xB9, 0x94, 0x86],
+        }
+    }
+
     /// 深色主题。
     pub const fn dark() -> Self {
         Self {

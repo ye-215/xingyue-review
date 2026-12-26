@@ -1,0 +1,180 @@
+import { Theme } from "../theme.slint";
+
+// 阅读设置 → 繁简设置（UI 先行；状态由 ReaderPage 本地持有，暂不接后端）。
+component ScriptModeButton inherits Rectangle {
+    in property <string> label;
+    in property <color> fg;
+    in property <color> muted;
+    in property <color> bg;
+    in property <color> border;
+    in property <color> active-bg;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 34px;
+    border-radius: 10px;
+    background: root.active ? root.active-bg : (hit.has-hover ? root.active-bg : root.bg);
+    border-width: scope.has-focus ? 2px : 1px;
+    border-color: scope.has-focus ? root.fg : root.border;
+    accessible-role: button;
+    accessible-label: root.label;
+    Text {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        text: root.label;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-caption;
+        font-weight: root.active ? 700 : 500;
+        color: root.active ? root.fg : root.muted;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    scope := FocusScope {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        focus-on-click: true; focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.clicked(); accept } else { reject }
+        }
+    }
+    hit := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component ReaderScriptSettings inherits Rectangle {
+    in property <color> fg;
+    in property <color> muted;
+    in property <color> bg;
+    in property <color> border;
+    in property <color> chip;
+    in property <color> accent;
+    // 0 = 简体，1 = 繁体；转换开关默认关闭。
+    in property <int> script-mode: 0;
+    in property <bool> convert-enabled: false;
+    // 嵌入阅读设置子页时由抽屉头统一显示标题，隐藏组件内标题。
+    in property <bool> show-title: true;
+
+    callback select-script(int);
+    callback toggle-convert();
+
+    height: root.show-title ? 218px : 200px;
+    VerticalLayout {
+        spacing: 8px;
+
+        if root.show-title : Text {
+            text: "繁简设置";
+            font-family: Theme.font-ui;
+            font-size: Theme.font-micro;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: root.muted;
+        }
+
+        Rectangle {
+            height: 78px;
+            border-radius: 12px;
+            background: root.bg;
+            border-width: 1px;
+            border-color: root.border;
+            VerticalLayout {
+                padding: 10px;
+                spacing: 6px;
+                Text {
+                    text: "当前文字";
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-small;
+                    color: root.fg;
+                }
+                HorizontalLayout {
+                    height: 34px;
+                    spacing: 6px;
+                    ScriptModeButton {
+                        horizontal-stretch: 1;
+                        label: "简体";
+                        fg: root.fg; muted: root.muted; bg: root.bg;
+                        border: root.border; active-bg: root.chip;
+                        active: root.script-mode == 0;
+                        clicked => { root.select-script(0); }
+                    }
+                    ScriptModeButton {
+                        horizontal-stretch: 1;
+                        label: "繁体";
+                        fg: root.fg; muted: root.muted; bg: root.bg;
+                        border: root.border; active-bg: root.chip;
+                        active: root.script-mode == 1;
+                        clicked => { root.select-script(1); }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 66px;
+            border-radius: 12px;
+            background: root.bg;
+            border-color: convert-hit.has-hover || convert-scope.has-focus ? root.accent : root.border;
+            border-width: convert-scope.has-focus ? 2px : 1px;
+            accessible-role: switch;
+            accessible-label: "繁简转换";
+            accessible-checked: root.convert-enabled;
+            HorizontalLayout {
+                padding-left: 12px; padding-right: 10px;
+                spacing: 10px;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: "繁简转换";
+                        font-family: Theme.font-ui;
+                        font-size: Theme.font-small;
+                        color: root.fg;
+                    }
+                    Text {
+                        text: root.convert-enabled ? "已开启 · 按当前文字自动转换" : "已关闭 · 保持原文";
+                        font-family: Theme.font-ui;
+                        font-size: Theme.font-tiny;
+                        color: root.muted;
+                        overflow: elide;
+                    }
+                }
+                Rectangle {
+                    width: 44px;
+                    height: 26px;
+                    border-radius: 13px;
+                    background: root.convert-enabled ? root.accent : root.chip;
+                    border-width: 1px;
+                    border-color: root.convert-enabled ? root.accent : root.border;
+                    Rectangle {
+                        width: 20px;
+                        height: 20px;
+                        y: 2px;
+                        x: root.convert-enabled ? parent.width - 25px : 3px;
+                        border-radius: 10px;
+                        background: root.bg;
+                        border-width: 1px;
+                        border-color: root.border;
+                    }
+                }
+            }
+            convert-scope := FocusScope {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                focus-on-click: true; focus-on-tab-navigation: true;
+                key-pressed(event) => {
+                    if event.text == Key.Return || event.text == Key.Space { root.toggle-convert(); accept } else { reject }
+                }
+            }
+            convert-hit := TouchArea {
+                clicked => { root.toggle-convert(); }
+            }
+        }
+
+        Text {
+            height: 34px;
+            text: "开启后：简体模式下自动将繁体转为简体；繁体模式下自动将简体转为繁体。";
+            font-family: Theme.font-ui;
+            font-size: Theme.font-tiny;
+            color: root.muted;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+    }
+}

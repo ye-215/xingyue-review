@@ -1,0 +1,646 @@
+// 发现页双栏与窄屏单列组件（XY-ARCH-008 §5.2 / XY-DESIGN-005 §2 / XY-PLAN-016 Phase 3）。
+// 左栏：搜索、分组筛选、书源列表与项内操作；右栏：固定书源名/分类/分隔线/视图切换，仅书单区域滚动（列表/网格、加载更多）。
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { ExploreEntryItem, ExploreGroupItem, ExploreCategoryItem, ExploreBookItem } from "../explore_ui.slint";
+import { PaperButton } from "PaperControls.slint";
+import { ContentBookRow, ContentBookGridCard, ContentEmptyTip, ContentViewToggle } from "ContentCards.slint";
+
+/// 自适应宽度的筛选/分类胶囊，选中态为浅主色底 + 主色描边，无固定宽度。
+export component DiscoverChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    in property <bool> compact: false;
+    callback clicked();
+
+    height: root.compact ? 28px : 34px;
+    width: chip-text.preferred-width + (root.compact ? 22px : 28px);
+    border-radius: root.compact ? 99px : 10px;
+    background: root.active ? Theme.accent-soft : (touch.has-hover ? Theme.surface-soft : Theme.surface);
+    border-width: 1px;
+    border-color: root.active ? Theme.accent : (touch.has-hover ? Theme.border-strong : Theme.border);
+    accessible-role: button;
+    accessible-label: root.label;
+
+    chip-text := Text {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        text: root.label;
+        font-family: Theme.font-ui;
+        font-size: root.compact ? Theme.font-micro : Theme.font-caption;
+        font-weight: root.active ? 700 : 500;
+        color: root.active ? Theme.accent-strong : Theme.ink-secondary;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    scope := FocusScope {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        focus-on-click: true;
+        focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.clicked(); accept } else { reject }
+        }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } mouse-cursor: pointer; }
+    if scope.has-focus : Rectangle { border-radius: parent.border-radius; border-width: 2px; border-color: Theme.accent; background: transparent; }
+}
+
+/// 发现搜索框：高 36、圆角 11、左侧搜索图标、回车提交。
+component DiscoverSearchBox inherits Rectangle {
+    in-out property <string> text;
+    callback submitted(string);
+
+    height: 36px;
+    border-radius: 11px;
+    background: Theme.surface-soft;
+    border-width: 1px;
+    border-color: search-input.has-focus ? Theme.accent : Theme.border;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 6px;
+        Text {
+            text: "⌕";
+            font-family: Theme.font-ui;
+            font-size: Theme.font-icon;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            height: 30px;
+            background: transparent;
+            search-input := TextInput {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                text <=> root.text;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-small;
+                color: Theme.ink;
+                vertical-alignment: center;
+                single-line: true;
+                accepted => { root.submitted(root.text); }
+            }
+            if root.text == "" : Text {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                text: "搜索书名或作者，回车搜索";
+                font-family: Theme.font-ui;
+                font-size: Theme.font-small;
+                color: Theme.muted;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+/// 书源行尾部的小操作按钮（刷新/编辑/置顶），保持轻量不抢书源名。
+component SourceTrailingButton inherits Rectangle {
+    in property <string> glyph;
+    in property <string> description: "";
+    callback clicked();
+
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: touch.has-hover ? Theme.surface-tint : transparent;
+    accessible-role: button;
+    accessible-label: root.description;
+
+    Text {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        text: root.glyph;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-body;
+        color: Theme.muted;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea { clicked => { root.clicked(); } mouse-cursor: pointer; }
+}
+
+/// 书源紧凑行：名称仅两行（名称 + 真实分组/类型/置顶信息），宽屏尾部保留刷新/编辑/置顶入口。
+export component SourceCompactRow inherits Rectangle {
+    in property <ExploreEntryItem> entry;
+    in property <bool> selected: false;
+    in property <bool> actions: true;
+    in property <bool> expanded: false;
+    callback activated();
+    callback edit();
+    callback refresh();
+    callback pin();
+
+    property <length> trailing-width: root.actions ? 82px : 32px;
+    height: 56px;
+    border-radius: 12px;
+    background: root.selected ? Theme.accent-soft : (root.actions ? (row-touch.has-hover ? Theme.surface-soft : Theme.surface) : Theme.surface);
+    border-width: 1px;
+    border-color: root.selected ? Theme.accent : (row-touch.has-hover ? Theme.border-strong : Theme.border);
+    accessible-role: button;
+    accessible-label: root.entry.name + "，" + (root.entry.group-text == "" ? "未分组" : root.entry.group-text) + "，" + root.entry.type-label;
+
+    HorizontalLayout {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        padding-left: 10px;
+        padding-right: root.trailing-width + 4px;
+        spacing: 10px;
+        Rectangle {
+            width: 34px; height: 34px;
+            border-radius: 10px;
+            background: root.selected ? Theme.accent : Theme.accent-soft;
+            Text {
+                text: "◈";
+                font-family: Theme.font-serif;
+                font-size: Theme.font-item;
+                color: root.selected ? Theme.surface : Theme.accent;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.entry.name;
+                font-family: Theme.font-serif;
+                font-size: Theme.font-body;
+                font-weight: 700;
+                color: Theme.ink;
+                overflow: elide;
+            }
+            Text {
+                text: (root.entry.is-pinned ? "已置顶 · " : "") + (root.entry.group-text == "" ? "未分组" : root.entry.group-text) + " · " + root.entry.type-label;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-tiny;
+                color: Theme.muted;
+                overflow: elide;
+            }
+        }
+    }
+
+    row-scope := FocusScope {
+        x: 0px; y: 0px; width: parent.width - root.trailing-width; height: parent.height;
+        focus-on-click: true;
+        focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.activated(); accept } else { reject }
+        }
+    }
+    row-touch := TouchArea {
+        x: 0px; y: 0px; width: parent.width - root.trailing-width; height: parent.height;
+        clicked => { root.activated(); }
+        mouse-cursor: pointer;
+    }
+    if root.actions : HorizontalLayout {
+        x: parent.width - root.trailing-width + 2px;
+        y: (parent.height - 24px) / 2;
+        width: root.trailing-width - 4px;
+        spacing: 2px;
+        padding-right: 4px;
+        SourceTrailingButton {
+            glyph: root.entry.is-pinned ? "⇩" : "⇧";
+            description: root.entry.is-pinned ? "取消置顶" : "置顶";
+            clicked => { root.pin(); }
+        }
+        SourceTrailingButton { glyph: "✎"; description: "编辑发现源"; clicked => { root.edit(); } }
+        SourceTrailingButton { glyph: "↻"; description: "刷新分类"; clicked => { root.refresh(); } }
+    }
+    if !root.actions : SourceTrailingButton {
+        x: parent.width - 32px;
+        y: (parent.height - 24px) / 2;
+        glyph: root.expanded ? "⌃" : "›";
+        description: root.expanded ? "收起分类" : "展开分类";
+        clicked => { root.activated(); }
+    }
+}
+
+/// 窄屏单列：书源行 + 行内展开的分类胶囊与操作按钮。
+component SourceAccordionCard inherits Rectangle {
+    in property <ExploreEntryItem> entry;
+    in property <bool> expanded: false;
+    in property <int> chip-rows: Math.ceil(root.entry.categories.length / 3);
+
+    callback toggle-source(string);
+    callback open-category(string, string);
+    callback pin-source(string, bool);
+    callback edit-source(string);
+    callback refresh-source(string);
+
+    height: !root.expanded ? 56px
+        : 56px + 10px + 1px + 8px
+            + (root.entry.categories-status == "loading" && root.entry.categories.length == 0 ? 18px + 8px : 0px)
+            + (root.entry.categories-message != "" ? 20px + 8px : 0px)
+            + (root.entry.categories.length > 0 ? root.chip-rows * 34px + (root.chip-rows - 1) * 6px + 8px : 0px)
+            + 32px;
+    border-radius: 14px;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: root.expanded ? Theme.accent : Theme.border;
+    drop-shadow-blur: root.expanded ? 16px : 0px;
+    drop-shadow-offset-y: root.expanded ? 5px : 0px;
+    drop-shadow-color: Theme.shadow;
+
+    VerticalLayout {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        spacing: 0px;
+        SourceCompactRow {
+            entry: root.entry;
+            selected: root.entry.is-selected;
+            actions: false;
+            expanded: root.expanded;
+            activated => { root.toggle-source(root.entry.source-id); }
+        }
+        if root.expanded : VerticalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-bottom: 10px;
+            spacing: 8px;
+            Rectangle { height: 1px; background: Theme.border; }
+            if root.entry.categories-status == "loading" && root.entry.categories.length == 0 : Text {
+                height: 18px;
+                text: "正在加载分类…";
+                font-family: Theme.font-ui;
+                font-size: Theme.font-caption;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+            if root.entry.categories-message != "" : Text {
+                height: 20px;
+                text: root.entry.categories-message;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-caption;
+                color: Theme.danger;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.entry.categories.length > 0 : FlexboxLayout {
+                height: root.chip-rows * 34px + (root.chip-rows - 1) * 6px;
+                spacing: 6px;
+                flex-wrap: wrap;
+                for category in root.entry.categories : DiscoverChip {
+                    label: category.title;
+                    active: category.is-selected;
+                    clicked => { root.open-category(root.entry.source-id, category.category-key); }
+                }
+            }
+            HorizontalLayout {
+                height: 32px;
+                spacing: 6px;
+                PaperButton {
+                    label: root.entry.is-pinned ? "取消置顶" : "置顶";
+                    kind: 2;
+                    compact: true;
+                    button-width: 64px;
+                    clicked => { root.pin-source(root.entry.source-id, !root.entry.is-pinned); }
+                }
+                PaperButton { label: "编辑"; kind: 2; compact: true; button-width: 48px; clicked => { root.edit-source(root.entry.source-id); } }
+                PaperButton { label: "刷新"; kind: 2; compact: true; button-width: 48px; clicked => { root.refresh-source(root.entry.source-id); } }
+            }
+        }
+    }
+}
+
+/// 发现左栏（宽屏卡片内 / 窄屏整列）：搜索、分组筛选、书源列表。
+export component DiscoverSourcesPanel inherits Rectangle {
+    in property <bool> compact-list: false;
+    in-out property <string> search-query: "";
+    in property <[ExploreEntryItem]> entries;
+    in property <[ExploreGroupItem]> groups;
+    in property <string> entries-status: "idle";
+    in property <string> entries-error: "";
+    in property <string> selected-source-id: "";
+
+    callback open-sources();
+    callback search-submit();
+    callback retry-entries();
+    callback select-group(string);
+    callback toggle-source(string);
+    callback select-source(string);
+    callback open-category(string, string);
+    callback pin-source(string, bool);
+    callback edit-source(string);
+    callback refresh-source(string);
+
+    background: transparent;
+
+    VerticalLayout {
+        padding-left: root.compact-list ? 12px : 0px;
+        padding-right: root.compact-list ? 12px : 0px;
+        padding-top: root.compact-list ? 12px : 0px;
+        padding-bottom: root.compact-list ? 12px : 0px;
+        spacing: 10px;
+
+        DiscoverSearchBox {
+            text <=> root.search-query;
+            submitted(text) => { root.search-submit(); }
+        }
+
+        if root.groups.length > 0 : FlexboxLayout {
+            spacing: 6px;
+            flex-wrap: wrap;
+            for group in root.groups : DiscoverChip {
+                label: group.name;
+                active: group.is-selected;
+                compact: true;
+                clicked => { root.select-group(group.name); }
+            }
+        }
+
+        if root.entries-error != "" && root.entries.length > 0 : Rectangle {
+            min-height: 36px;
+            border-radius: Theme.radius-sm;
+            background: Theme.danger-soft;
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 4px;
+                spacing: 6px;
+                Text {
+                    text: root.entries-error;
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-caption;
+                    color: Theme.danger;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                PaperButton { label: "重试"; kind: 2; compact: true; button-width: 52px; clicked => { root.retry-entries(); } }
+            }
+        }
+
+        if root.entries-status == "loading" && root.entries.length == 0 : ContentEmptyTip {
+            glyph: "…";
+            title: "正在加载发现源";
+            tip-height: 180px;
+        }
+
+        if root.entries-status == "empty" : ContentEmptyTip {
+            glyph: "◎";
+            title: "还没有可用的发现源";
+            description: "到书源管理中启用带发现规则的书源。";
+            action-visible: true;
+            action-label: "管理书源";
+            tip-height: 190px;
+            action() => { root.open-sources(); }
+        }
+
+        if root.entries-status == "error" && root.entries.length == 0 : ContentEmptyTip {
+            glyph: "!";
+            title: "加载发现源失败";
+            description: root.entries-error;
+            retry-visible: true;
+            tip-height: 200px;
+            retry() => { root.retry-entries(); }
+        }
+
+        if root.entries.length > 0 : ScrollView {
+            vertical-stretch: 1;
+            if root.compact-list : VerticalLayout {
+                spacing: 6px;
+                for entry in root.entries : SourceCompactRow {
+                    entry: entry;
+                    selected: entry.is-selected || entry.source-id == root.selected-source-id;
+                    actions: true;
+                    activated => { root.select-source(entry.source-id); }
+                    pin() => { root.pin-source(entry.source-id, !entry.is-pinned); }
+                    edit() => { root.edit-source(entry.source-id); }
+                    refresh() => { root.refresh-source(entry.source-id); }
+                }
+            }
+            if !root.compact-list : VerticalLayout {
+                spacing: 8px;
+                for entry in root.entries : SourceAccordionCard {
+                    entry: entry;
+                    expanded: entry.is-expanded;
+                    toggle-source(id) => { root.toggle-source(id); }
+                    open-category(id, key) => { root.open-category(id, key); }
+                    pin-source(id, pinned) => { root.pin-source(id, pinned); }
+                    edit-source(id) => { root.edit-source(id); }
+                    refresh-source(id) => { root.refresh-source(id); }
+                }
+            }
+        }
+    }
+}
+
+/// 发现右栏（Expanded+）：仅当前书源名 + 分类胶囊 + 分隔线 + 书单区（视图切换/列表/网格/加载更多）。
+export component DiscoverDetailPane inherits Rectangle {
+    in property <string> selected-source-id: "";
+    in property <string> selected-source-name: "";
+    in property <[ExploreCategoryItem]> selected-categories;
+    in property <string> selected-categories-status: "idle";
+    in property <string> selected-categories-message: "";
+    in property <[ExploreBookItem]> books;
+    in property <string> books-status: "idle";
+    in property <string> books-message: "";
+    in property <bool> books-has-more: false;
+    in property <bool> books-loading-more: false;
+    in property <bool> grid-view: false;
+
+    callback open-category(string, string);
+    callback toggle-view();
+    callback retry-books();
+    callback load-more();
+    callback open-book(string);
+
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.border;
+    border-radius: Theme.radius-md;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-color: Theme.shadow;
+    clip: true;
+
+    property <bool> has-source: root.selected-source-id != "";
+    property <length> inner-width: Math.max(0px, root.width - 40px);
+    // ScrollView 固定预留 8px 滚动条 + 4px 间距，书单列宽按实际视口宽度计算，避免右侧卡片被裁切。
+    property <length> books-width: Math.max(0px, root.inner-width - 12px);
+    property <int> grid-columns: root.books-width >= 852px ? 6
+        : root.books-width >= 708px ? 5
+        : root.books-width >= 564px ? 4
+        : root.books-width >= 420px ? 3
+        : root.books-width >= 276px ? 2 : 1;
+    property <length> grid-card-width: Math.max(0px, (root.books-width - (root.grid-columns - 1) * 12px) / root.grid-columns);
+    property <int> category-cols: Math.max(1, Math.floor((root.inner-width + 8px) / 120px));
+    property <int> category-rows: Math.max(1, Math.ceil(root.selected-categories.length / root.category-cols));
+    property <length> categories-height: root.category-rows * 34px + (root.category-rows - 1) * 8px;
+    property <length> grid-card-height: Math.max(0px, (root.grid-card-width - 16px) * 4 / 3) + 60px;
+    property <int> grid-rows: Math.max(1, Math.ceil(root.books.length / root.grid-columns));
+    property <length> grid-height: root.grid-rows * root.grid-card-height + (root.grid-rows - 1) * 12px;
+
+    if !root.has-source : VerticalLayout {
+        vertical-stretch: 1;
+        alignment: center;
+        ContentEmptyTip {
+            glyph: "◈";
+            title: "从左侧选择发现源";
+            description: "选择书源后在这里查看分类与书单。";
+            tip-height: 220px;
+        }
+    }
+
+    if root.has-source : VerticalLayout {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-top: 12px;
+        spacing: 10px;
+
+        // 固定区：源名、分类胶囊、分隔线与视图切换不随书单滚动。
+        Text {
+            height: 28px;
+            text: root.selected-source-name == "" ? "发现源" : root.selected-source-name;
+            font-family: Theme.font-serif;
+            font-size: Theme.font-icon;
+            font-weight: 700;
+            color: Theme.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        if root.selected-categories-status == "loading" && root.selected-categories.length == 0 : Text {
+            height: 32px;
+            text: "正在加载分类…";
+            font-family: Theme.font-ui;
+            font-size: Theme.font-caption;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+        if root.selected-categories-message != "" : Rectangle {
+            min-height: 34px;
+            border-radius: Theme.radius-sm;
+            background: Theme.danger-soft;
+            Text {
+                x: 10px; width: parent.width - 20px;
+                text: root.selected-categories-message;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-caption;
+                color: Theme.danger;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+        if root.selected-categories.length > 0 : FlexboxLayout {
+            height: root.categories-height;
+            spacing: 8px;
+            flex-wrap: wrap;
+            for category in root.selected-categories : DiscoverChip {
+                label: category.title;
+                active: category.is-selected;
+                clicked => { root.open-category(category.source-id, category.category-key); }
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+            drop-shadow-blur: 8px;
+            drop-shadow-offset-y: 3px;
+            drop-shadow-color: Theme.shadow;
+        }
+
+        HorizontalLayout {
+            height: 30px;
+            spacing: Theme.space-sm;
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+            ContentViewToggle {
+                grid-view: root.grid-view;
+                toggled => { root.toggle-view(); }
+            }
+        }
+
+        // 可滚动区：仅书单（含加载更多与书单状态提示）。
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding-bottom: 16px;
+                spacing: 10px;
+
+                if root.books-message != "" && root.books.length > 0 : Rectangle {
+                    min-height: 36px;
+                    border-radius: Theme.radius-sm;
+                    background: Theme.danger-soft;
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 4px;
+                        spacing: 6px;
+                        Text {
+                            text: root.books-message;
+                            font-family: Theme.font-ui;
+                            font-size: Theme.font-caption;
+                            color: Theme.danger;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        PaperButton { label: "重试"; kind: 2; compact: true; button-width: 52px; clicked => { root.retry-books(); } }
+                    }
+                }
+
+                if root.books-status == "idle" && root.selected-categories.length > 0 : ContentEmptyTip {
+                    glyph: "▤";
+                    title: "选择一个分类";
+                    description: "点击上方分类，在这里查看该书单。";
+                    tip-height: 190px;
+                }
+                if root.books-status == "loading" && root.books.length == 0 : ContentEmptyTip {
+                    glyph: "…";
+                    title: "正在加载书单";
+                    tip-height: 180px;
+                }
+                if root.books-status == "error" && root.books.length == 0 : ContentEmptyTip {
+                    glyph: "!";
+                    title: "加载书单失败";
+                    description: root.books-message;
+                    retry-visible: true;
+                    tip-height: 200px;
+                    retry() => { root.retry-books(); }
+                }
+                if root.books-status == "empty" && root.books.length == 0 : ContentEmptyTip {
+                    glyph: "◎";
+                    title: "这个分类还没有书";
+                    description: "换一个分类试试，或稍后刷新书源。";
+                    tip-height: 190px;
+                }
+
+                if root.books.length > 0 && !root.grid-view : VerticalLayout {
+                    spacing: 2px;
+                    for book in root.books : ContentBookRow {
+                        title: book.name;
+                        author: book.author;
+                        source-name: book.source-name;
+                        type-label: book.book-type-label;
+                        clicked => { root.open-book(book.detail-key); }
+                    }
+                }
+                if root.books.length > 0 && root.grid-view : FlexboxLayout {
+                    height: root.grid-height;
+                    spacing: 12px;
+                    flex-wrap: wrap;
+                    for book[book-index] in root.books : ContentBookGridCard {
+                        width: root.grid-card-width;
+                        cover-index: book-index;
+                        title: book.name;
+                        author: book.author;
+                        type-label: book.book-type-label;
+                        clicked => { root.open-book(book.detail-key); }
+                    }
+                }
+
+                if root.books.length > 0 && root.books-has-more : HorizontalLayout {
+                    height: 40px;
+                    alignment: center;
+                    PaperButton {
+                        label: root.books-loading-more ? "加载中…" : "加载更多";
+                        kind: 2;
+                        compact: true;
+                        button-width: 92px;
+                        enabled: !root.books-loading-more;
+                        clicked => { root.load-more(); }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,79 @@
+// 订阅二级页面 Route 装配层：路由 6（窄屏资源列表）、16（资源详情）、17（内容舞台）。
+// 只做 SubscriptionUi → 页面属性/回调映射，不保存状态、不计算路由数字。
+
+import { SubscriptionUi } from "../page_ui.slint";
+import { SubscriptionArticlesPage } from "../pages/SubscriptionArticlesPage.slint";
+import { SubscriptionResourcePage } from "../pages/SubscriptionResourcePage.slint";
+import { SubscriptionStagePage } from "../pages/SubscriptionStagePage.slint";
+
+export component SubscriptionListRoute inherits Rectangle {
+    in property <int> layout-class: 0;
+
+    SubscriptionArticlesPage {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        layout-class: root.layout-class;
+        has-source: SubscriptionUi.sub-active-source != "";
+        active-source: SubscriptionUi.sub-active-source;
+        categories: SubscriptionUi.sub-categories;
+        resources: SubscriptionUi.sub-resources;
+        status: SubscriptionUi.sub-resources-status;
+        message: SubscriptionUi.sub-resources-message;
+        op-message: SubscriptionUi.sub-message;
+        grid-view: SubscriptionUi.sub-grid-view;
+        has-more: SubscriptionUi.sub-has-more;
+        back() => { SubscriptionUi.back-to-subscriptions(); }
+        refresh-source() => { SubscriptionUi.refresh-subscription-source(); }
+        detail-more() => { SubscriptionUi.sub-more-hint("当前订阅源"); }
+        select-category(category) => { SubscriptionUi.select-sub-category(category); }
+        toggle-view() => { SubscriptionUi.toggle-sub-view(); }
+        open-resource(id) => { SubscriptionUi.open-subscription-resource(id); }
+        load-more() => { SubscriptionUi.load-more-sub-resources(); }
+        retry() => { SubscriptionUi.retry-subscription-resources(); }
+    }
+}
+
+export component SubscriptionResourceRoute inherits Rectangle {
+    in property <int> layout-class: 0;
+
+    SubscriptionResourcePage {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        layout-class: root.layout-class;
+        title: SubscriptionUi.sub-detail-title;
+        category: SubscriptionUi.sub-detail-category;
+        kind: SubscriptionUi.sub-detail-kind;
+        meta: SubscriptionUi.sub-detail-meta;
+        summary: SubscriptionUi.sub-detail-summary;
+        action-label: SubscriptionUi.sub-detail-action-label;
+        cover-index: SubscriptionUi.sub-detail-cover-index;
+        cover-text: SubscriptionUi.sub-detail-cover-text;
+        message: SubscriptionUi.sub-message;
+        back() => { SubscriptionUi.close-subscription-resource(); }
+        open-stage() => { SubscriptionUi.open-subscription-stage(); }
+    }
+}
+
+export component SubscriptionStageRoute inherits Rectangle {
+    in property <int> layout-class: 0;
+
+    SubscriptionStagePage {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        layout-class: root.layout-class;
+        kind: SubscriptionUi.sub-stage-kind;
+        kind-label: SubscriptionUi.sub-stage-kind-label;
+        title: SubscriptionUi.sub-reader-title;
+        subtitle: SubscriptionUi.sub-reader-subtitle;
+        status: SubscriptionUi.sub-reader-status;
+        text: SubscriptionUi.sub-reader-text;
+        meta: SubscriptionUi.sub-stage-meta;
+        progress-percent: SubscriptionUi.sub-stage-progress;
+        progress-label: SubscriptionUi.sub-stage-progress-label;
+        message: SubscriptionUi.sub-message;
+        cover-index: SubscriptionUi.sub-detail-cover-index;
+        cover-text: SubscriptionUi.sub-detail-cover-text;
+        back() => { SubscriptionUi.close-subscription-stage(); }
+        prev() => { SubscriptionUi.sub-reader-prev(); }
+        next() => { SubscriptionUi.sub-reader-next(); }
+        save-progress() => { SubscriptionUi.sub-reader-save(); }
+        mark-read() => { SubscriptionUi.sub-reader-mark-read(); }
+    }
+}

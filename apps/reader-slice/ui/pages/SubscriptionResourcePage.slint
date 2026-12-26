@@ -1,0 +1,204 @@
+// 订阅资源详情页（路由 16 / 页面 S7a）：大封面 + 真实分类/类型 + 来源·时间 + 简介 + 按类型主按钮。
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
+import { ContentEmptyTip } from "../components/ContentCards.slint";
+
+component DetailPill inherits Rectangle {
+    in property <string> text: "";
+    in property <bool> green: false;
+
+    height: 24px;
+    width: pill-text.preferred-width + 20px;
+    border-radius: 99px;
+    background: root.green ? Theme.success-soft : Theme.surface-soft;
+    border-width: 1px;
+    border-color: root.green ? Theme.success : Theme.border;
+    pill-text := Text {
+        x: 10px; y: 0px; width: parent.width - 20px; height: 24px;
+        text: root.text;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-tiny;
+        font-weight: 700;
+        color: root.green ? Theme.success : Theme.ink-secondary;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+export component SubscriptionResourcePage inherits Rectangle {
+    in property <int> layout-class: 0;
+    in property <string> title: "";
+    in property <string> category: "";
+    in property <string> kind: "";
+    in property <string> meta: "";
+    in property <string> summary: "";
+    in property <string> action-label: "";
+    in property <int> cover-index: 0;
+    in property <string> cover-text: "";
+    in property <string> message: "";
+
+    callback back();
+    callback open-stage();
+
+    background: Theme.paper-bg;
+    property <length> page-pad: root.layout-class >= 1 ? 20px : 14px;
+    property <length> detail-width: Math.max(0px, root.width - root.page-pad * 2 - 12px);
+
+    VerticalLayout {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        padding-left: root.page-pad;
+        padding-right: root.page-pad;
+        padding-top: 12px;
+        padding-bottom: 16px;
+        spacing: 10px;
+
+        HorizontalLayout {
+            height: 44px;
+            spacing: 10px;
+            PaperIconButton {
+                glyph: "←";
+                tonal: true;
+                size: 36;
+                description: "返回订阅资源";
+                clicked => { root.back(); }
+            }
+            Text {
+                text: "资源详情";
+                font-family: Theme.font-serif;
+                font-size: Theme.font-display;
+                font-weight: 700;
+                color: Theme.ink;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+
+        if root.message != "" : Rectangle {
+            min-height: 34px;
+            border-radius: Theme.radius-sm;
+            background: Theme.accent-soft;
+            Text {
+                x: 12px; width: parent.width - 24px;
+                text: root.message;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-caption;
+                color: Theme.accent-strong;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                spacing: 12px;
+                padding-bottom: 16px;
+
+                if root.title == "" : ContentEmptyTip {
+                    glyph: "◎";
+                    title: "资源不存在";
+                    description: "该资源可能已刷新移除，请返回订阅列表重新选择。";
+                    tip-height: 210px;
+                }
+
+                if root.title != "" : Rectangle {
+                    width: root.detail-width;
+                    height: detail-body.preferred-height + 44px;
+                    border-radius: Theme.radius-md;
+                    background: Theme.surface;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    drop-shadow-blur: 20px;
+                    drop-shadow-offset-y: 6px;
+                    drop-shadow-color: Theme.shadow;
+
+                    detail-body := HorizontalLayout {
+                        x: 0px; y: 0px; width: parent.width; height: parent.height;
+                        padding: 22px;
+                        spacing: 22px;
+
+                        Rectangle {
+                            width: 148px;
+                            height: 197px;
+                            border-radius: 12px;
+                            background: Theme.cover-spine-color(root.cover-index);
+                            border-width: 1px;
+                            border-color: Theme.cover-border;
+                            clip: true;
+                            Rectangle { x: 0px; y: 0px; width: 8px; height: parent.height; background: Theme.overlay-soft; }
+                            Text {
+                                x: 22px; y: 20px; width: parent.width - 34px; height: parent.height - 40px;
+                                text: root.cover-text;
+                                font-family: Theme.font-serif;
+                                font-size: Theme.font-title;
+                                font-weight: 700;
+                                color: Theme.content-cover-ink;
+                                wrap: word-wrap;
+                                overflow: elide;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        VerticalLayout {
+                            width: parent.width - 214px;
+                            horizontal-stretch: 1;
+                            alignment: start;
+                            spacing: 10px;
+
+                            Text {
+                                text: root.title;
+                                font-family: Theme.font-serif;
+                                font-size: Theme.font-page;
+                                font-weight: 700;
+                                color: Theme.ink;
+                                wrap: word-wrap;
+                            }
+
+                            HorizontalLayout {
+                                height: 24px;
+                                spacing: 8px;
+                                DetailPill { text: "内容分类：" + root.category; }
+                                DetailPill { text: "资源类型：" + root.kind; green: true; }
+                                Text {
+                                    text: root.meta;
+                                    font-family: Theme.font-ui;
+                                    font-size: Theme.font-caption;
+                                    color: Theme.muted;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    horizontal-stretch: 1;
+                                }
+                            }
+
+                            Text {
+                                text: root.summary;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-body;
+                                color: Theme.ink-secondary;
+                                wrap: word-wrap;
+                                        }
+
+                            Rectangle { height: 1px; background: Theme.border; }
+                            HorizontalLayout {
+                                height: 36px;
+                                spacing: 10px;
+                                PaperButton {
+                                    label: root.action-label;
+                                    kind: 0;
+                                    compact: false;
+                                    button-width: 118px;
+                                    clicked => { root.open-stage(); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

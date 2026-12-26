@@ -1,0 +1,544 @@
+// 订阅内容舞台页（路由 17 / 页面 S7b）：按真实 content_type 展示视频/漫画/音频/图片/文章占位舞台。
+// 不伪造媒体时长/分页/页图；进度与已读全部映射现有 SubscriptionFeature 命令。
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
+
+component StageActions inherits HorizontalLayout {
+    in property <bool> page-mode: true;
+    callback prev();
+    callback next();
+    callback save();
+    callback mark-read();
+
+    height: 32px;
+    alignment: center;
+    spacing: 8px;
+
+    PaperButton {
+        label: root.page-mode ? "上一页" : "进度 −";
+        kind: 2;
+        compact: true;
+        button-width: 76px;
+        clicked => { root.prev(); }
+    }
+    PaperButton {
+        label: root.page-mode ? "下一页" : "进度 +";
+        kind: 2;
+        compact: true;
+        button-width: 76px;
+        clicked => { root.next(); }
+    }
+    PaperButton {
+        label: "保存进度";
+        kind: 2;
+        compact: true;
+        button-width: 88px;
+        clicked => { root.save(); }
+    }
+    PaperButton {
+        label: "标记已读";
+        kind: 2;
+        compact: true;
+        button-width: 84px;
+        clicked => { root.mark-read(); }
+    }
+}
+
+component StageProgress inherits Rectangle {
+    in property <int> percent: 0;
+    height: 4px;
+    border-radius: 99px;
+    background: Theme.surface-tint;
+    Rectangle {
+        width: parent.width * Math.max(0, Math.min(100, root.percent)) / 100;
+        height: parent.height;
+        border-radius: 99px;
+        background: Theme.accent;
+    }
+}
+
+export component SubscriptionStagePage inherits Rectangle {
+    in property <int> layout-class: 0;
+    in property <string> kind: "article";
+    in property <string> kind-label: "文章阅读";
+    in property <string> title: "";
+    in property <string> subtitle: "";
+    in property <string> status: "";
+    in property <string> text: "";
+    in property <string> meta: "";
+    in property <int> progress-percent: 0;
+    in property <string> progress-label: "";
+    in property <string> message: "";
+    in property <int> cover-index: 0;
+    in property <string> cover-text: "";
+
+    callback back();
+    callback prev();
+    callback next();
+    callback save-progress();
+    callback mark-read();
+
+    background: Theme.paper-bg;
+    property <length> page-pad: root.layout-class >= 1 ? 20px : 14px;
+    property <length> viewport-width: Math.max(0px, root.width - root.page-pad * 2 - 12px);
+    property <length> read-width: Math.min(root.viewport-width, 680px);
+    property <length> media-width: Math.min(root.viewport-width, 760px);
+    property <length> panel-width: root.kind == "video" || root.kind == "audio" ? root.media-width : root.read-width;
+    property <bool> page-mode: root.kind == "article" || root.kind == "comic" || root.kind == "image";
+
+    VerticalLayout {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        padding-left: root.page-pad;
+        padding-right: root.page-pad;
+        padding-top: 12px;
+        padding-bottom: 16px;
+        spacing: 10px;
+
+        HorizontalLayout {
+            height: 44px;
+            spacing: 10px;
+            PaperIconButton {
+                glyph: "←";
+                tonal: true;
+                size: 36;
+                description: "返回资源详情";
+                clicked => { root.back(); }
+            }
+            Text {
+                text: root.kind-label;
+                font-family: Theme.font-serif;
+                font-size: Theme.font-display;
+                font-weight: 700;
+                color: Theme.ink;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+        }
+
+        if root.message != "" : Rectangle {
+            min-height: 34px;
+            border-radius: Theme.radius-sm;
+            background: Theme.surface-soft;
+            Text {
+                x: 12px; width: parent.width - 24px;
+                text: root.message;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-caption;
+                color: Theme.ink-secondary;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                padding-bottom: 18px;
+                spacing: 12px;
+
+                HorizontalLayout {
+                    width: root.viewport-width;
+                    alignment: center;
+
+                    // 视频舞台：16:9 暗色画面占位 + 播放提示 + 真实进度。
+                    if root.kind == "video" : Rectangle {
+                        width: root.panel-width;
+                        height: video-body.preferred-height + 36px;
+                        border-radius: Theme.radius-md;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        drop-shadow-blur: 22px;
+                        drop-shadow-offset-y: 8px;
+                        drop-shadow-color: Theme.shadow;
+
+                        video-body := VerticalLayout {
+                            x: 0px; y: 0px; width: parent.width; height: parent.height;
+                            padding: 18px;
+                            spacing: 12px;
+
+                            Rectangle {
+                                width: parent.width - 36px;
+                                height: Math.max(160px, (parent.width - 36px) * 9 / 16);
+                                border-radius: 14px;
+                                background: Theme.content-stage-screen-top;
+                                border-width: 1px;
+                                border-color: Theme.content-stage-border;
+                                clip: true;
+                                Rectangle { x: 0px; y: parent.height * 0.5; width: parent.width; height: parent.height * 0.5; background: Theme.content-stage-screen-bottom; }
+                                Rectangle {
+                                    x: (parent.width - 64px) / 2;
+                                    y: (parent.height - 64px) / 2;
+                                    width: 64px; height: 64px;
+                                    border-radius: 99px;
+                                    background: Theme.content-stage-play;
+                                    border-width: 1px;
+                                    border-color: Theme.content-stage-border;
+                                    Text {
+                                        x: 4px; y: 0px; width: parent.width - 4px; height: parent.height;
+                                        text: "▶";
+                                        font-family: Theme.font-ui;
+                                        font-size: Theme.font-hero;
+                                        color: Theme.content-stage-ink;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                            StageProgress { percent: root.progress-percent; }
+                            HorizontalLayout {
+                                height: 20px;
+                                spacing: 10px;
+                                Text {
+                                    text: root.progress-label;
+                                    font-family: Theme.font-ui;
+                                    font-size: Theme.font-caption;
+                                    color: Theme.muted;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    text: "视频播放占位";
+                                    font-family: Theme.font-ui;
+                                    font-size: Theme.font-caption;
+                                    color: Theme.muted;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            Text {
+                                text: "视频播放占位 · " + root.title;
+                                font-family: Theme.font-serif;
+                                font-size: Theme.font-section;
+                                font-weight: 700;
+                                color: Theme.ink;
+                                wrap: word-wrap;
+                            }
+                            if root.status != "" : Text {
+                                text: root.status;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                wrap: word-wrap;
+                            }
+                            StageActions {
+                                page-mode: false;
+                                prev() => { root.prev(); }
+                                next() => { root.next(); }
+                                save() => { root.save-progress(); }
+                                mark-read() => { root.mark-read(); }
+                            }
+                        }
+                    }
+
+                    // 音频/歌曲舞台：180px 封面 + 标题/元信息 + 进度条。
+                    if root.kind == "audio" : Rectangle {
+                        width: root.panel-width;
+                        height: audio-body.preferred-height + 40px;
+                        border-radius: Theme.radius-md;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        drop-shadow-blur: 22px;
+                        drop-shadow-offset-y: 8px;
+                        drop-shadow-color: Theme.shadow;
+
+                        audio-body := VerticalLayout {
+                            x: 0px; y: 0px; width: parent.width; height: parent.height;
+                            padding: 20px;
+                            spacing: 12px;
+
+                            HorizontalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 180px; height: 180px;
+                                    border-radius: Theme.radius-md;
+                                    background: Theme.cover-spine-color(root.cover-index);
+                                    border-width: 1px;
+                                    border-color: Theme.cover-border;
+                                    clip: true;
+                                    Rectangle { x: 0px; y: 0px; width: 8px; height: parent.height; background: Theme.overlay-soft; }
+                                    Text {
+                                        x: 18px; y: 18px; width: parent.width - 36px; height: parent.height - 36px;
+                                        text: root.cover-text;
+                                        font-family: Theme.font-serif;
+                                        font-size: Theme.font-page;
+                                        font-weight: 700;
+                                        color: Theme.content-cover-ink;
+                                        wrap: word-wrap;
+                                        overflow: elide;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                            Text {
+                                text: "歌曲播放占位";
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-micro;
+                                font-weight: 700;
+                                color: Theme.accent;
+                                horizontal-alignment: center;
+                            }
+                            Text {
+                                text: root.title;
+                                font-family: Theme.font-serif;
+                                font-size: Theme.font-page;
+                                font-weight: 700;
+                                color: Theme.ink;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: root.subtitle;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-small;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                                overflow: elide;
+                            }
+                            HorizontalLayout {
+                                alignment: center;
+                                StageProgress {
+                                    width: Math.max(120px, root.panel-width - 120px);
+                                    percent: root.progress-percent;
+                                }
+                            }
+                            Text {
+                                text: root.progress-label;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                            }
+                            if root.status != "" : Text {
+                                text: root.status;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+                            StageActions {
+                                page-mode: false;
+                                prev() => { root.prev(); }
+                                next() => { root.next(); }
+                                save() => { root.save-progress(); }
+                                mark-read() => { root.mark-read(); }
+                            }
+                        }
+                    }
+
+                    // 漫画舞台：纸页 + 分镜占位块 + 页码/进度页脚。
+                    if root.kind == "comic" : Rectangle {
+                        width: root.panel-width;
+                        height: comic-body.preferred-height + 48px;
+                        border-radius: Theme.radius-md;
+                        background: Theme.content-comic-paper;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        drop-shadow-blur: 22px;
+                        drop-shadow-offset-y: 8px;
+                        drop-shadow-color: Theme.shadow;
+
+                        comic-body := VerticalLayout {
+                            x: 0px; y: 0px; width: parent.width; height: parent.height;
+                            padding: 24px;
+                            spacing: 12px;
+
+                            Text {
+                                text: root.title;
+                                font-family: Theme.font-serif;
+                                font-size: Theme.font-heading;
+                                font-weight: 700;
+                                color: Theme.ink;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: root.subtitle;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                                overflow: elide;
+                            }
+                            HorizontalLayout {
+                                height: 140px;
+                                spacing: 12px;
+                                Rectangle {
+                                    horizontal-stretch: 1; height: parent.height;
+                                    border-radius: 10px; background: Theme.content-comic-panel; border-width: 1px; border-color: Theme.border;
+                                    Text { text: "分镜占位 1"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                                Rectangle {
+                                    horizontal-stretch: 1; height: parent.height;
+                                    border-radius: 10px; background: Theme.content-comic-panel-soft; border-width: 1px; border-color: Theme.border;
+                                    Text { text: "分镜占位 2"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                            }
+                            Rectangle {
+                                width: parent.width - 48px; height: 132px;
+                                border-radius: 10px; background: Theme.content-comic-panel; border-width: 1px; border-color: Theme.border;
+                                Text { text: "分镜占位 3"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                            Text {
+                                text: root.progress-label;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                            }
+                            if root.status != "" : Text {
+                                text: root.status;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+                            StageActions {
+                                page-mode: true;
+                                prev() => { root.prev(); }
+                                next() => { root.next(); }
+                                save() => { root.save-progress(); }
+                                mark-read() => { root.mark-read(); }
+                            }
+                        }
+                    }
+
+                    // 图片查看舞台：单页占位块 + 真实进度。
+                    if root.kind == "image" : Rectangle {
+                        width: root.panel-width;
+                        height: image-body.preferred-height + 48px;
+                        border-radius: Theme.radius-md;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        drop-shadow-blur: 22px;
+                        drop-shadow-offset-y: 8px;
+                        drop-shadow-color: Theme.shadow;
+
+                        image-body := VerticalLayout {
+                            x: 0px; y: 0px; width: parent.width; height: parent.height;
+                            padding: 24px;
+                            spacing: 12px;
+
+                            Text {
+                                text: root.title;
+                                font-family: Theme.font-serif;
+                                font-size: Theme.font-heading;
+                                font-weight: 700;
+                                color: Theme.ink;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+                            Rectangle {
+                                width: parent.width - 48px; height: 240px;
+                                border-radius: 12px; background: Theme.content-comic-panel; border-width: 1px; border-color: Theme.border;
+                                Text {
+                                    text: "图片查看占位";
+                                    font-family: Theme.font-ui;
+                                    font-size: Theme.font-small;
+                                    color: Theme.muted;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            Text {
+                                text: root.progress-label;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                            }
+                            if root.status != "" : Text {
+                                text: root.status;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+                            StageActions {
+                                page-mode: true;
+                                prev() => { root.prev(); }
+                                next() => { root.next(); }
+                                save() => { root.save-progress(); }
+                                mark-read() => { root.mark-read(); }
+                            }
+                        }
+                    }
+
+                    // 文章舞台：复用现有文章分页文本 + 进度保存/标记已读。
+                    if root.kind == "article" : Rectangle {
+                        width: root.panel-width;
+                        height: article-body.preferred-height + 48px;
+                        border-radius: Theme.radius-md;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        drop-shadow-blur: 22px;
+                        drop-shadow-offset-y: 8px;
+                        drop-shadow-color: Theme.shadow;
+
+                        article-body := VerticalLayout {
+                            x: 0px; y: 0px; width: parent.width; height: parent.height;
+                            padding: 24px;
+                            spacing: 12px;
+
+                            Text {
+                                text: "文章阅读占位";
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-micro;
+                                font-weight: 700;
+                                color: Theme.accent;
+                            }
+                            Text {
+                                text: root.title;
+                                font-family: Theme.font-serif;
+                                font-size: Theme.font-page;
+                                font-weight: 700;
+                                color: Theme.ink;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: root.subtitle;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                overflow: elide;
+                            }
+                            Rectangle { height: 1px; background: Theme.border; }
+                            Text {
+                                text: root.text;
+                                font-family: Theme.font-serif;
+                                font-size: Theme.font-body;
+                                color: Theme.ink;
+                                wrap: word-wrap;
+                            }
+                            if root.status != "" : Text {
+                                text: root.status;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                wrap: word-wrap;
+                            }
+                            StageActions {
+                                page-mode: true;
+                                prev() => { root.prev(); }
+                                next() => { root.next(); }
+                                save() => { root.save-progress(); }
+                                mark-read() => { root.mark-read(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -12,7 +12,7 @@ pub(crate) const DESKTOP_MAX_HEIGHT: f32 = 4320.0;
 #[allow(dead_code)]
 pub(crate) const RAIL_WIDTH: f32 = 80.0;
 #[allow(dead_code)]
-pub(crate) const SIDEBAR_WIDTH: f32 = 240.0;
+pub(crate) const SIDEBAR_WIDTH: f32 = 248.0;
 #[allow(dead_code)]
 pub(crate) const BOTTOM_NAV_HEIGHT: f32 = 64.0;
 pub(crate) const READER_MAX_WIDTH: f32 = 720.0;

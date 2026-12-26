@@ -1,439 +1,269 @@
-import { Button, LineEdit, ScrollView, TextEdit } from "std-widgets.slint";
+// 书源管理页：左栏搜索/筛选列表 + 右栏规则校验/基本设置 + 导入弹窗 + 窄屏编辑模态。
+// 仅消费 Binder 投影的纯数据并转发用户意图，不直接访问 Feature/Host。
 import { Theme } from "../theme.slint";
-import { EmptyPane } from "../components/EmptyPane.slint";
-
-export struct SourceItem {
-    index: int,
-    title: string,
-    subtitle: string,
-    state: string,
-}
-
-component SourceListPanel inherits Rectangle {
-    in property <[SourceItem]> sources;
-    in-out property <string> import-json: "";
-    in property <string> summary: "";
-    in property <string> error: "";
-    in property <bool> import-expanded: false;
-    in property <bool> show-import: false;
-
-    callback toggle-import();
-    callback import-sources();
-    callback select-source(int);
-
-    ScrollView {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-        VerticalLayout {
-            alignment: start;
-            spacing: Theme.space-md;
-
-            if root.summary != "" : Text {
-                text: root.summary;
-                font-size: Theme.font-caption;
-                color: Theme.muted;
-                wrap: word-wrap;
-            }
-
-            if root.error != "" : Rectangle {
-                min-height: 38px;
-                border-radius: Theme.radius-sm;
-                background: Theme.danger-soft;
-                Text {
-                    x: 12px;
-                    width: parent.width - 24px;
-                    y: 0;
-                    height: parent.height;
-                    text: root.error;
-                    font-size: Theme.font-caption;
-                    color: Theme.danger;
-                    vertical-alignment: center;
-                    wrap: word-wrap;
-                }
-            }
-
-            if root.show-import : Rectangle {
-                height: 196px;
-                border-radius: Theme.radius-md;
-                background: Theme.surface;
-                border-width: 1px;
-                border-color: Theme.border;
-                VerticalLayout {
-                    alignment: start;
-                    padding: Theme.space-md;
-                    spacing: Theme.space-sm;
-                    Text {
-                        text: "导入 Legado 书源";
-                        font-size: Theme.font-section;
-                        font-weight: 600;
-                        color: Theme.ink;
-                    }
-                    Text {
-                        text: "粘贴书源 JSON（数组或单对象），导入后可在列表中选择编辑与启停。";
-                        font-size: Theme.font-caption;
-                        color: Theme.muted;
-                        wrap: word-wrap;
-                    }
-                    TextEdit {
-                        height: 72px;
-                        text <=> root.import-json;
-                    }
-                    Button {
-                        height: 32px;
-                        text: "导入书源";
-                        clicked => { root.import-sources(); }
-                    }
-                }
-            }
-
-            if root.sources.length == 0 : Rectangle {
-                height: 92px;
-                border-radius: Theme.radius-md;
-                background: Theme.surface;
-                border-width: 1px;
-                border-color: Theme.border;
-                VerticalLayout {
-                    alignment: center;
-                    spacing: Theme.space-xs;
-                    Text {
-                        text: "还没有书源";
-                        font-size: Theme.font-body;
-                        font-weight: 600;
-                        color: Theme.ink;
-                        horizontal-alignment: center;
-                    }
-                    Text {
-                        text: "在上方粘贴并导入 Legado JSON 书源后，列表会显示在这里。";
-                        font-size: Theme.font-caption;
-                        color: Theme.muted;
-                        horizontal-alignment: center;
-                        wrap: word-wrap;
-                    }
-                }
-            }
-
-            for item in root.sources : Rectangle {
-                height: 86px;
-                border-radius: Theme.radius-md;
-                background: ta.has-hover ? Theme.surface-soft : Theme.surface;
-                border-width: 1px;
-                border-color: ta.has-hover ? Theme.accent : Theme.border;
-                accessible-role: button;
-                accessible-label: item.title + "。" + item.state;
-                item-scope := FocusScope {
-                    x: 0;
-                    y: 0;
-                    width: parent.width - 76px;
-                    height: parent.height;
-                    focus-on-click: true;
-                    focus-on-tab-navigation: true;
-                    key-pressed(event) => {
-                        if (event.text == Key.Space || event.text == Key.Return) {
-                            root.select-source(item.index);
-                            accept
-                        } else {
-                            reject
-                        }
-                    }
-                    if self.has-focus : Rectangle {
-                        width: parent.width;
-                        height: parent.height;
-                        border-radius: Theme.radius-md;
-                        border-width: 2px;
-                        border-color: Theme.accent;
-                        background: transparent;
-                    }
-                }
-
-                ta := TouchArea {
-                    x: 0;
-                    y: 0;
-                    width: parent.width - 76px;
-                    height: parent.height;
-                    clicked => { root.select-source(item.index); }
-                }
-
-                VerticalLayout {
-                    alignment: start;
-                    x: 12px;
-                    y: 0;
-                    width: parent.width - 96px;
-                    height: parent.height;
-                    padding-top: 10px;
-                    padding-bottom: 10px;
-                    spacing: 3px;
-                    Text {
-                        text: item.title;
-                        font-size: Theme.font-item;
-                        font-weight: 600;
-                        color: Theme.ink;
-                        overflow: elide;
-                    }
-                    Text {
-                        text: item.subtitle;
-                        font-size: Theme.font-caption;
-                        color: Theme.muted;
-                        overflow: elide;
-                    }
-                    Text {
-                        text: item.state;
-                        font-size: Theme.font-caption;
-                        color: Theme.accent;
-                        overflow: elide;
-                    }
-                }
-
-                Button {
-                    x: parent.width - 70px;
-                    y: 24px;
-                    width: 60px;
-                    height: 32px;
-                    text: "编辑";
-                    clicked => { root.select-source(item.index); }
-                }
-            }
-        }
-    }
-}
-
-component SourceEditorPanel inherits Rectangle {
-    in-out property <string> edit-name;
-    in-out property <string> edit-url;
-    in-out property <string> edit-comment;
-    in-out property <string> edit-groups;
-    in-out property <bool> edit-enabled;
-    in-out property <bool> edit-explore;
-    callback toggle-edit-enabled();
-    callback toggle-edit-explore();
-    callback save-source();
-    callback cancel-source-edit();
-
-    border-radius: Theme.radius-lg;
-    background: Theme.surface;
-    border-width: 1px;
-    border-color: Theme.border;
-
-    VerticalLayout {
-        alignment: start;
-        padding: Theme.space-lg;
-        spacing: Theme.space-sm;
-
-        HorizontalLayout {
-            height: 36px;
-            Text {
-                horizontal-stretch: 1;
-                text: "编辑书源";
-                font-size: Theme.font-section;
-                font-weight: 700;
-                color: Theme.ink;
-                vertical-alignment: center;
-            }
-            Button {
-                width: 68px;
-                height: 32px;
-                text: "取消";
-                clicked => { root.cancel-source-edit(); }
-            }
-        }
-
-        LineEdit { height: 34px; text <=> root.edit-name; placeholder-text: "名称"; }
-        LineEdit { height: 34px; text <=> root.edit-url; placeholder-text: "URL"; }
-        LineEdit { height: 34px; text <=> root.edit-comment; placeholder-text: "备注"; }
-        LineEdit { height: 34px; text <=> root.edit-groups; placeholder-text: "分组（逗号分隔）"; }
-
-        HorizontalLayout {
-            height: 34px;
-            spacing: Theme.space-sm;
-            Button {
-                text: root.edit-enabled ? "已启用 · 点击停用" : "已停用 · 点击启用";
-                clicked => { root.toggle-edit-enabled(); }
-            }
-            Button {
-                text: root.edit-explore ? "探索已开" : "探索已关";
-                clicked => { root.toggle-edit-explore(); }
-            }
-        }
-
-        HorizontalLayout {
-            height: 36px;
-            spacing: Theme.space-sm;
-            Button {
-                text: "保存书源";
-                clicked => { root.save-source(); }
-            }
-            Button {
-                text: "取消";
-                clicked => { root.cancel-source-edit(); }
-            }
-        }
-    }
-}
+import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
+import { SourceItem, SourceListPane, SourceDetailPane, SourceImportDialog } from "../components/SourcePanels.slint";
 
 export component SourcePage inherits Rectangle {
     in property <[SourceItem]> sources;
-    in-out property <string> import-json: "";
+    in property <int> all-count: 0;
+    in property <int> enabled-count: 0;
+    in property <int> disabled-count: 0;
+    in property <int> filter: 0;
+    in property <string> query: "";
+    in-out property <string> import-json;
     in property <string> summary: "";
     in property <string> error: "";
+    in property <string> message: "";
+    in property <bool> import-open: false;
     in property <bool> show-editor: false;
+    in property <SourceItem> selected;
     in-out property <string> edit-name: "";
     in-out property <string> edit-url: "";
     in-out property <string> edit-comment: "";
     in-out property <string> edit-groups: "";
-    in-out property <bool> edit-enabled: true;
-    in-out property <bool> edit-explore: true;
+    in property <bool> edit-explore: true;
     in property <int> layout-class: 0;
 
     callback close-sources();
-    callback import-sources();
+    callback query-changed(string);
+    callback filter-changed(int);
     callback select-source(int);
-    callback toggle-edit-enabled();
+    callback toggle-source-enabled(int);
+    callback open-source-import();
+    callback close-source-import();
+    callback import-sources();
     callback toggle-edit-explore();
     callback save-source();
     callback cancel-source-edit();
+    callback recheck-source();
+    callback reset-source-form();
+    callback source-more-hint();
+    callback dismiss-source-message();
 
-    property <bool> import-expanded: false;
-    property <bool> show-import: root.import-expanded || root.sources.length == 0;
-    property <length> pad: root.layout-class >= 2 ? Theme.space-xl : Theme.space-lg;
-    property <length> content-width: Math.min(root.width - root.pad - root.pad, 900px);
-    property <length> editor-height: Math.min(root.height - 24px, 336px);
+    // 双栏仅在 Expanded 及以上（≥840，layout-class ≥ 2）；Medium/Compact（720 等）走单列 + 详情模态。
+    property <bool> wide: root.layout-class >= 2;
+    property <length> pad-x: root.wide ? 18px : 14px;
+    property <length> pad-y: root.wide ? 14px : 12px;
+    property <int> selected-index: root.show-editor ? root.selected.index : -1;
+    property <length> modal-width: min(root.width - 40px, 480px);
+    property <length> toast-width: Math.min(root.width - 40px, 420px);
 
     background: Theme.paper-bg;
 
-    if root.layout-class >= 2 : VerticalLayout {
-        padding: root.pad;
-        spacing: Theme.space-md;
+    VerticalLayout {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        padding-left: root.pad-x;
+        padding-right: root.pad-x;
+        padding-top: root.pad-y;
+        padding-bottom: root.wide ? 18px : 12px;
+        spacing: 10px;
 
+        // 页头：返回 + 标题 + 导入书源
         HorizontalLayout {
             height: 44px;
-            spacing: Theme.space-sm;
-            Button { text: "← 书架"; clicked => { root.close-sources(); } }
+            spacing: 10px;
+            PaperIconButton { glyph: "←"; description: "返回发现"; size: 36; tonal: true; clicked => { root.close-sources(); } }
             Text {
-                width: parent.width - 190px;
-                text: "书源管理";
-                font-size: Theme.font-page;
+                text: "书源";
+                font-family: Theme.font-serif;
+                font-size: Theme.font-display;
                 font-weight: 700;
                 color: Theme.ink;
                 vertical-alignment: center;
+                horizontal-stretch: 1;
             }
-            if root.sources.length > 0 : Button {
-                text: root.show-import ? "收起导入" : "导入书源";
-                clicked => { root.import-expanded = !root.import-expanded; }
+            PaperButton {
+                label: "导入书源";
+                kind: 0;
+                compact: true;
+                button-width: 104px;
+                clicked => { root.open-source-import(); }
             }
         }
 
-        HorizontalLayout {
-            height: parent.height - root.pad - 72px;
-            spacing: 0px;
+        // 非导入错误条：固定 34px 单行省略，避免纵向拉伸。
+        if root.error != "" && !root.import-open : Rectangle {
+            height: 34px;
+            vertical-stretch: 0;
+            clip: true;
+            border-radius: Theme.radius-sm;
+            background: Theme.danger-soft;
+            Text {
+                x: 12px; width: parent.width - 24px;
+                text: root.error;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-caption;
+                color: Theme.danger;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
 
-            SourceListPanel {
-                width: Math.min(root.width * 0.42, 430px);
+        // 宽屏双栏（Expanded + Medium/Rail）；Compact 保持单列 + 编辑模态。
+        if root.wide : HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 14px;
+
+            SourceListPane {
+                width: Math.min(300px, Math.max(248px, root.width * 0.34));
                 sources: root.sources;
-                import-json <=> root.import-json;
-                summary: root.summary;
-                error: root.error;
-                import-expanded: root.import-expanded;
-                show-import: root.show-import;
-                toggle-import() => { root.import-expanded = !root.import-expanded; }
-                import-sources() => { root.import-sources(); }
+                all-count: root.all-count;
+                enabled-count: root.enabled-count;
+                disabled-count: root.disabled-count;
+                filter: root.filter;
+                query: root.query;
+                selected-index: root.selected-index;
+                query-changed(q) => { root.query-changed(q); }
+                filter-changed(f) => { root.filter-changed(f); }
                 select-source(index) => { root.select-source(index); }
+                toggle-source-enabled(index) => { root.toggle-source-enabled(index); }
+                import-requested() => { root.open-source-import(); }
             }
 
-            Rectangle { width: 1px; background: Theme.border; }
-
-            if root.show-editor : SourceEditorPanel {
+            if root.show-editor && root.selected.title != "" : SourceDetailPane {
                 horizontal-stretch: 1;
+                item: root.selected;
                 edit-name <=> root.edit-name;
                 edit-url <=> root.edit-url;
                 edit-comment <=> root.edit-comment;
                 edit-groups <=> root.edit-groups;
-                edit-enabled <=> root.edit-enabled;
-                edit-explore <=> root.edit-explore;
-                toggle-edit-enabled() => { root.toggle-edit-enabled(); }
-                toggle-edit-explore() => { root.toggle-edit-explore(); }
-                save-source() => { root.save-source(); }
-                cancel-source-edit() => { root.cancel-source-edit(); }
+                edit-explore: root.edit-explore;
+                more-hint() => { root.source-more-hint(); }
+                recheck-requested() => { root.recheck-source(); }
+                toggle-explore() => { root.toggle-edit-explore(); }
+                reset-requested() => { root.reset-source-form(); }
+                save-requested() => { root.save-source(); }
             }
-            if !root.show-editor : EmptyPane {
+
+            if !root.show-editor || root.selected.title == "" : Rectangle {
                 horizontal-stretch: 1;
-                title: "选择或导入书源";
-                description: "点击左侧书源查看详情与编辑；或导入 Legado JSON 书源。";
+                border-radius: Theme.radius-md;
+                border-width: 1px;
+                border-color: Theme.border;
+                background: Theme.surface;
+                drop-shadow-blur: 16px;
+                drop-shadow-offset-y: 4px;
+                drop-shadow-color: Theme.shadow;
+                VerticalLayout {
+                    alignment: center;
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    spacing: 8px;
+                    Text {
+                        text: "选择左侧书源";
+                        font-family: Theme.font-serif;
+                        font-size: Theme.font-title;
+                        font-weight: 700;
+                        color: Theme.ink;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "查看规则校验结果，修改名称、分组、地址与发现分类开关。";
+                        font-family: Theme.font-ui;
+                        font-size: Theme.font-caption;
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
             }
+        }
+
+        if !root.wide : SourceListPane {
+            vertical-stretch: 1;
+            sources: root.sources;
+            all-count: root.all-count;
+            enabled-count: root.enabled-count;
+            disabled-count: root.disabled-count;
+            filter: root.filter;
+            query: root.query;
+            selected-index: -1;
+            query-changed(q) => { root.query-changed(q); }
+            filter-changed(f) => { root.filter-changed(f); }
+            select-source(index) => { root.select-source(index); }
+            toggle-source-enabled(index) => { root.toggle-source-enabled(index); }
+            import-requested() => { root.open-source-import(); }
         }
     }
 
-    if root.layout-class < 2 : Rectangle {
-        x: (root.width - root.content-width) / 2;
-        y: 0;
-        width: root.content-width;
-        height: root.height;
-
-        VerticalLayout {
-            alignment: start;
-            padding: root.pad;
-            spacing: Theme.space-md;
-
-            HorizontalLayout {
-                height: 44px;
-                spacing: Theme.space-sm;
-                Button { text: "← 书架"; clicked => { root.close-sources(); } }
-                Text {
-                    width: parent.width - 190px;
-                    text: "书源管理";
-                    font-size: Theme.font-page;
-                    font-weight: 700;
-                    color: Theme.ink;
-                    vertical-alignment: center;
-                }
-                if root.sources.length > 0 : Button {
-                    text: root.show-import ? "收起导入" : "导入书源";
-                    clicked => { root.import-expanded = !root.import-expanded; }
-                }
-            }
-
-            SourceListPanel {
-                height: parent.height - root.pad - root.pad - 58px;
-                sources: root.sources;
-                import-json <=> root.import-json;
-                summary: root.summary;
-                error: root.error;
-                import-expanded: root.import-expanded;
-                show-import: root.show-import;
-                toggle-import() => { root.import-expanded = !root.import-expanded; }
-                import-sources() => { root.import-sources(); }
-                select-source(index) => { root.select-source(index); }
-            }
-        }
-    }
-
-    // 窄屏编辑书源面板（底部 Sheet）；宽屏使用右侧编辑栏。
-    if root.show-editor && root.layout-class < 2 : Rectangle {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
+    // Compact / Medium：未进入双栏时用模态承载编辑，面板可滚动不溢出。
+    if !root.wide && root.show-editor && root.selected.title != "" : Rectangle {
+        x: 0; y: 0; width: root.width; height: root.height;
         background: Theme.overlay-strong;
-
         TouchArea { clicked => { root.cancel-source-edit(); } }
-
-        property <length> panel-width: Math.min(root.width - 24px, 560px);
-
-        SourceEditorPanel {
-            x: (root.width - parent.panel-width) / 2;
-            y: root.height - root.editor-height;
-            width: parent.panel-width;
-            height: root.editor-height;
-            edit-name <=> root.edit-name;
-            edit-url <=> root.edit-url;
-            edit-comment <=> root.edit-comment;
-            edit-groups <=> root.edit-groups;
-            edit-enabled <=> root.edit-enabled;
-            edit-explore <=> root.edit-explore;
-            toggle-edit-enabled() => { root.toggle-edit-enabled(); }
-            toggle-edit-explore() => { root.toggle-edit-explore(); }
-            save-source() => { root.save-source(); }
-            cancel-source-edit() => { root.cancel-source-edit(); }
+        Rectangle {
+            x: (root.width - root.modal-width) / 2;
+            y: Math.max(12px, (root.height - 560px) / 2);
+            width: root.modal-width;
+            height: Math.min(root.height - 24px, 560px);
+            border-radius: Theme.radius-lg;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 32px;
+            drop-shadow-offset-y: 12px;
+            drop-shadow-color: Theme.shadow-strong;
+            // 吞掉面板内空白点击，避免落到背景关闭层。
+            TouchArea { x: 0; y: 0; width: parent.width; height: parent.height; }
+            SourceDetailPane {
+                x: 0; y: 0; width: 100%; height: 100%;
+                show-back: true;
+                item: root.selected;
+                edit-name <=> root.edit-name;
+                edit-url <=> root.edit-url;
+                edit-comment <=> root.edit-comment;
+                edit-groups <=> root.edit-groups;
+                edit-explore: root.edit-explore;
+                close-requested() => { root.cancel-source-edit(); }
+                more-hint() => { root.source-more-hint(); }
+                recheck-requested() => { root.recheck-source(); }
+                toggle-explore() => { root.toggle-edit-explore(); }
+                reset-requested() => { root.reset-source-form(); }
+                save-requested() => { root.save-source(); }
+            }
         }
+    }
+
+    if root.import-open : SourceImportDialog {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        error: root.error;
+        import-json <=> root.import-json;
+        close-requested() => { root.close-source-import(); }
+        import-requested() => { root.import-sources(); }
+    }
+
+    // 轻量 toast：悬浮底部居中，不改变主布局高度，点击可关闭。
+    if root.message != "" : Rectangle {
+        x: (root.width - root.toast-width) / 2;
+        y: root.height - 54px;
+        width: root.toast-width;
+        height: 34px;
+        border-radius: 99px;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        background: Theme.surface;
+        drop-shadow-blur: 16px;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-color: Theme.shadow-strong;
+        Text {
+            x: 14px; width: parent.width - 28px;
+            text: root.message;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-caption;
+            font-weight: 600;
+            color: Theme.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        TouchArea { clicked => { root.dismiss-source-message(); } mouse-cursor: pointer; }
+        accessible-role: text;
+        accessible-label: root.message;
+    }
+    Timer {
+        interval: 4s;
+        running: root.message != "";
+        triggered => { root.dismiss-source-message(); }
     }
 }

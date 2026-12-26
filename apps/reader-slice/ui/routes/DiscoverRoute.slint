@@ -1,0 +1,59 @@
+// 发现路由装配层：只在这里把 ExploreUi PageUiState 注入纯视图 DiscoverPage，并回收用户意图。
+import { ExploreUi } from "../explore_ui.slint";
+import { DiscoverPage } from "../pages/DiscoverPage.slint";
+
+export component DiscoverRoute inherits Rectangle {
+    in property <int> layout-class: 0;
+    in property <bool> books-mode: false;
+
+    background: transparent;
+
+    DiscoverPage {
+        width: 100%;
+        height: 100%;
+        layout-class: root.layout-class;
+        books-mode: root.books-mode;
+        search-query <=> ExploreUi.discover-search-query;
+        entries: ExploreUi.entries;
+        groups: ExploreUi.groups;
+        entries-status: ExploreUi.entries-status;
+        entries-error: ExploreUi.entries-error;
+        selected-source-id: ExploreUi.selected-source-id;
+        selected-source-name: ExploreUi.selected-source-name;
+        selected-categories: ExploreUi.selected-categories;
+        selected-categories-status: ExploreUi.selected-categories-status;
+        selected-categories-message: ExploreUi.selected-categories-message;
+        books-title: ExploreUi.books-title;
+        books-source-name: ExploreUi.books-source-name;
+        books: ExploreUi.books;
+        books-status: ExploreUi.books-status;
+        books-message: ExploreUi.books-message;
+        books-page-label: ExploreUi.books-page-label;
+        books-has-more: ExploreUi.books-has-more;
+        books-loading-more: ExploreUi.books-loading-more;
+        edit-visible: ExploreUi.edit-visible;
+        edit-name <=> ExploreUi.edit-name;
+        edit-comment <=> ExploreUi.edit-comment;
+        edit-groups <=> ExploreUi.edit-groups;
+        edit-explore: ExploreUi.edit-explore;
+        edit-error: ExploreUi.edit-error;
+        open-sources() => { ExploreUi.open-sources(); }
+        search-submit() => { ExploreUi.search-submit(); }
+        retry-entries() => { ExploreUi.retry-entries(); }
+        select-group(name) => { ExploreUi.select-group(name); }
+        toggle-source(id) => { ExploreUi.toggle-source(id); }
+        select-source(id) => { ExploreUi.select-source(id); }
+        open-category(id, key) => { ExploreUi.open-category(id, key); }
+        pin-source(id, pinned) => { ExploreUi.pin-source(id, pinned); }
+        edit-source(id) => { ExploreUi.edit-source(id); }
+        refresh-source(id) => { ExploreUi.refresh-source(id); }
+        refresh-books() => { ExploreUi.refresh-books(); }
+        retry-books() => { ExploreUi.retry-books(); }
+        load-more() => { ExploreUi.load-more(); }
+        open-book(key) => { ExploreUi.open-book(key); }
+        close-explore-books() => { ExploreUi.close-explore-books(); }
+        save-source-edit() => { ExploreUi.save-source-edit(); }
+        cancel-source-edit() => { ExploreUi.cancel-source-edit(); }
+        toggle-edit-explore() => { ExploreUi.toggle-edit-explore(); }
+    }
+}
