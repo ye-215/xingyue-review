@@ -16,12 +16,17 @@
 
 **结论：源体系是严格档共享区域，必须把“规则语义/编排”“网络与 JS 执行”“数据与缓存”“平台能力”拆开。Core 定义端口与不变量，Data 负责源/规则/缓存，Platform 提供 HTTP、编码、JS 运行时与解析适配，Feature 只消费用例结果。**
 
-现状（2026-12-25）：
+现状（2026-12-25 快照；M5 阶段更新见下方）：
 
 - 旧基线已有 `xy-net`、`xy-rule`、`xy-js`、`xy-source` 等实现与兼容语料；
 - 新基线已完成 `XY-PLAN-008` **P1/P2/P2b/P3/P4**：`BookDiscoveryPort` 四方法统一携带 `SourceRequestContext`（取消/超时）并返回 `SearchBooksResult { items, failures }`，结构化 `SourceFailure`/`SourceErrorKind` 与 `ReadingError::SourceFailed`/`DataError::SourceFailure` 落地；Platform `source_bridge/` 以 `LegacySourceDiscovery`/`LegacyChapterSource` 适配旧 `xy-source` 引擎，支持 HTML/JSON 规则、章节 `url,{json}` options、`fixture://`/非文本源不接管、超时/取消/错误映射；P2b 起生产路径注入 `QuickJsEvaluator`（3s/64MB、每任务隔离 Runtime），`Env` 取消令牌可中断规则钩子内 JS，字段级 `@js:` 异常转 `Script`，通过零外网 MockFetcher 测试；P3 起 Host `CompositeBookDiscovery`（启用真实文本源只走真实、否则夹具、不回落）与 `HostChapterSourceRouter`（本地/夹具/在线）已接入切片，搜索部分/全部失败与重试已上 UI，本地回环集成测试 + 桌面实测通过（`XY-IMPL-029`）；P4 起 Platform `source_bridge/dict.rs` 以 `RealDictionaryExecutor`（`http(s)` GET URL 模板 + `xy_source::java_url_encode` + 旧 `xy-rule::eval_string` 显示规则 + QuickJS，15s/2 次/4MB）实现 Data 内部 `DictionaryRuleExecutor`，`source_bridge/feed.rs` 以 `RealFeedFetch`（旧 `xy-net` HTTP + `xy_net::parse_feed` 解析 RSS 2.0/Atom 1.0/RDF，20s/2 次/8MB）实现 `FeedFetchPort`；Host `CompositeDictionaryExecutor`（`fixture://dict` 走夹具、其余真实）与 `CompositeFeedFetch`（`fixture://` 走夹具、其余真实、失败不回落）已接线，`RefreshSubscription` 失败记录 `user_message()` 友好状态并保留旧条目/已读/进度；Platform 为词典显示规则直接新增 `xy-rule` 依赖；Host 本地回环集成测试 2 项、Go 工具链与 `compat-scan` 复跑与归档一致（`XY-IMPL-030`）；
-- **真实外网尚未验证**：Host/切片已接双轨与生产 JS 规则，但仅通过 `127.0.0.1` 本地回环与 Xvfb 桌面实测，真实外网站点/HTTPS/自签证书与 Windows/Android 尚未实机验证；**UI 主线程仍同步调用在线 Host 接口（搜索/详情/正文/词典/订阅刷新），异步化未完成（`XY-IMPL-029 §8`、`XY-IMPL-030 §6`）**；订阅 `enclosure`/`media:*` 尚未映射（`cover_url`/`media_url=None`）；
+- **2026-12-25 当时边界（已由下方现状更新覆盖）**：Host/切片已接双轨与生产 JS 规则，但当时仅通过 `127.0.0.1` 本地回环与 Xvfb 桌面实测，真实外网站点/HTTPS/自签证书与 Windows/Android 尚未实机验证；当时 UI 主线程仍同步调用在线 Host 接口（搜索/详情/正文/词典/订阅刷新），异步化尚未完成（现已完成，见下）；订阅 `enclosure`/`media:*` 尚未映射（`cover_url`/`media_url=None`）；
 - 替换净化（VS-10）已接入阅读链路，**不得改写原始缓存**；规则管理（VS-09）只做 CRUD，不执行规则。
+
+**现状更新（2026-12-27，M5-4 后）**：
+
+- M5-1 真实外网 R-1 已通过并支撑 G0-A Go；M5-3 已将 `RealDictionaryExecutor` 迁至 `xy-reader-rule`、`RealFeedFetch` 迁至 `xy-reader-net::feed`，并删除 `xy-reader-platform::source_bridge`；生产壳层为 Native-only，`Legacy` 仅在 `xy-reader-app/test-support` 保留作回退对照，待 M5-5 删除；旧四件 `xy-rule/js/net/source` 仍待 M5-5 退场。
+- UI 在线路径已异步化（`XY-IMPL-031/032`）；仍需完成 M5-5 过渡差异收口、M5-7 全量 R-1～R-7 复跑，以及自签证书、完整站点脚本覆盖与 Windows/Android 实机验证；订阅 `enclosure`/`media:*` 仍未映射。
 
 本文定义目标架构与迁移路径，不要求一次性重写旧引擎。
 
@@ -316,3 +321,4 @@ JS 规则/脚本是不可信输入，必须按沙箱边界执行：
 | 2026-12-25 | v1.0（补充） | `XY-PLAN-008` P4 落地同步：§0 更新 P1～P4 全部完成（`RealDictionaryExecutor`/`RealFeedFetch`、Host 双轨、直接 `xy-rule` 依赖、回环测试与 `compat-scan` 复核）；§3.5 补真实 RSS/Atom 抓取映射、失败保留与媒体扩展边界；§4.1 补真实词典规则执行口径；真实外网/跨平台与 UI 主线程同步边界保留；目标架构不变 |
 | 2026-12-25 | v1.1（E1 文档闸门） | `XY-PLAN-014` E1 关闭冲突：冲3（§4.3 JS 执行边界改为 `XY-ADR-0013` 每线程 1 Runtime/每 job 新 Context/默认 4 线程/超限重建；§6 JS 行同步）、冲4（§5.1 增 `Challenge`/`RateLimited` 两行并同步 `XY-SPEC-003 v1.5`；§5.2 拆分传输层连接重置→`Network` 可重试 与 TLS 握手重置→`Challenge` 不重试）、冲5（§6 更新为三池与线程口径）、冲7（§4.2 指向 `XY-ADR-0012`/`XY-PLAN-013/014` 与 `XY-SPEC-005 v0.2`）、张1（§9 重写为阶段 1 已完成 → 阶段 2 E1–E5/M5；§10 两项未决标由 ADR-0012/0013 关闭）、张3（§7 Cookie 行与注：按源会话 CookieJar 仅内存、不落盘、不入备份/诊断）；v1.0 移入归档区 |
 | 2026-12-25 | v1.1（补充 1） | 按 Legado-with-MD3 开发文档校订接入口径：§4.2 增 MD3 文档对照边界（`@@`/`%%`、XPath/正则、URL options、JS/WebView/登录/扩展字段），指向 `XY-COMPAT-001 v0.5（补充 1）§12.6` 与 `XY-SPEC-005 v0.2（校订 1）§4.1`；同步版本引用；不改变 §0 阶段与 1.0 范围 |
+| 2026-12-27 | v1.1（补充 2） | 文档一致性复核：§0 保留 2026-12-25 历史快照并追加 M5-4 后现状更新——M5-1 真实外网 R-1 通过并支撑 G0-A Go；M5-3 词典/订阅迁入新 `xy-reader-rule`/`xy-reader-net` 并删除 `platform::source_bridge`；UI 在线路径已异步化；M5-5 剩余旧四件与 app `test-support` Legacy 退场，M5-7 全量复跑与跨平台/自签证书仍未验证 |

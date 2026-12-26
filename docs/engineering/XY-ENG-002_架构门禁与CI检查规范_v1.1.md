@@ -10,7 +10,7 @@
 | 上位依据 | `XY-ARCH-003 v1.1` §5/§12、`XY-ARCH-004 v1.0` §6/§12、`XY-ARCH-007 v1.3`、`XY-ARCH-008 v1.0`、`XY-ARCH-009 v1.0`、`XY-ENG-001 v1.1`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ADR-0015` |
 | 配套文档 | `XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-SPEC-003 v1.5`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-ARCH-007 v2.0` |
 
-> **M5 口径注记（2026-12-25，`XY-ADR-0015`、`XY-PLAN-014（补充 2）`）**：本文正文的依赖矩阵与 allowlist 是 E1–E5 的门禁基线（10 个 `xy-reader-*` 过渡 + 23 members）；1.0 已纳入完整 M0–M5，E6-M5 的 M5-6 将按 `XY-PLAN-014 §6.2`/`XY-ARCH-007 v2.0 §2.8` 扩写为 **11 个目标 `xy-reader-*` + `apps/reader-desktop`/`apps/xy-doctor`** 检查（`xy-reader-app` 内部依赖仅 `xy-reader-model`；旧 `xy-*` 边在 M5-5 后为 0；平台外无 `cfg(target_os)`；迁移旧文件按长度棘轮）。M5-6 前现有门禁不降低，M5-5 后旧边必须清零，不得以本文旧矩阵为保留 `Legacy` 的依据。
+> **M5 口径注记（2026-12-25 立注，2026-12-27 M5-4 后更新）**：本文正文的依赖矩阵与 allowlist 是 E1–E5 的门禁基线；当前 `engine_gate` 已升至 **v1.4（22 members，11 个 `xy-reader-*`：9 引擎 crate + `app`/`platform`）**，M5-4 的 `text/local/render` 已纳入检查。1.0 已纳入完整 M0–M5，E6-M5 的 M5-6 将按 `XY-PLAN-014 §6.2`/`XY-ARCH-007 v2.0 §2.8` 扩写为 **11 个目标 `xy-reader-*` + `apps/reader-desktop`/`apps/xy-doctor`** 检查（`xy-reader-app` 内部依赖仅 `xy-reader-model`；旧 `xy-*` 边在 M5-5 后为 0；平台外无 `cfg(target_os)`；迁移旧文件按长度棘轮）。M5-6 前现有门禁不降低，M5-5 后旧边必须清零，不得以本文旧矩阵为保留 `Legacy` 的依据。
 
 ---
 
@@ -25,7 +25,7 @@
 - 本文不新增架构原则，只把已有原则映射为检查项；
 - 门禁失败必须可复现，命令与输出写入评审/实现记录；
 - 旧 `apps/android`、旧 `xy-*` 不要求立刻清零，但新增违规必须阻断；
-- 当前仓库**尚无 CI workflow**；2026-12-25 起切片级 UI 门禁见 `tools/ui_gate.py`（检查 `apps/reader-slice` 依赖、吞错、`#![allow(dead_code)]`、根硬编码纸色、除 `ui/theme.slint` 外硬编码颜色与 `font-size: Npx` 字号字面量，以及 `app.slint` 冻结行数），其余层仍按人工检查单推进，不能写成“已由 CI 保障”。
+- 当前仓库已有**命令清单骨架** `.github/workflows/ci.yml`（尚未在托管 CI 实跑，不能写成“已由 CI 验证”）；本地已有切片级 UI 门禁 `tools/ui_gate.py`（检查 `apps/reader-slice` 依赖、吞错、`#![allow(dead_code)]`、根硬编码纸色、除 `ui/theme.slint` 外硬编码颜色与 `font-size: Npx` 字号字面量，以及 `app.slint` 冻结行数）与引擎门禁 `tools/engine_gate.py` v1.4（22 members、9 引擎 crate 依赖/行长/边界）；其余层仍按人工检查单推进，M5-6 再扩写目标 11 crate + 2 壳矩阵并实跑 CI。
 
 ---
 
@@ -307,3 +307,4 @@ cargo test
 | v1.1（E3 依赖复核） | 2026-12-25 | 按 `XY-IMPL-035` 复核新引擎依赖：`rquickjs 0.13` E3 生效并记录旧 `xy-js` 同步升 0.13 消除双版本 C 符号冲突；`scraper 0.24`/`url 2` 允许范围扩至 `xy-reader-js`（Jsoup 文本/URL 解析）；新增 `zip 2.6.1`/`sevenz-rust 0.6.1`、编码/摘要/对称加密 crate 组、`chrono`/`uuid`/`regex` allowlist（均仅 `xy-reader-js`，含用途与 E5/1.0 后复审条件）；AES 旧别名本地 ECB 宏在 crate 内实现，无新增外部 ECB crate |
 | v1.1（E4 依赖复核） | 2026-12-25 | 按 `XY-IMPL-036` 复核新引擎依赖：`tokio`/`reqwest 0.12`（`default-features=false`，`rustls-tls`/`http2`/`brotli`/`gzip`）E4 生效；`url 2`、`encoding_rs 0.8` 允许范围扩至 `xy-reader-net`；新增 `httpdate 1`（仅 net，Retry-After HTTP-date）；登记仅测试依赖 `h2 0.4`/`http 1`/`bytes 1`/`brotli 9`（仅 net dev-dependencies，S-5a 回环基准）；确认未引入 `wreq`/WebView/平台浏览器 |
 | v1.1（E5 依赖复核） | 2026-12-25 | 按 `XY-IMPL-037` 复核新引擎依赖：`xy-reader-source` 实际仅依赖 `xy-reader-model`+`xy-reader-rule` + `tokio`/`serde`/`serde_json`/`regex`（dev 依赖 `xy-reader-js` 仅测试）；网络/JS/缓存经端口注入，不直接依赖 net；Host 过渡装配新增 `xy-reader-source` + `regex`；`regex` allowlist 扩至 source/host，补 `serde/serde_json` 行；CPU 池采用自建有界 `CpuPool`，未引入 `rayon`；`engine_gate.py` source 允许内部依赖同步为 `model+rule`（dev 允许 `js`）；§6 基线更新为根 419 / 切片 18 / `app.slint=686` |
+| v1.1（同步） | 2026-12-27 | 文档一致性复核：M5 口径注记更新为当前 `engine_gate` v1.4（22 members、11 个 `xy-reader-*`、`text/local/render` 已纳入）；§0 更正为 `.github/workflows/ci.yml` 命令清单骨架已存在但未在托管 CI 实跑，本地 `ui_gate` 与 `engine_gate` v1.4 已可运行；M5-6 继续补 11 crate + 2 壳矩阵与 CI 实跑 |

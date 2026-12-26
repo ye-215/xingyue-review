@@ -2,7 +2,7 @@
 
 > 性质：现行工程规范（新代码生效；旧代码采用棘轮迁移）
 > 适用范围：项目内所有语言与模块（Kotlin/Java、Rust、Slint/QML、SQL、JSON 等）
-> 关联依据：`XY-ARCH-003：MD3 优化后的结构体系 v1.1`、`XY-ARCH-004：多平台 Legado 类项目架构分档与实施依据 v1.0`、`XY-ARCH-007 v1.3`、`XY-ADR-0012`
+> 关联依据：`XY-ARCH-003：MD3 优化后的结构体系 v1.1`、`XY-ARCH-004：多平台 Legado 类项目架构分档与实施依据 v1.0`、`XY-ARCH-007 v2.0`、`XY-ADR-0012`
 > 日期：2026-12-25
 
 ---
@@ -334,10 +334,10 @@ ShelfRoute
 
 ### 5.5 引擎 crate 命名（1.0 目标白名单，`XY-ADR-0015` / `XY-ARCH-007 v2.0 §2.8`）
 
-- 引擎 crate 统一用 `xy-reader-<capability>`（小写连字符）：`xy-reader-model`、`xy-reader-rule`、`xy-reader-js`、`xy-reader-net`、`xy-reader-source`；
-- crate 内模块用 `snake_case`，目录按 `XY-ARCH-007 v2.0` §2.7（E1–E5 已落位）与 §2.8（目标 11 crate）；
+- 引擎 crate 统一用 `xy-reader-<capability>`（小写连字符），目标 11 个：`model`、`text`、`local`、`render`、`rule`、`js`、`net`、`source`、`store`、`app`、`platform`；当前已全部落位；
+- crate 内模块用 `snake_case`，目录按 `XY-ARCH-007 v2.0` §2.7（已落位）与 §2.8（目标 11 crate）；
 - 一个文件一个主要变化原因，新文件 ≤400 行；禁止 `utils.rs`/`helpers.rs`/`common.rs`/`misc.rs`；
-- E1–E5 只允许新增上述 5 个 crate；E6-M5（G0-A Go 后）按 `XY-ARCH-007 v2.0 §2.8` 与 `XY-PLAN-014（补充 2）` 落位 `xy-reader-store/text/local/render/app`（新增 4 个 crate 并合并 `core/feature/host`），旧四件与 `source_bridge` 在 M5-5 删除；1.0 目标白名单为 11 个 `xy-reader-*` + `apps/reader-desktop`/`apps/xy-doctor`，不再保留运行时 `Legacy`。
+- E1–E5 先落位 model/rule/js/net/source 5 个引擎 crate；E6-M5 按 `XY-ARCH-007 v2.0 §2.8` 与 `XY-PLAN-014（补充 2）` 已落位 `xy-reader-store/text/local/render/app`（M5-2/M5-3/M5-4 完成）；旧四件与 app `test-support` 的 `Legacy` 回退在 M5-5 删除（`platform::source_bridge` 已于 M5-3 删除）；1.0 发布前 `xy-reader-*` 达到 11 个，并交付 `apps/reader-desktop`/`apps/xy-doctor`，不保留运行时 `Legacy`。
 
 ### 5.3 资源命名
 
@@ -582,3 +582,4 @@ CREATE TABLE book_sources (
 |---|---|---|
 | v1.0 | 2026-12-24 | 建立代码与命名规范：领域术语、变量/函数/类型、架构组件、文件/资源、数据库/JSON 兼容、代码风格、多语言速查与检查清单 |
 | v1.1 | 2026-12-25 | E1 文档闸门（缺4、冲2 的 ENG-001 部分）：新增 §5.5 引擎 crate 命名（`xy-reader-<capability>` 小写连字符、模块 `snake_case`、目录按 `XY-ARCH-007 v1.3 §2.7`、新文件 ≤400 行、禁万能文件、1.0 前只允许 5 个引擎 crate）；v1.0 移入归档区 |
+| v1.1（同步） | 2026-12-27 | 文档一致性复核：关联依据改 `XY-ARCH-007 v2.0`；§5.5 crate 白名单同步目标 11 个（现全部落位）、M5-2/3/4 完成事实与 M5-5 剩余旧四件/Legacy 退场；`platform::source_bridge` 已于 M5-3 删除 |
