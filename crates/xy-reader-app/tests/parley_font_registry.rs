@@ -67,7 +67,6 @@ fn parley_layout(manager: &Arc<Mutex<FontManager>>) -> Arc<dyn xy_reader_app::Ch
         manager: Arc::clone(manager),
     });
     let layout = TextChapterLayout::with_font_provider(options, provider, OPENCC_VERSION).unwrap();
-    assert!(layout.is_parley());
     Arc::new(layout)
 }
 

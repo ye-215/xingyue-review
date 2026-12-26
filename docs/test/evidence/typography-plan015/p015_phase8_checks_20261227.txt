@@ -13,3 +13,12 @@
 - 引用校验：现行文档旧文件名引用 0 处（XY-SPEC-002 v0.2 / XY-ADR-0000 v1.5）
 - 沿用 Phase 7 验证：根 workspace 106 目标 484 passed；slice 24 passed/2 ignored；xy-local 通过；Android 核心 crate check rc=0；39 个 Rust 文件 rustfmt 通过
 - 未执行：旧兼容排版回退路径删除（bootstrap.rs XY_LEGACY_LAYOUT=1/系统字体缺失回退与 xy-reader-store/src/compat 旧引擎布局桥）；无显示环境人工 UI 视觉/手感与 Android 真机帧率验收
+
+## 旧兼容排版生产回退路径删除（2026-12-27，用户确认后）
+- `apps/reader-slice/src/composition/bootstrap.rs`：移除 `XY_LEGACY_LAYOUT` 与系统字体缺失回退，始终使用 `TextChapterLayout::with_font_provider`（字体缺失返回明确错误）
+- `xy-reader-store/src/compat/text_layout.rs`：删除旧 `LayoutEngine`/内嵌旧字体/`new`/`with_options`/`is_parley`/旧分页映射，仅保留 `ParleyChapterAdapter`
+- `crates/xy-reader-app/src/test_support/bootstrap.rs`：新增 `EmbeddedTestFontProvider`，测试装配改用 Parley 字体栈（系统默认 + 思源宋体）
+- `xy-text::LayoutEngine` 仅保留于黄金/对比测试与 `spikes/s3-render`，不接入生产
+- 回归：store `--features compat-ports` **30 passed**；`xy-reader-app --features test-support` **147 passed**；根 workspace（排除 xy-local）106 目标 **484 passed**；`ui_gate` 741 行 0/0；`engine_gate` 22 0/0；rustfmt 通过
+- 限制：4 GiB 云主机上 `apps/reader-slice` 全量 test 的 rustc 代码生成阶段 OOM（此前 Phase 7 为 24 passed/2 ignored）；本轮已通过 `cargo check --manifest-path apps/reader-slice/Cargo.toml [--tests]` 类型检查，slice 仅改装配与 cfg(test) 导入，未改 UI/渲染逻辑
+- 待确认：无显示环境人工 UI 视觉/手感/Android 真机帧率验收；用户确认关闭 XY-PLAN-015

@@ -369,7 +369,7 @@ impl LayoutResult {
 
 - 自动化：`xy-text` 黄金 25 + 锚点 5 + Phase 4/7 单测；`xy-render` stream 3 单测；`apps/reader-slice` 24 passed / 2 ignored；根 workspace 106 目标 **484 passed**；`xy-local` 通过；`ui_gate` 741 行 0 error/0 warning；`engine_gate` members=22 0/0；10 个核心 crate Android aarch64 check rc=0；39 个触碰 Rust 文件 rustfmt 通过。
 - 性能（release，`scroll_bench`）：5k 字连续布局 p50 2.096ms、10k 字 4.143ms；512px 瓦片冷渲染 p50 6.397ms；10k 字滚动模拟 >16.7ms 帧 0、缓存 21 瓦片/46.1MiB、RSS 102.3MiB。
-- 边界：无显示环境未做人工视觉/手感验收与 Android 真机帧率；自动翻页真实定时器、全书跨章搜索、超长章分段布局、对齐方式与页边距真实排版未纳入本版；旧兼容排版回退路径（系统字体缺失或 `XY_LEGACY_LAYOUT=1`）待 Phase 8 清理确认后删除。
+- 边界：无显示环境未做人工视觉/手感验收与 Android 真机帧率；自动翻页真实定时器、全书跨章搜索、超长章分段布局、对齐方式与页边距真实排版未纳入本版；**2026-12-27 Phase 8 已删除旧兼容排版生产回退路径与 `XY_LEGACY_LAYOUT` 开关**：系统默认字体不可用时返回明确布局错误，生产/测试装配均只走 Parley 单一链路；`xy-text::LayoutEngine` 仅保留于黄金/对比测试与 `spikes/s3-render`。
 
 | 版本 | 日期 | 说明 |
 |---|---|---|

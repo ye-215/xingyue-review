@@ -13,6 +13,7 @@ use crate::{
     ReadingProgressRepository, RuleRepository, SettingsRepository, SummaryMaintenance,
     SystemThemeSource,
 };
+use xy_reader_model::{FONT_FAMILY_SOURCE_HAN_SERIF_CN, FONT_FAMILY_SYSTEM_DEFAULT};
 use xy_reader_net::feed::RealFeedFetch;
 use xy_reader_platform::{DefaultLocalDateProvider, DesktopSystemThemeSource, SystemClock};
 use xy_reader_store::{
@@ -29,8 +30,9 @@ use xy_reader_store::{
     RuleStore, SourceStore, SubscriptionStore,
 };
 use xy_reader_store::{
-    DiagnosticService, FileBackupArchive, FileBlobStore, LayoutOptions, LocalTxtFileSource,
-    LocalTxtParser, SqliteReaderStore, TextChapterLayout,
+    DiagnosticService, FileBackupArchive, FileBlobStore, FontFace, FontSource, FontStack,
+    FontStackProvider, LayoutOptions, LocalTxtFileSource, LocalTxtParser, SqliteReaderStore,
+    TextChapterLayout, SYSTEM_DEFAULT_FONT_ID,
 };
 
 use crate::test_support::dictionary_router::{
@@ -40,6 +42,55 @@ use crate::test_support::native_source::{
     build_native_engine_with_cache, NativeBookDiscovery, NativeChapterSource,
 };
 use crate::EngineBackend;
+
+const TEST_SANS: &[u8] = include_bytes!("../../../../assets/fonts/XingYueTestSans.otf");
+const TEST_SERIF: &[u8] = include_bytes!("../../../../assets/fonts/XingYueSerif.otf");
+
+/// 测试装配专用字体栈：用仓库测试字体模拟“系统默认 + 思源宋体”两类逻辑字体，
+/// 替代 Phase 8 删除的旧兼容内嵌字体排版路径；不参与生产装配。
+struct EmbeddedTestFontProvider {
+    system: FontStack,
+    serif: FontStack,
+}
+
+impl EmbeddedTestFontProvider {
+    fn new() -> Self {
+        let system_face = FontFace::new(
+            SYSTEM_DEFAULT_FONT_ID,
+            "",
+            FontSource::System,
+            TEST_SANS.to_vec(),
+            0,
+        )
+        .expect("embedded test sans font must load");
+        let serif_face = FontFace::new(
+            FONT_FAMILY_SOURCE_HAN_SERIF_CN,
+            "",
+            FontSource::Builtin,
+            TEST_SERIF.to_vec(),
+            0,
+        )
+        .expect("embedded test serif font must load");
+        let system = FontStack::system_default_only(system_face.clone())
+            .expect("system default face must form a stack");
+        let serif = FontStack::new(serif_face, Some(system_face));
+        Self { system, serif }
+    }
+}
+
+impl FontStackProvider for EmbeddedTestFontProvider {
+    fn font_stack_for(&self, logical_id: &str) -> Result<FontStack, String> {
+        match logical_id.trim().to_ascii_lowercase().as_str() {
+            FONT_FAMILY_SYSTEM_DEFAULT | "default" => Ok(self.system.clone()),
+            FONT_FAMILY_SOURCE_HAN_SERIF_CN | "serif" => Ok(self.serif.clone()),
+            "" => Err("字体逻辑 ID 不能为空".to_string()),
+            id if id.starts_with("builtin:") || id.starts_with("imported:") => {
+                Err(format!("测试字体装配未安装字体：{id}"))
+            }
+            other => Err(format!("未知字体逻辑 ID：{other}")),
+        }
+    }
+}
 
 /// 将底层 SQLite Store 的汇总重建暴露为应用层端口（仅测试支撑）。
 struct StoreSummary {
@@ -297,10 +348,11 @@ fn assemble(
         fixture_source,
         online_source,
     ));
-    let layout = match layout_options {
-        Some(options) => TextChapterLayout::with_options(options),
-        None => TextChapterLayout::new(),
-    }
+    let layout = TextChapterLayout::with_font_provider(
+        layout_options.unwrap_or_default(),
+        Arc::new(EmbeddedTestFontProvider::new()),
+        crate::shared::OPENCC_VERSION,
+    )
     .map_err(|error| HostError::Layout(error.to_string()))?;
     let layout_port: Arc<dyn ChapterLayoutPort> = Arc::new(layout);
 

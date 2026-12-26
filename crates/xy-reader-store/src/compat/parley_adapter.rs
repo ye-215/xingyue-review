@@ -1,8 +1,8 @@
 //! `TextChapterLayout` 的 Parley 主链路接入（XY-PLAN-015 Phase 3）。
 //!
 //! 字体注册表在平台层；store 通过 [`FontStackProvider`] 只接收受限 `FontStack`
-//! （选中字体 + 系统默认字体），不反向依赖 `xy-reader-platform`。旧引擎构造器
-//! （`new`/`with_options`）行为保持不变，仅供兼容与对比；本模块提供 Parley 模式。
+//! （选中字体 + 系统默认字体），不反向依赖 `xy-reader-platform`。Phase 8 起本模块
+//! 是 `TextChapterLayout` 唯一排版路径，旧兼容引擎构造器已删除。
 
 use std::sync::{Arc, Mutex};
 

@@ -1,19 +1,62 @@
 use super::*;
-use xy_text::{EdgeInsets, LayoutOptions};
+use xy_reader_model::{FONT_FAMILY_SOURCE_HAN_SERIF_CN, FONT_FAMILY_SYSTEM_DEFAULT};
+use xy_text::{EdgeInsets, FontFace, FontSource, FontStack, LayoutOptions, SYSTEM_DEFAULT_FONT_ID};
+
+const TEST_SANS: &[u8] = include_bytes!("../../../../assets/fonts/XingYueTestSans.otf");
+const TEST_SERIF: &[u8] = include_bytes!("../../../../assets/fonts/XingYueSerif.otf");
 
 fn default_spec() -> LayoutSpec {
     LayoutSpec::default()
 }
 
-fn small_layout() -> TextChapterLayout {
-    let options = LayoutOptions {
+fn system_stack() -> FontStack {
+    let face = FontFace::new(
+        SYSTEM_DEFAULT_FONT_ID,
+        "",
+        FontSource::System,
+        TEST_SANS.to_vec(),
+        0,
+    )
+    .unwrap();
+    FontStack::system_default_only(face).unwrap()
+}
+
+fn serif_stack() -> FontStack {
+    let system = FontFace::new(
+        SYSTEM_DEFAULT_FONT_ID,
+        "",
+        FontSource::System,
+        TEST_SANS.to_vec(),
+        0,
+    )
+    .unwrap();
+    let serif = FontFace::new(
+        FONT_FAMILY_SOURCE_HAN_SERIF_CN,
+        "",
+        FontSource::Builtin,
+        TEST_SERIF.to_vec(),
+        0,
+    )
+    .unwrap();
+    FontStack::new(serif, Some(system))
+}
+
+fn small_options() -> LayoutOptions {
+    LayoutOptions {
         viewport: (360.0, 640.0),
         margins: EdgeInsets::all(24.0),
         font_size_px: 20.0,
         line_height: 1.6,
         ..LayoutOptions::default()
-    };
-    TextChapterLayout::with_options(options).unwrap()
+    }
+}
+
+fn small_layout() -> TextChapterLayout {
+    TextChapterLayout::with_font_stack(small_options(), system_stack(), "test-opencc").unwrap()
+}
+
+fn serif_layout() -> TextChapterLayout {
+    TextChapterLayout::with_font_stack(small_options(), serif_stack(), "test-opencc").unwrap()
 }
 
 #[test]
@@ -81,13 +124,18 @@ fn layout_spec_changes_pagination() {
 
 #[test]
 fn serif_font_family_layouts_text() {
-    let layout = small_layout();
+    let layout = serif_layout();
     let mut spec = default_spec();
     spec.font_family = "serif".into();
     let text = "宋体排版测试：星阅基础阅读设置支持默认字体与宋体。";
     let result = layout.layout_chapter("标题", text, 0, &spec).unwrap();
     assert_eq!(result.char_count, text.chars().count());
     assert_eq!(result.page_count(), 1);
+    let snapshot = layout.last_render_snapshot().expect("render snapshot");
+    assert!(
+        snapshot.continuous_height().is_some(),
+        "Parley 链路始终产出连续布局"
+    );
 }
 
 #[test]
@@ -108,74 +156,85 @@ fn page_for_offset_maps_edges_and_end() {
     );
 }
 
+/// 替换旧 `effective_options` 白盒测试：直接验证 `LayoutSpec` 的样式字段
+/// 经单一 Parley 链路真实作用于排版结果（字距/段距/缩进/标题间距增大 → 整章高度增加）。
 #[test]
-fn effective_options_forwards_all_layout_spec_fields() {
+fn layout_spec_style_fields_affect_layout_geometry() {
     let layout = small_layout();
-    let mut spec = default_spec();
-    spec.font_family = FONT_FAMILY_SOURCE_HAN_SERIF_CN.to_string();
-    spec.font_size_px = 21.0;
-    spec.line_height = 1.9;
-    spec.paragraph_spacing_em = 1.1;
-    spec.first_line_indent_em = 1.5;
-    spec.letter_spacing_em = 0.2;
-    spec.heading_gap_em = 1.8;
-    let options = layout.effective_options(&spec).unwrap();
-    assert_eq!(options.font_family, SERIF_FONT_FAMILY);
-    assert_eq!(options.font_size_px, 21.0);
-    assert_eq!(options.line_height, 1.9);
-    assert_eq!(options.paragraph_spacing_em, 1.1);
-    assert_eq!(options.first_line_indent_em, 1.5);
-    assert_eq!(options.letter_spacing_em, 0.2);
-    assert_eq!(options.heading_gap_em, 1.8);
+    let text = (0..24)
+        .map(|index| format!("第 {index} 段，验证字距、段距、缩进与标题间距对排版几何的影响。"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    layout
+        .layout_chapter("标题", &text, 0, &default_spec())
+        .unwrap();
+    let base_height = layout
+        .last_render_snapshot()
+        .unwrap()
+        .continuous_height()
+        .unwrap();
 
-    spec.font_family = FONT_FAMILY_SYSTEM_DEFAULT.to_string();
-    let options = layout.effective_options(&spec).unwrap();
-    assert_eq!(options.font_family, DEFAULT_FONT_FAMILY);
+    let mut wide = default_spec();
+    wide.paragraph_spacing_em = 2.0;
+    wide.first_line_indent_em = 2.0;
+    wide.letter_spacing_em = 0.3;
+    wide.heading_gap_em = 1.8;
+    layout.layout_chapter("标题", &text, 0, &wide).unwrap();
+    let wide_height = layout
+        .last_render_snapshot()
+        .unwrap()
+        .continuous_height()
+        .unwrap();
+    assert!(
+        wide_height > base_height,
+        "样式字段增大后整章高度应增加：base={base_height}, wide={wide_height}"
+    );
 }
 
+/// 替换旧 `effective_options` 字体 ID 校验测试：固定字体栈仍接受旧别名，
+/// 并拒绝未知/未安装逻辑 ID，不静默替换字体。
 #[test]
-fn unknown_or_unregistered_font_ids_do_not_silently_fallback() {
-    let layout = small_layout();
-    for font_id in [
-        "",
-        "comic",
-        "builtin:lxgw-wenkai-gb",
-        "builtin:lxgw-wenkai-gb-screen",
-        "imported:abc123",
-    ] {
-        let mut spec = default_spec();
-        spec.font_family = font_id.to_string();
-        let error = layout.effective_options(&spec).unwrap_err();
-        assert!(
-            matches!(error, ReadingError::LayoutFailed(_)),
-            "font_id={font_id:?} error={error:?}"
-        );
-    }
+fn parley_stack_accepts_legacy_font_aliases_and_rejects_unknown() {
+    let system_layout = small_layout();
+    let mut spec = default_spec();
+    spec.font_family = "default".into();
+    assert!(system_layout
+        .layout_chapter("标题", "测试", 0, &spec)
+        .is_ok());
+    spec.font_family = FONT_FAMILY_SYSTEM_DEFAULT.into();
+    assert!(system_layout
+        .layout_chapter("标题", "测试", 0, &spec)
+        .is_ok());
+    spec.font_family = "comic".into();
+    assert!(matches!(
+        system_layout.layout_chapter("标题", "测试", 0, &spec),
+        Err(ReadingError::LayoutFailed(_))
+    ));
+
+    let serif_layout = serif_layout();
+    let mut spec = default_spec();
+    spec.font_family = "serif".into();
+    assert!(serif_layout
+        .layout_chapter("标题", "测试", 0, &spec)
+        .is_ok());
+    spec.font_family = FONT_FAMILY_SOURCE_HAN_SERIF_CN.into();
+    assert!(serif_layout
+        .layout_chapter("标题", "测试", 0, &spec)
+        .is_ok());
+    spec.font_family = "builtin:lxgw-wenkai-gb".into();
+    assert!(matches!(
+        serif_layout.layout_chapter("标题", "测试", 0, &spec),
+        Err(ReadingError::LayoutFailed(_))
+    ));
 }
 
 #[test]
 fn parley_mode_uses_injected_font_stack_and_maps_pages() {
     use xy_reader_model::ScriptMode;
-    use xy_text::{FontFace, FontSource, SYSTEM_DEFAULT_FONT_ID};
 
-    let face = FontFace::new(
-        SYSTEM_DEFAULT_FONT_ID,
-        "",
-        FontSource::System,
-        DEFAULT_FONT_DATA.to_vec(),
-        0,
-    )
-    .unwrap();
-    let stack = FontStack::new(face.clone(), Some(face));
-    let options = LayoutOptions {
-        viewport: (360.0, 640.0),
-        margins: EdgeInsets::all(24.0),
-        font_size_px: 20.0,
-        line_height: 1.6,
-        ..LayoutOptions::default()
-    };
-    let layout = TextChapterLayout::with_font_stack(options, stack, "test-opencc").unwrap();
-    assert!(layout.is_parley());
+    let options = small_options();
+    let layout =
+        TextChapterLayout::with_font_stack(options, system_stack(), "test-opencc").unwrap();
     let text = (0..30)
         .map(|i| format!("第 {i} 段，星阅 Parley 排版主链路验证正文。"))
         .collect::<Vec<_>>()
@@ -204,19 +263,9 @@ fn parley_mode_uses_injected_font_stack_and_maps_pages() {
 
 #[test]
 fn parley_mode_rejects_unknown_or_mismatched_font_ids() {
-    use xy_text::{FontFace, FontSource, SYSTEM_DEFAULT_FONT_ID};
-
-    let face = FontFace::new(
-        SYSTEM_DEFAULT_FONT_ID,
-        "",
-        FontSource::System,
-        DEFAULT_FONT_DATA.to_vec(),
-        0,
-    )
-    .unwrap();
-    let stack = FontStack::new(face.clone(), Some(face));
     let layout =
-        TextChapterLayout::with_font_stack(LayoutOptions::default(), stack, "test-opencc").unwrap();
+        TextChapterLayout::with_font_stack(LayoutOptions::default(), system_stack(), "test-opencc")
+            .unwrap();
     for font_id in ["", "comic", "imported:missing"] {
         let mut spec = default_spec();
         spec.font_family = font_id.to_string();
@@ -235,17 +284,6 @@ fn parley_mode_rejects_unknown_or_mismatched_font_ids() {
 
 #[test]
 fn parley_mode_uses_directory_title_and_dedups_first_body_line() {
-    use xy_text::{FontFace, FontSource, SYSTEM_DEFAULT_FONT_ID};
-
-    let face = FontFace::new(
-        SYSTEM_DEFAULT_FONT_ID,
-        "",
-        FontSource::System,
-        DEFAULT_FONT_DATA.to_vec(),
-        0,
-    )
-    .unwrap();
-    let stack = FontStack::new(face.clone(), Some(face));
     let options = LayoutOptions {
         viewport: (200.0, 120.0),
         margins: EdgeInsets::all(20.0),
@@ -253,7 +291,8 @@ fn parley_mode_uses_directory_title_and_dedups_first_body_line() {
         line_height: 1.5,
         ..LayoutOptions::default()
     };
-    let layout = TextChapterLayout::with_font_stack(options, stack, "test-opencc").unwrap();
+    let layout =
+        TextChapterLayout::with_font_stack(options, system_stack(), "test-opencc").unwrap();
     let title = "很长很长的章节标题用于验证章首标题去重与独立分页";
     let spec = default_spec();
     // 正文首行与目录标题规范化后相同：视为标题块，不再合成第二份。

@@ -197,19 +197,14 @@ fn assemble(
     let base_options = layout_options.unwrap_or_default();
     let font_provider =
         Arc::new(crate::composition::font_provider::RegistryFontProvider::open(data_dir));
-    // 验收前保留旧兼容排版开关：设 XY_LEGACY_LAYOUT=1 可强制回退旧引擎；系统字体缺失也自动回退。
-    let force_legacy = std::env::var("XY_LEGACY_LAYOUT").ok().as_deref() == Some("1");
+    // Phase 8 起排版只走 Parley 单一链路；系统默认字体缺失时由字体注册表返回明确错误，
+    // 不再保留 `XY_LEGACY_LAYOUT` 或旧兼容排版引擎回退。
     let layout = Arc::new(
-        if !force_legacy && font_provider.system_default_ready() {
-            TextChapterLayout::with_font_provider(
-                base_options,
-                font_provider.clone(),
-                xy_reader_app::shared::OPENCC_VERSION,
-            )
-        } else {
-            // 系统默认中文字体缺失：保留旧兼容排版路径，保证离线启动仍可用。
-            TextChapterLayout::with_options(base_options)
-        }
+        TextChapterLayout::with_font_provider(
+            base_options,
+            font_provider.clone(),
+            xy_reader_app::shared::OPENCC_VERSION,
+        )
         .map_err(|error| HostError::Layout(error.to_string()))?,
     );
     let layout_port: Arc<dyn ChapterLayoutPort> = layout.clone();

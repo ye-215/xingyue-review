@@ -6,6 +6,7 @@
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+#[cfg(test)]
 use xy_reader_model::FONT_FAMILY_SYSTEM_DEFAULT;
 use xy_reader_platform::{FontManager, ImportedFont};
 use xy_reader_store::{FontStack, FontStackProvider};
@@ -29,7 +30,8 @@ impl RegistryFontProvider {
         }
     }
 
-    /// 系统默认中文字体可用时才启用 Parley 生产链路；缺失时由装配方回退旧兼容引擎。
+    /// 系统默认中文字体是否可用（仅字体设置测试断言用）；排版不再据此切换引擎。
+    #[cfg(test)]
     pub(crate) fn system_default_ready(&self) -> bool {
         self.manager
             .lock()
