@@ -89,12 +89,14 @@ find / -maxdepth 4 \( -name "ndk-build" -o -name "aarch64-linux-android*-clang" 
 - **依赖规模**：`Cargo.lock` 共 410 个包（388 个 registry 包 / 367 个不同名称 + 22 个本地 workspace 包）；直接第三方依赖 44 个。20 个包存在多版本并存（如 `windows-sys` 3 个版本、`syn`/`rand`/`hashbrown`/`base64`/`png` 等 2 个版本）。
 - **许可证**：项目 GPL-3.0-or-later（`LICENSE` 全文存在）；`NOTICE` 含第三方组件、参考资料与合规声明，与主要依赖许可一致。抽样核对 34 个核心直接依赖的 crates.io 许可字段，均为 MIT / Apache-2.0 / BSD-3-Clause / ISC / GPL-3.0-only(Slint) 等宽松或合规许可，无 GPL 传染性冲突项（Slint 以 GPL-3.0 口径使用，与项目一致）。`cargo-deny` / `cargo-audit` / `cargo-outdated` 未安装，未做 deny 白名单自动化校验（见下）。
 - **过时依赖**：对 44 个直接依赖查询 crates.io 最新稳定版，17 个存在更新版本（含 `zip` 2.6.1→9.10.1、`rusqlite` 0.32.1→0.44.0、`rquickjs` 0.13.0→0.15.0、`reqwest` 0.12.28→0.13.5、`scraper` 0.24.0→0.29.0、`cbc`/`des`/`hmac`/`md-5`/`sha2` 等）。多数为跨大版本升级，需在功能兼容性前提下评估。
-- **安全公告**：基于 RustSec `advisory-db`（1674 条公告，2026-12 快照）对 `Cargo.lock` 做包名+版本区间匹配，包名命中 130 条，其中版本落入未修复区间的 **13 条**（含 8 条实际安全漏洞公告与 4 条 unmaintained 信息性公告），另 21 条 `unsound`/`unmaintained` 信息性告警。需要重点关注的实际漏洞：
-  - `zip 2.6.1`：RUSTSEC-2026-0367/0368/0369/0429/0545/0548（SUID/SGID、符号链接越界、DoS、AES 认证绕过、局部头名称不一致；修复 ≥9.0.0 / 9.0.5）
-  - `sevenz-rust 0.6.1`：RUSTSEC-2026-0245（解压路径遍历导致任意文件写入，无 patched 版本）+ 0246（unmaintained）
-  - `libsqlite3-sys 0.30.1`：RUSTSEC-2026-0459（bundled SQLite CVE-2026-119375，未初始化内存暴露；修复 ≥0.39.0）
-  - `rquickjs-sys 0.13.0`：RUSTSEC-2026-0709（vendor 的 quickjs-ng 快照存在 UAF；修复 ≥0.15.0）
-  - 信息性：`ring 0.17.14`、`chrono 0.4.46`、`fxhash 0.2.1` unmaintained；`rand 0.8.8` RUSTSEC-2026-0097 unsound（需自定义 logger + `rand::rng()` 条件）
+- **安全公告**：基于 RustSec `advisory-db`（1674 条公告，2026-12 快照）对 `Cargo.lock` 做包名+版本区间匹配，包名命中 130 条，其中版本落入未修复区间的 **13 条**（含 9 条实际安全漏洞公告与 4 条 unmaintained 信息性公告），另 21 条 `unsound`/`unmaintained` 信息性告警。需要重点关注的实际漏洞（9 条）：
+
+  - `zip 2.6.1`（6 条）：RUSTSEC-2026-0367/0368/0369/0429/0545/0548（SUID/SGID、符号链接越界、DoS、AES 认证绕过、局部头名称不一致；修复 ≥9.0.0 / 9.0.5），另 `zip` 在 0367/0368/0369/0429/0545 的修复版本为 ≥9.0.0，0548 为 ≥9.0.5
+  - `sevenz-rust 0.6.1`（1 条）：RUSTSEC-2026-0245（解压路径遍历导致任意文件写入，无 patched 版本）；另 `RUSTSEC-2026-0246` unmaintained
+  - `libsqlite3-sys 0.30.1`（1 条）：RUSTSEC-2026-0459（bundled SQLite CVE-2026-119375，未初始化内存暴露；修复 ≥0.39.0）
+  - `rquickjs-sys 0.13.0`（1 条）：RUSTSEC-2026-0709（vendor 的 quickjs-ng 快照存在 UAF；修复 ≥0.15.0）
+  - 13 条中的 4 条 unmaintained（信息性）：`ring 0.17.14`、`fxhash 0.2.1`、`sevenz-rust 0.6.1`（0246）、`chrono 0.4.46`；另 21 条仅信息性告警中包括 `rand 0.8.8` RUSTSEC-2026-0097 unsound（需自定义 logger + `rand::rng()` 条件）等，不计入上述 13 条受影响公告。
+  - 分类修正说明（主工作区合并时核对）：`remote-evidence-audit.md` 列出 13 条受影响公告 = 9 条实际安全漏洞（`sevenz-rust` 1、`zip` 6、`libsqlite3-sys` 1、`rquickjs-sys` 1）+ 4 条 unmaintained（`ring`、`fxhash`、`sevenz-rust`、`chrono`）；原稿误写为“8 条实际安全漏洞 + 4 条 unmaintained”，已按明细更正，证据原文未改。
 - 原始匹配明细与许可证抽样见 `remote-evidence-audit.md`。
 
 ## 六、失败项日志路径与 evidence 文件
@@ -111,6 +113,6 @@ find / -maxdepth 4 \( -name "ndk-build" -o -name "aarch64-linux-android*-clang" 
 
 - **代码缺陷：未发现**。任务 1/2/3 全部通过，`apps/reader-slice` 与 `xy-local` 测试、fmt、双门禁、滚动压力基准均无失败，无需另开代码修复提交。
 - **需主工作区另行评估的非代码事项**（本次按约束不修改依赖或 lockfile，未做任何改动）：
-  1. 上述 8 条实际安全漏洞公告对应的第三方依赖升级（尤其 `zip`、`sevenz-rust`、`libsqlite3-sys`、`rquickjs-sys`），其中 `zip` 与 `sevenz-rust` 涉及解压路径安全，建议评估是否触及实际调用路径并安排升级；
+  1. 上述 9 条实际安全漏洞公告对应的第三方依赖升级（尤其 `zip` 6 条、`sevenz-rust` 1 条、`libsqlite3-sys` 1 条、`rquickjs-sys` 1 条），其中 `zip` 与 `sevenz-rust` 涉及解压路径安全，建议评估是否触及实际调用路径并安排升级；
   2. `cargo-deny` / `cargo-audit` / `cargo-outdated` 未安装且仓库无 `deny.toml`，`NOTICE` 中「CI 使用 cargo-deny 做许可白名单检查」目前无对应 CI 步骤/配置落地，建议主工作区核实该声明与实际配置是否一致；
   3. 若需 Android 交叉编译验证，请在具备 NDK 与 `aarch64-linux-android` target 的环境补做任务 4。
