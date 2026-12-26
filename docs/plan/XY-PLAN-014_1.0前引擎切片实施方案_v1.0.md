@@ -4,11 +4,11 @@
 |---|---|
 | 编号 / 版本 | XY-PLAN-014 v1.0（**补充 2：按 `XY-ADR-0015` 将 013 M5 前置到 1.0 内，新增 E6-M5 与 G0-A/G0-B 双门**；保留原文件名 `XY-PLAN-014_1.0前引擎切片实施方案_v1.0.md` 以兼容既有链接） |
 | 日期 | 2026-12-25 |
-| 状态 | **已启动（2026-12-25 用户确认启动；E0–E5 已完成并提交 `37fb6cc`；2026-12-25 用户确认将 M5 前置到 1.0 前（`XY-ADR-0015`）；2026-12-26 M5-1 实测完成（HEAD `91f7596`），G0-A 复核六维全部 Pass，**用户已确认 G0-A = Go（2026-12-26）并确认并发 UI WIP 不属于本任务**；M5-2 已完成（2026-12-26，`0a812bc`）；M5-3 已完成（2026-12-26，`618605f`，干净 worktree 全部核查通过，待用户确认进入 M5-4）**：1.0 交付完整 `XY-PLAN-013` 目标架构（M0–M5），功能范围/UI 视觉/schema v11 仍冻结；旧四件与 `source_bridge` 在 E6-M5-5 退场，不再保留运行时 `Legacy` 回退 |
+| 状态 | **已启动（2026-12-25 用户确认启动；E0–E5 已完成并提交 `37fb6cc`；2026-12-25 用户确认将 M5 前置到 1.0 前（`XY-ADR-0015`）；2026-12-26 M5-1 实测完成（HEAD `91f7596`），G0-A 复核六维全部 Pass，**用户已确认 G0-A = Go（2026-12-26）并确认并发 UI WIP 不属于本任务**；M5-2 已完成（2026-12-26，`0a812bc`）；M5-3 已完成（2026-12-26，`ea8ac8b`，干净 worktree 全部核查通过，待用户确认进入 M5-4）；并行 `XY-PLAN-015` Phase 0–8 已完成并提交（2026-12-27，`332ebb4`：旧兼容排版回退路径清理与人工 UI 验收待用户确认）**：1.0 交付完整 `XY-PLAN-013` 目标架构（M0–M5），功能范围/UI 视觉/schema v11 仍冻结；旧四件与 `source_bridge` 在 E6-M5-5 退场，不再保留运行时 `Legacy` 回退 |
 | 性质 | 实施计划（不占 VS 编号）；`XY-PLAN-013 §11.1（补充 4）` 的执行文件，与 `XY-PLAN-009`（1.0 发布收口）配套使用 |
 | 上位依据 | `XY-ADR-0015`（1.0 纳入 M5 与双门）；`XY-PLAN-013 v1.0（补充 4）`（D1–D4、§4–§10 的 M0–M5、§11.1）；`XY-PLAN-009 v1.0（增补 2）`（R-1～R-7 与 G0-A/G0-B） |
 | 直接约束 | `XY-ADR-0012/0013/0015`、`XY-ARCH-005/007 v2.0/008/009/010/011`、`XY-DESIGN-005/006`（UI 零改动）、`XY-SPEC-003/004/005/006/007`、`XY-COMPAT-001`、`XY-ENG-001/002`、`XY-IMPL-031/032` |
-| 事实基线（2026-12-25，E5 后，HEAD `37fb6cc`） | 新基线五 crate **172**（Core 32 / Data 16 / Platform 30 / Feature 10 / Host 84，E1 后未变）；根 workspace **419 passed / 0 failed / 0 ignored**（105 个测试目标，含 21 Doc-tests）；切片 **18 passed**；`app.slint=686`（冻结上限 760）；`engine_gate` errors=0（23 members；`xy-reader-source` 29 `.rs`/最大 378 行）；schema 仍 v11、无 `0012+`；Host 默认 `EngineBackend::Native` 并保留 `Legacy` 回退/`source_bridge`；`xy-reader-platform` 仍直接依赖旧 `xy-text/local/domain/net/source/js/rule` 7 个 crate，`xy-reader-host` 依赖 `xy-domain` 与可选 `xy-js`/`xy-rule`；旧四件 `xy-js 9122 + xy-source 3251 + xy-rule 2238 + xy-net 841 = 15452` 行 |
+| 事实基线（2026-12-27，P015 Phase 8 后，HEAD `332ebb4`） | 根 workspace **484 passed / 0 failed**（106 个测试目标，不含 `xy-local`；`xy-local` 独立通过）；切片 **24 passed / 2 ignored**；`app.slint=741`（冻结上限 760）；`engine_gate` errors=0（22 members，6 个引擎 crate：`model/rule/js/net/source/store`）；schema 仍 v11、无 `0012+`；M5-2 已将 core/feature/host 合并为 `xy-reader-app`，M5-3 已完成 `xy-reader-store` 与 platform 去 `source_bridge`；生产壳层 Native-only，Legacy 仅 app `test-support` 回退对照；`xy-reader-text/local/render` 及旧四件待 M5-4/M5-5 迁移退场（旧四件 `xy-js 9122 + xy-source 3251 + xy-rule 2238 + xy-net 841 = 15452` 行）；E5 后历史基线（419/105 目标/18/686/23 members）见 §12 |
 | 与 `XY-PLAN-011` 关系 | 沿用 `XY-PLAN-013`：以新引擎路线取代 `XY-PLAN-011` 的规则引擎范围；E1 已创建 `XY-ADR-0012` 并把 `XY-PLAN-011` 标为归档，不按 I-0～I-6 并行开发 |
 | 一句话 | **1.0 = 原功能范围（`XY-SPEC-004` + VS-21，页面/UI/数据契约不改）+ 完整 013 目标架构（M0–M5：11 个 `xy-reader-*` crate + `apps/reader-desktop` + `apps/xy-doctor`；旧四件与 `source_bridge` 在 E6-M5-5 退场）** |
 | 阅读顺序 | §1 摘要 → §3 范围切分 → §5 阶段 E0–E5（已完成）→ E6-M5（M5-0～M5-7，含 G0-A/G0-B）→ E6（最终发布门）→ §6 文档闸门 → §7 G0 双门 → §9 与 013 的差异 |
@@ -31,7 +31,7 @@
 | K1 | **1.0 交付 11 个目标 crate + 2 个 1.0 壳**：`xy-reader-model/rule/js/net/source/store/text/local/render/platform/app` + `apps/reader-desktop`、`apps/xy-doctor` | E2–E5 已完成前 5 个引擎 crate；E6-M5 完成其余 6 个目标 crate 的迁移/合并与壳改名；`apps/reader-android` 仍归 `XY-PLAN-010` |
 | K2 | 旧引擎四件（`xy-rule/js/net/source`）与 `platform::source_bridge` 在 **E1–E5 与 G0-A 前保留**（Native 回退 + 词典/订阅现状实现）；**G0-A Go 后**于 M5-5 迁移词典/订阅并**删除**旧四件及 `source_bridge`，逐个移出 members 并打归档 tag | 对 `XY-ADR-0012` 旧 K2（1.0 前不删、1.0 后 M5 删）的修订；M5-5 后无运行时 `Legacy`，回退靠 M5 前 git tag/上一发布版本 |
 | K3 | **1.0 全程（含 E6-M5）不加/不改任何数据库 schema**（schema v11 不动，无 `0012+` 迁移） | `concurrent_rate` 的 `INTEGER/TEXT` 结论在 M5-0 以文档/映射方式收口，不据此改列；如确需迁移须另行用户批准；store 迁移（M5-3）必须保持迁移序列、备份/恢复、诊断报告等价 |
-| K4 | 不改 `apps/reader-slice/ui/**`；M5-6 改名后 `apps/reader-desktop/ui/**` 内容等价；不改 `XY-ARCH-008`、`XY-DESIGN-005/006` 视觉/交互/路由/浮层 | `app.slint=686` 不变（上限 760）；UI 桥沿用 `XY-IMPL-031`/`XY-IMPL-032`（固定工作池 4 线程、队列 256、16ms 轮询、`RequestGenerations` 9 个代次槽）；M5-2 合并 app 时不得改 UI 行为，确需新控件须停下按 UI 流程另行确认 |
+| K4 | 不改 `apps/reader-slice/ui/**`；M5-6 改名后 `apps/reader-desktop/ui/**` 内容等价；不改 `XY-ARCH-008`、`XY-DESIGN-005/006` 视觉/交互/路由/浮层 | `app.slint=741` 不变（上限 760，以 M5 入口实测为准并记录哈希）；UI 桥沿用 `XY-IMPL-031`/`XY-IMPL-032`（固定工作池 4 线程、队列 256、16ms 轮询、`RequestGenerations` 9 个代次槽）；M5-2 合并 app 时不得改 UI 行为，确需新控件须停下按 UI 流程另行确认 |
 | K5 | Reader 在线路径沿用 `XY-IMPL-032` 异步边界（`begin_*/finish_*` 与 `open_reading_async`），E6-M5 不重做 | 合并进 `xy-reader-app` 后必须保持：主线程不阻塞、过期结果按 `reader_load` 代次丢弃、失败保留旧章/旧进度、加载/失败态不变；M5-2/M5-7 回归；`save_progress`/会话读写仍在 UI 线程（轻量 SQLite）不改 |
 | K6 | 挑战只做三分类、失败归类与可读文案，不做 L1/L2/L3 回注 | `browser/` 在 1.0 仅接口与降级占位（不引入 WebView 依赖、不实现 L2）；`TlsHandshakeReset` 归 `Challenge` 不重试；`RateLimited` 可退避 |
 | K7 | E6-M5 为不可逆的“单程结构收口”：M5-5 删除旧引擎后不再保留双引擎 | 进入 M5-2 前必须 G0-A Go；M5-2～M5-6 每步单独提交并跑全量测试（一次只迁一个能力），失败可回滚单步提交；M5-5 删除前打 M5 前 tag 与归档 tag |
@@ -68,7 +68,7 @@
 | `xy-reader-text` / `local` / `render` | 不做：继续旧 `xy-text`/`xy-local`/`xy-render` | **M5-4**：迁移为 `xy-reader-text`/`xy-reader-local`/`xy-reader-render`（git mv 级、行为等价） | 业务增强另立计划 | 排版、本地书、翻页零行为改动 |
 | `xy-reader-platform` | 保留系统能力与 `source_bridge/` | **M5-3**：删 `source_bridge/` 与旧 crate 依赖，迁词典/订阅解析；加 `lifecycle.rs` 驱动 `AppScope`；`browser/` 仅接口与降级占位 | L2 WebView/浏览器实现（S-6） | 不引 WebView 依赖 |
 | `xy-reader-app` | 不做：保留 `xy-reader-feature`、`xy-reader-host` | **M5-2**：`xy-reader-core` 剩余用例 + `xy-reader-feature` + `xy-reader-host` → `xy-reader-app`；只依赖 `xy-reader-model` 端口；组合根归壳层/平台；保持 `RequestGenerations` 9 槽 | 新功能 | UI 行为不变 |
-| `apps/reader-slice` | 唯一 UI 壳（UI 零 diff） | **M5-6**：改名 `apps/reader-desktop`（UI 内容与视觉不变，`app.slint=686`） | Windows/桌面专项按 `XY-PLAN-010` | 只改路径与引用/门禁 |
+| `apps/reader-slice` | 唯一 UI 壳（UI 零 diff） | **M5-6**：改名 `apps/reader-desktop`（UI 内容与视觉不变，`app.slint=741`） | Windows/桌面专项按 `XY-PLAN-010` | 只改路径与引用/门禁 |
 | `apps/xy-doctor` | 不做 | **M5-6**：新建（环境/DB/缓存/书源/诊断，只读优先） | 功能增强 | 不新增 UI 页面 |
 | `apps/reader-android` / 旧 `apps/android` | 不做 | **不属于 E6-M5** | 归 `XY-PLAN-010` | 1.0 不交付 Android 新壳 |
 
@@ -134,7 +134,7 @@ xy-reader-host
 ### 4.3 E6-M5 完成后的接线（1.0 最终，G0-B 前）
 
 ```text
-apps/reader-desktop（原 apps/reader-slice 改名；ui/** 内容等价，app.slint=686；AsyncTasks 契约不变）
+apps/reader-desktop（原 apps/reader-slice 改名；ui/** 内容等价，app.slint=741；AsyncTasks 契约不变）
         ▼
 xy-reader-app（xy-reader-core 剩余用例 + xy-reader-feature + xy-reader-host 合并；只依赖 xy-reader-model 端口）
   ├─ 在线引擎实现（壳层/平台组合根注入）：xy-reader-source → xy-reader-rule / xy-reader-js / xy-reader-net
@@ -260,7 +260,7 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 
 ### E6-M5 结构收口（013 M5 前置；`XY-ADR-0015`；M5-0～M5-7）
 
-> 进入条件：E0–E5 已完成（`XY-IMPL-037`）；M5-0 文档/基线冻结完成；**M5-2 及之后的破坏性步骤必须先取得 G0-A Go**。不变量：功能范围冻结（`XY-SPEC-004` + VS-21）、UI 视觉/交互不改（`app.slint=686`，上限 760）、schema v11 无 `0012+` 迁移、`RequestGenerations` 9 槽与 Reader 异步边界不变。所有子阶段按“迁一个、跑全量测试、单独提交”推进，提交信息按主题区分。
+> 进入条件：E0–E5 已完成（`XY-IMPL-037`）；M5-0 文档/基线冻结完成；**M5-2 及之后的破坏性步骤必须先取得 G0-A Go**。不变量：功能范围冻结（`XY-SPEC-004` + VS-21）、UI 视觉/交互不改（`app.slint=741`，上限 760）、schema v11 无 `0012+` 迁移、`RequestGenerations` 9 槽与 Reader 异步边界不变。所有子阶段按“迁一个、跑全量测试、单独提交”推进，提交信息按主题区分。
 
 #### M5-0 文档与基线冻结（不碰生产代码）
 
@@ -338,7 +338,7 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 - **核查**：
   - [ ] 三个新 crate 编译通过，原单测全部迁移且通过（数量不下降）；行为等价（正文清洗/分段/编码、本地导入、排版/分页渲染相关测试对照）；
   - [ ] 不依赖旧 `xy-*`、无平台判断泄漏（除 `xy-reader-platform`）；无新增万能文件；迁移旧文件长度不增长、新文件 ≤400 行；
-  - [ ] `xy-reader-app` 仍只依赖 `xy-reader-model`；`apps/reader-slice` 构建/18 项测试通过；`ui` 零 diff；`app.slint=686`；`ui_gate` 通过；
+  - [ ] `xy-reader-app` 仍只依赖 `xy-reader-model`；`apps/reader-slice` 构建/24 项测试通过（2 ignored 不变）；`ui` 零 diff；`app.slint=741`；`ui_gate` 通过；
   - [ ] schema v11 无迁移；旧 crate 移出记录与归档 tag 完整。
 - **退出**：全勾选 + 用户确认。
 - **回退**：回退该步骤提交并恢复旧 crate members 引用；无数据/UI 变化。
@@ -353,7 +353,7 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
   - [ ] 词典真实规则查询与订阅抓取测试全过（含新旧对照/真实样本/错误路径）；未解释差异为 0；
   - [ ] `EngineBackend` 无 `Legacy` 变体；`source_bridge` 目录与引用为空；`crates/xy-rule/js/net/source` 从 `Cargo.toml` members 移除并归档；
   - [ ] `cargo tree` 确认无任何新 crate/壳依赖旧 `xy-*`；`xy-reader-app` 只依赖 `xy-reader-model`；无环；`cfg(target_os)` 只在 `xy-reader-platform`；
-  - [ ] 根全量测试、切片 18 项、`ui_gate`（`app.slint=686`）、fixture 200 源通过；schema v11 无迁移；
+  - [ ] 根全量测试、切片 24 项（2 ignored 不变）、`ui_gate`（`app.slint=741`）、fixture 200 源通过；schema v11 无迁移；
   - [ ] 回退说明已验证：检出 `pre-e6-m5` tag 可构建并按原 `Legacy` 路径运行（文档/演练记录）；当前分支无旧引擎残留。
 - **退出**：全勾选 + 用户确认；**此步后不可运行时切回 Legacy，回退只能按 tag/上一发布版本整体回退**。
 - **回退**：回退整套 E6-M5 至 `pre-e6-m5` tag（保留 M5 前 Legacy 路径），不得在已删旧引擎的分支上临时补回旧 crate；生产代码仅按合并提交回滚。
@@ -361,16 +361,16 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 #### M5-6 壳改名、`xy-doctor`、门禁与 CI 扩写
 
 - **动作**：
-  1. 将 `apps/reader-slice` 重命名为 `apps/reader-desktop`（目录/包名/二进制名/引用同步）；UI 文件仅随目录移动，内容保持等价：改名前 `git diff --name-only -- apps/reader-slice/ui` 为空；改名后 `diff -r` 对应 `ui/` 为空（允许路径引用变化）；`app.slint=686`。
+  1. 将 `apps/reader-slice` 重命名为 `apps/reader-desktop`（目录/包名/二进制名/引用同步）；UI 文件仅随目录移动，内容保持等价：改名前 `git diff --name-only -- apps/reader-slice/ui` 为空；改名后 `diff -r` 对应 `ui/` 为空（允许路径引用变化）；`app.slint=741`。
   2. 新建 `apps/xy-doctor`：只读优先的环境/数据库 schema/迁移版本/缓存/书源/诊断命令；复用 `xy-reader-store`/`xy-reader-app` 公共能力，不新增 UI 页面、不写业务库。
   3. 扩写 `tools/engine_gate.py`：11 个目标 crate 白名单 + `apps/reader-desktop`/`apps/xy-doctor`；依赖矩阵（model 零内部；rule/js/net/store/text/local/render → model；source → model+rule；platform → model+net+store；app → model；壳层可依赖 app + 实现/平台）；禁止 `app` 依赖实现 crate；旧 `xy-*` 旧边为 0；平台外无 `cfg(target_os)`；新文件 ≤400 行、迁移旧文件棘轮、禁万能文件；旧 crate members 退场。`ui_gate.py` 路径切到 `apps/reader-desktop`；更新 `XY-ENG-002` 目标矩阵/allowlist 与 CI，真实运行。
   4. 同步 `XY-ARCH-007 §2.8`、`XY-ENG-001/002`、`XY-ARCH-005/008/009`、`XY-RUNBOOK-001`（构建/诊断/故障处置的新 app 名与 `xy-doctor`）。
 - **核查**：
-  - [ ] `apps/reader-slice` 旧目录不存在，`apps/reader-desktop` 构建与 18 项测试通过；UI 文件内容等价（哈希/diff 留证）；`app.slint=686`；`ui_gate.py` 通过；
+  - [ ] `apps/reader-slice` 旧目录不存在，`apps/reader-desktop` 构建与 24 项测试通过（2 ignored 不变）；UI 文件内容等价（哈希/diff 留证）；`app.slint=741`；`ui_gate.py` 通过；
   - [ ] `apps/xy-doctor` 构建/测试通过，至少覆盖环境/DB schema/缓存/书源/诊断各 1 项冒烟；不改库/不新增 UI；
   - [ ] `python3 tools/engine_gate.py` 扩写后 errors=0、覆盖 11 crate + 2 壳 + 旧边为 0，CI 实跑记录留证；`cargo tree` 无环无旧依赖；
   - [ ] `XY-ENG-002`、`XY-ENG-001`、`XY-ARCH-007 §2.8`、`XY-RUNBOOK-001` 更新并与实际命令/名称一致；
-  - [ ] 根测试全绿、切片 18 项、两 workspace fmt/build、fixture 200 源、schema v11 检查通过。
+  - [ ] 根测试全绿（≥484）、切片 24 项（2 ignored 不变）、两 workspace fmt/build、fixture 200 源、schema v11 检查通过。
 - **退出**：全勾选 + 用户确认；门禁与 CI 实跑结果留档。
 - **回退**：回退本步骤提交（恢复 `apps/reader-slice` 与旧 gate），M5-2～M5-5 结果保持。
 
@@ -378,13 +378,13 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 
 - **动作**：
   1. 在 E6-M5 完成后重新执行 `XY-PLAN-009` **R-1～R-7 全量**（不得只引用 M5 前结果）：R-1 真实外网书源验收集（M5 后 Native-only，记录与 M5 前对照）；R-2 稳定性/性能（长时/并发/缓存/备份/启动/内存/主线程耗时，含连接级取消与并发压测证据；Linux/CI 实跑，Windows/Android 未验证项如实登记）；R-3 安全隐私（Cookie 不落盘、`SourceFailure` 脱敏、诊断不含正文/Token、日志、JS 限制）；R-4 数据升级/恢复（备份/恢复/清缓存/删书级联/失败保留旧值）；R-5 新架构门禁与 CI（M5-6 实跑）；R-6 发布工程与合规（`NOTICE`、依赖许可、`XY-RUNBOOK-001`、Windows 构建/安装包/升级卸载回滚；平台不可验证时明确写阻塞并交 G0-B 判定）；R-7 功能验收（`XY-SPEC-004`、VS-16～VS-21、基准、留项清单）。
-  2. 执行 M5 结构验收清单：11 crate + 2 壳白名单；`xy-reader-app` 只依赖 `xy-reader-model`；旧 `xy-*` 边 0、旧四件/`source_bridge` 归档 tag；文件长度棘轮；`app.slint=686` 与 UI 等价；schema v11；备份/诊断等价；根/切片测试。
+  2. 执行 M5 结构验收清单：11 crate + 2 壳白名单；`xy-reader-app` 只依赖 `xy-reader-model`；旧 `xy-*` 边 0、旧四件/`source_bridge` 归档 tag；文件长度棘轮；`app.slint=741` 与 UI 等价；schema v11；备份/诊断等价；根/切片测试。
   3. 形成 `docs/test/evidence/engine-slice/e6-m5/` 下 G0-B 证据与《1.0 发布准入报告》（含 G0-A 与 G0-B 结论、六维表、阻塞项关闭/降级记录、未验证项与风险声明、发布/回滚方案）；按 §7 六维逐项判定并提交用户确认。
   4. 文档收口：`XY-PLAN-013 §14/§15` 追加“1.0 纳入 M5 实施结果”；`XY-PLAN-009 §6` 更新 R-1～R-7 结论；`XY-ARCH-005/008/009`、`XY-SPEC-003 §2.12`、`XY-ENG-001/002`、`XY-RUNBOOK-001` 更新为最终架构现状；总索引与 README 升版；`XY-PLAN-012` 登记 1.0 后待办（含 Android 新壳 `XY-PLAN-010`）。
 - **核查**：
   - [ ] R-1～R-7 全部有结论且证据落盘（R-1 含真实外网 M5 后记录；R-2 含连接级取消与主线程/并发数据；R-6 含可复现安装包命令与结果或明确未验证阻塞）；
-  - [ ] M5 结构验收：`engine_gate.py` errors=0（11 crate + 2 壳 + 旧边 0）、`cargo tree` 无环、旧 crate 全部移出并归档 tag、`ui_gate` 通过、`app.slint=686`、UI 等价、schema v11 无 `0012+`；
-  - [ ] 根测试 ≥419 且全绿、切片 ≥18、fmt/build 通过、fixture 200 源 OK、`xy-doctor` 冒烟通过；
+  - [ ] M5 结构验收：`engine_gate.py` errors=0（11 crate + 2 壳 + 旧边 0）、`cargo tree` 无环、旧 crate 全部移出并归档 tag、`ui_gate` 通过、`app.slint=741`、UI 等价、schema v11 无 `0012+`；
+  - [ ] 根测试 ≥484 且全绿、切片 ≥24（2 ignored 不变）、fmt/build 通过、fixture 200 源 OK、`xy-doctor` 冒烟通过；
   - [ ] 备份/恢复/清缓存/删书级联、安全、Windows 构建/安装包（或明确阻塞）结论完整；无未关闭 P0/P1；
   - [ ] G0-B 六维表逐项有证据引用并给出 Go/No-Go；用户确认并记录日期；
   - [ ] 发布准入报告、G0-A/G0-B 证据、文档收口与总索引/README 版本一致，所有链接与路径可解析。
@@ -408,7 +408,7 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 - **核查**：
   - [ ] G0-A 与 G0-B 结论、证据索引、用户确认日期齐全；
   - [ ] `XY-PLAN-009` R-1～R-7 全部有最终结论（含 M5 后复跑）；无未关闭 P0/P1；
-  - [ ] `XY-SPEC-004` / VS-16～VS-21 回归通过；`app.slint=686`、`ui_gate` 通过；
+  - [ ] `XY-SPEC-004` / VS-16～VS-21 回归通过；`app.slint=741`、`ui_gate` 通过；
   - [ ] 最终文档状态：`XY-ARCH-005 §4.2/§8.1`、`XY-ARCH-008/009`、`XY-SPEC-003 §2.12` 已写为 11 crate + 2 壳最终现状（无 `source_bridge`/旧引擎残留）；`XY-ENG-002` 与 `engine_gate.py` 一致；`XY-RUNBOOK-001` 可用；
   - [ ] `XY-PLAN-013 §14/§15`、`XY-PLAN-009 §6`、总索引、README 已同步；1.0 后待办（`XY-PLAN-012`、`XY-PLAN-010` Android 新壳）登记完成；
   - [ ] 1.0 发布准入报告、RC tag 与发布说明归档，可复现安装/回滚步骤。
@@ -468,9 +468,9 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 |---|---|---|---|
 | M5-2 应用层合并 | `XY-ARCH-008`（依赖箭头 `feature+host → app`、`core → model+app`）；`XY-ARCH-005 §8.1`、`XY-SPEC-003 §2.12`（应用层 crate 名称） | M5 实施负责人（MainAgent）执行，用户确认 | `cargo test --workspace`；`cargo tree -p xy-reader-app --edges normal`（内部仅 `xy-reader-model`）；`python3 tools/engine_gate.py`；`python3 tools/ui_gate.py`；`git diff --name-only -- apps/reader-slice/ui` 为空；写 `XY-IMPL-038` |
 | M5-3 存储/平台收口 | `XY-ARCH-009`（升 v1.1 或新版本：去 `source_bridge`、加 `lifecycle.rs`/`browser/` 接口占位、网络/规则/JS 改新引擎现状）；`XY-ARCH-005 §4.2/§8.1`、`XY-SPEC-003`、`XY-SPEC-006/007`（现状登记） | 同上 | schema v11/无 `0012+` 断言；`cargo tree -p xy-reader-platform --edges normal` 无旧 `xy-*`；备份/恢复/诊断样例对比；写 `XY-IMPL-039` |
-| M5-4 文本/本地/渲染 | `XY-ARCH-007 §2.8`（目标落位核对）；`XY-ARCH-009`/`XY-ARCH-005` 相关现状行（如触发） | 同上 | `python3 tools/engine_gate.py`；`cargo test --workspace`；`xy-reader-platform` 不再依赖旧 `xy-text`/`xy-local`；写 `XY-IMPL-040` |
-| M5-5 旧引擎退场 | `XY-ARCH-010`、`XY-ENG-002`（旧边清零、allowlist/依赖矩阵过渡说明）、`XY-SPEC-003`、`XY-SPEC-005`、`XY-COMPAT-001`、`XY-ADR-0008/0012/0015`（完成注记）、`XY-PLAN-014` | 同上 | `git grep -nE 'xy-(domain|storage|net|rule|js|source|cli|text|local|render)([^A-Za-z0-9_-]|$)' -- crates apps` 无有效依赖；`cargo tree --workspace` 无旧 crate；`EngineBackend::Legacy`/`source_bridge` 检索无生产命中；写 `XY-IMPL-041` |
-| M5-6 壳改名与门禁 | `XY-ENG-001`（命名/目标 11 crate）、`XY-ENG-002`（11 crate + 2 壳矩阵/allowlist/CI）、`XY-RUNBOOK-001`（`apps/reader-desktop`/`apps/xy-doctor` 命令）、`XY-ARCH-007 §2.8`（目标落位核对） | 同上 | 扩写后 `python3 tools/engine_gate.py`（11 crate + 2 壳，errors=0）；`python3 tools/ui_gate.py`（`app.slint=686`）；`cargo test --workspace` 与切片测试；`apps/xy-doctor` 自检命令；写 `XY-IMPL-042` |
+| M5-4 文本/本地/渲染 | `XY-ARCH-007 §2.8`（目标落位核对）；`XY-ARCH-009`/`XY-ARCH-005` 相关现状行（如触发） | 同上 | `python3 tools/engine_gate.py`；`cargo test --workspace`；`xy-reader-platform` 不再依赖旧 `xy-text`/`xy-local`；写 `XY-IMPL-055` |
+| M5-5 旧引擎退场 | `XY-ARCH-010`、`XY-ENG-002`（旧边清零、allowlist/依赖矩阵过渡说明）、`XY-SPEC-003`、`XY-SPEC-005`、`XY-COMPAT-001`、`XY-ADR-0008/0012/0015`（完成注记）、`XY-PLAN-014` | 同上 | `git grep -nE 'xy-(domain|storage|net|rule|js|source|cli|text|local|render)([^A-Za-z0-9_-]|$)' -- crates apps` 无有效依赖；`cargo tree --workspace` 无旧 crate；`EngineBackend::Legacy`/`source_bridge` 检索无生产命中；写 `XY-IMPL-056` |
+| M5-6 壳改名与门禁 | `XY-ENG-001`（命名/目标 11 crate）、`XY-ENG-002`（11 crate + 2 壳矩阵/allowlist/CI）、`XY-RUNBOOK-001`（`apps/reader-desktop`/`apps/xy-doctor` 命令）、`XY-ARCH-007 §2.8`（目标落位核对） | 同上 | 扩写后 `python3 tools/engine_gate.py`（11 crate + 2 壳，errors=0）；`python3 tools/ui_gate.py`（`app.slint=741`）；`cargo test --workspace` 与切片测试；`apps/xy-doctor` 自检命令；写 `XY-IMPL-057` |
 | M5-7 / E6 发布 | `XY-PLAN-013 §14/§15`、`XY-PLAN-009 §6`（R-1～R-7 最终结论）、`XY-PLAN-012`（1.0 后待办）、总索引、README（最终状态/版本） | 同上 + 用户 Go/No-Go 确认 | R-1～R-7 全量复跑证据（M5-1 与 M5-7 两段）+ G0-B 六维表；`tools/engine_fixture.py --check`；根/切片全量；schema v11；写 E6 结论与 1.0 冻结记录 |
 
 > 以上阶段责任角色默认由 M5 实施负责人（MainAgent）执行，阶段退出与 G0-A/G0-B 结论须经用户确认；核查命令在仓库根执行，切片命令在 `apps/reader-slice`（M5-6 后 `apps/reader-desktop`）执行。
@@ -485,7 +485,7 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 | R-2 稳定性与性能 | E5 子集（本地回环）已归档；M5-1 做 Native-only 基线；M5-7 做 M5 后全量（连接级取消、长时、并发、主线程耗时/内存、启动、缓存/备份） | E5/S-7 为子集不作完整 R-2；连接级取消与主线程耗时/并发压测在 M5-1 基线并纳入 R-2；Windows/Android 真机未验证项如实登记 |
 | R-3 安全与隐私 | 新 net 内存 CookieJar、`SourceFailure` 脱敏、`user_message()` 不暴露片段/规则/请求；M5-5 词典/订阅迁移后复核 | E4 单测 + 审查；M5-7 汇总安全检查；诊断导出不含正文/Token |
 | R-4 数据升级与恢复 | 1.0 全程 schema v11、无 `0012+` 迁移；M5-3 store 迁移保持 DB 迁移序列/备份/诊断等价 | M5-0 快照；M5-3 迁移等价回归；M5-7 跑备份恢复/清缓存/删书级联回归 |
-| R-5 架构门禁与 CI | E1 的 `tools/engine_gate.py`（5 引擎 crate）已接入；M5-6 扩写为 11 crate + 2 壳目标矩阵并 CI 实跑 | M5-6 `engine_gate` errors=0、旧 `xy-*` 边 0；与 009 R-5 同批核对 |
+| R-5 架构门禁与 CI | 当前 `tools/engine_gate.py` 已接入（22 members，6 个引擎 crate：`model/rule/js/net/source/store`）；M5-6 扩写为 11 目标 crate + 2 壳矩阵并 CI 实跑 | M5-6 `engine_gate` errors=0、旧 `xy-*` 边 0；与 009 R-5 同批核对 |
 | R-6 发布工程与合规 | 新 app 名 `apps/reader-desktop`/`apps/xy-doctor`；依赖许可写入 `NOTICE`；`XY-RUNBOOK-001` 更新 | M5-6 文档/命令更新；M5-7/E6 做 Windows 构建/安装/升级/卸载/回滚验证并记录环境；不可验证项须明确列为阻塞或获用户书面风险接受 |
 | R-7 功能验收与发布准入 | 设置 **G0-A**（M5 前）与 **G0-B**（M5 后）两道结论；G0-B 纳入发布准入报告 | 判据见 §5 E6 表与下方双门说明；任一不达标按 No-Go 处理 |
 
@@ -506,7 +506,7 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 | M5 改动面广导致 1.0 延期 | 发布推迟 | 用户已接受（`XY-ADR-0015`）；功能范围/UI/schema 冻结，不借 M5 加功能；按 M5-0～M5-7 子阶段推进，每步单独提交、可回退 |
 | 删除旧引擎后词典/订阅/备份/诊断回归，且无运行时回退 | 功能回归、数据风险 | 词典/订阅先迁移并对照测试再删除（M5-5）；store 迁移逐文件等价 + M5-0 快照对比（M5-3）；schema 不变 + `pre-e6-m5` tag；G0-B 前修复复验，失败按 tag 整体回退 |
 | 应用层合并破坏 Reader 异步边界/UI 主线程阻塞 | 阅读卡顿、R-2 不达标 | M5-2 保留 `RequestGenerations` 9 槽与 `begin_*/finish_*`；每域迁移后跑测试；M5-7 纳入 R-2 连接级取消/主线程/并发证据 |
-| 壳改名或 UI 路径同步误触视觉/交互 | 违反 UI 零改动 | M5-6 只做目录/包名/引用与门禁路径；改名前 `git diff --name-only -- apps/reader-slice/ui` 为空，改名后 `ui/` 内容 diff 为空；`app.slint=686`、`ui_gate` 通过 |
+| 壳改名或 UI 路径同步误触视觉/交互 | 违反 UI 零改动 | M5-6 只做目录/包名/引用与门禁路径；改名前 `git diff --name-only -- apps/reader-slice/ui` 为空，改名后 `ui/` 内容 diff 为空；`app.slint=741`、`ui_gate` 通过 |
 | 旧 crate 残留/旧依赖边未清零 | 双引擎残留、门禁虚过 | M5-0 盘点清单；M5-5 grep/`cargo tree` 清零并逐个移出 members + 归档 tag；M5-6 `engine_gate` 目标矩阵检查旧边为 0；`xy-reader-app` 只依赖 `xy-reader-model` |
 | M5 过程中被要求改 schema/新增功能 | 范围膨胀、回退困难 | K3/K4 写死：schema v11、无 `0012+`、不改 UI；`concurrent_rate` 只在 M5-0 落文档结论；确需变更须用户另行批准并单独立项 |
 | Windows/Android 平台验证不足 | 发布证据不完整 | R-2/R-6 如实记录 Linux/CI 实跑与未验证平台；G0-B 前无法完成 Windows 安装包/回滚验证时列为阻塞或获用户书面风险接受；Android 新壳/真机验收仍归 `XY-PLAN-010`，不混入 1.0 证据 |
@@ -535,12 +535,12 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 
 | 闸门 | 命令 / 方法 | 基线期望 | 何时执行 |
 |---|---|---|---|
-| 根 workspace 测试 | `cargo test --workspace` | 2026-12-25 E5 后 **419 passed / 0 failed / 0 ignored**（105 测试目标，含 21 Doc-tests）；E6-M5 迁移/合并后有效测试数不减少（对照 M5-0 快照，测试目标数可因 crate 合并变化并需登记） | E1–E6 每阶段退出前 |
-| 切片测试 | `cd apps/reader-slice && cargo test`（M5-6 后 `apps/reader-desktop`） | 基线 18 passed，只增不减 | E1–E6 每阶段退出前 |
+| 根 workspace 测试 | `cargo test --workspace` | 2026-12-27 当前 **484 passed / 0 failed**（106 测试目标，`--exclude xy-local`，`xy-local` 独立通过）；E6-M5 迁移/合并后有效测试数不减少（对照 M5-0 快照，测试目标数可因 crate 合并变化并需登记） | E1–E6 每阶段退出前 |
+| 切片测试 | `cd apps/reader-slice && cargo test`（M5-6 后 `apps/reader-desktop`） | 当前基线 24 passed / 2 ignored，只增不减 | E1–E6 每阶段退出前 |
 | 切片构建 | `cd apps/reader-slice && cargo build`（M5-6 后 `apps/reader-desktop`） | 零告警 | E1–E6 每阶段退出前 |
 | 格式化 | 根 workspace 与切片目录 `cargo fmt --check` | 通过 | E1–E6 每阶段退出前 |
-| UI 门禁 | `python3 tools/ui_gate.py`（M5-6 更新路径） | 通过；`app.slint=686`（上限 760） | E1–E6 每阶段退出前 |
-| 引擎门禁 | `python3 tools/engine_gate.py` | E1–E5：errors=0（23 members，5 引擎 crate 白名单）；M5-6 后：11 目标 crate + 2 壳白名单、`app` 只依赖 `model`、旧 `xy-*` 边 0、平台外无 `cfg(target_os)`、新文件 ≤400 行与迁移旧文件棘轮 | E1 起每阶段退出前 |
+| UI 门禁 | `python3 tools/ui_gate.py`（M5-6 更新路径） | 通过；`app.slint=741`（上限 760；M5 入口复核 UI 哈希） | E1–E6 每阶段退出前 |
+| 引擎门禁 | `python3 tools/engine_gate.py` | 当前：errors=0（22 members，6 个引擎 crate：`model/rule/js/net/source/store`）；M5-6 目标：11 目标 crate + 2 壳白名单、`app` 只依赖 `model`、旧 `xy-*` 边 0、平台外无 `cfg(target_os)`、新文件 ≤400 行与迁移旧文件棘轮 | E1 起每阶段退出前 |
 | UI 零改动 | `git diff --name-only -- apps/reader-slice/ui`（M5-6 改名后 `apps/reader-desktop/ui` 与改名前内容 diff 为空） | 必须为空（M5-6 仅目录改名且内容等价） | E2–M5-7 每阶段退出前 |
 | DB 零改动 | 检查 `crates/*/src/database/migrations/`（及 `xy-reader-store` 迁移目录）无 `0012+` 文件；schema 版本断言 | 仍 v11 | E2–E6 |
 | 差分/基准 | S-3 差分报告、bench 输出、M5-1/M5-7 S-7 与 R-1 | 无未解释差异；不劣于旧引擎/基线 | E2、E4、E5、M5-1、M5-7 |
@@ -587,9 +587,9 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 
 | 项目 | 内容 |
 |---|---|
-| 当前状态 | **E0–E5 已完成并提交；E6-M5 已完成 M5-0 文档/基线冻结（2026-12-25）、M5-1 实测与 G0-A 确认（2026-12-26，HEAD `91f7596`，干净 worktree：Native R-1 全链路通过、Legacy 对照已记录、Native-only S-7 重跑无劣化、根 424 / 切片 18 / fmt / `engine_gate` / `ui_gate` / fixture 200 / schema v11 / UI 哈希全部通过；G0-A 复核六维全部 Pass，**用户已确认 Go**、UI WIP 不属于本任务）；**M5-2 已完成（2026-12-26，`0a812bc`，`XY-IMPL-038`）；M5-3 已完成（2026-12-26，HEAD `618605f`：`xy-reader-data` + platform DB/备份/诊断/blob → `xy-reader-store`；platform 去 `source_bridge/` 与旧依赖，仅保留系统能力+`lifecycle.rs`+`browser/` 占位；`AppScope` 迁 `xy-reader-model`；词典执行器迁 `xy-reader-rule`、订阅解析/抓取迁 `xy-reader-net::feed`；生产壳层 Native-only，Legacy 仅 app `test-support` 回退对照；旧 `xy-reader-data` 移出 members（归档 tag `archive-e6-m5-3-reader-data-and-platform`@`bab8100`）；干净 worktree 实测根 436 / 切片 18 / build 0 warning / fmt / `engine_gate` v1.3 21 members 0/0 / `ui_gate` 686 0/0 / UI 哈希 25/25 / fixture 200 / schema v11 / UI 与 `layout.rs` 零 diff，证据 `m5_3_*`、记录 `XY-IMPL-039`），待用户确认进入 M5-4**；2026-12-25 用户确认将 013 M5 前置到 1.0 前（`XY-ADR-0015`）；原 E6 未开始（必须等 E6-M5 与 G0-B）；E2 已落 `xy-reader-model` 拆分与 `xy-reader-rule`，E3 已落 `xy-reader-js`（21 个源文件、最大 294 行、默认 4 / 1–6 worker、每 job 新 Context），E4 已落 `xy-reader-net`（13 个源文件、最大 303 行、异步 reqwest H2+br、内存 Cookie、挑战三分类、`HttpFetcher` 同步端口、Host 切换，S-5a 证据），E5 已落 `xy-reader-source`（23 源文件、最大 378 行、编译缓存/五段管线/调度/CPU/阻塞池/健康度/合批/`SourceCache` 端口）与 Host `EngineBackend` 默认 `Native` + `Legacy` 回退、R-1/E5 回归与 S-7 子集，见 `XY-IMPL-034`/`035`/`036`/`037` |
+| 当前状态 | **E0–E5 已完成并提交；E6-M5 已完成 M5-0 文档/基线冻结（2026-12-25）、M5-1 实测与 G0-A 确认（2026-12-26，HEAD `91f7596`，干净 worktree：Native R-1 全链路通过、Legacy 对照已记录、Native-only S-7 重跑无劣化、根 424 / 切片 18 / fmt / `engine_gate` / `ui_gate` / fixture 200 / schema v11 / UI 哈希全部通过；G0-A 复核六维全部 Pass，**用户已确认 Go**、UI WIP 不属于本任务）；**M5-2 已完成（2026-12-26，`0a812bc`，`XY-IMPL-038`）；M5-3 已完成（2026-12-26，HEAD `ea8ac8b`（实现 `618605f` + 文档与验收回填）：`xy-reader-data` + platform DB/备份/诊断/blob → `xy-reader-store`；platform 去 `source_bridge/` 与旧依赖，仅保留系统能力+`lifecycle.rs`+`browser/` 占位；`AppScope` 迁 `xy-reader-model`；词典执行器迁 `xy-reader-rule`、订阅解析/抓取迁 `xy-reader-net::feed`；生产壳层 Native-only，Legacy 仅 app `test-support` 回退对照；旧 `xy-reader-data` 移出 members（归档 tag `archive-e6-m5-3-reader-data-and-platform`@`bab8100`）；干净 worktree 实测根 436 / 切片 18 / build 0 warning / fmt / `engine_gate` v1.3 21 members 0/0 / `ui_gate` 686 0/0 / UI 哈希 25/25 / fixture 200 / schema v11 / UI 与 `layout.rs` 零 diff，证据 `m5_3_*`、记录 `XY-IMPL-039`），待用户确认进入 M5-4**；2026-12-25 用户确认将 013 M5 前置到 1.0 前（`XY-ADR-0015`）；原 E6 未开始（必须等 E6-M5 与 G0-B）；E2 已落 `xy-reader-model` 拆分与 `xy-reader-rule`，E3 已落 `xy-reader-js`（21 个源文件、最大 294 行、默认 4 / 1–6 worker、每 job 新 Context），E4 已落 `xy-reader-net`（13 个源文件、最大 303 行、异步 reqwest H2+br、内存 Cookie、挑战三分类、`HttpFetcher` 同步端口、Host 切换，S-5a 证据），E5 已落 `xy-reader-source`（23 源文件、最大 378 行、编译缓存/五段管线/调度/CPU/阻塞池/健康度/合批/`SourceCache` 端口）与 Host `EngineBackend` 默认 `Native` + `Legacy` 回退、R-1/E5 回归与 S-7 子集，见 `XY-IMPL-034`/`035`/`036`/`037` |
 | 启动确认 | **2026-12-25 用户确认“启动”**（E0 第 1 项）：按本计划 E0–E6 执行 1.0 前引擎切片；1.0 范围冻结为 `XY-SPEC-004` + VS-21 现状；G0 判据与 No-Go 预案按 §7（已写入 `XY-PLAN-009` R-7）；`XY-PLAN-009` R-1 验收集随 E0 启动 |
-| 下一步（补充 2） | **M5-3 已完成并全部核查通过（2026-12-26，HEAD `618605f`，`XY-IMPL-039`）；等待用户确认后进入 M5-4（文本/本地/渲染迁移：`xy-reader-text/local/render`，并删除 `xy-reader-store::compat` 过渡）**。M5 步骤见 §5 E6-M5 |
+| 下一步（补充 2） | **M5-3 已完成并全部核查通过（2026-12-26，`ea8ac8b`，`XY-IMPL-039`）；并行 `XY-PLAN-015` Phase 0–8 已完成并提交（2026-12-27，HEAD `332ebb4`，根 484 / 切片 24 passed + 2 ignored / `app.slint=741` / `engine_gate` 22 members 0/0；旧兼容排版回退路径清理与人工 UI 验收待用户确认）。等待用户确认后进入 M5-4（文本/本地/渲染迁移：`xy-reader-text/local/render`，并删除 `xy-reader-store::compat` 过渡）**。M5 步骤见 §5 E6-M5M5 步骤见 §5 E6-M5 |
 | M5 前置确认（2026-12-25） | 用户确认“把 `XY-PLAN-013` M5 前置到 1.0 前（第二项方案）”，并接受 1.0 延期与最终删除运行时 `Legacy` 回退；确认后核查文档并落库：新建 `XY-ADR-0015`，`XY-ADR-0000` 升 v1.5，`XY-ADR-0012` 加修订提示；`XY-PLAN-013` 补充 4、`XY-PLAN-014` 补充 2、`XY-PLAN-009` 增补 2、`XY-ARCH-007 v2.0`、总索引与 README 同步；Android 新壳仍留 `XY-PLAN-010` |
 | E1 完成（2026-12-25） | 文档闸门：`XY-ADR-0012`/`0013` 新建；`XY-ARCH-007 v1.3`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-ENG-001/002 v1.1`、`XY-SPEC-003 v1.5`、`XY-SPEC-005 v0.2`、`XY-COMPAT-001 v0.5`、`XY-ARCH-009`/`XY-SPEC-006/007` 补注、`XY-ADR-0008` 加注、`XY-PLAN-011` 归档；夹具 `docs/compat/engine-slice-200/manifest.json`（200/4458，seed 20261225）；基准 `tools/engine-bench` + 基线 `docs/test/evidence/engine-slice/e1/engine_bench_baseline_20261225.md`；门禁 `tools/engine_gate.py` 通过（errors=0）并写入 `.github/workflows/ci.yml`；Spike `docs/plan/spike-reports/S-1.md`（6/6 通过）、`S-2.md`（维持 D3、默认 4 线程） |
 | E1 进入条件 | 2026-12-25 已满足（用户确认启动）；基线快照提交 `2abcc06`（五 crate 172 / 根 310 / 切片 18 / `app.slint=686`，`ui_gate` 通过） |

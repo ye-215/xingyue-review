@@ -2,13 +2,13 @@
 
 | 项目 | 内容 |
 |---|---|
-| 编号 / 版本 | XY-PLAN-010 v1.0 |
+| 编号 / 版本 | XY-PLAN-010 v1.0（2026-12-27 基线同步：UI 系列 Phase 0–7 与排版 Phase 0–8 已完成；T-5 已由 UI 系列解决，转入平台复核） |
 | 日期 | 2026-12-25 |
 | 状态 | **规划中（待启动）**：Windows 实机验收依赖 `XY-PLAN-009` 候选版本；Android 新基线壳需用户单独立项确认 |
 | 性质 | 平台专项规划（不占 VS 编号；不改变现有 `apps/reader-slice` 与 Windows W1 职责） |
-| 直接约束 | `XY-ARCH-008 v1.0`（多平台 UI：共享无头核心 + 薄 Binder + 独立 Shell）、`XY-ARCH-007 v1.2`（目录与模块划分）、`XY-ARCH-009 v1.0`（平台能力矩阵与降级边界）、`XY-DESIGN-005 v1.0`（桌面自适应）、`XY-DESIGN-006 v1.0`（纸墨阅读） |
-| 间接约束 | `XY-ARCH-005 v1.2`、`XY-ARCH-011 v1.0`、`XY-SPEC-003 v1.4`、`XY-SPEC-004 v0.1`、`XY-DESIGN-003 v0.4`（仅目标页面地图，不作实现依据）、`XY-PLAN-009`（发布收口）、`XY-OVERVIEW-001 v1.7`、README 与总索引 |
-| 当前基线 | Linux 开发主机 `apps/reader-slice` 16 项单测通过、构建通过；Windows W1 基础与 `W1-R` 已落地但未在 Windows 实机验证；Android 仅旧 `apps/android`（历史保留，不算新基线证据）；macOS/iOS/Web 未立项 |
+| 直接约束 | `XY-ARCH-008 v1.0`（多平台 UI：共享无头核心 + 薄 Binder + 独立 Shell）、`XY-ARCH-007 v2.0`（目录与模块划分）、`XY-ARCH-009 v1.0`（平台能力矩阵与降级边界）、`XY-DESIGN-005 v1.0`（桌面自适应）、`XY-DESIGN-006 v1.0（补充 7）`（纸墨阅读，含滚动模式） |
+| 间接约束 | `XY-ARCH-005 v1.2`、`XY-ARCH-011 v1.1`、`XY-SPEC-003 v1.5`、`XY-SPEC-004 v0.1`、`XY-DESIGN-003 v0.4`（仅目标页面地图，不作实现依据）、`XY-PLAN-009`（发布收口）、`XY-PLAN-014/015/016`、`XY-OVERVIEW-001 v1.7`、README 与总索引 |
+| 当前基线 | Linux 开发主机 `apps/reader-slice` **24 passed / 2 ignored**（ignored 为 live network 字体测试、Phase 6 手动性能基准），`app.slint=741`、`ui_gate` 0/0、`engine_gate` 22 members（6 个引擎 crate）0/0；UI 整合原型改造 Phase 0–7（`XY-IMPL-040`～`052`）与排版 Phase 0–8（`XY-IMPL-053/054`）已完成；Windows W1 基础与 `W1-R` 已落地但未在 Windows 实机验证；Android 仅旧 `apps/android`（历史保留，不算新基线证据）；macOS/iOS/Web 未立项 |
 
 ## 1. 目标
 
@@ -27,20 +27,20 @@
 | T-2 | Android 新基线立项 | 输出立项决策文档：目标 Android 版本/设备范围、是否复用 `xy-reader-*` 与独立 Slint/其他壳、触控选区/长按/剪贴板、SAF 文件权限、后台/生命周期、离线存储、窗口/字体缩放、紧凑断点（≤640）、测试设备与交付形态；明确与旧 `apps/android` 隔离 | 立项评审通过后才创建 `apps/<android>` 目录与代码；未通过则保持 ⬜ 并记录原因；不得把旧 APK/旧壳能力算作新基线 |
 | T-3 | Android 首切片（立项后） | 建议最小垂直切片：启动/书架 → 阅读正文/翻页 → 设置持久化 → 文件/缓存路径；按 `XY-ARCH-008` 薄 Binder + 独立 Shell；先接夹具/已有核心能力，不并行扩大真实源范围 | 首个 APK/安装包与核心单测、构建记录、真机冒烟证据；能力矩阵 Android 列仅按已验证项升级 |
 | T-4 | macOS / iOS / Web 决策门 | 维持“不承诺、未立项”；若提上日程，先写 ADR 与平台能力矩阵变更，再立目录/计划；不提前创建空目录或声明支持 | 无新承诺时仅在总索引/能力矩阵保持未立项口径；有决策则新增 ADR 与计划编号 |
-| T-5 | 既有 UI 待优化收口 | 复核并决定：960/720 紧凑导航中文标签换行、`≤640px` 阅读紧凑断点、键盘焦点与可访问性清单（词典结果滚动/加载态等词典体验增强归 `XY-PLAN-012` P-10，不在本计划重复）；所有 UI 改动先对照 `XY-DESIGN-005/006` 与 `ui_gate.py` | 每项有设计确认、实现或明确不做结论；`app.slint` 不超冻结上限 760；`ui_gate.py` 0 errors/0 warnings；桌面/移动断点实测证据 |
+| T-5 | 既有 UI 待优化收口 | **已由 UI 系列完成，转入平台验收复核，不重复开发**：960/720 紧凑导航中文标签换行与导航五项已由 `XY-IMPL-040/045/049/052` 处理；`≤640px` 紧凑断点已由 `XY-IMPL-041`（560×780）补验；键盘焦点与可访问性清单已由 `XY-IMPL-040/050/051` 覆盖（按钮 FocusScope/Enter/Space/焦点环、滑杆 `accessible-role`、浮层 Esc 栈）；词典结果滚动/加载态等词典体验增强仍归 `XY-PLAN-012` P-10，不在本计划重复；所有复核仍以 `XY-DESIGN-005/006` 与 `ui_gate.py` 为准 | 平台验收时逐项复核并留结论；已解决项标注“已由 UI 系列完成”，仅对仍有缺口项建单；不得重复开发已完成 UI 项 |
 
 ## 3. 执行顺序与依赖
 
 ```text
 XY-PLAN-009 R-6 候选安装包
-        └─► T-1 Windows 实机验收 ─► T-5 既有 UI 待优化收口
+        └─► T-1 Windows 实机验收 ─► T-5 既有 UI 待优化复核（已由 UI 系列完成，不重复开发）
 用户确认立项 ─► T-2 Android 新基线立项 ─► T-3 Android 首切片（立项后）
 T-4 macOS/iOS/Web：仅决策门，无默认启动
 ```
 
 - **Windows 验收**与 `XY-PLAN-009` 发布收口并行但分别留证：T-1 负责平台行为，R-6 负责打包/签名/升级；
 - **Android** 未获立项前不写代码、不建目录，避免产生无法维护的承诺；
-- **T-5** 中涉及阅读页的 UI 改动必须在对应 `XY-DESIGN-006` 章节确认后落地，不能借平台任务夹带产品改版；词典体验类增强不在本计划范围。
+- **T-5** 中涉及阅读页的 UI 改动必须在对应 `XY-DESIGN-006` 章节确认后落地，不能借平台任务夹带产品改版；**当前 T-5 的既有 UI 优化项已由 UI 系列完成（见 T-5 行），后续只做平台复核，不再重复建项**；词典体验类增强不在本计划范围。
 
 ## 4. 风险与决策点
 
@@ -55,11 +55,12 @@ T-4 macOS/iOS/Web：仅决策门，无默认启动
 ## 5. 复核结论与状态
 
 - **已复核**：与 `XY-ARCH-008/009`、`XY-DESIGN-005/006`、`XY-PLAN-009` 分工一致；不将旧 Android 壳计入新基线；未新造平台承诺；`app.slint` 与 `ui_gate` 约束保留。
-- **未完成 / 未启动**：T-1～T-5 均未开始；当前 Windows 实机、Android 新基线、macOS/iOS/Web 状态与 `XY-ARCH-009` 一致。
-- **下一步**：由用户确认 Android 是否立项与 Windows 实机验收资源；不确认则不启动 T-2/T-3。
+- **未完成 / 未启动**：T-1 Windows 实机验收、T-2 Android 新基线立项、T-3 Android 首切片、T-4 macOS/iOS/Web 决策门均未开始；**T-5 既有 UI 待优化已由 UI 系列完成并待平台复核（非未开始、非重复任务）**；当前 Windows 实机、Android 新基线、macOS/iOS/Web 状态与 `XY-ARCH-009` 一致。
+- **下一步**：由用户确认 Android 是否立项与 Windows 实机验收资源；不确认则不启动 T-2/T-3；T-1/T-5 在取得 Windows 环境后一并复核；当前主线仍等待用户确认 `XY-PLAN-014` M5-4 与 `XY-PLAN-015` Phase 8 收尾项。
 
 ## 6. 变更记录
 
 | 日期 | 版本 | 说明 |
 |---|---|---|
 | 2026-12-25 | v1.0 | 首次成文：拆分 Windows 实机验收、Android 新基线立项与首切片、macOS/iOS/Web 决策门、既有 UI 待优化收口；明确依赖 `XY-PLAN-009` 与用户立项确认；复核通过、尚未启动 |
+| 2026-12-27 | v1.0（基线同步） | UI 系列 Phase 0–7 与排版 Phase 0–8 已完成：当前基线更新为 24 passed / 2 ignored、`app.slint=741`、`engine_gate` 22 members；T-5 的 960/720 紧凑导航、≤640 断点、键盘焦点/可访问性已由 `XY-IMPL-040/041/045/049/050/051/052` 解决，标注为已解决/待平台复核，避免重复开发；约束版本同步至 `XY-ARCH-007 v2.0`、`XY-ARCH-011 v1.1`、`XY-SPEC-003 v1.5`、`XY-DESIGN-006 补充 7` |

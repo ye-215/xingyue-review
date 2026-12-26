@@ -55,7 +55,7 @@
 - `docs/design/XY-DESIGN-006_*`：升 `v1.0（补充 6）`；新增 §1.4 搜索/缓存/日志浮层规范；§3 菜单项、§4.7 关闭顺序、§6 验收项、§7 边界、§8 变更记录同步。
 - `docs/plan/XY-PLAN-016_*`：升 `v1.0（补充 10/11）`；Phase 6B 标完成并追加实施状态、§12 对照清单全部回填、§16 补充 10（6B 实施结果）、§17 补充 11（Phase 7 结果）。
 - `docs/design/XY-ARCH-008_*`、`docs/spec/XY-SPEC-003_*`：Phase 6B 段落已补，本轮修正 `XY-SPEC-003` 为实际投影/回调签名（`reader-cache-can-clear`、`reader-cache-current-cached`、`open-reader-cache`/`open-reader-search`/`reader-search-requested`/`reader-search-jump`/`open-reader-log`/`clear-reader-log`/`reader-dismiss-overlay` 等）。
-- `README.md`、`00-项目文档总索引.md`：版本递增（索引 v4.75），顶部状态与文档地图增加 Phase 6B/7 完成说明。
+- `README.md`、`00-项目文档总索引.md`：版本递增（索引 v4.75），顶部状态与文档地图增加 Phase 6B/7 完成说明。（后续：总索引已由 2026-12-27 同步升至 v4.76）
 - `docs/guide/XY-OVERVIEW-001_*`：顶部补记 UI 整合原型改造 Phase 0–7 已完成与最新状态入口（文件版本沿用 v1.7，不重命名）。
 - 证据说明：`phase6b_reader_layers.md`、`phase7_regression.md` 及其截图目录。
 
@@ -63,7 +63,7 @@
 
 - **已完成**：原型的根壳/首页/书架/发现/订阅/书源管理/阅读设置/阅读浮层页面与状态全部存在并有实现记录与截图；Production 默认路径无写死原型样例（示例书/示例源来自显式或既有内置夹具）；Token/架构门禁通过；三尺寸无溢出/遮挡；窄高内部滚动、焦点与 Esc 顺序已验证。
 - **诚实边界/后续清单**：
-  - 阅读搜索仅当前章原文匹配，无全书跨章检索；日志不持久化（最多 30 条）；缓存浮层无逐章明细与「缓存全部章节」；对齐/页边距/自动翻页仅本地预览；上下滚动模式按 `XY-PLAN-015` Phase 7 独立阶段尚未实现（设置中保留弱化入口 + toast）。
+  - 阅读搜索仅当前章原文匹配，无全书跨章检索；日志不持久化（最多 30 条）；缓存浮层无逐章明细与「缓存全部章节」；对齐/页边距/自动翻页仅本地预览；上下滚动模式按 `XY-PLAN-015` Phase 7 独立阶段尚未实现（设置中保留弱化入口 + toast）。**后续状态（2026-12-27）：已由 `XY-PLAN-015` Phase 7 / `XY-IMPL-053` 实现并接入 UI（`XY-DESIGN-006` 补充 7；`dfb7c46` / `332ebb4`），本条为 Phase 7 当时边界记录。**
   - 字体 live 下载/弱网/断网 retry 为手动 ignored 项；`apps/reader-slice` 仍为开发壳（非最终 Windows 安装包/Android 壳）。
   - Phase 7 最终构建未逐项重放订阅四类舞台/书源导入/账户菜单全部子页/词典六态等细交互，依据前序阶段归档证据；若后续需要“最终构建全交互走查”，建议在 Windows/Android 真机验收阶段（`XY-PLAN-010`）补一轮。
   - 全新数据目录仍由 `ensure_sample_book()` 生成内置示例书与示例推荐；如要求“完全空书架/空首页”需单列启动/后端切片。
