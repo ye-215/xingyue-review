@@ -1,0 +1,30 @@
+# cargo outdated 证据（基线 a1c8a89）
+工具版本：cargo-outdated 0.20.0
+复现命令：cargo outdated --workspace --format json
+
+cargo outdated --workspace --format json（安全治理相关重点依赖）
+name               project    compat     latest       引用workspace crate
+fxhash             0.2.1      ---        Removed      xy-reader-js,xy-reader-rule,xy-rule
+libsqlite3-sys     0.30.1     ---        0.41.0       xy-reader-store,xy-storage
+rand               0.10.5     ---        Removed      xy-net,xy-reader-net
+rand               0.8.8      ---        Removed      xy-reader-js,xy-reader-rule,xy-rule
+rand_core          0.10.1     ---        Removed      p015-typography,xy-cli,xy-domain,xy-js,xy-net,xy-reader,xy-reader-app,xy-reader-js,xy-reader-model,xy-reader-net,xy-reader-platform,xy-reader-source,xy-reader-store,xy-storage
+rand_core          0.6.4      ---        Removed      xy-reader-rule,xy-rule
+reqwest            0.12.28    ---        0.13.5       xy-net,xy-reader-net
+ring               0.17.14    ---        Removed      xy-net,xy-reader-net
+rquickjs           0.13.0     ---        0.15.0       xy-js,xy-reader-js
+rquickjs-sys       0.13.0     ---        0.15.0       xy-js,xy-reader-js
+rusqlite           0.32.1     ---        0.44.0       xy-reader-store,xy-storage
+scraper            0.24.0     ---        0.29.0       xy-reader-js,xy-reader-rule,xy-rule
+serde              1.0.230    ---        Removed      xy-net,xy-reader-js,xy-reader-net,xy-reader-rule,xy-rule
+thiserror          2.0.21     ---        2.0.24       p015-typography,s3-render,xy-domain,xy-reader,xy-reader-app,xy-reader-model,xy-reader-platform,xy-reader-render,xy-reader-store,xy-reader-text
+thiserror          2.0.21     ---        Removed      xy-net,xy-reader-net
+tokio              1.55.0     ---        Removed      xy-net,xy-reader-net
+uuid               1.29.3     ---        1.30.0       p015-typography,xy-domain,xy-js,xy-reader-app,xy-reader-js,xy-reader-model
+zip                2.6.1      ---        9.10.1       s4-local-books,xy-js,xy-reader-app,xy-reader-js
+
+共 18 条重点依赖过时记录（含跨大版本与同版本不同 crate）
+
+备注：cargo outdated 提示的 obsolete features：
+  reqwest 0.13.5 移除 rustls-tls / rustls-tls-native-roots；zip 9.10.1 移除 deflate-miniz
+  rand/rand_core/serde/tokio/ring/fxhash 显示 Removed 系 cargo-outdated 对索引中已 yanked/不可用最新版的标注，非本轮治理范围。
