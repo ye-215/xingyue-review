@@ -9,7 +9,7 @@
 - `assets/pages/page1..4.jpg`：1080×2400 测试页图（同时作为 APK assets 打入）
 - `scripts/s1_metrics.sh`：可选 adb 自动采集（冷启动、PSS、gfxinfo framestats、logcat）
 - `TEST-CHECKLIST.md`：红米 K40 真机测试步骤
-- `dist/星阅S1.apk`：可直接安装的 release 测试包（arm64-v8a，Android 8.0+，targetSdk 35，debug 签名，9.3MB）
+- `dist/`：旧测试包（`星阅S1.apk`、`星阅Phase0.apk`）已移除，不再随仓库分发；需要时按下方构建环境重新构建
 
 ## 构建环境
 
