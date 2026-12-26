@@ -41,14 +41,23 @@
 - 退出码：0（最终格式化后复核 1m20s）；仅既有 Slint `ReaderAction` 未使用 warning
 - 证据：`m5_4_slice_check_20261227.log`
 
-## 切片全量测试（当前 4 GiB 主机未完成）
+## 切片全量测试（8 GiB 主机补跑通过；4 GiB 本机未完成记录保留）
+
+补充验证（2026-12-27，证据 `docs/test/evidence/collab/20261227/remote-m5-4-slice-test.md`）：
+
+- 执行主机：8 GiB / 4 核 Ubuntu 24.04.5，rustc/cargo 1.99.1，基线 `main a1c8a89`
+- 命令：`cd apps/reader-slice && CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=1 CARGO_TARGET_DIR=$HOME/.cache/xy-slice-target cargo test --offline -j 1`
+- 结果：**通过**，`24 passed; 0 failed; 2 ignored`，rc=0（编译 7m45s）；2 ignored 为预期 live network 下载与 Phase 6 性能基准
+- 合入提交：`7fd2c3c`（cherry-pick 自 `task/m5-4-slice-test` `c3c9a69`）
+
+本机 4 GiB 首次尝试（历史受限记录，保留不改）：
 
 命令：`cd apps/reader-slice && CARGO_TARGET_DIR=/home/user/.cache/xy-slice-target CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=1 cargo test --offline -j 1`
 
 - 结果：**未完成（本机环境受限）**
 - 原因：在 `xingyue-reader-slice` 测试代码生成阶段内存占用达到约 3.8 GiB / 3.9 GiB（可用仅约 20 MiB，无 Swap），为避免拖垮主机/触发 OOM 被中止；未产生失败测试结果
 - 日志：`m5_4_slice_test_interrupted_tail_20261227.log`
-- 基线参考：另一台 8 GiB 主机在迁移前基线 `4581b51` 实跑切片测试 `24 passed / 0 failed / 2 ignored`（`docs/test/evidence/collab/20261227/remote-evidence-tests.md`），该结果不替代 M5-4 后验证；M5-4 后切片全量测试由后续新基线任务补跑
+- 基线参考：另一台 8 GiB 主机在迁移前基线 `4581b51` 实跑切片测试 `24 passed / 0 failed / 2 ignored`（`docs/test/evidence/collab/20261227/remote-evidence-tests.md`），该结果不替代 M5-4 后验证；M5-4 后切片全量测试已由 `task/m5-4-slice-test` 补跑通过
 
 ## 格式、门禁与边界
 
@@ -74,4 +83,4 @@
 ## 结论
 
 - 代码迁移、行为等价测试、格式、门禁、UI 零 diff、schema v11 与依赖边界均已通过；
-- 唯一未完成项为当前 4 GiB 主机上的 `apps/reader-slice` 全量测试（`cargo check --tests` 通过），已明确标注环境受限及复现命令，待 8 GiB 主机在 M5-4 提交后补跑。
+- `apps/reader-slice` 全量测试已由 8 GiB 主机在 M5-4 提交后补跑通过（`24 passed / 0 failed / 2 ignored`，`7fd2c3c` 合入）；本机 4 GiB 首次尝试受限记录保留作环境说明，不再作为未完成项。

@@ -1,10 +1,10 @@
 # XY-IMPL-055：E6-M5-4 文本/本地/渲染迁移实施记录 v1.0
 
-> 日期：2026-12-27｜阶段：`XY-PLAN-014 §5 E6-M5-4`｜状态：✅ M5-4 代码/测试/门禁/证据/文档完成，**切片全量测试受当前 4 GiB 环境限制待 8 GiB 主机补跑**
+> 日期：2026-12-27｜阶段：`XY-PLAN-014 §5 E6-M5-4`｜状态：✅ M5-4 代码/测试/门禁/证据/文档完成，**切片全量测试已由 8 GiB 主机补跑通过**
 > 依据：`XY-PLAN-014 v1.0（补充 2）` §5 M5-4、§6.2.1；`XY-ARCH-007 v2.0 §2.8`；`XY-ARCH-009`、`XY-ARCH-005 §8.1`；`XY-SPEC-003`（如涉及）；`XY-IMPL-039`。
-> 实现提交：`b8b163a`（`refactor(engine): M5-4 迁移 text/local/render 到 xy-reader-* 并删除 store compat`）；归档 tag：`archive-e6-m5-4-text-local-render` @ `4581b51be15b4407f91a4c5b7da976f5dba45bf4`。
+> 实现提交：`b8b163a`（`refactor(engine): M5-4 迁移 text/local/render 到 xy-reader-* 并删除 store compat`）；归档 tag：`archive-e6-m5-4-text-local-render` @ `4581b51be15b4407f91a4c5b7da976f5dba45bf4`；切片全量补跑基线：`a1c8a89`（`main`）。
 > 约束：不改 `apps/reader-slice/ui/**` 与 `src/layout.rs`、UI 行为/路由/浮层不变、schema 仍 v11 无 `0012+`、本地/文本/渲染 git mv 级行为等价。
-> 证据：`docs/test/evidence/engine-slice/e6-m5/m5_4_*`。
+> 证据：`docs/test/evidence/engine-slice/e6-m5/m5_4_*`、`docs/test/evidence/collab/20261227/remote-m5-4-slice-test.md`。
 
 ## 1. 实施范围与目标
 
@@ -51,7 +51,7 @@
 | UI / `layout.rs` 零 diff | 0 行 | `m5_4_fmt_ui_schema_check_20261227.txt` |
 | schema | `0001`～`0011` 共 11 SQL + `mod.rs`；`schema_version=11`；无 `0012+`；migrations 目录零 diff | 同上 |
 | 依赖边界 | `xy-reader-platform` 内部正常依赖仅 `xy-reader-model` + `xy-reader-text`；`xy-reader-store` 内部正常依赖仅 `xy-reader-model`；旧三 crate 目录与 store `compat` 目录不存在 | `m5_4_cargo_tree_platform_20261227.txt`、`m5_4_cargo_tree_store_20261227.txt` |
-| `apps/reader-slice` 全量测试 | **当前 4 GiB 主机未完成**：测试代码生成阶段内存约 3.8 GiB/3.9 GiB、可用约 20 MiB，无法带 Swap 继续，已中止并保留日志；基线参考：8 GiB 主机在迁移前 `4581b51` 上 `24 passed / 2 ignored`（不替代 M5-4 后验证） | `m5_4_slice_test_interrupted_tail_20261227.log`；`docs/test/evidence/collab/20261227/remote-evidence-tests.md` |
+| `apps/reader-slice` 全量测试 | **通过（8 GiB 主机基于 `main a1c8a89` 补跑）**：`24 passed; 0 failed; 2 ignored`，rc=0（编译 7m45s，`-j 1`；2 ignored 为 live network 下载与 Phase 6 性能基准） | `docs/test/evidence/collab/20261227/remote-m5-4-slice-test.md`；本机 `m5_4_slice_test_interrupted_tail_20261227.log`（仅记录 4 GiB 环境受限） |
 | 测试数对比 | 根 484 + `xy-reader-local` 15，与迁移前 484 + `xy-local` 15 一致，不退化 | 本记录 §3 |
 
 ## 4. M5-4 核查项对照
@@ -59,23 +59,23 @@
 - [x] 三个新 crate 编译通过，原单测全部迁移且通过（不下降）：根 484 + local 15；文本 67、render 15 等全部随迁通过；行为等价（git mv 级迁移 + 导入/类型路径调整）。
 - [x] 不依赖旧 `xy-*`、无平台判断泄漏（除 `xy-reader-platform`）；无新增万能文件；迁移旧文件长度不增长（棘轮登记），其余文件受 ≤400 行约束；`engine_gate` v1.4 0/0。
 - [x] `xy-reader-app` 默认依赖仍仅 `xy-reader-model`；`apps/reader-slice` `cargo check --tests` 通过；`ui` 零 diff；`app.slint=741`；`ui_gate` 0/0。
-- [ ] `apps/reader-slice` 24 项全量测试在 M5-4 后重跑：当前 4 GiB 主机代码生成内存不足未完成；迁移前 8 GiB 基线 24 passed / 2 ignored，待 8 GiB 主机基于新提交补跑后勾选。
+- [x] `apps/reader-slice` 24 项全量测试在 M5-4 后重跑通过：8 GiB 主机基于 `main a1c8a89` 执行 `cargo test --offline -j 1`，`24 passed; 0 failed; 2 ignored`，rc=0，2 ignored 为预期 live network 与 Phase 6 性能基准；本机 4 GiB 环境仍仅用于 `cargo check --tests`（已通过）。
 - [x] schema v11 无迁移；旧三 crate 已迁出并归档 tag `archive-e6-m5-4-text-local-render`@`4581b51`；旧目录删除、store `compat-ports` 删除。
 
 ## 5. 已知限制与后续
 
-1. **切片全量测试待补跑**：本机 4 GiB 内存限制导致 `apps/reader-slice` 全量 `cargo test` 在测试代码生成阶段无法完成；`cargo check --tests` 已通过。待 M5-4 推送后，由 8 GiB 主机基于新 `main` 建立独立 `task/*` 分支补跑并回传证据。
-2. **远端基线证据分支**：`origin/task/heavy-4581b51`（`d129acac...`）基于 `4581b51`，仅新增 `docs/test/evidence/collab/20261227/remote-*.md`；将在 M5-4 文档/证据提交后合并或 cherry-pick。合并时需修正 `remote-report.md` 中安全公告数量统计（实际为 9 条安全漏洞 + 4 条 unmaintained，共 13 条）。
-3. **依赖治理**：远端审计发现 `zip`、`sevenz-rust`、`libsqlite3-sys`、`rquickjs-sys` 的 RustSec 安全公告及 `NOTICE` 中 cargo-deny/CI 声明与实际配置不一致；按约束本轮不改依赖/lockfile，后续单独轻量任务核实调用路径与升级/声明修正。
+1. **切片全量测试已完成**：本机 4 GiB 内存限制导致 `apps/reader-slice` 全量 `cargo test` 在测试代码生成阶段无法完成；已由 8 GiB 主机基于 `main a1c8a89` 建立 `task/m5-4-slice-test` 补跑通过（24 passed / 2 ignored），报告见 `docs/test/evidence/collab/20261227/remote-m5-4-slice-test.md`；后续重编译仍建议在 8 GiB 主机执行。
+2. **远端基线证据分支已合并**：`origin/task/heavy-4581b51`（`d129acac...`）基于 `4581b51` 的 5 个 collab 证据文件已 cherry-pick 为 `a09f36a`，审计统计已在 `a1c8a89` 修正为 9 条实际安全漏洞 + 4 条 unmaintained（共 13 条）。
+3. **依赖治理待办**：远端审计发现 `zip`、`sevenz-rust`、`libsqlite3-sys`、`rquickjs-sys` 的 RustSec 安全公告及 `NOTICE` 中 cargo-deny/CI 声明与实际配置不一致；按约束本轮不改依赖/lockfile，后续在 8 GiB 主机单独执行轻量依赖治理任务，核实调用路径并另行安排升级/声明修正。
 4. **旧 excluded spike**：`spikes/s1-slint-android` 仍引用旧 `xy-text` 路径（保持不改）；其不属于根 workspace，不阻塞本阶段。
 
 ## 6. 证据与文档同步
 
-- 证据目录：`docs/test/evidence/engine-slice/e6-m5/m5_4_acceptance_summary_20261227.md`、`m5_4_root_test_20261227.log`、`m5_4_local_test_20261227.log`、`m5_4_check_core_20261227.log`、`m5_4_check_workspace_20261227.log`、`m5_4_slice_check_20261227.log`、`m5_4_android_check_20261227.log`、`m5_4_engine_gate_20261227.json`、`m5_4_ui_gate_20261227.log`、`m5_4_cargo_tree_platform_20261227.txt`、`m5_4_cargo_tree_store_20261227.txt`、`m5_4_fmt_ui_schema_check_20261227.txt`、`m5_4_slice_test_interrupted_tail_20261227.log`。
+- 证据目录：`docs/test/evidence/engine-slice/e6-m5/m5_4_acceptance_summary_20261227.md`、`m5_4_root_test_20261227.log`、`m5_4_local_test_20261227.log`、`m5_4_check_core_20261227.log`、`m5_4_check_workspace_20261227.log`、`m5_4_slice_check_20261227.log`、`m5_4_android_check_20261227.log`、`m5_4_engine_gate_20261227.json`、`m5_4_ui_gate_20261227.log`、`m5_4_cargo_tree_platform_20261227.txt`、`m5_4_cargo_tree_store_20261227.txt`、`m5_4_fmt_ui_schema_check_20261227.txt`、`m5_4_slice_test_interrupted_tail_20261227.log`；切片全量补跑报告：`docs/test/evidence/collab/20261227/remote-m5-4-slice-test.md`。
 - 文档同步：`XY-ARCH-007 §2.8`、`XY-ARCH-009`（文件名沿用 v1.0、正文升至 v1.2）、`XY-ARCH-005 §8.1`、`XY-PLAN-014`（状态/事实基线/M5-4 核查项/§6.2.1/§12/§13）、`XY-PLAN-009`、`XY-PLAN-015` 当前状态、`README.md`、`00-项目文档总索引.md`、`XY-OVERVIEW-001`、本记录。
-- 提交：代码/依赖/门禁 `b8b163a`；文档与证据另提交。
+- 提交：代码/依赖/门禁 `b8b163a`；文档与证据 `0c35e4c`；远端证据与统计修正 `a09f36a`、`a1c8a89`；切片全量补跑证据 `7fd2c3c`（cherry-pick 自 `task/m5-4-slice-test` `c3c9a69`）。
 
 ## 7. 下一步
 
-- 合并远端基线证据分支并修正审计统计；向 8 GiB 主机下发轻量后续任务（M5-4 后切片全量测试 + 依赖治理核实）。
-- 等待用户确认后再进入 **M5-5**（旧四件/`source_bridge`/Legacy 删除），不提前开工。
+- 切片全量补跑已通过并合入，M5-4 全部核查项已勾选；等待用户确认进入 **M5-5**（旧四件/`source_bridge`/Legacy 删除），不提前开工。
+- 依赖治理另行在 8 GiB 主机开展：调用路径核实、RustSec 公告处置方案、`cargo-deny`/CI 口径与 `NOTICE` 修正；不改业务代码或依赖以掩盖问题。
