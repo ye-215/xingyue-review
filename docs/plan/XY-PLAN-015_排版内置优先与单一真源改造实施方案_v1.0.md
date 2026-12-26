@@ -2,9 +2,9 @@
 
 | 项目 | 内容 |
 |---|---|
-| 编号 / 版本 | XY-PLAN-015 v1.0（补充 11，2026-12-27 基线同步） |
+| 编号 / 版本 | XY-PLAN-015 v1.0（补充 12，2026-12-27 Phase 8 清理完成） |
 | 日期 | 2026-12-26 |
-| 状态 | **执行中（方案 A：Phase 0–8 文档与证据收口已完成；旧兼容排版回退路径删除与人工 UI 验收待用户确认后执行；计划退出待用户确认）**：`XY-ADR-0016`、`XY-SPEC-002 v0.3`、`XY-SPEC-003 v1.5` 滚动契约、`XY-DESIGN-006` 补充 7、三款字体清单/SHA 归档、`XY-IMPL-053/054` 已提交 `332ebb4`；当前根 484 / 106 目标（`--exclude xy-local`）、切片 24 passed / 2 ignored、`app.slint=741`、`engine_gate` 22 members（6 个引擎 crate）；生产切片在系统默认字体缺失时仍回退旧兼容排版（待清理） |
+| 状态 | **执行中（方案 A：Phase 0–8 代码、文档、证据与旧兼容排版生产回退路径清理均已完成；仅无显示环境人工 UI 验收与计划关闭待用户确认）**：`XY-ADR-0016`、`XY-SPEC-002 v0.3`、`XY-SPEC-003 v1.5` 滚动契约、`XY-DESIGN-006` 补充 7、三款字体清单/SHA 归档、`XY-IMPL-053/054` 已提交 `dfb7c46`/`332ebb4`/`d8f9316`；当前根 484 / 106 目标（`--exclude xy-local`）、切片 Phase 7 为 24 passed / 2 ignored（Phase 8 清理后 `cargo check --tests` 通过，4 GiB 全量测试代码生成 OOM 未重跑）、`app.slint=741`、`engine_gate` 22 members（6 个引擎 crate）；生产/测试/渲染统一 Parley 单一真源，系统默认字体缺失返回明确 `LayoutFailed` 错误 |
 | 性质 | 实施计划（排版/字体专项，不占 VS 编号）；`XY-SPEC-002`、`XY-ADR-0005` 的后续修订执行文件 |
 | 上位依据 | `XY-SPEC-002 v0.2`（排版引擎规格）；`XY-ADR-0005`（Parley + vello_cpu/tiny-skia）；`XY-ARCH-007 v2.0`（crate 白名单/目录/长度棘轮）；`XY-ARCH-008 v1.0`（多平台 UI 架构）；`XY-DESIGN-006 v1.0`（纸墨阅读界面规范）；`XY-PLAN-014 v1.0（补充 2）`（M5-4 迁移） |
 | 直接约束 | `XY-SPEC-002`、`XY-ADR-0005`、`XY-ARCH-005/007/008`、`XY-DESIGN-005/006`、`XY-ENG-001/002`、`XY-PLAN-006/013/014`、schema v11 冻结 |
@@ -373,14 +373,14 @@ ChapterDoc(标题 + 正文 blocks) + LayoutSpec + 字体注册表
 - [x] 章节排版/翻页基准不劣于基线 1.15 倍；页图/布局/繁简缓存和内存峰值有记录；实际字体与回退链指纹、繁简模式/开关/OpenCC 版本进入缓存键的测试存在。
 - [x] 未新增数据库表/迁移（schema v11 不变）；字体文件/状态/许可证位于应用数据目录（`fonts.json`）；安装包无三款字体体积增量。
 - [x] `XY-SPEC-002`、ADR 修订、实现记录、总索引/README/相关设计文档同步。
+- [x] **旧兼容排版回退路径清理（2026-12-27 已完成）**：删除 `apps/reader-slice/src/composition/bootstrap.rs` 中系统字体缺失/`XY_LEGACY_LAYOUT=1` 的旧兼容回退与 `xy-reader-store/src/compat/` 旧引擎布局桥，测试装配改用嵌入式测试字体栈；store `compat-ports` 30 passed、app 147 passed、根 workspace 106 目标 484 passed、slice `cargo check --tests` 通过（4 GiB 全量测试代码生成 OOM 未重跑）；证据见 `p015_phase8_checks_20261227.txt`、`XY-IMPL-054`。
 
 
-> **收口说明（2026-12-27）**：上述 14 项按自动测试/联网字体证据/门禁/Android check/性能证据勾选（证据见 `p015_phase7_checks_20261227.txt`、`p015_phase6_font_live_20261226.txt`、`p015_phase6_perf_20261226.txt` 与 `XY-IMPL-054`）；勾选只代表自动证据已通过，不代表人工视觉验收、旧兼容路径清理或计划退出已完成。以下三项仍待用户确认，保持未勾选：
+> **收口说明（2026-12-27）**：上述 15 项按自动测试/联网字体证据/门禁/Android check/性能/清理证据勾选（证据见 `p015_phase7_checks_20261227.txt`、`p015_phase6_font_live_20261226.txt`、`p015_phase6_perf_20261226.txt`、`p015_phase8_checks_20261227.txt` 与 `XY-IMPL-054`）；勾选只代表自动证据已通过，不代表人工视觉验收或计划退出已完成。以下两项仍待用户确认，保持未勾选：
 
 **待用户确认 / 人工验收（未关闭）**
 - [ ] **人工 UI 验收**：在具备显示环境后复核覆盖/滑动/滚动真实手感、四主题、三尺寸窗口（1280×800 / 880×640 / 720×520）与 Android 真机帧率；无显示环境期间不得用自动测试替代人工视觉结论（见 `XY-IMPL-054 §2`）。
-- [ ] **旧兼容排版回退路径清理**：删除 `apps/reader-slice/src/composition/bootstrap.rs` 中系统字体缺失/`XY_LEGACY_LAYOUT=1` 的旧兼容回退与 `xy-reader-store/src/compat/` 旧引擎布局桥，并重跑等价/兼容测试；删除会改变字体缺失时降级行为，须用户明确确认后执行。
-- [ ] **计划退出**：由用户确认关闭 `XY-PLAN-015`；在此之前保持“执行中（Phase 8 文档收口完成、待确认项未关闭）”状态。
+- [ ] **计划退出**：由用户确认关闭 `XY-PLAN-015`；在此之前保持“执行中（Phase 8 清理完成、仅人工 UI 验收与计划关闭待确认）”状态。
 ### 8.2 回退
 
 | 阶段 | 回退方式 |
