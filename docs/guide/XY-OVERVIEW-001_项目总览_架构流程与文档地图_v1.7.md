@@ -1,11 +1,13 @@
 # XY-OVERVIEW-001：星阅项目总览、架构、流程与文档地图 v1.7
 
+> **M5-5 补记（2026-12-27，`task/m5-5-417d314`，基线 `417d314`，`XY-IMPL-056`）**：`pre-e6-m5`@`cf63f7e` 回退演练通过（根/slice check 0、Legacy `source_bridge` 19 passed）；词典/订阅新旧差异关闭（0 处未解释差异）；删除 `EngineBackend::Legacy`、app `test-support/legacy_bridge` 与 11 个旧 `xy-*` crate，members 23→14，`engine_gate` 升 v1.5（旧 `xy-*` 边 0）；根 workspace 84 目标 396 passed / 0 failed（root 权限环境 1 项由 `nobody` 复验通过）、切片 24 passed / 2 ignored、`ui_gate` 741 0/0、UI 与 schema v11 零改动；fixture 私有语料与 Android NDK 环境受限未执行；归档 tag 候选 `archive-e6-m5-5-old-engine`→`417d314`（未推送 tag）。证据 `docs/test/evidence/collab/20261227/remote-m5-5.md`。下表保留 v1.7 历史日期快照，不改写历史数字与旧哈希。
+
 | 项目 | 内容 |
 |---|---|
 | 版本 | v1.7（2026-12-27 补记 11/12：`XY-PLAN-014` **M5-4 已实现并提交 `b8b163a`（`XY-IMPL-055`）**；切片全量测试已由 8 GiB 主机基于 `main a1c8a89` 补跑通过并合入 `7fd2c3c`（`24 passed / 0 failed / 2 ignored`，报告 `docs/test/evidence/collab/20261227/remote-m5-4-slice-test.md`）；全部 M5-4 核查项已勾选，待用户确认 M5-5；根 484 + `xy-reader-local` 15、`engine_gate` v1.4（22 members，9 引擎 crate）/`ui_gate` 741 均通过；补记 12 完成文档一致性复核并同步 README、总索引 v4.80、PLAN-012/013/014/009、ARCH-005/009/010/011、ENG-001/002，更正文档地图版本与实现记录范围；原 v1.7 历史说明保留在 §9 变更记录） |
-| 当前阶段 | **VS-01～VS-21 全部完成**；`XY-PLAN-008` P1～P4 完成；UI 在线接口异步化完成（`XY-IMPL-031/032`）；UI 按整合原型改造 Phase 0–7 完成（`XY-IMPL-040`～`052`）；`XY-PLAN-015` 排版与字体 Phase 0–8 完成（`XY-IMPL-053/054`，含旧兼容排版生产回退路径清理；仅人工 UI 验收与计划关闭待确认）；引擎切片 E0–E5 与 E6-M5 的 M5-0～M5-4 已完成（G0-A Go、生产壳层 Native-only；M5-4 `b8b163a` 切片全量补跑通过）；**用户已确认进入 M5-5（2026-12-27；旧四件与 app `test-support` 的 `Legacy` 退场；`platform::source_bridge` 已于 M5-3 删除）**；`XY-PLAN-009` R-1～R-7、`XY-PLAN-010` T-1～T-5 未启动，`XY-PLAN-012` 产品候选未立项 |
+| 当前阶段 | **M5-5 已完成（2026-12-27，`XY-IMPL-056`，`remote-m5-5.md`，待主线合入；M5-6/M5-7/E6 与 G0-B 未开始）**；VS-01～VS-21 全部完成；`XY-PLAN-008` P1～P4 完成；UI 在线接口异步化完成（`XY-IMPL-031/032`）；UI 按整合原型改造 Phase 0–7 完成（`XY-IMPL-040`～`052`）；`XY-PLAN-015` 排版与字体 Phase 0–8 完成（`XY-IMPL-053/054`，含旧兼容排版生产回退路径清理；仅人工 UI 验收与计划关闭待确认）；引擎切片 E0–E5 与 E6-M5 的 M5-0～M5-4 已完成（G0-A Go、生产壳层 Native-only；M5-4 `b8b163a` 切片全量补跑通过）；**用户已确认进入 M5-5（2026-12-27；旧四件与 app `test-support` 的 `Legacy` 退场；`platform::source_bridge` 已于 M5-3 删除）**；`XY-PLAN-009` R-1～R-7、`XY-PLAN-010` T-1～T-5 未启动，`XY-PLAN-012` 产品候选未立项 |
 | 验证基线 | 根 workspace **484 passed / 0 failed**（106 个测试目标，`--exclude xy-reader-local`；`xy-reader-local` 独立 15 passed）；`apps/reader-slice` 切片全量 **24 passed / 0 failed / 2 ignored**（8 GiB 主机基于 `a1c8a89` 补跑，`7fd2c3c` 合入）；`app.slint=741`（上限 760）；`tools/ui_gate.py` 0 errors / 0 warnings；`tools/engine_gate.py` v1.4 22 members（9 引擎 crate）/ 0 errors / 0 warnings；Android 11 个核心 crate `aarch64-linux-android` check rc=0；schema v11 无 `0012+`；E5 后历史基线（419/105 目标/18/686/23 members）见各实现记录 |
-| 唯一入口 | `00-项目文档总索引.md`（v4.80；最新状态以索引与 `XY-IMPL-040`～`055` 为准） |
+| 唯一入口 | `00-项目文档总索引.md`（v4.81；最新状态以索引与 `XY-IMPL-040`～`056` 为准） |
 | 活跃执行计划 | `XY-PLAN-014 v1.0（补充 2）`（M5-0～M5-4 已完成，切片全量补跑通过；请用户确认 M5-5）+ `XY-PLAN-015 v1.0（补充 12）`（Phase 0–8 完成，已随 M5-4 迁入新 crate；仅人工 UI 验收与计划关闭待确认）+ `XY-PLAN-009`（1.0 发布收口，未启动）+ `XY-PLAN-010`（平台验收/Android 立项，未启动）+ `XY-PLAN-012`（产品候选，未立项）+ `XY-PLAN-016`（UI 整合原型改造 Phase 0–7 完成）；`XY-PLAN-006/007/008` 已收口，`XY-PLAN-011` 已归档 |
 
 ## 1. 定位与边界

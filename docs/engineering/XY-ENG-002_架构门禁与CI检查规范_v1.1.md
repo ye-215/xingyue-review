@@ -11,6 +11,8 @@
 | 配套文档 | `XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-SPEC-003 v1.5`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-ARCH-007 v2.0` |
 
 > **M5 口径注记（2026-12-25 立注，2026-12-27 M5-4 后更新）**：本文正文的依赖矩阵与 allowlist 是 E1–E5 的门禁基线；当前 `engine_gate` 已升至 **v1.4（22 members，11 个 `xy-reader-*`：9 引擎 crate + `app`/`platform`）**，M5-4 的 `text/local/render` 已纳入检查。1.0 已纳入完整 M0–M5，E6-M5 的 M5-6 将按 `XY-PLAN-014 §6.2`/`XY-ARCH-007 v2.0 §2.8` 扩写为 **11 个目标 `xy-reader-*` + `apps/reader-desktop`/`apps/xy-doctor`** 检查（`xy-reader-app` 内部依赖仅 `xy-reader-model`；旧 `xy-*` 边在 M5-5 后为 0；平台外无 `cfg(target_os)`；迁移旧文件按长度棘轮）。M5-6 前现有门禁不降低，M5-5 后旧边必须清零，不得以本文旧矩阵为保留 `Legacy` 的依据。
+>
+> **M5-5 旧边退场记录（2026-12-27，`task/m5-5-417d314`，`f98d456`，`XY-IMPL-056`，`remote-m5-5.md`）**：`tools/engine_gate.py` 已升 **v1.5（members=14：9 引擎 crate + `app` + `platform` + 3 spike，errors=0 warnings=0）**；G1 白名单收紧为 11 新 `xy-reader-*` + spikes，`LEGACY_ENGINE_CARRIERS` 置空、`LEGACY_TOOLCHAIN` 由放行白名单改为残留黑名单（移除误含的 `xy-reader-platform`，新增 `PLATFORM_CRATE`）；G7 要求任何成员（含 `apps/reader-slice` 与 `xy-reader-app` 的 `test-support` 可选依赖）对旧引擎/旧工具链依赖边为 0。§2.3 中 `xy-reader-platform -> xy-domain/xy-net/xy-source/xy-js/xy-rule` 过渡边与 `xy-reader-platform -> xy-reader-data` 历史边**均已到期清零**（旧 `source_bridge` 与 11 个旧 crate 已删除，`cargo tree` 旧 `xy-*` 命中 0）；这些 allowlist 行仅作历史基线快照保留，不得用于放行任何新边。M5-6 将按目标 11 crate + 2 壳扩写门禁与 CI。
 
 ---
 
@@ -308,3 +310,4 @@ cargo test
 | v1.1（E4 依赖复核） | 2026-12-25 | 按 `XY-IMPL-036` 复核新引擎依赖：`tokio`/`reqwest 0.12`（`default-features=false`，`rustls-tls`/`http2`/`brotli`/`gzip`）E4 生效；`url 2`、`encoding_rs 0.8` 允许范围扩至 `xy-reader-net`；新增 `httpdate 1`（仅 net，Retry-After HTTP-date）；登记仅测试依赖 `h2 0.4`/`http 1`/`bytes 1`/`brotli 9`（仅 net dev-dependencies，S-5a 回环基准）；确认未引入 `wreq`/WebView/平台浏览器 |
 | v1.1（E5 依赖复核） | 2026-12-25 | 按 `XY-IMPL-037` 复核新引擎依赖：`xy-reader-source` 实际仅依赖 `xy-reader-model`+`xy-reader-rule` + `tokio`/`serde`/`serde_json`/`regex`（dev 依赖 `xy-reader-js` 仅测试）；网络/JS/缓存经端口注入，不直接依赖 net；Host 过渡装配新增 `xy-reader-source` + `regex`；`regex` allowlist 扩至 source/host，补 `serde/serde_json` 行；CPU 池采用自建有界 `CpuPool`，未引入 `rayon`；`engine_gate.py` source 允许内部依赖同步为 `model+rule`（dev 允许 `js`）；§6 基线更新为根 419 / 切片 18 / `app.slint=686` |
 | v1.1（同步） | 2026-12-27 | 文档一致性复核：M5 口径注记更新为当前 `engine_gate` v1.4（22 members、11 个 `xy-reader-*`、`text/local/render` 已纳入）；§0 更正为 `.github/workflows/ci.yml` 命令清单骨架已存在但未在托管 CI 实跑，本地 `ui_gate` 与 `engine_gate` v1.4 已可运行；M5-6 继续补 11 crate + 2 壳矩阵与 CI 实跑 |
+| v1.1（M5-5 旧边退场） | 2026-12-27 | 按 `XY-IMPL-056` / `remote-m5-5.md` 追加旧边退场记录：`engine_gate` 升 v1.5（members=14，0/0）、G1 白名单收紧、`LEGACY_ENGINE_CARRIERS` 置空、`LEGACY_TOOLCHAIN` 改黑名单；§2.3 中 `platform -> xy-domain/xy-net/xy-source/xy-js/xy-rule` 与 `platform -> xy-reader-data` 过渡 allowlist 行全部到期清零（仅作历史快照保留）；旧 `xy-*` 依赖边为 0 |
