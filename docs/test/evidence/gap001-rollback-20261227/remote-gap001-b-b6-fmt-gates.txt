@@ -1,0 +1,13 @@
+### root fmt
+ROOT_FMT_EXIT=0
+### reader-desktop fmt
+DESKTOP_FMT_EXIT=0
+### xy-doctor fmt
+DOCTOR_FMT_EXIT=0
+### ui_gate
+ui_gate: app.slint=741 行；errors=0 warnings=0
+UI_GATE_EXIT=0
+### engine_gate
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+ENGINE_GATE_EXIT=0

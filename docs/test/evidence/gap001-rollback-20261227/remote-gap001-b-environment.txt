@@ -1,0 +1,44 @@
+# GAP-001 Host-B 环境自检（2026-12-27 13:04 +08:00）
+
+== host ==
+Ubuntu 24.04.5 LTS, kernel 6.6.69-cube.guest.3.3.1.2-gb0027f4cd117 x86_64
+nproc: 5
+free -h:
+               total        used        free      shared  buff/cache   available
+Mem:           8.2Gi       1.7Gi       5.7Gi       3.1Mi       868Mi       6.5Gi
+Swap:             0B          0B          0B
+disk (/workspace): overlay 125G total, 27G used, 93G available
+
+== toolchain ==
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+rustup targets installed: x86_64-unknown-linux-gnu
+python3: /root/.pyenv/shims/python3 (3.11)
+sqlite3 CLI: missing（DB 检查使用 Python sqlite3 只读模式）
+
+== display capability ==
+host DISPLAY=:0 未运行 X server（/tmp/.X11-unix 无 socket，xdpyinfo 无法打开）
+自建 Xvfb :99 -screen 0 1600x1000x24 -nolisten tcp + openbox 成功
+xdpyinfo DISPLAY=:99 EXIT=0
+窗口 0x400003 "星阅" 客户区 1280x800
+WM_NORMAL_HINTS: program specified minimum size 720x520
+工具：Xvfb、openbox、xdotool、import、xwininfo、xprop 均可用
+
+== Android NDK ==
+ANDROID_NDK_HOME=<unset>, ANDROID_NDK_ROOT=<unset>
+/opt/android* /root/Android /root/ndk* 不存在；cargo-ndk: missing
+rustup target aarch64-linux-android 未安装 → B3 未执行（环境受限）
+
+== 私有语料 ==
+corpus/private/unique.json 不存在
+python3 tools/engine_fixture.py --check 输出：
+[engine_fixture] 缺少本地语料 /workspace/xy-gap001-b/corpus/private/unique.json（已 gitignore，只本地持有）
+EXIT=2 → B4 未执行（环境受限）
+
+== git / schema ==
+工作树：/workspace/xy-gap001-b（独立干净 worktree）
+检出：task/gap001-audit-b @ abb2c044259c7944fee28dae3fba0795243f12e6
+（= origin/task/gap001-settings-rollback；origin/main = 57cc6e3）
+migrations：0001_reader_slice_baseline.sql … 0011_normalize_book_groups.sql（共 11 个，无 0012+）
+LATEST_SCHEMA_VERSION = 11
+UI/schema/依赖未修改（提交改动仅 settings 回滚实现、测试与文档/证据）

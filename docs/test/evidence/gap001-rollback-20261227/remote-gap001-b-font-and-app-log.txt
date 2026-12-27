@@ -1,0 +1,24 @@
+== fonts.json ==
+{
+  "schema_version": 1,
+  "active_font": "builtin:source-han-serif-cn",
+  "builtins": {
+    "builtin:source-han-serif-cn": {
+      "version": "2.003R",
+      "sha256": "3754ea669c530e2473354f8f6d9f79680a44d7e26ec7d00eeabee4a7e0753c5d",
+      "size_bytes": 11626108,
+      "filename": "SourceHanSerifCN-Regular.otf",
+      "license_file": "OFL.txt"
+    }
+  },
+  "imported": []
+}
+== font files ==
+-rw-r--r-- 1 root root 4463 Dec 27 13:22 /tmp/gap001-ui-data/fonts/builtin/source-han-serif-cn/2.003R/OFL.txt
+9ff5bb567e1b92c801fc1069e5fbf992ff8efccacb9db94e5959a5b3ba9bb903  /tmp/gap001-ui-data/fonts/builtin/source-han-serif-cn/2.003R/OFL.txt
+-rw-r--r-- 1 root root 11626108 Dec 27 13:22 /tmp/gap001-ui-data/fonts/builtin/source-han-serif-cn/2.003R/SourceHanSerifCN-Regular.otf
+3754ea669c530e2473354f8f6d9f79680a44d7e26ec7d00eeabee4a7e0753c5d  /tmp/gap001-ui-data/fonts/builtin/source-han-serif-cn/2.003R/SourceHanSerifCN-Regular.otf
+== app stderr (first run) ==
+Error watching for xdg desktop settings: Failed to connect to address `unix:path=/run/user/0/bus`: No such file or directory (os error 2)
+== app stderr (restart) ==
+Error watching for xdg desktop settings: Failed to connect to address `unix:path=/run/user/0/bus`: No such file or directory (os error 2)

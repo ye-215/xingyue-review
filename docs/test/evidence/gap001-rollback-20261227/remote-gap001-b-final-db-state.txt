@@ -1,0 +1,36 @@
+== schema_migrations ==
+(1, 1798348873002)
+(2, 1798348873009)
+(3, 1798348873017)
+(4, 1798348873022)
+(5, 1798348873028)
+(6, 1798348873033)
+(7, 1798348873039)
+(8, 1798348873044)
+(9, 1798348873049)
+(10, 1798348873054)
+(11, 1798348873059)
+== tables ==
+['app_settings', 'book_group_members', 'book_groups', 'book_series', 'book_source_group_members', 'book_source_groups', 'book_sources', 'bookmarks', 'books', 'cache_entries', 'chapters', 'content_cache_entries', 'dict_rules', 'local_book_files', 'read_progress', 'reading_book_totals', 'reading_daily_stats', 'reading_sessions', 'replace_rules', 'schema_migrations', 'subscription_articles', 'subscription_sources', 'txt_toc_rules']
+== read_progress ==
+('01a2b5f2-1ef7-75d9-aa0a-e4c68512ebc8', 0, 315, '第一章 初见星阅', 1798349087082)
+== app_settings reader.settings ==
+{
+  "first_line_indent_em": 0.0,
+  "font_family": "builtin:source-han-serif-cn",
+  "font_size_px": 18.0,
+  "letter_spacing_em": 0.45999998,
+  "line_height": 2.8000002,
+  "page_turn_mode": "scroll",
+  "paragraph_spacing_em": 2.2,
+  "reading_theme": "bean",
+  "script_convert": true,
+  "script_mode": "traditional"
+}
+== app_settings keys ==
+['reader.settings', 'stats.local_date_offset_min']
+== content_cache_entries ==
+(1, 3750)
+== books/chapters ==
+[('01a2b5f2-1ef7-75d9-aa0a-e4c68512ebc8', '星阅示例书')]
+[(0, '第一章 初见星阅'), (1, '第二章 翻页与续读'), (2, '第三章 回到书架')]
