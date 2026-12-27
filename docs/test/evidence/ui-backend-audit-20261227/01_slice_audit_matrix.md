@@ -1,9 +1,9 @@
-# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03 静态校准）
+# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03 复核）
 
 - 判定口径：`A` 已闭环；`B` 合法本地状态/局部 UI 状态；`C` 已知能力边界；`D` 后端缺口或假闭环；`E` 文档或证据偏差。严重级 `P0/P1/P2`。
-- 证据范围：阶段 0/VS-01/VS-02 为静态追溯 + host-a 静态/单测 + host-b 全量测试与真实桌面壳交互（Xvfb/openbox，41 张截图）；VS-03 为阶段 2 首片主机 A 静态追溯 + 轻量测试，**host-b 真实 UI 待复核**。B3 Android 与 B4 fixture 受限未执行。
+- 证据范围：阶段 0/VS-01/VS-02 为静态追溯 + host-a 静态/单测 + host-b 全量测试与真实桌面壳交互（Xvfb/openbox，41 张截图）；VS-03 为阶段 2 首片主机 A 静态/轻量 + host-b 桌面/全量/真实 UI 复核（49 张截图），发现 GAP-005/006/007 待用户确认修复。B3 Android 与 B4 fixture 受限未执行。
 - 说明：切片文档写于旧目录结构；本表按 `00_baseline_and_sources.md §3` 映射到当前基线路径后核对。
-- 状态同步（2026-12-27）：阶段 0/VS-01/VS-02 快照基于 `main 61f9e3a`；VS-02 的 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。VS-03 主机 A 审计基于 `main bb9ba88`，见 §3.1 与 `05_vs03_audit.md`。
+- 状态同步（2026-12-27）：阶段 0/VS-01/VS-02 快照基于 `main 61f9e3a`；VS-02 的 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。VS-03 审计基于 `main bb9ba88`，主/复核证据见 §3.1、`05_vs03_audit.md`、`remote-vs03-b.md`；新增 GAP-005/006/007（P2，待用户确认优先级）。
 
 ## 1. 21 切片总览
 
@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | VS-01 | 阅读续读 | `XY-IMPL-001 v1.2` | **A（host-b 实测通过）** | 校准试点；静态闭环、12 项 Host 集成测试、host-b 真实 UI/重启/清缓存实测通过 |
 | VS-02 | 基础阅读设置 | `XY-IMPL-002 v1.0` | **A/C（阶段 0 另有 D-P2 GAP-001，已修复复核合入）** | 校准试点；主链路与 host-b 真实 UI/重启通过、合法预览有说明；GAP-001 已由 `XY-IMPL-058` 修复复核并合入 `main 6c6eac7` |
-| VS-03 | 书源就绪 | `XY-IMPL-003` | **A-（主机 A 静态+轻量测试通过；host-b 真实 UI 待复核）** | 阶段 2 首片；原 1 项 + 新增磁盘重启 1 项测试通过；无 D 级缺口；GAP-004 文档旧路径、OBS-003/004 观察项见 `03_gap_register.md` |
+| VS-03 | 书源就绪 | `XY-IMPL-003` | **A- / 有 D-P2 GAP-005～007 待确认修复** | 阶段 2 首片；自动化与真实 UI 主链路/持久化通过（a_source_ready 2/0，49 张截图）；发现宽屏错选书源、错误文案/清理、窄屏 toast 遮挡 3 个 P2；另 GAP-004/OBS-003/004 见 `03_gap_register.md` |
 | VS-04 | 找书加书架 | `XY-IMPL-004` | 待排查 | — |
 | VS-05 | 订阅阅读 | `XY-IMPL-005` | 待排查 | — |
 | VS-06 | 基础维护 | `XY-IMPL-007` | 待排查 | 仅本轮引用到其清缓存用例（VS-01 清缓存路径） |
@@ -81,20 +81,20 @@
 | 1. Legado JSON 导入（单对象/数组/`bookSources`）、校验与失败不写脏数据 | 导入模态 `SearchUi.import-sources` → `bindings/source.rs on_import_sources` → `BookSourceFeature::import_json` → `ImportBookSources` / `LegadoBookSourceImport` → `DefaultSourceRepository` / SQLite；`a_source_ready` 覆盖数组、包装、单对象、非法 JSON、缺失 URL/规则、混合批量 | A（轻量测试通过） | `book_source_import_update_and_preserve_user_state`、`book_source_changes_persist_across_disk_restart` 通过；非法格式错误保留弹窗并本地化 |
 | 2. 重复导入按 `source_url` 幂等，保留用户启停/探索/分组 | `source_store.rs::upsert_book_source_draft` 更新规则/名称/备注，保留 `is_enabled`/`is_explore_enabled`/既有分组；两项测试均再次导入断言 `updated_count` 与用户状态 | A（轻量测试通过） | 重导入不产生重复行；用户本地状态不被覆盖 |
 | 3. 列表、基础编辑、分组、启停/探索、重启持久化 | 书源列表/详情表单/行内开关 → `bindings/source.rs` → `UpdateBookSource` 校验名称/URL → `DefaultSourceRepository::update_source` → SQLite；新增磁盘 DB 重开测试断言名称/URL/分组/启停/探索/规则保留，空名称被拒不破坏快照 | A（轻量测试通过；host-b 真实 UI 待复核） | `a_source_ready` 2 passed；SQLite schema v11 未改；分组读取顺序按数据库排序（测试按集合断言） |
-| 4. 双栏/窄屏、筛选/搜索/计数、导入模态、脏态确认与错误反馈 | `SourcePage.slint`/`SourcePanels.slint`/`SourceRoute.slint`/`bindings/source.rs`；`SearchUi` 30/30 回调已绑定；旧壳 `XY-IMPL-049` 有实测记录，当前新桌面壳交 host-b 实测 | A-（静态通过；待 host-b） | 静态链路完整；OBS-003/OBS-004 见 `03_gap_register.md` |
+| 4. 双栏/窄屏、筛选/搜索/计数、导入模态、脏态确认与错误反馈 | `SourcePage.slint`/`SourcePanels.slint`/`SourceRoute.slint`/`bindings/source.rs`；`SearchUi` 30/30 回调已绑定；host-b 当前桌面壳 49 张截图实测主链路通过 | **D-P2（GAP-005/006/007）** | host-b 新发现：保存/再导入后旧 index 错选书源与错 toast（GAP-005）；校验/唯一键错误暴露英文前缀/SQL 且重置/筛选后旧错重现（GAP-006）；窄屏 toast 遮挡并吞底部点击（GAP-007）；OBS-003/004 见登记 |
 | 5. 规则校验胶囊/重新校验/更多 | 仅按已保存字段推导配置完整性，不联网；重新校验清错误重投影并 toast；更多按钮提示无可用操作 | C（已登记边界） | `XY-IMPL-049 §5` 明确规则校验不等于真实抓取、更多不伪造菜单；界面有说明 |
 | 6. 文件/网络导入 | 未接入；导入弹窗底部明确「当前支持 Legado JSON 数组或单对象；文件/网络导入暂未接入」 | C（已登记边界） | 占位文案提及文件/网络见 OBS-003，不判 D |
 | 7. 页面不直接联网/解析，UI 不接触 DB | `bindings/source.rs` 只经 Feature/Host；`ui/**` 纯 Slint；无 `rusqlite`/`reqwest`/解析器直连 | A（静态通过） | 符合 `XY-ARCH-005 §7.A` 与 `XY-ARCH-008` |
 | 8. 只读诊断 `xy-doctor sources` | `apps/xy-doctor/src/sources.rs`；`cargo test -p xy-doctor` 7 passed（含不输出 URL、只读不改库） | A | 主机 A 实测 7/0 |
 
-**VS-03 主机 A 证据运行**：
-- `a_source_ready`：**2 passed / 0 failed / 0 ignored**（原 1 项 + 新增磁盘重启 1 项），日志 `host-a/vs03_a_source_ready.txt`。
-- `xy-reader-app --lib`：**25 passed**；`xy-doctor`：**7 passed**；fmt、`ui_gate`（741/0/0）、`engine_gate v1.6`（0/0）通过；日志 `host-a/vs03_*.txt`。
-- 待 host-b：当前桌面壳真 UI 与桌面/全量测试、证据回传；夹具 `host-a/vs03_source_*_fixture.json`。**未在主机 A 冒称真实 UI 通过。**
+**VS-03 证据运行**：
+- 主机 A：`a_source_ready` **2 passed**（原 1 + 新增磁盘重启 1）；`xy-reader-app --lib` **25 passed**；`xy-doctor` **7 passed**；fmt、`ui_gate`（741/0/0）、`engine_gate v1.6`（0/0）通过；日志 `host-a/vs03_*.txt`。
+- 主机 B：`a_source_ready` 2/0、app lib 25/0、`xy-doctor` 7/0、桌面壳 **27 passed / 2 ignored**、根 workspace **407 passed / 1 failed**（既有 root 权限项；`nobody` 复验 7/7，有效 408/0）、fmt/两门禁 0/0、桌面 build exit 0；真实 UI 49 张截图主链路与重启通过，但触发 GAP-005/006/007；报告 `remote-vs03-b.md`。
+- 结论：VS-03 主链路/持久化通过，**暂不最终关闭为 A**，待用户确认 GAP-005/006/007 修复优先级（建议做 VS-03 产品验收前先修 GAP-005）。
 
 ## 4. 本轮不覆盖 / 待后续阶段
 
 - VS-04～VS-21：阶段 2 按同口径逐片排查（每片先核对实现记录验收点，再叠加 UI 改造增量：新页面/新浮层/新回调是否落到既有或新增后端）。
-- VS-03：主机 A 静态与轻量测试已完成（见 §3.1），待 host-b 真实 UI 复核后回填 A 最终结论。
+- VS-03：主机 A 静态/轻量与 host-b 真实 UI/全量复核已完成（见 §3.1），新增 GAP-005/006/007 待用户确认修复优先级，暂不关闭。
 - UI 其它页面/浮层（发现、订阅、书源管理、换源、目录/书签、三点菜单、搜索/缓存/日志、词典、设置/外观/备份/诊断等）：阶段 3 专项矩阵。
 - Android / 真实外网源 / fixture 200 源 / 私有语料：另一台主机按条件执行或如实登记受限。

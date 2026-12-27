@@ -1,8 +1,8 @@
-# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03 静态校准）
+# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03 复核）
 
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
 - 状态同步（2026-12-27）：阶段 0 原判保留作审计快照；GAP-001 已经用户确认由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
-- 判定：`D` 后端缺口/假闭环；`E` 文档/证据偏差；`C` 已知能力边界（不是缺陷）。阶段 0 登记 1 个 P2 行为缺口（GAP-001，已修复关闭）与 2 个 P2 文档/UI 卫生项；VS-03 阶段 2 新增 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 OBS-003/OBS-004，无新增 D 级缺口。
+- 判定：`D` 后端缺口/假闭环；`E` 文档/证据偏差；`C` 已知能力边界（不是缺陷）。阶段 0 登记 1 个 P2 行为缺口（GAP-001，已修复关闭）与 2 个 P2 文档/UI 卫生项；VS-03 阶段 2 新增 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 host-b 真实 UI 发现的 **GAP-005/006/007（P2，待用户确认修复优先级）**；OBS-003/OBS-004 已按 host-b 实测更新。
 
 ## GAP-001（D/E，P2，已修复，host-b 复核通过并合入 main）：阅读设置保存成功后重排失败，持久化/current/字体 active 未回滚，与提示“已回滚阅读设置”不一致
 
@@ -49,17 +49,39 @@
 - 基线 `main bb9ba88`；详表 `05_vs03_audit.md`、证据日志 `host-a/vs03_*.txt`、夹具 `host-a/vs03_source_*_fixture.json`。
 - 静态五层链路（UI → Binder → Feature/用例 → Port/Adapter/Repository → SQLite/doctor）完整；`a_source_ready` **2 passed**（新增磁盘重启持久化与单对象/包装/幂等覆盖）、`xy-reader-app --lib` **25 passed**、`xy-doctor` **7 passed**、fmt/`ui_gate`/`engine_gate` 通过；未发现 D 级后端缺口，也无新业务修复候选。
 - 合法边界（C，不判 D）：规则校验仅表示已保存配置完整性、不联网；文件/网络导入未接入且弹窗底部有说明；更多按钮提示无可用操作（`XY-IMPL-049 §5`）。
-- 主机 A 未在 4 GiB 环境执行桌面壳完整测试/根全量；当前桌面壳真实 UI 与桌面/全量测试交 host-b，待回传后回填最终 A 判定。
+- 主机 A 未在 4 GiB 环境执行桌面壳完整测试/根全量；host-b 已回传（`remote-vs03-b.md`）：自动化全绿、真实 UI 49 张截图主链路通过但发现 GAP-005/006/007；VS-03 暂不最终关闭为 A，待用户确认修复优先级。
 
 ## GAP-004（E，P2，文档）：VS-03 实现/UI 记录仍使用旧目录与旧环境变量名
 
 - `XY-IMPL-003 v1.0`（及 `XY-IMPL-049 v1.0`）写于旧壳阶段：旧 `apps/reader-slice`、旧 `crates/xy-reader-*` 路径与 `XINGYUE_SLICE_SEED_SOURCES_DEMO`；当前对应 `apps/reader-desktop`、`xy-reader-app/store/model` 与 `XINGYUE_DESKTOP_SEED_SOURCES_DEMO`（`apps/reader-desktop/src/composition/bootstrap.rs:365`）。
 - 不影响当前功能/测试；建议阶段 5 文档收口统一加旧→新映射注记，不改历史验收结论。与 GAP-002 同类，可合并处理。
 
-## VS-03 观察项（非阻断，待 host-b 真实 UI 确认）
+## GAP-005（D，P2，待确认）：宽屏保存/再导入后陈旧列表 index 导致详情与 toast 错指另一条书源（host-b F1）
 
-- **OBS-003（文案/可访问性）**：`apps/reader-desktop/ui/pages/SourcePage.slint` 返回图标 `description` 写「返回发现」，实际从书架/账户菜单进入返回书架、从发现进入返回发现；`SourceImportDialog` textarea 占位提到「或输入书源文件 / 网络地址」，但底部明确「当前支持 Legado JSON 数组或单对象；文件/网络导入暂未接入」。建议阶段 3/5 文案清理同步，不判 D。
-- **OBS-004（体验观察）**：静态阅读 `bindings/source.rs` ①保存校验/存储失败时 `apply_source_snapshot` 会重新套用已保存基准，可能清空未保存表单输入；②导入成功时重置编辑基准并关闭详情，若存在未保存编辑未走「放弃修改？」确认。数据库状态正确、无脏写；待 host-b 真实 UI 确认后再决定是否另开 UX 优化，不判 D。
+- **关联切片/UI**：VS-03；宽屏 `SourcePage`/`SourceDetailPane` 保存与导入成功路径。
+- **现象**：编辑 A（保存前 index=1）保存后 DB 正确更新，但列表按 `updated_at DESC` 把 A 移到顶部；Binder 仍用旧 index 重选，右侧详情切到 B，toast 显示「已保存『VS03测试书源乙』」。再导入同样按旧 `current_edit` 重选，详情错指 B。窄屏保存后关闭模态不触发。
+- **根因**：`crates/xy-reader-store/src/database/stores/source_store.rs:13` 排序为 `manual_order ASC, updated_at DESC, name ASC`；`apps/reader-desktop/src/bindings/source.rs:659-718`（保存）与 `:530-543`（导入）在 `apply_source_snapshot` 后用保存前列表下标重选，toast 用 `window.get_edit_name()`（可能已被重选后的另一书源覆盖）；`apply_source_snapshot` 对可见编辑项会 `apply_source_select(current_edit)` 重载基准。数据库本身正确、无脏写。
+- **证据**：`remote-vs03-b.md §5 F1`、截图 `remote-vs03-b-21_a_saved_5checks.png`、`remote-vs03-b-33_reexport_success_toast.png`。
+- **建议**：更新前记录稳定 `source_id`，快照后用 `source_id` 定位并重选；toast 使用提交的 `edit.name.trim()`；导入成功按原 `source_id` 恢复选中或明确清空；补「删除/更新导致排序变化」的 Binder/UI 回归测试。**建议在 VS-03 产品验收前修复**（待用户确认优先级）。
+
+## GAP-006（D/E，P2，待确认）：保存校验/唯一键错误暴露内部前缀与 SQLite 信息，且重置/筛选后旧错误重现（host-b F2）
+
+- **现象**：空名称保存显示 `invalid input: 书源名称不能为空`；重复 URL 显示 `storage error: UNIQUE constraint failed: book_sources.source_url`。随后点「重置」横幅消失，但切换筛选/搜索时旧错误横幅再次出现。
+- **根因**：`BookSourceFeature::update_source` 直接存 `error.user_message()`（`crates/xy-reader-app/src/features/source/mod.rs:121-139`），`ReadingError::user_message()` 对 `InvalidInput`/`Storage` 直接 `to_string()`（`crates/xy-reader-model/src/error.rs:13-37`）；导入路径 Binder 已剥离前缀但保存路径未处理。重置仅清窗口错误，未调 `SourcesFeature::clear_error()`；筛选/搜索 `snapshot()` 会重新投影 Feature 的 `last_error`。
+- **证据**：`remote-vs03-b.md §5 F2`、截图 `24_save_empty_name_error`、`25_duplicate_url_error`、`26_filter_enabled`、`27_filter_disabled_detail_closed`、`47_recheck_clears_error`。
+- **建议**：Feature/用例层把 `InvalidInput` 与唯一键冲突映射为用户中文文案（如「书源地址已存在」），SQLite 细节仅写 stderr/日志；保存失败/重置/筛选变更统一 `clear_error()`；补错误文案与重置/筛选回归测试。
+
+## GAP-007（D/体验，P2，待确认）：720×520 窄屏 toast 覆盖详情模态底部「重置/保存修改」并吞掉首次点击（host-b F3）
+
+- **现象**：窄屏详情模态底部操作按钮 y≈466，toast 固定 `height-54px` 覆盖按钮；点「重置」后立即点「保存修改」只触发 toast 关闭，需再点一次才保存。
+- **证据**：`remote-vs03-b.md §5 F3`、截图 `44_narrow_reset_toast.png`、`45_narrow_after_save.png`；`apps/reader-desktop/ui/pages/SourcePage.slint:238-241`。
+- **建议**：模态打开时 toast 上移到模态上方或底部安全区，或 toast 不拦截底部按钮命中；补窄屏交互回归测试；建议归阶段 3 文案/体验批次（待用户确认）。
+
+## VS-03 观察项（host-b 实测后更新）
+
+- **OBS-003（已确认，非阻断，文案/可访问性）**：`SourcePage.slint` 返回图标 `description` 写「返回发现」，实际从书架/账户菜单进入返回书架（`03`→`04`）；导入弹窗占位提到「或输入书源文件 / 网络地址」，底部明确「文件/网络导入暂未接入」。建议阶段 3/5 文案清理同步，不判 D。
+- **OBS-004（host-b 更正）**：①静态担心的“保存失败清空表单”**真实 UI 未复现**，校验/唯一键失败后输入均保留，撤销该观察；②未保存编辑时打开导入无「放弃修改？」确认，导入成功未保存文本被直接丢弃（DB 无脏写，`32b`/`33`）**已确认**，建议与 GAP-005 一并决定是否复用「放弃修改？」确认，不判 D。
+- 非阻断小观察：分组保存后展示按数据库/字符排序；移除分组后 `book_source_groups` 保留无成员旧分组（列表/详情不可见）；可在阶段 3/5 评估清理，不影响功能。
 
 ## host-b 复核补充（2026-12-27）
 
@@ -77,5 +99,5 @@
 
 ## 当前优先级建议（供确认）
 
-- 业务行为修复候选：阶段 0 仅 **GAP-001（P2）**，已由用户确认修复、复核并合入 `main 6c6eac7`（`XY-IMPL-058`）；VS-03 阶段 2 未发现新 D 级缺口，当前无待修业务行为缺口候选，继续排查 VS-04 等切片。host-b 的 OBS-001/OBS-002 与 VS-03 OBS-003/OBS-004 均不作为业务修复候选，待确认口径/阶段 3 文案清理。
+- 业务行为修复候选（待用户指定优先级）：**GAP-005（推荐优先，VS-03 验收前修）**；**GAP-006、GAP-007**（可纳入阶段 3 或与 GAP-005 同批）；GAP-001 已修复关闭。host-b 的 OBS-001/OBS-002 与 VS-03 OBS-003/OBS-004 不作为业务修复候选，待确认口径/阶段 3 文案清理。
 - 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。

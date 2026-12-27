@@ -3,7 +3,7 @@
 - 日期：2026-12-27
 - 基线：`main bb9ba88`（工作树分支 `task/vs03-audit-a`）
 - 范围：`XY-PLAN-017` 阶段 2 第一片 VS-03「书源就绪」；只读审计，未改业务代码/UI/schema/依赖，仅补 1 项测试与证据文档。
-- 结论：**主机 A 静态链路与轻量测试通过，未发现 D 级后端缺口；列入 A（待 host-b 真实 UI 复核）**。另登记 `GAP-004`（E-P2 文档旧路径/旧环境变量名）和非阻断观察项 `OBS-003`/`OBS-004`。
+- 结论：主机 A 静态链路与轻量测试通过；host-b 真实 UI 与自动化复核完成，主链路通过，但发现 `GAP-005`/`GAP-006`/`GAP-007`（均为 P2，待用户确认修复优先级；见 §7）。另登记 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 `OBS-003`/`OBS-004`。
 
 ## 1. 文档依据
 
@@ -32,7 +32,7 @@
 | Legado JSON 导入（单对象/数组/`bookSources` 包装）、缺失 URL/规则校验、非法 JSON 不写脏数据 | `import_adapter.rs`；`a_source_ready` 两项测试覆盖数组、`bookSources` 包装、单对象、非法 JSON、缺 URL/规则、混合批量部分成功 | A（轻量测试通过） |
 | 按 `source_url` 幂等 upsert；再次导入保留用户启停/探索/分组 | `source_store.rs::upsert_book_source_draft` + 现有/新增测试；`book_source_import_update_and_preserve_user_state` 与磁盘重启测试断言更新规则/名称/备注但保留用户状态 | A（轻量测试通过） |
 | 书源列表、基础编辑、分组、启用/停用、探索开关、重启持久化 | `BookSourceFeature` → `UpdateBookSource` → SQLite；新增 `book_source_changes_persist_across_disk_restart`：磁盘 DB 写入后关闭重开，断言名称/URL/分组/启停/探索/规则保留，空名称被拒且不破坏快照 | A（轻量测试通过；host-b 真实 UI 待复核） |
-| UI 双栏/窄屏、本地筛选与 chips、行内启停脏态确认、导入模态错误/成功 | `SourcePanels.slint`/`SourcePage.slint`/`bindings/source.rs`；`XY-IMPL-049` 曾记录旧壳真实 UI 实测，当前新桌面壳真实 UI 待 host-b 复核 | A-（静态通过；待 host-b） |
+| UI 双栏/窄屏、本地筛选与 chips、行内启停脏态确认、导入模态错误/成功 | `SourcePanels.slint`/`SourcePage.slint`/`bindings/source.rs`；`XY-IMPL-049` 曾记录旧壳真实 UI 实测；host-b 当前桌面壳 49 张截图完成复核（见 §7） | **D-P2（GAP-005/006/007，待用户确认修复）** | 主链路/筛选/窄屏实测通过；但发现保存/再导入错选书源、错误文案/旧错重现、窄屏 toast 遮挡，详见 §7 与 `03_gap_register.md` |
 | 五项规则校验/重新校验/更多按钮 | 仅按已保存字段推导配置完整性、不联网；重新校验只清错误重投影；更多按钮 toast 明确无可用操作；`XY-IMPL-049 §5` 已登记边界，界面有说明 | C（已登记合法边界，不判 D） |
 | 文件/网络导入 | 不接入；导入弹窗底部明确写「当前支持 Legado JSON 数组或单对象；文件/网络导入暂未接入。」 | C（已登记边界；占位文案见 `OBS-003`） |
 | 页面不直接调用网络解析实现；UI 不接触 DB | `bindings/source.rs` 只调用 Feature/Host，`ui/**` 纯 Slint；无 `rusqlite`/`reqwest`/解析器直连 | A（静态通过） |
@@ -55,11 +55,24 @@
 
 - **GAP-004（E-P2，文档）**：`XY-IMPL-003 v1.0`/`XY-IMPL-049 v1.0` 仍保留旧 `apps/reader-slice`、旧 crate 路径及旧环境变量 `XINGYUE_SLICE_SEED_SOURCES_DEMO`；当前对应 `apps/reader-desktop`、`xy-reader-app/store/model`、`XINGYUE_DESKTOP_SEED_SOURCES_DEMO`。建议阶段 5 文档收口统一加旧→新映射注记，不改历史验收结论。
 - **OBS-003（非阻断，文案/可访问性）**：`SourcePage.slint` 返回图标 `description` 仍写「返回发现」，实际从书架/账户菜单进入后返回书架；导入弹窗 textarea 占位写「或输入书源文件 / 网络地址」，虽底部已明确「文件/网络导入暂未接入」，仍建议阶段 3 文案清理时同步。
-- **OBS-004（非阻断，待 host-b 确认真实交互）**：静态阅读 `bindings/source.rs` 可见：①保存校验/存储失败时 `apply_source_snapshot` 会重新套用已保存基准，可能清空未保存表单输入；②导入成功时 `on_import_sources` 会重置编辑基准并关闭详情，若存在未保存编辑，未走「放弃修改？」确认。数据库状态正确、无脏写；作为体验观察，待 host-b 真实 UI 复核后决定是否单列 UX 优化，不判 D。
-- 未发现新的 D 级后端缺口；无业务修复候选。
+- **OBS-004（host-b 实测更新，见 §7）**：静态担心①“保存失败清空表单”真实 UI **未复现**（输入保留，撤销）；②“未保存编辑时导入成功未确认即丢弃”**已确认**（DB 无脏写），建议与 GAP-005 一并决定是否复用「放弃修改？」确认，不判 D。
+- 主机 A 静态未发现 D 级缺口；host-b 真实 UI 新发现 GAP-005/006/007（P2，待用户确认修复优先级，详见 §7）。
 
 ## 6. 主机 B 待复核清单（真实 UI + 桌面/全量）
 
 - 使用本地夹具（无需真实外网书源）：`host-a/vs03_source_fixture.json`、`host-a/vs03_source_reexport_fixture.json`、`host-a/vs03_source_invalid_fixture.json`。
 - 真实 UI：空库进入书源页空态；导入非法 JSON/非法夹具错误保留弹窗并本地化；导入合法夹具新增 2、计数/列表/五行校验胶囊正确；选中编辑名称/备注/分组/启停/探索并保存 toast；行内启停滞空态/已停用筛选与当前编辑移出列表后详情收起；重置恢复已保存值；重新校验/更多提示；再次导入 reexport 夹具更新 2 且保留本地启停/探索/分组；关闭应用重启后全部状态保留；窄屏 720×520 模态可滚动不溢出；覆盖 OBS-003/OBS-004 观察并截图。
 - 自动化：`cargo test --workspace --no-fail-fast --offline -j 1`（root 权限既有项按 `nobody` 复验登记）、`apps/reader-desktop cargo test --offline -j 1`、`cargo test -p xy-doctor --offline -j 1`、`cargo test -p xy-reader-app --test a_source_ready --offline -j 1`、fmt/`ui_gate`/`engine_gate`；证据回传 `task/vs03-audit-b`，仅新增 `docs/test/evidence/ui-backend-audit-20261227/remote-vs03-*`。
+
+
+## 7. 主机 B 复核回传（2026-12-27，task/vs03-audit-b @ 1d44a75）
+
+- 证据：`remote-vs03-b.md`、`remote-vs03-b-*.txt` 与 49 张截图（`remote-vs03-b-screenshots/`）；仅新增证据，父提交 `8e12cd1`，无业务/UI/schema/依赖改动。
+- 自动化全绿：`a_source_ready` 2/0、`xy-reader-app --lib` 25/0、`xy-doctor` 7/0、桌面壳 27 passed / 2 ignored、根 workspace 407 passed / 1 failed（唯一失败为既有 root 权限项 `e_basic_maintenance::restore_succeeds_with_warning_when_cache_clear_fails`，同二进制 `nobody` 复跑 7/7，有效 408/0）、fmt 与 `ui_gate`/`engine_gate` 通过，schema v11。
+- 真实 UI 通过项：空态/入口/返回、非法 JSON 与非法夹具本地化错误且无脏写、合法导入 2 条、规则胶囊（A 初始 4✓+发现—，开启探索后 5✓；B 停用全—、启用后仅搜索✓）、编辑/重置/脏态确认、筛选/搜索与详情自动收起、再导入幂等且保留本地启停/探索/分组、重新校验/更多提示、完全重启保持、720×520 窄屏单列与模态滚动导入适配。
+- **新发现 GAP-005（F1，P2，D，建议优先修）**：宽屏保存或再导入后若列表因 `updated_at DESC` 重排，Binder 用保存前旧列表 index 重选，导致详情与 toast 错指另一条书源（数据库正确）；修复应按稳定 `source_id` 定位、toast 用已提交名称，并补列表重排回归测试。截图 `21_a_saved_5checks.png`、`33_reexport_success_toast.png`。
+- **新发现 GAP-006（F2，P2，D/E）**：保存校验/唯一键失败显示 `invalid input: 书源名称不能为空`、`storage error: UNIQUE constraint failed: book_sources.source_url`（英文前缀与 SQLite 表列名）；且错误后「重置」未清 Feature 错误，切换筛选/搜索会重新投影旧横幅。应映射中文用户文案、技术细节仅写日志，并在重置/筛选/切换时统一 `clear_error()`。截图 `24`、`25`、`26_filter_enabled`、`27`、`47`。
+- **新发现 GAP-007（F3，P2，体验/UI）**：720×520 下 toast 固定覆盖详情模态底部「重置/保存修改」，toast 的命中区吞掉第一次点击。应调整窄屏模态下 toast 位置或点击穿透，并补窄屏回归。截图 `44_narrow_reset_toast.png`、`45_narrow_after_save.png`。
+- **OBS 更正**：OBS-004 ①（保存失败清空表单）真实 UI **未复现**，输入会保留；OBS-004 ②（未保存编辑时导入成功未确认即丢弃）**已确认**，数据库无脏写，建议与 GAP-005 一起决定是否复用「放弃修改？」确认。OBS-003 返回描述与占位文案已确认非阻断，留阶段 3/5 文案清理。分组读取按库排序、「玄幻」旧分组成为无成员记录属非阻断观察，不影响列表/详情。
+- 受限项：Android NDK/`aarch64-linux-android` 未执行；`corpus/private/unique.json` 缺失导致 fixture 200 源 `--check` exit 2；真实联网书源未使用（按设计仅本地夹具，规则校验不联网）。
+- 结论：VS-03 主链路/持久化通过，但存在 3 个 P2 待用户确认修复优先级，暂不最终关闭为 A；证据与缺口已登记到 `02_ui_delta_matrix.md`、`03_gap_register.md`、`04_evidence_index.md`。
