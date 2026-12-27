@@ -1,9 +1,10 @@
-# 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页/书源管理校准 + VS-04～VS-13/VS-15 初检）
+# 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页/书源管理校准 + VS-04～VS-16 初检）
 
 - 口径：逐项列出 UI 改造新增/变更的页面、浮层、控件或回调，判定它落到「既有业务闭环 / 合法本地预览 / 后端缺口 / 文档证据偏差」。
 - 阅读页（VS-01/VS-02）已由 host-b 完成真实 UI 复核（41 张截图）；书源管理（VS-03 阶段 2 首片）初检由主机 A 静态/轻量 + host-b 真实 UI（49 张截图）复核并发现 GAP-005/006/007，后续 `XY-IMPL-059` 修复并经主机 B 25 张截图复核通过，GAP-005/006/007 关闭、判定 A。其余模块列待排查清单，阶段 3 逐项填表。
 - 基础事实：`ReaderUi` 74 个回调已 **74/74** 绑定到 Rust（`host-a/ui_callback_inventory_20261227.txt`）；但“回调已绑定”不等于“业务已落库/闭环”，仍需逐项核对。
 - 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（初检基于 `main bb9ba88`，GAP-005/006/007 发现后由 `XY-IMPL-059` 按 `XY-PLAN-018` 修复，主机 B 复核通过并合入 `main`；三项已关闭，合法边界与 OBS-003/004② 保留登记）。找书加书架/搜索详情增量见下方 §1.2（主机 A 初检 `7dc118d` + 主机 B 真实 UI 复核 `844fdca`，GAP-008 P1、GAP-009～012 P2 全部确认）；2026-12-27 用户确认：**GAP-012 移交 VS-16**，GAP-008/009/010/011 + OBS-008 方案已整理为 `XY-PLAN-019`（状态：待确认启动，仅规划未改业务代码/UI/schema/依赖），VS-04 暂不判 A；发现页真实源未接仍归 VS-16/C。后续 VS-04 已由 `XY-IMPL-060` 修复关闭并判 A；VS-05 订阅阅读主机 A 初检见 §1.3（基线 `main 2091113`，新增 GAP-013/014/015 与 OBS-009～011，待 host-b 复核）。 VS-06 基础维护主机 A 初检见 §1.4（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待 host-b 复核）。VS-07 统计与首页续读主机 A 初检（含 VS-14/VS-20/Phase 1 首页校准）见 §1.5（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待 host-b 复核）。VS-08 书签主机 A 初检见 §1.6（基线 `task/vs07-audit-a @ 6d344e9`，新增 GAP-022/023/024 与 OBS-019/020，待 host-b 复核）。VS-09 规则管理主机 A 初检见 §1.7（基线 `task/vs08-audit-a @ 10a7d4f`，新增 GAP-025～029 与 OBS-021～023，待 host-b 复核）。VS-10 替换净化应用主机 A 初检见 §1.8（基线 `task/vs09-audit-a @ c73b24c`，新增 GAP-030～034 与 OBS-025～026，待 host-b 复核）。VS-11 换源主机 A 初检见 §1.9（基线 `task/vs10-audit-a @ 5009d83`，新增 GAP-035～039 与 OBS-027～028，待 host-b 复核）。VS-12 书架管理主机 A 初检见 §1.10（基线 `task/vs11-audit-a @ 34d93f0`，叠加核对 VS-17 分组/编辑态/拖拽/信息/书架换源与 Phase 2 卡片视觉，新增 GAP-040～045 与 OBS-029～030，待 host-b 复核）。VS-13 本地导入与添加 URL 主机 A 初检见 §1.11（基线 `task/vs12-audit-a @ 8305bac`，新增 GAP-046 P1、GAP-047～053 P2 与 OBS-031～032，待 host-b 复核）。
+- 状态同步补充（2026-12-28 VS-16 主机 A 初检）：基于 `task/vs15-audit-a @ bbd1ded` 建 `task/vs16-audit-a` 完成发现页静态/轻量初检（`o_explore` 6/0、`app lib` 30/0、探针 1/0 后删源码、fmt/两门禁 0/0、schema v11）；新增 **GAP-057～062**（刷新源吞书单失败、分组筛选滞留、编辑弹层遮罩/固定高、放弃编辑确认不续动作、成功 message/stale 未接 UI 且旧消息残留、书源更新发现缓存不失效）与 OBS-034～036；**GAP-012** 移交项确认仍存在；详见 §1.13、§19、`17_vs16_audit.md`。
 - 状态同步补充（2026-12-28 VS-15 主机 A 初检）：基于 `task/vs13-audit-a @ 91ad38d` 建 `task/vs15-audit-a` 完成 VS-15 导出与诊断只读初检（`n_export_diagnostics` 3/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11）；新增 **GAP-054（D+E-P2 报告仅 11/22 表计数且缺平台能力矩阵/最近错误摘要）**、**GAP-055（D+E-P2 UI 回调同步导出）**、**GAP-056（D+UI-P2 失败后旧成功提示+绝对路径残留同屏）** 与 OBS-033；VS-06 已登记 GAP-016/017、OBS-012～014 不重复；详见 §1.12、§18、`16_vs15_audit.md`。
 
 ## 1. 阅读页（校准）
@@ -174,6 +175,17 @@
 | 最新整合原型「我的/账户菜单→诊断模态（说明+关闭/导出报告+toast）」 | 原型 `:2488,3391,3442-3449`；当前维护页诊断卡 | 当前入口经维护页/账户菜单进入维护页分区，无独立诊断模态/关闭/ toast | VS-06 §1.4 已登记由维护页对应分区承接，不重复判 D；若用户要求严格原型模态再统一确认 | 本片记录对照，不新增 UI 缺口 |
 | 报告文件写入/命名与备份失败行 | `diagnostics.rs:59-72`；`export_diagnostic_report.rs:34-42` | `fs::write` 直接写 `xingyue-diagnostic-{now_ms}.txt`；同毫秒路径相同；损坏备份时报告行含 `invalid input: … backup-1: invalid data: 备份文件不是有效 JSON…` | 观察 **OBS-033（P3）** | 建议临时+rename、唯一后缀、最近错误摘要脱敏 |
 
+## 1.13 发现页（VS-16 阶段 2 专项初检，叠加来源/分类/书单/编辑与搜索返回）
+
+| UI 增量项 | UI 位置 | 回调/Binder → 后端 | 判定 | 说明 |
+|---|---|---|---|---|
+| 发现入口/来源栏/分组 chips/宽屏双栏与窄屏手风琴 | `DiscoverRoute.slint`；`pages/DiscoverPage.slint`；`components/DiscoverPanels.slint`；`ui/explore_ui.slint`；`bindings/explore.rs` | `open/load/select-source/toggle-source/select-group/refresh-source/open-category` → `host.explore_mut()` → `ExploreFeature` → `DefaultExploreRepository`/`FixtureExploreSource`/`cache_entries` | 真实接线（仅 `fixture://`）；**GAP-012 旧错/stale 残留、GAP-058 分组筛选滞留空白、GAP-061 message/stale 未显示、GAP-062 缓存不改随源更新失效** | `o_explore` 6/0；来源行增加分组/类型+3 个操作按钮 vs 最新原型仅名称+箭头（OBS-035）；`list_entries` N+1（OBS-036）；真实网络源按 C 边界 |
+| 来源置顶/取消置顶、编辑四字段（名称/备注/分组/探索开关） | `DiscoverPage.slint` 来源行/`SourceEditorOverlay`；`bindings/explore.rs` `on_pin_source`/`on_open_explore_edit`/`on_save_explore_edit` | `SetExploreSourcePinned`/`UpdateExploreSource` 真实写库并 `reload_entries_after_write`；`edit-error` 走 `safe_error_text` | 写库/重载真实；**GAP-059 编辑弹层无遮罩 TouchArea 拦截+固定高 396；GAP-060 放弃编辑确认不继续管理书源/返回且无脏改动也弹确认；GAP-061 保存/置顶成功无可见提示** | 写后 reload 失败会报失败但已写库（OBS-036）；探索开关关闭后 `apply_entries` 清理选中真实 |
+| 分类懒加载/刷新源/书单分页加载更多/空错重试 | `DiscoverPanels.slint`（分类 chips/书单卡/加载更多）；`ExploreBooksPage.slint`；`bindings/explore.rs` | `select-category/load-more/retry/refresh-books/refresh-source` → `LoadExploreCategories/Books`（`BOOK_PAGE_SIZE=2` 夹具）→ `cache_entries` TTL 30min | 夹具分页/空错/重试真实；**GAP-057 `refresh_source` 分类成功+当前书单失败被吞并虚假报成功（探针 error=None/stale=false/旧书 Ready）；GAP-012 分类失败后切好源旧错残留；GAP-061 刷新失败旧成功消息不清理** | 追加分页无 `detail_key` 去重（OBS-036）；刷新源仅强刷当前分类页 1；窄页 `books-page-label` 未渲染（OBS-035） |
+| 发现搜索/详情来源栈/返回与恢复 | `DiscoverPage.slint` 搜索框；`bindings/search.rs` `open_search_from_discover`/`close_search`；`navigation.rs`/`restore.rs` | 搜索回车进 Search、返回「← 发现」；`DetailOrigin::Discover` 栈 `[Shelf, Discover, ExploreBooks, BookDetail]`；`window-state.conf` 恢复 `explore_source_id/explore_category_key` | 真实路由/返回/重投影；`close_search` 保留展开筛选（实现记录称重载，OBS-034） | 空搜索已有 VS-04 GAP-010 修复；宽屏恢复 ExploreBooks 归一 Discover 双栏；源/分类不存在回发现页提示 |
+| 错误安全文案/空态/加载态 | `features/explore/error_text.rs` → `shared/error_text.rs`；`DiscoverPanels.slint` 空态 | `safe_error_text` 保留中文安全原因（`该源未配置发现入口`/`发现源不存在或未启用`），无英文前缀直出 | 错误安全通过；空源态沿用 VS-04 N2 修复 | 发现页错误无新增直出；GroupFilter 滞留时 `entries_status=Ready` 无空态兜底（GAP-058） |
+| 最新整合原型发现页对照 | 原型约 `:2125-2155,2500-2538,6400-6485`；当前 `DiscoverPage/DiscoverPanels/ExploreBooksPage` | 双栏/来源/分类/书单/加载更多/管理书源均对应；来源行增加操作按钮与副标题；默认不选分类（右侧显示选分类提示） | 结构总体一致；**OBS-035** 记录原型差异与窄屏操作区拥挤 | 真实网络/JS 源、源删除禁用登录、右上 M3 8 项筛选、当前筛选副标题按 C 边界 |
+
 ## 2. 阅读页观察项（host-b 实测后判定，不改代码）
 
 | 观察项 | 实测现象 | 判定/依据 |
@@ -186,7 +198,7 @@
 > 以下各模块仅列出待核对范围，本轮**未**做业务闭环判定；由阶段 3 逐项落到五层追溯表。
 
 - 书架分组/编辑态剩余交互（VS-17）：VS-12 主机 A 已初检并叠加核对当前书架页（见 §1.10，GAP-040～045）；VS-17 后续专项仍待排查
-- 发现页（VS-16，待排查；找书加书架/搜索与详情增量已见 §1.2，GAP-012 已按用户 2026-12-27 决定移交 VS-16）
+- 发现页（VS-16）：主机 A 初检完成，见 §1.13；GAP-012 确认仍存在，新增 GAP-057～062 与 OBS-034～036，待 host-b 复核与用户确认修复批次（暂不判 A）
 - 订阅源、分类动态拉取、资源直达（VS-05）：主机 A 初检完成，见 §1.3；GAP-013/014/015 与 OBS-009～011 待 host-b 复核与用户确认（暂不判 A）。
 - 规则管理（VS-09）：主机 A 初检完成，见 §1.7；GAP-025～029 与 OBS-021～023 待 host-b 复核与用户确认（暂不判 A）；替换净化应用（VS-10）：主机 A 初检完成，见 §1.8；GAP-030～034 与 OBS-025～026 待 host-b 复核与用户确认（暂不判 A）；换源（VS-11）：主机 A 初检完成，见 §1.9；GAP-035～039 与 OBS-027～028 待 host-b 复核与用户确认（暂不判 A；书源管理已随 VS-03 校准，见 §1.1）
 - 本地导入、添加 URL（VS-13）：主机 A 初检完成，见 §1.11；GAP-046（P1）～053 与 OBS-031～032 待 host-b 复核与用户确认，暂不判 A；导出与诊断（VS-15）：主机 A 初检完成，见 §1.12；GAP-054～056 与 OBS-033 待 host-b 复核与用户确认，暂不判 A
@@ -299,3 +311,12 @@
 - 观察：OBS-033（报告最近备份失败行直出原始英文/JSON 错误与内部 backup id；同毫秒覆盖同名文件且直接 `fs::write` 非原子；`XY-IMPL-016` 旧 schema 9/路径/61 项数字滞后）。
 - UI 修复预期（尚未实施，待用户确认）：诊断导出移入后台 AsyncTasks+在途禁用/请求代号；补全业务表计数+平台能力矩阵摘要+最近错误摘要（安全分类）；失败清旧成功并复用 `safe_error_text`；报告写入临时+rename+唯一后缀；与 VS-06 GAP-016/017 一起回归；是否将维护页诊断卡改为最新原型「我的→诊断模态」由用户确认，不单方面改 UI；保持 `Theme.*` token、`app.slint=742` 行棘轮、`bindings/maintenance.rs=436` 行既有大文件（修复优先新增 ≤400 行模块/拆分）、schema v11 无 `0012+`。
 - VS-15 暂不判 A，待主机 B 真实 UI/自动化复核（提示词 `16_vs15_audit.md §7`）与用户确认修复批次；VS-05～VS-13 初检保持暂不判 A 待 host-b；其余模块状态不变。
+
+
+## 19. 状态同步补充（2026-12-28 VS-16 主机 A 初检）
+
+- 发现页 §1.13 完成主机 A 静态/轻量初检（主机 B 仍不可用，基于 `task/vs15-audit-a @ bbd1ded` 建 `task/vs16-audit-a`；`17_vs16_audit.md`、`host-a/vs16_*`）：`o_explore` 6/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11；入口/来源/分组/分类/书单分页/置顶编辑/刷新/搜索返回/详情来源栈真实接线，安全错误文案通过。
+- 新增 **GAP-057（D+UI-P2）**：`refresh_source` 分类刷新成功后忽略当前分类书单失败，仍写「已刷新发现源」并清 `error/stale`（探针 `error=None/stale=false/message=已刷新发现源/旧书 1 本 Ready`）；**GAP-058（D+UI-P2）**：来源改分组后 `group_filter` 滞留导致列表空白且「全部」未选中（`visible_entries=0`、`entries_status=Ready`）；**GAP-059（D+UI-P2）**：编辑来源弹层缺覆盖层/面板 `TouchArea` 拦截（同 GAP-044 族）、固定高 396 待测窄屏/错误态裁切；**GAP-060（D+UI-P2）**：放弃编辑确认只关弹层不继续打开书源管理/关闭发现页，且无脏改动也弹确认；**GAP-061（D+UI-P2）**：`entries_message`/`entries_stale` 已投影却未在 UI 绑定，成功操作无反馈、stale 不可见，且旧成功消息跨 load/失败残留；**GAP-062（D+B+E-P2）**：书源更新/导入改 `explore_url` 后缓存 key 仅 source_id 且不失效（探针 `rows_explore_url=""` 仍显示 3 分类/2 书单 null error）；**GAP-012**（VS-04 移交）探针确认仍未修复。
+- 观察：OBS-034（`XY-IMPL-021` 旧路径/schema 10/`app.slint=819`/78 passed 滞后；`close_search` 注释称重载 Explore 实际未调用 `load()`）、OBS-035（来源行操作按钮/副标题与最新原型差异、默认未选分类、`books-page-label` 未渲染、宽屏右栏无单独刷新书单）、OBS-036（`list_entries` N+1、`write_cache` 失败拖垮读路径、追加分页无去重、写后 reload 失败报失败但已写库、刷新源仅强刷当前分类页）。
+- UI 修复预期（尚未实施，待用户确认）：先确认发现页是否保持来源行 3 按钮/默认不选分类/编辑弹层形态等原型口径；再修复刷新源失败传播、分组筛选回落、编辑弹层覆盖拦截+响应式高度、放弃编辑确认续动作、成功消息/toast 与 stale 提示接线并统一清理旧消息、发现缓存按源版本失效；保持纸墨 `Theme.*` token、最新整合原型结构与 `app.slint=742` 棘轮、`bindings/explore.rs=795`/`features/explore/feature.rs=478` 不增长（必要时拆≤400 行模块）、schema v11 无 `0012+`。
+- VS-16 暂不判 A，待主机 B 真实 UI/自动化复核（提示词 `17_vs16_audit.md §7`）与用户确认修复批次；VS-05～VS-13/VS-15 初检保持暂不判 A 待 host-b；其余模块状态不变。

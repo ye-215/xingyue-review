@@ -313,3 +313,25 @@
   - `vs15_format_and_gates.txt`：根 workspace / `apps/reader-desktop` `cargo fmt --check` 均 exit 0（探针源码删除后执行）；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` errors=0 warnings=0；schema `0001`～`0011`、`LATEST_SCHEMA_VERSION=11`；`CREATE TABLE` 共 22 张；行数 `export_diagnostic_report.rs=94`、`diagnostics.rs=74`、`maintenance.rs=372`、`bindings/maintenance.rs=436`、`MaintenancePage.slint=527`、`n_export_diagnostics.rs=84`。
 - 主机 A 未执行：当前基线桌面壳构建与真实 UI 截图（诊断卡导出/宽窄屏/长路径省略/按钮贴底/目录占用错误/成功→失败残留/有备份大库卡顿，1280×800 与 720×520，交主机 B）、桌面壳完整/根全量测试、Android/Windows 实机/真实外网/托管 CI；旧构建截图不作当前基线证据。
 - 主机 B 复核提示词：见 `16_vs15_audit.md §7`；约定分支 `task/vs15-audit-b`（基于 `origin/task/vs15-audit-a` 最新提交，只新增 `remote-vs15-b*` 证据）；VS-05～VS-13 host-b 复核队列仍待另一台主机恢复后执行。
+
+
+## 24. VS-16 发现页主机 A 初检证据（2026-12-28，待主机 B 复核；另一台主机仍不可用）
+
+- 审计基线：`task/vs15-audit-a @ bbd1ded`，工作树 `/home/user/Doubao/chats/38461405970773506-vs16-audit-a-20261227`，分支 `task/vs16-audit-a`（仅新增/修改审计文档与证据，不改业务代码/UI/schema/依赖、不改 `main`）。
+- 详表：`17_vs16_audit.md`；范围：`XY-IMPL-021` VS-16 发现页（发现入口仅 `is_enabled && is_explore_enabled`、排序/置顶/分组 chips/宽屏双栏与窄屏手风琴与 `ExploreBooksPage`/懒加载分类/分类书单夹具分页 `BOOK_PAGE_SIZE=2`/加载更多/空错重试/详情来源 `DetailOrigin::Discover` 与返回恢复/编辑四字段/刷新源/发现搜索进 Search 并返回/示例源默认关闭且 `XINGYUE_SLICE_SEED_SAMPLE=1` + 标记防复活/`cache_entries` TTL 30 分钟不进备份）+ 最新整合原型发现页段落 + 用户要求遵守架构、UI 架构、其他文档规范与最新整合原型。
+- 初检缺口：
+  - **GAP-012（既有，D+UI-P2，确认仍存在）**：`select_source` 坏源失败后切正常源（分类 Ready）旧 `error="该源未配置发现入口"`、`stale=true` 仍保留（探针 `gap012_good_error/good_stale`）；`load_categories_for` 成功不清理错误/stale，共享单值跨源覆盖。
+  - **GAP-057（D+UI-P2）**：`refresh_source` 分类成功后忽略 `load_books_page` 失败并写「已刷新发现源」清 error/stale（探针 `refresh_partial_error=None/stale=false/message=已刷新发现源/books Ready=1`）；违背 `XY-PLAN-006` VS-16 失败保旧并提示、`XY-ENG-001 §7.3`。
+  - **GAP-058（D+UI-P2）**：`apply_entries` 不校正 `group_filter`，改分组后筛选滞留（探针 `group_filter=Some("玄幻")`、选项 `["全部","都市"]`、`visible_entries=0`、`entries_status=Ready`），列表空白且「全部」未选中。
+  - **GAP-059（D+UI-P2，待 host-b）**：`DiscoverPage.slint` `SourceEditorOverlay` 外层仅 `Rectangle` 无全屏/面板 `TouchArea` 拦截（同 GAP-044 族），可穿透下层；固定 `height:396px` 无响应式/滚动，错误态 720×520 可能裁切；无遮罩点击取消。
+  - **GAP-060（D+UI-P2，待 host-b）**：`on_open_sources` 未判 dirty 即弹 `DiscardExploreSource`；确认只关弹层不继续打开书源管理/关闭发现页，返回/关闭同需二次点击。
+  - **GAP-061（D+UI-P2）**：`ExploreUi.entries_message`/`entries_stale` 已投影但 UI 未绑定未显示；Feature 旧 `message` 在 `load()` 成功与后续失败后不清理（探针 `msg_after_load`/`refresh_books_msg_still` 旧成功与错误并存）。
+  - **GAP-062（D+B+E-P2）**：发现缓存 key 仅 source_id；书源 upsert 改 `explore_url=""` 后 `load()` 仍保留 3 分类/2 书单、缓存条目存在且无错误（探针 `rows_explore_url=""`/`cache_cats=true`/`cache_books=true`/`error=None`）。
+  - 观察 **OBS-034**（`XY-IMPL-021` 旧路径/schema 10/`app.slint=819`/78 passed 滞后；`close_search` 注释称重载 Explore 实际未调用 `load()`）、**OBS-035**（来源行增加分组/类型+3 按钮 vs 最新原型仅名称+箭头、默认未选分类、`books-page-label` 未渲染、宽屏右栏无单独刷新书单）、**OBS-036**（`list_entries` N+1、`write_cache` 失败拖垮读、追加分页无 `detail_key` 去重、写后 reload 失败报失败但已写库、刷新源仅强刷当前分类页）。
+  - C 边界：真实网络/JS 发现源、超时/取消/并发去重归后续源适配；源删除/禁用/登录、右上 M3 8 项筛选、当前筛选副标题不在 VS-16；`cache_entries` 不进备份/不参与 `CacheRepository`；编辑仅四字段；旧文档路径/旧数字不判 D；暂停项与其它 VS 已登记缺口不重复。
+- 主机 A 日志（`host-a/`）：
+  - `vs16_tests.txt`：`cargo test --offline -j 1 -p xy-reader-app --test o_explore` **6 passed / 0 failed / 0 ignored**（1.79s）；`cargo test --offline -j 1 -p xy-reader-app --lib` **30 passed / 0 failed / 0 ignored**。
+  - `vs16_probe.txt`：临时只读探针 **1 passed / 0 failed**（`crates/xy-reader-app/tests/vs16_probe.rs` 运行后已删除，不入库）；输出见 `17_vs16_audit.md §3` 与 `03_gap_register.md VS-16 段`。
+  - `vs16_format_and_gates.txt`：根/桌面壳 `cargo fmt --check` 均 exit 0（探针源码删除后执行）；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 0/0；迁移 `0001`～`0011`。
+- 主机 A 未执行：当前基线桌面壳构建/真实 UI 截图（宽 1280×800、窄 720×520，交主机 B）、桌面壳完整测试、根 workspace 全量、真实外网发现源、Android/Windows 实机、托管 CI；旧构建截图不作当前基线证据；探针为隔离内存/临时目录测试。
+- 主机 B 复核提示词：见 `17_vs16_audit.md §7`；约定分支 `task/vs16-audit-b`（基于 `origin/task/vs16-audit-a` 最新提交，只新增 `remote-vs16-b*` 证据）；VS-05～VS-13、VS-15 host-b 复核队列仍待另一台主机恢复后执行。

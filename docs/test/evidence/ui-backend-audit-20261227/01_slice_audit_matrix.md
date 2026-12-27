@@ -1,4 +1,4 @@
-# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03～VS-13/VS-15 复核/初检）
+# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03～VS-16 复核/初检）
 
 - 判定口径：`A` 已闭环；`B` 合法本地状态/局部 UI 状态；`C` 已知能力边界；`D` 后端缺口或假闭环；`E` 文档或证据偏差。严重级 `P0/P1/P2`。
 - 证据范围：阶段 0/VS-01/VS-02 为静态追溯 + host-a 静态/单测 + host-b 全量测试与真实桌面壳交互（Xvfb/openbox，41 张截图）；VS-03 初检为主机 A 静态/轻量 + host-b 桌面/全量/真实 UI 复核（49 张截图），发现 GAP-005/006/007；后续修复由 `XY-IMPL-059` 完成并经主机 B 25 张截图复核关闭。B3 Android 与 B4 fixture 受限未执行。
@@ -7,6 +7,7 @@
 - 状态同步补充（2026-12-27 VS-04 初检 + 主机 B 复核）：VS-04 找书加书架主机 A 静态/轻量审计基于 `main 797b3e8`（分支 `task/vs04-audit-a` @ `7dc118d`，详见 §3.2、`06_vs04_audit.md`、`host-a/vs04_*`）；主机 B 基于 `task/vs04-audit-a` 完成 `task/vs04-audit-b` @ `844fdca` 真实 UI/自动化复核（`remote-vs04-b.md`、37 张截图、日志/DB 快照），**GAP-008（P1）与 GAP-009～012（P2）全部经真实 UI 确认**，无新增 D 级缺口；主机 A 独立干净集成工作树复核并快进合入 `main`；**VS-04 暂不判 A**；2026-12-27 后续用户决定：GAP-012 移交 VS-16，GAP-008/009/010/011 + OBS-008 方案 `XY-PLAN-019` 待确认启动。
 - 状态同步补充（2026-12-27 VS-04 修复方案）：用户确认 **GAP-012 移交 VS-16**；GAP-008/009/010/011 + OBS-008 修复方案已整理为 `XY-PLAN-019`（状态：已整理·待确认启动，仅规划未改业务代码/UI/schema/依赖）；VS-04 仍暂不判 A，待确认启动后按方案实施与主机 B 复核。
 - 状态同步补充（2026-12-27 VS-04 最终收口）：`XY-IMPL-060` 已完成，**GAP-008～011 + OBS-008 + N1～N3 全部关闭，VS-04 判定为 A**；GAP-012 移交 VS-16，OBS-003/OBS-004②/GAP-004 暂停，OBS-005/006/007 不纳入。
+- 状态同步补充（2026-12-28 VS-16 主机 A 初检）：基于 `task/vs15-audit-a @ bbd1ded` 建 `task/vs16-audit-a` 完成发现页只读初检（`o_explore` 6/0、`app lib` 30/0、探针 1/0 后删源码、fmt/两门禁 0/0、schema v11）；新增 **GAP-057（D+UI-P2 刷新源吞当前分类书单失败并虚假报成功）**、**GAP-058（D+UI-P2 分组筛选在来源改组后滞留致列表空白）**、**GAP-059（D+UI-P2 编辑来源弹层缺遮罩拦截/固定高 396 风险）**、**GAP-060（D+UI-P2 放弃编辑确认不继续原意图且无脏改动也弹确认）**、**GAP-061（D+UI-P2 成功 message/stale 投影未接入 UI 且旧成功消息不清理）**、**GAP-062（D+B+E-P2 书源更新 explore_url/导入后发现缓存不失效）**、OBS-034～036；既有 **GAP-012**（移交 VS-16）探针确认仍存在，不重复编号；详见 §3.14、§18、`17_vs16_audit.md`。
 - 状态同步补充（2026-12-27 VS-05 主机 A 初检）：基线 `main 2091113`（分支 `task/vs05-audit-a`），VS-05 订阅阅读静态/轻量完成（`d_subscription` 1/0、`u_p4_dictionary_feed_host` 2/0、`app lib` 30/0、`net feed_fetch` 4/0、fmt/两门禁 0/0），新增 **GAP-013（D-P1）/GAP-014（D/E-P2）/GAP-015（D/UI-P2，待 host-b 确认）** 与 OBS-009～011，详见 §3.3、`07_vs05_audit.md`、`host-a/vs05_probe.txt`；**VS-05 暂不判 A**，待主机 B 复核与用户确认修复批次。
 - 状态同步补充（2026-12-27 VS-06 主机 A 初检，另一台主机暂不可用）：因主机 B 暂不可用，主机 A 基于 `task/vs05-audit-a @ 5fa9943` 建 `task/vs06-audit-a` 继续 VS-06 基础维护静态/轻量初检（`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`app lib` 30/0、fmt/两门禁 0/0，探针 1/0），新增 **GAP-016（D/E-P2 维护页错误文案直出英文/OS 错误/key/绝对路径）、GAP-017（D/UI-P2 关闭维护页重进显示虚假「已取消恢复」）** 与 OBS-012～014，详见 §3.4、`08_vs06_audit.md`、`host-a/vs06_probe.txt`；**VS-06 暂不判 A**，待主机 B 复核；VS-05 主机 B 复核仍待执行。
 - 状态同步补充（2026-12-27 VS-07 主机 A 初检，另一台主机暂不可用）：基于 `task/vs06-audit-a @ daed518` 建 `task/vs07-audit-a`，完成 VS-07「统计与首页续读」并合并核对 VS-14 首页补全、VS-20 首页补缺与 UI Phase 1 首页校准（`f_home_statistics` 4/0、`m_home_completion` 3/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、fmt/两门禁 0/0，探针 1/0）；新增 **GAP-018（D/UI-P2 首页阅读记录行/全部记录错绑 recent 下标、维护页入口「查看书架」回维护页）、GAP-019（D/E-P2 首页错误文案直出英文前缀/源失败内部细节）、GAP-020（D/E-P2 今日一句写死原型引文与《山河入卷》第二章）、GAP-021（D/UI-P2 损坏 reading.goal 阻断本地聚合、部分失败 stale 误清）** 与 OBS-015～018，详见 §3.5、`09_vs07_audit.md`、`host-a/vs07_probe.txt`；**VS-07 暂不判 A**，VS-14/VS-20 随此综合初检一并待 host-b 复核；VS-05/VS-06 主机 B 复核仍待执行。
@@ -399,3 +400,27 @@
   - 观察：OBS-033（报告最近备份失败行直出原始英文/JSON 错误与内部 backup id；同毫秒覆盖同名文件、直接 `fs::write` 非原子；`XY-IMPL-016` 旧 schema/路径/旧验收数字滞后）。
   - 边界：完整书架导出/导入、WebDAV、日志中心属 P2；最新原型诊断模态 vs 维护页诊断卡由 VS-06 §1.4 登记，GAP-016/017、OBS-012～014 不重复编号；真实桌面 UI 待 host-b；暂停项与 GAP-012 未动。
 - **VS-13/VS-12/VS-11/VS-10/VS-09/VS-08/VS-07/VS-06/VS-05** 状态不变（主机 A 初检完成，待 host-b 复核）。**VS-04/VS-03** 保持 A；OBS-003/OBS-004②/GAP-004 暂停未动；OBS-005/006/007 未纳入；GAP-012 移交 VS-16；其余 VS-16～VS-21 待排查。
+
+## 3.14 VS-16 发现页（阶段 2，主机 A 初检）
+
+- 基线 `task/vs15-audit-a @ bbd1ded`，工作分支 `task/vs16-audit-a`，详表 `17_vs16_audit.md`；仅改审计文档/证据，未改业务代码/UI/schema/依赖。
+- 范围：`XY-IMPL-021` VS-16 发现页（发现入口/来源过滤排序置顶/分组 chips/宽屏双栏与窄屏手风琴与 `ExploreBooksPage`/懒加载分类/分类书单夹具分页与加载更多/空错重试/详情来源与返回恢复/编辑四字段/刷新源/发现搜索进 Search 并返回/示例源默认关闭）+ 最新整合原型发现页段落 + `XY-PLAN-006` VS-16 P0；遵守 `XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004 §1.2`、`XY-DESIGN-005/006`、`XY-SPEC-003/006/007`、`XY-ENG-001 §7.3`。真实网络/JS 发现源、源删除/禁用/登录、右上 M3 8 项筛选、当前筛选副标题按 C 边界。
+- 主机 A 结果：`o_explore` 6/0；`xy-reader-app --lib` 30/0；临时只读探针 1/0（源码已删，输出 `host-a/vs16_probe.txt`）；根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（`0001`～`0011`）。
+- 初检结论：主链路（入口过滤/排序/置顶/分组筛选/懒加载分类/书单分页/刷新/编辑/搜索返回/详情返回恢复/错误安全中文）静态/轻量通过；**暂不判 A**；缺口：
+  - **GAP-012（既有，D+UI-P2，本片确认仍未修复）**：`select_source` 坏源失败后切正常源（分类 Ready）旧 `error="该源未配置发现入口"` 与 `stale=true` 仍在；错误/stale 为全局单值跨源覆盖。
+  - **GAP-057（D+UI-P2，新增，探针确认）**：`refresh_source` 在分类刷新成功后忽略 `load_books_page` 结果，书单刷新失败仍写「已刷新发现源」并清 `error/stale`（探针 `error=None/stale=false/message=已刷新发现源/旧书 1 本仍 Ready`）；分类被移除同样被吞。
+  - **GAP-058（D+UI-P2，新增，探针确认）**：分组筛选 `玄幻` 后编辑来源改组为 `都市`，`group_filter` 仍 `玄幻`、选项仅 `全部/都市`、可见源 0、`entries_status=Ready`，列表空白且“全部”未选中。
+  - **GAP-059（D+UI-P2，新增，待 host-b 确认穿透/裁切）**：`DiscoverPage.slint` 编辑来源弹层仅背景 `Rectangle`，无全屏/面板 `TouchArea` 拦截（同 GAP-044 族），可穿透下层操作；固定 `height:396px`、错误提示态 720×520 可能拥挤/裁切；无遮罩点击取消。
+  - **GAP-060（D+UI-P2，新增，待 host-b 复核）**：`on_open_sources` 只要弹层开且 `baseline.is_some()` 即弹放弃确认（未判 dirty）；确认 `DiscardExploreSource` 仅关弹层，不继续打开书源管理/关闭发现页，需点二次；`on_close_discover`/返回同。
+  - **GAP-061（D+UI-P2，新增）**：`ExploreUi.entries_message`/`entries_stale` 已投影但 `DiscoverRoute/DiscoverPage/DiscoverPanels` 未绑定未显示——置顶/取消/保存/刷新成功无反馈、stale 无提示；Feature 旧 `message` 在 `load()` 成功与后续失败后不清理（探针 `msg_after_load`/`refresh_books_msg_still` 旧成功与错误并存）。
+  - **GAP-062（D+B+E-P2，新增，探针确认）**：发现缓存 key 仅 source_id；书源管理/导入改 `explore_url` 后 `load()` 仍保留 3 分类/2 书单且缓存条目仍在、无错误（探针 `rows_explore_url=""`）；缺 `updated_at`/规则版本与失效清理。
+  - 观察：OBS-034（`XY-IMPL-021` 旧路径/schema 10/`app.slint=819`/78 passed 滞后；`close_search` 注释称重载 Explore 实际未调用 `load()`）、OBS-035（来源行增加分组/类型+置顶/编辑/刷新按钮 vs 最新原型仅名称+箭头；默认不选分类、`books-page-label` 未渲染、宽屏右栏无单独刷新书单）、OBS-036（`list_entries` N+1 分组查询、`write_cache` 失败拖垮读路径、追加分页无 `detail_key` 去重、写后 reload 失败报失败但已写库、刷新源仅强刷当前分类页）。
+- 主机 B 复核：待执行（只读，基于 `origin/task/vs16-audit-a` 建 `task/vs16-audit-b`，仅新增 `remote-vs16-b*`；提示词见 `17_vs16_audit.md §7`；VS-05～VS-13/VS-15 host-b 复核队列仍待另一台主机恢复后执行）。
+
+## 18. 状态同步补充（2026-12-28 VS-16 主机 A 初检）
+
+- **VS-16 发现页**：主机 A `task/vs16-audit-a`（基于 `task/vs15-audit-a @ bbd1ded`，主机 B 仍不可用）完成只读初检；证据 `host-a/vs16_{tests,probe,format_and_gates}.txt`，详表 `17_vs16_audit.md`（含主机 B 提示词 §7）。
+- 主链路静态/轻量通过：`o_explore` 6/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11；发现入口过滤/排序/置顶/分组/懒加载分类/夹具分页加载更多/刷新/编辑四字段/搜索进 Search 返回/详情来源栈与恢复均真实接线；`safe_error_text` 保持安全中文。
+- 新增 **GAP-057～062**（均 P2，详见 §3.14 与 `17_vs16_audit.md §4`）与 **OBS-034～036**；**GAP-012** 确认仍存在（未关闭）；与 GAP-044/048/056 同族项已归并，不重复编号。
+- 边界：真实网络/JS 发现源、源删除/禁用/登录、右上 M3 8 项筛选、当前筛选副标题、`cache_entries` 备份/缓存仓储不进均按 C 边界；真实桌面 UI 待 host-b。
+- **VS-15/VS-13/VS-12/VS-11/VS-10/VS-09/VS-08/VS-07/VS-06/VS-05** 状态不变（主机 A 初检完成，待 host-b 复核）。**VS-04/VS-03** 保持 A；OBS-003/OBS-004②/GAP-004 暂停未动；OBS-005/006/007 未纳入；GAP-012 由 VS-16 初检确认仍存在待修复；其余 VS-17～VS-21 待排查。
