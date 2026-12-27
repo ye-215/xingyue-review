@@ -5,7 +5,7 @@
 | 文档编号 | XY-IMPL-058 |
 | 版本 | v1.0 |
 | 日期 | 2026-12-27 |
-| 状态 | **修复完成，待 host-b 全量/桌面测试/真实 UI 复核**（主机 A 定向测试与门禁通过） |
+| 状态 | **已完成、host-b 复核通过并合入 main**（主机 A 定向测试、8 GiB 主机 B 全量/桌面/真实 UI 复核均通过） |
 | 适用基线 | `main 57cc6e3`（代码事实等价 `61f9e3a`；`apps/reader-desktop`、`apps/xy-doctor`、11 个 `xy-reader-*` crate；schema v11） |
 | 任务分支 | `task/gap001-settings-rollback` |
 | 触发来源 | `XY-PLAN-017` 排查阶段 1 `GAP-001`；证据 `docs/test/evidence/ui-backend-audit-20261227/03_gap_register.md` |
@@ -117,7 +117,16 @@
 
 - [x] 保存成功 + 重排失败：`settings.current()`、`reader.settings()`、DB `reader.settings` 均为旧值，页码/偏移保持；
 - [x] 重启后仍加载旧设置，恢复可用视口后同一设置可正常成功并持久化；
-- [x] 回滚保存失败：`ReaderSettingsFeature.last_error` 明确记录，桌面文案不声称已回滚（纯函数单测已编过，实际测试待主机 B）；
-- [x] `run_settings_action` 返回真实重排结果，字体 active 回滚分支按预期可触发（代码审阅 + 编译检查，实际 UI/单测待主机 B）；
+- [x] 回滚保存失败：`ReaderSettingsFeature.last_error` 明确记录，桌面文案不声称已回滚（主机 A 单测 + 主机 B 桌面 3 项单测通过）；
+- [x] `run_settings_action` 返回真实重排结果，字体 active 回滚分支按预期可触发（代码审阅 + 桌面壳测试 27 passed / 2 ignored）；
 - [x] 定向测试、fmt、`ui_gate`/`engine_gate` 通过；无 schema 迁移（v11）、无新增依赖、`xy-reader-app` 依赖方向不变；
-- [ ] 主机 B：根 workspace 全量、`apps/reader-desktop` 全量测试、VS-02 真实 UI 正常路径回归与失败态（若可注入）复核，结果回传后合入主线。
+- [x] 主机 B：根 workspace 全量、`apps/reader-desktop` 全量测试、VS-02 真实 UI 正常路径回归通过并合入主线；失败态真实 UI 未自然触发/未注入，由自动化测试覆盖（详见 6.4）。
+
+### 6.4 主机 B 复核与主线合入（2026-12-27）
+
+- host-b 在 8 GiB 主机基于 `origin/task/gap001-settings-rollback` @ `abb2c044...` 复核，证据分支 `task/gap001-audit-b` @ `c0b3edb`（仅新增证据文件，未改业务代码/UI/schema/依赖；`git diff` 代码部分与复核基线一致）。
+- 自动化结果：`xy-reader-app --lib` **25 passed**、`c_reading_resume` **12 passed**、`c_reading_settings_rollback` **1 passed**、`apps/reader-desktop` **27 passed / 0 failed / 2 ignored**（既有 24 + 新增 3 项文案单测）、`xy-doctor` **7 passed**；根 workspace 89 个测试结果 **406 passed / 1 failed**（唯一失败 `e_basic_maintenance::restore_succeeds_with_warning_when_cache_clear_fails` 为 root 忽略 `chmod 0o555` 的既定权限问题，同一二进制以 `nobody` 复跑 **7/7 passed**，有效 **407 passed / 0 failed**）；fmt 三处通过，`ui_gate` 741 0/0，`engine_gate` v1.6 0/0，桌面壳 build exit 0。
+- 真实 UI 复核（Xvfb + openbox，22 张截图，报告 `remote-gap001-b-ui-interaction.md`）：VS-02 正常路径全部通过——豆沙主题、思源宋体下载并应用、字号 18px、字距 0.46em、行距 2.80、段距 2.20、首行不缩进、简繁转换+繁体、左右滑动、上下滚动、滚动滚轮保存偏移 `(0,315)`，完全重启后设置与滚动位置保持；未发现回归。
+- 失败/回滚态真实 UI 未自然触发、未注入（正常 UI 参数经规整且窗口最小 720×520，生产二进制无注入入口，按约束未改代码伪造），由 1 项真实视口失败集成测试 + 3 项状态机单测 + 3 项桌面文案单测覆盖，已如实登记。
+- 受限项：host-b 无 Android NDK/目标，11 crate Android check 未执行；缺 `corpus/private/unique.json`，fixture 200 源未执行。
+- 主机 A 在独立干净集成工作树 `38461405970773506-gap001-integrate-20261227` 以 `origin/task/gap001-audit-b` 快进合入 `main`；完整证据见 `docs/test/evidence/gap001-rollback-20261227/remote-gap001-b.md` 及 `remote-gap001-b-*`。

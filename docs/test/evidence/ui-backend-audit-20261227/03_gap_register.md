@@ -3,7 +3,7 @@
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
 - 判定：`D` 后端缺口/假闭环；`E` 文档/证据偏差；`C` 已知能力边界（不是缺陷）。本轮无 P0/P1；已登记 1 个 P2 行为缺口、2 个 P2 文档/UI 卫生项。
 
-## GAP-001（D/E，P2，已确认修复；待 host-b 复核合入）：阅读设置保存成功后重排失败，持久化/current/字体 active 未回滚，与提示“已回滚阅读设置”不一致
+## GAP-001（D/E，P2，已修复，host-b 复核通过并合入 main）：阅读设置保存成功后重排失败，持久化/current/字体 active 未回滚，与提示“已回滚阅读设置”不一致
 
 **关联切片/UI**：VS-02 基础阅读设置；`ReaderSettingsSheet` 所有设置回调与字体切换入口。
 
@@ -29,7 +29,7 @@
 - 方案 B（文档降级，不推荐优先）：若产品接受“设置已保存但排版未生效”，则修正文档与文案，明确提示“已保存，排版失败，重启后仍生效/需改回”，并同步修正字体 active 状态，不再声称已回滚。需用户确认语义选择。
 - 补测试：失败注入覆盖「持久化成功、`apply_settings` 返回 false」的路径，断言 `ReaderSettingsFeature.current`、DB、字体 active、UI 投影与文案一致，并验证重启后不落入失败新值。
 
-**状态（2026-12-27 更新）**：用户已确认「现在修复」。修复方案与文档约束见 `docs/engineering/XY-IMPL-058_GAP-001阅读设置失败回滚修复实施记录_v1.0.md`，在任务分支 `task/gap001-settings-rollback` 实施：SettingsFeature 保存已应用快照并在重排失败时回滚 `current`/仓储；`sync_reader_settings` 成功推进快照、失败触发回滚；桌面 `commit_settings`/`run_settings_action` 返回真实重排结果并区分回滚成功/回滚保存失败文案。定向单测/集成测试已通过，待 host-b 全量测试与真实 UI 复核后由主机 A 复验合入；该缺口不阻塞其余只读排查。
+**状态（2026-12-27 复核合入）**：用户已确认「现在修复」，修复方案与文档约束见 `docs/engineering/XY-IMPL-058_GAP-001阅读设置失败回滚修复实施记录_v1.0.md`，代码提交 `de83f83`、文档/主机 A 证据 `abb2c04`；host-b 复核分支 `task/gap001-audit-b` @ `c0b3edb` 仅新增证据文件。host-b（8 GiB）实测：app lib 25/0、c_reading_resume 12/0、c_reading_settings_rollback 1/0、桌面壳 27 passed / 2 ignored、xy-doctor 7/0、根 workspace 406 passed / 1 failed（root 权限既有项，`nobody` 复验 7/7，有效 407/0）、fmt 与 ui_gate/engine_gate 0/0、桌面 build exit 0；真实 UI（Xvfb+openbox，22 张截图）VS-02 正常路径全部通过并重启保持，无回归。失败/回滚态真实 UI 未自然触发、未注入，由自动化测试覆盖；Android NDK 与 fixture 200 源环境受限未执行。主机 A 已在独立干净集成工作树合入 `main`，证据 `docs/test/evidence/gap001-rollback-20261227/remote-gap001-b.md`。
 
 ## GAP-002（E，P2）：VS-01/VS-02 实现记录部分路径与表述已落后但未标历史
 
