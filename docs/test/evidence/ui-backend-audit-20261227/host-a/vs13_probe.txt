@@ -1,0 +1,48 @@
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs13-audit-a-20261227/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "vs13_probe") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.13s
+     Running tests/vs13_probe.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/b9dc1b40a519b2dd/out/vs13_probe-b9dc1b40a519b2dd)
+
+running 1 test
+err_blank_path=Some("invalid input: TXT 文件路径不能为空")
+err_bad_ext=Some("invalid input: 仅支持导入 .txt 文件")
+err_missing=Some("invalid input: 无法读取 TXT 文件：No such file or directory (os error 2)")
+err_unknown_fixture_url=Some("chapter content unavailable: 当前内置示例源未收录该 URL：fixture://nope（可用示例：fixture://yanhai）")
+err_bad_url=Some("invalid input: URL 格式无效，应包含 scheme://")
+after_ok message=Some("已导入《残留提示》：1 章 · UTF-8 · 内置目录规则") error=None
+after_fail_keeps_message message=Some("已导入《残留提示》：1 章 · UTF-8 · 内置目录规则") error=Some("invalid input: TXT 文件路径不能为空")
+url_readd created=false chapters_before=3 chapters_after=3 old_ch1=01a2b833-f0be-7386-a76e-e194a703d60a new_ch1=01a2b833-f106-7437-b77f-ed830524330c
+url_readd_progress chapter_id=None chapter_url=fixture://yanhai/1 chapter_index=1 title=第二章 渡口
+url_readd_bookmarks count=1 chapter_id=None chapter_index=1 title=第二章 渡口
+volume_import result_chapters=3 total_chapter_count=3 snapshot_message=Some("已导入《分卷书》：3 章 · UTF-8 · 卷章规则")
+volume_chapter idx=0 title=第一卷 风起 is_volume=true
+volume_chapter idx=1 title=第一章 开端 is_volume=false
+volume_chapter idx=2 title=第二章 灯下 is_volume=false
+volume_open status=Ready title=Some("第一卷 风起") text_len=0 text_contains_vol_heading=false text="" can_next_chapter=true
+dup_path first_created=true second_created=true same_book=false shelf_before=3 shelf_after=5
+dup_path local_file_exists=true
+bad_rule_fallback created=true chapters=1 rule_name=卷章规则 message=Some("已导入《坏规则回退》：1 章 · UTF-8 · 卷章规则")
+test vs13_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+

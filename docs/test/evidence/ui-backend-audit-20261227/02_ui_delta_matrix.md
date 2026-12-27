@@ -1,9 +1,9 @@
-# 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页/书源管理校准 + VS-04～VS-12 初检）
+# 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页/书源管理校准 + VS-04～VS-13 初检）
 
 - 口径：逐项列出 UI 改造新增/变更的页面、浮层、控件或回调，判定它落到「既有业务闭环 / 合法本地预览 / 后端缺口 / 文档证据偏差」。
 - 阅读页（VS-01/VS-02）已由 host-b 完成真实 UI 复核（41 张截图）；书源管理（VS-03 阶段 2 首片）初检由主机 A 静态/轻量 + host-b 真实 UI（49 张截图）复核并发现 GAP-005/006/007，后续 `XY-IMPL-059` 修复并经主机 B 25 张截图复核通过，GAP-005/006/007 关闭、判定 A。其余模块列待排查清单，阶段 3 逐项填表。
 - 基础事实：`ReaderUi` 74 个回调已 **74/74** 绑定到 Rust（`host-a/ui_callback_inventory_20261227.txt`）；但“回调已绑定”不等于“业务已落库/闭环”，仍需逐项核对。
-- 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（初检基于 `main bb9ba88`，GAP-005/006/007 发现后由 `XY-IMPL-059` 按 `XY-PLAN-018` 修复，主机 B 复核通过并合入 `main`；三项已关闭，合法边界与 OBS-003/004② 保留登记）。找书加书架/搜索详情增量见下方 §1.2（主机 A 初检 `7dc118d` + 主机 B 真实 UI 复核 `844fdca`，GAP-008 P1、GAP-009～012 P2 全部确认）；2026-12-27 用户确认：**GAP-012 移交 VS-16**，GAP-008/009/010/011 + OBS-008 方案已整理为 `XY-PLAN-019`（状态：待确认启动，仅规划未改业务代码/UI/schema/依赖），VS-04 暂不判 A；发现页真实源未接仍归 VS-16/C。后续 VS-04 已由 `XY-IMPL-060` 修复关闭并判 A；VS-05 订阅阅读主机 A 初检见 §1.3（基线 `main 2091113`，新增 GAP-013/014/015 与 OBS-009～011，待 host-b 复核）。 VS-06 基础维护主机 A 初检见 §1.4（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待 host-b 复核）。VS-07 统计与首页续读主机 A 初检（含 VS-14/VS-20/Phase 1 首页校准）见 §1.5（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待 host-b 复核）。VS-08 书签主机 A 初检见 §1.6（基线 `task/vs07-audit-a @ 6d344e9`，新增 GAP-022/023/024 与 OBS-019/020，待 host-b 复核）。VS-09 规则管理主机 A 初检见 §1.7（基线 `task/vs08-audit-a @ 10a7d4f`，新增 GAP-025～029 与 OBS-021～023，待 host-b 复核）。VS-10 替换净化应用主机 A 初检见 §1.8（基线 `task/vs09-audit-a @ c73b24c`，新增 GAP-030～034 与 OBS-025～026，待 host-b 复核）。VS-11 换源主机 A 初检见 §1.9（基线 `task/vs10-audit-a @ 5009d83`，新增 GAP-035～039 与 OBS-027～028，待 host-b 复核）。VS-12 书架管理主机 A 初检见 §1.10（基线 `task/vs11-audit-a @ 34d93f0`，叠加核对 VS-17 分组/编辑态/拖拽/信息/书架换源与 Phase 2 卡片视觉，新增 GAP-040～045 与 OBS-029～030，待 host-b 复核）。
+- 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（初检基于 `main bb9ba88`，GAP-005/006/007 发现后由 `XY-IMPL-059` 按 `XY-PLAN-018` 修复，主机 B 复核通过并合入 `main`；三项已关闭，合法边界与 OBS-003/004② 保留登记）。找书加书架/搜索详情增量见下方 §1.2（主机 A 初检 `7dc118d` + 主机 B 真实 UI 复核 `844fdca`，GAP-008 P1、GAP-009～012 P2 全部确认）；2026-12-27 用户确认：**GAP-012 移交 VS-16**，GAP-008/009/010/011 + OBS-008 方案已整理为 `XY-PLAN-019`（状态：待确认启动，仅规划未改业务代码/UI/schema/依赖），VS-04 暂不判 A；发现页真实源未接仍归 VS-16/C。后续 VS-04 已由 `XY-IMPL-060` 修复关闭并判 A；VS-05 订阅阅读主机 A 初检见 §1.3（基线 `main 2091113`，新增 GAP-013/014/015 与 OBS-009～011，待 host-b 复核）。 VS-06 基础维护主机 A 初检见 §1.4（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待 host-b 复核）。VS-07 统计与首页续读主机 A 初检（含 VS-14/VS-20/Phase 1 首页校准）见 §1.5（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待 host-b 复核）。VS-08 书签主机 A 初检见 §1.6（基线 `task/vs07-audit-a @ 6d344e9`，新增 GAP-022/023/024 与 OBS-019/020，待 host-b 复核）。VS-09 规则管理主机 A 初检见 §1.7（基线 `task/vs08-audit-a @ 10a7d4f`，新增 GAP-025～029 与 OBS-021～023，待 host-b 复核）。VS-10 替换净化应用主机 A 初检见 §1.8（基线 `task/vs09-audit-a @ c73b24c`，新增 GAP-030～034 与 OBS-025～026，待 host-b 复核）。VS-11 换源主机 A 初检见 §1.9（基线 `task/vs10-audit-a @ 5009d83`，新增 GAP-035～039 与 OBS-027～028，待 host-b 复核）。VS-12 书架管理主机 A 初检见 §1.10（基线 `task/vs11-audit-a @ 34d93f0`，叠加核对 VS-17 分组/编辑态/拖拽/信息/书架换源与 Phase 2 卡片视觉，新增 GAP-040～045 与 OBS-029～030，待 host-b 复核）。VS-13 本地导入与添加 URL 主机 A 初检见 §1.11（基线 `task/vs12-audit-a @ 8305bac`，新增 GAP-046 P1、GAP-047～053 P2 与 OBS-031～032，待 host-b 复核）。
 
 ## 1. 阅读页（校准）
 
@@ -149,6 +149,19 @@
 | 错误文案（缺失置顶/删除/拖拽/打开书/返回书架/换源/批量） | `bindings/bookshelf.rs:12-33,434,575-598,641-668,917-960,1023-1062,1125-1127`；`feature.rs:92-95`；`shared/error_text.rs` | 未统一 `safe_error_text`；探针 `book not found: missing-vs12`、`invalid input: 书籍 ID 不能为空`、`invalid input: 置顶书籍不可拖拽跨区排序`；`clean_error_text` 仅剥英文前缀仍显示内部 ID | **GAP-043（D/E-P2）** | `vs12_probe.txt`、`14_vs12_audit.md §3/§4` |
 | 已知边界（C，不判 D） | `XY-IMPL-013/022/046`、`XY-DESIGN-004 §1.2` | 旧路径/旧测试数为历史写法；卡片不新增伪造进度/状态/最新章字段；M2 布局/未读角标/私密书架/系列/批量下载/同步范围外；导入导出/本地书归 VS-13/15；分组/编辑态/拖拽/信息/书架换源归 VS-17 | **C**；跨切片 GAP-042/044 建议随 VS-17 批次收口 | `14_vs12_audit.md §5` |
 
+## 1.11 本地导入与添加 URL（VS-13 阶段 2 初检，叠加 TXT 卷规则消费、导入页与最新原型“添加本地书籍”对照）
+
+| UI 增量项 | UI 位置 | 回调/Binder → 后端 | 判定 | 说明 |
+|---|---|---|---|---|
+| 书架更多菜单「导入 / URL」进入独立导入页 | `BookshelfPage.slint:590-604`；`page_ui.slint`/`app.slint:383-412`；`navigation.rs` `Route::Import`；`ImportPage.slint:1-167` | `open-import` → `Route::Import`；`ImportPage` 顶部返回「← 书架」→ `close-import` 刷新书架；`ShelfUi.import-or-url` 已绑定 | 入口/返回真实接线；**入口命名/独立页形态与最新原型「添加本地书籍」模态不一致 → GAP-052** | 最新原型菜单 `:2108-2115` 有「导入导出/添加本地书籍」；导入导出入口归 VS-15（OBS-029/C），不重复判 |
+| TXT 路径输入 +「导入本地 TXT」 | `ImportPage.slint:95-128`；`bindings/import_book.rs:40-59` | `on_import_local_txt` → `host.import_mut().import_txt` → 刷新书架、回填 `import-message/import-error`，成功清路径 | 真实落库/刷新；**UI 线程同步+重复整本解码 → GAP-046；报错原文 → GAP-047；成功提示残留 → GAP-048；路径未规范化 → GAP-051** | 支持 UTF-8/GB18030/Big5、TXT 规则顺序尝试/坏规则跳过/内置/全文回退（`l_local_import` 6/0）；系统选择器/多选/EPUB/流式索引为 C 边界 |
+| URL 输入 +「添加 URL」 | `ImportPage.slint:130-163`；`bindings/import_book.rs:61-81` | `on_add_book_url` → `host.import_mut().add_by_url` → `resolve_book_url`（发现源）→ `AddBookToShelf`；刷新书架、回填消息/错误 | 真实接线/幂等创建；**UI 线程同步网络抓取 → GAP-046；未知 URL/坏格式英文前缀与示例 URL → GAP-047；重导后旧进度/书签 chapter_id 置空 → GAP-049** | `fixture://yanhai` 示例与启用真源的 native `resolve_book_url` 均走真实端口；真实外网抓取本机未执行 |
+| 成功/错误提示条 | `ImportPage.slint:60-93` | 读 `BookImportFeature.snapshot().message/error` 投影到 `root.message/root.error` | 后端真实状态；**两槽位非互斥导致成功+失败并存 → GAP-048；错误文案直出 → GAP-047** | 无统一 `safe_error_text`；与 GAP-019/024/026/038/043 同族 |
+| 本地书导入后在书架的归组/进度/卡片 | `ImportPage.slint:95-128`；`import_local_txt_book.rs:78-152`；最新原型 `:3639-3653` | `Book::new`/`replace_book_with_chapters` 写 `books/chapters/local_book_files`，不写 `book_group_members` | 落库真实；**未按原型归入现有「文学」优先分组 → GAP-053**；卡片进度/状态字段归 VS-12 OBS-029/C | 原型成功关闭模态+toast+按文件名生成书名+0% 进度；当前书名按文件名（满足），反馈与归组有差异 |
+| TXT 卷规则/章节计数/阅读消费 | `local_txt.rs:64-101,142-161`；`import_local_txt_book.rs:98,158`；`load_shelf_book_info.rs:34`；阅读 Feature/UI | `LocalTxtParserPort::parse(chapter_rule,volume_rule)` → `Chapter.is_volume` 入库；`LocalTxtFileSource` 读区间 | 卷识别/入库/区间读取真实；**卷条被阅读当正文打开空白页、计入 `total_chapter_count`/提示且前后章不跳过 → GAP-050** | `load_shelf_book_info` 已过滤 `!is_volume`，与全书计数不一致；需统一定义与 UI 语义 |
+| 大文件/多条规则/坏规则诊断 | `local_txt.rs:35-47,73-101`；`import_local_txt_book.rs:164-202` | 每条启用规则调用一次 `LocalTxtParser::parse`，全失败回退内置/全文；坏正则 `Err(_) => continue` | **OBS-031（P3/已登记增强边界+可观测性）**：N 条规则最坏 N 次整本读解码，坏规则静默跳过无日志 | `XY-IMPL-014` 已登记“当前按需读取时整体解码”后续增强；不单独判 D，修复 GAP-046 时一并优化 |
+| 已知边界（C，不判 D） | `XY-IMPL-014`、`XY-ARCH-008/009`、`XY-DESIGN-004 §1.2` | 旧路径/旧测试数；系统原生文件选择器、EPUB、多选/拖放、流式索引、云上传（明确不上传） | C | 删除本地书保留源文件已验；移出/硬删进度缓存语义归 VS-12 GAP-040；TXT 规则管理页归 VS-09；替换净化归 VS-10 |
+
 ## 2. 阅读页观察项（host-b 实测后判定，不改代码）
 
 | 观察项 | 实测现象 | 判定/依据 |
@@ -164,7 +177,7 @@
 - 发现页（VS-16，待排查；找书加书架/搜索与详情增量已见 §1.2，GAP-012 已按用户 2026-12-27 决定移交 VS-16）
 - 订阅源、分类动态拉取、资源直达（VS-05）：主机 A 初检完成，见 §1.3；GAP-013/014/015 与 OBS-009～011 待 host-b 复核与用户确认（暂不判 A）。
 - 规则管理（VS-09）：主机 A 初检完成，见 §1.7；GAP-025～029 与 OBS-021～023 待 host-b 复核与用户确认（暂不判 A）；替换净化应用（VS-10）：主机 A 初检完成，见 §1.8；GAP-030～034 与 OBS-025～026 待 host-b 复核与用户确认（暂不判 A）；换源（VS-11）：主机 A 初检完成，见 §1.9；GAP-035～039 与 OBS-027～028 待 host-b 复核与用户确认（暂不判 A；书源管理已随 VS-03 校准，见 §1.1）
-- 本地导入、添加 URL、导出与诊断（VS-13/15）；书架管理入口「导入 / URL」已归此范围
+- 本地导入、添加 URL（VS-13）：主机 A 初检完成，见 §1.11；GAP-046（P1）～053 与 OBS-031～032 待 host-b 复核与用户确认，暂不判 A；导出与诊断（VS-15）仍待排查
 - 目录/书签/三点菜单（VS-08）：主机 A 初检完成，见 §1.6；GAP-022/023/024 与 OBS-019/020 待 host-b 复核与用户确认（暂不判 A）；统计与首页续读已见 §1.5，含 VS-14/VS-20 首页增量
 - 维护页/缓存/备份恢复/诊断（VS-06/15/18）与应用外观（VS-19）：主机 A VS-06 初检见 §1.4（基础维护+VS-15/18/19 维护页增量）；日志中心（P2 边界）与真实 UI 待阶段 3/host-b 复核
 - 应用外观基础设置与账户菜单（VS-19；桌面 4 项侧栏 + 头像菜单、窄屏 5 项的响应式断点关系）
@@ -257,3 +270,11 @@
 - 新增 **GAP-040（D+UI+E-P2 最新原型“移出保留本地文件/进度缓存”与硬删级联进度书签冲突 + `content_cache_entries` 孤儿）**、**GAP-041（D+UI-P2 搜索 query 非空时「收起」无效）**、**GAP-042（D+UI-P2 置顶卡仍可拖拽/作落点并报 `invalid input:`）**、**GAP-043（D+E-P2 缺失置顶/空 ID/拖拽/打开书籍等错误直出英文前缀/内部 ID）**、**GAP-044（D+UI-P2 删除确认遮罩缺指针拦截可穿透）**、**GAP-045（D+UI-P2 空自定义分组误套书架全局空态文案）**；观察 **OBS-029**（最新原型菜单/管理弹层与当前菜单/选择模式差异，部分已在 `XY-IMPL-022 §7` 登记 P2/跨切片边界）、**OBS-030**（置顶标记重复、卡片按钮描述滞后）。
 - UI 修复预期（尚未实施，待用户确认）：先由产品确认删除/移出口径并落库（保留进度/书签 vs 硬删并清缓存）；「收起」清空 query 并重载/显式隐藏；置顶卡 `can-drag` 与 `DropArea` 禁用、错误统一 `safe_error_text`；确认覆盖层加满卡 `TouchArea` 拦截；空态区分搜索无结果/空分组/全空并与最新原型一致；保持纸墨 `Theme.*` token 与最新整合原型结构，`app.slint` 742 行 ≤760，`BookshelfPage.slint=703`、`bindings/bookshelf.rs=1129`、`feature.rs=520` 大文件修复时优先新增 ≤400 行模块/拆分，不继续膨胀；schema 保持 v11 无 `0012+`（若“移出保留进度”需新增字段须另立计划）。
 - VS-12 暂不判 A，待主机 B 真实 UI/自动化复核（提示词 `14_vs12_audit.md §7`）与用户确认修复批次；VS-05～VS-11 初检保持暂不判 A 待 host-b；其余模块状态不变。
+
+
+## 17. 状态同步补充（2026-12-27 VS-13 主机 A 初检）
+
+- 本地导入与添加 URL §1.11 完成主机 A 静态/轻量初检（主机 B 仍不可用，基于 `task/vs12-audit-a @ 8305bac` 建 `task/vs13-audit-a`；`15_vs13_audit.md`、`host-a/vs13_*`）：`l_local_import` 6/0、`xy-reader-local --lib` 0/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11；TXT/URL 导入落库、书架刷新、规则回退、重导重定位（本地路径）、删书保源文件、备份映射均有真实后端接线。
+- 新增 **GAP-046（D+E-P1）**：`bindings/import_book.rs:43-79` 两个回调同步执行本地文件导入与 URL 发现（含真实源网络抓取、多次整本读解码），未走 AsyncTasks，违反 `XY-ARCH-008 §5.2`；**GAP-047（D+E-P2）**：Feature `error.user_message()`/ImportPage 直出 `invalid input:`/`chapter content unavailable:`/OS 英文/示例 URL；**GAP-048（D+UI-P2）**：成功 `message` 在后续失败后仍保留并与错误条并存；**GAP-049（D+B-P2）**：URL 重导更新目录后旧进度/书签 `chapter_id` 被 FK 置空未重定位；**GAP-050（D+B+UI-P2）**：卷规则 `is_volume` 卷条计入章数/提示并可被打开为空白页；**GAP-051（D+B-P2）**：同文件不同路径写法重复建书；**GAP-052（D+UI+E-P2）**：独立页「导入 / URL」/两卡片与最新原型「添加本地书籍」模态/菜单口径不一致；**GAP-053（D+B+UI-P2）**：本地导入未按原型归入现有「文学」优先分组、未关闭+toast。
+- 观察：OBS-031（整本重复解码/逐规则重读/坏规则静默）、OBS-032（`XY-IMPL-014` 旧路径与“仅 fixture”描述滞后）。
+- UI 修复预期（尚未实施，待用户确认）：先确认导入/添加 URL 交互口径（是否对齐原型模态/归组/URL 入口位置）与卷条语义；再实施后台任务化、错误安全映射、成功/失败互斥、URL 重导重定位、路径规范化、卷消费与归组；主机 B 真实 UI 复核提示词 `15_vs13_audit.md §7`。VS-13 暂不判 A；VS-05～VS-12 初检保持暂不判 A 待 host-b；其余模块状态不变。
