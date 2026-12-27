@@ -1,0 +1,54 @@
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs09-audit-a-20261227/crates/xy-reader-app)
+warning: methods `set_text`, `fail`, and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "vs09_probe") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 40.59s
+     Running tests/vs09_probe.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/25c9532b08f07dbd/out/vs09_probe-25c9532b08f07dbd)
+
+running 1 test
+save_ok=Ok(())
+save_ok_message=Some("已保存替换净化规则")
+save_empty_display=Err("invalid input: 规则名称不能为空")
+save_empty_error=Some("invalid input: 规则名称不能为空")
+save_empty_message_still=Some("已保存替换净化规则")
+save_empty_both_present=true
+toggle_ok=Ok(())
+toggle_message=Some("已停用规则「正常规则」")
+bad_regex_display=Err("invalid input: 正则表达式无法编译: regex parse error:\n    (\n    ^\nerror: unclosed group")
+bad_regex_error=Some("invalid input: 正则表达式无法编译: regex parse error:\n    (\n    ^\nerror: unclosed group")
+bad_regex_message_still=Some("已停用规则「正常规则」")
+dict_create_1=true
+dict_create_2=true
+dict_dup_create_display=Err("invalid input: 词典规则名称已存在: 词典甲")
+dict_dup_create_snapshot_error=Some("invalid input: 词典规则名称已存在: 词典甲")
+dict_dup_update_display=Err("storage error: UNIQUE constraint failed: dict_rules.name")
+dict_dup_update_snapshot_error=Some("storage error: UNIQUE constraint failed: dict_rules.name")
+missing_update_display=Err("invalid input: replace rule not found: missing-rule-id")
+missing_update_snapshot_error=Some("invalid input: replace rule not found: missing-rule-id")
+txt_bad_regex_saved=true
+d1_id=01a2b7ea-6e71-7268-8a8e-f5128da48b6b d2_id=01a2b7ea-6e71-7268-8a8e-f513925a0241
+test vs09_probe_errors_and_stale_message ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+

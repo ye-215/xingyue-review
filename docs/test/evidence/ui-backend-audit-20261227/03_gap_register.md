@@ -362,6 +362,66 @@
 - **OBS-020（D/UI-P3，静态观察）**：`open_bookmarks_view` 仅 `window.set_bookmark_message("")` 清空界面成功条，不清 `BookmarkFeature.message`；若用户先阅读页切换书签（Feature.message 置「已加入书签」），从维护页进入独立书签页（界面清空），随后删除书签失败时 `apply_bookmark_snapshot` 会把旧 `snapshot.message`（「已加入书签」）重新投影到成功条，与「删除书签失败：…」同屏并存，误导用户以为有成功操作。建议 Feature 每次动作开始/外部进入时重置 message，或提供 `clear_message()` 由 `open_bookmarks_view` 调用；仅失败路径可见，不单独判 P2。
 - **C 边界（不判 D）**：`book_marks` 高亮/笔记、`note` 字段编辑入口、书签搜索、云同步属 `XY-IMPL-009` 范围外；独立页/抽屉“偏移 N/按章节与偏移排序”而非 `XY-DESIGN-006`/最新原型“第 N 屏/按章节与屏排序”，已在 `XY-IMPL-020 §7.2` 明确登记为“无跨章节页号映射、暂按偏移展示、不伪造第 N 屏”的阶段性口径（滚动/重排/繁简切换仍按原文偏移定位，`XY-DESIGN-006` 补充 7、`XY-IMPL-053`），保留待后续页号映射或规范口径统一，不重复判 D；抽屉右侧删除无二次确认符合 `XY-DESIGN-006 §2.1`；锚点唯一性仅用例层保证（无 DB UNIQUE/事务，单线程 UI 不触发）；`book_id=None`“对应书籍已删除，无法跳转”因 FK CASCADE 正常业务不可达；首页书签区块属 VS-07 已登记后续数据切片（`XY-PLAN-016 Phase 1`/`XY-IMPL-042 §4.3`），不重复登记；Android/Windows 实机、真实外网、私有语料、托管 CI 受限；OBS-003/OBS-004②/GAP-004 暂停保留、OBS-005/006/007 未纳入、GAP-012 移交 VS-16 均不变。
 
+## VS-09 新增缺口与观察项（主机 A 初检，2026-12-27；另一台主机仍不可用）
+
+### GAP-025（B/D，P2，主机 A 探针+源码确认；待 host-b 真实 UI 复核）：词典规则编辑重命名撞名直出 SQLite UNIQUE 错误，未返回明确中文错误
+
+- **关联切片/UI**：VS-09 → `crates/xy-reader-store/src/database/stores/rule_store.rs` `save_dict_rule`（INSERT 分支捕获 `UNIQUE` 转 `DataError::Invalid(format!("词典规则名称已存在: {}", input.name))`；UPDATE 分支走 `db_err(error)` 未映射）、`crates/xy-reader-store/src/database/migrations/0008_create_rules.sql`（`dict_rules.name TEXT NOT NULL UNIQUE`）、`crates/xy-reader-app/src/features/rule/feature.rs` `save_dict`、`bindings/rule.rs on_save_rule`。
+- **现象与证据**：
+  - 探针（`host-a/vs09_probe.txt`）新建「词典甲」「词典乙」后，把「词典乙」编辑重命名为「词典甲」并保存：`dict_dup_update_display=Err("storage error: UNIQUE constraint failed: dict_rules.name")`、`dict_dup_update_snapshot_error=Some("storage error: UNIQUE constraint failed: dict_rules.name")`；新增重复名称才有 `invalid input: 词典规则名称已存在: 词典甲`。
+  - 数据未被写入重复行（唯一约束生效），属于「错误被拒绝但错误文案与契约不符」；`h_rules` 仅断言非法输入 `is_err()`，未覆盖错误文案。
+- **影响**：违反 `XY-IMPL-010 §1`「词典名称唯一、重复保存返回明确错误」；用户看到 SQLite 表/约束名，无法直接知道改什么；与 GAP-026 同批在 UI 层放大。
+- **修复方向（未实施）**：`save_dict_rule` UPDATE 分支同样识别 UNIQUE 约束错误并返回领域级中文错误（建议「词典规则名称已存在，请更换名称」，不回显 SQL/表名/原始错误）；错误明细只进日志；补集成测试覆盖新增重名、编辑重名两条路径均返回中文明确错误且旧记录不变；不改 schema v11/依赖。
+
+### GAP-026（D/E，P2，主机 A 探针+静态确认；待 host-b 真实 UI 复核）：规则管理错误文案直出英文前缀、正则多行解析细节、内部 ID 与 SQLite 细节，未走安全中文映射
+
+- **关联切片/UI**：VS-09 → `crates/xy-reader-app/src/features/rule/feature.rs`（`delete`/`toggle_enabled`/`save_rule`/`reload` 失败均 `last_error = error.user_message()`）；`apps/reader-desktop/src/bindings/rule.rs:345-360`（`on_delete_rule_confirmed` 失败 `set_rule_error(error.to_string())`）、`:362-372`（`on_toggle_rule` 失败 `error.to_string()`）；`on_save_rule` 仅展示快照错误；已有 `crates/xy-reader-app/src/shared/error_text.rs::safe_error_text`（GAP-011/014/016/019 口径）。
+- **现象与证据**：
+  - 探针（`host-a/vs09_probe.txt`）实测：`save_empty_display=Err("invalid input: 规则名称不能为空")`；`bad_regex_display=Err("invalid input: 正则表达式无法编译: regex parse error:\n    (\n    ^\nerror: unclosed group")`；`dict_dup_create_display=Err("invalid input: 词典规则名称已存在: 词典甲")`；`dict_dup_update_display=Err("storage error: UNIQUE constraint failed: dict_rules.name")`；`missing_update_display=Err("invalid input: replace rule not found: missing-rule-id")`。
+  - 旧构建辅助截屏 `host-a/vs09_prescreen_save_error.png` 显示表单留空保存顶部错误条直接呈现 `invalid input: 规则名称不能为空`；当前源码未改变错误路径。
+  - `ReadingError::user_message()` 对 InvalidInput/Storage 仍返回 `to_string()`；Binder 删除/启停失败在 `apply_rule_snapshot` 后用 `error.to_string()` 再次覆盖，连动作级中文兜底也被绕过。
+- **影响**：用户看到英文前缀、内部规则 ID、正则引擎多行英文解析或 SQLite 约束名，违反统一安全错误映射规范；与 VS-05/06/07/08 同族，属未登记 D/E 缺口。
+- **修复方向（未实施）**：`RuleFeature` 与 Binder 统一复用 `shared::error_text::safe_error_text` 做动作级中文兜底（保存失败「保存规则失败，请检查输入后重试」、删除失败「删除规则失败，请稍后重试」、启停失败「更新规则状态失败，请稍后重试」、加载失败「加载规则失败，请稍后重试」等）；校验错误可在领域/用例层映射为中文可读原因（正则错误可给「正则表达式无法编译，请检查括号与转义」，不直出英文 parse 详情）；GAP-025 的 SQLite 错误在 Store 层先映射；Binder 删除/启停不得用 `to_string()` 覆盖安全投影；技术细节只进日志/诊断；补失败注入测试断言 UI 文案不含 `invalid input:`/`storage error:`/`regex parse error`/`dict_rules`/内部 UUID；不改全局 `ReadingError::user_message()`；建议与 GAP-014/016/019/024 合并为安全错误文案统一批次。
+
+### GAP-027（D/UI，P2，主机 A 源码+旧构建辅助 UI 确认；待 host-b 真实 UI 复核）：规则编辑「取消」/Esc/Alt+Left 误关闭整个规则页，而非退出编辑
+
+- **关联切片/UI**：VS-09 → `bindings/rule.rs:276-290` `on_cancel_rule_edit` 调 `apply_rule_nav_action(RuleNavAction::Close, false)`；`:117-170` `RuleNavAction::Close` 清 baseline→`cancel_edit`→若 `routes.current()==Rules` 执行 `routes.back()`，否则 `clear_to(Shelf)`；`bindings/confirm.rs` 规则 dirty 确认 `DiscardRule`；`apps/reader-desktop/src/shell/window.rs:490-503`（Esc/Alt+Left 若 `rules.show_rule_editor` → `invoke_cancel_rule_edit`）；`ui/pages/RulePage.slint` 编辑面板「保存规则/取消」按钮；`XY-IMPL-020 §10`：Esc 在书源/规则编辑右栏取消编辑。
+- **现象与证据**：
+  - 宽屏 `RulePage` 为左列表+右编辑器；点击右栏「取消」在非 dirty 时直接触发整页关闭：从维护页入口进入 `[Shelf,Maintenance,Rules]` 返回维护页；从账户菜单进入 `[Shelf,Rules]` 则回书架。窄屏（`layout-class<2`）列表/编辑单页切换下点取消也直接离开规则页，无法回到规则列表。
+  - 旧构建辅助截图 `host-a/vs09_prescreen_after_cancel.png`：从维护页进入规则页→新建规则→点「取消」→截图落在「设置与维护」页；当前源码路径 `on_cancel_rule_edit → Close` 未改。
+  - Esc/Alt+Left 在编辑态同样走 `cancel_rule_edit`，与 `XY-IMPL-020 §10` 已登记的「在规则编辑右栏取消编辑」相反；只有关闭编辑器后 Esc/返回才应关闭规则页。
+- **影响**：用户只想放弃当前编辑返回规则列表/空态，却被退出整个规则中心，需重新从维护页/账户菜单进入；违反已有 Esc 口径与左列表+右表单交互直觉。
+- **修复方向（未实施）**：拆分「取消编辑」与「关闭规则页」：`on_cancel_rule_edit` 在编辑态仅清 baseline/`cancel_edit`/`show_rule_editor=false`/清空表单（宽屏停留规则页回到空态或保留列表，窄屏回列表）；无编辑态时 Esc/返回才关闭规则页；dirty 时仍弹 `DiscardRule` 确认，确认后仅退出编辑（或按产品口径确认是否带关闭意图，建议仅退编辑）；顶部返回/关闭图标保持整页关闭；更新 `bindings/confirm.rs` 对应动作与文案如有需要；补 Binder 路由断言与 host-b 宽/窄屏真实 UI 复核（取消、Esc、Alt+Left、dirty 确认、关闭图标）。
+
+### GAP-028（D/UI，P2，主机 A 源码+原型对照+旧构建辅助 UI 确认；待 host-b 真实 UI 复核）：规则管理页结构、文案与交互偏离最新整合原型，且未登记对齐验收
+
+- **关联切片/UI**：VS-09 → `apps/reader-desktop/ui/pages/RulePage.slint`（539 行 `RuleListPanel`/`RuleEditorPanel`/`RulePage`）；`docs/design/ui-prototype-paper-ink-integrated-v1.html` 规则管理段落（约 2451-2469 行 HTML、3218-3226 行 `ruleOrder`/账户菜单、4885-4960 行 `ruleData`/`renderRuleList`/`renderRuleEditor`）；`docs/engineering/XY-IMPL-020 §7.3`（三页签实现记录 430-458、507/529/534/581 行）；`docs/plan/XY-PLAN-016` Phase 7 页面清单含规则但未登记规则页专门对齐验收，回归说明“规则/备份/诊断等账户菜单子页最终构建未逐项重放交互”。
+- **现象与证据（原型 vs 当前实现）**：
+  1. **页头**：原型标题「规则」+ 副标题 `N 条规则 · 已启用 M`；现状标题「规则中心」+ 固定说明“按分类维护替换净化、TXT 目录与词典规则；修改规则会立即保存并在后续阅读与解析中生效。”（说明称立即保存，实际需显式点「保存规则」；TXT 目录规则仅新导入生效、替换净化需重新加载章节生效）。
+  2. **列表**：原型单列表按「替换净化 / 字典规则 / TXT 目录规则」分组、组头显示条数/启用数、行含名称+摘要+类型标签+右侧开关、无编辑/启停/删除三连；现状三分类页签 + 左侧「规则列表 · N 条」卡片，每卡 3 行文本 + 编辑/停用启用/删除三按钮 + 状态文字，无分组合览与右侧开关。
+  3. **编辑器**：原型右栏头部名称/提示/启用 pill，字段为名称、规则类型下拉、作用范围下拉、匹配模式下拉（正则/字面量）、查找内容多行文本、替换为多行文本，底部「重置/保存规则」，无选中时空态「新建一条规则」；现状按当前分类页签直接出对应表单，无「规则类型」选择、无「重置」、底部「保存规则/取消」（取消语义见 GAP-027），Replace 额外有分组/正则开关/标题正文范围/作用域/排除范围/超时/启用/排序按钮行，TXT 有章节/卷名/示例，词典有 URL/显示规则，字段仅靠 placeholder（GAP-029）。
+  4. **术语**：现状页签/维护入口「词典」「TXT 目录」与原型/账户菜单「字典规则」「TXT 目录规则」混用；账户菜单已是「字典规则」。
+  5. **证据**：旧构建辅助截图 `vs09_prescreen_rules_empty.png`/`vs09_prescreen_rules_new.png` 呈现标题「规则中心」、三分类页签、卡片/空态与当前编辑器；源码未变化；`XY-IMPL-020` 仅记录既有三页签实现，不构成产品对最新原型的豁免。
+- **影响**：不符合用户“遵守最新 UI 原型界面”的改造口径；当前规则页是功能完整但信息架构与视觉交互未对齐原型；同时原始原型只演示替换类字段，未细化词典 URL/TXT 章节等真实字段，直接照搬会丢功能。
+- **修复方向（未实施，建议作为后续 UI 对齐批次并由用户确认优先级）**：按最新整合原型重排规则页信息架构（标题/计数副标题、三分组单列表+右侧启用开关、右栏编辑器含规则类型/作用域/匹配模式与重置/保存、空态与新建入口），同时**保留真实后端字段**：词典 URL/显示规则、TXT 章节/卷名/示例、替换分组/范围/超时/排序等以分组/高级区/二级面板承载，不为对齐原型删字段；统一术语为「字典规则/TXT 目录规则」并同步页签、维护入口、`XY-IMPL-020`/设计文档；修正说明文案；先出原型/交互稿与 `XY-DESIGN` 更新再改 Slint；保持纸墨 `Theme.*` token、`app.slint`≤760（当前 742），优先拆新组件 ≤400 行而非扩充 `RulePage.slint`；在 1280×800 与 720×520 真实 UI 回归分组计数/启用开关/保存/重置/高级字段可达。
+
+### GAP-029（D/UI，P2，主机 A 源码+旧构建辅助 UI 确认；待 host-b 真实 UI 复核）：规则编辑器字段无持久可见标签，超时/排序预填值仅裸数字，占位词「匹配模式」有歧义
+
+- **关联切片/UI**：VS-09 → `apps/reader-desktop/ui/pages/RulePage.slint` `RuleEditorPanel` 编辑字段（Lines 146-314）；`bindings/rule.rs` `reset_rule_form` 默认 `timeout=3000`、`sort_order=0`；旧构建辅助截图 `host-a/vs09_prescreen_rules_new.png`。
+- **现象与证据**：
+  - Replace 编辑器输入字段仅用 placeholder：「规则名称」「分组（可选）」「匹配模式」（实为正则/表达式输入，旁有独立「正则：开」按钮，名称易误认为选择器）、「替换为」、作用域、排除范围；LineEdit 布局未配可见 labels。TXT/词典表单同样仅 placeholder。
+  - 超时 `3000` 与排序 `0` 为预填值，LineEdit 无 placeholder/无可见标签；辅助截图显示编辑器中两处裸数字 `3000`、`0`，用户无法区分哪个是超时、哪个是排序。已填写的名称/分组/范围输入同样会隐藏 placeholder 导致字段含义消失。
+  - 正则/标题范围/正文范围/启用按钮显示「正则：开」「标题范围：开」「正文范围：开」「启用：开」，仅按钮文本，无字段级说明；窄屏/宽屏均如此。
+- **影响**：表单可理解性差，误填/误改风险高，不符合可用性与原型右栏字段可读要求；与 GAP-028 同页，但修复点独立（即使结构暂不重排也应加标签）。
+- **修复方向（未实施）**：给每个字段增加持久可见中文标签与单位（如「名称」「分组（可选）」「匹配模式/表达式」「查找内容」「替换为」「适用标题」「适用正文」「作用域（正则，可留空）」「排除范围（正则，可留空）」「超时（毫秒，>0）」「排序（越小越靠前）」「启用」）；表达式/替换改多行文本域并给出简短帮助（字面量/正则）；单独控件承载开关并带标签；与 GAP-028 同批设计，先在 1280×800 / 720×520 校验表单高度、滚动与底部按钮可达；避免仅 placeholder 充当标签（可访问性/持久性）。
+
+### VS-09 观察项
+
+- **OBS-021（D/UI-P3，探针+源码确认）**：`RuleFeature` 成功动作写 `message`，失败动作仅写 `last_error` 不清旧 `message`；同一次进入规则页内先成功后再失败，`snapshot.message` 与 `snapshot.error` 同时存在，`apply_rule_snapshot` 将绿成功条与红错误条同时投影。探针：`save_ok_message=Some("已保存替换净化规则")` 后留空名保存失败 `save_empty_message_still=Some("已保存替换净化规则")`、`save_empty_both_present=true`；toggle 成功后再保存坏正则同样旧 `已停用规则「正常规则」` 残留。`open_rules_view`/`select_kind` 会清 `message`，仅同页连续操作出现。建议失败动作清旧 `message`（与 GAP-026 同批修复），不单独判 P2。
+- **OBS-022（字段语义观察，静态确认）**：`timeout_ms` 在模型/表单/校验/存储均存在且要求 >0，但替换过滤执行 `ReplaceRuleTextFilter` 未接收该参数，Rust `regex` 线性时间；当前为「可编辑但不生效」字段。需产品/设计确认移除展示、标注仅 Legado 兼容，或后续接执行器超时；不属 VS-09 管理 CRUD 缺陷，先登记不扩改。
+- **OBS-023（校验一致性观察，探针确认）**：TXT 目录规则章节/卷名正则在保存时不做静态校验，探针 `txt_bad_regex_saved=true`（保存章节规则 `(` 成功）；导入 `parse_with_rules` 对非法规则跳过回退默认解析，不破坏导入但用户无保存期提示；最新原型提示「支持字面量与正则；保存时会静态校验」。建议后续确认是否补保存校验与中文提示，不混入本轮只读修复。
+- **C 边界（不判 D）**：规则导入导出、规则调试/正则测试器、高亮标签规则、规则订阅属 `XY-IMPL-010` 范围外；`XY-DESIGN-004` 215 行「P0 不实现列表/编辑 UI」为历史阶段口径；规则执行/TXT 解析/词典查词归 VS-10/VS-13/VS-21，本片仅核对下游接线与回归，不将下游完备性计入 VS-09；`XY-IMPL-020 §7.3` 记录的三页签实现是既有实现事实，不对最新整合原型差异构成豁免（差异见 GAP-028）；旧构建辅助截图已注明非正式复核，最终以 host-b 当前基线构建截图为准；Android/Windows 实机、真实外网词典源、私有语料、托管 CI 受限；暂停项与移交项不变。
+
 ## 当前优先级建议（供确认）
 
 - 业务行为修复：**GAP-001、GAP-005、GAP-006、GAP-007 均已修复关闭**（GAP-001 见 `XY-IMPL-058`，GAP-005/006/007 见 `XY-IMPL-059`；后者经主机 B 复核并合入 `main`，VS-03 审升级为 A）。
@@ -370,5 +430,6 @@
 - **VS-06 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-016（D/E-P2）** 维护页错误文案安全中文（备份/恢复/诊断/缓存/外观）建议与 GAP-014 同口径统一；**GAP-017（D/UI-P2）** 关闭重进虚假「已取消恢复」/瞬态消息残留；OBS-012 诊断路径文案、OBS-013 维护页诊断卡高度（待 host-b 实测确认）、OBS-014 备份累积/同步解析属非阻断观察；VS-06 暂不判 A。
 - **VS-07 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-018（D/UI-P2）** 首页阅读记录错绑/“全部记录”错绑/维护页入口“查看书架”错路由；**GAP-019（D/E-P2）** 首页错误文案安全中文（与 GAP-011/014/016 同口径统一）；**GAP-020（D/E-P2）** 今日一句写死原型引文/《山河入卷》第二章需产品定夺真实摘录或诚实空态并修正文档；**GAP-021（D/UI-P2）** 损坏 goal 阻断本地聚合与 stale 语义修正；OBS-015（取消编辑残留校验错误）、OBS-016（本地日期汇总失败/标记读错吞错）、OBS-017（推荐空词/真源/部分源失败边界）、OBS-018（记录时长/第 0 章/默认文案小口径）属非阻断观察；VS-07（含 VS-14/VS-20 综合初检）暂不判 A。
 - **VS-08 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-022（D/UI-P2）** 独立书签页「← 书架」实际回维护页（修复取向：保留返回栈改动态/「← 返回」或显式回书架，与 GAP-018(c) 同族统一口径）；**GAP-023（D/UI-P2）** 独立页说明排序与实际最近更新排序相反（建议改文案与 `XY-IMPL-009` 一致，或改全局查询分组）；**GAP-024（D/E-P2）** 书签错误文案直出英文前缀/UUID（建议与 GAP-014/016/019 合并统一安全错误文案批次）；OBS-019（excerpt 模糊恢复未实现/偏移超长仅 clamp，规范偏差）、OBS-020（旧成功条在删除失败时可能残留）属非阻断观察；`偏移 N/按章节与偏移排序` 为 `XY-IMPL-020 §7.2` 已登记 C 边界不判 D（如需对齐最新原型“第 N 屏”另立页号映射任务）；VS-08 暂不判 A。
+- **VS-09 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-025（B/D-P2）** 词典规则编辑重名直出 SQLite UNIQUE 错误（Store UPDATE 分支补 UNIQUE→中文领域错误，补新增/编辑重名集成测试）；**GAP-026（D/E-P2）** 规则错误文案直出英文前缀/正则多行解析/内部 ID/SQLite 细节（与 GAP-014/016/019/024 合并安全错误文案批次，RuleFeature+Binder 统一 `safe_error_text`，清旧成功条）；**GAP-027（D/UI-P2）** 规则编辑「取消」/Esc/Alt+Left 误关整页（拆分取消编辑与关闭页，补宽窄屏回归）；**GAP-028（D/UI-P2）** 规则页结构与最新整合原型偏离、未登记对齐验收（建议后续 UI 对齐批次：分组单列表+右侧开关+右栏规则类型/匹配模式/重置，保留词典/TXT/超时等真实字段，统一术语与说明文案，先补设计口径）；**GAP-029（D/UI-P2）** 编辑器字段仅 placeholder、超时/排序无可见标签、匹配模式占位歧义（与 GAP-028 同批先补可见标签/单位/多行文本域）；OBS-021（旧成功条与错误并存，随 GAP-026 清理）、OBS-022（timeout_ms 存而未用，待产品确认）、OBS-023（TXT 章节/卷名坏正则保存不校验，待确认是否补校验）非阻断观察；规则导入导出/调试/高亮/订阅属 C 范围外，下游执行归 VS-10/13/21；VS-09 暂不判 A。
 - 可选项经用户确认三项一起暂停（2026-12-27，保留登记）：OBS-003（文案/可访问性）、OBS-004②（导入成功前未保存确认）、GAP-004（历史文档路径/旧环境变量名注记）；本轮未混入；host-b 的 OBS-001/OBS-002 不作为业务修复候选。
 - 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。

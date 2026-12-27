@@ -1,0 +1,26 @@
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs09-audit-a-20261227/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "h_rules") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.56s
+     Running tests/h_rules.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/cbd9edde71a4c7f1/out/h_rules-cbd9edde71a4c7f1)
+
+running 3 tests
+test invalid_rules_are_rejected_without_persisting ... ok
+test cache_clear_keeps_rules_backup_roundtrips_and_reading_is_unaffected ... ok
+test three_rule_kinds_support_crud_order_and_enable ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+

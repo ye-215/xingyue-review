@@ -24,6 +24,8 @@
 | VS-07 主机 A 证据 | `host-a/vs07_*.txt` | 探针、`f_home_statistics`、`m_home_completion`、`s_vs20_home_goal`、`app lib`、fmt/两门禁日志 |
 | 10 VS-08 审计 | `10_vs08_audit.md` | VS-08 书签五层链路、12 验收点、主机 A 轻量测试/探针、GAP-022～024、OBS-019/020、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
 | VS-08 主机 A 证据 | `host-a/vs08_*.txt`、`host-a/vs08_prescreen_*.png` | 探针、`g_bookmarks`、6 项相关集成、`app lib`、fmt/两门禁、汇总日志与 4 张旧构建辅助预观察截图/说明（注明非正式复核） |
+| 11 VS-09 审计 | `11_vs09_audit.md` | VS-09 规则管理五层链路、不变量核对、主机 A 轻量测试/探针、GAP-025～029、OBS-021～023、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
+| VS-09 主机 A 证据 | `host-a/vs09_*.txt`、`host-a/vs09_prescreen_*.png` | 探针、`h_rules`、关联集成、`app lib`、fmt/两门禁与 schema 检查日志、4 张旧构建辅助预观察截图（注明非正式复核） |
 | VS-04 修复方案（规划） | `docs/plan/XY-PLAN-019_VS04找书加书架缺口GAP-008至011修复方案_v1.0.md` | GAP-008/009/010/011 + OBS-008 修复设计、规范/原型约束、主机 A/B 分工与资源估算、验收最小集、可转发提示词；状态待确认启动，GAP-012 移交 VS-16 |
 | VS-04 主机 B 报告 | `remote-vs04-b.md` | 主机 B 真实 UI/自动化复核：GAP-008～012 全部确认、37 张截图、DB/重启证据、OBS-008、受限项 |
 
@@ -191,3 +193,24 @@
   - `vs08_summary.txt`：以上日志汇总；`vs08_prescreen_notes.txt` + `vs08_prescreen_{bookmarks_list,back_returns_maintenance,toc_bookmarks,maintenance_entry}.png`：旧构建（2026-12-26 05:41，`/home/user/.cache/xy-slice-target/debug/xingyue-reader-slice`）补充 UI 预观察，已注明早于 `31c9407` 但书签页差异经 `git diff 413ba71 31c9407` 仅为 PaperButton/字体、文案/路由/错误逻辑未变，**不作为当前基线正式复核截图**。
 - 主机 A 未执行：桌面壳完整测试、根 workspace 全量、当前基线构建真实 UI 截图（含删除确认弹层/错误文案/宽窄屏/深浅主题，交主机 B）；Android/Windows 实机、真实外网、fixture 200 源私有语料、托管 CI 受限。
 - 主机 B 复核提示词：见 `10_vs08_audit.md §7`；约定分支 `task/vs08-audit-b`（基于 `origin/task/vs08-audit-a` 最新提交，只新增 `remote-vs08-b*` 证据）；VS-05（`task/vs05-audit-b`）、VS-06（`task/vs06-audit-b`）、VS-07（`task/vs07-audit-b`）主机 B 复核仍待另一台主机恢复后执行。
+
+## 18. VS-09 规则管理主机 A 初检证据（2026-12-27，待主机 B 复核；另一台主机仍不可用）
+
+- 审计基线：`task/vs08-audit-a @ 10a7d4f`，工作树 `/home/user/Doubao/chats/38461405970773506-vs09-audit-a-20261227`，分支 `task/vs09-audit-a`（仅新增/修改审计文档与证据，不改业务代码/UI/schema/依赖、不改 `main`；待推送该 `task/*` 分支）。
+- 详表：`11_vs09_audit.md`；初检缺口：
+  - **GAP-025（B/D-P2）** 词典规则编辑重命名撞已存在名称时，`rule_store.rs` UPDATE 分支未捕获 `UNIQUE` 返回 `storage error: UNIQUE constraint failed: dict_rules.name`（探针 `dict_dup_update_display`），违反 `XY-IMPL-010 §1`「词典名称唯一、重复保存返回明确错误」；
+  - **GAP-026（D/E-P2）** `RuleFeature` 用 `error.user_message()`、Binder 删除/启停用 `error.to_string()` 覆盖，规则错误直出 `invalid input:`/`storage error:`/正则多行英文解析/内部 ID；探针实测 `invalid input: 规则名称不能为空`、`invalid input: 正则表达式无法编译: regex parse error: …`、`invalid input: replace rule not found: missing-rule-id`；旧构建辅助截图错误条直出；
+  - **GAP-027（D/UI-P2）** `on_cancel_rule_edit` → `RuleNavAction::Close`，宽屏/窄屏点「取消」、Esc、Alt+Left 退出整个规则页回维护页/书架而非退出编辑回列表，与 `XY-IMPL-020 §10` Esc 取消编辑口径相反（旧构建辅助截图 `vs09_prescreen_after_cancel.png` 落回设置与维护页）；
+  - **GAP-028（D/UI-P2）** 规则页结构/文案偏离最新整合原型（`规则中心`/三分类页签/卡片三按钮 vs 原型「规则」计数副标题/分组单列表+右侧开关/右栏规则类型·作用范围·匹配模式下拉+重置/保存；缺规则类型/匹配模式选择与重置，词典/字典术语混用，说明称立即保存而实际显式保存且 TXT 规则仅新导入生效），`XY-IMPL-020` 三页签记录不豁免原型差异、`XY-PLAN-016 Phase 7` 未登记规则页对齐验收；
+  - **GAP-029（D/UI-P2）** 编辑字段仅 placeholder 作标签，超时 `3000`/排序 `0` 预填值无可见标签（辅助截图裸数字）、`匹配模式`占位歧义、开关仅按钮文字；
+  - 观察 **OBS-021**（`RuleFeature` 失败不清旧 `message`，探针 `save_empty_both_present=true`，同页绿成功条+红错误条并存）、**OBS-022**（`timeout_ms` 存而校验不用，`ReplaceRuleTextFilter` 未消费）、**OBS-023**（TXT 章节/卷名坏正则 `(` 保存不校验，探针 `txt_bad_regex_saved=true`，导入跳过）；
+  - C 边界：规则导入导出/调试器/正则测试器/高亮标签/规则订阅属 `XY-IMPL-010` 范围外；`XY-DESIGN-004` 215 行「P0 不实现列表/编辑 UI」为历史阶段口径；规则执行/TXT 解析/词典查词归 VS-10/13/21，本片仅核对下游接线与回归；三页签既有实现不豁免与最新原型差异；旧构建辅助截图非正式复核。
+- 主机 A 日志（`host-a/`）：
+  - `vs09_probe.txt`：临时只读探针 **1 passed / 0 failed**（`crates/xy-reader-app/tests/vs09_probe.rs` 运行后已删除，不入库）；输出 `save_ok_message=Some("已保存替换净化规则")`、`save_empty_display=Err("invalid input: 规则名称不能为空")`、`save_empty_message_still=Some("已保存替换净化规则")`、`save_empty_both_present=true`、`toggle_message=Some("已停用规则「正常规则」")`、`bad_regex_display=Err("invalid input: 正则表达式无法编译: regex parse error:\n    (\n    ^\nerror: unclosed group")`、`bad_regex_message_still=Some("已停用规则「正常规则」")`、`dict_dup_create_display=Err("invalid input: 词典规则名称已存在: 词典甲")`、`dict_dup_update_display=Err("storage error: UNIQUE constraint failed: dict_rules.name")`、`missing_update_display=Err("invalid input: replace rule not found: missing-rule-id")`、`txt_bad_regex_saved=true`；
+  - `vs09_h_rules.txt`：`h_rules` **3 passed / 0 failed / 0 ignored**（三分类 CRUD/排序/启停、非法输入拒绝、清缓存保留+备份往返+不影响阅读）；
+  - `vs09_related_integrations.txt`：`i_rule_application` **4 passed / 0 failed**、`t_vs21_dictionary` **2 passed / 0 failed**、`u_p4_dictionary_feed_host` **2 passed / 0 failed**（合计 8/0）；
+  - `vs09_app_lib.txt`：`xy-reader-app --lib` **30 passed / 0 failed / 0 ignored**；
+  - `vs09_format_and_gates.txt`：根 workspace / `apps/reader-desktop` `cargo fmt --check` 均 exit 0；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` 0/0；迁移 `0001`～`0011`、`LATEST_SCHEMA_VERSION=11`、无 `0012+`；`RulePage.slint=539`、`bindings/rule.rs=541`、`features/rule/feature.rs=203`、`state.rs=12`、`rule_store.rs=335`、`model/source/rule.rs=191`；
+  - `vs09_prescreen_{rules_empty,rules_new,save_error,after_cancel}.png`：旧构建（2026-12-26 05:41，`/home/user/.cache/xy-slice-target/debug/xingyue-reader-slice`，隔离数据目录 `/tmp/vs09-old-data`，Xvfb `:99`）补充 UI 预观察；`git diff 413ba71 31c9407` 显示规则页仅 PaperButton/PaperIconButton 控件替换、标题字体/高度与绑定导入路径调整，未改路由/错误/取消/字段语义；**不作为当前基线正式复核截图**，当前基线正式 UI 交主机 B。
+- 主机 A 未执行：桌面壳完整测试、根 workspace 全量、当前基线构建真实 UI 截图（三类规则入口/宽窄屏/编辑/错误/取消/Esc/原型差异，交主机 B）；Android/Windows 实机、真实外网词典源、fixture 私有语料、托管 CI 受限。
+- 主机 B 复核提示词：见 `11_vs09_audit.md §7`；约定分支 `task/vs09-audit-b`（基于 `origin/task/vs09-audit-a` 最新提交，只新增 `remote-vs09-b*` 证据）；VS-05（`task/vs05-audit-b`）、VS-06（`task/vs06-audit-b`）、VS-07（`task/vs07-audit-b`）、VS-08（`task/vs08-audit-b`）主机 B 复核仍待另一台主机恢复后执行。
