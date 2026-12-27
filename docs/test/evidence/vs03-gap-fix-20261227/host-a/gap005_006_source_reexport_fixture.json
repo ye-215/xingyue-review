@@ -1,0 +1,30 @@
+{
+  "bookSources": [
+    {
+      "bookSourceName": "VS03测试书源甲-再导入",
+      "bookSourceUrl": "https://vs03-a.test",
+      "bookSourceGroup": "再导入分组",
+      "enabled": true,
+      "enabledExplore": true,
+      "bookSourceType": 0,
+      "bookSourceComment": "再导入备注甲",
+      "searchUrl": "/re-search?q={{key}}",
+      "exploreUrl": "分类::https://vs03-a.test/explore-new",
+      "ruleSearch": { "bookList": "//article[@class='book']" },
+      "ruleExplore": { "bookList": "//div[@class='explore-new']" },
+      "ruleBookInfo": { "name": "//h1[@class='new']" },
+      "ruleToc": { "chapterList": "//ul/li" },
+      "ruleContent": { "content": "//article[@id='content']" }
+    },
+    {
+      "bookSourceName": "VS03测试书源乙-再导入",
+      "bookSourceUrl": "https://vs03-b.test",
+      "bookSourceGroup": "再导入分组",
+      "enabled": true,
+      "enabledExplore": true,
+      "bookSourceType": 1,
+      "bookSourceComment": "再导入备注乙",
+      "ruleSearch": { "bookList": "//b" }
+    }
+  ]
+}
