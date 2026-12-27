@@ -94,3 +94,10 @@
 - 搜索/详情/发现增量（§1.2）：`XY-PLAN-019` 的 GAP-008～011 + OBS-008 已由主机 A 实现、主机 B 复核生效；UI 状态调整（`SearchUi.search-state`、`ExploreUi.discover-search-error` 提示与错误态隐藏空占位）均已落地并经真实 UI 验证；搜索/详情/发现错误文案为安全中文。
 - 主机 B 复核新增 UI 问题：**N1** 搜索错误态隐藏占位后错误横幅/重试被推到底部（`SearchPage.slint` 补错误态透明 `vertical-stretch` 占位）；**N2** 宽屏发现空源态新增提示后分组 chips 下坠（`DiscoverPanels.slint` 提示与 chips 固定非拉伸并补空源态透明弹性占位）；**N3** 空白关键词输入框未清空（`bindings/search.rs` 空词分支 `set_search_query("")`）。用户已确认 N1/N3/N2 一起修，方案 `XY-PLAN-020`（已确认启动·主机 A 实施中，主机 B 复核待执行）；不改 GAP-012 移交 VS-16；保持纸墨 token、窄屏/宽屏结构与最新整合原型，不改 `BookDetailPage.slint`、`app.slint` 仍 742 行（≤760）。
 - 当前状态：VS-04 暂不判 A，待 N1～N3 修复、主机 B 复验与 `XY-IMPL-060` 收口；证据 `docs/test/evidence/ui-backend-audit-20261227/`、`docs/test/evidence/vs04-gap-fix-20261227/`。
+
+## 8. 状态同步补充（2026-12-27 VS-04 修复关闭并判 A）
+
+- **找书加书架 §1.2 判定：A（`XY-IMPL-060`）**：GAP-008～011 + OBS-008 与复核新增 N1（搜索错误态横幅贴底）/N3（空词未清输入框）/N2（宽屏发现空源提示后 chips 下坠）全部经主机 A 修复、主机 B 两轮复核关闭；无遗留 D 级缺口。
+- UI 落地结果：`SearchUi.search-state` 与错误态隐藏空占位 + N1 透明弹性占位（`SearchPage.slint=158`）；`ExploreUi.discover-search-error` 就地提示 + N2 提示/chips 非拉伸与空源态透明占位（`DiscoverPanels.slint=663`）；详情成功清理加载消息（`book_detail.rs` + `detail_message.rs`）；`app.slint` 保持 742 行（≤760），未改 `BookDetailPage.slint`，沿用纸墨 `Theme.*` token 与最新整合原型，无硬编码 token；`bindings/search.rs=296`、`bindings/explore.rs=779`（≤795）、`features/explore/feature.rs=478`（棘轮不增长）。
+- 主机 B 二轮真实 UI（22 张截图）确认 N1 宽 56/窄 54、N3 20/27/55 与 trim 21/22、N2 03/02/05/10/11 及 GAP 回归 18/26/30/43 通过；`GAP-012` 移交 VS-16；`OBS-003`/`OBS-004②`/`GAP-004` 暂停，`OBS-005/006/007` 不纳入。
+- 证据：`docs/test/evidence/vs04-gap-fix-20261227/`（`host-a/`、`remote-b*`、`remote-b-n1n3n2*`）；集成合并 `b4d840a`、`f6de6f0` 并推送 `main`。

@@ -102,9 +102,9 @@
 - 受限未执行：Android `aarch64-linux-android` check（离线缺 `android-activity v0.6.2`，exit 101）、fixture 200 源（缺 `corpus/private/unique.json`，exit 2）、托管 CI、真实外网书源；报告如实登记，未冒充通过。
 - 集成：主机 A 在独立干净集成工作树 `/home/user/Doubao/chats/38461405970773506-integrate-vs04-20261227` 核对 A/B 差异仅文档/证据（56 个 `remote-vs04-b*` 文件、37 张 PNG 齐全、`git diff --check` 通过），快进合入 `main` 并回填本索引/矩阵；无业务代码/UI/schema/依赖改动；VS-04 暂不判 A。
 
-## 11. VS-04 修复方案（仅规划，待确认启动；无实施证据）
+## 11. VS-04 修复方案（历史规划快照；后已实施并复核完成，见 §12/§13）
 
-- 方案文档：`docs/plan/XY-PLAN-019_VS04找书加书架缺口GAP-008至011修复方案_v1.0.md`（v1.0，2026-12-27，状态：已整理·待确认启动；代码基线 `main 2c75a84`）。
+- 方案文档：`docs/plan/XY-PLAN-019_VS04找书加书架缺口GAP-008至011修复方案_v1.0.md`（v1.0，2026-12-27，创建时状态：已整理·待确认启动；后续已完成并经主机 B 两轮复核，见 §12/§13）。
 - 用户决定：**GAP-012 移交 VS-16**；GAP-008（P1）、GAP-009/010/011（P2）与 OBS-008 纳入 `XY-PLAN-019`；OBS-005 随 GAP-004 暂停，OBS-006/OBS-007 默认不纳入。
 - 方案范围：问题事实/根因、修复设计、测试断言、文件/行数边界、规范与最新整合原型约束、主机 A/B 分工与资源估算（估算非性能实测）、真实 UI 验收最小集、可直接转发提示词（§8）、文档同步清单（§6）。
 - 执行状态：**未启动、未改业务代码/UI/schema/依赖**；尚未产生 `docs/test/evidence/vs04-gap-fix-20261227/` 或 `XY-IMPL-060`；待用户确认启动后按方案执行；GAP-012 不在本轮修复。
@@ -116,3 +116,10 @@
 - 主机 A：`task/vs04-gap-fix-a @ b269e10`（父 `aaf3680`），证据 `docs/test/evidence/vs04-gap-fix-20261227/host-a/`：报告 `host-a-validation.md`，日志 `host-a-cargo-test-vs04-gap-fixes.txt`（3/0）、`host-a-cargo-test-lib.txt`（30/0）、`host-a-cargo-test-regression.txt`（1/0、6/0、2/0）、`host-a-format-and-gates.txt`（fmt/`ui_gate` 742 0/0、`engine_gate` v1.6 0/0）、`host-a-cargo-check-desktop-tests.txt`（exit 0）；实现 GAP-008 写前分组校验、GAP-009 详情消息纯助手、GAP-010/OBS-008 空词与状态投影、GAP-011 `safe_error_text` 安全中文。
 - 主机 B：`origin/task/vs04-gap-fix-b @ bf26521`（父 `b269e10`，仅新增 60 个证据文件）：报告 `docs/test/evidence/vs04-gap-fix-20261227/remote-b.md`，日志 `remote-b-*.txt`（桌面测试/build、根 workspace/非 root、目标/回归、fmt/门禁、app/重启日志、DB 快照、受限项），夹具 2 份 JSON，真实 UI 截图 37 张 `remote-b-screenshots/`（含 N1 截图 28/38、N2 01~03/32/40、N3 25）；自动化桌面壳 34 passed/2 ignored、根 412 passed/1 failed 既有 root 权限项 `nobody` 同二进制 7/7 有效 413/0、app lib 30/0、`xy-doctor` 7/0、fmt/两门禁 0/0；结论 GAP-008～011 + OBS-008 行为修复均真实生效；新增 N1（P2）、N3（P3）、N2（P3）。
 - 待补：N1～N3 修复后主机 A 轻量日志（`host-a/n1n3n2-*`）与主机 B 二轮复核报告/截图（`remote-b-n1n3n2*`）；合并后回填 `XY-IMPL-060` 与最终 VS-04 判定。
+
+## 13. VS-04 最终复核与收口（2026-12-27，N1～N3 关闭，VS-04 判 A）
+
+- 状态：`XY-IMPL-060` 已完成；**GAP-008/009/010/011 + OBS-008 + N1/N2/N3 全部关闭，VS-04 判定为 A**；GAP-012 移交 VS-16，OBS-003/OBS-004②/GAP-004 暂停，OBS-005/006/007 未纳入。
+- 主机 A 修复补充：`task/vs04-gap-fix-a @ 94c810f`（N1～N3，父 `f72a336` 方案、`b269e10` GAP 修复）；主机 A N1～N3 日志 `docs/test/evidence/vs04-gap-fix-20261227/host-a/n1n3n2-*`（`vs04_gap_fixes` 3/0、app lib 30/0、回归 1/0、6/0、2/0、fmt/两门禁 0/0、桌面 check exit 0）。
+- 主机 B 二轮：`origin/task/vs04-gap-fix-b-r2 @ bfcecfd`（父 `94c810f`，仅新增 39 个 `remote-b-n1n3n2*` 文件，22 张截图 `remote-b-n1n3n2-screenshots/`）：报告 `remote-b-n1n3n2.md`（N1 通过：12/17/54/56；N3 通过：20/21/22/27/55；N2 通过：02/03/05/10/11；GAP 快速回归通过：18/26/30/43、GAP 回归前后 DB 一致）；日志 `remote-b-n1n3n2-*.txt` 与夹具/DB 快照；自动化桌面壳 34 passed/2 ignored、根 418 passed/1 failed 既有 root 权限项 `nobody` 7/0 有效 419/0、`vs04_gap_fixes` 3/0、app lib 30/0、fmt/两门禁 0/0；受限项见报告 §4。
+- 集成：独立干净集成工作树合并 `task/vs04-gap-fix-a`（快进）后合并 `task/vs04-gap-fix-b`（`b4d840a`）与 `task/vs04-gap-fix-b-r2`（`f6de6f0`），提交 `XY-IMPL-060` 与文档收口并推送 `main`；集成复验日志 `host-a/integration-checks.txt`（fmt/两门禁 0/0、`git diff --check` 通过）；未 force push、未改写历史。

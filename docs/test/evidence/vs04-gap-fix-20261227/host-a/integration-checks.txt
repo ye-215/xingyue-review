@@ -1,0 +1,37 @@
+# 集成收口复验日志（integrate/vs04-20261227 @ f6de6f0）
+## git status --short
+ M "00-\351\241\271\347\233\256\346\226\207\346\241\243\346\200\273\347\264\242\345\274\225.md"
+ M README.md
+ M "docs/guide/XY-OVERVIEW-001_\351\241\271\347\233\256\346\200\273\350\247\210_\346\236\266\346\236\204\346\265\201\347\250\213\344\270\216\346\226\207\346\241\243\345\234\260\345\233\276_v1.7.md"
+ M "docs/plan/XY-PLAN-017_UI\346\224\271\351\200\240\345\220\216\347\253\257\351\227\255\347\216\257\344\270\216\345\236\202\347\233\264\345\210\207\347\211\207\345\244\215\346\240\270\346\216\222\346\237\245\346\226\271\346\241\210_v1.0.md"
+ M "docs/plan/XY-PLAN-019_VS04\346\211\276\344\271\246\345\212\240\344\271\246\346\236\266\347\274\272\345\217\243GAP-008\350\207\263011\344\277\256\345\244\215\346\226\271\346\241\210_v1.0.md"
+ M "docs/plan/XY-PLAN-020_VS04\345\244\215\346\240\270\351\227\256\351\242\230N1\350\207\263N3\344\277\256\345\244\215\346\226\271\346\241\210_v1.0.md"
+ M docs/test/evidence/ui-backend-audit-20261227/01_slice_audit_matrix.md
+ M docs/test/evidence/ui-backend-audit-20261227/02_ui_delta_matrix.md
+ M docs/test/evidence/ui-backend-audit-20261227/03_gap_register.md
+ M docs/test/evidence/ui-backend-audit-20261227/04_evidence_index.md
+ M docs/test/evidence/ui-backend-audit-20261227/06_vs04_audit.md
+?? "docs/engineering/XY-IMPL-060_VS04\346\211\276\344\271\246\345\212\240\344\271\246\346\236\266\347\274\272\345\217\243GAP-008\350\207\263011\344\277\256\345\244\215\345\256\236\346\226\275\350\256\260\345\275\225_v1.0.md"
+?? docs/test/evidence/vs04-gap-fix-20261227/host-a/integration-checks.txt
+## git diff --check
+exit=0
+## cargo fmt --all -- --check
+exit=0
+## cargo fmt desktop --check
+exit=0
+## tools/ui_gate.py
+ui_gate: app.slint=742 行；errors=0 warnings=0
+exit=0
+## tools/engine_gate.py
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+exit=0
+## git log --oneline -8
+f6de6f0 docs(vs04): 合入N1至N3复核证据
+b4d840a docs(vs04): 合入GAP-008至011复核证据
+bfcecfd docs(vs04): 回传N1至N3修复主机B复核证据
+94c810f fix(vs04): 修复复核问题N1至N3并记录主机A验证
+f72a336 docs(vs04): 登记复核问题N1至N3修复方案与主机分工提示词
+bf26521 docs(vs04): 回传找书加书架GAP-008至011修复主机B复核证据
+b269e10 fix(vs04): 修复找书加书架GAP-008至011并记录主机A验证
+aaf3680 docs(vs04): 整理GAP-008至011修复方案并登记GAP-012移交VS-16

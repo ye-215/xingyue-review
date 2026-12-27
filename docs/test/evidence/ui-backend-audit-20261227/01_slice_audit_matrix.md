@@ -135,3 +135,9 @@
 - VS-04 当前状态：**GAP-008～011 + OBS-008 已实现并经主机 B 复核生效；N1（P2 搜索错误态布局回归）、N3（P3 空白关键词输入框未清空）、N2（P3 宽屏发现空源态提示后 chips 下坠）由主机 B 复核新增，用户确认一起修，方案 `XY-PLAN-020`（已确认启动·主机 A 实施中，主机 B 复核待执行）；GAP-012 移交 VS-16；VS-04 暂不判 A**。
 - 主机 A `task/vs04-gap-fix-a @ b269e10` 轻量验证：`vs04_gap_fixes` 3/0、app lib 30/0、回归 1/0、6/0、2/0、fmt/两门禁 0/0、桌面 `cargo check --tests` exit 0；主机 B `task/vs04-gap-fix-b @ bf26521` 复核：桌面壳 34 passed/2 ignored、根 412 passed/1 failed 既有 root 权限项 `nobody` 同二进制 7/7 有效 413/0、app lib 30/0、`xy-doctor` 7/0、fmt/两门禁 0/0、真实 UI 37 张截图，GAP-008～011/OBS-008 行为修复真实生效，新增 N1/N3/N2；详见 `06_vs04_audit.md §9`、`remote-b.md`、`XY-PLAN-019`/`XY-PLAN-020`。
 - VS-03 状态不变（A，GAP-005～007 关闭）；OBS-003/OBS-004②/GAP-004 保持暂停；其余 VS-05～VS-21 待排查。
+
+## 8. 状态同步补充（2026-12-27 VS-04 修复关闭并判 A）
+
+- **VS-04 当前状态：A（GAP-008/009/010/011 + OBS-008 + 主机 B 复核新增 N1/N2/N3 全部修复关闭，`XY-IMPL-060`）**；`GAP-012` 按用户决定移交 VS-16；OBS-005/006/007 未纳入；OBS-003/OBS-004②/GAP-004 保持暂停；下一片按 `XY-PLAN-017` 推进 **VS-05**（待排查）。
+- 主机 A `task/vs04-gap-fix-a @ 94c810f`（GAP 修复 `b269e10`、N1～N3 方案 `f72a336`、N1～N3 修复 `94c810f`）轻量验证通过；主机 B 首轮 `task/vs04-gap-fix-b @ bf26521`（37 张截图，GAP 行为修复生效并发现 N1～N3）、二轮 `task/vs04-gap-fix-b-r2 @ bfcecfd`（22 张截图，N1～N3 通过、GAP 快速回归通过）自动化全绿：桌面壳 34 passed/0 failed/2 ignored、根 418 passed/1 failed（既有 root 权限项 `nobody` 同二进制 7/0 有效 419/0，不宣称 root 全绿）、`vs04_gap_fixes` 3/0、app lib 30/0、`xy-doctor` 7/0、fmt/两门禁 0/0；独立干净集成工作树合并并推送 `main`（`b4d840a`、`f6de6f0` + 文档收口提交）；证据 `docs/test/evidence/vs04-gap-fix-20261227/` 与 `XY-IMPL-060`。
+- VS-03 保持 A（GAP-005～007 关闭）；阶段 0/1/2 其余记录不变。
