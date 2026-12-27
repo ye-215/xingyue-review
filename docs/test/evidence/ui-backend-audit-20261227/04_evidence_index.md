@@ -1,0 +1,47 @@
+# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准）
+
+- 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
+- 本机环境：2 vCPU / 3.9 GiB RAM / 无 swap；Cargo target `/home/user/.cache/xy-m5-target`；`--offline -j 1` 控制内存。
+- 基线：`2274661`（`main` 同日已推送；分支 `task/ui-backend-audit-a` 基于同一提交，只新增证据）。
+
+## 1. 文档与清单
+
+| 产物 | 路径 | 说明 |
+|---|---|---|
+| 排查计划 | `docs/plan/XY-PLAN-017_UI改造后端闭环与垂直切片复核排查方案_v1.0.md` | 判定口径、阶段 0–5、主机分工、退出标准 |
+| 00 基线与依据 | `00_baseline_and_sources.md` | 基线映射、文档依据、阶段 0 盘点摘要 |
+| 01 切片矩阵 | `01_slice_audit_matrix.md` | 21 切片总览 + VS-01/VS-02 校准明细 |
+| 02 UI 增量矩阵 | `02_ui_delta_matrix.md` | 阅读页 UI 改造项闭环判定 + 其余待排查清单 |
+| 03 缺口登记 | `03_gap_register.md` | GAP-001（D/E P2）、GAP-002/003（E P2）、C 级边界 |
+
+## 2. 命令与日志
+
+| 证据 | 路径 | 命令 | 结果 |
+|---|---|---|---|
+| 回调机械盘点脚本 | `scripts/ui_callback_inventory.py` | `python3 docs/test/evidence/ui-backend-audit-20261227/scripts/ui_callback_inventory.py` | 只读解析 Slint/ Rust；见输出文件 |
+| 回调盘点输出 | `host-a/ui_callback_inventory_20261227.txt` | 同上 | 根 6/6 绑定；ReaderUi 74/74 绑定；global 226/221 去重，唯一未绑定 `HomeUi.open_home_discover`（未使用声明，非用户断链） |
+| 基线哈希 | `host-a/baseline_sha256_20261227.txt` | `sha256sum` 关键文件 | HEAD/main `2274661…`；关键文件哈希见文件 |
+| 门禁 | `host-a/gates_20261227.log` | `python3 tools/ui_gate.py`；`python3 tools/engine_gate.py` | ui_gate `app.slint=741；errors=0 warnings=0`；engine_gate v1.6 members=15 target_crates=11/11 errors=0 warnings=0；均 exit 0 |
+| VS-01/02 Host 集成 | `host-a/c_reading_resume_20261227.log` | `CARGO_TARGET_DIR=/home/user/.cache/xy-m5-target PATH="$HOME/.cargo/bin:$PATH" cargo test -p xy-reader-app --test c_reading_resume --offline -j 1` | **12 passed; 0 failed; 0 ignored**（编译 1m53s + 测试 3.03s），exit 0 |
+| 设置模型单测 | `host-a/reader_model_settings_tests_20261227.log` | `CARGO_TARGET_DIR=/home/user/.cache/xy-m5-target PATH="$HOME/.cargo/bin:$PATH" cargo test -p xy-reader-model --lib --offline -j 1` | **26 passed; 0 failed; 0 ignored**，exit 0（含 `reader_settings` 兼容/规整 5 项与 layout 2 项） |
+
+## 3. 本轮实际验证到的结论范围
+
+- VS-01：静态链路（文档验收 9 条）+ 12 项 Host 集成测试 + host-b 真实窗口交互/截图/重启/清缓存验证均通过，判 A（`remote-ui-backend-audit-b.md §3.1`，截图 `host-b/screenshots/01`～`23`）。
+- VS-02：设置成功路径（持久化、重启恢复、模型规整）+ host-b 真实 UI 设置面板/字体下载/简繁/主题/翻页模式/滚动模式/重启保持均通过；合法预览边界（对齐/页边距/自动翻页）实测不写 DB 且有说明；GAP-001（重排失败回滚不一致，P2）仍仅登记未修，host-b 未自然触发、未注入失败。
+- host-b 全量：`c_reading_resume` 12/0、桌面壳 24 passed/2 ignored、`xy-doctor` 7/0、根 workspace 88 目标 **402 passed / 1 failed**（唯一失败 `e_basic_maintenance::restore_succeeds_with_warning_when_cache_clear_fails` 为 root 忽略 chmod 0o555；同一二进制 `nobody` 复验 7/7，有效合计 403 passed/0 failed）；fmt 三处通过；`ui_gate` 741/0/0、`engine_gate v1.6` 0/0。
+- 其余 VS-03～VS-21、其余 UI 模块 **未在本轮执行/未下结论**；Android B3 与 fixture 200 源 B4 因环境受限未执行。
+
+## 4. host-b 回传证据（已完成）
+
+- 分支：`origin/task/ui-backend-audit-b`，提交 `00607a0 docs(audit): 回传 XY-PLAN-017 host-b 测试与真实 UI 证据`（基于 `2274661`，仅新增 `host-b/` 与 `remote-ui-backend-audit-b.md`；未改业务代码/UI/schema，未推送 main，未 force push）。
+- 汇总：`docs/test/evidence/ui-backend-audit-20261227/remote-ui-backend-audit-b.md`；日志 16 个在 `host-b/logs/`；真实截图 41 张在 `host-b/screenshots/`。
+- 实测：VS-01 首开/翻页/切章/退出重进/重启/清缓存重进全部通过；VS-02 豆沙主题、思源宋体真实下载并应用、字号/字距/行距/段距/缩进、简繁转换、覆盖/滑动/滚动、预览边界、重启保持全部通过；滚动模式实际滚轮与偏移落盘验证通过。
+- 受限未执行：Android 11 crate aarch64 check（无 NDK/目标，`host-b/logs/b3_android.txt`）；fixture 200 源（缺 `corpus/private/unique.json`，`host-b/logs/b4_fixture.txt` exit 2）；托管 CI 未实跑（本机等价命令留证）。
+- 观察项：`OBS-001` 返回箭头符合 `XY-ARCH-008` 返回语义；`OBS-002` 滚动 400ms 节流符合 `XY-IMPL-053` 已登记边界；均不改代码，详见 `03_gap_register.md`。
+
+## 5. 合并状态与未执行项
+
+- host-a 结果在本地分支 `task/ui-backend-audit-a`（`9a43867`，基于 `2274661`）；host-b 结果在 `origin/task/ui-backend-audit-b`（`00607a0`，基于 `2274661`）。两分支仅新增本证据目录文档/截图/日志及 host-a 的状态文档更新，无业务代码/UI/schema 冲突。
+- 待主机 A 在独立干净集成工作树核验后合入 `main`（本轮尚未合入/推送 main）。
+- 尚未执行：VS-03～VS-21 逐片审计、其余 UI 模块阶段 3 专项、GAP-001 整改、B3 Android check、B4 fixture 200 源；前两项待主机 A 继续，后两项待具备 NDK/私有语料环境时补。

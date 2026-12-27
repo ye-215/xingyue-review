@@ -1,0 +1,36 @@
+$ cargo test -p xy-reader-model --lib --offline -j 1
+   Compiling xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-ui-audit-20261227/crates/xy-reader-model)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.59s
+     Running unittests src/lib.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-model/89f4520abb84f2b0/out/xy_reader_model-89f4520abb84f2b0)
+
+running 26 tests
+test dictionary::dictionary_query::tests::trims_and_rejects_blank_queries ... ok
+test reader::layout::tests::old_layout_spec_json_gets_phase1_defaults ... ok
+test reader::reader_settings::tests::defaults_match_phase1_contract ... ok
+test reader::reader_settings::tests::layout_spec_carries_letter_spacing_and_heading_gap ... ok
+test reader::reader_settings::tests::legacy_and_imported_font_ids_are_normalized_without_clobbering ... ok
+test reader::reader_settings::tests::old_json_missing_fields_and_unknown_values_remain_loadable ... ok
+test reader::reader_settings::tests::sanitize_clamps_new_and_existing_ranges ... ok
+test search::source_failure::tests::challenge_and_rate_limited_have_stable_kinds_retryability_and_friendly_messages ... ok
+test search::source_failure::tests::failure_defaults_and_display_keep_source_and_stage ... ok
+test search::source_failure::tests::truncates_snippet_by_chars_not_bytes ... ok
+test search::source_failure::tests::user_message_is_kind_friendly_and_never_leaks_snippet_or_raw_message ... ok
+test search::source_request::tests::child_cancel_does_not_cancel_parent_and_late_listener_fires_immediately ... ok
+test search::source_request::tests::parent_cancel_propagates_to_child_and_listener_fires_once ... ok
+test search::source_request::tests::default_context_uses_adapter_default_timeout ... ok
+test settings::appearance_settings::tests::defaults_match_vs19_baseline ... ok
+test settings::appearance_settings::tests::invalid_enum_and_type_are_rejected ... ok
+test settings::appearance_settings::tests::json_roundtrip_keeps_version_and_values ... ok
+test settings::appearance_settings::tests::missing_fields_fall_back_to_defaults ... ok
+test settings::appearance_settings::tests::system_mode_mapping_never_guesses_unknown ... ok
+test settings::appearance_settings::tests::unknown_version_is_rejected ... ok
+test settings::reading_goal::tests::progress_floors_and_clamps ... ok
+test settings::reading_goal::tests::validates_ranges_and_clear_state ... ok
+test settings::reading_goal::tests::json_roundtrip_and_invalid_payload_rejected ... ok
+test source::rule::validation_tests::parses_rule_form_numbers ... ok
+test time::local_date_provider::tests::fixed_offset_crosses_midnight_by_local_date ... ok
+test time::local_date_provider::tests::negative_offset_uses_previous_local_day ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit=0

@@ -1,0 +1,9 @@
+HEAD 2274661b23cdd8d1eb94c2293cc8d0f67eefb596
+MAIN 2274661b23cdd8d1eb94c2293cc8d0f67eefb596
+BRANCH task/ui-backend-audit-a
+7518de4b2a18c45e51531835d1343268151b2ce1649a3222224357d1454bbaef  apps/reader-desktop/ui/app.slint
+fce1c201fda07e8cfbcf6fb63fb95a697080178e7636ab3e2c6bfe2eadee0391  apps/reader-desktop/src/bindings/reader.rs
+aaa956413bcff1e35be0da2f7166e01d775c4dba1cb10e2c05a31184ef945114  apps/reader-desktop/src/bindings/settings.rs
+f71eb2766a7f3e6e6c38b4527294a718411e35ac3e64005db38e855cb189561d  crates/xy-reader-app/src/features/reader/feature.rs
+2b843c5e19a2041c021d49e71366384665a85b79e0546481ecd97a1cf7f704cc  crates/xy-reader-app/src/features/settings/mod.rs
+0e45293beabfbb7686a04ca7f31c67ec851d2dbca54bade4503d85e06ef8474f  crates/xy-reader-app/tests/c_reading_resume.rs

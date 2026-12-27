@@ -1,0 +1,78 @@
+# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准）
+
+- 判定口径：`A` 已闭环；`B` 合法本地状态/局部 UI 状态；`C` 已知能力边界；`D` 后端缺口或假闭环；`E` 文档或证据偏差。严重级 `P0/P1/P2`。
+- 证据范围：静态追溯（文档 → UI → Binder → Feature/用例/仓储 → 测试）+ host-a 静态/单测 + host-b 全量测试与真实桌面壳交互（Xvfb/openbox，41 张截图）。本表为两机合并结论；B3 Android 与 B4 fixture 受限未执行。
+- 说明：切片文档写于旧目录结构；本表按 `00_baseline_and_sources.md §3` 映射到当前基线路径后核对。
+
+## 1. 21 切片总览
+
+| 切片 | 名称 | 实现记录 | 当前状态 | 备注 |
+|---|---|---|---|---|
+| VS-01 | 阅读续读 | `XY-IMPL-001 v1.2` | **A（host-b 实测通过）** | 校准试点；静态闭环、12 项 Host 集成测试、host-b 真实 UI/重启/清缓存实测通过 |
+| VS-02 | 基础阅读设置 | `XY-IMPL-002 v1.0` | **A/C，另有 D-P2 GAP-001** | 校准试点；主链路与 host-b 真实 UI/重启通过、合法预览有说明、重排失败回滚不一致（未自然触发，待修） |
+| VS-03 | 书源就绪 | `XY-IMPL-003` | 待排查 | — |
+| VS-04 | 找书加书架 | `XY-IMPL-004` | 待排查 | — |
+| VS-05 | 订阅阅读 | `XY-IMPL-005` | 待排查 | — |
+| VS-06 | 基础维护 | `XY-IMPL-007` | 待排查 | 仅本轮引用到其清缓存用例（VS-01 清缓存路径） |
+| VS-07 | 统计与首页续读 | `XY-IMPL-008` | 待排查 | — |
+| VS-08 | 书签 | `XY-IMPL-009` | 待排查 | — |
+| VS-09 | 规则管理 | `XY-IMPL-010` | 待排查 | — |
+| VS-10 | 替换净化应用 | `XY-IMPL-011` | 待排查 | — |
+| VS-11 | 换源 | `XY-IMPL-012` | 待排查 | — |
+| VS-12 | 书架管理 | `XY-IMPL-013` | 待排查 | — |
+| VS-13 | 本地导入与添加 URL | `XY-IMPL-014` | 待排查 | — |
+| VS-14 | 首页补全 | `XY-IMPL-015` | 待排查 | — |
+| VS-15 | 导出与诊断 | `XY-IMPL-016` | 待排查 | — |
+| VS-16 | 发现页 | `XY-IMPL-021` | 待排查 | — |
+| VS-17 | 书架分组与编辑态 | `XY-IMPL-022` | 待排查 | — |
+| VS-18 | 缓存查看与维护补全 | `XY-IMPL-023` | 待排查 | — |
+| VS-19 | 应用外观基础设置 | `XY-IMPL-024` | 待排查 | — |
+| VS-20 | 首页补缺 | `XY-IMPL-025` | 待排查 | — |
+| VS-21 | 词典查词 | `XY-IMPL-026` | 待排查 | — |
+
+## 2. VS-01 阅读续读（校准）
+
+证据来源：`apps/reader-desktop/src/bindings/{bookshelf,reader,maintenance}.rs`、`crates/xy-reader-app/src/features/reader/feature.rs`、`crates/xy-reader-app/src/reader/rules/reading_anchor.rs`、`crates/xy-reader-app/src/features/maintenance.rs`、`crates/xy-reader-app/tests/c_reading_resume.rs`、`XY-IMPL-001 v1.2`、`XY-ARCH-006 v1.0`。
+
+| 验收点（文档要求） | UI/回调 → Binder → 用例/仓储 → 证据 | 判定 | 依据/缺口 |
+|---|---|---|---|
+| 1. 书架打开一本书进入阅读 | 书架卡片 `ShelfUi.open-book` → `bindings/bookshelf.rs:412 on_open_book` → `bindings/reader.rs:1186 open_reading_async` → `ReaderSliceHost.reader_mut().begin_open/open` → 成功后 `finish_open_success` 切 `Route::Reader` | A（host-b 实测通过） | `c_reading_resume::bookshelf_and_first_open_work` 通过；host-b 点击示例书进入第 1 章（`02_reader_open_ch1.png`） |
+| 2. 无进度从第 1 章 offset=0 开始 | `ReaderFeature::open` + `reading_anchor::resolve_reading_anchor`（无进度走第 1 章、offset clamp） | A | `bookshelf_and_first_open_work`、`reading_anchor` 规则源文件 |
+| 3. 翻页/切章后退出重进回到同一章、同一位置 | `ReaderUi` 翻页/章节回调 → `bindings/reader.rs:1439-1460` 调 `previous_page/next_page`，成功后 `save_progress(now)`；切章 `chapter_turn_async`（约 `:1388`）先保存旧进度→后台加载→成功提交→保存；返回书架 `leave_reader_session`（`:1151`）在跳转前保存并结束会话，保存失败记录错误但不阻断离开 | A（host-b 实测通过） | `page_navigation_maps_to_offset_and_resumes_after_restart`、`save_and_resume_across_restart` 通过；host-b 实测翻页/切章/退出重进/完全重启均回到第二章第 2 页，DB `(1,651)`（`04`～`13` 截图） |
+| 4. 目录重排/插入后仍按章 URL 定位原章 | `resolve_reading_anchor`：`chapter_id` 失效时按 `chapter_url` 匹配当前目录，再按 index clamp；偏移独立 clamp | A | `reordered_catalog_resumes_by_chapter_url` 通过 |
+| 5. 正文加载失败/空目录有明确状态、不写坏旧进度 | `ReaderFeature` 打开/切章失败保留旧章与旧进度；空目录返回空状态不产生进度；首次加载失败不写进度 | A | `chapter_load_failure_keeps_old_chapter_and_progress`、`initial_load_failure_does_not_write_progress`、`empty_catalog_is_empty_state_without_progress` 通过 |
+| 6. 清正文缓存后阅读进度仍在，重进重新加载并回原偏移 | 维护页 `MaintenanceUi.clear-chapter-cache` → `bindings/maintenance.rs:285 on_clear_chapter_cache` → `MaintenanceFeature::clear_chapter_cache` → 删除正文缓存；`ReaderFeature` 保持进度仓储不动，重开重新走章节源 | A | `c_reading_resume::clear_cache_keeps_progress_and_reloads_content` 通过；`e_basic_maintenance.rs` 覆盖基础维护（本轮未单独复跑） |
+| 7. UI 层不直接接触内容/持久化内部结构 | `ui/**` 为纯 Slint 模型/回调；`bindings/*.rs` 不直接访问 `rusqlite`/文件/`SqliteReaderStore`，经 `xy-reader-app` 用例；阅读页页图/文本场景由壳层 `reader_render.rs`/`reader_page.rs` 调用 `xy-reader-render`/`xy-reader-text` 做平台视图投影后写入 `ReaderUi` | A（口径注记，E-P2） | 符合 `XY-ARCH-007 v2.0 §2.8`（组合根/壳层注入实现、平台私有视图渲染）与 `XY-ARCH-008`（Slint 只消费投影）；`XY-IMPL-001` 写于旧壳阶段，“UI 不接触渲染内部结构”的旧表述及旧 crate 路径已过时，建议最终文档同步时补迁移注记（不作为功能缺陷） |
+| 8. 旧时间戳进度不覆盖新进度 | 进度仓储按时间戳保护；`stale_progress_is_ignored` 覆盖 | A | 通过 |
+| 9. 删书级联清理进度且无缓存/文件副作用错误 | 书删除用例级联清理；`deleting_book_cascades_without_cache_side_effects_errors` 覆盖 | A | 通过 |
+
+**VS-01 证据运行**：
+- `c_reading_resume`：**12 passed / 0 failed / 0 ignored**（约 3.03s，日志 `host-a/c_reading_resume_20261227.log`）。
+- host-b 动态复核：**通过**。Xvfb+openbox 真实窗口（1280×800）执行「打开→翻页（offset 651）→下一章→再翻页→退出→重进→完全重启→清正文缓存→重进」；清缓存后 `content_cache_entries=0`、`read_progress` 仍 `(1,651)`，重进重新加载正文并写回 1 条缓存且回第二章第 2 页。证据：`remote-ui-backend-audit-b.md §3.1`、`host-b/logs/02_ui_interaction.md`、`host-b/screenshots/01`～`23`。
+
+## 3. VS-02 基础阅读设置（校准）
+
+证据来源：`apps/reader-desktop/src/bindings/{settings,fonts}.rs`、`apps/reader-desktop/ui/**`、`crates/xy-reader-app/src/features/settings/mod.rs`、`crates/xy-reader-app/src/features/reader/feature.rs`、`crates/xy-reader-app/src/host.rs`、`crates/xy-reader-model/src/reader/reader_settings.rs`、`crates/xy-reader-store/src/reader/repository/reader_settings_repository.rs`、`XY-IMPL-002 v1.0`、`XY-PLAN-015/016`、`XY-IMPL-050`。
+
+| 核对项 | 链路与证据 | 判定 | 依据/缺口 |
+|---|---|---|---|
+| 1. 字号/字体/行距/段距/首行缩进/字距即时生效 | `ReaderSettingsSheet`/`ReaderLayoutSettings`/`ReaderFontSettings`/`ReaderScriptSettings` 回调 → `bindings/settings.rs install_settings_callbacks` → `run_settings_action` → `ReaderSettingsFeature::update` → `sync_reader_settings` → `ReaderFeature::apply_settings` → `bindings/reader.rs` 页图/投影刷新；`ReaderUi` 74/74 回调全绑定 | A（host-b 实测通过） | 静态链路通；`c_reading_resume::reading_settings_apply_immediately_and_persist_across_restart` 通过；host-b 实测字号/字距 0.33/行距 2.30/段距 2.0/不缩进/字体切换/简繁/主题/翻页模式均即时重排并写库 |
+| 2. 支持范围与合法化（字号、行距、段距、缩进、字距、旧版字段兼容） | `reader_settings.rs:168 sanitized` + 范围常量 + `normalize_font_family_id`（`default/system/serif/思源宋体/imported:*`）；`xy-reader-model --lib` 复跑 **26 passed**（含设置/布局/兼容 7 项），日志 `host-a/reader_model_settings_tests_20261227.log` | A | 模型规整、旧 JSON 缺字段/未知值可加载 |
+| 3. 持久化到 `app_settings` 并重启恢复；损坏/缺失回落默认 | `ReaderSettingsRepository` 整份 JSON 存 `"reader.settings"`；`SaveReaderSettings::execute` 先 sanitized 再保存；读取失败回落默认；schema v11 无新增迁移 | A | `reading_settings_apply_immediately_and_persist_across_restart` 通过；host-b 完全重启后设置与进度保持一致（`50`/`51` 截图） |
+| 4. 字体切换走字体提供方并反映到排版/重建页图 | `bindings/fonts.rs:96 apply_font_by_id`：`provider.set_active(logical_id)` → `run_settings_action(set_font_family)`；仅当 action 返回 false 才回滚 provider active | A（失败路径见 GAP-001） | 成功路径通；失败时 `run_settings_action` 只反映保存成功，不反映重排成功，provider active 不回滚（并入 GAP-001） |
+| 5. 阅读主题（米白/墨夜/豆沙等）/翻页模式 | `ReadingTheme` → `ReaderSettingsSheet` → `commit_settings` → `apply_settings_to_window` 映射 `RenderTheme`/`page-turn-mode`；`ReaderSettingsSheet` 主题/翻页子页 | A（host-b 实测通过） | 投影链路完整；host-b 实测豆沙主题即时变底、覆盖→左右滑动→上下滚动切换并落库；滚动模式实际滚轮、底栏百分比/字符进度与重启恢复（`32`、`45`～`49`、`51` 截图） |
+| 6. 对齐、页边距、自动翻页 | 仅 `ReaderLayoutSettings.slint`/`ReaderSettingsSheet.slint` 本地预览状态；底部诚实说明「对齐、页边距与自动翻页当前为界面预览」「页边距暂不改变实际排版」「自动翻页标注界面预览/尚未接入真实翻页」 | C（已知边界） | `XY-PLAN-016 Phase 6A`、`XY-IMPL-050` 已登记；UI 有说明，不判假闭环；host-b 实测点击对齐/页边距仅本地 UI 变化、不写 DB；自动翻页 toast 明示预览（`38`、`39`、`44` 截图） |
+| 7. 滚动模式 | `XY-PLAN-015 Phase 7`/`XY-IMPL-053` 已实现并接入；旧 `XY-IMPL-050` 的上下滚动 toast 仅历史 | A（历史口径） | 不按旧记录判缺失 |
+| 8. 重排失败回滚语义（文档 `XY-IMPL-002 §3.1`） | 文档称「若重排失败，回滚此前设置并记录错误，原章节/偏移/排版保持不变」；实现：`ReaderSettingsFeature::update` 先 `save.execute(candidate)` 成功即更新 `self.current` 与 DB；随后 `sync_reader_settings` 调 `ReaderFeature::apply_settings`，失败只回滚 `ReaderFeature.settings`；`commit_settings` 重投影 `host.settings().current()`（新值）并报错「排版失败，已回滚阅读设置」 | **D/E-P2（GAP-001）** | 详见 `03_gap_register.md`；无失败注入测试；需用户确认优先级后修复 |
+
+**VS-02 证据运行**：
+- `xy-reader-model --lib`：**26 passed / 0 failed**（含设置相关 7 项）。
+- `c_reading_resume::reading_settings_apply_immediately_and_persist_across_restart`：含在 12 passed 内。
+- host-b 真实设置面板复核：**通过**。豆沙主题、思源宋体真实下载并应用、字号/字距/行距/段距/缩进、简繁转换（正文即时繁体）、覆盖→滑动→滚动、对齐/页边距/自动翻页预览边界、完全重启保持全部验证；证据 `remote-ui-backend-audit-b.md §3.2`、`host-b/logs/02_ui_interaction.md`、`host-b/screenshots/30`～`51`。
+- 尚未执行：排版失败注入/回滚自动化测试（修复阶段补）；GAP-001 仍为待确认 P2；host-b 观察项见 `03_gap_register.md`。
+
+## 4. 本轮不覆盖 / 待后续阶段
+
+- VS-03～VS-21：阶段 2 按同口径逐片排查（每片先核对实现记录验收点，再叠加 UI 改造增量：新页面/新浮层/新回调是否落到既有或新增后端）。
+- UI 其它页面/浮层（发现、订阅、书源管理、换源、目录/书签、三点菜单、搜索/缓存/日志、词典、设置/外观/备份/诊断等）：阶段 3 专项矩阵。
+- Android / 真实外网源 / fixture 200 源 / 私有语料：另一台主机按条件执行或如实登记受限。
