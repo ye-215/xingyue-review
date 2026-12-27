@@ -120,3 +120,110 @@ fn book_source_import_update_and_preserve_user_state() {
     assert_eq!(mixed_summary.failed_count, 1);
     assert_eq!(host.sources().items().len(), 3);
 }
+
+#[test]
+fn book_source_changes_persist_across_disk_restart() {
+    use xy_reader_app::BookSourceEdit;
+
+    let dir = tempdir().unwrap();
+    let db_path = dir.path().join("reader-desktop.db");
+    let cache_dir = dir.path().join("cache");
+    let source = Arc::new(FixtureSource::new());
+    let json = r#"{
+        "bookSources": [{
+            "bookSourceName": "持久化源",
+            "bookSourceUrl": "https://persist.test",
+            "bookSourceGroup": "历史, 精选",
+            "enabled": true,
+            "enabledExplore": false,
+            "bookSourceType": 0,
+            "bookSourceComment": "初始备注",
+            "ruleSearch": {"bookList": "//div[@class='book']"},
+            "ruleContent": "//div[@id='content']"
+        }]
+    }"#;
+
+    {
+        let mut host =
+            ReaderSliceHost::open(&db_path, &cache_dir, source.clone(), "source-disk").unwrap();
+        let summary = host.sources_mut().import_json(json, 100).unwrap();
+        assert_eq!(summary.imported_count, 1);
+        assert_eq!(summary.updated_count, 0);
+        assert_eq!(summary.failed_count, 0);
+
+        // 单对象格式与 bookSources 包装均能导入。
+        let single = r#"{
+            "bookSourceName": "单对象源",
+            "bookSourceUrl": "https://single.test",
+            "ruleSearch": {"bookList": "//span"},
+            "ruleToc": "//li"
+        }"#;
+        let single_summary = host.sources_mut().import_json(single, 150).unwrap();
+        assert_eq!(single_summary.imported_count, 1);
+        assert_eq!(single_summary.failed_count, 0);
+        assert_eq!(host.sources().items().len(), 2);
+
+        let first = host
+            .sources()
+            .items()
+            .iter()
+            .find(|item| item.source.source_url == "https://persist.test")
+            .unwrap()
+            .clone();
+        let edit = BookSourceEdit {
+            source_id: first.source.id.clone(),
+            name: "持久化源改".into(),
+            source_url: first.source.source_url.clone(),
+            comment: "用户备注".into(),
+            is_enabled: false,
+            is_explore_enabled: true,
+            group_names: vec!["自定义".into(), "待读".into()],
+        };
+        host.sources_mut().update_source(&edit, 200).unwrap();
+
+        // 空名称被用例拒绝，不写入也不破坏已保存快照。
+        let invalid = BookSourceEdit {
+            name: "   ".into(),
+            ..edit.clone()
+        };
+        assert!(host.sources_mut().update_source(&invalid, 250).is_err());
+        assert!(host
+            .sources()
+            .last_error()
+            .unwrap_or("")
+            .contains("书源名称不能为空"));
+
+        // 再次导入同一 URL：更新规则/名称，保留用户启停、探索开关与分组。
+        let updated_json = json.replace("持久化源", "持久化源导入改");
+        let summary2 = host.sources_mut().import_json(&updated_json, 300).unwrap();
+        assert_eq!(summary2.imported_count, 0);
+        assert_eq!(summary2.updated_count, 1);
+        assert_eq!(summary2.failed_count, 0);
+    }
+
+    // 关闭后以同一数据库重新打开，模拟应用重启。
+    let mut host = ReaderSliceHost::open(&db_path, &cache_dir, source, "source-disk").unwrap();
+    let state = host.sources_mut().load();
+    assert_eq!(state.items.len(), 2);
+    assert!(state.error.is_none(), "{:?}", state.error);
+    let item = host
+        .sources()
+        .items()
+        .iter()
+        .find(|item| item.source.source_url == "https://persist.test")
+        .unwrap();
+    assert_eq!(item.source.name, "持久化源导入改");
+    assert_eq!(item.source.source_url, "https://persist.test");
+    assert_eq!(item.source.comment, "初始备注");
+    assert!(!item.source.is_enabled);
+    assert!(item.source.is_explore_enabled);
+    let mut groups = item.group_names.clone();
+    groups.sort();
+    assert_eq!(groups, vec!["待读", "自定义"]);
+    assert!(item
+        .source
+        .rule_search_json
+        .as_deref()
+        .unwrap_or("")
+        .contains("bookList"));
+}
