@@ -1,0 +1,15 @@
+root Callback count: 6
+root unbound: []
+BookmarkUi: callbacks=5 unbound=0
+ConfirmUi: callbacks=2 unbound=0
+ExploreUi: callbacks=20 unbound=0
+HomeUi: callbacks=12 unbound=1
+  unbound names: ['open_home_discover']
+MaintenanceUi: callbacks=15 unbound=0
+ReaderUi: callbacks=74 unbound=0
+RuleUi: callbacks=13 unbound=0
+SearchUi: callbacks=30 unbound=0
+ShelfUi: callbacks=32 unbound=0
+SubscriptionUi: callbacks=23 unbound=0
+global Callback total: 226
+rust handler names: 229

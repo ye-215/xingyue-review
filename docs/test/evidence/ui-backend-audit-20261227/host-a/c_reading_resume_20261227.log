@@ -1,0 +1,40 @@
+   Compiling xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-ui-audit-20261227/crates/xy-reader-model)
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling time-macros v0.2.32
+   Compiling hyper v1.13.1
+   Compiling time v0.3.55
+   Compiling hyper-util v0.1.22
+   Compiling tower-http v0.6.11
+   Compiling hyper-rustls v0.27.11
+   Compiling nt-time v0.8.1
+   Compiling sevenz-rust v0.6.1
+   Compiling xy-reader-rule v0.0.1 (/home/user/Doubao/chats/38461405970773506-ui-audit-20261227/crates/xy-reader-rule)
+   Compiling xy-reader-text v0.0.1 (/home/user/Doubao/chats/38461405970773506-ui-audit-20261227/crates/xy-reader-text)
+   Compiling reqwest v0.12.28
+   Compiling xy-reader-net v0.0.1 (/home/user/Doubao/chats/38461405970773506-ui-audit-20261227/crates/xy-reader-net)
+   Compiling xy-reader-js v0.0.1 (/home/user/Doubao/chats/38461405970773506-ui-audit-20261227/crates/xy-reader-js)
+   Compiling xy-reader-platform v0.0.1 (/home/user/Doubao/chats/38461405970773506-ui-audit-20261227/crates/xy-reader-platform)
+   Compiling xy-reader-source v0.1.0 (/home/user/Doubao/chats/38461405970773506-ui-audit-20261227/crates/xy-reader-source)
+   Compiling xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-ui-audit-20261227/crates/xy-reader-store)
+   Compiling xy-reader-local v0.0.1 (/home/user/Doubao/chats/38461405970773506-ui-audit-20261227/crates/xy-reader-local)
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-ui-audit-20261227/crates/xy-reader-app)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 53s
+     Running tests/c_reading_resume.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/807c1ab17a69cba5/out/c_reading_resume-807c1ab17a69cba5)
+
+running 12 tests
+test chapter_load_failure_keeps_old_chapter_and_progress ... ok
+test bookshelf_and_first_open_work ... ok
+test deleting_book_cascades_without_cache_side_effects_errors ... ok
+test clear_cache_keeps_progress_and_reloads_content ... ok
+test initial_load_failure_does_not_write_progress ... ok
+test empty_catalog_is_empty_state_without_progress ... ok
+test local_reflow_and_in_book_jump_use_split_boundaries ... ok
+test page_navigation_maps_to_offset_and_resumes_after_restart ... ok
+test reordered_catalog_resumes_by_chapter_url ... ok
+test reading_settings_apply_immediately_and_persist_across_restart ... ok
+test stale_progress_is_ignored ... ok
+test save_and_resume_across_restart ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.03s
+
