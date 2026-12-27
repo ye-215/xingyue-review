@@ -1,0 +1,30 @@
+{
+  "bookSources": [
+    {
+      "bookSourceName": "VS03测试书源甲",
+      "bookSourceUrl": "https://vs03-a.test",
+      "bookSourceGroup": "玄幻, 精品",
+      "enabled": true,
+      "enabledExplore": false,
+      "bookSourceType": 0,
+      "bookSourceComment": "初始备注甲",
+      "searchUrl": "/search?q={{key}}",
+      "exploreUrl": "分类::https://vs03-a.test/explore",
+      "ruleSearch": { "bookList": "//div[@class='book']" },
+      "ruleExplore": { "bookList": "//div[@class='explore']" },
+      "ruleBookInfo": { "name": "//h1" },
+      "ruleToc": { "chapterList": "//li" },
+      "ruleContent": { "content": "//div[@id='content']" }
+    },
+    {
+      "bookSourceName": "VS03测试书源乙",
+      "bookSourceUrl": "https://vs03-b.test",
+      "bookSourceGroup": "有声",
+      "enabled": false,
+      "enabledExplore": false,
+      "bookSourceType": 1,
+      "bookSourceComment": "初始备注乙",
+      "ruleSearch": { "bookList": "//a" }
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+[
+  { "bookSourceName": "非法无地址", "bookSourceUrl": "", "ruleSearch": "//a" },
+  { "bookSourceName": "非法无规则", "bookSourceUrl": "https://vs03-bad.test" }
+]

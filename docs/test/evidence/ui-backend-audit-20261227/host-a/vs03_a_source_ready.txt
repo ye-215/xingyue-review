@@ -1,0 +1,42 @@
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs03-audit-20261227/crates/xy-reader-app)
+warning: unused import: `xy_reader_app`
+ --> crates/xy-reader-app/tests/a_source_ready.rs:8:5
+  |
+8 | use xy_reader_app::*;
+  |     ^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: methods `set_text`, `fail`, and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "a_source_ready") generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.36s
+     Running tests/a_source_ready.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/4bf960eb60d109f8/out/a_source_ready-4bf960eb60d109f8)
+
+running 2 tests
+test book_source_import_update_and_preserve_user_state ... ok
+test book_source_changes_persist_across_disk_restart ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+

@@ -1,9 +1,9 @@
-# 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页校准）
+# 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页校准 + 书源管理校准）
 
 - 口径：逐项列出 UI 改造新增/变更的页面、浮层、控件或回调，判定它落到「既有业务闭环 / 合法本地预览 / 后端缺口 / 文档证据偏差」。
-- 本轮只校准阅读页（VS-01/VS-02）相关 UI；其余模块列待排查清单，阶段 3 逐项填表。host-b 已完成阅读页真实 UI 复核（41 张截图），本表已合并其结论。
+- 阅读页（VS-01/VS-02）已由 host-b 完成真实 UI 复核（41 张截图）；书源管理（VS-03 阶段 2 首片）已由主机 A 完成静态/轻量校准，真实 UI 待 host-b。其余模块列待排查清单，阶段 3 逐项填表。
 - 基础事实：`ReaderUi` 74 个回调已 **74/74** 绑定到 Rust（`host-a/ui_callback_inventory_20261227.txt`）；但“回调已绑定”不等于“业务已落库/闭环”，仍需逐项核对。
-- 状态同步（2026-12-27）：本表为阶段 0 审计快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
+- 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（基于 `main bb9ba88`，待 host-b 真实 UI 复核）。
 
 ## 1. 阅读页（校准）
 
@@ -24,6 +24,15 @@
 | 滚动模式 | 阅读设置翻页子页 | `XY-PLAN-015 Phase 7`/`XY-IMPL-053` 已接入 | A（历史口径，host-b 实测可用） | host-b 实测滚动模式滚轮/滚动条/进度保存/重启恢复；不按旧 `XY-IMPL-050` 的 toast 记录判缺 |
 | `HomeUi.open_home_discover` 未绑定 | `HomePage.slint` 发现入口 | `app.slint:420` 直接调用 `ExploreUi.navigate-discover()`（已绑定） | E-P2（无用户可见断链） | 未使用的 global 声明；清理归文档/UI 卫生项，不判 D |
 
+## 1.1 书源管理（VS-03 阶段 2 校准）
+
+| UI 增量 | 位置 | 绑定/后端链路 | 判定 | 依据/缺口 |
+|---|---|---|---|---|
+| 双栏书源页、窄屏单列+模态、搜索/全部/已启用/已停用 chips、行内启停开关 | `SourcePage.slint`、`SourcePanels.slint`、`SourceRoute.slint` | `SearchUi.open-sources` → `bindings/source.rs`；列表来自 `BookSourceFeature` 快照；筛选/搜索为 Binder 本地投影（B）；启停走 `update_source` 持久化；脏态复用「放弃修改？」确认 | A-（静态与轻量通过；待 host-b 真实 UI） | `SearchUi` 30/30 回调已绑定；`XY-IMPL-049` 记录旧壳实测；当前新壳交 host-b；OBS-003/OBS-004 见 `03_gap_register.md` |
+| 导入书源模态、错误反馈、成功摘要 toast、文件/网络导入说明 | `SourcePanels.slint SourceImportDialog`、`SourcePage.slint` | `SearchUi.import-sources` → `bindings/source.rs on_import_sources` → `BookSourceFeature::import_json` → `ImportBookSources` / `LegadoBookSourceImport` → SQLite；非法 JSON/缺规则错误保留弹窗；成功清空关闭并 toast 新增/更新/失败数 | A-（`a_source_ready` 覆盖 JSON 格式/校验/幂等/混合批量；真实 UI 待 host-b）；C（文件/网络导入未接入，底部有说明） | 占位文案仍写文件/网络地址见 OBS-003，不判 D；不需要真实外网书源 |
+| 详情基本设置表单、重置、保存修改、发现分类开关、重新校验/更多 | `SourcePanels.slint SourceDetailPane`、`SourcePage.slint` | 表单本地编辑（B）→ `update-source` 保存走 `UpdateBookSource`（名称/URL 非空）→ SQLite；重置恢复已保存基准；重新校验按已保存字段重投影并清错误；更多提示无可用操作 | A-（静态/轻量通过；待 host-b）；C（重新校验/更多边界已登记） | `XY-IMPL-049 §5` 明确校验胶囊仅配置完整性、不联网；保存失败表单重置观察 OBS-004 |
+| 五项规则校验胶囊 | `SourcePanels.slint`/`bindings/source.rs` | 由已保存 `search_url`/`rule_*` 字段推导；不调用网络/规则执行 | C（已登记边界） | 不等于真实抓取成功，界面/实现记录已说明，不判 D |
+
 ## 2. 阅读页观察项（host-b 实测后判定，不改代码）
 
 | 观察项 | 实测现象 | 判定/依据 |
@@ -38,7 +47,7 @@
 - 书架/分组/编辑态/批量操作/更新目录/书源入口（VS-12/17）
 - 发现页、搜索与找书（VS-16/04）
 - 订阅源、分类动态拉取、资源直达（VS-05）
-- 书源管理、规则管理、替换净化、换源（VS-03/09/10/11）
+- 规则管理、替换净化、换源（VS-09/10/11；书源管理已随 VS-03 校准，见 §1.1）
 - 本地导入、添加 URL、导出与诊断（VS-13/15）
 - 目录/书签/三点菜单/统计与首页续读（VS-07/08/14/20）
 - 维护页/缓存/备份恢复/日志（VS-06/18）
