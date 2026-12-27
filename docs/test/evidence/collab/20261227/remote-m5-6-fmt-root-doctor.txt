@@ -1,0 +1,4 @@
+$ cargo fmt --all -- --check
+EXIT=0
+$ cargo fmt -p xy-doctor -- --check
+EXIT=0

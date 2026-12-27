@@ -1,0 +1,5 @@
+$ cd apps/reader-desktop && cargo build --offline -j 1
+    Finished `dev` profile [unoptimized] target(s) in 7m 24s
+Slint 基线告警行数=11（ReaderPage.slint:49 ReaderAction 未使用，UI 零改动约束下既有告警）
+Rust 编译告警=0
+EXIT=0

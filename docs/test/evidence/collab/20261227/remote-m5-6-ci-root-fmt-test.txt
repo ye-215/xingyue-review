@@ -1,0 +1,7 @@
+=== CI 等价步骤 1a: cargo fmt --all -- --check ===
+EXIT=0
+=== CI 等价步骤 1b: cargo test --workspace --offline -j 1 ===
+测试目标数(running 块)=88；402 passed; 1 failed; 0 ignored
+失败目标：-p xy-reader-app --test e_basic_maintenance（restore_succeeds_with_warning_when_cache_clear_fails，root 权限环境下 chmod 0o555 被忽略；nobody 复验 7 passed）
+EXIT=101
+（完整日志见 /workspace/m56-evidence/ci-root-fmt-test.txt，不入库）

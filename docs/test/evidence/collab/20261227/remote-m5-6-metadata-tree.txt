@@ -1,0 +1,15 @@
+=== cargo metadata --offline --format-version 1 ===
+EXIT=0；workspace_members=15：
+xy-reader-model, xy-reader-rule, xy-reader-js, xy-reader-net, xy-reader-source, xy-reader-store,
+xy-reader-text, xy-reader-local, xy-reader-render, xy-reader-platform, xy-reader-app, xy-doctor,
+spikes/s3-render, spikes/s4-local-books, spikes/p015-typography
+依赖图无环（cargo metadata 成功）
+
+=== cargo tree -p xy-reader-app --offline（内部依赖边） ===
+EXIT=0
+xy-reader-app v0.0.1 (/workspace/xingyue-review/crates/xy-reader-app)
+└── xy-reader-model v0.0.1 (/workspace/xingyue-review/crates/xy-reader-model)
+
+=== cargo tree --workspace --offline ===
+EXIT=0
+旧 xy-*（11 个已删 crate）命中数=0

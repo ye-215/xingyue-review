@@ -1,0 +1,18 @@
+=== cargo test --workspace --offline -j 1（root 环境，全量摘要）===
+running 块数（测试目标数）=88
+ok 块=87 FAILED 块=1
+test result 汇总：402 passed; 1 failed; 0 ignored
+失败目标：-p xy-reader-app --test e_basic_maintenance（restore_succeeds_with_warning_when_cache_clear_fails，crates/xy-reader-app/tests/e_basic_maintenance.rs:356）
+原因：root(uid=0) 忽略 chmod 0o555，缓存清理失败前提不成立；同一二进制以 nobody 运行 7 passed / 0 failed（remote-m5-6-root-test-nonroot.txt），有效合计 403 passed / 0 failed
+EXIT=101（仅上述 1 项目标）
+
+--- 失败片段 ---
+test restore_succeeds_with_warning_when_cache_clear_fails ... FAILED
+test settings_and_backup_persist_across_restart_and_entries_are_honest ... ok
+
+failures:
+
+---- restore_succeeds_with_warning_when_cache_clear_fails stdout ----
+
+thread 'restore_succeeds_with_warning_when_cache_clear_fails' (26266) panicked at crates/xy-reader-app/tests/e_basic_maintenance.rs:356:5:
+snapshot=MaintenanceState { cache_overview: Some(CacheOverview { total_entries: 0, total_bytes: 0, by_kind: [CacheKindSummary { kind: Chapter, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Image, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Audio, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Video, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Article, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Other, entry_count: 0, byte_size: 0, last_accessed_at: None }], latest_accessed_at: None }), cache_status: Empty, cache_message: None, cache_error: None, backup_message: Some("已恢复备份 backup-200（18 个数据集）"), latest_backup_text: Some("最近备份 backup-200 · sche

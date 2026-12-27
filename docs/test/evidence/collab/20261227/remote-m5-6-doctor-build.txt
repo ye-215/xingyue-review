@@ -1,0 +1,3 @@
+   Compiling xy-reader-store v0.0.1 (/workspace/xingyue-review/crates/xy-reader-store)
+   Compiling xy-doctor v0.0.1 (/workspace/xingyue-review/apps/xy-doctor)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.28s

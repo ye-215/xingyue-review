@@ -1,0 +1,2 @@
+$ cd apps/reader-desktop && cargo fmt -- --check
+EXIT=0

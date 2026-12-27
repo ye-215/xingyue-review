@@ -1,0 +1,10 @@
+=== CI 等价步骤 4-7 ===
+$ python3 tools/ui_gate.py
+ui_gate: app.slint=741 行；errors=0 warnings=0
+EXIT=0
+$ python3 tools/engine_gate.py
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+EXIT=0
+$ if [ -f corpus/private/unique.json ] ... else skip
+skip: corpus/private/unique.json 不入库，夹具校验仅在本地/带语料的环境执行

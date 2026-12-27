@@ -1,0 +1,32 @@
+warning: unused import: `serde_json::json`
+  --> benches/engine_baseline.rs:13:5
+   |
+13 | use serde_json::json;
+   |     ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-engine-bench` (bench "engine_baseline") generated 1 warning (run `cargo fix --bench "engine_baseline" -p xy-engine-bench` to apply 1 suggestion)
+    Finished `bench` profile [optimized] target(s) in 0.46s
+     Running benches/engine_baseline.rs (tools/engine-bench/target/release/deps/engine_baseline-6a7c85c26b806c76)
+Testing rule_eval/new/static/css_list_200_items
+Success
+Testing rule_eval/new/static/css_field_on_list_item
+Success
+Testing rule_eval/new/static/css_field_list_200
+Success
+Testing rule_eval/new/static/content_extract_120_paras
+Success
+Testing rule_eval/new/static/content_replace_chain
+Success
+Testing rule_eval/new/json/list_200_items
+Success
+Testing rule_eval/new/template/basic
+Success
+
+Testing rule_compile/new/uncached_rule
+Success
+Testing rule_compile/new/cache_hit
+Success
+
+EXIT=0
