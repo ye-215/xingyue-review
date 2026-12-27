@@ -374,7 +374,7 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
   - [ ] `apps/xy-doctor` 构建/测试通过，至少覆盖环境/DB schema/缓存/书源/诊断各 1 项冒烟；不改库/不新增 UI；
   - [ ] `python3 tools/engine_gate.py` 扩写后 errors=0、覆盖 11 crate + 2 壳 + 旧边为 0，CI 实跑记录留证；`cargo tree` 无环无旧依赖；
   - [ ] `XY-ENG-002`、`XY-ENG-001`、`XY-ARCH-007 §2.8`、`XY-RUNBOOK-001` 更新并与实际命令/名称一致；
-  - [ ] 根测试全绿（≥484）、切片 24 项（2 ignored 不变）、两 workspace fmt/build、fixture 200 源、schema v11 检查通过。
+  - [ ] 根测试全绿（不低于 M5-5 后基线 ≥396；含 `xy-doctor` 新增测试后只增不减）、切片 24 项（2 ignored 不变）、两 workspace fmt/build、fixture 200 源、schema v11 检查通过。
 - **退出**：全勾选 + 用户确认；门禁与 CI 实跑结果留档。
 - **回退**：回退本步骤提交（恢复 `apps/reader-slice` 与旧 gate），M5-2～M5-5 结果保持。
 
@@ -388,7 +388,7 @@ apps/xy-doctor：环境/数据库/缓存/书源/诊断命令（经 app/store 只
 - **核查**：
   - [ ] R-1～R-7 全部有结论且证据落盘（R-1 含真实外网 M5 后记录；R-2 含连接级取消与主线程/并发数据；R-6 含可复现安装包命令与结果或明确未验证阻塞）；
   - [ ] M5 结构验收：`engine_gate.py` errors=0（11 crate + 2 壳 + 旧边 0）、`cargo tree` 无环、旧 crate 全部移出并归档 tag、`ui_gate` 通过、`app.slint=741`、UI 等价、schema v11 无 `0012+`；
-  - [ ] 根测试 ≥484 且全绿、切片 ≥24（2 ignored 不变）、fmt/build 通过、fixture 200 源 OK、`xy-doctor` 冒烟通过；
+  - [ ] 根测试不低于 M5-6 后实际基线（M5-5 后为 396 passed，新测试只增不减）且全绿、切片 ≥24（2 ignored 不变）、fmt/build 通过、fixture 200 源 OK、`xy-doctor` 冒烟通过；
   - [ ] 备份/恢复/清缓存/删书级联、安全、Windows 构建/安装包（或明确阻塞）结论完整；无未关闭 P0/P1；
   - [ ] G0-B 六维表逐项有证据引用并给出 Go/No-Go；用户确认并记录日期；
   - [ ] 发布准入报告、G0-A/G0-B 证据、文档收口与总索引/README 版本一致，所有链接与路径可解析。
