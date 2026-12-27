@@ -1,11 +1,11 @@
-# XY-RUNBOOK-001：星阅构建、发布与故障处置手册 v0.2
+# XY-RUNBOOK-001：星阅构建、发布与故障处置手册 v0.3
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-RUNBOOK-001 |
-| 版本 | v0.2（2026-12-23 重整回填：Alpha.3/T22.1 基线） |
+| 版本 | v0.3（2026-12-27 M5-6 补充：新基线桌面壳与 `xy-doctor` 说明；原 v0.2 2026-12-23 Alpha.3/T22.1 内容保留） |
 | 状态 | 评审中（随构建链演进更新） |
-| 日期 | 2026-12-23 |
+| 日期 | 2026-12-27 |
 | 关联 | XY-PLAN-005 v1.0；`apps/android/scripts/build-alpha.sh`；`apps/android/README.md`；XY-OVERVIEW-001 v1.4；XY-AUDIT-001 v1.0；`NOTICE` |
 
 ## 1. 适用范围
@@ -115,9 +115,88 @@ $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs target
 | 体积/性能异常 | 记录 `aapt2 dump badging` 与 `.info.txt`；用 release 构建，确认 `strip=true`/`opt-level="s"` |
 | 书源搜索无结果 | 确认已导入可用书源且启用；示例书源为占位 URL，不产生真实结果 |
 
+## 9. 新基线桌面壳与只读诊断（M5-6 补充，2026-12-27）
+
+> 说明：第 1–7 节是旧 Android Alpha 线（`apps/android`，历史保留）；1.0 新基线的桌面入口与诊断命令按本节执行。依据 `XY-IMPL-057`、`XY-ARCH-007 v2.0 §2.6/§2.8`。
+
+### 9.1 目录与包名
+
+| 项 | 值 |
+|---|---|
+| 桌面壳 | `apps/reader-desktop`（M5-6 由旧切片壳改名；独立 workspace；包名/二进制名 `xingyue-reader-desktop`） |
+| 只读诊断壳 | `apps/xy-doctor`（根 workspace 成员；包名/二进制名 `xy-doctor`） |
+| 新基线核心 | 11 个 `xy-reader-*` crate（`model/rule/js/net/source/store/text/local/render/platform/app`） |
+| 数据目录 | 默认系统应用数据目录，可用 `XINGYUE_DESKTOP_DATA_DIR` 覆盖（仅开发/诊断用）；数据库默认 `reader-desktop.db`，缓存目录 `cache/` |
+| schema | v11（无 `0012+` 迁移；`xy-doctor` 只读不迁移） |
+
+### 9.2 桌面壳构建与测试
+
+```bash
+export PATH="$HOME/.cargo/bin:$PATH"
+
+# 根 workspace（11 crate + apps/xy-doctor + spikes）
+cargo fmt --all -- --check
+cargo test --workspace
+
+# 桌面壳（独立 workspace）
+cd apps/reader-desktop
+cargo fmt -- --check
+cargo build
+cargo test
+
+# 门禁
+cd ../..
+python3 tools/ui_gate.py
+python3 tools/engine_gate.py
+```
+
+当前基线（M5-6 后）：根 88 目标 403 passed / 0 failed（root 权限环境 1 项由 `nobody` 复验）、桌面壳 24 passed / 2 ignored、`xy-doctor` 7 passed、`ui_gate` 741 0/0、`engine_gate` v1.6（11 目标 crate + 2 壳，members=15，0/0）。桌面壳构建仍有 Slint 基线 `ReaderPage.slint:49` 未使用组件 `ReaderAction` 11 行告警（UI 零改动约束下保留）。
+
+### 9.3 `xy-doctor` 只读诊断命令
+
+```bash
+# 构建/测试
+cargo build -p xy-doctor
+cargo test -p xy-doctor
+
+# 查看帮助
+cargo run -p xy-doctor -- --help
+
+# 指定数据目录执行（默认读 XINGYUE_DESKTOP_DATA_DIR / XDG_DATA_HOME / HOME 同桌面壳规则）
+cargo run -p xy-doctor -- --data-dir /path/to/data env
+cargo run -p xy-doctor -- --data-dir /path/to/data schema
+cargo run -p xy-doctor -- --data-dir /path/to/data migrations
+cargo run -p xy-doctor -- --data-dir /path/to/data cache
+cargo run -p xy-doctor -- --data-dir /path/to/data sources
+cargo run -p xy-doctor -- --data-dir /path/to/data diagnostics
+# 仅显式指定 --output 才写出报告文件（拒绝写回业务数据库文件）
+cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagnostics
+```
+
+| 命令 | 输出要点 | 只读约束 |
+|---|---|---|
+| `env` | 版本、OS/arch、数据目录/DB/cache 路径与存在性、文件/字节计数 | 不打开数据库、不创建目录 |
+| `schema` | `schema_version`、期望版本、是否最新、表清单、已应用/待迁移数量 | 只读连接（`SqliteReaderStore::open_read_only`） |
+| `migrations` | 已应用迁移 `0001`～`0011` 与待迁移列表 | 只读；不执行迁移 |
+| `cache` | 缓存条目/字节总计、按 6 类汇总、磁盘 blob 文件/字节 | 只读；不清理、不创建缓存目录 |
+| `sources` | 书源总数/启用/禁用/探索数、按类型汇总、id/name/type/分组数 | 只读；**不输出 URL 与规则正文** |
+| `diagnostics` | 环境+迁移+缓存+书源+`DiagnosticSnapshot` 计数聚合 | 只读；默认仅 stdout，`--output` 才写文件 |
+
+### 9.4 故障处置（新基线补充）
+
+| 症状 | 处置 |
+|---|---|
+| 桌面壳启动前想确认 DB 状态 | `xy-doctor schema` / `migrations`（数据库不存在时只报告 uninitialized，不会建库） |
+| 怀疑缓存占用异常 | `xy-doctor cache` 查看按类汇总与磁盘 blob；清理请在桌面壳内执行（doctor 只读） |
+| 书源数量/类型不符 | `xy-doctor sources` 查看清单（不泄露 URL）；导入/编辑走桌面壳 |
+| 需要汇总诊断 | `xy-doctor diagnostics`；仅显式 `--output` 写文件，不写业务库 |
+| `engine_gate.py` 失败 | 按 G1–G10 报错定位（成员/依赖矩阵/旧边/平台判断/行数棘轮/万能文件/壳包名）；不得靠放宽门禁或删断言通过 |
+| 根测试在 root 下 1 项失败 | `e_basic_maintenance::restore_succeeds_with_warning_when_cache_clear_fails` 为 `chmod 0o555` 权限前提；以非 root 用户运行同一测试二进制复验，不修改测试 |
+
 ## 8. 变更记录
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
 | 2026-12-23 | v0.1 | 初稿（T20）：Android Alpha 构建脚本/环境/清单/图标/验证/回滚/故障处置；记录 `0.1.0-alpha.1` 基线 |
 | 2026-12-23 | v0.2 | 重整回填：当前基线改 Alpha.3（20.82MiB/sha256 97d4aa97…）；测试数改根 131 / Android 14；发布节奏改为里程碑单 APK+单清单；关联切到 PLAN-005 v1.0 |
+| 2026-12-27 | v0.3 | M5-6 补充：第 9 节新增新基线桌面壳 `apps/reader-desktop`（包名 `xingyue-reader-desktop`）构建/测试与 `apps/xy-doctor` 只读诊断命令、故障处置；第 1–7 节旧 Android Alpha 线保留为历史 |

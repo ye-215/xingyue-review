@@ -6,13 +6,15 @@
 | 版本 | v1.1 |
 | 日期 | 2026-12-25 |
 | 状态 | 现行工程规范；2026-12-25 已落地切片级 `tools/ui_gate.py`（R2-06）与引擎切片门禁 `tools/engine_gate.py`（E1，`XY-PLAN-014`），其余按本文分阶段实施 |
-| 适用范围 | 根 workspace `crates/*`、独立 workspace `apps/reader-slice`、后续 `apps/<platform>` |
+| 适用范围 | 根 workspace `crates/*`、独立 workspace `apps/reader-desktop`、后续 `apps/<platform>` |
 | 上位依据 | `XY-ARCH-003 v1.1` §5/§12、`XY-ARCH-004 v1.0` §6/§12、`XY-ARCH-007 v1.3`、`XY-ARCH-008 v1.0`、`XY-ARCH-009 v1.0`、`XY-ENG-001 v1.1`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ADR-0015` |
 | 配套文档 | `XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-SPEC-003 v1.5`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-ARCH-007 v2.0` |
 
-> **M5 口径注记（2026-12-25 立注，2026-12-27 M5-4 后更新）**：本文正文的依赖矩阵与 allowlist 是 E1–E5 的门禁基线；当前 `engine_gate` 已升至 **v1.4（22 members，11 个 `xy-reader-*`：9 引擎 crate + `app`/`platform`）**，M5-4 的 `text/local/render` 已纳入检查。1.0 已纳入完整 M0–M5，E6-M5 的 M5-6 将按 `XY-PLAN-014 §6.2`/`XY-ARCH-007 v2.0 §2.8` 扩写为 **11 个目标 `xy-reader-*` + `apps/reader-desktop`/`apps/xy-doctor`** 检查（`xy-reader-app` 内部依赖仅 `xy-reader-model`；旧 `xy-*` 边在 M5-5 后为 0；平台外无 `cfg(target_os)`；迁移旧文件按长度棘轮）。M5-6 前现有门禁不降低，M5-5 后旧边必须清零，不得以本文旧矩阵为保留 `Legacy` 的依据。
+> **M5 口径注记（2026-12-25 立注，2026-12-27 M5-4 后更新）**：本文正文的依赖矩阵与 allowlist 是 E1–E5 的门禁基线；当前 `engine_gate` 已升至 **v1.6（members=15：11 目标 `xy-reader-*` + `apps/xy-doctor` + 3 spike；`apps/reader-desktop` 为独立 workspace 由壳层检查覆盖）**，M5-4 的 `text/local/render` 与 M5-6 目标矩阵均已纳入检查（见下方 M5-6 记录）。1.0 已纳入完整 M0–M5，M5-6 已按 `XY-PLAN-014 §6.2`/`XY-ARCH-007 v2.0 §2.8` 扩写为 **11 个目标 `xy-reader-*` + `apps/reader-desktop`/`apps/xy-doctor`** 检查（`xy-reader-app` 默认只依赖 `xy-reader-model`，optional 仅 `test-support`；旧 `xy-*` 边在 M5-5 后为 0；平台外无 `cfg(target_os)`；迁移旧文件按长度棘轮）。门禁不降低，旧边不得以本文旧矩阵为依据恢复。
 >
 > **M5-5 旧边退场记录（2026-12-27，`task/m5-5-417d314`，`f98d456`，`XY-IMPL-056`，`remote-m5-5.md`）**：`tools/engine_gate.py` 已升 **v1.5（members=14：9 引擎 crate + `app` + `platform` + 3 spike，errors=0 warnings=0）**；G1 白名单收紧为 11 新 `xy-reader-*` + spikes，`LEGACY_ENGINE_CARRIERS` 置空、`LEGACY_TOOLCHAIN` 由放行白名单改为残留黑名单（移除误含的 `xy-reader-platform`，新增 `PLATFORM_CRATE`）；G7 要求任何成员（含 `apps/reader-slice` 与 `xy-reader-app` 的 `test-support` 可选依赖）对旧引擎/旧工具链依赖边为 0。§2.3 中 `xy-reader-platform -> xy-domain/xy-net/xy-source/xy-js/xy-rule` 过渡边与 `xy-reader-platform -> xy-reader-data` 历史边**均已到期清零**（旧 `source_bridge` 与 11 个旧 crate 已删除，`cargo tree` 旧 `xy-*` 命中 0）；这些 allowlist 行仅作历史基线快照保留，不得用于放行任何新边。M5-6 将按目标 11 crate + 2 壳扩写门禁与 CI。
+
+> **M5-6 目标矩阵与门禁扩写记录（2026-12-27，`task/m5-6-8fe4252`，`XY-IMPL-057`，`remote-m5-6.md`）**：`tools/engine_gate.py` 升 **v1.6（members=15：11 目标 `xy-reader-*` + `apps/xy-doctor` + 3 spike；`apps/reader-desktop` 为独立 workspace 由壳层检查覆盖；errors=0 warnings=0）**。目标矩阵：`xy-reader-model` 零内部依赖；`rule/js/net/store/text/local` → `model`；`render` → `model + text`（M5-4 排版依赖已登记）；`source` → `model + rule`；`platform` → `model + text`（M5-4 字体注册表实际依赖已登记；计划允许的 `net`/`store` 方向保留在 allowlist）；`xy-reader-app` 默认只依赖 `model`（8 个 optional 实现依赖只允许 `test-support` 非默认 feature 启用）；壳层 `apps/reader-desktop` 与 `apps/xy-doctor` 可依赖 11 目标 crate，旧 `xy-*` 边为 0。G4 平台外 `cfg(target_os)` 为 0（桌面壳字体选择器已迁入 `xy-reader-platform::fonts::pick_font_file`）；G5 新文件 ≤400 行 + 迁移旧文件棘轮（33 项登记）；G6 禁 `utils/helpers/common/misc`（`xy-reader-app/tests/common` 已改名 `support`）；G9 旧 crate 目录与 `apps/reader-slice` 不存在。`tools/ui_gate.py` 路径切到 `apps/reader-desktop`（`app.slint=741`，0/0）。`.github/workflows/ci.yml` 已加入 `apps/reader-desktop` 与 `xy-doctor` 的 fmt/build/test、`ui_gate`、`engine_gate`；**仓库仍无托管 GitHub Actions 实跑，不得声称已由 CI 验证**；M5-6 在本机逐条执行等价命令并留证（根 step 因 root 权限 1 项失败，已用 `nobody` 复验同一二进制 7/7 通过；桌面壳 24/2 ignored；`xy-doctor` 7/7；bench 9 项通过；fixture 无私有语料跳过）。
 
 ---
 
@@ -27,7 +29,7 @@
 - 本文不新增架构原则，只把已有原则映射为检查项；
 - 门禁失败必须可复现，命令与输出写入评审/实现记录；
 - 旧 `apps/android`、旧 `xy-*` 不要求立刻清零，但新增违规必须阻断；
-- 当前仓库已有**命令清单骨架** `.github/workflows/ci.yml`（尚未在托管 CI 实跑，不能写成“已由 CI 验证”）；本地已有切片级 UI 门禁 `tools/ui_gate.py`（检查 `apps/reader-slice` 依赖、吞错、`#![allow(dead_code)]`、根硬编码纸色、除 `ui/theme.slint` 外硬编码颜色与 `font-size: Npx` 字号字面量，以及 `app.slint` 冻结行数）与引擎门禁 `tools/engine_gate.py` v1.4（22 members、9 引擎 crate 依赖/行长/边界）；其余层仍按人工检查单推进，M5-6 再扩写目标 11 crate + 2 壳矩阵并实跑 CI。
+- 当前仓库已有**命令清单骨架** `.github/workflows/ci.yml`（尚未在托管 CI 实跑，不能写成“已由 CI 验证”）；本地已有切片级 UI 门禁 `tools/ui_gate.py`（检查 `apps/reader-desktop` 依赖、吞错、`#![allow(dead_code)]`、根硬编码纸色、除 `ui/theme.slint` 外硬编码颜色与 `font-size: Npx` 字号字面量，以及 `app.slint` 冻结行数）与引擎门禁 `tools/engine_gate.py` v1.6（members=15：11 目标 `xy-reader-*` + `apps/xy-doctor` + 3 spike，`apps/reader-desktop` 独立 workspace 由壳层检查覆盖；目标矩阵/行长/边界/旧边 0 已落地，0/0）；其余层仍按人工检查单推进。`.github/workflows/ci.yml` 命令清单已同步 2 壳，但仓库仍无托管 CI 实跑，不得声称已由 CI 验证（M5-6 本机等价命令日志见 `remote-m5-6-ci-*.txt`）。
 
 ---
 
@@ -227,7 +229,7 @@ cargo fmt --all -- --check
 cargo test --workspace
 
 # 新基线独立 UI workspace
-cd apps/reader-slice
+cd apps/reader-desktop
 cargo fmt -- --check
 cargo build
 cargo test
@@ -311,3 +313,4 @@ cargo test
 | v1.1（E5 依赖复核） | 2026-12-25 | 按 `XY-IMPL-037` 复核新引擎依赖：`xy-reader-source` 实际仅依赖 `xy-reader-model`+`xy-reader-rule` + `tokio`/`serde`/`serde_json`/`regex`（dev 依赖 `xy-reader-js` 仅测试）；网络/JS/缓存经端口注入，不直接依赖 net；Host 过渡装配新增 `xy-reader-source` + `regex`；`regex` allowlist 扩至 source/host，补 `serde/serde_json` 行；CPU 池采用自建有界 `CpuPool`，未引入 `rayon`；`engine_gate.py` source 允许内部依赖同步为 `model+rule`（dev 允许 `js`）；§6 基线更新为根 419 / 切片 18 / `app.slint=686` |
 | v1.1（同步） | 2026-12-27 | 文档一致性复核：M5 口径注记更新为当前 `engine_gate` v1.4（22 members、11 个 `xy-reader-*`、`text/local/render` 已纳入）；§0 更正为 `.github/workflows/ci.yml` 命令清单骨架已存在但未在托管 CI 实跑，本地 `ui_gate` 与 `engine_gate` v1.4 已可运行；M5-6 继续补 11 crate + 2 壳矩阵与 CI 实跑 |
 | v1.1（M5-5 旧边退场） | 2026-12-27 | 按 `XY-IMPL-056` / `remote-m5-5.md` 追加旧边退场记录：`engine_gate` 升 v1.5（members=14，0/0）、G1 白名单收紧、`LEGACY_ENGINE_CARRIERS` 置空、`LEGACY_TOOLCHAIN` 改黑名单；§2.3 中 `platform -> xy-domain/xy-net/xy-source/xy-js/xy-rule` 与 `platform -> xy-reader-data` 过渡 allowlist 行全部到期清零（仅作历史快照保留）；旧 `xy-*` 依赖边为 0 |
+| v1.1（M5-6 目标矩阵/CI） | 2026-12-27 | 按 `XY-IMPL-057` / `remote-m5-6.md` 记录 `engine_gate` v1.6（11 crate + 2 壳，members=15，0/0）、目标依赖矩阵与 M5-4 已登记边（`render/platform → text`）、`app` optional 仅 `test-support`、旧 `xy-*` 边 0、平台外 `cfg(target_os)` 0、33 项迁移旧文件棘轮与 `common→support` 改名；`ui_gate` 路径切 `apps/reader-desktop`；CI 清单已扩写为 2 壳但未在托管 CI 实跑（本机等价日志 `remote-m5-6-ci-*.txt`）；fixture 私有语料与 Android NDK 环境受限 |

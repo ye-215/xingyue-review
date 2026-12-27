@@ -3,10 +3,10 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-ARCH-008 |
-| 版本 | v1.0（补充：XY-PLAN-016 Phase 6A 阅读设置子页，2026-12-26） |
+| 版本 | v1.0（补充：XY-PLAN-016 Phase 6A 阅读设置子页，2026-12-26；M5-6 壳改名与 `xy-doctor` 同步，2026-12-27） |
 | 日期 | 2026-12-24 |
 | 状态 | 现行；新基线 UI 架构依据 |
-| 适用范围 | 新基线 `apps/reader-slice` 及后续 `apps/<platform>` UI 壳；不涉及旧 `apps/android`、旧 `xy-*` |
+| 适用范围 | 新基线 `apps/reader-desktop` 及后续 `apps/<platform>` UI 壳；不涉及旧 `apps/android`、旧 `xy-*` |
 | 上位依据 | `XY-ARCH-004 v1.0`（多平台分档）、`XY-ARCH-005 v1.2`（边界）、`XY-ARCH-007 v1.2`（目录）、`XY-DESIGN-003 v0.4`（MD3 界面）、`XY-DESIGN-004 v1.2`（主路径） |
 | 配套文档 | `XY-DESIGN-005 v1.0`（桌面自适应/W1）、`XY-DESIGN-006 v1.0`（纸墨阅读界面设计，阅读页视觉与交互依据）、`XY-SPEC-003 v1.4`（UI 契约）、`XY-SPEC-007 v2.1`（数据）、`XY-PLAN-006 v1.0`（切片/R-2） |
 
@@ -21,7 +21,7 @@
 固定原则：
 
 1. **共享核心**：`xy-reader-model|app|data|platform` 不依赖任何 UI 框架、窗口系统、控件类型或布局尺寸类型（M5-2 起 `xy-reader-app` 合并原 `xy-reader-core` 剩余用例、`xy-reader-feature`、`xy-reader-host` 应用门面/路由；`xy-reader-model` 为模型/端口/错误基础层）；
-2. **UI 壳独立**：`apps/reader-slice` 使用 Slint；未来新平台建 `apps/<platform>`，共享 `xy-reader-app` 与 UI 无关契约，不共享页面实现；
+2. **UI 壳独立**：`apps/reader-desktop` 使用 Slint；未来新平台建 `apps/<platform>`，共享 `xy-reader-app` 与 UI 无关契约，不共享页面实现；
 3. **UI 与业务分离**：页面只读 UiState / Slint Model，只发 callback / Intent；业务状态由共享 Feature 持有，UI 不复制业务状态机；
 4. **单向数据流**：状态向下、事件向上；页面不直接写数据库、HTTP、文件，不访问 Host 裸 store；
 5. **显式路由**：由平台 App Shell 管理 Route、返回栈、浮层栈；禁止用一堆页面布尔值表示整棵页面树；
@@ -37,7 +37,7 @@
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│ 平台 UI 壳：apps/reader-slice（当前） / apps/<platform>       │
+│ 平台 UI 壳：apps/reader-desktop（当前） / apps/<platform>       │
 │                                                              │
 │  View 层：*.slint 页面与组件、主题、外框                      │
 │       ▲  UiState / Model             │ callback / Intent      │
@@ -269,7 +269,7 @@ AppWindow（ui/app.slint）
   - 不复制业务规则、不复制数据库/网络访问、不绕过 Feature；
 - 平台壳可以共享设计规范（颜色角色、字号、间距、页面清单），但不共享页面代码和控件；
 - 平台能力缺失必须在能力矩阵中显式降级，不能在 Feature 中到处写平台判断；
-- 当前新基线以 `apps/reader-slice` 为唯一现行 UI 壳，其他平台壳在立项时按本文建目录。
+- 当前新基线以 `apps/reader-desktop` 为唯一现行 UI 壳，其他平台壳在立项时按本文建目录。
 
 ---
 
@@ -282,7 +282,7 @@ AppWindow（ui/app.slint）
 - UI 层目录：
 
 ```text
-apps/reader-slice/
+apps/reader-desktop/
   src/
     main.rs
     app_state.rs
@@ -339,7 +339,7 @@ apps/reader-slice/
 
 ## 11.1 Route 与页面 ID 映射登记表（W1-R2-01，2026-12-25）
 
-> 本表是 `apps/reader-slice/src/navigation.rs` 的 `Route::page_id()` 与 `XY-DESIGN-003` 页面地图的唯一对照依据；页面新增/合并/临时替代必须同步此表与 `navigation.rs` 单测。
+> 本表是 `apps/reader-desktop/src/navigation.rs` 的 `Route::page_id()` 与 `XY-DESIGN-003` 页面地图的唯一对照依据；页面新增/合并/临时替代必须同步此表与 `navigation.rs` 单测。
 
 | Route | code | 页面 ID | 说明 |
 |---|---:|---|---|
@@ -411,3 +411,5 @@ apps/reader-slice/
 | v1.0（补充） | 2026-12-26 | XY-PLAN-016 Phase 5 书源管理补充：§11.1 注记 `Source`(4) 由 `SourceRoute.slint` 装配、`SourcePanels.slint` 拆分列表/详情/导入弹窗，`layout-class >= 2` 双栏、Medium/Compact 单列 + 详情模态，导入为页内模态弹窗不新增 Route/Overlay，本地筛选与配置校验不发网络；`app.slint` 703 行；详见 `XY-IMPL-049` |
 | v1.0（补充） | 2026-12-26 | XY-PLAN-016 Phase 6B 阅读浮层补充（`XY-IMPL-051`）：§11.1 登记阅读页内 `Overlay::ReaderSearch`（新增，priority 1，与 `ReaderCache`/`ReaderLog` 同层）、`ReaderCache`/`ReaderLog` 独立浮层组件（`ReaderSearchSheet`/`ReaderCacheSheet`/`ReaderLogSheet`）；浮层开关归 Shell、页面只发回调；搜索首版真实匹配当前章并标注范围，缓存取真实 `CacheOverview` 章节汇总 + 当前章状态并沿用二次确认清理，日志记录会话内真实操作不持久化；无新 Route/global，详见 `XY-IMPL-051` |
 | v1.0（补充） | 2026-12-26 | XY-PLAN-016 Phase 6A 阅读设置子页补充（`XY-IMPL-050`）：§11.1 登记 `Reader` 页内 `Overlay::ReaderSettings` 抽屉拆为 `ReaderSettingsSheet.slint`（首页+五子页框架）+ `ReaderLayoutSettings.slint`（三滑杆/字号/缩进/对齐/页边距预览）、`ReaderFontPage` 复用与 `show-title`；`ReaderUi` 增 `reader-settings-page`/`set-reader-settings-page`，会话状态 `reader_settings_page` 与只读 `top_dismiss_target()` 支持 Esc 子页回首页；`ReaderPage` 1686→1389 行、`app.slint=705`；`theme.slint` 豆沙主题 + `ReadingTheme::Bean`/`RenderTheme::bean()`；无新 Route/Overlay/global，对齐/页边距/自动翻页仅本地预览；详见 `XY-IMPL-050` |
+
+> **M5-6 同步（2026-12-27，`XY-IMPL-057`，`task/m5-6-8fe4252`）**：新基线唯一现行桌面 UI 壳为 `apps/reader-desktop`（M5-6 由旧切片壳改名；包名/二进制名 `xingyue-reader-desktop`），UI 49 文件哈希一致、`diff -r` 为空、`app.slint=741`、`ui_gate` 0/0。只读诊断命令是独立壳 `apps/xy-doctor`（根 workspace 成员，无 UI 页面、不改路由/浮层/AsyncTasks）；其命令为 `env`/`schema`/`migrations`/`cache`/`sources`/`diagnostics`，只读优先，不写业务库。`cfg(target_os)` 仅允许在 `xy-reader-platform`（桌面壳字体选择器已迁入 `xy-reader-platform::fonts`）。

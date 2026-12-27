@@ -1,8 +1,10 @@
 # 星阅 XingYue
 
+> **M5-6 壳改名、`xy-doctor`、门禁与 CI 扩写已完成（2026-12-27，任务分支 `task/m5-6-8fe4252`，基线 `8fe4252`，实现记录 `XY-IMPL-057`，证据 `docs/test/evidence/collab/20261227/remote-m5-6.md`）**：`apps/reader-slice` 已改名为 `apps/reader-desktop`（包名/二进制名 `xingyue-reader-desktop`，UI 49 文件哈希 49/49 一致、`diff -r` 为空、`app.slint=741`、`layout.rs` 字节一致）；新增根 workspace 成员 `apps/xy-doctor`（只读优先的 env/schema/migrations/cache/sources/diagnostics 命令，`cargo build -p xy-doctor` / `cargo test -p xy-doctor`，7 项冒烟通过）；`tools/engine_gate.py` 升 **v1.6**（11 个目标 `xy-reader-*` + 2 壳，members=15，旧 `xy-*` 边 0，0/0）、`tools/ui_gate.py` 路径切到 `apps/reader-desktop`（741 0/0）；`crates/xy-reader-platform::fonts::pick_font_file` 承接原桌面壳的 `cfg(target_os)` 字体选择器（平台外 `cfg(target_os)` 归零，`apps/android` 除外）；`.github/workflows/ci.yml` 同步 `reader-desktop` 与 `xy-doctor` 并在本机逐条执行等价命令留证（无托管 CI 实跑）；根 workspace 88 个测试目标 **403 passed / 0 failed**（root 权限环境 1 项由 `nobody` 复验通过，含 `xy-doctor` 7 项）、`apps/reader-desktop` 24 passed / 2 ignored、schema 仍 v11 无 `0012+`；fixture 私有语料与 Android NDK 属环境受限未执行；未创建/推送任何 tag（归档 tag 候选 `archive-e6-m5-6-shells`→`8fe4252`，交主线统一处理）。历史状态见下方各条（旧路径名保留为历史记录）。
+>
 > **M5-5 旧引擎与 Legacy 退场已完成（2026-12-27，任务分支 `task/m5-5-417d314`，基线 `417d314`，实现记录 `XY-IMPL-056`，证据 `docs/test/evidence/collab/20261227/remote-m5-5.md`）**：`pre-e6-m5`@`cf63f7e` 回退演练通过（根/slice check 0、Legacy `source_bridge` 19 passed）；M5-3 词典/订阅新旧差异关闭（未解释差异 0）；删除 `EngineBackend::Legacy`、app `test-support/legacy_bridge`（19 测试）与 11 个旧 `xy-*` crate，根 workspace members 23→14（11 新 `xy-reader-*` + 3 spike），`tools/engine_gate.py` 升 v1.5（旧 `xy-*` 边为 0）、`tools/engine-bench` 移除旧引擎基准组；两个 Cargo.lock 纯裁剪无版本升级；UI 零改动（`app.slint=741`、ui_gate 0/0）、schema 仍 v11（无 `0012+`）；根 workspace 84 目标 **396 passed / 0 failed**（root 下 1 项权限环境测试由 `nobody` 复验通过）、切片 **24 passed / 2 ignored**、切片 build Rust 0 告警、engine_gate 14 members 0/0、cargo tree 旧 `xy-*` 命中 0；fixture 私有语料与 Android NDK 属环境受限未执行；归档 tag `archive-e6-m5-5-old-engine`→`417d314`（已推送 tag）。历史 M5-4 及之前状态见下方各条。
 >
-> **当前状态（2026-12-27，M5-4 实现提交 `b8b163a`，切片全量补跑 `7fd2c3c`）**：`XY-PLAN-014` E0–E5、M5-0～M5-4 已完成（`G0-A Go`，生产壳层 Native-only；M5-4 实现提交 `b8b163a`，旧 `xy-text/local/render` → `xy-reader-text/local/render`，store `compat-ports` 删除；根 484 + `xy-reader-local` 15、`engine_gate` v1.4 0/0、Android 11 核心 crate check、UI/schema 零 diff；8 GiB 主机基于 `a1c8a89` 补跑切片全量 24 passed / 2 ignored 通过并合入 `7fd2c3c`）；`XY-PLAN-015` Phase 0–8 已完成（Phase 7 滚动模式 `XY-IMPL-053`，Phase 8 文档收口与旧兼容排版生产回退路径清理 `XY-IMPL-054`），仅无显示环境人工 UI 验收与计划关闭待确认；`XY-PLAN-016` Phase 0–7 已完成并收口；当前基线：根 484 passed / 106 目标（`--exclude xy-reader-local`；`xy-reader-local` 独立 15 passed）、切片全量 24 passed / 2 ignored、`app.slint=741`（`ui_gate` 0/0）、`engine_gate` 22 members（9 个引擎 crate：`model/text/local/render/rule/js/net/source/store`）0/0、Android 11 个核心 crate `aarch64-linux-android` check rc=0、schema v11；`XY-PLAN-009` R-1～R-7 发布验收与 `XY-PLAN-010` T-1～T-5（T-5 已由 UI 系列完成待复核）未正式启动。
+> **历史状态（2026-12-27，M5-4 实现提交 `b8b163a`，切片全量补跑 `7fd2c3c`；当前状态见顶部 2026-12-27 M5-6 摘要）**：`XY-PLAN-014` E0–E5、M5-0～M5-4 已完成（`G0-A Go`，生产壳层 Native-only；M5-4 实现提交 `b8b163a`，旧 `xy-text/local/render` → `xy-reader-text/local/render`，store `compat-ports` 删除；根 484 + `xy-reader-local` 15、`engine_gate` v1.4 0/0、Android 11 核心 crate check、UI/schema 零 diff；8 GiB 主机基于 `a1c8a89` 补跑切片全量 24 passed / 2 ignored 通过并合入 `7fd2c3c`）；`XY-PLAN-015` Phase 0–8 已完成（Phase 7 滚动模式 `XY-IMPL-053`，Phase 8 文档收口与旧兼容排版生产回退路径清理 `XY-IMPL-054`），仅无显示环境人工 UI 验收与计划关闭待确认；`XY-PLAN-016` Phase 0–7 已完成并收口；当前基线：根 484 passed / 106 目标（`--exclude xy-reader-local`；`xy-reader-local` 独立 15 passed）、切片全量 24 passed / 2 ignored、`app.slint=741`（`ui_gate` 0/0）、`engine_gate` 22 members（9 个引擎 crate：`model/text/local/render/rule/js/net/source/store`）0/0、Android 11 个核心 crate `aarch64-linux-android` check rc=0、schema v11；`XY-PLAN-009` R-1～R-7 发布验收与 `XY-PLAN-010` T-1～T-5（T-5 已由 UI 系列完成待复核）未正式启动。
 >
 > **E6-M5-4 文本/本地/渲染迁移已完成（2026-12-27，`b8b163a`，`XY-IMPL-055`）**：旧 `xy-text`/`xy-local`/`xy-render` 迁入 `crates/xy-reader-text`/`xy-reader-local`/`xy-reader-render`（归档 tag `archive-e6-m5-4-text-local-render`@`4581b51`）；`xy-reader-store::compat` 的排版/本地 TXT 适配迁入新 crate 并删除 `compat-ports`/`src/compat/`；`PageFrame`/`ReaderSurface` 与 `LocalBookStore` 上移 `xy-reader-model` 并保留兼容重导出；`xy-reader-platform` 正常依赖改为 `model + text`；`engine_gate` v1.4（9 引擎 crate）；证据 `docs/test/evidence/engine-slice/e6-m5/m5_4_*`、`docs/test/evidence/collab/20261227/remote-m5-4-slice-test.md`；切片全量测试已由 8 GiB 主机基于 `main a1c8a89` 补跑通过（24 passed / 2 ignored），全部核查项已勾选；用户已确认进入 M5-5（2026-12-27），待实施与验收。
 
@@ -57,8 +59,8 @@
 - **引擎切片 E5（已完成，见 `XY-IMPL-037`）**：新建 `crates/xy-reader-source`（23 src + 3 tests + harness + example，共 29 `.rs`/5246 行、最大 378 行；生产依赖仅 `xy-reader-model`+`xy-reader-rule` + tokio/serde/serde_json/regex，网络/JS/缓存经端口注入；`CompiledSource` 缓存、五段管线含 explore/正文清洗与替换链、`priority_order` 与源/作业/host 三层许可、有界 `CpuPool` + 共享阻塞池避免 tokio 上下文阻塞、`AppScope`/取消、健康度与失败归一化、20 源流式合批（尾批立即刷新）、`SyncSource`、`SourceCache`/`MemorySourceCache`）；`xy-reader-model` 新增 `SourceCache` 端口；Host 新增 `EngineBackend::{Legacy,Native}`（默认 `Native`）、`NativeBookDiscovery`/`NativeChapterSource`/`HostSourceCache`，`source_bridge` 原样保留；`u_p3_real_source_host` 2 项（默认 Native）与 `e5_native_source_host` 3 项（Native 全流程/清缓存重开、Legacy 回退演练、Reader 异步入口回归）通过；S-7 子集：20 源（含 ajax）P50 53/P95 85 ms、CPU 池饱和 1/4 worker 均 0 失败、取消后 0 ms 返回、VmRSS +6.04 MB，证据 `docs/test/evidence/engine-slice/e5/s7_source_bench_20261225.{md,json}`（模拟传输，非真实外网）；根 **419** / 切片 **18** / `engine_gate`（23 members）/`ui_gate`/fixture 通过、`apps/reader-slice/ui` 零 diff；边界：真实外网/Windows/Android 与完整 S-7 后置 R-2，同步 `HttpFetcher` 在途请求只在返回边界检查取消，E5 未做旧 `xy-source` 逐阶段自动差分；**已完成；当前已推进至 M5-4 完成并验证（见顶部当前状态）**。
 - **引擎切片 E3（已完成，见 `XY-IMPL-035`）**
   - **真实源接入后续**：`XY-PLAN-008` P1～P4 已完成，本专项收口；UI 异步化两个增量均已完成（`XY-IMPL-031`/`XY-IMPL-032`），Reader 在线路径已迁出；`XY-PLAN-009` R-2 还需补连接级取消与主线程耗时/并发压测证据；真实外网/自签证书与 Windows/Android 尚待实机验证，不宣称跨平台端到端完成；
-  - **M5 前置与后续规划（2026-12-25 立注；2026-12-27 更新）**：`XY-PLAN-013`（**补充 4**：新引擎目标架构与演进方案，1.0 纳入完整 M0–M5；§11.1 改为 M5 前置与双门口径，20 项核查；E0–E5、M5-0～M5-4 已完成，M5-5 待用户确认）；`XY-PLAN-014`（**补充 2**：1.0 引擎切片与 M5 结构收口实施方案；**E0–E5、M5-0～M5-4 已完成，用户已确认进入 M5-5（旧四件与 app `test-support` 的 Legacy 退场；`platform::source_bridge` 已于 M5-3 删除）**；M5 收口 11 crate + `apps/reader-desktop`/`apps/xy-doctor` 并删除旧引擎与运行时 Legacy；E6 延后为 M5 后的最终发布门）；`XY-PLAN-009`（1.0 发布收口；**增补 2**：R-1～R-7 在 M5 后全量复跑、G0-A/G0-B 双门；R-1～R-7 尚未正式启动）；`XY-PLAN-010`（Windows 实机验收 + Android 新基线立项；`apps/reader-android` 新壳/真机验收仍归其，不因 M5 前置进入 1.0）；`XY-PLAN-011` 已归档（被 `XY-PLAN-013/014` 取代）；`XY-PLAN-012` 为 1.0 后产品能力候选（P-01～P-12，未立项）；L1/Wreq、L2 WebView、L3、TTS/备份扩展/WebDAV/词典增强等仍后置 1.0 后。
-  - **架构门禁**：按 `XY-ENG-002` 建基线并落地自动检查；当前已有 `tools/ui_gate.py`（通过，`app.slint=741`）与引擎切片 `tools/engine_gate.py`（v1.4，22 members，9 个引擎 crate：`model/text/local/render/rule/js/net/source/store`，0/0），M5-6 将扩写为 11 crate + 2 壳目标矩阵并 CI 实跑。
+  - **M5 前置与后续规划（2026-12-25 立注；2026-12-27 更新）**：`XY-PLAN-013`（**补充 4**：新引擎目标架构与演进方案，1.0 纳入完整 M0–M5；§11.1 改为 M5 前置与双门口径，20 项核查；E0–E5、M5-0～M5-6 已完成，M5-7 待开始）；`XY-PLAN-014`（**补充 2**：1.0 引擎切片与 M5 结构收口实施方案；**E0–E5、M5-0～M5-6 已完成（M5-5 旧引擎/Legacy 退场 `XY-IMPL-056`；M5-6 壳改名/`xy-doctor`/门禁 v1.6 `XY-IMPL-057`），M5-7/E6 与 G0-B 未开始**；M5 收口 11 crate + `apps/reader-desktop`/`apps/xy-doctor` 并删除旧引擎与运行时 Legacy；E6 延后为 M5 后的最终发布门）；`XY-PLAN-009`（1.0 发布收口；**增补 2**：R-1～R-7 在 M5 后全量复跑、G0-A/G0-B 双门；R-1～R-7 尚未正式启动）；`XY-PLAN-010`（Windows 实机验收 + Android 新基线立项；`apps/reader-android` 新壳/真机验收仍归其，不因 M5 前置进入 1.0）；`XY-PLAN-011` 已归档（被 `XY-PLAN-013/014` 取代）；`XY-PLAN-012` 为 1.0 后产品能力候选（P-01～P-12，未立项）；L1/Wreq、L2 WebView、L3、TTS/备份扩展/WebDAV/词典增强等仍后置 1.0 后。
+  - **架构门禁**：按 `XY-ENG-002` 建基线并落地自动检查；当前 `tools/ui_gate.py` 通过（`app.slint=741`，0/0），`tools/engine_gate.py` **v1.6** 通过（11 目标 `xy-reader-*` + 2 壳，members=15：11 目标 crate + `apps/xy-doctor` + 3 spike，旧 `xy-*` 边 0，0/0）；`.github/workflows/ci.yml` 命令清单已同步 `apps/reader-desktop` 与 `xy-doctor`，但仓库无托管 GitHub Actions 实跑（本机等价命令日志见 `docs/test/evidence/collab/20261227/remote-m5-6-ci-*.txt`）。
 - **旧 Android 分支**：`apps/android`、`XY-PLAN-005` 保留用于追溯；不参与新基线设计与验收。
 
 ## 2. 文档入口
@@ -74,8 +76,8 @@
 | [`XY-PLAN-010 v1.0`](docs/plan/XY-PLAN-010_平台验收与Android新基线立项方案_v1.0.md) | 平台验收与 Android 新基线立项方案（待启动）：Windows 实机验收、Android 新基线立项与首切片（需用户确认）、macOS/iOS/Web 决策门、既有 UI 待优化收口 |
 | [`XY-PLAN-011 v1.0`](docs/plan/XY-PLAN-011_XY-IR与新规则引擎演进方案_v1.0.md) | XY-IR 与新规则引擎演进方案（**已归档·被 `XY-PLAN-013/014` 与 `XY-ADR-0012` 取代，禁止并行开发**）：I-0 基线与门禁、I-1 规格收口、I-2 Legado 前端/编译器、I-3 执行器/JS 桥、I-4 差分回放、I-5 切换灰度、I-6 移除旧依赖；不偷跑当前旧引擎过渡路线（`XY-PLAN-008` P1～P4 已完成，真实规则仍走旧 `xy-rule`/`xy-js`/`xy-net`） |
 | [`XY-PLAN-012 v1.0`](docs/plan/XY-PLAN-012_1.0后产品能力候选清单_v1.0.md) | 1.0 后产品能力候选清单（非执行计划、未立项）：P-01～P-12 书源安全/高级请求/调试、WebDAV、高级订阅媒体、TTS、AI、首页个性化、阅读笔记、词典体验、系统能力、备份诊断扩展；A/B/C 建议分组与立项门槛 |
-| [`XY-PLAN-013 v1.0`](docs/plan/XY-PLAN-013_新引擎目标架构与演进方案_v1.0.md) | 新引擎目标架构与演进方案（**已立项；设计冻结；1.0 纳入完整 M0–M5（补充 4，`XY-ADR-0015`）**）：E0–E5 与 M5-0～M5-4 已实现/完成（G0-A Go；M5-4 提交 `b8b163a`，切片全量补跑通过 `24 passed / 2 ignored`）；11 个 `xy-reader-*` crate + 2 壳目标架构与目录、D1–D4、4458 源语料依据、规则/JS/网络/调度/存储机制、7 项 Spike、五步迁移与逐步核查、影响文档与 ADR、§12.2 条款级冲突对照（24 条：冲7/张4/缺5/名4/合4）、问题账本与 20 项核查；§11.1 规定 1.0 纳入 M5（E0–E5、M5-0～M5-4 已完成，M5-5 待用户确认，G0-A/G0-B 双门；旧四件与 app `test-support` 的 Legacy 在 M5-5 删除，`platform::source_bridge` 已于 M5-3 删除，`pre-e6-m5` tag 回退）；MD3 开发文档只作语义核对，不扩大 1.0 范围 |
-| [`XY-PLAN-014 v1.0`](docs/plan/XY-PLAN-014_1.0前引擎切片实施方案_v1.0.md) | 1.0 引擎切片与 M5 结构收口实施方案（原文件名保留；**已启动；E0–E5、M5-0～M5-4 已完成（G0-A Go；M5-4 `b8b163a`，`XY-IMPL-055`；切片全量补跑通过 `24 passed / 2 ignored`，`7fd2c3c`）；并行 P015 Phase 0–8 与旧兼容排版生产回退路径清理已完成（`332ebb4`/`d8f9316`）；补充 2**）：1.0 = 原功能范围（冻结）+ 完整 M0–M5（11 crate + `apps/reader-desktop`/`apps/xy-doctor`）；阶段 E0–E5（完成）→ M5-0 文档/基线冻结 → M5-1 真实外网 R-1 + Native 基线 + G0-A → M5-2 app 合并 → M5-3 store/platform → M5-4 text/local/render → M5-5 旧引擎/Legacy 退场（词典/订阅迁移与 platform source_bridge 删除已在 M5-3 完成）→ M5-6 壳改名/xy-doctor/门禁 → M5-7 R-1～R-7 全量复跑 + G0-B → E6 最终发布门；K1–K7；G0-A No-Go 回原 `Legacy` 发布 1.0，G0-B No-Go 不得发布；功能/UI/schema v11 冻结，L1/L2/L3、TTS/备份扩展/WebDAV 与 Android 新壳留后 |
+| [`XY-PLAN-013 v1.0`](docs/plan/XY-PLAN-013_新引擎目标架构与演进方案_v1.0.md) | 新引擎目标架构与演进方案（**已立项；设计冻结；1.0 纳入完整 M0–M5（补充 4，`XY-ADR-0015`）**）：E0–E5 与 M5-0～M5-6 已实现/完成（G0-A Go；M5-4 `b8b163a`，M5-5 `f98d456`，M5-6 `task/m5-6-8fe4252`；桌面壳 `apps/reader-desktop` + `apps/xy-doctor`）；11 个 `xy-reader-*` crate + 2 壳目标架构与目录、D1–D4、4458 源语料依据、规则/JS/网络/调度/存储机制、7 项 Spike、五步迁移与逐步核查、影响文档与 ADR、§12.2 条款级冲突对照（24 条：冲7/张4/缺5/名4/合4）、问题账本与 20 项核查；§11.1 规定 1.0 纳入 M5（E0–E5、M5-0～M5-6 已完成，M5-7 待开始，G0-A/G0-B 双门；旧四件与 Legacy 已于 M5-5 删除，`platform::source_bridge` 已于 M5-3 删除，`pre-e6-m5` tag 回退）；MD3 开发文档只作语义核对，不扩大 1.0 范围 |
+| [`XY-PLAN-014 v1.0`](docs/plan/XY-PLAN-014_1.0前引擎切片实施方案_v1.0.md) | 1.0 引擎切片与 M5 结构收口实施方案（原文件名保留；**已启动；E0–E5、M5-0～M5-6 已完成（G0-A Go；M5-4 `b8b163a` `XY-IMPL-055`；M5-5 `f98d456` `XY-IMPL-056`；M5-6 `XY-IMPL-057`：`apps/reader-desktop` + `apps/xy-doctor` + 门禁 v1.6，`8fe4252` 基线任务分支 `task/m5-6-8fe4252`）；并行 P015 Phase 0–8 与旧兼容排版生产回退路径清理已完成（`332ebb4`/`d8f9316`）；补充 2**）：1.0 = 原功能范围（冻结）+ 完整 M0–M5（11 crate + `apps/reader-desktop`/`apps/xy-doctor`）；阶段 E0–E5（完成）→ M5-0 文档/基线冻结 → M5-1 真实外网 R-1 + Native 基线 + G0-A → M5-2 app 合并 → M5-3 store/platform → M5-4 text/local/render → M5-5 旧引擎/Legacy 退场（词典/订阅迁移与 platform source_bridge 删除已在 M5-3 完成）→ M5-6 壳改名/xy-doctor/门禁 → M5-7 R-1～R-7 全量复跑 + G0-B → E6 最终发布门；K1–K7；G0-A No-Go 回原 `Legacy` 发布 1.0，G0-B No-Go 不得发布；功能/UI/schema v11 冻结，L1/L2/L3、TTS/备份扩展/WebDAV 与 Android 新壳留后 |
 | [`XY-DESIGN-005 v1.0`](docs/design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md) | Windows W1 桌面入口、断点、导航、双栏与交互设计；2026-12-26 补充桌面 4 项导航 + 账户菜单、确认 `发现/订阅/书源管理` 三页双栏并整合入现行原型 |
 | [`XY-DESIGN-006 v1.0（补充 7）`](docs/design/XY-DESIGN-006_纸墨阅读界面设计规范_v1.0.md) | 纸墨阅读界面设计：目录/书签、三点菜单、换源弹层、响应式高度、VS-21 选词查词（§4.8）、字体选择与繁简设置（§1.1）、章首标题样式（§1.2）、滚动模式规划（§1.3，Phase 7）；**补充 4** 换源弹层按 §4.1–§4.6 完整恢复（顶部 5 入口全部可交互、换源页 4 项可勾选菜单 + 书源管理、8 项换源选项、选择书源分组、520ms 逐条校验且实时显示「校验中…」与可用/失败、初始前 3 条、四面板点击拦截；§4.9 实落尺寸/默认掩码/会话级状态边界；§6 换源验收全部改为当前落地）；`XY-IMPL-044` |
 | [`ui-prototype-paper-ink-integrated-v1.html`](docs/design/ui-prototype-paper-ink-integrated-v1.html) | 纸墨 UI 整合交互原型（2026-12-26 定稿，现行参考）：桌面导航 + 账户菜单、发现/订阅/书源管理双栏、资源详情与视频/漫画/音乐舞台、阅读页以当前实现为准、6 项菜单、阅读设置子页、目录/书签/搜索/缓存/日志/查词/字体详情/换源浮层；换源弹层已恢复完整交互（主弹层/换源选项/选择书源分组/校验/顶部菜单，实施记录 `XY-IMPL-044`），并同步逐条校验实时「校验中…」与换源页菜单点击拦截；仅交互视觉参考、不接后端；线上 `app_17mpnd4hd1c` release `7723474089730559198` finished；证据 `docs/test/evidence/ui-source-prototype-sync-20261226/` |
@@ -118,6 +120,8 @@
 | [`XY-IMPL-053 v1.0`](docs/engineering/XY-IMPL-053_排版Phase7滚动模式实现记录_v1.0.md) | 排版 Phase 7：整章连续布局、512px 瓦片 48MiB 缓存、锚点与跨视口选区、滚轮/拖动/滚动条/键盘、模式切换重锚、失败回退分页；`scroll_y` 以整章顶边为 0；根 484 / 切片 24+2 ignored / `app.slint=741` / `engine_gate` 22 0/0 |
 | [`XY-IMPL-054 v1.0`](docs/engineering/XY-IMPL-054_排版Phase8文档收口与验收记录_v1.0.md) | 排版 Phase 8：`XY-SPEC-002 v0.3`、`XY-ADR-0016`、`XY-SPEC-003` 滚动投影、`XY-DESIGN-006` 补充 7、三款字体清单/SHA 归档与证据收口；旧兼容排版生产回退路径已删除，仅人工 UI 验收与计划关闭待确认 |
 | [`XY-IMPL-055 v1.0`](docs/engineering/XY-IMPL-055_M5-4文本本地渲染迁移实施记录_v1.0.md) | E6-M5-4 文本/本地/渲染迁移：`xy-text/local/render` → `xy-reader-text/local/render`，store `compat-ports` 删除，`PageFrame`/`ReaderSurface`/`LocalBookStore` 上移 model；根 484 + local 15、`engine_gate` v1.4 22 members 9 引擎 crate、Android 11 核心 crate check、UI/schema 零 diff；切片全量补跑 24 passed / 2 ignored 通过（`7fd2c3c`） |
+| [`XY-IMPL-056 v1.0`](docs/engineering/XY-IMPL-056_M5-5旧引擎与Legacy退场实施记录_v1.0.md) | E6-M5-5 旧引擎与 Legacy 退场：`EngineBackend::Legacy`、app `test-support/legacy_bridge` 与 11 个旧 `xy-*` crate 删除（members 23→14），`engine_gate` v1.5 旧 `xy-*` 边 0，`pre-e6-m5`@`cf63f7e` 回退演练通过，词典/订阅差异关闭；根 84 目标 396 passed / 0 failed（root 1 项 `nobody` 复验）、切片 24 passed / 2 ignored、UI/schema 零改动；归档 tag `archive-e6-m5-5-old-engine`→`417d314`（已推送） |
+| [`XY-IMPL-057 v1.0`](docs/engineering/XY-IMPL-057_M5-6壳改名与xy-doctor及门禁扩写实施记录_v1.0.md) | E6-M5-6 壳改名、`xy-doctor`、门禁与 CI 扩写：`apps/reader-slice` → `apps/reader-desktop`（UI 49 文件哈希 49/49 一致、`diff -r` 为空、`app.slint=741`、`layout.rs` 字节一致）；新增根成员 `apps/xy-doctor`（只读 env/schema/migrations/cache/sources/diagnostics，7 项冒烟）；`engine_gate` v1.6（11 目标 crate + 2 壳，members=15，0/0）、`ui_gate` 741 0/0；`cfg(target_os)` 字体选择器迁入 `xy-reader-platform`；CI 清单同步并本机逐条执行等价命令留证（无托管 CI 实跑）；根 88 目标 403 passed / 0 failed（含 `xy-doctor`，root 1 项 `nobody` 复验）、桌面壳 24 passed / 2 ignored、schema v11 |
 | [`E5 基准证据：s7_source_bench_20261225.md`](docs/test/evidence/engine-slice/e5/s7_source_bench_20261225.md) | S-7 子集（模拟传输、2 核 release）：20 源含 ajax P50 53/P95 85 ms、CPU 池 1/4 worker、取消 0 ms、VmRSS 近似；JSON 同目录；Host Native/Legacy 单次耗时观测 |
 | [`E3-JS-API-对照表`](docs/plan/spike-reports/E3-JS-API-对照表.md) | E3 API 逐项对照（92 项、A/B/C 档、语料源数/调用点、15 项不支持与替代/后置）；压测证据 `docs/test/evidence/engine-slice/e3/` |
 | [`XY-PLAN-007 v1.3`](docs/plan/XY-PLAN-007_后续切片VS-16至VS-21约束与实施方案_v1.3.md) | 后续切片（VS-16～VS-21）直接/间接约束与分层实施方案（v1.3 三次复核修订 + VS-18～VS-21 完成同步） |
@@ -147,22 +151,29 @@ export PATH="$HOME/.cargo/bin:$PATH"
 # 1) 根 workspace：核心与集成测试
 cargo test --workspace
 
-# 2) 新基线 Slint 桌面开发壳（独立 workspace）
-cd apps/reader-slice
+# 2) 新基线 Slint 桌面壳（独立 workspace，M5-6 由旧切片壳改名）
+cd apps/reader-desktop
 cargo build
 cargo run
+
+# 3) 只读诊断命令行（根 workspace 成员 apps/xy-doctor）
+cargo build -p xy-doctor
+cargo test -p xy-doctor
+cargo run -p xy-doctor -- --data-dir /tmp/xingyue-doctor-data diagnostics
 ```
 
-- `apps/reader-slice` 是开发/验证壳；可通过 `XINGYUE_SLICE_DATA_DIR` 指定本地数据目录（仅开发用）。
+- `apps/reader-desktop` 是桌面壳（包名/二进制名 `xingyue-reader-desktop`）；可通过 `XINGYUE_DESKTOP_DATA_DIR` 指定本地数据目录（仅开发用）；数据文件默认 `reader-desktop.db`。
+- `apps/xy-doctor` 是只读诊断壳：子命令 `env | schema | migrations | cache | sources | diagnostics`，默认不创建/迁移/写入业务数据库；`--output FILE` 仅在显式指定时写出诊断文本。
 - 旧 Android 构建脚本位于 `apps/android/scripts/`，属于旧分支，不是新基线入口。
 - 本机需要 Rust 工具链与 Slint 构建依赖；具体发布流程见 [`XY-RUNBOOK-001 v0.2`](docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.2.md)（旧流程参考）。
 
 ## 4. 仓库结构
 
 ```
-├── 00-项目文档总索引.md          # 唯一入口（v4.80）
+├── 00-项目文档总索引.md          # 唯一入口（v4.82）
 ├── apps/
-│   ├── reader-slice/            # 新基线 Slint 开发壳（独立 workspace）
+│   ├── reader-desktop/          # 新基线 Slint 桌面壳（独立 workspace，M5-6 由旧切片壳改名）
+│   ├── xy-doctor/               # 新基线只读诊断命令行（根 workspace 成员）
 │   └── android/                 # 旧 Android 分支（历史保留，不属新基线）
 ├── crates/
 │   ├── xy-reader-model/         # 领域模型、端口、错误
@@ -176,7 +187,6 @@ cargo run
 │   ├── xy-reader-net/           # 网络、Cookie、订阅抓取
 │   ├── xy-reader-source/        # 书源调度与五段管线
 │   ├── xy-reader-platform/      # 系统能力、生命周期、字体等平台适配
-│   └── xy-*/                    # 旧核心 crate（待 M5-5 逐个盘点退场，迁移来源）
 ├── docs/
 │   ├── plan/ guide/ design/ spec/ engineering/ compat/ adr/ test/ runbook/
 │   └── archive/                 # 被替代文档（只读）

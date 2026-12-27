@@ -345,12 +345,12 @@ crates/xy-reader-host/src/
 - 示例书初始化、测试数据准备放 `bootstrap`/Data/独立 fixture，不放 UI，也不由 UI 直接写 `books`/`chapters`。
 - 统一由 Host 注入 `Clock`，UI 和 Feature 不各自调用系统时间。
 
-### 2.6 UI：`apps/reader-slice`（M5-6 改名为 `apps/reader-desktop`）
+### 2.6 UI：`apps/reader-desktop`（M5-6 改名完成）
 
-> M5-6 仅做壳目录改名与引用/门禁路径同步：`apps/reader-slice/ui/**` 在改名前零 diff，改名后 `apps/reader-desktop/ui/**` 内容等价；`app.slint=686`（上限 760）、页面与 Binder 组织不变。
+> M5-6 壳目录改名为 `apps/reader-desktop`（包名/二进制名 `xingyue-reader-desktop`），UI 仅随目录移动：49 个 `ui/**` 文件哈希 49/49 一致、`diff -r` 为空、`app.slint=741`（上限 760）、`layout.rs` 字节一致、`ui_gate.py` 路径已切到 `apps/reader-desktop`；页面与 Binder 组织不变。只读诊断命令归新壳 `apps/xy-doctor`（根 workspace 成员），不改 UI。
 
 ```text
-apps/reader-slice/
+apps/reader-desktop/
 ├── src/
 │   ├── main.rs                 # 只做启动、Shell 装配与绑定注册入口
 │   ├── app_state.rs            # 应用状态装配（Host 访问、页面选择缓存、导航/布局/浮层句柄）
@@ -449,6 +449,10 @@ crates/xy-reader-source/src/{compiled.rs, pipeline/{search.rs, explore.rs, detai
 >
 > **M5-3 现状（2026-12-26，`XY-IMPL-039`，`618605f`）**：`xy-reader-store` 已从原 `xy-reader-data` + platform 的 DB/备份/blob/诊断迁入（默认只依赖 `model`；`compat-ports` 可选 feature 暂承接原 platform 排版/本地 TXT 适配，M5-4 迁至 `text/local` 后删除）；`xy-reader-platform` 已去 `source_bridge/` 并仅保留系统能力（clock/local_date/system_theme）+ `lifecycle.rs`（驱动 `model::AppScope`）+ `browser/` 占位；`AppScope` 已迁 `model`；`xy-reader-core/feature/host` 已在 M5-2 合并为 `app`；`text/local/render` 仍待 M5-4，旧 `xy-reader-data` 已移出 members（归档 tag `archive-e6-m5-3-reader-data-and-platform`@`bab8100`）；`engine_gate` v1.3 过渡通过（21 members，0/0）。
 >
+> **M5-5 现状（2026-12-27，`XY-IMPL-056`，`f98d456`）**：旧引擎四件与 7 个无用旧 crate 已删除（根 members 23→14：11 个 `xy-reader-*` + 3 spike），`EngineBackend::Legacy` 与 app `test-support/legacy_bridge` 已退场；`engine_gate` v1.5（旧 `xy-*` 边 0）；根 84 目标 396 passed / 0 failed（root 1 项 `nobody` 复验）、切片 24/2 ignored、UI/schema 零改动；归档 tag `archive-e6-m5-5-old-engine`→`417d314`。
+>
+> **M5-6 现状（2026-12-27，`XY-IMPL-057`，`8fe4252`）**：`apps/reader-slice` 改名 `apps/reader-desktop`（UI 内容等价）；新增根 workspace 成员 `apps/xy-doctor`（只读 env/schema/migrations/cache/sources 诊断，7 项冒烟）；`engine_gate` 升 **v1.6**（11 目标 crate + 2 壳，members=15，旧边 0，0/0）；`cfg(target_os)` 字体选择器迁入 `xy-reader-platform::fonts`；`ui_gate` 741 0/0；CI 命令清单同步并本机留证（无托管 CI 实跑）；根 88 目标 403 passed / 0 failed（含 `xy-doctor` 7 项；root 1 项 `nobody` 复验）、桌面壳 24/2 ignored、schema v11。
+>
 > **M5-4 现状（2026-12-27，`XY-IMPL-055`，`b8b163a`）**：旧 `xy-text`/`xy-local`/`xy-render` 已分别迁入 `crates/xy-reader-text`/`crates/xy-reader-local`/`crates/xy-reader-render`（旧目录删除，归档 tag `archive-e6-m5-4-text-local-render`@`4581b51`）；`xy-reader-store` 的 `compat-ports`、旧可选依赖与 `src/compat/` 已删除，store 正常依赖仅 `xy-reader-model`；`PageFrame`/`ReaderSurface` 与 `LocalBookStore` trait 已上移 `xy-reader-model` 并保留兼容重导出；`xy-reader-platform` 正常依赖改为 `model + text`，不再依赖旧 `xy-text`/`xy-local`/`xy-render`；`engine_gate` 升 **v1.4**（22 members，9 个引擎 crate：model/text/local/render/rule/js/net/source/store，0/0）；schema 仍 v11 无 `0012+`；UI/`layout.rs` 零 diff；根测试 484 + `xy-reader-local` 15 通过，切片全量补跑 24 passed / 2 ignored 通过（8 GiB 主机基于 `a1c8a89`，`7fd2c3c`）；旧四件与 `source_bridge`/Legacy 仍待 M5-5 退场。
 
 ```text
@@ -463,18 +467,18 @@ crates/xy-reader-local/        # 由旧 xy-local 迁入（本地书导入/存储
 crates/xy-reader-render/       # 由旧 xy-render 迁入（排版/分页渲染辅助）
 crates/xy-reader-platform/     # 系统适配 + lifecycle.rs + browser/ 接口占位；删除 source_bridge/
 crates/xy-reader-app/          # 由 xy-reader-core 剩余用例 + xy-reader-feature + xy-reader-host 合并；吸收 xy-domain 类型
-apps/reader-desktop/           # 由 apps/reader-slice 改名；ui/** 内容等价，app.slint=686
-apps/xy-doctor/                # 新建：环境/数据库/缓存/书源/诊断命令（只读优先）
+apps/reader-desktop/           # M5-6 由旧切片壳改名；ui/** 字节等价，app.slint=741
+apps/xy-doctor/                # 新建（根 workspace 成员）：env/schema/migrations/cache/sources/diagnostics 只读命令
 ```
 
 规则：
 
-- **依赖方向**：`xy-reader-model` 零内部依赖；`xy-reader-rule`/`js`/`net`/`store` → `model`；`xy-reader-text`/`local`/`render` → `model`；`xy-reader-source` → `model + rule`（JS/Net/Cache 经端口注入）；`xy-reader-platform` → `model + net + store`；`xy-reader-app` **只依赖 `xy-reader-model` 的端口与自身用例**，不依赖任何实现 crate；组合根归壳层（`apps/reader-desktop` / `apps/xy-doctor`）及平台启动装配，由壳层注入 `rule/js/net/source/store/text/local/render/platform` 实现。禁止反向依赖与环。
+- **依赖方向**：`xy-reader-model` 零内部依赖；`xy-reader-rule`/`js`/`net`/`store`/`text`/`local` → `model`；`xy-reader-render` → `model + text`（M5-4 排版测量依赖，已登记）；`xy-reader-source` → `model + rule`（JS/Net/Cache 经端口注入）；`xy-reader-platform` → `model + text`（M5-4 字体注册表实际依赖，已登记；计划允许的 net/store 方向保留在 allowlist）；`xy-reader-app` **只依赖 `xy-reader-model` 的端口与自身用例**，不依赖任何实现 crate；组合根归壳层（`apps/reader-desktop` / `apps/xy-doctor`）及平台启动装配，由壳层注入 `rule/js/net/source/store/text/local/render/platform` 实现。禁止反向依赖与环。
 - **旧 crate 退场**：`xy-domain` 类型在 M5-2 吸收进 `xy-reader-model`/`app`；旧 `xy-rule`+`xy-js` 的词典执行器已由 M5-3 迁到 `xy-reader-rule::RealDictionaryExecutor`，旧 `xy-net::parse_feed` 订阅抓取已迁到 `xy-reader-net::feed::RealFeedFetch`；`xy-text`/`xy-local`/`xy-render` 已在 M5-4 迁入 `xy-reader-text`/`xy-reader-local`/`xy-reader-render` 并归档 tag `archive-e6-m5-4-text-local-render`@`4581b51`（旧实现保存于归档 tag）；M5-5 删除旧四件并把 `storage/domain/cli` 等余留旧 crate 移出 members（旧 crate 归档到 git tag）。旧 `xy-*` 的依赖边在 M5-5 后必须为 0。
 - **文件长度**：新文件 ≤ 400 行（门禁）；存量五 crate 及随后迁入 `store/text/local/render/app` 的**迁移旧文件**用棘轮：不强制一次拆到 400 行，但不得继续增长，触及拆分时按 300 宜拆 / 600 评审；禁止 `utils.rs`/`helpers.rs`/`common.rs`/`misc.rs`。阈值口径与 `XY-ENG-002` 保持同一句。
 - **平台与浏览器边界**：`cfg(target_os)` 只在 `xy-reader-platform`；`lifecycle.rs` 驱动 `AppScope` 启停与取消；`browser/` 在 1.0 只提供接口与降级占位（不引入 WebView 依赖、不实现 L2 回注）。
 - **数据与契约**：schema 仍 v11、无 `0012+` 迁移；`xy-reader-store` 承接原 DB 迁移序列、备份/恢复、诊断报告，迁移前后快照等价；`xy-reader-app` 保留 `AsyncTasks` 4 线程/队列 256/16ms 与 `RequestGenerations` 9 槽（含 `reader_load`），Reader 在线路径不回到主线程。
-- **门禁**：M5-6 更新 `tools/engine_gate.py` 与 `XY-ENG-002` allowlist 到本矩阵：检查目标 crate 依赖方向、`app` 不依赖实现 crate、旧 `xy-*` 边为 0、平台外无 `cfg(target_os)`、文件长度棘轮与禁用万能文件；`ui_gate.py` 路径同步为 `apps/reader-desktop`。
+- **门禁（M5-6 已落地）**：`tools/engine_gate.py` **v1.6** 覆盖 11 个目标 crate + `apps/reader-desktop`/`apps/xy-doctor`；检查目标 crate 依赖矩阵、`app` 默认不依赖实现 crate（optional 仅 `test-support`）、旧 `xy-*` 边为 0、平台外无 `cfg(target_os)`、文件长度棘轮与禁用万能文件、旧 crate 目录退场与壳包名；`tools/ui_gate.py` 路径为 `apps/reader-desktop`。契约命令清单 `.github/workflows/ci.yml` 已同步 2 壳，但仓库仍无托管 CI 实跑（M5-6 本机等价命令日志见 `remote-m5-6-ci-*.txt`）。
 
 ## 3. 切片、业务域与目录
 
@@ -658,3 +662,4 @@ crates/xy-reader-host/tests/
 | v2.0 | 2026-12-25 | 1.0 纳入 M5（`XY-ADR-0015`、`XY-PLAN-014` 补充 2）：§1 crate 白名单改为 11 个目标 `xy-reader-*` + `apps/reader-desktop`/`apps/xy-doctor`（E6-M5 过渡期兼容旧五 crate，旧 `xy-*` 只减不增）；§1 业务域表加名称映射；§2.6 标注 `apps/reader-slice` 改名；§2.7 改为 E1–E5 已落位记录；新增 §2.8 目标落位、依赖方向、旧 crate 退场、长度棘轮、`browser/`/`lifecycle` 与门禁；§5 增 P4（E6-M5 M5-0～M5-7 迁移与不变量）；§6/§7 同步；v1.3 移入归档区 |
 | v2.0（补充：M5-4） | 2026-12-27 | E6-M5-4 文本/本地/渲染迁移（`XY-IMPL-055`，`b8b163a`）：§2.8 增加 M5-4 现状注记，登记旧 `xy-text`/`xy-local`/`xy-render` 已迁入 `xy-reader-text`/`xy-reader-local`/`xy-reader-render`、store `compat-ports` 删除、`engine_gate` v1.4（22 members，9 引擎 crate）与旧四件/M5-5 边界 |
 | v2.0（补充：M5-5） | 2026-12-27 | E6-M5-5 旧引擎与 Legacy 退场（`XY-IMPL-056`，`f98d456`，`remote-m5-5.md`）：§2.8 追加 M5-5 现状注记——11 个旧 `xy-*` crate 与 `EngineBackend::Legacy`、app `test-support/legacy_bridge` 已删除（根 members=14：11 `xy-reader-*` + 3 spike；`apps/android` 不在 workspace 保持原位），`engine_gate` 升 v1.5（旧 `xy-*` 边 0）；`pre-e6-m5`@`cf63f7e` 回退演练通过，归档 tag 候选 `archive-e6-m5-5-old-engine`→`417d314`（未推送）；§2.7 过渡期 `source_bridge` 目录树为历史快照，已清零 |
+| v2.0（补充：M5-6） | 2026-12-27 | E6-M5-6 壳改名、`xy-doctor`、门禁与 CI 扩写（`XY-IMPL-057`，`task/m5-6-8fe4252`）：§2.6 标题/目录树改为 `apps/reader-desktop` 并记录 UI 49 文件哈希一致与 `app.slint=741`；§2.8 追加 M5-6 现状注记（`engine_gate` v1.6：11 crate + 2 壳，members=15，旧边 0）、登记 `render/platform → text` 的 M5-4 实际边、`cfg(target_os)` 字体选择器迁入 platform；门禁与 CI 口径同步。
