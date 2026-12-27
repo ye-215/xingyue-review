@@ -1,0 +1,10 @@
+Error watching for xdg desktop settings: Failed to connect to address `unix:path=/run/user/0/bus`: No such file or directory (os error 2)
+导入书源失败（技术细节）：invalid input: 导入内容为空
+book source json parse failed: key must be a string at line 1 column 2
+导入书源失败（技术细节）：invalid input: JSON 解析失败，请检查书源 JSON 格式
+保存书源失败（技术细节）：invalid input: 书源名称不能为空
+保存书源失败（技术细节）：invalid input: 书源地址已存在，请更换后重试
+保存书源失败（技术细节）：invalid input: 书源地址已存在，请更换后重试
+保存书源失败（技术细节）：invalid input: 书源地址已存在，请更换后重试
+保存书源失败（技术细节）：invalid input: 书源名称不能为空
+保存书源失败（技术细节）：invalid input: 书源名称不能为空

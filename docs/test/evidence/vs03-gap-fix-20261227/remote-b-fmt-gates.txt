@@ -1,0 +1,46 @@
+== cargo fmt --all -- --check (root workspace) ==
+EXIT=0
+
+== cd apps/reader-desktop && cargo fmt -- --check ==
+Diff in /workspace/xy-gapfix-b/apps/reader-desktop/src/bindings/source.rs:462:
+                     window.set_import_json("".into());
+                     window.set_source_import_open(false);
+                     // 再导入也会更新 updated_at 并重排：按写前编辑项 id 恢复选中而不是旧下标。
+[31m-                    let next_index = align_source_editor_by_id(&state, &window, editing_id.as_deref());
+(B[m[32m+                    let next_index =
+(B[m[32m+                        align_source_editor_by_id(&state, &window, editing_id.as_deref());
+(B[m                     apply_source_snapshot(&window, &state, &snapshot);
+                     if window.get_show_source_editor() {
+                         if let Some(index) = next_index {
+Diff in /workspace/xy-gapfix-b/apps/reader-desktop/src/bindings/source_selection.rs:2:
+ 
+ /// 写后列表可能按 `updated_at DESC` 重排；所有重选必须基于稳定 source_id，禁止沿用旧下标。
+ pub(crate) fn source_index_by_id(items: &[BookSourceListItem], source_id: &str) -> Option<usize> {
+[31m-    items
+(B[m[31m-        .iter()
+(B[m[31m-        .position(|item| item.source.id == source_id)
+(B[m[32m+    items.iter().position(|item| item.source.id == source_id)
+(B[m }
+ 
+ /// 读取当前编辑项稳定 id；下标无效时返回 None，供写前捕获与写后重定位。
+Diff in /workspace/xy-gapfix-b/apps/reader-desktop/src/bindings/source_selection.rs:12:
+     if index < 0 {
+         return None;
+     }
+[31m-    items
+(B[m[31m-        .get(index as usize)
+(B[m[31m-        .map(|item| item.source.id.clone())
+(B[m[32m+    items.get(index as usize).map(|item| item.source.id.clone())
+(B[m }
+ 
+ #[cfg(test)]
+EXIT=1
+
+== python3 tools/ui_gate.py ==
+ui_gate: app.slint=741 行；errors=0 warnings=0
+EXIT=0
+
+== python3 tools/engine_gate.py ==
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+EXIT=0

@@ -1,0 +1,15 @@
+== Android cross-check attempt ==
+$ cargo check --manifest-path apps/reader-desktop/Cargo.toml --target aarch64-linux-android --offline -j 1
+error: failed to download `android-activity v0.6.2`
+
+Caused by:
+  attempting to make an HTTP request, but --offline was specified
+EXIT=101
+
+== fixture 200-source check ==
+$ python3 tools/engine_fixture.py --check
+[engine_fixture] 缺少本地语料 /workspace/xy-gapfix-b/corpus/private/unique.json（已 gitignore，只本地持有）
+EXIT=2
+
+== hosted CI ==
+No hosted GitHub Actions run performed (local-only Gitee repo/host; not claimed as CI green).

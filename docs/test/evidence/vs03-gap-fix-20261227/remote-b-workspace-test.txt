@@ -1,0 +1,1141 @@
+   Compiling foldhash v0.2.0
+   Compiling hashbrown v0.17.2
+   Compiling simd-adler32 v0.3.10
+   Compiling miniz_oxide v0.9.1
+   Compiling flate2 v1.1.11
+   Compiling bytemuck v1.25.2
+   Compiling indexmap v2.15.0
+   Compiling font-types v0.12.7
+   Compiling read-fonts v0.47.0
+   Compiling linebender_resource_handle v0.1.1
+   Compiling harfrust v0.16.2
+   Compiling parley_engine v0.14.0
+   Compiling fontique v0.14.0
+   Compiling parley v0.14.0
+   Compiling xy-reader-text v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-text)
+   Compiling zip v2.6.1
+   Compiling zopfli v0.8.4
+   Compiling h2 v0.4.21
+   Compiling compression-codecs v0.4.49
+   Compiling hyper v1.13.1
+   Compiling hyper-util v0.1.22
+   Compiling rquickjs-core v0.13.0
+   Compiling async-compression v0.4.54
+   Compiling tower-http v0.6.11
+   Compiling hyper-rustls v0.27.11
+   Compiling rquickjs v0.13.0
+   Compiling reqwest v0.12.28
+   Compiling xy-reader-js v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-js)
+   Compiling xy-reader-net v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-net)
+   Compiling rkyv v0.8.18
+   Compiling ferrous-opencc-compiler v0.4.0
+   Compiling xy-reader-platform v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-platform)
+   Compiling ferrous-opencc v0.4.0
+   Compiling xy-reader-app v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-app)
+   Compiling arrayvec v0.7.9
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling polycool v0.4.0
+   Compiling euclid v0.22.14
+   Compiling kurbo v0.13.2
+   Compiling png v0.18.1
+   Compiling color v0.3.3
+   Compiling peniko v0.6.1
+   Compiling guillotiere v0.7.0
+   Compiling etagere v0.3.1
+   Compiling skrifa v0.50.0
+   Compiling fearless_simd_macros v0.1.0
+   Compiling fearless_simd v1.4.0
+   Compiling vello_common v0.5.0
+   Compiling glifo v0.6.0
+   Compiling vello_cpu v0.5.0
+   Compiling xy-reader-render v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-render)
+   Compiling xy-doctor v0.0.1 (/workspace/xy-gapfix-b/apps/xy-doctor)
+   Compiling s4-local-books v0.1.0 (/workspace/xy-gapfix-b/spikes/s4-local-books)
+   Compiling arrayref v0.3.9
+   Compiling strict-num v0.1.1
+   Compiling tiny-skia-path v0.12.0
+   Compiling zeno v0.3.3
+   Compiling bitflags v1.3.2
+   Compiling yazi v0.2.2
+   Compiling swash v0.2.11
+   Compiling png v0.17.16
+   Compiling tiny-skia v0.12.0
+   Compiling s3-render v0.0.1 (/workspace/xy-gapfix-b/spikes/s3-render)
+warning: unused imports: `Block` and `RichText`
+  --> spikes/s3-render/src/main.rs:18:5
+   |
+18 |     Block, ChapterDoc, LayoutEngine, LayoutOptions, PageItem, PageScene, RichText,
+   |     ^^^^^                                                                ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `s3-render` (bin "s3-render" test) generated 1 warning (run `cargo fix --bin "s3-render" -p s3-render --tests` to apply 1 suggestion)
+   Compiling p015-typography v0.0.1 (/workspace/xy-gapfix-b/spikes/p015-typography)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "k_bookshelf_management") generated 1 warning
+warning: `xy-reader-app` (test "h_rules") generated 1 warning (1 duplicate)
+warning: methods `set_text`, `fail`, and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "u_p4_dictionary_feed_host") generated 2 warnings
+warning: `xy-reader-app` (test "t_vs21_dictionary") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "e_basic_maintenance") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "r_appearance") generated 2 warnings (2 duplicates)
+warning: `xy-reader-app` (test "p_bookshelf_groups") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "c_reading_settings_rollback") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "m_home_completion") generated 1 warning (1 duplicate)
+warning: unused import: `xy_reader_app`
+ --> crates/xy-reader-app/tests/a_source_ready.rs:8:5
+  |
+8 | use xy_reader_app::*;
+  |     ^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "a_source_ready") generated 3 warnings (2 duplicates)
+warning: `xy-reader-app` (test "j_book_switch") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "g_bookmarks") generated 1 warning (1 duplicate)
+warning: methods `set_text` and `fail` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "e5_native_source_host") generated 2 warnings (1 duplicate)
+warning: `xy-reader-app` (test "q_cache_maintenance") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "o_explore") generated 2 warnings (2 duplicates)
+warning: `xy-reader-app` (test "l_local_import") generated 2 warnings (2 duplicates)
+warning: `xy-reader-app` (test "a_source_error_messages") generated 2 warnings (2 duplicates)
+warning: `xy-reader-app` (test "i_rule_application") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "u_p3_real_source_host") generated 2 warnings (2 duplicates)
+warning: `xy-reader-app` (test "f_home_statistics") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "s_vs20_home_goal") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "d_subscription") generated 2 warnings (2 duplicates)
+warning: `xy-reader-app` (test "n_export_diagnostics") generated 1 warning (1 duplicate)
+warning: `xy-reader-app` (test "b_find_and_add_book") generated 2 warnings (2 duplicates)
+   Compiling xy-reader-store v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-store)
+warning: associated function `with_dicts` is never used
+  --> crates/xy-reader-store/src/dictionary/dictionary_repository.rs:99:12
+   |
+98 |     impl MemoryRules {
+   |     ---------------- associated function in this implementation
+99 |         fn with_dicts(dicts: Vec<DictRule>) -> Self {
+   |            ^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-store` (lib test) generated 1 warning
+   Compiling xy-reader-local v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-local)
+   Compiling xy-reader-source v0.1.0 (/workspace/xy-gapfix-b/crates/xy-reader-source)
+   Compiling xy-reader-rule v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-rule)
+   Compiling xy-reader-model v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-model)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 03s
+     Running unittests src/main.rs (target/debug/deps/p015_typography-768e71fc6d849d4b)
+
+running 2 tests
+test tests::offset_map_identity_and_ratio_fallback_are_clamped ... ok
+test tests::kinsoku_sets_flag_obvious_bad_breaks ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/s3_render-4353863b5f205fb5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/s4_local_books-fcb80b19d391903d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/dump.rs (target/debug/deps/dump-62a11a9192ce9cb0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (target/debug/deps/s4_local_books-2af79ae5949047d5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/xy_doctor-481e6bab6c272aac)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/xy_doctor-c7b3944439be2b19)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/smoke.rs (target/debug/deps/smoke-762f4c80cf17a4c1)
+
+running 7 tests
+test env_smoke_reports_environment_and_missing_db ... ok
+test cache_smoke_reports_entries_and_read_only ... ok
+test migrations_smoke_reports_eleven_applied ... ok
+test diagnostics_smoke_reports_snapshot_and_cache ... ok
+test read_only_commands_do_not_modify_database ... ok
+test schema_smoke_reports_v11_and_tables ... ok
+test sources_smoke_reports_source_without_url ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.45s
+
+     Running unittests src/lib.rs (target/debug/deps/xy_reader_app-e42f929407d23bd8)
+
+running 25 tests
+test dictionary::usecases::lookup_dictionary::tests::rejects_blank_without_calling_repository ... ok
+test dictionary::usecases::lookup_dictionary::tests::trims_before_calling_repository ... ok
+test features::dictionary::feature::tests::clear_resets_all_state_and_blank_query_does_not_call_repository ... ok
+test dictionary::usecases::lookup_dictionary::tests::propagates_structured_rule_failures ... ok
+test features::dictionary::feature::tests::hit_transitions_to_ready ... ok
+test features::dictionary::feature::tests::no_match_is_not_an_error ... ok
+test features::search::tests::all_sources_failed_becomes_error_not_empty ... ok
+test features::dictionary::feature::tests::rule_failed_error_lists_rule_names_and_retry_reruns_query ... ok
+test features::search::tests::partial_failure_preserves_items_and_failures ... ok
+test features::settings::appearance::tests::load_failure_keeps_default_without_overwriting_store ... ok
+test features::settings::appearance::tests::system_unknown_maps_to_light_and_refresh_picks_new_value ... ok
+test features::settings::appearance::tests::save_failure_keeps_previous_settings_and_reports_error ... ok
+test features::settings::rollback_tests::mark_applied_advances_snapshot_only_after_success ... ok
+test features::settings::rollback_tests::rollback_restores_current_and_persisted_snapshot ... ok
+test features::settings::appearance::tests::updates_persist_and_effective_theme_follows_system_only_in_system_mode ... ok
+test reader::rules::reading_anchor::tests::clamp_offset_keeps_value_within_range ... ok
+test features::settings::rollback_tests::rollback_save_failure_keeps_current_and_records_error ... ok
+test reader::rules::reading_anchor::tests::empty_catalog_returns_none ... ok
+test reader::rules::reading_anchor::tests::clamps_out_of_range_index ... ok
+test reader::rules::reading_anchor::tests::falls_back_to_url_when_chapter_id_missing ... ok
+test reader::rules::reading_anchor::tests::first_chapter_when_no_progress ... ok
+test reader::rules::reading_anchor::tests::prefers_chapter_id_over_index ... ok
+test reader::usecases::save_reading_progress::tests::save_progress_rejects_negative_offset ... ok
+test reader::usecases::save_reading_progress::tests::missing_book_is_not_found ... ok
+test shared::script::tests::conversion_failure_falls_back_to_source_with_identity_map ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/a_source_error_messages.rs (target/debug/deps/a_source_error_messages-9ce4d52e6998a589)
+
+running 2 tests
+test feature_masks_storage_and_load_details_behind_safe_messages ... ok
+test save_errors_are_localized_and_cleared_without_internal_details ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+
+     Running tests/a_source_ready.rs (target/debug/deps/a_source_ready-9f41ad615a11f7da)
+
+running 3 tests
+test updating_source_reorders_list_but_source_identity_stays_stable ... ok
+test book_source_import_update_and_preserve_user_state ... ok
+test book_source_changes_persist_across_disk_restart ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+
+     Running tests/b_find_and_add_book.rs (target/debug/deps/b_find_and_add_book-2a4effc3835e3111)
+
+running 1 test
+test b_path_search_detail_add_and_update_catalog_preserve_progress ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+
+     Running tests/c_reading_resume.rs (target/debug/deps/c_reading_resume-56dc98d6b1d5676e)
+
+running 12 tests
+test bookshelf_and_first_open_work ... ok
+test deleting_book_cascades_without_cache_side_effects_errors ... ok
+test clear_cache_keeps_progress_and_reloads_content ... ok
+test chapter_load_failure_keeps_old_chapter_and_progress ... ok
+test initial_load_failure_does_not_write_progress ... ok
+test empty_catalog_is_empty_state_without_progress ... ok
+test local_reflow_and_in_book_jump_use_split_boundaries ... ok
+test reordered_catalog_resumes_by_chapter_url ... ok
+test page_navigation_maps_to_offset_and_resumes_after_restart ... ok
+test stale_progress_is_ignored ... ok
+test save_and_resume_across_restart ... ok
+test reading_settings_apply_immediately_and_persist_across_restart ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.45s
+
+     Running tests/c_reading_settings_rollback.rs (target/debug/deps/c_reading_settings_rollback-033158c53491f86d)
+
+running 1 test
+test failed_reflow_rolls_back_settings_current_database_and_reader_layout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
+
+     Running tests/d_subscription.rs (target/debug/deps/d_subscription-8b55e05e02c1ec1e)
+
+running 1 test
+test d_path_subscription_add_refresh_read_preserves_user_state_across_restart ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+
+     Running tests/e3_host_adapters.rs (target/debug/deps/e3_host_adapters-4ece4fc39d85774d)
+
+running 6 tests
+test legacy_http_adapter_challenge_single_attempt_no_retry ... ok
+test legacy_http_adapter_cookie_roundtrip_shared_with_js_store ... ok
+test shared_cookie_store_domain_and_remove ... ok
+test host_rule_bridge_eval_string_and_list ... ok
+test legacy_http_401_keeps_legacy_js_semantics_loopback ... ok
+test legacy_http_adapter_maps_cancel_timeout ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/e3_js_compat.rs (target/debug/deps/e3_js_compat-85724ed452dfe43f)
+
+running 1 test
+test s2_selftest_19_cases_equivalent_new_js ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests/e4_net_host.rs (target/debug/deps/e4_net_host-0c16b2dbbf9aaa55)
+
+running 2 tests
+test async_net_client_and_js_host_share_same_memory_cookie_store ... ok
+test host_js_enabled_cookie_jar_true_vs_false ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/e5_native_source_host.rs (target/debug/deps/e5_native_source_host-5096293568173927)
+
+running 2 tests
+test default_native_backend_full_online_flow ... ok
+test native_reader_async_entrypoints_regression ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+
+     Running tests/e_basic_maintenance.rs (target/debug/deps/e_basic_maintenance-05f8f0588f6fcacd)
+
+running 7 tests
+test latest_backup_uses_manifest_exported_at_and_skips_corrupt_files ... ok
+test backup_rejects_incompatible_version_and_keeps_data ... ok
+test cache_clear_only_clears_chapter_cache_and_keeps_user_data ... ok
+test backup_restore_roundtrip_is_idempotent_and_excludes_cache ... ok
+test restore_rejects_unknown_or_excluded_columns_and_keeps_data ... ok
+test restore_succeeds_with_warning_when_cache_clear_fails ... FAILED
+test settings_and_backup_persist_across_restart_and_entries_are_honest ... ok
+
+failures:
+
+---- restore_succeeds_with_warning_when_cache_clear_fails stdout ----
+
+thread 'restore_succeeds_with_warning_when_cache_clear_fails' (2161) panicked at crates/xy-reader-app/tests/e_basic_maintenance.rs:356:5:
+snapshot=MaintenanceState { cache_overview: Some(CacheOverview { total_entries: 0, total_bytes: 0, by_kind: [CacheKindSummary { kind: Chapter, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Image, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Audio, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Video, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Article, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Other, entry_count: 0, byte_size: 0, last_accessed_at: None }], latest_accessed_at: None }), cache_status: Empty, cache_message: None, cache_error: None, backup_message: Some("已恢复备份 backup-200（18 个数据集）"), latest_backup_text: Some("最近备份 backup-200 · schema v11 · 18 个数据集"), entry_notice: None, diagnostics_message: None, error: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    restore_succeeds_with_warning_when_cache_clear_fails
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.87s
+
+error: test failed, to rerun pass `-p xy-reader-app --test e_basic_maintenance`
+     Running tests/f_home_statistics.rs (target/debug/deps/f_home_statistics-748043a44e59ae20)
+
+running 4 tests
+test backup_restore_roundtrips_sessions_and_rebuilds_summaries ... ok
+test sessions_roll_up_to_home_overview_recent_and_records ... ok
+test leaving_reader_on_app_background_ends_session_before_idle_time ... ok
+test deleted_book_history_remains_in_stats_but_not_in_recent_links ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/g_bookmarks.rs (target/debug/deps/g_bookmarks-32b21ee33d53b6b7)
+
+running 3 tests
+test deleting_book_cascades_its_bookmarks ... ok
+test bookmark_toggle_is_idempotent_and_navigates_by_anchor ... ok
+test cache_clear_keeps_bookmarks_and_backup_roundtrips_them ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+
+     Running tests/h_rules.rs (target/debug/deps/h_rules-f9d753d62fc5ae08)
+
+running 3 tests
+test three_rule_kinds_support_crud_order_and_enable ... ok
+test invalid_rules_are_rejected_without_persisting ... ok
+test cache_clear_keeps_rules_backup_roundtrips_and_reading_is_unaffected ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running tests/i_rule_application.rs (target/debug/deps/i_rule_application-bd5e4454eb66b714)
+
+running 4 tests
+test rules_run_in_order_and_changes_apply_to_cached_chapter ... ok
+test scope_and_exclude_scope_match_chapter_title_and_disabled_rules_are_ignored ... ok
+test invalid_regex_is_skipped_without_breaking_reading ... ok
+test literal_regex_delete_and_title_rules_apply_when_reading ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+
+     Running tests/j_book_switch.rs (target/debug/deps/j_book_switch-79f5bed49922aa61)
+
+running 2 tests
+test switch_source_keeps_book_id_and_progress_and_reloads_new_catalog ... ok
+test invalid_switch_target_keeps_old_source_catalog_and_progress ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+     Running tests/k_bookshelf_management.rs (target/debug/deps/k_bookshelf_management-3148b7810ef6f263)
+
+running 2 tests
+test pin_moves_book_to_top_and_unpin_restores_original_order ... ok
+test delete_book_removes_shelf_entry_and_cascades_progress_and_bookmarks ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+     Running tests/l_local_import.rs (target/debug/deps/l_local_import-9ed21060d50bbb7b)
+
+running 6 tests
+test add_book_by_url_uses_discovery_and_is_idempotent ... ok
+test deleting_local_book_cascades_file_record_but_keeps_source_file ... ok
+test backup_round_trips_local_book_file_mapping ... ok
+test import_txt_applies_enabled_toc_rule_and_reads_chapters ... ok
+test import_txt_falls_back_to_single_chapter_and_rejects_bad_inputs ... ok
+test reimport_relocates_progress_and_bookmarks_to_new_catalog ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+
+     Running tests/m_home_completion.rs (target/debug/deps/m_home_completion-b26fd640d2ecd97e)
+
+running 3 tests
+test home_recommendation_opens_detail_and_adds_to_shelf ... ok
+test home_loads_recommendations_and_cycles_recommendation_sources ... ok
+test home_refresh_reloads_stats_and_shelf_detail_comes_from_authoritative_data ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+     Running tests/n_export_diagnostics.rs (target/debug/deps/n_export_diagnostics-a25d70daf6f1734e)
+
+running 3 tests
+test app_version_is_injected_before_backup_and_diagnostics ... ok
+test diagnostics_report_exports_empty_database_with_schema_and_version ... ok
+test diagnostics_report_counts_user_data_and_recent_backup ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+     Running tests/o_explore.rs (target/debug/deps/o_explore-1d2a79fc9aa03543)
+
+running 6 tests
+test explore_lists_only_enabled_sources_filters_groups_and_pins ... ok
+test explore_error_paths_preserve_existing_data ... ok
+test explore_empty_by_default_and_fixture_seed_is_paging_ready ... ok
+test fixture_seed_is_written_once_across_restarts ... ok
+test update_explore_source_keeps_url_and_enabled_and_reloads_entries ... ok
+test fixture_seed_marker_prevents_reseed_when_source_list_is_empty ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+
+     Running tests/p_bookshelf_groups.rs (target/debug/deps/p_bookshelf_groups-dc503c3ee2bb2fd7)
+
+running 5 tests
+test groups_builtin_custom_validation_order_and_rename ... ok
+test move_selected_delete_group_keeps_books_and_filter_falls_back ... ok
+test selection_batch_delete_cascades_and_rejects_empty_or_bad_target ... ok
+test shelf_book_info_and_switch_source_keep_progress_and_bookmarks ... ok
+test drag_reorder_only_all_non_selection_and_persists_across_restart ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.31s
+
+     Running tests/parley_font_registry.rs (target/debug/deps/parley_font_registry-ff7145665013862d)
+
+running 3 tests
+test uninstalled_builtin_or_unknown_font_fails_explicitly ... ok
+test imported_font_from_registry_drives_converted_parley_pagination ... ok
+test script_switch_and_font_change_keep_progress_on_original_offsets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/q_cache_maintenance.rs (target/debug/deps/q_cache_maintenance-ebd6fe9d1452d559)
+
+running 3 tests
+test clear_cache_failure_keeps_row_and_reports_readable_stage ... ok
+test cache_overview_and_category_clear_only_touch_target ... ok
+test clear_all_cache_keeps_user_tables_and_explore_cache ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running tests/r_appearance.rs (target/debug/deps/r_appearance-468778f095ec97d0)
+
+running 5 tests
+test appearance_defaults_and_status_are_ready_at_open ... ok
+test book_summary_passes_cover_url_through ... ok
+test backup_restore_reloads_appearance_and_preserves_reader_settings ... ok
+test appearance_persists_across_restart_and_does_not_touch_reader_settings ... ok
+test corrupt_appearance_keeps_store_untouched_and_uses_default_with_error ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
+
+     Running tests/s_vs20_home_goal.rs (target/debug/deps/s_vs20_home_goal-4cf3a110f0e9946a)
+
+running 7 tests
+test goal_progress_matches_real_sessions_and_clear_removes_goal ... ok
+test local_date_cross_midnight_and_offset_change_rebuilds_today_totals ... ok
+test backup_restore_rebuilds_summaries_and_rechecks_offset_marker ... ok
+test same_source_name_with_different_keys_filters_independently ... ok
+test recent_reads_filter_deleted_books_before_truncating_to_three ... ok
+test goal_persists_across_restart_without_overwriting_appearance_or_reader_settings ... ok
+test refresh_failure_keeps_old_recommendations_sources_and_active_key ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+
+     Running tests/script_conversion.rs (target/debug/deps/script_conversion-9bf92e46354ebef1)
+
+running 7 tests
+test disabled_keeps_source_text_and_identity_map ... ok
+test evicted_converted_text_is_recomputed_deterministically ... ok
+test non_identity_segments_map_proportionally_and_clamp_ends ... ok
+test load_chapter_converts_before_layout_and_keeps_original_content ... ok
+test cache_hits_reuses_result_and_evicts_over_limit ... ok
+test simplified_and_traditional_conversion_preserve_offsets ... ok
+test load_chapter_respects_traditional_target_and_disabled_switch ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/t_vs21_dictionary.rs (target/debug/deps/t_vs21_dictionary-d7f9a2a7ee2f39bc)
+
+running 2 tests
+test dictionary_lookup_covers_no_rules_hit_nomatch_and_failures ... ok
+test dictionary_lookup_keeps_reading_progress_and_backup_roundtrips_rules ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+
+     Running tests/u_p3_real_source_host.rs (target/debug/deps/u_p3_real_source_host-e6f2b63bd03359dd)
+
+running 2 tests
+test p3_partial_and_all_source_failures_are_friendly_and_never_fall_back_to_fixture ... ok
+test p3_host_real_source_end_to_end_and_failed_switch_keeps_old_source ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+     Running tests/u_p4_dictionary_feed_host.rs (target/debug/deps/u_p4_dictionary_feed_host-6953db5b42f4f56d)
+
+running 2 tests
+test p4_real_dictionary_rule_js_fixture_and_failures ... ok
+test p4_real_rss_atom_refresh_and_failure_keeps_previous_articles ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+
+     Running unittests src/lib.rs (target/debug/deps/xy_reader_js-e74cabdae9e0e41d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/host_ports.rs (target/debug/deps/host_ports-c5c3f75456f635cb)
+
+running 8 tests
+test ajax_challenge_is_classified_and_not_retried ... ok
+test cookie_store_shared_between_ajax_and_get_cookie ... ok
+test java_get_returns_md3_style_response_object ... ok
+test host_encoding_crypto_and_t2s_work ... ok
+test rule_bridge_receives_job_context_and_content_updates ... ok
+test ajax_timeout_uses_min_remaining_budget_and_single_call ... ok
+test put_get_isolated_between_concurrent_jobs ... ok
+test ajax_cancel_propagates_to_fetcher ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/pool_core.rs (target/debug/deps/pool_core-aa1e6a6404bbb279)
+
+running 7 tests
+test default_config_is_4_workers_and_clamped_1_to_6 ... ok
+test packages_and_import_class_use_minimal_bridge ... ok
+test port_future_eval_blocks_until_ready ... ok
+test memory_limit_error_then_rebuild ... ok
+test runtime_per_worker_context_per_job ... ok
+test cancel_interrupts_dead_loop_and_returns_cancelled ... ok
+test timeout_3s_interrupts_dead_loop_and_rebuilds ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.03s
+
+     Running unittests src/lib.rs (target/debug/deps/xy_reader_local-5b66c123c0f61b5d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/local_api.rs (target/debug/deps/local_api-fc4a271e13cf90d7)
+
+running 6 tests
+test epub_parser_keeps_interface_but_is_not_implemented ... ok
+test invalid_custom_rule_returns_error_instead_of_panicking ... ok
+test unknown_extension_is_unsupported ... ok
+test txt_parser_open_and_typed_index ... ok
+test streaming_index_reads_same_chapters_as_memory_for_utf8_sample ... ok
+test custom_rule_is_applied_and_empty_rule_means_builtin_only ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/streaming_large.rs (target/debug/deps/streaming_large-654e1746f79b010f)
+
+running 7 tests
+test large_100mb_txt_streaming_index_within_3s_and_on_demand_read ... ok
+test read_txt_range_rejects_invalid_or_out_of_bounds_ranges ... ok
+test empty_and_single_line_files_are_handled ... ok
+test heading_crossing_chunk_boundary_is_detected ... ok
+test streaming_small_utf8_bom_offsets_include_bom ... ok
+test overlong_line_is_skipped_without_breaking_streaming_index ... ok
+test streaming_rejects_non_utf8_large_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.62s
+
+     Running tests/txt_golden.rs (target/debug/deps/txt_golden-d1a98611972c2de9)
+
+running 2 tests
+test golden_manifest_large_case_is_present_in_manifest ... ok
+test golden_txt_small_decode_hash_and_chapters ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running unittests src/lib.rs (target/debug/deps/xy_reader_model-0feb9e88aa9d2d3a)
+
+running 26 tests
+test dictionary::dictionary_query::tests::trims_and_rejects_blank_queries ... ok
+test reader::layout::tests::old_layout_spec_json_gets_phase1_defaults ... ok
+test reader::reader_settings::tests::defaults_match_phase1_contract ... ok
+test reader::reader_settings::tests::layout_spec_carries_letter_spacing_and_heading_gap ... ok
+test reader::reader_settings::tests::legacy_and_imported_font_ids_are_normalized_without_clobbering ... ok
+test reader::reader_settings::tests::sanitize_clamps_new_and_existing_ranges ... ok
+test reader::reader_settings::tests::old_json_missing_fields_and_unknown_values_remain_loadable ... ok
+test search::source_failure::tests::challenge_and_rate_limited_have_stable_kinds_retryability_and_friendly_messages ... ok
+test search::source_failure::tests::failure_defaults_and_display_keep_source_and_stage ... ok
+test search::source_failure::tests::user_message_is_kind_friendly_and_never_leaks_snippet_or_raw_message ... ok
+test search::source_request::tests::child_cancel_does_not_cancel_parent_and_late_listener_fires_immediately ... ok
+test search::source_request::tests::default_context_uses_adapter_default_timeout ... ok
+test search::source_request::tests::parent_cancel_propagates_to_child_and_listener_fires_once ... ok
+test settings::appearance_settings::tests::defaults_match_vs19_baseline ... ok
+test search::source_failure::tests::truncates_snippet_by_chars_not_bytes ... ok
+test settings::appearance_settings::tests::json_roundtrip_keeps_version_and_values ... ok
+test settings::appearance_settings::tests::missing_fields_fall_back_to_defaults ... ok
+test settings::appearance_settings::tests::invalid_enum_and_type_are_rejected ... ok
+test settings::appearance_settings::tests::system_mode_mapping_never_guesses_unknown ... ok
+test settings::appearance_settings::tests::unknown_version_is_rejected ... ok
+test settings::reading_goal::tests::progress_floors_and_clamps ... ok
+test settings::reading_goal::tests::json_roundtrip_and_invalid_payload_rejected ... ok
+test settings::reading_goal::tests::validates_ranges_and_clear_state ... ok
+test source::rule::validation_tests::parses_rule_form_numbers ... ok
+test time::local_date_provider::tests::fixed_offset_crosses_midnight_by_local_date ... ok
+test time::local_date_provider::tests::negative_offset_uses_previous_local_day ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/xy_reader_net-f90e1f1374d0878f)
+
+running 2 tests
+test feed::tests::opml_roundtrip_preserves_groups ... ok
+test feed::tests::parses_rss_and_atom_fixtures ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/behavior.rs (target/debug/deps/behavior-f0b4b77bfe81f907)
+
+running 8 tests
+test body_truncates_at_max_bytes_and_reports_flag ... ok
+test binary_response_preserves_raw_bytes_for_font_download ... ok
+test headers_default_injection_merge_and_explicit_override ... ok
+test redirect_302_updates_final_url_and_303_post_becomes_get_without_body ... ok
+test retry_policy_override_to_single_attempt ... ok
+test redirect_loop_exceeding_limit_is_network_error ... ok
+test unsupported_scheme_is_rejected_without_network ... ok
+test timeout_and_cancel_abort_inflight_request_promptly ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running tests/challenge_retry.rs (target/debug/deps/challenge_retry-0483a2b870378c35)
+
+running 6 tests
+test html_challenge_marker_is_detected_and_never_retried ... ok
+test status_and_transport_classification_pure_rules ... ok
+test rate_limited_exhausts_attempts_and_reports_retry_after ... ok
+test status_403_and_503_are_challenge_single_attempt_no_retry ... ok
+test tls_handshake_reset_loopback_is_challenge_tls_reset ... ok
+test rate_limited_backs_off_then_succeeds_without_retry_after ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/cookies.rs (target/debug/deps/cookies-035069076448b580)
+
+running 4 tests
+test cookie_store_domain_path_secure_expiry_remove_and_no_disk_files ... ok
+test cookie_survives_redirect_hop ... ok
+test cross_origin_redirect_drops_explicit_cookie_and_keeps_jar_cookie_for_new_origin ... ok
+test enabled_cookie_jar_persists_and_disabled_isolates ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/encoding.rs (target/debug/deps/encoding-ab9572d333e290b1)
+
+running 2 tests
+test header_charset_gbk_decodes_loopback_and_charset_precedence_matches_legacy ... ok
+test meta_charset_used_when_header_absent_and_hint_used_when_both_absent ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/feed_fetch.rs (target/debug/deps/feed_fetch-7b1f4fe19d7f67c0)
+
+running 4 tests
+test rejects_non_http_scheme_without_network ... ok
+test http_failure_is_safe_and_4xx_not_retried ... ok
+test parse_failure_is_safe_and_not_retried ... ok
+test fetches_parses_and_resolves_relative_links ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/http_fetcher.rs (target/debug/deps/http_fetcher-e2069d0180d96837)
+
+running 4 tests
+test net_http_fetcher_from_tokio_worker_returns_explicit_unsupported ... ok
+test net_http_fetcher_cookie_roundtrip_and_enabled_cookie_jar_switch ... ok
+test net_http_fetcher_maps_challenge_and_rate_limit_without_retry ... ok
+test net_http_fetcher_honours_cancel_promptly ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/options.rs (target/debug/deps/options-5384209220e47ac3)
+
+running 6 tests
+test default_config_is_strict_and_source_compat_relaxes_tls_only ... ok
+test backoff_uses_retry_after_then_exponential_cap ... ok
+test concurrent_rate_parses_ratio_interval_empty_and_invalid ... ok
+test retry_option_parses_numbers_bool_and_rejects_invalid ... ok
+test url_options_proxy_type_webview_are_explicit_unsupported_issues ... ok
+test url_options_mapping_updates_charset_method_headers_body_and_retry ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/xy_reader_platform-83596a5a27041890)
+
+running 6 tests
+test browser::tests::placeholder_rejects_without_webview ... ok
+test lifecycle::tests::foreground_background_shutdown_drive_scope ... ok
+test lifecycle::tests::scope_token_is_cancelled_on_shutdown ... ok
+test system_theme::desktop::tests::non_windows_reports_unknown ... ok
+test system_theme::desktop::tests::registry_mapping_and_unknown_fallback ... ok
+test browser::tests::placeholder_honours_cancellation ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fonts.rs (target/debug/deps/fonts-88226b3244af5085)
+
+running 8 tests
+test failed_download_is_not_installed_and_can_retry ... ok
+test missing_system_font_is_diagnostic_not_panic ... ok
+test official_catalog_matches_plan_metadata ... ok
+test import_validates_limits_persists_and_deletes ... ok
+test install_builtin_bytes_validates_hash_persists_and_saves_license ... ok
+test download_validates_size_hash_atomic_license_and_persists ... ok
+test record_failure_marks_retryable_status_and_success_clears_it ... ok
+test system_default_font_resolves_on_this_platform ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+
+     Running unittests src/lib.rs (target/debug/deps/xy_reader_render-0987cb0186751a9c)
+
+running 3 tests
+test stream::tests::cache_key_isolates_layout_theme_dpr_font_and_script ... ok
+test stream::tests::hit_skips_render_and_miss_renders_once ... ok
+test stream::tests::lru_evicts_oldest_until_capacity_and_supports_clear ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/render.rs (target/debug/deps/render-3b654bc5577a1bd9)
+
+running 12 tests
+test cpu_reader_surface_lifecycle ... ok
+test layout_fingerprint_matches_phase0_reference ... ok
+test cache_key_tracks_scene_and_theme_changes ... ok
+test page_cache_get_or_render_caches_and_handles_oversize ... ok
+test page_cache_is_lru_by_bytes ... ok
+test multi_font_renderer_uses_fallback_slot_and_rejects_bad_dpr ... ok
+test renderer_draws_image_and_divider_blocks_with_theme_colors ... ok
+test renderer_rejects_bad_input ... ok
+test renderer_reuses_scratch_and_handles_dimension_changes ... ok
+test dpr_scales_canvas_and_cache_isolation_tracks_font_and_script ... ok
+test rendered_pixels_match_s3_vello_reference ... ok
+test render_frame_is_opaque_rgba_and_theme_is_baked ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+
+     Running unittests src/lib.rs (target/debug/deps/xy_reader_rule-6e4b516b966a52a8)
+
+running 2 tests
+test dictionary::tests::url_template_encodes_query_and_requires_placeholder ... ok
+test dictionary::tests::empty_show_rule_returns_html_text_or_json_and_errors_are_safe ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/compile_ir.rs (target/debug/deps/compile_ir-1efb6ebdbd2725db)
+
+running 14 tests
+test cache_key_changes_with_versions_or_text ... ok
+test json_and_template_debug_smoke ... ok
+test diagnostics_carry_field_span_and_codes ... ok
+test pure_js_prefix_is_compiled_whole_before_alt ... ok
+test lexer_protects_js_tail_from_alt_and_replace ... ok
+test alt_concat_and_double_percent ... ok
+test rule_cache_lru_bound_and_source_recompile ... ok
+test source_url_options_and_unsupported_fields_diagnostics ... ok
+test tags_template_at_and_get ... ok
+test template_flags_and_url_context ... ok
+test compile_valid_rules_pass_static_validation ... ok
+test static_context_validation_codes ... ok
+test unknown_fields_do_not_error_and_bad_fields_are_collected ... ok
+test regex_feature_table_and_unsupported_codes ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/exec_core.rs (target/debug/deps/exec_core-f9f31f8cafe5bc39)
+
+running 13 tests
+test empty_list_rule_and_empty_string ... ok
+test bookurl_and_tocurl_take_first_match_only ... ok
+test html_list_and_field_eval ... ok
+test css_index_pseudo_exclude_and_range ... ok
+test html_dom_and_url_resolution ... ok
+test json_path_and_filter ... ok
+test put_and_get_vars ... ok
+test json_list_and_regex_list ... ok
+test templates_and_json_prefix ... ok
+test trace_digest_and_value_render ... ok
+test regex_three_tiers_and_budget ... ok
+test alt_concat_replace_chain ... ok
+test xpath_subset_extended ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/exec_interleave.rs (target/debug/deps/exec_interleave-c46519f0323be50f)
+
+running 2 tests
+test template_explicit_json_and_js_flags ... ok
+test interleave_alternates_strings_lines_and_lists ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/exec_js.rs (target/debug/deps/exec_js-5128758c4c2b733f)
+
+running 12 tests
+test js_bindings_include_stage_vars_search_key_field ... ok
+test js_degradable_only_for_input_parse_errors ... ok
+test js_missing_port_is_structured_error_and_template_swallows ... ok
+test js_output_template_uses_original_content ... ok
+test js_split_browser_keeps_tail_and_replace ... ok
+test js_list_nesting_and_stringify ... ok
+test js_middle_and_tail_selectors ... ok
+test pure_js_prefix_with_html_and_json ... ok
+test rule_field_keeps_page_shorthand_characters_literal ... ok
+test url_template_unclosed_page_shorthand_is_compile_diagnostic ... ok
+test url_template_page_shorthand_renders_without_delimiters_and_supports_options ... ok
+test url_template_key_uses_declared_charset_and_js_url_rerenders_placeholders ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/xy_reader_source-dd533ea11a369f8a)
+
+running 1 test
+test pipeline::tests::next_page_candidate_handles_js_array_and_multiline ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/source_pipeline_content.rs (target/debug/deps/source_pipeline_content-9b20f7238b94b2a5)
+
+running 5 tests
+test cpu_pool_runs_jobs_and_reports_worker_count ... ok
+test explore_categories_and_books_and_static_line_format ... ok
+test toc_pages_and_chapter_options_reach_request_headers ... ok
+test sync_source_bridges_async_engine_from_sync_thread ... ok
+test content_pagination_replace_chain_and_short_failure ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/source_pipeline_core.rs (target/debug/deps/source_pipeline_core-ebed31a045ad64a2)
+
+running 6 tests
+test priority_order_respects_stage_manual_weight_respond ... ok
+test compiled_cache_reuses_until_source_changes_and_invalidates ... ok
+test detail_init_put_vars_persist_to_following_fields ... ok
+test search_rule_with_js_pool_evaluates ... ok
+test java_ajax_with_limit_one_does_not_deadlock_and_uses_same_host_gate ... ok
+test search_detail_toc_content_roundtrip_and_cache ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/source_pipeline_failures.rs (target/debug/deps/source_pipeline_failures-77cbb074b57f4547)
+
+running 4 tests
+test failure_normalization_and_health_counting ... ok
+test source_timeout_maps_timeout_without_blocking_others ... ok
+test twenty_source_streaming_batches_order_and_dedupe ... ok
+test cancel_propagates_and_does_not_count_as_health_failure ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running unittests src/lib.rs (target/debug/deps/xy_reader_store-8187a5e647767366)
+
+running 20 tests
+test cache::cache_repository::tests::clear_maps_blob_failure_to_storage_and_keeps_row ... ok
+test cache::cache_repository::tests::overview_aggregates_negative_sizes_to_zero_and_unknown_to_other ... ok
+test database::tests::tests::migration_is_idempotent ... ok
+test database::tests::tests::delete_book_cascades_chapters_and_progress ... ok
+test database::tests::tests::daily_stats_follow_local_date_and_rebuild_replaces_legacy_utc_rows ... ok
+test dictionary::dictionary_repository::tests::disabled_rules_are_skipped ... ok
+test dictionary::dictionary_repository::tests::crud_changes_apply_to_next_lookup ... ok
+test dictionary::dictionary_repository::tests::failure_before_later_hit_returns_hit ... ok
+test dictionary::dictionary_repository::tests::fixture_executor_returns_match_for_fixed_words_only ... ok
+test dictionary::dictionary_repository::tests::invalid_rule_does_not_return_fake_definition ... ok
+test dictionary::dictionary_repository::tests::no_enabled_rules_returns_attempted_zero_not_error ... ok
+test dictionary::dictionary_repository::tests::no_match_is_normal_result_with_attempted_count ... ok
+test dictionary::dictionary_repository::tests::orders_by_sort_order_then_name_and_short_circuits_first_hit ... ok
+test error::tests::legacy_string_source_error_stays_content_unavailable ... ok
+test dictionary::dictionary_repository::tests::unknown_executor_failures_are_collected_not_fabricated ... ok
+test error::tests::source_failure_keeps_structured_context_when_mapped_to_reading_error ... ok
+test explore::repository::tests::categories_cache_hit_touch_expire_and_force_refresh ... ok
+test explore::repository::tests::refresh_failure_keeps_old_cache_and_reports_error ... ok
+test explore::repository::tests::fixture_paging_and_errors_and_unknown_category ... ok
+test database::tests::tests::migration_0011_renames_reserved_and_invalid_group_names_keep_membership ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+
+     Running unittests src/lib.rs (target/debug/deps/xy_reader_text-ede9cbbfa48e9769)
+
+running 10 tests
+test text_layout::tests::page_for_offset_maps_edges_and_end ... ok
+test text_layout::tests::layout_spec_style_fields_affect_layout_geometry ... ok
+test text_layout::tests::page_spans_cover_the_whole_canonical_text ... ok
+test text_layout::tests::layout_spec_changes_pagination ... ok
+test text_layout::tests::parley_mode_rejects_unknown_or_mismatched_font_ids ... ok
+test text_layout::tests::parley_mode_uses_directory_title_and_dedups_first_body_line ... ok
+test text_layout::tests::parley_mode_uses_injected_font_stack_and_maps_pages ... ok
+test text_layout::tests::viewport_update_changes_pagination ... ok
+test text_layout::tests::serif_font_family_layouts_text ... ok
+test text_layout::tests::parley_stack_accepts_legacy_font_aliases_and_rejects_unknown ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+     Running tests/anchors.rs (target/debug/deps/anchors-baa03a9847aded0c)
+
+running 5 tests
+test chapter_anchor_roundtrip_covers_all_offsets ... ok
+test locate_anchor_normalizes_block_end_chapter_end_and_empty_docs ... ok
+test locate_char_offset_hits_expected_line_and_page_for_line_starts_and_interior ... ok
+test layout_options_builders_validation_and_single_shot_layout_api ... ok
+test anchor_survives_font_size_and_line_height_change_and_roundtrips_same_layout ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/golden.rs (target/debug/deps/golden-a32e7f9654b32de9)
+
+running 25 tests
+test g01_first_line_indent ... ok
+test g02_line_height ... ok
+test g04_justify_last_line_not_stretched ... ok
+test g03_justify_non_last_line ... ok
+test g08_latin_words_not_split ... ok
+test g07_punctuation_compression ... ok
+test g06_no_line_end_opening_punctuation ... ok
+test g05_no_line_start_punctuation ... ok
+test g09_numbers_not_split ... ok
+test g10_paragraph_spacing ... ok
+test g11_heading_not_orphaned_at_page_bottom ... ok
+test g13_image_moves_as_whole_block ... ok
+test g12_widow_control ... ok
+test g14_divider_geometry ... ok
+test g17_page_index_json_export ... ok
+test g15_anchor_to_page_roundtrip ... ok
+test g19_letter_spacing ... ok
+test g16_page_index_monotonic ... ok
+test g20_content_within_margins ... ok
+test g18_layout_deterministic ... ok
+test g21_page_text_integrity ... ok
+test g23_empty_and_non_text_document ... ok
+test g24_compression_switch ... ok
+test g25_scene_index_consistent ... ok
+test g22_long_document_char_ranges ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/parley_phase4_block.rs (target/debug/deps/parley_phase4_block-727573ddd4305129)
+
+running 9 tests
+test chapter_title_single_line_centered_with_gap_and_not_selectable ... ok
+test empty_chapter_and_empty_title_fallback ... ok
+test dedup_first_body_line_as_title_block_preserves_offsets ... ok
+test chapter_title_wraps_left_aligned_and_gap_measured_from_last_line ... ok
+test inline_heading_is_left_aligned_and_uses_heading_gap ... ok
+test heading_block_stays_together_with_next_paragraph ... ok
+test oversize_title_falls_back_to_title_only_page ... ok
+test resize_and_reflow_restore_original_char_progress_and_bookmarks ... ok
+test script_cache_key_distinguishes_mode_switch_and_opencc_version ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running tests/parley_phase4_paging.rs (target/debug/deps/parley_phase4_paging-8a5eb399470d97d3)
+
+running 3 tests
+test first_paragraph_spans_pages_under_title ... ok
+test image_and_divider_blocks_move_without_splitting ... ok
+test widow_control_moves_paragraph_and_can_be_disabled ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+     Running tests/parley_phase4_thin.rs (target/debug/deps/parley_phase4_thin-ac826c3d562bb81a)
+
+running 4 tests
+test indent_paragraph_spacing_and_page_top_suppression ... ok
+test thin_rule_paired_dash_and_ellipsis_never_split ... ok
+test justify_alignment_and_last_line_not_stretched ... ok
+test punctuation_compression_applies_only_to_spec_pairs ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/parley_phase7_continuous.rs (target/debug/deps/parley_phase7_continuous-58398d7bd4043621)
+
+running 4 tests
+test empty_chapter_is_not_scrollable ... ok
+test tile_scenes_cover_chapter_without_paging_gaps ... ok
+test offset_and_scroll_anchor_are_consistent ... ok
+test continuous_reuses_paged_shaping_and_does_not_cut_pages ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/parley_pipeline.rs (target/debug/deps/parley_pipeline-ff00328e4480084e)
+
+running 7 tests
+test inspect_font_rejects_invalid_bytes_and_reports_family ... ok
+test parley_pipeline_indent_line_height_and_integrity ... ok
+test empty_chapter_yields_single_empty_page ... ok
+test missing_glyph_is_kept_and_counted_without_third_font ... ok
+test parley_pipeline_keeps_latin_words_and_kinsoku ... ok
+test cache_key_changes_with_font_stack_and_script_identity ... ok
+test primary_font_falls_back_only_to_system_default ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+   Doc-tests s4_local_books
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xy_doctor
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xy_reader_app
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xy_reader_js
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xy_reader_local
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xy_reader_model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xy_reader_net
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xy_reader_platform
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xy_reader_render
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xy_reader_rule
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xy_reader_source
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xy_reader_store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests xy_reader_text
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p xy-reader-app --test e_basic_maintenance`
+EXIT=101

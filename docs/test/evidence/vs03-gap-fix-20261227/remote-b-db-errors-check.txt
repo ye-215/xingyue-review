@@ -1,0 +1,3 @@
+book_sources after empty-name + duplicate-url failures:
+('01a2b668-a777-720e-8a75-a2409839017a', 'VS03测试书源甲-再导入', 'https://vs03-a.test', 0, 0, '再导入备注甲', 1798356738497)
+('01a2b668-a786-70a0-a59e-d26af2fce8b7', 'VS03测试书源乙-再导入', 'https://vs03-b.test', 0, 0, '再导入备注乙', 1798356703533)
