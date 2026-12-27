@@ -1,7 +1,7 @@
-# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-06 复核/初检）
+# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-07 复核/初检）
 
 - 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
-- 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。
+- 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。VS-06 基础维护主机 A 初检见 §15、`08_vs06_audit.md`（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待主机 B 复核）。VS-07 统计与首页续读（合并核对 VS-14/VS-20/Phase 1 首页校准）主机 A 初检见 §16、`09_vs07_audit.md`（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待主机 B 复核）。
 - 本机环境：2 vCPU / 3.9 GiB RAM / 无 swap；Cargo target `/home/user/.cache/xy-m5-target`；`--offline -j 1` 控制内存。
 - 基线：阶段 0/VS-01/VS-02 证据基于 `2274661`（代码等价 `61f9e3a`，分支 `task/ui-backend-audit-a` 只新增证据）；GAP-001 修复证据见 `docs/test/evidence/gap001-rollback-20261227/`，已随修复复核合入 `main 6c6eac7`；VS-03 阶段 2 证据基于 `main bb9ba88`；主机 A `task/vs03-audit-a`、主机 B `task/vs03-audit-b`（`1d44a75`）已合入本次集成。
 
@@ -20,6 +20,8 @@
 | VS-05 主机 A 证据 | `host-a/vs05_*.txt` | 探针、`d_subscription`、`u_p4_dictionary_feed_host`、`app lib`、`net feed_fetch`、fmt/两门禁日志 |
 | 08 VS-06 审计 | `08_vs06_audit.md` | VS-06 基础维护（叠加 VS-15/18/19 维护页增量）五层链路、验收点、主机 A 轻量测试/探针、GAP-016/017、OBS-012～014、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
 | VS-06 主机 A 证据 | `host-a/vs06_*.txt` | 探针、`e_basic_maintenance`、`q_cache_maintenance`、`r_appearance`、`n_export_diagnostics`、`app lib`、fmt/两门禁日志 |
+| 09 VS-07 审计 | `09_vs07_audit.md` | VS-07 统计与首页续读（合并 VS-14 首页补全、VS-20 首页补缺与 UI Phase 1 首页校准）五层链路、12 验收点、主机 A 轻量测试/探针、GAP-018～021、OBS-015～018、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
+| VS-07 主机 A 证据 | `host-a/vs07_*.txt` | 探针、`f_home_statistics`、`m_home_completion`、`s_vs20_home_goal`、`app lib`、fmt/两门禁日志 |
 | VS-04 修复方案（规划） | `docs/plan/XY-PLAN-019_VS04找书加书架缺口GAP-008至011修复方案_v1.0.md` | GAP-008/009/010/011 + OBS-008 修复设计、规范/原型约束、主机 A/B 分工与资源估算、验收最小集、可转发提示词；状态待确认启动，GAP-012 移交 VS-16 |
 | VS-04 主机 B 报告 | `remote-vs04-b.md` | 主机 B 真实 UI/自动化复核：GAP-008～012 全部确认、37 张截图、DB/重启证据、OBS-008、受限项 |
 
@@ -157,3 +159,17 @@
   - `vs06_format_and_gates.txt`：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` 0/0；schema v11 无 `0012+`；`bindings/maintenance.rs=436`、`MaintenancePage.slint=527`、`bindings/appearance.rs=159`。
 - 主机 A 未执行：桌面壳完整测试、根 workspace 全量、真实 UI 与截图（交主机 B）；Android NDK、fixture 200 源私有语料、托管 CI、真实外网受限。
 - 主机 B 复核提示词：见 `08_vs06_audit.md §7`；约定分支 `task/vs06-audit-b`（基于 `origin/task/vs06-audit-a` 最新提交，只新增 `remote-vs06-b*` 证据）；VS-05 主机 B 复核（`task/vs05-audit-b`，提示词见 `07_vs05_audit.md §7`）仍待另一台主机恢复后执行。
+
+## 16. VS-07 统计与首页续读（合并 VS-14/VS-20/Phase 1 首页）主机 A 初检证据（2026-12-27，待主机 B 复核；另一台主机暂不可用）
+
+- 审计基线：`task/vs06-audit-a @ daed518`，工作树 `/home/user/Doubao/chats/38461405970773506-vs07-audit-a-20261227`，分支 `task/vs07-audit-a`（基于 `daed518`，仅新增/修改审计文档与证据，不改业务代码/UI/schema/依赖、不改 `main`；待推送该 `task/*` 分支）。
+- 详表：`09_vs07_audit.md`；初检缺口：**GAP-018（D/UI-P2）** 首页阅读记录行按 record 下标错查仅含 recent（≤3）的 `home_book_ids` 致错书/越界无响应，『全部记录』映射 `open-home-book-detail(0)` 打开 recent[0] 非 records[0]，维护页「阅读记录」入口进首页后「查看书架」经 `close-home` 回维护页；**GAP-019（D/E-P2）** 首页错误文案直出 `storage error:`/`invalid input:`/`chapter content unavailable:`/`content source error:` 与源失败 `（search）`/token 细节，未走 `safe_error_text`；**GAP-020（D/E-P2）** 首页「今日一句」`HomePage.slint:557-558` 写死原型引文与《山河入卷》第二章，空数据目录截图仍展示，背离 `XY-PLAN-016 §1.2/§3` 与 `XY-IMPL-052 §5`；**GAP-021（D/UI-P2）** 单条损坏 `reading.goal` 使 `LoadReadingHome` 整体失败，已有旧状态时清目标后不自动重载，`apply_refresh_result` 推荐成功无条件 `stale=false`/`any_ok=true` 掩盖本地失败；观察 OBS-015（目标非法输入后取消编辑校验错误残留）、OBS-016（本地日期汇总重建失败/标记读错仅 stderr，`Host::ensure_local_date_summaries` `.ok().flatten()` 吞读错与 `XY-IMPL-025 §4` 口径偏差）、OBS-017（推荐 `SearchBooks("")` 真源空词/部分源失败静默边界）、OBS-018（记录时长按秒/`chapter_index=None` 显示第 0 章/`home-today` 默认值重复标题小口径）。
+- 主机 A 日志（`host-a/`）：
+  - `vs07_probe.txt`：临时只读探针 1 passed / 0 failed（`crates/xy-reader-app/tests/vs07_probe.rs` 运行后已删除，不入库）；输出 `records_mapping: recent=["书A", "书B", "书C"] records=["书A", "书A", "书B", "书C"] binder_maps_record_idx_to_recent=["书A", "书B", "书C", "<无响应>"]`、`record1_is_bookA_but_binder_maps_to=Some("书B"); record3_is_bookC_but_binder_maps_to=None`、`goal_cancel_after_invalid: editing=false error_still=Some("每日阅读时长请输入 1～上限范围内的整数")`、`corrupt_goal_load: error=Some("invalid input: 阅读目标 JSON 无效：expected ident at line 1 column 2") total_books=3 today_read_ms=0 recent_len=3 records_len=4`、`after_clear_corrupt_goal_without_refresh: error=None total_books=3 ...`、`refresh_storage_error: error=Some("storage error: network down") stale=true recs_kept=3`、`refresh_all_sources_failed: error="测试源（search）：搜索词为空 token=secret" stale=true contains_stage=true contains_secret=true`、`open_bad_book_status=Error last_error=Some("chapter content unavailable: content source error: simulated failure for chapter 01a2b7be-0827-77e2-8241-bfecaf6fa7d1")`、`fresh_corrupt_goal_load: error=Some("invalid input: ...") total_books=0 today_read_ms=0 recent_len=0 records_len=0 recommendations=3`；
+  - `vs07_f_home_statistics.txt`：**4 passed / 0 failed / 0 ignored**；
+  - `vs07_m_home_completion.txt`：**3 passed / 0 failed / 0 ignored**；
+  - `vs07_s_vs20_home_goal.txt`：**7 passed / 0 failed / 0 ignored**；
+  - `vs07_app_lib.txt`：**30 passed / 0 failed / 0 ignored**；
+  - `vs07_format_and_gates.txt`：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` 0/0；schema v11 无 `0012+`；`HomePage.slint=596`、`bindings/home.rs=413`、`features/home/feature.rs=338`、`page_ui.slint HomeUi=13 属性/12 回调`。
+- 主机 A 未执行：桌面壳完整测试、根 workspace 全量、真实 UI 截图（交主机 B）；Android/Windows 实机、真实外网、fixture 200 源私有语料、托管 CI 受限；首页书签区块/本周阅读/累计读完/连续天数/进度百分比不在 `XY-PLAN-016` Phase 1 首页范围（`XY-IMPL-042 §4.3`），独立记录页与真实发现/推荐源后续接入。
+- 主机 B 复核提示词：见 `09_vs07_audit.md §7`；约定分支 `task/vs07-audit-b`（基于 `origin/task/vs07-audit-a` 最新提交，只新增 `remote-vs07-b*` 证据）；VS-05（`task/vs05-audit-b`）、VS-06（`task/vs06-audit-b`）主机 B 复核仍待另一台主机恢复后执行。

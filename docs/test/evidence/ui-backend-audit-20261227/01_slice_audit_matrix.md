@@ -1,4 +1,4 @@
-# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03～VS-06 复核）
+# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03～VS-07 复核）
 
 - 判定口径：`A` 已闭环；`B` 合法本地状态/局部 UI 状态；`C` 已知能力边界；`D` 后端缺口或假闭环；`E` 文档或证据偏差。严重级 `P0/P1/P2`。
 - 证据范围：阶段 0/VS-01/VS-02 为静态追溯 + host-a 静态/单测 + host-b 全量测试与真实桌面壳交互（Xvfb/openbox，41 张截图）；VS-03 初检为主机 A 静态/轻量 + host-b 桌面/全量/真实 UI 复核（49 张截图），发现 GAP-005/006/007；后续修复由 `XY-IMPL-059` 完成并经主机 B 25 张截图复核关闭。B3 Android 与 B4 fixture 受限未执行。
@@ -9,6 +9,7 @@
 - 状态同步补充（2026-12-27 VS-04 最终收口）：`XY-IMPL-060` 已完成，**GAP-008～011 + OBS-008 + N1～N3 全部关闭，VS-04 判定为 A**；GAP-012 移交 VS-16，OBS-003/OBS-004②/GAP-004 暂停，OBS-005/006/007 不纳入。
 - 状态同步补充（2026-12-27 VS-05 主机 A 初检）：基线 `main 2091113`（分支 `task/vs05-audit-a`），VS-05 订阅阅读静态/轻量完成（`d_subscription` 1/0、`u_p4_dictionary_feed_host` 2/0、`app lib` 30/0、`net feed_fetch` 4/0、fmt/两门禁 0/0），新增 **GAP-013（D-P1）/GAP-014（D/E-P2）/GAP-015（D/UI-P2，待 host-b 确认）** 与 OBS-009～011，详见 §3.3、`07_vs05_audit.md`、`host-a/vs05_probe.txt`；**VS-05 暂不判 A**，待主机 B 复核与用户确认修复批次。
 - 状态同步补充（2026-12-27 VS-06 主机 A 初检，另一台主机暂不可用）：因主机 B 暂不可用，主机 A 基于 `task/vs05-audit-a @ 5fa9943` 建 `task/vs06-audit-a` 继续 VS-06 基础维护静态/轻量初检（`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`app lib` 30/0、fmt/两门禁 0/0，探针 1/0），新增 **GAP-016（D/E-P2 维护页错误文案直出英文/OS 错误/key/绝对路径）、GAP-017（D/UI-P2 关闭维护页重进显示虚假「已取消恢复」）** 与 OBS-012～014，详见 §3.4、`08_vs06_audit.md`、`host-a/vs06_probe.txt`；**VS-06 暂不判 A**，待主机 B 复核；VS-05 主机 B 复核仍待执行。
+- 状态同步补充（2026-12-27 VS-07 主机 A 初检，另一台主机暂不可用）：基于 `task/vs06-audit-a @ daed518` 建 `task/vs07-audit-a`，完成 VS-07「统计与首页续读」并合并核对 VS-14 首页补全、VS-20 首页补缺与 UI Phase 1 首页校准（`f_home_statistics` 4/0、`m_home_completion` 3/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、fmt/两门禁 0/0，探针 1/0）；新增 **GAP-018（D/UI-P2 首页阅读记录行/全部记录错绑 recent 下标、维护页入口「查看书架」回维护页）、GAP-019（D/E-P2 首页错误文案直出英文前缀/源失败内部细节）、GAP-020（D/E-P2 今日一句写死原型引文与《山河入卷》第二章）、GAP-021（D/UI-P2 损坏 reading.goal 阻断本地聚合、部分失败 stale 误清）** 与 OBS-015～018，详见 §3.5、`09_vs07_audit.md`、`host-a/vs07_probe.txt`；**VS-07 暂不判 A**，VS-14/VS-20 随此综合初检一并待 host-b 复核；VS-05/VS-06 主机 B 复核仍待执行。
 
 ## 1. 21 切片总览
 
@@ -20,20 +21,20 @@
 | VS-04 | 找书加书架 | `XY-IMPL-004` | **初检/复核完成·修复方案已整理·暂不判 A（GAP-008 P1、GAP-009～011 P2 + OBS-008 纳入 `XY-PLAN-019` 待确认启动；GAP-012 已移交 VS-16）** | 主机 A `7dc118d`：`b_find_and_add_book` 1/0、`u_p3_real_source_host` 2/0、`o_explore` 6/0、`app lib` 25/0、fmt/门禁 0/0；主机 B `844fdca`：桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项 `nobody` 7/7 有效 411/0、真实 UI 37 张截图主链路/重启通过，确认 GAP-008～012、补充 OBS-008，无新增 D；2026-12-27 用户确认 GAP-012 移交 VS-16，其余四项+OBS-008 方案见 `XY-PLAN-019`（仅规划未改业务代码）；详见 §3.2、`06_vs04_audit.md`、`remote-vs04-b.md` |
 | VS-05 | 订阅阅读 | `XY-IMPL-005` | **主机 A 初检完成·待主机 B 复核（GAP-013 P1、GAP-014 P2、GAP-015 D/UI-P2 待确认；暂不判 A）** | 基线 `main 2091113`；`d_subscription` 1/0、`u_p4_dictionary_feed_host` 2/0、`app lib` 30/0、`net feed_fetch` 4/0、fmt/两门禁 0/0；探针确认文章手动标记已读无效/单页不可达、订阅错误文案直出英文前缀+URL；静态发现添加成功弹窗不关闭/不选中/筛选隐藏新源；详见 §3.3、`07_vs05_audit.md` |
 | VS-06 | 基础维护 | `XY-IMPL-007` | **主机 A 初检完成·待主机 B 复核（GAP-016 D/E-P2、GAP-017 D/UI-P2；暂不判 A）** | 基于 `task/vs05-audit-a @ 5fa9943`；`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`app lib` 30/0、fmt/两门禁 0/0、探针 1/0；维护核心链路静态/轻量通过；探针确认错误文案直出英文/OS 错误/缓存 key/绝对路径与关闭重进虚假「已取消恢复」；诊断绝对路径/OBS-013 高度待 host-b 确认；详见 §3.4、`08_vs06_audit.md` |
-| VS-07 | 统计与首页续读 | `XY-IMPL-008` | 待排查 | — |
+| VS-07 | 统计与首页续读 | `XY-IMPL-008` | **主机 A 初检完成·待主机 B 复核（GAP-018 D/UI-P2、GAP-019 D/E-P2、GAP-020 D/E-P2、GAP-021 D/UI-P2；暂不判 A）** | 基于 `task/vs06-audit-a @ daed518`；`f_home_statistics` 4/0、`m_home_completion` 3/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、fmt/两门禁 0/0、探针 1/0；会话/汇总/目标/日期/备份/推荐主链路静态/测试通过；探针确认记录行错绑 recent、错误文案直出、损坏 goal 阻断本地聚合；今日一句写死与维护入口查看书架路由静态确认；详情 §3.5、`09_vs07_audit.md` |
 | VS-08 | 书签 | `XY-IMPL-009` | 待排查 | — |
 | VS-09 | 规则管理 | `XY-IMPL-010` | 待排查 | — |
 | VS-10 | 替换净化应用 | `XY-IMPL-011` | 待排查 | — |
 | VS-11 | 换源 | `XY-IMPL-012` | 待排查 | — |
 | VS-12 | 书架管理 | `XY-IMPL-013` | 待排查 | — |
 | VS-13 | 本地导入与添加 URL | `XY-IMPL-014` | 待排查 | — |
-| VS-14 | 首页补全 | `XY-IMPL-015` | 待排查 | — |
+| VS-14 | 首页补全 | `XY-IMPL-015` | **随 VS-07 综合初检完成·待 host-b（暂不判 A）** | 推荐加载/源循环/刷新保旧/推荐进详情由 `m_home_completion` 3/0 覆盖；相关缺口/观察见 VS-07（GAP-019/021、OBS-017）与 §3.5 |
 | VS-15 | 导出与诊断 | `XY-IMPL-016` | 待排查 | — |
 | VS-16 | 发现页 | `XY-IMPL-021` | 待排查 | — |
 | VS-17 | 书架分组与编辑态 | `XY-IMPL-022` | 待排查 | — |
 | VS-18 | 缓存查看与维护补全 | `XY-IMPL-023` | 待排查 | — |
 | VS-19 | 应用外观基础设置 | `XY-IMPL-024` | 待排查 | — |
-| VS-20 | 首页补缺 | `XY-IMPL-025` | 待排查 | — |
+| VS-20 | 首页补缺 | `XY-IMPL-025` | **随 VS-07 综合初检完成·待 host-b（暂不判 A）** | 目标/本地日期/最近上限/偏移重算/备份重建由 `s_vs20_home_goal` 7/0 覆盖；相关缺口/观察见 VS-07（GAP-019/021、OBS-015/016）与 §3.5 |
 | VS-21 | 词典查词 | `XY-IMPL-026` | 待排查 | — |
 
 ## 2. VS-01 阅读续读（校准）
@@ -138,11 +139,27 @@
 - C 边界：完整书架导出/WebDAV/日志中心、多备份管理/文件选择/删除 UI、`cache_entries` 不统计清理、无配额/LRU/TTL、生产仅写章节缓存；`XY-IMPL-007/016/023/024` 旧路径/12 数据集清单/入口描述漂移归 GAP-004 暂停类。
 - 主机 B 复核：待执行（只读，基于 `origin/task/vs06-audit-a` 建 `task/vs06-audit-b`，仅新增 `remote-vs06-b*`；提示词见 `08_vs06_audit.md §7`，另 VS-05 host-b 复核仍待做）。
 
+## 3.5 VS-07 统计与首页续读（阶段 2 第五片，主机 A 初检；合并核对 VS-14/VS-20/Phase 1 首页）
+
+- 基线 `task/vs06-audit-a @ daed518`，工作分支 `task/vs07-audit-a`，详表 `09_vs07_audit.md`；仅改审计文档/证据，未改业务代码/UI/schema/依赖。
+- 范围：`XY-IMPL-008` 统计与首页续读 + `XY-IMPL-015` VS-14 首页补全 + `XY-IMPL-025` VS-20 首页补缺 + `XY-IMPL-042/045` 与 `XY-PLAN-016` Phase 1 首页校准增量 + 最新整合原型首页；不碰暂停项 OBS-003/OBS-004②/GAP-004 与移交项 GAP-012。
+- 主机 A 结果：`f_home_statistics` 4/0、`m_home_completion` 3/0、`s_vs20_home_goal` 7/0、`xy-reader-app --lib` 30/0；临时只读探针 1/0（源码已删，输出 `host-a/vs07_probe.txt`）；根/桌面壳 fmt exit 0；`ui_gate` 742 0/0、`engine_gate` v1.6 0/0；schema v11 无 `0012+`；`app.slint=742`、`HomePage.slint=596`、`bindings/home.rs=413`、`features/home/feature.rs=338`。
+- 五层链路：`HomePage.slint`/`HomeUi`（13 属性/12 回调）→ `bindings/home.rs` → `HomeFeature`（`prepare_refresh`/`apply_refresh_result`/`cycle_source`/目标编辑/推荐任务）+ `LoadReadingHome`/`SaveReadingGoal` + `ReaderFeature` 会话记录 → `ReadingSessionStore`（`reading_sessions` 权威 + `reading_book_totals`/`reading_daily_stats` 事务重建）/`SettingsRepository`（`reading.goal`/`stats.local_date_offset_min`）/备份重建 → schema v11/本地日期端口/发现端口。
+- 初检结论：会话记录/后台结束、汇总/删除书保留历史/最近 3 本、目标校验/持久化/进度/清除、本地日期与偏移重算、备份恢复重建、推荐源/刷新失败保旧/详情返回等主链路静态/轻量通过；暂不判 A；新增缺口：
+  - **GAP-018（D/UI，P2，探针+静态确认）**：首页阅读记录行按 record 下标查仅由 recent 构建的 `home_book_ids` → 错书/越界无响应（探针 recent=[A,B,C]、records=[A,A,B,C]：记录 1 A→B、记录 3 C→无响应）；「全部记录 ›」映射 `open-home-book-detail(0)` 实际打开 recent[0] 而非 records[0]（文档 `XY-IMPL-042 §4.5` 已登记暂映射但实现错位）；从维护页「阅读记录」入口进首页后「查看书架」共用 `close_home` back 返回维护页而非书架（路线 `[Shelf,Maintenance,Home]`）。
+  - **GAP-019（D/E，P2，探针确认）**：首页错误文案直出 `storage error: network down`、`invalid input: 阅读目标 JSON 无效：expected ident...`、`测试源（search）：搜索词为空 token=secret`（含 stage/令牌细节）、`chapter content unavailable: content source error: simulated failure for chapter <uuid>`；`HomeFeature` 未走 `safe_error_text`，推荐失败直接拼 `SourceFailure::Display`，Binder 拼 `打开书籍失败：{error}`。
+  - **GAP-020（D/E，P2，既有截图+静态确认）**：首页「今日一句」在 `HomePage.slint:557-558` 写死原型引文与《山河入卷》第二章；空数据目录截图 `phase1-shell/home-1280x800.png` 已读/最近 0 本仍展示该书；与 `XY-PLAN-016 §1.2/§3` 不写死演示数据、`XY-IMPL-052 §5` 宣称冲突。
+  - **GAP-021（D/UI，P2，探针+静态确认）**：单条损坏 `reading.goal` 使 `LoadReadingHome` 整体失败（首次 `total_books=0/today=0/recent=0/records=0`，推荐 3 条仍载入）；已有旧状态时保留旧统计但清除目标后不自动重载；`apply_refresh_result` 推荐成功无条件 `stale=false`/`any_ok=true`，本地聚合失败而推荐成功时错误条不标「显示的是上次成功内容」。
+  - 观察：OBS-015（目标非法输入后取消编辑，校验错误残留首页错误条）、OBS-016（本地日期汇总重建失败/标记读错仅 stderr，`Host::ensure_local_date_summaries` `.ok().flatten()` 吞标记读错，与 `XY-IMPL-025 §4` 口径偏差）、OBS-017（推荐 `SearchBooks("")` 夹具口径与真实源空词/部分源失败边界）、OBS-018（记录时长秒数未格式化/缺章显示「第 0 章」/`home-today` 默认值重复标题小口径）。
+- C 边界：首页 P1 可隐藏/默认书架首屏、不含订阅文章会话、`word_count` 偏移/跨章估算、按 `start_at` 归日、不监听运行中时区/午夜事件；首页书签区块/本周阅读/累计读完/连续天数/进度百分比不在 `XY-PLAN-016` Phase 1 范围（`XY-IMPL-042 §4.3` 列后续数据切片）；独立记录页、真实推荐/发现源后续接入；Android/Windows 实机等受限。
+- 主机 B 复核：待执行（只读，基于 `origin/task/vs07-audit-a` 建 `task/vs07-audit-b`，仅新增 `remote-vs07-b*`；提示词见 `09_vs07_audit.md §7`；VS-05/06 host-b 复核仍待做）。
+
 ## 4. 本轮不覆盖 / 待后续阶段
 
 - VS-05：主机 A 初检完成，GAP-013/014/015 + OBS-009～011 待主机 B 复核与用户确认优先级，暂不判 A（见 §3.3、`07_vs05_audit.md`）。
 - VS-06：主机 A 初检完成（另一台主机暂不可用），GAP-016/017 + OBS-012～014 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.4、`08_vs06_audit.md`）。
-- VS-07～VS-21：阶段 2 按同口径逐片排查（每片先核对实现记录验收点，再叠加 UI 改造增量：新页面/新浮层/新回调是否落到既有或新增后端）。
+- VS-07：主机 A 初检完成（VS-14/VS-20/Phase 1 首页随此综合核对），GAP-018/019/020/021 + OBS-015～018 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.5、`09_vs07_audit.md`）。
+- VS-08～VS-21：阶段 2 按同口径逐片排查（每片先核对实现记录验收点，再叠加 UI 改造增量：新页面/新浮层/新回调是否落到既有或新增后端）。
 - VS-04：已完成并判 A（`XY-IMPL-060`），GAP-012 移交 VS-16，OBS-005/006/007 不纳入。
 - VS-03：初检与修复复核均已完成（见 §3.1）；GAP-005/006/007 已由 `XY-IMPL-059` 修复关闭，VS-03 最终判 A；GAP-004/OBS-003/004② 经用户确认三项一起暂停（保留登记）；下一片 VS-04 找书加书架待排查。
 - UI 其它页面/浮层（发现、订阅、书源管理、换源、目录/书签、三点菜单、搜索/缓存/日志、词典、设置/外观/备份/诊断等）：阶段 3 专项矩阵。
@@ -181,3 +198,12 @@
   - 观察：OBS-012（诊断成功消息显示绝对路径易截断）、OBS-013（诊断卡 104px 与内容 preferred 高度偏紧，按钮贴底待 host-b 确认）、OBS-014（备份无清理、每次进页同步解析全部备份文件）。
   - 边界：P1/P2 完整书架导出/WebDAV/日志中心/多备份管理/备份文件选择、`cache_entries` 不统计清理、无配额/LRU/TTL、生产仅写章节缓存；`XY-IMPL-007/016/023/024` 旧路径/数据集清单/入口描述漂移归 GAP-004 暂停类，不新建缺口。
 - **VS-04**：保持 A（GAP-008～011 + OBS-008 + N1～N3 关闭，GAP-012 移交 VS-16）。**VS-03** 保持 A。OBS-003/OBS-004②/GAP-004 暂停未动；OBS-005/006/007 未纳入。下一片待 VS-06 host-b 复核及用户确认后推进。
+
+## 10. 状态同步补充（2026-12-27 VS-07 主机 A 初检）
+
+- **VS-07 统计与首页续读**（含 VS-14 首页补全、VS-20 首页补缺与 UI Phase 1 首页校准）：主机 A `task/vs07-audit-a`（基于 `task/vs06-audit-a @ daed518`，因主机 B 暂不可用继续下一片）完成静态/轻量初检；证据 `host-a/vs07_{probe,f_home_statistics,m_home_completion,s_vs20_home_goal,app_lib,format_and_gates}.txt`，详表 `09_vs07_audit.md`。
+  - 核心链路静态/测试通过：会话开始/结束与后台结束、同事务汇总、删除书保留历史不进最近、最近 3 本/记录 20 条、目标校验/持久化/清除/进度、本地日期与偏移重算、备份恢复重建、推荐源/刷新保旧/详情返回；`f_home_statistics` 4/0、`m_home_completion` 3/0、`s_vs20_home_goal` 7/0、`app lib` 30/0。
+  - 新增 **GAP-018（D/UI-P2）**：阅读记录行按 record 下标误用 recent `home_book_ids`（错书/越界无响应），「全部记录」实际绑 recent[0] 而非 records[0]，维护页阅读记录入口进首页后「查看书架」回维护页；**GAP-019（D/E-P2）**：首页错误文案直出英文前缀/源失败内部 stage·message/令牌细节/书源失败 UUID；**GAP-020（D/E-P2）**：今日一句写死原型引文与《山河入卷》第二章，空白库仍展示，与 `XY-PLAN-016`/`XY-IMPL-052 §5` 冲突；**GAP-021（D/UI-P2）**：损坏 `reading.goal` 阻断本地聚合、部分失败 stale 被推荐成功清 false。
+  - 观察：OBS-015（取消目标编辑残留校验错误）、OBS-016（本地日期汇总失败仅 stderr/标记读错被吞）、OBS-017（推荐空词/真实源/部分源失败边界）、OBS-018（记录时长/第 0 章/默认文案小口径）。
+  - 边界：首页 P1 可隐藏、不含订阅会话、`word_count` 估算、按起始日归日、无运行中午夜/时区监听、书签区块/本周等指标不在 Phase 1 首页范围、独立记录页与真实推荐源后续接入。
+- **VS-06/VS-05** 状态不变（主机 A 初检完成，待 host-b 复核）。**VS-04/VS-03** 保持 A；OBS-003/OBS-004②/GAP-004 暂停未动；OBS-005/006/007 未纳入；其余 VS-08～VS-21 待排查。

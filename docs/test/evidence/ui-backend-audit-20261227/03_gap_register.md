@@ -1,4 +1,4 @@
-# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-06 复核）
+# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-07 复核）
 
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
 - 状态同步（2026-12-27）：阶段 0 原判保留作审计快照；GAP-001 已经用户确认由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
@@ -12,6 +12,7 @@
 - **2026-12-27 VS-05 初检同步（主机 A 静态/轻量，待 host-b 复核）**：阶段 2 下一片 VS-05 订阅阅读（基线 `main 2091113`，分支 `task/vs05-audit-a`）新增 **GAP-013（D-P1 文章手动标记已读无效/单页不可达且虚假成功）**、**GAP-014（D/E-P2 订阅错误文案英文前缀/内部细节并持久化）**、**GAP-015（D/UI-P2 添加订阅成功不关闭弹窗/不选中新源/筛选可能隐藏新源，待 host-b 确认）**，以及 OBS-009（添加弹窗文案与能力不符）、OBS-010（Alt+Right 前进恢复资源/舞台丢 article_id）、OBS-011（源行 state 仅可访问标签，失败原因重进后不可见）；详见 `07_vs05_audit.md` 与 `host-a/vs05_probe.txt`；初检不判 A，未改业务代码/UI/schema/依赖，待主机 B 真实 UI/自动化复核与用户确认修复批次。
 
 - **2026-12-27 VS-06 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机暂不可用）**：阶段 2 下一片 VS-06 基础维护（基础 `task/vs05-audit-a @ 5fa9943`，分支 `task/vs06-audit-a`，覆盖 `XY-IMPL-007/016/023/024` 与最新原型维护页/账户菜单入口）新增 **GAP-016（D/E-P2 维护页错误文案直出英文前缀/OS 错误/缓存 key/绝对路径）**、**GAP-017（D/UI-P2 关闭维护页重进备份区虚假显示「已取消恢复」）** 与 OBS-012（诊断成功消息绝对路径）、OBS-013（诊断卡高度偏紧待 host-b 真实 UI 确认）、OBS-014（备份无清理、进页同步解析全部备份）；详见 `08_vs06_audit.md` 与 `host-a/vs06_probe.txt`；`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`app lib` 30/0；初检不判 A，未改业务代码/UI/schema/依赖；VS-05 host-b 复核仍待另一台主机恢复后执行。
+- **2026-12-27 VS-07 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机暂不可用）**：阶段 2 下一片 VS-07 统计与首页续读（基线 `task/vs06-audit-a @ daed518`，分支 `task/vs07-audit-a`，合并核对 VS-14 首页补全、VS-20 首页补缺、`XY-IMPL-042/045` 与 `XY-PLAN-016` Phase 1 首页校准、最新整合原型首页）新增 **GAP-018（D/UI-P2 首页阅读记录行/全部记录错绑 recent 下标致错书或无响应、维护页入口「查看书架」回维护页）**、**GAP-019（D/E-P2 首页错误文案直出英文前缀/源失败内部 stage·message/令牌细节/缺章 UUID）**、**GAP-020（D/E-P2 今日一句写死原型引文与《山河入卷》第二章，空白库仍展示，背离 `XY-PLAN-016`/`XY-IMPL-052 §5`）**、**GAP-021（D/UI-P2 单条损坏 `reading.goal` 阻断整个首页本地聚合、清除后不自动重载、本地失败+推荐成功 stale 误清）**，及 OBS-015（取消目标编辑残留校验错误）、OBS-016（本地日期汇总失败仅 stderr/标记读错被吞与 `XY-IMPL-025 §4` 偏差）、OBS-017（推荐 `SearchBooks("")` 真源空词/部分源失败边界）、OBS-018（记录时长秒数/第 0 章/默认文案小口径）；详见 `09_vs07_audit.md`、`host-a/vs07_probe.txt`；`f_home_statistics` 4/0、`m_home_completion` 3/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、fmt/两门禁 0/0，临时探针 1/0（源码已删）；初检不判 A（VS-14/VS-20 随此综合初检暂不判 A），未改业务代码/UI/schema/依赖，待主机 B 真实 UI/自动化复核与用户确认修复批次。
 
 ## GAP-001（D/E，P2，已修复，host-b 复核通过并合入 main）：阅读设置保存成功后重排失败，持久化/current/字体 active 未回滚，与提示“已回滚阅读设置”不一致
 
@@ -271,11 +272,65 @@
 - **OBS-014（性能/UX 边界，不判 D）**：`MaintenanceFeature::load()` 每次进维护页同步调 `latest_backup` → `FileBackupArchive` 列出并逐份读取解析全部 `backup-*.json`；当前无备份删除/清理 UI，长期使用备份文件累积会拖慢进页与恢复确认，兼有磁盘增长。属 `XY-IMPL-007 §6` 多份管理未落地延伸边界，建议后续备份管理任务处理（保留最近 N 份/索引最新 manifest）。
 - **C 边界（不判 D）**：完整书架导出/导入、WebDAV、日志中心（`XY-IMPL-016 §5` P2）；备份文件选择/删除/多份管理/导入文件选择 UI（`XY-IMPL-007 §6` P1）；`cache_entries`（Explore KV）不统计/不清理、无配额/LRU/TTL/离线整书下载（`XY-IMPL-023 §7`）；当前生产仅写章节缓存（其余类型为预留/测试）；Android NDK/fixture 200 源私有语料/托管 CI/真实外网受限；`XY-IMPL-007/016/023/024` 旧路径、旧 12 数据集清单、旧“功能入口仅提示保留”描述属历史文档漂移，归 GAP-004 暂停类，待统一收口补注，不重复登记缺口。
 
+## VS-07 新增缺口与观察项（主机 A 初检，2026-12-27；另一台主机暂不可用）
+
+### GAP-018（D/UI，P2，主机 A 探针+静态确认；待 host-b 真实 UI 复核）：首页阅读记录行错绑最近阅读索引（错书/无响应）、“全部记录”错绑 recent[0]、维护页入口「查看书架」回维护页
+
+- **关联切片/UI**：VS-07 统计与首页续读（合并 VS-14/Phase 1 首页增量）→ `apps/reader-desktop/ui/pages/HomePage.slint` 阅读记录行/「全部记录 ›」/继续阅读卡与空态「查看书架」、`bindings/home.rs`（`apply_home_snapshot` 构建 `home_book_ids`、`on_open_home_book_detail`、`on_close_home`、`open_home_view`）、`bindings/maintenance.rs:407-420`（`open_maintenance_entry(1)` → `open_home_view`）、`crates/xy-reader-app/src/features/home/feature.rs`（`records` 投影）。
+- **现象与证据**：
+  - 运行探针（`host-a/vs07_probe.txt`，临时只读探针源码已删）：3 本书、4 次会话（同书 A 两次）→ `recent=["书A","书B","书C"]`、`records=["书A","书A","书B","书C"]`、`binder_maps_record_idx_to_recent=["书A","书B","书C","<无响应>"]`；`record1_is_bookA_but_binder_maps_to=Some("书B")`、`record3_is_bookC_but_binder_maps_to=None`。即第 2 条阅读记录（书A）打开书B 详情，第 4 条（书C）越界无响应。
+  - 静态：`HomeRecordItem` 投影只传显示字段，丢弃 `session.book_id`；`home_book_ids` 仅由 `snapshot.recent`（上限 3 本且 INNER JOIN 过滤已删书）构建；`HomePage.slint:485` 记录行 `open-home-book-detail(item.index)`，Binder 用该下标查 `home_book_ids.get(index)`。已删书的阅读记录仍由 `records` 返回，因 recent 已剔除该下标会错位/失效。
+  - `HomePage.slint:452`「全部记录 ›」调用 `open-home-book-detail(0)`；`XY-IMPL-042 §4.5` 已登记“暂映射，待有独立记录页后替换”，但实现按 `home_book_ids[0]` 打开 `recent[0]` 而非 `records[0]`；当最近阅读为空（相关书全删）点击无响应，`records[0]` 与 `recent[0]` 不一致时打错书。
+  - 从维护页「功能入口 → 阅读记录」进入：`bindings/maintenance.rs:407-420` 调 `open_home_view`；该函数因当前 `Route::Maintenance` 不 `clear_to(Shelf)`（保留返回维护页），路由栈为 `[Shelf, Maintenance, Home]`；继续阅读卡/空态「查看书架」发 `close-home`，`bindings/home.rs on_close_home` 在 `Home` 上 `routes.back()` → 回到维护页而非书架；从侧栏进首页栈为 `[Shelf, Home]` 时才回书架。
+- **影响**：首页阅读记录核心交互打开错书/点不动，且“全部记录”与“查看书架”承诺的导航去向错误，误导用户；不破坏数据但属可复现行为缺口。
+- **修复方向（未实施）**：`HomeRecordItem` 或并行投影保留每条记录真实 `book_id`（`Option`），记录行按自身 `book_id` 加载详情；`None`（已删书）时禁用点击或给出中文提示（如「书籍已删除」），不得回退到下标或最近阅读；`全部记录` 若维持临时映射则改取 `records[0].book_id`（空/已删禁用）或尽快替换为独立记录页；将「查看书架」显式动作与返回键拆分：继续卡/空态「查看书架」调专用回调 `clear_to(Route::Shelf)` 并刷新首页返回后的书架/统计，Esc/系统返回仍 `routes.back()` 保留来源页语义（若产品确认维护页入口“查看书架”应按返回处理，则修改按钮文案/文档，不得留错误文案）。补多书多会话、同书多会话、已删书记录、`recent` 与 `records` 首项不一致、从维护页进入点「查看书架」的 Binder/UI 回归。保持纸墨 `Theme.*` token 与最新整合原型，`app.slint` 742≤760、`bindings/home.rs` 413 行既有文件不继续膨胀（修复优先新增/拆分 ≤400 行模块）。
+
+### GAP-019（D/E，P2，主机 A 探针确认；待 host-b 真实 UI 复核）：首页错误文案直出英文前缀、源失败内部 `stage/message` 与令牌细节、书源错误 UUID，未走安全中文映射
+
+- **关联切片/UI**：VS-07（合并 VS-14/VS-20/Phase 1 首页）→ `HomePage.slint` 顶部错误条（`StatusBanner`）、`bindings/home.rs`（`refresh_home_async`/`on_open_home_book`/`set_home_error`）、`crates/xy-reader-app/src/features/home/feature.rs`（`prepare_refresh`、`HomeRecommendationTask::run`、`save_reading_goal`/`clear_reading_goal`）、`crates/xy-reader-app/src/reader/usecases/load_reading_home.rs`、`crates/xy-reader-app/src/features/reader/feature.rs`（`last_error`）、`shared/error_text.rs`。
+- **现象与证据（探针 `host-a/vs07_probe.txt`，临时只读探针源码已删；静态路径）+ 具体字段**：
+  - 推荐刷新端口错误：错误条 `storage error: network down`（`HomeRecommendationTask::run` 对 `Err` 用 `error.user_message()`；`apply_refresh_result` join 进 `state.error`）；
+  - 全源失败：错误条 `测试源（search）：搜索词为空 token=secret`（`HomeRecommendationTask::run` 对 `SearchBooksResult.failures` 直接 `failure.to_string()` 拼接 `SourceFailure::Display`，含阶段 `search` 与原始 message；`contains_stage=true contains_secret=true`）；
+  - 本地聚合读取：损坏目标 `invalid input: 阅读目标 JSON 无效：expected ident at line 1 column 2`（`HomeFeature::prepare_refresh` 用 `error.user_message()`）；
+  - 首页打开缺章/取文失败书：`ReaderFeature.last_error=chapter content unavailable: content source error: simulated failure for chapter 01a2b7be-...`；Binder `on_open_home_book` 拼 `打开书籍失败：{error}` 进 `home_error`；
+  - 静态同类：`HomeFeature::save_reading_goal/clear_reading_goal` 用 `error.user_message()`；`refresh_home_async` 对 `ensure_local_date_summaries()` 错误仅 `eprintln`；该写法与 GAP-011/014/016 同属未使用 `shared::error_text::safe_error_text` 动作级安全中文口径。
+- **影响**：普通用户看到英文错误前缀、内部阶段/书源规则细节、请求令牌与本地存储异常摘要，观感与安全边界不一致；与 `XY-ARCH-008/009` 的错误投影/安全文案规范和 GAP-011/014/016 修复口径冲突。
+- **修复方向（未实施）**：在 `HomeFeature`（本地聚合/目标保存与清除/推荐刷新）与 Binder 打开失败回调统一调用 `safe_error_text` 做动作级安全中文映射：例如「加载阅读统计失败，请稍后重试」「保存阅读目标失败，请稍后重试」「清除阅读目标失败，请稍后重试」「加载推荐内容失败，请稍后重试」「打开书籍失败，请稍后重试」；源失败只保留结构化安全短中文原因（不直接 `Display`，过滤阶段英文、规则表达式、URL、token、UUID、OS/存储细节）；内部原始错误只写日志；`on_open_home_book` 不直接拼英文 `last_error`，改为统一映射；探针/测试断言输出不含 `storage error:`/`invalid input:`/`chapter content unavailable:`/`content source error:`/`（search）`/`os error`/UUID/token/`secret`；不改全局 `ReadingError::user_message()`，不改 schema/依赖。可拆出首页错误文案小模块（≤400 行）避免继续膨胀 `feature.rs`/`bindings/home.rs`。
+
+### GAP-020（D/E，P2，主机 A 既有截图+静态确认；待 host-b 真实 UI 复核）：首页“今日一句”在空白数据目录写死原型引文与《山河入卷》第二章
+
+- **关联切片/UI**：VS-07 首页（UI Phase 1 校准）→ `apps/reader-desktop/ui/pages/HomePage.slint:544-559` 今日一句卡、既有真实 UI 截图 `docs/test/evidence/ui-redesign-20261226/phase1-shell/home-1280x800.png`；文档 `XY-PLAN-016 §1.2`/`§3`、`XY-IMPL-042`、`XY-IMPL-052 §5`。
+- **现象与证据**：
+  - `HomePage.slint:557-558` 静态写死：`text: "“书页翻过去的声音，像小雨落在旧瓦上。”";` 与 `"《山河入卷》第二章"`，无任何 `HomeUi` 属性、Feature 字段、Store/书签/摘录数据来源；无论用户书架与阅读数据如何均展示。
+  - 既有空数据目录截图 `phase1-shell/home-1280x800.png`：本地读者卡「已读 0 本 / 0 本 最近 / 0 本 推荐」，左侧统计/最近全空，右列仍显示该引文与《山河入卷》第二章，属于向用户展示其库中不存在的书名与原文书摘。
+  - 文档冲突：`XY-PLAN-016 §1.2/§3` 要求生产态不得写死原型演示数据、填充态验收只用测试夹具；`XY-IMPL-052 §5` 声称“Production 默认路径无写死原型样例（示例书/示例源来自显式或既有内置夹具）”，实际存在本处写死样例且不受夹具/数据目录控制。
+- **影响**：伪造内容/假数据进入生产界面，用户无法从自己的书签/摘录/阅读记录得到该句，也违反最新 UI 文档原则，属 D/E 内容闭环缺口。
+- **修复方向（未实施，需用户/产品确认口径）**：优先在真实摘录数据源落地前隐藏该卡或展示诚实空态（如「暂无摘录」/「读书摘录将在这里出现」），不得继续展示伪造书名/章节；若保留「今日一句」功能，应接入用户本地真实数据（从本地书签/摘录或最近阅读段落读取，全局书签仓储已有 `list_bookmarks(None)`，摘录正文能力需确认），无数据时诚实空态；若产品坚持固定编辑文案，则改为不含虚构书名/章节署名的通用文案或明确标注示例，并同步修订 `XY-PLAN-016`/`XY-IMPL-042`/`XY-IMPL-052 §5` 记录，撤回“生产无写死原型样例”的不实声明。补空数据目录/有书签数据时卡片状态测试与真实 UI 截图；保持纸墨 `Theme.*` token 与最新整合原型结构，不改 schema/依赖。
+
+### GAP-021（D/UI，P2，主机 A 探针+静态确认；待 host-b 真实 UI 复核）：单条损坏 `reading.goal` 阻断整个首页本地聚合，且推荐成功无条件清 `stale` 掩盖本地失败
+
+- **关联切片/UI**：VS-07（合并 VS-20 目标/本地日期）→ `crates/xy-reader-app/src/reader/usecases/load_reading_home.rs`（顺序 `?` 读取 overview/today/goal/recent/books/progress/records）、`crates/xy-reader-app/src/settings/usecases/load_reading_goal.rs`、`crates/xy-reader-app/src/features/home/feature.rs::{prepare_refresh,apply_refresh_result}`、`HomePage.slint:302` 错误条 stale 后缀。
+- **现象与证据**：
+  - 探针新库+1 本可读书+1 次会话+`app_settings.reading.goal="not-json"` 首次加载：`fresh_corrupt_goal_load error=Some("invalid input: 阅读目标 JSON 无效：expected ident at line 1 column 2") total_books=0 today_read_ms=0 recent_len=0 records_len=0 recommendations=3`；即目标解析失败让 overview/today/recent/records 全部丢失，仅推荐内容仍显示。
+  - 已有旧状态时探针 `corrupt_goal_load` 保留旧 `total_books=3/recent_len=3/records_len=4` 但只记错误；随后 `clear_reading_goal` 成功（探针 `after_clear_corrupt_goal_without_refresh: error=None ...`）不触发重新加载，首页仍显示旧/空数据直到用户手动刷新；新库清除目标后同样 require 手动刷新。
+  - 静态：`LoadReadingHome::execute` 中 `let goal = self.settings.load_reading_goal()?;` 在 overview/today 之后、recent/records/yesterday 查询之前，单点错误直接 `Err`；`HomeFeature::apply_refresh_result` 推荐 `Ok` 分支无条件 `self.state.stale = false;`（line 137）且 `any_ok = true`（line 125），随后 `if any_ok { self.state.loaded = true; }`（line 148），即使 `context.any_ok == false`（本地聚合失败）也清 stale 并标 loaded；`HomePage.slint:302` 仅当 `root.stale` 为真才追加「（显示的是上次成功内容）」，因此本地失败但推荐成功时旧统计/最近无 stale 提示，错误仅含本地错误原文（见 GAP-019）。
+- **影响**：单个可选 `reading.goal` 损坏导致首页核心统计/最近/记录空白或长期保留旧值；错误恢复路径不清、刷新语义不一致，用户无法判断当前数字是否过期。
+- **修复方向（未实施）**：将目标读取与统计/最近/记录解耦：`LoadReadingHome` 或 Feature 独立 `load_reading_goal`，目标损坏时回退无目标并附一条目标错误（中文安全文案，见 GAP-019）但继续返回 overview/today/recent/records；`HomeFeature` 区分本地聚合成功与推荐成功：`apply_refresh_result` 仅在本地 `context.any_ok == true` 时清 `stale`，本地失败且已有旧本地内容时置 `stale=true`（首次失败保持诚实空态+错误）；`loaded` 按本地聚合成功判定或独立投影；保存/清除目标成功后若之前本地聚合因目标错误失败可自动重载或保持旧数据时显示刷新提示；补损坏 goal 下统计/最近/记录仍加载、本地失败+推荐成功 stale=true、清除目标恢复的 Feature/Binder 测试；保持 schema v11 无 `0012+`。
+
+### VS-07 观察项
+
+- **OBS-015（D/UI-P3，探针确认）**：目标编辑输入非法后点「取消」，`cancel_goal_editor()` 只退出编辑态不清校验错误（探针 `goal_cancel_after_invalid: editing=false error_still=Some("每日阅读时长请输入 1～上限范围内的整数")`）；首页错误条挂在页顶（`HomePage.slint:300-310`），离开编辑后仍显示输入提示，易误以为当前仍有错误。建议取消/重新打开编辑时清理目标校验错误（不误清加载/推荐错误）或为表单单独投影字段错误；非阻断。
+- **OBS-016（E/D-P3，静态观察，待 host-b 可注入时确认）**：首页刷新/打开时 `refresh_home_async` 对 `ensure_local_date_summaries()` 错误仅 `eprintln`（`bindings/home.rs:155-157`），首页继续用旧 `reading_daily_stats` 展示今日统计且不标 stale/不提示；启动 `assemble.rs:253-255` 同样仅日志；`Host::ensure_local_date_summaries`（`host.rs:247-251`）以 `self.store.load_setting(...).ok().flatten()` 读取 `stats.local_date_offset_min`，吞掉存储读错，而 `XY-IMPL-025 §4` 要求“标记读取的存储错误不吞、失败保留旧标记并下次重试”。建议区分标记缺失/非法值与 IO 读错（读错向上返回），首页对重建失败显示安全错误或标 stale，保留旧数据；补失败注入测试。
+- **OBS-017（C 边界+实现观察）**：首页编辑推荐以 `SearchBooks::execute("")` 承载；`CompositeBookDiscovery` 存在启用在线源时只走真实适配器，真实书源搜索管道拒绝空关键词（VS-04 GAP-010/`XY-IMPL-025 §8` 第 7 项 C：推荐当前仍为夹具/示例源，真实发现/推荐源后续接入）。另 `HomeRecommendationTask::run` 在 `Ok(items)` 时忽略 `failures`，部分源失败完全静默。后续统一空词校验时避免一刀切破坏首页夹具推荐，应新建专用推荐/发现端口或按适配器能力区分；修 GAP-019 时对部分源失败可给中文提示/数量但不暴露内部串。本轮不另判 D。
+- **OBS-018（P3，UI 文案小口径，待 host-b 观察）**：`bindings/home.rs:81-85` 阅读记录时长用 `(end_at-start_at)/1000` 拼「N 秒」，未统一 `format_duration`（≥60 秒仍显示「125 秒」），`chapter_index=None` 显示「第 0 章」；`ui/page_ui.slint:422` `HomeUi.home-today` 默认值 `"今日阅读 0 秒 · 0 字"` 与页面标题「今日阅读」重复（页面已另有标题，Binder 投影为 `"0 秒 · 0 字"`，仅首帧/未投影潜在重复）。可随首页修复统一时长格式与默认值。
+- **C 边界（不判 D）**：首页 P1 可隐藏/默认书架首屏、不含订阅文章会话、`word_count` 同章偏移/跨章整章估算、按 `reading_sessions.start_at` 归日、不监听运行中时区/午夜事件（`XY-IMPL-008`/`XY-IMPL-025 §8`）；首页书签区块与本周阅读/累计读完/连续天数/进度百分比不在 `XY-PLAN-016` Phase 1 首页范围（只回归六区块；`XY-IMPL-042 §4.3` 已列后续数据切片；全局书签仓储虽存在但首页书签块属后续 UI 范围）；独立阅读记录页待后续替换（`XY-IMPL-042 §4.5`，当前错绑见 GAP-018）；真实发现/编辑推荐源接入归 VS-16/`XY-IMPL-025 §8`；Android/Windows 实机、真实外网、fixture 200 源私有语料、托管 CI 受限；OBS-003/OBS-004②/GAP-004 暂停保留、OBS-005/006/007 未纳入、GAP-012 移交 VS-16 均不变。
+
 ## 当前优先级建议（供确认）
 
 - 业务行为修复：**GAP-001、GAP-005、GAP-006、GAP-007 均已修复关闭**（GAP-001 见 `XY-IMPL-058`，GAP-005/006/007 见 `XY-IMPL-059`；后者经主机 B 复核并合入 `main`，VS-03 审升级为 A）。
 - **VS-04 已完成并判定为 A（GAP-008～011 + OBS-008 + N1～N3 全部关闭，`XY-IMPL-060`）**：`GAP-012` 按用户决定移交 VS-16；`OBS-005` 随 GAP-004 暂停，`OBS-003`/`OBS-004②`/`GAP-004` 保持暂停，`OBS-006`/`OBS-007` 未纳入。
 - **VS-05 初检新增候选（待用户确认批次与优先级）**：**GAP-013（D-P1）** 文章手动标记已读失效/单页不可达建议优先；**GAP-014（D/E-P2）** 订阅错误文案安全中文与持久化同步；**GAP-015（D/UI-P2）** 添加成功弹窗/选中/筛选对齐原型（待 host-b 真实 UI 确认后定级）；OBS-009 文案可与 GAP-015 同批，OBS-010/011 非阻断可后续/阶段 3 决定。VS-05 暂不判 A，待主机 B 复核与用户确认修复方案。
 - **VS-06 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-016（D/E-P2）** 维护页错误文案安全中文（备份/恢复/诊断/缓存/外观）建议与 GAP-014 同口径统一；**GAP-017（D/UI-P2）** 关闭重进虚假「已取消恢复」/瞬态消息残留；OBS-012 诊断路径文案、OBS-013 维护页诊断卡高度（待 host-b 实测确认）、OBS-014 备份累积/同步解析属非阻断观察；VS-06 暂不判 A。
+- **VS-07 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-018（D/UI-P2）** 首页阅读记录错绑/“全部记录”错绑/维护页入口“查看书架”错路由；**GAP-019（D/E-P2）** 首页错误文案安全中文（与 GAP-011/014/016 同口径统一）；**GAP-020（D/E-P2）** 今日一句写死原型引文/《山河入卷》第二章需产品定夺真实摘录或诚实空态并修正文档；**GAP-021（D/UI-P2）** 损坏 goal 阻断本地聚合与 stale 语义修正；OBS-015（取消编辑残留校验错误）、OBS-016（本地日期汇总失败/标记读错吞错）、OBS-017（推荐空词/真源/部分源失败边界）、OBS-018（记录时长/第 0 章/默认文案小口径）属非阻断观察；VS-07（含 VS-14/VS-20 综合初检）暂不判 A。
 - 可选项经用户确认三项一起暂停（2026-12-27，保留登记）：OBS-003（文案/可访问性）、OBS-004②（导入成功前未保存确认）、GAP-004（历史文档路径/旧环境变量名注记）；本轮未混入；host-b 的 OBS-001/OBS-002 不作为业务修复候选。
 - 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。
