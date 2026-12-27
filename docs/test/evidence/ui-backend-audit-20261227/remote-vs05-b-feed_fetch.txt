@@ -1,0 +1,50 @@
+   Compiling zerofrom v0.1.8
+   Compiling stable_deref_trait v1.2.1
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling tinystr v0.8.5
+   Compiling writeable v0.6.4
+   Compiling litemap v0.8.3
+   Compiling smallvec v1.16.7
+   Compiling icu_locale_core v2.4.0
+   Compiling zerotrie v0.2.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling crc32fast v1.5.6
+   Compiling simd-adler32 v0.3.10
+   Compiling indexmap v2.15.0
+   Compiling miniz_oxide v0.9.1
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling h2 v0.4.21
+   Compiling flate2 v1.1.11
+   Compiling idna_adapter v1.2.2
+   Compiling compression-codecs v0.4.49
+   Compiling rustls v0.23.49
+   Compiling hyper v1.13.1
+   Compiling idna v1.1.0
+   Compiling hyper-util v0.1.22
+   Compiling url v2.5.9
+   Compiling tokio-rustls v0.26.6
+   Compiling async-compression v0.4.54
+   Compiling tower-http v0.6.11
+   Compiling hyper-rustls v0.27.11
+   Compiling uuid v1.29.3
+   Compiling reqwest v0.12.28
+   Compiling xy-reader-model v0.0.1 (/workspace/xy-vs05-b/crates/xy-reader-model)
+   Compiling chrono v0.4.46
+   Compiling xy-reader-net v0.0.1 (/workspace/xy-vs05-b/crates/xy-reader-net)
+   Compiling tempfile v3.27.0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.40s
+     Running tests/feed_fetch.rs (/home/user/.cache/xy-m5-target/debug/deps/feed_fetch-3d6c570560c0f383)
+
+running 4 tests
+test rejects_non_http_scheme_without_network ... ok
+test http_failure_is_safe_and_4xx_not_retried ... ok
+test fetches_parses_and_resolves_relative_links ... ok
+test parse_failure_is_safe_and_not_retried ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+EXIT=0

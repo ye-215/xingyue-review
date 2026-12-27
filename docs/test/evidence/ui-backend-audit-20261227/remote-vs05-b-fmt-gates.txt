@@ -1,0 +1,59 @@
+== root fmt
+root_fmt_exit=0
+== desktop fmt
+desktop_fmt_exit=0
+== ui_gate
+ui_gate: app.slint=742 行；errors=0 warnings=0
+ui_gate_exit=0
+== engine_gate
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+engine_gate_exit=0
+== migrations
+0009_create_local_books.sql
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+mod.rs
+crates/xy-reader-store/src/database/migrations/mod.rs:4:pub const LATEST_SCHEMA_VERSION: i64 = 11;
+crates/xy-reader-store/src/database/mod.rs:10:pub use migrations::{known_migrations, LATEST_SCHEMA_VERSION};
+== subscription-related source files
+book_detail
+bookmark
+bookshelf
+book_switch
+dictionary
+explore
+home
+import_book
+mod.rs
+reader
+rule
+search
+settings
+source
+subscription
+    81 apps/reader-desktop/ui/pages/SubscriptionSourcesPage.slint
+   543 apps/reader-desktop/ui/pages/SubscriptionStagePage.slint
+   283 apps/reader-desktop/ui/components/AppNavigation.slint
+   129 apps/reader-desktop/ui/components/AppTopBar.slint
+   143 apps/reader-desktop/ui/components/ConfirmDialog.slint
+   280 apps/reader-desktop/ui/components/ContentCards.slint
+   663 apps/reader-desktop/ui/components/DiscoverPanels.slint
+    42 apps/reader-desktop/ui/components/EmptyPane.slint
+   149 apps/reader-desktop/ui/components/PaperControls.slint
+   335 apps/reader-desktop/ui/components/ReaderCacheSheet.slint
+   320 apps/reader-desktop/ui/components/ReaderDictionarySheet.slint
+   167 apps/reader-desktop/ui/components/ReaderFontDetail.slint
+   462 apps/reader-desktop/ui/components/ReaderFontSettings.slint
+   404 apps/reader-desktop/ui/components/ReaderLayoutSettings.slint
+   256 apps/reader-desktop/ui/components/ReaderLogSheet.slint
+   179 apps/reader-desktop/ui/components/ReaderScriptSettings.slint
+   388 apps/reader-desktop/ui/components/ReaderSearchSheet.slint
+   625 apps/reader-desktop/ui/components/ReaderSettingsSheet.slint
+   353 apps/reader-desktop/ui/components/ReaderSourceGroupSheet.slint
+   235 apps/reader-desktop/ui/components/ReaderSourceOptionSheet.slint
+   293 apps/reader-desktop/ui/components/ReaderText.slint
+   788 apps/reader-desktop/ui/components/SourcePanels.slint
+    68 apps/reader-desktop/ui/components/SubscriptionAddDialog.slint
+   646 apps/reader-desktop/ui/components/SubscriptionPanels.slint
+ 13681 total

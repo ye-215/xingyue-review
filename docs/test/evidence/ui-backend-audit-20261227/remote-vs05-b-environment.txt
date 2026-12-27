@@ -1,0 +1,15 @@
+date: 2026-12-27T20:26:06+08:00
+host: cubebox-
+kernel: Linux 6.6.69-cube.guest.3.3.1.2-gb0027f4cd117 x86_64 GNU/Linux
+cpu: 5 vCPU
+               total        used        free      shared  buff/cache   available
+Mem:            8363        1508        5916           3         969        6855
+Swap:              0           0           0
+swap:
+rustc: rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo: cargo 1.99.1 (5f94df478 2026-08-27)
+CARGO_TARGET_DIR=/home/user/.cache/xy-m5-target -> /workspace/xy-vs04-b/target (符号链接复用既有编译缓存，说明见报告受限/环境节)
+repo: 5fa994372915f7983f76e17464f6e0c969ebda6e
+branch: task/vs05-audit-b
+base: origin/task/vs05-audit-a = 5fa994372915f7983f76e17464f6e0c969ebda6e
+origin/main: 20911133ffefc9e7d1f6fd890e70b8f56a64cbc7

@@ -1,0 +1,2 @@
+cols: ['id', 'source_id', 'article_key', 'link', 'sort_key', 'title', 'summary', 'content', 'content_key', 'content_type', 'cover_url', 'media_url', 'pub_date', 'published_at', 'fetched_at', 'updated_at', 'group_name', 'variable_json', 'is_read', 'read_progress']
+winter-notes before: [('冬日读书笔记', 0, 0)]

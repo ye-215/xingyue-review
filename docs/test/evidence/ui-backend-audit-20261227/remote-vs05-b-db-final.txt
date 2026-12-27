@@ -1,0 +1,17 @@
+== sources ==
+('fixture://feed/audit.xml', 'fixture://feed/audit.xml', 'article', None, '')
+('fixture://feed/audit2.xml', 'fixture://feed/audit2.xml', 'article', 'ok', '')
+('http://127.0.0.1:18089/500', 'http://127.0.0.1:18089/500', 'article', 'error', 'http://127.0.0.1:18089/500：网络连接失败')
+('http://127.0.0.1:18089/rss.xml', 'http://127.0.0.1:18089/rss.xml', 'article', 'ok', '')
+('城市漫游', 'fixture://subscription-demo/city', 'article', 'ok', '')
+('失效订阅', 'fixture://subscription-demo/fail', 'article', 'error', 'chapter content unavailable: 模拟订阅抓取失败: fixture://subscription-demo/fail')
+('晨读电台', 'fixture://subscription-demo/morning', 'article', 'ok', '')
+== articles (is_read=1 or read_progress>0) ==
+('十分钟看懂纸墨排版', 'video', 0, 25)
+('回环长文分页测试', 'article', 1, 0)
+('夜读电台：微风与灯火', 'audio', 1, 100)
+('清晨的第一杯茶', 'article', 1, 0)
+('窗边的小猫 · 第 6 话', 'comic', 1, 4)
+('雪后屋檐摄影集', 'image', 1, 4)
+== counts ==
+sources 7 articles 18 errors 2 read 5
