@@ -3,7 +3,6 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::test_support::legacy_bridge::{LegacyChapterSource, LegacySourceDiscovery};
 use crate::{
     ArticleContentPort, BackupPort, BookDiscoveryPort, BookRepository, BookSourceDraft,
     BookSourceImportPort, BookSourceRepository, BookSourceType, ChapterLayoutPort,
@@ -287,7 +286,7 @@ fn assemble(
     fixture_options: HostFixtureOptions,
     clock: Arc<dyn Clock>,
     local_date: Arc<dyn LocalDateProvider>,
-    backend: EngineBackend,
+    _backend: EngineBackend,
 ) -> Result<ReaderSliceHost, HostError> {
     seed_sample_source_if_enabled(&store, &clock, fixture_options)?;
     let book_store: Arc<dyn BookStore> = store.clone();
@@ -308,41 +307,26 @@ fn assemble(
     let source_repo = Arc::new(DefaultSourceRepository::new(source_store.clone()));
     let source_repo_port: Arc<dyn BookSourceRepository> = source_repo.clone();
     let blob_port: Arc<dyn BlobStore> = blobs;
-    // 在线书源后端：默认 Native（新源引擎）；Legacy 保留旧 source_bridge 便于回退演练。
+    // 在线书源后端：M5-5 起仅保留 Native（新源引擎）；Legacy 回退已在 pre-e6-m5 tag 归档。
     let (real_discovery, online_source): (
         Arc<dyn BookDiscoveryPort>,
         Arc<dyn ChapterSourceAdapter>,
-    ) = match backend {
-        EngineBackend::Legacy => (
-            Arc::new(
-                LegacySourceDiscovery::with_default_http(source_repo_port.clone())
-                    .map_err(|error| HostError::Source(error.user_message()))?,
-            ),
-            Arc::new(
-                LegacyChapterSource::with_default_http(source_repo_port.clone())
-                    .map_err(|error| HostError::Source(error.to_string()))?,
-            ),
-        ),
-        EngineBackend::Native => {
-            let (engine, sync) = build_native_engine_with_cache(
-                cache_store.clone(),
-                blob_port.clone(),
-                clock.clone(),
-            )
-            .map_err(HostError::Source)?;
-            (
-                Arc::new(NativeBookDiscovery::new(
-                    source_repo_port.clone(),
-                    engine.clone(),
-                    sync.clone(),
-                )),
-                Arc::new(NativeChapterSource::new(
-                    source_repo_port.clone(),
-                    engine,
-                    sync,
-                )),
-            )
-        }
+    ) = {
+        let (engine, sync) =
+            build_native_engine_with_cache(cache_store.clone(), blob_port.clone(), clock.clone())
+                .map_err(HostError::Source)?;
+        (
+            Arc::new(NativeBookDiscovery::new(
+                source_repo_port.clone(),
+                engine.clone(),
+                sync.clone(),
+            )),
+            Arc::new(NativeChapterSource::new(
+                source_repo_port.clone(),
+                engine,
+                sync,
+            )),
+        )
     };
     let source_router: Arc<dyn ChapterSourceAdapter> = Arc::new(HostChapterSourceRouter::new(
         local_source,
@@ -577,7 +561,7 @@ impl ReaderSliceHost {
         assemble_in_memory(cache_dir.as_ref(), source, device_id.into())
     }
 
-    /// 以显式在线引擎后端打开文件 Host：默认 `Native`；传 `Legacy` 用于回退演练。
+    /// 以显式在线引擎后端打开文件 Host：M5-5 起仅支持 `Native`（Legacy 已在 pre-e6-m5 归档）。
     pub fn open_with_engine_backend(
         db_path: impl AsRef<Path>,
         cache_dir: impl AsRef<Path>,
@@ -596,7 +580,7 @@ impl ReaderSliceHost {
         )
     }
 
-    /// 以显式在线引擎后端打开内存 Host（回退演练/对比测试用）。
+    /// 以显式在线引擎后端打开内存 Host（M5-5 起仅 `Native`）。
     pub fn open_in_memory_with_engine_backend(
         cache_dir: impl AsRef<Path>,
         source: Arc<dyn ChapterSourceAdapter>,

@@ -1,0 +1,83 @@
+===== [A] cargo tree -p xy-reader-app 旧 xy-* =====
+旧 xy-* 命中行数=0
+
+===== [B] cargo tree --workspace 旧 xy-* =====
+旧 xy-* 命中行数=0
+
+===== [C] 当前代码旧名残留（新基线/壳/测试/门禁/CI）=====
+命中行数=62
+  crates/xy-reader-render/src/lib.rs:8: //! - [`CpuReaderSurface`]：实现 `xy-domain` 的 [`ReaderSurface`]，保存最近一帧页图与视口；
+  crates/xy-reader-render/src/lib.rs:652: /// CPU 阅读画面表面：实现 `xy-domain::ReaderSurface`，保存视口、缩放与最近一帧页图。
+  crates/xy-reader-net/src/tls.rs:2: //! 默认严格校验证书；书源兼容模式可显式开启 `accept_invalid_certs`（对齐旧 `xy-net::HttpClient::permissive`）。
+  crates/xy-reader-net/src/request.rs:43: /// 书源抓取兼容配置：接受自签/过期证书（对齐旧 `xy-net::HttpClient::permissive`）。
+  crates/xy-reader-net/src/encode.rs:1: //! 响应字符集识别与解码（与旧 `xy-net::decode_bytes` 对齐）：
+  crates/xy-reader-net/src/feed/html.rs:1: //! 订阅 HTML 片段转文本（M5-3 自旧 `xy-net::feed` 迁移）。
+  crates/xy-reader-net/src/feed/mod.rs:1: //! RSS 2.0 / Atom 1.0 / RDF 订阅解析与真实抓取（XY-PLAN-014 M5-3，自旧 `xy-net::feed` 与
+  crates/xy-reader-net/src/feed/mod.rs:2: //! 原 `platform::source_bridge::feed` 迁入新网络层）。
+  crates/xy-reader-net/src/feed/opml.rs:1: //! OPML 2.0 导入导出（M5-3 自旧 `xy-net::feed` 迁移）。
+  crates/xy-reader-model/src/failure.rs:8: /// 规则五个执行阶段（与 `SourcePhase` 同构，模型层不依赖旧 xy-domain）。
+  crates/xy-reader-model/src/ports/js_evaluator.rs:1: //! JS 求值端口（XY-PLAN-013 §4.3 / XY-SPEC-005 §5）：规则引擎经此调用 JS，不直接依赖 rquickjs/xy-js。
+  crates/xy-reader-model/src/ports/js_evaluator.rs:50: /// JS 求值端口实现方：`xy-reader-js`（E3）；E2 差分时由 Host 过渡适配旧 `xy-js`。
+  crates/xy-reader-model/src/ports/js_bridge.rs:131: /// E3 由 Host 适配旧 `xy-net`；E4 由 `xy-reader-net` 实现并接入限流/挑战分类。
+  crates/xy-reader-platform/Cargo.toml:10: # M5-4 起字体注册表/下载管理直接使用新文本层，不再依赖旧 xy-text。
+  crates/xy-reader-platform/src/lib.rs:4: //! DB/备份/诊断/缓存存储已迁入 `xy-reader-store`，旧 `source_bridge` 已移除。
+  crates/xy-reader-app/src/test_support/native_source/mod.rs:3: //! M5-5 起为唯一在线引擎，旧 `source_bridge` 与 Legacy 回退已在 `pre-e6-m5` tag 归档。
+  crates/xy-reader-app/src/test_support/native_source/discovery.rs:2: //! 行为口径对齐旧 `LegacySourceDiscovery`：仅启用文本书源、真实源失败不回落夹具、`detail_key` 同编码。
+  crates/xy-reader-app/tests/e3_host_adapters.rs:174: // 旧 xy-js 的 do_http 对 401 直接返回 status/body（不抛错、不当作 Challenge、不重试）。
+  crates/xy-reader-app/tests/u_p3_real_source_host.rs:250: // 阅读正文：Host 在线路由 -> LegacyChapterSource -> 生产 HttpClient/JS。
+  crates/xy-reader-js/src/html.rs:1: //! Jsoup 最小互操作与文本抽取（旧 `xy-rule::html_dom` 的 `jsoup_*`/`outer_to_text` 行为对齐）。
+  crates/xy-reader-js/src/lib.rs:5: //!   不依赖旧 `xy-rule`/`xy-domain`/`xy-net`/`xy-js`。
+  crates/xy-reader-js/src/t2s_data.rs:2: //! 每行 `源码点 目标码点` 十六进制；由旧 `xy-js/src/t2s_data.rs` 机械导出并校验条目数。
+  crates/xy-reader-js/src/t2s.rs:1: //! 简繁转换（旧 `xy-js` T2S/S2T 语义）。
+  crates/xy-reader-js/src/prelude.rs:1: //! 旧 `xy-js` JS prelude 原样迁移（Rhino/Java 最小互操作与 Legado 全局对象）。
+  crates/xy-reader-js/src/host/args.rs:1: //! Host API 参数解析与编码辅助（旧 `xy-js/src/host.rs` 机械迁移）。
+  crates/xy-reader-js/src/host/cipher.rs:1: //! AES 对称加解密（旧 `xy-js/src/host.rs` 迁移）。
+  crates/xy-reader-js/src/host/hash.rs:1: //! 摘要/HMAC/Base64（旧 `xy-js/src/host.rs` 迁移）。
+  crates/xy-reader-js/src/host/mod.rs:1: //! Legado `java.*`/`Parser.*` 宿主 API（模块拆分自旧 `xy-js/src/host.rs`，单文件 ≤400 行）。
+  crates/xy-reader-js/src/host/archive.rs:1: //! 缓存目录与 zip/7z 归档读取（沙箱路径，旧 `xy-js/src/host.rs` 迁移）。
+  crates/xy-reader-js/src/host/text.rs:1: //! 时间/章节号/文本转换辅助（旧 `xy-js/src/host.rs` 迁移）。
+  crates/xy-reader-js/src/host/legacy_cipher.rs:1: //! 旧式 DES/3DES/AES 兼容加解密（旧 `xy-js/src/host.rs` 迁移）。
+  crates/xy-reader-rule/src/dictionary.rs:1: //! 真实词典规则执行器（M5-3）：从原 `platform::source_bridge::dict` 迁到新规则引擎。
+  crates/xy-reader-rule/src/lib.rs:2: //! 仅依赖 `xy-reader-model`（值模型/错误/端口），不依赖旧 `xy-rule`/`xy-domain`/`xy-js`。
+  crates/xy-reader-rule/src/exec/json.rs:1: //! JSONPath 子集（与旧 `xy-rule/jsonpath.rs` 语义一致）：
+  crates/xy-reader-rule/src/exec/template.rs:38: /// 字符集默认 utf-8；GBK/GB2312 统一走 GB18030，与原 `xy-source::url` 行为一致。
+  crates/xy-reader-local/src/lib.rs:1: //! 星阅本地书层（原 `xy-local`，XY-PLAN-014 M5-4）。
+  crates/xy-reader-source/src/clean.rs:1: //! 正文清洗与替换（对齐旧 `xy-source/content.rs` 最小集）：去脚本/样式/注释/标签、
+  crates/xy-reader-source/tests/source_pipeline_content.rs:197: fn sync_source_bridges_async_engine_from_sync_thread() {
+  crates/xy-reader-text/src/lib.rs:1: //! 星阅 `xy-reader-text` 文本与排版层（原 `xy-text`，XY-PLAN-014 M5-4）：Block 模型 → Parley 整形与断行 → 分页/`PageScene`，并承接 `TextChapterLayout` 与字体栈端口。
+  apps/android/Cargo.toml:20: xy-domain = { path = "../../crates/xy-domain" }
+
+===== [D] schema 迁移文件 =====
+  0001_reader_slice_baseline.sql
+  0002_create_app_settings.sql
+  0003_create_source_management.sql
+  0004_create_book_groups.sql
+  0005_create_subscriptions.sql
+  0006_create_reading_stats.sql
+  0007_create_bookmarks.sql
+  0008_create_rules.sql
+  0009_create_local_books.sql
+  0010_create_cache_entries.sql
+  0011_normalize_book_groups.sql
+
+===== [E] UI 零改动 =====
+（空=零改动）
+app.slint 行数= 741
+
+===== [F] Android NDK =====
+ANDROID_NDK_HOME= （未设置，无 NDK，未执行 aarch64-linux-android check）
+===== [G] 非 root 复跑 e_basic_maintenance（root 权限环境失败项确证）=====
+bin=$(find target/debug/deps -maxdepth 1 -type f -name "e_basic_maintenance-*" -executable | head -1)
+su -s /bin/bash nobody -c "cd /workspace/xingyue-review && $bin" 2>&1 | tail -12
+
+running 7 tests
+test backup_rejects_incompatible_version_and_keeps_data ... ok
+test cache_clear_only_clears_chapter_cache_and_keeps_user_data ... ok
+test latest_backup_uses_manifest_exported_at_and_skips_corrupt_files ... ok
+test backup_restore_roundtrip_is_idempotent_and_excludes_cache ... ok
+test restore_rejects_unknown_or_excluded_columns_and_keeps_data ... ok
+test restore_succeeds_with_warning_when_cache_clear_fails ... ok
+test settings_and_backup_persist_across_restart_and_entries_are_honest ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+

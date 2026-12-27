@@ -1,6 +1,6 @@
-//! E5 Host 切换回归：
-//! - 默认 `EngineBackend::Native` 与显式 `Legacy` 均通过同一在线流程（搜索→详情→加书架→更新目录→正文）；
-//! - `Legacy` 作为回退演练（改后端重启即可回到旧链路）；
+//! E5 Host 切换回归（M5-5 起仅 Native）：
+//! - `EngineBackend::Native` 通过完整在线流程（搜索→详情→加书架→更新目录→正文）；
+//! - `Legacy` 回退演练已随旧引擎在 `pre-e6-m5` tag 归档，运行时不再保留；
 //! - Native 下 Reader 各异步任务入口（XY-IMPL-032：open/open_at/jump/retry/next/previous）回归；
 //! - 缓存清理后重新打开仍可经 Native 重新抓取（SourceCache/章节缓存清除路径）。
 
@@ -214,18 +214,9 @@ fn run_online_flow(backend: EngineBackend, site: &Site) -> (i64, i64, i64) {
 fn default_native_backend_full_online_flow() {
     let site = Site::start();
     let (search_ms, detail_ms, open_ms) = run_online_flow(EngineBackend::Native, &site);
-    // Native/Legacy 主线程耗时记录（毫秒）；不断言绝对阈值，避免 CI 抖动造成假失败。
+    // Native 主线程耗时记录（毫秒）；不断言绝对阈值，避免 CI 抖动造成假失败。
     eprintln!(
         "E5 host timing native: search={search_ms}ms detail={detail_ms}ms reader_open={open_ms}ms"
-    );
-}
-
-#[test]
-fn legacy_backend_fallback_drill_still_works() {
-    let site = Site::start();
-    let (search_ms, detail_ms, open_ms) = run_online_flow(EngineBackend::Legacy, &site);
-    eprintln!(
-        "E5 host timing legacy: search={search_ms}ms detail={detail_ms}ms reader_open={open_ms}ms"
     );
 }
 

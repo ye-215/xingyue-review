@@ -4,13 +4,12 @@ version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 publish = false
-description = "星阅 1.0 前引擎切片基准（criterion）：旧引擎基线 + 新引擎对照（XY-PLAN-014 E1/E2）"
+description = "星阅 1.0 前引擎切片基准（criterion）：新引擎 xy-reader-rule 基线（M5-5 已移除旧引擎对照组）"
 
 # 独立基准包：不加入根 workspace（不占 workspace.members 白名单，避免与 production crate 依赖混淆）
 [workspace]
 
 [dependencies]
-xy-rule = { path = "../../crates/xy-rule" }
 xy-reader-model = { path = "../../crates/xy-reader-model" }
 xy-reader-rule = { path = "../../crates/xy-reader-rule" }
 serde_json = "1"
