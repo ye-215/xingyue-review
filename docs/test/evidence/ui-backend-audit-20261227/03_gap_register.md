@@ -2,7 +2,8 @@
 
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
 - 状态同步（2026-12-27）：阶段 0 原判保留作审计快照；GAP-001 已经用户确认由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
-- 判定：`D` 后端缺口/假闭环；`E` 文档/证据偏差；`C` 已知能力边界（不是缺陷）。阶段 0 登记 1 个 P2 行为缺口（GAP-001，已修复关闭）与 2 个 P2 文档/UI 卫生项；VS-03 阶段 2 新增 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 host-b 真实 UI 发现的 **GAP-005/006/007（P2，待用户确认修复优先级）**；OBS-003/OBS-004 已按 host-b 实测更新。
+- 判定：`D` 后端缺口/假闭环；`E` 文档/证据偏差；`C` 已知能力边界（不是缺陷）。阶段 0 登记 1 个 P2 行为缺口（GAP-001，已修复关闭）与 2 个 P2 文档/UI 卫生项；VS-03 阶段 2 新增 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 host-b 真实 UI 发现的 **GAP-005/006/007（P2）**；OBS-003/OBS-004 已按 host-b 实测更新。
+- **2026-12-27 规划状态同步**：GAP-005/006/007 已整理修复方案、规范约束与主机 A/B 资源分工，见 `docs/plan/XY-PLAN-018_VS03书源缺口GAP-005至007修复方案_v1.0.md`，状态为“方案已整理·待用户确认启动”，尚未改业务代码；OBS-003/OBS-004②/GAP-004 为待确认可选项，不混入默认批次。
 
 ## GAP-001（D/E，P2，已修复，host-b 复核通过并合入 main）：阅读设置保存成功后重排失败，持久化/current/字体 active 未回滚，与提示“已回滚阅读设置”不一致
 
@@ -49,7 +50,7 @@
 - 基线 `main bb9ba88`；详表 `05_vs03_audit.md`、证据日志 `host-a/vs03_*.txt`、夹具 `host-a/vs03_source_*_fixture.json`。
 - 静态五层链路（UI → Binder → Feature/用例 → Port/Adapter/Repository → SQLite/doctor）完整；`a_source_ready` **2 passed**（新增磁盘重启持久化与单对象/包装/幂等覆盖）、`xy-reader-app --lib` **25 passed**、`xy-doctor` **7 passed**、fmt/`ui_gate`/`engine_gate` 通过；未发现 D 级后端缺口，也无新业务修复候选。
 - 合法边界（C，不判 D）：规则校验仅表示已保存配置完整性、不联网；文件/网络导入未接入且弹窗底部有说明；更多按钮提示无可用操作（`XY-IMPL-049 §5`）。
-- 主机 A 未在 4 GiB 环境执行桌面壳完整测试/根全量；host-b 已回传（`remote-vs03-b.md`）：自动化全绿、真实 UI 49 张截图主链路通过但发现 GAP-005/006/007；VS-03 暂不最终关闭为 A，待用户确认修复优先级。
+- 主机 A 未在 4 GiB 环境执行桌面壳完整测试/根全量；host-b 已回传（`remote-vs03-b.md`）：自动化全绿、真实 UI 49 张截图主链路通过但发现 GAP-005/006/007；VS-03 暂不最终关闭为 A，修复方案已整理为 `XY-PLAN-018`（待用户确认启动）。
 
 ## GAP-004（E，P2，文档）：VS-03 实现/UI 记录仍使用旧目录与旧环境变量名
 
@@ -62,20 +63,26 @@
 - **现象**：编辑 A（保存前 index=1）保存后 DB 正确更新，但列表按 `updated_at DESC` 把 A 移到顶部；Binder 仍用旧 index 重选，右侧详情切到 B，toast 显示「已保存『VS03测试书源乙』」。再导入同样按旧 `current_edit` 重选，详情错指 B。窄屏保存后关闭模态不触发。
 - **根因**：`crates/xy-reader-store/src/database/stores/source_store.rs:13` 排序为 `manual_order ASC, updated_at DESC, name ASC`；`apps/reader-desktop/src/bindings/source.rs:659-718`（保存）与 `:530-543`（导入）在 `apply_source_snapshot` 后用保存前列表下标重选，toast 用 `window.get_edit_name()`（可能已被重选后的另一书源覆盖）；`apply_source_snapshot` 对可见编辑项会 `apply_source_select(current_edit)` 重载基准。数据库本身正确、无脏写。
 - **证据**：`remote-vs03-b.md §5 F1`、截图 `remote-vs03-b-21_a_saved_5checks.png`、`remote-vs03-b-33_reexport_success_toast.png`。
-- **建议**：更新前记录稳定 `source_id`，快照后用 `source_id` 定位并重选；toast 使用提交的 `edit.name.trim()`；导入成功按原 `source_id` 恢复选中或明确清空；补「删除/更新导致排序变化」的 Binder/UI 回归测试。**建议在 VS-03 产品验收前修复**（待用户确认优先级）。
+- **建议**：更新前记录稳定 `source_id`，快照后用 `source_id` 定位并重选；toast 使用提交的 `edit.name.trim()`；导入成功按原 `source_id` 恢复选中或明确清空；**行内启停同样推进 `updated_at`，须一并按当前编辑项 `source_id` 重定位**；补「删除/更新导致排序变化」的 Binder/UI 回归测试。**建议在 VS-03 产品验收前修复**（方案见 `XY-PLAN-018`，待用户确认启动）。
+
+**规划（2026-12-27，未实施）**：修复设计、测试和主机分工见 `XY-PLAN-018 §3.1`；主机 A 实施并做应用层/Binder 单测，主机 B 真实 UI 复核（保存/再导入/行内启停重排）。
 
 ## GAP-006（D/E，P2，待确认）：保存校验/唯一键错误暴露内部前缀与 SQLite 信息，且重置/筛选后旧错误重现（host-b F2）
 
 - **现象**：空名称保存显示 `invalid input: 书源名称不能为空`；重复 URL 显示 `storage error: UNIQUE constraint failed: book_sources.source_url`。随后点「重置」横幅消失，但切换筛选/搜索时旧错误横幅再次出现。
 - **根因**：`BookSourceFeature::update_source` 直接存 `error.user_message()`（`crates/xy-reader-app/src/features/source/mod.rs:121-139`），`ReadingError::user_message()` 对 `InvalidInput`/`Storage` 直接 `to_string()`（`crates/xy-reader-model/src/error.rs:13-37`）；导入路径 Binder 已剥离前缀但保存路径未处理。重置仅清窗口错误，未调 `SourcesFeature::clear_error()`；筛选/搜索 `snapshot()` 会重新投影 Feature 的 `last_error`。
 - **证据**：`remote-vs03-b.md §5 F2`、截图 `24_save_empty_name_error`、`25_duplicate_url_error`、`26_filter_enabled`、`27_filter_disabled_detail_closed`、`47_recheck_clears_error`。
-- **建议**：Feature/用例层把 `InvalidInput` 与唯一键冲突映射为用户中文文案（如「书源地址已存在」），SQLite 细节仅写 stderr/日志；保存失败/重置/筛选变更统一 `clear_error()`；补错误文案与重置/筛选回归测试。
+- **建议**：Data/Store 边界把唯一键冲突翻译为领域可读原因（如「书源地址已存在，请更换后重试」），Feature 按动作映射安全中文文案，SQLite/解析技术细节仅写日志；重置/搜索/筛选/切换/关闭导入统一 `clear_error()`；补错误文案与重置/筛选回归测试。
+
+**规划（2026-12-27，未实施）**：精确映射、日志与测试见 `XY-PLAN-018 §3.2`；保持 `ui/**` 错误条布局与文案样式不变，不改全局 `ReadingError::user_message()`。
 
 ## GAP-007（D/体验，P2，待确认）：720×520 窄屏 toast 覆盖详情模态底部「重置/保存修改」并吞掉首次点击（host-b F3）
 
 - **现象**：窄屏详情模态底部操作按钮 y≈466，toast 固定 `height-54px` 覆盖按钮；点「重置」后立即点「保存修改」只触发 toast 关闭，需再点一次才保存。
 - **证据**：`remote-vs03-b.md §5 F3`、截图 `44_narrow_reset_toast.png`、`45_narrow_after_save.png`；`apps/reader-desktop/ui/pages/SourcePage.slint:238-241`。
-- **建议**：模态打开时 toast 上移到模态上方或底部安全区，或 toast 不拦截底部按钮命中；补窄屏交互回归测试；建议归阶段 3 文案/体验批次（待用户确认）。
+- **建议**：模态打开时按安全区避让底部「重置/保存修改」操作行，并恢复整合原型 `.toast{pointer-events:none}` 的非拦截语义；补窄屏交互回归测试；建议与 GAP-005/006 同批修复（范围待确认）。
+
+**规划（2026-12-27，未实施）**：只改 `SourcePage.slint` 的 toast 几何与命中区，保留原视觉 token/4s Timer；详细公式、约束与主机 B 验收步骤见 `XY-PLAN-018 §3.3`、`§5.4`。
 
 ## VS-03 观察项（host-b 实测后更新）
 
@@ -99,5 +106,7 @@
 
 ## 当前优先级建议（供确认）
 
-- 业务行为修复候选（待用户指定优先级）：**GAP-005（推荐优先，VS-03 验收前修）**；**GAP-006、GAP-007**（可纳入阶段 3 或与 GAP-005 同批）；GAP-001 已修复关闭。host-b 的 OBS-001/OBS-002 与 VS-03 OBS-003/OBS-004 不作为业务修复候选，待确认口径/阶段 3 文案清理。
+- 业务行为修复候选：**GAP-005（推荐优先，VS-03 验收前修）**；**GAP-006、GAP-007** 建议同批修复；GAP-001 已修复关闭。三项**修复方案已整理完毕，待用户确认启动**：`XY-PLAN-018` 规定主机 A（2 vCPU/3.9 GiB）只做实现+轻量测试+文档、主机 B（5 vCPU/8.2 GiB）做桌面构建/根全量/真实 UI 复核，资源估算与停止线见该方案 §5。
+- 可选项待确认：OBS-003（文案/可访问性）、OBS-004②（导入成功前未保存确认）、GAP-004（历史文档路径/旧环境变量名注记）默认不混入本轮；host-b 的 OBS-001/OBS-002 不作为业务修复候选。
+- 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。
 - 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。

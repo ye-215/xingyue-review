@@ -1,7 +1,7 @@
 # 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03 复核）
 
 - 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
-- 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。
+- 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 修复方案已整理于 `docs/plan/XY-PLAN-018_VS03书源缺口GAP-005至007修复方案_v1.0.md`（待用户确认启动；尚未实施，无新执行证据）。
 - 本机环境：2 vCPU / 3.9 GiB RAM / 无 swap；Cargo target `/home/user/.cache/xy-m5-target`；`--offline -j 1` 控制内存。
 - 基线：阶段 0/VS-01/VS-02 证据基于 `2274661`（代码等价 `61f9e3a`，分支 `task/ui-backend-audit-a` 只新增证据）；GAP-001 修复证据见 `docs/test/evidence/gap001-rollback-20261227/`，已随修复复核合入 `main 6c6eac7`；VS-03 阶段 2 证据基于 `main bb9ba88`；主机 A `task/vs03-audit-a`、主机 B `task/vs03-audit-b`（`1d44a75`）已合入本次集成。
 
@@ -35,7 +35,7 @@
 - VS-01：静态链路（文档验收 9 条）+ 12 项 Host 集成测试 + host-b 真实窗口交互/截图/重启/清缓存验证均通过，判 A（`remote-ui-backend-audit-b.md §3.1`，截图 `host-b/screenshots/01`～`23`）。
 - VS-02：设置成功路径（持久化、重启恢复、模型规整）+ host-b 真实 UI 设置面板/字体下载/简繁/主题/翻页模式/滚动模式/重启保持均通过；合法预览边界（对齐/页边距/自动翻页）实测不写 DB 且有说明；阶段 0 登记 GAP-001（重排失败回滚不一致，P2），host-b 未自然触发、未注入失败；后续已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`（证据 `docs/test/evidence/gap001-rollback-20261227/`）。
 - host-b 全量：`c_reading_resume` 12/0、桌面壳 24 passed/2 ignored、`xy-doctor` 7/0、根 workspace 88 目标 **402 passed / 1 failed**（唯一失败 `e_basic_maintenance::restore_succeeds_with_warning_when_cache_clear_fails` 为 root 忽略 chmod 0o555；同一二进制 `nobody` 复验 7/7，有效合计 403 passed/0 failed）；fmt 三处通过；`ui_gate` 741/0/0、`engine_gate v1.6` 0/0。
-- VS-03（阶段 2 首片）：静态五层链路完整；主机 A `a_source_ready` 2/0、app lib 25/0、`xy-doctor` 7/0、fmt/两门禁通过；host-b 自动化全绿（桌面壳 27 passed / 2 ignored、根 workspace 407 passed / 1 failed，既有 root 权限项 `nobody` 7/7，有效 408/0）、真实 UI 49 张截图主链路/重启通过；但发现 **GAP-005（宽屏保存/再导入错选书源与错 toast）、GAP-006（错误文案泄漏内部前缀/SQL + 重置/筛选旧错重现）、GAP-007（窄屏 toast 遮挡吞点击）**，VS-03 暂不最终判 A，待用户确认修复优先级。
+- VS-03（阶段 2 首片）：静态五层链路完整；主机 A `a_source_ready` 2/0、app lib 25/0、`xy-doctor` 7/0、fmt/两门禁通过；host-b 自动化全绿（桌面壳 27 passed / 2 ignored、根 workspace 407 passed / 1 failed，既有 root 权限项 `nobody` 7/7，有效 408/0）、真实 UI 49 张截图主链路/重启通过；但发现 **GAP-005（宽屏保存/再导入错选书源与错 toast）、GAP-006（错误文案泄漏内部前缀/SQL + 重置/筛选旧错重现）、GAP-007（窄屏 toast 遮挡吞点击）**，VS-03 暂不最终判 A；修复方案已整理为 `XY-PLAN-018`（待用户确认启动）。
 - 其余 VS-04～VS-21、其余 UI 模块 **未在本轮执行/未下结论**；Android B3 与 fixture 200 源 B4 因环境受限未执行。
 
 ## 4. host-b 回传证据（已完成）
@@ -50,7 +50,7 @@
 
 - host-a 结果在 `task/ui-backend-audit-a`（最新 `b524f22`，基于 `2274661`）；host-b 结果在 `origin/task/ui-backend-audit-b`（`00607a0`，基于 `2274661`）。两分支仅新增本证据目录文档/截图/日志及 host-a 的状态文档更新，无业务代码/UI/schema 冲突。
 - 主机 A 已在独立干净集成工作树核验并合并两分支（集成分支 `integrate/ui-backend-audit-20261227`：`813a5dd` 合入 host-a、`2c191cb` 合入 host-b），核验差异仅文档/证据、41 张截图/16 个日志齐全；随后快进 `main` 并同步 `origin/main`。
-- 尚未执行：VS-04～VS-21 逐片审计、其余 UI 模块阶段 3 专项、GAP-005/006/007 整改（待用户确认优先级）、B3 Android check、B4 fixture 200 源；B3/B4 待具备 NDK/私有语料环境时补。GAP-001 整改已完成并复核合入 `main 6c6eac7`；VS-03 两主机证据与缺口已随本次集成合入 `main`。
+- 尚未执行：VS-04～VS-21 逐片审计、其余 UI 模块阶段 3 专项、GAP-005/006/007 整改（方案 `XY-PLAN-018` 已整理，待用户确认启动）、B3 Android check、B4 fixture 200 源；B3/B4 待具备 NDK/私有语料环境时补。GAP-001 整改已完成并复核合入 `main 6c6eac7`；VS-03 两主机证据与缺口已随本次集成合入 `main`。
 
 ## 6. host-b VS-03 回传证据（已完成并集成）
 
@@ -58,3 +58,9 @@
 - 报告：`remote-vs03-b.md`；日志 14 个：`remote-vs03-b-{environment,b1-a_source_ready,b2-app-lib,b3-xy-doctor,b4-desktop-test,b5-workspace-test,b5-workspace-nonroot,b6-fmt-gates,b7-limited,b8-ui-build,db-before-restart,db-final,app-stderr}.txt`；真实 UI 截图 49 张：`remote-vs03-b-screenshots/remote-vs03-b-*.png`。
 - 结论：自动化全绿；真实 UI 主链路/持久化/窄屏可操作通过；新发现 GAP-005/006/007（详见 `03_gap_register.md` 与 `remote-vs03-b.md §5`）；OBS-004 ①撤销、②确认；建议 VS-03 验收前优先修 GAP-005。
 - 主机 A 已在独立干净集成工作树复核并快进合入 `main`（含 `9fb2006`、`8e12cd1`、`1d44a75` 与本次文档状态同步提交），仅文档/测试/证据变更，无业务代码/UI/schema/依赖改动；未 force push、未改写历史。
+
+## 7. 后续 GAP-005/006/007 修复计划（规划中，未执行）
+
+- 方案：`docs/plan/XY-PLAN-018_VS03书源缺口GAP-005至007修复方案_v1.0.md`（2026-12-27 v1.0；状态：待用户确认启动）。
+- 计划证据目录：`docs/test/evidence/vs03-gap-fix-20261227/`（实施阶段创建；主机 A 日志、主机 B 报告/日志/目标截图；本次仅为规划，目录尚未创建）。
+- 当前未执行：业务代码/UI/schema/依赖均未改动；无新增测试或截图；主机分工与资源估算见方案 §5。
