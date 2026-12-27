@@ -1,0 +1,23 @@
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "c_reading_settings_rollback") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.00s
+     Running tests/c_reading_settings_rollback.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/bf51fcd22c31635a/out/c_reading_settings_rollback-bf51fcd22c31635a)
+
+running 1 test
+test failed_reflow_rolls_back_settings_current_database_and_reader_layout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+

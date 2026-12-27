@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.27s
+     Running tests/c_reading_resume.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/807c1ab17a69cba5/out/c_reading_resume-807c1ab17a69cba5)
+
+running 12 tests
+test bookshelf_and_first_open_work ... ok
+test chapter_load_failure_keeps_old_chapter_and_progress ... ok
+test deleting_book_cascades_without_cache_side_effects_errors ... ok
+test clear_cache_keeps_progress_and_reloads_content ... ok
+test initial_load_failure_does_not_write_progress ... ok
+test empty_catalog_is_empty_state_without_progress ... ok
+test local_reflow_and_in_book_jump_use_split_boundaries ... ok
+test page_navigation_maps_to_offset_and_resumes_after_restart ... ok
+test reordered_catalog_resumes_by_chapter_url ... ok
+test reading_settings_apply_immediately_and_persist_across_restart ... ok
+test stale_progress_is_ignored ... ok
+test save_and_resume_across_restart ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.85s
+
