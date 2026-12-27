@@ -1,0 +1,37 @@
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs12-audit-a-20261227/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "vs12_probe") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.11s
+     Running tests/vs12_probe.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/7fee1fa3e7ff4eb6/out/vs12_probe-7fee1fa3e7ff4eb6)
+
+running 1 test
+before_delete book=01a2b823-ef54-768c-ad8a-2b2af4401dc5 chapter=01a2b823-ef54-768c-ad8a-2b2bf212698e cache_count=2
+after_delete cache_count=2 entries=[(Some("01a2b823-ef54-768c-ad8a-2b2af4401dc5"), Some("01a2b823-ef54-768c-ad8a-2b2bf212698e"), "chapter"), (Some("01a2b823-ef54-768c-ad8a-2b2af4401dc5"), Some("01a2b823-ef54-768c-ad8a-2b2bf212698e"), "chapter")]
+after_delete blob_exists=true progress_exists=false bookmarks=0 book_exists=false chapters=0
+missing_pin_display=Err("book not found: missing-vs12")
+missing_pin_user_message=Err("book not found: missing-vs12")
+empty_delete_display=Err("invalid input: 书籍 ID 不能为空")
+empty_delete_user_message=Err("invalid input: 书籍 ID 不能为空")
+pin_manual_order=1000000000000 pin_updated_at=200 pin_base=1000000000000
+drag_same_ok=Ok(false)
+drag_pinned_source_err_display=Err("invalid input: 置顶书籍不可拖拽跨区排序")
+drag_pinned_source_operation_error=Some("invalid input: 置顶书籍不可拖拽跨区排序")
+drag_pinned_target_err_display=Err("invalid input: 拖拽目标不可为置顶书籍")
+drag_pinned_target_operation_error=Some("invalid input: 拖拽目标不可为置顶书籍")
+test vs12_probe_delete_and_errors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+

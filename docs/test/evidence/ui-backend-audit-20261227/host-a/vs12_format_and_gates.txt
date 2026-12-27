@@ -1,0 +1,29 @@
+## root cargo fmt --check
+exit=0
+## apps/reader-desktop cargo fmt --check
+exit=0
+## ui_gate
+ui_gate: app.slint=742 行；errors=0 warnings=0
+exit=0
+## engine_gate
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+exit=0
+## schema
+0001_reader_slice_baseline.sql
+0002_create_app_settings.sql
+0003_create_source_management.sql
+0004_create_book_groups.sql
+0005_create_subscriptions.sql
+0006_create_reading_stats.sql
+0007_create_bookmarks.sql
+0008_create_rules.sql
+0009_create_local_books.sql
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+mod.rs
+4:pub const LATEST_SCHEMA_VERSION: i64 = 11;
+## git status
+?? docs/test/evidence/ui-backend-audit-20261227/host-a/vs12_format_and_gates.txt
+?? docs/test/evidence/ui-backend-audit-20261227/host-a/vs12_probe.txt
+?? docs/test/evidence/ui-backend-audit-20261227/host-a/vs12_tests.txt
