@@ -1,4 +1,4 @@
-# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13 复核/初检）
+# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13/VS-15 复核/初检）
 
 - 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
 - 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。VS-06 基础维护主机 A 初检见 §15、`08_vs06_audit.md`（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待主机 B 复核）。VS-07 统计与首页续读（合并核对 VS-14/VS-20/Phase 1 首页校准）主机 A 初检见 §16、`09_vs07_audit.md`（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待主机 B 复核）。VS-08 书签主机 A 初检见 §17、`10_vs08_audit.md`（基线 `task/vs07-audit-a @ 6d344e9`，新增 GAP-022/023/024 与 OBS-019/020，待主机 B 复核）。VS-09 规则管理见 §18、VS-10 替换净化应用见 §19、VS-11 换源见 §20、VS-12 书架管理见 §21（均为主机 A 初检，待主机 B 复核）。VS-13 本地导入与添加 URL 主机 A 初检证据见 §22（基线 `task/vs12-audit-a @ 8305bac`，待 host-b 复核）；
@@ -28,6 +28,8 @@
 | VS-09 主机 A 证据 | `host-a/vs09_*.txt`、`host-a/vs09_prescreen_*.png` | 探针、`h_rules`、关联集成、`app lib`、fmt/两门禁与 schema 检查日志、4 张旧构建辅助预观察截图（注明非正式复核） |
 | 12 VS-10 审计 | `12_vs10_audit.md` | VS-10 替换净化应用五层链路、不变量核对、主机 A 轻量测试/探针、GAP-030～034、OBS-025～026、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
 | VS-10 主机 A 证据 | `host-a/vs10_*.txt` | 探针、`i_rule_application`、`h_rules`、`app lib`、fmt/两门禁与 schema 检查日志 |
+| 16 VS-15 审计 | `16_vs15_audit.md` | VS-15 导出与诊断五层链路、不变量/规范核对、主机 A 轻量测试/探针、GAP-054～056、OBS-033、C 边界、主机 B 复核清单与可转发提示词（§7）、文档同步 |
+| VS-15 主机 A 证据 | `host-a/vs15_*.txt` | 探针、`n_export_diagnostics`、`app lib`、fmt/两门禁与 schema/行数/表数检查日志 |
 | VS-04 修复方案（规划） | `docs/plan/XY-PLAN-019_VS04找书加书架缺口GAP-008至011修复方案_v1.0.md` | GAP-008/009/010/011 + OBS-008 修复设计、规范/原型约束、主机 A/B 分工与资源估算、验收最小集、可转发提示词；状态待确认启动，GAP-012 移交 VS-16 |
 | VS-04 主机 B 报告 | `remote-vs04-b.md` | 主机 B 真实 UI/自动化复核：GAP-008～012 全部确认、37 张截图、DB/重启证据、OBS-008、受限项 |
 
@@ -297,3 +299,17 @@
   - `vs13_format_and_gates.txt`：根 workspace / `apps/reader-desktop` `cargo fmt --check` 均 exit 0（探针源码删除后执行）；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop','apps/xy-doctor'] errors=0 warnings=0`；迁移 `0001`～`0011`，`LATEST_SCHEMA_VERSION=11`；`git status` 仅 `docs/test/evidence/ui-backend-audit-20261227/host-a/vs13_{tests,probe,format_and_gates}.txt` 未跟踪。
 - 主机 A 未执行：当前基线桌面壳构建与真实 UI 截图（导入入口/表单/长错误/大文件卡顿/URL 添加/卷条阅读/重复路径导入/空分组与「文学」归组，宽 1280×800 与窄 720×520，交主机 B）、桌面壳完整测试、根 workspace 全量、Android NDK、真实外网书源 URL 抓取、系统原生文件选择器、Windows 实机。
 - 主机 B 复核提示词：见 `15_vs13_audit.md §7`；约定分支 `task/vs13-audit-b`（基于 `origin/task/vs13-audit-a` 最新提交，只新增 `remote-vs13-b*` 证据）；VS-05（`task/vs05-audit-b`）～VS-12（`task/vs12-audit-b`）主机 B 复核队列仍待另一台主机恢复后执行。
+
+
+## 23. VS-15 导出与诊断主机 A 初检证据（2026-12-28，待主机 B 复核；另一台主机仍不可用）
+
+- 审计基线：`task/vs13-audit-a @ 91ad38d`，工作树 `/home/user/Doubao/chats/38461405970773506-vs15-audit-a-20261227`，分支 `task/vs15-audit-a`（仅新增/修改审计文档与证据，不改业务代码/UI/schema/依赖、不改 `main`）。VS-14 首页补全已随 VS-07 综合初检完成，顺序跳过。
+- 详表：`16_vs15_audit.md`；范围：`XY-IMPL-016` VS-15 应用诊断报告导出（应用版本/schema/各域计数/最近备份摘要、纯文本写 `<cache>/diagnostics/xingyue-diagnostic-{now_ms}.txt`、不含正文/规则/书签备注；完整书架导出/导入、WebDAV、日志中心按 P2 边界不扩）；遵循 `XY-ARCH-005 §8.1/§8.2`、`XY-ARCH-007 v2.0`、`XY-ARCH-008 §5.2`、`XY-ARCH-011 §5.2`、`XY-DESIGN-004 v1.2 §1.2`、`XY-DESIGN-005/006`、`XY-SPEC-003 v1.5`、`XY-SPEC-007 v2.1`、`XY-ENG-001 §7.3` 与最新整合原型「我的/账户菜单→诊断模态」（约 2488/3391/3442-3449）。
+- 初检缺口：**GAP-054（D+E-P2）** 报告仅 11/22 张表计数、缺平台能力矩阵摘要与最近错误摘要（`XY-ARCH-011 §5.2`/`XY-IMPL-016 §3`；探针建分组后 `content_has_group_domain_line=false` 等）；**GAP-055（D+E-P2）** `bindings/maintenance.rs:328-346` 在 Slint UI 回调同步执行 DB 计数+`latest_backup` 全量扫描解析+写文件，未走 AsyncTasks/无在途禁用（探针 `same_ms_paths_equal=true`）；**GAP-056（D+UI-P2）** 失败分支不清 `diagnostics_message`，探针成功 `20002` 后失败 `20003` 旧消息（含绝对路径）与 `last_error=storage error: 创建诊断目录失败：File exists (os error 17)` 并存；观察 **OBS-033**（损坏备份报告行直出 `invalid input: … backup-1: invalid data: 备份文件不是有效 JSON: …`；直接 `fs::write` 非临时+rename、同毫秒同名覆盖；`XY-IMPL-016` 旧 schema 9/路径/旧数字滞后）。
+- 与既有缺口关系：VS-06 已登记 GAP-016（维护页错误安全文案，含 `on_export_diagnostics` 原始 `error.to_string()` 覆盖）、GAP-017（关闭重进假「已取消恢复」/跨页残留）、OBS-012（诊断成功消息绝对路径）、OBS-013（诊断卡固定高度待 host-b）、OBS-014（备份累积/进页同步全量解析）；本片不重复编号，仅补 GAP-054 内容缺口、GAP-055 线程模型与 GAP-056 失败分支残留。
+- 主机 A 日志（`host-a/`）：
+  - `vs15_tests.txt`：`cargo test -p xy-reader-app --test n_export_diagnostics --offline -j 1` **3 passed / 0 failed / 0 ignored**；`cargo test -p xy-reader-app --lib --offline -j 1` **30 passed / 0 failed / 0 ignored**。
+  - `vs15_probe.txt`：临时只读探针 **1 passed / 0 failed**（`crates/xy-reader-app/tests/vs15_probe.rs` 运行后已删除，不入库）；输出 `group_name=诊断分组`、`content_has_group_domain_line=false`、`content_has_series_line=false`、`content_has_stats_line=false`、`content_has_progress_line=false`、`same_ms_paths_equal=true`、`backup_failure_line=最近备份: 读取失败：invalid input: 本地备份文件损坏，无法读取：backup-1: invalid data: 备份文件不是有效 JSON: key must be a string at line 1 column 2`、`degraded_export_still_succeeds=true`、`write_fail_display=storage error: 创建诊断目录失败：File exists (os error 17)`、`write_fail_message_retained=诊断报告已导出：/tmp/.tmpSAsGqJ/cache/diagnostics/xingyue-diagnostic-20002.txt`。
+  - `vs15_format_and_gates.txt`：根 workspace / `apps/reader-desktop` `cargo fmt --check` 均 exit 0（探针源码删除后执行）；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` errors=0 warnings=0；schema `0001`～`0011`、`LATEST_SCHEMA_VERSION=11`；`CREATE TABLE` 共 22 张；行数 `export_diagnostic_report.rs=94`、`diagnostics.rs=74`、`maintenance.rs=372`、`bindings/maintenance.rs=436`、`MaintenancePage.slint=527`、`n_export_diagnostics.rs=84`。
+- 主机 A 未执行：当前基线桌面壳构建与真实 UI 截图（诊断卡导出/宽窄屏/长路径省略/按钮贴底/目录占用错误/成功→失败残留/有备份大库卡顿，1280×800 与 720×520，交主机 B）、桌面壳完整/根全量测试、Android/Windows 实机/真实外网/托管 CI；旧构建截图不作当前基线证据。
+- 主机 B 复核提示词：见 `16_vs15_audit.md §7`；约定分支 `task/vs15-audit-b`（基于 `origin/task/vs15-audit-a` 最新提交，只新增 `remote-vs15-b*` 证据）；VS-05～VS-13 host-b 复核队列仍待另一台主机恢复后执行。

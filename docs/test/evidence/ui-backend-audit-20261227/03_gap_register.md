@@ -1,4 +1,4 @@
-# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13 复核/初检）
+# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13/VS-15 复核/初检）
 
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
 - 状态同步（2026-12-27）：阶段 0 原判保留作审计快照；GAP-001 已经用户确认由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
@@ -16,6 +16,7 @@
 - **2026-12-27 VS-12 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机仍不可用）**：阶段 2 第十二片 VS-12 书架管理（基线 `task/vs11-audit-a @ 34d93f0`，分支 `task/vs12-audit-a`，叠加核对当前书架页 VS-17 分组/编辑态/拖拽/信息/书架换源与 `XY-IMPL-046` Phase 2 视觉）完成只读初检（`k_bookshelf_management` 2/0、`p_bookshelf_groups` 5/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11）；新增 **GAP-040（D+UI+E-P2 最新原型“移出保留进度缓存”与硬删级联进度书签冲突 + 删除后章节缓存孤儿）**、**GAP-041（D+UI-P2 搜索 query 非空时「收起」无效）**、**GAP-042（D+UI-P2 置顶卡仍可拖拽/落点并报 `invalid input:`）**、**GAP-043（D+E-P2 书架错误文案直出英文前缀/内部 ID）**、**GAP-044（D+UI-P2 删除二次确认遮罩缺少拦截可穿透）**、**GAP-045（D+UI-P2 空自定义分组误套书架全局空态文案）** 与 OBS-029（原型菜单/管理弹层差异，部分已登记边界）、OBS-030（置顶标记重复/实现记录滞后）；详见 `14_vs12_audit.md`、`host-a/vs12_*`；初检不判 A，未改业务代码/UI/schema/依赖，待主机 B 复核与用户确认修复批次。
 
 - **2026-12-27 VS-13 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机仍不可用）**：阶段 2 第十三片 VS-13 本地导入与添加 URL（基线 `task/vs12-audit-a @ 8305bac`，分支 `task/vs13-audit-a`；`15_vs13_audit.md`、`host-a/vs13_*`）完成只读初检：`l_local_import` 6/0、`xy-reader-local --lib` 0/0、`app lib` 30/0、临时探针 1/0（源码已删）、fmt/`ui_gate` 742 0/0/`engine_gate` v1.6 0/0、schema v11。新增 **GAP-046（D+E-P1 UI 线程同步执行导入与 URL 网络抓取）**、**GAP-047（D+E-P2 导入错误文案直出英文前缀/OS 错误/示例 URL）**、**GAP-048（D+UI-P2 成功提示残留与错误条并存）**、**GAP-049（D+B-P2 URL 重导更新目录后进度/书签 chapter_id 被置空）**、**GAP-050（D+B+UI-P2 卷规则卷条被当正文打开空白页/章数不一致）**、**GAP-051（D+B-P2 同文件路径变体重复建书）**、**GAP-052（D+UI+E-P2 独立页「导入 / URL」与最新原型「添加本地书籍」模态不一致）**、**GAP-053（D+B+UI-P2 未按原型归入「文学」优先分组）**，观察 OBS-031～032；VS-13 暂不判 A，待主机 B 复核与用户确认修复口径；暂停项与 GAP-012 未动。
+- **2026-12-28 VS-15 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机仍不可用）**：阶段 2 下一片 VS-15 导出与诊断（基线 `task/vs13-audit-a @ 91ad38d`，分支 `task/vs15-audit-a`；VS-14 已随 VS-07 综合初检完成故跳过）完成只读初检（`n_export_diagnostics` 3/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11）；新增 **GAP-054（D+E-P2 报告仅 11/22 张表计数且缺平台能力矩阵/最近错误摘要，未对齐 `XY-ARCH-011 §5.2` 与 `XY-IMPL-016 §3`）**、**GAP-055（D+E-P2 UI 回调同步执行诊断导出/DB 计数/全量备份解析/写文件，未走 AsyncTasks）**、**GAP-056（D+UI-P2 导出失败后旧成功消息+绝对路径残留并与错误同屏）** 与 **OBS-033（报告最近备份失败行直出原始英文/JSON 错误与内部 backup id；同毫秒覆盖同名文件、直接 `fs::write` 非原子；`XY-IMPL-016` 旧 schema/路径滞后）**；VS-06 已登记 GAP-016/017、OBS-012～014 不重复编号；详见 `16_vs15_audit.md` 与 `host-a/vs15_*`；初检不判 A，未改业务代码/UI/schema/依赖；VS-05～VS-13 host-b 复核待另一台主机恢复后执行。
 
 - **2026-12-27 VS-06 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机暂不可用）**：阶段 2 下一片 VS-06 基础维护（基础 `task/vs05-audit-a @ 5fa9943`，分支 `task/vs06-audit-a`，覆盖 `XY-IMPL-007/016/023/024` 与最新原型维护页/账户菜单入口）新增 **GAP-016（D/E-P2 维护页错误文案直出英文前缀/OS 错误/缓存 key/绝对路径）**、**GAP-017（D/UI-P2 关闭维护页重进备份区虚假显示「已取消恢复」）** 与 OBS-012（诊断成功消息绝对路径）、OBS-013（诊断卡高度偏紧待 host-b 真实 UI 确认）、OBS-014（备份无清理、进页同步解析全部备份）；详见 `08_vs06_audit.md` 与 `host-a/vs06_probe.txt`；`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`app lib` 30/0；初检不判 A，未改业务代码/UI/schema/依赖；VS-05 host-b 复核仍待另一台主机恢复后执行。
 - **2026-12-27 VS-07 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机暂不可用）**：阶段 2 下一片 VS-07 统计与首页续读（基线 `task/vs06-audit-a @ daed518`，分支 `task/vs07-audit-a`，合并核对 VS-14 首页补全、VS-20 首页补缺、`XY-IMPL-042/045` 与 `XY-PLAN-016` Phase 1 首页校准、最新整合原型首页）新增 **GAP-018（D/UI-P2 首页阅读记录行/全部记录错绑 recent 下标致错书或无响应、维护页入口「查看书架」回维护页）**、**GAP-019（D/E-P2 首页错误文案直出英文前缀/源失败内部 stage·message/令牌细节/缺章 UUID）**、**GAP-020（D/E-P2 今日一句写死原型引文与《山河入卷》第二章，空白库仍展示，背离 `XY-PLAN-016`/`XY-IMPL-052 §5`）**、**GAP-021（D/UI-P2 单条损坏 `reading.goal` 阻断整个首页本地聚合、清除后不自动重载、本地失败+推荐成功 stale 误清）**，及 OBS-015（取消目标编辑残留校验错误）、OBS-016（本地日期汇总失败仅 stderr/标记读错被吞与 `XY-IMPL-025 §4` 偏差）、OBS-017（推荐 `SearchBooks("")` 真源空词/部分源失败边界）、OBS-018（记录时长秒数/第 0 章/默认文案小口径）；详见 `09_vs07_audit.md`、`host-a/vs07_probe.txt`；`f_home_statistics` 4/0、`m_home_completion` 3/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、fmt/两门禁 0/0，临时探针 1/0（源码已删）；初检不判 A（VS-14/VS-20 随此综合初检暂不判 A），未改业务代码/UI/schema/依赖，待主机 B 真实 UI/自动化复核与用户确认修复批次。
@@ -627,6 +628,47 @@
 - **OBS-032（`XY-IMPL-014` 路径与能力描述滞后，P3，E）**：记录仍写 `apps/reader-slice`、`crates/xy-reader-host/tests`、`crates/xy-reader-host/src/platform/local/txt.rs` 等旧路径，当前实际为 `crates/xy-reader-app/src/{features/import_book,library/usecases,search/usecases}`、`crates/xy-reader-local/src/local_txt.rs`、`apps/reader-desktop/src/bindings/import_book.rs`、`crates/xy-reader-app/tests/l_local_import.rs`；记录“`resolve_book_url` 当前由内置示例发现源实现（仅 fixture://yanhai）”也已落后，当前 `CompositeDiscovery`/native 发现源在启用真实书源时支持真实源解析。建议同步文档，不单独判 GAP。
 - **C 边界（不判 D）**：`XY-IMPL-014` 旧路径/旧测试数（旧 11 passed 等）为历史写法；系统原生文件选择器（当前路径文本输入）、一次多选、EPUB、拖放/云上传（明确不上传）、流式大文件索引/更高性能解码均已在记录/平台矩阵登记为后续或不做；删除本地书保留源文件满足记录，书架移出/硬删进度缓存冲突归 VS-12 GAP-040；TXT 规则管理页归 VS-09 GAP-025～029，替换净化归 VS-10；暂停项 OBS-003/OBS-004②/GAP-004 与移交 VS-16 的 GAP-012 未动。
 
+## VS-15 新增缺口与观察项（主机 A 初检，2026-12-28；另一台主机仍不可用）
+
+### GAP-054（D+E，P2，主机 A 源码+探针确认；待 host-b 复核）：诊断报告未对齐 `XY-ARCH-011 §5.2`——仅统计 11/22 张表，缺平台能力矩阵摘要与最近错误摘要
+
+- **关联切片/UI**：VS-15 导出与诊断 → `crates/xy-reader-model/src/reader/ports/diagnostics_port.rs:5-18`；`crates/xy-reader-store/src/diagnostics.rs:33-59`；`crates/xy-reader-app/src/reader/usecases/export_diagnostic_report.rs:49-94`；`docs/design/XY-ARCH-011_横切与非功能架构规范_v1.1.md:135`（§5.2）；`docs/engineering/XY-IMPL-016_VS-15导出与诊断实现记录_v1.0.md:21-25`；迁移 `0002/0003/0004/0006/0010`；`MaintenancePage.slint:383-420`。
+- **现象与证据（探针 `host-a/vs15_probe.txt`，临时探针源码已删）**：
+  - `XY-ARCH-011 §5.2` 要求诊断报告包含「应用版本、schema 版本、各业务表计数、最近备份摘要、平台能力矩阵摘要、最近错误摘要」；实现 `DiagnosticSnapshot` 仅 11 个计数字段（books/chapters/bookmarks/book_sources/subscription_sources/subscription_articles/reading_sessions/replace_rules/txt_toc_rules/dict_rules/local_book_files），无平台能力矩阵摘要与最近错误摘要段。
+  - 当前 schema v11 迁移文件 `CREATE TABLE` 共 22 张表；报告漏统计 11 张：`app_settings`（0002）、`book_source_groups`/`book_source_group_members`（0003）、`book_groups`/`book_group_members`（0004，0011 规范化）、`reading_daily_stats`/`reading_book_totals`（0006）、`book_series`、`read_progress`、`content_cache_entries`、`cache_entries`（0001/0010）；其中 `app_settings` 是否作为配置域计数需文档定口径。
+  - 探针通过 `bookshelf_mut().create_group("诊断分组", 500)` 创建真实分组后导出：`group_id=01a2b840-… group_name=诊断分组`，随后报告中 `content_has_group_domain_line=false`、`content_has_series_line=false`、`content_has_stats_line=false`、`content_has_progress_line=false`，报告 `[数据量]` 仅 11 行固定项。
+  - `XY-IMPL-016 §3` 自述“计数覆盖当前全部 11 张既有业务表，新增表须同步更新统计”，当前迁移已增至 22 张表、页面计数清单未同步，属真实后端/文档闭环缺口；`XY-ARCH-011 §5.2` 的两个摘要段从未落地。
+- **影响**：诊断报告无法作为各域数据量与可观测性依据，用户/维护者贴出报告时看不到分组、书系、进度、阅读统计、缓存与平台能力，且与上位规范不一致。
+- **修复方向（未实施）**：① 以迁移表清单为单一来源，扩展 `DiagnosticSnapshot` 或改有序 `Vec<(label,count)>` 覆盖全部业务/派生/缓存表（明确排除 `schema_migrations`，明确是否计入 `app_settings`、`cache_entries`/`content_cache_entries`），新增表由测试/迁移审核同步；② 报告补「平台能力矩阵摘要」（从 `xy-reader-platform` 能力常量/只读端口注入，不读文件/网络）与「最近错误摘要」（安全分类/计数，不直出原始错误、路径、凭证）；③ 同步修订 `XY-IMPL-016 §1/§3` 的 schema v11/路径/测试位置与表清单口径；④ 扩展 `n_export_diagnostics` 断言新增表计数/平台能力/最近错误段与无正文凭证；保持只读、无 schema 迁移。
+
+### GAP-055（D+E，P2，主机 A 源码+探针确认；待 host-b 真实 UI 复现）：诊断导出在 Slint UI 线程同步执行数据库计数、全量备份解析与写文件，未走 AsyncTasks
+
+- **关联切片/UI**：VS-15 导出与诊断 → `apps/reader-desktop/src/bindings/maintenance.rs:328-346`（`on_export_diagnostics`）；`crates/xy-reader-app/src/features/settings/maintenance.rs:302-314`；`crates/xy-reader-app/src/reader/usecases/export_diagnostic_report.rs:28-46`；`crates/xy-reader-store/src/diagnostics.rs:33-74`；`crates/xy-reader-store/src/reader/repository/backup_repository.rs:111-146`（`latest_backup` 遍历读取解析全部备份 JSON）；`MaintenancePage.slint:415-418`；`XY-ARCH-008 §5.2`；对照 `bindings/bookshelf.rs`/`search.rs`/`reader.rs` 的 `AsyncTasks`。
+- **现象与证据（源码 + 探针）**：
+  - `on_export_diagnostics` 在 Slint 回调内同步调用 `MaintenanceFeature::export_diagnostics(now, &app_version)`：DB 加锁执行 `MAX(version)` + 11 次 `SELECT COUNT(*)`（大表全表扫描），随后 `ExportDiagnosticReport::execute` 调 `BackupPort::latest_backup()` 列出并逐份 `fs::read_to_string`+JSON 解析备份目录全部 `backup-*.json`，再同步 `create_dir_all`+`std::fs::write`；全程无 `AsyncTasks`、无 busy 标志、无按钮禁用、无请求代号取消。
+  - 探针固定 `now_ms=20000` 两次导出返回同一路径 `same_ms_paths_equal=true`；快速双击/重复点击在备份累积（VS-06 OBS-014）或大库时会重复阻塞 UI 并可能静默覆盖同一文件名。
+  - 违反 `XY-ARCH-008 §5.2`「长耗时任务（抓取、解析、导入、备份等）不在 UI 线程直接执行」，与 VS-13 GAP-046 同族；VS-06 未登记该线程模型问题（仅登记了错误文案 GAP-016、进页生命周期 GAP-017、OBS-014 备份累积/进页同步解析）。
+- **影响**：维护页点击「导出诊断」时窗口可能无响应；备份越多越慢；与真实源/大库场景叠加会放大卡顿与重复提交。
+- **修复方向（未实施）**：参考搜索/书架既有模式把诊断导出移入 `AsyncTasks`（UI 回调仅置 busy/禁用按钮并清旧反馈，后台线程完成快照计数+最近备份摘要+写文件后回 UI 线程应用 snapshot；切页/重复点击以请求代号作废旧结果）；`MaintenanceFeature` 仍保留只读聚合 API 但 Binder 不在 Slint 回调同步调用；补在途防重/切页竞态/多备份目录回归测试；与 VS-06 GAP-016/017 一起修时共用回归。
+
+### GAP-056（D+UI，P2，主机 A 探针确认；待 host-b 真实 UI 复核）：诊断导出失败后保留上次成功提示（含绝对路径），成功/错误同屏矛盾
+
+- **关联切片/UI**：VS-15 导出与诊断 → `crates/xy-reader-app/src/features/settings/maintenance.rs:302-314`（失败分支仅 `self.last_error=Some(error.user_message())`，未清 `diagnostics_message`）；`apps/reader-desktop/ui/pages/MaintenancePage.slint:95-102`（顶部 `root.error` 横幅）与 `:408-414`（诊断卡 `root.diagnostics-message` 成功消息行）；`bindings/maintenance.rs:44-51` 同时投影两字段。
+- **现象与证据（探针 `host-a/vs15_probe.txt`）**：
+  - 先成功导出 `now_ms=20002`：`diagnostics_message=Some("诊断报告已导出：/tmp/…/cache/diagnostics/xingyue-diagnostic-20002.txt")`。
+  - 随后把 `cache/diagnostics` 建成文件触发写入失败 `now_ms=20003`：`write_fail_snapshot_last_error=storage error: 创建诊断目录失败：File exists (os error 17)`，同时 `write_fail_message_retained=诊断报告已导出：/tmp/…/cache/diagnostics/xingyue-diagnostic-20002.txt`；`snapshot()` 同时返回两者，UI 顶部渲染错误横幅、诊断卡内仍显示旧成功消息及旧文件绝对路径。
+  - 与 VS-13 GAP-048（导入成功→失败后成功条残留）同模式；与 VS-06 GAP-017（关闭重进跨页残留）不同，这是同一会话内失败分支未清理。
+- **影响**：用户看到“已导出成功”与“导出失败”矛盾提示，且旧路径误导以为本次已写文件；叠加 OBS-012 路径暴露。
+- **修复方向（未实施）**：失败分支同步 `self.diagnostics_message=None`（或统一改互斥 `Feedback { kind, text }` 状态），成功分支清 `last_error`；UI 只渲染当前反馈类型；补 Feature 测试：成功→失败不残留旧消息/路径、失败→成功清错误；与 GAP-016 安全文案、GAP-017 进页清理联动回归。
+
+### VS-15 观察项
+
+- **OBS-033（P3，E+隐私/文件健壮性，含文档滞后）**：
+  - **报告内原始错误**：损坏 `cache/backups/backup-1.json` 后探针导出报告行 `最近备份: 读取失败：invalid input: 本地备份文件损坏，无法读取：backup-1: invalid data: 备份文件不是有效 JSON: key must be a string at line 1 column 2`（`degraded_export_still_succeeds=true`），含内部备份 ID、英文错误前缀与 JSON 解析器细节；建议按 `XY-ARCH-011 §5.2`「最近错误摘要」口径仅输出安全中文分类，原始细节写 stderr/日志，避免绝对路径/内部 ID。
+  - **文件写入/命名**：`DiagnosticService::write_report` 直接 `std::fs::write` 覆盖写，未像备份那样临时文件+原子 rename；同 `now_ms` 重复导出返回同一路径（探针 `same_ms_paths_equal=true`），快速双击或固定时钟下后一份静默覆盖前一份；建议临时文件+rename，并加唯一后缀（或由 GAP-055 异步在途禁用覆盖双击）。
+  - **实现记录滞后**：`XY-IMPL-016` 仍写 schema 9、旧路径 `crates/xy-reader-host/tests/n_export_diagnostics.rs`、旧壳 `apps/reader-slice`、61 项旧测试与旧口径；当前已迁至 `crates/xy-reader-app/tests/n_export_diagnostics.rs`、schema v11、`apps/reader-desktop`、`xy-reader-app --lib 30/0`；建议与 GAP-054 同批更新记录并补记 `XY-ARCH-011 §5.2` 两摘要。
+- **C 边界（不判 D）**：完整书架导出/导入、WebDAV、日志采集/查看中心、日志级别设置按 `XY-IMPL-016 §1`/`XY-DESIGN-004 v1.2 §1.2` P2 不扩；最新原型诊断模态 vs 当前维护页诊断卡已由 VS-06 §1.4 登记（GAP-016/017、OBS-012～014 不重复编号）；真实桌面 UI 宽窄屏/点击/诊断卡高度 OBS-013 待 host-b；Android/真实外网/托管 CI 未执行。
+
 ## 当前优先级建议（供确认）
 
 - 业务行为修复：**GAP-001、GAP-005、GAP-006、GAP-007 均已修复关闭**（GAP-001 见 `XY-IMPL-058`，GAP-005/006/007 见 `XY-IMPL-059`；后者经主机 B 复核并合入 `main`，VS-03 审升级为 A）。
@@ -640,5 +682,6 @@
 - **VS-11 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-035（D/UI-P2）** 换源选项 8 项仅会话状态不传后端、toast 假生效（定义 `SwitchOptions` 传 UseCase，逐项落进度/分组排序/自定义封面/标签/备注简介/作者/阅读设置/删除章节，schema 变更另立计划；短期不接后端须诚实 toast）；**GAP-036（D/UI+E-P2）** 顶部菜单校验作者/加载详情 no-op、菜单与选项切换不写日志（菜单四项真实驱动候选加载/校验/显示并补 `record_reader_log`）；**GAP-037（D-P2）** 520ms 逐条校验本地计时按初始章数枚举（补后端校验用例/事件/原因/取消，或如实标未校验）；**GAP-038（D/E-P2）** 错误文案直出英文前缀/detail_key（与 GAP-011/014/016/019/024/026 合并安全错误批次，Feature/Binder 统一 `safe_error_text`，清失败旧消息 OBS-028）；**GAP-039（B/D-P2）** 换源后旧章节缓存孤儿/删除已下载章节无后端（换源事务清旧章缓存并按选项全清，补先缓存再换源测试）；OBS-027 详情失败候选丢弃/目录失败无原因随 GAP-037 处理，OBS-028 旧消息残留随 GAP-038 处理；VS-11 暂不判 A。
 - **VS-12 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-040（D+UI+E-P2）** 先定删除/移出口径——对齐原型“移出保留本地文件/进度缓存”（需模型/存储小改、schema 变更另立计划）或保留硬删并清章节缓存，避免三方口径冲突与孤儿；**GAP-041（D/UI-P2）** 搜索「收起」清空 query 并重载/隐藏，补真实 UI 回归；**GAP-042（D/UI-P2）** 置顶卡禁用拖拽/落点并禁必然失败拖拽；**GAP-043（D/E-P2）** 书架错误文案统一 `safe_error_text`（与 GAP-014/016/019/024/026/038 合并批次）；**GAP-044（D/UI-P2）** 确认遮罩加 `TouchArea` 拦截并顺带核对移动/信息/换源遮罩；**GAP-045（D/UI-P2）** 空分组空态区分并对齐原型；OBS-029 原型菜单/管理弹层与 OBS-030 置顶标记重复/文档滞后可随后续 UI 批次或文档收口；VS-12 暂不判 A。
 - **VS-13 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-046（D+E-P1）** 导入/添加 URL 在 UI 线程同步执行（真实源网络抓取+本地 TXT 多次整本解码），建议优先后台任务化；**GAP-047（D+E-P2）** 导入错误文案安全中文（与 GAP-011/014/016/019/024/026/038/043 同理念统一 `safe_error_text`）；**GAP-048（D+UI-P2）** 成功提示残留与错误条并存（失败清 `message` 或单一反馈槽）；**GAP-049（D+B-P2）** URL 重导更新目录后进度/书签 `chapter_id` 重定位（复用本地重导 `relocate_*`）；**GAP-050（D+B+UI-P2）** 卷规则 `is_volume` 卷条计数/目录/打开语义统一；**GAP-051（D+B-P2）** 本地路径规范化幂等去重；**GAP-052（D+UI+E-P2）** 与产品确认「添加本地书籍」模态/独立页口径并同步设计/架构文档（原生选择器/EPUB/多选为边界）；**GAP-053（D+B+UI-P2）** 确认本地导入「文学」优先归组与成功关闭/toast。OBS-031/032 可随 GAP-046 或文档同步处理。
+- **VS-15 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-054（D+E-P2）** 补全 22 张表口径计数+平台能力矩阵摘要+最近错误摘要并对齐 `XY-ARCH-011 §5.2`/`XY-IMPL-016`；**GAP-055（D+E-P2）** 诊断导出移入 AsyncTasks+在途禁用/防重（建议与 VS-06 GAP-016/017 同批，顺带处理诊断目录错误/旧成功提示）；**GAP-056（D+UI-P2）** 失败分支清旧 `diagnostics_message`（与 GAP-016 一起回归）；OBS-033 随修（报告行脱敏、临时+rename/唯一后缀、更新 `XY-IMPL-016`）。
 - 可选项经用户确认三项一起暂停（2026-12-27，保留登记）：OBS-003（文案/可访问性）、OBS-004②（导入成功前未保存确认）、GAP-004（历史文档路径/旧环境变量名注记）；本轮未混入；host-b 的 OBS-001/OBS-002 不作为业务修复候选。
 - 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。
