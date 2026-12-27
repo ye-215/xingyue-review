@@ -197,8 +197,9 @@
 
 - 分支：`task/m5-6-8fe4252`（基于 `origin/main` `8fe4252`；仅推送本分支，不推 main、不 force、不创建/推送 tag）。
 - 提交拆分（回填）：
-  1. 实现提交：壳改名、`apps/xy-doctor`、platform 字体选择器、`engine_gate` v1.6、`ui_gate`、CI、测试 `common→support`、Cargo/lock；
-  2. 测试/证据提交：`XY-IMPL-057`、`remote-m5-6.md`、`remote-m5-6-*`；
-  3. 文档同步提交：README/总索引/OVERVIEW/ARCH/ENG/RUNBOOK/PLAN 当前状态同步。
+  1. `090f660` — 实现提交：壳改名、`apps/xy-doctor`、platform 字体选择器、`engine_gate` v1.6、`ui_gate`、CI、测试 `common→support`、Cargo/lock；
+  2. `4c43e66` — 测试/证据提交：`XY-IMPL-057`、`remote-m5-6.md`、`remote-m5-6-*`；
+  3. `cbc04da` — 文档同步提交：README/总索引/OVERVIEW/ARCH/ENG/RUNBOOK/PLAN 当前状态同步；
+  4. 文档回填提交（即本记录所在提交）— 回填提交号（不改写已有提交）。
 - 归档 tag 候选：`archive-e6-m5-6-shells` → `8fe4252`（未创建/未推送）。
 - 详细验证日志、命令与原始结果见 `docs/test/evidence/collab/20261227/remote-m5-6.md`。

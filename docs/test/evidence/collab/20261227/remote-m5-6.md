@@ -8,9 +8,9 @@
 | 任务分支 | `task/m5-6-8fe4252`（从 `origin/main` 新建；仅推送本分支） |
 | 执行日期 | 2026-12-27（+08） |
 | 主机参数 | Ubuntu 24.04.5 LTS，x86_64，内核 `6.6.69-cube.guest.3.3.1.2`；AMD EPYC 9K65（cgroup 硬限 4 核 `400000/100000`）；内存 8.2 GiB（cgroup 硬限 8 GiB，无 Swap）；rustc/cargo `1.99.1`、Python 3.11；root（uid=0） |
-| 实现提交 | `（回填：见 §8）` |
-| 测试/证据提交 | `（回填：见 §8）` |
-| 文档同步提交 | `（回填：见 §8）` |
+| 实现提交 | `090f660`（`refactor(m5-6): 壳改名 reader-desktop、新增只读 xy-doctor 并扩写门禁 v1.6`） |
+| 测试/证据提交 | `4c43e66`（`docs(m5-6): 记录壳改名与 xy-doctor 实施记录及验证证据`） |
+| 文档同步提交 | `cbc04da`（`docs(m5-6): 同步当前状态文档、门禁规范与运行手册`） |
 | 归档 tag 候选 | **`archive-e6-m5-6-shells`**，应指向基线提交 **`8fe42525a4e5f3765a4fa411662c7cd8bfdc2f2b`**（本任务**未创建/未推送任何 tag**，交主线审查后统一处理） |
 
 证据附件（同目录，均入库）：`remote-m5-6-ui-compare.txt`、`remote-m5-6-desktop-build.txt`、`remote-m5-6-desktop-test.txt`、`remote-m5-6-doctor-build.txt`、`remote-m5-6-doctor-test.txt`、`remote-m5-6-root-test-full.txt`、`remote-m5-6-root-test-nonroot.txt`、`remote-m5-6-fmt-root-doctor.txt`、`remote-m5-6-fmt-desktop.txt`、`remote-m5-6-gates.txt`、`remote-m5-6-fixture.txt`、`remote-m5-6-metadata-tree.txt`、`remote-m5-6-ci-root-fmt-test.txt`、`remote-m5-6-ci-desktop-fmt-build-test.txt`、`remote-m5-6-ci-doctor-fmt-build-test.txt`、`remote-m5-6-ci-gates-fixture.txt`、`remote-m5-6-ci-bench.txt`。
@@ -157,7 +157,11 @@
 
 ## 7. 提交列表与回传
 
-（待提交后回填）
+1. `090f660` — `refactor(m5-6): 壳改名 reader-desktop、新增只读 xy-doctor 并扩写门禁 v1.6`（实现改动：壳改名、`apps/xy-doctor`、platform 字体选择器、`engine_gate` v1.6、`ui_gate`、CI、测试目录 `common→support`、Cargo/lock）
+2. `4c43e66` — `docs(m5-6): 记录壳改名与 xy-doctor 实施记录及验证证据`（`XY-IMPL-057` + `remote-m5-6.md` + 17 个 `remote-m5-6-*` 附件）
+3. `cbc04da` — `docs(m5-6): 同步当前状态文档、门禁规范与运行手册`（README、总索引 v4.82、OVERVIEW、ARCH-005/007/008/009、ENG-001/002、PLAN-009/013/014、RUNBOOK-001）
+4. 文档回填提交（即本列表所在提交）— 回填本报告提交列表与提交号（不改写已有提交）
 
 - 分支名：`task/m5-6-8fe4252`
-- 最新提交号：待回填
+- 最新提交号：最终回传中给出完整 HEAD 哈希
+- 归档 tag 候选：`archive-e6-m5-6-shells` → `8fe42525a4e5f3765a4fa411662c7cd8bfdc2f2b`（未创建/未推送 tag）
