@@ -9,6 +9,7 @@
 - **2026-12-27 VS-04 主机 B 复核同步（文档回填）**：主机 B 基于 `task/vs04-audit-a` @ `7dc118d` 完成 `task/vs04-audit-b` @ `844fdca`（仅新增 `remote-vs04-b*` 证据：37 张真实 UI 截图、日志、DB 快照），自动化全绿（桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项经 `nobody` 复验 7/7 有效 411/0、`b_find_and_add_book` 1/0、`u_p3_real_source_host` 2/0、fmt/两门禁 0/0）且真实 UI 主链路/重启通过；**GAP-008～012 全部经真实 UI 确认**（无新增 D 级缺口），补充 OBS-008（真实源全失败与空结果占位并存）；**VS-04 暂不判 A**；主机 A 已在独立干净集成工作树复核并快进合入 `main`。2026-12-27 后续用户决定见本文件顶部「VS-04 修复方案落库」：GAP-012 移交 VS-16，GAP-008/009/010/011 + OBS-008 方案 `XY-PLAN-019` 待确认启动。
 - **2026-12-27 VS-04 修复方案落库（仅规划，不改业务代码）**：用户确认 **GAP-012 归 VS-16**，不纳入 VS-04 本批；GAP-008/009/010/011 与随行的 OBS-008 已整理问题事实、根因、修复设计、规范/原型约束、主机 A/B 分工与资源估算、验收最小集及可直接转发提示词，见 `docs/plan/XY-PLAN-019_VS04找书加书架缺口GAP-008至011修复方案_v1.0.md`；当前状态为**方案已整理·待确认启动**，本轮未修改业务代码/UI/schema/依赖，VS-04 仍暂不判 A。
 - **2026-12-27 VS-04 最终状态同步（修复关闭·VS-04 判 A）**：`XY-IMPL-060` 已完成。主机 A `task/vs04-gap-fix-a @ 94c810f` 实现 GAP-008（写前分组校验）、GAP-009（详情消息纯助手）、GAP-010 + OBS-008（搜索空词/状态投影/错误态隐藏空占位）、GAP-011（`safe_error_text` 安全中文）及主机 B 复核新增 N1（搜索错误态透明弹性占位）/N3（空词清输入框）/N2（发现空源态提示/chips 非拉伸 + 透明占位）；主机 B 首轮 `task/vs04-gap-fix-b @ bf26521`（37 张截图）复核 GAP-008～011 + OBS-008 生效并发现 N1～N3；主机 B 二轮 `task/vs04-gap-fix-b-r2 @ bfcecfd`（22 张截图）复核 N1～N3 均通过、GAP 快速回归通过。自动化全绿：桌面壳 34 passed/0 failed/2 ignored、根 workspace 418 passed/1 failed（既有 root 权限项经 `nobody` 同二进制 7/0 有效 419/0，不宣称 root 全绿）、`vs04_gap_fixes` 3/0、app lib 30/0、`xy-doctor` 7/0、fmt/两门禁 0/0。独立干净集成工作树合并 `b4d840a`、`f6de6f0` 并推送 `main`；**GAP-008/009/010/011 + OBS-008 + N1/N2/N3 全部关闭，VS-04 判定为 A**；GAP-012 仍移交 VS-16，OBS-003/OBS-004②/GAP-004 暂停，OBS-005/006/007 不纳入。
+- **2026-12-27 VS-05 初检同步（主机 A 静态/轻量，待 host-b 复核）**：阶段 2 下一片 VS-05 订阅阅读（基线 `main 2091113`，分支 `task/vs05-audit-a`）新增 **GAP-013（D-P1 文章手动标记已读无效/单页不可达且虚假成功）**、**GAP-014（D/E-P2 订阅错误文案英文前缀/内部细节并持久化）**、**GAP-015（D/UI-P2 添加订阅成功不关闭弹窗/不选中新源/筛选可能隐藏新源，待 host-b 确认）**，以及 OBS-009（添加弹窗文案与能力不符）、OBS-010（Alt+Right 前进恢复资源/舞台丢 article_id）、OBS-011（源行 state 仅可访问标签，失败原因重进后不可见）；详见 `07_vs05_audit.md` 与 `host-a/vs05_probe.txt`；初检不判 A，未改业务代码/UI/schema/依赖，待主机 B 真实 UI/自动化复核与用户确认修复批次。
 
 ## GAP-001（D/E，P2，已修复，host-b 复核通过并合入 main）：阅读设置保存成功后重排失败，持久化/current/字体 active 未回滚，与提示“已回滚阅读设置”不一致
 
@@ -205,9 +206,43 @@
 - **N2（P3，宽屏发现页空源态提示后分组 chips 下坠，已修复关闭，修复方案 `XY-PLAN-020 §2.3`）**：主机 B 首轮在宽屏 1280×800 发现页空源态（`entries-status="empty"`、`entries.length == 0`）空回车显示 `discover-search-error` 提示后，分组 chips 被推到中部（截图 03，提示与 chips 约 150px 空白），无提示空态正常（截图 02），有书源提示态正常（截图 40），窄屏有源态正常（截图 32）；不影响功能。根因：`DiscoverPanels.slint` 的 `DiscoverSourcesPanel` 空源态无 `vertical-stretch` 子项，新增提示 Text 后 `FlexboxLayout` 参与剩余高度分配。修复：提示 Text 与分组 `FlexboxLayout` 显式 `vertical-stretch: 0`，空源态增加透明弹性占位；不改提示文案/token/Binder/不碰 GAP-012。主机 B 二轮真实 UI 03/02/05/10/11 确认宽屏空源提示后 chips 紧跟提示、无提示/有源/窄屏均不回退。
 - 证据：`docs/test/evidence/vs04-gap-fix-20261227/remote-b.md`（首轮 37 张截图）、`remote-b-n1n3n2.md`（二轮 22 张截图）、`host-a/host-a-validation.md`（含 §5）与 `docs/engineering/XY-IMPL-060_VS04找书加书架缺口GAP-008至011修复实施记录_v1.0.md`。
 
+## VS-05 新增缺口与观察项（主机 A 初检，2026-12-27）
+
+### GAP-013（D，P1，主机 A 探针确认；待 host-b 真实 UI 复核）：文章内容舞台「标记已读」无效且虚假成功；单页文章无法通过 UI 转为已读
+
+- **关联切片/UI**：VS-05 订阅阅读 → `SubscriptionStagePage` 文章态「标记已读」/「下一页」；`bindings/subscription.rs on_sub_reader_mark_read`、`crates/xy-reader-app/src/features/subscription/feature.rs`。
+- **现象与证据**：
+  - 主机 A 临时探针（源码已删）打开未读文章，调用手动标记已读对应 Feature 路径：`save_ok=true`、`is_read_after=false`、`progress_after=0`；Binder 在 `ArticleReady` 分支无论如何都设置消息条「已标记已读」。
+  - 单页文章 `page_count=1` 时 `next_article_page` 返回 `false`，无法通过翻到末页触发自动已读；再调用手动保存同样 `is_read_after=false`（`host-a/vs05_probe.txt`）。
+- **根因**：`on_sub_reader_mark_read` 仅调用 `SubscriptionFeature::save_article_progress_now(now)`，后者使用当前 `view.article.is_read`（未读为 false）构造保存命令，**从不把 `is_read` 置为 true，也不更新 `reader_state.article.is_read`**；文章末页自动已读仅在 `next_article_page` 内做，单页文章无下一页可点。
+- **修复方向（未实施）**：在 `SubscriptionFeature` 增加显式文章「标记已读」方法（保留当前 offset、以 `is_read=true` 保存，成功同步更新阅读态 `article.is_read` 与数据库；失败返回错误且不改状态/不提示成功）；`bindings/subscription.rs` 文章分支改为调用该方法；保存/翻页/标记已读消息分别反映真实结果；补多页未读手动标记已读、单页未读手动标记已读、已读不回退及 Binder 投影测试。不得只改 UI 文案，也不改全局 `ReadingError::user_message()`。
+
+### GAP-014（D/E，P2，主机 A 探针 + Phase 4 既有截图确认；待 host-b 真实 UI 复核）：订阅错误文案直出英文前缀/内部细节，失败原因持久化技术串
+
+- **关联切片/UI**：VS-05 添加源空 URL、刷新失败、源/资源/文章不存在或存储失败；`SubscriptionFeature` 各方法、`RefreshSubscription`、`bindings/subscription.rs` 消息拼接、`shared/error_text.rs`。
+- **现象与证据**：
+  - 探针：空 URL 添加返回 `invalid input: 订阅地址不能为空`；`fixture://feed/fail.xml` 刷新失败返回并持久化 `chapter content unavailable: 模拟订阅抓取失败: fixture://feed/fail.xml`（`refresh_failure_error == refresh_failure_stored_error`）。
+  - 既有真实 UI 截图 `docs/test/evidence/ui-redesign-20261226/phase4-subscription/refresh-failed-1280x800.png` 已显示 `chapter content unavailable: ... fixture://subscription-demo/fail`；Binder 再拼「刷新失败（已保留上次条目）：」/「添加失败：」/「打开内容失败：」/「加载资源失败：」。
+  - 静态同类路径：`SubscriptionFeature::{add_source,apply_refresh_source_result,load_sources,load_articles,open_article}` 存 `error.user_message()`；`RefreshSubscription::execute` 把 `error.user_message()` 写入 `last_update_error`；`storage error:` 可能带 SQLite 细节。
+- **修复方向（未实施）**：复用 `crates/xy-reader-app/src/shared/error_text.rs::safe_error_text`（GAP-011 已落地口径）在 Feature/Binder 做动作级安全中文映射：空输入保留中文原因「订阅地址不能为空」→「添加失败：订阅地址不能为空」；解析/抓取失败落到动作级「刷新失败，已保留上次条目，请稍后重试」/「添加失败，请稍后重试」等；含 `://`、英文前缀或疑似存储细节统一回落安全文案，原错误仅写日志。`RefreshSubscription` 写 `last_update_error` 前同步映射安全中文（可保留短中文原因，不含 URL/英文前缀/SQL）。补空 URL、失败刷新旧条目保留与持久化文案、源/文章不存在、存储失败模拟等测试。不要修改全局 `ReadingError::user_message()` 投影（避免破坏既有测试口径）。
+
+### GAP-015（D/UI，P2，主机 A 静态发现，待 host-b 真实 UI 确认）：添加订阅成功后弹窗不关闭、不选中新源、不重置筛选，偏离最新整合原型
+
+- **关联切片/UI**：`SubscriptionAddDialog.slint`、`SubscriptionWorkspace.slint`、`bindings/subscription.rs on_add_subscription`、`project_subscription_sources`、最新整合原型 `submitAddSubscription()`。
+- **现象与根因**：原型添加成功流程为 `closeModal()`、`state.subFilter='全部'`、选中新源、toast；当前 `on_add_subscription` 成功分支仅清空 URL/名称/分组、重新加载源列表、写入 `sub_message`（「订阅源已添加/已更新」），**未置 `sub-add-open=false`、未选中新源、未将 `sub_source_filter` 复位为 0**。因此：弹窗停留需再点取消；当前若停留在「失败」筛选，新添加的正常源不会出现在列表（需手动切「全部」）；成功提示与弹窗错误复用 `sub_message`，关闭后主页面仍可能残留提示条。
+- **修复方向（未实施）**：添加成功且重新加载源列表后，按规范化订阅 URL（`draft.source_url.trim()` 在 `sources_state`/仓储返回的稳定 `source_id` 查找，不依赖列表显示下标）设置当前选中源、按宽/窄屏规则加载其条目；将 `sub_source_filter` 置 0（全部）；关闭弹窗（`sub-add-open=false`）；主页面成功提示按原型显示（toast 或 `sub_message` 一次性提示，后续切源/打开页面时清理）；失败（校验/存储）保持弹窗打开并保留输入，不写成功提示。补 Binder 成功/失败分支与筛选=失败时添加回归测试；不改 schema/依赖，沿用纸墨 token 与原型结构。
+
+### VS-05 观察项
+
+- **OBS-009（E-P3，文案）**：`SubscriptionAddDialog.slint` 名称占位「留空则使用站点标题」与实现不符（空名实际回落订阅 URL）；底部「支持 RSS / Atom / 媒体页」与 `RealFeedFetch` 能力不符（仅 http(s) 的 RSS 2.0/Atom 1.0/RDF；任意媒体 HTML 页解析失败；OPML 仅库内解析/生成无 UI）。建议改为「留空则使用订阅地址」「支持 RSS / Atom 订阅地址」，不单独判 D。
+- **OBS-010（非阻断，键盘前进恢复边界）**：`shell/window.rs::navigate_forward` 对 `Route::SubscriptionResource | SubscriptionStage` 先调用 `invoke_open_subscriptions()`（会清空 `sub_active_article_id`），之后才读取 `sub_active_article_id` 尝试恢复，导致 Alt+Right 前进只回到订阅首页；正常逐级返回与重启恢复（`bindings/restore.rs` 用 `SavedNavigation::sub_article_id`）不受影响。后续可先捕获保存的 article_id 或复用恢复助手。
+- **OBS-011（非阻断，UI/可访问性信息可见性）**：`SubscriptionSourceRow` 仅显示首字/名称/徽标，`SubscriptionSourceItem.state`（类型·启用·最近刷新成功/失败原因）只写入 `accessible-label`，屏幕不展示；刷新失败提示条只在操作后可见，切页/重启后用户仅见「失败」徽标，无法在界面查看 `last_update_error`。`XY-IMPL-005 §3.1` 旧描述与 `XY-IMPL-048 §4.1` 原型口径不一致，建议阶段 3/5 明确是否提供可见详情入口或修正历史描述，当前不判 D。
+- **C 边界（不判 D）**：跨源未读总数/未读筛选禁用（显示「未读 —」）、媒体舞台占位（无真实播放/漫画图片渲染/图片加载）、源编辑/停用/删除/置顶、搜索源/条目、收藏/阅读记录、OPML 导入导出、规则订阅/登录、真实外网抓取（主机 A 仅本地回环）、Android NDK/fixture 200 源/托管 CI 受限。
+
 ## 当前优先级建议（供确认）
 
 - 业务行为修复：**GAP-001、GAP-005、GAP-006、GAP-007 均已修复关闭**（GAP-001 见 `XY-IMPL-058`，GAP-005/006/007 见 `XY-IMPL-059`；后者经主机 B 复核并合入 `main`，VS-03 审升级为 A）。
-- **VS-04 已完成并判定为 A（GAP-008～011 + OBS-008 + N1～N3 全部关闭，`XY-IMPL-060`）**：`GAP-012` 按用户决定移交 VS-16；`OBS-005` 随 GAP-004 暂停，`OBS-003`/`OBS-004②`/`GAP-004` 保持暂停，`OBS-006`/`OBS-007` 未纳入；下一片按 `XY-PLAN-017` 顺序推进 **VS-05**（待排查）。
+- **VS-04 已完成并判定为 A（GAP-008～011 + OBS-008 + N1～N3 全部关闭，`XY-IMPL-060`）**：`GAP-012` 按用户决定移交 VS-16；`OBS-005` 随 GAP-004 暂停，`OBS-003`/`OBS-004②`/`GAP-004` 保持暂停，`OBS-006`/`OBS-007` 未纳入。
+- **VS-05 初检新增候选（待用户确认批次与优先级）**：**GAP-013（D-P1）** 文章手动标记已读失效/单页不可达建议优先；**GAP-014（D/E-P2）** 订阅错误文案安全中文与持久化同步；**GAP-015（D/UI-P2）** 添加成功弹窗/选中/筛选对齐原型（待 host-b 真实 UI 确认后定级）；OBS-009 文案可与 GAP-015 同批，OBS-010/011 非阻断可后续/阶段 3 决定。VS-05 暂不判 A，待主机 B 复核与用户确认修复方案。
 - 可选项经用户确认三项一起暂停（2026-12-27，保留登记）：OBS-003（文案/可访问性）、OBS-004②（导入成功前未保存确认）、GAP-004（历史文档路径/旧环境变量名注记）；本轮未混入；host-b 的 OBS-001/OBS-002 不作为业务修复候选。
 - 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。

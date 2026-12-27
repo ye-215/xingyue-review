@@ -1,7 +1,7 @@
 # 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03 复核 + VS-04 初检/主机 B 复核）
 
 - 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
-- 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 经主机 A 初检与主机 B 真实 UI 复核完成（见 §9/§10）；用户 2026-12-27 确认 **GAP-012 移交 VS-16**，GAP-008/009/010/011 + OBS-008 修复方案已整理为 `XY-PLAN-019`（仅规划、待确认启动，见 §11），VS-04 暂不判 A。
+- 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。
 - 本机环境：2 vCPU / 3.9 GiB RAM / 无 swap；Cargo target `/home/user/.cache/xy-m5-target`；`--offline -j 1` 控制内存。
 - 基线：阶段 0/VS-01/VS-02 证据基于 `2274661`（代码等价 `61f9e3a`，分支 `task/ui-backend-audit-a` 只新增证据）；GAP-001 修复证据见 `docs/test/evidence/gap001-rollback-20261227/`，已随修复复核合入 `main 6c6eac7`；VS-03 阶段 2 证据基于 `main bb9ba88`；主机 A `task/vs03-audit-a`、主机 B `task/vs03-audit-b`（`1d44a75`）已合入本次集成。
 
@@ -16,6 +16,8 @@
 | 03 缺口登记 | `03_gap_register.md` | GAP-001、GAP-005/006/007（均已修复关闭）、GAP-002/003/004（E P2）、VS-03 OBS-003/004、C 级边界 |
 | 05 VS-03 审计 | `05_vs03_audit.md` | VS-03 五层链路、验收点、主机 A 轻量测试、host-b 初检续报、GAP-004/005/006/007、OBS-003/004，及 §8 修复/最终关闭记录 |
 | 06 VS-04 审计 | `06_vs04_audit.md` | VS-04 找书加书架五层链路、验收点、主机 A 轻量测试/探针、GAP-008～012、OBS-005～008、主机 B 复核清单与结果（§7） |
+| 07 VS-05 审计 | `07_vs05_audit.md` | VS-05 订阅阅读五层链路、验收点、主机 A 轻量测试/探针、GAP-013～015、OBS-009～011、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
+| VS-05 主机 A 证据 | `host-a/vs05_*.txt` | 探针、`d_subscription`、`u_p4_dictionary_feed_host`、`app lib`、`net feed_fetch`、fmt/两门禁日志 |
 | VS-04 修复方案（规划） | `docs/plan/XY-PLAN-019_VS04找书加书架缺口GAP-008至011修复方案_v1.0.md` | GAP-008/009/010/011 + OBS-008 修复设计、规范/原型约束、主机 A/B 分工与资源估算、验收最小集、可转发提示词；状态待确认启动，GAP-012 移交 VS-16 |
 | VS-04 主机 B 报告 | `remote-vs04-b.md` | 主机 B 真实 UI/自动化复核：GAP-008～012 全部确认、37 张截图、DB/重启证据、OBS-008、受限项 |
 
@@ -123,3 +125,17 @@
 - 主机 A 修复补充：`task/vs04-gap-fix-a @ 94c810f`（N1～N3，父 `f72a336` 方案、`b269e10` GAP 修复）；主机 A N1～N3 日志 `docs/test/evidence/vs04-gap-fix-20261227/host-a/n1n3n2-*`（`vs04_gap_fixes` 3/0、app lib 30/0、回归 1/0、6/0、2/0、fmt/两门禁 0/0、桌面 check exit 0）。
 - 主机 B 二轮：`origin/task/vs04-gap-fix-b-r2 @ bfcecfd`（父 `94c810f`，仅新增 39 个 `remote-b-n1n3n2*` 文件，22 张截图 `remote-b-n1n3n2-screenshots/`）：报告 `remote-b-n1n3n2.md`（N1 通过：12/17/54/56；N3 通过：20/21/22/27/55；N2 通过：02/03/05/10/11；GAP 快速回归通过：18/26/30/43、GAP 回归前后 DB 一致）；日志 `remote-b-n1n3n2-*.txt` 与夹具/DB 快照；自动化桌面壳 34 passed/2 ignored、根 418 passed/1 failed 既有 root 权限项 `nobody` 7/0 有效 419/0、`vs04_gap_fixes` 3/0、app lib 30/0、fmt/两门禁 0/0；受限项见报告 §4。
 - 集成：独立干净集成工作树合并 `task/vs04-gap-fix-a`（快进）后合并 `task/vs04-gap-fix-b`（`b4d840a`）与 `task/vs04-gap-fix-b-r2`（`f6de6f0`），提交 `XY-IMPL-060` 与文档收口并推送 `main`；集成复验日志 `host-a/integration-checks.txt`（fmt/两门禁 0/0、`git diff --check` 通过）；未 force push、未改写历史。
+
+## 14. VS-05 订阅阅读主机 A 初检证据（2026-12-27，待主机 B 复核）
+
+- 审计基线：`main 2091113`（VS-04 收口后），工作树 `/home/user/Doubao/chats/38461405970773506-vs05-audit-a-20261227`，分支 `task/vs05-audit-a`（基于 `2091113`，本批仅新增审计文档/证据，不改业务代码/UI/schema/依赖）；待推送该 `task/*` 分支，不改 `main`。
+- 详表：`07_vs05_audit.md`；初检缺口：**GAP-013（D-P1，探针确认）**、**GAP-014（D/E-P2，探针+既有截图确认）**、**GAP-015（D/UI-P2，静态发现，待 host-b 真实 UI 确认）**；观察项 OBS-009～011；C 边界见 `07_vs05_audit.md §5` 与 `03_gap_register.md`。
+- 主机 A 日志（`host-a/`）：
+  - `vs05_probe.txt`：临时只读探测测试 **1 passed / 0 failed**（源码 `crates/xy-reader-app/tests/vs05_probe.rs` 运行后已删除，不入库）；输出 `empty_add_error=invalid input: 订阅地址不能为空`、`refresh_failure_error=chapter content unavailable: 模拟订阅抓取失败: fixture://feed/fail.xml`、`refresh_failure_stored_error` 同串、`article_manual_mark_read save_ok=true is_read_after=false progress_after=0`、单页文章 `page_count=1 next_ok=false mark_save_ok=true is_read_after=false`、`probe_done=1`；
+  - `vs05_d_subscription.txt`：**1 passed / 0 failed**（夹具添加/幂等更新、两次刷新 3→4 保留已读进度、失败保留旧条目、文章末页已读、音频/漫画进度、重启保持）；
+  - `vs05_u_p4_dictionary_feed_host.txt`：**2 passed / 0 failed**（本地回环真实 RSS/Atom 刷新、500/坏 XML 保留旧条目与安全错误）；
+  - `vs05_app_lib.txt`：**30 passed / 0 failed**；
+  - `vs05_net_feed_fetch.txt`：**4 passed / 0 failed**（RSS/Atom 解析、4xx 不重试、非 http 拒绝、解析失败安全）；
+  - `vs05_format_and_gates.txt`：根/桌面壳 fmt exit 0、`ui_gate` `app.slint=742 行；errors=0 warnings=0`、`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` 0/0。
+- 主机 A 未执行：桌面壳完整构建/测试、根 workspace 全量、真实 UI 截图（交 8 GiB 主机 B）；真实外网订阅源（仅本地回环自动化覆盖）；Android NDK、fixture 200 源私有语料、托管 CI 仍受限。
+- 主机 B 复核提示词：见 `07_vs05_audit.md §7`；约定分支 `task/vs05-audit-b`（基于 `origin/task/vs05-audit-a` 最新提交，只新增 `remote-vs05-b*` 证据），待回传后由主机 A 汇总确认 GAP-013/014/015、观察项与新增问题，再交用户确认修复批次。

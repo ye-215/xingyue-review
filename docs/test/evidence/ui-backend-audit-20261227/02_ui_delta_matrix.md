@@ -3,7 +3,7 @@
 - 口径：逐项列出 UI 改造新增/变更的页面、浮层、控件或回调，判定它落到「既有业务闭环 / 合法本地预览 / 后端缺口 / 文档证据偏差」。
 - 阅读页（VS-01/VS-02）已由 host-b 完成真实 UI 复核（41 张截图）；书源管理（VS-03 阶段 2 首片）初检由主机 A 静态/轻量 + host-b 真实 UI（49 张截图）复核并发现 GAP-005/006/007，后续 `XY-IMPL-059` 修复并经主机 B 25 张截图复核通过，GAP-005/006/007 关闭、判定 A。其余模块列待排查清单，阶段 3 逐项填表。
 - 基础事实：`ReaderUi` 74 个回调已 **74/74** 绑定到 Rust（`host-a/ui_callback_inventory_20261227.txt`）；但“回调已绑定”不等于“业务已落库/闭环”，仍需逐项核对。
-- 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（初检基于 `main bb9ba88`，GAP-005/006/007 发现后由 `XY-IMPL-059` 按 `XY-PLAN-018` 修复，主机 B 复核通过并合入 `main`；三项已关闭，合法边界与 OBS-003/004② 保留登记）。找书加书架/搜索详情增量见下方 §1.2（主机 A 初检 `7dc118d` + 主机 B 真实 UI 复核 `844fdca`，GAP-008 P1、GAP-009～012 P2 全部确认）；2026-12-27 用户确认：**GAP-012 移交 VS-16**，GAP-008/009/010/011 + OBS-008 方案已整理为 `XY-PLAN-019`（状态：待确认启动，仅规划未改业务代码/UI/schema/依赖），VS-04 暂不判 A；发现页真实源未接仍归 VS-16/C。
+- 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（初检基于 `main bb9ba88`，GAP-005/006/007 发现后由 `XY-IMPL-059` 按 `XY-PLAN-018` 修复，主机 B 复核通过并合入 `main`；三项已关闭，合法边界与 OBS-003/004② 保留登记）。找书加书架/搜索详情增量见下方 §1.2（主机 A 初检 `7dc118d` + 主机 B 真实 UI 复核 `844fdca`，GAP-008 P1、GAP-009～012 P2 全部确认）；2026-12-27 用户确认：**GAP-012 移交 VS-16**，GAP-008/009/010/011 + OBS-008 方案已整理为 `XY-PLAN-019`（状态：待确认启动，仅规划未改业务代码/UI/schema/依赖），VS-04 暂不判 A；发现页真实源未接仍归 VS-16/C。后续 VS-04 已由 `XY-IMPL-060` 修复关闭并判 A；VS-05 订阅阅读主机 A 初检见 §1.3（基线 `main 2091113`，新增 GAP-013/014/015 与 OBS-009～011，待 host-b 复核）。
 
 ## 1. 阅读页（校准）
 
@@ -45,6 +45,18 @@
 | 书架搜索框与分组 chips（书名/作者/来源名过滤，刷新保持） | `BookshelfPage.slint` 搜索框/分组 chips、`bindings/bookshelf.rs` | 搜索框/分组 chip → `load_filter_with_query`/`load_with_query`/`load_group_with_query` → `BookshelfFeature` 本地过滤（B 本地投影，不写库）；`refresh_shelf_view` 按当前条件重载 | **A（主机 A 轻量测试 + 主机 B 真实 UI 复核通过）** | `b_find_and_add_book` 验证组内过滤/关键词「青衫」/不存在关键词 Empty；`bindings/bookshelf.rs` 已有安全中文清洗（GAP-006 口径）；host-b 补真实输入与重启保持截图 |
 | 发现页找书入口：来源列表/分类/书单、发现搜索框回车、错误横幅与重试 | `Pages/DiscoverPage.slint`、`ExploreBooksPage.slint`、`components/DiscoverPanels.slint`、`bindings/explore.rs` | 同步调用 `host.explore_mut()` → `ExploreFeature`（当前仅 `FixtureExploreSource`，`fixture://`）；搜索框回车 `ExploreUi.search-submit` → `open_search_from_discover`；真实非夹具 URL 返回「发现源适配器尚未接入」；真实发现源未接为已登记边界 | **C（真实发现源未接入，界面诚实）+ GAP-012（坏源切好源旧错残留，2026-12-27 用户确认移交 VS-16，不在本轮）+ GAP-010（空回车静默）/ GAP-011（前缀）（方案 `XY-PLAN-019`，待确认启动）** | `o_explore` 6/0；探针实测坏源报错后切示例源分类 Ready 仍保留旧错误；未来接真实源须复用 `AsyncTasks`+代次（`XY-IMPL-031/032`）；空搜索 `open_search` 返回 None 无提示 |
 
+## 1.3 订阅阅读（VS-05 阶段 2 初检）
+
+| UI 增量 | 位置 | 绑定/后端链路 | 判定 | 依据/缺口 |
+|---|---|---|---|---|
+| 双栏订阅首页/窄屏源列表、源筛选（全部/失败）、源徽标/未读、10 个回调绑定 | `SubscriptionPage.slint`、`SubscriptionSourcesPage/ArticlesPage.slint`、`SubscriptionWorkspace.slint`、`SubscriptionPanels.slint`、`app.slint` | `open-subscriptions`/`select-subscription-source`/`set-subscription-filter`/`refresh-subscription`/`open-add-subscription`/`close-add-subscription`/`add-subscription`/`close-subscription-resource`/`close-subscription-stage` 等由 `bindings/subscription.rs` 绑定；源列表/计数来自 `SubscriptionFeature::load_sources`，分类来自当前源条目去重，筛选/列表/网格/limit 为 Binder 本地投影 | **A（主链路）+ C（跨源未读总数取不到显示未读 — 并禁用筛选）+ OBS-011（源行 state 仅 accessible-label）** | `d_subscription` 1/0、`u_p4` 2/0；源筛选/分类/列表网格/加载更多为合法本地投影；`XY-IMPL-048 §4.1/§6` 已登记跨源未读边界 |
+| 添加订阅弹窗（URL/名称/分组/类型）与成功/失败消息 | `SubscriptionAddDialog.slint`、`SubscriptionWorkspace.slint` | `add-subscription` → `on_add_subscription` → `AddSubscriptionSource` → `upsert_subscription_source`（同 URL 幂等保留状态/分组去重/空名回落 URL）；失败写 `sub_message`；成功仅清空表单、刷新源、写消息 | **GAP-014（空 URL/错误英文前缀，P2）+ GAP-015（成功不关闭弹窗/不选中新源/筛选失败时新源隐藏，P2 待 host-b 确认）+ OBS-009（「站点标题」「媒体页」文案不符）** | 原型 `submitAddSubscription()` 要求关闭弹窗+选中新源+筛选复位全部+toast；`d_subscription` 幂等/去重通过；探针空 URL 返回 `invalid input: 订阅地址不能为空`；`XY-IMPL-005/048` 旧路径映射随 GAP-004 暂停 |
+| 刷新订阅（异步+代次）与失败保留旧条目/持久化错误 | 刷新按钮、`SubscriptionWorkspace` 消息条、`bindings/subscription.rs`、`AsyncTasks`、`generations.subscription_refresh` | `refresh-subscription` → `prepare_refresh_source` 后台任务 → `RefreshSubscription` → `CompositeFeedFetch`（fixture 走夹具；http(s) 走 `RealFeedFetch` RSS/Atom/RDF 无回退）→ 单事务 upsert 或 `record_refresh_failure`；回调按代次丢弃过期结果并重载列表 | **A（核心行为/真实回环抓取）+ GAP-014（错误串直出英文前缀+fixture URL 并写入 last_update_error）** | `d_subscription` 3 条→4 条（新增 1/更新 3）保留已读偏移；`u_p4_dictionary_feed_host` 2/0 覆盖本地回环 500/坏 XML 保留旧条目；`feed_fetch` 4/0；Phase 4 截图 `refresh-failed-1280x800.png` 见原始错误串；真实外网未验证（受限） |
+| 动态分类、资源列表/网格、加载更多、资源详情（10 个回调之一） | `SubscriptionArticlesPage.slint`、`SubscriptionResourcePage.slint`、`SubscriptionPanels.slint`、`bindings/subscription.rs` | 分类由当前源 `group_name` 去重（全部+动态）；`set-subscription-view`/`load-more` 本地投影；`open-subscription-resource` 查当前源条目投影标题/分类/类型/来源·时间/摘要/主按钮；`open-subscription-stage` 进舞台 | **A（主链路静态/测试核对，视觉与详情待 host-b 真实 UI 确认）** | `XY-IMPL-048 §4` 动态分类/资源直达；`d_subscription` 断言分类/预读/网格切换；无硬编码分类 |
+| 内容舞台：文章分页进度/末页已读，音频/视频/漫画/图片占位与进度保存/标记已读 | `SubscriptionStagePage.slint`、`SubscriptionReaderPage.slint`、`bindings/subscription.rs`、`SubscriptionFeature`/`media.rs` | `open-subscription-stage` → `open_article`（`LoadSubscriptionArticle` 分页/恢复）→ `apply_subscription_reader`；`prev/next` 文章走页，末页自动已读；媒体本地步进/保存 `save_media_progress`；`save-reader-progress`/`mark-read` 持久化 | **A（文章分页/媒体进度）+ GAP-013（文章「标记已读」无效且虚假成功，单页文章不可达）+ C（媒体占位无真实播放/漫画图片）** | 探针 `article_manual_mark_read save_ok=true / is_read_after=false / progress_after=0`；单页 `next_ok=false` 且手动保存仍 false；`d_subscription` 覆盖文章末页自动已读、音频/漫画进度与重启保持；`XY-IMPL-048 §6` 媒体占位已登记 |
+| 宽/窄屏路由 5/6/7/16/17、逐级返回、重启恢复与前进恢复 | `SubscriptionWorkspace.slint`、`SubscriptionRoutes.slint`、`bindings/restore.rs`、`shell/window.rs`、`navigation.rs` | 宽屏选源留双栏，窄屏 `push` 路由 6；资源/舞台 `push` 16/17；`close-*` 回退并重载当前源；`restore_navigation` 用 `sub_source_id`/`sub_article_id` 恢复；`navigate_forward` 先打开订阅清空 article_id（OBS-010） | **A（主链路/逐级返回/重启恢复）+ OBS-010（Alt+Right 前进恢复 16/17 掉回订阅首页）** | `d_subscription` 重开 DB 保持；静态核对 `restore.rs`；OBS-010 待 host-b 动态确认 |
+| 已知能力边界：源编辑/停用/删除/置顶、搜索源/条目、收藏/阅读记录、OPML 导入导出、真实媒体播放 | 界面「更多」提示暂无操作；OPML 无入口；媒体舞台占位说明 | 不伪造菜单；`XY-IMPL-005 §5`、`XY-IMPL-048 §6`、`XY-DESIGN-004 §3.3/§5`、`XY-SPEC-007` P1 | **C（已登记，不判 D）** | 与 `03_gap_register.md` 一致；OPML 库存在但无 UI 不判断链 |
+
 ## 2. 阅读页观察项（host-b 实测后判定，不改代码）
 
 | 观察项 | 实测现象 | 判定/依据 |
@@ -58,7 +70,7 @@
 
 - 书架/分组/编辑态/批量操作/更新目录/书源入口（VS-12/17）
 - 发现页（VS-16，待排查；找书加书架/搜索与详情增量已见 §1.2，GAP-012 已按用户 2026-12-27 决定移交 VS-16）
-- 订阅源、分类动态拉取、资源直达（VS-05）
+- 订阅源、分类动态拉取、资源直达（VS-05）：主机 A 初检完成，见 §1.3；GAP-013/014/015 与 OBS-009～011 待 host-b 复核与用户确认（暂不判 A）。
 - 规则管理、替换净化、换源（VS-09/10/11；书源管理已随 VS-03 校准，见 §1.1）
 - 本地导入、添加 URL、导出与诊断（VS-13/15）
 - 目录/书签/三点菜单/统计与首页续读（VS-07/08/14/20）
@@ -101,3 +113,9 @@
 - UI 落地结果：`SearchUi.search-state` 与错误态隐藏空占位 + N1 透明弹性占位（`SearchPage.slint=158`）；`ExploreUi.discover-search-error` 就地提示 + N2 提示/chips 非拉伸与空源态透明占位（`DiscoverPanels.slint=663`）；详情成功清理加载消息（`book_detail.rs` + `detail_message.rs`）；`app.slint` 保持 742 行（≤760），未改 `BookDetailPage.slint`，沿用纸墨 `Theme.*` token 与最新整合原型，无硬编码 token；`bindings/search.rs=296`、`bindings/explore.rs=779`（≤795）、`features/explore/feature.rs=478`（棘轮不增长）。
 - 主机 B 二轮真实 UI（22 张截图）确认 N1 宽 56/窄 54、N3 20/27/55 与 trim 21/22、N2 03/02/05/10/11 及 GAP 回归 18/26/30/43 通过；`GAP-012` 移交 VS-16；`OBS-003`/`OBS-004②`/`GAP-004` 暂停，`OBS-005/006/007` 不纳入。
 - 证据：`docs/test/evidence/vs04-gap-fix-20261227/`（`host-a/`、`remote-b*`、`remote-b-n1n3n2*`）；集成合并 `b4d840a`、`f6de6f0` 并推送 `main`。
+
+## 9. 状态同步补充（2026-12-27 VS-05 主机 A 初检）
+
+- 订阅阅读 §1.3 完成主机 A 静态/轻量初检（基线 `main 2091113`，分支 `task/vs05-audit-a`；`07_vs05_audit.md`、`host-a/vs05_*`）：主链路（幂等添加、刷新 upsert 保留进度、动态分类、列表/网格/加载更多、资源详情、文章分页/媒体占位/进度/重启）通过；新增 **GAP-013（D-P1 文章手动标记已读无效/单页不可达 + 虚假成功）**、**GAP-014（D/E-P2 错误文案英文前缀/内部细节并持久化）**、**GAP-015（D/UI-P2 添加成功弹窗/选中/筛选偏离整合原型，待 host-b 确认）**，观察 OBS-009～011；媒体占位、跨源未读总数等维持 C 边界。
+- UI 修复预期（尚未实施，待用户确认）：`SubscriptionAddDialog` 文案（OBS-009）、成功关闭/筛选复位/稳定 id 选中（GAP-015）、错误安全中文（GAP-014）；文章手动标记已读显式 Feature 方法（GAP-013）；保持纸墨 `Theme.*` token 与最新整合原型结构，不动 `app.slint` 行数棘轮（742/≤760）和 `bindings/subscription.rs` 既有 1472 行棘轮（修复时优先新增 ≤400 行模块，不继续膨胀大文件）。
+- VS-05 暂不判 A，待主机 B 真实 UI/自动化复核提示词（`07_vs05_audit.md §7`）与用户确认修复批次；下一片 VS-06 待排查。

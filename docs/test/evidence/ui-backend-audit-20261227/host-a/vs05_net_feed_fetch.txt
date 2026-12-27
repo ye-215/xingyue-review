@@ -1,0 +1,13 @@
+   Compiling xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs05-audit-a-20261227/crates/xy-reader-model)
+   Compiling xy-reader-net v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs05-audit-a-20261227/crates/xy-reader-net)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.34s
+     Running tests/feed_fetch.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-net/bd3de9d443280bf4/out/feed_fetch-bd3de9d443280bf4)
+
+running 4 tests
+test http_failure_is_safe_and_4xx_not_retried ... ok
+test fetches_parses_and_resolves_relative_links ... ok
+test rejects_non_http_scheme_without_network ... ok
+test parse_failure_is_safe_and_not_retried ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
