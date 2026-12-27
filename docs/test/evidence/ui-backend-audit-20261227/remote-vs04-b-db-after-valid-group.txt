@@ -1,0 +1,4 @@
+books: [('01a2b6a2-1ca8-76fb-9df7-08e44a6e5d68', '星阅示例书', '本地示例', 3), ('01a2b6a4-0eb9-76ef-8150-64e018d48b9f', '苍穹剑录', '星阅示例源', 4)]
+chapters: (7,)
+book_groups: [('01a2b6a4-cdbd-7534-8070-abc9f5c86333', '玄幻')]
+book_group_members: [('01a2b6a4-cdbd-7534-8070-abc9f5c86333', '01a2b6a4-0eb9-76ef-8150-64e018d48b9f')]

@@ -1,0 +1,15 @@
+== cargo build --manifest-path apps/reader-desktop/Cargo.toml --offline -j 1 ==
+warning: xingyue-reader-desktop@0.1.0: Component is neither used nor exported
+warning: xingyue-reader-desktop@0.1.0:   --> /workspace/xy-vs04-b/apps/reader-desktop/ui/pages/ReaderPage.slint:49:1
+warning: xingyue-reader-desktop@0.1.0:    |
+warning: xingyue-reader-desktop@0.1.0: 49 | / component ReaderAction inherits Rectangle {
+warning: xingyue-reader-desktop@0.1.0: 50 | |     in property <string> label;
+warning: xingyue-reader-desktop@0.1.0: 51 | |     in property <color> fg;
+warning: xingyue-reader-desktop@0.1.0: 52 | |     in property <color> chip;
+warning: xingyue-reader-desktop@0.1.0: ...  |
+warning: xingyue-reader-desktop@0.1.0: 86 | |     if scope.has-focus : Rectangle { border-width: 2px; border-radius: 12px; border-color: root.fg; background: transparent; }
+warning: xingyue-reader-desktop@0.1.0: 87 | | }
+warning: xingyue-reader-desktop@0.1.0:    | |_^
+   Compiling xingyue-reader-desktop v0.1.0 (/workspace/xy-vs04-b/apps/reader-desktop)
+    Finished `dev` profile [unoptimized] target(s) in 1m 24s
+EXIT=0

@@ -1,0 +1,15 @@
+== Android aarch64 cross-check attempt ==
+$ cargo check --manifest-path apps/reader-desktop/Cargo.toml --target aarch64-linux-android --offline -j 1
+error: failed to download `android-activity v0.6.2`
+
+Caused by:
+  attempting to make an HTTP request, but --offline was specified
+EXIT=101
+
+== fixture 200-source check ==
+$ python3 tools/engine_fixture.py --check
+[engine_fixture] 缺少本地语料 /workspace/xy-vs04-b/corpus/private/unique.json（已 gitignore，只本地持有）
+EXIT=2
+
+== hosted CI ==
+No hosted CI run: local Gitee repo only; results above are local run outputs, not CI.

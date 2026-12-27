@@ -1,0 +1,6 @@
+books:
+('01a2b6a2-1ca8-76fb-9df7-08e44a6e5d68', '星阅示例书', '星阅', '本地示例', 'sample', 'sample://xingyue', 3, 1798360407208)
+('01a2b6a4-0eb9-76ef-8150-64e018d48b9f', '苍穹剑录', '青衫客', '星阅示例源', 'xingyue-fixture', 'fixture://cangqiong', 4, 1798360534713)
+chapters count per book: [('01a2b6a2-1ca8-76fb-9df7-08e44a6e5d68', 3), ('01a2b6a4-0eb9-76ef-8150-64e018d48b9f', 4)]
+book_groups: []
+book_group_members: []

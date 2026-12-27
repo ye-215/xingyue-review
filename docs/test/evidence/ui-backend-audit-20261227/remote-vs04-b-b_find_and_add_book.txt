@@ -1,0 +1,65 @@
+== cargo test -p xy-reader-app --test b_find_and_add_book --offline -j 1 ==
+   Compiling foldhash v0.2.0
+   Compiling hashbrown v0.17.2
+   Compiling simd-adler32 v0.3.10
+   Compiling miniz_oxide v0.9.1
+   Compiling bytemuck v1.25.2
+   Compiling indexmap v2.15.0
+   Compiling font-types v0.12.7
+   Compiling flate2 v1.1.11
+   Compiling read-fonts v0.47.0
+   Compiling h2 v0.4.21
+   Compiling linebender_resource_handle v0.1.1
+   Compiling compression-codecs v0.4.49
+   Compiling hyper v1.13.1
+   Compiling harfrust v0.16.2
+   Compiling parley_engine v0.14.0
+   Compiling hyper-util v0.1.22
+   Compiling fontique v0.14.0
+   Compiling async-compression v0.4.54
+   Compiling zip v2.6.1
+   Compiling zopfli v0.8.4
+   Compiling tower-http v0.6.11
+   Compiling rquickjs-core v0.13.0
+   Compiling hyper-rustls v0.27.11
+   Compiling rkyv v0.8.18
+   Compiling parley v0.14.0
+   Compiling xy-reader-text v0.0.1 (/workspace/xy-vs04-b/crates/xy-reader-text)
+   Compiling ferrous-opencc-compiler v0.4.0
+   Compiling reqwest v0.12.28
+   Compiling rquickjs v0.13.0
+   Compiling xy-reader-net v0.0.1 (/workspace/xy-vs04-b/crates/xy-reader-net)
+   Compiling xy-reader-js v0.0.1 (/workspace/xy-vs04-b/crates/xy-reader-js)
+   Compiling ferrous-opencc v0.4.0
+   Compiling xy-reader-platform v0.0.1 (/workspace/xy-vs04-b/crates/xy-reader-platform)
+   Compiling xy-reader-app v0.0.1 (/workspace/xy-vs04-b/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "b_find_and_add_book") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 47.95s
+     Running tests/b_find_and_add_book.rs (target/debug/deps/b_find_and_add_book-7d5c8fced519a968)
+
+running 1 test
+test b_path_search_detail_add_and_update_catalog_preserve_progress ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+EXIT=0

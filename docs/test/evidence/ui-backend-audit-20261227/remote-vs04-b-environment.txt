@@ -1,0 +1,68 @@
+# Host-B environment (VS-04 find-and-add re-review)
+timestamp=2026-12-27T16:16:33+08:00
+hostname=cubebox-
+uname=Linux 6.6.69-cube.guest.3.3.1.2-gb0027f4cd117 x86_64 GNU/Linux
+cpu=5 vCPU
+               total        used        free      shared  buff/cache   available
+Mem:           8.2Gi       1.7Gi       5.6Gi       3.1Mi       917Mi       6.5Gi
+Swap:             0B          0B          0B
+disk:
+overlay         125G   65G   55G  55% /
+git_head=7dc118d8f2f940a9db5adac3082c14c8b5656ae7
+branch=task/vs04-audit-b
+base_ref=7dc118d8f2f940a9db5adac3082c14c8b5656ae7 main=797b3e8282e19428d1a62c3c3ec9ee5eb5632397
+rustc=rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo=cargo 1.99.1 (5f94df478 2026-08-27)
+--- tools ---
+Xvfb: /usr/bin/Xvfb
+openbox: /usr/bin/openbox
+xdotool: /usr/bin/xdotool
+xclip: /usr/bin/xclip
+import: /usr/bin/import
+xwininfo: /usr/bin/xwininfo
+xprop: /usr/bin/xprop
+sqlite3: MISSING
+cargo-ndk: MISSING
+android targets:
+x86_64-unknown-linux-gnu
+ANDROID_NDK_HOME=<unset> ANDROID_HOME=<unset>
+--- migrations ---
+0001_reader_slice_baseline.sql
+0002_create_app_settings.sql
+0003_create_source_management.sql
+0004_create_book_groups.sql
+0005_create_subscriptions.sql
+0006_create_reading_stats.sql
+0007_create_bookmarks.sql
+0008_create_rules.sql
+0009_create_local_books.sql
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+4:pub const LATEST_SCHEMA_VERSION: i64 = 11;
+--- fixture presence ---
+private corpus: MISSING (corpus/private/unique.json)
+Python 3.11.1
+--- host-a evidence files ---
+baseline_sha256_20261227.txt
+c_reading_resume_20261227.log
+gates_20261227.log
+reader_model_settings_tests_20261227.log
+ui_callback_inventory_20261227.txt
+vs03_app_lib.txt
+vs03_a_source_ready.txt
+vs03_engine_gate.txt
+vs03_fmt_check.txt
+vs03_source_fixture.json
+vs03_source_invalid_fixture.json
+vs03_source_reexport_fixture.json
+vs03_ui_gate.txt
+vs03_xy_doctor.txt
+vs04_app_lib.txt
+vs04_b_find_and_add_book.txt
+vs04_engine_gate.txt
+vs04_fmt_desktop.txt
+vs04_fmt_root.txt
+vs04_o_explore.txt
+vs04_probe.txt
+vs04_ui_gate.txt
+vs04_u_p3_real_source_host.txt

@@ -1,0 +1,14 @@
+== cargo fmt --all -- --check (root) ==
+EXIT=0
+
+== cargo fmt --manifest-path apps/reader-desktop/Cargo.toml --check ==
+EXIT=0
+
+== python3 tools/ui_gate.py ==
+ui_gate: app.slint=741 行；errors=0 warnings=0
+EXIT=0
+
+== python3 tools/engine_gate.py ==
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+EXIT=0
