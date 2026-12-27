@@ -1,0 +1,16 @@
+== tables ==
+schema_migrations: 11
+app_settings: 1
+book_sources: 0
+book_groups: 0
+book_group_members: 0
+books: 1
+chapters: 3
+read_progress: 0
+schema_max: 11
+books: [('01a2b701-187b-7101-8b5d-97853664c919', '星阅示例书', '星阅', '本地示例', 'sample', 'sample://xingyue', 3)]
+chapters_by_book: [('01a2b701-187b-7101-8b5d-97853664c919', 3)]
+book_groups: []
+book_group_members: []
+book_sources: []
+read_progress: []

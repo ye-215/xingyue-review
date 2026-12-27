@@ -1,0 +1,16 @@
+== tables ==
+schema_migrations: 11
+app_settings: 1
+book_sources: 3
+book_groups: 1
+book_group_members: 1
+books: 2
+chapters: 7
+read_progress: 1
+schema_max: 11
+books: [('01a2b701-187b-7101-8b5d-97853664c919', '星阅示例书', '星阅', '本地示例', 'sample', 'sample://xingyue', 3), ('01a2b702-c434-76da-b309-31098cbd2668', '苍穹剑录', '青衫客', '星阅示例源', 'xingyue-fixture', 'fixture://cangqiong', 4)]
+chapters_by_book: [('01a2b701-187b-7101-8b5d-97853664c919', 3), ('01a2b702-c434-76da-b309-31098cbd2668', 4)]
+book_groups: [('01a2b702-c452-7782-90e7-f73572430a90', '玄幻')]
+book_group_members: [('玄幻', '01a2b702-c434-76da-b309-31098cbd2668')]
+book_sources: [('VS04在线测试源', 'https://vs04-online.test', 0, 0, '', '/search?q={{key}}'), ('VS04坏发现源', 'fixture://vs04-bad', 1, 1, 'https://vs04-bad.test/explore', 'https://vs04-bad.test/search?q={{key}}'), ('星阅示例源', 'fixture://vs04-good', 1, 1, 'fixture://vs04-explore', 'https://vs04-good.test/search?q={{key}}')]
+read_progress: [('01a2b702-c434-76da-b309-31098cbd2668', 0, 0)]

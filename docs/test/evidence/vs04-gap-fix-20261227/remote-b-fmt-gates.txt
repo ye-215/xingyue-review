@@ -1,0 +1,40 @@
+== cargo fmt --all -- --check
+root_fmt_exit=0
+== desktop fmt
+desktop_fmt_exit=0
+== ui_gate
+ui_gate: app.slint=742 行；errors=0 warnings=0
+ui_gate_exit=0
+== engine_gate
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+engine_gate_exit=0
+== line counts
+   779 apps/reader-desktop/src/bindings/explore.rs
+   344 apps/reader-desktop/src/bindings/book_detail.rs
+   294 apps/reader-desktop/src/bindings/search.rs
+   104 apps/reader-desktop/src/bindings/detail_message.rs
+    57 apps/reader-desktop/src/bindings/explore_projection.rs
+   742 apps/reader-desktop/ui/app.slint
+   152 apps/reader-desktop/ui/pages/SearchPage.slint
+   260 apps/reader-desktop/ui/pages/DiscoverPage.slint
+   654 apps/reader-desktop/ui/components/DiscoverPanels.slint
+   478 crates/xy-reader-app/src/features/explore/feature.rs
+     6 crates/xy-reader-app/src/features/explore/error_text.rs
+   161 crates/xy-reader-app/src/shared/error_text.rs
+   223 crates/xy-reader-app/src/features/search/mod.rs
+   180 crates/xy-reader-app/src/features/book_detail/mod.rs
+   127 crates/xy-reader-app/src/library/usecases/add_book_to_shelf.rs
+    98 crates/xy-reader-app/tests/vs04_gap_fixes.rs
+  4659 total
+== schema/version checks
+0008_create_rules.sql
+0009_create_local_books.sql
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+mod.rs
+crates/xy-reader-store/src/database/migrations/mod.rs:4:pub const LATEST_SCHEMA_VERSION: i64 = 11;
+crates/xy-reader-store/src/database/mod.rs:10:pub use migrations::{known_migrations, LATEST_SCHEMA_VERSION};
+crates/xy-reader-store/src/lib.rs:25:pub use database::{known_migrations, SqliteReaderStore, LATEST_SCHEMA_VERSION};
+== diff excluded files (should be empty)
+== GAP-012 select_source unchanged
