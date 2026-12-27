@@ -1,0 +1,82 @@
+warning: methods `set_text` and `fail` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "u_p3_real_source_host") generated 2 warnings
+warning: methods `set_text`, `fail`, and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "o_explore") generated 2 warnings (1 duplicate)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "b_find_and_add_book") generated 2 warnings (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.47s
+     Running tests/b_find_and_add_book.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/b033b535dfd6bd0e/out/b_find_and_add_book-b033b535dfd6bd0e)
+
+running 1 test
+test b_path_search_detail_add_and_update_catalog_preserve_progress ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+     Running tests/o_explore.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/ad3de5202657a0f1/out/o_explore-ad3de5202657a0f1)
+
+running 6 tests
+test explore_error_paths_preserve_existing_data ... ok
+test explore_empty_by_default_and_fixture_seed_is_paging_ready ... ok
+test explore_lists_only_enabled_sources_filters_groups_and_pins ... ok
+test fixture_seed_is_written_once_across_restarts ... ok
+test fixture_seed_marker_prevents_reseed_when_source_list_is_empty ... ok
+test update_explore_source_keeps_url_and_enabled_and_reloads_entries ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
+
+     Running tests/u_p3_real_source_host.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/33e52d9c489347fb/out/u_p3_real_source_host-33e52d9c489347fb)
+
+running 2 tests
+test p3_partial_and_all_source_failures_are_friendly_and_never_fall_back_to_fixture ... ok
+test p3_host_real_source_end_to_end_and_failed_switch_keeps_old_source ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+

@@ -72,3 +72,16 @@
 - 环境受限未执行项（不冒充通过）：Android NDK 检查、fixture 200 源缺少 `corpus/private/unique.json`、无托管 GitHub Actions 实跑。
 
 结论：主机 A 实现与轻量验证完成（全部 exit 0），待主机 B 全量/真实 UI 复核；不得在主机 B 回传前宣称最终验收通过。
+
+## 5. 主机 B 复核问题 N1～N3 修复与主机 A 验证（2026-12-27，追加）
+
+- 依据：`docs/plan/XY-PLAN-020_VS04复核问题N1至N3修复方案_v1.0.md`、`remote-b.md §4`；遵守架构/UI/最新整合原型约束，不改 schema/依赖/`app.slint`/`BookDetailPage.slint`/GAP-012/暂停项。
+- **N1（P2 搜索错误态布局回归）**：`apps/reader-desktop/ui/pages/SearchPage.slint`（158 行）在消息横幅后增加 `results.length == 0 && state == "error"` 的透明 `vertical-stretch: 1` 占位，恢复错误横幅/重试紧跟搜索说明区域，同时保持错误态不显示空结果占位与示例源说明（OBS-008 不回退）。
+- **N3（P3 空白关键词输入框未清空）**：`apps/reader-desktop/src/bindings/search.rs`（296 行）空词分支在清结果/设提示/置 `prompt` 时补充 `window.set_search_query("".into())`（带 GAP-010/N3 注释），保持不发起搜索、代次递增、旧详情/结果/keys 清理与提示文案；非空分支 trim 后检索不变。
+- **N2（P3 宽屏发现页空源态提示后 chips 下坠）**：`apps/reader-desktop/ui/components/DiscoverPanels.slint`（663 行）给 `search-error` 提示 `Text` 与分组 `FlexboxLayout` 显式 `vertical-stretch: 0`，并在空源态（`entries.length == 0`）的空态提示前增加透明 `vertical-stretch: 1` 占位，使宽屏空源态提示与 chips 紧凑位于搜索框下方、空态主体仍居下；有书源 `ScrollView` 与窄屏结构不变，提示文案/token 不变。
+- **主机 A 复跑结果（全部 `--offline -j 1`，exit 0）**：
+  - 根 fmt / 桌面壳 fmt / `ui_gate`（`app.slint=742；errors=0 warnings=0`）/ `engine_gate`（v1.6 members=15 11/11 两壳，0/0）通过，日志 `n1n3n2-format-and-gates.txt`；
+  - `cargo check --tests --manifest-path apps/reader-desktop/Cargo.toml --offline -j 1` exit 0（仅既有 `ReaderPage.slint` 未使用组件告警，Slint 编译通过，确认 `FlexboxLayout`/`Text` 拉伸属性生效），日志 `n1n3n2-cargo-check-desktop-tests.txt`；
+  - `vs04_gap_fixes` **3 passed / 0 failed**，app lib **30 passed / 0 failed**，回归 `b_find_and_add_book` 1/0、`o_explore` 6/0、`u_p3_real_source_host` 2/0，日志 `n1n3n2-cargo-test-vs04-gap-fixes.txt`、`n1n3n2-cargo-test-lib.txt`、`n1n3n2-cargo-test-regression.txt`。
+- 主机 A 未执行（交主机 B 二轮复核）：桌面壳 build/test、根 workspace 全量（root 既有权限 1 项 `nobody` 同二进制复验）、Xvfb 真实 UI 宽 1280×800/窄 720×520 验证 N1/N2/N3、截图与受限项登记；主机 B 需基于含本修复提交的 `origin/task/vs04-gap-fix-a` 复核，证据新增 `remote-b-n1n3n2*` 不覆盖旧 `remote-b*`。
+- 结论：N1/N3/N2 主机 A 实现与轻量验证完成（全部 exit 0），待主机 B 受影响项复跑与真实 UI 确认后关闭；VS-04 仍暂不判 A。

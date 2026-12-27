@@ -337,16 +337,19 @@ export component DiscoverSourcesPanel inherits Rectangle {
             submitted(text) => { root.search-submit(); }
         }
 
+        // N2：提示与分组保持自然高度，避免宽屏空源态新增提示行后被竖向剩余高度拉伸下坠。
         if root.search-error != "" : Text {
             text: root.search-error;
             font-family: Theme.font-ui;
             font-size: Theme.font-caption;
             color: Theme.danger;
+            vertical-stretch: 0;
         }
 
         if root.groups.length > 0 : FlexboxLayout {
             spacing: 6px;
             flex-wrap: wrap;
+            vertical-stretch: 0;
             for group in root.groups : DiscoverChip {
                 label: group.name;
                 active: group.is-selected;
@@ -374,6 +377,12 @@ export component DiscoverSourcesPanel inherits Rectangle {
                 }
                 PaperButton { label: "重试"; kind: 2; compact: true; button-width: 52px; clicked => { root.retry-entries(); } }
             }
+        }
+
+        // N2：空源态没有 ScrollView 吸收剩余高度，用透明占位保持顶部信息紧凑、空态提示位置稳定。
+        if root.entries.length == 0 : Rectangle {
+            vertical-stretch: 1;
+            background: transparent;
         }
 
         if root.entries-status == "loading" && root.entries.length == 0 : ContentEmptyTip {

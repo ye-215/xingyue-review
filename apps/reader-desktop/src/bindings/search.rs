@@ -106,6 +106,8 @@ pub(crate) fn execute_search(
         }
         window.set_search_results(slint::ModelRc::new(slint::VecModel::from(Vec::new())));
         window.set_search_message("请输入搜索关键词".into());
+        // GAP-010 / N3：空白关键词归一化为空串，同时清空输入框，保留就地提示且不发起搜索。
+        window.set_search_query("".into());
         window
             .global::<SearchUi>()
             .set_search_state("prompt".into());

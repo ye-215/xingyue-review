@@ -5,7 +5,7 @@
 | 文档编号 | XY-PLAN-020 |
 | 版本 | v1.0 |
 | 日期 | 2026-12-27 |
-| 状态 | **用户已确认启动（N1、N3、N2 一起修）**；文档已落库，主机 A 开始修复，主机 B 复核待执行；不重开已由主机 B 复核生效的 GAP-008～011 + OBS-008 |
+| 状态 | **用户已确认启动（N1、N3、N2 一起修）**；主机 A 实施与轻量验证完成（`f72a336` 文档 + 修复提交），主机 B 复核待执行；不重开已由主机 B 复核生效的 GAP-008～011 + OBS-008 |
 | 代码基线 | `task/vs04-gap-fix-a @ b269e10`（GAP-008～011 + OBS-008 实现）；主机 B 复核分支 `origin/task/vs04-gap-fix-b @ bf26521`（仅新增 `remote-b*` 证据）；`main` 仍为 `aaf3680`（`XY-PLAN-019` 规划） |
 | 直接依据 | `XY-PLAN-019`、`docs/test/evidence/vs04-gap-fix-20261227/remote-b.md`（§4 N1～N3）、主机 B 截图 02/03/25/28/32/38/40、`XY-PLAN-017`、`XY-IMPL-004`、最新整合原型 `docs/design/ui-prototype-paper-ink-integrated-v1.html` |
 | 主题范围 | VS-04 找书加书架复核新增的 3 项问题：**N1（P2，搜索错误态布局回归）**、**N3（P3，空白关键词提示后输入框未清空）**、**N2（P3，宽屏发现页空源态提示后分组 chips 下坠）**；三项一起修复并重新由主机 B 复核 |
@@ -194,3 +194,4 @@
 ## 9. 自查与变更记录
 
 - 2026-12-27 v1.0：用户确认 N1、N3、N2 一起修；本文件整理主机 B 复核事实/根因/N1～N3 修复设计、文档与原型约束、主机 A/B 分工与资源估算、验收最小集、文档同步清单、可转发提示词；仅规划/文档更新，尚未改业务代码；后续按 §8.1 执行并在完成后回填证据与状态。
+- 2026-12-27 v1.0（主机 A 实施完成）：`SearchPage.slint` 错误态透明弹性占位（N1）、`bindings/search.rs` 空词分支清空输入框（N3）、`DiscoverPanels.slint` 提示/chips 非拉伸 + 空源态透明占位（N2）已实施并加注释；根/桌面壳 fmt、`ui_gate`（742 0/0）、`engine_gate`（v1.6 0/0）、桌面 `cargo check --tests` exit 0；`vs04_gap_fixes` 3/0、app lib 30/0、回归 1/0、6/0、2/0；主机 A 证据日志 `docs/test/evidence/vs04-gap-fix-20261227/host-a/n1n3n2-*` 与 `host-a-validation.md §5`；状态更新为**主机 A 实施完成，主机 B 复核待执行**；VS-04 暂不判 A。

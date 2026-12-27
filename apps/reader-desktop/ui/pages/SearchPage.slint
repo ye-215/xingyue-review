@@ -83,6 +83,12 @@ export component SearchPage inherits Rectangle {
             }
         }
 
+        // N1：错误态隐藏空结果面板后保留弹性占位，避免错误横幅与「重试」被竖向布局推到底部。
+        if root.results.length == 0 && root.state == "error" : Rectangle {
+            vertical-stretch: 1;
+            background: transparent;
+        }
+
         if root.results.length == 0 && root.state != "error" : PaperPanel {
             vertical-stretch: 1;
             VerticalLayout {
