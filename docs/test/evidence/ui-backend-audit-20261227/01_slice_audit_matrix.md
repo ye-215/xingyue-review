@@ -1,4 +1,4 @@
-# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03～VS-09 复核/初检）
+# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03～VS-10 复核/初检）
 
 - 判定口径：`A` 已闭环；`B` 合法本地状态/局部 UI 状态；`C` 已知能力边界；`D` 后端缺口或假闭环；`E` 文档或证据偏差。严重级 `P0/P1/P2`。
 - 证据范围：阶段 0/VS-01/VS-02 为静态追溯 + host-a 静态/单测 + host-b 全量测试与真实桌面壳交互（Xvfb/openbox，41 张截图）；VS-03 初检为主机 A 静态/轻量 + host-b 桌面/全量/真实 UI 复核（49 张截图），发现 GAP-005/006/007；后续修复由 `XY-IMPL-059` 完成并经主机 B 25 张截图复核关闭。B3 Android 与 B4 fixture 受限未执行。
@@ -12,6 +12,7 @@
 - 状态同步补充（2026-12-27 VS-07 主机 A 初检，另一台主机暂不可用）：基于 `task/vs06-audit-a @ daed518` 建 `task/vs07-audit-a`，完成 VS-07「统计与首页续读」并合并核对 VS-14 首页补全、VS-20 首页补缺与 UI Phase 1 首页校准（`f_home_statistics` 4/0、`m_home_completion` 3/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、fmt/两门禁 0/0，探针 1/0）；新增 **GAP-018（D/UI-P2 首页阅读记录行/全部记录错绑 recent 下标、维护页入口「查看书架」回维护页）、GAP-019（D/E-P2 首页错误文案直出英文前缀/源失败内部细节）、GAP-020（D/E-P2 今日一句写死原型引文与《山河入卷》第二章）、GAP-021（D/UI-P2 损坏 reading.goal 阻断本地聚合、部分失败 stale 误清）** 与 OBS-015～018，详见 §3.5、`09_vs07_audit.md`、`host-a/vs07_probe.txt`；**VS-07 暂不判 A**，VS-14/VS-20 随此综合初检一并待 host-b 复核；VS-05/VS-06 主机 B 复核仍待执行。
 - 状态同步补充（2026-12-27 VS-08 主机 A 初检，另一台主机暂不可用）：基于 `task/vs07-audit-a @ 6d344e9` 建 `task/vs08-audit-a`，完成 VS-08「书签」静态/轻量初检（`g_bookmarks` 3/0、`j_book_switch` 2/0、`k_bookshelf_management` 2/0、`l_local_import` 6/0、`p_bookshelf_groups` 5/0、`q_cache_maintenance` 3/0、`t_vs21_dictionary` 2/0、`app lib` 30/0、fmt/两门禁 0/0，探针 1/0）；新增 **GAP-022（D/UI-P2 独立书签页「← 书架」实际返回设置与维护）、GAP-023（D/UI-P2 独立页说明称按书籍与阅读位置排序、实际全局按最近更新排序）、GAP-024（D/E-P2 书签错误文案直出英文前缀/内部细节）** 与 OBS-019（excerpt 模糊恢复未实现）/OBS-020（旧成功条残留），详见 §3.6、`10_vs08_audit.md`、`host-a/vs08_probe.txt`；**VS-08 暂不判 A**，待主机 B 复核；旧构建辅助截图已注明非正式复核。
 - 状态同步补充（2026-12-27 VS-09 主机 A 初检，另一台主机仍不可用）：基于 `task/vs08-audit-a @ 10a7d4f` 建 `task/vs09-audit-a`，完成 VS-09「规则管理」静态/轻量初检（`h_rules` 3/0、关联集成 4+2+2=8/0、`app lib` 30/0、fmt/两门禁 0/0、临时探针 1/0 源码已删）；新增 **GAP-025（B/D-P2 词典规则编辑重名直出 SQLite UNIQUE 错误）、GAP-026（D/E-P2 规则错误文案直出英文前缀/正则解析/SQLite 细节/内部 ID）、GAP-027（D/UI-P2 取消编辑/Esc/Alt+Left 误关闭整个规则页而非退出编辑）、GAP-028（D/UI-P2 规则页结构/文案偏离最新整合原型）、GAP-029（D/UI-P2 编辑器字段靠 placeholder、超时/排序无可见标签）** 与 OBS-021（旧成功条与错误并存）/OBS-022（timeout_ms 存而不用）/OBS-023（TXT 章节/卷名坏正则保存不校验），详见 §3.8、`11_vs09_audit.md`、`host-a/vs09_*`；**VS-09 暂不判 A**，待主机 B 真实 UI/自动化复核与用户确认修复批次。
+- 状态同步补充（2026-12-27 VS-10 主机 A 初检，另一台主机仍不可用）：基于 `task/vs09-audit-a @ c73b24c` 建 `task/vs10-audit-a`，完成 VS-10「替换净化应用」静态/轻量初检（`i_rule_application` 4/0、`h_rules` 3/0、`app lib` 30/0、fmt/两门禁 0/0、临时只读探针 1/0 源码已删）；新增 **GAP-030（D+B-P2 刷新/重试当前章使用已过滤章节标题重判作用域，首次 `Z` → 刷新 `X`）**、**GAP-031（D+B-P2 同 `sort_order` 启停/编辑改变 `updated_at` 导致生效顺序漂移，同一启用集合 `乙丙`→`丙丙`）**、**GAP-032（B+D-P2 历史/外部空 pattern 运行期无防护，正文边界插入膨胀 `X甲X乙X`/`YXYAYXYBYXY`）**、**GAP-033（D+E-P2 规则读取失败静默返回未净化正文，违背 `XY-ENG-001 §7.3`）**、**GAP-034（D/UI-P2 最新整合原型「阅读选项」的「替换净化」手动重净入口缺失）**；观察 OBS-025（保存过滤后坐标导致规则变更续读漂移，记录已声明 clamp）、OBS-026（每章重复编译正则，旧审计 10-3）；`OBS-022` 沿用 VS-09。详见 §3.9、`12_vs10_audit.md`、`host-a/vs10_*`；**VS-10 暂不判 A**，待主机 B 真实 UI/自动化复核与用户确认修复批次。
 
 ## 1. 21 切片总览
 
@@ -26,7 +27,7 @@
 | VS-07 | 统计与首页续读 | `XY-IMPL-008` | **主机 A 初检完成·待主机 B 复核（GAP-018 D/UI-P2、GAP-019 D/E-P2、GAP-020 D/E-P2、GAP-021 D/UI-P2；暂不判 A）** | 基于 `task/vs06-audit-a @ daed518`；`f_home_statistics` 4/0、`m_home_completion` 3/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、fmt/两门禁 0/0、探针 1/0；会话/汇总/目标/日期/备份/推荐主链路静态/测试通过；探针确认记录行错绑 recent、错误文案直出、损坏 goal 阻断本地聚合；今日一句写死与维护入口查看书架路由静态确认；详情 §3.5、`09_vs07_audit.md` |
 | VS-08 | 书签 | `XY-IMPL-009` | **主机 A 初检完成·待主机 B 复核（GAP-022 D/UI-P2、GAP-023 D/UI-P2、GAP-024 D/E-P2；暂不判 A）** | 基于 `task/vs07-audit-a @ 6d344e9`；`g_bookmarks` 3/0、6 项相关集成全 0 failed、`app lib` 30/0、fmt/两门禁 0/0、探针 1/0；新增/移除幂等、跳转、确认删除/抽屉直删、级联、清缓存保留、备份往返、换源/重导入重定位静态/测试通过；探针确认全局排序按最近更新、错误文案直出；独立页返回按钮与排序说明静态+旧构建辅助截图确认；`偏移 N/按章节与偏移排序` 按 `XY-IMPL-020 §7.2` C 边界；详情 §3.6、`10_vs08_audit.md` |
 | VS-09 | 规则管理 | `XY-IMPL-010` | **主机 A 初检完成·待主机 B 复核（GAP-025 B/D-P2、GAP-026 D/E-P2、GAP-027 D/UI-P2、GAP-028 D/UI-P2、GAP-029 D/UI-P2；暂不判 A）** | 基于 `task/vs08-audit-a @ 10a7d4f`；`h_rules` 3/0、关联集成 `i_rule_application` 4/0 + `t_vs21_dictionary` 2/0 + `u_p4_dictionary_feed_host` 2/0、`app lib` 30/0、fmt/两门禁 0/0、探针 1/0；三类 CRUD/排序/启停/校验/清缓存保留/备份往返/不影响阅读静态与测试通过；探针确认词典编辑重名直出 SQLite UNIQUE、错误文案直出英文前缀/正则解析/内部 ID、旧成功条与错误并存、TXT 坏正则保存不校验；源码+旧构建辅助截图确认取消编辑退整页、字段无标签与原型结构差异；详情 §3.8、`11_vs09_audit.md` |
-| VS-10 | 替换净化应用 | `XY-IMPL-011` | 待排查 | — |
+| VS-10 | 替换净化应用 | `XY-IMPL-011` | **主机 A 初检完成·待主机 B 复核（GAP-030 D+B-P2、GAP-031 D+B-P2、GAP-032 B+D-P2、GAP-033 D+E-P2、GAP-034 D/UI-P2；暂不判 A）** | 基于 `task/vs09-audit-a @ c73b24c`；`i_rule_application` 4/0、`h_rules` 3/0、`app lib` 30/0、fmt/两门禁 0/0、探针 1/0；字面量/正则/捕获/删除、标题正文范围、包含排除作用域首次打开、坏正则跳过、缓存原文、清缓存/备份通过；探针确认刷新/重试当前章作用域按过滤后标题重判、同 sort_order 启停顺序漂移、历史空模式正文膨胀、过滤坐标续读漂移；源码+最新原型确认规则读取失败静默与阅读页「替换净化」入口缺失；详情 §3.9、`12_vs10_audit.md` |
 | VS-11 | 换源 | `XY-IMPL-012` | 待排查 | — |
 | VS-12 | 书架管理 | `XY-IMPL-013` | 待排查 | — |
 | VS-13 | 本地导入与添加 URL | `XY-IMPL-014` | 待排查 | — |
@@ -186,15 +187,32 @@
 - C 边界：规则导入导出/调试器/高亮标签/规则订阅不在范围；`XY-DESIGN-004` 215 行 P0 不实现 UI 为历史阶段口径；规则执行/下游切片按实现记录与关联测试核对，不将下游完整度计入本片；规则中心三页签为既有实现，不豁免与最新原型差异。
 - 主机 B 复核：待执行（只读，基于 `origin/task/vs09-audit-a` 建 `task/vs09-audit-b`，仅新增 `remote-vs09-b*`；提示词见 `11_vs09_audit.md §7`；VS-05/06/07/08 host-b 复核仍待做）；旧构建辅助截图 `host-a/vs09_prescreen_*` 已注明非正式复核，当前基线正式 UI 截图交 host-b。
 
+## 3.9 VS-10 替换净化应用（阶段 2 第九片，主机 A 初检）
+
+- 基线 `task/vs09-audit-a @ c73b24c`，工作分支 `task/vs10-audit-a`，详表 `12_vs10_audit.md`；仅改审计文档/证据，未改业务代码/UI/schema/依赖。
+- 范围：`XY-IMPL-011` 替换净化执行链路（`ChapterTextFilterPort`/`LoadChapter`/`ReplaceRuleTextFilter`/装配）+ `XY-ENG-001 §7.3` + `XY-SPEC-006 replace_rules` + 最新整合原型阅读选项「替换净化」段落；TXT 目录规则归 VS-13、词典规则归 VS-21，不重复判归属。
+- 主机 A 结果：`i_rule_application` 4/0；`h_rules` 3/0；`xy-reader-app --lib` 30/0；临时只读探针 1/0（源码已删，输出 `host-a/vs10_probe.txt`）；根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop','apps/xy-doctor']` 0/0；schema v11 无 `0012+`。关键文件行数：`chapter_text_filter_port.rs=19`、`load_chapter.rs=197`、`replace_filter.rs=108`、`rule_repository.rs=86`、`rule_store.rs=335`、`features/reader/feature.rs=708`、`ReaderPage.slint=1489`、`bindings/reader.rs=2170`、`assemble.rs=257`。
+- 五层链路：`ReaderPage.slint` 阅读菜单 + `bindings/reader.rs` `on_refresh_current_chapter` → `ReaderFeature`/`begin_retry_current` → `LoadChapter::execute`（`assemble.rs:115` `with_text_filter`，`bootstrap.rs:246-247/293` 生产注入、`test_support/bootstrap.rs:386-387/433` 同路）→ `ChapterTextFilterPort` → `ReplaceRuleTextFilter`（`RuleStore::list_rules(Replace)` 排序与执行）→ `DefaultRuleRepository::save_replace_rule` 保存校验（`validate_replace_patterns`）→ 原始 `ChapterContentPort` 缓存与 `ChapterLayoutPort` 排版；过滤只改变内存展示副本，不写回缓存。
+- 初检结论：字面量/正则/`$1` 捕获/空替换删除、标题与正文范围、包含/排除作用域（首次打开）、坏正则运行期跳过、缓存原文、清缓存/备份与规则变更后重开重算主链路静态/轻量通过；**暂不判 A**；新增缺口：
+  - **GAP-030（D+B，P2，探针确认）**：首次打开成功后将过滤后标题写回 `ReaderFeature.chapter`；点「刷新」或 `retry_current` 时 `begin_retry_current` 复用已过滤章节对象，`ReplaceRuleTextFilter::scope_matches(rule, &chapter.title)` 按过滤后标题重判作用域，导致规则失效/漂移（探针 `first_open text="Z"` → `retry_current text="X"`，标题均 `第1章 保留`）；违背 `XY-IMPL-011 §3`「按章节标题判断」。
+  - **GAP-031（D+B，P2，探针确认）**：替换规则 SQL 次级排序 `updated_at DESC`，默认/新建 `sort_order=0`，启停（`set_rule_enabled` 更新 `updated_at`）与编辑保存会改变生效次序；探针同 `sort_order=0` 两条链式规则初始 `乙丙`，仅停用再启用「甲变乙」后两条仍启用但变为 `丙丙`（`order_before names=["乙变丙","甲变乙"]` → `order_after names=["甲变乙","乙变丙"]`）。
+  - **GAP-032（B+D，P2，探针确认）**：保存校验拦新写入空 pattern，但 schema 无 CHECK、历史/外部/备份数据可带空 pattern；运行期字面量 `str::replace("", repl)` 与空正则 `Regex::new("")` 在每个字符边界插入替换串（`"甲乙"`→`"X甲X乙X"` 5 chars；空正则/空字面量 `"YXYAYXYBYXY"`），正文膨胀无跳过/告警（旧审计 10-2 复核确认）。
+  - **GAP-033（D+E，P2，静态确认）**：`ReplaceRuleTextFilter::filter_chapter` 对 `RuleStore::list_rules` 失败 `let Ok(...) else { return 未过滤 }` 静默降级，无日志/无状态/无错误通道（端口返回非 Result），违反 `XY-ENG-001 §7.3`「禁止吞异常」与异常翻译要求（旧审计 10-1 复核确认）。
+  - **GAP-034（D/UI，P2，源码+最新整合原型确认）**：最新整合原型「阅读选项」含「替换净化」行（`ui-prototype-paper-ink-integrated-v1.html:6180`）及 `purifyReaderChapter()` toast（`:6211-6214`）；当前 `ReaderPage.slint:909-915` 阅读菜单 6 项无「替换净化」，无 `ReaderUi` 回调/后端手动重净用例；规则修改后已加载章节不自动重净，且「刷新」触发 GAP-030。
+  - 观察：OBS-025（进度保存过滤后偏移，停用规则重开 `offset=4` 从 `B` 落到原文 `A`，记录已声明过滤后 clamp，仅产品确认）；OBS-026（每章每条规则重复编译正则无缓存，旧审计 10-3）；OBS-022（`timeout_ms` 未消费）沿用 VS-09 登记不重复编号。
+- C 边界：仅阅读章节标题/正文，不含书源搜索/发现字段与订阅；TXT 目录规则→VS-13、词典规则→VS-21；Legado 导入导出/调试器/高亮/订阅不在本片；原型阅读选项的分享/全屏/书内搜索等其它项不归本片；`XY-IMPL-011` 旧路径 `apps/reader-slice` 属历史写法，不记缺陷。
+- 主机 B 复核：待执行（只读，基于 `origin/task/vs10-audit-a` 建 `task/vs10-audit-b`，仅新增 `remote-vs10-b*`；提示词见 `12_vs10_audit.md §7`；VS-05～VS-09 host-b 复核仍待做）；主机 A 未构建当前基线桌面真实 UI，当前真实 UI 截图交 host-b。
+
 ## 4. 本轮不覆盖 / 待后续阶段
 
 - VS-09：主机 A 初检完成，GAP-025～029 + OBS-021～023 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.8、`11_vs09_audit.md`）。
+- VS-10：主机 A 初检完成，GAP-030～034 + OBS-025～026 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.9、`12_vs10_audit.md`）。
 
 - VS-05：主机 A 初检完成，GAP-013/014/015 + OBS-009～011 待主机 B 复核与用户确认优先级，暂不判 A（见 §3.3、`07_vs05_audit.md`）。
 - VS-06：主机 A 初检完成（另一台主机暂不可用），GAP-016/017 + OBS-012～014 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.4、`08_vs06_audit.md`）。
 - VS-07：主机 A 初检完成（VS-14/VS-20/Phase 1 首页随此综合核对），GAP-018/019/020/021 + OBS-015～018 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.5、`09_vs07_audit.md`）。
 - VS-08：主机 A 初检完成，GAP-022/023/024 + OBS-019/020 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.6、`10_vs08_audit.md`）。
-- VS-09～VS-21：阶段 2 按同口径逐片排查（每片先核对实现记录验收点，再叠加 UI 改造增量：新页面/新浮层/新回调是否落到既有或新增后端）。
+- VS-11～VS-21：阶段 2 按同口径逐片排查（每片先核对实现记录验收点，再叠加 UI 改造增量：新页面/新浮层/新回调是否落到既有或新增后端）。
 - VS-04：已完成并判 A（`XY-IMPL-060`），GAP-012 移交 VS-16，OBS-005/006/007 不纳入。
 - VS-03：初检与修复复核均已完成（见 §3.1）；GAP-005/006/007 已由 `XY-IMPL-059` 修复关闭，VS-03 最终判 A；GAP-004/OBS-003/004② 经用户确认三项一起暂停（保留登记）；下一片 VS-04 找书加书架待排查。
 - UI 其它页面/浮层（发现、订阅、书源管理、换源、目录/书签、三点菜单、搜索/缓存/日志、词典、设置/外观/备份/诊断等）：阶段 3 专项矩阵。
@@ -259,3 +277,12 @@
   - 观察：OBS-021（旧成功条与错误并存）、OBS-022（`timeout_ms` 存而不用）、OBS-023（TXT 章节/卷名坏正则可保存不校验）。
   - 边界：规则导入导出/调试器/高亮/订阅范围外；`XY-DESIGN-004` 215 行 P0 不实现 UI 为历史口径；规则执行下游归属 VS-10/13/21；三页签既有实现不豁免原型差异。
 - **VS-08/VS-07/VS-06/VS-05** 状态不变（主机 A 初检完成，待 host-b 复核）。**VS-04/VS-03** 保持 A；OBS-003/OBS-004②/GAP-004 暂停未动；OBS-005/006/007 未纳入；GAP-012 移交 VS-16；其余 VS-10～VS-21 待排查。
+
+## 13. 状态同步补充（2026-12-27 VS-10 主机 A 初检）
+
+- **VS-10 替换净化应用**：主机 A `task/vs10-audit-a`（基于 `task/vs09-audit-a @ c73b24c`，主机 B 仍不可用）完成静态/轻量初检；证据 `host-a/vs10_{probe,i_rule_application,h_rules,app_lib,format_and_gates}.txt`，详表 `12_vs10_audit.md`。
+  - 核心链路静态/测试通过：`ChapterTextFilterPort`+`LoadChapter` 过滤/排版链路、生产与测试装配同路、字面量/正则/`$1` 捕获/空替换删除/标题正文范围、包含排除作用域首次打开、坏正则跳过、缓存原文、规则变更重开重算、清缓存/备份（`i_rule_application` 4/0、`h_rules` 3/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11）。
+  - 新增 **GAP-030（D+B-P2）**：刷新/重试当前章复用已过滤章节对象，作用域按过滤后标题重判导致正文由 `Z` 退回 `X`；**GAP-031（D+B-P2）**：同 `sort_order` 启停/编辑改变 `updated_at`，同一启用集合输出从 `乙丙` 变 `丙丙`；**GAP-032（B+D-P2）**：历史/外部空 pattern 运行期无防护，字面量/空正则逐字符插入膨胀；**GAP-033（D+E-P2）**：`list_rules` 失败静默返回未净化正文，无日志/状态，违背 `XY-ENG-001 §7.3`；**GAP-034（D/UI-P2）**：最新整合原型阅读选项「替换净化」手动重净入口缺失，当前菜单 6 项无净化、规则修改已加载章节不自动重净。
+  - 观察：OBS-025（过滤坐标续读漂移，记录已声明 clamp 待产品确认）、OBS-026（每章重复编译正则，旧审计 10-3）；OBS-022 沿用 VS-09。
+  - 边界：仅作用阅读标题/正文，不含搜索发现/订阅；TXT→VS-13、词典→VS-21；原型其它阅读动作不归本片；历史 `apps/reader-slice` 路径不记缺陷。
+- **VS-09/VS-08/VS-07/VS-06/VS-05** 状态不变（主机 A 初检完成，待 host-b 复核）。**VS-04/VS-03** 保持 A；OBS-003/OBS-004②/GAP-004 暂停未动；OBS-005/006/007 未纳入；GAP-012 移交 VS-16；其余 VS-11～VS-21 待排查。

@@ -26,6 +26,8 @@
 | VS-08 主机 A 证据 | `host-a/vs08_*.txt`、`host-a/vs08_prescreen_*.png` | 探针、`g_bookmarks`、6 项相关集成、`app lib`、fmt/两门禁、汇总日志与 4 张旧构建辅助预观察截图/说明（注明非正式复核） |
 | 11 VS-09 审计 | `11_vs09_audit.md` | VS-09 规则管理五层链路、不变量核对、主机 A 轻量测试/探针、GAP-025～029、OBS-021～023、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
 | VS-09 主机 A 证据 | `host-a/vs09_*.txt`、`host-a/vs09_prescreen_*.png` | 探针、`h_rules`、关联集成、`app lib`、fmt/两门禁与 schema 检查日志、4 张旧构建辅助预观察截图（注明非正式复核） |
+| 12 VS-10 审计 | `12_vs10_audit.md` | VS-10 替换净化应用五层链路、不变量核对、主机 A 轻量测试/探针、GAP-030～034、OBS-025～026、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
+| VS-10 主机 A 证据 | `host-a/vs10_*.txt` | 探针、`i_rule_application`、`h_rules`、`app lib`、fmt/两门禁与 schema 检查日志 |
 | VS-04 修复方案（规划） | `docs/plan/XY-PLAN-019_VS04找书加书架缺口GAP-008至011修复方案_v1.0.md` | GAP-008/009/010/011 + OBS-008 修复设计、规范/原型约束、主机 A/B 分工与资源估算、验收最小集、可转发提示词；状态待确认启动，GAP-012 移交 VS-16 |
 | VS-04 主机 B 报告 | `remote-vs04-b.md` | 主机 B 真实 UI/自动化复核：GAP-008～012 全部确认、37 张截图、DB/重启证据、OBS-008、受限项 |
 
@@ -214,3 +216,22 @@
   - `vs09_prescreen_{rules_empty,rules_new,save_error,after_cancel}.png`：旧构建（2026-12-26 05:41，`/home/user/.cache/xy-slice-target/debug/xingyue-reader-slice`，隔离数据目录 `/tmp/vs09-old-data`，Xvfb `:99`）补充 UI 预观察；`git diff 413ba71 31c9407` 显示规则页仅 PaperButton/PaperIconButton 控件替换、标题字体/高度与绑定导入路径调整，未改路由/错误/取消/字段语义；**不作为当前基线正式复核截图**，当前基线正式 UI 交主机 B。
 - 主机 A 未执行：桌面壳完整测试、根 workspace 全量、当前基线构建真实 UI 截图（三类规则入口/宽窄屏/编辑/错误/取消/Esc/原型差异，交主机 B）；Android/Windows 实机、真实外网词典源、fixture 私有语料、托管 CI 受限。
 - 主机 B 复核提示词：见 `11_vs09_audit.md §7`；约定分支 `task/vs09-audit-b`（基于 `origin/task/vs09-audit-a` 最新提交，只新增 `remote-vs09-b*` 证据）；VS-05（`task/vs05-audit-b`）、VS-06（`task/vs06-audit-b`）、VS-07（`task/vs07-audit-b`）、VS-08（`task/vs08-audit-b`）主机 B 复核仍待另一台主机恢复后执行。
+
+## 19. VS-10 替换净化应用主机 A 初检证据（2026-12-27，待主机 B 复核；另一台主机仍不可用）
+
+- 审计基线：`task/vs09-audit-a @ c73b24c`，工作树 `/home/user/Doubao/chats/38461405970773506-vs10-audit-a-20261227`，分支 `task/vs10-audit-a`（仅新增/修改审计文档与证据，不改业务代码/UI/schema/依赖、不改 `main`）。
+- 详表：`12_vs10_audit.md`；初检缺口：
+  - **GAP-030（D+B-P2）** 刷新/重试当前章复用已过滤章节对象，`scope_matches` 按过滤后标题重判作用域；探针 `first_open title=Some("第1章 保留") text="Z"` → `retry_current ok=true title=Some("第1章 保留") text="X"`（`begin_retry_current`/`on_refresh_current_chapter` 路径）；
+  - **GAP-031（D+B-P2）** 同 `sort_order=0` 启停/编辑改变 `updated_at`（SQL 次级排序 `updated_at DESC`）导致生效顺序与输出漂移；探针 `order_before names=["乙变丙", "甲变乙"] text="乙丙"` → `order_after names=["甲变乙", "乙变丙"] enabled=[("甲变乙", true), ("乙变丙", true)] text="丙丙"`；
+  - **GAP-032（B+D-P2）** 历史/外部空 `pattern` 无运行期防护，字面量/空正则逐字符插入膨胀；探针 `empty_literal_text="X甲X乙X" chars=5`、`literal_and_empty_regex_text="YXYAYXYBYXY"`（旧审计 10-2 复核）；
+  - **GAP-033（D+E-P2）** `ReplaceRuleTextFilter::filter_chapter` 读取规则表失败静默返回未净化正文，无日志/状态/错误通道，违背 `XY-ENG-001 §7.3`（旧审计 10-1 复核）；
+  - **GAP-034（D/UI-P2）** 最新整合原型阅读选项「替换净化」行（`ui-prototype-paper-ink-integrated-v1.html:6180`）与 `purifyReaderChapter()` toast（`:6211-6214`）缺失；当前 `ReaderPage.slint:909-915` 阅读菜单 6 项无净化、无 `ReaderUi` 回调/后端手动重净用例；
+  - 观察 **OBS-025**（保存过滤后坐标，停用规则重开 `offset=4` 字符由过滤文本 `B` 落到原文 `A`；记录已声明 clamp，待产品确认）、**OBS-026**（每章每条规则重复编译正则，旧审计 10-3）；OBS-022 沿用 VS-09。
+- 主机 A 日志（`host-a/`）：
+  - `vs10_probe.txt`：临时只读探针 **1 passed / 0 failed**（`crates/xy-reader-app/tests/vs10_probe.rs` 运行后已删除，不入库）；输出 `capture_text="[123]结束"`、上述 GAP-030/031/032 与 OBS-025 全部实测值；
+  - `vs10_i_rule_application.txt`：`i_rule_application` **4 passed / 0 failed / 0 ignored**；
+  - `vs10_h_rules.txt`：`h_rules` **3 passed / 0 failed / 0 ignored**；
+  - `vs10_app_lib.txt`：`xy-reader-app --lib` **30 passed / 0 failed / 0 ignored**；
+  - `vs10_format_and_gates.txt`：根 workspace / `apps/reader-desktop` `cargo fmt --check` 均 exit 0；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` 0/0；迁移 `0001`～`0011`、`LATEST_SCHEMA_VERSION=11`、无 `0012+`；文件行数 `chapter_text_filter_port.rs=19`、`load_chapter.rs=197`、`replace_filter.rs=108`、`rule_repository.rs=86`、`rule_store.rs=335`、`features/reader/feature.rs=708`、`ReaderPage.slint=1489`、`bindings/reader.rs=2170`、`assemble.rs=257`。
+- 主机 A 未执行：当前基线桌面壳构建与真实 UI 截图（自动过滤/规则改停重开/刷新 GAP-030/菜单无净化 GAP-034/宽窄屏，交主机 B）、桌面壳完整测试、根 workspace 全量、Android/Windows 实机、真实外网源、fixture 私有语料、托管 CI；探针为隔离内存/临时目录测试，不改生产代码。
+- 主机 B 复核提示词：见 `12_vs10_audit.md §7`；约定分支 `task/vs10-audit-b`（基于 `origin/task/vs10-audit-a` 最新提交，只新增 `remote-vs10-b*` 证据）；VS-05（`task/vs05-audit-b`）、VS-06（`task/vs06-audit-b`）、VS-07（`task/vs07-audit-b`）、VS-08（`task/vs08-audit-b`）、VS-09（`task/vs09-audit-b`）主机 B 复核仍待另一台主机恢复后执行。
