@@ -1,7 +1,8 @@
-# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13/VS-15/VS-16/VS-17 复核/初检）
+# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13/VS-15/VS-16/VS-17/VS-18 复核/初检）
 
 - 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
 - 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。VS-06 基础维护主机 A 初检见 §15、`08_vs06_audit.md`（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待主机 B 复核）。VS-07 统计与首页续读（合并核对 VS-14/VS-20/Phase 1 首页校准）主机 A 初检见 §16、`09_vs07_audit.md`（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待主机 B 复核）。VS-08 书签主机 A 初检见 §17、`10_vs08_audit.md`（基线 `task/vs07-audit-a @ 6d344e9`，新增 GAP-022/023/024 与 OBS-019/020，待主机 B 复核）。VS-09 规则管理见 §18、VS-10 替换净化应用见 §19、VS-11 换源见 §20、VS-12 书架管理见 §21（均为主机 A 初检，待主机 B 复核）。VS-13 本地导入与添加 URL 主机 A 初检证据见 §22（基线 `task/vs12-audit-a @ 8305bac`，待 host-b 复核）；
+- 状态同步（2026-12-28 VS-18）：主机 A `task/vs18-audit-a`（基于 `task/vs17-audit-a @ e9e8a70`）完成缓存查看与维护补全只读初检，证据见 §26、`19_vs18_audit.md`、`host-a/vs18_*`；新增 GAP-068～071 与 OBS-040～042，VS-18 暂不判 A，待主机 B 复核与用户确认修复批次；VS-06 GAP-016/017 等不重复编号。
 - 本机环境：2 vCPU / 3.9 GiB RAM / 无 swap；Cargo target `/home/user/.cache/xy-m5-target`；`--offline -j 1` 控制内存。
 - 基线：阶段 0/VS-01/VS-02 证据基于 `2274661`（代码等价 `61f9e3a`，分支 `task/ui-backend-audit-a` 只新增证据）；GAP-001 修复证据见 `docs/test/evidence/gap001-rollback-20261227/`，已随修复复核合入 `main 6c6eac7`；VS-03 阶段 2 证据基于 `main bb9ba88`；主机 A `task/vs03-audit-a`、主机 B `task/vs03-audit-b`（`1d44a75`）已合入本次集成。
 
@@ -355,3 +356,21 @@
   - `vs17_format_and_gates.txt`：根/桌面壳 `cargo fmt --check` exit 0（探针源码删除后）；`ui_gate` `app.slint=742` errors=0 warnings=0；`engine_gate` v1.6 0/0；未改生产代码。
 - 主机 A 未执行：当前基线桌面壳构建/真实 UI 截图（分组管理新建/重命名/排序/删除、选择模式批量移动/删除、移动弹层 Esc/遮罩穿透、换源后信息字段、拖拽置顶、1280×800 与 720×520，交主机 B）、桌面壳完整测试、根 workspace 全量、Android/Windows 实机、真实多源换源、托管 CI；探针为临时 SQLite/目录隔离测试。
 - 主机 B 复核提示词：见 `18_vs17_audit.md §7`；约定分支 `task/vs17-audit-b`（基于 `origin/task/vs17-audit-a` 最新提交，只新增 `remote-vs17-b*` 证据）；VS-05～VS-13、VS-15、VS-16 host-b 复核队列仍待另一台主机恢复后执行。
+
+## 26. VS-18 缓存查看与维护补全主机 A 初检证据（2026-12-28，待主机 B 复核；另一台主机仍不可用）
+
+- 审计基线：`task/vs17-audit-a @ e9e8a70`，工作树 `/home/user/Doubao/chats/38461405970773506-vs18-audit-a-20261228`，分支 `task/vs18-audit-a`（仅新增/修改审计文档与证据，不改业务代码/UI/schema/依赖、不改 `main`）。
+- 详表：`19_vs18_audit.md`；范围：`XY-IMPL-023` VS-18「缓存查看与维护补全」+ `XY-IMPL-051` 阅读页离线缓存浮层（六分类概览/Other 兜底、按类/全部清理、失败保留行报告阶段+key、二次确认、维护页缓存卡/分项行、账户菜单缓存入口、阅读页浮层汇总/当前章/成功日志与 toast）+ 最新整合原型账户菜单缓存入口/维护页/阅读页离线缓存段落；遵循 `XY-PLAN-006/016`、`XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004/005/006`、`XY-SPEC-003/006/007`、`XY-ENG-001/002`。
+- 初检缺口：
+  - **GAP-068（D+B+UI-P2，探针确认）**：`bindings/reader.rs:898-910` 用 `content.cached && chapter_cache_entries > 0` 推断当前章；探针首次从源加载已写缓存仍 `binder_says_cached=false`（`cached=Some(false), entries=1`），清理当前章后写入他章缓存残留 `cached=Some(true), entries=1` 却 `binder_says_cached=true`；`CacheRepository` 无当前章存在性查询，`XY-DESIGN-006 §1.4`/`XY-IMPL-051` 把该推断写为现行口径。
+  - **GAP-069（D+E-P2，源码确认）**：`bindings/maintenance.rs:120-131,238-247`、`on_open_maintenance→load`、`project_reader_cache` 在 UI 回调同步执行概览 SQL 与逐条 blob 删除+SQLite 删行，未走 AsyncTasks、无忙态/防重/进度/取消，违反 `XY-ARCH-011 §1.2/§6.1`；同 GAP-046/055 族。
+  - **GAP-070（D+UI-P2，源码确认）**：`MaintenanceFeature::refresh_cache_overview` Ok/Err 均不清旧 `cache_message`，`reload_overview_after_clear` 失败也保留旧成功；`MaintenancePage.slint:294-307` 同屏渲染错误+成功；与 GAP-017/048/056/061/OBS-039 同族。
+  - **GAP-071（D+UI-P2，源码确认，待 host-b 确认）**：阅读页离线缓存清理失败仅写全局 `error_text`，不投影 `reader-cache-error`/剩余概览；全局错误条位于 `y=height-220` 且声明在浮层之后，按 `XY-DESIGN-006` 面板尺寸 1280×800 覆盖底部按钮区/720×520 覆盖中部，待真实 UI 确认遮挡。
+  - 观察 **OBS-040**（缓存错误/成功单行 elide 截断、固定高度每条 +30px，待 host-b 实测）、**OBS-041**（最新整合原型缓存模态仍写“缓存查看将在 VS-18 补齐”/仅章节封面/仅清理缓存；当前六分类维护页超出旧占位，阅读页逐章/缓存全部按已登记边界；`XY-IMPL-023` 旧路径归 GAP-004 暂停族）、**OBS-042**（部分清理失败不提示已清理 N 条，`XY-IMPL-023 §7.3` 语义已登记，建议返回部分计数/明确文案）。
+  - C 边界：无逐章明细/单章清理/缓存全部章节/TTL/LRU/配额/命中率；Other 仅全部清理可删；失败不回滚已删条目；备份/恢复不含 `cache_entries`；损坏非法路径行只登记风险；真实桌面 UI/大量缓存性能未执行。
+- 主机 A 日志（`host-a/`）：
+  - `vs18_tests.txt`：`q_cache_maintenance` **3 passed / 0 failed**（1.34s）；`e_basic_maintenance` **7 passed / 0 failed**（2.32s）；`xy-reader-app --lib` **30 passed / 0 failed**。
+  - `vs18_probe.txt`：临时只读探针 **1 passed / 0 failed**（1.01s；`crates/xy-reader-app/tests/vs18_probe.rs` 运行后已删除，不入库）；输出 `fresh_open_content_cached=Some(false) chapter_entries=1 binder_says_cached=false`、`second_open_content_cached=Some(true) chapter_entries=1 binder_says_cached=true`、`after_clear_content_cached=Some(true) chapter_entries=0 binder_says_cached=false`、`current_cleared_other_present_content_cached=Some(true) chapter_entries=1 binder_says_cached=true`。
+  - `vs18_format_and_gates.txt`：根/桌面壳 `cargo fmt --check` exit 0（探针源码删除后）；`ui_gate` `app.slint=742` errors=0 warnings=0；`engine_gate` v1.6 0/0；schema v11 无 `0012+`；未改生产代码。
+- 主机 A 未执行：当前基线桌面壳构建/真实 UI 截图（账户菜单缓存入口维护页、概览刷新、六分类行/按类/全部二次确认、成功后统计与错误路径、阅读页离线缓存浮层当前章/清理成功/失败/重叠，1280×800 与 720×520，交主机 B）、大量缓存性能/主线程耗时、桌面壳完整测试、根 workspace 全量、Android/Windows 实机、托管 CI；探针为内存库/临时目录隔离测试。
+- 主机 B 复核提示词：见 `19_vs18_audit.md §7`；约定分支 `task/vs18-audit-b`（基于 `origin/task/vs18-audit-a` 最新提交，只新增 `remote-vs18-b*` 证据）；VS-05～VS-13、VS-15、VS-16、VS-17 host-b 复核队列仍待另一台主机恢复后执行。

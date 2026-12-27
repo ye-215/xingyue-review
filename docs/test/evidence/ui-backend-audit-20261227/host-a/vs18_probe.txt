@@ -1,0 +1,47 @@
+   Compiling xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs18-audit-a-20261228/crates/xy-reader-model)
+   Compiling xy-reader-rule v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs18-audit-a-20261228/crates/xy-reader-rule)
+   Compiling xy-reader-text v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs18-audit-a-20261228/crates/xy-reader-text)
+   Compiling xy-reader-net v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs18-audit-a-20261228/crates/xy-reader-net)
+   Compiling xy-reader-js v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs18-audit-a-20261228/crates/xy-reader-js)
+   Compiling xy-reader-platform v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs18-audit-a-20261228/crates/xy-reader-platform)
+   Compiling xy-reader-source v0.1.0 (/home/user/Doubao/chats/38461405970773506-vs18-audit-a-20261228/crates/xy-reader-source)
+   Compiling xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs18-audit-a-20261228/crates/xy-reader-store)
+   Compiling xy-reader-local v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs18-audit-a-20261228/crates/xy-reader-local)
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs18-audit-a-20261228/crates/xy-reader-app)
+warning: unused import: `BookStore`
+  --> crates/xy-reader-app/tests/vs18_probe.rs:10:23
+   |
+10 | use xy_reader_store::{BookStore, CacheEntry, CacheStore};
+   |                       ^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "vs18_probe") generated 2 warnings (run `cargo fix --test "vs18_probe" -p xy-reader-app` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 04s
+     Running tests/vs18_probe.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/f79a48d32dc5ef3e/out/vs18_probe-f79a48d32dc5ef3e)
+
+running 1 test
+fresh_open_content_cached=Some(false) chapter_entries=1 binder_says_cached=false
+second_open_content_cached=Some(true) chapter_entries=1 binder_says_cached=true
+after_clear_content_cached=Some(true) chapter_entries=0 binder_says_cached=false
+current_cleared_other_present_content_cached=Some(true) chapter_entries=1 binder_says_cached=true
+current_chapter=01a2b97b-2199-7111-9d73-2e8c66dbad41
+probe_done=1
+test vs18_probe_reader_cache_status_inputs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+

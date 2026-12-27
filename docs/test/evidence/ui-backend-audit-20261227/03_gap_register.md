@@ -1,4 +1,4 @@
-# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-17 复核/初检）
+# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-18 复核/初检）
 
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
 - 状态同步（2026-12-27）：阶段 0 原判保留作审计快照；GAP-001 已经用户确认由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
@@ -14,6 +14,7 @@
 
 
 - **2026-12-28 VS-16 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机仍不可用）**：阶段 2 下一片 VS-16 发现页（基线 `task/vs15-audit-a @ bbd1ded`，分支 `task/vs16-audit-a`；`17_vs16_audit.md`、`host-a/vs16_*`）完成只读初检（`o_explore` 6/0、`app lib` 30/0、探针 1/0 后删源码、fmt/两门禁 0/0、schema v11）；新增 **GAP-057（D+UI-P2 `refresh_source` 分类成功+书单失败被吞并虚假报成功）**、**GAP-058（D+UI-P2 来源改组后分组筛选滞留空白）**、**GAP-059（D+UI-P2 编辑来源弹层缺遮罩拦截、固定高 396 风险）**、**GAP-060（D+UI-P2 放弃编辑确认不续原意图且无脏改动也弹确认）**、**GAP-061（D+UI-P2 成功 message/stale 投影未接 UI、旧成功消息不清理）**、**GAP-062（D+B+E-P2 书源更新 explore_url/导入后发现缓存不失效）** 与 OBS-034～036；**GAP-012（移交 VS-16）探针确认仍存在**，不重复编号；初检不判 A，待主机 B 复核与用户确认修复批次。
+- **2026-12-28 VS-18 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机仍不可用）**：阶段 2 下一片 VS-18 缓存查看与维护补全（基线 `task/vs17-audit-a @ e9e8a70`，分支 `task/vs18-audit-a`；`19_vs18_audit.md`、`host-a/vs18_*`）完成只读初检（`q_cache_maintenance` 3/0、`e_basic_maintenance` 7/0、`app lib` 30/0、探针 1/0 后删源码、fmt/两门禁 0/0、schema v11）；新增 **GAP-068（D+B+UI-P2 当前章已缓存状态按本次命中+总条目推断，首次加载/他章残留误报）**、**GAP-069（D+E-P2 缓存概览/清理 UI 线程同步执行，未走 AsyncTasks）**、**GAP-070（D+UI-P2 刷新/重载失败保留旧成功消息与错误同屏）**、**GAP-071（D+UI-P2 阅读页浮层清理失败不投影浮层错误/概览，全局错误条与浮层重叠待 host-b）** 与 OBS-040～042；VS-06 GAP-016/017、OBS-012～014 及 VS-12 GAP-040/VS-11 GAP-039 沿原编号不重复；初检不判 A，待主机 B 复核与用户确认修复批次。
 - **2026-12-28 VS-17 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机仍不可用）**：阶段 2 下一片 VS-17 书架分组与编辑态（基线 `task/vs16-audit-a @ 14c1c3c`，分支 `task/vs17-audit-a`；`18_vs17_audit.md`、`host-a/vs17_*`）完成只读初检（`p_bookshelf_groups` 5/0、`k_bookshelf_management` 2/0、`app lib` 30/0、迁移探针 1/0 后删源码、fmt/两门禁 0/0、schema v11）；新增 **GAP-063（D+UI+E-P2 分组管理独立页/删除去向与最新原型模态冲突、无 maxlength）**、**GAP-064（D+UI-P2 移动分组/书籍信息弹层缺遮罩与面板拦截）**、**GAP-065（D+UI-P2 移动弹层打开时 Esc/返回先退选择且弹层残留）**、**GAP-066（D+UI-P2 书架换源成功后信息弹层仅刷新来源字段）**、**GAP-067（D+E-P2 0011 未归一遗留真实内置行出现只读影子组且移动被拒）** 与 OBS-037～039；与 VS-12 GAP-040～045 同族不重复编号；初检不判 A，待主机 B 复核与用户确认修复批次。
 - **2026-12-27 VS-12 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机仍不可用）**：阶段 2 第十二片 VS-12 书架管理（基线 `task/vs11-audit-a @ 34d93f0`，分支 `task/vs12-audit-a`，叠加核对当前书架页 VS-17 分组/编辑态/拖拽/信息/书架换源与 `XY-IMPL-046` Phase 2 视觉）完成只读初检（`k_bookshelf_management` 2/0、`p_bookshelf_groups` 5/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11）；新增 **GAP-040（D+UI+E-P2 最新原型“移出保留进度缓存”与硬删级联进度书签冲突 + 删除后章节缓存孤儿）**、**GAP-041（D+UI-P2 搜索 query 非空时「收起」无效）**、**GAP-042（D+UI-P2 置顶卡仍可拖拽/落点并报 `invalid input:`）**、**GAP-043（D+E-P2 书架错误文案直出英文前缀/内部 ID）**、**GAP-044（D+UI-P2 删除二次确认遮罩缺少拦截可穿透）**、**GAP-045（D+UI-P2 空自定义分组误套书架全局空态文案）** 与 OBS-029（原型菜单/管理弹层差异，部分已登记边界）、OBS-030（置顶标记重复/实现记录滞后）；详见 `14_vs12_audit.md`、`host-a/vs12_*`；初检不判 A，未改业务代码/UI/schema/依赖，待主机 B 复核与用户确认修复批次。
 
@@ -757,6 +758,39 @@
 - **OBS-039（P3，反馈槽/残留状态）**：`on_filter_shelf` 不清理上一条 `shelf_message`/`shelf_error`；`on_cancel_rename_book_group` 仅清 `book_groups_error` 不清 `book_groups_message`；Feature `create_group` 在 `refresh_summaries` 失败时同时写 `operation_error` 与成功 `operation_message`（`move_group`/`rename_group` 同理），与 GAP-048/056/061 同族；建议单一反馈槽/失败清成功消息随批处理。
 - **C 边界**：M2 布局设置、私密书架/书系/下载/WebDAV/导入导出/本地书入口不在 VS-17；`XY-IMPL-022 §7` 旧分组迁移命名不保证去重、拖拽仅「全部」+非选择态+无筛选、取消置顶回未手动排序区、加入时间固定 UTC+8、换源 UI 候选夹具、未读数未做等按 C；VS-12 GAP-040～045 沿用原编号不重复。
 
+### VS-18 缺口（2026-12-28 主机 A 初检，P2，待 host-b 复核与用户确认批次）
+
+### GAP-068（D+B+UI，P2，探针确认）：阅读页离线缓存浮层“当前章 已缓存/未缓存”口径错误
+
+- **位置/证据**：`apps/reader-desktop/src/bindings/reader.rs:898-910` 以 `content.cached && chapter_cache_entries > 0` 判断当前章；`ChapterContent.cached` 仅表示本次读取是否命中缓存（`crates/xy-reader-store/src/reader/chapter_content.rs:122-128`），首次从源取正文后 `try_cache` 已写缓存仍返回 `cached:false`（`:87-110`）。`CacheRepository` 无按当前章 `cache_key` 的存在性查询。探针：`fresh_open_content_cached=Some(false) chapter_entries=1 binder_says_cached=false`、`current_cleared_other_present_content_cached=Some(true) chapter_entries=1 binder_says_cached=true`（详见 `19_vs18_audit.md §3`）。`XY-DESIGN-006 §1.4` 第 137 行、`XY-IMPL-051` 将该推断记为现行口径，需同步修正。
+- **影响**：首次读新章刚写入缓存却显示“未缓存”；清理当前章后他章仍有缓存/部分失败残留时仍显示“已缓存”，与统计/实际不符，可能误导清理判断；不影响正文与数据安全。
+- **修复方向（未实施）**：`CacheRepository`/内容缓存端口增加当前章存在性只读查询（按 `chapter_cache_key`/`book_id+chapter_id`），`project_reader_cache` 用真实存在性生成 `current_state/current_cached`，清理成功/失败后按快照重投影；同步 `XY-DESIGN-006 §1.4/§7` 与 `XY-IMPL-051`；补首次加载/仅他章残留/全清/部分失败测试；不改 schema v11。
+
+### GAP-069（D+E，P2，源码确认）：缓存概览与清理在 UI 线程同步执行，未走 AsyncTasks
+
+- **位置/证据**：`apps/reader-desktop/src/bindings/maintenance.rs:238-247` `on_refresh_cache` 同步调用 `refresh_cache_overview()`；`:120-131` `confirm_clear_cache` 在确认框 UI 回调同步调用 `maintenance_mut().clear_cache(kind)`，遍历分类/全部缓存逐条 `FileBlobStore::remove` + SQLite 删行；`on_open_maintenance → load()` 与 `on_open_reader_cache → project_reader_cache` 同样同步查概览。未使用 `AsyncTasks`/请求代次（`XY-IMPL-031/032`）；违反 `XY-ARCH-011 §1.2` 硬约束 1（>16ms 操作移后台）与 §6.1（缓存清理不阻塞主线程）；同 VS-13 GAP-046（P1 同步导入/URL）、VS-15 GAP-055（P2 同步诊断导出）族。
+- **影响**：缓存条目多时刷新/清理/打开维护页或离线缓存浮层阻塞 UI 线程数秒，无“正在清理”忙态、按钮不禁用可重复点击，无法取消；退出/关窗需等待同步操作返回。
+- **修复方向（未实施）**：按 `XY-IMPL-031/032` 增加缓存请求代次槽（概览/清理），将读概览与清理移到 `AsyncTasks` 固定工作池，完成回 UI 线程应用快照/重投影/日志/toast；清理中禁用刷新/清理并显示忙态，过期结果丢弃；`confirm_restore` 内部清理章节缓存同样后台化或走异步入口；保留同步 Feature/Host API 供测试；补状态测试与 host-b 大量缓存性能验证。
+
+### GAP-070（D+UI，P2，源码确认）：刷新/重载概览失败保留旧成功消息，成功与错误并存
+
+- **位置/证据**：`crates/xy-reader-app/src/features/settings/maintenance.rs:125-139` `refresh_cache_overview` Ok 只清 `cache_error`，不清旧 `cache_message`；Err 只写 `cache_error`，同样保留旧 `cache_message`。`clear_cache` 成功先写 `cache_message` 再 `reload_overview_after_clear(true)`；`:183-203` 重载失败只写 `cache_error` 不清成功消息。`MaintenancePage.slint:294-307` 同时渲染 `cache-error` 与 `cache-message`（高度各 +30px）。与 VS-06 GAP-017（跨进页残留）为不同触发路径，同 VS-13 GAP-048、VS-15 GAP-056、VS-16 GAP-061、VS-17 OBS-039 族。
+- **影响**：清理成功后刷新/重载概览失败时同屏显示绿色旧成功与红色新错误，用户无法判断当前概览是否最新；刷新成功也保留旧成功文案直到下一次操作。
+- **修复方向（未实施）**：统一缓存反馈槽——`refresh_cache_overview` 任意结果先清旧瞬态 `cache_message`（或错误优先清成功），`reload_overview_after_clear` 失败清成功并保留可读错误；UI 至多一条反馈或错误优先；补 mock CacheRepository 的“成功→刷新失败”“失败→成功”测试；与 VS-06 GAP-016/017 同批回归。
+
+### GAP-071（D+UI，P2，源码确认，待 host-b 确认遮挡）：阅读页离线缓存浮层清理失败不投影浮层错误/概览，改走全局错误条并与浮层重叠
+
+- **位置/证据**：`apps/reader-desktop/src/bindings/maintenance.rs:132-164` 路由 Reader 时成功分支调 `project_reader_cache`，但 Err 分支只 `record_reader_log` + `window.set_error_text(message)`，不调用 `project_reader_cache` 也不写 `reader-cache-error`；`ReaderCacheSheet` 错误区绑定 `root.cache-error`（`ReaderPage.slint:1453` ← `ReaderUi.reader-cache-error`），故浮层错误区空/旧、剩余统计与当前章状态不更新。`ReaderPage.slint:1469-1474` 全局错误条位于 `y = height - 220px`、高 42px 且声明在浮层之后绘制；按 `XY-DESIGN-006 §1.4` 面板尺寸：1280×800 面板约 y=182..618、错误条 y=580..622 覆盖底部按钮区；720×520 面板约 y=54..466、错误条 y=300..342 覆盖中部。真实视觉重叠/是否阻挡操作待 host-b 截图确认。
+- **影响**：用户在浮层内看不到失败原因（可能看到残留旧 `reader-cache-error`），错误横幅压在浮层上遮挡/错位；浮层条目统计与维护页快照不一致。与 GAP-016（错误内容）不同，本项是错误投影通道/布局。
+- **修复方向（未实施）**：清理失败时将错误与最新概览投影到浮层自有槽（`reader-cache-error`/`subtitle`/`pill`/`current-state`/`total-line`），浮层打开时不写全局 `error-text` 或隐藏全局条；提供“从现有快照投影”函数或区分清理失败错误与刷新错误，避免 `project_reader_cache` 再次刷新时清掉失败错误；成功/失败路径统一；host-b 1280×800/720×520 用失败夹具验证错误可见不挡按钮。
+
+### VS-18 观察项
+
+- **OBS-040（P3，UI 可读性/布局，待 host-b）**：`MaintenancePage.slint:294-307` 缓存错误/成功均单行 `overflow: elide`，卡片高度固定按 message/error 各 +30px（`:251-255`）；当前错误含 `清理{X}缓存失败：storage error: 清理缓存失败（阶段，key=…）` 较长，720×520 会截断；改 `wrap` 后固定高度不足。建议配合 GAP-016 输出安全短中文并改弹性行高/详情，host-b 实测长文案截断与卡片高度。
+- **OBS-041（P3，最新原型/文档漂移，非缺功能）**：最新整合原型账户菜单缓存说明仍写“可清理章节缓存与封面缓存；…缓存查看将在 VS-18 补齐”（`ui-prototype-paper-ink-integrated-v1.html:3441`）、模态仅“关闭/清理缓存”（`:3448`）；当前维护页已实现六分类概览/5 类清理/全部清理/汇总释放字节，超出原型旧占位。阅读页离线缓存原型（`:2922-2935`, `:7505-7530`）有逐章/缓存全部，当前按 `XY-IMPL-051` 诚实说明未接入并写当前章状态，属已登记边界；不判 D。建议同步 `XY-DESIGN-006`/`XY-PLAN-016`/最新原型注记；`XY-IMPL-023` 旧目录/旧行数记录归 GAP-004 暂停族不重复。
+- **OBS-042（P3，部分清理失败进度反馈，随 GAP-016/070）**：`CacheRepository::clear` 失败即停、已删条目不回滚且不计入错误（`XY-IMPL-023 §7.3` 已登记）；Feature 失败只写“清理{X}缓存失败：…”并重载剩余概览，不告知“已清理 N 条后中断”，统计变少但用户可能以为什么都没清。建议在错误/结果中记录已清理条数与失败条目并明确“已清理 N 条，剩余清理失败”，不得显示成功文案；若改公共错误模型按 `XY-ARCH-005`/端口契约同步文档与测试。
+- **C 边界**：`XY-IMPL-023 §7` 已登记无逐章明细/单章清理、无缓存全部章节、无 TTL/LRU/配额/命中率；`Other` 只随全部清理删除；失败不回滚已删条目；备份/恢复不含 `cache_entries`；`byte_size` 为写入记录值不实时扫描；`relative_path` 非法行会每次清理失败且无单行删除入口属数据损坏边界（仅登记风险）；VS-06 GAP-016/017、OBS-012～014 及 VS-12 GAP-040/VS-11 GAP-039 沿原编号不重复。
+
 ## 当前优先级建议（供确认）
 
 - 业务行为修复：**GAP-001、GAP-005、GAP-006、GAP-007 均已修复关闭**（GAP-001 见 `XY-IMPL-058`，GAP-005/006/007 见 `XY-IMPL-059`；后者经主机 B 复核并合入 `main`，VS-03 审升级为 A）。
@@ -773,5 +807,6 @@
 - **VS-15 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-054（D+E-P2）** 补全 22 张表口径计数+平台能力矩阵摘要+最近错误摘要并对齐 `XY-ARCH-011 §5.2`/`XY-IMPL-016`；**GAP-055（D+E-P2）** 诊断导出移入 AsyncTasks+在途禁用/防重（建议与 VS-06 GAP-016/017 同批，顺带处理诊断目录错误/旧成功提示）；**GAP-056（D+UI-P2）** 失败分支清旧 `diagnostics_message`（与 GAP-016 一起回归）；OBS-033 随修（报告行脱敏、临时+rename/唯一后缀、更新 `XY-IMPL-016`）。
 - **VS-16 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-057（D+UI-P2）** 刷新源书单失败被吞/虚假成功（建议与 GAP-012 同批：统一成功/失败反馈状态，先修失败传播再处理消息展示）；**GAP-058（D+UI-P2）** 分组筛选滞留空白（`apply_entries` 校正 `group_filter` + 空态兜底，与 GAP-060 同批状态机）；**GAP-059（D+UI-P2）** 编辑来源弹层遮罩拦截+响应式高度（与 GAP-044 同批核对遮罩穿透）；**GAP-060（D+UI-P2）** 放弃编辑确认续动作/未脏不弹确认；**GAP-061（D+UI-P2）** `entries_message`/`entries_stale` 接 UI 并统一清理旧成功消息（与 GAP-048/056 同反馈槽模式）；**GAP-062（D+B+E-P2）** 发现缓存随源更新失效（含内存分类/书单清理）；**GAP-012** 既有 P2 与上述同批关闭；OBS-034～036 随批次/文档同步或后续 UI/性能批次处理；VS-16 暂不判 A。
 - **VS-17 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-063（D+UI+E-P2）** 分组管理独立页/「默认」vs 最新原型模态/「未分组」/本数 toast/限长先定口径再改 UI 与文档；**GAP-064（D+UI-P2）** 移动分组/书籍信息弹层遮罩与面板拦截（与 GAP-044/059 同批）；**GAP-065（D+UI-P2）** 移动弹层 Esc/返回优先关闭弹层并同步退出选择清理；**GAP-066（D+UI-P2）** 换源成功后 `apply_shelf_info` 全字段刷新；**GAP-067（D+E-P2）** 遗留真实内置行归一（修摘要/移动目标拒移，补迁移测试）；OBS-037 文档标注与同步、OBS-038 布局/限长卫生、OBS-039 单一反馈槽可随批或文档收口。建议先修 GAP-066/067（改动小、探针/源码确定），GAP-064/065 与遮罩族合并，GAP-063 先确认口径；VS-17 暂不判 A。
+- **VS-18 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-068（D+B+UI-P2）** 当前章已缓存按本次命中+总条目推断（补当前章存在性查询+重投影，修正 `XY-DESIGN-006`/`XY-IMPL-051`）；**GAP-069（D+E-P2）** 缓存概览/清理/打开页同步 UI 线程（走 AsyncTasks 代次槽+忙态防重，与 GAP-046/055 同批）；**GAP-070（D+UI-P2）** 刷新/重载失败旧成功与错误同屏（统一缓存反馈槽，与 GAP-017/048/056/061 同批）；**GAP-071（D+UI-P2）** 阅读页浮层清理失败不投影浮层错误/概览且全局条重叠（投影浮层错误槽、防刷新清错、浮层打开隐藏全局条，待 host-b 截图确认）；OBS-040 布局/截断、OBS-041 原型旧占位/文档同步、OBS-042 部分清理失败条数可随批/文档收口。建议先做 GAP-068+070（相对独立、可测试），GAP-071 随 GAP-069 阅读页/维护页后台化与投影重构同批；VS-18 暂不判 A。
 - 可选项经用户确认三项一起暂停（2026-12-27，保留登记）：OBS-003（文案/可访问性）、OBS-004②（导入成功前未保存确认）、GAP-004（历史文档路径/旧环境变量名注记）；本轮未混入；host-b 的 OBS-001/OBS-002 不作为业务修复候选。
 - 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。
