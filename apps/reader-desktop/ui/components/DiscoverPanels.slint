@@ -305,6 +305,7 @@ component SourceAccordionCard inherits Rectangle {
 export component DiscoverSourcesPanel inherits Rectangle {
     in property <bool> compact-list: false;
     in-out property <string> search-query: "";
+    in property <string> search-error: "";
     in property <[ExploreEntryItem]> entries;
     in property <[ExploreGroupItem]> groups;
     in property <string> entries-status: "idle";
@@ -334,6 +335,13 @@ export component DiscoverSourcesPanel inherits Rectangle {
         DiscoverSearchBox {
             text <=> root.search-query;
             submitted(text) => { root.search-submit(); }
+        }
+
+        if root.search-error != "" : Text {
+            text: root.search-error;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-caption;
+            color: Theme.danger;
         }
 
         if root.groups.length > 0 : FlexboxLayout {

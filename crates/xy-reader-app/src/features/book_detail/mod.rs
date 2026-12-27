@@ -1,6 +1,6 @@
 use crate::{
-    AddBookResult, AddBookToShelf, BookDetail, LoadBookDetail, LoadBookDetailForBook, ReadingError,
-    UpdateCatalog, UpdateCatalogResult,
+    safe_error_text, AddBookResult, AddBookToShelf, BookDetail, LoadBookDetail,
+    LoadBookDetailForBook, ReadingError, UpdateCatalog, UpdateCatalogResult,
 };
 
 /// 在线详情加载任务（只持有 Core 用例与详情键）。
@@ -96,7 +96,9 @@ impl BookDetailFeature {
     ) -> &BookDetailState {
         match result {
             Ok(detail) => self.state = BookDetailState::Ready(detail),
-            Err(error) => self.state = BookDetailState::Error(error.user_message()),
+            Err(error) => {
+                self.state = BookDetailState::Error(safe_error_text(&error, "请稍后重试"))
+            }
         }
         &self.state
     }
@@ -113,7 +115,9 @@ impl BookDetailFeature {
         self.action = BookDetailActionState::Idle;
         match self.load_for_book.execute(book_id) {
             Ok(detail) => self.state = BookDetailState::Ready(detail),
-            Err(error) => self.state = BookDetailState::Error(error.user_message()),
+            Err(error) => {
+                self.state = BookDetailState::Error(safe_error_text(&error, "请稍后重试"))
+            }
         }
         &self.state
     }
@@ -134,7 +138,9 @@ impl BookDetailFeature {
         let group = Some(group_name).filter(|name| !name.trim().is_empty());
         match self.add_book.execute_with_group(detail, group, now_ms) {
             Ok(result) => self.action = BookDetailActionState::Added(result),
-            Err(error) => self.action = BookDetailActionState::Error(error.user_message()),
+            Err(error) => {
+                self.action = BookDetailActionState::Error(safe_error_text(&error, "请稍后重试"))
+            }
         }
         &self.action
     }
@@ -154,7 +160,9 @@ impl BookDetailFeature {
     ) -> &BookDetailActionState {
         match result {
             Ok(result) => self.action = BookDetailActionState::Updated(result),
-            Err(error) => self.action = BookDetailActionState::Error(error.user_message()),
+            Err(error) => {
+                self.action = BookDetailActionState::Error(safe_error_text(&error, "请稍后重试"))
+            }
         }
         &self.action
     }

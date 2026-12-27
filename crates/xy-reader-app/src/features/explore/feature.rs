@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 
+use super::error_text::err_text;
+use super::state::{ExploreBooksState, ExploreState, ExploreStatus};
 use crate::{
     ExploreBookPage, ExploreEntry, ExploreSourceEdit, LoadExploreBooks, LoadExploreCategories,
     LoadExploreEntries, ReadingError, SetExploreSourcePinned, UpdateExploreSource,
 };
-
-use super::state::{ExploreBooksState, ExploreState, ExploreStatus};
 
 // 与 VS-16 夹具验收口径对齐：3 本书按 page_size=2 切两页，UI 可实际触发「加载更多」。
 const BOOK_PAGE_SIZE: u32 = 2;
@@ -60,7 +60,7 @@ impl ExploreFeature {
                 self.state.stale = false;
             }
             Err(error) => {
-                self.state.error = Some(error.user_message());
+                self.state.error = Some(err_text(&error, "加载发现源失败，请稍后重试"));
                 self.state.stale = !self.state.entries.is_empty();
                 self.state.entries_status = if self.state.entries.is_empty() {
                     ExploreStatus::Error
@@ -146,7 +146,7 @@ impl ExploreFeature {
                 self.state.stale = false;
             }
             Err(error) => {
-                self.state.error = Some(error.user_message());
+                self.state.error = Some(err_text(&error, "刷新发现源失败，请稍后重试"));
                 self.state.stale = true;
             }
         }
@@ -233,7 +233,7 @@ impl ExploreFeature {
                 Ok(())
             }
             Err(error) => {
-                self.state.error = Some(error.user_message());
+                self.state.error = Some(err_text(&error, "更新置顶状态失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -253,7 +253,7 @@ impl ExploreFeature {
                 Ok(())
             }
             Err(error) => {
-                self.state.error = Some(error.user_message());
+                self.state.error = Some(err_text(&error, "保存发现源失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -344,7 +344,7 @@ impl ExploreFeature {
                 Ok(())
             }
             Err(error) => {
-                self.state.error = Some(error.user_message());
+                self.state.error = Some(err_text(&error, "重新加载发现源失败，请稍后重试"));
                 self.state.stale = true;
                 Err(error)
             }
@@ -375,7 +375,7 @@ impl ExploreFeature {
                 Ok(())
             }
             Err(error) => {
-                self.state.error = Some(error.user_message());
+                self.state.error = Some(err_text(&error, "请稍后重试"));
                 self.state.stale = true;
                 self.state.categories_status_by_source.insert(
                     source_id.to_string(),
@@ -411,7 +411,7 @@ impl ExploreFeature {
                 Ok(())
             }
             Err(error) => {
-                self.state.error = Some(error.user_message());
+                self.state.error = Some(err_text(&error, "加载书单失败，请稍后重试"));
                 self.state.stale = true;
                 self.state.books_status = if self.state.books_by_category.contains_key(&key) {
                     ExploreStatus::Ready

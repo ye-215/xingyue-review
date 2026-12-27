@@ -1,3 +1,4 @@
+use super::detail_message::detail_message_for;
 use crate::async_tasks::RequestGenerations;
 use crate::navigation::{DetailOrigin, Route};
 use crate::*;
@@ -122,40 +123,30 @@ pub(crate) fn apply_detail_state(
             .into(),
         );
     } else if let BookDetailState::Error(error) = state.state() {
-        let message = format!("加载详情失败：{error}");
         window.set_detail_failed(true);
-        window.set_detail_error_text(message.clone().into());
-        window.set_detail_message(message.into());
+        window.set_detail_error_text(format!("加载详情失败：{error}").into());
     }
 
     match state.action() {
         BookDetailActionState::Added(result) => {
             *added_flag = true;
             *detail_book_id = Some(result.book_id.clone());
-            window.set_detail_message(
-                format!(
-                    "{} · 已写入 {} 章",
-                    if result.created {
-                        "已加入书架"
-                    } else {
-                        "书籍已在书架，已刷新目录"
-                    },
-                    result.chapter_count
-                )
-                .into(),
-            );
         }
-        BookDetailActionState::Updated(result) => {
+        BookDetailActionState::Updated(_) => {
             *added_flag = true;
-            window.set_detail_message(format!("目录已更新，共 {} 章", result.chapter_count).into());
-        }
-        BookDetailActionState::Error(error) => {
-            window.set_detail_message(format!("操作失败：{error}").into());
         }
         BookDetailActionState::Idle
         | BookDetailActionState::Adding
-        | BookDetailActionState::Updating => {}
+        | BookDetailActionState::Updating
+        | BookDetailActionState::Error(_) => {}
     }
+    // GAP-009：消息条统一由纯函数投影，Ready+Idle 时清掉「正在加载详情…」，动作结果优先。
+    let message = detail_message_for(
+        state.state(),
+        state.action(),
+        window.get_detail_message().as_str(),
+    );
+    window.set_detail_message(message.into());
     window.set_detail_added(*added_flag);
 }
 
@@ -341,8 +332,10 @@ pub(crate) fn install_book_detail_callbacks(
                 ReaderOpenTarget::Resume(&book_id),
                 false,
                 move |result, _state, window| {
-                    if let Err(error) = result {
-                        window.set_detail_message(format!("打开阅读失败：{error}").into());
+                    if result.is_err() {
+                        // `open_reading_async` 只回传 ReaderFeature 的字符串错误；动作文案统一兜底，
+                        // 不把底层英文/存储细节带进详情消息条（GAP-011）。
+                        window.set_detail_message("打开阅读失败，请稍后重试".into());
                     }
                 },
             );

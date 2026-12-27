@@ -14,6 +14,7 @@ export component SearchPage inherits Rectangle {
     in property <[SearchResultItem]> results;
     in-out property <string> query: "";
     in property <string> message: "";
+    in property <string> state: "idle";
     in property <int> layout-class: 0;
     in property <int> focus-tick: 0;
 
@@ -78,16 +79,16 @@ export component SearchPage inherits Rectangle {
                 padding-left: Theme.space-md; padding-right: 8px;
                 spacing: Theme.space-sm;
                 Text { text: root.message; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.accent-strong; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-                PaperButton { label: "重试"; kind: 2; compact: true; button-width: 56px; clicked => { root.run-search(); } }
+                if root.state == "error" || root.state == "partial" || root.state == "empty" : PaperButton { label: "重试"; kind: 2; compact: true; button-width: 56px; clicked => { root.run-search(); } }
             }
         }
 
-        if root.results.length == 0 : PaperPanel {
+        if root.results.length == 0 && root.state != "error" : PaperPanel {
             vertical-stretch: 1;
             VerticalLayout {
                 alignment: center; spacing: 10px; padding: Theme.space-xl;
                 HorizontalLayout { alignment: center; Rectangle { width: 56px; height: 56px; border-radius: 16px; background: Theme.accent-soft; Text { text: "⌕"; font-size: Theme.font-display; color: Theme.accent; horizontal-alignment: center; vertical-alignment: center; } } }
-                Text { text: root.message == "" ? "输入书名或作者开始搜索" : "换个关键词再试试"; font-family: Theme.font-serif; font-size: Theme.font-page; font-weight: 700; color: Theme.ink; horizontal-alignment: center; }
+                Text { text: root.state == "empty" ? "换个关键词再试试" : (root.state == "loading" ? "正在搜索…" : "输入书名或作者开始搜索"); font-family: Theme.font-serif; font-size: Theme.font-page; font-weight: 700; color: Theme.ink; horizontal-alignment: center; }
                 Text { text: "搜索需要已启用的在线书源；当前示例书源仅用于本地阅读验证。"; font-family: Theme.font-ui; font-size: Theme.font-small; color: Theme.muted; horizontal-alignment: center; wrap: word-wrap; }
             }
         }

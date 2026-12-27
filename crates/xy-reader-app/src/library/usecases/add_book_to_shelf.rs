@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use crate::library::{Book, BookGroupRepository, BookRepository, Chapter};
+use crate::library::{
+    validate_book_group_name, Book, BookGroupRepository, BookRepository, Chapter,
+};
 use crate::search::{BookDetail, ChapterDraft};
 use crate::shared::BookId;
 use crate::ReadingError;
@@ -39,6 +41,11 @@ impl AddBookToShelf {
         if detail.book_url.trim().is_empty() || detail.source_key.trim().is_empty() {
             return Err(ReadingError::InvalidInput("书源或书籍 URL 不能为空".into()));
         }
+        // GAP-008：分组名在写入书籍/目录之前完成归一化与校验，非法分组不产生任何半写入。
+        let normalized_group = match group_name.map(str::trim).filter(|name| !name.is_empty()) {
+            Some(name) => Some(validate_book_group_name(name)?),
+            None => None,
+        };
 
         let existing = self
             .books
@@ -90,7 +97,7 @@ impl AddBookToShelf {
             self.books
                 .replace_book_with_chapters(&book, &chapters, None, &[], None, now_ms)?;
         }
-        if let Some(group_name) = group_name.map(str::trim).filter(|name| !name.is_empty()) {
+        if let Some(group_name) = normalized_group.as_deref() {
             let group = self.groups.ensure_group(group_name, now_ms)?;
             self.groups.assign_book(&book.id, &group.id, now_ms)?;
         }

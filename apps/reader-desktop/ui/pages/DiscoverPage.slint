@@ -67,6 +67,7 @@ export component DiscoverPage inherits Rectangle {
     // 窄屏 route 14 使用整页书单；宽屏分类在右栏加载，不再进入 books-mode。
     in property <bool> books-mode: false;
     in-out property <string> search-query: "";
+    in property <string> search-error: "";
     in-out property <bool> grid-view: false;
     in property <[ExploreEntryItem]> entries;
     in property <[ExploreGroupItem]> groups;
@@ -164,6 +165,7 @@ export component DiscoverPage inherits Rectangle {
                 DiscoverSourcesPanel {
                     compact-list: true;
                     search-query <=> root.search-query;
+                    search-error: root.search-error;
                     entries: root.entries;
                     groups: root.groups;
                     entries-status: root.entries-status;
@@ -209,6 +211,7 @@ export component DiscoverPage inherits Rectangle {
             vertical-stretch: 1;
             compact-list: false;
             search-query <=> root.search-query;
+            search-error: root.search-error;
             entries: root.entries;
             groups: root.groups;
             entries-status: root.entries-status;

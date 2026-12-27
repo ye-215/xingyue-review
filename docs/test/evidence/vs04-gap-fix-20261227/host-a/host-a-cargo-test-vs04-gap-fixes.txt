@@ -1,0 +1,35 @@
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs04-gap-fix-a-20261227/crates/xy-reader-app)
+warning: methods `set_text`, `fail`, and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "vs04_gap_fixes") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 58.32s
+     Running tests/vs04_gap_fixes.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/caa879fc5b574c50/out/vs04_gap_fixes-caa879fc5b574c50)
+
+running 3 tests
+test gap009_and_gap011_detail_errors_are_safe_chinese_without_english_prefix ... ok
+test gap008_invalid_group_fails_before_any_shelf_or_group_write ... ok
+test obs008_explore_open_search_trims_and_rejects_blank_query ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+

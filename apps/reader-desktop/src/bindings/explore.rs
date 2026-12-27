@@ -1,34 +1,10 @@
+use xy_reader_app::{safe_error_text, ExploreSourceEdit, ReadingError};
 use xy_reader_app::{ExploreBooksState, ExploreState, ExploreStatus};
-use xy_reader_app::{ExploreSourceEdit, ReadingError};
 
+use super::explore_projection::{category_message, status_code};
 use crate::form_state::{ExploreFormBaseline, PendingConfirm};
 use crate::navigation::{is_wide_layout, DetailOrigin, Route};
 use crate::*;
-
-fn status_code(status: ExploreStatus) -> &'static str {
-    match status {
-        ExploreStatus::Idle => "idle",
-        ExploreStatus::Loading => "loading",
-        ExploreStatus::Ready => "ready",
-        ExploreStatus::Empty => "empty",
-        ExploreStatus::Error => "error",
-    }
-}
-
-fn category_message(status: ExploreStatus, has_cache: bool, error: &str) -> String {
-    match status {
-        ExploreStatus::Loading if !has_cache => "正在加载分类…".into(),
-        ExploreStatus::Empty => "该源暂无分类".into(),
-        ExploreStatus::Error if !has_cache => {
-            if error.trim().is_empty() {
-                "加载分类失败，请重试".into()
-            } else {
-                format!("加载分类失败：{error}")
-            }
-        }
-        _ => String::new(),
-    }
-}
 
 fn apply_models_to_ui(
     window: &ReaderSliceWindow,
@@ -271,6 +247,7 @@ pub(crate) fn open_discover_view(state: &Rc<RefCell<AppState>>, window: &ReaderS
         let ui = window.global::<ExploreUi>();
         ui.set_edit_visible(false);
         ui.set_edit_error("".into());
+        ui.set_discover_search_error("".into());
     }
     apply_explore_state(state, window);
     if let Some(error) = session_error {
@@ -340,8 +317,15 @@ pub(crate) fn open_search_from_discover(
     query: &str,
 ) {
     let Some(query) = state.borrow().host.explore().open_search(query) else {
+        // OBS-008：发现页空关键词不再静默，给出就地提示并停留当前页。
+        window
+            .global::<ExploreUi>()
+            .set_discover_search_error("请输入搜索关键词".into());
         return;
     };
+    window
+        .global::<ExploreUi>()
+        .set_discover_search_error("".into());
     {
         let mut borrowed = state.borrow_mut();
         if !matches!(
@@ -481,7 +465,7 @@ fn save_explore_editor(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow
         Err(error) => {
             window
                 .global::<ExploreUi>()
-                .set_edit_error(error.to_string().into());
+                .set_edit_error(safe_error_text(&error, "保存发现源失败，请稍后重试").into());
         }
     }
 }
@@ -506,7 +490,7 @@ fn refresh_source_after_pin_error(
     if let Err(error) = result {
         window
             .global::<ExploreUi>()
-            .set_entries_error(error.to_string().into());
+            .set_entries_error(safe_error_text(&error, "更新置顶状态失败，请稍后重试").into());
     }
     apply_explore_state(state, window);
     sync_route_projection(state, window);

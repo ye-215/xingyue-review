@@ -1,4 +1,6 @@
-use crate::{BookSearchResult, ReadingError, SearchBooks, SearchBooksResult, SourceFailure};
+use crate::{
+    safe_error_text, BookSearchResult, ReadingError, SearchBooks, SearchBooksResult, SourceFailure,
+};
 
 /// 后台搜索任务：只持有 Core 用例与输入，不触碰 UI/Feature 状态。
 pub struct SearchTask {
@@ -75,7 +77,10 @@ impl BookSearchFeature {
             }
             Ok(result) => self.state = SearchState::Ready(result.items),
             Err(error) => {
-                self.state = SearchState::Error(format!("搜索失败：{}", error.user_message()))
+                self.state = SearchState::Error(format!(
+                    "搜索失败：{}",
+                    safe_error_text(&error, "请稍后重试")
+                ))
             }
         }
         &self.state
@@ -169,6 +174,26 @@ mod tests {
                     && message.contains("示例源")
                     && message.contains("请求超时")
         ));
+    }
+
+    #[test]
+    fn technical_and_chinese_errors_use_safe_action_messages() {
+        let mut technical = feature(Err(ReadingError::Storage(
+            "SQLITE_BUSY: database is locked".into(),
+        )));
+        match technical.search("剑") {
+            SearchState::Error(message) => {
+                assert_eq!(message, "搜索失败：请稍后重试");
+                assert!(!message.contains("SQLITE"));
+                assert!(!message.contains("storage error"));
+            }
+            other => panic!("expected Error, got {other:?}"),
+        }
+        let mut chinese = feature(Err(ReadingError::InvalidInput("关键词不能为空".into())));
+        match chinese.search("剑") {
+            SearchState::Error(message) => assert_eq!(message, "搜索失败：关键词不能为空"),
+            other => panic!("expected Error, got {other:?}"),
+        }
     }
 
     #[test]

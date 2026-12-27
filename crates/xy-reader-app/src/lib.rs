@@ -114,7 +114,7 @@ pub use settings::{
     FONT_SCALE_LARGE, FONT_SCALE_NORMAL, FONT_SCALE_SMALL, MAX_DAILY_MINUTES, MAX_DAILY_WORDS,
     MIN_DAILY_MINUTES, MIN_DAILY_WORDS, READING_GOAL_VERSION,
 };
-pub use shared::{new_entity_id, BookId, ChapterId, Clock};
+pub use shared::{new_entity_id, safe_error_text, BookId, ChapterId, Clock};
 pub use source::{
     parse_rule_sort_order, parse_rule_timeout_ms, BookSource, BookSourceDraft, BookSourceEdit,
     BookSourceImportBatch, BookSourceImportIssue, BookSourceImportPort, BookSourceImportSummary,
