@@ -1,0 +1,13 @@
+
+running 7 tests
+test backup_rejects_incompatible_version_and_keeps_data ... ok
+test backup_restore_roundtrip_is_idempotent_and_excludes_cache ... ok
+test cache_clear_only_clears_chapter_cache_and_keeps_user_data ... ok
+test latest_backup_uses_manifest_exported_at_and_skips_corrupt_files ... ok
+test restore_rejects_unknown_or_excluded_columns_and_keeps_data ... ok
+test restore_succeeds_with_warning_when_cache_clear_fails ... ok
+test settings_and_backup_persist_across_restart_and_entries_are_honest ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s
+
+EXIT=0

@@ -1,0 +1,36 @@
+{
+  "bookSources": [
+    {
+      "bookSourceName": "星阅示例源",
+      "bookSourceUrl": "fixture://vs04-good",
+      "bookSourceGroup": "示例",
+      "enabled": true,
+      "enabledExplore": true,
+      "bookSourceType": 0,
+      "bookSourceComment": "主机B本地发现夹具源",
+      "searchUrl": "https://vs04-good.test/search?q={{key}}",
+      "exploreUrl": "fixture://vs04-explore",
+      "ruleSearch": { "bookList": "//div" },
+      "ruleExplore": { "bookList": "//div" },
+      "ruleBookInfo": { "name": "//h1" },
+      "ruleToc": { "chapterList": "//li" },
+      "ruleContent": { "content": "//div" }
+    },
+    {
+      "bookSourceName": "VS04坏发现源",
+      "bookSourceUrl": "fixture://vs04-bad",
+      "bookSourceGroup": "测试",
+      "enabled": true,
+      "enabledExplore": true,
+      "bookSourceType": 0,
+      "bookSourceComment": "非夹具发现URL用于GAP-011/012",
+      "searchUrl": "https://vs04-bad.test/search?q={{key}}",
+      "exploreUrl": "https://vs04-bad.test/explore",
+      "ruleSearch": { "bookList": "//div" },
+      "ruleExplore": { "bookList": "//div" },
+      "ruleBookInfo": { "name": "//h1" },
+      "ruleToc": { "chapterList": "//li" },
+      "ruleContent": { "content": "//div" }
+    }
+  ]
+}

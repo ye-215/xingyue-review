@@ -1,0 +1,53 @@
+== cargo fmt --all -- --check
+root_fmt_exit=0
+== desktop cargo fmt -- --check
+desktop_fmt_exit=0
+== ui_gate
+ui_gate: app.slint=742 行；errors=0 warnings=0
+ui_gate_exit=0
+== engine_gate
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+engine_gate_exit=0
+== line counts
+   158 apps/reader-desktop/ui/pages/SearchPage.slint
+   296 apps/reader-desktop/src/bindings/search.rs
+   663 apps/reader-desktop/ui/components/DiscoverPanels.slint
+   742 apps/reader-desktop/ui/app.slint
+   478 crates/xy-reader-app/src/features/explore/feature.rs
+   779 apps/reader-desktop/src/bindings/explore.rs
+  1129 apps/reader-desktop/src/bindings/bookshelf.rs
+  4245 total
+== git diff --check (base..HEAD)
+docs/test/evidence/vs04-gap-fix-20261227/host-a/n1n3n2-cargo-test-lib.txt:37: new blank line at EOF.
+docs/test/evidence/vs04-gap-fix-20261227/host-a/n1n3n2-cargo-test-regression.txt:82: new blank line at EOF.
+docs/test/evidence/vs04-gap-fix-20261227/host-a/n1n3n2-cargo-test-vs04-gap-fixes.txt:34: new blank line at EOF.
+diff_check_exit=2
+== schema v11 check
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+mod.rs
+crates/xy-reader-store/src/database/migrations/mod.rs:4:pub const LATEST_SCHEMA_VERSION: i64 = 11;
+crates/xy-reader-store/src/database/mod.rs:10:pub use migrations::{known_migrations, LATEST_SCHEMA_VERSION};
+crates/xy-reader-store/src/lib.rs:25:pub use database::{known_migrations, SqliteReaderStore, LATEST_SCHEMA_VERSION};
+== changed files 94c810f vs b269e10
+M	"00-\351\241\271\347\233\256\346\226\207\346\241\243\346\200\273\347\264\242\345\274\225.md"
+M	README.md
+M	apps/reader-desktop/src/bindings/search.rs
+M	apps/reader-desktop/ui/components/DiscoverPanels.slint
+M	apps/reader-desktop/ui/pages/SearchPage.slint
+M	"docs/guide/XY-OVERVIEW-001_\351\241\271\347\233\256\346\200\273\350\247\210_\346\236\266\346\236\204\346\265\201\347\250\213\344\270\216\346\226\207\346\241\243\345\234\260\345\233\276_v1.7.md"
+M	"docs/plan/XY-PLAN-017_UI\346\224\271\351\200\240\345\220\216\347\253\257\351\227\255\347\216\257\344\270\216\345\236\202\347\233\264\345\210\207\347\211\207\345\244\215\346\240\270\346\216\222\346\237\245\346\226\271\346\241\210_v1.0.md"
+M	"docs/plan/XY-PLAN-019_VS04\346\211\276\344\271\246\345\212\240\344\271\246\346\236\266\347\274\272\345\217\243GAP-008\350\207\263011\344\277\256\345\244\215\346\226\271\346\241\210_v1.0.md"
+A	"docs/plan/XY-PLAN-020_VS04\345\244\215\346\240\270\351\227\256\351\242\230N1\350\207\263N3\344\277\256\345\244\215\346\226\271\346\241\210_v1.0.md"
+M	docs/test/evidence/ui-backend-audit-20261227/01_slice_audit_matrix.md
+M	docs/test/evidence/ui-backend-audit-20261227/02_ui_delta_matrix.md
+M	docs/test/evidence/ui-backend-audit-20261227/03_gap_register.md
+M	docs/test/evidence/ui-backend-audit-20261227/04_evidence_index.md
+M	docs/test/evidence/ui-backend-audit-20261227/06_vs04_audit.md
+M	docs/test/evidence/vs04-gap-fix-20261227/host-a/host-a-validation.md
+A	docs/test/evidence/vs04-gap-fix-20261227/host-a/n1n3n2-cargo-check-desktop-tests.txt
+A	docs/test/evidence/vs04-gap-fix-20261227/host-a/n1n3n2-cargo-test-lib.txt
+A	docs/test/evidence/vs04-gap-fix-20261227/host-a/n1n3n2-cargo-test-regression.txt
+A	docs/test/evidence/vs04-gap-fix-20261227/host-a/n1n3n2-cargo-test-vs04-gap-fixes.txt
+A	docs/test/evidence/vs04-gap-fix-20261227/host-a/n1n3n2-format-and-gates.txt
