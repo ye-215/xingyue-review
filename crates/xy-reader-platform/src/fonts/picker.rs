@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-pub(crate) fn pick_font_file() -> Result<Option<PathBuf>, String> {
+pub fn pick_font_file() -> Result<Option<PathBuf>, String> {
     #[cfg(target_os = "windows")]
     {
         windows_pick()

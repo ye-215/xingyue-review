@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """W1-R2 UI 边界门禁（XY-ENG-002 §4 / XY-AUDIT-002 R2-06）。
 
-只在独立 UI 切片 `apps/reader-slice` 上检查新增硬约束：
+只在独立桌面壳 `apps/reader-desktop`（M5-6 由 `apps/reader-slice` 改名）上检查新增硬约束：
 1. Cargo.toml 不允许依赖旧 xy-text/xy-local/xy-render（M5-4 起改用 xy-reader-text/local/render）；
    M5-2 起允许壳层组合根依赖 xy-reader-platform（XY-PLAN-014 M5-2）；
 2. src 不允许直接引用旧 xy_text/xy_local/xy_render；允许壳层使用新基线 xy-reader-text/local/render；
@@ -16,7 +16,7 @@ from pathlib import Path
 import re
 import sys
 
-ROOT = Path(__file__).resolve().parents[1] / "apps" / "reader-slice"
+ROOT = Path(__file__).resolve().parents[1] / "apps" / "reader-desktop"
 errors: list[str] = []
 warnings: list[str] = []
 

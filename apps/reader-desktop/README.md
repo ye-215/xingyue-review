@@ -1,4 +1,4 @@
-# 星阅 VS-01–VS-05 阅读切片 UI（新架构）
+# 星阅桌面端（`apps/reader-desktop`，M5-6 由 `apps/reader-slice` 改名）
 
 最小可运行 Slint 界面，验证主路径 C「阅读续读」、E1「基础阅读设置」、A「书源就绪」、B「找书加书架」与 D「订阅阅读」：
 
@@ -14,14 +14,14 @@
 ## 运行
 
 ```bash
-cd apps/reader-slice
+cd apps/reader-desktop
 cargo run
 ```
 
 数据目录默认使用系统应用数据目录，可用环境变量覆盖：
 
 ```bash
-XINGYUE_SLICE_DATA_DIR=/tmp/xingyue-reader-slice cargo run
+XINGYUE_DESKTOP_DATA_DIR=/tmp/xingyue-reader-desktop cargo run
 ```
 
 ## 结构

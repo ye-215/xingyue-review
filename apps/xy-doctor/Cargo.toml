@@ -1,0 +1,19 @@
+[package]
+name = "xy-doctor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "星阅只读诊断命令行：环境、数据库 schema、迁移版本、缓存、书源与诊断报告（XY-PLAN-014 M5-6）"
+publish = false
+
+[[bin]]
+name = "xy-doctor"
+path = "src/main.rs"
+
+[dependencies]
+xy-reader-model = { path = "../../crates/xy-reader-model" }
+xy-reader-app = { path = "../../crates/xy-reader-app" }
+xy-reader-store = { path = "../../crates/xy-reader-store" }
+
+[dev-dependencies]
+tempfile = "3"

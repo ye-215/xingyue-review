@@ -1,8 +1,8 @@
-mod common;
+mod support;
 
 use std::sync::Arc;
 
-use common::*;
+use support::*;
 use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::{

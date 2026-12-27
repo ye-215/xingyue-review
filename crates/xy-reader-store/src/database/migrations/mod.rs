@@ -1,5 +1,16 @@
 //! 迁移脚本注册表：按版本号升序执行，脚本独立存放便于审计。
 
+/// 当前最新 schema 版本（M5-6：仍为 v11，不新增 0012+ 迁移）。
+pub const LATEST_SCHEMA_VERSION: i64 = 11;
+
+/// 已知迁移目录（版本号 + 名称），供只读诊断比对已应用迁移。
+pub fn known_migrations() -> Vec<(i64, &'static str)> {
+    MIGRATIONS
+        .iter()
+        .map(|&(version, name, _)| (version, name))
+        .collect()
+}
+
 pub(crate) const MIGRATIONS: &[(i64, &str, &str)] = &[
     (
         1,

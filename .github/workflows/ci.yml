@@ -1,8 +1,9 @@
 name: ci
 
-# E1 引擎切片基线与 XY-PLAN-009 R-5 的 CI 入口骨架。
-# 说明：本地仓库尚无远端 GitHub 配置（2026-12-25），本文件只做等价命令清单；
-# 首次启用 CI 后须以实际运行结果回填（未跑不得写“已由 CI 验证”）。
+# E1 引擎切片基线与 XY-PLAN-009 R-5 的 CI 入口骨架；M5-6 扩写为 11 crate + 2 壳（reader-desktop / xy-doctor）。
+# 说明：本地仓库尚无远端 GitHub Actions 托管配置（2026-12-25 起；2026-12-27 M5-6 复核仍无托管 CI 实跑），
+# 本文件只做等价命令清单；首次启用 CI 后须以实际运行结果回填（未跑不得写“已由 CI 验证”）。
+# M5-6 主机等价命令执行日志见 docs/test/evidence/collab/20261227/remote-m5-6-ci-*.txt。
 
 on:
   push:
@@ -17,19 +18,24 @@ jobs:
         with:
           toolchain: 1.100.1
           components: rustfmt
-      - name: 根 workspace fmt + test
+      - name: 根 workspace fmt + test（含 xy-doctor 成员）
         run: |
           cargo fmt --all -- --check
           cargo test --workspace
-      - name: 独立 UI 切片 fmt/build/test
+      - name: 独立桌面壳 apps/reader-desktop fmt/build/test
         run: |
-          cd apps/reader-slice
+          cd apps/reader-desktop
           cargo fmt -- --check
           cargo build
           cargo test
-      - name: UI 边界门禁（W1-R2）
+      - name: xy-doctor fmt/build/test（根 workspace 成员 apps/xy-doctor）
+        run: |
+          cargo fmt -p xy-doctor -- --check
+          cargo build -p xy-doctor
+          cargo test -p xy-doctor
+      - name: UI 边界门禁（W1-R2，apps/reader-desktop）
         run: python3 tools/ui_gate.py
-      - name: 引擎切片架构门禁（E1）
+      - name: 引擎切片架构门禁（v1.6：11 crate + 2 壳）
         run: python3 tools/engine_gate.py
       - name: 200 源夹具校验（仅本地持有 corpus 时执行；CI 无私有语料则跳过）
         run: |

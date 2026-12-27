@@ -1,4 +1,4 @@
-mod common;
+mod support;
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-use common::*;
+use support::*;
 use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::{DictRuleInput, LayoutSpec, SubscriptionKind, SubscriptionSourceDraft};

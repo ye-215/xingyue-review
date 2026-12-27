@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::DataError;
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OpenFlags};
 use xy_reader_model::LocalDateProvider;
 
 use crate::database::migrations::MIGRATIONS;
@@ -37,6 +37,28 @@ impl SqliteReaderStore {
     ) -> Result<Self, DataError> {
         let conn = Connection::open(path).map_err(db_err)?;
         Self::from_connection(conn, local_date)
+    }
+
+    /// 只读打开已存在的数据库文件（M5-6 `xy-doctor`）：不建表、不迁移、不写 WAL/schema。
+    /// 文件不存在时返回存储错误，绝不隐式创建新库。
+    pub fn open_read_only(path: impl AsRef<Path>) -> Result<Self, DataError> {
+        let path = path.as_ref();
+        if !path.is_file() {
+            return Err(DataError::Storage(format!(
+                "数据库文件不存在：{}",
+                path.display()
+            )));
+        }
+        let conn =
+            Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(db_err)?;
+        conn.busy_timeout(std::time::Duration::from_millis(5000))
+            .map_err(db_err)?;
+        conn.execute_batch("PRAGMA query_only = ON;")
+            .map_err(db_err)?;
+        Ok(Self {
+            conn: Mutex::new(conn),
+            local_date: Arc::new(DefaultLocalDateProvider::new()),
+        })
     }
 
     pub fn open_in_memory() -> Result<Self, DataError> {
@@ -105,6 +127,43 @@ impl SqliteReaderStore {
 
     pub(crate) fn local_date_provider(&self) -> Arc<dyn LocalDateProvider> {
         self.local_date.clone()
+    }
+
+    /// 已应用的迁移（版本号升序）；只读查询。
+    pub fn applied_migrations(&self) -> Result<Vec<(i64, String)>, DataError> {
+        let conn = self.lock()?;
+        let mut stmt = conn
+            .prepare("SELECT version, name FROM schema_migrations ORDER BY version ASC")
+            .map_err(db_err)?;
+        let rows = stmt
+            .query_map([], |row| {
+                Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+            })
+            .map_err(db_err)?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(db_err)?);
+        }
+        Ok(out)
+    }
+
+    /// 当前库内的用户表清单（sqlite_ 内部表除外）；只读查询。
+    pub fn schema_tables(&self) -> Result<Vec<String>, DataError> {
+        let conn = self.lock()?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT name FROM sqlite_master WHERE type = 'table' \
+                 AND name NOT LIKE 'sqlite_%' ORDER BY name ASC",
+            )
+            .map_err(db_err)?;
+        let rows = stmt
+            .query_map([], |row| row.get::<_, String>(0))
+            .map_err(db_err)?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(db_err)?);
+        }
+        Ok(out)
     }
 
     pub fn schema_version(&self) -> Result<i64, DataError> {

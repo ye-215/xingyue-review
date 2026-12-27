@@ -22,7 +22,7 @@ pub mod subscription;
 pub use backup::FileBackupArchive;
 pub use blob::FileBlobStore;
 pub use cache::DefaultCacheRepository;
-pub use database::SqliteReaderStore;
+pub use database::{known_migrations, SqliteReaderStore, LATEST_SCHEMA_VERSION};
 pub use diagnostics::DiagnosticService;
 pub use dictionary::{
     DefaultDictionaryRepository, DictionaryRuleExecutor, FixtureDictionaryExecutor,

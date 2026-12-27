@@ -1,4 +1,4 @@
-//! 星阅阅读切片 UI 入口（新基线 `apps/reader-slice`）。
+//! 星阅桌面 UI 入口（新基线 `apps/reader-desktop`，M5-6 由 `apps/reader-slice` 改名）。
 //!
 //! 只保留数据目录准备、Host 装配、Shell 启动与按业务域注册 Binder；
 //! 页面回调、路由与视图投影均在 `bindings/`、`navigation.rs`、`layout.rs`、`shell/` 中。
@@ -46,33 +46,33 @@ use app_state::AppState;
 use ui_model::WindowUiExt;
 
 fn data_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("XINGYUE_SLICE_DATA_DIR") {
+    if let Ok(dir) = std::env::var("XINGYUE_DESKTOP_DATA_DIR") {
         if !dir.trim().is_empty() {
             return PathBuf::from(dir);
         }
     }
     if let Ok(appdata) = std::env::var("APPDATA") {
         if !appdata.trim().is_empty() {
-            return PathBuf::from(appdata).join("XingYueReaderSlice");
+            return PathBuf::from(appdata).join("XingYueReaderDesktop");
         }
     }
     if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
         if !xdg.trim().is_empty() {
-            return PathBuf::from(xdg).join("xingyue-reader-slice");
+            return PathBuf::from(xdg).join("xingyue-reader-desktop");
         }
     }
     if let Ok(home) = std::env::var("HOME") {
         if !home.trim().is_empty() {
-            return PathBuf::from(home).join(".local/share/xingyue-reader-slice");
+            return PathBuf::from(home).join(".local/share/xingyue-reader-desktop");
         }
     }
     std::env::current_exe()
         .ok()
         .and_then(|path| {
             path.parent()
-                .map(|parent| parent.join("xingyue-reader-slice-data"))
+                .map(|parent| parent.join("xingyue-reader-desktop-data"))
         })
-        .unwrap_or_else(|| PathBuf::from("xingyue-reader-slice-data"))
+        .unwrap_or_else(|| PathBuf::from("xingyue-reader-desktop-data"))
 }
 
 const SUB_KINDS: [SubscriptionKind; 4] = [
@@ -93,13 +93,14 @@ fn run() -> Result<(), String> {
     let source = Arc::new(SampleSource::new());
     // 仅在显式开发/验收开关下写入一次示例发现源；默认启动保持空源库空态。
     let fixture_options = HostFixtureOptions {
-        seed_sample_source: std::env::var("XINGYUE_SLICE_SEED_SAMPLE").ok().as_deref() == Some("1"),
+        seed_sample_source: std::env::var("XINGYUE_DESKTOP_SEED_SAMPLE").ok().as_deref()
+            == Some("1"),
     };
     let (host, page_layout, font_provider) = composition::open_with_viewport_and_fixture_options(
-        dir.join("reader-slice.db"),
+        dir.join("reader-desktop.db"),
         &cache_dir,
         source.clone(),
-        "reader-slice-ui",
+        "reader-desktop-ui",
         viewport_width,
         viewport_height,
         fixture_options,

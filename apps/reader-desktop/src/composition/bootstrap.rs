@@ -356,13 +356,13 @@ fn seed_sample_source_if_enabled(
     Ok(())
 }
 
-/// Phase 5 显式夹具：仅在 `XINGYUE_SLICE_SEED_SOURCES_DEMO=1` 时写入多书源演示数据，
+/// Phase 5 显式夹具：仅在 `XINGYUE_DESKTOP_SEED_SOURCES_DEMO=1` 时写入多书源演示数据，
 /// 覆盖启用/停用、完整/缺失/部分规则与分组，生产默认不注入。
 fn seed_source_demo_if_enabled(
     store: &Arc<SqliteReaderStore>,
     clock: &Arc<dyn Clock>,
 ) -> Result<(), HostError> {
-    if std::env::var("XINGYUE_SLICE_SEED_SOURCES_DEMO")
+    if std::env::var("XINGYUE_DESKTOP_SEED_SOURCES_DEMO")
         .ok()
         .as_deref()
         != Some("1")
@@ -501,13 +501,13 @@ fn seed_source_demo_if_enabled(
     Ok(())
 }
 
-/// Phase 4 显式夹具：仅在 `XINGYUE_SLICE_SEED_SUBSCRIPTION_DEMO=1` 时写入多源/多分类/多类型订阅演示数据。
+/// Phase 4 显式夹具：仅在 `XINGYUE_DESKTOP_SEED_SUBSCRIPTION_DEMO=1` 时写入多源/多分类/多类型订阅演示数据。
 /// 生产默认不注入；写入后设置标记避免重复覆盖用户后续修改。
 fn seed_subscription_demo_if_enabled(
     store: &Arc<SqliteReaderStore>,
     clock: &Arc<dyn Clock>,
 ) -> Result<(), HostError> {
-    if std::env::var("XINGYUE_SLICE_SEED_SUBSCRIPTION_DEMO")
+    if std::env::var("XINGYUE_DESKTOP_SEED_SUBSCRIPTION_DEMO")
         .ok()
         .as_deref()
         != Some("1")

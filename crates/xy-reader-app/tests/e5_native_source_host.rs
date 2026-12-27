@@ -11,9 +11,9 @@ use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-mod common;
+mod support;
 
-use common::*;
+use support::*;
 use tempfile::tempdir;
 use xy_reader_app::*;
 use xy_reader_app::{EngineBackend, ReaderSliceHost};

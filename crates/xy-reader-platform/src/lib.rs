@@ -16,8 +16,8 @@ pub use browser::{
 };
 pub use clock::SystemClock;
 pub use fonts::{
-    official_builtin_specs, resolve_system_default_font, BuiltinFontSpec, FontDownloadTransport,
-    FontEntry, FontError, FontManager, FontStatus, ImportedFont,
+    official_builtin_specs, pick_font_file, resolve_system_default_font, BuiltinFontSpec,
+    FontDownloadTransport, FontEntry, FontError, FontManager, FontStatus, ImportedFont,
 };
 pub use lifecycle::{Lifecycle, LifecyclePhase};
 pub use local_date::DefaultLocalDateProvider;

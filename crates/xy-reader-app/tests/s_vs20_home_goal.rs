@@ -1,9 +1,9 @@
-mod common;
+mod support;
 
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::Arc;
 
-use common::*;
+use support::*;
 use tempfile::tempdir;
 use xy_reader_app::ReaderStatus;
 use xy_reader_app::{
