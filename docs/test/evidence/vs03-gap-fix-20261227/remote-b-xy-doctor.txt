@@ -1,0 +1,75 @@
+   Compiling syn v3.0.10
+   Compiling libc v0.2.192
+   Compiling ptr_meta_derive v0.3.2
+   Compiling syn v2.0.119
+   Compiling once_cell v1.21.4
+   Compiling ptr_meta v0.3.2
+   Compiling getrandom v0.4.4
+   Compiling rancor v0.1.3
+   Compiling bytecheck_derive v0.8.3
+   Compiling simdutf8 v0.1.5
+   Compiling memchr v2.8.4
+   Compiling bytecheck v0.8.3
+   Compiling munge_macro v0.4.7
+   Compiling munge v0.4.7
+   Compiling rend v0.5.4
+   Compiling rkyv_derive v0.8.18
+   Compiling hashbrown v0.17.2
+   Compiling rkyv v0.8.18
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_json v1.0.157
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.230
+   Compiling ahash v0.8.17
+   Compiling ferrous-opencc-compiler v0.4.0
+   Compiling tempfile v3.27.0
+   Compiling ferrous-opencc v0.4.0
+   Compiling hashbrown v0.14.5
+   Compiling phf_macros v0.13.1
+   Compiling aho-corasick v1.1.5
+   Compiling uuid v1.29.3
+   Compiling regex-automata v0.4.19
+   Compiling phf v0.13.1
+   Compiling xy-reader-model v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-model)
+   Compiling hashlink v0.9.1
+   Compiling smallvec v1.16.7
+   Compiling chrono v0.4.46
+   Compiling rusqlite v0.32.1
+   Compiling regex v1.13.2
+   Compiling xy-reader-store v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-store)
+   Compiling xy-reader-app v0.0.1 (/workspace/xy-gapfix-b/crates/xy-reader-app)
+   Compiling xy-doctor v0.0.1 (/workspace/xy-gapfix-b/apps/xy-doctor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 38.24s
+     Running unittests src/lib.rs (target/debug/deps/xy_doctor-c253f08106970b00)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/xy_doctor-e5322c0622e83064)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/smoke.rs (target/debug/deps/smoke-608baa7f1cd09c14)
+
+running 7 tests
+test env_smoke_reports_environment_and_missing_db ... ok
+test diagnostics_smoke_reports_snapshot_and_cache ... ok
+test cache_smoke_reports_entries_and_read_only ... ok
+test migrations_smoke_reports_eleven_applied ... ok
+test read_only_commands_do_not_modify_database ... ok
+test schema_smoke_reports_v11_and_tables ... ok
+test sources_smoke_reports_source_without_url ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+   Doc-tests xy_doctor
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT=0

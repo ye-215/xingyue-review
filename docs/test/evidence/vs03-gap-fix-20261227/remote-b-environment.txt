@@ -1,0 +1,48 @@
+# Host-B environment (VS-03 GAP-005/006/007 re-review)
+timestamp=2026-12-27T15:08:04+08:00
+hostname=cubebox-
+uname=Linux 6.6.69-cube.guest.3.3.1.2-gb0027f4cd117 x86_64 GNU/Linux
+cpu=5 vCPU
+               total        used        free      shared  buff/cache   available
+Mem:           8.2Gi       1.4Gi       5.9Gi       3.1Mi       902Mi       6.8Gi
+Swap:             0B          0B          0B
+disk:
+overlay         125G   46G   73G  39% /
+git_head=a7c481e543d37868a8eb08e2ddff384aa397d6ec
+branch=task/vs03-gap-fix-b
+rustc=rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo=cargo 1.99.1 (5f94df478 2026-08-27)
+--- tools ---
+Xvfb: /usr/bin/Xvfb
+openbox: /usr/bin/openbox
+xdotool: /usr/bin/xdotool
+xclip: /usr/bin/xclip
+import: /usr/bin/import
+xwininfo: /usr/bin/xwininfo
+xprop: /usr/bin/xprop
+sqlite3: MISSING
+cargo-ndk: MISSING
+android targets:
+x86_64-unknown-linux-gnu
+ANDROID_NDK_HOME=<unset> ANDROID_HOME=<unset>
+--- schema migrations ---
+--- Cargo/deps/schema diff vs base 540aea0 ---
+(empty above means no dependency or migration file changes)
+--- fixture presence ---
+-rw-r--r-- 1 root root  981 Dec 27 15:07 docs/test/evidence/vs03-gap-fix-20261227/host-a/gap005_006_source_fixture.json
+-rw-r--r-- 1 root root 1050 Dec 27 15:07 docs/test/evidence/vs03-gap-fix-20261227/host-a/gap005_006_source_reexport_fixture.json
+private corpus: MISSING (corpus/private/unique.json)
+Python 3.11.1
+--- schema migrations (corrected path) ---
+0001_reader_slice_baseline.sql
+0002_create_app_settings.sql
+0003_create_source_management.sql
+0004_create_book_groups.sql
+0005_create_subscriptions.sql
+0006_create_reading_stats.sql
+0007_create_bookmarks.sql
+0008_create_rules.sql
+0009_create_local_books.sql
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+4:pub const LATEST_SCHEMA_VERSION: i64 = 11;

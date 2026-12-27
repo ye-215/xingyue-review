@@ -1,0 +1,7 @@
+schema_migrations versions: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+book_sources (id, name, source_url, enabled, explore, type, comment, updated_at, manual_order):
+('01a2b668-a777-720e-8a75-a2409839017a', 'VS03测试书源甲-再导入', 'https://vs03-a.test', 0, 0, 'text', '再导入备注甲', 1798357000158, 0)
+('01a2b668-a786-70a0-a59e-d26af2fce8b7', 'VS03测试书源乙-再导入', 'https://vs03-b.test', 0, 0, 'audio', '再导入备注乙', 1798356703533, 0)
+groups (id, name): [('01a2b668-a786-70a0-a59e-d26be3895c28', '有声'), ('01a2b668-a777-720e-8a75-a241a8e5bd3f', '玄幻'), ('01a2b668-a777-720e-8a75-a2426af73367', '精品')]
+members (group_id, source_id): [('01a2b668-a777-720e-8a75-a241a8e5bd3f', '01a2b668-a777-720e-8a75-a2409839017a'), ('01a2b668-a777-720e-8a75-a2426af73367', '01a2b668-a777-720e-8a75-a2409839017a'), ('01a2b668-a786-70a0-a59e-d26be3895c28', '01a2b668-a786-70a0-a59e-d26af2fce8b7')]
+app_settings keys: ['stats.local_date_offset_min']
