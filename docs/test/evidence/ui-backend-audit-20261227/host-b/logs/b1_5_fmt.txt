@@ -1,0 +1,6 @@
+$ cargo fmt --all -- --check
+EXIT=0
+$ (cd apps/reader-desktop && cargo fmt -- --check)
+EXIT=0
+$ (cd apps/xy-doctor && cargo fmt -- --check)
+EXIT=0

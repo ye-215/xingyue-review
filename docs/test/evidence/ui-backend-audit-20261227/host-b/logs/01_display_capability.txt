@@ -1,0 +1,19 @@
+=== 显示能力实际测试（B2 前置）===
+宿主 DISPLAY=:0 检查：
+xdpyinfo:  unable to open display ":0".
+exit=1
+启动 Xvfb :99 -screen 0 1600x1000x24 -nolisten tcp（后台）
+Xvfb 显示检查：
+name of display:    :99
+version number:    11.0
+vendor string:    The X.Org Foundation
+vendor release number:    12101011
+X.Org version: 21.1.11
+maximum request size:  16777212 bytes
+exit=0
+窗口管理器：openbox（后台），命令存在：/usr/bin/openbox
+工具：xdotool=/usr/bin/xdotool import=/usr/bin/import xwininfo=/usr/bin/xwininfo
+运行中桌面窗口：
+        0x400003 "星阅": ("xingyue-reader-desktop" "xingyue-reader-desktop")  1280x800+1+22  +160+108
+截图方式：DISPLAY=:99 import -window 0x400003 <png>；窗口客户区 1280x800
+应用 stderr 仅见环境提示：Error watching for xdg desktop settings: Failed to connect to address unix:path=/run/user/0/bus: No such file or directory (os error 2)（无 DBus 会话，不影响窗口与交互）

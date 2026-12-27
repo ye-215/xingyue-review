@@ -1,0 +1,7 @@
+=== 数据目录 /tmp/ui-audit-b-data/reader-desktop.db ===
+schema_migrations: [(1, '0001_reader_slice_baseline'), (2, '0002_create_app_settings'), (3, '0003_create_source_management'), (4, '0004_create_book_groups'), (5, '0005_create_subscriptions'), (6, '0006_create_reading_stats'), (7, '0007_create_bookmarks'), (8, '0008_create_rules'), (9, '0009_create_local_books'), (10, '0010_create_cache_entries'), (11, '0011_normalize_book_groups')]
+books: [('01a2b58c-5cf6-7603-b1fb-0d509bdc9bef', '星阅示例书')]
+chapters: [(0, '第一章 初见星阅'), (1, '第二章 翻页与续读'), (2, '第三章 回到书架')]
+read_progress: [(1, 981, '第二章 翻页与续读', 'reader-desktop-ui')]
+reader.settings: ('{"font_size_px":18.0,"font_family":"builtin:source-han-serif-cn","line_height":2.3000002,"paragraph_spacing_em":2.0,"first_line_indent_em":0.0,"letter_spacing_em":0.32999998,"script_mode":"traditional","script_convert":true,"page_turn_mode":"scroll","reading_theme":"bean"}',)
+content_cache_entries: [('chapter:01a2b58c-5cf6-7603-b1fb-0d509bdc9bef:01a2b58c-5cf6-7603-b1fb-0d52c92f934a', 'chapter', 3750)]

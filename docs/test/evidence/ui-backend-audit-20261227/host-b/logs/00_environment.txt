@@ -1,0 +1,57 @@
+=== 日期 ===
+2026-12-27 11:27:38 CST
+=== 内核/系统 ===
+Linux cubebox- 6.6.69-cube.guest.3.3.1.2-gb0027f4cd117 #1 SMP PREEMPT_DYNAMIC Thu Nov 19 20:24:49 CST 2026 x86_64 x86_64 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+=== CPU ===
+CPU(s):                               5
+Model name:                           AMD EPYC 9K65 192-Core Processor
+BIOS Model name:                        CPU @ 0.0GHz
+Thread(s) per core:                   1
+Core(s) per socket:                   5
+Socket(s):                            1
+nproc=5
+=== 内存 ===
+               total        used        free      shared  buff/cache   available
+Mem:           8.2Gi       1.3Gi       5.8Gi       3.1Mi       1.1Gi       6.8Gi
+Swap:             0B          0B          0B
+cgroup limit:
+8589934592
+=== Swap ===
+swap总=0
+=== 磁盘 ===
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         125G   26G   94G  22% /
+overlay         125G   26G   94G  22% /
+=== 显示环境 ===
+DISPLAY=:0
+WAYLAND_DISPLAY=<unset>
+--- xdpyinfo DISPLAY=:0 ---
+xdpyinfo:  unable to open display ":0".
+exit=1
+--- X11 sockets ---
+ls: cannot access '/tmp/.X11-unix': No such file or directory
+--- 工具 ---
+Xvfb: /usr/bin/Xvfb
+xvfb-run: /usr/bin/xvfb-run
+openbox: /usr/bin/openbox
+xdotool: /usr/bin/xdotool
+import: /usr/bin/import
+scrot: /usr/bin/scrot
+xwininfo: /usr/bin/xwininfo
+xclip: /usr/bin/xclip
+=== Android NDK ===
+ANDROID_NDK_HOME=<unset> ANDROID_HOME=<unset>
+ls: cannot access '/opt/android*': No such file or directory
+ls: cannot access '/opt/ndk*': No such file or directory
+ls: cannot access '/root/Android': No such file or directory
+rustup targets:
+x86_64-unknown-linux-gnu
+aarch64-linux-android installed?
+0
+=== corpus ===
+ls: cannot access 'corpus/private/unique.json': No such file or directory
+=== 工具链 ===
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+Python 3.11.1

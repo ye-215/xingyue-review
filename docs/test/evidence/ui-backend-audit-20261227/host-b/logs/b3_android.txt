@@ -1,0 +1,11 @@
+=== Android NDK / 目标能力（B3 前置）===
+ANDROID_NDK_HOME=<unset>
+ANDROID_HOME=<unset>
+常见 NDK 目录检查：
+ls: cannot access '/opt/android*': No such file or directory
+ls: cannot access '/opt/ndk*': No such file or directory
+ls: cannot access '/root/Android': No such file or directory
+rustup target list --installed：
+x86_64-unknown-linux-gnu
+aarch64-linux-android 目标数量（期望1=可用）：0
+结论：NDK 与 aarch64-linux-android 目标均不可用，B3 的 11 crate Android check 未执行（环境受限）。
