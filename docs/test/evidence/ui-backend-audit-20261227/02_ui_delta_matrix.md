@@ -1,9 +1,9 @@
-# 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页校准 + 书源管理校准 + 找书加书架初检）
+# 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页/书源管理校准 + VS-04～VS-06 初检）
 
 - 口径：逐项列出 UI 改造新增/变更的页面、浮层、控件或回调，判定它落到「既有业务闭环 / 合法本地预览 / 后端缺口 / 文档证据偏差」。
 - 阅读页（VS-01/VS-02）已由 host-b 完成真实 UI 复核（41 张截图）；书源管理（VS-03 阶段 2 首片）初检由主机 A 静态/轻量 + host-b 真实 UI（49 张截图）复核并发现 GAP-005/006/007，后续 `XY-IMPL-059` 修复并经主机 B 25 张截图复核通过，GAP-005/006/007 关闭、判定 A。其余模块列待排查清单，阶段 3 逐项填表。
 - 基础事实：`ReaderUi` 74 个回调已 **74/74** 绑定到 Rust（`host-a/ui_callback_inventory_20261227.txt`）；但“回调已绑定”不等于“业务已落库/闭环”，仍需逐项核对。
-- 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（初检基于 `main bb9ba88`，GAP-005/006/007 发现后由 `XY-IMPL-059` 按 `XY-PLAN-018` 修复，主机 B 复核通过并合入 `main`；三项已关闭，合法边界与 OBS-003/004② 保留登记）。找书加书架/搜索详情增量见下方 §1.2（主机 A 初检 `7dc118d` + 主机 B 真实 UI 复核 `844fdca`，GAP-008 P1、GAP-009～012 P2 全部确认）；2026-12-27 用户确认：**GAP-012 移交 VS-16**，GAP-008/009/010/011 + OBS-008 方案已整理为 `XY-PLAN-019`（状态：待确认启动，仅规划未改业务代码/UI/schema/依赖），VS-04 暂不判 A；发现页真实源未接仍归 VS-16/C。后续 VS-04 已由 `XY-IMPL-060` 修复关闭并判 A；VS-05 订阅阅读主机 A 初检见 §1.3（基线 `main 2091113`，新增 GAP-013/014/015 与 OBS-009～011，待 host-b 复核）。
+- 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（初检基于 `main bb9ba88`，GAP-005/006/007 发现后由 `XY-IMPL-059` 按 `XY-PLAN-018` 修复，主机 B 复核通过并合入 `main`；三项已关闭，合法边界与 OBS-003/004② 保留登记）。找书加书架/搜索详情增量见下方 §1.2（主机 A 初检 `7dc118d` + 主机 B 真实 UI 复核 `844fdca`，GAP-008 P1、GAP-009～012 P2 全部确认）；2026-12-27 用户确认：**GAP-012 移交 VS-16**，GAP-008/009/010/011 + OBS-008 方案已整理为 `XY-PLAN-019`（状态：待确认启动，仅规划未改业务代码/UI/schema/依赖），VS-04 暂不判 A；发现页真实源未接仍归 VS-16/C。后续 VS-04 已由 `XY-IMPL-060` 修复关闭并判 A；VS-05 订阅阅读主机 A 初检见 §1.3（基线 `main 2091113`，新增 GAP-013/014/015 与 OBS-009～011，待 host-b 复核）。 VS-06 基础维护主机 A 初检见 §1.4（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待 host-b 复核）。
 
 ## 1. 阅读页（校准）
 
@@ -57,6 +57,19 @@
 | 宽/窄屏路由 5/6/7/16/17、逐级返回、重启恢复与前进恢复 | `SubscriptionWorkspace.slint`、`SubscriptionRoutes.slint`、`bindings/restore.rs`、`shell/window.rs`、`navigation.rs` | 宽屏选源留双栏，窄屏 `push` 路由 6；资源/舞台 `push` 16/17；`close-*` 回退并重载当前源；`restore_navigation` 用 `sub_source_id`/`sub_article_id` 恢复；`navigate_forward` 先打开订阅清空 article_id（OBS-010） | **A（主链路/逐级返回/重启恢复）+ OBS-010（Alt+Right 前进恢复 16/17 掉回订阅首页）** | `d_subscription` 重开 DB 保持；静态核对 `restore.rs`；OBS-010 待 host-b 动态确认 |
 | 已知能力边界：源编辑/停用/删除/置顶、搜索源/条目、收藏/阅读记录、OPML 导入导出、真实媒体播放 | 界面「更多」提示暂无操作；OPML 无入口；媒体舞台占位说明 | 不伪造菜单；`XY-IMPL-005 §5`、`XY-IMPL-048 §6`、`XY-DESIGN-004 §3.3/§5`、`XY-SPEC-007` P1 | **C（已登记，不判 D）** | 与 `03_gap_register.md` 一致；OPML 库存在但无 UI 不判断链 |
 
+## 1.4 基础维护 / 缓存 / 备份恢复 / 诊断 / 应用外观（VS-06 阶段 2 初检，叠加 VS-15/18/19 增量）
+
+| UI 增量 | 位置 | 绑定/后端链路 | 判定 | 依据/缺口 |
+|---|---|---|---|---|
+| 维护页统一入口与分区（应用外观/缓存概览/分 kind 行/诊断/备份与恢复/功能入口）、返回书架 | `MaintenancePage.slint`（527 行）、`page_ui.slint`（`MaintenanceUi` 18 属性/15 回调）、`app.slint`（路由 11、账户菜单/侧栏入口，742≤760）、`bindings/maintenance.rs`（436 行）、`navigation.rs`/`restore.rs`/`shell/window.rs` | `open-maintenance`/`close-maintenance`/`refresh-cache`/`request-clear-cache`/`request-clear-all-cache`/`export-backup`/`export-diagnostics`/`restore-backup`/`cancel-restore`/`open-maintenance-entry` → `MaintenanceFeature` + 用例；从阅读页进入先 `leave_reader_session` 保存进度再推路由；启动恢复 Route::Maintenance；`open-entry` 0→书签、1→首页、2..=4→规则中心真实页 | **A（主链路静态/轻量）+ GAP-016（失败文案）+ GAP-017（关闭重进虚假「已取消恢复」）；主链路真实 UI 待 host-b** | `e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0；`XY-IMPL-007/024` 旧路径映射；原型账户菜单设置/备份/外观/缓存/诊断说明由维护页对应分区承接 |
+| 缓存概览 6 类（章节/图片/音频/视频/文章/其他）、分 kind 行清理、清理全部、刷新、二次确认 | `MaintenancePage.slint` 缓存区与 kind 行、`bindings/confirm.rs`、`bindings/maintenance.rs` | 概览/清理/全量确认 → `PendingConfirm::ClearCache` → `MaintenanceFeature::{load,refresh_cache_overview,clear_cache}` → `DefaultCacheRepository::{overview,clear}`（Blob 先删、失败保留行）；`Other` 行仅展示；空态禁用清理全部 | **A（核心行为/二次确认/不变量）+ GAP-016（清理失败直出 `storage error:`+key+绝对路径）+ C（`cache_entries` 不统计/不清理、无配额/LRU/TTL）** | `q_cache_maintenance` 3/0、`e_basic_maintenance` 7/0；旧截图 `vs-18/13_clear_audio_failed_720.png` 含 `storage error:`；探针 `clear_cache_snapshot_error` 含 key/路径/os error |
+| 备份与恢复：最近备份摘要、导出备份、两段确认恢复、取消、恢复后提示/降级警告 | `MaintenancePage.slint` 备份卡、`bindings/maintenance.rs`、`bindings/restore.rs` | `export-backup` → `MaintenanceFeature::export_backup` → `CreateBackup` → `DefaultBackupRepository::create_backup` → `FileBackupArchive::write`（manifest/schema/版本/18 数据集，排除缓存与正文）；`restore-backup` → `request_restore`（只读 pending）→ 确认态 → `confirm_restore` → `RestoreBackup`（单事务、拒绝不兼容/未知列/FK 失败、重建汇总、恢复后清章节缓存失败降级）；`cancel_restore`；`load` 读最近备份 | **A（核心行为/事务/拒绝保留）+ GAP-016（不兼容/损坏/导出失败文案）+ GAP-017（无 pending 关闭也写「已取消恢复」）+ OBS-014（备份累积/进页全量解析）** | `e_basic_maintenance` 7/0（roundtrip/版本拒绝/latest 跳过损坏/未知列拒绝/缓存清理失败降级）；探针 `initial_backup_message=None`→关闭重进 `Some("已取消恢复")`；`invalid input: 备份格式版本不兼容`；`chapter content unavailable: Not a directory (os error 20)` |
+| 诊断导出：生成报告并提示路径，不修改业务数据 | `MaintenancePage.slint` 诊断卡、`bindings/maintenance.rs` | `export-diagnostics` → `MaintenanceFeature::export_diagnostics` → `ExportDiagnosticReport` → `DiagnosticService::{collect_snapshot,write_report}`（版本/schema/12 项计数/最近备份摘要，不含正文/规则/书签）；`latest_backup` 失败不阻断；Binder 失败时又用 `error.to_string()` 覆盖安全投影 | **A（报告内容/写入）+ GAP-016（导出失败 `storage error:`+OS 错误）+ OBS-012（成功消息绝对路径、单行省略易截断）+ OBS-013（诊断卡高度偏紧待 host-b）** | `n_export_diagnostics` 3/0；探针 `diagnostics_message=诊断报告已导出：/tmp/.tmpDJWOff/cache/diagnostics/xingyue-diagnostic-2000.txt`、`diagnostics_message_contains_abs_path=true`；`export_diagnostics_error_display=storage error: 创建诊断目录失败：File exists (os error 17)` |
+| 应用外观基础设置（主题/字体缩放/封面/书架密度）即时生效、持久化、与阅读设置隔离、恢复重载 | `MaintenancePage.slint` 顶部外观区、`bindings/appearance.rs`（159 行）、`features/settings/appearance.rs` | 4 组 setter → `AppearanceFeature` → `DefaultSettingsRepository`（`appearance.settings`，不写 `reader.settings`）→ 壳层主题/字号/封面/密度投影；保存失败保留旧值并显示 `appearance.error`（`clean_error_text` 去前缀仍可能含细节，归 GAP-016 同口径）；恢复后重载 | **A（主链路/隔离/持久化）+ GAP-016 同口径（错误细节）+ OBS-013（错误态高度待 host-b）** | `r_appearance` 5/0（默认/隔离/损坏保留存储/备份恢复/封面透传）；`ui/page_ui.slint` 4 回调绑定；`XY-IMPL-024` 验收；历史 `vs-19` 20 张截图覆盖主题/缩放/密度/深浅 |
+| 功能入口真实跳转：书签/阅读记录/替换净化/TXT 目录/词典；未知索引不崩 | `MaintenancePage.slint` 功能入口卡、`bindings/maintenance.rs`、`MaintenanceFeature::open_entry` | `open-entry(index)` → 0 书签页、1 首页、2..=4 规则中心对应子页；`e_basic_maintenance::...entries_are_honest` 覆盖 0..4/99 | **A（静态/轻量）+ E 文档漂移（`XY-IMPL-007 §4` 旧“仅提示保留”，归 GAP-004 暂停类）** | 无假入口；未知索引返回提示不崩 |
+| 布局/原型与状态生命周期（宽窄屏/滚动、关闭重进、确认态、诊断卡高度） | `MaintenancePage.slint`（ScrollView、卡片/确认态高度）、`app.slint`、`bindings/maintenance.rs` | 路由/状态投影；`on_close_maintenance` 无条件 `cancel_restore()`；`MaintenancePage` 固定高度诊断卡 104px（内容 preferred 约 120/148px）；`Theme.*` token | **GAP-017（D/UI-P2）+ OBS-013（待 host-b 真实 UI 确认按钮压缩/贴底）+ OBS-014（备份文件累积）** | 探针与代码行测量；既有 `vs-18` 截图仅见历史按钮贴底，合并后需 host-b 宽 1280×800/窄 720×520/960×700 重拍 |
+| 已知能力边界（C，不判 D） | 维护页说明/原型对应区域 | 完整书架导出/导入、WebDAV、日志中心（`XY-IMPL-016 §5` P2）；备份多份选择/删除/文件选择 UI（`XY-IMPL-007 §6` P1）；`cache_entries` 不统计清理、无配额/LRU/TTL、生产仅写章节缓存（`XY-IMPL-023 §7`） | **C（已登记边界）** | 界面如实说明；不伪造菜单；`XY-IMPL-007/016/023/024` 旧路径/12 数据集/入口描述历史漂移同 GAP-004 |
+
 ## 2. 阅读页观察项（host-b 实测后判定，不改代码）
 
 | 观察项 | 实测现象 | 判定/依据 |
@@ -74,7 +87,7 @@
 - 规则管理、替换净化、换源（VS-09/10/11；书源管理已随 VS-03 校准，见 §1.1）
 - 本地导入、添加 URL、导出与诊断（VS-13/15）
 - 目录/书签/三点菜单/统计与首页续读（VS-07/08/14/20）
-- 维护页/缓存/备份恢复/日志（VS-06/18）
+- 维护页/缓存/备份恢复/诊断（VS-06/15/18）与应用外观（VS-19）：主机 A VS-06 初检见 §1.4（基础维护+VS-15/18/19 维护页增量）；日志中心（P2 边界）与真实 UI 待阶段 3/host-b 复核
 - 应用外观基础设置与账户菜单（VS-19；桌面 4 项侧栏 + 头像菜单、窄屏 5 项的响应式断点关系）
 - 词典查词业务闭环（VS-21）
 - 所有 Slint 本地状态专项审计（区分 B 合法预览 / D 假闭环 / E 文案缺失）
@@ -119,3 +132,9 @@
 - 订阅阅读 §1.3 完成主机 A 静态/轻量初检（基线 `main 2091113`，分支 `task/vs05-audit-a`；`07_vs05_audit.md`、`host-a/vs05_*`）：主链路（幂等添加、刷新 upsert 保留进度、动态分类、列表/网格/加载更多、资源详情、文章分页/媒体占位/进度/重启）通过；新增 **GAP-013（D-P1 文章手动标记已读无效/单页不可达 + 虚假成功）**、**GAP-014（D/E-P2 错误文案英文前缀/内部细节并持久化）**、**GAP-015（D/UI-P2 添加成功弹窗/选中/筛选偏离整合原型，待 host-b 确认）**，观察 OBS-009～011；媒体占位、跨源未读总数等维持 C 边界。
 - UI 修复预期（尚未实施，待用户确认）：`SubscriptionAddDialog` 文案（OBS-009）、成功关闭/筛选复位/稳定 id 选中（GAP-015）、错误安全中文（GAP-014）；文章手动标记已读显式 Feature 方法（GAP-013）；保持纸墨 `Theme.*` token 与最新整合原型结构，不动 `app.slint` 行数棘轮（742/≤760）和 `bindings/subscription.rs` 既有 1472 行棘轮（修复时优先新增 ≤400 行模块，不继续膨胀大文件）。
 - VS-05 暂不判 A，待主机 B 真实 UI/自动化复核提示词（`07_vs05_audit.md §7`）与用户确认修复批次；下一片 VS-06 待排查。
+
+## 10. 状态同步补充（2026-12-27 VS-06 主机 A 初检）
+
+- 基础维护 §1.4 完成主机 A 静态/轻量初检（因主机 B 暂不可用，基于 `task/vs05-audit-a @ 5fa9943` 建 `task/vs06-audit-a`；`08_vs06_audit.md`、`host-a/vs06_*`）：主链路（缓存概览/分类清理/全量清理/二次确认、备份导出/两段确认恢复/版本与未知列拒绝/单事务/缓存清理失败降级、诊断报告无正文、应用外观持久化隔离、功能入口真实跳转、`MaintenanceUi` 18 属性/15 回调均绑定）静态/轻量通过；新增 **GAP-016（D/E-P2 维护页错误文案直出 `storage error:`/`invalid input:`/`chapter content unavailable:`/缓存 key/绝对路径）** 与 **GAP-017（D/UI-P2 关闭维护页无条件写「已取消恢复」致重进虚假提示且瞬态消息残留）**，观察 OBS-012（诊断成功消息绝对路径）、OBS-013（诊断卡 104px 高度偏紧，待 host-b 真实 UI 确认按钮压缩/贴底）、OBS-014（备份无清理、每次进页同步解析全部备份）。
+- UI 修复预期（尚未实施，待用户确认）：维护页维护类错误统一复用 `safe_error_text` 动作级中文兜底，Binder 导出回调不再用 `error.to_string()` 覆盖安全投影；`cancel_restore` 仅在有 pending 时写取消提示，进页/`load` 清空瞬态消息；诊断成功提示按设计取舍（OBS-012）；保持纸墨 `Theme.*` token 与最新整合原型结构，不动 `app.slint` 742 行棘轮和 `bindings/maintenance.rs` 436 行既有大文件（修复优先新增 ≤400 行模块/拆分），schema 保持 v11 无 `0012+`。
+- VS-06 暂不判 A，待主机 B 真实 UI/自动化复核（提示词 `08_vs06_audit.md §7`）与用户确认修复批次；VS-05 暂不判 A，VS-05 host-b 复核仍待另一台主机恢复后执行；其余模块状态不变。

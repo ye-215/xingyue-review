@@ -1,4 +1,4 @@
-# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03 复核 + VS-04 初检/主机 B 复核）
+# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-06 复核/初检）
 
 - 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
 - 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。
@@ -18,6 +18,8 @@
 | 06 VS-04 审计 | `06_vs04_audit.md` | VS-04 找书加书架五层链路、验收点、主机 A 轻量测试/探针、GAP-008～012、OBS-005～008、主机 B 复核清单与结果（§7） |
 | 07 VS-05 审计 | `07_vs05_audit.md` | VS-05 订阅阅读五层链路、验收点、主机 A 轻量测试/探针、GAP-013～015、OBS-009～011、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
 | VS-05 主机 A 证据 | `host-a/vs05_*.txt` | 探针、`d_subscription`、`u_p4_dictionary_feed_host`、`app lib`、`net feed_fetch`、fmt/两门禁日志 |
+| 08 VS-06 审计 | `08_vs06_audit.md` | VS-06 基础维护（叠加 VS-15/18/19 维护页增量）五层链路、验收点、主机 A 轻量测试/探针、GAP-016/017、OBS-012～014、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
+| VS-06 主机 A 证据 | `host-a/vs06_*.txt` | 探针、`e_basic_maintenance`、`q_cache_maintenance`、`r_appearance`、`n_export_diagnostics`、`app lib`、fmt/两门禁日志 |
 | VS-04 修复方案（规划） | `docs/plan/XY-PLAN-019_VS04找书加书架缺口GAP-008至011修复方案_v1.0.md` | GAP-008/009/010/011 + OBS-008 修复设计、规范/原型约束、主机 A/B 分工与资源估算、验收最小集、可转发提示词；状态待确认启动，GAP-012 移交 VS-16 |
 | VS-04 主机 B 报告 | `remote-vs04-b.md` | 主机 B 真实 UI/自动化复核：GAP-008～012 全部确认、37 张截图、DB/重启证据、OBS-008、受限项 |
 
@@ -42,7 +44,8 @@
 - host-b 全量：`c_reading_resume` 12/0、桌面壳 24 passed/2 ignored、`xy-doctor` 7/0、根 workspace 88 目标 **402 passed / 1 failed**（唯一失败 `e_basic_maintenance::restore_succeeds_with_warning_when_cache_clear_fails` 为 root 忽略 chmod 0o555；同一二进制 `nobody` 复验 7/7，有效合计 403 passed/0 failed）；fmt 三处通过；`ui_gate` 741/0/0、`engine_gate v1.6` 0/0。
 - VS-03（阶段 2 首片）：初检静态五层链路完整；主机 A `a_source_ready` 2/0、app lib 25/0、`xy-doctor` 7/0、fmt/两门禁通过；host-b 初检自动化全绿（桌面壳 27 passed / 2 ignored、根 workspace 407 passed / 1 failed，既有 root 权限项 `nobody` 7/7，有效 408/0）、真实 UI 49 张截图主链路/重启通过，但发现 GAP-005/006/007（P2）。**后续 `XY-IMPL-059` 修复并经主机 B 复核（见 §8）：GAP-005/006/007 关闭，VS-03 最终判 A**。
 - VS-04（阶段 2 第二片，主机 A 初检）：基于 `main 797b3e8`，`b_find_and_add_book` 1/0、`u_p3_real_source_host` 2/0、`o_explore` 6/0、`xy-reader-app --lib` 25/0、fmt/两门禁通过；临时探测输出见 `host-a/vs04_probe.txt`；发现 GAP-008（P1 非法分组半写入）与 GAP-009～012（P2）。**主机 B 复核（`task/vs04-audit-b` @ `844fdca`，详见 §10）：桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项经 `nobody` 7/7 有效 411/0、`b_find_and_add_book` 1/0、`u_p3_real_source_host` 2/0、fmt/两门禁通过、37 张真实 UI 截图主链路/重启通过，确认 GAP-008～012、补充 OBS-008，无新增 D；用户 2026-12-27 决定 GAP-012 移交 VS-16、GAP-008/009/010/011 + OBS-008 方案 `XY-PLAN-019` 待确认启动；VS-04 暂不判 A**。
-- 其余 VS-05～VS-21、其余 UI 模块 **未在本轮执行/未下结论**；Android B3 与 fixture 200 源 B4 因环境受限未执行。
+- VS-06（阶段 2 第四片，主机 A 初检，另一台主机暂不可用）：基于 `task/vs05-audit-a @ 5fa9943`，`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`app lib` 30/0、fmt/两门禁 0/0、临时探针 1/0；新增 GAP-016/017 与 OBS-012～014，详见 §15；主机 B 复核待执行，暂不判 A。
+- 其余 VS-07～VS-21、其余 UI 模块 **未在本轮执行/未下结论**；Android B3 与 fixture 200 源 B4 因环境受限未执行。
 
 ## 4. host-b 回传证据（已完成）
 
@@ -139,3 +142,18 @@
   - `vs05_format_and_gates.txt`：根/桌面壳 fmt exit 0、`ui_gate` `app.slint=742 行；errors=0 warnings=0`、`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` 0/0。
 - 主机 A 未执行：桌面壳完整构建/测试、根 workspace 全量、真实 UI 截图（交 8 GiB 主机 B）；真实外网订阅源（仅本地回环自动化覆盖）；Android NDK、fixture 200 源私有语料、托管 CI 仍受限。
 - 主机 B 复核提示词：见 `07_vs05_audit.md §7`；约定分支 `task/vs05-audit-b`（基于 `origin/task/vs05-audit-a` 最新提交，只新增 `remote-vs05-b*` 证据），待回传后由主机 A 汇总确认 GAP-013/014/015、观察项与新增问题，再交用户确认修复批次。
+
+## 15. VS-06 基础维护主机 A 初检证据（2026-12-27，待主机 B 复核；另一台主机暂不可用）
+
+- 审计基线：`task/vs05-audit-a @ 5fa9943`（基于 `main 2091113` + VS-05 初检文档），工作树 `/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227`，分支 `task/vs06-audit-a`（仅新增审计文档/证据，不改业务代码/UI/schema/依赖，不改 `main`）。
+- 详表：`08_vs06_audit.md`；初检缺口：**GAP-016（D/E-P2，维护页错误文案直出英文前缀/OS 错误/缓存 key/绝对路径）**、**GAP-017（D/UI-P2，关闭维护页重进备份区虚假显示「已取消恢复」）**；观察：OBS-012（诊断成功消息绝对路径）、OBS-013（诊断卡高度偏紧待 host-b 真实 UI 确认）、OBS-014（备份无清理/每次进页同步解析全部备份）；C 边界见 `08_vs06_audit.md §5` 与 `03_gap_register.md`。
+- 主机 A 日志（`host-a/`）：
+  - `vs06_probe.txt`：临时只读探针 1 passed / 0 failed（源码 `crates/xy-reader-app/tests/vs06_probe.rs` 运行后已删除，不入库）；输出 `initial_backup_message=None`、`after_close_reopen_backup_message=Some("已取消恢复")`、`backup_id=backup-1000`、`diagnostics_report_path=/tmp/.tmpDJWOff/cache/diagnostics/xingyue-diagnostic-2000.txt`、`diagnostics_message_contains_abs_path=true`、`restore_incompatible_error=invalid input: 备份格式版本不兼容: 99（当前支持 1）`、`export_backup_error_display=chapter content unavailable: Not a directory (os error 20)`、`export_diagnostics_error_display=storage error: 创建诊断目录失败：File exists (os error 17)`、`clear_cache_error_display=storage error: 清理缓存失败（删除缓存文件阶段，key=audio:blocked）：remove /tmp/.tmpDJWOff/cache/cache-blobs/blocked failed: Is a directory (os error 21)`、`clear_cache_snapshot_error=Some("清理音频缓存失败：storage error: ...")`、`probe_done=1`；
+  - `vs06_e_basic_maintenance.txt`：**7 passed / 0 failed / 0 ignored**（当前 uid=1234 非 root，既有 chmod 0o555 用例通过，未声称 root 全绿）；
+  - `vs06_q_cache_maintenance.txt`：**3 passed / 0 failed**；
+  - `vs06_r_appearance.txt`：**5 passed / 0 failed**；
+  - `vs06_n_export_diagnostics.txt`：**3 passed / 0 failed**；
+  - `vs06_app_lib.txt`：**30 passed / 0 failed**；
+  - `vs06_format_and_gates.txt`：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` 0/0；schema v11 无 `0012+`；`bindings/maintenance.rs=436`、`MaintenancePage.slint=527`、`bindings/appearance.rs=159`。
+- 主机 A 未执行：桌面壳完整测试、根 workspace 全量、真实 UI 与截图（交主机 B）；Android NDK、fixture 200 源私有语料、托管 CI、真实外网受限。
+- 主机 B 复核提示词：见 `08_vs06_audit.md §7`；约定分支 `task/vs06-audit-b`（基于 `origin/task/vs06-audit-a` 最新提交，只新增 `remote-vs06-b*` 证据）；VS-05 主机 B 复核（`task/vs05-audit-b`，提示词见 `07_vs05_audit.md §7`）仍待另一台主机恢复后执行。

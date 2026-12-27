@@ -1,4 +1,4 @@
-# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03 复核）
+# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03～VS-06 复核）
 
 - 判定口径：`A` 已闭环；`B` 合法本地状态/局部 UI 状态；`C` 已知能力边界；`D` 后端缺口或假闭环；`E` 文档或证据偏差。严重级 `P0/P1/P2`。
 - 证据范围：阶段 0/VS-01/VS-02 为静态追溯 + host-a 静态/单测 + host-b 全量测试与真实桌面壳交互（Xvfb/openbox，41 张截图）；VS-03 初检为主机 A 静态/轻量 + host-b 桌面/全量/真实 UI 复核（49 张截图），发现 GAP-005/006/007；后续修复由 `XY-IMPL-059` 完成并经主机 B 25 张截图复核关闭。B3 Android 与 B4 fixture 受限未执行。
@@ -8,6 +8,7 @@
 - 状态同步补充（2026-12-27 VS-04 修复方案）：用户确认 **GAP-012 移交 VS-16**；GAP-008/009/010/011 + OBS-008 修复方案已整理为 `XY-PLAN-019`（状态：已整理·待确认启动，仅规划未改业务代码/UI/schema/依赖）；VS-04 仍暂不判 A，待确认启动后按方案实施与主机 B 复核。
 - 状态同步补充（2026-12-27 VS-04 最终收口）：`XY-IMPL-060` 已完成，**GAP-008～011 + OBS-008 + N1～N3 全部关闭，VS-04 判定为 A**；GAP-012 移交 VS-16，OBS-003/OBS-004②/GAP-004 暂停，OBS-005/006/007 不纳入。
 - 状态同步补充（2026-12-27 VS-05 主机 A 初检）：基线 `main 2091113`（分支 `task/vs05-audit-a`），VS-05 订阅阅读静态/轻量完成（`d_subscription` 1/0、`u_p4_dictionary_feed_host` 2/0、`app lib` 30/0、`net feed_fetch` 4/0、fmt/两门禁 0/0），新增 **GAP-013（D-P1）/GAP-014（D/E-P2）/GAP-015（D/UI-P2，待 host-b 确认）** 与 OBS-009～011，详见 §3.3、`07_vs05_audit.md`、`host-a/vs05_probe.txt`；**VS-05 暂不判 A**，待主机 B 复核与用户确认修复批次。
+- 状态同步补充（2026-12-27 VS-06 主机 A 初检，另一台主机暂不可用）：因主机 B 暂不可用，主机 A 基于 `task/vs05-audit-a @ 5fa9943` 建 `task/vs06-audit-a` 继续 VS-06 基础维护静态/轻量初检（`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`app lib` 30/0、fmt/两门禁 0/0，探针 1/0），新增 **GAP-016（D/E-P2 维护页错误文案直出英文/OS 错误/key/绝对路径）、GAP-017（D/UI-P2 关闭维护页重进显示虚假「已取消恢复」）** 与 OBS-012～014，详见 §3.4、`08_vs06_audit.md`、`host-a/vs06_probe.txt`；**VS-06 暂不判 A**，待主机 B 复核；VS-05 主机 B 复核仍待执行。
 
 ## 1. 21 切片总览
 
@@ -18,7 +19,7 @@
 | VS-03 | 书源就绪 | `XY-IMPL-003` | **A（GAP-005～007 已修复关闭；`XY-IMPL-059`）** | 阶段 2 首片；初检自动化与真实 UI 主链路/持久化通过（a_source_ready 2/0，49 张截图），发现 GAP-005/006/007 三个 P2；随后 `XY-PLAN-018`/`XY-IMPL-059` 修复并由主机 B 复核（桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项有效 411/0、25 张截图全部通过），三项关闭；残余 GAP-004/OBS-003/004② 经用户确认三项一起暂停（保留登记）；下一片 VS-04 找书加书架待排查 |
 | VS-04 | 找书加书架 | `XY-IMPL-004` | **初检/复核完成·修复方案已整理·暂不判 A（GAP-008 P1、GAP-009～011 P2 + OBS-008 纳入 `XY-PLAN-019` 待确认启动；GAP-012 已移交 VS-16）** | 主机 A `7dc118d`：`b_find_and_add_book` 1/0、`u_p3_real_source_host` 2/0、`o_explore` 6/0、`app lib` 25/0、fmt/门禁 0/0；主机 B `844fdca`：桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项 `nobody` 7/7 有效 411/0、真实 UI 37 张截图主链路/重启通过，确认 GAP-008～012、补充 OBS-008，无新增 D；2026-12-27 用户确认 GAP-012 移交 VS-16，其余四项+OBS-008 方案见 `XY-PLAN-019`（仅规划未改业务代码）；详见 §3.2、`06_vs04_audit.md`、`remote-vs04-b.md` |
 | VS-05 | 订阅阅读 | `XY-IMPL-005` | **主机 A 初检完成·待主机 B 复核（GAP-013 P1、GAP-014 P2、GAP-015 D/UI-P2 待确认；暂不判 A）** | 基线 `main 2091113`；`d_subscription` 1/0、`u_p4_dictionary_feed_host` 2/0、`app lib` 30/0、`net feed_fetch` 4/0、fmt/两门禁 0/0；探针确认文章手动标记已读无效/单页不可达、订阅错误文案直出英文前缀+URL；静态发现添加成功弹窗不关闭/不选中/筛选隐藏新源；详见 §3.3、`07_vs05_audit.md` |
-| VS-06 | 基础维护 | `XY-IMPL-007` | 待排查 | 仅本轮引用到其清缓存用例（VS-01 清缓存路径） |
+| VS-06 | 基础维护 | `XY-IMPL-007` | **主机 A 初检完成·待主机 B 复核（GAP-016 D/E-P2、GAP-017 D/UI-P2；暂不判 A）** | 基于 `task/vs05-audit-a @ 5fa9943`；`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`app lib` 30/0、fmt/两门禁 0/0、探针 1/0；维护核心链路静态/轻量通过；探针确认错误文案直出英文/OS 错误/缓存 key/绝对路径与关闭重进虚假「已取消恢复」；诊断绝对路径/OBS-013 高度待 host-b 确认；详见 §3.4、`08_vs06_audit.md` |
 | VS-07 | 统计与首页续读 | `XY-IMPL-008` | 待排查 | — |
 | VS-08 | 书签 | `XY-IMPL-009` | 待排查 | — |
 | VS-09 | 规则管理 | `XY-IMPL-010` | 待排查 | — |
@@ -124,10 +125,24 @@
 - 观察项：OBS-009（添加弹窗文案「站点标题」「媒体页」与实现不符）、OBS-010（Alt+Right 前进恢复 16/17 丢失 article_id）、OBS-011（源行 state 仅 `accessible-label`，失败原因重进不可见）；C 边界：跨源未读数、媒体占位、源编辑/删除/搜索/OPML/收藏/阅读记录、真实外网/Android/私有语料受限。
 - 主机 B 复核：待执行（只读，基于 `origin/task/vs05-audit-a` 建 `task/vs05-audit-b`，仅新增 `remote-vs05-b*` 证据；真实 UI 宽/窄屏、添加弹窗、刷新失败、文章/媒体舞台、重启恢复与边界核对；完整提示词见 `07_vs05_audit.md §7`）。
 
+## 3.4 VS-06 基础维护（阶段 2 第四片，主机 A 初检）
+
+- 基线 `task/vs05-audit-a @ 5fa9943`，工作分支 `task/vs06-audit-a`，详表 `08_vs06_audit.md`；仅改审计文档/证据，未改业务代码/UI/schema/依赖。
+- 范围：`XY-IMPL-007` + 后续维护页增量 `XY-IMPL-016`（诊断导出）、`XY-IMPL-023`（缓存概览/分类清理）、`XY-IMPL-024`（应用外观基础设置）及最新整合原型账户菜单对应入口。
+- 主机 A 结果：`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`xy-reader-app --lib` 30/0；临时只读探针 1/0（源码已删，输出 `host-a/vs06_probe.txt`）；根/桌面壳 fmt exit 0；`ui_gate` 742 0/0、`engine_gate` v1.6 0/0；schema v11 无 `0012+`；`bindings/maintenance.rs=436`、`MaintenancePage.slint=527`、`bindings/appearance.rs=159`。
+- 五层链路：`MaintenancePage.slint`/`MaintenanceUi`（18 属性/15 回调）→ `bindings/{maintenance,appearance,confirm,restore}.rs` → `MaintenanceFeature`/`AppearanceFeature` + 用例 → `DefaultBackupRepository`/`FileBackupArchive`/`SqliteReaderStore`（18 数据集）、`DefaultCacheRepository`、`DiagnosticService`、`DefaultSettingsRepository` → schema v11 `app_settings`/`content_cache_entries`/`backups/`。
+- 初检结论：缓存清理/概览、备份导出/恢复/拒绝/事务、诊断报告内容、外观持久化/隔离、功能入口真实跳转主链路静态/轻量通过，暂不判 A；新增缺口：
+  - **GAP-016（D/E，P2，探针+既有截图确认）**：维护页错误文案直出 `invalid input:`/`chapter content unavailable:`/`storage error:`、OS 错误、缓存 key 与本地绝对路径；Binder 导出备份/诊断失败后还以 `error.to_string()` 覆盖安全投影；`MaintenanceFeature`/`AppearanceFeature` 未统一走 `safe_error_text`。
+  - **GAP-017（D/UI，P2，探针确认）**：关闭维护页无条件 `cancel_restore()`，无待确认恢复也写「已取消恢复」，`load()` 不清瞬态消息，重进备份区显示虚假取消提示。
+  - 观察：OBS-012（诊断成功消息暴露绝对路径、单行省略易截断）、OBS-013（诊断卡 104px 高度与内容 preferred 高度偏紧，历史截图按钮贴底，待 host-b 真实 UI 确认）、OBS-014（备份无清理入口、每次进页同步解析全部备份文件）。
+- C 边界：完整书架导出/WebDAV/日志中心、多备份管理/文件选择/删除 UI、`cache_entries` 不统计清理、无配额/LRU/TTL、生产仅写章节缓存；`XY-IMPL-007/016/023/024` 旧路径/12 数据集清单/入口描述漂移归 GAP-004 暂停类。
+- 主机 B 复核：待执行（只读，基于 `origin/task/vs06-audit-a` 建 `task/vs06-audit-b`，仅新增 `remote-vs06-b*`；提示词见 `08_vs06_audit.md §7`，另 VS-05 host-b 复核仍待做）。
+
 ## 4. 本轮不覆盖 / 待后续阶段
 
 - VS-05：主机 A 初检完成，GAP-013/014/015 + OBS-009～011 待主机 B 复核与用户确认优先级，暂不判 A（见 §3.3、`07_vs05_audit.md`）。
-- VS-06～VS-21：阶段 2 按同口径逐片排查（每片先核对实现记录验收点，再叠加 UI 改造增量：新页面/新浮层/新回调是否落到既有或新增后端）。
+- VS-06：主机 A 初检完成（另一台主机暂不可用），GAP-016/017 + OBS-012～014 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.4、`08_vs06_audit.md`）。
+- VS-07～VS-21：阶段 2 按同口径逐片排查（每片先核对实现记录验收点，再叠加 UI 改造增量：新页面/新浮层/新回调是否落到既有或新增后端）。
 - VS-04：已完成并判 A（`XY-IMPL-060`），GAP-012 移交 VS-16，OBS-005/006/007 不纳入。
 - VS-03：初检与修复复核均已完成（见 §3.1）；GAP-005/006/007 已由 `XY-IMPL-059` 修复关闭，VS-03 最终判 A；GAP-004/OBS-003/004② 经用户确认三项一起暂停（保留登记）；下一片 VS-04 找书加书架待排查。
 - UI 其它页面/浮层（发现、订阅、书源管理、换源、目录/书签、三点菜单、搜索/缓存/日志、词典、设置/外观/备份/诊断等）：阶段 3 专项矩阵。
@@ -156,3 +171,13 @@
 - **VS-04 当前状态：A（GAP-008/009/010/011 + OBS-008 + 主机 B 复核新增 N1/N2/N3 全部修复关闭，`XY-IMPL-060`）**；`GAP-012` 按用户决定移交 VS-16；OBS-005/006/007 未纳入；OBS-003/OBS-004②/GAP-004 保持暂停；下一片按 `XY-PLAN-017` 推进 **VS-05**（待排查）。
 - 主机 A `task/vs04-gap-fix-a @ 94c810f`（GAP 修复 `b269e10`、N1～N3 方案 `f72a336`、N1～N3 修复 `94c810f`）轻量验证通过；主机 B 首轮 `task/vs04-gap-fix-b @ bf26521`（37 张截图，GAP 行为修复生效并发现 N1～N3）、二轮 `task/vs04-gap-fix-b-r2 @ bfcecfd`（22 张截图，N1～N3 通过、GAP 快速回归通过）自动化全绿：桌面壳 34 passed/0 failed/2 ignored、根 418 passed/1 failed（既有 root 权限项 `nobody` 同二进制 7/0 有效 419/0，不宣称 root 全绿）、`vs04_gap_fixes` 3/0、app lib 30/0、`xy-doctor` 7/0、fmt/两门禁 0/0；独立干净集成工作树合并并推送 `main`（`b4d840a`、`f6de6f0` + 文档收口提交）；证据 `docs/test/evidence/vs04-gap-fix-20261227/` 与 `XY-IMPL-060`。
 - VS-03 保持 A（GAP-005～007 关闭）；阶段 0/1/2 其余记录不变。
+
+## 9. 状态同步补充（2026-12-27 VS-05 主机 A 初检 + VS-06 主机 A 初检）
+
+- **VS-05 订阅阅读**：主机 A `task/vs05-audit-a @ 5fa9943`（基于 `main 2091113`）完成初检并推送，新增 GAP-013（P1，文章标记已读无效/单页不可达且虚假成功）、GAP-014（D/E-P2，订阅错误文案直出英文/URL 并持久化）、GAP-015（D/UI-P2，添加成功弹窗/选中/筛选偏离原型，待 host-b 确认）与 OBS-009～011；主机 B 复核提示词见 `07_vs05_audit.md §7`，另一台主机暂不可用，待恢复后执行 `task/vs05-audit-b`。VS-05 暂不判 A。
+- **VS-06 基础维护**：主机 A `task/vs06-audit-a`（基于 `5fa9943`，因主机 B 暂不可用继续下一片）完成静态/轻量初检；证据 `host-a/vs06_{probe,e_basic_maintenance,q_cache_maintenance,r_appearance,n_export_diagnostics,app_lib,format_and_gates}.txt`，详表 `08_vs06_audit.md`。
+  - 核心链路：缓存只清 `content_cache_entries`+Blob 不碰用户数据/二次确认；备份 manifest/版本/schema/18 数据集排除缓存与正文、单事务恢复、拒绝未知/排除列与 FK 失败、重建汇总、恢复后清章节缓存失败降级；诊断只含计数/版本/最近备份无正文；外观持久化与阅读设置隔离；功能入口转真实页；`MaintenanceUi` 18 属性/15 回调均绑定；均静态/轻量通过。
+  - 新增 **GAP-016（D/E-P2）**：维护页错误文案直出 `invalid input:`/`chapter content unavailable:`/`storage error:`、OS 错误、缓存 `key=` 与本地绝对路径，Binder 导出回调还用 `error.to_string()` 覆盖安全投影；**GAP-017（D/UI-P2）**：关闭维护页无条件 `cancel_restore()` 使重进备份区显示虚假「已取消恢复」，且瞬态提示跨进页残留。
+  - 观察：OBS-012（诊断成功消息显示绝对路径易截断）、OBS-013（诊断卡 104px 与内容 preferred 高度偏紧，按钮贴底待 host-b 确认）、OBS-014（备份无清理、每次进页同步解析全部备份文件）。
+  - 边界：P1/P2 完整书架导出/WebDAV/日志中心/多备份管理/备份文件选择、`cache_entries` 不统计清理、无配额/LRU/TTL、生产仅写章节缓存；`XY-IMPL-007/016/023/024` 旧路径/数据集清单/入口描述漂移归 GAP-004 暂停类，不新建缺口。
+- **VS-04**：保持 A（GAP-008～011 + OBS-008 + N1～N3 关闭，GAP-012 移交 VS-16）。**VS-03** 保持 A。OBS-003/OBS-004②/GAP-004 暂停未动；OBS-005/006/007 未纳入。下一片待 VS-06 host-b 复核及用户确认后推进。
