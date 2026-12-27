@@ -1,0 +1,21 @@
+=== 字体文件落盘状态 ===
+/tmp/ui-audit-b-data/fonts/builtin/source-han-serif-cn/2.003R/OFL.txt 4463 bytes
+/tmp/ui-audit-b-data/fonts/builtin/source-han-serif-cn/2.003R/SourceHanSerifCN-Regular.otf 11626108 bytes
+--- fonts.json ---
+{
+  "schema_version": 1,
+  "active_font": "builtin:source-han-serif-cn",
+  "builtins": {
+    "builtin:source-han-serif-cn": {
+      "version": "2.003R",
+      "sha256": "3754ea669c530e2473354f8f6d9f79680a44d7e26ec7d00eeabee4a7e0753c5d",
+      "size_bytes": 11626108,
+      "filename": "SourceHanSerifCN-Regular.otf",
+      "license_file": "OFL.txt"
+    }
+  },
+  "imported": []
+}
+--- sha256 ---
+9ff5bb567e1b92c801fc1069e5fbf992ff8efccacb9db94e5959a5b3ba9bb903  /tmp/ui-audit-b-data/fonts/builtin/source-han-serif-cn/2.003R/OFL.txt
+3754ea669c530e2473354f8f6d9f79680a44d7e26ec7d00eeabee4a7e0753c5d  /tmp/ui-audit-b-data/fonts/builtin/source-han-serif-cn/2.003R/SourceHanSerifCN-Regular.otf

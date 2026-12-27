@@ -1,0 +1,55 @@
+$ cargo test -p xy-reader-app --test c_reading_resume --offline -j 1
+   Compiling foldhash v0.2.0
+   Compiling hashbrown v0.17.2
+   Compiling simd-adler32 v0.3.10
+   Compiling miniz_oxide v0.9.1
+   Compiling bytemuck v1.25.2
+   Compiling indexmap v2.15.0
+   Compiling font-types v0.12.7
+   Compiling flate2 v1.1.11
+   Compiling read-fonts v0.47.0
+   Compiling h2 v0.4.21
+   Compiling linebender_resource_handle v0.1.1
+   Compiling compression-codecs v0.4.49
+   Compiling hyper v1.13.1
+   Compiling harfrust v0.16.2
+   Compiling parley_engine v0.14.0
+   Compiling hyper-util v0.1.22
+   Compiling fontique v0.14.0
+   Compiling async-compression v0.4.54
+   Compiling zip v2.6.1
+   Compiling zopfli v0.8.4
+   Compiling tower-http v0.6.11
+   Compiling rquickjs-core v0.13.0
+   Compiling hyper-rustls v0.27.11
+   Compiling rkyv v0.8.18
+   Compiling parley v0.14.0
+   Compiling xy-reader-text v0.0.1 (/workspace/xingyue-review/crates/xy-reader-text)
+   Compiling ferrous-opencc-compiler v0.4.0
+   Compiling reqwest v0.12.28
+   Compiling rquickjs v0.13.0
+   Compiling xy-reader-js v0.0.1 (/workspace/xingyue-review/crates/xy-reader-js)
+   Compiling xy-reader-net v0.0.1 (/workspace/xingyue-review/crates/xy-reader-net)
+   Compiling ferrous-opencc v0.4.0
+   Compiling xy-reader-platform v0.0.1 (/workspace/xingyue-review/crates/xy-reader-platform)
+   Compiling xy-reader-app v0.0.1 (/workspace/xingyue-review/crates/xy-reader-app)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 58.53s
+     Running tests/c_reading_resume.rs (target/debug/deps/c_reading_resume-4df6f27c17eeb961)
+
+running 12 tests
+test clear_cache_keeps_progress_and_reloads_content ... ok
+test chapter_load_failure_keeps_old_chapter_and_progress ... ok
+test deleting_book_cascades_without_cache_side_effects_errors ... ok
+test bookshelf_and_first_open_work ... ok
+test empty_catalog_is_empty_state_without_progress ... ok
+test initial_load_failure_does_not_write_progress ... ok
+test local_reflow_and_in_book_jump_use_split_boundaries ... ok
+test reordered_catalog_resumes_by_chapter_url ... ok
+test stale_progress_is_ignored ... ok
+test save_and_resume_across_restart ... ok
+test page_navigation_maps_to_offset_and_resumes_after_restart ... ok
+test reading_settings_apply_immediately_and_persist_across_restart ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.24s
+
+EXIT=0
