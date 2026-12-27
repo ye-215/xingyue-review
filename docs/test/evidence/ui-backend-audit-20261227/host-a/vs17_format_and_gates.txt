@@ -1,0 +1,17 @@
+== date ==
+2026-12-28T00:35:41+08:00
+== cargo fmt --all -- --check ==
+EXIT:0
+== cargo fmt --manifest-path apps/reader-desktop/Cargo.toml -- --check ==
+EXIT:0
+== python3 tools/ui_gate.py ==
+ui_gate: app.slint=742 行；errors=0 warnings=0
+EXIT:0
+== python3 tools/engine_gate.py ==
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+EXIT:0
+== git status --short ==
+?? docs/test/evidence/ui-backend-audit-20261227/host-a/vs17_format_and_gates.txt
+?? docs/test/evidence/ui-backend-audit-20261227/host-a/vs17_probe.txt
+?? docs/test/evidence/ui-backend-audit-20261227/host-a/vs17_tests.txt

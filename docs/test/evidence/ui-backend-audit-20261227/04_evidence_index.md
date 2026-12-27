@@ -1,4 +1,4 @@
-# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13/VS-15 复核/初检）
+# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13/VS-15/VS-16/VS-17 复核/初检）
 
 - 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
 - 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。VS-06 基础维护主机 A 初检见 §15、`08_vs06_audit.md`（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待主机 B 复核）。VS-07 统计与首页续读（合并核对 VS-14/VS-20/Phase 1 首页校准）主机 A 初检见 §16、`09_vs07_audit.md`（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待主机 B 复核）。VS-08 书签主机 A 初检见 §17、`10_vs08_audit.md`（基线 `task/vs07-audit-a @ 6d344e9`，新增 GAP-022/023/024 与 OBS-019/020，待主机 B 复核）。VS-09 规则管理见 §18、VS-10 替换净化应用见 §19、VS-11 换源见 §20、VS-12 书架管理见 §21（均为主机 A 初检，待主机 B 复核）。VS-13 本地导入与添加 URL 主机 A 初检证据见 §22（基线 `task/vs12-audit-a @ 8305bac`，待 host-b 复核）；
@@ -335,3 +335,23 @@
   - `vs16_format_and_gates.txt`：根/桌面壳 `cargo fmt --check` 均 exit 0（探针源码删除后执行）；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 0/0；迁移 `0001`～`0011`。
 - 主机 A 未执行：当前基线桌面壳构建/真实 UI 截图（宽 1280×800、窄 720×520，交主机 B）、桌面壳完整测试、根 workspace 全量、真实外网发现源、Android/Windows 实机、托管 CI；旧构建截图不作当前基线证据；探针为隔离内存/临时目录测试。
 - 主机 B 复核提示词：见 `17_vs16_audit.md §7`；约定分支 `task/vs16-audit-b`（基于 `origin/task/vs16-audit-a` 最新提交，只新增 `remote-vs16-b*` 证据）；VS-05～VS-13、VS-15 host-b 复核队列仍待另一台主机恢复后执行。
+
+
+## 25. VS-17 书架分组与编辑态主机 A 初检证据（2026-12-28，待主机 B 复核；另一台主机仍不可用）
+
+- 审计基线：`task/vs16-audit-a @ 14c1c3c`，工作树 `/home/user/Doubao/chats/38461405970773506-vs17-audit-a-20261228`，分支 `task/vs17-audit-a`（仅新增/修改审计文档与证据，不改业务代码/UI/schema/依赖、不改 `main`）。
+- 详表：`18_vs17_audit.md`；范围：`XY-IMPL-022` VS-17「书架分组与编辑态」（内置虚拟只读「全部」「默认」、自定义分组新建/重命名/排序/删除与校验、S17 选择模式批量移动/删除、拖拽与置顶边界、书籍信息只读、书架换源、`Route::BookGroups=15`/S10 与 `window-state.conf`、迁移 `0011`）+ 最新整合原型书架/分组/选择/拖拽/信息/换源/订阅源段落；遵循 `XY-PLAN-006/007/016`、`XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004/005/006`、`XY-SPEC-003/006/007`、`XY-ENG-001/002` 与最新整合原型。
+- 初检缺口：
+  - **GAP-063（D+UI+E-P2，待产品口径）**：最新原型分组管理为书架模态（仅添加/删除、删除去向「未分组」、toast 本数、`maxlength=12`）；当前按 `XY-PLAN-007` 为独立页 S10、有重命名/上移/下移、删除去向「默认」、无本数 toast、输入无前端限长、720 行内 5 按钮被挤压。
+  - **GAP-064（D+UI-P2，待 host-b 确认）**：`BookshelfPage.slint:609-641/643-700` 移动分组/书籍信息弹层仅背景 `Rectangle`，无全屏/面板 `TouchArea` 拦截（同 GAP-044/059 族），可穿透下层且遮罩点击不关闭。
+  - **GAP-065（D+UI-P2，源码确认）**：`shell/window.rs:429-438` Esc/返回先判 `shelf_selection_mode` 再判 `shelf_move_menu_open`，移动弹层打开时先退选择且弹层不关（`exit_selection`/`refresh_shelf_view` 不清菜单），空选择移动错误被遮罩挡住。
+  - **GAP-066（D+UI-P2，源码确认）**：`bindings/bookshelf.rs:1097-1117` 换源成功后仅 `set_shelf_info_source`，信息弹层目录数/进度/作者/加入时间仍为旧值。
+  - **GAP-067（D+E-P2，探针确认）**：`0011` 只改遗留真实内置行（`is_builtin=1`/`group_code='all'/'default'`）名称，未归一标志/编码；摘要出现虚拟内置+只读“旧分组-…”影子组，移动选项选中报 `invalid data: 不能移动到内置分组`。
+  - 观察 **OBS-037**（`XY-IMPL-022`/`XY-PLAN-006`/`XY-DESIGN-006 §7` 订阅源网格记录已被 `XY-IMPL-040`～`052` 按最新原型改回行式源列表覆盖，非缺功能）、**OBS-038**（BookGroupsPage 固定 `parent.height - 210px` 滚动区/输入无 `maxlength`/720 按钮挤压）、**OBS-039**（筛选切换旧 shelf 消息残留、取消重命名旧消息、Feature 刷新摘要失败成功/错误并存）。
+  - C 边界：M2 布局设置、私密书架/书系/下载/WebDAV/导入导出/本地书入口不在 VS-17；VS-12 GAP-040～045 沿用原编号不重复；真实桌面 UI/Windows/Android/多源换源未执行。
+- 主机 A 日志（`host-a/`）：
+  - `vs17_tests.txt`：`p_bookshelf_groups` **5 passed / 0 failed**（1.43s）；`k_bookshelf_management` **2 passed / 0 failed**（1.01s）；`xy-reader-app --lib` **30 passed / 0 failed**。
+  - `vs17_probe.txt`：临时只读探针 **1 passed / 0 failed**（0.08s；`crates/xy-reader-store/tests/vs17_probe.rs` 运行后已删除，不入库）；输出 `summary id=None code=all/default …`、`id=Some("legacy-all") code=Some("all") name=旧分组-legacy-a builtin=true count=1`、`id=Some("legacy-default") code=Some("default") name=旧分组-legacy-d builtin=true count=0`、`move_to_legacy_builtin_err=Some("invalid data: 不能移动到内置分组")`、`schema_version=11`。
+  - `vs17_format_and_gates.txt`：根/桌面壳 `cargo fmt --check` exit 0（探针源码删除后）；`ui_gate` `app.slint=742` errors=0 warnings=0；`engine_gate` v1.6 0/0；未改生产代码。
+- 主机 A 未执行：当前基线桌面壳构建/真实 UI 截图（分组管理新建/重命名/排序/删除、选择模式批量移动/删除、移动弹层 Esc/遮罩穿透、换源后信息字段、拖拽置顶、1280×800 与 720×520，交主机 B）、桌面壳完整测试、根 workspace 全量、Android/Windows 实机、真实多源换源、托管 CI；探针为临时 SQLite/目录隔离测试。
+- 主机 B 复核提示词：见 `18_vs17_audit.md §7`；约定分支 `task/vs17-audit-b`（基于 `origin/task/vs17-audit-a` 最新提交，只新增 `remote-vs17-b*` 证据）；VS-05～VS-13、VS-15、VS-16 host-b 复核队列仍待另一台主机恢复后执行。

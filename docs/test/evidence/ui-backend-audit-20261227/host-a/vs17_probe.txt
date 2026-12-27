@@ -1,0 +1,23 @@
+== date ==
+2026-12-28T00:34:56+08:00
+== cargo test -p xy-reader-store --test vs17_probe -- --nocapture ==
+   Compiling xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs17-audit-a-20261228/crates/xy-reader-model)
+   Compiling xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs17-audit-a-20261228/crates/xy-reader-store)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.90s
+     Running tests/vs17_probe.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-store/ab138b2baf78a0ca/out/vs17_probe-ab138b2baf78a0ca)
+
+running 1 test
+summary id=None code=Some("all") name=全部 builtin=true count=1
+summary id=None code=Some("default") name=默认 builtin=true count=0
+summary id=Some("legacy-all") code=Some("all") name=旧分组-legacy-a builtin=true count=1
+summary id=Some("legacy-default") code=Some("default") name=旧分组-legacy-d builtin=true count=0
+summary id=Some("user-read") code=None name=待看 builtin=false count=0
+legacy_all_db_name=旧分组-legacy-a
+move_to_legacy_builtin_err=Some("invalid data: 不能移动到内置分组")
+schema_version=11
+test legacy_builtin_group_row_survives_0011_as_shadow_builtin ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+== 探针说明 ==
+临时文件 crates/xy-reader-store/tests/vs17_probe.rs 已在运行后删除，不入库。

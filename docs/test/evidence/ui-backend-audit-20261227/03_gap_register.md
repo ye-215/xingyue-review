@@ -1,4 +1,4 @@
-# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-16 复核/初检）
+# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-17 复核/初检）
 
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
 - 状态同步（2026-12-27）：阶段 0 原判保留作审计快照；GAP-001 已经用户确认由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
@@ -14,6 +14,7 @@
 
 
 - **2026-12-28 VS-16 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机仍不可用）**：阶段 2 下一片 VS-16 发现页（基线 `task/vs15-audit-a @ bbd1ded`，分支 `task/vs16-audit-a`；`17_vs16_audit.md`、`host-a/vs16_*`）完成只读初检（`o_explore` 6/0、`app lib` 30/0、探针 1/0 后删源码、fmt/两门禁 0/0、schema v11）；新增 **GAP-057（D+UI-P2 `refresh_source` 分类成功+书单失败被吞并虚假报成功）**、**GAP-058（D+UI-P2 来源改组后分组筛选滞留空白）**、**GAP-059（D+UI-P2 编辑来源弹层缺遮罩拦截、固定高 396 风险）**、**GAP-060（D+UI-P2 放弃编辑确认不续原意图且无脏改动也弹确认）**、**GAP-061（D+UI-P2 成功 message/stale 投影未接 UI、旧成功消息不清理）**、**GAP-062（D+B+E-P2 书源更新 explore_url/导入后发现缓存不失效）** 与 OBS-034～036；**GAP-012（移交 VS-16）探针确认仍存在**，不重复编号；初检不判 A，待主机 B 复核与用户确认修复批次。
+- **2026-12-28 VS-17 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机仍不可用）**：阶段 2 下一片 VS-17 书架分组与编辑态（基线 `task/vs16-audit-a @ 14c1c3c`，分支 `task/vs17-audit-a`；`18_vs17_audit.md`、`host-a/vs17_*`）完成只读初检（`p_bookshelf_groups` 5/0、`k_bookshelf_management` 2/0、`app lib` 30/0、迁移探针 1/0 后删源码、fmt/两门禁 0/0、schema v11）；新增 **GAP-063（D+UI+E-P2 分组管理独立页/删除去向与最新原型模态冲突、无 maxlength）**、**GAP-064（D+UI-P2 移动分组/书籍信息弹层缺遮罩与面板拦截）**、**GAP-065（D+UI-P2 移动弹层打开时 Esc/返回先退选择且弹层残留）**、**GAP-066（D+UI-P2 书架换源成功后信息弹层仅刷新来源字段）**、**GAP-067（D+E-P2 0011 未归一遗留真实内置行出现只读影子组且移动被拒）** 与 OBS-037～039；与 VS-12 GAP-040～045 同族不重复编号；初检不判 A，待主机 B 复核与用户确认修复批次。
 - **2026-12-27 VS-12 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机仍不可用）**：阶段 2 第十二片 VS-12 书架管理（基线 `task/vs11-audit-a @ 34d93f0`，分支 `task/vs12-audit-a`，叠加核对当前书架页 VS-17 分组/编辑态/拖拽/信息/书架换源与 `XY-IMPL-046` Phase 2 视觉）完成只读初检（`k_bookshelf_management` 2/0、`p_bookshelf_groups` 5/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11）；新增 **GAP-040（D+UI+E-P2 最新原型“移出保留进度缓存”与硬删级联进度书签冲突 + 删除后章节缓存孤儿）**、**GAP-041（D+UI-P2 搜索 query 非空时「收起」无效）**、**GAP-042（D+UI-P2 置顶卡仍可拖拽/落点并报 `invalid input:`）**、**GAP-043（D+E-P2 书架错误文案直出英文前缀/内部 ID）**、**GAP-044（D+UI-P2 删除二次确认遮罩缺少拦截可穿透）**、**GAP-045（D+UI-P2 空自定义分组误套书架全局空态文案）** 与 OBS-029（原型菜单/管理弹层差异，部分已登记边界）、OBS-030（置顶标记重复/实现记录滞后）；详见 `14_vs12_audit.md`、`host-a/vs12_*`；初检不判 A，未改业务代码/UI/schema/依赖，待主机 B 复核与用户确认修复批次。
 
 - **2026-12-27 VS-13 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机仍不可用）**：阶段 2 第十三片 VS-13 本地导入与添加 URL（基线 `task/vs12-audit-a @ 8305bac`，分支 `task/vs13-audit-a`；`15_vs13_audit.md`、`host-a/vs13_*`）完成只读初检：`l_local_import` 6/0、`xy-reader-local --lib` 0/0、`app lib` 30/0、临时探针 1/0（源码已删）、fmt/`ui_gate` 742 0/0/`engine_gate` v1.6 0/0、schema v11。新增 **GAP-046（D+E-P1 UI 线程同步执行导入与 URL 网络抓取）**、**GAP-047（D+E-P2 导入错误文案直出英文前缀/OS 错误/示例 URL）**、**GAP-048（D+UI-P2 成功提示残留与错误条并存）**、**GAP-049（D+B-P2 URL 重导更新目录后进度/书签 chapter_id 被置空）**、**GAP-050（D+B+UI-P2 卷规则卷条被当正文打开空白页/章数不一致）**、**GAP-051（D+B-P2 同文件路径变体重复建书）**、**GAP-052（D+UI+E-P2 独立页「导入 / URL」与最新原型「添加本地书籍」模态不一致）**、**GAP-053（D+B+UI-P2 未按原型归入「文学」优先分组）**，观察 OBS-031～032；VS-13 暂不判 A，待主机 B 复核与用户确认修复口径；暂停项与 GAP-012 未动。
@@ -717,6 +718,45 @@
 - **OBS-036（P3，性能/边界）**：`list_entries` 每源 `list_book_source_group_names` N+1；`write_cache` 失败拖垮已成功抓取分类/书单读取；`apply_books_page(append)` 不按 `detail_key` 去重；`update_source`/`set_pinned` 写库成功后 `reload_entries_after_write` 失败会返回失败（已写库却报失败，同 VS-15 GAP-056 临界）；`refresh_source` 仅强刷当前分类页 1，其它分类缓存保留 TTL；`set_source_pinned` 未知 id 返回英文但经 `safe_error_text` 回退安全中文。
 - **C 边界**：真实网络/JS 规则发现源、超时/取消/并发去重归后续源适配（`XY-ARCH-010`）；源删除/禁用/登录、右上 M3 8 项筛选、当前筛选副标题不在 VS-16；`cache_entries` 不进备份/不参与 `CacheRepository`；源编辑仅四字段；只读语义不接真实源；`XY-IMPL-021` 旧路径/旧数字不判 D；暂停项与其它 VS 已登记缺口不重复。
 
+## VS-17 初检缺口（2026-12-28，主机 A；待 host-b 复核）
+
+### GAP-063（D+UI+E，P2，待产品口径确认）：分组管理承载形态/删除去向与最新原型冲突
+
+- **位置/证据**：最新整合原型 `docs/design/ui-prototype-paper-ink-integrated-v1.html:3584-3612` `openShelfGroupModal()` 为书架内模态：标题「书架分组」、说明“删除分组后，组内书籍会移入「未分组」，不会从书架移除。”、行仅名称/计数/删除、底部 `maxlength="12"` 输入+「添加分组」+「关闭」、删除 toast 带移出本数；名称拒「全部」「在读」。当前 `apps/reader-desktop/ui/pages/BookGroupsPage.slint` 为独立页 S10（`XY-PLAN-007 v1.3 §2`、`XY-ARCH-008` 路由 15），删除去向内置虚拟「默认」，有重命名/上移/下移，说明“删除分组不会删除书籍”，删除消息“已删除分组，书籍已保留在书架”（无本数）；输入 `LineEdit` 无前端 `maxlength`，靠后端拒超 12 字；`:88-100` 行内 5 个固定宽按钮在 720 截图被压至约 42px。
+- **影响**：按最新原型验收会看到形态/命名/文案/能力不一致；原型删除有移出本数，当前无；超长名先输入后报错。
+- **修复方向（未实施）**：先定唯一真源——保留 S10 则更新原型/设计说明与删除文案并补限长/本数提示（重命名/排序作为已确认扩展）；改模态则同步改 S10 路由/状态文档；确认后再定 UI 批次。与 VS-12 GAP-040 删除口径、VS-13 GAP-052 独立页/模态族相关但不重复编号。
+
+### GAP-064（D+UI，P2，待 host-b 真实 UI 确认）：移动分组/书籍信息弹层缺遮罩与面板拦截，可穿透且遮罩不关闭
+
+- **位置/证据**：`apps/reader-desktop/ui/pages/BookshelfPage.slint:609-641`（`move-menu-open`）、`:643-700`（`info-visible`）仅外层背景 `Rectangle` + 面板 `Rectangle`，无全屏/面板 `TouchArea`；GAP-044 修复方向已要求顺带核对移动/信息/换源遮罩，本片确认前两处未接（`more-open` 有全屏 `TouchArea` 但这两处无）。
+- **影响**：点遮罩空白或面板空白穿透到下层卡片/复选框/更多/拖拽落点；点遮罩不能关闭弹层。
+- **修复方向（未实施）**：补全屏 `TouchArea`（遮罩点击关闭/取消）+面板内吞事件 `TouchArea`；`info-visible` 打开时与 `more-open`/移动菜单互斥；与 GAP-044/GAP-059 同批，补真实 UI 穿透回归。
+
+### GAP-065（D+UI，P2，源码确认，待 host-b）：移动弹层打开时 Esc/返回先退出选择模式且弹层残留
+
+- **位置/证据**：`apps/reader-desktop/src/shell/window.rs:429-438` 路由 0 优先序 `shelf_more_open` → `shelf_selection_mode` → `shelf_info_visible` → `shelf_move_menu_open`；移动菜单只能选择模式打开，Esc/返回先命中 `selection_mode` 调 `invoke_exit_shelf_selection()`；`exit_selection`/`refresh_shelf_view` 不关闭 `shelf_move_menu_open`（仅 `on_close_shelf_move_menu`/移动成功关闭，`bindings/bookshelf.rs:717-753`）；移动失败只写 `shelf_error`（被 `move-menu-open` 遮罩下不可见）。
+- **影响**：Esc 一次退选择、弹层悬空且 `selected_count=0`，再点目标走空选择报错且看不到错误，需第二次 Esc；叠加 GAP-064 有穿透风险。
+- **修复方向（未实施）**：`navigate_back` 把 `shelf_move_menu_open` 提到 `shelf_selection_mode` 前并做互斥；`exit_selection`/`refresh_shelf_view` 在选择关闭或已选为 0 时关菜单并清；错误在弹层内或关后全局条显示；补状态/UI 回归。
+
+### GAP-066（D+UI，P2，源码确认）：书架换源成功后信息弹层只刷新书源，目录数/进度等仍为旧值
+
+- **位置/证据**：`apps/reader-desktop/src/bindings/bookshelf.rs:1097-1117` `on_select_shelf_switch` 成功后 `load_shelf_book_info(&book_id)` 仅 `window.set_shelf_info_source(info.source_name.into())`；`BookshelfPage.slint:666-672` 其余 `info-title/author/chapters/progress/added` 未重绑（Feature 已更新 `shelf_info`，未投影）；现有截图只覆盖来源名/toast；`j_book_switch` 证明换源可改章节数与作者。
+- **影响**：弹层仍显示旧目录数/进度/作者/加入时间，与 toast“已切换至 X（N 章）”矛盾，关闭重开才刷新。
+- **修复方向（未实施）**：抽 `apply_shelf_info(window, &ShelfBookInfo)` 统一供打开信息与换源成功调用；重绑失败给可见提示；host-b 用章节数不同的目标源核对 `info-chapters`。
+
+### GAP-067（D+E，P2，探针确认，旧库迁移边界）：0011 只改遗留真实内置行名称，摘要出现重复只读影子组且移动被拒
+
+- **位置/证据**：`crates/xy-reader-store/src/database/migrations/0011_normalize_book_groups.sql` 仅改非法/保留/超长/重名行的 `name` 为 `'旧分组-' || substr(id,1,8)`，未改 `is_builtin`/`group_code`；`book_group_store.rs::list_group_summaries` 追加虚拟内置后再无过滤遍历 `book_groups`（历史真实内置行以 `id=Some,is_builtin=true,group_code=Some("all"/"default")` 混入）；`move_books_to_group` 校验 `is_builtin==0` 拒移。探针：`summary id=None code=all name=全部 builtin=true count=1`、`id=None code=default name=默认 count=0`、`id=Some("legacy-all") code=Some("all") name=旧分组-legacy-a builtin=true count=1`、`id=Some("legacy-default") code=Some("default") name=旧分组-legacy-d builtin=true count=0`、`move_to_legacy_builtin_err=Some("invalid data: 不能移动到内置分组")`；现有迁移测试只覆盖 `is_builtin=0` 非法名行。
+- **影响**：旧库/导入库若有 `is_builtin=1` 或 `group_code='all'/'default'` 真实行，书架出现两个「全部」语义组（虚拟「全部」+只读“旧分组-…”），移动目标选中报不可见错误，书籍无法正常改名/删除。
+- **修复方向（未实施）**：归一历史真实内置行为普通组（`is_builtin=0, group_code=NULL`，保留成员与唯一命名）或在摘要/移动选项过滤并把成员并入「默认/全部」口径；因 schema v11 冻结优先读时归一/修复（若新增迁移按 `XY-SPEC-006/007` 流程另立计划）；补 `is_builtin=1` 与 `group_code` 迁移测试。
+
+### VS-17 观察项
+
+- **OBS-037（P3，文档漂移，非缺功能）**：`XY-IMPL-022`、`XY-PLAN-006 v1.1`（VS-17 P1 条目）、`XY-DESIGN-006 §7` 仍称订阅源为“首字图标卡片网格，list-width ≥720 3 列/≥480 2 列/其余 1 列、预留 18px 滚动条”；历史提交 `413ba71` 有 `list-width` 网格，但后续 `31c9407`（`XY-IMPL-040`～`052`）已按最新整合原型改回行式 `SubscriptionSourcePane`（首字图标/名称/描述/状态，与原型 `.sub-source` 行一致），当前无 `list-width`/网格。建议在 `XY-IMPL-022` 标注已被后续 UI 系列覆盖并同步 `XY-DESIGN-006 §7`/`XY-PLAN-006` 行文。
+- **OBS-038（P3，UI 卫生/可读性，待 host-b）**：`BookGroupsPage.slint:60,69-70,88-100` 输入/重命名无 `maxlength`（原型 12；后端拒超 12 安全中文）；`ScrollView height: parent.height - 210px` 在错误+成功消息同显/错误换行时可能挤压底部列表；720 截图自定义行 5 个按钮压至约 42px 宽（低于 44px 触控建议）；建议垂直弹性布局+内部滚动、前端限长、窄屏动作折行/更多菜单。
+- **OBS-039（P3，反馈槽/残留状态）**：`on_filter_shelf` 不清理上一条 `shelf_message`/`shelf_error`；`on_cancel_rename_book_group` 仅清 `book_groups_error` 不清 `book_groups_message`；Feature `create_group` 在 `refresh_summaries` 失败时同时写 `operation_error` 与成功 `operation_message`（`move_group`/`rename_group` 同理），与 GAP-048/056/061 同族；建议单一反馈槽/失败清成功消息随批处理。
+- **C 边界**：M2 布局设置、私密书架/书系/下载/WebDAV/导入导出/本地书入口不在 VS-17；`XY-IMPL-022 §7` 旧分组迁移命名不保证去重、拖拽仅「全部」+非选择态+无筛选、取消置顶回未手动排序区、加入时间固定 UTC+8、换源 UI 候选夹具、未读数未做等按 C；VS-12 GAP-040～045 沿用原编号不重复。
+
 ## 当前优先级建议（供确认）
 
 - 业务行为修复：**GAP-001、GAP-005、GAP-006、GAP-007 均已修复关闭**（GAP-001 见 `XY-IMPL-058`，GAP-005/006/007 见 `XY-IMPL-059`；后者经主机 B 复核并合入 `main`，VS-03 审升级为 A）。
@@ -732,5 +772,6 @@
 - **VS-13 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-046（D+E-P1）** 导入/添加 URL 在 UI 线程同步执行（真实源网络抓取+本地 TXT 多次整本解码），建议优先后台任务化；**GAP-047（D+E-P2）** 导入错误文案安全中文（与 GAP-011/014/016/019/024/026/038/043 同理念统一 `safe_error_text`）；**GAP-048（D+UI-P2）** 成功提示残留与错误条并存（失败清 `message` 或单一反馈槽）；**GAP-049（D+B-P2）** URL 重导更新目录后进度/书签 `chapter_id` 重定位（复用本地重导 `relocate_*`）；**GAP-050（D+B+UI-P2）** 卷规则 `is_volume` 卷条计数/目录/打开语义统一；**GAP-051（D+B-P2）** 本地路径规范化幂等去重；**GAP-052（D+UI+E-P2）** 与产品确认「添加本地书籍」模态/独立页口径并同步设计/架构文档（原生选择器/EPUB/多选为边界）；**GAP-053（D+B+UI-P2）** 确认本地导入「文学」优先归组与成功关闭/toast。OBS-031/032 可随 GAP-046 或文档同步处理。
 - **VS-15 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-054（D+E-P2）** 补全 22 张表口径计数+平台能力矩阵摘要+最近错误摘要并对齐 `XY-ARCH-011 §5.2`/`XY-IMPL-016`；**GAP-055（D+E-P2）** 诊断导出移入 AsyncTasks+在途禁用/防重（建议与 VS-06 GAP-016/017 同批，顺带处理诊断目录错误/旧成功提示）；**GAP-056（D+UI-P2）** 失败分支清旧 `diagnostics_message`（与 GAP-016 一起回归）；OBS-033 随修（报告行脱敏、临时+rename/唯一后缀、更新 `XY-IMPL-016`）。
 - **VS-16 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-057（D+UI-P2）** 刷新源书单失败被吞/虚假成功（建议与 GAP-012 同批：统一成功/失败反馈状态，先修失败传播再处理消息展示）；**GAP-058（D+UI-P2）** 分组筛选滞留空白（`apply_entries` 校正 `group_filter` + 空态兜底，与 GAP-060 同批状态机）；**GAP-059（D+UI-P2）** 编辑来源弹层遮罩拦截+响应式高度（与 GAP-044 同批核对遮罩穿透）；**GAP-060（D+UI-P2）** 放弃编辑确认续动作/未脏不弹确认；**GAP-061（D+UI-P2）** `entries_message`/`entries_stale` 接 UI 并统一清理旧成功消息（与 GAP-048/056 同反馈槽模式）；**GAP-062（D+B+E-P2）** 发现缓存随源更新失效（含内存分类/书单清理）；**GAP-012** 既有 P2 与上述同批关闭；OBS-034～036 随批次/文档同步或后续 UI/性能批次处理；VS-16 暂不判 A。
+- **VS-17 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-063（D+UI+E-P2）** 分组管理独立页/「默认」vs 最新原型模态/「未分组」/本数 toast/限长先定口径再改 UI 与文档；**GAP-064（D+UI-P2）** 移动分组/书籍信息弹层遮罩与面板拦截（与 GAP-044/059 同批）；**GAP-065（D+UI-P2）** 移动弹层 Esc/返回优先关闭弹层并同步退出选择清理；**GAP-066（D+UI-P2）** 换源成功后 `apply_shelf_info` 全字段刷新；**GAP-067（D+E-P2）** 遗留真实内置行归一（修摘要/移动目标拒移，补迁移测试）；OBS-037 文档标注与同步、OBS-038 布局/限长卫生、OBS-039 单一反馈槽可随批或文档收口。建议先修 GAP-066/067（改动小、探针/源码确定），GAP-064/065 与遮罩族合并，GAP-063 先确认口径；VS-17 暂不判 A。
 - 可选项经用户确认三项一起暂停（2026-12-27，保留登记）：OBS-003（文案/可访问性）、OBS-004②（导入成功前未保存确认）、GAP-004（历史文档路径/旧环境变量名注记）；本轮未混入；host-b 的 OBS-001/OBS-002 不作为业务修复候选。
 - 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。

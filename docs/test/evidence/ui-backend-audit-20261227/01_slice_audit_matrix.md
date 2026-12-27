@@ -1,4 +1,4 @@
-# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03～VS-16 复核/初检）
+# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03～VS-17 复核/初检）
 
 - 判定口径：`A` 已闭环；`B` 合法本地状态/局部 UI 状态；`C` 已知能力边界；`D` 后端缺口或假闭环；`E` 文档或证据偏差。严重级 `P0/P1/P2`。
 - 证据范围：阶段 0/VS-01/VS-02 为静态追溯 + host-a 静态/单测 + host-b 全量测试与真实桌面壳交互（Xvfb/openbox，41 张截图）；VS-03 初检为主机 A 静态/轻量 + host-b 桌面/全量/真实 UI 复核（49 张截图），发现 GAP-005/006/007；后续修复由 `XY-IMPL-059` 完成并经主机 B 25 张截图复核关闭。B3 Android 与 B4 fixture 受限未执行。
@@ -8,6 +8,7 @@
 - 状态同步补充（2026-12-27 VS-04 修复方案）：用户确认 **GAP-012 移交 VS-16**；GAP-008/009/010/011 + OBS-008 修复方案已整理为 `XY-PLAN-019`（状态：已整理·待确认启动，仅规划未改业务代码/UI/schema/依赖）；VS-04 仍暂不判 A，待确认启动后按方案实施与主机 B 复核。
 - 状态同步补充（2026-12-27 VS-04 最终收口）：`XY-IMPL-060` 已完成，**GAP-008～011 + OBS-008 + N1～N3 全部关闭，VS-04 判定为 A**；GAP-012 移交 VS-16，OBS-003/OBS-004②/GAP-004 暂停，OBS-005/006/007 不纳入。
 - 状态同步补充（2026-12-28 VS-16 主机 A 初检）：基于 `task/vs15-audit-a @ bbd1ded` 建 `task/vs16-audit-a` 完成发现页只读初检（`o_explore` 6/0、`app lib` 30/0、探针 1/0 后删源码、fmt/两门禁 0/0、schema v11）；新增 **GAP-057（D+UI-P2 刷新源吞当前分类书单失败并虚假报成功）**、**GAP-058（D+UI-P2 分组筛选在来源改组后滞留致列表空白）**、**GAP-059（D+UI-P2 编辑来源弹层缺遮罩拦截/固定高 396 风险）**、**GAP-060（D+UI-P2 放弃编辑确认不继续原意图且无脏改动也弹确认）**、**GAP-061（D+UI-P2 成功 message/stale 投影未接入 UI 且旧成功消息不清理）**、**GAP-062（D+B+E-P2 书源更新 explore_url/导入后发现缓存不失效）**、OBS-034～036；既有 **GAP-012**（移交 VS-16）探针确认仍存在，不重复编号；详见 §3.14、§18、`17_vs16_audit.md`。
+- 状态同步补充（2026-12-28 VS-17 主机 A 初检）：基于 `task/vs16-audit-a @ 14c1c3c` 建 `task/vs17-audit-a`，完成书架分组与编辑态只读初检（`p_bookshelf_groups` 5/0、`k_bookshelf_management` 2/0、`app lib` 30/0、迁移探针 1/0 后删源码、fmt/两门禁 0/0、schema v11）；新增 **GAP-063（D+UI+E-P2 分组管理独立页/删除去向「默认」与最新原型模态/「未分组」冲突且输入无 maxlength）**、**GAP-064（D+UI-P2 移动分组/书籍信息弹层缺遮罩与面板拦截，可穿透且点遮罩不关闭）**、**GAP-065（D+UI-P2 移动弹层打开时 Esc/返回先退出选择模式且弹层残留）**、**GAP-066（D+UI-P2 书架换源成功后信息弹层仅刷新来源字段，目录/进度等仍为旧值）**、**GAP-067（D+E-P2 0011 未归一遗留真实内置行，摘要出现重复只读影子组且移动目标被拒）** 与 OBS-037～039（订阅源网格记录已被后续 UI 系列覆盖、BookGroupsPage 布局/限长卫生、旧反馈槽残留）；与 VS-12 GAP-040～045/042/043/044/045 同族不重复编号；详见 §3.15、§19、`18_vs17_audit.md`；**VS-17 暂不判 A**，待主机 B 复核与用户确认修复批次。
 - 状态同步补充（2026-12-27 VS-05 主机 A 初检）：基线 `main 2091113`（分支 `task/vs05-audit-a`），VS-05 订阅阅读静态/轻量完成（`d_subscription` 1/0、`u_p4_dictionary_feed_host` 2/0、`app lib` 30/0、`net feed_fetch` 4/0、fmt/两门禁 0/0），新增 **GAP-013（D-P1）/GAP-014（D/E-P2）/GAP-015（D/UI-P2，待 host-b 确认）** 与 OBS-009～011，详见 §3.3、`07_vs05_audit.md`、`host-a/vs05_probe.txt`；**VS-05 暂不判 A**，待主机 B 复核与用户确认修复批次。
 - 状态同步补充（2026-12-27 VS-06 主机 A 初检，另一台主机暂不可用）：因主机 B 暂不可用，主机 A 基于 `task/vs05-audit-a @ 5fa9943` 建 `task/vs06-audit-a` 继续 VS-06 基础维护静态/轻量初检（`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`app lib` 30/0、fmt/两门禁 0/0，探针 1/0），新增 **GAP-016（D/E-P2 维护页错误文案直出英文/OS 错误/key/绝对路径）、GAP-017（D/UI-P2 关闭维护页重进显示虚假「已取消恢复」）** 与 OBS-012～014，详见 §3.4、`08_vs06_audit.md`、`host-a/vs06_probe.txt`；**VS-06 暂不判 A**，待主机 B 复核；VS-05 主机 B 复核仍待执行。
 - 状态同步补充（2026-12-27 VS-07 主机 A 初检，另一台主机暂不可用）：基于 `task/vs06-audit-a @ daed518` 建 `task/vs07-audit-a`，完成 VS-07「统计与首页续读」并合并核对 VS-14 首页补全、VS-20 首页补缺与 UI Phase 1 首页校准（`f_home_statistics` 4/0、`m_home_completion` 3/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、fmt/两门禁 0/0，探针 1/0）；新增 **GAP-018（D/UI-P2 首页阅读记录行/全部记录错绑 recent 下标、维护页入口「查看书架」回维护页）、GAP-019（D/E-P2 首页错误文案直出英文前缀/源失败内部细节）、GAP-020（D/E-P2 今日一句写死原型引文与《山河入卷》第二章）、GAP-021（D/UI-P2 损坏 reading.goal 阻断本地聚合、部分失败 stale 误清）** 与 OBS-015～018，详见 §3.5、`09_vs07_audit.md`、`host-a/vs07_probe.txt`；**VS-07 暂不判 A**，VS-14/VS-20 随此综合初检一并待 host-b 复核；VS-05/VS-06 主机 B 复核仍待执行。
@@ -38,8 +39,8 @@
 | VS-13 | 本地导入与添加 URL | `XY-IMPL-014` | **主机 A 初检完成·待主机 B 复核（GAP-046 P1；GAP-047～053 P2；暂不判 A）** | 基于 `task/vs12-audit-a @ 8305bac`；`l_local_import` 6/0、`xy-reader-local --lib` 0/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11；详表 `15_vs13_audit.md`、`host-a/vs13_*` |
 | VS-14 | 首页补全 | `XY-IMPL-015` | **随 VS-07 综合初检完成·待 host-b（暂不判 A）** | 推荐加载/源循环/刷新保旧/推荐进详情由 `m_home_completion` 3/0 覆盖；相关缺口/观察见 VS-07（GAP-019/021、OBS-017）与 §3.5 |
 | VS-15 | 导出与诊断 | `XY-IMPL-016` | **主机 A 初检完成·待主机 B 复核（GAP-054、GAP-055、GAP-056 均 P2；OBS-033；暂不判 A）** | 基于 `task/vs13-audit-a @ 91ad38d`；`n_export_diagnostics` 3/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11；主链路静态/测试通过；探针确认报告缺分组/书系/进度/阅读统计/缓存计数且无平台能力/最近错误摘要、同毫秒同名覆盖、失败后旧成功消息+绝对路径残留；详情 §3.13、`16_vs15_audit.md` |
-| VS-16 | 发现页 | `XY-IMPL-021` | 待排查 | — |
-| VS-17 | 书架分组与编辑态 | `XY-IMPL-022` | 待排查 | — |
+| VS-16 | 发现页 | `XY-IMPL-021` | **主机 A 初检完成·待主机 B 复核（GAP-012 确认仍存在；GAP-057～062 均 P2；OBS-034～036；暂不判 A）** | 基于 `task/vs15-audit-a @ bbd1ded`；`o_explore` 6/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11；新增刷新源吞书单失败、分组筛选滞留、编辑弹层遮罩/固定高、放弃编辑确认不续动作、成功消息/stale 未接 UI、发现缓存不失效；详见 §3.14、`17_vs16_audit.md` |
+| VS-17 | 书架分组与编辑态 | `XY-IMPL-022` | **主机 A 初检完成·待主机 B 复核（GAP-063～067 均 P2；OBS-037～039；暂不判 A）** | 基于 `task/vs16-audit-a @ 14c1c3c`；`p_bookshelf_groups` 5/0、`k_bookshelf_management` 2/0、`app lib` 30/0、迁移探针 1/0、fmt/两门禁 0/0、schema v11；新增分组管理原型冲突、移动/信息弹层穿透、Esc 先退选择且弹层残留、换源后信息字段不刷新、0011 遗留内置影子组；详见 §3.15、`18_vs17_audit.md` |
 | VS-18 | 缓存查看与维护补全 | `XY-IMPL-023` | 待排查 | — |
 | VS-19 | 应用外观基础设置 | `XY-IMPL-024` | 待排查 | — |
 | VS-20 | 首页补缺 | `XY-IMPL-025` | **随 VS-07 综合初检完成·待 host-b（暂不判 A）** | 目标/本地日期/最近上限/偏移重算/备份重建由 `s_vs20_home_goal` 7/0 覆盖；相关缺口/观察见 VS-07（GAP-019/021、OBS-015/016）与 §3.5 |
@@ -417,10 +418,32 @@
   - 观察：OBS-034（`XY-IMPL-021` 旧路径/schema 10/`app.slint=819`/78 passed 滞后；`close_search` 注释称重载 Explore 实际未调用 `load()`）、OBS-035（来源行增加分组/类型+置顶/编辑/刷新按钮 vs 最新原型仅名称+箭头；默认不选分类、`books-page-label` 未渲染、宽屏右栏无单独刷新书单）、OBS-036（`list_entries` N+1 分组查询、`write_cache` 失败拖垮读路径、追加分页无 `detail_key` 去重、写后 reload 失败报失败但已写库、刷新源仅强刷当前分类页）。
 - 主机 B 复核：待执行（只读，基于 `origin/task/vs16-audit-a` 建 `task/vs16-audit-b`，仅新增 `remote-vs16-b*`；提示词见 `17_vs16_audit.md §7`；VS-05～VS-13/VS-15 host-b 复核队列仍待另一台主机恢复后执行）。
 
+## 3.15 VS-17 书架分组与编辑态（阶段 2，主机 A 初检）
+
+- 基线 `task/vs16-audit-a @ 14c1c3c`，分支 `task/vs17-audit-a`，详表 `18_vs17_audit.md`；仅改审计文档/证据，未改业务代码/UI/schema/依赖。
+- 范围：`XY-IMPL-022` VS-17（内置虚拟只读「全部」「默认」、自定义分组新建/重命名/排序/删除与校验、S17 选择模式批量移动/删除、拖拽与置顶边界、书籍信息只读、书架换源、`Route::BookGroups=15`/S10 与 `window-state.conf`、迁移 `0011`）+ 最新整合原型书架/分组/选择/拖拽/信息/换源/订阅源段落；遵守 `XY-PLAN-006/007/016`、`XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004/005/006`、`XY-SPEC-003/006/007`、`XY-ENG-001/002`。
+- 主机 A 结果：`p_bookshelf_groups` 5/0（1.43s）；`k_bookshelf_management` 2/0（1.01s）；`app lib` 30/0；迁移探针 1/0（临时源码已删）；根/桌面 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11。
+- 初检结论：主链路（分组 CRUD/校验/删除保留书/摘要回退、选择与批量移动删除、拖拽事务/置顶、信息字段与时间、换源事务保进度书签、路由保存恢复、0011 非法名）静态/轻量通过；**暂不判 A**；缺口：
+  - **GAP-063（D+UI+E-P2，待产品确认）**：最新整合原型分组管理为书架模态、仅名称/计数/删除、删除书移入「未分组」并 toast 本数、输入 `maxlength=12`；当前按 `XY-PLAN-007` 为独立页 S10、含重命名/上下移、删除去向内置「默认」且无本数、输入无前端限长；720×520 5 个操作按钮被挤压。
+  - **GAP-064（D+UI-P2，待 host-b 确认）**：`BookshelfPage.slint:609-641/643-700` 移动分组与书籍信息弹层外层仅背景 `Rectangle`，无全屏/面板 `TouchArea` 拦截（同 GAP-044/059 族），可穿透下层且点遮罩不关闭。
+  - **GAP-065（D+UI-P2，源码确认）**：`shell/window.rs:429-438` 路由 0 Esc/返回先判 `shelf_selection_mode` 再判 `shelf_move_menu_open`，移动弹层打开时先退选择且弹层不关（`exit_selection`/`refresh_shelf_view` 不清 `shelf_move_menu_open`），空选择移动错误又被遮罩挡住。
+  - **GAP-066（D+UI-P2，源码确认）**：`bindings/bookshelf.rs:1097-1117` 换源成功后仅 `set_shelf_info_source`，`info-title/author/chapters/progress/added` 仍显示旧值；关闭重开才刷新。
+  - **GAP-067（D+E-P2，探针确认）**：`0011` 仅改遗留真实内置行（`is_builtin=1`/`group_code=all/default`）名称，未归一标志/编码；`list_group_summaries` 追加虚拟内置后仍列出只读“旧分组-…”影子组（探针 `legacy-all`/`legacy-default`），移动选项选中报 `invalid data: 不能移动到内置分组`。
+  - 观察：OBS-037（`XY-IMPL-022`/`XY-PLAN-006`/`XY-DESIGN-006 §7` 订阅源网格记录已被 `XY-IMPL-040`～`052` 后续 UI 系列按最新原型改回行式源列表覆盖，非缺功能）、OBS-038（BookGroupsPage 固定 `parent.height - 210px` 滚动区/输入无 `maxlength`/720 按钮挤压）、OBS-039（筛选切换旧 shelf 消息残留、取消重命名旧消息、Feature 刷新摘要失败成功/错误并存）。
+- 主机 B 复核：待执行（基于 `origin/task/vs17-audit-a` 建 `task/vs17-audit-b`，仅新增 `remote-vs17-b*`；提示词见 `18_vs17_audit.md §7`）。
+
 ## 18. 状态同步补充（2026-12-28 VS-16 主机 A 初检）
 
 - **VS-16 发现页**：主机 A `task/vs16-audit-a`（基于 `task/vs15-audit-a @ bbd1ded`，主机 B 仍不可用）完成只读初检；证据 `host-a/vs16_{tests,probe,format_and_gates}.txt`，详表 `17_vs16_audit.md`（含主机 B 提示词 §7）。
 - 主链路静态/轻量通过：`o_explore` 6/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11；发现入口过滤/排序/置顶/分组/懒加载分类/夹具分页加载更多/刷新/编辑四字段/搜索进 Search 返回/详情来源栈与恢复均真实接线；`safe_error_text` 保持安全中文。
 - 新增 **GAP-057～062**（均 P2，详见 §3.14 与 `17_vs16_audit.md §4`）与 **OBS-034～036**；**GAP-012** 确认仍存在（未关闭）；与 GAP-044/048/056 同族项已归并，不重复编号。
 - 边界：真实网络/JS 发现源、源删除/禁用/登录、右上 M3 8 项筛选、当前筛选副标题、`cache_entries` 备份/缓存仓储不进均按 C 边界；真实桌面 UI 待 host-b。
-- **VS-15/VS-13/VS-12/VS-11/VS-10/VS-09/VS-08/VS-07/VS-06/VS-05** 状态不变（主机 A 初检完成，待 host-b 复核）。**VS-04/VS-03** 保持 A；OBS-003/OBS-004②/GAP-004 暂停未动；OBS-005/006/007 未纳入；GAP-012 由 VS-16 初检确认仍存在待修复；其余 VS-17～VS-21 待排查。
+- **VS-15/VS-13/VS-12/VS-11/VS-10/VS-09/VS-08/VS-07/VS-06/VS-05** 状态不变（主机 A 初检完成，待 host-b 复核）。**VS-04/VS-03** 保持 A；OBS-003/OBS-004②/GAP-004 暂停未动；OBS-005/006/007 未纳入；GAP-012 由 VS-16 初检确认仍存在待修复；VS-17 已初检（见 §19），其余 VS-18～VS-21 待排查。
+
+## 19. 状态同步补充（2026-12-28 VS-17 主机 A 初检）
+
+- **VS-17 书架分组与编辑态**：主机 A `task/vs17-audit-a`（基于 `task/vs16-audit-a @ 14c1c3c`，主机 B 仍不可用）完成只读初检；证据 `host-a/vs17_{tests,probe,format_and_gates}.txt`，详表 `18_vs17_audit.md`（含主机 B 提示词 §7）。
+- 主链路静态/轻量通过：`p_bookshelf_groups` 5/0、`k_bookshelf_management` 2/0、`app lib` 30/0、迁移探针 1/0（临时源码已删）、fmt/两门禁 0/0、schema v11；分组内置虚拟/自定义 CRUD/校验/排序/删除保留书、选择模式批量移动删除、拖拽事务与置顶边界、信息字段与时间、书架换源事务、路由保存恢复均真实接线。
+- 新增 **GAP-063～067**（均 P2，详见 §3.15 与 `18_vs17_audit.md §4`）与 **OBS-037～039**；与 VS-12 GAP-040～045 同族项（拖拽置顶/错误文案/遮罩族/空态/删除口径）沿用原编号，不重复。
+- 边界：M2 布局设置、私密书架/书系/下载/WebDAV/导入导出/本地书入口不在 VS-17；最新原型订阅源行式列表与 VS-17 记录网格漂移见 OBS-037，非缺功能；真实桌面 UI/Windows/Android/多源换源待 host-b。
+- **VS-05～VS-13/VS-15/VS-16** 状态不变（主机 A 初检完成，待 host-b 复核）；**VS-04/VS-03** 保持 A；OBS-003/OBS-004②/GAP-004 暂停未动；VS-18～VS-21 待排查。
