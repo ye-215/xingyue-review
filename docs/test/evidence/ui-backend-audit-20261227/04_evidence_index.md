@@ -1,7 +1,7 @@
-# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-07 复核/初检）
+# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-08 复核/初检）
 
 - 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
-- 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。VS-06 基础维护主机 A 初检见 §15、`08_vs06_audit.md`（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待主机 B 复核）。VS-07 统计与首页续读（合并核对 VS-14/VS-20/Phase 1 首页校准）主机 A 初检见 §16、`09_vs07_audit.md`（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待主机 B 复核）。
+- 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。VS-06 基础维护主机 A 初检见 §15、`08_vs06_audit.md`（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待主机 B 复核）。VS-07 统计与首页续读（合并核对 VS-14/VS-20/Phase 1 首页校准）主机 A 初检见 §16、`09_vs07_audit.md`（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待主机 B 复核）。VS-08 书签主机 A 初检见 §17、`10_vs08_audit.md`（基线 `task/vs07-audit-a @ 6d344e9`，新增 GAP-022/023/024 与 OBS-019/020，待主机 B 复核）。
 - 本机环境：2 vCPU / 3.9 GiB RAM / 无 swap；Cargo target `/home/user/.cache/xy-m5-target`；`--offline -j 1` 控制内存。
 - 基线：阶段 0/VS-01/VS-02 证据基于 `2274661`（代码等价 `61f9e3a`，分支 `task/ui-backend-audit-a` 只新增证据）；GAP-001 修复证据见 `docs/test/evidence/gap001-rollback-20261227/`，已随修复复核合入 `main 6c6eac7`；VS-03 阶段 2 证据基于 `main bb9ba88`；主机 A `task/vs03-audit-a`、主机 B `task/vs03-audit-b`（`1d44a75`）已合入本次集成。
 
@@ -22,6 +22,8 @@
 | VS-06 主机 A 证据 | `host-a/vs06_*.txt` | 探针、`e_basic_maintenance`、`q_cache_maintenance`、`r_appearance`、`n_export_diagnostics`、`app lib`、fmt/两门禁日志 |
 | 09 VS-07 审计 | `09_vs07_audit.md` | VS-07 统计与首页续读（合并 VS-14 首页补全、VS-20 首页补缺与 UI Phase 1 首页校准）五层链路、12 验收点、主机 A 轻量测试/探针、GAP-018～021、OBS-015～018、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
 | VS-07 主机 A 证据 | `host-a/vs07_*.txt` | 探针、`f_home_statistics`、`m_home_completion`、`s_vs20_home_goal`、`app lib`、fmt/两门禁日志 |
+| 10 VS-08 审计 | `10_vs08_audit.md` | VS-08 书签五层链路、12 验收点、主机 A 轻量测试/探针、GAP-022～024、OBS-019/020、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
+| VS-08 主机 A 证据 | `host-a/vs08_*.txt`、`host-a/vs08_prescreen_*.png` | 探针、`g_bookmarks`、6 项相关集成、`app lib`、fmt/两门禁、汇总日志与 4 张旧构建辅助预观察截图/说明（注明非正式复核） |
 | VS-04 修复方案（规划） | `docs/plan/XY-PLAN-019_VS04找书加书架缺口GAP-008至011修复方案_v1.0.md` | GAP-008/009/010/011 + OBS-008 修复设计、规范/原型约束、主机 A/B 分工与资源估算、验收最小集、可转发提示词；状态待确认启动，GAP-012 移交 VS-16 |
 | VS-04 主机 B 报告 | `remote-vs04-b.md` | 主机 B 真实 UI/自动化复核：GAP-008～012 全部确认、37 张截图、DB/重启证据、OBS-008、受限项 |
 
@@ -47,7 +49,8 @@
 - VS-03（阶段 2 首片）：初检静态五层链路完整；主机 A `a_source_ready` 2/0、app lib 25/0、`xy-doctor` 7/0、fmt/两门禁通过；host-b 初检自动化全绿（桌面壳 27 passed / 2 ignored、根 workspace 407 passed / 1 failed，既有 root 权限项 `nobody` 7/7，有效 408/0）、真实 UI 49 张截图主链路/重启通过，但发现 GAP-005/006/007（P2）。**后续 `XY-IMPL-059` 修复并经主机 B 复核（见 §8）：GAP-005/006/007 关闭，VS-03 最终判 A**。
 - VS-04（阶段 2 第二片，主机 A 初检）：基于 `main 797b3e8`，`b_find_and_add_book` 1/0、`u_p3_real_source_host` 2/0、`o_explore` 6/0、`xy-reader-app --lib` 25/0、fmt/两门禁通过；临时探测输出见 `host-a/vs04_probe.txt`；发现 GAP-008（P1 非法分组半写入）与 GAP-009～012（P2）。**主机 B 复核（`task/vs04-audit-b` @ `844fdca`，详见 §10）：桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项经 `nobody` 7/7 有效 411/0、`b_find_and_add_book` 1/0、`u_p3_real_source_host` 2/0、fmt/两门禁通过、37 张真实 UI 截图主链路/重启通过，确认 GAP-008～012、补充 OBS-008，无新增 D；用户 2026-12-27 决定 GAP-012 移交 VS-16、GAP-008/009/010/011 + OBS-008 方案 `XY-PLAN-019` 待确认启动；VS-04 暂不判 A**。
 - VS-06（阶段 2 第四片，主机 A 初检，另一台主机暂不可用）：基于 `task/vs05-audit-a @ 5fa9943`，`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`app lib` 30/0、fmt/两门禁 0/0、临时探针 1/0；新增 GAP-016/017 与 OBS-012～014，详见 §15；主机 B 复核待执行，暂不判 A。
-- 其余 VS-07～VS-21、其余 UI 模块 **未在本轮执行/未下结论**；Android B3 与 fixture 200 源 B4 因环境受限未执行。
+- VS-08（阶段 2 第六片，主机 A 初检，另一台主机暂不可用）：基于 `task/vs07-audit-a @ 6d344e9`，`g_bookmarks` 3/0、相关集成 j2/k2/l6/p5/q3/t2 全 0 failed、`app lib` 30/0、fmt/两门禁 0/0、临时探针 1/0；新增 GAP-022/023/024 与 OBS-019/020，详见 §17；主机 B 复核待执行，暂不判 A。
+- 其余 VS-09～VS-21、其余 UI 模块 **未在本轮执行/未下结论**；Android B3 与 fixture 200 源 B4 因环境受限未执行。
 
 ## 4. host-b 回传证据（已完成）
 
@@ -173,3 +176,18 @@
   - `vs07_format_and_gates.txt`：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` 0/0；schema v11 无 `0012+`；`HomePage.slint=596`、`bindings/home.rs=413`、`features/home/feature.rs=338`、`page_ui.slint HomeUi=13 属性/12 回调`。
 - 主机 A 未执行：桌面壳完整测试、根 workspace 全量、真实 UI 截图（交主机 B）；Android/Windows 实机、真实外网、fixture 200 源私有语料、托管 CI 受限；首页书签区块/本周阅读/累计读完/连续天数/进度百分比不在 `XY-PLAN-016` Phase 1 首页范围（`XY-IMPL-042 §4.3`），独立记录页与真实发现/推荐源后续接入。
 - 主机 B 复核提示词：见 `09_vs07_audit.md §7`；约定分支 `task/vs07-audit-b`（基于 `origin/task/vs07-audit-a` 最新提交，只新增 `remote-vs07-b*` 证据）；VS-05（`task/vs05-audit-b`）、VS-06（`task/vs06-audit-b`）主机 B 复核仍待另一台主机恢复后执行。
+
+
+## 17. VS-08 书签主机 A 初检证据（2026-12-27，待主机 B 复核；另一台主机暂不可用）
+
+- 审计基线：`task/vs07-audit-a @ 6d344e9`，工作树 `/home/user/Doubao/chats/38461405970773506-vs08-audit-a-20261227`，分支 `task/vs08-audit-a`（仅新增/修改审计文档与证据，不改业务代码/UI/schema/依赖、不改 `main`；待推送该 `task/*` 分支）。
+- 详表：`10_vs08_audit.md`；初检缺口：**GAP-022（D/UI-P2）** 独立书签页「← 书架」经 `routes.back()` 实际回「设置与维护」（唯一入口为维护页功能入口，注释写“返回回到维护页”；仅启动恢复路径回书架），源码+旧构建辅助 UI 截图确认；**GAP-023（D/UI-P2）** 独立页 `BookmarksPage.slint:58` 说明写“全部书签按书籍与阅读位置排序”，实际 `list_bookmarks(None) ORDER BY updated_at DESC, created_at DESC` 最近更新排序、可跨书交错（探针 `global_order` 确认），与 `XY-IMPL-009`“最近更新排序”相反；**GAP-024（D/E-P2）** 书签 Feature 5 处 `error.user_message()` + Binder `bookmark.rs:83/156/255` + 阅读抽屉 `reader.rs:1882/1918` 直出错误，探针实测 `storage error: SQLITE_BUSY: database is locked`、`删除书签失败：storage error: ...`、`跳转书签失败：chapter content unavailable: content source error: simulated failure for chapter <uuid>`；观察 OBS-019（`XY-SPEC-001 §3` excerpt 模糊恢复未实现，Anchor 仅 clamp 偏移无提示）、OBS-020（独立页只清界面成功条不清 Feature.message，删除失败时旧「已加入书签」可能残留）；C 边界：`偏移 N/按章节与偏移排序` 已在 `XY-IMPL-020 §7.2` 登记为不伪造第 N 屏的阶段性口径、`book_marks`/笔记/搜索/同步范围外、首页书签区块属 VS-07 后续数据切片。
+- 主机 A 日志（`host-a/`）：
+  - `vs08_probe.txt`：临时只读探针 1 passed / 0 failed（`crates/xy-reader-app/tests/vs08_probe.rs` 运行后已删除，不入库）；输出 `global_order=["书A|ch1|off20|t3000|u3000", "书B|ch0|off5|t2000|u2000", "书A|ch0|off10|t1000|u1000"]`、`global_matches_recent_update_order=true`、`per_book_order=["书A|ch0|off10", "书A|ch1|off20"]`、`load_all_error=Some("storage error: SQLITE_BUSY: database is locked")`、`load_all_error_is_user_message=true`、`toggle_error_display=Some("storage error: SQLITE_BUSY: database is locked")`、`toggle_binder_text=Some("toggle_error_text=storage error: SQLITE_BUSY: database is locked")`、`remove_error_display=Some("storage error: SQLITE_BUSY: database is locked")`、`remove_binder_text=Some("删除书签失败：storage error: SQLITE_BUSY: database is locked")`、`jump_status=Error`、`jump_last_error` / `jump_binder_text` 含 `chapter content unavailable: content source error: simulated failure for chapter 01a2b7d8-8a8e-7135-9c01-9ad44d5d871f`、`toggle_same_anchor_outcome=Ok(true)`；
+  - `vs08_g_bookmarks.txt`：**3 passed / 0 failed / 0 ignored**（toggle 幂等+锚点跳转、清缓存保留+备份往返、删书级联删除）；
+  - `vs08_related_integrations.txt`：`j_book_switch` 2/0、`k_bookshelf_management` 2/0、`l_local_import` 6/0、`p_bookshelf_groups` 5/0、`q_cache_maintenance` 3/0、`t_vs21_dictionary` 2/0；
+  - `vs08_app_lib.txt`：**30 passed / 0 failed / 0 ignored**；
+  - `vs08_format_and_gates.txt`：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` 0/0；schema v11 无 `0012+`；`BookmarksPage.slint=202`、`ReaderPage.slint=1489`、`bindings/bookmark.rs=259`、`features/bookmark/feature.rs=134`、`state.rs=10`、`bookmark_store.rs=117`；
+  - `vs08_summary.txt`：以上日志汇总；`vs08_prescreen_notes.txt` + `vs08_prescreen_{bookmarks_list,back_returns_maintenance,toc_bookmarks,maintenance_entry}.png`：旧构建（2026-12-26 05:41，`/home/user/.cache/xy-slice-target/debug/xingyue-reader-slice`）补充 UI 预观察，已注明早于 `31c9407` 但书签页差异经 `git diff 413ba71 31c9407` 仅为 PaperButton/字体、文案/路由/错误逻辑未变，**不作为当前基线正式复核截图**。
+- 主机 A 未执行：桌面壳完整测试、根 workspace 全量、当前基线构建真实 UI 截图（含删除确认弹层/错误文案/宽窄屏/深浅主题，交主机 B）；Android/Windows 实机、真实外网、fixture 200 源私有语料、托管 CI 受限。
+- 主机 B 复核提示词：见 `10_vs08_audit.md §7`；约定分支 `task/vs08-audit-b`（基于 `origin/task/vs08-audit-a` 最新提交，只新增 `remote-vs08-b*` 证据）；VS-05（`task/vs05-audit-b`）、VS-06（`task/vs06-audit-b`）、VS-07（`task/vs07-audit-b`）主机 B 复核仍待另一台主机恢复后执行。

@@ -1,0 +1,40 @@
+test shared::error_text::tests::not_found_and_technical_errors_use_fixed_or_action_fallback ... ok
+test shared::error_text::tests::safe_chinese_content_unavailable_is_kept_and_technical_details_fall_back ... ok
+test shared::error_text::tests::safe_chinese_invalid_input_is_kept_and_unsafe_details_fall_back ... ok
+test shared::error_text::tests::source_failed_uses_structured_friendly_message_without_leaking_details ... ok
+test shared::script::tests::conversion_failure_falls_back_to_source_with_identity_map ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+=== fmt ===
+root_fmt_exit=0
+desktop_fmt_exit=0
+=== ui_gate ===
+ui_gate: app.slint=742 行；errors=0 warnings=0
+ui_gate_exit=0
+=== engine_gate ===
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+engine_gate_exit=0
+=== schema ===
+4:pub const LATEST_SCHEMA_VERSION: i64 = 11;
+0001_reader_slice_baseline.sql
+0002_create_app_settings.sql
+0003_create_source_management.sql
+0004_create_book_groups.sql
+0005_create_subscriptions.sql
+0006_create_reading_stats.sql
+0007_create_bookmarks.sql
+0008_create_rules.sql
+0009_create_local_books.sql
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+=== lines ===
+   742 apps/reader-desktop/ui/app.slint
+   202 apps/reader-desktop/ui/pages/BookmarksPage.slint
+  1489 apps/reader-desktop/ui/pages/ReaderPage.slint
+   259 apps/reader-desktop/src/bindings/bookmark.rs
+   134 crates/xy-reader-app/src/features/bookmark/feature.rs
+    10 crates/xy-reader-app/src/features/bookmark/state.rs
+   117 crates/xy-reader-store/src/database/stores/bookmark_store.rs
+  2953 total

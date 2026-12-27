@@ -325,6 +325,43 @@
 - **OBS-018（P3，UI 文案小口径，待 host-b 观察）**：`bindings/home.rs:81-85` 阅读记录时长用 `(end_at-start_at)/1000` 拼「N 秒」，未统一 `format_duration`（≥60 秒仍显示「125 秒」），`chapter_index=None` 显示「第 0 章」；`ui/page_ui.slint:422` `HomeUi.home-today` 默认值 `"今日阅读 0 秒 · 0 字"` 与页面标题「今日阅读」重复（页面已另有标题，Binder 投影为 `"0 秒 · 0 字"`，仅首帧/未投影潜在重复）。可随首页修复统一时长格式与默认值。
 - **C 边界（不判 D）**：首页 P1 可隐藏/默认书架首屏、不含订阅文章会话、`word_count` 同章偏移/跨章整章估算、按 `reading_sessions.start_at` 归日、不监听运行中时区/午夜事件（`XY-IMPL-008`/`XY-IMPL-025 §8`）；首页书签区块与本周阅读/累计读完/连续天数/进度百分比不在 `XY-PLAN-016` Phase 1 首页范围（只回归六区块；`XY-IMPL-042 §4.3` 已列后续数据切片；全局书签仓储虽存在但首页书签块属后续 UI 范围）；独立阅读记录页待后续替换（`XY-IMPL-042 §4.5`，当前错绑见 GAP-018）；真实发现/编辑推荐源接入归 VS-16/`XY-IMPL-025 §8`；Android/Windows 实机、真实外网、fixture 200 源私有语料、托管 CI 受限；OBS-003/OBS-004②/GAP-004 暂停保留、OBS-005/006/007 未纳入、GAP-012 移交 VS-16 均不变。
 
+## VS-08 新增缺口与观察项（主机 A 初检，2026-12-27；另一台主机暂不可用）
+
+### GAP-022（D/UI，P2，主机 A 源码+旧构建辅助 UI 确认；待 host-b 真实 UI 复核）：独立书签页左上「← 书架」实际返回设置与维护页
+
+- **关联切片/UI**：VS-08 → `apps/reader-desktop/ui/pages/BookmarksPage.slint:44`（`PaperButton { kind: 2; label: "← 书架"; clicked => close-bookmarks(); }`）、`bindings/bookmark.rs:39-52`（`open_bookmarks_view` 注释“保留当前返回栈（返回回到维护页）”、`routes.push(Route::Bookmarks)`）、`:105-123`（`on_close_bookmarks` 执行 `routes.back()`，仅前一页为 Shelf 时刷新书架）、`bindings/maintenance.rs:412-413`（唯一业务入口）、`bindings/restore.rs:334`（启动恢复 `Route::Bookmarks`）、`navigation.rs`（`Bookmarks` 归 `TopDestination::Settings`）；既有 GAP-018(c) 同类。
+- **现象与证据**：
+  - 独立书签页当前唯一业务入口为「设置与维护 → 功能入口 → 书签」：`open_home/...` 不涉及；`on_open_maintenance_entry(0)` → `open_bookmarks_view`，路由栈为 `[Shelf, Maintenance, Bookmarks]`；点击页面左上「← 书架」→ `close-bookmarks` → `routes.back()` → `Route::Maintenance`（回到「设置与维护」页，不是书架）。
+  - 旧构建辅助 UI 预观察（非正式复核）：`host-a/vs08_prescreen_maintenance_entry.png` 维护页功能入口行→书签进入独立页，点击「← 书架」后截图 `host-a/vs08_prescreen_back_returns_maintenance.png` 落在「设置与维护」顶部；当前源码 `routes.back()` 与 `open_bookmarks_view` 注释“返回回到维护页”一致，且 `git diff 413ba71 31c9407` 确认书签页仅样式变化未改路由文案。
+  - 仅应用启动恢复停在 `Route::Bookmarks` 时栈为 `[Shelf, Bookmarks]`（`restore.rs:334` → `invoke_open_bookmarks` 入栈），此时返回才落到书架；与页面文案固定承诺“书架”矛盾。
+- **影响**：用户从唯一业务入口进入书签页后点击“← 书架”被带回维护页，必须再操作一次才能回书架；页面注释、按钮文案与实际返回栈行为三者不一致，属可点击导航误导（与 GAP-018(c) 同族）。
+- **修复方向（未实施，需产品口径确认）**：二选一并在文档固化：① 保留“返回上一页”语义（推荐，符合 `open_bookmarks_view` 注释与 Settings 路由归属）：按钮文案改为按来源动态显示（由维护进入「← 设置与维护」，由恢复/书架进入「← 书架」）或统一「← 返回」，`XY-DESIGN-006 §2.1` 同步；② 若产品明确要“回书架”固定动作：`on_close_bookmarks` 显式 `clear_to(Route::Shelf)` + `refresh_shelf_view`（启动恢复同样落书架），Esc/窗口返回仍保留 `routes.back()`；补两条入口路径（维护页进入、启动恢复）的按钮去向回归与真实 UI 截图；保持 `app.slint` 742 行（≤760）与现有 `BookmarksPage.slint` 规模，不改 schema/依赖。
+
+### GAP-023（D/UI，P2，主机 A 探针+源码+实现记录确认；待 host-b 真实 UI 复核）：独立书签页说明“按书籍与阅读位置排序”与实际全局排序（最近更新）相反
+
+- **关联切片/UI**：VS-08 → `BookmarksPage.slint:58` 说明文案“全部书签按书籍与阅读位置排序；点击条目跳转到对应章节与偏移，删除后不可恢复。”；`crates/xy-reader-store/src/database/stores/bookmark_store.rs:107` `list_bookmarks(None)` `ORDER BY updated_at DESC, created_at DESC`；`crates/xy-reader-model/src/library/ports/bookmark_repository.rs:16` 注释“`book_id` 为空时返回全局书签（按最近更新排序）”；`docs/engineering/XY-IMPL-009_VS-08书签实现记录_v1.0.md:12` “书签列表页展示全部书签（按最近更新排序）”。
+- **现象与证据**：
+  - 探针（`host-a/vs08_probe.txt`）插入三张书签（书A ch0 off10 t1000、书B ch0 off5 t2000、书A ch1 off20 t3000）后，`BookmarkFeature::load_all()` 实际顺序：`global_order=["书A|ch1|off20|t3000|u3000", "书B|ch0|off5|t2000|u2000", "书A|ch0|off10|t1000|u1000"]`，`global_matches_recent_update_order=true`；即按最近更新降序、不同书交错，而不是按书名/章/偏移聚合。
+  - 同源按书查询 `list_bookmarks(Some(book))` 为 `chapter_index ASC, chapter_offset ASC, created_at ASC`（探针 `per_book_order=["书A|ch0|off10", "书A|ch1|off20"]`），该顺序用于阅读页抽屉而非独立页全局列表。
+  - `XY-IMPL-009` 明确“全部书签（按最近更新排序）”；UI 文案却声称“按书籍与阅读位置排序”，两处口径相反；旧构建辅助截图 `host-a/vs08_prescreen_bookmarks_list.png` 可确认当前页面文案与代码一致。
+- **影响**：用户被错误说明误导，预期列表按书/章聚合，实际跨书按时间交错；独立页说明与实现记录/端口契约不一致，属 D/E 文案合同偏差（排序本身按 `XY-IMPL-009` 是正确行为）。
+- **修复方向（未实施，二选一并统一文档）**：优先改 UI 文案为真实排序（如“全部书签按最近更新排序；点击条目跳转到对应章节与阅读位置，删除后不可恢复。”，与 `XY-IMPL-009`/端口注释一致；是否把“偏移”保留按 `XY-IMPL-020 §7.2` 口径处理）；若产品希望按书籍与位置排序，则改 `list_bookmarks(None)` 排序/载荷为按 `book_name, chapter_index, chapter_offset` 或按书分组，并同步 `XY-IMPL-009`/端口注释/测试（探针转回归测试确认顺序）；建议与 GAP-022 同批做书签页文案/路由修正；保持 `BookmarksPage.slint` ≤既有 202 行与 `app.slint` 742 行。
+
+### GAP-024（D/E，P2，主机 A 探针+静态确认；待 host-b 真实 UI 复核）：书签功能/页面/抽屉错误文案直出英文前缀、内部细节与 UUID，未走安全中文映射
+
+- **关联切片/UI**：VS-08 → `crates/xy-reader-app/src/features/bookmark/feature.rs:50/63/83/101/119`（`load_for_book`/`load_all`/`refresh_current`/`toggle`/`remove` 全部 `error.user_message()`）、`apps/reader-desktop/src/bindings/bookmark.rs:83`（`删除书签失败：{error}`）/`:156`（`跳转书签失败：{error}`）/`:255`（toggle 失败 `error.to_string()`）、`apps/reader-desktop/src/bindings/reader.rs:1882`（抽屉跳转 `跳转书签失败：{error}`）/`:1918`（抽屉删除 `error.to_string()`）；已有 `crates/xy-reader-app/src/shared/error_text.rs::safe_error_text`（GAP-011/014/016/019 口径）。
+- **现象与证据**：
+  - 探针（`host-a/vs08_probe.txt`）注入存储 `SQLITE_BUSY` 与章节取文失败后实际输出：`load_all_error=Some("storage error: SQLITE_BUSY: database is locked")`、`load_all_error_is_user_message=true`；`toggle_error_display=Some("storage error: SQLITE_BUSY: database is locked")`，Binder 文本 `toggle_error_text=storage error: SQLITE_BUSY: database is locked`；`remove_error_display=Some("storage error: SQLITE_BUSY: database is locked")`，Binder 文本 `删除书签失败：storage error: SQLITE_BUSY: database is locked`；跳转失败 `jump_status=Error`、`jump_last_error=Some("chapter content unavailable: content source error: simulated failure for chapter 01a2b7d8-8a8e-7135-9c01-9ad44d5d871f")`，Binder 文本 `跳转书签失败：chapter content unavailable: content source error: simulated failure for chapter 01a2b7d8-8a8e-7135-9c01-9ad44d5d871f`。
+  - 静态：`ReadingError::user_message()` 仅 `SourceFailed` 返回用户提示，其余（Storage/InvalidInput/ContentUnavailable）仍 `to_string()` 带英文前缀；书签 Feature 5 个错误入口全部使用它，Binder/阅读抽屉再次直出或 `format!` 包裹，复现 GAP-019/016/014 同族问题。
+- **影响**：用户看到英文错误前缀、内部 SQLite/内容源消息、章节 UUID 与技术细节，违反安全错误映射规范；属未登记 D/E 缺口。
+- **修复方向（未实施）**：在 `BookmarkFeature` 与 Binder/阅读抽屉统一复用 `shared::error_text::safe_error_text` 做动作级中文兜底：加载书签失败「加载书签失败，请稍后重试」、切换书签失败「更新书签失败，请稍后重试」、删除书签失败「删除书签失败，请稍后重试」、跳转书签失败「无法打开该书签位置，请稍后重试」（可按场景保留短中文原因，不拼接原始 error）；内部原始错误只写日志/诊断，不进 UI；补失败注入测试断言文案不含 `storage error:`/`invalid input:`/`chapter content unavailable:`/`content source error:`/`sqlite`/`UUID`；不改全局 `ReadingError::user_message()`；建议与 GAP-014/016/019 合并为“安全错误文案”统一批次，避免跨切片重复遗漏。
+
+### VS-08 观察项
+
+- **OBS-019（D/E-P3，静态观察，待 host-b 可注入时确认）**：`XY-SPEC-001 v0.7 §3` 要求书签/高亮附 `excerpt`，锚点失效时先按偏移命中、失败则在 ±200 字窗口按 excerpt 模糊恢复，仍失败落章节开头并提示；当前 `ReaderFeature::open_at(ReaderOpenTarget::Anchor)` 仅将 `chapter_offset` clamp 到章节内容长度后定位（`bindings/bookmark.rs:130-150` → `open_reading_async(Anchor)`），未用 `excerpt` 匹配、偏移越界/正文变化时也无提示；本地 TXT 重导入按章节重定位只保证 chapter_index，不保证新正文同长度。正常 UI 无编辑正文入口、触发概率低，属边缘可靠性/规范偏差；建议后续在 `ReaderFeature` 锚点打开层补 excerpt 模糊匹配并在回退时提示，或明确修订 `XY-SPEC-001`/`XY-IMPL-009` 边界。
+- **OBS-020（D/UI-P3，静态观察）**：`open_bookmarks_view` 仅 `window.set_bookmark_message("")` 清空界面成功条，不清 `BookmarkFeature.message`；若用户先阅读页切换书签（Feature.message 置「已加入书签」），从维护页进入独立书签页（界面清空），随后删除书签失败时 `apply_bookmark_snapshot` 会把旧 `snapshot.message`（「已加入书签」）重新投影到成功条，与「删除书签失败：…」同屏并存，误导用户以为有成功操作。建议 Feature 每次动作开始/外部进入时重置 message，或提供 `clear_message()` 由 `open_bookmarks_view` 调用；仅失败路径可见，不单独判 P2。
+- **C 边界（不判 D）**：`book_marks` 高亮/笔记、`note` 字段编辑入口、书签搜索、云同步属 `XY-IMPL-009` 范围外；独立页/抽屉“偏移 N/按章节与偏移排序”而非 `XY-DESIGN-006`/最新原型“第 N 屏/按章节与屏排序”，已在 `XY-IMPL-020 §7.2` 明确登记为“无跨章节页号映射、暂按偏移展示、不伪造第 N 屏”的阶段性口径（滚动/重排/繁简切换仍按原文偏移定位，`XY-DESIGN-006` 补充 7、`XY-IMPL-053`），保留待后续页号映射或规范口径统一，不重复判 D；抽屉右侧删除无二次确认符合 `XY-DESIGN-006 §2.1`；锚点唯一性仅用例层保证（无 DB UNIQUE/事务，单线程 UI 不触发）；`book_id=None`“对应书籍已删除，无法跳转”因 FK CASCADE 正常业务不可达；首页书签区块属 VS-07 已登记后续数据切片（`XY-PLAN-016 Phase 1`/`XY-IMPL-042 §4.3`），不重复登记；Android/Windows 实机、真实外网、私有语料、托管 CI 受限；OBS-003/OBS-004②/GAP-004 暂停保留、OBS-005/006/007 未纳入、GAP-012 移交 VS-16 均不变。
+
 ## 当前优先级建议（供确认）
 
 - 业务行为修复：**GAP-001、GAP-005、GAP-006、GAP-007 均已修复关闭**（GAP-001 见 `XY-IMPL-058`，GAP-005/006/007 见 `XY-IMPL-059`；后者经主机 B 复核并合入 `main`，VS-03 审升级为 A）。
@@ -332,5 +369,6 @@
 - **VS-05 初检新增候选（待用户确认批次与优先级）**：**GAP-013（D-P1）** 文章手动标记已读失效/单页不可达建议优先；**GAP-014（D/E-P2）** 订阅错误文案安全中文与持久化同步；**GAP-015（D/UI-P2）** 添加成功弹窗/选中/筛选对齐原型（待 host-b 真实 UI 确认后定级）；OBS-009 文案可与 GAP-015 同批，OBS-010/011 非阻断可后续/阶段 3 决定。VS-05 暂不判 A，待主机 B 复核与用户确认修复方案。
 - **VS-06 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-016（D/E-P2）** 维护页错误文案安全中文（备份/恢复/诊断/缓存/外观）建议与 GAP-014 同口径统一；**GAP-017（D/UI-P2）** 关闭重进虚假「已取消恢复」/瞬态消息残留；OBS-012 诊断路径文案、OBS-013 维护页诊断卡高度（待 host-b 实测确认）、OBS-014 备份累积/同步解析属非阻断观察；VS-06 暂不判 A。
 - **VS-07 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-018（D/UI-P2）** 首页阅读记录错绑/“全部记录”错绑/维护页入口“查看书架”错路由；**GAP-019（D/E-P2）** 首页错误文案安全中文（与 GAP-011/014/016 同口径统一）；**GAP-020（D/E-P2）** 今日一句写死原型引文/《山河入卷》第二章需产品定夺真实摘录或诚实空态并修正文档；**GAP-021（D/UI-P2）** 损坏 goal 阻断本地聚合与 stale 语义修正；OBS-015（取消编辑残留校验错误）、OBS-016（本地日期汇总失败/标记读错吞错）、OBS-017（推荐空词/真源/部分源失败边界）、OBS-018（记录时长/第 0 章/默认文案小口径）属非阻断观察；VS-07（含 VS-14/VS-20 综合初检）暂不判 A。
+- **VS-08 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-022（D/UI-P2）** 独立书签页「← 书架」实际回维护页（修复取向：保留返回栈改动态/「← 返回」或显式回书架，与 GAP-018(c) 同族统一口径）；**GAP-023（D/UI-P2）** 独立页说明排序与实际最近更新排序相反（建议改文案与 `XY-IMPL-009` 一致，或改全局查询分组）；**GAP-024（D/E-P2）** 书签错误文案直出英文前缀/UUID（建议与 GAP-014/016/019 合并统一安全错误文案批次）；OBS-019（excerpt 模糊恢复未实现/偏移超长仅 clamp，规范偏差）、OBS-020（旧成功条在删除失败时可能残留）属非阻断观察；`偏移 N/按章节与偏移排序` 为 `XY-IMPL-020 §7.2` 已登记 C 边界不判 D（如需对齐最新原型“第 N 屏”另立页号映射任务）；VS-08 暂不判 A。
 - 可选项经用户确认三项一起暂停（2026-12-27，保留登记）：OBS-003（文案/可访问性）、OBS-004②（导入成功前未保存确认）、GAP-004（历史文档路径/旧环境变量名注记）；本轮未混入；host-b 的 OBS-001/OBS-002 不作为业务修复候选。
 - 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。
