@@ -45,24 +45,41 @@ pub(crate) fn apply_settings_to_window(window: &ReaderSliceWindow, settings: &Re
     });
 }
 
-pub(crate) fn commit_settings(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
-    let (snapshot, settings, error) = {
+/// 把 Host 的同步结果映射为用户文案：成功时保留可展示错误；失败时区分“已回滚”
+/// 与“回滚保存失败”，并把重排技术细节写到日志，不把未完成回滚伪装成成功状态。
+fn settings_sync_error(
+    applied: bool,
+    layout_error: Option<&str>,
+    rollback_error: Option<&str>,
+) -> Option<String> {
+    if applied {
+        return layout_error.map(str::to_string);
+    }
+    if let Some(detail) = layout_error {
+        eprintln!("阅读设置重排失败：{detail}");
+    }
+    match rollback_error {
+        Some(detail) => Some(format!("排版失败，回滚阅读设置失败：{detail}")),
+        None => Some("排版失败，已回滚阅读设置".to_string()),
+    }
+}
+
+/// 提交设置并重排当前页面；返回 `true` 仅当设置已被 Reader 接受且页面已按该设置重建。
+pub(crate) fn commit_settings(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) -> bool {
+    let (snapshot, settings, error, applied) = {
         let mut state = state.borrow_mut();
         let applied = state.host.sync_reader_settings();
-        let error = if applied {
-            state.host.reader().last_error().map(str::to_string)
-        } else {
-            state
-                .host
-                .reader()
-                .last_error()
-                .map(str::to_string)
-                .or_else(|| Some("排版失败，已回滚阅读设置".to_string()))
-        };
+        // 同步失败时 SettingsFeature 已回滚 current 与仓储，这里必须读取回滚后的值投影 UI；
+        // 回滚保存本身失败时其 last_error 会透出为“回滚阅读设置失败”文案。
+        let layout_error = state.host.reader().last_error().map(str::to_string);
+        let rollback_error = state.host.settings().last_error().map(str::to_string);
+        let error =
+            settings_sync_error(applied, layout_error.as_deref(), rollback_error.as_deref());
         (
             state.host.reader().snapshot(),
             state.host.settings().current().clone(),
             error,
+            applied,
         )
     };
     apply_settings_to_window(window, &settings);
@@ -84,6 +101,7 @@ pub(crate) fn commit_settings(state: &Rc<RefCell<AppState>>, window: &ReaderSlic
     } else {
         window.set_error_text("".into());
     }
+    applied
 }
 
 /// 执行一次设置动作并提交重排；返回是否成功（供字体切换失败回滚判断）。
@@ -100,10 +118,7 @@ where
         action(state.host.settings_mut())
     };
     match outcome {
-        Ok(_) => {
-            commit_settings(state, window);
-            true
-        }
+        Ok(_) => commit_settings(state, window),
         Err(error) => {
             window.set_error_text(error.to_string().into());
             false
@@ -275,4 +290,37 @@ pub(crate) fn install_settings_callbacks(
     simple_action!(on_reset_settings, |settings: &mut ReaderSettingsFeature| {
         settings.reset_defaults()
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::settings_sync_error;
+
+    #[test]
+    fn sync_error_reports_rollback_success_truthfully() {
+        let error = settings_sync_error(false, Some("layout exploded"), None);
+        assert_eq!(error.as_deref(), Some("排版失败，已回滚阅读设置"));
+    }
+
+    #[test]
+    fn sync_error_surfaces_rollback_save_failure() {
+        let error = settings_sync_error(
+            false,
+            Some("layout exploded"),
+            Some("回滚保存失败：disk full"),
+        );
+        assert_eq!(
+            error.as_deref(),
+            Some("排版失败，回滚阅读设置失败：回滚保存失败：disk full")
+        );
+    }
+
+    #[test]
+    fn sync_success_preserves_existing_error_projection() {
+        assert_eq!(settings_sync_error(true, None, None), None);
+        assert_eq!(
+            settings_sync_error(true, Some("旧错误"), None).as_deref(),
+            Some("旧错误")
+        );
+    }
 }

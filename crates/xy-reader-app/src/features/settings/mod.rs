@@ -1,5 +1,7 @@
 mod appearance;
 mod maintenance;
+#[cfg(test)]
+mod rollback_tests;
 use crate::{
     LoadReaderSettings, PageTurnMode, ReaderSettings, ReadingError, ReadingTheme,
     SaveReaderSettings, ScriptMode, FONT_FAMILY_DEFAULT, FONT_FAMILY_SERIF, MAX_FONT_SIZE_PX,
@@ -14,15 +16,21 @@ pub struct ReaderSettingsFeature {
     load: LoadReaderSettings,
     save: SaveReaderSettings,
     current: ReaderSettings,
+    /// 最近一次已被 Reader 重排接受并确认持久化的设置快照（GAP-001 回滚基线）。
+    /// `update` 保存成功后 `current` 会先行变化；重排失败时必须把 `current` 与仓储回写为
+    /// 这个快照，保证内存设置、数据库与 Reader 排版状态一致。
+    applied: ReaderSettings,
     last_error: Option<String>,
 }
 
 impl ReaderSettingsFeature {
     pub fn new(load: LoadReaderSettings, save: SaveReaderSettings) -> Self {
+        let defaults = ReaderSettings::default();
         Self {
             load,
             save,
-            current: ReaderSettings::default(),
+            current: defaults.clone(),
+            applied: defaults,
             last_error: None,
         }
     }
@@ -38,12 +46,39 @@ impl ReaderSettingsFeature {
     pub fn load(&mut self) -> Result<ReaderSettings, ReadingError> {
         match self.load.execute() {
             Ok(settings) => {
+                // 启动/备份恢复后，仓储读出的设置即新的回滚基线；Reader 随后会尝试应用同一份配置。
                 self.current = settings.clone();
+                self.applied = settings.clone();
                 self.last_error = None;
                 Ok(settings)
             }
             Err(error) => {
                 self.last_error = Some(error.user_message());
+                Err(error)
+            }
+        }
+    }
+
+    /// 阅读重排成功且设置已持久化后调用：把回滚基线推进到当前配置。
+    pub fn mark_applied(&mut self) {
+        self.applied = self.current.clone().sanitized();
+    }
+
+    /// 阅读重排失败时调用：把 `current` 与仓储一起回滚到最后一次成功应用的快照。
+    ///
+    /// 返回 `Err` 表示旧设置未能写回仓储；此时保留 `current`（与仓储中的新值保持一致），
+    /// 并把明确错误写入 `last_error`，由上层显示“回滚失败”而不是“已回滚”。
+    pub fn rollback_after_failed_apply(&mut self) -> Result<(), ReadingError> {
+        let previous = self.applied.clone().sanitized();
+        match self.save.execute(previous) {
+            Ok(saved) => {
+                self.current = saved.clone();
+                self.applied = saved;
+                self.last_error = None;
+                Ok(())
+            }
+            Err(error) => {
+                self.last_error = Some(format!("回滚保存失败：{}", error.user_message()));
                 Err(error)
             }
         }

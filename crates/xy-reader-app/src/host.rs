@@ -207,8 +207,20 @@ impl ReaderSliceHost {
     }
 
     /// 设置保存成功后调用：把最新配置送入阅读状态机并按当前字符偏移重排。
+    ///
+    /// 重排成功才推进设置状态机的已应用快照；重排失败时把设置 `current` 与仓储
+    /// 一起回滚到最后一次成功应用的配置，保证内存、数据库与 Reader 排版一致。
     pub fn sync_reader_settings(&mut self) -> bool {
-        self.reader.apply_settings(self.settings.current().clone())
+        let candidate = self.settings.current().clone();
+        if self.reader.apply_settings(candidate) {
+            self.settings.mark_applied();
+            return true;
+        }
+        if let Err(error) = self.settings.rollback_after_failed_apply() {
+            // 回滚保存失败已在 SettingsFeature.last_error 保留明确原因，这里补充日志便于诊断。
+            eprintln!("回滚阅读设置持久化失败：{error}");
+        }
+        false
     }
 
     /// 备份恢复后重新加载持久化设置；返回是否已成功应用到阅读状态机。
