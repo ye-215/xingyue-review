@@ -4,7 +4,7 @@
 - 证据范围：阶段 0/VS-01/VS-02 为静态追溯 + host-a 静态/单测 + host-b 全量测试与真实桌面壳交互（Xvfb/openbox，41 张截图）；VS-03 初检为主机 A 静态/轻量 + host-b 桌面/全量/真实 UI 复核（49 张截图），发现 GAP-005/006/007；后续修复由 `XY-IMPL-059` 完成并经主机 B 25 张截图复核关闭。B3 Android 与 B4 fixture 受限未执行。
 - 说明：切片文档写于旧目录结构；本表按 `00_baseline_and_sources.md §3` 映射到当前基线路径后核对。
 - 状态同步（2026-12-27）：阶段 0/VS-01/VS-02 快照基于 `main 61f9e3a`；VS-02 的 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。VS-03 初检基于 `main bb9ba88`（见 §3.1、`05_vs03_audit.md`、`remote-vs03-b.md`）；新增 GAP-005/006/007（P2）已由 `XY-IMPL-059` 修复（基线 `main 540aea0`），主机 B 复核与真实 UI 通过，合并入 `main`，**VS-03 最终判定 A**；证据 `docs/test/evidence/vs03-gap-fix-20261227/`。
-- 状态同步补充（2026-12-27 VS-04 初检）：VS-04 找书加书架主机 A 静态/轻量审计基于 `main 797b3e8`（分支 `task/vs04-audit-a`，详见 §3.2、`06_vs04_audit.md`、`host-a/vs04_*`）；主链路与真实源 Host 测试通过，初检发现 **GAP-008（D-P1）** 与 **GAP-009～012（P2）**，初检不判 A，待 host-b 真实 UI 复核与用户确认修复批次。
+- 状态同步补充（2026-12-27 VS-04 初检 + 主机 B 复核）：VS-04 找书加书架主机 A 静态/轻量审计基于 `main 797b3e8`（分支 `task/vs04-audit-a` @ `7dc118d`，详见 §3.2、`06_vs04_audit.md`、`host-a/vs04_*`）；主机 B 基于 `task/vs04-audit-a` 完成 `task/vs04-audit-b` @ `844fdca` 真实 UI/自动化复核（`remote-vs04-b.md`、37 张截图、日志/DB 快照），**GAP-008（P1）与 GAP-009～012（P2）全部经真实 UI 确认**，无新增 D 级缺口；主机 A 独立干净集成工作树复核并快进合入 `main`；**VS-04 暂不判 A，待用户确认修复批次**。
 
 ## 1. 21 切片总览
 
@@ -13,7 +13,7 @@
 | VS-01 | 阅读续读 | `XY-IMPL-001 v1.2` | **A（host-b 实测通过）** | 校准试点；静态闭环、12 项 Host 集成测试、host-b 真实 UI/重启/清缓存实测通过 |
 | VS-02 | 基础阅读设置 | `XY-IMPL-002 v1.0` | **A/C（阶段 0 另有 D-P2 GAP-001，已修复复核合入）** | 校准试点；主链路与 host-b 真实 UI/重启通过、合法预览有说明；GAP-001 已由 `XY-IMPL-058` 修复复核并合入 `main 6c6eac7` |
 | VS-03 | 书源就绪 | `XY-IMPL-003` | **A（GAP-005～007 已修复关闭；`XY-IMPL-059`）** | 阶段 2 首片；初检自动化与真实 UI 主链路/持久化通过（a_source_ready 2/0，49 张截图），发现 GAP-005/006/007 三个 P2；随后 `XY-PLAN-018`/`XY-IMPL-059` 修复并由主机 B 复核（桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项有效 411/0、25 张截图全部通过），三项关闭；残余 GAP-004/OBS-003/004② 经用户确认三项一起暂停（保留登记）；下一片 VS-04 找书加书架待排查 |
-| VS-04 | 找书加书架 | `XY-IMPL-004` | 初检（待 host-b；GAP-008 P1、GAP-009～012 P2） | 主机 A 基于 `main 797b3e8`：`b_find_and_add_book` 1/0、`u_p3_real_source_host` 2/0、`o_explore` 6/0、`app lib` 25/0、fmt/门禁通过；临时探测证实分组保留名失败半写入、空搜索夹具返回 3 本、发现坏源切好源旧错残留；主链路闭环，GAP-008 建议优先修复；详见 §3.2 与 `06_vs04_audit.md` |
+| VS-04 | 找书加书架 | `XY-IMPL-004` | **初检完成·暂不判 A（GAP-008 P1、GAP-009～012 P2 经 host-b 真实 UI 全部确认；待用户确认修复批次）** | 主机 A `7dc118d`：`b_find_and_add_book` 1/0、`u_p3_real_source_host` 2/0、`o_explore` 6/0、`app lib` 25/0、fmt/门禁 0/0；主机 B `844fdca`：桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项 `nobody` 7/7 有效 411/0、真实 UI 37 张截图主链路/重启通过，确认 GAP-008～012、补充 OBS-008，无新增 D；详见 §3.2、`06_vs04_audit.md`、`remote-vs04-b.md` |
 | VS-05 | 订阅阅读 | `XY-IMPL-005` | 待排查 | — |
 | VS-06 | 基础维护 | `XY-IMPL-007` | 待排查 | 仅本轮引用到其清缓存用例（VS-01 清缓存路径） |
 | VS-07 | 统计与首页续读 | `XY-IMPL-008` | 待排查 | — |
@@ -106,12 +106,13 @@
   - **GAP-011（D/E，P2）**：搜索/详情/发现错误文案直出 `invalid input:`/`book not found:`/`chapter content unavailable:`/`storage error:` 等英文前缀；
   - **GAP-012（D，P2，建议归属 VS-16）**：发现页坏源→好源切换后旧错误横幅残留。
 - 观察项：OBS-005（`XY-IMPL-004` 旧路径，随 GAP-004 暂停）、OBS-006（`search-back-label` 未消费）、OBS-007（窄屏 `close_detail` 未递增详情/目录代次）。
-- 主机 B 待复核：真实 UI 主链路与 GAP-008/009/010/011/012 复现、桌面壳/根 workspace 全量、截图与 DB/重启证据；回传 `docs/test/evidence/ui-backend-audit-20261227/remote-vs04-*`。
+- 主机 B 复核（已完成，`task/vs04-audit-b` @ `844fdca`，仅新增 `remote-vs04-b*` 证据）：桌面壳 28 passed/0 failed/2 ignored；根 410 passed/1 failed 既有 root 权限项经 `nobody` 复验 7/7 有效 411/0；`b_find_and_add_book` 1/0、`u_p3_real_source_host` 2/0；fmt/`ui_gate` 741 0/0/`engine_gate` v1.6 0/0；37 张真实 UI 截图确认 GAP-008/009/010/011/012（主链路与重启保持通过；新增 OBS-008 真实源全失败与空结果占位并存）；受限未执行 Android NDK/fixture 200 源/托管 CI/真实外网源。
+- 集成：主机 A 在 `/home/user/Doubao/chats/38461405970773506-integrate-vs04-20261227` 复核差异仅文档/证据并快进合入 `main`；VS-04 暂不判 A，待用户确认修复范围/优先级。
 
 ## 4. 本轮不覆盖 / 待后续阶段
 
 - VS-05～VS-21：阶段 2 按同口径逐片排查（每片先核对实现记录验收点，再叠加 UI 改造增量：新页面/新浮层/新回调是否落到既有或新增后端）。
-- VS-04：主机 A 初检完成（见 §3.2、`06_vs04_audit.md`），待 host-b 真实 UI 复核与用户确认 GAP-008～012 修复范围。
+- VS-04：主机 A 初检与主机 B 真实 UI 复核完成（见 §3.2、`06_vs04_audit.md`、`remote-vs04-b.md`），GAP-008～012 全部确认，暂不判 A，待用户确认修复范围。
 - VS-03：初检与修复复核均已完成（见 §3.1）；GAP-005/006/007 已由 `XY-IMPL-059` 修复关闭，VS-03 最终判 A；GAP-004/OBS-003/004② 经用户确认三项一起暂停（保留登记）；下一片 VS-04 找书加书架待排查。
 - UI 其它页面/浮层（发现、订阅、书源管理、换源、目录/书签、三点菜单、搜索/缓存/日志、词典、设置/外观/备份/诊断等）：阶段 3 专项矩阵。
 - Android / 真实外网源 / fixture 200 源 / 私有语料：另一台主机按条件执行或如实登记受限。
@@ -120,4 +121,4 @@
 
 - 实施/复核证据：`docs/test/evidence/vs03-gap-fix-20261227/`（`host-a/`、`remote-b.md`、25 张截图）；实施记录 `docs/engineering/XY-IMPL-059_VS03书源缺口GAP-005至007修复实施记录_v1.0.md`。
 - 分支合并：主机 A `task/vs03-gap-fix-a` @ `9f9ad46`（含 `f08b3bd`、`a7c481e`）；主机 B `task/vs03-gap-fix-b` @ `d35cab4`；独立干净集成工作树合并 `5278e42`，推送 `main`。
-- VS-03 当前状态：**A（GAP-005/006/007 修复关闭）**；VS-04 新增初检状态（待 host-b；GAP-008 P1、GAP-009～012 P2）；其余 VS-05～VS-21 与 UI 其余模块状态不变（待排查）。
+- VS-03 当前状态：**A（GAP-005/006/007 修复关闭）**；VS-04 初检+主机 B 复核完成（GAP-008 P1、GAP-009～012 P2 全部经真实 UI 确认，暂不判 A，待用户确认修复批次）；其余 VS-05～VS-21 与 UI 其余模块状态不变（待排查）。
