@@ -1,0 +1,33 @@
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs11-audit-a-20261227/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "vs11_probe") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.55s
+     Running tests/vs11_probe.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/fa8a360fe7a487c2/out/vs11_probe-fa8a360fe7a487c2)
+
+running 1 test
+cache_before count=1 items=[(Some("01a2b810-5443-71a0-b733-5f378a5ff6e0"), Some("01a2b810-5443-71a0-b733-5f3840ab042e"), "chapter")]
+candidates=[("星阅备用源", 5, "fixture-cangqiong-alt")]
+same_err_display="invalid input: 目标书源与当前书源相同" snapshot_message=Some("正在切换书源…") snapshot_error=Some("invalid input: 目标书源与当前书源相同")
+missing_err_display="book not found: missing-source" snapshot_message=Some("正在切换书源…") snapshot_error=Some("book not found: missing-source")
+source_preserved=true
+switch_ok source=星阅备用源 chapters=5
+after_switch old_chapter_exists=false cache_count=1 orphan_chapter_id_in_cache=true items=[(Some("01a2b810-5443-71a0-b733-5f378a5ff6e0"), Some("01a2b810-5443-71a0-b733-5f3840ab042e"), "chapter")]
+progress chapter=0 offset=4 title="第一章 山雨欲来"
+bookmark chapter_id_matches_new=true chapter_index=0 offset=4
+test vs11_probe_behaviors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+

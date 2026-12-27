@@ -1,4 +1,4 @@
-# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03～VS-10 复核/初检）
+# 01 垂直切片复核矩阵（阶段 0 骨架 + VS-01/VS-02 校准 + VS-03～VS-11 复核/初检）
 
 - 判定口径：`A` 已闭环；`B` 合法本地状态/局部 UI 状态；`C` 已知能力边界；`D` 后端缺口或假闭环；`E` 文档或证据偏差。严重级 `P0/P1/P2`。
 - 证据范围：阶段 0/VS-01/VS-02 为静态追溯 + host-a 静态/单测 + host-b 全量测试与真实桌面壳交互（Xvfb/openbox，41 张截图）；VS-03 初检为主机 A 静态/轻量 + host-b 桌面/全量/真实 UI 复核（49 张截图），发现 GAP-005/006/007；后续修复由 `XY-IMPL-059` 完成并经主机 B 25 张截图复核关闭。B3 Android 与 B4 fixture 受限未执行。
@@ -13,6 +13,8 @@
 - 状态同步补充（2026-12-27 VS-08 主机 A 初检，另一台主机暂不可用）：基于 `task/vs07-audit-a @ 6d344e9` 建 `task/vs08-audit-a`，完成 VS-08「书签」静态/轻量初检（`g_bookmarks` 3/0、`j_book_switch` 2/0、`k_bookshelf_management` 2/0、`l_local_import` 6/0、`p_bookshelf_groups` 5/0、`q_cache_maintenance` 3/0、`t_vs21_dictionary` 2/0、`app lib` 30/0、fmt/两门禁 0/0，探针 1/0）；新增 **GAP-022（D/UI-P2 独立书签页「← 书架」实际返回设置与维护）、GAP-023（D/UI-P2 独立页说明称按书籍与阅读位置排序、实际全局按最近更新排序）、GAP-024（D/E-P2 书签错误文案直出英文前缀/内部细节）** 与 OBS-019（excerpt 模糊恢复未实现）/OBS-020（旧成功条残留），详见 §3.6、`10_vs08_audit.md`、`host-a/vs08_probe.txt`；**VS-08 暂不判 A**，待主机 B 复核；旧构建辅助截图已注明非正式复核。
 - 状态同步补充（2026-12-27 VS-09 主机 A 初检，另一台主机仍不可用）：基于 `task/vs08-audit-a @ 10a7d4f` 建 `task/vs09-audit-a`，完成 VS-09「规则管理」静态/轻量初检（`h_rules` 3/0、关联集成 4+2+2=8/0、`app lib` 30/0、fmt/两门禁 0/0、临时探针 1/0 源码已删）；新增 **GAP-025（B/D-P2 词典规则编辑重名直出 SQLite UNIQUE 错误）、GAP-026（D/E-P2 规则错误文案直出英文前缀/正则解析/SQLite 细节/内部 ID）、GAP-027（D/UI-P2 取消编辑/Esc/Alt+Left 误关闭整个规则页而非退出编辑）、GAP-028（D/UI-P2 规则页结构/文案偏离最新整合原型）、GAP-029（D/UI-P2 编辑器字段靠 placeholder、超时/排序无可见标签）** 与 OBS-021（旧成功条与错误并存）/OBS-022（timeout_ms 存而不用）/OBS-023（TXT 章节/卷名坏正则保存不校验），详见 §3.8、`11_vs09_audit.md`、`host-a/vs09_*`；**VS-09 暂不判 A**，待主机 B 真实 UI/自动化复核与用户确认修复批次。
 - 状态同步补充（2026-12-27 VS-10 主机 A 初检，另一台主机仍不可用）：基于 `task/vs09-audit-a @ c73b24c` 建 `task/vs10-audit-a`，完成 VS-10「替换净化应用」静态/轻量初检（`i_rule_application` 4/0、`h_rules` 3/0、`app lib` 30/0、fmt/两门禁 0/0、临时只读探针 1/0 源码已删）；新增 **GAP-030（D+B-P2 刷新/重试当前章使用已过滤章节标题重判作用域，首次 `Z` → 刷新 `X`）**、**GAP-031（D+B-P2 同 `sort_order` 启停/编辑改变 `updated_at` 导致生效顺序漂移，同一启用集合 `乙丙`→`丙丙`）**、**GAP-032（B+D-P2 历史/外部空 pattern 运行期无防护，正文边界插入膨胀 `X甲X乙X`/`YXYAYXYBYXY`）**、**GAP-033（D+E-P2 规则读取失败静默返回未净化正文，违背 `XY-ENG-001 §7.3`）**、**GAP-034（D/UI-P2 最新整合原型「阅读选项」的「替换净化」手动重净入口缺失）**；观察 OBS-025（保存过滤后坐标导致规则变更续读漂移，记录已声明 clamp）、OBS-026（每章重复编译正则，旧审计 10-3）；`OBS-022` 沿用 VS-09。详见 §3.9、`12_vs10_audit.md`、`host-a/vs10_*`；**VS-10 暂不判 A**，待主机 B 真实 UI/自动化复核与用户确认修复批次。
+- 状态同步补充（2026-12-27 VS-11 主机 A 初检，另一台主机仍不可用）：基于 `task/vs10-audit-a @ 5009d83` 建 `task/vs11-audit-a`，完成 VS-11「换源」静态/轻量初检（`j_book_switch` 2/0、`app lib` 30/0、fmt/两门禁 0/0、临时只读探针 1/0 源码已删）；新增 **GAP-035（D/UI-P2 换源选项 8 项仅会话位掩码不传后端，toast 虚假生效）**、**GAP-036（D/UI+E-P2 顶部菜单校验作者/加载详情无行为、菜单与选项切换不写阅读日志）**、**GAP-037（D-P2 逐条校验为 520ms 本地计时按初始 `chapter_count` 枚举，无后端校验）**、**GAP-038（D/E-P2 换源错误文案直出 `invalid input:`/`book not found:` 与 detail_key）**、**GAP-039（B/D-P2 换源后旧章节缓存成孤儿且「删除已下载章节」无后端）** 与 OBS-027（详情失败候选静默丢弃/目录失败记 0 无原因）、OBS-028（切换失败旧「正在切换书源…」与错误并存）；详见 §3.10、`13_vs11_audit.md`、`host-a/vs11_*`；**VS-11 暂不判 A**，待主机 B 真实 UI/自动化复核与用户确认修复批次。
+
 
 ## 1. 21 切片总览
 
@@ -28,7 +30,7 @@
 | VS-08 | 书签 | `XY-IMPL-009` | **主机 A 初检完成·待主机 B 复核（GAP-022 D/UI-P2、GAP-023 D/UI-P2、GAP-024 D/E-P2；暂不判 A）** | 基于 `task/vs07-audit-a @ 6d344e9`；`g_bookmarks` 3/0、6 项相关集成全 0 failed、`app lib` 30/0、fmt/两门禁 0/0、探针 1/0；新增/移除幂等、跳转、确认删除/抽屉直删、级联、清缓存保留、备份往返、换源/重导入重定位静态/测试通过；探针确认全局排序按最近更新、错误文案直出；独立页返回按钮与排序说明静态+旧构建辅助截图确认；`偏移 N/按章节与偏移排序` 按 `XY-IMPL-020 §7.2` C 边界；详情 §3.6、`10_vs08_audit.md` |
 | VS-09 | 规则管理 | `XY-IMPL-010` | **主机 A 初检完成·待主机 B 复核（GAP-025 B/D-P2、GAP-026 D/E-P2、GAP-027 D/UI-P2、GAP-028 D/UI-P2、GAP-029 D/UI-P2；暂不判 A）** | 基于 `task/vs08-audit-a @ 10a7d4f`；`h_rules` 3/0、关联集成 `i_rule_application` 4/0 + `t_vs21_dictionary` 2/0 + `u_p4_dictionary_feed_host` 2/0、`app lib` 30/0、fmt/两门禁 0/0、探针 1/0；三类 CRUD/排序/启停/校验/清缓存保留/备份往返/不影响阅读静态与测试通过；探针确认词典编辑重名直出 SQLite UNIQUE、错误文案直出英文前缀/正则解析/内部 ID、旧成功条与错误并存、TXT 坏正则保存不校验；源码+旧构建辅助截图确认取消编辑退整页、字段无标签与原型结构差异；详情 §3.8、`11_vs09_audit.md` |
 | VS-10 | 替换净化应用 | `XY-IMPL-011` | **主机 A 初检完成·待主机 B 复核（GAP-030 D+B-P2、GAP-031 D+B-P2、GAP-032 B+D-P2、GAP-033 D+E-P2、GAP-034 D/UI-P2；暂不判 A）** | 基于 `task/vs09-audit-a @ c73b24c`；`i_rule_application` 4/0、`h_rules` 3/0、`app lib` 30/0、fmt/两门禁 0/0、探针 1/0；字面量/正则/捕获/删除、标题正文范围、包含排除作用域首次打开、坏正则跳过、缓存原文、清缓存/备份通过；探针确认刷新/重试当前章作用域按过滤后标题重判、同 sort_order 启停顺序漂移、历史空模式正文膨胀、过滤坐标续读漂移；源码+最新原型确认规则读取失败静默与阅读页「替换净化」入口缺失；详情 §3.9、`12_vs10_audit.md` |
-| VS-11 | 换源 | `XY-IMPL-012` | 待排查 | — |
+| VS-11 | 换源 | `XY-IMPL-012` + `XY-IMPL-044` | **主机 A 初检完成·待主机 B 复核（GAP-035 D/UI-P2、GAP-036 D/UI+E-P2、GAP-037 D-P2、GAP-038 D/E-P2、GAP-039 B/D-P2；暂不判 A）** | 基于 `task/vs10-audit-a @ 5009d83`；`j_book_switch` 2/0、`app lib` 30/0、fmt/两门禁 0/0、探针 1/0；换源事务保 book_id/进度/书签/非法目标回滚通过；探针确认换源后旧章节缓存孤儿、错误前缀 `invalid input:`/`book not found:` 与失败后旧消息残留；源码+最新原型确认 8 项换源选项仅会话状态、顶部菜单两项 no-op 且不写日志、校验为本地计时模拟；详情 §3.10、`13_vs11_audit.md` |
 | VS-12 | 书架管理 | `XY-IMPL-013` | 待排查 | — |
 | VS-13 | 本地导入与添加 URL | `XY-IMPL-014` | 待排查 | — |
 | VS-14 | 首页补全 | `XY-IMPL-015` | **随 VS-07 综合初检完成·待 host-b（暂不判 A）** | 推荐加载/源循环/刷新保旧/推荐进详情由 `m_home_completion` 3/0 覆盖；相关缺口/观察见 VS-07（GAP-019/021、OBS-017）与 §3.5 |
@@ -203,16 +205,33 @@
 - C 边界：仅阅读章节标题/正文，不含书源搜索/发现字段与订阅；TXT 目录规则→VS-13、词典规则→VS-21；Legado 导入导出/调试器/高亮/订阅不在本片；原型阅读选项的分享/全屏/书内搜索等其它项不归本片；`XY-IMPL-011` 旧路径 `apps/reader-slice` 属历史写法，不记缺陷。
 - 主机 B 复核：待执行（只读，基于 `origin/task/vs10-audit-a` 建 `task/vs10-audit-b`，仅新增 `remote-vs10-b*`；提示词见 `12_vs10_audit.md §7`；VS-05～VS-09 host-b 复核仍待做）；主机 A 未构建当前基线桌面真实 UI，当前真实 UI 截图交 host-b。
 
+## 3.10 VS-11 换源（阶段 2 第十片，主机 A 初检）
+
+- 基线 `task/vs10-audit-a @ 5009d83`，工作分支 `task/vs11-audit-a`，详表 `13_vs11_audit.md`；仅改审计文档/证据，未改业务代码/UI/schema/依赖。
+- 范围：`XY-IMPL-012` 换源事务/候选搜索/进度书签重定位 + `XY-IMPL-044` 阅读页换源完整弹层（顶部菜单、8 项换源选项、分组筛选、520ms 逐条校验、初始 3 条）+ `XY-DESIGN-006 §4.1–§4.9` + 最新整合原型换源段落；书源管理本身归 VS-03 不重复判。
+- 主机 A 结果：`j_book_switch` 2/0；`xy-reader-app --lib` 30/0；临时只读探针 1/0（源码已删，输出 `host-a/vs11_probe.txt`）；根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop','apps/xy-doctor']` 0/0；schema v11 无 `0012+`。关键文件行数：`switch_book_source.rs=132`、`find_book_source_candidates.rs=62`、`content_relocation.rs=57`、`features/book_switch/feature.rs=168`、`bindings/book_switch.rs=907`、`app_state.rs=172`、`book_store.rs=365`、`ReaderPage.slint=1489`、`j_book_switch.rs=152`。
+- 五层链路：`ReaderPage.slint` 换源弹层 → `bindings/book_switch.rs`（选项/菜单位掩码、520ms 校验定时器、`prepare_switch` + `task.run()` 异步切换）→ `BookSwitchFeature` → `SwitchBookSource::execute(book_id, detail_key, now_ms)` / `FindBookSourceCandidates::execute` → `BookStore::replace_book_with_chapters`（事务写书/目录/进度/书签）→ `content_relocation`（标题精确匹配/旧 index clamp）；模型 `Book` 与 schema 无自定义封面/标签/备注/每书设置字段。
+- 初检结论：主换源事务/进度保留/书签重定位/非法目标回滚静态与轻量测试通过；**暂不判 A**；新增缺口：
+  - **GAP-035（D/UI，P2，源码+原型确认）**：换源选项 8 项（默认 95）仅存 `AppState.book_switch_options`，`on_confirm_switch_options` 只 `options & 0xFF` 写回并 toast「换源选项已保存 · 已启用 N 项」，无 Host/Core/日志；`SwitchBookSource` 不接收 options；实际固定覆盖源简介/封面/作者、无自定义封面/标签/备注/每书设置/删除已下载章节后端路径；文档 §4.9 已登记会话级边界。
+  - **GAP-036（D/UI+E，P2，源码确认）**：顶部 `⋮` 菜单 `CHECK_AUTHOR`/`LOAD_DETAIL` 从未被读取（`on_toggle_switch_menu_option` 仅翻转掩码），候选始终全量 `load_book_detail`+`fetch_chapters`；`LOAD_CATALOG` 仅显示已取章数、`SHOW_MORE` 仅显隐附加行；菜单/选项切换均不写阅读日志（仅换源成功 `:846` 写日志），违背 `XY-DESIGN-006 §4.3`。
+  - **GAP-037（D，P2，源码确认）**：逐条校验/进度/暂停为 `bindings/book_switch.rs` 520ms 本地定时器，按初次 `chapter_count>0/==0` 标可用/失败，不调用任何后端重新校验/作者校验，无真实失败原因；`XY-IMPL-044` 已登记轻量边界但 UI 呈现为真实校验。
+  - **GAP-038（D+E，P2，探针确认）**：同源 `same_err_display="invalid input: 目标书源与当前书源相同"`、缺失 `missing_err_display="book not found: missing-source"`；Feature/Binder 用 `error.user_message()`/`{error}` 未走 `safe_error_text`，直出英文前缀与 detail_key；`ReadingError::user_message` 除 `SourceFailed` 外返回 Display 全文。
+  - **GAP-039（B+D，P2，探针确认）**：`replace_book_with_chapters` 不清理 `content_cache_entries`，缓存表无外键；探针换源前缓存 1 条，换源成功 `old_chapter_exists=false cache_count=1 orphan_chapter_id_in_cache=true`；「删除已下载章节」选项无后端执行。
+  - 观察：OBS-027（`FindBookSourceCandidates` 详情失败 `continue` 静默丢弃候选、目录失败 `unwrap_or(0)` 无原因）、OBS-028（切换失败 `snapshot_message="正在切换书源…"` 与 `snapshot_error` 并存，投影到 UI 状态条/错误条）。
+- C 边界：`XY-IMPL-012` 旧路径 `apps/reader-slice` 属历史写法不记缺陷；单源 `⋮` 置顶/禁用/详情为占位、不显示最新章节/匹配章节/字数/失败原因、分组筛选会话级本地筛选均在 `XY-IMPL-044`/`XY-DESIGN-006 §4.9` 登记；暂停项与 GAP-012 未动。
+- 主机 B 复核：待执行（只读，基于 `origin/task/vs11-audit-a` 建 `task/vs11-audit-b`，仅新增 `remote-vs11-b*`；提示词见 `13_vs11_audit.md §7`；VS-05～VS-10 host-b 复核仍待做）；主机 A 未构建当前基线桌面真实 UI，当前真实 UI 截图交 host-b。
+
 ## 4. 本轮不覆盖 / 待后续阶段
 
 - VS-09：主机 A 初检完成，GAP-025～029 + OBS-021～023 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.8、`11_vs09_audit.md`）。
 - VS-10：主机 A 初检完成，GAP-030～034 + OBS-025～026 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.9、`12_vs10_audit.md`）。
+- VS-11：主机 A 初检完成，GAP-035～039 + OBS-027～028 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.10、`13_vs11_audit.md`）。
 
 - VS-05：主机 A 初检完成，GAP-013/014/015 + OBS-009～011 待主机 B 复核与用户确认优先级，暂不判 A（见 §3.3、`07_vs05_audit.md`）。
 - VS-06：主机 A 初检完成（另一台主机暂不可用），GAP-016/017 + OBS-012～014 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.4、`08_vs06_audit.md`）。
 - VS-07：主机 A 初检完成（VS-14/VS-20/Phase 1 首页随此综合核对），GAP-018/019/020/021 + OBS-015～018 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.5、`09_vs07_audit.md`）。
 - VS-08：主机 A 初检完成，GAP-022/023/024 + OBS-019/020 待主机 B 复核与用户确认修复批次，暂不判 A（见 §3.6、`10_vs08_audit.md`）。
-- VS-11～VS-21：阶段 2 按同口径逐片排查（每片先核对实现记录验收点，再叠加 UI 改造增量：新页面/新浮层/新回调是否落到既有或新增后端）。
+- VS-12～VS-21：阶段 2 按同口径逐片排查（每片先核对实现记录验收点，再叠加 UI 改造增量：新页面/新浮层/新回调是否落到既有或新增后端）。
 - VS-04：已完成并判 A（`XY-IMPL-060`），GAP-012 移交 VS-16，OBS-005/006/007 不纳入。
 - VS-03：初检与修复复核均已完成（见 §3.1）；GAP-005/006/007 已由 `XY-IMPL-059` 修复关闭，VS-03 最终判 A；GAP-004/OBS-003/004② 经用户确认三项一起暂停（保留登记）；下一片 VS-04 找书加书架待排查。
 - UI 其它页面/浮层（发现、订阅、书源管理、换源、目录/书签、三点菜单、搜索/缓存/日志、词典、设置/外观/备份/诊断等）：阶段 3 专项矩阵。
@@ -286,3 +305,13 @@
   - 观察：OBS-025（过滤坐标续读漂移，记录已声明 clamp 待产品确认）、OBS-026（每章重复编译正则，旧审计 10-3）；OBS-022 沿用 VS-09。
   - 边界：仅作用阅读标题/正文，不含搜索发现/订阅；TXT→VS-13、词典→VS-21；原型其它阅读动作不归本片；历史 `apps/reader-slice` 路径不记缺陷。
 - **VS-09/VS-08/VS-07/VS-06/VS-05** 状态不变（主机 A 初检完成，待 host-b 复核）。**VS-04/VS-03** 保持 A；OBS-003/OBS-004②/GAP-004 暂停未动；OBS-005/006/007 未纳入；GAP-012 移交 VS-16；其余 VS-11～VS-21 待排查。
+
+
+## 14. 状态同步补充（2026-12-27 VS-11 主机 A 初检）
+
+- **VS-11 换源**：主机 A `task/vs11-audit-a`（基于 `task/vs10-audit-a @ 5009d83`，主机 B 仍不可用）完成静态/轻量初检；证据 `host-a/vs11_{probe,j_book_switch,app_lib,format_and_gates}.txt`，详表 `13_vs11_audit.md`。
+  - 核心链路静态/测试通过：换源候选排除当前源、切换保 `book_id`/进度/书签、非法同源/缺失目标回滚、`j_book_switch` 2/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11。
+  - 新增 **GAP-035（D/UI-P2）**：8 项换源选项仅 `AppState` 本地位掩码不传后端，确认只 toast 不落库不写日志，实际切换固定覆盖且缺自定义封面/标签/备注/每书设置/删除已下载章节；**GAP-036（D/UI+E-P2）**：顶部菜单校验作者/加载详情无实际行为、菜单与选项切换不写阅读日志；**GAP-037（D-P2）**：520ms 逐条校验仅本地按初始 `chapter_count` 枚举，无后端校验/原因；**GAP-038（D/E-P2）**：错误文案直出 `invalid input:`/`book not found:`/detail_key 未走 `safe_error_text`；**GAP-039（B/D-P2）**：换源后旧章节缓存成孤儿且「删除已下载章节」无后端。
+  - 观察：OBS-027（详情失败候选静默丢弃、目录失败记 0 无原因）、OBS-028（切换失败旧「正在切换书源…」与错误并存）。
+  - 边界：旧 `apps/reader-slice` 路径不记缺陷；单源 `⋮` 占位/候选无最新章节与失败原因/分组筛选会话级在记录中已登记；暂停项与 GAP-012 未动。
+- **VS-10/VS-09/VS-08/VS-07/VS-06/VS-05** 状态不变（主机 A 初检完成，待 host-b 复核）。**VS-04/VS-03** 保持 A；OBS-003/OBS-004②/GAP-004 暂停未动；OBS-005/006/007 未纳入；GAP-012 移交 VS-16；其余 VS-12～VS-21 待排查。

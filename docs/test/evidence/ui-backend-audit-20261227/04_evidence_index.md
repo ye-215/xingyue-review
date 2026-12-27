@@ -235,3 +235,22 @@
   - `vs10_format_and_gates.txt`：根 workspace / `apps/reader-desktop` `cargo fmt --check` 均 exit 0；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` 0/0；迁移 `0001`～`0011`、`LATEST_SCHEMA_VERSION=11`、无 `0012+`；文件行数 `chapter_text_filter_port.rs=19`、`load_chapter.rs=197`、`replace_filter.rs=108`、`rule_repository.rs=86`、`rule_store.rs=335`、`features/reader/feature.rs=708`、`ReaderPage.slint=1489`、`bindings/reader.rs=2170`、`assemble.rs=257`。
 - 主机 A 未执行：当前基线桌面壳构建与真实 UI 截图（自动过滤/规则改停重开/刷新 GAP-030/菜单无净化 GAP-034/宽窄屏，交主机 B）、桌面壳完整测试、根 workspace 全量、Android/Windows 实机、真实外网源、fixture 私有语料、托管 CI；探针为隔离内存/临时目录测试，不改生产代码。
 - 主机 B 复核提示词：见 `12_vs10_audit.md §7`；约定分支 `task/vs10-audit-b`（基于 `origin/task/vs10-audit-a` 最新提交，只新增 `remote-vs10-b*` 证据）；VS-05（`task/vs05-audit-b`）、VS-06（`task/vs06-audit-b`）、VS-07（`task/vs07-audit-b`）、VS-08（`task/vs08-audit-b`）、VS-09（`task/vs09-audit-b`）主机 B 复核仍待另一台主机恢复后执行。
+
+## 20. VS-11 换源主机 A 初检证据（2026-12-27，待主机 B 复核；另一台主机仍不可用）
+
+- 审计基线：`task/vs10-audit-a @ 5009d83`，工作树 `/home/user/Doubao/chats/38461405970773506-vs11-audit-a-20261227`，分支 `task/vs11-audit-a`（仅新增/修改审计文档与证据，不改业务代码/UI/schema/依赖、不改 `main`）。
+- 详表：`13_vs11_audit.md`；初检缺口：
+  - **GAP-035（D/UI-P2）** 换源选项 8 项（默认 95）仅存 `AppState.book_switch_options`，`on_confirm_switch_options` 只写回位掩码并 toast「换源选项已保存 · 已启用 N 项」，无 Host/Core/日志；`SwitchBookSource::execute(book_id, detail_key, now_ms)` 不接收 options，实际固定语义覆盖目标封面/简介/作者且无自定义封面/标签/备注/每书阅读设置/删除已下载章节后端路径（`XY-DESIGN-006 §4.9` 已登记会话级边界，按本轮 UI 后端闭环口径记 D）；
+  - **GAP-036（D/UI+E-P2）** 顶部 `⋮` 菜单 `CHECK_AUTHOR`/`LOAD_DETAIL` 从未被读取（仅翻转掩码），候选始终全量 `load_book_detail`+`fetch_chapters`；`LOAD_CATALOG` 只显示已预取章数、`SHOW_MORE` 只控制附加行；菜单/选项切换均不写阅读日志，仅换源成功 `:846` 写 `record_reader_log`，违背 `XY-DESIGN-006 §4.3`；
+  - **GAP-037（D-P2）** 逐条校验/暂停/进度为 `bindings/book_switch.rs` 约 `:657-744` 的 520ms 本地定时器，按初次 `chapter_count>0/==0` 枚举可用/失败，无后端校验调用/作者校验/失败原因；
+  - **GAP-038（D/E-P2）** 探针 `same_err_display="invalid input: 目标书源与当前书源相同"`、`missing_err_display="book not found: missing-source"`，`snapshot_error` 同值投影到 UI；Feature/Binder 用 `error.user_message()`/`{error}` 未走 `safe_error_text`，换源后打开新目录/结束会话失败拼接原始 Display；
+  - **GAP-039（B/D-P2）** `replace_book_with_chapters` 不清理 `content_cache_entries`（无外键）；探针 `cache_before count=1` → 换源成功 `old_chapter_exists=false cache_count=1 orphan_chapter_id_in_cache=true`；「删除已下载章节」选项无后端清理路径；
+  - 观察 **OBS-027**（`FindBookSourceCandidates` 详情失败 `continue` 静默丢弃候选、`fetch_chapters(...).unwrap_or(0)` 吞目录错误）；**OBS-028**（切换失败 `snapshot_message=Some("正在切换书源…")` 与 `snapshot_error` 并存投影）；
+  - C 边界：`XY-IMPL-012` 旧路径 `apps/reader-slice` 不记缺陷；单源 `⋮` 置顶/禁用/详情为占位、候选不显示最新章节/匹配章节/字数/失败原因、分组筛选会话级本地状态在 `XY-IMPL-044`/`XY-DESIGN-006 §4.9` 已登记。
+- 主机 A 日志（`host-a/`）：
+  - `vs11_probe.txt`：临时只读探针 **1 passed / 0 failed**（`crates/xy-reader-app/tests/vs11_probe.rs` 运行后已删除，不入库）；输出上述 `cache_before`、`candidates`、`same_err_display`/`snapshot_message`/`snapshot_error`、`missing_err_display`、`source_preserved=true`、`switch_ok source=星阅备用源 chapters=5`、`after_switch old_chapter_exists=false cache_count=1 orphan_chapter_id_in_cache=true`、`progress chapter=0 offset=4 title="第一章 山雨欲来"`、`bookmark chapter_id_matches_new=true chapter_index=0 offset=4`；
+  - `vs11_j_book_switch.txt`：`j_book_switch` **2 passed / 0 failed / 0 ignored**（正常换源保 book_id/进度/书签/新目录可读；非法同源/缺失目标回滚保旧源）；
+  - `vs11_app_lib.txt`：`xy-reader-app --lib` **30 passed / 0 failed / 0 ignored**；
+  - `vs11_format_and_gates.txt`：根 workspace / `apps/reader-desktop` `cargo fmt --check` 均 exit 0（临时探针删除后复跑根 fmt）；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` 0/0；迁移 `0001`～`0011`、`LATEST_SCHEMA_VERSION=11`、无 `0012+`；文件行数 `switch_book_source.rs=132`、`find_book_source_candidates.rs=62`、`content_relocation.rs=57`、`features/book_switch/feature.rs=168`、`bindings/book_switch.rs=907`、`app_state.rs=172`、`book_store.rs=365`、`ReaderPage.slint=1489`、`j_book_switch.rs=152`。
+- 主机 A 未执行：当前基线桌面壳构建与真实 UI 截图（换源选项/菜单/校验/错误条/缓存验证/宽窄屏，交主机 B）、桌面壳完整测试、根 workspace 全量、Android/Windows 实机、真实外网源、fixture 私有语料、托管 CI；探针为隔离内存/临时目录测试，不改生产代码。
+- 主机 B 复核提示词：见 `13_vs11_audit.md §7`；约定分支 `task/vs11-audit-b`（基于 `origin/task/vs11-audit-a` 最新提交，只新增 `remote-vs11-b*` 证据）；VS-05（`task/vs05-audit-b`）、VS-06（`task/vs06-audit-b`）、VS-07（`task/vs07-audit-b`）、VS-08（`task/vs08-audit-b`）、VS-09（`task/vs09-audit-b`）、VS-10（`task/vs10-audit-b`）主机 B 复核仍待另一台主机恢复后执行。

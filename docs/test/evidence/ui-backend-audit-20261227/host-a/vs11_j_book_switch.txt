@@ -1,0 +1,25 @@
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs11-audit-a-20261227/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "j_book_switch") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.34s
+     Running tests/j_book_switch.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/728a4c79038e5ee9/out/j_book_switch-728a4c79038e5ee9)
+
+running 2 tests
+test switch_source_keeps_book_id_and_progress_and_reloads_new_catalog ... ok
+test invalid_switch_target_keeps_old_source_catalog_and_progress ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+
