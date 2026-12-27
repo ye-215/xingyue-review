@@ -1,8 +1,9 @@
-# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-18 复核/初检）
+# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-19 复核/初检）
 
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
 - 状态同步（2026-12-27）：阶段 0 原判保留作审计快照；GAP-001 已经用户确认由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
 - 判定：`D` 后端缺口/假闭环；`E` 文档/证据偏差；`C` 已知能力边界（不是缺陷）。阶段 0 登记 1 个 P2 行为缺口（GAP-001，已修复关闭）与 2 个 P2 文档/UI 卫生项；VS-03 阶段 2 新增 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 host-b 真实 UI 发现的 **GAP-005/006/007（P2）**；OBS-003/OBS-004 已按 host-b 实测更新。
+- **2026-12-28 VS-19 初检编号避让**：`main`（VS-05 主机 B 复核 `d378c6a`）已占用 **GAP-072/073**；本分支 `task/vs19-audit-a`（基于 VS-18 审计链）新增从 **GAP-074 / OBS-043** 起，后续主机 B 复核 VS-19 新增从 **GAP-077 / OBS-045** 起。
 - **2026-12-27 规划状态同步（历史）**：GAP-005/006/007 已整理修复方案、规范约束与主机 A/B 资源分工，见 `docs/plan/XY-PLAN-018_VS03书源缺口GAP-005至007修复方案_v1.0.md`；该规划阶段未改业务代码。
 - **2026-12-27 当前状态同步（修复完成）**：GAP-005/006/007 修复已由 `XY-IMPL-059` 完成，主机 A 实施+轻量验证（`task/vs03-gap-fix-a` @ `9f9ad46`，含桌面壳格式修正）、主机 B 全量/真实 UI 复核（`task/vs03-gap-fix-b` @ `d35cab4`，桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项、`nobody` 7/7 有效 411/0、25 张截图全部通过）、独立干净集成工作树复验并合入 `main`；三项已关闭，VS-03 审升级为 A；OBS-003/OBS-004②/GAP-004 经用户确认三项一起暂停（2026-12-27，保留登记、不纳入当前范围），下一片按 `XY-PLAN-017` 推进 VS-04 找书加书架。
 - **2026-12-27 VS-04 初检同步**：`XY-PLAN-017` 阶段 2 下一片 VS-04 找书加书架（基线 `main 797b3e8`）主机 A 静态/轻量完成；新增 **GAP-008（D-P1）** 与 **GAP-009～012（均 P2）**，详见 `06_vs04_audit.md`；初检阶段不判 A。
@@ -791,6 +792,23 @@
 - **OBS-042（P3，部分清理失败进度反馈，随 GAP-016/070）**：`CacheRepository::clear` 失败即停、已删条目不回滚且不计入错误（`XY-IMPL-023 §7.3` 已登记）；Feature 失败只写“清理{X}缓存失败：…”并重载剩余概览，不告知“已清理 N 条后中断”，统计变少但用户可能以为什么都没清。建议在错误/结果中记录已清理条数与失败条目并明确“已清理 N 条，剩余清理失败”，不得显示成功文案；若改公共错误模型按 `XY-ARCH-005`/端口契约同步文档与测试。
 - **C 边界**：`XY-IMPL-023 §7` 已登记无逐章明细/单章清理、无缓存全部章节、无 TTL/LRU/配额/命中率；`Other` 只随全部清理删除；失败不回滚已删条目；备份/恢复不含 `cache_entries`；`byte_size` 为写入记录值不实时扫描；`relative_path` 非法行会每次清理失败且无单行删除入口属数据损坏边界（仅登记风险）；VS-06 GAP-016/017、OBS-012～014 及 VS-12 GAP-040/VS-11 GAP-039 沿原编号不重复。
 
+### VS-19 缺口（2026-12-28 主机 A 初检，均 P2，待 host-b 复核与用户确认批次）
+
+- **GAP-074（D+UI，P2，源码确认）**：书架密度「舒适/紧凑」无视觉变化。`AppearanceFeature::set_shelf_density` 保存并投影 `ShelfUi.shelf-density`（`bindings/appearance.rs:54`）→ `app.slint:195 density:` → `BookshelfPage.slint:553 compact: root.density == 1`，但 `ShelfBookCard` 的 `in property <bool> compact`（`:104`）在卡片高度（`:123-124` 仅看 `show-covers`/`cover-height`/`font-scale`）、封面/标题/作者/无封面行布局与网格列数/间距（`:385-393` 仅看宽度）中 **0 处引用**；点击「紧凑 ✓」只改勾选与 DB `app_settings["appearance.settings"].shelf_density`，书架视觉完全不变。`XY-IMPL-024 §1` 仍写紧凑高度 `108/92`、大字号 `+14px`，与实现不符（E 文档漂移）。
+  - **位置/证据**：`apps/reader-desktop/ui/pages/BookshelfPage.slint:104,123-124,185-315,321,385-393,553`、`ui/app.slint:195`、`bindings/appearance.rs:22-60,145-156`、`host-a/vs19_static_checks.txt`。
+  - **影响**：外观设置核心档位之一为假闭环，用户切换无效果且文档宣称已通过。
+  - **修复方向（未实施）**：按 `XY-DESIGN-006`/最新原型与 `XY-IMPL-024 §1` 定密度语义，在 `ShelfBookCard` 使用 `compact` 调整卡片高度/封面内边距/信息行高/网格间距（有/无封面两态协调），同步更新 `XY-IMPL-024`/相关 UI 文档，补 1280/960/720 × 100%/115% × 有/无封面真实 UI 对比与重启保持回归；不改 schema，`app.slint` 保持 ≤760，不引入硬编码颜色/字号（`ui_gate`）。
+- **GAP-075（D+E，P2，源码确认；同 GAP-069 族）**：书架本地封面在 UI 线程同步逐本读取/解码，无缓存，且关闭封面仍加载。`bindings/bookshelf.rs:38-47 load_cover_image` 对非空 `cover_url` 去 `file://` 后 `Path::is_file`+`slint::Image::load_from_path`；`shelf_items_with_query:126` 对每本无条件调用（不检查 `show_covers`）；`refresh_shelf_view:266-290` 被书架/分组/置顶/删除/移动/换源/导入/订阅恢复/备份恢复/阅读进度等 25+ UI 回调同步调用。违反 `XY-ARCH-011 §1.2` 硬约束 1（UI 线程不得执行可能 >16ms 操作）；当前书架小可能未触发，但 100～300 本/1～3MB 本地封面时每次进书架/筛选/返回重复解码卡顿与内存峰值。
+  - **位置/证据**：`bindings/bookshelf.rs:38-47,98-130,266-290`、`rg refresh_shelf_view(` 25+ 命中、`XY-ARCH-011 §1.2`、`host-a/vs19_static_checks.txt`。
+  - **修复方向（未实施）**：Binder 封面加载移后台任务/有界工作池 + 请求代次丢弃过期结果，按 `(path,mtime,len)` 做小缓存或 LRU；`show_covers == false` 时跳过本地封面加载；远程 http(s) 仍不抓取（C 边界）；Slint image 只在 UI 线程更新 model；补大书架压测与真实 UI 回归，不改 schema。
+- **GAP-076（D+UI，P2，源码确认）**：侧栏/底栏全局主题切换保存失败时当前页面无可见错误反馈。`app.slint:156 toggle-theme()` 调用全局回调 `MaintenanceUi.set-maintenance-appearance-theme-mode(root.theme-dark ? 1 : 2)` → `bindings/appearance.rs:99-109 on_set_maintenance_appearance_theme_mode` → `AppearanceFeature::set_theme_mode`（真实接线，非假按钮）；保存失败时 Feature 保留旧值并置 `error`，`run_appearance_action:71-86` 仅 `eprintln!` 后重投影；错误只投 `maintenance_appearance_error`（`:61`），仅 `MaintenancePage.slint:154-156` 显示。在书架/发现/订阅/首页点主题切换遇到 DB 只读/磁盘满/锁失败时界面无任何可见错误、主题保持原样，用户误以为按钮失灵，只有进入维护页才看到（且可能被 elide 截断）。
+  - **位置/证据**：`ui/app.slint:156`、`ui/components/AppNavigation.slint:262-282`、`bindings/appearance.rs:61,71-86,99-109`、`ui/pages/MaintenancePage.slint:154-156`、`host-a/vs19_static_checks.txt`。
+  - **修复方向（未实施）**：`run_appearance_action` 失败除维护页错误槽外按当前路由/全局提供可见中文 toast/错误提示（统一 `safe_error_text`，与 GAP-016 同口径；不覆盖阅读页浮层专属错误或 shelf/explore 错误，避免 GAP-071 重叠），成功清除旧外观错误；只读 DB/失败注入真实 UI 验证当前页可见错误+旧值保持+1280/720 不遮挡。
+- **VS-19 观察项**：
+  - **OBS-043（P3，UI 布局/可读性，待 host-b 实测）**：`MaintenancePage.slint:125-256` 外观区固定 `height: 256px + (error != "" ? 30px : 0px)`、每行高 34px、左标签宽 92px、`PaperButton` preferred 38px（`PaperControls.slint:12`）置于 34px 行压缩；115% 大字号 `Theme.font-body=16.1px` 下 6 字「书架显示封面」约 96.6px > 92px 可能裁切；`appearance-error` 单行 22px `overflow: elide` 截断长 JSON/错误。需 host-b 在 1280×800/960×700/720×520 × 100%/115%、无错/损坏态实拍核对。
+  - **OBS-044（P3，最新原型/实现/文档口径不一致，待用户确认）**：最新整合原型 `docs/design/ui-prototype-paper-ink-integrated-v1.html:3413-3434` 的「外观」模态含实时预览、主题色 4 色（松绿/靛青/琥珀/绛红）、显示首页开关、恢复默认；入口为「我的→外观」/账户菜单「外观」（`:2486,3389`）。当前为 `MaintenancePage` 顶部内联「应用外观」区（主题三档/字体缩放三档/书架封面/书架密度），无预览/主题色/显示首页/恢复默认且入口形态不同。`XY-SPEC-004` VS-19 范围注记与 `XY-IMPL-024 §8` 已列为不做项/基础子集，故按 C 边界不判 D；若以最新原型为验收唯一依据，则上述属未实现项，需用户口径裁决并同步原型/设计文档或另立切片。
+  - **C 边界**：Windows 注册表系统主题读取仅映射单测/非 Windows `Unknown`→浅色；不监听系统主题变化（仅启动/打开维护页/恢复后刷新）；远程封面不抓取、仅本地路径/`file://`；仅 S14/S21 基础子集；字体缩放只作用应用壳层；外观挂 `MaintenancePage` 无新 Route/迁移，schema v11；外观错误英文/JSON 细节归 **GAP-016** 同口径、跨进页瞬态消息归 **GAP-017**、错误态高度归 **OBS-013** 不重复编号。
+
 ## 当前优先级建议（供确认）
 
 - 业务行为修复：**GAP-001、GAP-005、GAP-006、GAP-007 均已修复关闭**（GAP-001 见 `XY-IMPL-058`，GAP-005/006/007 见 `XY-IMPL-059`；后者经主机 B 复核并合入 `main`，VS-03 审升级为 A）。
@@ -809,4 +827,5 @@
 - **VS-17 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-063（D+UI+E-P2）** 分组管理独立页/「默认」vs 最新原型模态/「未分组」/本数 toast/限长先定口径再改 UI 与文档；**GAP-064（D+UI-P2）** 移动分组/书籍信息弹层遮罩与面板拦截（与 GAP-044/059 同批）；**GAP-065（D+UI-P2）** 移动弹层 Esc/返回优先关闭弹层并同步退出选择清理；**GAP-066（D+UI-P2）** 换源成功后 `apply_shelf_info` 全字段刷新；**GAP-067（D+E-P2）** 遗留真实内置行归一（修摘要/移动目标拒移，补迁移测试）；OBS-037 文档标注与同步、OBS-038 布局/限长卫生、OBS-039 单一反馈槽可随批或文档收口。建议先修 GAP-066/067（改动小、探针/源码确定），GAP-064/065 与遮罩族合并，GAP-063 先确认口径；VS-17 暂不判 A。
 - **VS-18 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-068（D+B+UI-P2）** 当前章已缓存按本次命中+总条目推断（补当前章存在性查询+重投影，修正 `XY-DESIGN-006`/`XY-IMPL-051`）；**GAP-069（D+E-P2）** 缓存概览/清理/打开页同步 UI 线程（走 AsyncTasks 代次槽+忙态防重，与 GAP-046/055 同批）；**GAP-070（D+UI-P2）** 刷新/重载失败旧成功与错误同屏（统一缓存反馈槽，与 GAP-017/048/056/061 同批）；**GAP-071（D+UI-P2）** 阅读页浮层清理失败不投影浮层错误/概览且全局条重叠（投影浮层错误槽、防刷新清错、浮层打开隐藏全局条，待 host-b 截图确认）；OBS-040 布局/截断、OBS-041 原型旧占位/文档同步、OBS-042 部分清理失败条数可随批/文档收口。建议先做 GAP-068+070（相对独立、可测试），GAP-071 随 GAP-069 阅读页/维护页后台化与投影重构同批；VS-18 暂不判 A。
 - 可选项经用户确认三项一起暂停（2026-12-27，保留登记）：OBS-003（文案/可访问性）、OBS-004②（导入成功前未保存确认）、GAP-004（历史文档路径/旧环境变量名注记）；本轮未混入；host-b 的 OBS-001/OBS-002 不作为业务修复候选。
+- **VS-19 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-074（D+UI-P2）** 书架密度紧凑无视觉变化（先按 `XY-DESIGN-006`/`XY-IMPL-024` 定语义，卡片使用 `compact` 并同步文档/真实 UI 对比）；**GAP-075（D+E-P2）** 书架本地封面 UI 线程同步逐本加载、关闭仍读（后台加载+代次+小缓存/`show_covers=false` 跳过，与 GAP-069/046/055 同批）；**GAP-076（D+UI-P2）** 全局主题切换保存失败仅维护页可见（当前页可见中文反馈、旧值保持、不覆盖阅读浮层错误，与 GAP-016 同口径）；OBS-043 布局/裁切待 host-b 实测后决定是否并入文案/布局批次，OBS-044 需用户确认最新原型完整体验 vs 已登记基础子集口径。建议先做 GAP-074+076（改动小、独立），GAP-075 与 UI 线程 I/O 族合并；VS-19 暂不判 A。
 - 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。

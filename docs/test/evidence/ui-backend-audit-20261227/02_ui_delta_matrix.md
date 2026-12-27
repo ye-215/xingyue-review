@@ -1,4 +1,4 @@
-# 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页/书源管理校准 + VS-04～VS-18 初检）
+# 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页/书源管理校准 + VS-04～VS-19 初检）
 
 - 口径：逐项列出 UI 改造新增/变更的页面、浮层、控件或回调，判定它落到「既有业务闭环 / 合法本地预览 / 后端缺口 / 文档证据偏差」。
 - 阅读页（VS-01/VS-02）已由 host-b 完成真实 UI 复核（41 张截图）；书源管理（VS-03 阶段 2 首片）初检由主机 A 静态/轻量 + host-b 真实 UI（49 张截图）复核并发现 GAP-005/006/007，后续 `XY-IMPL-059` 修复并经主机 B 25 张截图复核通过，GAP-005/006/007 关闭、判定 A。其余模块列待排查清单，阶段 3 逐项填表。
@@ -6,6 +6,7 @@
 - 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（初检基于 `main bb9ba88`，GAP-005/006/007 发现后由 `XY-IMPL-059` 按 `XY-PLAN-018` 修复，主机 B 复核通过并合入 `main`；三项已关闭，合法边界与 OBS-003/004② 保留登记）。找书加书架/搜索详情增量见下方 §1.2（主机 A 初检 `7dc118d` + 主机 B 真实 UI 复核 `844fdca`，GAP-008 P1、GAP-009～012 P2 全部确认）；2026-12-27 用户确认：**GAP-012 移交 VS-16**，GAP-008/009/010/011 + OBS-008 方案已整理为 `XY-PLAN-019`（状态：待确认启动，仅规划未改业务代码/UI/schema/依赖），VS-04 暂不判 A；发现页真实源未接仍归 VS-16/C。后续 VS-04 已由 `XY-IMPL-060` 修复关闭并判 A；VS-05 订阅阅读主机 A 初检见 §1.3（基线 `main 2091113`，新增 GAP-013/014/015 与 OBS-009～011，待 host-b 复核）。 VS-06 基础维护主机 A 初检见 §1.4（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待 host-b 复核）。VS-07 统计与首页续读主机 A 初检（含 VS-14/VS-20/Phase 1 首页校准）见 §1.5（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待 host-b 复核）。VS-08 书签主机 A 初检见 §1.6（基线 `task/vs07-audit-a @ 6d344e9`，新增 GAP-022/023/024 与 OBS-019/020，待 host-b 复核）。VS-09 规则管理主机 A 初检见 §1.7（基线 `task/vs08-audit-a @ 10a7d4f`，新增 GAP-025～029 与 OBS-021～023，待 host-b 复核）。VS-10 替换净化应用主机 A 初检见 §1.8（基线 `task/vs09-audit-a @ c73b24c`，新增 GAP-030～034 与 OBS-025～026，待 host-b 复核）。VS-11 换源主机 A 初检见 §1.9（基线 `task/vs10-audit-a @ 5009d83`，新增 GAP-035～039 与 OBS-027～028，待 host-b 复核）。VS-12 书架管理主机 A 初检见 §1.10（基线 `task/vs11-audit-a @ 34d93f0`，叠加核对 VS-17 分组/编辑态/拖拽/信息/书架换源与 Phase 2 卡片视觉，新增 GAP-040～045 与 OBS-029～030，待 host-b 复核）。VS-13 本地导入与添加 URL 主机 A 初检见 §1.11（基线 `task/vs12-audit-a @ 8305bac`，新增 GAP-046 P1、GAP-047～053 P2 与 OBS-031～032，待 host-b 复核）。
 - 状态同步补充（2026-12-28 VS-16 主机 A 初检）：基于 `task/vs15-audit-a @ bbd1ded` 建 `task/vs16-audit-a` 完成发现页静态/轻量初检（`o_explore` 6/0、`app lib` 30/0、探针 1/0 后删源码、fmt/两门禁 0/0、schema v11）；新增 **GAP-057～062**（刷新源吞书单失败、分组筛选滞留、编辑弹层遮罩/固定高、放弃编辑确认不续动作、成功 message/stale 未接 UI 且旧消息残留、书源更新发现缓存不失效）与 OBS-034～036；**GAP-012** 移交项确认仍存在；详见 §1.13、§19、`17_vs16_audit.md`。
 - 状态同步补充（2026-12-28 VS-18 主机 A 初检）：基于 `task/vs17-audit-a @ e9e8a70` 建 `task/vs18-audit-a` 完成 VS-18 缓存查看与维护补全只读初检（`q_cache_maintenance` 3/0、`e_basic_maintenance` 7/0、`app lib` 30/0、探针 1/0 后删源码、fmt/两门禁 0/0、schema v11）；新增 **GAP-068**（当前章已缓存状态误报）、**GAP-069**（缓存概览/清理同步 UI 线程）、**GAP-070**（刷新失败旧成功与错误同屏）、**GAP-071**（阅读页浮层清理失败错误投影/全局条重叠）与 OBS-040～042；VS-06 GAP-016/017 等不重复；详见 §1.15、§21、`19_vs18_audit.md`。
+- 状态同步补充（2026-12-28 VS-19 主机 A 初检）：基于 `task/vs18-audit-a @ 68520ef` 建 `task/vs19-audit-a` 完成 VS-19 应用外观基础设置只读初检（`r_appearance` 5/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、`model settings` 14/0、`platform system_theme` 2/0、`store lib` 20/0、fmt/两门禁 0/0、schema v11）；主题三档/字体缩放/封面开关/保存失败保留/隔离/备份恢复/侧栏主题切换真实接线；新增 **GAP-074（D+UI-P2 书架密度紧凑无视觉变化，`compact` 未使用且 `XY-IMPL-024` 文档漂移）**、**GAP-075（D+E-P2 书架本地封面 UI 线程同步逐本加载且关闭仍读，同 GAP-069 族）**、**GAP-076（D+UI-P2 全局主题切换保存失败仅维护页可见、当前页无反馈）** 与 OBS-043～044；编号避让 `main` 已占 GAP-072/073；详见 §1.16、§22、`20_vs19_audit.md`。
 - 状态同步补充（2026-12-28 VS-17 主机 A 初检）：基于 `task/vs16-audit-a @ 14c1c3c` 建 `task/vs17-audit-a` 完成 VS-17 书架分组与编辑态只读初检（`p_bookshelf_groups` 5/0、`k_bookshelf_management` 2/0、`app lib` 30/0、迁移探针 1/0 后删源码、fmt/两门禁 0/0、schema v11）；新增 **GAP-063～067**（分组管理独立页 vs 最新原型模态/删除去向/输入限长；移动与信息弹层缺遮罩拦截；移动弹层 Esc 先退选择且残留；书架换源后信息字段不刷新；0011 遗留内置影子组）与 OBS-037～039；详见 §1.14、§20、`18_vs17_audit.md`。
 - 状态同步补充（2026-12-28 VS-15 主机 A 初检）：基于 `task/vs13-audit-a @ 91ad38d` 建 `task/vs15-audit-a` 完成 VS-15 导出与诊断只读初检（`n_export_diagnostics` 3/0、`app lib` 30/0、探针 1/0、fmt/两门禁 0/0、schema v11）；新增 **GAP-054（D+E-P2 报告仅 11/22 表计数且缺平台能力矩阵/最近错误摘要）**、**GAP-055（D+E-P2 UI 回调同步导出）**、**GAP-056（D+UI-P2 失败后旧成功提示+绝对路径残留同屏）** 与 OBS-033；VS-06 已登记 GAP-016/017、OBS-012～014 不重复；详见 §1.12、§18、`16_vs15_audit.md`。
 
@@ -208,6 +209,18 @@
 | 阅读页离线缓存浮层汇总/当前章/清理按钮 | `ReaderCacheSheet.slint`、`ReaderPage.slint:1445-1458`、`project_reader_cache` | `bindings/reader.rs:857-921` → `MaintenanceFeature` 概览 + `ReaderFeature::content()` + `PendingConfirm::ClearCache` | 真实闭环 / D+B+UI-P2（GAP-068）/ D+UI-P2（GAP-071） | 章节汇总/pill/总览/说明/清理二次确认/成功刷新+toast+日志接线；当前章以本次命中+总条目>0 推断，首次加载与他章残留均误报；失败只写全局错误条且不投影浮层错误/概览 |
 | 最新整合原型对照 | 原型账户菜单缓存 `:3438-3448`、阅读页离线缓存 `irCacheLayer :2922-2935,7505-7530`；当前 `MaintenancePage/ReaderCacheSheet` | `XY-IMPL-023`/`XY-IMPL-051` | 功能超前原型旧占位 / OBS-041 | 当前维护页六分类概览/按类清理已超原型“缓存查看将在 VS-18 补齐/仅章节封面”；阅读页原型逐章/缓存全部按已登记 C 边界诚实未接；建议同步原型/设计说明 |
 
+## 1.16 应用外观基础设置（VS-19 阶段 2 初检，叠加维护页应用外观区块/根 Theme/书架封面与密度/侧栏主题切换与最新原型对照）
+
+| UI 增量项 | UI 位置 | 回调/Binder → 后端 | 判定 | 说明 |
+|---|---|---|---|---|
+| 外观四组控件（主题三档/字体缩放三档/书架封面/书架密度） | `MaintenancePage.slint:125-251` | `bindings/appearance.rs:31-159` → `AppearanceFeature` → `DefaultSettingsRepository`（`appearance.settings`） | 真实闭环 / D+UI-P2（GAP-074）/ OBS-043 | 保存成功更新 DB+重投影，失败保留旧值+错误；损坏 JSON 不覆盖；固定 256px/行 34px/标签 92px/38px 按钮与 115% 裁切/错误 elide 待实测；密度投影到 `compact` 但书架布局未引用 |
+| 根 `Theme` 浅/深与 `font-scale` token | `ui/theme.slint:7-77`、`ui/app.slint:38-42,485-504`、`bindings/appearance.rs:48-66` | `apply_appearance_to_window` 写 `theme-dark/font-scale`；`changed` 注入 `Theme.is-dark/font-scale` | 真实闭环（静态/测试） | 除 `theme.slint` 外无硬编码色值/字号（`ui_gate` 通过）；字体缩放只作用壳层，不影响阅读正文/页脚（`ReaderSettings` 独立） |
+| 书架显示封面开关 | `BookshelfPage.slint:95-315`、`app.slint:194`、`bindings/bookshelf.rs:38-47,98-127` | `ShelfUi.shelf_show_covers` + `cover_url`/`cover_image` | 真实闭环 / D+E-P2（GAP-075） | `show_covers` 有/无封面两态真实接线、远程不抓取；本地 `file://`/路径封面在 UI 回调逐本同步 `Image::load_from_path`，无缓存/后台，关闭开关仍无条件加载 |
+| 书架密度舒适/紧凑 | `MaintenancePage.slint` 密度两档 → `app.slint:195` → `BookshelfPage.slint:104,553` | `ShelfUi.shelf_density` → `ShelfBookCard.compact`（仅声明与传值，布局 0 引用） | D+UI-P2（GAP-074） | 勾选与 DB `shelf_density` 变化、重启保持，但卡片高度/封面/间距/列数完全不变；`XY-IMPL-024 §1` 高度规则文档漂移 |
+| 全局导航主题切换 | `AppNavigation.slint:262-282`、`app.slint:148-156` | `toggle-theme()` → `MaintenanceUi.set-maintenance-appearance-theme-mode` 全局回调 → `bindings/appearance.rs:99-109` → `AppearanceFeature::set_theme_mode` | 真实闭环 / D+UI-P2（GAP-076） | 不是仅改 UI 或本地预览；保存失败仅写维护页 `appearance-error`，书架/发现/订阅/首页无可见错误、主题保持旧值 |
+| 外观错误/损坏态 | `MaintenancePage.slint:154-166`、`bindings/appearance.rs:61,74-86` | `maintenance_appearance_error` ← `AppearanceFeature.error`（`clean_error_text`） | D/E-P2（GAP-016 同口径）/ OBS-043 | 错误保留旧值/不覆盖存储行为通过；文案可能含英文 JSON 细节，单行 elide 截断；错误态高度核对归 OBS-013 不重复 |
+| 最新整合原型「我的→外观」模态对照 | 原型 `:2486,3389,3413-3434`；当前维护页内联外观区 `MaintenancePage.slint:125-251` | `XY-IMPL-024 §8`/`XY-SPEC-004` VS-19 范围注记 | C 已登记基础子集 / OBS-044 待确认 | 原型含实时预览/主题色 4 色/显示首页/恢复默认与独立模态；当前无这些字段且入口/形态不同；按注记为不做项/基础子集，不直接判 D，需用户确认是否按最新原型全量落地或补注记 |
+
 ## 2. 阅读页观察项（host-b 实测后判定，不改代码）
 
 | 观察项 | 实测现象 | 判定/依据 |
@@ -358,3 +371,11 @@
 - 缺口：**GAP-068（D+B+UI-P2，探针确认）** 当前章已缓存按 `content.cached && 章节总条目>0` 推断，首次加载写入缓存仍显示未缓存、清理后他章残留仍显示已缓存；**GAP-069（D+E-P2）** 概览/清理/打开维护页与阅读页浮层均同步执行 SQL+逐条文件删除，未走 AsyncTasks；**GAP-070（D+UI-P2）** 刷新/重载失败保留旧成功消息与错误同屏，刷新成功也不清旧成功；**GAP-071（D+UI-P2，待 host-b）** 阅读页浮层清理失败不投影浮层错误/最新概览，改写全局错误条并与浮层重叠。观察 OBS-040（长错误/成功 elide 截断与卡片高度）、OBS-041（最新原型旧占位/阅读页逐章边界）、OBS-042（部分清理失败未提示已清理条数）。
 - 边界：无逐章明细/单章清理/缓存全部章节/TTL/LRU/配额/命中率；Other 仅全部清理可删；失败不回滚已删条目；备份/恢复不含 `cache_entries`；VS-06 GAP-016/017、VS-12 GAP-040、VS-11 GAP-039 沿用原编号；真实桌面 UI/大量缓存性能待 host-b。
 - VS-18 暂不判 A，待主机 B 真实 UI 复核（提示词 `19_vs18_audit.md §7`）与用户确认修复批次；VS-05～VS-13/VS-15/VS-16/VS-17 初检保持暂不判 A 待 host-b；VS-19～VS-21 待排查。
+
+## 22. 状态同步补充（2026-12-28 VS-19 主机 A 初检）
+
+- **VS-19 应用外观基础设置**：主机 A `task/vs19-audit-a`（基于 `task/vs18-audit-a @ 68520ef`）完成只读初检，详见 §1.16 与 `20_vs19_audit.md`；证据 `host-a/vs19_{tests,model_store_platform,store_tests,static_checks,format_and_gates}.txt`。
+- 通过：`r_appearance` 5/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、`model settings` 14/0、`platform system_theme` 2/0、`store lib` 20/0、根/桌面 fmt exit 0、`ui_gate` 742 行 0/0、`engine_gate` v1.6 0/0、schema v11；主题三档/跟随系统 Unknown 浅色、字体缩放三档仅壳层、封面开关两态、保存失败保留旧值、损坏 JSON 不覆盖、`appearance.settings`/`reader.settings` 隔离、备份恢复重载、全局导航主题切换真实走 Feature。
+- 缺口：**GAP-074（D+UI-P2）** 书架密度「舒适/紧凑」只改勾选/DB 值，`ShelfBookCard.compact` 未被布局引用，卡片视觉无变化且 `XY-IMPL-024 §1` 高度描述与实现不符；**GAP-075（D+E-P2，同 GAP-069 族）** 书架本地封面同步逐本 `Image::load_from_path`、无缓存/后台/代次且 `show_covers=false` 仍加载，违反 `XY-ARCH-011 §1.2`；**GAP-076（D+UI-P2）** 全局主题切换保存失败仅写入维护页错误槽，当前页无可见错误反馈。观察 OBS-043（维护页外观区固定高度/行高/标签宽/按钮压缩与 115% 裁切、错误单行 elide，待 host-b 实测）、OBS-044（最新整合原型外观模态预览/主题色/显示首页/恢复默认 vs 当前维护页基础子集，已登记范围不做项，待用户确认口径）。
+- 边界：Windows 注册表映射仅单测/非 Windows Unknown；不监听系统主题变化；远程封面不抓取；仅本地路径/`file://`；仅 S14/S21 基础子集；字体缩放仅应用壳层；外观区挂维护页无新 Route/迁移，schema v11；GAP-016/017、OBS-013 沿原编号不重复。
+- VS-19 暂不判 A，待主机 B 真实 UI 复核（提示词 `20_vs19_audit.md §7`，排在 VS-18 后）与用户确认修复批次/原型口径；VS-05～VS-13/VS-15/VS-16/VS-17/VS-18 初检保持暂不判 A 待 host-b；VS-21 待排查。

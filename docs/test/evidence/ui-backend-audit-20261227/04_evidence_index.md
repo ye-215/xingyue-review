@@ -1,8 +1,9 @@
-# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13/VS-15/VS-16/VS-17/VS-18 复核/初检）
+# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13/VS-15/VS-16/VS-17/VS-18/VS-19 复核/初检）
 
 - 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
 - 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。VS-06 基础维护主机 A 初检见 §15、`08_vs06_audit.md`（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待主机 B 复核）。VS-07 统计与首页续读（合并核对 VS-14/VS-20/Phase 1 首页校准）主机 A 初检见 §16、`09_vs07_audit.md`（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待主机 B 复核）。VS-08 书签主机 A 初检见 §17、`10_vs08_audit.md`（基线 `task/vs07-audit-a @ 6d344e9`，新增 GAP-022/023/024 与 OBS-019/020，待主机 B 复核）。VS-09 规则管理见 §18、VS-10 替换净化应用见 §19、VS-11 换源见 §20、VS-12 书架管理见 §21（均为主机 A 初检，待主机 B 复核）。VS-13 本地导入与添加 URL 主机 A 初检证据见 §22（基线 `task/vs12-audit-a @ 8305bac`，待 host-b 复核）；
 - 状态同步（2026-12-28 VS-18）：主机 A `task/vs18-audit-a`（基于 `task/vs17-audit-a @ e9e8a70`）完成缓存查看与维护补全只读初检，证据见 §26、`19_vs18_audit.md`、`host-a/vs18_*`；新增 GAP-068～071 与 OBS-040～042，VS-18 暂不判 A，待主机 B 复核与用户确认修复批次；VS-06 GAP-016/017 等不重复编号。
+- 状态同步（2026-12-28 VS-19）：主机 A `task/vs19-audit-a`（基于 `task/vs18-audit-a @ 68520ef`）完成应用外观基础设置只读初检，证据见 §27、`20_vs19_audit.md`、`host-a/vs19_*`；新增 GAP-074～076 与 OBS-043～044（编号避让 `main` VS-05 B 已占的 GAP-072/073），VS-19 暂不判 A，待主机 B 复核与用户确认修复批次。
 - 本机环境：2 vCPU / 3.9 GiB RAM / 无 swap；Cargo target `/home/user/.cache/xy-m5-target`；`--offline -j 1` 控制内存。
 - 基线：阶段 0/VS-01/VS-02 证据基于 `2274661`（代码等价 `61f9e3a`，分支 `task/ui-backend-audit-a` 只新增证据）；GAP-001 修复证据见 `docs/test/evidence/gap001-rollback-20261227/`，已随修复复核合入 `main 6c6eac7`；VS-03 阶段 2 证据基于 `main bb9ba88`；主机 A `task/vs03-audit-a`、主机 B `task/vs03-audit-b`（`1d44a75`）已合入本次集成。
 
@@ -374,3 +375,22 @@
   - `vs18_format_and_gates.txt`：根/桌面壳 `cargo fmt --check` exit 0（探针源码删除后）；`ui_gate` `app.slint=742` errors=0 warnings=0；`engine_gate` v1.6 0/0；schema v11 无 `0012+`；未改生产代码。
 - 主机 A 未执行：当前基线桌面壳构建/真实 UI 截图（账户菜单缓存入口维护页、概览刷新、六分类行/按类/全部二次确认、成功后统计与错误路径、阅读页离线缓存浮层当前章/清理成功/失败/重叠，1280×800 与 720×520，交主机 B）、大量缓存性能/主线程耗时、桌面壳完整测试、根 workspace 全量、Android/Windows 实机、托管 CI；探针为内存库/临时目录隔离测试。
 - 主机 B 复核提示词：见 `19_vs18_audit.md §7`；约定分支 `task/vs18-audit-b`（基于 `origin/task/vs18-audit-a` 最新提交，只新增 `remote-vs18-b*` 证据）；VS-05～VS-13、VS-15、VS-16、VS-17 host-b 复核队列仍待另一台主机恢复后执行。
+
+## 27. VS-19 应用外观基础设置主机 A 初检证据（2026-12-28，待主机 B 复核）
+
+- 审计基线：`task/vs18-audit-a @ 68520ef`，工作树 `/home/user/Doubao/chats/38461405970773506-vs19-audit-a-20261228`，分支 `task/vs19-audit-a`（仅新增/修改审计文档与证据，不改业务代码/UI/schema/依赖、不改 `main`）。
+- 详表：`20_vs19_audit.md`；范围：`XY-IMPL-024` VS-19「应用外观基础设置」（`AppearanceSettings`/主题三档/字体缩放三档/`show_covers`/`ShelfDensity`、`appearance.settings` 与 `reader.settings` 隔离、`SystemThemeSource` 与 `resolve_dark_mode`、`AppearanceFeature` 保存/失败/损坏/恢复、启动与维护页重投影、`Theme` 深浅+font-scale、书架封面/密度、侧栏主题切换）+ 最新整合原型「我的→外观」模态对照；遵循 `XY-PLAN-016`、`XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004/005/006`、`XY-SPEC-003 v1.5 §2.12`、`XY-SPEC-004` VS-19 范围注记、`XY-SPEC-007 v2.0/v2.1`、`XY-ENG-001/002`。编号避让 `main` VS-05 B 已占用的 GAP-072/073。
+- 初检缺口：
+  - **GAP-074（D+UI-P2，源码确认）**：`BookshelfPage.slint:553 compact: root.density == 1` 已由 Store→Feature→Binder→UI 投影，但 `ShelfBookCard.compact`（`:104`）在卡片高度 `:123-124`/封面/标题/无封面行/网格列数间距 `:385-393` 中 0 引用；切换舒适/紧凑只改勾选与 DB `shelf_density`，书架视觉/列数/高度完全不变；`XY-IMPL-024 §1` 紧凑高度 `108/92`/大字号 `+14px` 与实现不符。
+  - **GAP-075（D+E-P2，源码确认，同 GAP-069 族）**：`bindings/bookshelf.rs:38-47 load_cover_image` 对本地 `cover_url` 同步 `Path::is_file`+`slint::Image::load_from_path`；`shelf_items_with_query:126` 无条件调用（不检查 `show_covers`）；`refresh_shelf_view:266-290` 被 25+ UI 回调同步调用，无后台/代次/缓存，违反 `XY-ARCH-011 §1.2`（UI 线程不阻塞）。
+  - **GAP-076（D+UI-P2，源码确认）**：`app.slint:156 toggle-theme()` 经 `MaintenanceUi` 回调进 `AppearanceFeature::set_theme_mode`（真实接线，非假按钮）；保存失败时 `run_appearance_action:71-86` 仅 stderr+重投影，错误只写 `maintenance_appearance_error`（仅 `MaintenancePage.slint:154-156` 可见）；在书架/发现/订阅/首页点击主题切换失败时无可见错误、主题保持旧值，用户误以为按钮失灵。
+  - 观察 **OBS-043**（`MaintenancePage.slint:125-256` 外观区固定 256px、行高 34px、标签宽 92px、`PaperButton` preferred 38px 压缩；115% 大字号 6 字「书架显示封面」约 96.6px > 92px；`appearance-error` 单行 22px elide 截断长 JSON 错误；待 host-b 1280×800/960×700/720×520 × 100%/115% 实测）、**OBS-044**（最新整合原型 `:3413-3434` 外观模态含实时预览/主题色 4 色/显示首页开关/恢复默认，当前维护页内联仅主题三档/字体三档/封面/密度；`XY-SPEC-004` 注记与 `XY-IMPL-024 §8` 已列不做项/基础子集，按 C 边界不判 D，若以最新原型为验收唯一依据则属未实现项，待用户确认口径/同步原型注记或另立切片）。
+  - C 边界：Windows 注册表系统主题仅映射单测/非 Windows `Unknown`→浅色；不监听系统主题变化；远程封面不抓取、仅本地路径/`file://`；仅 S14/S21 基础子集；字体缩放只作用应用壳层；外观挂维护页无新 Route/迁移，schema v11；外观错误细节归 GAP-016 同口径、跨进页瞬态消息归 GAP-017、错误态高度归 OBS-013 不重复。
+- 主机 A 日志（`host-a/`）：
+  - `vs19_tests.txt`：`r_appearance` **5 passed / 0 failed**（1.61s）；`s_vs20_home_goal` **7 passed / 0 failed**（1.89s）；`xy-reader-app --lib` **30 passed / 0 failed**。
+  - `vs19_model_store_platform.txt`：`xy-reader-model settings` **14 passed / 0 failed**；`xy-reader-store --lib settings` **0 passed / 0 failed**（过滤无匹配）；`xy-reader-platform --lib system_theme` **2 passed / 0 failed**。
+  - `vs19_store_tests.txt`：`xy-reader-store --lib` **20 passed / 0 failed**（0.35s）。
+  - `vs19_static_checks.txt`：`compact`/`density` 全引用、`load_cover_image`/`shelf_items_with_query`/`refresh_shelf_view` 25+ 调用点、`toggle-theme`/`on_set_maintenance_appearance_theme_mode`/`run_appearance_action`/错误槽投影的 `rg` 输出。
+  - `vs19_format_and_gates.txt`：根/桌面壳 `cargo fmt --check` exit 0；`ui_gate` `app.slint=742` errors=0 warnings=0；`engine_gate` v1.6 0/0；schema v11 无 `0012+`；未改生产代码。
+- 主机 A 未执行：当前基线桌面壳构建/真实 UI 截图与交互（主题切换/侧栏切换、90/100/115%、封面开关本地/远程/缺失、密度对比、115% 维护页外观区/错误态布局、失败注入反馈、重启/备份恢复，1280×800/960×700/720×520，交主机 B）、100～300 本大封面性能压测、桌面壳完整测试、根 workspace 全量、Android/Windows 实机、托管 CI；均为只读静态/轻量隔离测试。
+- 主机 B 复核提示词：见 `20_vs19_audit.md §7`；约定分支 `task/vs19-audit-b`（基于 `origin/task/vs19-audit-a` 最新提交，只新增 `remote-vs19-b*` 证据，排在 VS-18 后）；VS-05～VS-13、VS-15、VS-16、VS-17、VS-18 host-b 复核队列仍待执行。

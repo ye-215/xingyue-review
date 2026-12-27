@@ -1,0 +1,50 @@
+== Bookshelf compact/density references ==
+apps/reader-desktop/src/bindings/appearance.rs:22:fn shelf_density_index(density: ShelfDensity) -> i32 {
+apps/reader-desktop/src/bindings/appearance.rs:23:    match density {
+apps/reader-desktop/src/bindings/appearance.rs:35:    let (dark, scale, show_covers, density, theme_mode, font_scale, density_index, error) = {
+apps/reader-desktop/src/bindings/appearance.rs:42:            feature.shelf_density(),
+apps/reader-desktop/src/bindings/appearance.rs:45:            shelf_density_index(feature.shelf_density()),
+apps/reader-desktop/src/bindings/appearance.rs:54:    shelf.set_shelf_density(shelf_density_index(density));
+apps/reader-desktop/src/bindings/appearance.rs:60:    maintenance.set_maintenance_appearance_density(density_index);
+apps/reader-desktop/src/bindings/appearance.rs:145:            .on_set_maintenance_appearance_density(move |index| {
+apps/reader-desktop/src/bindings/appearance.rs:149:                let density = if index == 1 {
+apps/reader-desktop/src/bindings/appearance.rs:155:                    feature.set_shelf_density(density)
+apps/reader-desktop/ui/app.slint:195:                        density: ShelfUi.shelf-density;
+apps/reader-desktop/ui/app.slint:488:                        appearance-density: MaintenanceUi.maintenance-appearance-density;
+apps/reader-desktop/ui/app.slint:504:                        set-appearance-density(index) => { MaintenanceUi.set-maintenance-appearance-density(index); }
+apps/reader-desktop/ui/pages/BookshelfPage.slint:104:    in property <bool> compact: false;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:311:                PaperButton { label: "确认删除"; kind: 3; compact: true; clicked => { root.delete-book(); } }
+apps/reader-desktop/ui/pages/BookshelfPage.slint:312:                PaperButton { label: "取消"; kind: 2; compact: true; clicked => { root.cancel-delete(); } }
+apps/reader-desktop/ui/pages/BookshelfPage.slint:321:    in property <int> density: 0;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:463:            PaperButton { label: "搜索"; kind: 0; compact: true; clicked => { root.filter-shelf(); } }
+apps/reader-desktop/ui/pages/BookshelfPage.slint:464:            PaperButton { label: "收起"; kind: 2; compact: true; clicked => { root.search-open = false; } }
+apps/reader-desktop/ui/pages/BookshelfPage.slint:553:                    compact: root.density == 1;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:664:                    PaperButton { label: "关闭"; kind: 2; compact: true; clicked => { root.close-shelf-info(); } }
+
+== load_cover_image call path ==
+38:fn load_cover_image(url: &str) -> slint::Image {
+95:    shelf_items_with_query(state, "")
+98:pub(crate) fn shelf_items_with_query(
+126:                    cover_image: load_cover_image(book.cover_url.as_deref().unwrap_or("")),
+266:pub(crate) fn refresh_shelf_view(
+274:        match shelf_items_with_query(&mut borrowed, query) {
+
+== appearance action error handling ==
+apps/reader-desktop/ui/app.slint:489:                        appearance-error: MaintenanceUi.maintenance-appearance-error;
+apps/reader-desktop/ui/pages/MaintenancePage.slint:31:    in property <string> appearance-error: "";
+apps/reader-desktop/ui/pages/MaintenancePage.slint:127:                        height: 256px + (root.appearance-error != "" ? 30px : 0px);
+apps/reader-desktop/ui/pages/MaintenancePage.slint:154:                            if root.appearance-error != "" : Text {
+apps/reader-desktop/ui/pages/MaintenancePage.slint:156:                                text: root.appearance-error;
+apps/reader-desktop/src/bindings/appearance.rs:61:    maintenance.set_maintenance_appearance_error(error.into());
+apps/reader-desktop/src/bindings/appearance.rs:71:fn run_appearance_action(
+apps/reader-desktop/src/bindings/appearance.rs:84:        eprintln!("外观设置保存失败：{error}");
+apps/reader-desktop/src/bindings/appearance.rs:108:                run_appearance_action(&state, &window, |feature| feature.set_theme_mode(mode));
+apps/reader-desktop/src/bindings/appearance.rs:125:                run_appearance_action(&state, &window, |feature| feature.set_font_scale(scale));
+apps/reader-desktop/src/bindings/appearance.rs:137:                run_appearance_action(&state, &window, |feature| feature.set_show_covers(show));
+apps/reader-desktop/src/bindings/appearance.rs:154:                run_appearance_action(&state, &window, |feature| {
+
+== theme toggle binding ==
+apps/reader-desktop/src/bindings/appearance.rs:99:            .on_set_maintenance_appearance_theme_mode(move |index| {
+apps/reader-desktop/ui/page_ui.slint:531:    callback set-maintenance-appearance-theme-mode(int);
+apps/reader-desktop/ui/app.slint:156:            toggle-theme() => { MaintenanceUi.set-maintenance-appearance-theme-mode(root.theme-dark ? 1 : 2); }
+apps/reader-desktop/ui/app.slint:501:                        set-appearance-theme-mode(index) => { MaintenanceUi.set-maintenance-appearance-theme-mode(index); }
