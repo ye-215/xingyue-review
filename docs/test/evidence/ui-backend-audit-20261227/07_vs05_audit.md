@@ -107,3 +107,13 @@
 
 回传要求：仅提交并推送 task/vs05-audit-b（基于 origin/task/vs05-audit-a），只新增 docs/test/evidence/ui-backend-audit-20261227/remote-vs05-b* 证据（报告 remote-vs05-b.md、remote-vs05-b-*.txt 日志、remote-vs05-b-screenshots/ 截图、remote-vs05-b-db-*.txt 快照/必要时 .test 夹具）；报告中列出每个自动化命令真实结果、GAP-013/014/015 确认或未复现、新增问题、受限未执行项（Android NDK、fixture 200 源私有语料、托管 CI、真实外网源需如实登记）。不要修代码、不要推 main、不要假称未执行项通过。
 ```
+## 8. 主机 B 真实 UI/自动化复核结果（2026-12-28）
+
+- 复核分支：`origin/task/vs05-audit-b @ ce83683`（基于 `task/vs05-audit-a @ 5fa9943`，仅新增 `remote-vs05-b*` 证据：报告 `remote-vs05-b.md`、53 张截图 `remote-vs05-b-screenshots/`、日志/DB 快照）；未改业务代码/UI/schema/依赖。
+- 自动化真实结果：桌面壳 build exit 0；桌面壳 **34 passed / 0 failed / 2 ignored**；根 **418 passed / 1 failed**（既有 root 权限项 `e_basic_maintenance::restore_succeeds_with_warning_when_cache_clear_fails`，同一二进制 `nobody` 7/0 有效 **419/0**，不宣称 root 全绿）；`d_subscription` 1/0、`u_p4_dictionary_feed_host` 2/0、`feed_fetch` 4/0、app lib 30/0、`xy-doctor` 7/0；根/桌面 fmt、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0；schema v11 无 `0012+`。
+- 真实 UI 主链路：宽屏双栏（全部 3 / 未读 — 禁用 / 失败 1）、源切换/失败筛选、动态分类、列表/网格/加载更多 4→8→9、五类资源详情与舞台（文章分页、音频/视频/漫画/图片占位与进度/已读）、窄屏 720×520 钻取、127.0.0.1 回环 RSS 解析与 HTTP 500 安全中文、逐级返回筛选/分类/视图/limit 保留、完全重启保持，均通过。
+- 缺口复核：**GAP-013（D-P1）确认**（文章手动「标记已读」提示成功但 `is_read=0`；单页文章「下一页」不可用且手动仍无效；媒体「标记已读」正常）；**GAP-014（D/E-P2）确认**（空 URL 直出 `invalid input: 订阅地址不能为空`，失败源刷新直出 `chapter content unavailable: … fixture://subscription-demo/fail` 并写入 `last_update_error`；回环 HTTP 500 已是中文安全文案）；**GAP-015（D/UI-P2）确认**（添加成功弹窗不关闭、不选中新源、失败筛选下新源不可见；同 URL 幂等更新）；**OBS-009/010/011 全部确认**。
+- 新增问题（由主机 A 汇总编号）：
+  - **GAP-072（D+UI-P2，原 N1）**：任意舞台点击「标记已读/保存进度/下一页」产生消息条后，底部四个操作按钮被推出 1280×800 视口，720×520 同样出现（截图 `16/17/21/51`）；根因是消息条占用垂直布局高度但父容器未预留空间/未保持按钮可见。
+  - **GAP-073（D+E-P2，原 N2）**：多页文章翻到末页自动已读（`is_read=1, read_progress=937`）后点「上一页」→「保存进度」，`read_progress` 被覆盖回 0（`is_read` 仍 1），重进回到第 1 页（截图 `59/60`、DB 快照）；根因是 `SaveArticleProgress` 直接写当前 offset，SQL 只保护 `is_read` 未保护已读文章进度。
+- 判定与下一步：VS-05 主链路可用但 **暂不判 A**，待用户确认 GAP-013/014/015、GAP-072/073（OBS-009～011 随批次或后续处理）修复方案，再由主机 B 真实 UI 复验。受限未执行：Android NDK、fixture 200 源私有语料、托管 CI、真实外网源、真实屏幕阅读器验证。
