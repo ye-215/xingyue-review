@@ -3,7 +3,7 @@
 - 日期：2026-12-27
 - 基线：`main 797b3e8`（`092bac2` 文档收口后的 VS-03 三项暂停与文档同步提交）；主机 A 分支 `task/vs04-audit-a`（`7dc118d`），主机 B 复核分支 `task/vs04-audit-b`（`844fdca`，基于 `7dc118d`，37 张真实 UI 截图 + 日志 + DB 快照）
 - 范围：`XY-PLAN-017` 阶段 2 下一片 VS-04「找书加书架」（`XY-IMPL-004`），叠加 `XY-PLAN-016` 搜索/详情/书架筛选用法，以及找书入口涉及的发现页选源/搜索。只读审计，未改业务代码/UI/schema/依赖/迁移；仅新增审计文档与主机 A 证据（临时探测测试运行后已删除，不入库）。
-- 结论（主机 A 初检 + 主机 B 真实 UI 复核完成，**VS-04 暂不判 A，待用户确认修复批次**）：主链路（搜索/真实源路径 → 详情 → 加入书架 → 更新目录 → 开始阅读/书架可见与搜索分组定位 → 重启保持）静态链路、主机 A 轻量测试与主机 B 真实 UI 均可用（`b_find_and_add_book` 1/0、`u_p3_real_source_host` 2/0、桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项经 `nobody` 复验 7/7 有效 411/0）。**GAP-008（P1 非法分组半写入）与 GAP-009～012（P2：详情成功残留加载文案、空关键词未校验、错误文案前缀、发现页切源旧错残留）均经主机 B 真实 UI 确认**；未发现 GAP-008～012 之外的新 D 级缺口；待用户确认修复范围/优先级后再进入修复，目前不改业务代码。
+- 结论（主机 A 初检 + 主机 B 真实 UI 复核完成；后续用户决定与修复方案见 §8）：主链路（搜索/真实源路径 → 详情 → 加入书架 → 更新目录 → 开始阅读/书架可见与搜索分组定位 → 重启保持）静态链路、主机 A 轻量测试与主机 B 真实 UI 均可用（`b_find_and_add_book` 1/0、`u_p3_real_source_host` 2/0、桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项经 `nobody` 复验 7/7 有效 411/0）。**GAP-008（P1 非法分组半写入）与 GAP-009～012（P2：详情成功残留加载文案、空关键词未校验、错误文案前缀、发现页切源旧错残留）均经主机 B 真实 UI 确认**；未发现 GAP-008～012 之外的新 D 级缺口。**2026-12-27 用户确认：GAP-012 移交 VS-16（不纳入 VS-04 本批）；GAP-008/009/010/011 + OBS-008 修复方案已整理为 `XY-PLAN-019`（待确认启动，仅规划、不改业务代码）；VS-04 暂不判 A。**
 
 ## 1. 文档依据
 
@@ -64,7 +64,7 @@
 - **GAP-009（D/UI，P2，host-b 真实 UI 确认）**：`load_detail_key` 加载前写「正在加载详情…」，`apply_detail_state` 成功分支只写标题/简介/目录，不清除 `detail_message`，导致在线详情成功加载后底部一直残留「正在加载详情…」。
 - **GAP-010（D/E，P2，host-b 真实 UI 确认）**：搜索页空关键词未校验：夹具路径点空搜索返回全部 3 本示例书（截图 06）；真实源路径返回错误条「全部源失败：VS04在线测试源：书源规则未匹配」（截图 26；底层「搜索词为空」被 `Rule` 固定文案遮蔽）；发现页空回车静默无提示（截图 04）。应在 Binder/Feature 统一 trim 校验并提示「请输入搜索关键词」，不发起搜索；另见 OBS-008。
 - **GAP-011（D/E，P2，host-b 真实 UI 确认普通路径）**：搜索/详情/发现错误仍用 `ReadingError::user_message()` 或 `Display` 直出：host-b 实测「操作失败：invalid input: 「全部」「默认」为内置分组名，不能使用」（09）、「操作失败：invalid input: 分组名称不能超过 12 个字」（11）、发现坏源「加载分类失败：chapter content unavailable: 发现源适配器尚未接入」（21）；禁用源详情/空目录更新未能离线 UI 自然触发，静态核对 `book not found:`/`invalid input: 目录为空…`/`storage error:` 同类风险确认；`SourceFailed` 路径（截图 25 网络失败）已输出中文。与书架 Binder 已提供的 `clean_error_text` 及 GAP-006 安全文案口径不一致；技术细节应只写日志。
-- **GAP-012（D，P2，host-b 真实 UI 确认；建议归属 VS-16/发现页）**：`ExploreFeature` 中失败源设置 `state.error` 后，切换到正常源且分类 Ready 时不清理该错误，`entries_error` 顶部仍显示旧错误（截图 21→22）；点选分类加载书单成功后才清除（23），窄屏表现为源卡片内通用失败文案（30）；应在切源/分类成功时按源清错或由 Binder 只投影当前源错误并统一宽窄屏表现。
+- **GAP-012（D，P2，host-b 真实 UI 确认；2026-12-27 用户确认移交 VS-16，不在 VS-04 本批修复）**：`ExploreFeature` 中失败源设置 `state.error` 后，切换到正常源且分类 Ready 时不清理该错误，`entries_error` 顶部仍显示旧错误（截图 21→22）；点选分类加载书单成功后才清除（23），窄屏表现为源卡片内通用失败文案（30）；应在切源/分类成功时按源清错或由 Binder 只投影当前源错误并统一宽窄屏表现。
 - **OBS-005（E，P2，与 GAP-004 同批暂停）**：`XY-IMPL-004` 仍写旧 `apps/reader-slice`、旧 crate 路径与旧测试命令路径；按用户 2026-12-27 三项暂停决定不纳入当前范围。
 - **OBS-006（非阻断）**：`ExploreUi.search-back-label` 仍在 `bindings/mod.rs` 投影但 `SearchPage.slint` 未消费（页面仅图标返回）；无用户可见断链，清理归卫生项。
 - **OBS-008（非阻断/文案，归 GAP-010/011 修复范围）**：host-b 实测真实源全失败时，搜索页在错误横幅同时展示空结果占位「换个关键词再试试」+ 说明「搜索需要已启用的在线书源；当前示例书源仅用于本地阅读验证。」（截图 26），与实际失败态略矛盾；随搜索错误/空词处理一起优化。
@@ -88,3 +88,16 @@
 - 新观察：OBS-008 真实源全失败与空结果占位并存；真实源 `Rule` 失败固定显示「书源规则未匹配」，GAP-010 修复必须由输入层校验而非依赖底层文案。
 - 环境受限未执行：Android `aarch64-linux-android` check（离线缺 `android-activity v0.6.2`，exit 101）、fixture 200 源（缺 `corpus/private/unique.json`，exit 2）、托管 CI、真实外网书源；未冒充通过。
 - 集成：主机 A 在独立干净集成工作树 `/home/user/Doubao/chats/38461405970773506-integrate-vs04-20261227` 复核 A/B 两分支差异仅文档/证据（`remote-vs04-b*` 56 文件，37 张 PNG 齐全，`git diff --check` 通过），`main` 未含业务代码改动；随后快进合入并推送 `main`。
+
+## 8. 用户决定与修复方案落库（2026-12-27，仅规划）
+
+- 用户决定：**GAP-012 归到 VS-16**，不纳入 VS-04 本批修复；要求整理 VS-04 其余问题（GAP-008 P1、GAP-009/010/011 P2 及随行的 OBS-008）的解决方案、主机分工、文档约束与可直接转发的提示词并写入文档、同步状态。
+- 方案文档：`docs/plan/XY-PLAN-019_VS04找书加书架缺口GAP-008至011修复方案_v1.0.md`（状态：**已整理·待确认启动**，代码基线 `main 2c75a84`，仅规划，未改业务代码/UI/schema/依赖）。
+  - GAP-008：`AddBookToShelf::execute_with_group` 在 `find_by_source_url`/任何写入前用 `validate_book_group_name` 归一化校验分组名，非法分组零写入；合法路径仍由单一 UseCase 组合写书+目录+分组；不扩展跨仓储端口/schema（存储故障跨仓储原子性列 §7 后续评估）。
+  - GAP-009：详情 Ready 清空「正在加载详情…」，动作 Added/Updated/Error 消息不被误清；新增 `bindings/detail_message.rs` 纯状态助手便于单测，不改 `BookDetailPage.slint`。
+  - GAP-010 + OBS-008：Binder 搜索入口统一 trim 判空（取消在途代次、清结果/详情、提示「请输入搜索关键词」、不发起搜索）；`SearchPage.slint`/`SearchUi` 增加搜索状态属性，错误态隐藏「换个关键词再试试」空占位并控制重试按钮；发现页新增 `ExploreUi.discover-search-error` 展示空搜索提示（不改 GAP-012 切源清错）。
+  - GAP-011：新增 `crates/xy-reader-app/src/shared/error_text.rs::safe_error_text` 动作级安全中文映射（保留 `SourceFailure::user_message()` 与中文领域原因；`Storage`/未知错误固定中文兜底，英文前缀/SQL 细节只进 stderr 日志）；接入搜索/详情/发现 Feature 与 Binder（开始阅读失败、保存发现源、更新置顶状态）；不修改全局 `ReadingError::user_message()`。
+  - 规范约束：`XY-ARCH-005/007/008/009/011`、`XY-SPEC-003 v1.5 §2.13`、`XY-ENG-001/002`、`XY-DESIGN-004/005/006`、`XY-PLAN-016`、最新整合原型；schema 保持 v11、不改依赖、`app.slint`≤760（当前 741）、新文件≤400 行、`explore.rs` 795 行与 `features/explore/feature.rs` 478 行棘轮不增长、不改 `BookDetailPage.slint`、不触碰 GAP-012/OBS-005/006/007/暂停项。
+  - 主机分工（资源估算仅用于排期）：主机 A（2 vCPU/3.9 GiB 无 swap）实现 + 应用层/Binder 纯单测 + 轻量验证 + 文档/集成；主机 B（5 vCPU/8.2 GiB 无 swap）基于主机 A 分支建 `task/vs04-gap-fix-b`，仅证据提交，跑桌面壳构建/测试、根全量（root 既有权限 1 项 `nobody` 复验如实登记）、fmt/两门禁与 Xvfb 宽 1280×800/窄 720×520 真实 UI 复验、DB 快照与建议 20～25 张截图；证据目录 `docs/test/evidence/vs04-gap-fix-20261227/`；实施记录拟编号 `XY-IMPL-060`（实施完成后创建）。
+  - 可直接转发提示词：见 `XY-PLAN-019 §8.1`（主机 A 启动）与 `§8.2`（主机 B 复核）。
+- 当前状态：GAP-008/009/010/011 + OBS-008 **方案已整理·待确认启动**；GAP-012 **移交 VS-16**；OBS-005 随 GAP-004 暂停；OBS-006/OBS-007 默认不纳入。本轮仅文档更新，未改业务代码/UI/schema/依赖；VS-04 暂不判 A。
