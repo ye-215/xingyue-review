@@ -40,6 +40,8 @@ pub(crate) use search::*;
 mod settings;
 pub(crate) use settings::*;
 mod source;
+mod source_projection;
+mod source_selection;
 pub(crate) use source::*;
 mod subscription;
 pub(crate) use subscription::*;

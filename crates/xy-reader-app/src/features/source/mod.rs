@@ -91,7 +91,7 @@ impl BookSourceFeature {
             }
             Err(error) => {
                 self.status = BookSourceStatus::Error;
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(load_error_message(&error));
             }
         }
         self.snapshot()
@@ -112,7 +112,7 @@ impl BookSourceFeature {
             }
             Err(error) => {
                 self.status = BookSourceStatus::Error;
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(import_error_message(&error));
                 Err(error)
             }
         }
@@ -132,7 +132,7 @@ impl BookSourceFeature {
             }
             Err(error) => {
                 self.status = BookSourceStatus::Error;
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(update_error_message(&error));
                 Err(error)
             }
         }
@@ -146,7 +146,7 @@ impl BookSourceFeature {
             }
             Err(error) => {
                 self.status = BookSourceStatus::Error;
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(load_error_message(&error));
             }
         }
     }
@@ -172,5 +172,27 @@ impl BookSourceFeature {
             summary_text: self.summary_text.clone(),
             error: self.last_error.clone(),
         }
+    }
+}
+
+/// 加载/写后重载失败：UI 只显示通用中文提示，原始错误写日志便于诊断。
+fn load_error_message(error: &ReadingError) -> String {
+    eprintln!("book source load failed: {error}");
+    "加载书源失败，请稍后重试".into()
+}
+
+/// 导入失败：领域校验保留中文原因；存储/未知错误统一安全提示，不暴露内部前缀或 SQL。
+fn import_error_message(error: &ReadingError) -> String {
+    match error {
+        ReadingError::InvalidInput(detail) => detail.clone(),
+        _ => "导入书源失败，请稍后重试".into(),
+    }
+}
+
+/// 保存失败：领域校验保留中文原因；存储/未知错误统一安全提示，SQLite 细节只在 Binder 日志中记录。
+fn update_error_message(error: &ReadingError) -> String {
+    match error {
+        ReadingError::InvalidInput(detail) => detail.clone(),
+        _ => "保存书源失败，请稍后重试".into(),
     }
 }

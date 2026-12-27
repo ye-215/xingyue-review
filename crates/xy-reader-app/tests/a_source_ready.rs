@@ -227,3 +227,61 @@ fn book_source_changes_persist_across_disk_restart() {
         .unwrap_or("")
         .contains("bookList"));
 }
+
+#[test]
+fn updating_source_reorders_list_but_source_identity_stays_stable() {
+    use xy_reader_app::BookSourceEdit;
+
+    let dir = tempdir().unwrap();
+    let source = Arc::new(FixtureSource::new());
+    let mut host =
+        ReaderSliceHost::open_in_memory(dir.path().join("cache"), source, "source-reorder")
+            .unwrap();
+    let json = r#"[
+        {"bookSourceName":"A源","bookSourceUrl":"https://a.test","ruleContent":"//p"},
+        {"bookSourceName":"B源","bookSourceUrl":"https://b.test","ruleContent":"//p"}
+    ]"#;
+    host.sources_mut().import_json(json, 100).unwrap();
+    let (a_id, b_id) = {
+        let items = host.sources().items();
+        let a = items
+            .iter()
+            .find(|item| item.source.source_url == "https://a.test")
+            .unwrap()
+            .source
+            .id
+            .clone();
+        let b = items
+            .iter()
+            .find(|item| item.source.source_url == "https://b.test")
+            .unwrap()
+            .source
+            .id
+            .clone();
+        (a, b)
+    };
+    // 同一时间导入时按名称升序：A源在前、B源在后。
+    assert_eq!(host.sources().items()[0].source.id, a_id);
+    assert_eq!(host.sources().items()[1].source.id, b_id);
+
+    // 更新靠后的 B源推进 updated_at，列表按 updated_at DESC 重排到首位。
+    let edit = BookSourceEdit {
+        source_id: b_id.clone(),
+        name: "B源已更新".into(),
+        source_url: "https://b.test".into(),
+        comment: String::new(),
+        is_enabled: true,
+        is_explore_enabled: false,
+        group_names: Vec::new(),
+    };
+    host.sources_mut().update_source(&edit, 200).unwrap();
+    let items = host.sources().items();
+    assert_eq!(items[0].source.id, b_id);
+    assert_eq!(items[0].source.name, "B源已更新");
+    assert_eq!(items[1].source.id, a_id);
+    // 稳定 source_id 仍唯一定位，不依赖保存前下标。
+    assert_eq!(
+        items.iter().position(|item| item.source.id == b_id),
+        Some(0)
+    );
+}

@@ -175,12 +175,16 @@ impl SourceStore for SqliteReaderStore {
                     now_ms,
                 ],
             )
-            .map_err(db_err)?;
+            // 唯一键冲突在存储边界翻译为领域可读原因，避免把 SQLite 表列/英文细节带到 UI。
+            .map_err(map_source_update_error)?;
         if changed == 0 {
-            return Err(DataError::Invalid(format!(
-                "book source not found: {}",
+            eprintln!(
+                "book source update skipped: source_id={} not found",
                 edit.source_id
-            )));
+            );
+            return Err(DataError::Invalid(
+                "书源不存在或已被删除，请刷新后重试".into(),
+            ));
         }
         replace_book_source_groups(&tx, &edit.source_id, &edit.group_names, now_ms)?;
         tx.commit().map_err(db_err)?;
@@ -256,4 +260,14 @@ impl SourceStore for SqliteReaderStore {
         tx.commit().map_err(db_err)?;
         Ok(next_order)
     }
+}
+
+/// 仅把书源地址唯一键冲突映射为用户可读原因，其余 SQLite 错误仍保留技术细节供日志记录。
+fn map_source_update_error(error: rusqlite::Error) -> DataError {
+    if let rusqlite::Error::SqliteFailure(db_error, _) = &error {
+        if db_error.extended_code == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE {
+            return DataError::Invalid("书源地址已存在，请更换后重试".into());
+        }
+    }
+    db_err(error)
 }

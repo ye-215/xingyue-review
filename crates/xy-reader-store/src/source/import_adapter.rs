@@ -16,8 +16,11 @@ impl BookSourceImportPort for LegadoBookSourceImport {
         if trimmed.is_empty() {
             return Err(ReadingError::InvalidInput("导入内容为空".into()));
         }
-        let root: Value = serde_json::from_str(trimmed)
-            .map_err(|error| ReadingError::InvalidInput(format!("JSON 解析失败：{error}")))?;
+        let root: Value = serde_json::from_str(trimmed).map_err(|error| {
+            // 解析器给出行列/期望 token 等技术细节，只进日志；UI 只显示固定中文可读原因。
+            eprintln!("book source json parse failed: {error}");
+            ReadingError::InvalidInput("JSON 解析失败，请检查书源 JSON 格式".into())
+        })?;
         let items: Vec<&Value> = match &root {
             Value::Array(values) => values.iter().collect(),
             Value::Object(map) => match map.get("bookSources") {

@@ -47,7 +47,16 @@ export component SourcePage inherits Rectangle {
     property <length> pad-y: root.wide ? 14px : 12px;
     property <int> selected-index: root.show-editor ? root.selected.index : -1;
     property <length> modal-width: min(root.width - 40px, 480px);
+    property <length> modal-top: Math.max(12px, (root.height - 560px) / 2);
+    property <length> modal-height: Math.min(root.height - 24px, 560px);
     property <length> toast-width: Math.min(root.width - 40px, 420px);
+    property <bool> editor-open: root.show-editor && root.selected.title != "";
+    // Toast 避让：详情打开时位于底部 56px 操作行上方 8px；未打开详情时保持原型底部居中位置。
+    property <length> toast-y: !root.editor-open
+        ? root.height - 54px
+        : root.wide
+            ? root.height - 18px - 56px - 42px
+            : root.modal-top + root.modal-height - 56px - 42px;
 
     background: Theme.paper-bg;
 
@@ -194,9 +203,9 @@ export component SourcePage inherits Rectangle {
         TouchArea { clicked => { root.cancel-source-edit(); } }
         Rectangle {
             x: (root.width - root.modal-width) / 2;
-            y: Math.max(12px, (root.height - 560px) / 2);
+            y: root.modal-top;
             width: root.modal-width;
-            height: Math.min(root.height - 24px, 560px);
+            height: root.modal-height;
             border-radius: Theme.radius-lg;
             background: Theme.surface;
             border-width: 1px;
@@ -233,10 +242,10 @@ export component SourcePage inherits Rectangle {
         import-requested() => { root.import-sources(); }
     }
 
-    // 轻量 toast：悬浮底部居中，不改变主布局高度，点击可关闭。
+    // 轻量 toast：悬浮居中、4s 自动消失；对齐最新整合原型 pointer-events:none，不拦截底层按钮/表单点击。
     if root.message != "" : Rectangle {
         x: (root.width - root.toast-width) / 2;
-        y: root.height - 54px;
+        y: root.toast-y;
         width: root.toast-width;
         height: 34px;
         border-radius: 99px;
@@ -257,7 +266,6 @@ export component SourcePage inherits Rectangle {
             vertical-alignment: center;
             overflow: elide;
         }
-        TouchArea { clicked => { root.dismiss-source-message(); } mouse-cursor: pointer; }
         accessible-role: text;
         accessible-label: root.message;
     }

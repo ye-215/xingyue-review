@@ -1,132 +1,39 @@
 use crate::form_state::{PendingConfirm, SourceFormBaseline, SourceNavAction};
 use crate::navigation::Route;
 use crate::*;
-use xy_reader_app::BookSourceUiItem;
-use xy_reader_model::BookSource;
 
-const SOURCE_CHECK_OFF: i32 = 0;
-const SOURCE_CHECK_OK: i32 = 1;
-const SOURCE_CHECK_PARTIAL: i32 = 2;
+use super::source_projection::{empty_source_item, project_source_item, source_matches};
+use super::source_selection::{source_id_at, source_index_by_id};
 
-fn non_empty_text(value: &str) -> bool {
-    !value.trim().is_empty()
+/// 清理 Feature 与窗口旧错误，避免重置/搜索/筛选后旧错误再次被快照投影。
+fn clear_source_error(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    state.borrow_mut().host.sources_mut().clear_error();
+    window.set_source_error("".into());
 }
 
-fn non_empty_rule(value: &Option<String>) -> bool {
-    value.as_deref().is_some_and(|text| !text.trim().is_empty())
-}
-
-/// 五项规则校验状态仅基于已保存书源字段重算，不发起网络请求：
-/// 0 = 停用/缺失（—），1 = 完整（✓），2 = 发现开启但缺入口（部分）。
-fn source_check_tones(source: &BookSource) -> [i32; 5] {
-    if !source.is_enabled {
-        return [SOURCE_CHECK_OFF; 5];
+/// 写后按稳定 source_id 对齐当前编辑下标；若源被筛出/不存在则收起详情。
+/// 必须在 `apply_source_snapshot` 之前调用，让可见性判断基于正确的新下标。
+fn align_source_editor_by_id(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    source_id: Option<&str>,
+) -> Option<usize> {
+    if !window.get_show_source_editor() {
+        return None;
     }
-    let search = if non_empty_text(&source.search_url) || non_empty_rule(&source.rule_search_json) {
-        SOURCE_CHECK_OK
+    let next_index = source_id.and_then(|source_id| {
+        let borrowed = state.borrow();
+        source_index_by_id(borrowed.host.sources().items(), source_id)
+    });
+    if let Some(index) = next_index {
+        window.set_editing_index(index as i32);
+        Some(index)
     } else {
-        SOURCE_CHECK_OFF
-    };
-    let detail = if non_empty_rule(&source.rule_book_info_json) {
-        SOURCE_CHECK_OK
-    } else {
-        SOURCE_CHECK_OFF
-    };
-    let toc = if non_empty_rule(&source.rule_toc_json) {
-        SOURCE_CHECK_OK
-    } else {
-        SOURCE_CHECK_OFF
-    };
-    let content = if non_empty_rule(&source.rule_content_json) {
-        SOURCE_CHECK_OK
-    } else {
-        SOURCE_CHECK_OFF
-    };
-    let explore = if !source.is_explore_enabled {
-        SOURCE_CHECK_OFF
-    } else if non_empty_text(&source.explore_url) || non_empty_rule(&source.rule_explore_json) {
-        SOURCE_CHECK_OK
-    } else {
-        SOURCE_CHECK_PARTIAL
-    };
-    [search, detail, toc, content, explore]
-}
-
-fn empty_source_item() -> SourceItem {
-    SourceItem {
-        index: -1,
-        title: "".into(),
-        subtitle: "".into(),
-        state: "".into(),
-        enabled: false,
-        group: "".into(),
-        url: "".into(),
-        comment: "".into(),
-        search_tone: SOURCE_CHECK_OFF,
-        detail_tone: SOURCE_CHECK_OFF,
-        toc_tone: SOURCE_CHECK_OFF,
-        content_tone: SOURCE_CHECK_OFF,
-        explore_tone: SOURCE_CHECK_OFF,
+        state.borrow_mut().source_baseline = None;
+        window.set_show_source_editor(false);
+        window.set_editing_index(-1);
+        None
     }
-}
-
-fn project_source_item(
-    raw: &xy_reader_model::BookSourceListItem,
-    ui: &BookSourceUiItem,
-) -> SourceItem {
-    let tones = source_check_tones(&raw.source);
-    let group_label = if ui.group_text.is_empty() {
-        "未分组"
-    } else {
-        ui.group_text.as_str()
-    };
-    SourceItem {
-        index: ui.index,
-        title: ui.name.clone().into(),
-        subtitle: format!("{} · {}", group_label, ui.source_type_label).into(),
-        state: if ui.is_enabled {
-            "已启用"
-        } else {
-            "已停用"
-        }
-        .into(),
-        enabled: ui.is_enabled,
-        group: ui.group_text.clone().into(),
-        url: raw.source.source_url.clone().into(),
-        comment: raw.source.comment.clone().into(),
-        search_tone: tones[0],
-        detail_tone: tones[1],
-        toc_tone: tones[2],
-        content_tone: tones[3],
-        explore_tone: tones[4],
-    }
-}
-
-fn source_matches(
-    raw: &xy_reader_model::BookSourceListItem,
-    ui: &BookSourceUiItem,
-    filter: i32,
-    query: &str,
-) -> bool {
-    let status_ok = match filter {
-        1 => ui.is_enabled,
-        2 => !ui.is_enabled,
-        _ => true,
-    };
-    if !status_ok {
-        return false;
-    }
-    let query = query.trim().to_lowercase();
-    if query.is_empty() {
-        return true;
-    }
-    ui.name.to_lowercase().contains(&query)
-        || raw.source.source_url.to_lowercase().contains(&query)
-        || ui.group_text.to_lowercase().contains(&query)
-        || raw
-            .group_names
-            .iter()
-            .any(|group| group.to_lowercase().contains(&query))
 }
 
 pub(crate) fn apply_source_snapshot(
@@ -247,6 +154,14 @@ fn apply_source_toggle_enabled(
         );
         return;
     }
+    let editing_id = {
+        let borrowed = state.borrow();
+        if window.get_show_source_editor() {
+            source_id_at(borrowed.host.sources().items(), window.get_editing_index())
+        } else {
+            None
+        }
+    };
     let prepared = {
         let borrowed = state.borrow();
         borrowed.host.sources().items().get(index).map(|item| {
@@ -262,11 +177,10 @@ fn apply_source_toggle_enabled(
                 },
                 item.source.name.clone(),
                 !item.source.is_enabled,
-                borrowed.host.sources().items().len(),
             )
         })
     };
-    let Some((edit, name, next_enabled, item_count)) = prepared else {
+    let Some((edit, name, next_enabled)) = prepared else {
         window.set_source_error("请选择要操作的书源".into());
         return;
     };
@@ -279,28 +193,33 @@ fn apply_source_toggle_enabled(
         let snapshot = borrowed.host.sources().snapshot();
         (snapshot, result)
     };
-    apply_source_snapshot(window, state, &snapshot);
     match result {
         Ok(()) => {
-            let current_edit = window.get_editing_index();
-            if window.get_show_source_editor()
-                && current_edit >= 0
-                && (current_edit as usize) < item_count
-            {
-                apply_source_select(state, window, current_edit as usize);
+            // 启停同样推进 updated_at 可能重排列表：按写前编辑项 id 重定位后再投影。
+            let next_index = align_source_editor_by_id(state, window, editing_id.as_deref());
+            apply_source_snapshot(window, state, &snapshot);
+            if window.get_show_source_editor() {
+                if let Some(index) = next_index {
+                    apply_source_select(state, window, index);
+                }
             }
-            window.set_source_error("".into());
-            window.set_source_message(
-                format!(
-                    "已{}「{}」",
-                    if next_enabled { "启用" } else { "停用" },
-                    name
-                )
-                .into(),
-            );
+            if snapshot.error.is_none() {
+                window.set_source_message(
+                    format!(
+                        "已{}「{}」",
+                        if next_enabled { "启用" } else { "停用" },
+                        name
+                    )
+                    .into(),
+                );
+            }
         }
         Err(error) => {
-            window.set_source_error(format!("更新书源状态失败：{error}").into());
+            eprintln!("更新书源状态失败（技术细节）：{error}");
+            apply_source_snapshot(window, state, &snapshot);
+            if snapshot.error.is_none() {
+                window.set_source_error("更新书源状态失败，请稍后重试".into());
+            }
         }
     }
 }
@@ -318,6 +237,7 @@ pub(crate) fn apply_source_nav_action(
     }
     match action {
         SourceNavAction::Close => {
+            clear_source_error(state, window);
             state.borrow_mut().source_baseline = None;
             window.set_show_source_editor(false);
             window.set_editing_index(-1);
@@ -369,12 +289,13 @@ pub(crate) fn apply_source_nav_action(
         }
         SourceNavAction::Select(index) => {
             // 切换书源前清掉上一条失败记录，避免旧错误横幅跟随到新选中的书源。
-            state.borrow_mut().host.sources_mut().clear_error();
+            clear_source_error(state, window);
             apply_source_select(state, window, index);
             let snapshot = { state.borrow().host.sources().snapshot() };
             apply_source_snapshot(window, state, &snapshot);
         }
         SourceNavAction::CancelEdit => {
+            clear_source_error(state, window);
             state.borrow_mut().source_baseline = None;
             window.set_show_source_editor(false);
             window.set_editing_index(-1);
@@ -449,6 +370,8 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 return;
             };
             window.set_source_query(query);
+            // 搜索/筛选变更即清掉当前错误，避免旧 save/import 错误重新投影。
+            clear_source_error(&state, &window);
             let snapshot = { state.borrow().host.sources().snapshot() };
             apply_source_snapshot(&window, &state, &snapshot);
         });
@@ -462,6 +385,7 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 return;
             };
             window.set_source_filter(filter.clamp(0, 2));
+            clear_source_error(&state, &window);
             let snapshot = { state.borrow().host.sources().snapshot() };
             apply_source_snapshot(&window, &state, &snapshot);
         });
@@ -490,8 +414,7 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            state.borrow_mut().host.sources_mut().clear_error();
-            window.set_source_error("".into());
+            clear_source_error(&state, &window);
             window.set_source_message("".into());
             window.set_source_import_open(true);
         });
@@ -504,9 +427,8 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            state.borrow_mut().host.sources_mut().clear_error();
+            clear_source_error(&state, &window);
             window.set_source_import_open(false);
-            window.set_source_error("".into());
         });
     }
 
@@ -518,6 +440,14 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 return;
             };
             let json_text = window.get_import_json().to_string();
+            let editing_id = {
+                let borrowed = state.borrow();
+                if window.get_show_source_editor() {
+                    source_id_at(borrowed.host.sources().items(), window.get_editing_index())
+                } else {
+                    None
+                }
+            };
             let (snapshot, result) = {
                 let mut borrowed = state.borrow_mut();
                 let result = {
@@ -527,28 +457,29 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 let snapshot = borrowed.host.sources().snapshot();
                 (snapshot, result)
             };
-            apply_source_snapshot(&window, &state, &snapshot);
             match result {
                 Ok(summary) => {
                     window.set_import_json("".into());
                     window.set_source_import_open(false);
-                    window.set_source_error("".into());
-                    let current_edit = window.get_editing_index();
-                    if window.get_show_source_editor()
-                        && current_edit >= 0
-                        && (current_edit as usize) < snapshot.items.len()
-                    {
-                        apply_source_select(&state, &window, current_edit as usize);
+                    // 再导入也会更新 updated_at 并重排：按写前编辑项 id 恢复选中而不是旧下标。
+                    let next_index = align_source_editor_by_id(&state, &window, editing_id.as_deref());
+                    apply_source_snapshot(&window, &state, &snapshot);
+                    if window.get_show_source_editor() {
+                        if let Some(index) = next_index {
+                            apply_source_select(&state, &window, index);
+                        }
                     }
-                    window.set_source_message(summary.message().into());
+                    if snapshot.error.is_none() {
+                        window.set_source_message(summary.message().into());
+                    }
                 }
                 Err(error) => {
-                    // 失败时保持弹窗打开，并直接展示面向用户的中文原因（不暴露内部错误前缀）。
-                    let message = match &error {
-                        xy_reader_model::ReadingError::InvalidInput(detail) => detail.clone(),
-                        other => format!("导入失败：{other}"),
-                    };
-                    window.set_source_error(message.into());
+                    // 失败保持弹窗打开；安全中文原因已由 Feature 写入 snapshot.error，原始错误只进日志。
+                    eprintln!("导入书源失败（技术细节）：{error}");
+                    apply_source_snapshot(&window, &state, &snapshot);
+                    if snapshot.error.is_none() {
+                        window.set_source_error("导入书源失败，请稍后重试".into());
+                    }
                 }
             }
         });
@@ -599,6 +530,7 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             if index < 0 {
                 return;
             }
+            clear_source_error(&state, &window);
             apply_source_select(&state, &window, index as usize);
             window.set_source_message("已重置为已保存内容".into());
         });
@@ -621,11 +553,8 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                     .get(index.max(0) as usize)
                     .map(|item| item.source.name.clone())
             };
-            let snapshot = {
-                let mut borrowed = state.borrow_mut();
-                borrowed.host.sources_mut().clear_error();
-                borrowed.host.sources().snapshot()
-            };
+            clear_source_error(&state, &window);
+            let snapshot = { state.borrow().host.sources().snapshot() };
             apply_source_snapshot(&window, &state, &snapshot);
             if let Some(name) = name {
                 window.set_source_message(format!("已重新校验「{name}」").into());
@@ -675,7 +604,7 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 return;
             };
             let edit = BookSourceEdit {
-                source_id,
+                source_id: source_id.clone(),
                 name: window.get_edit_name().to_string(),
                 source_url: window.get_edit_url().to_string(),
                 comment: window.get_edit_comment().to_string(),
@@ -689,6 +618,8 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                     .filter(|part| !part.is_empty())
                     .collect(),
             };
+            // 保存前捕获提交名称，避免写后重投影把 toast 错用成另一条书源名称。
+            let saved_name = edit.name.trim().to_string();
             let (snapshot, result) = {
                 let mut borrowed = state.borrow_mut();
                 let result = {
@@ -702,10 +633,14 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 Ok(()) => {
                     let wide = window.get_layout_class() >= 2;
                     if wide {
+                        // 先按 source_id 定位写后的新下标，再投影；被筛出时由快照自动收起。
+                        let next_index =
+                            align_source_editor_by_id(&state, &window, Some(source_id.as_str()));
                         apply_source_snapshot(&window, &state, &snapshot);
-                        // 保存后若书源因筛选条件移出左栏，详情已收起，不再强行重选。
                         if window.get_show_source_editor() {
-                            apply_source_select(&state, &window, index.max(0) as usize);
+                            if let Some(index) = next_index {
+                                apply_source_select(&state, &window, index);
+                            }
                         }
                     } else {
                         state.borrow_mut().source_baseline = None;
@@ -713,12 +648,17 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                         window.set_editing_index(-1);
                         apply_source_snapshot(&window, &state, &snapshot);
                     }
-                    window.set_source_error("".into());
-                    let saved_name = window.get_edit_name().to_string();
-                    window.set_source_message(format!("已保存「{saved_name}」").into());
+                    if snapshot.error.is_none() {
+                        window.set_source_message(format!("已保存「{saved_name}」").into());
+                    }
                 }
-                Err(_) => {
+                Err(error) => {
+                    // 失败不清空表单、不改下标；snapshot.error 已是安全中文文案，技术细节仅写日志。
+                    eprintln!("保存书源失败（技术细节）：{error}");
                     apply_source_snapshot(&window, &state, &snapshot);
+                    if snapshot.error.is_none() {
+                        window.set_source_error("保存书源失败，请稍后重试".into());
+                    }
                 }
             }
         });
