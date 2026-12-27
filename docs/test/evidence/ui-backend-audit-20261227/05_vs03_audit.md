@@ -3,8 +3,8 @@
 - 日期：2026-12-27
 - 基线：`main bb9ba88`（工作树分支 `task/vs03-audit-a`）
 - 范围：`XY-PLAN-017` 阶段 2 第一片 VS-03「书源就绪」；只读审计，未改业务代码/UI/schema/依赖，仅补 1 项测试与证据文档。
-- 结论：主机 A 静态链路与轻量测试通过；host-b 真实 UI 与自动化复核完成，主链路通过，但发现 `GAP-005`/`GAP-006`/`GAP-007`（均为 P2；见 §7）。另登记 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 `OBS-003`/`OBS-004`。
-- 规划状态（2026-12-27）：GAP-005/006/007 的修复方案、规范约束、主机 A/B 任务与资源估算已整理至 `docs/plan/XY-PLAN-018_VS03书源缺口GAP-005至007修复方案_v1.0.md`（状态：待用户确认启动；未改业务代码）。
+- 结论：主机 A 静态链路与轻量测试通过；host-b 初检真实 UI 与自动化复核主链路通过，但发现 `GAP-005`/`GAP-006`/`GAP-007`（均为 P2；见 §7）。**三项已由 `XY-IMPL-059` 修复、主机 B 复核通过并合入 `main`（见 §8），VS-03 最终判 A**；另登记 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 `OBS-003`/`OBS-004` 仍未纳入本轮、待另行确认。
+- 当前状态（2026-12-27 修复完成）：GAP-005/006/007 按 `XY-PLAN-018` 完成实施与主机 B 复核，实施记录 `XY-IMPL-059`；主机 B 复核初期发现桌面壳 `cargo fmt -- --check` 失败，主机 A 以 `9f9ad46` 仅格式修正并复跑通过；随后在独立干净集成工作树合入 `task/vs03-gap-fix-a` 与 `task/vs03-gap-fix-b` 并推送 `main`。证据 `docs/test/evidence/vs03-gap-fix-20261227/`（`host-a/`、`remote-b.md`、25 张截图）。
 
 ## 1. 文档依据
 
@@ -32,8 +32,8 @@
 |---|---|---|
 | Legado JSON 导入（单对象/数组/`bookSources` 包装）、缺失 URL/规则校验、非法 JSON 不写脏数据 | `import_adapter.rs`；`a_source_ready` 两项测试覆盖数组、`bookSources` 包装、单对象、非法 JSON、缺 URL/规则、混合批量部分成功 | A（轻量测试通过） |
 | 按 `source_url` 幂等 upsert；再次导入保留用户启停/探索/分组 | `source_store.rs::upsert_book_source_draft` + 现有/新增测试；`book_source_import_update_and_preserve_user_state` 与磁盘重启测试断言更新规则/名称/备注但保留用户状态 | A（轻量测试通过） |
-| 书源列表、基础编辑、分组、启用/停用、探索开关、重启持久化 | `BookSourceFeature` → `UpdateBookSource` → SQLite；新增 `book_source_changes_persist_across_disk_restart`：磁盘 DB 写入后关闭重开，断言名称/URL/分组/启停/探索/规则保留，空名称被拒且不破坏快照 | A（轻量测试通过；host-b 真实 UI 待复核） |
-| UI 双栏/窄屏、本地筛选与 chips、行内启停脏态确认、导入模态错误/成功 | `SourcePanels.slint`/`SourcePage.slint`/`bindings/source.rs`；`XY-IMPL-049` 曾记录旧壳真实 UI 实测；host-b 当前桌面壳 49 张截图完成复核（见 §7） | **D-P2（GAP-005/006/007，待用户确认修复）** | 主链路/筛选/窄屏实测通过；但发现保存/再导入错选书源、错误文案/旧错重现、窄屏 toast 遮挡，详见 §7 与 `03_gap_register.md` |
+| 书源列表、基础编辑、分组、启用/停用、探索开关、重启持久化 | `BookSourceFeature` → `UpdateBookSource` → SQLite；新增 `book_source_changes_persist_across_disk_restart`：磁盘 DB 写入后关闭重开，断言名称/URL/分组/启停/探索/规则保留，空名称被拒且不破坏快照；初检 host-b 49 张截图主链路/重启通过，修复后 `XY-IMPL-059` 主机 B 复核 25 张截图含重排/错误/窄屏/重启 | A（轻量 + host-b 真实 UI 通过；GAP-005/006 修复后复核通过） |
+| UI 双栏/窄屏、本地筛选与 chips、行内启停脏态确认、导入模态错误/成功 | `SourcePanels.slint`/`SourcePage.slint`/`bindings/source.rs`；`XY-IMPL-049` 曾记录旧壳真实 UI 实测；host-b 初检 49 张截图发现缺口，修复后 `XY-IMPL-059` 主机 B 25 张截图复核通过（见 §7/§8） | **A（GAP-005/006/007 已修复关闭）**：修复后保存/再导入/行内启停按稳定 `source_id` 不串源；错误文案安全且清错；窄屏 toast 避让并支持一次点击保存；详见 §8 与 `03_gap_register.md` |
 | 五项规则校验/重新校验/更多按钮 | 仅按已保存字段推导配置完整性、不联网；重新校验只清错误重投影；更多按钮 toast 明确无可用操作；`XY-IMPL-049 §5` 已登记边界，界面有说明 | C（已登记合法边界，不判 D） |
 | 文件/网络导入 | 不接入；导入弹窗底部明确写「当前支持 Legado JSON 数组或单对象；文件/网络导入暂未接入。」 | C（已登记边界；占位文案见 `OBS-003`） |
 | 页面不直接调用网络解析实现；UI 不接触 DB | `bindings/source.rs` 只调用 Feature/Host，`ui/**` 纯 Slint；无 `rusqlite`/`reqwest`/解析器直连 | A（静态通过） |
@@ -57,9 +57,9 @@
 - **GAP-004（E-P2，文档）**：`XY-IMPL-003 v1.0`/`XY-IMPL-049 v1.0` 仍保留旧 `apps/reader-slice`、旧 crate 路径及旧环境变量 `XINGYUE_SLICE_SEED_SOURCES_DEMO`；当前对应 `apps/reader-desktop`、`xy-reader-app/store/model`、`XINGYUE_DESKTOP_SEED_SOURCES_DEMO`。建议阶段 5 文档收口统一加旧→新映射注记，不改历史验收结论。
 - **OBS-003（非阻断，文案/可访问性）**：`SourcePage.slint` 返回图标 `description` 仍写「返回发现」，实际从书架/账户菜单进入后返回书架；导入弹窗 textarea 占位写「或输入书源文件 / 网络地址」，虽底部已明确「文件/网络导入暂未接入」，仍建议阶段 3 文案清理时同步。
 - **OBS-004（host-b 实测更新，见 §7）**：静态担心①“保存失败清空表单”真实 UI **未复现**（输入保留，撤销）；②“未保存编辑时导入成功未确认即丢弃”**已确认**（DB 无脏写），建议与 GAP-005 一并决定是否复用「放弃修改？」确认，不判 D。
-- 主机 A 静态未发现 D 级缺口；host-b 真实 UI 新发现 GAP-005/006/007（P2，详见 §7）；修复方案见 `XY-PLAN-018`（待用户确认启动）。
+- 主机 A 静态未发现 D 级缺口；host-b 初检真实 UI 新发现 GAP-005/006/007（P2，详见 §7）；三项已按 `XY-PLAN-018` 修复并由主机 B 复核关闭（见 §8）。
 
-## 6. 主机 B 待复核清单（真实 UI + 桌面/全量）
+## 6. 主机 B 初检复核清单（历史；真实 UI + 桌面/全量）
 
 - 使用本地夹具（无需真实外网书源）：`host-a/vs03_source_fixture.json`、`host-a/vs03_source_reexport_fixture.json`、`host-a/vs03_source_invalid_fixture.json`。
 - 真实 UI：空库进入书源页空态；导入非法 JSON/非法夹具错误保留弹窗并本地化；导入合法夹具新增 2、计数/列表/五行校验胶囊正确；选中编辑名称/备注/分组/启停/探索并保存 toast；行内启停滞空态/已停用筛选与当前编辑移出列表后详情收起；重置恢复已保存值；重新校验/更多提示；再次导入 reexport 夹具更新 2 且保留本地启停/探索/分组；关闭应用重启后全部状态保留；窄屏 720×520 模态可滚动不溢出；覆盖 OBS-003/OBS-004 观察并截图。
@@ -76,4 +76,15 @@
 - **新发现 GAP-007（F3，P2，体验/UI）**：720×520 下 toast 固定覆盖详情模态底部「重置/保存修改」，toast 的命中区吞掉第一次点击。应调整窄屏模态下 toast 位置或点击穿透，并补窄屏回归。截图 `44_narrow_reset_toast.png`、`45_narrow_after_save.png`。
 - **OBS 更正**：OBS-004 ①（保存失败清空表单）真实 UI **未复现**，输入会保留；OBS-004 ②（未保存编辑时导入成功未确认即丢弃）**已确认**，数据库无脏写，建议与 GAP-005 一起决定是否复用「放弃修改？」确认。OBS-003 返回描述与占位文案已确认非阻断，留阶段 3/5 文案清理。分组读取按库排序、「玄幻」旧分组成为无成员记录属非阻断观察，不影响列表/详情。
 - 受限项：Android NDK/`aarch64-linux-android` 未执行；`corpus/private/unique.json` 缺失导致 fixture 200 源 `--check` exit 2；真实联网书源未使用（按设计仅本地夹具，规则校验不联网）。
-- 结论：VS-03 主链路/持久化通过，但存在 3 个 P2；暂不最终关闭为 A，修复方案见 `XY-PLAN-018`（待用户确认启动）；证据与缺口已登记到 `02_ui_delta_matrix.md`、`03_gap_register.md`、`04_evidence_index.md`。
+- 初检结论（历史）：VS-03 主链路/持久化通过，但存在 3 个 P2；初检阶段暂不关闭为 A。修复后最终结论见 §8：三项 P2 已关闭，VS-03 最终判 A。
+
+
+## 8. GAP-005/006/007 修复与最终关闭（2026-12-27，XY-IMPL-059）
+
+- 实施依据：`XY-PLAN-018`；实施记录：`docs/engineering/XY-IMPL-059_VS03书源缺口GAP-005至007修复实施记录_v1.0.md`；执行基线 `main 540aea0`。
+- 分支与提交：主机 A `task/vs03-gap-fix-a`（`f08b3bd` 修复实现、`a7c481e` 实施记录/主机 A 证据、`9f9ad46` 修正主机 B 指出的桌面壳格式差异）；主机 B `task/vs03-gap-fix-b` @ `d35cab4`（仅新增复核证据）；主机 A 在独立干净集成工作树合并（`5278e42`）并推送 `main`。
+- 主机 B 自动化实测：`a_source_error_messages` 2/0、`a_source_ready` 3/0、`xy-reader-app --lib` 25/0、`xy-doctor` 7/0、桌面壳 **28 passed / 0 failed / 2 ignored**、根 workspace **410 passed / 1 failed / 0 ignored**（唯一失败为既有 root 权限项 `e_basic_maintenance::restore_succeeds_with_warning_when_cache_clear_fails`；同二进制 `nobody` 复跑 7/7，有效 **411 passed / 0 failed**，不宣称 root 全绿）、桌面 build exit 0、根 fmt、`ui_gate` 741 0/0、`engine_gate` v1.6 0/0；初检桌面壳 `cargo fmt -- --check` 失败（仅 3 处空白差异），主机 A `9f9ad46` 修正后根/桌面壳 fmt 均 0，集成工作树复跑 fmt/两门禁 0/0。
+- 主机 B 真实 UI（25 张截图，`remote-b.md` / `remote-b-screenshots/`）：GAP-005 保存重排、再导入重排、行内启停+脏态确认均保持稳定 `source_id` 且详情/toast 不串源；GAP-006 空名称/重复 URL 仅安全中文、无 SQL 细节、DB 不变，重置/筛选/搜索/切换/关闭导入/重新校验不重现旧错，非法 JSON 固定中文；GAP-007 720×520 toast 位于操作行上方（约 y=410–443）、显示期间单击一次保存即成功（无需二次点击）、4s 自动消失、宽屏不遮挡；导入/再导入幂等、重启保持、窄屏导入弹窗、返回书架入口回归通过。
+- 范围核对：schema 仍 v11（0001–0011，无 0012+）；未改 `Cargo.toml`/`Cargo.lock`/依赖/迁移/`app.slint`；`app.slint=741`、`SourcePage.slint=276`、`source.rs=677`（棘轮 737 未增长）、`source_projection.rs=128`、`source_selection.rs=70`、`a_source_ready.rs=287`；未改全局 `ReadingError::user_message()`。
+- 受限项：Android NDK/`aarch64-linux-android` check 未执行（缺 NDK/目标，离线缺 `android-activity v0.6.2`）；fixture 200 源缺 `corpus/private/unique.json`（exit 2）；无托管 CI 实跑。
+- **最终结论**：GAP-005/006/007 修复关闭，无新增 D/E；**VS-03 书源就绪最终判定 A**（保留 GAP-004、OBS-003、OBS-004② 等非阻断观察/文档项，均未混入本轮，待用户另行确认）。

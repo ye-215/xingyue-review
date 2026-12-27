@@ -1,0 +1,15 @@
+# 主机 A 独立干净集成工作树复验（合并 task/vs03-gap-fix-a + task/vs03-gap-fix-b 后）
+# 2026-12-27
+$ cargo fmt --all -- --check
+EXIT=0
+$ cd apps/reader-desktop && cargo fmt -- --check
+EXIT=0
+$ git diff --check
+EXIT=0
+$ python3 tools/ui_gate.py
+ui_gate: app.slint=741 行；errors=0 warnings=0
+EXIT=0
+$ python3 tools/engine_gate.py
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+EXIT=0

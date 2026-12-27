@@ -1,9 +1,9 @@
 # 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页校准 + 书源管理校准）
 
 - 口径：逐项列出 UI 改造新增/变更的页面、浮层、控件或回调，判定它落到「既有业务闭环 / 合法本地预览 / 后端缺口 / 文档证据偏差」。
-- 阅读页（VS-01/VS-02）已由 host-b 完成真实 UI 复核（41 张截图）；书源管理（VS-03 阶段 2 首片）已由主机 A 静态/轻量 + host-b 真实 UI（49 张截图）复核，主链路通过但发现 GAP-005/006/007 待确认修复。其余模块列待排查清单，阶段 3 逐项填表。
+- 阅读页（VS-01/VS-02）已由 host-b 完成真实 UI 复核（41 张截图）；书源管理（VS-03 阶段 2 首片）初检由主机 A 静态/轻量 + host-b 真实 UI（49 张截图）复核并发现 GAP-005/006/007，后续 `XY-IMPL-059` 修复并经主机 B 25 张截图复核通过，GAP-005/006/007 关闭、判定 A。其余模块列待排查清单，阶段 3 逐项填表。
 - 基础事实：`ReaderUi` 74 个回调已 **74/74** 绑定到 Rust（`host-a/ui_callback_inventory_20261227.txt`）；但“回调已绑定”不等于“业务已落库/闭环”，仍需逐项核对。
-- 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（基于 `main bb9ba88`，host-b 真实 UI 复核已完成，GAP-005/006/007 已整理修复方案 `XY-PLAN-018`，待用户确认启动；未实施）。
+- 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（初检基于 `main bb9ba88`，GAP-005/006/007 发现后由 `XY-IMPL-059` 按 `XY-PLAN-018` 修复，主机 B 复核通过并合入 `main`；三项已关闭，合法边界与 OBS-003/004② 保留登记）。
 
 ## 1. 阅读页（校准）
 
@@ -28,9 +28,9 @@
 
 | UI 增量 | 位置 | 绑定/后端链路 | 判定 | 依据/缺口 |
 |---|---|---|---|---|
-| 双栏书源页、窄屏单列+模态、搜索/全部/已启用/已停用 chips、行内启停开关 | `SourcePage.slint`、`SourcePanels.slint`、`SourceRoute.slint` | `SearchUi.open-sources` → `bindings/source.rs`；列表来自 `BookSourceFeature` 快照；筛选/搜索为 Binder 本地投影（B）；启停走 `update_source` 持久化；脏态复用「放弃修改？」确认 | **D-P2（GAP-005/007，方案见 `XY-PLAN-018`，待启动）** | host-b 49 张截图主链路/筛选/窄屏通过；但保存/再导入/行内启停后旧 index 错选书源（GAP-005）、窄屏 toast 遮挡底部按钮（GAP-007）；OBS-003/004 见登记 |
-| 导入书源模态、错误反馈、成功摘要 toast、文件/网络导入说明 | `SourcePanels.slint SourceImportDialog`、`SourcePage.slint` | `SearchUi.import-sources` → `bindings/source.rs on_import_sources` → `BookSourceFeature::import_json` → `ImportBookSources` / `LegadoBookSourceImport` → SQLite；非法 JSON/缺规则错误保留弹窗；成功清空关闭并 toast 新增/更新/失败数 | **A-/D-P2（GAP-005/006，方案见 `XY-PLAN-018`，待启动）**；C（文件/网络导入未接入，底部有说明） | 自动化与真实 UI 导入主链路通过；再导入时详情按旧 index 错选书源（GAP-005）；导入错误本地化同源统一见 GAP-006；占位文案见 OBS-003；不需要真实外网书源 |
-| 详情基本设置表单、重置、保存修改、发现分类开关、重新校验/更多 | `SourcePanels.slint SourceDetailPane`、`SourcePage.slint` | 表单本地编辑（B）→ `update-source` 保存走 `UpdateBookSource`（名称/URL 非空）→ SQLite；重置恢复已保存基准；重新校验按已保存字段重投影并清错误；更多提示无可用操作 | **D-P2（GAP-005/006，方案见 `XY-PLAN-018`，待启动）**；C（重新校验/更多边界已登记） | `XY-IMPL-049 §5` 明确校验胶囊仅配置完整性、不联网；host-b 复现保存后错选书源（GAP-005）、错误文案泄漏内部前缀/SQL 且重置/筛选后旧错重现（GAP-006）；OBS-004 ①未复现、②确认；按新方案在 Store/Feature 映射中文错误并统一清错 |
+| 双栏书源页、窄屏单列+模态、搜索/全部/已启用/已停用 chips、行内启停开关 | `SourcePage.slint`、`SourcePanels.slint`、`SourceRoute.slint` | `SearchUi.open-sources` → `bindings/source.rs`；列表来自 `BookSourceFeature` 快照；筛选/搜索为 Binder 本地投影（B）；启停走 `update_source` 持久化；脏态复用「放弃修改？」确认；写后按稳定 `source_id` 对齐编辑项 | **A（GAP-005/007 已修复关闭，`XY-IMPL-059`）**；B 合法本地投影 | 初检发现 GAP-005/007；修复后主机 B 25 张截图复核保存/再导入/行内启停重排不串源、窄屏 toast 位于操作行上方且单击一次保存生效、重启保持；OBS-003/004 见登记 |
+| 导入书源模态、错误反馈、成功摘要 toast、文件/网络导入说明 | `SourcePanels.slint SourceImportDialog`、`SourcePage.slint` | `SearchUi.import-sources` → `bindings/source.rs on_import_sources` → `BookSourceFeature::import_json` → `ImportBookSources` / `LegadoBookSourceImport` → SQLite；非法 JSON 固定中文，缺规则等具体校验保留；成功清空关闭并 toast 新增/更新/失败数 | **A（GAP-005/006 已修复关闭，`XY-IMPL-059`）**；C（文件/网络导入未接入，底部有说明） | 主机 B 复核合法导入/再导入幂等、重排后详情仍同一源、非法 JSON 显示「JSON 解析失败，请检查书源 JSON 格式」且无 serde 细节；文件/网络导入仍未接入；占位文案见 OBS-003；不需要真实外网书源 |
+| 详情基本设置表单、重置、保存修改、发现分类开关、重新校验/更多 | `SourcePanels.slint SourceDetailPane`、`SourcePage.slint` | 表单本地编辑（B）→ `update-source` 保存走 `UpdateBookSource`（名称/URL 非空）→ SQLite；Store 映射唯一键/不存在原因，Feature 输出动作级安全中文；重置恢复已保存基准并清错；重新校验按已保存字段重投影并清错；更多提示无可用操作 | **A（GAP-005/006 已修复关闭，`XY-IMPL-059`）**；C（重新校验/更多边界已登记） | `XY-IMPL-049 §5` 明确校验胶囊仅配置完整性、不联网；主机 B 复核空名称/重复 URL 仅显示安全中文且 DB 原值不变，重置/筛选/搜索/切换/重新校验/关闭导入后旧错不重现；OBS-004 ①未复现、②确认仍未纳入；`XY-IMPL-049` 已加 toast 当前口径注记 |
 | 五项规则校验胶囊 | `SourcePanels.slint`/`bindings/source.rs` | 由已保存 `search_url`/`rule_*` 字段推导；不调用网络/规则执行 | C（已登记边界） | 不等于真实抓取成功，界面/实现记录已说明，不判 D |
 
 ## 2. 阅读页观察项（host-b 实测后判定，不改代码）
@@ -60,3 +60,8 @@
 - 根窗口 6/6 callback 已由 Rust `on_*` 绑定。
 - `export global` 总 226 个 callback（去重 221），Rust handler 229；唯一未绑定 `HomeUi.open_home_discover` 已核对为未使用声明。
 - 后续阶段 3 需把“回调已绑定”进一步细化为“有真实 Feature/用例/仓储/证据”或“合法本地预览”，避免以绑定数代替闭环结论。
+
+## 4. 状态同步补充（2026-12-27 GAP-005～007 修复完成）
+
+- 书源管理 §1.1 三项缺口已由 `XY-IMPL-059` 修复并经主机 B 复核关闭，判定由 D-P2/A- 更新为 A；证据 `docs/test/evidence/vs03-gap-fix-20261227/`（主机 B 25 张截图覆盖重排、错误文案/清错、窄屏 toast 避让与一次点击、重启）。
+- 保留项：文件/网络导入未接入（C）、规则校验胶囊不联网（C）、OBS-003/OBS-004② 未纳入本轮（待用户确认）；`XY-IMPL-049` 的旧 toast 点击关闭口径已加注由 GAP-007 取代。
