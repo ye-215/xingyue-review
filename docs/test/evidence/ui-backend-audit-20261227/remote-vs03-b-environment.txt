@@ -1,0 +1,49 @@
+== date ==
+2026-12-27T14:04:10+08:00
+== git ==
+8e12cd108bf8bf7d99e486b2a3e20a1e8267fc49
+task/vs03-audit-b
+8e12cd1 docs(vs03): 记录书源就绪阶段2主机A静态核查与夹具
+9fb2006 test(vs03): 补书源磁盘重启持久化与格式覆盖
+bb9ba88 docs(gap-001): 同步计划、矩阵与证据索引的修复合入状态
+== free -h ==
+               total        used        free      shared  buff/cache   available
+Mem:           8.2Gi       1.7Gi       5.8Gi       3.1Mi       733Mi       6.4Gi
+Swap:             0B          0B          0B
+== nproc ==
+5
+== disk ==
+overlay         125G   45G   74G  38% /
+== rust ==
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+x86_64-unknown-linux-gnu
+== tools ==
+Xvfb: /usr/bin/Xvfb
+openbox: /usr/bin/openbox
+xdotool: /usr/bin/xdotool
+import: /usr/bin/import
+xwininfo: /usr/bin/xwininfo
+xprop: /usr/bin/xprop
+sqlite3: missing
+python3: /root/.pyenv/shims/python3
+== display ==
+DISPLAY=:0
+== NDK ==
+ANDROID_NDK_HOME=<unset> ANDROID_NDK_ROOT=<unset>
+cargo-ndk missing
+== corpus ==
+ls: cannot access 'corpus/private/unique.json': No such file or directory
+== schema migrations ==
+0001_reader_slice_baseline.sql
+0002_create_app_settings.sql
+0003_create_source_management.sql
+0004_create_book_groups.sql
+0005_create_subscriptions.sql
+0006_create_reading_stats.sql
+0007_create_bookmarks.sql
+0008_create_rules.sql
+0009_create_local_books.sql
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+mod.rs

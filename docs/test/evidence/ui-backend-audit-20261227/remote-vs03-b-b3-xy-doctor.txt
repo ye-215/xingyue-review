@@ -1,0 +1,36 @@
+   Compiling xy-reader-app v0.0.1 (/workspace/xingyue-review/crates/xy-reader-app)
+   Compiling xy-doctor v0.0.1 (/workspace/xingyue-review/apps/xy-doctor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.92s
+     Running unittests src/lib.rs (target/debug/deps/xy_doctor-c253f08106970b00)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/xy_doctor-e5322c0622e83064)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/smoke.rs (target/debug/deps/smoke-608baa7f1cd09c14)
+
+running 7 tests
+test env_smoke_reports_environment_and_missing_db ... ok
+test cache_smoke_reports_entries_and_read_only ... ok
+test migrations_smoke_reports_eleven_applied ... ok
+test read_only_commands_do_not_modify_database ... ok
+test diagnostics_smoke_reports_snapshot_and_cache ... ok
+test schema_smoke_reports_v11_and_tables ... ok
+test sources_smoke_reports_source_without_url ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.95s
+
+   Doc-tests xy_doctor
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo test -p xy-doctor --offline -j 1  1.34s user 0.73s system 20% cpu 9.966 total
+EXIT=0

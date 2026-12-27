@@ -1,0 +1,6 @@
+schema max: 11
+sources:
+('VS03测试书源甲-再导入', 'https://vs03-a.test', 1, 1, 'text', '再导入备注甲', '/re-search?q={{key}}', '分类::https://vs03-a.test/explore-new', '{"bookList":"//article[@class=\'book\']"}', '{"name":"//h1[@class=\'new\']"}', '{"chapterList":"//ul/li"}', '{"content":"//article[@id=\'content\']"}')
+('VS03测试书源乙-再导入', 'https://vs03-b.test', 0, 0, 'audio', '再导入备注乙', '', '', '{"bookList":"//b"}', None, None, None)
+groups: [('有声',), ('玄幻',), ('精品',), ('自定义',)]
+members: [('VS03测试书源乙-再导入', '有声'), ('VS03测试书源甲-再导入', '精品'), ('VS03测试书源甲-再导入', '自定义')]

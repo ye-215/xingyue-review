@@ -1,0 +1,7 @@
+### NDK
+ANDROID_NDK_HOME=<unset> ANDROID_NDK_ROOT=<unset>
+cargo-ndk missing
+x86_64-unknown-linux-gnu
+### fixture
+[engine_fixture] 缺少本地语料 /workspace/xingyue-review/corpus/private/unique.json（已 gitignore，只本地持有）
+FIXTURE_EXIT=2
