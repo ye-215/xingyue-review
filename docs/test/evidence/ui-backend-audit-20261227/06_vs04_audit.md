@@ -101,3 +101,14 @@
   - 主机分工（资源估算仅用于排期）：主机 A（2 vCPU/3.9 GiB 无 swap）实现 + 应用层/Binder 纯单测 + 轻量验证 + 文档/集成；主机 B（5 vCPU/8.2 GiB 无 swap）基于主机 A 分支建 `task/vs04-gap-fix-b`，仅证据提交，跑桌面壳构建/测试、根全量（root 既有权限 1 项 `nobody` 复验如实登记）、fmt/两门禁与 Xvfb 宽 1280×800/窄 720×520 真实 UI 复验、DB 快照与建议 20～25 张截图；证据目录 `docs/test/evidence/vs04-gap-fix-20261227/`；实施记录拟编号 `XY-IMPL-060`（实施完成后创建）。
   - 可直接转发提示词：见 `XY-PLAN-019 §8.1`（主机 A 启动）与 `§8.2`（主机 B 复核）。
 - 当前状态：GAP-008/009/010/011 + OBS-008 **方案已整理·待确认启动**；GAP-012 **移交 VS-16**；OBS-005 随 GAP-004 暂停；OBS-006/OBS-007 默认不纳入。本轮仅文档更新，未改业务代码/UI/schema/依赖；VS-04 暂不判 A。
+
+## 9. 修复实施、主机 B 复核与 N1～N3 方案（2026-12-27）
+
+- **主机 A 实施（`task/vs04-gap-fix-a @ b269e10`）**：按 `XY-PLAN-019` 完成 GAP-008～011 + OBS-008 实现（`add_book_to_shelf` 写前分组名校验、`safe_error_text` 安全中文、`detail_message` 纯助手、`search`/`explore` 空词与状态投影、`SearchPage`/`DiscoverPanels` UI 状态调整），并提交主机 A 轻量验证：`vs04_gap_fixes` 3/0、`xy-reader-app --lib` 30/0、`b_find_and_add_book`/`u_p3_real_source_host`/`o_explore` 1/0、6/0、2/0、fmt/两门禁 0/0、桌面 `cargo check --tests` exit 0；证据 `docs/test/evidence/vs04-gap-fix-20261227/host-a/host-a-validation.md` 与 `host-a-*` 日志。
+- **主机 B 复核（`task/vs04-gap-fix-b @ bf26521`，仅新增 `remote-b*` 60 个证据文件）**：确认 GAP-008/009/010/011 + OBS-008 行为修复均真实生效；自动化全绿：桌面壳 **34 passed / 0 failed / 2 ignored**、根 workspace **412 passed / 1 failed / 0 ignored**（既有 root 权限项 `e_basic_maintenance::restore_succeeds_with_warning_when_cache_clear_fails`，同一二进制 `nobody` 复验 **7 passed / 0 failed**，有效合计 **413 passed / 0 failed**，不宣称 root 全绿）、app lib 30/0、`xy-doctor` 7/0、目标/回归测试 3/0、1/0、6/0、2/0，根/桌面 fmt 0、`ui_gate` 0/0、`engine_gate` v1.6 0/0；真实 UI 37 张截图覆盖主链路、窄屏/宽屏、重启、真实源错误、空词提示与 DB 快照（报告 `remote-b.md`）。
+- **主机 B 新发现 N1～N3（均未改变 GAP-008～011 修复结论）**：
+  - **N1（P2，搜索错误态 UI 布局回归）**：`SearchPage.slint` 错误态隐藏空结果 `PaperPanel` 后失去 `vertical-stretch`，错误横幅与「重试」被推到底部（宽 1280×800 y≈635 截图 28；窄 720×520 y≈483 截图 38）；修复为错误态补透明 `vertical-stretch: 1` 占位，保持空占位/示例源说明隐藏。
+  - **N3（P3，空白关键词输入框未归一化为空串）**：输入纯空格回车提示「请输入搜索关键词」且不搜索，但输入框保留空格（截图 25）；根因 `bindings/search.rs` 空词分支未 `set_search_query("")`；修复为补清空输入框，保持代次/旧结果/旧详情清理与提示。
+  - **N2（P3，宽屏发现页空源态提示后分组 chips 下坠）**：宽屏发现空源态空回车显示提示后，chips 从顶部被推到中部（截图 03，约 150px 空白），无提示空态（截图 02）与有源提示态（截图 40）/窄屏有源态（截图 32）正常；根因 `DiscoverSourcesPanel` 空源态无 `vertical-stretch` 子项，新增提示后 `FlexboxLayout` 参与剩余高度分配；修复为提示与 chips 显式 `vertical-stretch: 0` 并增加空源态透明弹性占位。
+- **用户决定与方案落库**：用户 2026-12-27 确认 **N1、N3、N2 一起修**；已新增 `docs/plan/XY-PLAN-020_VS04复核问题N1至N3修复方案_v1.0.md`（状态：已确认启动·主机 A 实施中），包含问题事实/根因/修复设计、规范与最新整合原型约束、文件/行数边界、主机 A/B 分工与资源估算、验收最小集、文档同步清单、可直接转发的主机 A/B 提示词（§8）；`GAP-012` 仍移交 VS-16，`OBS-003/OBS-004②/GAP-004` 暂停，`OBS-005/006/007` 不改。
+- **当前状态**：GAP-008～011 + OBS-008 实现经主机 B 复核生效；N1/N3/N2 修复中，主机 B 复核待执行；`XY-IMPL-060` 待整合阶段回填；VS-04 暂不判 A。

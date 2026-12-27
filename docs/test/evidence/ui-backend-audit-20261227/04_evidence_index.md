@@ -109,3 +109,10 @@
 - 方案范围：问题事实/根因、修复设计、测试断言、文件/行数边界、规范与最新整合原型约束、主机 A/B 分工与资源估算（估算非性能实测）、真实 UI 验收最小集、可直接转发提示词（§8）、文档同步清单（§6）。
 - 执行状态：**未启动、未改业务代码/UI/schema/依赖**；尚未产生 `docs/test/evidence/vs04-gap-fix-20261227/` 或 `XY-IMPL-060`；待用户确认启动后按方案执行；GAP-012 不在本轮修复。
 - 当前结论：VS-04 暂不判 A；主机 A 实现 + 主机 B 复核通过并回填 `XY-IMPL-060` 后才可重新判定。
+
+## 12. VS-04 GAP-008～011 修复与 N1～N3 复核证据（2026-12-27）
+
+- 状态同步：`XY-PLAN-019` 已由主机 A 实现并经主机 B 复核生效；复核新增 N1/N3/N2，用户确认一起修，方案 `docs/plan/XY-PLAN-020_VS04复核问题N1至N3修复方案_v1.0.md`（已确认启动·主机 A 实施中，主机 B 复核待执行）；GAP-012 仍移交 VS-16；VS-04 暂不判 A。
+- 主机 A：`task/vs04-gap-fix-a @ b269e10`（父 `aaf3680`），证据 `docs/test/evidence/vs04-gap-fix-20261227/host-a/`：报告 `host-a-validation.md`，日志 `host-a-cargo-test-vs04-gap-fixes.txt`（3/0）、`host-a-cargo-test-lib.txt`（30/0）、`host-a-cargo-test-regression.txt`（1/0、6/0、2/0）、`host-a-format-and-gates.txt`（fmt/`ui_gate` 742 0/0、`engine_gate` v1.6 0/0）、`host-a-cargo-check-desktop-tests.txt`（exit 0）；实现 GAP-008 写前分组校验、GAP-009 详情消息纯助手、GAP-010/OBS-008 空词与状态投影、GAP-011 `safe_error_text` 安全中文。
+- 主机 B：`origin/task/vs04-gap-fix-b @ bf26521`（父 `b269e10`，仅新增 60 个证据文件）：报告 `docs/test/evidence/vs04-gap-fix-20261227/remote-b.md`，日志 `remote-b-*.txt`（桌面测试/build、根 workspace/非 root、目标/回归、fmt/门禁、app/重启日志、DB 快照、受限项），夹具 2 份 JSON，真实 UI 截图 37 张 `remote-b-screenshots/`（含 N1 截图 28/38、N2 01~03/32/40、N3 25）；自动化桌面壳 34 passed/2 ignored、根 412 passed/1 failed 既有 root 权限项 `nobody` 同二进制 7/7 有效 413/0、app lib 30/0、`xy-doctor` 7/0、fmt/两门禁 0/0；结论 GAP-008～011 + OBS-008 行为修复均真实生效；新增 N1（P2）、N3（P3）、N2（P3）。
+- 待补：N1～N3 修复后主机 A 轻量日志（`host-a/n1n3n2-*`）与主机 B 二轮复核报告/截图（`remote-b-n1n3n2*`）；合并后回填 `XY-IMPL-060` 与最终 VS-04 判定。

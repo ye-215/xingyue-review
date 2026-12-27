@@ -88,3 +88,9 @@
 - 用户决定：**GAP-012 移交 VS-16**（不纳入 VS-04 本批修复）；GAP-008/009/010/011 + OBS-008 纳入 `docs/plan/XY-PLAN-019_VS04找书加书架缺口GAP-008至011修复方案_v1.0.md`（状态：已整理·待确认启动；仅规划，未改业务代码/UI/schema/依赖）。
 - 规划中的 UI 状态调整（尚未实施）：`SearchUi`/`SearchPage` 增加搜索状态投影以在错误态隐藏「换个关键词再试试」空占位并控制重试按钮（OBS-008）；发现页新增 `ExploreUi.discover-search-error` 投影显示空搜索提示「请输入搜索关键词」；保持纸墨视觉 token 与最新整合原型结构，`BookDetailPage.slint` 不改，`app.slint` 当前 741 行须 ≤760。
 - VS-04 当前状态：初检 + 主机 B 真实 UI 复核完成；修复方案待确认启动；暂不判 A；OBS-005 随 GAP-004 暂停，OBS-006/OBS-007 默认不纳入本轮。
+
+## 7. 状态同步补充（2026-12-27 VS-04 实施/复核与 N1～N3）
+
+- 搜索/详情/发现增量（§1.2）：`XY-PLAN-019` 的 GAP-008～011 + OBS-008 已由主机 A 实现、主机 B 复核生效；UI 状态调整（`SearchUi.search-state`、`ExploreUi.discover-search-error` 提示与错误态隐藏空占位）均已落地并经真实 UI 验证；搜索/详情/发现错误文案为安全中文。
+- 主机 B 复核新增 UI 问题：**N1** 搜索错误态隐藏占位后错误横幅/重试被推到底部（`SearchPage.slint` 补错误态透明 `vertical-stretch` 占位）；**N2** 宽屏发现空源态新增提示后分组 chips 下坠（`DiscoverPanels.slint` 提示与 chips 固定非拉伸并补空源态透明弹性占位）；**N3** 空白关键词输入框未清空（`bindings/search.rs` 空词分支 `set_search_query("")`）。用户已确认 N1/N3/N2 一起修，方案 `XY-PLAN-020`（已确认启动·主机 A 实施中，主机 B 复核待执行）；不改 GAP-012 移交 VS-16；保持纸墨 token、窄屏/宽屏结构与最新整合原型，不改 `BookDetailPage.slint`、`app.slint` 仍 742 行（≤760）。
+- 当前状态：VS-04 暂不判 A，待 N1～N3 修复、主机 B 复验与 `XY-IMPL-060` 收口；证据 `docs/test/evidence/ui-backend-audit-20261227/`、`docs/test/evidence/vs04-gap-fix-20261227/`。
