@@ -1,0 +1,78 @@
+# 06 VS-04 找书加书架阶段 2 审计记录（主机 A 静态与轻量验证）
+
+- 日期：2026-12-27
+- 基线：`main 797b3e8`（`092bac2` 文档收口后的 VS-03 三项暂停与文档同步提交；工作树分支 `task/vs04-audit-a`）
+- 范围：`XY-PLAN-017` 阶段 2 下一片 VS-04「找书加书架」（`XY-IMPL-004`），叠加 `XY-PLAN-016` 搜索/详情/书架筛选用法，以及找书入口涉及的发现页选源/搜索。只读审计，未改业务代码/UI/schema/依赖/迁移；仅新增审计文档与主机 A 证据（临时探测测试运行后已删除，不入库）。
+- 结论（初检，待主机 B 真实 UI 确认）：主链路（搜索/真实源搜索 → 详情 → 加入书架 → 更新目录 → 开始阅读/书架可见与搜索分组定位）静态链路与主机 A 轻量测试通过，真实源端到端 `u_p3_real_source_host` 2/0；但发现 **1 个 P1 半写入问题（GAP-008）** 与 **4 个 P2 问题（GAP-009～012）**：分组名校验失败后书籍/目录已落库但 UI 返回失败且仍显示可加入书架；详情加载成功后残留「正在加载详情…」；搜索页空关键词未校验（夹具返回全部 3 本示例书、真实源报「搜索词为空」）；搜索/详情/发现错误文案直出内部前缀；发现页选源切换后旧错误未清除。初检阶段不判 A，待主机 B 复核（重点复现 GAP-008/009/010/012）后由用户决定修复优先级。
+
+## 1. 文档依据
+
+- `XY-IMPL-004 v1.0`：VS-04 验收点（搜索派生不落库、详情不落库、加入书架由 `AddBookToShelf` 单一 UseCase 写 `books` + `chapters`、可选分组自动创建、更新目录保留进度、书架搜索/分组 chip 过滤、重启保持）。
+- `XY-ARCH-005 v1.2 §1/§7.B`：B 找书加书架主路径与边界（加入书架单一 UseCase 组合写入、Feature 不直接操作两个 Repository、详情页抓取经 Core 端口、搜索结果属派生数据不替代书架权威书籍）。
+- `XY-DESIGN-004 v1.2`、`XY-DESIGN-006`、`XY-PLAN-016` 补充 12、`docs/design/ui-prototype-paper-ink-integrated-v1.html`：搜索页、详情页、双栏/窄屏返回与按钮口径。
+- `XY-SPEC-003 v1.5 §2.13`：`BookDiscoveryPort` / `SearchBooks` / `LoadBookDetail` / `AddBookToShelf` / `UpdateCatalog` 契约；搜索与详情只读、加入书架写权威表、`detail_key` 不透明、`source_key = BookSource.source_url`。
+- `XY-PLAN-008 §5.5`、`XY-IMPL-027`～`032`：双轨发现路由（库内有启用且非夹具文本源时只走真实适配器；否则走夹具，真实源失败不回退夹具）；在线接口异步化基线（搜索/详情/目录已接 `AsyncTasks` + 代次；发现页真实源后续接入时必须复用）。
+- `XY-IMPL-021`、`XY-IMPL-031/032`：发现页当前仅 `FixtureExploreSource`（`fixture://`），真实发现源未接入为已知边界，界面如实报「发现源适配器尚未接入」。
+- 迁移路径说明：`XY-IMPL-004` 写于旧壳阶段，文中 `apps/reader-slice`、`crates/xy-reader-{core,data,feature,host}` 当前对应 `apps/reader-desktop`、`crates/xy-reader-{app,store,model,app}`（详见 `XY-IMPL-055/057`）。属与已暂停 `GAP-004` 同类的历史路径漂移，本报告记为 `OBS-005`，按用户 2026-12-27 决定不纳入当前范围。
+
+## 2. 当前基线五层链路
+
+| 层 | 入口/文件 | 事实核对 |
+|---|---|---|
+| 导航/UI | `apps/reader-desktop/ui/app.slint`（路由 2/3/13/14、双栏 `SearchPage`+`BookDetailPage`、窄屏 `BookDetailPage`）、`ui/pages/{SearchPage,BookDetailPage,BookshelfPage,DiscoverPage,ExploreBooksPage}.slint`、`ui/components/DiscoverPanels.slint`、`ui/explore_ui.slint` | 书架/底栏 `open-search` → `SearchUi.open-search`；发现页回车搜索 → `ExploreUi.search-submit` → 入搜索页；搜索双栏宽屏保留列表与查询，窄屏 `Route::BookDetail`；详情显示书名/作者/来源/类型/简介/章节数/可选分组/加入书架/更新目录/开始阅读；详情页渲染 `message` 消息条与 `failed/error-text` 重试态；发现页来源列表/分类/书单/错误横幅 |
+| Binder/导航 | `apps/reader-desktop/src/bindings/{search.rs,book_detail.rs,bookshelf.rs,explore.rs,mod.rs}`、`src/navigation.rs`、`src/async_tasks.rs` | 搜索 `execute_search` 后台任务 + `generations.search` 代次，清空旧详情与 keys；结果点击 `select_search_result` 按 `search_detail_keys` 取 `detail_key` → `load_detail_key`（代次 `detail_load`/`detail_catalog`）；`on_add_to_shelf` 调 `detail_mut().add_to_shelf_in_group(&group_name, now)` 并 `refresh_shelf_view`；`on_update_catalog` 后台任务 + `generations.detail_catalog` 代次；`on_read_detail_book` → `open_reading_async`；书架搜索/分组筛选 → `load_filter_with_query` |
+| Feature/用例 | `crates/xy-reader-app/src/features/search/mod.rs`、`features/book_detail/mod.rs`、`features/bookshelf/feature.rs`、`search/usecases/search_books.rs`、`library/usecases/{load_book_detail,load_book_detail_for_book,add_book_to_shelf,update_catalog}.rs`、`composite_discovery.rs` | `BookSearchFeature` 将全失败/空/部分失败映射为 `Error/Empty/Partial/Ready`（错误经 `ReadingError::user_message()`）；`BookDetailFeature` 加载/动作状态；`BookshelfFeature::load_with_query`/`load_group_with_query` 本地过滤书名/作者/来源名（不写库）；`AddBookToShelf` 校验书名/URL 后 `replace_book_with_chapters`，再 `ensure_group` + `assign_book`；`UpdateCatalog` 拉取目录非空后 `replace_chapters` + `upsert_book`；`CompositeBookDiscovery` 按库内启用真实源选择 real/fixture 适配器 |
+| 端口/适配器 | `apps/reader-desktop/src/composition/native_source/discovery.rs`、`crates/xy-reader-store/src/search/discovery_fixture.rs`、`crates/xy-reader-store/src/explore/fixture_explore_source.rs` | `NativeBookDiscovery` 真实源搜索/详情/目录（后台线程执行）、结构化 `SourceFailure` 中文 `user_message()`；`FixtureBookDiscovery` 空查询返回全部示例书（3 条）；`FixtureExploreSource` 仅支持 `fixture://`，其他 URL 报 `chapter content unavailable: 发现源适配器尚未接入`；发现页操作当前同步执行但仅走本地夹具/缓存 |
+| 持久化/证据 | `crates/xy-reader-store/src/database/stores/{book_store,book_group_store}.rs`、`migrations/0001`～`0011`、`bookmarks`/`read_progress` FK、测试 `b_find_and_add_book`/`u_p3_real_source_host`/`o_explore` | schema v11 未改；`replace_book_with_chapters` 单事务写 `books`+`chapters`；`chapters` 重写时 `read_progress.chapter_id`/`bookmarks.chapter_id` 由 FK `ON DELETE SET NULL` 置空，按 URL/index 兜底（`b_find_and_add_book` 验证更新目录后进度仍定位 URL/index）；`ensure_book_group` 校验分组名（trim 非空、≤12 字、禁用「全部」「默认」） |
+
+## 3. 验收点核对
+
+| 验收点（文档要求） | 链路与证据 | 判定 |
+|---|---|---|
+| 1. 搜索入口与结果（关键词、部分失败、全部失败、空结果、不落库） | `SearchPage` → `bindings/search.rs` → `BookSearchFeature` → `CompositeBookDiscovery` → `NativeBookDiscovery`/`FixtureBookDiscovery`；`u_p3_real_source_host` 验证真实源搜索、部分失败保留成功结果并显示中文失败摘要、全失败不回退夹具且不泄漏响应内容；轻量测试 2/0 | **A（主链路）+ GAP-010（空关键词）/ GAP-011（非源错误直出前缀）** |
+| 2. 搜索结果打开详情（异步、代次丢弃旧结果、失败可重试） | 搜索结果点击 → `select-result` → `detail_key` → `load_detail_key` 后台任务 + 代次；失败 `detail_failed=true` + 错误文案 + 重试重新走 `load_detail`；宽屏右栏保留搜索上下文、窄屏路由 3 返回搜索；`u_p3` 真实源详情 2 章通过；`b_find_and_add_book` 夹具详情通过 | **A（主链路）+ GAP-009（成功后残留「正在加载详情…」）/ GAP-011（错误文案前缀）** |
+| 3. 详情只读、不写权威表；加入书架才写 `books` + `chapters` | `b_find_and_add_book` 断言搜索/详情后 `BookshelfState::Empty`；`AddBookToShelf` 组合 `replace_book_with_chapters` 单事务写书+目录；`u_p3` 加入书架写 2 章；`b_find_and_add_book` 写 4 章、重复加入幂等不产生第二条记录、新分组「玄幻」可筛选 | **A（成功路径）+ GAP-008（分组名校验失败后半写入）** |
+| 4. 加入书架可选分组与书架分组定位/搜索筛选 | `AddBookToShelf::execute_with_group` → `ensure_group`/`assign_book`；书架 `load_with_query` 匹配书名/作者/来源名（trim + 小写）、`load_group_with_query` 组内过滤；`b_find_and_add_book` 验证组内 1 本、关键词「青衫」1 本、不存在关键词 Empty；`o_explore` 与 `app lib` 通过 | **A（合法分组路径）+ GAP-008（非法分组半写入）** |
+| 5. 更新目录（在线拉取、空目录保留旧目录、保留阅读进度） | `BookDetailPage.update-catalog` → `bindings/book_detail.rs on_update_catalog` 后台任务 + 代次 → `UpdateCatalog` → `fetch_chapters` → `replace_chapters` + `upsert_book`；`b_find_and_add_book` 断言更新目录后 `read_progress` URL/index/offset 保持且 `reader.open` 仍定位；`u_p3` 真实源更新目录通过 | **A（主链路）+ GAP-011（空目录/非源错误显示 `invalid input:` 等前缀）** |
+| 6. 开始阅读：加入书架后可直接进入阅读 | `on_read_detail_book` 取 `detail_book_id` → `open_reading_async(Resume)` → 成功 `finish_open_success`；无 `book_id` 提示「请先加入书架」；`u_p3` 加入后真实源正文抓取通过且夹具 fetches=0 | **A（成功路径）** |
+| 7. 找书入口与返回（书架/发现 → 搜索 / 详情，宽屏双栏、窄屏路由） | `open-search`、`ExploreUi.search-submit`、`open_search_from_discover`、`select_search_result`、`close-search`、`close-detail`；宽屏保留搜索列表/查询与右栏，窄屏返回逐级回退；`bindings/mod.rs` 投影 `search_back_label`（当前 SearchPage 未消费，见 OBS-006） | **A（静态）+ 待 host-b 真实 UI 复核** |
+| 8. 发现页找书入口（夹具边界、错误诚实、选源/分类/书单） | `FixtureExploreSource` 只接 `fixture://`，其他 URL 报「发现源适配器尚未接入」；界面显示错误横幅/分类空态；真实发现源未接入为 `XY-IMPL-021`/计划登记边界，不伪造 | **C（真实发现源未接入）+ GAP-012（选源切换后旧错误未清）/ GAP-011（错误前缀）** |
+| 9. 搜索页空关键词校验 | `SearchPage` 点击/回车直接 `execute_search("")`；`BookSearchFeature` 不校验；夹具 `FixtureBookDiscovery` 空关键词返回全部 3 条；真实源每条失败「搜索词为空」→ `全部源失败：…`；发现页 `open_search` 对空关键词静默无提示 | **GAP-010（D/E，P2）** |
+| 10. 异步与取消（过期结果丢弃、不阻塞 UI、切页不串数据） | 搜索、详情加载、更新目录均走 `AsyncTasks` + `RequestGenerations`；回调核对代次与 key/book_id；窄屏 `close_detail` 未递增 `detail_load`/`detail_catalog` 代次（隐藏态写入，无当前可见缺陷，记 OBS-007）；发现页当前同步但仅夹具本地（后续接真实源须按 `XY-IMPL-031/032` 异步化，C） | **A（搜索/详情/目录异步）+ OBS-007 + C** |
+| 11. 已知能力边界 | 封面仅占位/简介纯文本（`XY-IMPL-004 §5`）；分组重命名/删除/拖拽排序归 VS-17；真实在线发现源归后续源适配阶段（`XY-IMPL-021`）；无真实源时走夹具双轨并界面明示示例源（`XY-PLAN-008 §5.5`、`SearchPage` 文案） | **C（不判 D）** |
+| 12. UI 不直连 DB/网络；Binder 只调用 Feature/Host | `ui/**` 纯 Slint 模型/回调；`bindings/search.rs`/`book_detail.rs`/`bookshelf.rs`/`explore.rs` 只调用 `host.search_mut()`/`detail_mut()`/`bookshelf_mut()`/`explore_mut()`，无 `rusqlite`/`reqwest`/规则解析直连 | **A（静态通过）** |
+
+## 4. 主机 A 实际执行
+
+| 检查 | 结果 | 证据 |
+|---|---|---|
+| `cargo test -p xy-reader-app --test b_find_and_add_book --offline -j 1` | **1 passed / 0 failed / 0 ignored**，exit 0（冷编译首次 240s 超时未完成，缓存热后复跑通过） | `host-a/vs04_b_find_and_add_book.txt` |
+| `cargo test -p xy-reader-app --test u_p3_real_source_host --offline -j 1` | **2 passed / 0 failed / 0 ignored**，exit 0 | `host-a/vs04_u_p3_real_source_host.txt` |
+| `cargo test -p xy-reader-app --test o_explore --offline -j 1` | **6 passed / 0 failed / 0 ignored**，exit 0 | `host-a/vs04_o_explore.txt` |
+| `cargo test -p xy-reader-app --lib --offline -j 1` | **25 passed / 0 failed / 0 ignored**，exit 0 | `host-a/vs04_app_lib.txt` |
+| 临时只读探测测试（`tests/vs04_probe.rs`，运行后删除） | **1 passed / 0 failed**：空搜索词夹具返回 3 本；`add_to_shelf_in_group("全部")` 返回 `Error("invalid input: 「全部」「默认」为内置分组名，不能使用")` 但书架 Ready 1 本/4 章；坏源报 `chapter content unavailable: 发现源适配器尚未接入`，切到示例源分类 Ready 后 `state.error` 仍保留同一错误 | `host-a/vs04_probe.txt` |
+| `cargo fmt --check`（根） | exit 0 | `host-a/vs04_fmt_root.txt` |
+| `cargo fmt --manifest-path apps/reader-desktop/Cargo.toml --check` | exit 0 | `host-a/vs04_fmt_desktop.txt` |
+| `python3 tools/ui_gate.py` | `ui_gate: app.slint=741 行；errors=0 warnings=0` | `host-a/vs04_ui_gate.txt` |
+| `python3 tools/engine_gate.py` | `v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']`，errors=0 warnings=0 | `host-a/vs04_engine_gate.txt` |
+
+未在主机 A 执行：桌面壳完整测试与根 workspace 全量（4 GiB 主机链接内存/时间限制，交 8 GiB host-b）；真实外网书源（按设计仅本地夹具 + `u_p3` 本地 MockSite）；Android NDK / fixture 200 源仍受环境限制。
+
+## 5. 缺口与观察项（详见 `03_gap_register.md`）
+
+- **GAP-008（D，P1，待主机 B 实测确认）**：`AddBookToShelf` 在 `replace_book_with_chapters` 成功后再校验/创建分组（`ensure_group`），输入保留名（「全部」「默认」）或超 12 字分组名时返回失败，但书籍与目录已落库、书架已出现新书；Binder 未收到 `Added`，`detail_book_id` 为空，页面仍显示未加入/「请先加入书架」，违反失败不半写入与结果一致性。
+- **GAP-009（D/UI，P2）**：`load_detail_key` 加载前写「正在加载详情…」，`apply_detail_state` 成功分支只写标题/简介/目录，不清除 `detail_message`，导致在线详情成功加载后底部一直残留「正在加载详情…」。
+- **GAP-010（D/E，P2）**：搜索页空关键词未校验：夹具路径点空搜索返回全部 3 本示例书；真实源路径返回「全部源失败：…搜索词为空」；发现页空回车静默无提示。应在 Binder/Feature 统一 trim 校验并提示「请输入搜索关键词」，不发起搜索。
+- **GAP-011（D/E，P2）**：搜索/详情/发现错误仍用 `ReadingError::user_message()` 或 `Display` 直出：如「操作失败：invalid input: …」「加载详情失败：book not found: …」「chapter content unavailable: 发现源适配器尚未接入」「storage error: …」；与书架 Binder 已提供的 `clean_error_text` 及 GAP-006 安全文案口径不一致；技术细节应只写日志。
+- **GAP-012（D，P2，建议归属 VS-16/发现页）**：`ExploreFeature` 中失败源设置 `state.error` 后，切换到正常源且分类 Ready 时不清理该错误，`entries_error` 顶部仍显示旧错误；应在切源/分类成功时按源清错或由 Binder 只投影当前源错误。
+- **OBS-005（E，P2，与 GAP-004 同批暂停）**：`XY-IMPL-004` 仍写旧 `apps/reader-slice`、旧 crate 路径与旧测试命令路径；按用户 2026-12-27 三项暂停决定不纳入当前范围。
+- **OBS-006（非阻断）**：`ExploreUi.search-back-label` 仍在 `bindings/mod.rs` 投影但 `SearchPage.slint` 未消费（页面仅图标返回）；无用户可见断链，清理归卫生项。
+- **OBS-007（非阻断，低风险）**：窄屏 `close_detail` 未递增 `detail_load`/`detail_catalog` 代次；旧任务完成后可能写入已隐藏详情投影并触发 `refresh_shelf_view`，当前不跨书污染，但建议修复时统一递增代次/清理 `detail_key`。
+- **C 边界（不判缺口）**：真实在线发现源未接入（`XY-IMPL-021`）；无真实源时走夹具演示并界面说明（`XY-PLAN-008 §5.5`）；封面仅占位/简介纯文本（`XY-IMPL-004 §5`）；分组重命名/删除/拖拽归 VS-17。
+
+## 6. 主机 B 复核清单（待执行）
+
+- 使用本地夹具（无需真实外网书源）：默认示例源/空库进入「发现/搜索」；导入一份本地 Legado 测试书源可用于空关键词真实源路径验证（或直接验证夹具空查询，二者至少覆盖后者）。
+- 真实 UI 主链路：书架搜索入口 → 空搜索？ → 输入关键词搜索 → 结果列表 → 宽屏右栏/窄屏详情 → 详情加载成功后检查底部消息条（GAP-009）→ 输入分组「全部」点击加入书架，观察页面提示/书架是否已出现新书/DB `books`+`chapters`/`book_group_members`（GAP-008）→ 重新加入合法分组「玄幻」→ 书架分组 chip 过滤与搜索框筛选 → 更新目录 → 开始阅读 → 关闭重启保留。
+- 真实 UI 异常路径：搜索无结果/空关键词（GAP-010）；详情加载失败（可用坏源/禁用源，观察文案是否带英文前缀 GAP-011，记录截图）；发现页先选非夹具坏源报错再选示例源，观察顶部旧错误是否残留（GAP-012/011）；窄屏 720×520 详情页与返回；发现→搜索→详情→返回路径与搜索列表/查询保留。
+- 自动化：`cargo test --workspace --no-fail-fast --offline -j 1`（root 权限既有项按 `nobody` 复验登记）、`apps/reader-desktop cargo test --offline -j 1`、`cargo test -p xy-reader-app --test b_find_and_add_book --offline -j 1`、`python3 tools/ui_gate.py`/`engine_gate.py`、fmt；证据回传 `task/vs04-audit-b`，仅新增 `docs/test/evidence/ui-backend-audit-20261227/remote-vs04-*`。

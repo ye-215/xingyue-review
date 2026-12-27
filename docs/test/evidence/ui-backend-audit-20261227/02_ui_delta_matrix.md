@@ -1,9 +1,9 @@
-# 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页校准 + 书源管理校准）
+# 02 UI 改造增量 × 后端闭环矩阵（阶段 0 骨架 + 阅读页校准 + 书源管理校准 + 找书加书架初检）
 
 - 口径：逐项列出 UI 改造新增/变更的页面、浮层、控件或回调，判定它落到「既有业务闭环 / 合法本地预览 / 后端缺口 / 文档证据偏差」。
 - 阅读页（VS-01/VS-02）已由 host-b 完成真实 UI 复核（41 张截图）；书源管理（VS-03 阶段 2 首片）初检由主机 A 静态/轻量 + host-b 真实 UI（49 张截图）复核并发现 GAP-005/006/007，后续 `XY-IMPL-059` 修复并经主机 B 25 张截图复核通过，GAP-005/006/007 关闭、判定 A。其余模块列待排查清单，阶段 3 逐项填表。
 - 基础事实：`ReaderUi` 74 个回调已 **74/74** 绑定到 Rust（`host-a/ui_callback_inventory_20261227.txt`）；但“回调已绑定”不等于“业务已落库/闭环”，仍需逐项核对。
-- 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（初检基于 `main bb9ba88`，GAP-005/006/007 发现后由 `XY-IMPL-059` 按 `XY-PLAN-018` 修复，主机 B 复核通过并合入 `main`；三项已关闭，合法边界与 OBS-003/004② 保留登记）。
+- 状态同步（2026-12-27）：阶段 0 快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。书源管理增量见下方 §1.1（初检基于 `main bb9ba88`，GAP-005/006/007 发现后由 `XY-IMPL-059` 按 `XY-PLAN-018` 修复，主机 B 复核通过并合入 `main`；三项已关闭，合法边界与 OBS-003/004② 保留登记）。找书加书架/搜索详情增量见下方 §1.2（主机 A 初检基于 `main 797b3e8`，发现 GAP-008 P1、GAP-009～012 P2，待 host-b 真实 UI 复核）；发现页真实源未接仍归 VS-16/C，坏源切好源旧错残留记为 GAP-012（建议归属 VS-16）。
 
 ## 1. 阅读页（校准）
 
@@ -33,6 +33,18 @@
 | 详情基本设置表单、重置、保存修改、发现分类开关、重新校验/更多 | `SourcePanels.slint SourceDetailPane`、`SourcePage.slint` | 表单本地编辑（B）→ `update-source` 保存走 `UpdateBookSource`（名称/URL 非空）→ SQLite；Store 映射唯一键/不存在原因，Feature 输出动作级安全中文；重置恢复已保存基准并清错；重新校验按已保存字段重投影并清错；更多提示无可用操作 | **A（GAP-005/006 已修复关闭，`XY-IMPL-059`）**；C（重新校验/更多边界已登记） | `XY-IMPL-049 §5` 明确校验胶囊仅配置完整性、不联网；主机 B 复核空名称/重复 URL 仅显示安全中文且 DB 原值不变，重置/筛选/搜索/切换/重新校验/关闭导入后旧错不重现；OBS-004 ①未复现、②经用户确认暂停；`XY-IMPL-049` 已加 toast 当前口径注记 |
 | 五项规则校验胶囊 | `SourcePanels.slint`/`bindings/source.rs` | 由已保存 `search_url`/`rule_*` 字段推导；不调用网络/规则执行 | C（已登记边界） | 不等于真实抓取成功，界面/实现记录已说明，不判 D |
 
+## 1.2 找书加书架 / 搜索详情（VS-04 阶段 2 初检）
+
+| UI 增量 | 位置 | 绑定/后端链路 | 判定 | 依据/缺口 |
+|---|---|---|---|---|
+| 书架/发现 → 搜索入口，双栏搜索+详情（宽屏）与窄屏详情路由、返回按钮 | `SearchPage.slint`、`app.slint` Route 2/3、`bindings/search.rs`、`bindings/book_detail.rs` | `open-search` / `ExploreUi.search-submit` → `SearchUi.open-search`；宽屏保留查询与结果列表+右栏详情，窄屏进 `Route::BookDetail` 并逐级返回；`close-search`/`close-detail` 回退 | **A（静态+夹具测试；待 host-b 真实 UI）** | 验收链路核对通过；`search_back_label` 未被 SearchPage 消费（OBS-006）；窄屏 `close_detail` 未递增详情/目录代次（OBS-007，低风险） |
+| 搜索按钮/回车与结果状态（空结果、部分失败、全失败、重试） | `SearchPage` 搜索按钮/回车/结果列表/失败横幅重试 | `run-search` → `on_run_search` → `execute_search` 后台任务 + `generations.search` → `BookSearchFeature` → `CompositeBookDiscovery`（真实源/夹具双轨） | **A（主链路）+ GAP-010（空词）/ GAP-011（错误前缀）** | `u_p3_real_source_host` 2/0 覆盖真实源搜索/部分失败/全失败不回退夹具；空关键词夹具返回全部 3 本、真实源报「搜索词为空」（`host-a/vs04_probe.txt`）；错误直出英文前缀 |
+| 搜索结果点击 → 详情加载/失败重试、右栏/窄屏详情内容 | `BookDetailPage.slint`、`bindings/book_detail.rs`、`BookDetailFeature` | `select-result` → `select_search_result` 取 `detail_key` → `load_detail_key` 后台任务 + `generations.detail_load` 代次 → `BookDetailFeature` → `LoadBookDetail`/`NativeBookDiscovery`；失败重试重新 `load_detail`；详情成功投影书名/作者/来源/类型/简介/目录 | **A（主链路）+ GAP-009（加载成功后残留「正在加载详情…」）/ GAP-011（错误文案前缀）** | `load_detail_key` 写加载消息，`apply_detail_state Ready` 未清空；`u_p3` 真实源详情 2 章通过；`b_find_and_add_book` 夹具详情通过 |
+| 详情分组输入 +「加入书架」按钮（可选分组；重复加入幂等） | `BookDetailPage` 分组输入/加入按钮 | `add-to-shelf` → `on_add_to_shelf` → `detail_mut().add_to_shelf_in_group(&group_name, now)` → `AddBookToShelf::execute_with_group`（`replace_book_with_chapters` → `ensure_group`/`assign_book`）→ `refresh_shelf_view` | **A（合法分组/重复加入幂等）+ GAP-008（P1 非法分组半写入）/ GAP-011** | `b_find_and_add_book` 1/0：书+4 章落库、重复加入幂等、新组「玄幻」筛选通过；但 `ensure_group` 在写书后，保留名「全部」/超 12 字失败时书和目录已落库，页面仍显示未加入；探针实测确认；`u_p3` 真实源写出 2 章 |
+| 详情「更新目录」与「开始阅读」按钮及进度保持 | `BookDetailPage` 操作区 | `update-catalog` → `on_update_catalog` 后台任务 + `generations.detail_catalog` 代次 → `UpdateCatalog` → `fetch_chapters`（空目录保留现有）→ `replace_chapters` + `upsert_book`；`read-detail-book` → `open_reading_async`（无 `book_id` 提示先加入）→ `finish_open_success` | **A（主链路）+ GAP-011（空目录/禁用源错误前缀）** | `b_find_and_add_book` 更新目录保持 `read_progress` URL/index/offset；`u_p3` 真实源目录更新/开读通过；空目录 `invalid input: 目录为空…` 直出前缀 |
+| 书架搜索框与分组 chips（书名/作者/来源名过滤，刷新保持） | `BookshelfPage.slint` 搜索框/分组 chips、`bindings/bookshelf.rs` | 搜索框/分组 chip → `load_filter_with_query`/`load_with_query`/`load_group_with_query` → `BookshelfFeature` 本地过滤（B 本地投影，不写库）；`refresh_shelf_view` 按当前条件重载 | **A（轻量测试通过；待 host-b 真实 UI）** | `b_find_and_add_book` 验证组内过滤/关键词「青衫」/不存在关键词 Empty；`bindings/bookshelf.rs` 已有安全中文清洗（GAP-006 口径）；host-b 补真实输入与重启保持截图 |
+| 发现页找书入口：来源列表/分类/书单、发现搜索框回车、错误横幅与重试 | `Pages/DiscoverPage.slint`、`ExploreBooksPage.slint`、`components/DiscoverPanels.slint`、`bindings/explore.rs` | 同步调用 `host.explore_mut()` → `ExploreFeature`（当前仅 `FixtureExploreSource`，`fixture://`）；搜索框回车 `ExploreUi.search-submit` → `open_search_from_discover`；真实非夹具 URL 返回「发现源适配器尚未接入」；真实发现源未接为已登记边界 | **C（真实发现源未接入，界面诚实）+ GAP-012（坏源切好源旧错残留，建议归 VS-16）+ GAP-010（空回车静默）/ GAP-011（前缀）** | `o_explore` 6/0；探针实测坏源报错后切示例源分类 Ready 仍保留旧错误；未来接真实源须复用 `AsyncTasks`+代次（`XY-IMPL-031/032`）；空搜索 `open_search` 返回 None 无提示 |
+
 ## 2. 阅读页观察项（host-b 实测后判定，不改代码）
 
 | 观察项 | 实测现象 | 判定/依据 |
@@ -45,7 +57,7 @@
 > 以下各模块仅列出待核对范围，本轮**未**做业务闭环判定；由阶段 3 逐项落到五层追溯表。
 
 - 书架/分组/编辑态/批量操作/更新目录/书源入口（VS-12/17）
-- 发现页、搜索与找书（VS-16/04）
+- 发现页（VS-16，待排查；找书加书架/搜索与详情增量已见 §1.2，GAP-012 建议归属 VS-16）
 - 订阅源、分类动态拉取、资源直达（VS-05）
 - 规则管理、替换净化、换源（VS-09/10/11；书源管理已随 VS-03 校准，见 §1.1）
 - 本地导入、添加 URL、导出与诊断（VS-13/15）
@@ -65,3 +77,8 @@
 
 - 书源管理 §1.1 三项缺口已由 `XY-IMPL-059` 修复并经主机 B 复核关闭，判定由 D-P2/A- 更新为 A；证据 `docs/test/evidence/vs03-gap-fix-20261227/`（主机 B 25 张截图覆盖重排、错误文案/清错、窄屏 toast 避让与一次点击、重启）。
 - 保留项：文件/网络导入未接入（C）、规则校验胶囊不联网（C）、OBS-003/OBS-004② 经用户确认三项一起暂停（保留登记）；`XY-IMPL-049` 的旧 toast 点击关闭口径已加注由 GAP-007 取代。
+
+## 5. 状态同步补充（2026-12-27 VS-04 主机 A 初检）
+
+- 找书加书架 §1.2 主链路（搜索/详情只读、加入书架、更新目录保进度、书架搜索分组过滤）轻量测试通过，但发现 GAP-008（P1 非法分组半写入）与 GAP-009～012（P2），初检不判 A，待 host-b 真实 UI 复核（重点 GAP-008/009/010/012）与用户确认修复范围。
+- 证据 `docs/test/evidence/ui-backend-audit-20261227/06_vs04_audit.md`、`host-a/vs04_*`。

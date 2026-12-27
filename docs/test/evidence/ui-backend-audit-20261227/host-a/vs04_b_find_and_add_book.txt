@@ -1,0 +1,32 @@
+=== b_find_and_add_book ===
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs04-audit-20261227/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "b_find_and_add_book") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.22s
+     Running tests/b_find_and_add_book.rs (target/debug/build/xy-reader-app/b033b535dfd6bd0e/out/b_find_and_add_book-b033b535dfd6bd0e)
+
+running 1 test
+test b_path_search_detail_add_and_update_catalog_preserve_progress ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+exit=0

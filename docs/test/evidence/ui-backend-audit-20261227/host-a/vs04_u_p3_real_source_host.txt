@@ -1,0 +1,138 @@
+=== u_p3_real_source_host ===
+   Compiling rquickjs-sys v0.13.0
+   Compiling match_token v0.35.0
+   Compiling servo_arc v0.4.3
+   Compiling unicode-width v0.2.3
+   Compiling parlance v0.1.2
+   Compiling num-conv v0.2.2
+   Compiling compression-core v0.4.34
+   Compiling iana-time-zone v0.1.65
+   Compiling time-core v0.1.9
+   Compiling linebender_resource_handle v0.1.1
+   Compiling hashbrown v0.17.2
+   Compiling filetime v0.2.30
+   Compiling vcpkg v0.2.15
+   Compiling libsqlite3-sys v0.30.1
+   Compiling rkyv v0.8.18
+   Compiling time-macros v0.2.32
+   Compiling chrono v0.4.46
+   Compiling compression-codecs v0.4.49
+   Compiling getopts v0.2.24
+   Compiling selectors v0.31.0
+   Compiling html5ever v0.35.0
+   Compiling hyper v1.13.1
+   Compiling ahash v0.8.17
+   Compiling getrandom v0.4.4
+   Compiling rustls v0.23.49
+   Compiling icu_segmenter v2.4.0
+   Compiling yeslogic-fontconfig-sys v6.0.2
+   Compiling cipher v0.4.4
+   Compiling harfrust v0.16.2
+   Compiling sha2 v0.10.9
+   Compiling bytecheck v0.8.3
+   Compiling parley_data v0.14.0
+   Compiling memmap2 v0.9.12
+   Compiling once_cell v1.21.4
+   Compiling deranged v0.5.9
+   Compiling parley_emoji v0.14.0
+   Compiling openssl-probe v0.2.2
+   Compiling bit-vec v0.8.0
+   Compiling powerfmt v0.2.1
+   Compiling tower-layer v0.3.3
+   Compiling base64 v0.23.1
+   Compiling ipnet v2.12.3
+   Compiling ego-tree v0.10.0
+   Compiling scraper v0.24.0
+   Compiling hyper-util v0.1.22
+   Compiling tower v0.5.3
+   Compiling time v0.3.55
+   Compiling bit-set v0.8.0
+   Compiling rustls-native-certs v0.8.5
+   Compiling parley_engine v0.14.0
+   Compiling tempfile v3.27.0
+   Compiling fontique v0.14.0
+   Compiling rend v0.5.4
+   Compiling tokio-rustls v0.26.6
+   Compiling hashbrown v0.14.5
+   Compiling async-compression v0.4.54
+   Compiling ferrous-opencc-compiler v0.4.0
+   Compiling phf_codegen v0.13.1
+   Compiling http-body-util v0.1.5
+   Compiling ryu v1.0.23
+   Compiling bumpalo v3.20.4
+   Compiling base64 v0.22.1
+   Compiling zip v2.6.1
+   Compiling bit-vec v0.7.0
+   Compiling crc-catalog v2.5.0
+   Compiling crc v3.4.0
+   Compiling bit-set v0.6.0
+   Compiling zopfli v0.8.4
+   Compiling serde_urlencoded v0.7.1
+   Compiling tower-http v0.6.11
+   Compiling ferrous-opencc v0.4.0
+   Compiling filetime_creation v0.2.0
+   Compiling rquickjs-core v0.13.0
+   Compiling hashlink v0.9.1
+   Compiling hyper-rustls v0.27.11
+   Compiling parley v0.14.0
+   Compiling fancy-regex v0.16.2
+   Compiling nt-time v0.8.1
+   Compiling phf_macros v0.13.1
+   Compiling lzma-rust v0.1.7
+   Compiling phf_shared v0.13.1
+   Compiling fallible-iterator v0.3.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling rusqlite v0.32.1
+   Compiling phf v0.13.1
+   Compiling sevenz-rust v0.6.1
+   Compiling xy-reader-rule v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs04-audit-20261227/crates/xy-reader-rule)
+   Compiling xy-reader-text v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs04-audit-20261227/crates/xy-reader-text)
+   Compiling reqwest v0.12.28
+   Compiling rquickjs v0.13.0
+   Compiling cbc v0.1.2
+   Compiling des v0.8.1
+   Compiling aes v0.8.4
+   Compiling sha1 v0.10.7
+   Compiling hmac v0.12.1
+   Compiling md-5 v0.10.6
+   Compiling roxmltree v0.21.3
+   Compiling hex v0.4.3
+   Compiling httpdate v1.0.4
+   Compiling xy-reader-net v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs04-audit-20261227/crates/xy-reader-net)
+   Compiling xy-reader-js v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs04-audit-20261227/crates/xy-reader-js)
+   Compiling xy-reader-platform v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs04-audit-20261227/crates/xy-reader-platform)
+   Compiling xy-reader-source v0.1.0 (/home/user/Doubao/chats/38461405970773506-vs04-audit-20261227/crates/xy-reader-source)
+   Compiling xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs04-audit-20261227/crates/xy-reader-store)
+   Compiling xy-reader-local v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs04-audit-20261227/crates/xy-reader-local)
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs04-audit-20261227/crates/xy-reader-app)
+warning: methods `set_text` and `fail` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "u_p3_real_source_host") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 43s
+     Running tests/u_p3_real_source_host.rs (target/debug/build/xy-reader-app/33e52d9c489347fb/out/u_p3_real_source_host-33e52d9c489347fb)
+
+running 2 tests
+test p3_partial_and_all_source_failures_are_friendly_and_never_fall_back_to_fixture ... ok
+test p3_host_real_source_end_to_end_and_failed_switch_keeps_old_source ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+exit=0

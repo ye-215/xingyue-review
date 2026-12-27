@@ -1,0 +1,42 @@
+=== probe (临时只读探测测试，不提交；用于记录 GAP-008/010/012 基线行为) ===
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs04-audit-20261227/crates/xy-reader-app)
+warning: methods `set_text`, `fail`, and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "vs04_probe") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.14s
+     Running tests/vs04_probe.rs (target/debug/build/xy-reader-app/b98162f7e87d95d8/out/vs04_probe-b98162f7e87d95d8)
+
+running 1 test
+PROBE empty_query_ready_count=3
+PROBE add_invalid_group_action=Error("invalid input: 「全部」「默认」为内置分组名，不能使用")
+PROBE shelf_after_failed_add=Ready([BookSummary { id: "01a2b68e-c67b-74d1-87df-43561c3ac747", name: "苍穹剑录", author: "青衫客", source_name: "星阅示例源", book_type: "text", cover_url: None, total_chapter_count: 4, latest_chapter_title: Some("第四章 剑鸣九霄"), manual_order: 0, updated_at: 1000 }])
+PROBE chapters_after_failed_add=4
+PROBE explore_after_bad_error=Some("chapter content unavailable: 发现源适配器尚未接入")
+PROBE explore_after_good_selected_error=Some("chapter content unavailable: 发现源适配器尚未接入")
+PROBE good_categories_status=Some(Ready)
+test probe_group_failure_partial_write_and_empty_query_and_stale_explore_error ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+exit=0

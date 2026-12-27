@@ -1,10 +1,11 @@
-# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03 复核）
+# 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03 复核 + VS-04 初检）
 
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
 - 状态同步（2026-12-27）：阶段 0 原判保留作审计快照；GAP-001 已经用户确认由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
 - 判定：`D` 后端缺口/假闭环；`E` 文档/证据偏差；`C` 已知能力边界（不是缺陷）。阶段 0 登记 1 个 P2 行为缺口（GAP-001，已修复关闭）与 2 个 P2 文档/UI 卫生项；VS-03 阶段 2 新增 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 host-b 真实 UI 发现的 **GAP-005/006/007（P2）**；OBS-003/OBS-004 已按 host-b 实测更新。
 - **2026-12-27 规划状态同步（历史）**：GAP-005/006/007 已整理修复方案、规范约束与主机 A/B 资源分工，见 `docs/plan/XY-PLAN-018_VS03书源缺口GAP-005至007修复方案_v1.0.md`；该规划阶段未改业务代码。
 - **2026-12-27 当前状态同步（修复完成）**：GAP-005/006/007 修复已由 `XY-IMPL-059` 完成，主机 A 实施+轻量验证（`task/vs03-gap-fix-a` @ `9f9ad46`，含桌面壳格式修正）、主机 B 全量/真实 UI 复核（`task/vs03-gap-fix-b` @ `d35cab4`，桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项、`nobody` 7/7 有效 411/0、25 张截图全部通过）、独立干净集成工作树复验并合入 `main`；三项已关闭，VS-03 审升级为 A；OBS-003/OBS-004②/GAP-004 经用户确认三项一起暂停（2026-12-27，保留登记、不纳入当前范围），下一片按 `XY-PLAN-017` 推进 VS-04 找书加书架。
+- **2026-12-27 VS-04 初检同步**：`XY-PLAN-017` 阶段 2 下一片 VS-04 找书加书架（基线 `main 797b3e8`）主机 A 静态/轻量完成；新增 **GAP-008（D-P1，待 host-b 实测确认）** 与 **GAP-009～012（均 P2）**，详见 `06_vs04_audit.md`；初检阶段不判 A，待 host-b 真实 UI 复核后由用户确认优先级。
 
 ## GAP-001（D/E，P2，已修复，host-b 复核通过并合入 main）：阅读设置保存成功后重排失败，持久化/current/字体 active 未回滚，与提示“已回滚阅读设置”不一致
 
@@ -105,14 +106,95 @@
 - **OBS-002（已登记边界，非缺陷）**：滚动模式滚轮/拖动按 400ms 节流保存，最后停住后若不再触发滚动/拖动结束/滚动条释放/切章/退出，最后一次偏移可能未立即落盘；退出阅读前会立即保存。符合 `XY-IMPL-053` 进度章节「滚轮/拖动按 400ms 节流保存，滚动条释放、翻屏/切章前、退出阅读前立即保存」；host-b 重启前最后滚动已落盘（offset 981）。可列为后续 trailing save 体验优化，不作为本轮缺口。
 - **B3/B4 受限**：host-b 无 Android NDK 与 `aarch64-linux-android` 目标，B3 11 crate check 未执行；无 `corpus/private/unique.json`，fixture 200 源未执行（`--check` exit 2）。均已如实登记，不冒充通过。
 
+## VS-04 阶段 2 主机 A 初检（2026-12-27，基线 `main 797b3e8`）
+
+- 详表：`06_vs04_audit.md`；主机 A 证据 `host-a/vs04_*`；主链路与真实源 Host 测试通过，临时探测测试证实 GAP-008/010/012 基线行为（测试运行后已删除，不入库）。
+- 初检结论：主链路（搜索 → 详情 → 加入书架 → 更新目录 → 开始阅读/书架分组与搜索）静态与轻量测试通过，但发现 1 个 P1（GAP-008）与 4 个 P2（GAP-009～012），初检阶段不关闭为 A；host-b 复核清单见 `06_vs04_audit.md §6`。
+
+## GAP-008（D，P1，待 host-b 实测确认）：加入书架分组名校验失败发生在书籍/目录写入之后，返回失败但书架已新增
+
+**关联切片/UI**：VS-04 找书加书架；`BookDetailPage` 分组输入框 + 「加入书架」按钮（`bindings/book_detail.rs on_add_to_shelf`）。
+
+**文档声明**：
+- `XY-IMPL-004` 验收：加入书架由 `AddBookToShelf` 单一 UseCase 组合写入书籍与初始章节、可选分组，失败不产生脏数据（保存后重启保持）。
+- `XY-ARCH-005 v1.2 §7.B`：加入书架由单一 UseCase 组合写入；失败应保持书架权威数据一致。
+- `XY-DESIGN-004 v1.2` / 原型：详情加入书架失败应明确提示且不伪装成功。
+
+**实际链路（当前基线）**：
+1. `AddBookToShelf::execute_with_group`（`crates/xy-reader-app/src/library/usecases/add_book_to_shelf.rs:43-96`）先查重/组装 `Book`，随后 `self.books.replace_book_with_chapters(&book, &chapters, None, &[], None, now_ms)`（单事务写 `books` + `chapters`）；**之后**才调用 `groups.ensure_group(group_name, now_ms)` 与 `groups.assign_book(...)`。
+2. `ensure_book_group`（`crates/xy-reader-store/src/database/stores/book_group_store.rs:97-98`）先 `validate_group_name`：拒绝空名、超 12 字（`MAX_BOOK_GROUP_NAME_CHARS=12`）与保留名「全部」「默认」（`crates/xy-reader-model/src/library/group_name.rs`）。
+3. 用户输入「全部」或 13 字分组名点击加入书架：书+目录已落库，`ensure_group` 返回 `Err(InvalidInput(...))`；`BookDetailFeature::add_to_shelf_in_group`（`features/book_detail/mod.rs:125-139`）把行动作置 `Error(error.user_message())`，Binder `detail_book_id` 仅在 `Added` 时设置（`bindings/book_detail.rs:258-264`），因此 `detail_added=false`、`detail_book_id=None`；页面提示「操作失败：invalid input: …」（英文前缀见 GAP-011），点「更新目录」「开始阅读」仍提示「请先加入书架」，同时 `refresh_shelf_view` 已让书架出现该书。
+4. 主机 A 临时探测实测：`add_invalid_group_action=Error("invalid input: 「全部」「默认」为内置分组名，不能使用")`；`shelf_after_failed_add=Ready([BookSummary{name:"苍穹剑录", total_chapter_count:4}])`；`chapters_after_failed_add=4`（`host-a/vs04_probe.txt`）。
+
+**影响**：普通用户误输保留名/超长分组名即可复现；失败操作已写权威书架（半写入），页面状态与真实书架不一致，违反失败原子性要求；无数据丢失、重复加入会幂等，但用户会误判加入失败并可能重复操作。
+
+**建议修复方向**：
+- 方案 A（优先，保持单一用例边界）：在 `AddBookToShelf::execute_with_group` 写任何数据前先 `validate_book_group_name`（或提前 `ensure_group` 读取/创建；若不希望失败创建空组，则先仅校验名称，写书+目录成功后 `ensure_group`/`assign_book` 仍在同一用例内收口）；如要彻底事务性，可扩展仓储组合写或失败补偿，确保分组写入失败不留下无分组新书且返回 `Added`；
+- 方案 B：将分组名错误在 Binder/Feature 预校验为一致中文提示并确保写前失败（本质同 A）。
+- 必须补测试：非法分组名（「全部」「默认」、13 字）返回错误且 `books`/`chapters`/`book_group_members` 均无新增；合法分组仍成功且可筛选；已存在书重新加入失败不破坏原记录/目录/进度。修复时必须遵守 `XY-ARCH-005/007/008/009`、`XY-SPEC-003`、`XY-DESIGN-004/006` 与最新整合原型。
+
+## GAP-009（D/UI，P2）：详情加载成功后仍残留「正在加载详情…」消息条
+
+**关联切片/UI**：VS-04 搜索/发现 → 书籍详情；`BookDetailPage` 底部 `message` 消息条（`apps/reader-desktop/ui/pages/BookDetailPage.slint:196-210`）。
+
+**实际链路**：
+1. `load_detail_key`（`bindings/book_detail.rs:36`）在发起后台详情加载前写 `window.set_detail_message("正在加载详情…")`。
+2. 成功回调调用 `apply_detail_state`（`bindings/book_detail.rs:90-129`）：`BookDetailState::Ready` 分支只写 `detail_title/subtitle/intro/chapters`，**未清空 `detail_message`**；全仓 `set_detail_message` 写入仅清空视图/加载中/错误/动作成功/读失败等（grep 确认），加载成功无清空。
+3. 因此在线详情成功加载后页面内容已显示，但底部消息条持续显示「正在加载详情…」，直到下一次动作（加入/更新/读失败/切换详情）才被覆盖；`load_detail_for_book`（书架/首页进入）不受影响（清空视图后直接投影 Ready）。
+
+**影响**：普通找书详情成功路径必现的误导状态（非数据错误）。建议成功分支清空 `detail_message`（加载失败仍保留错误文案+重试态），并确认重试/加入书架后的消息生命周期；host-b 以截图确认。
+
+## GAP-010（D/E，P2）：搜索页空关键词未校验——夹具返回全部 3 本示例书，真实源报「搜索词为空」；发现页空搜索静默
+
+**关联切片/UI**：VS-04 搜索页（`SearchPage` 搜索按钮/回车）、VS-16 发现页搜索框（`DiscoverSearchBox` 回车）。
+
+**实际链路**：
+1. `SearchPage.slint:61/64` `run-search()` → `bindings/search.rs:173-179 on_run_search` 直接 `execute_search(&query)`，无 trim/空值校验；`BookSearchFeature::prepare_search`（`features/search/mod.rs:47-53`）也不校验。
+2. 库内无真实源时 `CompositeBookDiscovery` 走 `FixtureBookDiscovery::search_books`（`crates/xy-reader-store/src/search/discovery_fixture.rs:102-104`）：`keyword.is_empty()` 直接返回全部 3 本示例书（主机 A 实测 `empty_query_ready_count=3`）。
+3. 库内有真实源时 `xy-reader-source/src/pipeline/search.rs:149-151` 对空关键词返回 `SourceFailure(rule_failure(... "搜索词为空"))`，全部源失败后 UI 显示「全部源失败：…搜索词为空」，而非输入校验提示。
+4. 发现页 `ExploreFeature::open_search`（`features/explore/feature.rs:263-270`）对空/空白 `None` 静默返回，`open_search_from_discover` 直接 `return`，界面无任何反馈。
+
+**影响**：空搜索产生误导性结果/错误摘要；建议在 Binder/Feature 层统一 trim 并提示「请输入搜索关键词」，不发起搜索；发现页同步给空搜索提示（或在 UI 层做输入约束），并补夹具/真实源一致测试。
+
+## GAP-011（D/E，P2）：搜索/详情/发现错误文案直出 `ReadingError` 英文前缀或内部细节
+
+**关联切片/UI**：VS-04 搜索失败/详情失败与动作失败；发现页错误横幅。
+
+**实际链路**：
+1. `BookSearchFeature::apply_search_result`（`features/search/mod.rs:77-79`）`Err(error) => Error(format!("搜索失败：{}", error.user_message()))`；`BookDetailFeature::apply_load_result`/`add_to_shelf_in_group`/`apply_update_catalog_result`（`features/book_detail/mod.rs:99/137/157`）直接存 `error.user_message()`；`bindings/book_detail.rs:125/153` 再加「加载详情失败：」「操作失败：」。
+2. `ReadingError::user_message()`（`crates/xy-reader-model/src/error.rs`）仅 `SourceFailed` 返回中文 `SourceFailure::user_message()`，其余变体返回 `Display` 的英文前缀：`invalid input: `、`book not found: `、`storage error: `、`content source error: `、`chapter content unavailable: ` 等；`Storage` 变体可能带 SQLite 错误文本。
+3. 实测日志：`add_invalid_group_action=Error("invalid input: 「全部」「默认」为内置分组名，不能使用")`；发现坏源 `state.error=Some("chapter content unavailable: 发现源适配器尚未接入")`（`host-a/vs04_probe.txt`）；若源被禁用后点旧详情 `find_source_by_id` 失败显示 `加载详情失败：book not found: 书源不存在：…`；若目录为空 `操作失败：invalid input: 目录为空，已保留现有目录`。
+4. 书架 Binder 已实现 `clean_error_text`（`bindings/bookshelf.rs:12-28`）剥前缀，GAP-006 确立了口径：动作级安全中文、技术细节仅日志、不暴露 SQL；搜索/详情/发现未复用。
+
+**建议修复方向**：在 Feature/Binder 统一动作级安全中文映射（搜索/详情/更新目录/加入书架/发现各动作固定中文 + 可保留的中文原因），保留 `SourceFailure::user_message()`；英文前缀与 `Storage` 细节只写 stderr/日志；新增错误文案测试（含非法分组、空目录、禁用源详情、存储错误注入/模拟），并确保不修改全局 `ReadingError::user_message()`（避免破坏既有测试口径）。
+
+## GAP-012（D，P2，建议归属 VS-16 发现页；影响 VS-04 找书入口）：发现页切换源后旧错误未清除
+
+**关联切片/UI**：VS-16 发现页（`DiscoverPage`/`DiscoverPanels` 顶部 `entries-error` 横幅）；VS-04 通过发现页找书入口触发。
+
+**实际链路**：
+1. `ExploreFeature::load_categories_for`（`features/explore/feature.rs:354-390`）失败写 `self.state.error = Some(error.user_message())`；成功分支（363-375）不清理 `state.error`；`select_source`（104-123）切换源也不清理。
+2. Binder `apply_models_to_ui`（`bindings/explore.rs:105-106`）把共享 `snapshot.error` 投影为 `entries_error`；`category_message` 也取同一 `snapshot.error`。因此先选坏源（如非夹具 URL）报「发现源适配器尚未接入」，再切到正常夹具源（分类已 Ready）时顶部横幅仍显示坏源的旧错误，直到 `load()`/`refresh_source` 成功/书单加载成功才清。
+3. 主机 A 实测：`explore_after_bad_error=Some("chapter content unavailable: 发现源适配器尚未接入")`；切正常源后 `explore_after_good_selected_error` 相同，且 `good_categories_status=Some(Ready)`（`host-a/vs04_probe.txt`）。
+
+**建议修复方向**：错误按源归属（`categories_error_by_source`/当前操作上下文）或在 `select_source` 切源、`load_categories_for` 成功时清理当前错误；Binder 只投影当前源/当前操作错误，并避免旧错误通过 `entries_error` 重现（同类 GAP-006 规范）；补“坏源→好源”切换回归测试。若按切片归属，建议放入 VS-16 排查/修复批次；VS-04 可仅保留观察引用。
+
 ## 已登记为 C 级（不判缺口，阶段 3 继续核对是否有诚实说明）
 
 - 阅读设置中的**对齐方式、页边距、自动翻页**仅为本地预览：`XY-PLAN-016 Phase 6A`/`XY-IMPL-050` 已登记，界面底部有说明（对齐/页边距不改实际排版；自动翻页未接真实翻页）。后续观察项：对齐/页边距点击时是否也需要即时 toast（当前仅静态说明，不单独列 D）。
 - Phase 6B 阅读浮层边界：搜索仅当前章原文、缓存仅只读汇总+当前章状态、日志仅会话内不落库；按 `XY-ARCH-008`/`XY-IMPL-051` 已登记能力边界。
 - 滚动模式：旧 `XY-IMPL-050` 的 toast 口径是历史；`XY-PLAN-015 Phase 7`/`XY-IMPL-053` 已实现并接入，不按旧记录判缺失。
+- VS-04/找书加书架已登记 C 边界：真实在线发现源未接入（`XY-IMPL-021` 仅 `FixtureExploreSource`，界面如实报「发现源适配器尚未接入」）；无真实源时走夹具演示（`XY-PLAN-008 §5.5`/`composite_discovery.rs` 注释，SearchPage 明示示例源）；封面仅占位/简介纯文本（`XY-IMPL-004 §5`）；分组重命名/删除/拖拽归 VS-17。
+
+## VS-04 观察项（主机 A 初检）
+
+- **OBS-005（E-P2，与 GAP-004 同批暂停）**：`XY-IMPL-004` 仍使用旧 `apps/reader-slice`、旧 `xy-reader-{core,data,feature,host}` 路径与旧测试命令；按用户 2026-12-27 三项暂停决定不纳入当前范围，待 GAP-004 恢复时统一加旧→新映射注记。
+- **OBS-006（非阻断，卫生项）**：`ExploreUi.search-back-label` 仍在 `bindings/mod.rs` 投影、`explore_ui.slint` 声明，但当前 `SearchPage.slint` 仅用返回图标未消费；无用户可见断链，清理归阶段 3 UI 卫生。
+- **OBS-007（非阻断，低风险）**：窄屏（`layout_class<2`）`close_detail` 分支（`bindings/book_detail.rs:195-203`）关闭详情时未递增 `detail_load`/`detail_catalog` 代次也未清 `detail_key`；未完成的详情/目录任务完成后可能写入隐藏投影并触发 `refresh_shelf_view`，当前不跨书污染；建议后续修复时统一递增代次并清理。
 
 ## 当前优先级建议（供确认）
 
 - 业务行为修复：**GAP-001、GAP-005、GAP-006、GAP-007 均已修复关闭**（GAP-001 见 `XY-IMPL-058`，GAP-005/006/007 见 `XY-IMPL-059`；后者经主机 B 复核并合入 `main`，VS-03 审升级为 A）。
+- **VS-04 初检新增待确认**：`GAP-008`（D-P1，分组名校验后置导致失败半写入）建议优先确认与修复；`GAP-009`（详情成功残留加载文案）、`GAP-010`（空关键词未校验）、`GAP-011`（搜索/详情/发现错误文案前缀）、`GAP-012`（发现页旧错误残留，建议归属 VS-16）均为 P2；初检待 host-b 真实 UI 确认后再由用户确认修复批次。
 - 可选项经用户确认三项一起暂停（2026-12-27，保留登记）：OBS-003（文案/可访问性）、OBS-004②（导入成功前未保存确认）、GAP-004（历史文档路径/旧环境变量名注记）；本轮未混入；host-b 的 OBS-001/OBS-002 不作为业务修复候选。
 - 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。
