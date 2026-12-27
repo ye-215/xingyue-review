@@ -1,0 +1,9 @@
+# 主机 A 修正主机 B 复核发现的桌面壳格式门禁
+# 2026-12-27
+$ cd apps/reader-desktop && cargo fmt -- --check
+EXIT=0
+$ cargo fmt --all -- --check
+EXIT=0
+$ git diff --check
+EXIT=0
+# 说明：仅 cargo fmt 空白/换行调整，未改逻辑/UI/schema/依赖。

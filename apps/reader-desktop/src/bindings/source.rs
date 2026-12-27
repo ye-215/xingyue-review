@@ -462,7 +462,8 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                     window.set_import_json("".into());
                     window.set_source_import_open(false);
                     // 再导入也会更新 updated_at 并重排：按写前编辑项 id 恢复选中而不是旧下标。
-                    let next_index = align_source_editor_by_id(&state, &window, editing_id.as_deref());
+                    let next_index =
+                        align_source_editor_by_id(&state, &window, editing_id.as_deref());
                     apply_source_snapshot(&window, &state, &snapshot);
                     if window.get_show_source_editor() {
                         if let Some(index) = next_index {

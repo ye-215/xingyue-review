@@ -2,9 +2,7 @@ use xy_reader_model::BookSourceListItem;
 
 /// 写后列表可能按 `updated_at DESC` 重排；所有重选必须基于稳定 source_id，禁止沿用旧下标。
 pub(crate) fn source_index_by_id(items: &[BookSourceListItem], source_id: &str) -> Option<usize> {
-    items
-        .iter()
-        .position(|item| item.source.id == source_id)
+    items.iter().position(|item| item.source.id == source_id)
 }
 
 /// 读取当前编辑项稳定 id；下标无效时返回 None，供写前捕获与写后重定位。
@@ -12,9 +10,7 @@ pub(crate) fn source_id_at(items: &[BookSourceListItem], index: i32) -> Option<S
     if index < 0 {
         return None;
     }
-    items
-        .get(index as usize)
-        .map(|item| item.source.id.clone())
+    items.get(index as usize).map(|item| item.source.id.clone())
 }
 
 #[cfg(test)]
