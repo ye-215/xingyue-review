@@ -5,8 +5,8 @@
 | 文档编号 | XY-PLAN-017 |
 | 版本 | v1.0 |
 | 日期 | 2026-12-27 |
-| 状态 | **进行中**（2026-12-27：阶段 0 与 VS-01/VS-02 校准试点完成，host-b 全量测试与真实 UI 复核已回传；VS-01 实测通过，VS-02 主链路实测通过；GAP-001（P2）已由用户确认修复，主机 A 实施、主机 B 复核通过并合入 `main 6c6eac7`，见 `XY-IMPL-058`；阶段 2 首片 VS-03 书源就绪初检发现 GAP-005/006/007（均 P2），已由用户确认启动修复：`XY-IMPL-059` 完成代码、主机 B 复核（桌面壳 28 passed/2 ignored，根 410 passed/1 failed 既有 root 权限项、`nobody` 7/7 有效 411/0，真实 UI 25 张截图）与文档收口，格式门禁阻塞项由主机 A 修正，已合入 `main`，**GAP-005/006/007 关闭、VS-03 审升级为 A**；另登记 GAP-004/OBS-003/004 仍待另行确认，B3/B4 环境受限；证据 `docs/test/evidence/ui-backend-audit-20261227/`、`docs/test/evidence/vs03-gap-fix-20261227/`、`docs/test/evidence/gap001-rollback-20261227/`；其余切片/阶段待续） |
-| 适用基线 | 排查阶段 0 与 VS-01/VS-02 证据基于 `main 2274661`（代码等价 `61f9e3a`：`apps/reader-desktop`、`apps/xy-doctor`、11 个 `xy-reader-*` crate；schema v11）；GAP-001 修复后 `main` 为 `6c6eac7`；阶段 2 VS-03 初检基于 `main bb9ba88`，GAP-005/006/007 修复基于 `main 540aea0` 并已合入（`XY-IMPL-059`） |
+| 状态 | **进行中**（2026-12-27：阶段 0 与 VS-01/VS-02 校准试点完成，host-b 全量测试与真实 UI 复核已回传；VS-01 实测通过，VS-02 主链路实测通过；GAP-001（P2）已由用户确认修复，主机 A 实施、主机 B 复核通过并合入 `main 6c6eac7`，见 `XY-IMPL-058`；阶段 2 首片 VS-03 书源就绪初检发现 GAP-005/006/007（均 P2），已由用户确认启动修复：`XY-IMPL-059` 完成代码、主机 B 复核（桌面壳 28 passed/2 ignored，根 410 passed/1 failed 既有 root 权限项、`nobody` 7/7 有效 411/0，真实 UI 25 张截图）与文档收口，格式门禁阻塞项由主机 A 修正，已合入 `main`，**GAP-005/006/007 关闭、VS-03 审升级为 A**；另 GAP-004、OBS-003、OBS-004② 经用户确认三项一起暂停（保留登记、不纳入当前范围）；下一片 **VS-04 找书加书架**待排查（用户 2026-12-27 确认）；B3/B4 环境受限；证据 `docs/test/evidence/ui-backend-audit-20261227/`、`docs/test/evidence/vs03-gap-fix-20261227/`、`docs/test/evidence/gap001-rollback-20261227/`；其余切片/阶段待续） |
+| 适用基线 | 排查阶段 0 与 VS-01/VS-02 证据基于 `main 2274661`（代码等价 `61f9e3a`：`apps/reader-desktop`、`apps/xy-doctor`、11 个 `xy-reader-*` crate；schema v11）；GAP-001 修复后 `main` 为 `6c6eac7`；阶段 2 VS-03 初检基于 `main bb9ba88`，GAP-005/006/007 修复基于 `main 540aea0` 并已合入（`XY-IMPL-059`）；2026-12-27 最新 `main 092bac2`（文档收口）；下一片 VS-04 审计待补记 |
 | 直接依据 | `XY-ARCH-006`、`XY-OVERVIEW-001`、`XY-SPEC-003/004`、`XY-DESIGN-004/005/006`、`XY-IMPL-001`～`026`、`XY-IMPL-040`～`057`、`XY-PLAN-016`、`XY-PLAN-015` |
 | 关联计划 | `XY-PLAN-014`（M5 收口现状）、`XY-PLAN-015`（排版/滚动/字体）、`XY-PLAN-016`（UI 按整合原型改造） |
 | 排查起点 | **VS-01 阅读续读**（`XY-ARCH-006`、`XY-IMPL-001 v1.2`） |
@@ -299,3 +299,4 @@
 | 2026-12-27 | v1.0（VS-03 复核） | host-b 回传完成（`task/vs03-audit-b` @ `1d44a75`，49 张截图）：自动化全绿、真实 UI 主链路/持久化通过，新发现 GAP-005/006/007（P2，待用户确认优先级），OBS-003/004 按实测更新；两主机结果与缺口登记合入主线，VS-03 暂不最终关闭 |
 | 2026-12-27 | v1.0（GAP-005～007 修复方案） | 新增 `XY-PLAN-018`：整理 GAP-005/006/007 根因与修复方案、规范/整合原型约束、测试与文档同步清单；按主机实测分配主机 A（2 vCPU/3.9 GiB）实现+轻量验证+文档、主机 B（5 vCPU/8.2 GiB）桌面构建/根全量/真实 UI 复核，附资源估算与停止线；状态为待用户确认启动，未改业务代码 |
 | 2026-12-27 | v1.0（GAP-005～007 修复完成） | `XY-IMPL-059`：GAP-005/006/007 修复完成并经主机 B 复核通过，桌面壳初检 `cargo fmt -- --check` 阻塞项由主机 A 修正；独立干净集成工作树合入 `task/vs03-gap-fix-a`（`9f9ad46`）与 `task/vs03-gap-fix-b`（`d35cab4`）并推送 `main`；VS-03 关闭为 A，GAP-005/006/007 登记改为已修复关闭；OBS-003/OBS-004②/GAP-004 仍未纳入 |
+| 2026-12-27 | v1.0（用户决策与下一片） | 用户确认 OBS-003、OBS-004②、GAP-004 三项一起暂停（保留登记、不纳入当前修复）；按 VS-01～VS-21 顺序推进下一片 VS-04 找书加书架排查；同步核查并补齐 XY-PLAN-016 补充 12、XY-SPEC-003 v1.5 补充、XY-OVERVIEW-001 补记 15、索引 v4.92；未改生产代码 |

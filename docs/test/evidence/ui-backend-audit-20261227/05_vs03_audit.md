@@ -3,7 +3,7 @@
 - 日期：2026-12-27
 - 基线：`main bb9ba88`（工作树分支 `task/vs03-audit-a`）
 - 范围：`XY-PLAN-017` 阶段 2 第一片 VS-03「书源就绪」；只读审计，未改业务代码/UI/schema/依赖，仅补 1 项测试与证据文档。
-- 结论：主机 A 静态链路与轻量测试通过；host-b 初检真实 UI 与自动化复核主链路通过，但发现 `GAP-005`/`GAP-006`/`GAP-007`（均为 P2；见 §7）。**三项已由 `XY-IMPL-059` 修复、主机 B 复核通过并合入 `main`（见 §8），VS-03 最终判 A**；另登记 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 `OBS-003`/`OBS-004` 仍未纳入本轮、待另行确认。
+- 结论：主机 A 静态链路与轻量测试通过；host-b 初检真实 UI 与自动化复核主链路通过，但发现 `GAP-005`/`GAP-006`/`GAP-007`（均为 P2；见 §7）。**三项已由 `XY-IMPL-059` 修复、主机 B 复核通过并合入 `main`（见 §8），VS-03 最终判 A**；另登记 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 `OBS-003`/`OBS-004` 等经用户确认三项一起暂停（2026-12-27，保留登记、不纳入当前范围；下一片 VS-04 找书加书架）。
 - 当前状态（2026-12-27 修复完成）：GAP-005/006/007 按 `XY-PLAN-018` 完成实施与主机 B 复核，实施记录 `XY-IMPL-059`；主机 B 复核初期发现桌面壳 `cargo fmt -- --check` 失败，主机 A 以 `9f9ad46` 仅格式修正并复跑通过；随后在独立干净集成工作树合入 `task/vs03-gap-fix-a` 与 `task/vs03-gap-fix-b` 并推送 `main`。证据 `docs/test/evidence/vs03-gap-fix-20261227/`（`host-a/`、`remote-b.md`、25 张截图）。
 
 ## 1. 文档依据
@@ -87,4 +87,4 @@
 - 主机 B 真实 UI（25 张截图，`remote-b.md` / `remote-b-screenshots/`）：GAP-005 保存重排、再导入重排、行内启停+脏态确认均保持稳定 `source_id` 且详情/toast 不串源；GAP-006 空名称/重复 URL 仅安全中文、无 SQL 细节、DB 不变，重置/筛选/搜索/切换/关闭导入/重新校验不重现旧错，非法 JSON 固定中文；GAP-007 720×520 toast 位于操作行上方（约 y=410–443）、显示期间单击一次保存即成功（无需二次点击）、4s 自动消失、宽屏不遮挡；导入/再导入幂等、重启保持、窄屏导入弹窗、返回书架入口回归通过。
 - 范围核对：schema 仍 v11（0001–0011，无 0012+）；未改 `Cargo.toml`/`Cargo.lock`/依赖/迁移/`app.slint`；`app.slint=741`、`SourcePage.slint=276`、`source.rs=677`（棘轮 737 未增长）、`source_projection.rs=128`、`source_selection.rs=70`、`a_source_ready.rs=287`；未改全局 `ReadingError::user_message()`。
 - 受限项：Android NDK/`aarch64-linux-android` check 未执行（缺 NDK/目标，离线缺 `android-activity v0.6.2`）；fixture 200 源缺 `corpus/private/unique.json`（exit 2）；无托管 CI 实跑。
-- **最终结论**：GAP-005/006/007 修复关闭，无新增 D/E；**VS-03 书源就绪最终判定 A**（保留 GAP-004、OBS-003、OBS-004② 等非阻断观察/文档项，均未混入本轮，待用户另行确认）。
+- **最终结论**：GAP-005/006/007 修复关闭，无新增 D/E；**VS-03 书源就绪最终判定 A**（保留 GAP-004、OBS-003、OBS-004② 等非阻断观察/文档项；经用户 2026-12-27 确认三项一起暂停、保留登记、不纳入当前范围）。

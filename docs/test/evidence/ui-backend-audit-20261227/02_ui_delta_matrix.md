@@ -30,7 +30,7 @@
 |---|---|---|---|---|
 | 双栏书源页、窄屏单列+模态、搜索/全部/已启用/已停用 chips、行内启停开关 | `SourcePage.slint`、`SourcePanels.slint`、`SourceRoute.slint` | `SearchUi.open-sources` → `bindings/source.rs`；列表来自 `BookSourceFeature` 快照；筛选/搜索为 Binder 本地投影（B）；启停走 `update_source` 持久化；脏态复用「放弃修改？」确认；写后按稳定 `source_id` 对齐编辑项 | **A（GAP-005/007 已修复关闭，`XY-IMPL-059`）**；B 合法本地投影 | 初检发现 GAP-005/007；修复后主机 B 25 张截图复核保存/再导入/行内启停重排不串源、窄屏 toast 位于操作行上方且单击一次保存生效、重启保持；OBS-003/004 见登记 |
 | 导入书源模态、错误反馈、成功摘要 toast、文件/网络导入说明 | `SourcePanels.slint SourceImportDialog`、`SourcePage.slint` | `SearchUi.import-sources` → `bindings/source.rs on_import_sources` → `BookSourceFeature::import_json` → `ImportBookSources` / `LegadoBookSourceImport` → SQLite；非法 JSON 固定中文，缺规则等具体校验保留；成功清空关闭并 toast 新增/更新/失败数 | **A（GAP-005/006 已修复关闭，`XY-IMPL-059`）**；C（文件/网络导入未接入，底部有说明） | 主机 B 复核合法导入/再导入幂等、重排后详情仍同一源、非法 JSON 显示「JSON 解析失败，请检查书源 JSON 格式」且无 serde 细节；文件/网络导入仍未接入；占位文案见 OBS-003；不需要真实外网书源 |
-| 详情基本设置表单、重置、保存修改、发现分类开关、重新校验/更多 | `SourcePanels.slint SourceDetailPane`、`SourcePage.slint` | 表单本地编辑（B）→ `update-source` 保存走 `UpdateBookSource`（名称/URL 非空）→ SQLite；Store 映射唯一键/不存在原因，Feature 输出动作级安全中文；重置恢复已保存基准并清错；重新校验按已保存字段重投影并清错；更多提示无可用操作 | **A（GAP-005/006 已修复关闭，`XY-IMPL-059`）**；C（重新校验/更多边界已登记） | `XY-IMPL-049 §5` 明确校验胶囊仅配置完整性、不联网；主机 B 复核空名称/重复 URL 仅显示安全中文且 DB 原值不变，重置/筛选/搜索/切换/重新校验/关闭导入后旧错不重现；OBS-004 ①未复现、②确认仍未纳入；`XY-IMPL-049` 已加 toast 当前口径注记 |
+| 详情基本设置表单、重置、保存修改、发现分类开关、重新校验/更多 | `SourcePanels.slint SourceDetailPane`、`SourcePage.slint` | 表单本地编辑（B）→ `update-source` 保存走 `UpdateBookSource`（名称/URL 非空）→ SQLite；Store 映射唯一键/不存在原因，Feature 输出动作级安全中文；重置恢复已保存基准并清错；重新校验按已保存字段重投影并清错；更多提示无可用操作 | **A（GAP-005/006 已修复关闭，`XY-IMPL-059`）**；C（重新校验/更多边界已登记） | `XY-IMPL-049 §5` 明确校验胶囊仅配置完整性、不联网；主机 B 复核空名称/重复 URL 仅显示安全中文且 DB 原值不变，重置/筛选/搜索/切换/重新校验/关闭导入后旧错不重现；OBS-004 ①未复现、②经用户确认暂停；`XY-IMPL-049` 已加 toast 当前口径注记 |
 | 五项规则校验胶囊 | `SourcePanels.slint`/`bindings/source.rs` | 由已保存 `search_url`/`rule_*` 字段推导；不调用网络/规则执行 | C（已登记边界） | 不等于真实抓取成功，界面/实现记录已说明，不判 D |
 
 ## 2. 阅读页观察项（host-b 实测后判定，不改代码）
@@ -64,4 +64,4 @@
 ## 4. 状态同步补充（2026-12-27 GAP-005～007 修复完成）
 
 - 书源管理 §1.1 三项缺口已由 `XY-IMPL-059` 修复并经主机 B 复核关闭，判定由 D-P2/A- 更新为 A；证据 `docs/test/evidence/vs03-gap-fix-20261227/`（主机 B 25 张截图覆盖重排、错误文案/清错、窄屏 toast 避让与一次点击、重启）。
-- 保留项：文件/网络导入未接入（C）、规则校验胶囊不联网（C）、OBS-003/OBS-004② 未纳入本轮（待用户确认）；`XY-IMPL-049` 的旧 toast 点击关闭口径已加注由 GAP-007 取代。
+- 保留项：文件/网络导入未接入（C）、规则校验胶囊不联网（C）、OBS-003/OBS-004② 经用户确认三项一起暂停（保留登记）；`XY-IMPL-049` 的旧 toast 点击关闭口径已加注由 GAP-007 取代。

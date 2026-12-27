@@ -1,12 +1,12 @@
-# XY-PLAN-016：UI 界面按整合原型改造实施方案 v1.0（补充 11）
+# XY-PLAN-016：UI 界面按整合原型改造实施方案 v1.0（补充 12）
 
 | 字段 | 内容 |
 |---|---|
 | 文档编号 | XY-PLAN-016 |
-| 版本 | v1.0（补充 11） |
+| 版本 | v1.0（补充 12） |
 | 日期 | 2026-12-26 |
-| 状态 | 已确认并分阶段实施；补充 2 记录换源完整交互已先落地（`XY-IMPL-044`，2026-12-26）；补充 3 已把整合原型同步到最新换源交互并重新发布；补充 4 记录 Phase 0–1 已完成（`XY-IMPL-045`，2026-12-26）；补充 5 记录 Phase 2 已完成（`XY-IMPL-046`，2026-12-26）并回填 720×520 列数口径；补充 6 记录 Phase 3 已完成（`XY-IMPL-047`，2026-12-26）；补充 7 记录 Phase 4 已完成（`XY-IMPL-048`，2026-12-26）；补充 8 记录 Phase 5 已完成（`XY-IMPL-049`，2026-12-26）；补充 9 记录 Phase 6A 阅读设置拆分子页与排版控件已完成（`XY-IMPL-050`，2026-12-26）；补充 10 记录 Phase 6B 阅读搜索/离线缓存/阅读日志浮层已完成（`XY-IMPL-051`，2026-12-26）；补充 11 记录 Phase 7 全量回归、证据归档与文档收口已完成（`XY-IMPL-052`，2026-12-26），XY-PLAN-016 Phase 0–7 全部完成 |
-| 适用基线 | `apps/reader-slice/ui/**`、`apps/reader-slice/src/bindings/**`、`apps/reader-slice/src/shell/**`、`apps/reader-slice/src/navigation.rs` 当前工作区基线 |
+| 状态 | 已确认并分阶段实施；补充 2 记录换源完整交互已先落地（`XY-IMPL-044`，2026-12-26）；补充 3 已把整合原型同步到最新换源交互并重新发布；补充 4 记录 Phase 0–1 已完成（`XY-IMPL-045`，2026-12-26）；补充 5 记录 Phase 2 已完成（`XY-IMPL-046`，2026-12-26）并回填 720×520 列数口径；补充 6 记录 Phase 3 已完成（`XY-IMPL-047`，2026-12-26）；补充 7 记录 Phase 4 已完成（`XY-IMPL-048`，2026-12-26）；补充 8 记录 Phase 5 已完成（`XY-IMPL-049`，2026-12-26）；补充 9 记录 Phase 6A 阅读设置拆分子页与排版控件已完成（`XY-IMPL-050`，2026-12-26）；补充 10 记录 Phase 6B 阅读搜索/离线缓存/阅读日志浮层已完成（`XY-IMPL-051`，2026-12-26）；补充 11 记录 Phase 7 全量回归、证据归档与文档收口已完成（`XY-IMPL-052`，2026-12-26），XY-PLAN-016 Phase 0–7 全部完成；**补充 12（2026-12-27）**：VS-03 书源就绪排查判 A、GAP-005～007 已由 `XY-IMPL-059` 修复并复核关闭（`XY-PLAN-017/018`），当前 UI 基线 `app.slint=741`、`SourcePage.slint=276`；OBS-003/OBS-004②/GAP-004 经用户确认三项一起暂停 |
+| 适用基线 | `apps/reader-slice/ui/**`、`apps/reader-slice/src/bindings/**`、`apps/reader-slice/src/shell/**`、`apps/reader-slice/src/navigation.rs` 规划时基线（M5-6 后现行路径为 `apps/reader-desktop`；当前 `main 092bac2`、`app.slint=741`） |
 | 直接依据 | `XY-ARCH-008`、`XY-DESIGN-005`、`XY-DESIGN-006`、`XY-IMPL-043`、`XY-IMPL-044` |
 | 目标原型 | `docs/design/ui-prototype-paper-ink-integrated-v1.html`（线上 `app_17mpnd4hd1c`，release `7723474089730559198`，2026-12-26 更新） |
 | 关联计划 | `XY-PLAN-015`（排版/字体；Phase 0–5 已完成，待 Phase 6/7/8，实际接线边界以该文档为准）、`XY-PLAN-014`（引擎切片收口，避免并发改 UI） |
@@ -450,6 +450,7 @@
 | 2026-12-26 | v1.0（补充 6） | Phase 3 实施完成（`XY-IMPL-047`）：发现页完成双栏定稿——共享 `ContentCards.slint`（列表行 38×52 封面/3:4 网格卡/居中空态/30×30 视图切换）；左栏搜索框回车搜索、真实分组与 56px 源行（行内置顶/编辑/刷新）、窄屏折叠卡分类胶囊；右栏仅源名 19px（28px 高）→ 自适应分类胶囊 → 阴影分隔线 → 书单区视图切换 → 列表/网格 → 仅 `books-has-more` 显示加载更多；宽屏选分类右栏内加载不推路由、窄屏保留 route 14 整页书单，`navigation.rs` 宽屏 `ExploreBooks=>Discover` 归一；修复空态偏左/源名拉伸/容器竖向空白/窄屏双重页头；`ui_gate` 通过（`app.slint=715`）、切片 23 passed/2 ignored、`cargo build` 通过；三尺寸交互截图证据 `docs/test/evidence/ui-redesign-20261226/phase3_discover.md` 与 `phase3-discover/`；§12 发现状态回填已完成。 |
 | 2026-12-26 | v1.0（补充 9） | Phase 6A 实施完成（`XY-IMPL-050`）：阅读设置拆分为首页 + 阅读主题/字体/排版/简繁设置/翻页模式五子页，新增 `ReaderSettingsSheet.slint`（含首页/子页框架/返回与 Esc 回首页）与 `ReaderLayoutSettings.slint`（三滑杆 56px/flex/56px 无小字、字号、缩进、对齐、页眉/页脚/正文四边距预览），抽出 `ReaderFontPage` 并修复详情返回裁剪；`ReaderPage.slint` 1686→1389 行、`app.slint=705`；新增豆沙主题（`ReadingTheme::Bean` + `RenderTheme::bean()` + 主题卡/token）；字号/字距（0–0.50em 步进 0.01 两位小数）/行距（1.00–3.00 步进 0.05）/段距（0.00–3.00em 步进 0.10）/缩进/主题/字体/简繁/翻页模式真实生效，对齐/页边距/自动翻页仅本地预览并在界面说明，上下滚动 toast 提示；`ui_gate` 通过（705 行 0 error/0 warning）、单核构建通过、切片 23 passed/2 ignored；三尺寸 21 张截图归档 `docs/test/evidence/ui-redesign-20261226/phase6a-reader-settings/`；§12 阅读设置状态回填已完成；下一步 Phase 6B。 |
 | 2026-12-26 | v1.0（补充 10） | Phase 6B 实施完成（`XY-IMPL-051`）：新增 `ReaderSearchSheet`/`ReaderCacheSheet`/`ReaderLogSheet` 三浮层与 `Overlay::ReaderSearch`（priority 1）；搜索真实匹配当前章并 Anchor 跳转（标题「搜索本书」），缓存真实汇总+当前章门控+二次确认清理，日志会话内真实操作不持久化；修复 10 项实测问题（面板高度/chips 对齐/说明截断/当前章状态/禁用样式/toast 遮挡/空态孤字/720 窄高遮挡与顶部间距/Esc 焦点锚点）；`ReaderPage=1429`、`app.slint=727`，`ui_gate` 通过、低内存构建通过、`cargo test` 23 passed/2 ignored；三尺寸 30 张证据归档；§12 回填；下一步 Phase 7 |
+| 2026-12-27 | v1.0（补充 12） | **VS-03 排查与 GAP-005～007 修复关闭**（`XY-PLAN-017/018`、`XY-IMPL-059`）：书源管理保存/再导入/行内启停改为稳定 `source_id` 重定位与写前捕获 toast 名称；Store/Feature 输出动作级安全中文错误、技术细节仅进日志并统一清错；`SourcePage.slint` toast 按模态/右栏操作行避让并移除点击拦截（对齐整合原型 `pointer-events:none`），保留 4s Timer；`SourcePage.slint=276`、`app.slint=741`、`source.rs=677`、新增 `source_projection.rs`/`source_selection.rs`；主机 A 轻量验证 + 主机 B 复核（桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项有效 411/0、build exit 0、真实 UI 25 张截图通过），合并入 `main 092bac2`；VS-03 判 A；OBS-003/OBS-004②/GAP-004 经用户确认暂停；当前下一片 VS-04 找书加书架 |
 
 ---
 
@@ -510,7 +511,7 @@
 | 书架 | 页面 head、分组页签、3:4 封面、卡面/描边/阴影层次、卡片尺寸与 5 列/窄屏 auto-fill（3 尺寸见证据）、多选/分组/菜单/信息/换源入口、占位文案 | Phase 2 | 已完成（`XY-IMPL-046`，`phase2-shelf/`） |
 | 发现 | 双栏；左栏导航/源列表/无说明文字；右栏源名、分类胶囊区域、分区线、书单列表/网格按钮、分批加载更多、空/错态；窄屏可切换书单页 | Phase 3 | 已完成（`XY-IMPL-047`，`phase3-discover/`） |
 | 订阅 | 双栏；源列表头部/更多、chips（全部/未读/失败）；右栏源名、动态内容分类、分区线、视图切换、资源列表/网格、加载更多；点击资源 → 资源详情（封面/标题/分类与类型 pill/来源/简介/主按钮）→ 按真实类型进视频/漫画/歌曲/文章舞台；逐级返回保留筛选与视图 | Phase 4 | 已完成（`XY-IMPL-048`，`phase4-subscription/`） |
-| 书源管理 | 页头返回/标题/导入书源按钮；左搜索 + 全部/已启用/已停用 chips + 列表/启停；右详情头（图标/名称/状态/更多）→ 五项规则校验胶囊 + 重新校验 → 两列表单（名称/分组/地址/备注）→ 发现开关 → 重置/保存；导入弹窗化；Expanded+（`layout-class>=2`，≥840）双栏，Medium/Compact 单列 + 详情模态 | Phase 5 | 已完成（`XY-IMPL-049`，`phase5-sources/`） |
+| 书源管理 | 页头返回/标题/导入书源按钮；左搜索 + 全部/已启用/已停用 chips + 列表/启停；右详情头（图标/名称/状态/更多）→ 五项规则校验胶囊 + 重新校验 → 两列表单（名称/分组/地址/备注）→ 发现开关 → 重置/保存；导入弹窗化；Expanded+（`layout-class>=2`，≥840）双栏，Medium/Compact 单列 + 详情模态；后续 VS-03 排查由 `XY-IMPL-059` 修复 GAP-005～007 并关闭（见 §19） | Phase 5 | 已完成（`XY-IMPL-049`，`phase5-sources/`；`XY-IMPL-059` 复核关闭） |
 | 阅读设置 | 首页 5 入口（主题/字体/排版/简繁设置/翻页模式）+ 重置；子页返回；排版含字号、字距/行距/段距三行（左名称+中滑块+右数值、无小字）、对齐、缩进、段间距、页眉/页脚/四边距；字体四来源 + 导入/详情；简繁默认关闭；翻页含覆盖/左右滑动/上下滚动（滚动后续阶段提示）/自动翻页 | Phase 6A | 已完成（`XY-IMPL-050`，`phase6a-reader-settings/`）（后注：翻页模式中的上下滚动已由 `XY-PLAN-015` Phase 7 / `XY-IMPL-053` 实现） |
 | 阅读搜索/缓存/日志 | 搜索浮层（输入/提示词/计数/结果/空态；真实当前章匹配，最多 6 条，标题「搜索本书」）；离线缓存浮层（真实章节汇总/当前章状态/二次确认清理/空缓存禁用；无逐章明细与缓存全部，界面说明）；日志浮层（真实会话日志倒序最多 30 条/清空/空态/不持久化）；三浮层窄高滚动与焦点/Esc 正常 | Phase 6B | 已完成（`XY-IMPL-051`，`phase6b-reader-layers/` 30 张） |
 | 目录/书签抽屉 | 左抽屉、目录/书签双页签、章节定位、书签列表/增删、关闭返回 | 回归 | 已完成回归（`XY-IMPL-052`：1280×800 实测目录抽屉正常；前序同路径证据有效） |
@@ -582,3 +583,14 @@
 - `XY-PLAN-015` Phase 7（`XY-IMPL-053`，`dfb7c46`）已完成整章连续滚动模式并接入阅读页：512px 瓦片 48MiB 缓存、锚点与跨视口选区、滚轮/拖动/滚动条/键盘、模式切换重锚、失败回退分页；`scroll_y` 统一以整章布局顶边为 0。
 - Phase 8（`XY-IMPL-054`，`332ebb4`）已同步 `XY-SPEC-002 v0.3`、`XY-ADR-0016`、`XY-SPEC-003 v1.5` 滚动投影与 `XY-DESIGN-006` 补充 7；本计划 `Phase 0–7` 仍为已完成并收口，上文 Phase 6A/7 中的“上下滚动后续提示/滚动模式归 Phase 7”均为历史记录，不再表示未实现。
 - 当前基线：根 workspace 484 passed（106 测试目标，`--exclude xy-local`；`xy-local` 独立通过）、切片 24 passed + 2 ignored、`app.slint=741`（`ui_gate` 0/0）、`engine_gate` 22 members（6 个引擎 crate）0/0；人工 UI 视觉/手感与 Android 真机帧率待 `XY-PLAN-010` 复核。
+
+
+---
+
+## 19. 补充 12（VS-03 书源就绪排查与 GAP-005～007 修复关闭，2026-12-27）
+
+- `XY-PLAN-017` 阶段 2 首片 VS-03 书源就绪初检发现 GAP-005/006/007（均 P2）；按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复，主机 A 轻量验证（`a_source_error_messages` 2/0、`a_source_ready` 3/0、app lib 25/0、`xy-doctor` 7/0、根 fmt/两门禁 0/0）与主机 B 复核（桌面壳 **28 passed / 0 failed / 2 ignored**、根 **410 passed / 1 failed** 既有 root 权限项、`nobody` 7/7 有效 **411/0**、桌面 build exit 0、根 fmt/`ui_gate` 741 0/0/`engine_gate` v1.6 0/0、真实 UI 25 张截图全部通过）通过；初检桌面壳 `cargo fmt -- --check` 3 处空白差异由主机 A `9f9ad46` 修正。
+- 当前实现基线：书源管理稳定 `source_id` 定位（保存/再导入/行内启停，toast 用写前捕获名称）；Store/Feature 动作级安全中文错误映射、技术细节仅日志、Binder 统一清错；`SourcePage.slint` toast 按模态/右栏操作行避让并移除点击拦截（对齐整合原型 `pointer-events:none`），保留 4s Timer。`app.slint=741`、`SourcePage.slint=276`、`source.rs=677`、`source_projection.rs=128`、`source_selection.rs=70`；schema v11/依赖/迁移/`ReadingError` 枚举未变。
+- 证据：`docs/test/evidence/vs03-gap-fix-20261227/`（`host-a/`、`remote-b.md`、25 张截图）；实施记录 `XY-IMPL-059`；集成提交 `092bac2`（合并 `5278e42`），VS-03 最终判定 A。
+- 未纳入并暂停项（用户 2026-12-27 确认）：`OBS-003`（返回/导入占位文案）、`OBS-004②`（导入成功前未保存编辑确认）、`GAP-004`（历史文档旧路径/旧环境变量名注记）三项一起暂停，保留登记，不影响本计划 Phase 0–7 完成口径。
+- 下一片：按 `XY-PLAN-017` 推进 **VS-04 找书加书架**；本计划不新增 UI 改造范围，后续仅按审计发现的缺口另立修复批次。
