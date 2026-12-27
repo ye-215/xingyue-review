@@ -1,0 +1,23 @@
+date: 2026-12-27T18:00:56+08:00
+host: cubebox-
+kernel: Linux 6.6.69-cube.guest.3.3.1.2-gb0027f4cd117 x86_64 GNU/Linux
+cpu: 5 vCPU
+mem:
+               total        used        free      shared  buff/cache   available
+Mem:            8363        1448        5997           3         947        6914
+Swap:              0           0           0
+swap:
+rustc: rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo: cargo 1.99.1 (5f94df478 2026-08-27)
+display: :0
+tools: Xvfb=/usr/bin/Xvfb openbox=/usr/bin/openbox xdotool=/usr/bin/xdotool import=/usr/bin/import xclip=/usr/bin/xclip
+repo: b269e103b7806ac3320662b9a52f50065b079e64
+branch: task/vs04-gap-fix-b
+base-main: aaf36809e1144192bc7e6cab62d079b1b8516de9
+task-a: b269e103b7806ac3320662b9a52f50065b079e64
+worktrees:
+/workspace/xingyue-review    1d44a75 [task/vs03-audit-b]
+/workspace/xy-gap001-b       c0b3edb [task/gap001-audit-b]
+/workspace/xy-gapfix-b       d35cab4 [task/vs03-gap-fix-b]
+/workspace/xy-vs04-b         844fdca [task/vs04-audit-b]
+/workspace/xy-vs04-gapfix-b  b269e10 [task/vs04-gap-fix-b]

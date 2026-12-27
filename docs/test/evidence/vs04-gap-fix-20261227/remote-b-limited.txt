@@ -1,0 +1,16 @@
+== android target check
+x86_64-unknown-linux-gnu
+ANDROID_NDK_HOME=unset
+android_check_exit=101
+error: failed to download `android-activity v0.6.2`
+
+Caused by:
+  attempting to make an HTTP request, but --offline was specified
+== fixture 200 check
+fixture_exit=2
+[engine_fixture] 缺少本地语料 /workspace/xy-vs04-gapfix-b/corpus/private/unique.json（已 gitignore，只本地持有）
+== CI
+.
+..
+workflows
+(local gitee repo, no hosted CI run)
