@@ -42,6 +42,6 @@
 
 ## 5. 合并状态与未执行项
 
-- host-a 结果在本地分支 `task/ui-backend-audit-a`（`9a43867`，基于 `2274661`）；host-b 结果在 `origin/task/ui-backend-audit-b`（`00607a0`，基于 `2274661`）。两分支仅新增本证据目录文档/截图/日志及 host-a 的状态文档更新，无业务代码/UI/schema 冲突。
-- 待主机 A 在独立干净集成工作树核验后合入 `main`（本轮尚未合入/推送 main）。
+- host-a 结果在 `task/ui-backend-audit-a`（最新 `b524f22`，基于 `2274661`）；host-b 结果在 `origin/task/ui-backend-audit-b`（`00607a0`，基于 `2274661`）。两分支仅新增本证据目录文档/截图/日志及 host-a 的状态文档更新，无业务代码/UI/schema 冲突。
+- 主机 A 已在独立干净集成工作树核验并合并两分支（集成分支 `integrate/ui-backend-audit-20261227`：`813a5dd` 合入 host-a、`2c191cb` 合入 host-b），核验差异仅文档/证据、41 张截图/16 个日志齐全；随后快进 `main` 并同步 `origin/main`。
 - 尚未执行：VS-03～VS-21 逐片审计、其余 UI 模块阶段 3 专项、GAP-001 整改、B3 Android check、B4 fixture 200 源；前两项待主机 A 继续，后两项待具备 NDK/私有语料环境时补。
