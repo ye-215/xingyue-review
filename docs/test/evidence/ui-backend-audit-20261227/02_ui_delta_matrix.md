@@ -3,6 +3,7 @@
 - 口径：逐项列出 UI 改造新增/变更的页面、浮层、控件或回调，判定它落到「既有业务闭环 / 合法本地预览 / 后端缺口 / 文档证据偏差」。
 - 本轮只校准阅读页（VS-01/VS-02）相关 UI；其余模块列待排查清单，阶段 3 逐项填表。host-b 已完成阅读页真实 UI 复核（41 张截图），本表已合并其结论。
 - 基础事实：`ReaderUi` 74 个回调已 **74/74** 绑定到 Rust（`host-a/ui_callback_inventory_20261227.txt`）；但“回调已绑定”不等于“业务已落库/闭环”，仍需逐项核对。
+- 状态同步（2026-12-27）：本表为阶段 0 审计快照；阅读设置失败回滚 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
 
 ## 1. 阅读页（校准）
 
@@ -11,9 +12,9 @@
 | 阅读页进入/返回书架 | `ReaderPage.slint`；书架打开入口 | `ShelfUi.open-book` → `bindings/bookshelf.rs:412` → `open_reading_async`；返回 `leave_reader_session` 保存进度 | A（host-b 实测通过） | 对应 VS-01；见 `01_slice_audit_matrix §2` |
 | 翻页/切章并保存进度 | `ReaderPage` 底栏/手势/章节按钮 | `ReaderUi` 翻页/章节回调 → `bindings/reader.rs:1439-1460`、`:1388` → `ReaderFeature` + `save_progress` | A（host-b 实测通过） | 12 项集成测试覆盖 Host 语义；host-b 真实翻页/切章/退出/重启通过 |
 | 目录、书签入口、三点菜单 | `ReaderPage` 顶栏/目录浮层 | `ReaderUi` 对应回调已绑定；目录章节跳转走 `ReaderOpenTarget::Anchor` | A（本轮仅核对回调绑定，业务细节归 VS-08/阶段 2） | 不把未逐条核对的业务直接判 D；阶段 2 VS-08 复核 |
-| 阅读设置抽屉首页 + 主题/字体/排版/简繁/翻页五子页 | `ReaderSettingsSheet.slint`、`ReaderLayoutSettings.slint`、`ReaderFontSettings.slint`、`ReaderScriptSettings.slint` | 回调 → `bindings/settings.rs` → `ReaderSettingsFeature` → `ReaderSettingsRepository` + `ReaderFeature::apply_settings` | A（主链路，host-b 实测通过）/ D-P2（失败回滚 GAP-001） | 成功路径闭环且 host-b 逐项实测通过；重排失败时持久化/current/字体 provider 未回滚（未自然触发），见 `03_gap_register.md` |
+| 阅读设置抽屉首页 + 主题/字体/排版/简繁/翻页五子页 | `ReaderSettingsSheet.slint`、`ReaderLayoutSettings.slint`、`ReaderFontSettings.slint`、`ReaderScriptSettings.slint` | 回调 → `bindings/settings.rs` → `ReaderSettingsFeature` → `ReaderSettingsRepository` + `ReaderFeature::apply_settings` | A（主链路，host-b 实测通过）/ D-P2（失败回滚 GAP-001，已修复复核合入） | 成功路径闭环且 host-b 逐项实测通过；阶段 0 发现重排失败时持久化/current/字体 provider 未回滚，已由 `XY-IMPL-058` 修复并复核合入 `main 6c6eac7`，见 `03_gap_register.md` |
 | 阅读主题（含豆沙）即时重排并保存 | `ReaderSettingsSheet` 主题子页 | `ReadingTheme` → `commit_settings` → `apply_settings_to_window` → `RenderTheme` → 页图刷新 + 设置保存 | A（host-b 实测通过） | 成功路径静态追溯与 host-b 豆沙主题实测通过 |
-| 字体选择/字体包详情/导入入口 | `ReaderFontSettings.slint`、字体详情 | `bindings/fonts.rs:96 apply_font_by_id` → 字体 provider + `run_settings_action(set_font_family)` | A（成功路径，host-b 实测通过）/ GAP-001（失败回滚） | host-b 实测思源宋体真实下载、落盘、应用并即时变为宋体；缺字回退/导入属 `XY-PLAN-015` 字体方案独立范围 |
+| 字体选择/字体包详情/导入入口 | `ReaderFontSettings.slint`、字体详情 | `bindings/fonts.rs:96 apply_font_by_id` → 字体 provider + `run_settings_action(set_font_family)` | A（成功路径，host-b 实测通过）/ GAP-001（失败回滚，已修复复核合入） | host-b 实测思源宋体真实下载、落盘、应用并即时变为宋体；失败 active 回滚已由 `XY-IMPL-058` 修复复核并合入 `main 6c6eac7`；缺字回退/导入属 `XY-PLAN-015` 字体方案独立范围 |
 | 对齐、页边距 | `ReaderLayoutSettings.slint` | 仅本地状态；无后端字段消费 | C（合法本地预览，已登记） | 底部说明可见；host-b 实测仅本地 UI 变化、不写 DB；`XY-PLAN-016 Phase 6A`/`XY-IMPL-050` 记录为预览 |
 | 自动翻页 | `ReaderSettingsSheet.slint` | 仅本地开关；未接入真实自动翻页 | C（合法本地预览，已登记） | 界面明示「尚未接入真实翻页」，host-b 实测 toast 提示且不写 DB |
 | 字距/行距/段距/缩进滑杆 | `ReaderLayoutSettings.slint` | 回调 → `set_letter_spacing_em`/`set_line_height`/`set_paragraph_spacing_em`/`set_first_line_indent_em` | A（host-b 实测通过） | 模型范围规整单测通过；host-b 真实调整字距/行距/段距/缩进并即时重排 |

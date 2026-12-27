@@ -5,8 +5,8 @@
 | 文档编号 | XY-PLAN-017 |
 | 版本 | v1.0 |
 | 日期 | 2026-12-27 |
-| 状态 | **进行中**（2026-12-27：阶段 0 与 VS-01/VS-02 校准试点完成，host-b 全量测试与真实 UI 复核已回传；VS-01 实测通过，VS-02 主链路实测通过，GAP-001（P2）仅登记待确认，B3/B4 环境受限；证据见 `docs/test/evidence/ui-backend-audit-20261227/`；其余切片/阶段待续，尚未整改代码） |
-| 适用基线 | 远端 `main` `2274661`（文档提交，代码等价 `61f9e3a`：`apps/reader-desktop`、`apps/xy-doctor`、11 个 `xy-reader-*` crate；schema v11） |
+| 状态 | **进行中**（2026-12-27：阶段 0 与 VS-01/VS-02 校准试点完成，host-b 全量测试与真实 UI 复核已回传；VS-01 实测通过，VS-02 主链路实测通过；GAP-001（P2）已由用户确认修复，主机 A 实施、主机 B 复核通过并合入 `main 6c6eac7`，见 `XY-IMPL-058`；B3/B4 环境受限；证据见 `docs/test/evidence/ui-backend-audit-20261227/` 与 `docs/test/evidence/gap001-rollback-20261227/`；其余切片/阶段待续） |
+| 适用基线 | 排查阶段 0 与 VS-01/VS-02 证据基于 `main 2274661`（代码等价 `61f9e3a`：`apps/reader-desktop`、`apps/xy-doctor`、11 个 `xy-reader-*` crate；schema v11）；GAP-001 修复后当前 `main` 为 `6c6eac7` |
 | 直接依据 | `XY-ARCH-006`、`XY-OVERVIEW-001`、`XY-SPEC-003/004`、`XY-DESIGN-004/005/006`、`XY-IMPL-001`～`026`、`XY-IMPL-040`～`057`、`XY-PLAN-016`、`XY-PLAN-015` |
 | 关联计划 | `XY-PLAN-014`（M5 收口现状）、`XY-PLAN-015`（排版/滚动/字体）、`XY-PLAN-016`（UI 按整合原型改造） |
 | 排查起点 | **VS-01 阅读续读**（`XY-ARCH-006`、`XY-IMPL-001 v1.2`） |
@@ -294,3 +294,4 @@
 | 日期 | 版本 | 说明 |
 |---|---|---|
 | 2026-12-27 | v1.0 | 新建：从 VS-01 阅读续读起步的垂直切片复核 + UI 改造后端闭环排查方案；明确 A–E 判定、五层追溯、阶段 0–5、双主机分工、证据目录与退出标准；仅记录方案，不改代码 |
+| 2026-12-27 | v1.0（状态同步） | GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`；状态行/适用基线与缺口登记、切片矩阵、UI 增量矩阵、证据索引同步，历史阶段 0 审计快照保留并加注 |

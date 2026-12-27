@@ -3,13 +3,14 @@
 - 判定口径：`A` 已闭环；`B` 合法本地状态/局部 UI 状态；`C` 已知能力边界；`D` 后端缺口或假闭环；`E` 文档或证据偏差。严重级 `P0/P1/P2`。
 - 证据范围：静态追溯（文档 → UI → Binder → Feature/用例/仓储 → 测试）+ host-a 静态/单测 + host-b 全量测试与真实桌面壳交互（Xvfb/openbox，41 张截图）。本表为两机合并结论；B3 Android 与 B4 fixture 受限未执行。
 - 说明：切片文档写于旧目录结构；本表按 `00_baseline_and_sources.md §3` 映射到当前基线路径后核对。
+- 状态同步（2026-12-27）：本表为阶段 0（基线 `main 61f9e3a`）审计快照；VS-02 的 GAP-001 已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
 
 ## 1. 21 切片总览
 
 | 切片 | 名称 | 实现记录 | 当前状态 | 备注 |
 |---|---|---|---|---|
 | VS-01 | 阅读续读 | `XY-IMPL-001 v1.2` | **A（host-b 实测通过）** | 校准试点；静态闭环、12 项 Host 集成测试、host-b 真实 UI/重启/清缓存实测通过 |
-| VS-02 | 基础阅读设置 | `XY-IMPL-002 v1.0` | **A/C，另有 D-P2 GAP-001** | 校准试点；主链路与 host-b 真实 UI/重启通过、合法预览有说明、重排失败回滚不一致（未自然触发，待修） |
+| VS-02 | 基础阅读设置 | `XY-IMPL-002 v1.0` | **A/C（阶段 0 另有 D-P2 GAP-001，已修复复核合入）** | 校准试点；主链路与 host-b 真实 UI/重启通过、合法预览有说明；GAP-001 已由 `XY-IMPL-058` 修复复核并合入 `main 6c6eac7` |
 | VS-03 | 书源就绪 | `XY-IMPL-003` | 待排查 | — |
 | VS-04 | 找书加书架 | `XY-IMPL-004` | 待排查 | — |
 | VS-05 | 订阅阅读 | `XY-IMPL-005` | 待排查 | — |
@@ -59,17 +60,17 @@
 | 1. 字号/字体/行距/段距/首行缩进/字距即时生效 | `ReaderSettingsSheet`/`ReaderLayoutSettings`/`ReaderFontSettings`/`ReaderScriptSettings` 回调 → `bindings/settings.rs install_settings_callbacks` → `run_settings_action` → `ReaderSettingsFeature::update` → `sync_reader_settings` → `ReaderFeature::apply_settings` → `bindings/reader.rs` 页图/投影刷新；`ReaderUi` 74/74 回调全绑定 | A（host-b 实测通过） | 静态链路通；`c_reading_resume::reading_settings_apply_immediately_and_persist_across_restart` 通过；host-b 实测字号/字距 0.33/行距 2.30/段距 2.0/不缩进/字体切换/简繁/主题/翻页模式均即时重排并写库 |
 | 2. 支持范围与合法化（字号、行距、段距、缩进、字距、旧版字段兼容） | `reader_settings.rs:168 sanitized` + 范围常量 + `normalize_font_family_id`（`default/system/serif/思源宋体/imported:*`）；`xy-reader-model --lib` 复跑 **26 passed**（含设置/布局/兼容 7 项），日志 `host-a/reader_model_settings_tests_20261227.log` | A | 模型规整、旧 JSON 缺字段/未知值可加载 |
 | 3. 持久化到 `app_settings` 并重启恢复；损坏/缺失回落默认 | `ReaderSettingsRepository` 整份 JSON 存 `"reader.settings"`；`SaveReaderSettings::execute` 先 sanitized 再保存；读取失败回落默认；schema v11 无新增迁移 | A | `reading_settings_apply_immediately_and_persist_across_restart` 通过；host-b 完全重启后设置与进度保持一致（`50`/`51` 截图） |
-| 4. 字体切换走字体提供方并反映到排版/重建页图 | `bindings/fonts.rs:96 apply_font_by_id`：`provider.set_active(logical_id)` → `run_settings_action(set_font_family)`；仅当 action 返回 false 才回滚 provider active | A（失败路径见 GAP-001） | 成功路径通；失败时 `run_settings_action` 只反映保存成功，不反映重排成功，provider active 不回滚（并入 GAP-001） |
+| 4. 字体切换走字体提供方并反映到排版/重建页图 | `bindings/fonts.rs:96 apply_font_by_id`：`provider.set_active(logical_id)` → `run_settings_action(set_font_family)`；仅当 action 返回 false 才回滚 provider active | A（失败路径原并入 GAP-001，已修复复核合入） | 阶段 0：成功路径通；失败时 `run_settings_action` 只反映保存成功，不反映重排成功，provider active 不回滚（`XY-IMPL-058` 已修复并复核合入 `main 6c6eac7`） |
 | 5. 阅读主题（米白/墨夜/豆沙等）/翻页模式 | `ReadingTheme` → `ReaderSettingsSheet` → `commit_settings` → `apply_settings_to_window` 映射 `RenderTheme`/`page-turn-mode`；`ReaderSettingsSheet` 主题/翻页子页 | A（host-b 实测通过） | 投影链路完整；host-b 实测豆沙主题即时变底、覆盖→左右滑动→上下滚动切换并落库；滚动模式实际滚轮、底栏百分比/字符进度与重启恢复（`32`、`45`～`49`、`51` 截图） |
 | 6. 对齐、页边距、自动翻页 | 仅 `ReaderLayoutSettings.slint`/`ReaderSettingsSheet.slint` 本地预览状态；底部诚实说明「对齐、页边距与自动翻页当前为界面预览」「页边距暂不改变实际排版」「自动翻页标注界面预览/尚未接入真实翻页」 | C（已知边界） | `XY-PLAN-016 Phase 6A`、`XY-IMPL-050` 已登记；UI 有说明，不判假闭环；host-b 实测点击对齐/页边距仅本地 UI 变化、不写 DB；自动翻页 toast 明示预览（`38`、`39`、`44` 截图） |
 | 7. 滚动模式 | `XY-PLAN-015 Phase 7`/`XY-IMPL-053` 已实现并接入；旧 `XY-IMPL-050` 的上下滚动 toast 仅历史 | A（历史口径） | 不按旧记录判缺失 |
-| 8. 重排失败回滚语义（文档 `XY-IMPL-002 §3.1`） | 文档称「若重排失败，回滚此前设置并记录错误，原章节/偏移/排版保持不变」；实现：`ReaderSettingsFeature::update` 先 `save.execute(candidate)` 成功即更新 `self.current` 与 DB；随后 `sync_reader_settings` 调 `ReaderFeature::apply_settings`，失败只回滚 `ReaderFeature.settings`；`commit_settings` 重投影 `host.settings().current()`（新值）并报错「排版失败，已回滚阅读设置」 | **D/E-P2（GAP-001）** | 详见 `03_gap_register.md`；无失败注入测试；需用户确认优先级后修复 |
+| 8. 重排失败回滚语义（文档 `XY-IMPL-002 §3.1`） | 文档称「若重排失败，回滚此前设置并记录错误，原章节/偏移/排版保持不变」；实现：`ReaderSettingsFeature::update` 先 `save.execute(candidate)` 成功即更新 `self.current` 与 DB；随后 `sync_reader_settings` 调 `ReaderFeature::apply_settings`，失败只回滚 `ReaderFeature.settings`；`commit_settings` 重投影 `host.settings().current()`（新值）并报错「排版失败，已回滚阅读设置」 | **D/E-P2（GAP-001，已修复复核合入）** | 阶段 0 原判详见 `03_gap_register.md`；`XY-IMPL-058` 已补 3 项状态机单测 + 1 项真实视口失败集成测试与 3 项桌面文案单测，host-b 复核通过并合入 `main 6c6eac7` |
 
 **VS-02 证据运行**：
 - `xy-reader-model --lib`：**26 passed / 0 failed**（含设置相关 7 项）。
 - `c_reading_resume::reading_settings_apply_immediately_and_persist_across_restart`：含在 12 passed 内。
 - host-b 真实设置面板复核：**通过**。豆沙主题、思源宋体真实下载并应用、字号/字距/行距/段距/缩进、简繁转换（正文即时繁体）、覆盖→滑动→滚动、对齐/页边距/自动翻页预览边界、完全重启保持全部验证；证据 `remote-ui-backend-audit-b.md §3.2`、`host-b/logs/02_ui_interaction.md`、`host-b/screenshots/30`～`51`。
-- 尚未执行：排版失败注入/回滚自动化测试（修复阶段补）；GAP-001 仍为待确认 P2；host-b 观察项见 `03_gap_register.md`。
+- 阶段 0 尚未执行项：排版失败回滚自动化测试（已在 `XY-IMPL-058` 补齐并通过复核）；GAP-001 已关闭；host-b 观察项见 `03_gap_register.md`。
 
 ## 4. 本轮不覆盖 / 待后续阶段
 

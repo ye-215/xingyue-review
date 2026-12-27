@@ -41,7 +41,7 @@
 | `XY-ARCH-011 §3.2` | 「不吞错」：保存/恢复等失败必须显式处理或记录；错误文案与技术细节分离 | 回滚保存失败必须记录并给出准确错误文案，不能继续显示「已回滚」；重排技术错误写日志/保留在 Feature，不泄露到 UI 主文案 |
 | `XY-ARCH-011 §4` | 每个业务域单一权威状态所有者（SSOT），Feature 持业务状态、Data 持持久化权威数据；失败后用户权威数据保持一致 | 失败后 `ReaderSettingsFeature.current`、`app_settings["reader.settings"]`、`ReaderFeature.settings` 必须回到同一旧值 |
 | `XY-PLAN-015` / `XY-IMPL-053` | 字体/主题/字距/行距/段距/缩进/繁简/翻页设置经 `ReaderFeature.apply_settings` 重排；滚动模式切换/布局失败有回退分页提示；字符偏移为权威定位 | 修复不得破坏成功路径的即时重排、字符偏移保持与滚动模式切换语义；失败后旧设置（含翻页模式）恢复 |
-| `XY-PLAN-017` | 排查只登记、整改需用户确认优先级；修复须补测试与证据，问题先入档 | 已由用户确认「现在修复」；本记录与 `GAP-001` 状态同步，修复分支回传后由主机 A 复验合入 |
+| `XY-PLAN-017` | 排查只登记、整改需用户确认优先级；修复须补测试与证据，问题先入档 | 已由用户确认「现在修复」；本记录与 `GAP-001` 状态同步，修复分支已由主机 A 复验并在独立干净集成工作树合入 `main`（`6c6eac7`） |
 
 ## 3. 修复方案
 
@@ -79,13 +79,13 @@
 
 ## 5. 验收与测试清单
 
-- [ ] 保存成功 + 重排失败：`settings.current()` 为旧值、`reader.settings()` 为旧值、页码/偏移/排版不变；
-- [ ] 同一失败路径：DB `app_settings["reader.settings"]` 回写旧值，重启后加载旧值；
-- [ ] 失败后恢复可重排条件再修改设置：`sync_reader_settings()` 成功并写新值，成功路径不回归；
-- [ ] 回滚保存失败：`ReaderSettingsFeature` 记录明确错误，Binder 文案不声称已回滚；
-- [ ] 字体切换失败时 `run_settings_action` 返回 `false`，`apply_font_by_id` 回滚 provider active；
-- [ ] 现有 `c_reading_resume`（12 项）、桌面壳测试、根 workspace 全量、fmt、`ui_gate`/`engine_gate` 通过（root 权限项按 `nobody` 复验口径登记）；
-- [ ] 无 schema 迁移（v11）、无新增依赖、`xy-reader-app` 依赖方向不变。
+- [x] 保存成功 + 重排失败：`settings.current()` 为旧值、`reader.settings()` 为旧值、页码/偏移/排版不变；
+- [x] 同一失败路径：DB `app_settings["reader.settings"]` 回写旧值，重启后加载旧值；
+- [x] 失败后恢复可重排条件再修改设置：`sync_reader_settings()` 成功并写新值，成功路径不回归；
+- [x] 回滚保存失败：`ReaderSettingsFeature` 记录明确错误，Binder 文案不声称已回滚；
+- [x] 字体切换失败时 `run_settings_action` 返回 `false`，`apply_font_by_id` 回滚 provider active（代码审阅 + 桌面壳测试 27 passed / 2 ignored）；
+- [x] 现有 `c_reading_resume`（12 项）、桌面壳测试、根 workspace 全量、fmt、`ui_gate`/`engine_gate` 通过（root 权限项按 `nobody` 复验口径登记）；
+- [x] 无 schema 迁移（v11）、无新增依赖、`xy-reader-app` 依赖方向不变。
 
 ## 6. 实施结果与证据
 

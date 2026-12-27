@@ -1,8 +1,9 @@
 # 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准）
 
 - 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
+- 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。
 - 本机环境：2 vCPU / 3.9 GiB RAM / 无 swap；Cargo target `/home/user/.cache/xy-m5-target`；`--offline -j 1` 控制内存。
-- 基线：`2274661`（`main` 同日已推送；分支 `task/ui-backend-audit-a` 基于同一提交，只新增证据）。
+- 基线：阶段 0 证据基于 `2274661`（代码等价 `61f9e3a`，分支 `task/ui-backend-audit-a` 只新增证据）；GAP-001 修复证据见 `docs/test/evidence/gap001-rollback-20261227/`，已随修复复核合入 `main 6c6eac7`。
 
 ## 1. 文档与清单
 
@@ -12,7 +13,7 @@
 | 00 基线与依据 | `00_baseline_and_sources.md` | 基线映射、文档依据、阶段 0 盘点摘要 |
 | 01 切片矩阵 | `01_slice_audit_matrix.md` | 21 切片总览 + VS-01/VS-02 校准明细 |
 | 02 UI 增量矩阵 | `02_ui_delta_matrix.md` | 阅读页 UI 改造项闭环判定 + 其余待排查清单 |
-| 03 缺口登记 | `03_gap_register.md` | GAP-001（D/E P2）、GAP-002/003（E P2）、C 级边界 |
+| 03 缺口登记 | `03_gap_register.md` | GAP-001（D/E P2，已修复复核并合入 `main 6c6eac7`）、GAP-002/003（E P2）、C 级边界 |
 
 ## 2. 命令与日志
 
@@ -28,7 +29,7 @@
 ## 3. 本轮实际验证到的结论范围
 
 - VS-01：静态链路（文档验收 9 条）+ 12 项 Host 集成测试 + host-b 真实窗口交互/截图/重启/清缓存验证均通过，判 A（`remote-ui-backend-audit-b.md §3.1`，截图 `host-b/screenshots/01`～`23`）。
-- VS-02：设置成功路径（持久化、重启恢复、模型规整）+ host-b 真实 UI 设置面板/字体下载/简繁/主题/翻页模式/滚动模式/重启保持均通过；合法预览边界（对齐/页边距/自动翻页）实测不写 DB 且有说明；GAP-001（重排失败回滚不一致，P2）仍仅登记未修，host-b 未自然触发、未注入失败。
+- VS-02：设置成功路径（持久化、重启恢复、模型规整）+ host-b 真实 UI 设置面板/字体下载/简繁/主题/翻页模式/滚动模式/重启保持均通过；合法预览边界（对齐/页边距/自动翻页）实测不写 DB 且有说明；阶段 0 登记 GAP-001（重排失败回滚不一致，P2），host-b 未自然触发、未注入失败；后续已由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`（证据 `docs/test/evidence/gap001-rollback-20261227/`）。
 - host-b 全量：`c_reading_resume` 12/0、桌面壳 24 passed/2 ignored、`xy-doctor` 7/0、根 workspace 88 目标 **402 passed / 1 failed**（唯一失败 `e_basic_maintenance::restore_succeeds_with_warning_when_cache_clear_fails` 为 root 忽略 chmod 0o555；同一二进制 `nobody` 复验 7/7，有效合计 403 passed/0 failed）；fmt 三处通过；`ui_gate` 741/0/0、`engine_gate v1.6` 0/0。
 - 其余 VS-03～VS-21、其余 UI 模块 **未在本轮执行/未下结论**；Android B3 与 fixture 200 源 B4 因环境受限未执行。
 
@@ -44,4 +45,4 @@
 
 - host-a 结果在 `task/ui-backend-audit-a`（最新 `b524f22`，基于 `2274661`）；host-b 结果在 `origin/task/ui-backend-audit-b`（`00607a0`，基于 `2274661`）。两分支仅新增本证据目录文档/截图/日志及 host-a 的状态文档更新，无业务代码/UI/schema 冲突。
 - 主机 A 已在独立干净集成工作树核验并合并两分支（集成分支 `integrate/ui-backend-audit-20261227`：`813a5dd` 合入 host-a、`2c191cb` 合入 host-b），核验差异仅文档/证据、41 张截图/16 个日志齐全；随后快进 `main` 并同步 `origin/main`。
-- 尚未执行：VS-03～VS-21 逐片审计、其余 UI 模块阶段 3 专项、GAP-001 整改、B3 Android check、B4 fixture 200 源；前两项待主机 A 继续，后两项待具备 NDK/私有语料环境时补。
+- 尚未执行：VS-03～VS-21 逐片审计、其余 UI 模块阶段 3 专项、B3 Android check、B4 fixture 200 源；前两项待主机 A 继续，后两项待具备 NDK/私有语料环境时补。GAP-001 整改已完成并复核合入 `main 6c6eac7`。
