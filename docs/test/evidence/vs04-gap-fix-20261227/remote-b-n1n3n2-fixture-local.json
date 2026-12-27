@@ -1,0 +1,32 @@
+{
+  "bookSources": [
+    {
+      "bookSourceName": "本地回环夹具源",
+      "bookSourceUrl": "http://127.0.0.1:18089",
+      "bookSourceGroup": "测试",
+      "enabled": true,
+      "enabledExplore": false,
+      "bookSourceType": 0,
+      "bookSourceComment": "本机回环 mock HTML（127.0.0.1:18089），仅用于 partial/loading/empty 与 GAP-008/009 快速回归；不访问外网",
+      "searchUrl": "http://127.0.0.1:18089/search?q={{key}}",
+      "ruleSearch": {
+        "bookList": "class.book",
+        "name": "class.name@text",
+        "author": "class.author@text",
+        "bookUrl": "tag.a@href"
+      },
+      "ruleBookInfo": {
+        "name": "class.title@text",
+        "author": "class.author@text",
+        "intro": "class.intro@text",
+        "tocUrl": "class.toc@href"
+      },
+      "ruleToc": {
+        "chapterList": "class.chapter",
+        "chapterName": "tag.a@text",
+        "chapterUrl": "tag.a@href"
+      },
+      "ruleContent": { "content": "class.content@html" }
+    }
+  ]
+}

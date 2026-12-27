@@ -1,0 +1,21 @@
+date: 2026-12-27T19:02:24+08:00
+host: cubebox-
+kernel: Linux 6.6.69-cube.guest.3.3.1.2-gb0027f4cd117 x86_64 GNU/Linux
+cpu: 5 vCPU
+mem:
+               total        used        free      shared  buff/cache   available
+Mem:            8363        1723        5713           3         956        6640
+Swap:              0           0           0
+swap:
+rustc: rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo: cargo 1.99.1 (5f94df478 2026-08-27)
+tools: Xvfb=/usr/bin/Xvfb openbox=/usr/bin/openbox xdotool=/usr/bin/xdotool import=/usr/bin/import xclip=/usr/bin/xclip
+repo: 94c810fed43a4266803b6524f6adaed020787721
+branch: task/vs04-gap-fix-b-r2
+origin/main: aaf36809e1144192bc7e6cab62d079b1b8516de9
+origin/task/vs04-gap-fix-a: 94c810fed43a4266803b6524f6adaed020787721
+origin/task/vs04-gap-fix-b: bf265215c87efa421bfff585b7a9a6d8d1b9df66
+base commits:
+94c810f fix(vs04): 修复复核问题N1至N3并记录主机A验证
+f72a336 docs(vs04): 登记复核问题N1至N3修复方案与主机分工提示词
+b269e10 fix(vs04): 修复找书加书架GAP-008至011并记录主机A验证

@@ -1,0 +1,15 @@
+== tables ==
+schema_migrations: 11
+book_sources: 4
+book_groups: 0
+book_group_members: 0
+books: 1
+chapters: 3
+read_progress: 0
+schema_max: 11
+books: [('01a2b731-f81f-77c9-a745-b3155bed4889', '星阅示例书', '星阅', '本地示例', 3)]
+chapters_by_book: [('01a2b731-f81f-77c9-a745-b3155bed4889', 3)]
+book_groups: []
+book_group_members: []
+book_sources: [('VS04在线测试源', 'https://vs04-online.test', 0, 0, '', '/search?q={{key}}'), ('VS04坏发现源', 'fixture://vs04-bad', 1, 1, 'https://vs04-bad.test/explore', 'https://vs04-bad.test/search?q={{key}}'), ('星阅示例源', 'fixture://vs04-good', 1, 1, 'fixture://vs04-explore', 'https://vs04-good.test/search?q={{key}}'), ('本地回环夹具源', 'http://127.0.0.1:18089', 1, 0, '', 'http://127.0.0.1:18089/search?q={{key}}')]
+read_progress: []
