@@ -139,3 +139,20 @@
 - 完成 Phase 0–5 与各切片的逐项映射：Phase 1 根壳/账户菜单/共享控件与首页、Phase 2 书架、Phase 3 发现、Phase 4 订阅含 Route16/17 与资源详情/舞台、Phase 5 书源管理，以及 Phase 6A/6B/7 回归项；18 个 Route（0～17）与 14 个 Overlay 枚举/priority 静态核对通过；页面直读 `*Ui` 计数 0；`app.slint=742`、`ui_gate` 0/0、`engine_gate` 0/0、schema v11。
 - 登记 4 个无单切片归属/需跨切片收口的 UI 专项项（不占用 GAP/OBS 编号）：`UI-P1-01` 根壳导航/账户菜单 9 项/共享控件、`UI-P4-01` 订阅资源详情与舞台路由 16/17、`UI-P6-01` 阅读回归浮层（目录书签/三点菜单/换源/字体详情/词典）、`UI-P7-01` Phase 7 未逐项重放清单；本补充未新增 GAP/OBS，后续新问题仍自 **GAP-085 / OBS-052** 起。
 - 主机 B 阶段 3 复核提示词已在本文件 §7 追加 `23_ui_increment_trace_matrix.md §4` 的 UI-P1-01/UI-P4-01/UI-P6-01/UI-P7-01 复核清单；阶段 3 暂不判定整体 A，待 host-b 真实 UI 补证与用户确认修复批次。
+
+## 10. 单轨轻量复核（2026-12-28，当前审计链 `task/stage3-audit-a @ 3ee8ac9`）
+
+- 背景：按 `XY-PLAN-017 §6` 单轨策略，不再等待 `task/stage3-audit-b`；当前 4 GiB 主机在最新审计链对阶段 3（Phase 6A/6B/7 增量与 `23_ui_increment_trace_matrix.md` 静态矩阵）完成静态/源码/轻量自动化复核，真实 UI/桌面壳/根全量/慢章压测仍列入待大内存集中补证清单。
+- 基线/范围：`task/stage3-audit-a @ 3ee8ac9`；只读审计，不改业务代码/UI/schema/依赖。核对 `XY-PLAN-017` 阶段 3、`XY-PLAN-016` Phase 0–7、`XY-IMPL-041/050/051/052/053`、`XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004/005/006 §1.3/§1.4/§4.7/§4.8`、`XY-SPEC-003 §2.13.4`、`XY-SPEC-004/007`、`XY-ENG-001/002` 与最新整合原型搜索/日志/缓存/设置浮层段落。
+- 轻量自动化（日志 `host-a/stage3_single_tests.txt`）：`xy-reader-app --lib` **30/0**、`t_vs21_dictionary` **2/0**（0.57s）、`u_p4_dictionary_feed_host` **2/0**（0.79s）、`q_cache_maintenance` **3/0**（1.08s）。
+- 门禁/静态（日志 `host-a/stage3_single_fmt_gates.txt`）：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011，无 0012+）。
+- 当前源码复核（日志 `host-a/stage3_single_source_checks.txt`）：
+  - **GAP-083 仍存在**：`bindings/reader.rs` 仍保存进度直拼 `保存阅读进度失败：{error}`（:555/:630/:1163/:1336/:1554/:1973）、结束会话 `结束阅读会话失败：{error}`（:1167）、搜索跳转 `跳转搜索结果失败：{error}`（:1769）、刷新失败将 `last_error` 原串写错误条（:1952-1954/:1997-2005）与日志 `刷新当前章失败：{error}`（:2003）；`reader_open_error`（:740-745）取 `last_error` 原字符串；`ReadingError::user_message`（`error.rs:36-41`）仍仅 `SourceFailed` 映射、其余 `to_string()`，英文前缀/内部细节泄漏路径未改。
+  - **GAP-084 仍存在**：`ReaderSearchSheet.slint:126 has-query: root.query != ""`，`:365` 空态仍「没有找到匹配内容」+`:375`「换一个关键词试试…」；`run_reader_search` 对 `query.trim()` 为空时返回空 hits/空计数但仍把原始输入回写 `reader_search_query`（`reader.rs:1003-1043`），正文未加载仍写「当前章节正文尚未加载，暂无法搜索。」而 UI 因 has-query 仍渲染无结果卡片，三态未区分、文案未对齐规范「没有找到相关内容」。
+  - **OBS-049 仍存在**：`ReaderSearchSheet.slint:252` `TextInput.edited` 每次变化发 `search-requested`，Binder 同步 `run_reader_search`；`find_text_hits`（`reader.rs:920-955`）仍整章 `Vec<char>` + 每个位置逐字符 `to_lowercase()` 比较，无防抖/后台/代次/最大扫描长度上限（仅命中显示前 6 条）。
+  - **OBS-050 仍存在**：最新整合原型 `:5827` 旧模态仍写「最多保留最近 80 条」、`:7544` 阅读浮层仍 `slice(0,20)`；`XY-DESIGN-006:140/190` 与 `XY-IMPL-051` 仍 30 条；`XY-IMPL-050:30` 仍写「上下滚动为弱化项，点击 toast…」无 Phase 7 后续状态注记（`XY-IMPL-052:66` 已有后续注记）。
+  - **OBS-051 仍存在（事实不变）**：`async_tasks.rs:68-100` 队列满 256 时溢出一次性线程 `xy-ui-task-overflow` 并返回 `spawn().is_ok()`，仅池 `Disconnected`/线程创建失败返回 false；调用方忽略 bool 仍成立；`results.send(callback)` 失败被 `let _` 忽略。
+  - **Phase 6 静态接线复核通过**：`ReaderSearchSheet`/`ReaderLogSheet`/`ReaderCacheSheet` 面板内均有拦截 `TouchArea { }`（:152/:109/:91），`ReaderDictionarySheet` 仍缺（GAP-077 不重复）；`Overlay` 登记 `ReaderCache/ReaderLog/ReaderSearch` priority 1、`ReaderDictionary` priority 7；`ui/pages/` 直读 `ReaderUi/ShelfUi/SearchUi` global 计数 0；`app.slint` 742、`ui_gate`/`engine_gate` 0/0、schema v11 未变。
+  - **UI 专项项/矩阵**：`23_ui_increment_trace_matrix.md` 的 Phase 0–7 静态映射与 `UI-P1-01/UI-P4-01/UI-P6-01/UI-P7-01` 结论未受本轮影响，仍需真实 UI 逐项点击补证（待大内存集中补证）。
+- 结论：无新增 GAP/OBS（后续新编号仍自 **GAP-085 / OBS-052** 起）；GAP-083/084、OBS-049～051 状态不变（待用户确认修复批次/OBS-050 文档收口）；**阶段 3 单轨轻量复核完成，整体暂不判 A**，真实 UI/异常路径/慢章压测待大内存集中补证。
+- 待大内存补证清单（阶段 3）：桌面壳构建/测试、根全量、Xvfb+openbox 1280×800/960×700/720×520 × 100%/115% 真实 UI——Phase 6A 设置五子页/恢复默认/上下滚动可选/自动翻页与对齐页边距诚实预览；Phase 6B 搜索当前章真实匹配≤6 条/Anchor 跳转/重开保留查询/空白与未加载与无结果三态（GAP-084）/跳转失败与刷新失败与保存进度失败与缓存清理失败错误条及日志安全文案（GAP-083）/逐键输入 10 万与 50 万字长章耗时（OBS-049）；日志浮层倒序 30 条/清空/不持久化/长行 elide/错误日志；缓存浮层概览/二次确认/失败路径（沿用 GAP-068/069/071）；三浮层 Esc/遮罩/面板拦截/焦点与窄屏；Phase 7 滚动模式与选区；UI 专项项 `UI-P1-01` 根壳导航与账户菜单 9 项、`UI-P4-01` 订阅 Route16/17 进退栈与重启恢复、`UI-P6-01` 目录书签抽屉/三点菜单 6 项/换源浮层族/字体详情/词典六态、`UI-P7-01` Phase 7 未逐项重放清单；深色/115% 与 DB 快照。

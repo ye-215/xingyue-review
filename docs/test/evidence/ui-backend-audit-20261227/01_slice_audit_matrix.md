@@ -546,3 +546,11 @@
 - Phase 0–7 全部映射：Phase 0 基线/对照清单；Phase 1 根壳/账户菜单/共享控件/首页；Phase 2 书架；Phase 3 发现；Phase 4 订阅（含 Route16/17）；Phase 5 书源管理；Phase 6A/6B/7 回归项；18 Route（0～17）与 14 Overlay/priority 静态核对通过；页面直读 `*Ui` global 0；`app.slint=742`、`ui_gate` 0/0、`engine_gate` v1.6 0/0、schema v11。
 - 登记 4 个 UI 专项项（不占 GAP/OBS 编号）：**UI-P1-01** 根壳 4/5 导航 + 账户菜单 9 项 + 共享控件（VS-06 B 只验维护相关 6 项；前3项分别落 VS-03/09/21，需阶段 3 B 统一逐项点击核验）；**UI-P4-01** 订阅资源详情/舞台 Route16/17（VS-05 已归档，补三尺寸/115%/返回栈）；**UI-P6-01** 阅读回归浮层（目录书签/三点菜单/换源/字体详情/词典）；**UI-P7-01** Phase 7 未逐项重放清单补证。
 - 本补充未新增 GAP/OBS，后续新问题自 **GAP-085 / OBS-052** 起；阶段 3 暂不判定整体 A，待 host-b 复核（提示词见 `22_stage3_audit.md §7`，已含矩阵 §4 清单）。
+
+## 31. 阶段 3 单轨轻量复核（2026-12-28，`task/stage3-audit-a @ 3ee8ac9`）
+
+- 背景：按 `XY-PLAN-017 §6` 单轨策略，不再等待 `task/stage3-audit-b`；当前 4 GiB 主机在最新审计链复核阶段 3（Phase 6A/6B/7 增量与 `23_ui_increment_trace_matrix.md` 静态矩阵），只读不改业务代码/UI/schema/依赖。
+- 自动化：`xy-reader-app --lib` 30/0、`t_vs21_dictionary` 2/0、`u_p4_dictionary_feed_host` 2/0、`q_cache_maintenance` 3/0；根/桌面壳 fmt exit 0、`ui_gate` `app.slint=742` 0/0、`engine_gate` v1.6 0/0、schema v11（0001～0011，无 0012+）。
+- 源码复核仍存在：**GAP-083**（阅读页保存进度/结束会话/搜索跳转/刷新失败直拼 `{error}`，`reader_open_error` 取原 `last_error`，`user_message` 仅 `SourceFailed` 映射）、**GAP-084**（`has-query = query != ""`，空白输入与正文未加载仍渲染「没有找到匹配内容」且文案非规范「没有找到相关内容」）、**OBS-049**（`TextInput.edited` 逐键同步 `find_text_hits` 整章 `Vec<char>`+逐字符 `to_lowercase`，无防抖/后台/上限）、**OBS-050**（原型日志上限 80/20 vs 规范/实现 30；`XY-IMPL-050` 滚动弱化注记滞后）、**OBS-051**（`AsyncTasks::spawn` 队列满溢出一次性线程，池关闭/创建失败返回 false 被忽略；结果 send 失败忽略）；Phase 6 三浮层面板拦截/Overlay 优先级 1、词典 7/页面直读 global 0 等静态接线未受破坏。
+- UI 专项项 `UI-P1-01/UI-P4-01/UI-P6-01/UI-P7-01` 结论维持；无新增 GAP/OBS（后续仍自 **GAP-085 / OBS-052** 起）；**阶段 3 整体暂不判 A**，真实 UI/异常路径/长章压测与 UI 专项项点击补证列入待大内存集中补证；详 `22_stage3_audit.md §10`、`23_ui_increment_trace_matrix.md §7`、`04_evidence_index.md §44`。
+

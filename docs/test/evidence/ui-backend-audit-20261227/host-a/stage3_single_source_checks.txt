@@ -1,0 +1,279 @@
+== Stage 3 single-track source checks @ 3ee8ac9 ==
+== GAP-083 raw errors ==
+555:                Err(error) => window.set_error_text(format!("保存阅读进度失败：{error}").into()),
+556-            }
+557-        }
+558-    }
+559-    render_scroll_from_state(state, window, false);
+--
+630:        window.set_error_text(format!("保存阅读进度失败：{error}").into());
+631-    }
+632-    refresh_reader_meta(state, window);
+633-    sync_reader_overlays(state, window);
+634-}
+--
+740:fn reader_open_error(state: &Rc<RefCell<AppState>>) -> String {
+741-    state
+742-        .borrow()
+743-        .host
+744-        .reader()
+--
+1163:                errors.push(format!("保存阅读进度失败：{error}"));
+1164-            }
+1165-            let now = borrowed.host.now_ms();
+1166-            if let Err(error) = borrowed.host.reader_mut().finish_session(now) {
+1167-                errors.push(format!("结束阅读会话失败：{error}"));
+--
+1336:        window.set_error_text(format!("保存阅读进度失败：{error}").into());
+1337-    }
+1338-}
+1339-
+1340-/// 统一退出阅读页回书架：先结束会话，再把错误投影到书架错误条。
+--
+1554:                Err(error) => window.set_error_text(format!("保存阅读进度失败：{error}").into()),
+1555-            }
+1556-        });
+1557-    }
+1558-
+--
+1769:                        window.set_error_text(format!("跳转搜索结果失败：{error}").into());
+1770-                    }
+1771-                },
+1772-            );
+1773-        });
+--
+1952:                    .unwrap_or("刷新当前章失败")
+1953-                    .to_string();
+1954-                window.set_error_text(error.into());
+1955-                return;
+1956-            };
+--
+1973:                            window.set_error_text(format!("保存阅读进度失败：{error}").into());
+1974-                        } else {
+1975-                            window.set_reader_toast("已刷新当前章并保留当前进度".into());
+1976-                        }
+1977-                        let chapter_title = state
+--
+1997:                            .unwrap_or("刷新当前章失败")
+1998-                            .to_string();
+1999-                        record_reader_log(
+2000-                            state,
+2001-                            window,
+--
+2003:                            format!("刷新当前章失败：{error}"),
+2004-                        );
+2005-                        window.set_error_text(error.into());
+2006-                    }
+2007-                },
+36:    pub fn user_message(&self) -> String {
+37-        match self {
+38-            ReadingError::SourceFailed { failure } => failure.user_message(),
+39-            other => other.to_string(),
+40-        }
+41-    }
+42-}
+43-
+44-/// 数据/适配器边界错误（M5-2 起由 model 定义，data 重导出以保持调用面）。
+45-#[derive(Debug, Error)]
+46-pub enum DataError {
+== GAP-084 search empty states ==
+126:    property <bool> has-query: root.query != "";
+128:    property <length> content-height: root.has-query
+305:                if !root.has-query : HorizontalLayout {
+317:                if root.has-query : HorizontalLayout {
+332:                if root.has-query && root.results.length > 0 : ScrollView {
+348:                if root.has-query && root.results.length == 0 : HorizontalLayout {
+365:                                text: "没有找到匹配内容";
+375:                                text: "换一个关键词试试，例如「星阅」「章节」「阅读进度」。";
+                let (total, raw) = find_text_hits(&content.text, trimmed, 6);
+                let hits: Vec<ReaderSearchHit> = raw
+                    .into_iter()
+                    .map(|(char_index, snippet)| {
+                        let page = layout
+                            .map(|layout| layout.page_for_offset(char_index as i64))
+                            .unwrap_or(0);
+                        ReaderSearchHit {
+                            chapter_index,
+                            chapter_offset: char_index as i64,
+                            chapter_title: chapter_title.clone(),
+                            page_label: format!("第 {} 屏", page + 1),
+                            snippet,
+                        }
+                    })
+                    .collect();
+                let count = if total == 0 {
+                    format!("在当前章未找到「{trimmed}」相关内容")
+                } else if total > hits.len() {
+                    format!("在当前章找到 {total} 条结果 · 仅显示前 {} 条", hits.len())
+                } else {
+                    format!("在当前章找到 {total} 条结果")
+                };
+                (hits, count)
+            } else {
+                (Vec::new(), "当前章节正文尚未加载，暂无法搜索。".to_string())
+            }
+        };
+        computed
+    };
+    let items: Vec<ReaderSearchItem> = hits
+        .iter()
+        .enumerate()
+        .map(|(index, hit)| ReaderSearchItem {
+            index: index as i32,
+            chapter_title: hit.chapter_title.clone().into(),
+            page_label: hit.page_label.clone().into(),
+            snippet: hit.snippet.clone().into(),
+        })
+        .collect();
+    {
+        let mut borrowed = state.borrow_mut();
+        borrowed.reader_search_query = query.to_string();
+        borrowed.reader_search_results = hits;
+    }
+    window.set_reader_search_query(query.into());
+    window.set_reader_search_results(slint::ModelRc::new(slint::VecModel::from(items)));
+    window.set_reader_search_count_text(count_text.into());
+}
+
+/// 把全局浮层栈与阅读 chrome 投影到 Slint 窗口（阅读页/确认框唯一写入口）。
+pub(crate) fn sync_reader_overlays(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let mut borrowed = state.borrow_mut();
+    let overlays = &borrowed.overlays;
+== OBS-049 sync scan ==
+    window.set_reader_cache_can_clear(can_clear);
+}
+
+/// 在字符层面做大小写无关匹配，返回命中的字符偏移与上下文片段（最多 limit 条）。
+fn find_text_hits(text: &str, query: &str, limit: usize) -> (usize, Vec<(usize, String)>) {
+    let hay: Vec<char> = text.chars().collect();
+    let needle: Vec<char> = query.chars().collect();
+    if needle.is_empty() {
+        return (0, Vec::new());
+    }
+    let mut hits = Vec::new();
+    let mut total = 0usize;
+    let mut index = 0usize;
+    while index + needle.len() <= hay.len() {
+        let matched = (0..needle.len()).all(|offset| {
+            hay[index + offset]
+                .to_lowercase()
+                .eq(needle[offset].to_lowercase())
+        });
+        if matched {
+            total += 1;
+            if hits.len() < limit {
+                hits.push((index, build_search_snippet(&hay, index, needle.len())));
+            }
+            index += needle.len();
+        } else {
+            index += 1;
+        }
+    }
+    (total, hits)
+}
+
+fn build_search_snippet(hay: &[char], start: usize, len: usize) -> String {
+    let from = start.saturating_sub(24);
+    let to = (start + len + 36).min(hay.len());
+    let mut snippet = String::new();
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:112:    callback search-requested(string);
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:252:                                edited => { root.search-requested(search-input.text); }
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:253:                                accepted => { root.search-requested(search-input.text); }
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:273:                                root.search-requested(root.query);
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:285:                        search-touch := TouchArea { clicked => { root.search-requested(root.query); } mouse-cursor: pointer; }
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:311:                    SearchChip { label: "星阅"; theme-index: root.theme-index; picked => { root.query = "星阅"; root.search-requested("星阅"); } }
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:312:                    SearchChip { label: "章节"; theme-index: root.theme-index; picked => { root.query = "章节"; root.search-requested("章节"); } }
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:313:                    SearchChip { label: "阅读进度"; theme-index: root.theme-index; picked => { root.query = "阅读进度"; root.search-requested("阅读进度"); } }
+== OBS-050 docs/prototype ==
+docs/design/ui-prototype-paper-ink-integrated-v1.html:5827:  openModal('阅读日志', `<div class="info-card" style="margin-bottom:12px">记录本次阅读中的章节加载、换源校验、刷新、离线缓存、书签与重新分段等操作，最多保留最近 80 条。</div><div class="reader-log-list">${rows}</div><div class="modal-foot"><button class="btn btn-ghost" onclick="clearReaderLogs()">清空日志</button><button class="btn btn-primary" onclick="closeModal()">关闭</button></div>`);
+docs/design/ui-prototype-paper-ink-integrated-v1.html:7544:    irLogEntries.slice(0,20).map(e=>`<div class="ir-log-row"><time>${e.time}</time><span class="tag">${e.tag}</span><span class="msg">${e.msg}</span></div>`).join('');
+docs/design/XY-DESIGN-006_纸墨阅读界面设计规范_v1.0.md:140:  - 结构：标题「阅读日志」+ 关闭 ×；副标题「加载、换源、刷新、缓存与书签操作记录」；非空时 meta「最近 N 条记录 · 仅保留本次会话」+「清空日志」；行格式 HH:MM + 标签（加载/刷新/搜索/书签/换源/缓存）+ 内容，倒序，最多保留 30 条；空态「暂无阅读日志」+ 说明「加载章节、换源、刷新、缓存与书签操作会记录在这里；仅保留本次会话。」。
+docs/design/XY-DESIGN-006_纸墨阅读界面设计规范_v1.0.md:190:| 6 | 日志 | 副标题「本次会话操作记录（不持久化）」；打开阅读日志浮层，倒序展示本次会话真实的加载/刷新/搜索/书签/换源/缓存操作记录（最多 30 条，不持久化）；支持清空日志 |
+docs/design/XY-DESIGN-006_纸墨阅读界面设计规范_v1.0.md:442:- [ ] 阅读日志浮层：居中卡片空态/列表（HH:MM + 标签 + 内容，倒序，最多 30 条）；加载/刷新/搜索/书签/换源/缓存清理写入真实会话记录；「清空日志」后为空态并 toast；不持久化且重开无历史；`Esc`/遮罩/× 关闭。
+docs/design/XY-DESIGN-006_纸墨阅读界面设计规范_v1.0.md:468:- 阅读搜索/缓存/日志浮层落地口径（2026-12-26 补充 6，`XY-IMPL-051`）：`ReaderSearchSheet`/`ReaderCacheSheet`/`ReaderLogSheet` 三组件挂载于 `ReaderPage`，开关与 Esc 归 `OverlayStack`（新增 `Overlay::ReaderSearch` 与既有 `ReaderCache`/`ReaderLog` 同 priority 1）；搜索仅真实匹配当前章原文、最多显示 6 条、点击走 `Anchor` 跳转；缓存取 `MaintenanceFeature` 真实章节汇总与当前章 `cached` 状态，清理走既有二次确认，不提供逐章明细/缓存全部章节；日志记录本次会话真实操作、最多 30 条、不持久化；窄高窗口面板高度上限与焦点锚点见 §1.4；证据 `phase6b_reader_layers.md` 与 `phase6b-reader-layers/`（30 张）。
+docs/engineering/XY-IMPL-051_UI改造Phase6B阅读搜索缓存日志浮层实现记录_v1.0.md:27:  - 标题「阅读日志」+ 关闭 ×；副标题「加载、换源、刷新、缓存与书签操作记录」；非空 meta「最近 N 条记录 · 仅保留本次会话」+「清空日志」按钮；空态「暂无阅读日志」+ 说明「加载章节、换源、刷新、缓存与书签操作会记录在这里；仅保留本次会话。」；行显示 HH:MM / 标签 / 内容，倒序，最多 30 条（不持久化）。
+docs/engineering/XY-IMPL-051_UI改造Phase6B阅读搜索缓存日志浮层实现记录_v1.0.md:46:| 修改 | `apps/reader-slice/src/bindings/reader.rs` | `record_reader_log`（HH:MM、倒序、最多 30 条、不持久化）、`project_reader_log`、`project_reader_cache`（章节汇总与当前章门控）、`find_text_hits`（字符级大小写无关、最多 6 条）、`build_search_snippet`、`run_reader_search`、`sync_reader_overlays` 投影 search/log、打开/提交/跳转/清空回调；加载/切换章节、刷新成功失败、搜索跳转、书签、换源、缓存清理等记录日志 |
+docs/engineering/XY-IMPL-051_UI改造Phase6B阅读搜索缓存日志浮层实现记录_v1.0.md:79:- **诚实边界**：全书跨章检索未接入（界面说明）；逐章缓存明细/「缓存全部章节」未接入（界面说明）；日志最多 30 条且不持久化（界面说明「仅保留本次会话」）；搜索按原文匹配，繁体转换开启时搜索当前显示繁体文字可能不命中（既有行为，本轮未改）。
+docs/engineering/XY-IMPL-051_UI改造Phase6B阅读搜索缓存日志浮层实现记录_v1.0.md:80:- **口径差异**：计划写「阅读搜索」，原型可见标题与实现采用「搜索本书」；日志原型展示上限 20 条，实现保留最多 30 条；均登记于证据与设计规范。
+docs/engineering/XY-IMPL-050_UI改造Phase6A阅读设置拆分子页实现记录_v1.0.md:30:- **翻页模式子页**：覆盖翻页/左右滑动两项复用既有翻页模式接线；上下滚动为弱化项，点击 toast「上下滚动将在后续阶段提供」（对应 `XY-PLAN-015` Phase 7 独立阶段）；自动翻页开关为本地预览并 toast 说明，不伪装已接入真实翻页；底部统一说明。
+docs/engineering/XY-IMPL-052_UI改造Phase7全量回归与文档收口实现记录_v1.0.md:66:  - 阅读搜索仅当前章原文匹配，无全书跨章检索；日志不持久化（最多 30 条）；缓存浮层无逐章明细与「缓存全部章节」；对齐/页边距/自动翻页仅本地预览；上下滚动模式按 `XY-PLAN-015` Phase 7 独立阶段尚未实现（设置中保留弱化入口 + toast）。**后续状态（2026-12-27）：已由 `XY-PLAN-015` Phase 7 / `XY-IMPL-053` 实现并接入 UI（`XY-DESIGN-006` 补充 7；`dfb7c46` / `332ebb4`），本条为 Phase 7 当时边界记录。**
+== OBS-051 async spawn ==
+    pub(crate) fn spawn<F, T>(
+        &self,
+        job: F,
+        apply: impl FnOnce(T, &Rc<RefCell<AppState>>, &ReaderSliceWindow) + Send + 'static,
+    ) -> bool
+    where
+        F: FnOnce() -> T + Send + 'static,
+        T: Send + 'static,
+    {
+        let results = self.results_tx.clone();
+        let job = Box::new(move || {
+            let output = job();
+            let callback: AppCallback = Box::new(move |state, window| apply(output, state, window));
+            let _ = results.send(callback);
+        });
+        match self.jobs.try_send(job) {
+            Ok(()) => true,
+            Err(TrySendError::Full(job)) => {
+                eprintln!("UI 后台任务队列已满，临时溢出到一次性工作线程");
+                thread::Builder::new()
+                    .name("xy-ui-task-overflow".into())
+                    .spawn(job)
+                    .is_ok()
+            }
+            Err(TrySendError::Disconnected(_)) => {
+                eprintln!("UI 后台任务线程池已关闭，已丢弃本次请求");
+                false
+            }
+        }
+    }
+
+    /// 由 UI 事件循环定时调用：取走已完成任务并依次在 UI 线程执行回填。
+    pub(crate) fn drain(&self) -> Vec<AppCallback> {
+        self.results_rx.try_iter().collect()
+    }
+== Phase 6 static: panel touch / overlay / page direct globals / search cap ==
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:3:import { ScrollView } from "std-widgets.slint";
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:45:    chip-hit := TouchArea { clicked => { root.picked(); } mouse-cursor: pointer; }
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:100:    row-hit := TouchArea { clicked => { root.picked(); } mouse-cursor: pointer; }
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:138:        TouchArea { clicked => { root.close-requested(); } }
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:152:            TouchArea { }
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:212:                        close-touch := TouchArea { clicked => { root.close-requested(); } mouse-cursor: pointer; }
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:285:                        search-touch := TouchArea { clicked => { root.search-requested(root.query); } mouse-cursor: pointer; }
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:332:                if root.has-query && root.results.length > 0 : ScrollView {
+apps/reader-desktop/ui/components/ReaderLogSheet.slint:3:import { ScrollView } from "std-widgets.slint";
+apps/reader-desktop/ui/components/ReaderLogSheet.slint:95:        TouchArea { clicked => { root.close-requested(); } }
+apps/reader-desktop/ui/components/ReaderLogSheet.slint:109:            TouchArea { }
+apps/reader-desktop/ui/components/ReaderLogSheet.slint:162:                        close-touch := TouchArea { clicked => { root.close-requested(); } mouse-cursor: pointer; }
+apps/reader-desktop/ui/components/ReaderLogSheet.slint:232:                        clear-touch := TouchArea { clicked => { root.clear-requested(); } mouse-cursor: pointer; }
+apps/reader-desktop/ui/components/ReaderLogSheet.slint:236:                if root.items.length > 0 : ScrollView {
+apps/reader-desktop/ui/components/ReaderCacheSheet.slint:3:import { ScrollView } from "std-widgets.slint";
+apps/reader-desktop/ui/components/ReaderCacheSheet.slint:42:    action-hit := TouchArea {
+apps/reader-desktop/ui/components/ReaderCacheSheet.slint:77:        TouchArea { clicked => { root.close-requested(); } }
+apps/reader-desktop/ui/components/ReaderCacheSheet.slint:91:            TouchArea { }
+apps/reader-desktop/ui/components/ReaderCacheSheet.slint:144:                        close-touch := TouchArea { clicked => { root.close-requested(); } mouse-cursor: pointer; }
+apps/reader-desktop/ui/components/ReaderCacheSheet.slint:149:                ScrollView {
+apps/reader-desktop/ui/components/ReaderDictionarySheet.slint:44:        TouchArea {
+apps/reader-desktop/ui/components/ReaderDictionarySheet.slint:117:                        TouchArea { clicked => { root.close-requested(); } }
+apps/reader-desktop/ui/components/ReaderDictionarySheet.slint:263:                        TouchArea { clicked => { root.retry-requested(); } }
+apps/reader-desktop/ui/components/ReaderDictionarySheet.slint:291:                        TouchArea { clicked => { root.close-requested(); } }
+10:    ReaderCache,
+11:    ReaderLog,
+12:    ReaderSearch,
+20:    ReaderDictionary,
+30:            Self::ReaderCache | Self::ReaderLog | Self::ReaderSearch => 1,
+37:            Self::ReaderDictionary => 7,
+156:        stack.push(Overlay::ReaderCache);
+157:        stack.push(Overlay::ReaderDictionary);
+158:        assert_eq!(stack.dismiss_top(), Some(Overlay::ReaderCache));
+162:        assert_eq!(stack.dismiss_top(), Some(Overlay::ReaderDictionary));
+182:        assert_eq!(Overlay::ReaderDictionary.dismiss_priority(), 7);
+185:        stack.push(Overlay::ReaderDictionary);
+188:        assert_eq!(stack.dismiss_top(), Some(Overlay::ReaderDictionary));
+page_global_direct_hits=0
+== GAP-077 contrast panel TouchArea in dict ==
+44:        TouchArea {
+117:                        TouchArea { clicked => { root.close-requested(); } }
+263:                        TouchArea { clicked => { root.retry-requested(); } }
+291:                        TouchArea { clicked => { root.close-requested(); } }

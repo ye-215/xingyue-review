@@ -68,3 +68,7 @@
 - **主机 A**：完成 Phase 0–7 矩阵、UI 专项项 `UI-P1-01/UI-P4-01/UI-P6-01/UI-P7-01` 登记、文档同步与提交推送；不执行真实 UI/桌面壳全量/长章压测；等待 host-b 复核与用户确认修复批次。
 - **主机 B**：待当前 VS-07～VS-21 复核队列完成后，执行阶段 3 复核 `task/stage3-audit-b`（基于最新 `origin/task/stage3-audit-a`），在原 `22_stage3_audit.md §7` 提示词基础上**追加本矩阵 §4 的 UI-P1-01/UI-P4-01/UI-P6-01/UI-P7-01 复核清单**；新问题仍自 **GAP-085 / OBS-052** 起。若此前已收到旧阶段 3 提示词，以本 §6 和 `22_stage3_audit.md §7` 的更新版为准；不提前修改代码/UI/schema/依赖、不推 `main`。
 - **用户确认事项**：本矩阵无新增修复项；GAP-083/084 修复批次优先级、OBS-050 文档/原型口径同步、阶段 3 host-b 复核时机（可安排在 VS-21 后，或插入 VS-07～VS-21 队列中的空闲窗口）待确认。
+## 7. 单轨轻量复核（2026-12-28，`task/stage3-audit-a @ 3ee8ac9`）
+
+- 按 `XY-PLAN-017 §6` 单轨策略，当前 4 GiB 主机在最新审计链复核阶段 3 源码/门禁/轻量测试，未改业务代码/UI/schema/依赖：`app lib` 30/0、`t_vs21_dictionary` 2/0、`u_p4_dictionary_feed_host` 2/0、`q_cache_maintenance` 3/0；根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11。
+- Phase 0–7 静态映射与 4 个 UI 专项项（`UI-P1-01/UI-P4-01/UI-P6-01/UI-P7-01`）结论维持，无新增 GAP/OBS；真实 UI 逐项点击/三尺寸/115%/DB 快照列入待大内存集中补证；GAP-083/084 与 OBS-049～051 见 `22_stage3_audit.md §10`。

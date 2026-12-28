@@ -528,3 +528,10 @@
 - 门禁/静态：`host-a/vs21_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）；`host-a/vs21_single_source_checks.txt`（ReaderDictionarySheet 面板无拦截 TouchArea；dispatch 仅 spawn+代次、执行器 `SourceCancel::new()`、Feature/端口无取消；`format_lookup_error` 直拼 other；selection rect=0 仍 active、bar 坐标；AsyncTasks spawn 溢出语义；原型词典浮层；XY-SPEC-003/XY-IMPL-026 旧路径/夹具描述）。
 - 结论：GAP-077～079 与 OBS-045～048 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-21 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
 
+## 44. 阶段 3 单轨轻量复核证据（2026-12-28，`task/stage3-audit-a @ 3ee8ac9`，真实 UI 待大内存补证）
+
+- 详表：`22_stage3_audit.md §10`、`23_ui_increment_trace_matrix.md §7`；范围：阶段 3 Phase 6A/6B/7 增量与 UI 增量矩阵（`XY-PLAN-017` 阶段 3、`XY-PLAN-016` Phase 0–7、`XY-IMPL-041/050/051/052/053`、`XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004/005/006 §1.3/§1.4/§4.7/§4.8`、`XY-SPEC-003 §2.13.4`、`XY-SPEC-004/007`、`XY-ENG-001/002`、最新整合原型相关段落）；按单轨策略复核，未改业务代码/UI/schema/依赖。
+- 自动化日志：`host-a/stage3_single_tests.txt`：`xy-reader-app --lib` 30/0、`t_vs21_dictionary` 2/0、`u_p4_dictionary_feed_host` 2/0、`q_cache_maintenance` 3/0。
+- 门禁/静态：`host-a/stage3_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）；`host-a/stage3_single_source_checks.txt`（reader 原始错误直拼路径与 `user_message`；搜索 `has-query`/空态文案/trim 回写；`find_text_hits` 同步逐字符扫描；原型 80/20 与规范 30、`XY-IMPL-050` 弱化注记；`AsyncTasks` 溢出；三浮层 TouchArea、Overlay priority、页面直读 global 0、词典面板仍缺拦截）。
+- 结论：GAP-083/084 与 OBS-049～051 源码复核仍存在；Phase 6 静态接线/门禁通过；UI 专项项 `UI-P1-01/UI-P4-01/UI-P6-01/UI-P7-01` 结论维持；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；阶段 3 单轨轻量复核完成，整体暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/异常路径/慢章压测/截图/DB 快照列入待大内存集中补证清单。
+

@@ -547,6 +547,7 @@
 | 2026-12-28 | v1.0（单轨 VS-18 轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ 50b350f` 复核 VS-18 缓存查看与维护补全：`q_cache_maintenance` 3/0、`e_basic_maintenance` 7/0、`app lib` 30/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-068～071、OBS-040～042、VS-06 GAP-016/017 仍存在，无新增 GAP/OBS；VS-18 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证；同步 `19_vs18_audit.md §9`、01/03/04、README、总索引 v5.26、`§8.29` |
 | 2026-12-28 | v1.0（单轨 VS-19 轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ f4ba64e` 复核 VS-19 应用外观基础设置：`r_appearance` 5/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、`model settings` 14/0、`platform system_theme` 2/0、`store lib` 20/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-074～076、OBS-043～044、VS-06 GAP-016 同口径仍存在，无新增 GAP/OBS；VS-19 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证；同步 `20_vs19_audit.md §9`、01/03/04、README、总索引 v5.27、`§8.30` |
 | 2026-12-28 | v1.0（单轨 VS-21 轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ d6a69c8` 复核 VS-21 词典查词：`t_vs21_dictionary` 2/0、`u_p4_dictionary_feed_host` 2/0、`app lib` 30/0、`rule dictionary` 2/0、`store lib` 20/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-077～079、OBS-045～048 仍存在，无新增 GAP/OBS；VS-21 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证；同步 `21_vs21_audit.md §9`、01/03/04、README、总索引 v5.28、`§8.31` |
+| 2026-12-28 | v1.0（阶段 3 单轨轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ 3ee8ac9` 复核阶段 3：`app lib` 30/0、`t_vs21_dictionary` 2/0、`u_p4_dictionary_feed_host` 2/0、`q_cache_maintenance` 3/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-083/084、OBS-049～051 仍存在，Phase 6 三浮层静态接线通过，UI 专项项结论维持，无新增 GAP/OBS；阶段 3 整体暂不判 A，真实 UI/异常路径/慢章压测/UI 专项项点击进待大内存集中补证；同步 `22_stage3_audit.md §10`、`23_ui_increment_trace_matrix.md §7`、01/03/04、README、总索引 v5.29、`§8.32` |
 
 
 ## 8.19 状态同步（2026-12-28 双主机任务合并 + VS-07 接替受限复核）
@@ -557,6 +558,14 @@
 - 受限登记：桌面壳 `cargo build` 尝试后 `rustc` RSS 约 3.35 GiB、cgroup 近 3.94 GiB、可用 16 MiB、无 swap，19 分钟未产出二进制，手动停止；桌面壳测试、根全量、真实 UI 截图/点击/DB 快照均未执行（0 张截图），详见 `remote-vs07-b.md`、`remote-vs07-b-build-memory.txt`。
 - VS-07 复核结论：主机 A 初检的 GAP-018/019/020/021、OBS-015～018 经源码/现有探针再次核对仍存在，无新增自动化失败，无新增 GAP/OBS（编号仍自 GAP-085/OBS-052 起）；**真实 UI 与桌面壳/全量待集中大内存补证，VS-07 暂不判 A**。
 - 后续队列简化为单轨：**VS-08→VS-09→VS-10→VS-11→VS-12→VS-13→VS-15→VS-16→VS-17→VS-18→VS-19→VS-21→阶段 3 复核**，每片在当前主机直接完成静态+轻量测试+探针并登记缺口；真实 UI/重型项统一追加到 `待大内存补证清单`，不再逐片输出双主机提示词。用户确认修复优先级后再启动修复批次。
+
+## 8.32 状态同步（2026-12-28 阶段 3 单轨轻量复核）
+
+- 基线：当前审计链 `task/stage3-audit-a @ 3ee8ac9`；按 `§6` 单轨策略由 4 GiB 主机完成阶段 3 的静态/源码/轻量自动化复核，真实 UI/异常路径/长章压测/UI 专项项点击列入集中补证清单。
+- 自动化：`xy-reader-app --lib` 30/0、`t_vs21_dictionary` 2/0、`u_p4_dictionary_feed_host` 2/0、`q_cache_maintenance` 3/0；根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`。
+- 源码复核：GAP-083（保存进度/结束会话/搜索跳转/刷新失败直拼 `{error}`，`reader_open_error` 取原 `last_error`，`ReadingError::user_message` 仅 `SourceFailed` 映射）仍存在；GAP-084（搜索 `has-query = query != ""`，空白与正文未加载误渲染「没有找到匹配内容」、文案未对齐「没有找到相关内容」）仍存在；OBS-049（逐键同步整章扫描无防抖/后台/上限）仍存在；OBS-050（原型日志 80/20 vs 规范/实现 30、`XY-IMPL-050` 滚动弱化注记滞后）仍存在；OBS-051（`AsyncTasks::spawn` 队列满溢出一次性线程、仅池关闭/线程创建失败 false 被忽略、结果回传失败忽略）仍存在。
+- 静态通过：`ReaderSearchSheet`/`ReaderLogSheet`/`ReaderCacheSheet` 面板拦截 `TouchArea` 存在（词典仍缺，GAP-077 不重复）；`Overlay` 三浮层 priority 1、词典 7；`ui/pages` 直读 global 0；`23_ui_increment_trace_matrix.md` 的 UI 专项项结论维持；无新增 GAP/OBS，编号仍自 GAP-085/OBS-052 起。
+- 结论：阶段 3 单轨轻量复核完成，整体暂不判 A（待用户确认 GAP-083/084 修复批次、OBS-050 文档收口与大内存真实 UI 补证）；证据 `host-a/stage3_single_*`、`22_stage3_audit.md §10`、`23_ui_increment_trace_matrix.md §7`、`04_evidence_index.md §44`；阶段 2/3 单轨只读复核全部完成，下一步待用户确认修复批次优先级或安排大内存集中补证。
 
 ## 8.31 状态同步（2026-12-28 单轨 VS-21 轻量复核）
 

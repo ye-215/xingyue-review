@@ -1,0 +1,61 @@
+== Stage3 single-track tests @ 3ee8ac9 2026-12-28T13:03:47+08:00 ==
+== xy-reader-app --lib ==
+test reader::usecases::save_reading_progress::tests::missing_book_is_not_found ... ok
+test reader::usecases::save_reading_progress::tests::save_progress_rejects_negative_offset ... ok
+test shared::error_text::tests::not_found_and_technical_errors_use_fixed_or_action_fallback ... ok
+test shared::error_text::tests::safe_chinese_content_unavailable_is_kept_and_technical_details_fall_back ... ok
+test shared::error_text::tests::safe_chinese_invalid_input_is_kept_and_unsafe_details_fall_back ... ok
+test shared::error_text::tests::source_failed_uses_structured_friendly_message_without_leaking_details ... ok
+test shared::script::tests::conversion_failure_falls_back_to_source_with_identity_map ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit=0
+== t_vs21_dictionary ==
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "t_vs21_dictionary") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 2.95s
+     Running tests/t_vs21_dictionary.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/431bc207daabe73c/out/t_vs21_dictionary-431bc207daabe73c)
+
+running 2 tests
+test dictionary_lookup_covers_no_rules_hit_nomatch_and_failures ... ok
+test dictionary_lookup_keeps_reading_progress_and_backup_roundtrips_rules ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+exit=0
+== u_p4_dictionary_feed_host ==
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "u_p4_dictionary_feed_host") generated 2 warnings
+    Finished `test` profile [unoptimized] target(s) in 2.92s
+     Running tests/u_p4_dictionary_feed_host.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/f81428a65517e98f/out/u_p4_dictionary_feed_host-f81428a65517e98f)
+
+running 2 tests
+test p4_real_dictionary_rule_js_fixture_and_failures ... ok
+test p4_real_rss_atom_refresh_and_failure_keeps_previous_articles ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+
+exit=0
+== q_cache_maintenance ==
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "q_cache_maintenance") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 3.51s
+     Running tests/q_cache_maintenance.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/d750885cd924700c/out/q_cache_maintenance-d750885cd924700c)
+
+running 3 tests
+test cache_overview_and_category_clear_only_touch_target ... ok
+test clear_all_cache_keeps_user_tables_and_explore_cache ... ok
+test clear_cache_failure_keeps_row_and_reports_readable_stage ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+
+exit=0
