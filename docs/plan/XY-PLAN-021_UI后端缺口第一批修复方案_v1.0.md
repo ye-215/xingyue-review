@@ -277,3 +277,16 @@
 - 修复方案：按 标题/状态 → 基本设置 → 发现分类 → 重置/保存修改 → 规则校验（含重新校验与状态胶囊）重排；保持绑定/回调/样式与校验逻辑不变，宽屏右栏内容超出时可滚动、窄屏编辑 Sheet 同步可滚动到校验区，保存/重置不被挤出；不新增依赖/不改 `Cargo.lock`/schema/后端、不抬高行数门禁；Windows 真机复验首屏顺序与重新校验/保存/重置可用。
 - 证据：`docs/test/evidence/windows-real-machine-20261228/win008_source_check_order.png`。
 - 状态：**WIN-008 已登记·待统一修复**；本轮不修改业务代码。
+
+### 19.6 Windows 真机问题补充（WIN-009，2026-12-28，仅登记）
+
+- **WIN-009（P1，书源管理右栏规则编辑）**：要求右栏增加「基本 / 搜索 / 发现 / 详情 / 目录 / 正文」6 个页签，点击后展示对应字段输入框，缺少的输入框用 `---` 占位。
+  - 基本：源URL、源书名、源分组、源注释、登录URL、登录UI、登录检查JS、封面解密、书籍URL正则、请求头、变量说明、并发率、jsLib；
+  - 搜索：搜索地址（url）、书籍列表规则、作者规则、分类规则、字数规则、最新章节规则、封面规则、详情页URL规则；
+  - 发现：发现地址规则、书籍列表规则、书名规则、作者规则、分类规则、字数规则、最新章节规则、简介规则、封面规则、目录URL规则、允许修改作者名、下载URL规则、关连书籍；
+  - 目录：更新之前JS、目录列表规则、章节名称规则、章节URL规则、格式化规则、Volume标识、更新时间、VIP标识、购买标识、目录下一页规则；
+  - 正文：正文规则、副文规则、正文下一页URL规则、资源规则、替换规则、图片样式、图片解密、购买操作、callBackJs；
+  - 详情：用户未列字段，暂按 Legado `ruleBookInfo` 常见字段占位，待确认。
+- 根因：`SourceDetailPane` 只有少量基本字段；模型已有各阶段 `rule_*_json`、`header_json`、`extra_json`、`js_lib`、`concurrent_rate`、`book_url_pattern`、`variable_comment` 等原始字段但 UI 未读写。修复：新增 6 页签与 `SourceRuleForm.slint` 表单（≤400 行，不抬高 `app.slint` 行数门禁）；desktop binding 解析 `rule_*_json` 子字段并用 `serde_json::Value` 合并回写、保留未知键；模型不支持的字段显示禁用输入框 `---` 且不写入；保持保存/重置/切源/滚动与校验，兼容窄屏；不改 schema、不新增依赖、不改 `Cargo.lock`；补字段映射、保存回读、未知键保留、坏 JSON 中文提示与 Windows 真机复验。
+- 证据：`docs/test/evidence/windows-real-machine-20261228/win009_source_rule_tabs_request.png`。
+- 状态：**WIN-009 已登记·待统一修复**（详情页签字段待确认）；本轮不修改业务代码。

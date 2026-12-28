@@ -247,3 +247,46 @@ Windows 真机发现页左栏书源数量较多时，超出左栏卡片高度的
 - schema v11、无新依赖、不改 `Cargo.lock`、不重写历史。
 
 **状态**：已登记·待统一修复（2026-12-28）。
+
+## WIN-009（P1，书源管理右栏规则编辑）：缺少「基本/搜索/发现/详情/目录/正文」分页签与规则字段表单
+
+**现象/需求**
+
+书源管理右栏目前只显示名称、分组、书源地址、备注、发现分类开关等少量基本字段，无法查看/编辑 Legado 书源各阶段规则。用户要求在右栏设置 6 个按钮/页签：**基本、搜索、发现、详情、目录、正文**，点击某页签后在下方显示对应字段输入框；当前没有的字段输入框以 `---` 占位。参考截图 `win009_source_rule_tabs_request.png`。
+
+**字段清单（按用户要求）**
+
+- **基本**：源URL、源书名、源分组、源注释、登录URL、登录UI、登录检查JS、封面解密、书籍URL正则、请求头、变量说明、并发率、jsLib。
+- **搜索**：搜索地址（url）、书籍列表规则、作者规则、分类规则、字数规则、最新章节规则、封面规则、详情页URL规则。
+- **发现**：发现地址规则、书籍列表规则、书名规则、作者规则、分类规则、字数规则、最新章节规则、简介规则、封面规则、目录URL规则、允许修改作者名、下载URL规则、关连书籍。
+- **详情**：用户本次未列出具体字段；暂按 Legado `ruleBookInfo` 常见字段（初始化、书名、作者、分类、字数、最新章节、简介、封面、目录URL、下载URL等）以待确认口径列出，缺失项以 `---` 占位，待用户补充清单后对齐。
+- **目录**：更新之前JS、目录列表规则、章节名称规则、章节URL规则、格式化规则、Volume标识、更新时间、VIP标识、购买标识、目录下一页规则。
+- **正文**：正文规则、副文规则、正文下一页URL规则、资源规则、替换规则、图片样式、图片解密、购买操作、callBackJs。
+
+**根因（代码核查）**
+
+- `apps/reader-desktop/ui/components/SourcePanels.slint::SourceDetailPane` 仅提供基本设置字段（名称/分组/书源地址/备注）和发现分类开关，没有按阶段分页签，也没有规则字段表单。
+- 领域模型 `crates/xy-reader-model/src/source/book_source.rs` 已保存各阶段原始规则 JSON 与基础扩展字段：`rule_search_json`、`rule_explore_json`、`rule_book_info_json`、`rule_toc_json`、`rule_content_json`、`header_json`、`extra_json`、`js_lib`、`concurrent_rate`、`book_url_pattern`、`variable_comment` 等；当前 UI 未读写这些字段，仅保存 `name/source_url/comment/group_names/is_explore_enabled`。
+- 因此本需求主要是 UI 表单 + 现有 raw JSON 字段的解析/回写，不需要 schema 变更；未在模型中独立建模/未识别的 Legado 字段先按 `---` 占位展示，不伪造数据。
+
+**修复方案**
+
+1. 在右栏（`SourceDetailPane`，可拆出独立 `SourceRuleForm.slint` 组件控制行数）增加 6 个页签按钮：基本 / 搜索 / 发现 / 详情 / 目录 / 正文；点击切换下方字段区，当前页签保持纸墨高亮风格；切换书源时默认回「基本」并重新载入该源字段。
+2. 建立表单投影/回写层（desktop binding 中按 `BookSource` 读取/保存）：
+   - 基本：`source_url`、`name`、分组、`comment` 绑定现有字段；`book_url_pattern`、`header_json`、`variable_comment`、`concurrent_rate`、`js_lib` 若模型有值/可编辑则绑定并回写；登录URL/登录UI/登录检查JS/封面解密等模型无独立字段者显示 `---` 占位（只读/禁用态，不写库）。`source_type`、`is_enabled`、`is_explore_enabled` 等开关保持现有能力。
+   - 搜索：`search_url` + `rule_search_json` 拆出 bookList/name/author/kind/wordCount/lastChapter/coverUrl/bookUrl 子字段；JSON 读写用 `serde_json::Value` 合并，**保留未知键和未展示字段**，原值缺失或未映射项显示 `---`。
+   - 发现：`explore_url` + `rule_explore_json` 拆出对应字段（bookList/name/author/kind/wordCount/lastChapter/intro/coverUrl/bookUrl/tocUrl/下载URL/允许修改作者名/关连书籍等），没有独立模型字段的项以 `---` 占位。
+   - 详情：`rule_book_info_json` 对应字段（字段清单以用户后续补充为准；未确认前按占位/已有键展示，不伪造）。
+   - 目录：`rule_toc_json` 拆出 preUpdateJs/chapterList/chapterName/chapterUrl/formatJs/isVolume/updateTime/isVip/isPay/nextTocUrl 等子字段。
+   - 正文：`rule_content_json` 拆出 content/subContent/nextContentUrl/资源规则/replaceRegex/imageStyle/imageDecode/payAction/callBackJs 等子字段。
+3. 「没有的输入框以 `---` 代替」统一实现为：字段存在值则正常展示实际值；字段不存在/模型未支持/只读占位时显示禁用输入框并呈现 `---`（或 placeholder `---`），不把 `---` 当作真实规则保存进后端。
+4. 保存/重置语义：保存时将当前表单合并回 `BookSource` 原字段/原规则 JSON（保留未知键），沿用现有书源保存校验与中文错误提示，成功后刷新左侧列表与当前选中项；重置恢复当前源已保存值；切源/取消不污染其他书源。长表单在右栏内可滚动，6 个页签在窄屏可换行/横向滚动，不挤压保存/重置与（WIN-008 调整后的）规则校验区。
+5. 验证：6 页签切换显示字段正确；已有真实 Legado 源（如「顶点小说」「台灣小說網 简体版」）能读出 `searchUrl/exploreUrl/ruleSearch/ruleExplore/ruleBookInfo/ruleToc/ruleContent/header/jsLib` 等 JSON 子字段；缺失/未支持字段显示 `---`；编辑保存后重新打开值保留且未知 JSON 键不丢失；坏 JSON/非法并发率有中文提示；窄屏 720×520 可滚动；不新增依赖、不改 `Cargo.lock`、schema v11 不变；Windows 真机逐页签复验。
+
+**约束与边界**
+
+- 遵守 `XY-DESIGN-005/006`、`XY-PLAN-016/017/021` 与最新整合原型；右栏保持纸墨风格，`SourceRuleForm.slint` 新文件 ≤400 行且不抬高 `app.slint` 行数门禁。
+- 规则字段按 Legado JSON 原始键读写，不改变新引擎编译/执行语义；不新增依赖、不改 `Cargo.lock`、不新增 schema/迁移、不重写历史。
+- 本次仅登记；「详情」页签具体字段待用户确认后再锁定映射。
+
+**状态**：已登记·待统一修复（2026-12-28；详情页签字段待确认）。
