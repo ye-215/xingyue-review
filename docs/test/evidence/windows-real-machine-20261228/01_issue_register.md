@@ -159,3 +159,31 @@ Windows 真机发现页左栏书源数量较多时，超出左栏卡片高度的
 - schema v11、不新增依赖/不改 `Cargo.lock`、不重写历史；真实书源抓取失败不伪造数据。
 
 **状态**：已登记·待统一修复（2026-12-28）。
+
+## WIN-006（P1，书架搜索入口/行为）：书架搜索只过滤本机书架，无法在线搜索书籍
+
+**现象**
+
+在书架顶部点击搜索按钮后出现内联搜索框，输入「大明」并点击搜索，仅显示「没有匹配的书籍 / 换一个关键词试试」；截图见 `win006_shelf_search_local_only.png`（书架当前只有「全部 1 / 默认 1」，即 1 本示例书）。用户期待的是按原型进入全局搜书并搜索书名/作者，当前行为等同于“搜索没有实现”。
+
+**根因（代码与原型核查）**
+
+- 原型 `docs/design/ui-prototype-paper-ink-integrated-v1.html` 中书架右上角搜索按钮 `focusSearch()` 的行为是 `showView('search')`，即跳转到全局搜索页并聚焦搜索输入框；书架顶部控件只有分组页签，没有内联本地筛选行。
+- 当前实现 `apps/reader-desktop/ui/pages/BookshelfPage.slint` 把搜索按钮改成展开本页 `search-row`（`root.search-open = !root.search-open`），点击「搜索」只触发 `filter-shelf()`；Binder `apps/reader-desktop/src/bindings/bookshelf.rs::on_filter_shelf` 读取 `shelf_query` 后调用 `BookshelfFeature::load_filter_with_query`。
+- `crates/xy-reader-app/src/features/bookshelf/feature.rs::set_filtered` 仅对**已加载的本地书架数据**按 `name/author/source_name` 做包含匹配，不请求任何书源；因此书架只有《星阅示例书》时输入「大明」必然返回空态，并不是搜索词被忽略或搜索按钮没接线。
+- 全局搜书能力本身已存在（`SearchPage`/`SearchUi`、`NativeBookDiscovery` 及后台搜索任务），但书架搜索入口未按原型路由到该页面，属于入口行为偏离原型与用户预期。
+
+**修复方案**
+
+1. 按原型恢复书架搜索语义：书架右上角搜索按钮改为触发独立回调（如 `open-search()`），由 desktop Binder 路由到全局搜索页（`route 3` / 现有 `SearchRoute`+`SearchUi`）并聚焦搜索输入框；不把“在线搜索”塞进书架内联过滤。
+2. 移除书架页内联 `search-row` 与本地 `filter-shelf` 入口（或仅保留为内部能力、不再占用顶栏搜索按钮），清理 `shelf_query`/`query != ""` 空态分支，避免书架空态把“本机无匹配”误显示成搜索失败；保留分组页签过滤。
+3. 复用现有搜索页完整链路：输入关键词回车/按钮触发跨已启用书源搜索、结果详情、加入书架；从搜索页返回回到书架并刷新书架数据；搜索页空关键词提示与原行为一致。
+4. 若产品仍需要“书架内本地筛选”，作为独立二次入口另评估，不与全局搜索共用顶栏按钮/文案，需先补原型与设计规范确认。
+5. 验证：书架点击搜索图标进入全局搜索页并聚焦输入；输入「大明」可展示各已启用书源搜索结果（与搜索页直入结果一致），无结果/网络失败显示对应中文提示；返回书架后分组与书籍状态保持；Windows 真机复验入口、回车搜索、结果打开/加入书架、返回路径；不新增依赖、不改 `Cargo.lock`。
+
+**约束与边界**
+
+- 遵守 `XY-DESIGN-005/006`、`XY-PLAN-016/017/021` 与最新整合原型（书架搜索按钮＝全局搜索入口）；沿用现有搜索状态机与错误安全文案。
+- schema v11、无新依赖、不改 `Cargo.lock`、不改本地书架过滤内部能力与数据。
+
+**状态**：已登记·待统一修复（2026-12-28）。

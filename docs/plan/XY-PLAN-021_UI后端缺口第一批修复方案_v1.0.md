@@ -256,3 +256,10 @@
 - 修复方案：新增 `NativeExploreSource` 实现 `ExploreSourcePort`，走新引擎分类解析（JSON/`名称::url`/`@js:`/`<js>`）→稳定 `category_key`→索引→分页书单→`ExploreBook`，用 `detail_key_for` 保持详情/目录/正文链路互通；补 `SyncSource::explore_categories`；`bootstrap.rs` 按 `fixture://` 与真实 `http(s)` 源分流注入；保留缓存、错误归属和中文安全文案。补引擎映射单测与本地 HTTP `.test` 源“发现分类→书单→详情→加书架”集成验证，并在 Windows 真机复验真实源分类/书单/翻页/切源/重试；不新增依赖、不改 `Cargo.lock`、schema v11。
 - 证据：`docs/test/evidence/windows-real-machine-20261228/win005_explore_adapter_missing.png`。
 - 状态：**WIN-005 已登记·待统一修复**；本轮不修改业务代码。
+
+### 19.3 Windows 真机问题补充（WIN-006，2026-12-28，仅登记）
+
+- **WIN-006（P1，书架搜索入口/行为）**：书架搜索只过滤本机书架，输入「大明」显示「没有匹配的书籍」，无法在线搜书。根因：原型书架搜索按钮 `focusSearch()` 路由到全局搜索页，而当前 `BookshelfPage.slint` 展开了内联 `search-row` 并只调用 `filter-shelf()`；`BookshelfFeature::load_filter_with_query` 仅按本地书架 `name/author/source_name` 包含匹配，不请求书源；全局搜索页与 `NativeBookDiscovery` 已存在但入口未接。
+- 修复方案：按原型将书架搜索按钮改为独立回调 `open-search()`，由 Binder 路由到现有 `SearchRoute`/`SearchUi` 并聚焦输入框；移除书架内联 `search-row` 与 `filter-shelf` 顶栏入口及 `query != ""` 空态分支（保留分组页签过滤）；复用现有跨已启用书源搜索→详情→加入书架→返回书架刷新全链路；如需“书架内本地筛选”另立原型/设计确认。验证入口跳转与聚焦、关键词「大明」结果与搜索页直入一致、无结果/网络失败中文提示、返回状态保持及 Windows 真机复验；不改数据/schema/依赖/`Cargo.lock`。
+- 证据：`docs/test/evidence/windows-real-machine-20261228/win006_shelf_search_local_only.png`。
+- 状态：**WIN-006 已登记·待统一修复**；本轮不修改业务代码。
