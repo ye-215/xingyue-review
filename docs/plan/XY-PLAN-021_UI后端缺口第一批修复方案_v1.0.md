@@ -229,6 +229,6 @@
 
 ## 18. 第十批主机分工与后续提示词（2026-12-28）
 
-- 主机 A（当前）：完成第十批代码、文档、证据与低内存串行验证，提交并推送 `task/ui-backend-fix-a3` 后合入 `main`；后续仅剩真实 UI/Windows 大内存验收与 GitHub Actions 构建。
+- 主机 A（当前）：完成第十批代码、文档、证据与低内存串行验证，提交 `949ccd6` 推送 `task/ui-backend-fix-a3` 并已合入 `main`（`7a364dd`）；本段随文档同步并入 `main`，后续仅剩真实 UI/Windows 大内存验收与 GitHub Actions 构建。
 - 主机 B / GitHub Actions（后续大内存）：待用户提供可访问的 GitHub 仓库与登录令牌后，基于最新 `main` 触发/运行 `.github/workflows/windows-build.yml` 下载 exe，并在 Windows 真机复核维护页、规则页、发现页、书签恢复与本地 TXT 导入；同时补宿主 A/B 真实点击验收，发现问题先记录不直接关闭 GAP。
 - 可直接转发提示词：`请在最新 main 上运行 Windows 原生构建并下载安装测试，重点验证 OBS-014 备份保留10份与进页速度、OBS-019 书签摘录恢复/回退提示、OBS-023 坏 TXT 正则保存提示、OBS-031 大 TXT 导入一次解码与跳过规则提示、OBS-036 发现批量分组/追加去重/写后重载失败提示、OBS-040/042/043 维护页换行与部分清理反馈；遵守 XY-ARCH-005/007/008/011、XY-DESIGN-004/006、XY-SPEC-001/003/004 与最新整合原型；schema v11、禁止新增依赖/改写历史/直接推 main；证据写入 docs/test/evidence/ui-backend-fix-20261228/host-b/，真实 UI 未复核前不关闭项。`
