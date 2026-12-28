@@ -1,6 +1,7 @@
 # 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-21 复核/初检 + 阶段 3 专项追溯）
 
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
+- **2026-12-28 第五批（P4 UI 线程后台化/取消批）实施**：`task/ui-backend-fix-a` 完成 GAP-046/055/069/075/078 与 OBS-049/051；导入/维护缓存清理/诊断导出/阅读搜索走 `AsyncTasks`+代次+busy+提交失败安全错误回退，词典取消令牌贯通至执行器与 HTTP fetch 并补单测，AsyncTasks worker 失败/panic/提交失败不再静默，书架封面关闭不读盘+后台探测+缓存（解码仍 UI 线程每路径一次，已如实注明）；维护 Feature 拆分为 `maintenance.rs`+`maintenance_tasks.rs` 通过 G5；`app.slint=759`、schema v11、G5 保持；证据 `host-a/fifth_batch_*`、方案 `XY-PLAN-021 §10`；真实 UI/性能待大内存复核，均标“已实现，待大内存/真实 UI 复核”，不宣称关闭。
 - **2026-12-28 第一批修复（P0）启动**：用户确认暂停项与全部修复批次一并推进；基线合并 `main`（含 VS-05 主机 B GAP-072/073）与 `task/stage3-audit-a @ c5664be`，修复分支 `task/ui-backend-fix-a` 从合并提交创建。第一批含 GAP-004、OBS-003、OBS-004②（含 OBS-005）及原型/设计注记；本机 2 vCPU/4 GiB/0 Swap，仅实施+轻量/静态验证，真实 UI 待大内存复核。
 - **2026-12-28 第四批（P3 缓存/维护/小修批 + GAP-084）实施**：`task/ui-backend-fix-a` 完成 GAP-068/081/082、GAP-023/041/042/045/074 与 GAP-084；`CacheRepository::chapter_cached` 真实章节键查询、维护清理按钮空分类禁用与诊断卡高度、书签/书架搜索/置顶拖拽/分组空态/紧凑密度、搜索空态区分；`app.slint=756`、schema v11、G5 保持；证据 `host-a/fourth_batch_*`、方案 `XY-PLAN-021 §9`；真实 UI 待大内存复核，不宣称关闭。
 - **2026-12-28 第三批（P2 弹层/返回/反馈槽批）实施**：`task/ui-backend-fix-a` 完成 GAP-027/044/059/060/064/065/077 与 GAP-033/017/048/056/061/070/071/076/080；`FilteredChapterText.warning`/`LoadChapterResult.filter_warning`/`ReaderState.filter_warning`/`ReaderUi.filter-warning` 增量透传，维护/发现/外观/缓存反馈槽清理与浮层拦截补齐；`app.slint=754`、schema v11、G5 未抬高；证据 `host-a/third_batch_*`（桌面壳 `cargo check` 通过并修复第二批遗留 3 处 `se(&String)` 编译错误）、方案 `XY-PLAN-021 §8`；真实点击/滚动/焦点验收待大内存复核，均不宣称关闭。
@@ -651,6 +652,8 @@
 
 ### GAP-046（D+E，P1，主机 A 源码确认；待 host-b 真实 UI/耗时复核）：导入本地 TXT 与添加 URL 在 Slint UI 回调同步执行，未走 AsyncTasks，存在 UI 线程阻塞
 
+- **修复状态（2026-12-28，第五批 P4，`XY-PLAN-021 §10`）**：已实现后台任务/代次/导入 busy/提交失败安全错误回退与页面禁用；待大内存与真实 UI 耗时/竞态复核，不宣称关闭。
+
 - **关联切片/实现**：VS-13 → `apps/reader-desktop/src/bindings/import_book.rs:43-79`（`on_import_local_txt` 同步 `host.import_mut().import_txt`；`on_add_book_url` 同步 `add_by_url`）；`crates/xy-reader-app/src/search/usecases/add_book_by_url.rs:35-57`（同步发现源）；`crates/xy-reader-app/src/library/usecases/import_local_txt_book.rs:68,164-202`（每条规则一次完整解析）；`crates/xy-reader-local/src/local_txt.rs:35-47,142-161`（每次整本 `std::fs::read`+解码）；`XY-ARCH-008 §5.2` 要求抓取/解析/导入/备份等长耗时任务不在 UI 线程执行；对照 `bindings/bookshelf.rs`/`search.rs`/`reader.rs` 已使用 `AsyncTasks`。
 - **现象与证据（源码 + 探针/限制）**：两条 UI 回调无后台任务、无请求代号、无 busy 状态；`add_by_url` 在真实源启用时会同步走 `resolve_book_url` 网络详情+目录抓取（受超时/重试影响）；TXT 导入最坏按启用规则数 N 各整本读取解码 + 内置/全文回退；`ImportPage` 按钮无禁用/在途提示，等待期间窗口无响应、可重复点击。主机 A 未构建真实 UI，未做真实超大文件计时；探针仅验证同步调用能完成，`l_local_import` 6/0 未覆盖线程模型。
 - **影响**：本地大 TXT 或真实源网络慢/超时时 UI 冻结；属于明确的架构规范违反，P1。
@@ -727,6 +730,8 @@
 - **修复方向（未实施）**：① 以迁移表清单为单一来源，扩展 `DiagnosticSnapshot` 或改有序 `Vec<(label,count)>` 覆盖全部业务/派生/缓存表（明确排除 `schema_migrations`，明确是否计入 `app_settings`、`cache_entries`/`content_cache_entries`），新增表由测试/迁移审核同步；② 报告补「平台能力矩阵摘要」（从 `xy-reader-platform` 能力常量/只读端口注入，不读文件/网络）与「最近错误摘要」（安全分类/计数，不直出原始错误、路径、凭证）；③ 同步修订 `XY-IMPL-016 §1/§3` 的 schema v11/路径/测试位置与表清单口径；④ 扩展 `n_export_diagnostics` 断言新增表计数/平台能力/最近错误段与无正文凭证；保持只读、无 schema 迁移。
 
 ### GAP-055（D+E，P2，主机 A 源码+探针确认；待 host-b 真实 UI 复现）：诊断导出在 Slint UI 线程同步执行数据库计数、全量备份解析与写文件，未走 AsyncTasks
+
+- **修复状态（2026-12-28，第五批 P4，`XY-PLAN-021 §10`）**：已实现后台导出任务/诊断 busy/代次/提交失败回退；待真实 UI 复核。
 
 - **关联切片/UI**：VS-15 导出与诊断 → `apps/reader-desktop/src/bindings/maintenance.rs:328-346`（`on_export_diagnostics`）；`crates/xy-reader-app/src/features/settings/maintenance.rs:302-314`；`crates/xy-reader-app/src/reader/usecases/export_diagnostic_report.rs:28-46`；`crates/xy-reader-store/src/diagnostics.rs:33-74`；`crates/xy-reader-store/src/reader/repository/backup_repository.rs:111-146`（`latest_backup` 遍历读取解析全部备份 JSON）；`MaintenancePage.slint:415-418`；`XY-ARCH-008 §5.2`；对照 `bindings/bookshelf.rs`/`search.rs`/`reader.rs` 的 `AsyncTasks`。
 - **现象与证据（源码 + 探针）**：
@@ -850,6 +855,8 @@
 
 ### GAP-069（D+E，P2，源码确认）：缓存概览与清理在 UI 线程同步执行，未走 AsyncTasks
 
+- **修复状态（2026-12-28，第五批 P4，`XY-PLAN-021 §10`）**：已实现概览/清理后台任务、缓存 busy、代次、阅读缓存浮层异步刷新与提交失败回退；`confirm_restore` 内部缓存清理保留同步语义；待真实 UI/大缓存复核。
+
 - **位置/证据**：`apps/reader-desktop/src/bindings/maintenance.rs:238-247` `on_refresh_cache` 同步调用 `refresh_cache_overview()`；`:120-131` `confirm_clear_cache` 在确认框 UI 回调同步调用 `maintenance_mut().clear_cache(kind)`，遍历分类/全部缓存逐条 `FileBlobStore::remove` + SQLite 删行；`on_open_maintenance → load()` 与 `on_open_reader_cache → project_reader_cache` 同样同步查概览。未使用 `AsyncTasks`/请求代次（`XY-IMPL-031/032`）；违反 `XY-ARCH-011 §1.2` 硬约束 1（>16ms 操作移后台）与 §6.1（缓存清理不阻塞主线程）；同 VS-13 GAP-046（P1 同步导入/URL）、VS-15 GAP-055（P2 同步诊断导出）族。
 - **影响**：缓存条目多时刷新/清理/打开维护页或离线缓存浮层阻塞 UI 线程数秒，无“正在清理”忙态、按钮不禁用可重复点击，无法取消；退出/关窗需等待同步操作返回。
 - **修复方向（未实施）**：按 `XY-IMPL-031/032` 增加缓存请求代次槽（概览/清理），将读概览与清理移到 `AsyncTasks` 固定工作池，完成回 UI 线程应用快照/重投影/日志/toast；清理中禁用刷新/清理并显示忙态，过期结果丢弃；`confirm_restore` 内部清理章节缓存同样后台化或走异步入口；保留同步 Feature/Host API 供测试；补状态测试与 host-b 大量缓存性能验证。
@@ -879,7 +886,7 @@
   - **位置/证据**：`apps/reader-desktop/ui/pages/BookshelfPage.slint:104,123-124,185-315,321,385-393,553`、`ui/app.slint:195`、`bindings/appearance.rs:22-60,145-156`、`host-a/vs19_static_checks.txt`。
   - **影响**：外观设置核心档位之一为假闭环，用户切换无效果且文档宣称已通过。
   - **修复方向（未实施）**：按 `XY-DESIGN-006`/最新原型与 `XY-IMPL-024 §1` 定密度语义，在 `ShelfBookCard` 使用 `compact` 调整卡片高度/封面内边距/信息行高/网格间距（有/无封面两态协调），同步更新 `XY-IMPL-024`/相关 UI 文档，补 1280/960/720 × 100%/115% × 有/无封面真实 UI 对比与重启保持回归；不改 schema，`app.slint` 保持 ≤760，不引入硬编码颜色/字号（`ui_gate`）。
-- **GAP-075（D+E，P2，源码确认；同 GAP-069 族）**：书架本地封面在 UI 线程同步逐本读取/解码，无缓存，且关闭封面仍加载。`bindings/bookshelf.rs:38-47 load_cover_image` 对非空 `cover_url` 去 `file://` 后 `Path::is_file`+`slint::Image::load_from_path`；`shelf_items_with_query:126` 对每本无条件调用（不检查 `show_covers`）；`refresh_shelf_view:266-290` 被书架/分组/置顶/删除/移动/换源/导入/订阅恢复/备份恢复/阅读进度等 25+ UI 回调同步调用。违反 `XY-ARCH-011 §1.2` 硬约束 1（UI 线程不得执行可能 >16ms 操作）；当前书架小可能未触发，但 100～300 本/1～3MB 本地封面时每次进书架/筛选/返回重复解码卡顿与内存峰值。
+- **GAP-075（D+E，P2，源码确认；同 GAP-069 族；2026-12-28 第五批 P4 已实现后台探测/缓存/关闭封面跳过，解码仍 UI 线程每路径一次，待真实 UI 复核）**：书架本地封面在 UI 线程同步逐本读取/解码，无缓存，且关闭封面仍加载。`bindings/bookshelf.rs:38-47 load_cover_image` 对非空 `cover_url` 去 `file://` 后 `Path::is_file`+`slint::Image::load_from_path`；`shelf_items_with_query:126` 对每本无条件调用（不检查 `show_covers`）；`refresh_shelf_view:266-290` 被书架/分组/置顶/删除/移动/换源/导入/订阅恢复/备份恢复/阅读进度等 25+ UI 回调同步调用。违反 `XY-ARCH-011 §1.2` 硬约束 1（UI 线程不得执行可能 >16ms 操作）；当前书架小可能未触发，但 100～300 本/1～3MB 本地封面时每次进书架/筛选/返回重复解码卡顿与内存峰值。
   - **位置/证据**：`bindings/bookshelf.rs:38-47,98-130,266-290`、`rg refresh_shelf_view(` 25+ 命中、`XY-ARCH-011 §1.2`、`host-a/vs19_static_checks.txt`。
   - **修复方向（未实施）**：Binder 封面加载移后台任务/有界工作池 + 请求代次丢弃过期结果，按 `(path,mtime,len)` 做小缓存或 LRU；`show_covers == false` 时跳过本地封面加载；远程 http(s) 仍不抓取（C 边界）；Slint image 只在 UI 线程更新 model；补大书架压测与真实 UI 回归，不改 schema。
 - **GAP-076（D+UI，P2，源码确认）**：侧栏/底栏全局主题切换保存失败时当前页面无可见错误反馈。`app.slint:156 toggle-theme()` 调用全局回调 `MaintenanceUi.set-maintenance-appearance-theme-mode(root.theme-dark ? 1 : 2)` → `bindings/appearance.rs:99-109 on_set_maintenance_appearance_theme_mode` → `AppearanceFeature::set_theme_mode`（真实接线，非假按钮）；保存失败时 Feature 保留旧值并置 `error`，`run_appearance_action:71-86` 仅 `eprintln!` 后重投影；错误只投 `maintenance_appearance_error`（`:61`），仅 `MaintenancePage.slint:154-156` 显示。在书架/发现/订阅/首页点主题切换遇到 DB 只读/磁盘满/锁失败时界面无任何可见错误、主题保持原样，用户误以为按钮失灵，只有进入维护页才看到（且可能被 elide 截断）。
@@ -894,7 +901,7 @@
   - **位置/证据**：`apps/reader-desktop/ui/components/ReaderDictionarySheet.slint`、`ReaderFontSettings.slint`、`ReaderSourceOptionSheet.slint`、`ReaderSourceGroupSheet.slint`、`host-a/vs21_static_checks.txt`。
   - **影响**：点击面板文本/空白区域误关查词浮层（选区和操作条保留），仅按钮可稳定操作。
   - **修复方向（未实施）**：在 `ReaderDictionarySheet.slint` 的 `panel` 顶层放透明拦截 `TouchArea { }`（与兄弟浮层一致），遮罩保持其下；host-b 真实 UI 点击面板标题/查询词/释义/来源/底部说明确认不关闭、点遮罩仍关闭、Esc/关闭按钮正常；不改 `app.slint` 行棘轮与业务代码。
-- **GAP-078（D+E，P2，源码确认）**：词典查词不取消在途请求，关闭/重试/换词/离开阅读页遗留后台任务占用 `AsyncTasks` worker。`dispatch_dictionary_task` 把 `task.run()` 交给默认 4 worker 的 `AsyncTasks`，`generations.dictionary` 只丢弃过期 UI 结果；`DictionaryLookupTask` 无取消句柄；`RealDictionaryExecutor` 每条规则调用 `HttpFetcher::fetch(&request, &SourceCancel::new())`（令牌新建且永不取消）、默认 15s 超时、多条规则顺序执行，最坏 `N×15s`；快速关闭/重试/换选区可并行遗留多个后台任务占满池，拖慢搜索/详情/阅读等共用任务，退出应用亦可能等待。违反 `XY-ARCH-011 §1.2/§6.1` 后台可取消/不阻塞（§10 记录连接级取消尚未完成）。
+- **GAP-078（D+E，P2，源码确认；2026-12-28 第五批 P4 已实现取消令牌贯通端口/Store/执行器/Feature/API提交失败回退与单测，待真实慢源/worker 释放复核）**：词典查词不取消在途请求，关闭/重试/换词/离开阅读页遗留后台任务占用 `AsyncTasks` worker。`dispatch_dictionary_task` 把 `task.run()` 交给默认 4 worker 的 `AsyncTasks`，`generations.dictionary` 只丢弃过期 UI 结果；`DictionaryLookupTask` 无取消句柄；`RealDictionaryExecutor` 每条规则调用 `HttpFetcher::fetch(&request, &SourceCancel::new())`（令牌新建且永不取消）、默认 15s 超时、多条规则顺序执行，最坏 `N×15s`；快速关闭/重试/换选区可并行遗留多个后台任务占满池，拖慢搜索/详情/阅读等共用任务，退出应用亦可能等待。违反 `XY-ARCH-011 §1.2/§6.1` 后台可取消/不阻塞（§10 记录连接级取消尚未完成）。
   - **位置/证据**：`apps/reader-desktop/src/bindings/reader.rs:789-814`、`apps/reader-desktop/src/async_tasks.rs`（4 workers/256 队列）、`crates/xy-reader-app/src/features/dictionary/feature.rs`（`DictionaryLookupTask`）、`crates/xy-reader-rule/src/dictionary.rs`（`SourceCancel::new()`、`DEFAULT_TIMEOUT_MS`）、`host-a/vs21_static_checks.txt`。
   - **影响**：慢速/多条词典规则或快速连续操作时后台任务堆积/线程占满，其他异步功能排队卡顿；关闭浮层只是 UI 丢弃结果而非真正取消。
   - **修复方向（未实施）**：为 `DictionaryRepository::lookup`/`DictionaryRuleExecutor` 增加取消令牌（`SourceCancel` 或请求上下文），Binder/Feature 按查询代次创建并在关闭/重试/新查词/离开阅读页/应用退出时 cancel；`RealDictionaryExecutor` 将同一令牌传给 `HttpFetcher::fetch`，规则循环每步检查取消，过期返回静默丢弃、失败显示安全中文「查词已取消」或等价；回调保留代次防串结果；补本地慢速回环 HTTP 测试（关闭后请求中断/worker 释放、重试取消旧请求、旧结果不覆盖新结果）；不改 schema，不改 UI 结构。
@@ -928,9 +935,9 @@
 
 ### 阶段 3 观察项
 
-- **OBS-049（P3，性能观察，待 host-b 长章实测）**：`ReaderSearchSheet` `TextInput.edited` 每次击键同步 `search-requested` → `run_reader_search` → `find_text_hits`（`reader.rs:924-949` 整章 `Vec<char>` + 每位置逐字符 `to_lowercase()` 比对），约 O(章长×词长) 在 UI 线程执行，无防抖/后台/上限；普通章节应无感，超长章/IME 连续输入可能掉帧。建议后续防抖+后台/代次或预计算小写/长度上限；不占 `AsyncTasks` worker。
+- **OBS-049（P3，性能观察；2026-12-28 第五批 P4 已实现后台扫描、预计算小写、结果上限与 loading/error 空态，待长章实测）**：`ReaderSearchSheet` `TextInput.edited` 每次击键同步 `search-requested` → `run_reader_search` → `find_text_hits`（`reader.rs:924-949` 整章 `Vec<char>` + 每位置逐字符 `to_lowercase()` 比对），约 O(章长×词长) 在 UI 线程执行，无防抖/后台/上限；普通章节应无感，超长章/IME 连续输入可能掉帧。建议后续防抖+后台/代次或预计算小写/长度上限；不占 `AsyncTasks` worker。
 - **OBS-050（P3，文档/原型口径滞后，建议随阶段 3 文档收口）**：① 最新整合原型旧模态日志 `:5827` 写「最多保留最近 80 条」、阅读浮层 `:7544` `slice(0,20)`，`XY-DESIGN-006 §1.4`/实现/`XY-IMPL-051 §6` 为 30 条且 §6 只记原型 20 条，未涵盖旧模态 80 条，建议原型清理旧日志并统一 30 条；② `XY-IMPL-050` 翻页子页/验收仍写上下滚动弱化 toast，未加 `XY-IMPL-053` Phase 7 后续注记；③ `02_ui_delta_matrix` 阶段 3 待复核行已在本轮更新。
-- **OBS-051（P3，OBS-048 事实更正，跨任务仍成立）**：`AsyncTasks::spawn` 队列满 256 时溢出到一次性线程 `xy-ui-task-overflow` 并返回 `is_ok()`，非直接 false；`with_workers` 忽略 worker spawn 失败、`:81` 忽略 `results.send` 失败，仅这些/池关闭场景丢回调；调用方统一忽略 `spawn` bool 仍成立，建议 `XY-ARCH-011` 横切批次统一处理失败回退/拒绝提示。`native_source/cache.rs:88` 最佳努力 upsert 与 `reader_render.rs:283` 预取错误丢弃属 C 边界/性能路径，不另立编号。
+- **OBS-051（P3，OBS-048 事实更正；2026-12-28 第五批 P4 已实现 worker 统计/catch_unwind/worker=0 overflow 与全部生产调用方检查 spawn 返回值及失败回退，待真实线程失败路径复核）**：`AsyncTasks::spawn` 队列满 256 时溢出到一次性线程 `xy-ui-task-overflow` 并返回 `is_ok()`，非直接 false；`with_workers` 忽略 worker spawn 失败、`:81` 忽略 `results.send` 失败，仅这些/池关闭场景丢回调；调用方统一忽略 `spawn` bool 仍成立，建议 `XY-ARCH-011` 横切批次统一处理失败回退/拒绝提示。`native_source/cache.rs:88` 最佳努力 upsert 与 `reader_render.rs:283` 预取错误丢弃属 C 边界/性能路径，不另立编号。
 
 
 ## UI 专项项登记（不占 GAP/OBS 编号；阶段 3 补充，2026-12-28）

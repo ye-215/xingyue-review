@@ -23,6 +23,7 @@ pub struct ImportLocalTxtResult {
 
 /// 本地 TXT 导入：按启用的 TXT 目录规则依次尝试分章，全部未命中时回退内置规则，
 /// 再未识别到标题则把全文作为单章；书籍与目录写入书架，原始文件只登记路径不复制。
+#[derive(Clone)]
 pub struct ImportLocalTxtBook {
     parser: Arc<dyn LocalTxtParserPort>,
     rules: Arc<dyn RuleRepository>,

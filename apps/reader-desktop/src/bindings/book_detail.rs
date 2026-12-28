@@ -36,7 +36,7 @@ pub(crate) fn load_detail_key(
     clear_detail_view(window);
     window.set_detail_message("正在加载详情…".into());
     let requested_key = detail_key.to_string();
-    state.borrow().tasks.spawn(
+    let spawned = state.borrow().tasks.spawn(
         move || task.run(),
         move |result, state, window| {
             let mut borrowed = state.borrow_mut();
@@ -54,6 +54,11 @@ pub(crate) fn load_detail_key(
             }
         },
     );
+    if !spawned {
+        window.set_detail_message("加载详情暂时失败，请稍后重试".into());
+        window.set_detail_failed(true);
+        window.set_detail_error_text("加载详情暂时失败，请稍后重试".into());
+    }
 }
 
 /// 按本地书架 book_id 载入详情（首页记录/重启恢复）。
@@ -286,7 +291,7 @@ pub(crate) fn install_book_detail_callbacks(
             };
             window.set_detail_message("正在更新目录…".into());
             let requested_book = book_id.clone();
-            state.borrow().tasks.spawn(
+            let spawned = state.borrow().tasks.spawn(
                 move || task.run(),
                 move |result, state, window| {
                     let mut borrowed = state.borrow_mut();
@@ -311,6 +316,9 @@ pub(crate) fn install_book_detail_callbacks(
                     refresh_shelf_view(state, window, "");
                 },
             );
+            if !spawned {
+                window.set_detail_message("更新目录暂不可用，请稍后重试".into());
+            }
         });
     }
 

@@ -15,7 +15,6 @@ pub(crate) fn sub_kind_label(index: i32) -> &'static str {
         .unwrap_or(SubscriptionKind::Article)
         .label()
 }
-
 pub(crate) fn sub_kind_at(index: i32) -> SubscriptionKind {
     SUB_KINDS
         .get(index.max(0) as usize % SUB_KINDS.len())
@@ -853,7 +852,7 @@ pub(crate) fn install_subscription_callbacks(
             };
             window.set_sub_message("正在刷新订阅源…".into());
             let refreshed_source = source_id.clone();
-            state.borrow().tasks.spawn(
+            let spawned = state.borrow().tasks.spawn(
                 move || task.run(),
                 move |result, state, window| {
                     let message = {
@@ -894,6 +893,9 @@ pub(crate) fn install_subscription_callbacks(
                     window.set_sub_message(message.into());
                 },
             );
+            if !spawned {
+                window.set_sub_message("订阅刷新暂不可用，请稍后重试".into());
+            }
         });
     }
 

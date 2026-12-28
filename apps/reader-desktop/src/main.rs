@@ -117,6 +117,9 @@ fn run() -> Result<(), String> {
         host,
         tasks: async_tasks::AsyncTasks::new(),
         generations: Default::default(),
+        import_busy: false,
+        cover_cache: std::collections::HashMap::new(),
+        reader_search_text: None,
         shelf_ids: Vec::new(),
         shelf_pinned: Vec::new(),
         search_detail_keys: Vec::new(),
@@ -229,6 +232,7 @@ fn run() -> Result<(), String> {
     restore_navigation(&state, &window, &window_memory.saved_navigation());
     sync_route_projection(&state, &window);
     sync_reader_overlays(&state, &window);
+    crate::bindings::shelf_covers::schedule_pending_covers(&state, &window);
 
     window.run().map_err(|error| error.to_string())
 }

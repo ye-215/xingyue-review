@@ -51,3 +51,7 @@
 - 本记录与 `00-项目文档总索引.md` v4.3、`XY-SPEC-006` 的 `local_book_files` 小节一并交付；
 - 下一步：**VS-14 首页补全**；
 - 后续增强：原生文件选择器、大文件流式区间读取、真实网络书源按 URL 解析、EPUB 导入。
+
+## 后续口径同步（2026-12-28，`XY-PLAN-021 §10`，GAP-046）
+
+- 桌面 Binder 导入本地 TXT/添加 URL 改为 `AsyncTasks` 后台任务 + `import_busy` 防重 + `RequestGenerations.import` 代次；Feature 新增 `ImportLocalTxtTask`/`AddBookByUrlTask` 与 prepare/apply/fail 入口，原同步入口保留供测试复用同一任务；`ImportPage` busy 禁用与“处理中…”文案；提交失败写安全中文并复位 busy。真实 UI/超大文件耗时待大内存复核。

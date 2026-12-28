@@ -1,0 +1,98 @@
+## dictionary cancel
+crates/xy-reader-model/src/dictionary/ports/dictionary_repository.rs:10:    fn lookup_with_cancel(
+crates/xy-reader-model/src/dictionary/ports/dictionary_rule_executor.rs:11:    fn execute_with_cancel(
+crates/xy-reader-store/src/dictionary/dictionary_repository.rs:25:        self.lookup_with_cancel(query, &SourceCancel::new())
+crates/xy-reader-store/src/dictionary/dictionary_repository.rs:28:    fn lookup_with_cancel(
+crates/xy-reader-store/src/dictionary/dictionary_repository.rs:66:            match self.executor.execute_with_cancel(rule, query, cancel) {
+crates/xy-reader-rule/src/dictionary.rs:97:        self.execute_with_cancel(rule, query, &SourceCancel::new())
+crates/xy-reader-rule/src/dictionary.rs:100:    fn execute_with_cancel(
+crates/xy-reader-app/src/features/dictionary/feature.rs:16:        self.lookup.execute_with_cancel(&self.query, &self.cancel)
+crates/xy-reader-app/src/features/dictionary/feature.rs:247:            unreachable!("must use lookup_with_cancel")
+crates/xy-reader-app/src/features/dictionary/feature.rs:250:        fn lookup_with_cancel(
+## dictionary task cancel
+crates/xy-reader-app/src/features/dictionary/feature.rs:26:    active_cancel: Option<SourceCancel>,
+crates/xy-reader-app/src/features/dictionary/feature.rs:34:            active_cancel: None,
+crates/xy-reader-app/src/features/dictionary/feature.rs:44:        if let Some(previous) = self.active_cancel.take() {
+crates/xy-reader-app/src/features/dictionary/feature.rs:58:        self.active_cancel = Some(cancel.clone());
+crates/xy-reader-app/src/features/dictionary/feature.rs:70:        self.active_cancel = None;
+crates/xy-reader-app/src/features/dictionary/feature.rs:119:        if let Some(previous) = self.active_cancel.take() {
+crates/xy-reader-app/src/features/dictionary/feature.rs:267:    fn clear_cancels_inflight_lookup_task() {
+apps/reader-desktop/src/bindings/reader.rs:811:                xy_reader_app::ReadingError::InvalidInput("查词服务暂时不可用，请稍后重试".into()),
+## import/maintenance busy
+apps/reader-desktop/src/app_state.rs:83:    pub import_busy: bool,
+apps/reader-desktop/src/bindings/import_book.rs:11:fn set_import_busy(window: &ReaderSliceWindow, busy: bool) {
+apps/reader-desktop/src/bindings/import_book.rs:12:    window.global::<SearchUi>().set_import_busy(busy);
+apps/reader-desktop/src/bindings/import_book.rs:29:                if !borrowed.import_busy {
+apps/reader-desktop/src/bindings/import_book.rs:34:                (borrowed.import_busy, borrowed.host.import().snapshot())
+apps/reader-desktop/src/bindings/import_book.rs:37:            set_import_busy(&window, busy);
+apps/reader-desktop/src/bindings/import_book.rs:67:                if borrowed.import_busy {
+apps/reader-desktop/src/bindings/import_book.rs:74:                borrowed.import_busy = true;
+apps/reader-desktop/src/bindings/import_book.rs:78:            set_import_busy(&window, true);
+apps/reader-desktop/src/bindings/import_book.rs:87:                        borrowed.import_busy = false;
+apps/reader-desktop/src/bindings/import_book.rs:95:                    set_import_busy(window, false);
+apps/reader-desktop/src/bindings/import_book.rs:109:                    borrowed.import_busy = false;
+apps/reader-desktop/src/bindings/import_book.rs:115:                set_import_busy(&window, false);
+apps/reader-desktop/src/bindings/import_book.rs:131:                if borrowed.import_busy {
+apps/reader-desktop/src/bindings/import_book.rs:138:                borrowed.import_busy = true;
+apps/reader-desktop/src/bindings/import_book.rs:142:            set_import_busy(&window, true);
+apps/reader-desktop/src/bindings/import_book.rs:151:                        borrowed.import_busy = false;
+apps/reader-desktop/src/bindings/import_book.rs:156:                    set_import_busy(window, false);
+apps/reader-desktop/src/bindings/import_book.rs:170:                    borrowed.import_busy = false;
+apps/reader-desktop/src/bindings/import_book.rs:176:                set_import_busy(&window, false);
+apps/reader-desktop/ui/page_ui.slint:510:    in-out property <bool> maintenance-cache-busy: false;
+apps/reader-desktop/ui/page_ui.slint:511:    in-out property <bool> maintenance-diagnostics-busy: false;
+apps/reader-desktop/ui/app.slint:482:                        cache-busy: MaintenanceUi.maintenance-cache-busy;
+apps/reader-desktop/ui/app.slint:483:                        diagnostics-busy: MaintenanceUi.maintenance-diagnostics-busy;
+apps/reader-desktop/ui/pages/ImportPage.slint:126:                        label: root.busy ? "处理中…" : "导入本地 TXT";
+apps/reader-desktop/ui/pages/ImportPage.slint:163:                        label: root.busy ? "处理中…" : "添加 URL";
+apps/reader-desktop/ui/pages/MaintenancePage.slint:22:    in property <bool> cache-busy: false;
+apps/reader-desktop/ui/pages/MaintenancePage.slint:23:    in property <bool> diagnostics-busy: false;
+apps/reader-desktop/ui/pages/MaintenancePage.slint:278:                                text: root.cache-busy && !root.cache-has-overview ? "正在读取缓存概览…" : root.cache-summary;
+apps/reader-desktop/ui/pages/MaintenancePage.slint:317:                                    enabled: !root.cache-busy;
+## cover cache
+apps/reader-desktop/src/bindings/shelf_covers.rs:29:    // 只解析出路径，不在 UI 线程做 is_file()/读盘（真实探测交给后台任务）。
+apps/reader-desktop/src/bindings/shelf_covers.rs:34:pub(crate) fn cover_image(state: &mut AppState, url: &str, show_covers: bool) -> slint::Image {
+apps/reader-desktop/src/bindings/shelf_covers.rs:35:    if !show_covers {
+apps/reader-desktop/src/bindings/shelf_covers.rs:54:pub(crate) fn schedule_pending_covers(
+apps/reader-desktop/src/bindings/shelf_covers.rs:60:        if !borrowed.host.appearance().show_covers() {
+apps/reader-desktop/src/bindings/shelf_covers.rs:78:                    .map(|meta| meta.is_file() && meta.len() > 0)
+apps/reader-desktop/src/bindings/shelf_covers.rs:97:    let show_covers = state.borrow().host.appearance().show_covers();
+apps/reader-desktop/src/bindings/shelf_covers.rs:98:    let entry = if !show_covers {
+apps/reader-desktop/src/bindings/shelf_covers.rs:102:        match slint::Image::load_from_path(Path::new(&path)) {
+apps/reader-desktop/src/bindings/bookshelf.rs:93:            let show_covers = state.host.appearance().show_covers();
+apps/reader-desktop/src/bindings/bookshelf.rs:102:                    cover_image: shelf_covers::cover_image(
+apps/reader-desktop/src/bindings/bookshelf.rs:105:                        show_covers,
+apps/reader-desktop/src/bindings/bookshelf.rs:275:    crate::bindings::shelf_covers::schedule_pending_covers(state, window);
+## reader search async
+apps/reader-desktop/src/bindings/reader_search.rs:17:pub(crate) fn find_text_hits(
+apps/reader-desktop/src/bindings/reader_search.rs:156:pub(crate) fn run_reader_search(
+apps/reader-desktop/src/bindings/reader_search.rs:232:    window.set_reader_search_count_text("正在搜索当前章…".into());
+apps/reader-desktop/src/bindings/reader_search.rs:244:            move || find_text_hits(&text, &query, 6)
+apps/reader-desktop/src/bindings/reader_search.rs:278:                "搜索暂时不可用，请稍后重试",
+apps/reader-desktop/src/bindings/reader_search.rs:290:    fn find_text_hits_is_case_insensitive_and_limits_results() {
+apps/reader-desktop/src/bindings/reader_search.rs:292:        let (total, hits) = find_text_hits(text, "alpha", 2);
+apps/reader-desktop/src/bindings/reader.rs:1634:                run_reader_search(&state, &window, &query);
+apps/reader-desktop/src/bindings/reader.rs:1646:            run_reader_search(&state, &window, query.as_str());
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:366:                                text: root.empty-kind == "no-content" ? "当前章节正文尚未加载" : root.empty-kind == "loading" ? "正在搜索当前章…" : root.empty-kind == "error" ? "搜索暂时不可用" : "没有找到匹配内容";
+## async spawn checks
+apps/reader-desktop/src/bindings/fonts.rs:174:        .spawn(move || download_font_worker(provider, spec, worker_id, worker_tx));
+apps/reader-desktop/src/bindings/fonts.rs:204:        .spawn(move || import_font_worker(provider, tx))
+## schema latest
+ls: cannot access 'crates/xy-reader-store/migrations': No such file or directory
+## new files line counts
+  325 crates/xy-reader-app/src/features/settings/maintenance_tasks.rs
+  234 apps/reader-desktop/src/bindings/maintenance_tasks.rs
+  298 apps/reader-desktop/src/bindings/reader_search.rs
+  135 apps/reader-desktop/src/bindings/shelf_covers.rs
+   74 apps/reader-desktop/src/bindings/spawn_fallbacks.rs
+ 1066 total
+## migrations
+crates/xy-reader-store/src/database/migrations
+crates/xy-reader-store/src/database/migrations/0011_normalize_book_groups.sql
+## new files line counts
+  325 crates/xy-reader-app/src/features/settings/maintenance_tasks.rs
+  234 apps/reader-desktop/src/bindings/maintenance_tasks.rs
+  298 apps/reader-desktop/src/bindings/reader_search.rs
+  135 apps/reader-desktop/src/bindings/shelf_covers.rs
+   74 apps/reader-desktop/src/bindings/spawn_fallbacks.rs
+ 1066 total

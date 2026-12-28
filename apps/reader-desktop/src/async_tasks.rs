@@ -27,6 +27,7 @@ pub(crate) struct AsyncTasks {
     jobs: SyncSender<Job>,
     results_tx: SyncSender<AppCallback>,
     results_rx: Receiver<AppCallback>,
+    workers: usize,
 }
 
 impl AsyncTasks {
@@ -37,9 +38,10 @@ impl AsyncTasks {
     fn with_workers(worker_count: usize) -> Self {
         let (jobs_tx, jobs_rx) = sync_channel::<Job>(JOB_QUEUE_CAPACITY);
         let jobs_rx = Arc::new(Mutex::new(jobs_rx));
+        let mut workers = 0usize;
         for index in 0..worker_count.max(1) {
             let receiver = jobs_rx.clone();
-            let _ = thread::Builder::new()
+            if thread::Builder::new()
                 .name(format!("xy-ui-task-{index}"))
                 .spawn(move || loop {
                     let job = {
@@ -50,16 +52,24 @@ impl AsyncTasks {
                         guard.recv()
                     };
                     match job {
-                        Ok(job) => job(),
+                        Ok(job) => {
+                            // 工作线程内 panic 不让整条消费线程退出，避免后续任务永久卡住。
+                            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
+                        }
                         Err(_) => break,
                     }
-                });
+                })
+                .is_ok()
+            {
+                workers += 1;
+            }
         }
         let (results_tx, results_rx) = sync_channel::<AppCallback>(RESULT_QUEUE_CAPACITY);
         Self {
             jobs: jobs_tx,
             results_tx,
             results_rx,
+            workers,
         }
     }
 
@@ -80,6 +90,13 @@ impl AsyncTasks {
             let callback: AppCallback = Box::new(move |state, window| apply(output, state, window));
             let _ = results.send(callback);
         });
+        // 工作线程全部创建失败时不入无人消费的队列，直接走一次性线程尝试。
+        if self.workers == 0 {
+            return thread::Builder::new()
+                .name("xy-ui-task-overflow".into())
+                .spawn(job)
+                .is_ok();
+        }
         match self.jobs.try_send(job) {
             Ok(()) => true,
             Err(TrySendError::Full(job)) => {
@@ -90,7 +107,7 @@ impl AsyncTasks {
                     .is_ok()
             }
             Err(TrySendError::Disconnected(_)) => {
-                eprintln!("UI 后台任务线程池已关闭，已丢弃本次请求");
+                eprintln!("UI 后台任务线程池已关闭，本次请求提交失败");
                 false
             }
         }
@@ -114,6 +131,12 @@ pub(crate) struct RequestGenerations {
     pub(crate) switch_candidates: u64,
     pub(crate) switch_confirm: u64,
     pub(crate) reader_load: u64,
+    pub(crate) reader_search: u64,
+    pub(crate) cache: u64,
+    pub(crate) cache_clear: u64,
+    pub(crate) diagnostics: u64,
+    pub(crate) import: u64,
+    pub(crate) cover: u64,
 }
 
 impl RequestGenerations {

@@ -15,6 +15,7 @@ pub struct AddBookResult {
 }
 
 /// B 主路径：加入书架由单一 UseCase 组合写入书籍元数据与初始目录。
+#[derive(Clone)]
 pub struct AddBookToShelf {
     books: Arc<dyn BookRepository>,
     groups: Arc<dyn BookGroupRepository>,

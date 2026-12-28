@@ -566,3 +566,11 @@
 - 代码要点：`CacheRepository::chapter_cached`/`chapter_cache_key_for`/`ChapterCacheExists`/`Host::chapter_cached`；阅读缓存当前章真实键查询；`CacheKindRow.enabled` 与维护投影单测；诊断卡高度；书签/书架文案与搜索收起；置顶禁拖拽；`active-group-code` 分组空态；紧凑密度布局；搜索 `empty-kind` 空态区分。
 - 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/fourth_batch_fmt.txt`、`fourth_batch_tests.txt`、`fourth_batch_gates.txt`、`fourth_batch_desktop_check.txt`、`fourth_batch_source_checks.txt`。
 - 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 行数基线未抬高、`app.slint=756`（≤760）；文档同步 `XY-DESIGN-006 §7`、`XY-SPEC-003 v1.5`、`XY-ARCH-005 v1.2`、`XY-IMPL-023/024/051`；真实 UI 复核前不关闭。
+
+## 49. 第五批（P4 UI 线程后台化/取消批）修复证据（2026-12-28，`task/ui-backend-fix-a`，真实 UI 待大内存复核）
+
+- 范围：GAP-046/055/069/075/078、OBS-049/051；方案见 `docs/plan/XY-PLAN-021_UI后端缺口第一批修复方案_v1.0.md §10`。
+- 代码要点：词典取消令牌贯通 Model/Store/Rule/App/Feature/Binder 并补 `clear_cancels_inflight_lookup_task`；导入与维护概览/清理/诊断导出后台任务+代次+busy+提交失败安全错误回退；`features/settings/maintenance.rs` 拆出 `maintenance_tasks.rs`（≤400）；书架封面 `CoverEntry` 缓存/后台 metadata 探测/`show_covers=false` 不读盘（解码仍 UI 线程一次性，已注明边界）；阅读搜索后台扫描+预计算小写+loading/error 空态；`AsyncTasks` worker 统计/`catch_unwind`/失败返回 false 且所有生产 `tasks.spawn` 已检查并回退（`spawn_fallbacks.rs`）。
+- 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/fifth_batch_fmt.txt`、`fifth_batch_tests.txt`、`fifth_batch_gates.txt`、`fifth_batch_desktop_check.txt`、`fifth_batch_source_checks.txt`。
+- 验证：根/桌面 fmt 0、`git diff --check` 0、`Cargo.lock` 无变更；`xy-reader-app --lib` 31/0、`xy-reader-store --lib` 21/0；`e_basic_maintenance` 7/0、`n_export_diagnostics` 3/0、`q_cache_maintenance` 3/0、`l_local_import` 6/0、`t_vs21_dictionary` 2/0、`u_p4_dictionary_feed_host` 2/0；`ui_gate`（app.slint=759，0/0）与 `engine_gate` v1.6（0/0）；桌面壳离线 `cargo check` EXIT=0、0 warning。桌面测试 `--no-run` 在本机 240s 超时未完成；真实 Slint 交互/性能/慢源取消/大缓存与桌面单测执行待大内存主机补证。
+- 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 行数基线保持、新文件均 ≤400 行、`app.slint=759`（≤760）；真实 UI 复核前不关闭。

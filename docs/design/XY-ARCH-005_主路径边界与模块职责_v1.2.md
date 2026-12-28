@@ -483,3 +483,10 @@ feature/settings → SettingsRepository / CacheRepository / ContentCacheReposito
 | v1.2（同步） | 2026-12-27 | M5-6 壳改名/`xy-doctor`/门禁与 CI 扩写同步（`XY-IMPL-057`，`task/m5-6-8fe4252`）：§8.1 追加 M5-6 完成事实——`apps/reader-slice` 改名 `apps/reader-desktop`（UI 49 文件哈希一致、`app.slint=741`）、新增根成员 `apps/xy-doctor` 只读诊断（env/schema/migrations/cache/sources/diagnostics，7 项冒烟）、`engine_gate` v1.6（11 crate + 2 壳，members=15，0/0）、`ui_gate` 741 0/0、`cfg(target_os)` 字体选择器迁入 `xy-reader-platform::fonts`；根 88 目标 403 passed / 0 failed（root 1 项 `nobody` 复验）、桌面壳 24/2 ignored；CI 等价命令本机留证（无托管 CI 实跑） |
 | v1.2（同步） | 2026-12-28 | UI 后端缺口第三批（XY-PLAN-021 §8）同步：`ChapterTextFilterPort::filter_chapter` 返回的 `FilteredChapterText` 增 `warning` 降级提示字段，`ReplaceRuleTextFilter` 规则读取失败/无效正则或范围规则跳过时透传；`LoadChapter`/`ReaderFeature`/`ReaderUi` 以 `filter_warning`/`filter-warning` 透传到阅读页顶部警告条，不阻断正文也不写回原始缓存；其余端口/依赖边界不变，schema v11 |
 | v1.2（同步） | 2026-12-28 | UI 后端缺口第四批（XY-PLAN-021 §9）同步：`CacheRepository::chapter_cached` 只读查询当前书/章缓存真实存在性，Store 复用章节缓存键，App `ChapterCacheExists` 由 Host `chapter_cached` 暴露，阅读缓存浮层不再依赖 `ChapterContent.cached`；维护页投影 `CacheKindRow.enabled`、书架 `active-group-code` 与搜索 `empty-kind` 属 UI 投影增量；端口/依赖边界、schema v11 不变 |
+
+## 同步注记（2026-12-28，UI 后端缺口第五批 P4，`XY-PLAN-021 §10`）
+
+- 导入本地 TXT/URL、维护页概览/清理、诊断导出、阅读搜索统一经 `AsyncTasks` 后台执行，UI 回调只做 busy/代次/反馈槽与投影，提交失败须安全错误回退并复位 loading/busy；`XY-ARCH-011 §1.2/§6.1` 的 UI 线程不阻塞要求在同一批落地。
+- 词典查词取消令牌由 UI/Feature 贯通 `DictionaryRepository::lookup_with_cancel` → `DictionaryRuleExecutor::execute_with_cancel` → `HttpFetcher::fetch`，关闭/重试/换词/离页取消在途任务释放 worker。
+- 书架本地封面：`show_covers=false` 不读盘；后台仅做 `metadata` 文件探测与缓存/去重，`slint::Image::load_from_path` 因 Slint Image 非 Send 仍在 UI 线程每路径一次解码（如实边界，不宣称完全后台解码）。
+- `AsyncTasks` 工作线程创建失败/池断开/提交失败必须显式回退，不再吞掉 `spawn` 返回值；维护 Feature 拆分为 `maintenance.rs`+`maintenance_tasks.rs` 以满足新文件 ≤400 行门禁，职责边界不变；schema v11、依赖与端口边界不变。

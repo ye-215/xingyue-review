@@ -7,6 +7,7 @@ export component ImportPage inherits Rectangle {
     in property <string> error: "";
     in-out property <string> txt-path: "";
     in-out property <string> book-url: "";
+    in property <bool> busy: false;
     in property <int> layout-class: 0;
 
     callback close-import();
@@ -116,12 +117,14 @@ export component ImportPage inherits Rectangle {
                     }
                     LineEdit {
                         height: 34px;
+                        enabled: !root.busy;
                         text <=> root.txt-path;
                         placeholder-text: "本地 TXT 文件绝对路径";
-                        accepted => { root.import-local-txt(); }
+                        accepted => { if !root.busy { root.import-local-txt(); } }
                     }
                     PaperButton { kind: 0;
-                        label: "导入本地 TXT";
+                        label: root.busy ? "处理中…" : "导入本地 TXT";
+                        enabled: !root.busy;
                         clicked => { root.import-local-txt(); }
                     }
                 }
@@ -151,12 +154,14 @@ export component ImportPage inherits Rectangle {
                     }
                     LineEdit {
                         height: 34px;
+                        enabled: !root.busy;
                         text <=> root.book-url;
                         placeholder-text: "网络书籍地址（URL）";
-                        accepted => { root.add-book-url(); }
+                        accepted => { if !root.busy { root.add-book-url(); } }
                     }
                     PaperButton { kind: 0;
-                        label: "添加 URL";
+                        label: root.busy ? "处理中…" : "添加 URL";
+                        enabled: !root.busy;
                         clicked => { root.add-book-url(); }
                     }
                 }

@@ -1,15 +1,14 @@
 use crate::app_state::{BookSwitchGroupDraft, BookSwitchGroupFilter};
 use xy_reader_app::{safe_error_text as se, BookSwitchState, SourceSwitchCandidate};
 
+use super::spawn_fallbacks as fb;
 use crate::async_tasks::RequestGenerations;
 use crate::shell::Overlay;
 use crate::*;
-
 const MENU_CHECK_AUTHOR: i32 = 1;
 const MENU_LOAD_DETAIL: i32 = 2;
 const MENU_LOAD_CATALOG: i32 = 4;
 const MENU_SHOW_MORE: i32 = 8;
-
 fn current_source_name(state: &Rc<RefCell<AppState>>) -> String {
     state
         .borrow()
@@ -35,7 +34,6 @@ fn candidate_groups(
         .map(|item| item.group_names.clone())
         .unwrap_or_default()
 }
-
 fn candidate_matches_filter(groups: &[String], key: &str, filter: &BookSwitchGroupFilter) -> bool {
     if filter.all {
         return true;
@@ -107,7 +105,6 @@ fn format_source_line(source_name: &str, is_current: bool, status: u8, checking:
     }
     parts.join(" · ")
 }
-
 fn project_verify_state(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let borrowed = state.borrow();
     window.set_switch_menu_options(borrowed.book_switch_menu_options);
@@ -118,7 +115,6 @@ fn project_verify_state(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindo
     window.set_switch_verify_ok(borrowed.book_switch_verify_ok as i32);
     window.set_switch_group_active(!borrowed.book_switch_group_filter.all);
 }
-
 pub(crate) fn apply_book_switch_snapshot(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
@@ -193,7 +189,6 @@ pub(crate) fn apply_book_switch_snapshot(
     window.set_switch_error(snapshot.error.clone().unwrap_or_default().into());
     project_verify_state(state, window);
 }
-
 fn close_overlay(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     {
         let mut borrowed = state.borrow_mut();
@@ -348,7 +343,8 @@ pub(crate) fn install_book_switch_callbacks(
             open_switch_overlay(&state);
             sync_reader_overlays(&state, &window);
             let requested_book = book_id.clone();
-            state.borrow().tasks.spawn(
+            let requested_job = requested_book.clone();
+            let spawned = state.borrow().tasks.spawn(
                 move || task.run(),
                 move |result, state, window| {
                     let snapshot = {
@@ -359,12 +355,15 @@ pub(crate) fn install_book_switch_callbacks(
                         borrowed
                             .host
                             .book_switch_mut()
-                            .apply_load_candidates_result(&requested_book, result)
+                            .apply_load_candidates_result(&requested_job, result)
                     };
                     let query = window.get_switch_query().to_string();
                     apply_book_switch_snapshot(state, window, &snapshot, &query);
                 },
             );
+            if !spawned {
+                fb::candidates_failed(&state, &window, token, &requested_book);
+            }
         });
     }
     {
@@ -806,7 +805,7 @@ pub(crate) fn install_book_switch_callbacks(
             let progress = state.borrow().host.book_switch().snapshot();
             apply_book_switch_snapshot(&state, &window, &progress, &query);
             window.set_switch_message("正在切换书源…".into());
-            state.borrow().tasks.spawn(
+            let spawned = state.borrow().tasks.spawn(
                 move || task.run(),
                 move |result, state, window| {
                     let snapshot = {
@@ -871,10 +870,12 @@ pub(crate) fn install_book_switch_callbacks(
                     }
                 },
             );
+            if !spawned {
+                fb::confirm_failed(&state, &window, token);
+            }
         });
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;

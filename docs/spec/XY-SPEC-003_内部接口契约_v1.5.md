@@ -696,3 +696,10 @@ pub enum XyError {
 | 2026-12-27 | v1.5（补充） | VS-03 书源就绪 GAP-005/006/007 修复后契约同步（`XY-IMPL-059`）：§2.13.4 补书源稳定 `source_id` 重定位与 toast 捕获名、Store/Feature 动作级安全中文错误映射与统一清错、`SourcePage.slint` toast 避让与移除点击拦截（`dismiss-source-message` 回调保留但不由 toast 点击触发）、`source_selection.rs`/`source_projection.rs` 拆分与文件行数；`app.slint=741`/`SourcePage.slint=276`/schema v11/依赖未变；OBS-003/OBS-004②/GAP-004 暂停 |
 | 2026-12-28 | v1.5（补充） | UI 后端缺口第三批（GAP-033 等）契约同步：`FilteredChapterText` 增 `warning: Option<String>`（规则读取失败/无效规则跳过时返回降级原因，正文仍可读且不改 raw cache）；`LoadChapterResult` 增 `filter_warning: Option<String>`，`ReaderState`/`ReaderUi` 透传到 `ReaderPage` 顶部警告条；`ReaderUi` 增 `filter-warning`，根壳增 `app-toast`，无新 Route/schema/依赖 |
 | 2026-12-28 | v1.5（补充） | UI 后端缺口第四批（GAP-068 等）契约同步：`CacheRepository` 增只读 `chapter_cached(book_id, chapter_id) -> Result<bool, ReadingError>`（按章节缓存键真实存在性，不修改缓存）；Store 新增 `chapter_cache_key_for`，App 新增 `ChapterCacheExists` 用例与 `ReaderSliceHost::chapter_cached`；阅读搜索增 `reader-search-empty-kind`/`empty-kind`（idle/results/empty/no-content），书架增 `active-group-code`；无新 Route/schema/依赖 |
+
+## 变更记录补充（2026-12-28，UI 后端缺口第五批 P4，`XY-PLAN-021 §10`）
+
+- `DictionaryRepository` 增默认方法 `lookup_with_cancel(query, &SourceCancel)`，默认委托 `lookup(query)`；`DictionaryRuleExecutor` 增默认方法 `execute_with_cancel(rule, query, cancel)`，默认委托 `execute`；`DefaultDictionaryRepository`/`RealDictionaryExecutor`/`CompositeDictionaryExecutor` 覆盖并将取消令牌传入逐规则检查与 `HttpFetcher::fetch`。
+- `LookupDictionary` 增 `execute_with_cancel`；`DictionaryLookupTask` 携带取消令牌；`DictionaryFeature` prepare 前取消旧请求、clear 取消在途查词。
+- `AsyncTasks::spawn` 语义：返回 false 表示线程池断开且 overflow 线程创建失败（或无可消费 worker 且 overflow 失败）；生产调用方必须处理 false 并回退错误态/清 loading；工作线程对任务 panic 使用 `catch_unwind` 隔离。
+- 桌面侧新增 `RequestGenerations.reader_search/cache/cache_clear/diagnostics/import/cover` 代次槽；导入/维护/缓存清理/诊断导出/阅读搜索均在 `AsyncTasks` 后台执行，结果回 UI 线程按代次与当前路由投影；schema v11、无新 Route/schema/依赖。

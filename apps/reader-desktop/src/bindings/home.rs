@@ -11,7 +11,6 @@ fn format_duration(ms: i64) -> String {
         format!("{} 分钟", ms / 60_000)
     }
 }
-
 fn format_goal_summary(minutes: Option<u32>, words: Option<u32>) -> String {
     let mut parts = Vec::new();
     if let Some(minutes) = minutes {
@@ -26,7 +25,6 @@ fn format_goal_summary(minutes: Option<u32>, words: Option<u32>) -> String {
         parts.join(" · ")
     }
 }
-
 fn format_goal_progress(progress: Option<&xy_reader_app::GoalProgress>) -> String {
     let Some(progress) = progress else {
         return String::new();
@@ -40,7 +38,6 @@ fn format_goal_progress(progress: Option<&xy_reader_app::GoalProgress>) -> Strin
     }
     parts.join(" · ")
 }
-
 pub(crate) fn apply_home_snapshot(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
@@ -148,7 +145,6 @@ pub(crate) fn apply_home_snapshot(
     );
     window.set_home_error(snapshot.error.clone().unwrap_or_default().into());
 }
-
 fn refresh_home_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let (token, context, task, immediate) = {
         let mut borrowed = state.borrow_mut();
@@ -162,8 +158,9 @@ fn refresh_home_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow)
     };
     // 先展示本地统计/最近阅读，推荐结果在后台线程返回后回填；失败保留旧推荐。
     apply_home_snapshot(state, window, &immediate);
-    state.borrow().tasks.spawn(
-        move || (context, task.run()),
+    let job_context = context.clone();
+    let spawned = state.borrow().tasks.spawn(
+        move || (job_context, task.run()),
         move |(context, result), state, window| {
             let snapshot = {
                 let mut borrowed = state.borrow_mut();
@@ -178,6 +175,9 @@ fn refresh_home_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow)
             apply_home_snapshot(state, window, &snapshot);
         },
     );
+    if !spawned {
+        super::spawn_fallbacks::home_refresh_failed(state, window, token, context);
+    }
 }
 
 pub(crate) fn open_home_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {

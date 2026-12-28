@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xy_reader_model::{
     DictRule, DictionaryLookupResult, DictionaryRepository, DictionaryRuleFailure, ReadingError,
-    Rule, RuleKind, RuleRepository,
+    Rule, RuleKind, RuleRepository, SourceCancel,
 };
 
 use super::dictionary_rule_executor::DictionaryRuleExecutor;
@@ -22,6 +22,17 @@ impl DefaultDictionaryRepository {
 
 impl DictionaryRepository for DefaultDictionaryRepository {
     fn lookup(&self, query: &str) -> Result<DictionaryLookupResult, ReadingError> {
+        self.lookup_with_cancel(query, &SourceCancel::new())
+    }
+
+    fn lookup_with_cancel(
+        &self,
+        query: &str,
+        cancel: &SourceCancel,
+    ) -> Result<DictionaryLookupResult, ReadingError> {
+        if cancel.is_cancelled() {
+            return Err(ReadingError::InvalidInput("查词已取消".into()));
+        }
         let mut rules: Vec<DictRule> = self
             .rules
             .list_rules(RuleKind::Dict)?
@@ -48,8 +59,11 @@ impl DictionaryRepository for DefaultDictionaryRepository {
         let mut attempted_rules = 0u32;
         let mut failures = Vec::new();
         for rule in &rules {
+            if cancel.is_cancelled() {
+                return Err(ReadingError::InvalidInput("查词已取消".into()));
+            }
             attempted_rules += 1;
-            match self.executor.execute(rule, query) {
+            match self.executor.execute_with_cancel(rule, query, cancel) {
                 Ok(Some(matched)) => {
                     return Ok(DictionaryLookupResult {
                         query: query.to_string(),

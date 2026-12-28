@@ -14,6 +14,7 @@ pub struct AddBookByUrlResult {
 }
 
 /// 添加 URL：解析书籍页 URL → 拉取详情与目录 → 走统一加书架用例。
+#[derive(Clone)]
 pub struct AddBookByUrl {
     discovery: Arc<dyn BookDiscoveryPort>,
     add_book: AddBookToShelf,

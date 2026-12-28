@@ -3,6 +3,7 @@ use std::sync::Arc;
 use crate::cache::{CacheOverview, CacheRepository};
 use crate::ReadingError;
 
+#[derive(Clone)]
 pub struct LoadCacheOverview {
     cache: Arc<dyn CacheRepository>,
 }

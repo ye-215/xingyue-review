@@ -97,6 +97,7 @@ export global SearchUi {
     in-out property <[SearchResultItem]> search-results;
     in-out property <string> import-message: "";
     in-out property <string> import-error: "";
+    in-out property <bool> import-busy: false;
     in-out property <string> import-txt-path: "";
     in-out property <string> import-book-url: "";
     in-out property <string> search-query: "";
@@ -506,6 +507,8 @@ export global MaintenanceUi {
     in-out property <string> maintenance-cache-error: "";
     in-out property <bool> maintenance-cache-has-overview: false;
     in-out property <bool> maintenance-cache-empty: false;
+    in-out property <bool> maintenance-cache-busy: false;
+    in-out property <bool> maintenance-diagnostics-busy: false;
     in-out property <string> maintenance-backup-message: "";
     in-out property <string> maintenance-diagnostics-message: "";
     in-out property <string> maintenance-latest-backup: "";

@@ -19,6 +19,8 @@ export component MaintenancePage inherits Rectangle {
     in property <string> cache-error: "";
     in property <bool> cache-has-overview: false;
     in property <bool> cache-empty: false;
+    in property <bool> cache-busy: false;
+    in property <bool> diagnostics-busy: false;
     in property <string> backup-message: "";
     in property <string> diagnostics-message: "";
     in property <string> latest-backup: "";
@@ -273,7 +275,7 @@ export component MaintenancePage inherits Rectangle {
                             }
                             Text {
                                 height: 22px;
-                                text: root.cache-summary;
+                                text: root.cache-busy && !root.cache-has-overview ? "正在读取缓存概览…" : root.cache-summary;
                                 font-size: Theme.font-body;
                                 color: Theme.ink-secondary;
                                 vertical-alignment: center;
@@ -312,11 +314,12 @@ export component MaintenancePage inherits Rectangle {
                                 spacing: Theme.space-sm;
                                 PaperButton { kind: 2;
                                     label: "刷新概览";
+                                    enabled: !root.cache-busy;
                                     clicked => { root.refresh-cache(); }
                                 }
                                 PaperButton { kind: 2;
                                     label: "清理全部缓存";
-                                    enabled: root.cache-has-overview && !root.cache-empty;
+                                    enabled: root.cache-has-overview && !root.cache-empty && !root.cache-busy;
                                     clicked => { root.request-clear-all-cache(); }
                                 }
                             }
@@ -368,7 +371,7 @@ export component MaintenancePage inherits Rectangle {
                             }
                             if row.clearable : PaperButton { kind: 2;
                                 label: "清理";
-                                enabled: row.enabled;
+                                enabled: row.enabled && !root.cache-busy;
                                 clicked => { root.request-clear-cache(row.kind); }
                             }
                             if !row.clearable : Text {
@@ -417,6 +420,7 @@ export component MaintenancePage inherits Rectangle {
                             }
                             PaperButton { kind: 2;
                                 label: "导出诊断";
+                                enabled: !root.diagnostics-busy;
                                 clicked => { root.export-diagnostics(); }
                             }
                         }

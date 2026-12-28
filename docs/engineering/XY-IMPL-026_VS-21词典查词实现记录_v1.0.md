@@ -138,3 +138,7 @@
 ## 9. 复核结论
 
 - **VS-21 单切片闭环完成**；`XY-PLAN-006` 既定 VS-16～VS-21 全部完成，后续无既定切片。下一阶段为横切待办：按 `XY-ARCH-010` 准备真实网络/JS 源与词典规则执行器接入，按 `XY-ENG-002` 扩展架构门禁/CI，并按计划安排 Windows 实机验收。
+
+## 后续口径同步（2026-12-28，`XY-PLAN-021 §10`，GAP-078）
+
+- 查词取消贯通：`DictionaryRepository::lookup_with_cancel`、`DictionaryRuleExecutor::execute_with_cancel` 默认委托旧接口；Store 逐规则检查取消、`RealDictionaryExecutor` 传 cancel 至 `HttpFetcher::fetch`，桌面/测试 `CompositeDictionaryExecutor` 同步覆盖；`DictionaryLookupTask` 持 `SourceCancel`，Feature prepare/clear 取消旧请求，补 `clear_cancels_inflight_lookup_task` 单测；提交失败写安全中文错误重投影。慢源取消/worker 释放待真实复核。

@@ -350,6 +350,7 @@ export component ReaderSliceWindow inherits Window {
                     if root.current-route == 12 : ImportPage {
                         message: SearchUi.import-message;
                         error: SearchUi.import-error;
+                        busy: SearchUi.import-busy;
                         txt-path <=> SearchUi.import-txt-path;
                         book-url <=> SearchUi.import-book-url;
                         layout-class: root.layout-class;
@@ -478,6 +479,8 @@ export component ReaderSliceWindow inherits Window {
                         cache-error: MaintenanceUi.maintenance-cache-error;
                         cache-has-overview: MaintenanceUi.maintenance-cache-has-overview;
                         cache-empty: MaintenanceUi.maintenance-cache-empty;
+                        cache-busy: MaintenanceUi.maintenance-cache-busy;
+                        diagnostics-busy: MaintenanceUi.maintenance-diagnostics-busy;
                         backup-message: MaintenanceUi.maintenance-backup-message;
                         diagnostics-message: MaintenanceUi.maintenance-diagnostics-message;
                         latest-backup: MaintenanceUi.maintenance-latest-backup;

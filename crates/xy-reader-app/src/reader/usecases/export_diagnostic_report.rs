@@ -11,6 +11,7 @@ pub struct DiagnosticReport {
 }
 
 /// 生成诊断报告：汇总 schema 版本、各域数据量、最近备份信息并写入诊断目录。
+#[derive(Clone)]
 pub struct ExportDiagnosticReport {
     diagnostics: Arc<dyn DiagnosticsPort>,
     backups: Arc<dyn BackupPort>,

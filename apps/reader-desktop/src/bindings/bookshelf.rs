@@ -2,7 +2,6 @@ use crate::form_state::PendingConfirm;
 use crate::navigation::{DetailOrigin, Route};
 use crate::*;
 use slint::ComponentHandle;
-use std::path::Path;
 use xy_reader_app::{safe_error_text as se, BookGroupSummary, BOOK_PIN_BASE};
 use xy_reader_app::{BookshelfState, ShelfGroupFilter};
 /// 去掉核心/数据层错误里的英文分类前缀，只保留可展示的中文原因。
@@ -23,23 +22,6 @@ pub(crate) fn clean_error_text(text: &str) -> String {
         }
     }
     text.to_string()
-}
-
-/// Slint 1.19 的 `Image.source` 只接受 `image`（不再从 string 隐式转换），
-/// 因此书架模型同时携带 `cover-url`（业务来源）与 Binder 解析后的 `cover-image`。
-/// 本地路径 / `file://` 可加载；远程 http(s) 或缺失文件返回空图，由卡片显示纸墨占位，不伪造封面。
-fn load_cover_image(url: &str) -> slint::Image {
-    let trimmed = url.trim();
-    if trimmed.is_empty() {
-        return slint::Image::default();
-    }
-    let path = trimmed.strip_prefix("file://").unwrap_or(trimmed);
-    let path = Path::new(path);
-    if path.is_file() {
-        slint::Image::load_from_path(path).unwrap_or_default()
-    } else {
-        slint::Image::default()
-    }
 }
 
 /// 将 epoch 毫秒格式化为可读的本地日期时间（东八区，移动端/桌面默认展示口径）。
@@ -108,6 +90,7 @@ pub(crate) fn shelf_items_with_query(
                 .iter()
                 .map(|book| book.manual_order >= BOOK_PIN_BASE)
                 .collect();
+            let show_covers = state.host.appearance().show_covers();
             Ok(books
                 .iter()
                 .enumerate()
@@ -116,7 +99,11 @@ pub(crate) fn shelf_items_with_query(
                     title: book.name.clone().into(),
                     author: book.author.clone().into(),
                     cover_url: book.cover_url.clone().unwrap_or_default().into(),
-                    cover_image: load_cover_image(book.cover_url.as_deref().unwrap_or("")),
+                    cover_image: shelf_covers::cover_image(
+                        state,
+                        book.cover_url.as_deref().unwrap_or(""),
+                        show_covers,
+                    ),
                     subtitle: format!(
                         "{}{} 章 · {}",
                         if book.manual_order >= BOOK_PIN_BASE {
@@ -285,6 +272,7 @@ pub(crate) fn refresh_shelf_view(
     sync_selection_view(state, window);
     window.set_shelf_error(error.into());
     window.set_shelf_confirm_delete_index(-1);
+    crate::bindings::shelf_covers::schedule_pending_covers(state, window);
 }
 
 fn clear_feedback(window: &ReaderSliceWindow) {

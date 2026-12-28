@@ -1,7 +1,6 @@
 use super::maintenance_cache_rows::build_cache_rows;
 use crate::form_state::PendingConfirm;
 use crate::navigation::Route;
-use crate::shell::Overlay;
 use crate::*;
 use chrono::{Local, TimeZone};
 use xy_reader_app::{safe_error_text as se, CacheKind, CacheOverview};
@@ -25,8 +24,11 @@ pub(crate) fn apply_maintenance_snapshot(window: &ReaderSliceWindow, snapshot: &
         ),
     };
     window.set_maintenance_cache_summary(summary.into());
-    window.set_maintenance_cache_has_overview(has_overview);
-    window.set_maintenance_cache_empty(empty);
+    let ui = window.global::<MaintenanceUi>();
+    ui.set_maintenance_cache_has_overview(has_overview);
+    ui.set_maintenance_cache_empty(empty);
+    ui.set_maintenance_cache_busy(snapshot.cache_busy);
+    ui.set_maintenance_diagnostics_busy(snapshot.diagnostics_busy);
     window.set_maintenance_cache_message(snapshot.cache_message.clone().unwrap_or_default().into());
     window.set_maintenance_cache_error(snapshot.cache_error.clone().unwrap_or_default().into());
     window
@@ -90,57 +92,7 @@ pub(crate) fn confirm_clear_cache(
     window: &ReaderSliceWindow,
     kind: Option<CacheKind>,
 ) {
-    let (snapshot, clear_outcome) = {
-        let mut borrowed = state.borrow_mut();
-        let result = borrowed.host.maintenance_mut().clear_cache(kind);
-        let snapshot = borrowed.host.maintenance().snapshot();
-        (snapshot, result)
-    };
-    apply_maintenance_snapshot(window, &snapshot);
-    if window.get_current_route() == Route::Reader.code() {
-        match clear_outcome {
-            Ok(result) => {
-                window.set_error_text("".into());
-                window.set_reader_toast("已清空章节正文缓存".into());
-                record_reader_log(
-                    state,
-                    window,
-                    "缓存",
-                    format!(
-                        "清理章节缓存：{} 条 · 释放 {}",
-                        result.cleared_entries,
-                        format_bytes(result.freed_bytes)
-                    ),
-                );
-                let cache_open = state.borrow().overlays.contains(Overlay::ReaderCache);
-                if cache_open {
-                    project_reader_cache(state, window);
-                }
-            }
-            Err(_) => {
-                let message = snapshot
-                    .cache_error
-                    .clone()
-                    .unwrap_or_else(|| "清理章节缓存失败，请稍后重试".to_string());
-                record_reader_log(
-                    state,
-                    window,
-                    "缓存",
-                    format!("清理章节缓存失败：{message}"),
-                );
-                let cache_open = state.borrow().overlays.contains(Overlay::ReaderCache);
-                if cache_open {
-                    // GAP-071：失败投影到离线缓存浮层专属错误槽，不抢占全局错误条。
-                    crate::bindings::reader::project_reader_cache_from_snapshot(
-                        state, window, &snapshot,
-                    );
-                    window.set_error_text("".into());
-                } else {
-                    window.set_error_text(message.into());
-                }
-            }
-        }
-    }
+    super::maintenance_tasks::clear_cache_async(state, window, kind);
 }
 /// 登记维护页回调（XY-IMPL-020 R-2e / VS-18）：缓存概览与清理、备份/恢复、诊断与功能入口。
 pub(crate) fn install_maintenance_callbacks(
@@ -166,11 +118,7 @@ pub(crate) fn install_maintenance_callbacks(
                 borrowed.host.appearance_mut().refresh_system_theme();
             }
             apply_appearance_to_window(&state, &window);
-            let snapshot = {
-                let mut borrowed = state.borrow_mut();
-                borrowed.host.maintenance_mut().enter_page()
-            };
-            apply_maintenance_snapshot(&window, &snapshot);
+            super::maintenance_tasks::start_maintenance_load(&state, &window);
             if let Some(error) = session_error {
                 window.set_maintenance_error(format!("已离开阅读页，但{error}").into());
             }
@@ -216,11 +164,7 @@ pub(crate) fn install_maintenance_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            let snapshot = {
-                let mut borrowed = state.borrow_mut();
-                borrowed.host.maintenance_mut().refresh_cache_overview()
-            };
-            apply_maintenance_snapshot(&window, &snapshot);
+            super::maintenance_tasks::refresh_cache_async(&state, &window);
         });
     }
 
@@ -306,20 +250,7 @@ pub(crate) fn install_maintenance_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            let (snapshot, error) = {
-                let mut borrowed = state.borrow_mut();
-                let now = borrowed.host.now_ms();
-                let app_version = borrowed.host.app_version().to_string();
-                let result = borrowed
-                    .host
-                    .maintenance_mut()
-                    .export_diagnostics(now, &app_version);
-                (borrowed.host.maintenance().snapshot(), result.err())
-            };
-            apply_maintenance_snapshot(&window, &snapshot);
-            if let Some(error) = error {
-                window.set_maintenance_error(se(&error, "导出诊断报告失败，请稍后重试").into());
-            }
+            super::maintenance_tasks::export_diagnostics_async(&state, &window);
         });
     }
 

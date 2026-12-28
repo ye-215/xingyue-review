@@ -94,6 +94,18 @@ impl RealDictionaryExecutor {
 
 impl DictionaryRuleExecutor for RealDictionaryExecutor {
     fn execute(&self, rule: &DictRule, query: &str) -> Result<Option<DictionaryMatch>, String> {
+        self.execute_with_cancel(rule, query, &SourceCancel::new())
+    }
+
+    fn execute_with_cancel(
+        &self,
+        rule: &DictRule,
+        query: &str,
+        cancel: &SourceCancel,
+    ) -> Result<Option<DictionaryMatch>, String> {
+        if cancel.is_cancelled() {
+            return Err("请求已取消".to_string());
+        }
         let url = Self::build_url(rule, query)?;
         let request = JsHttpRequest {
             method: "GET".to_string(),
@@ -106,8 +118,11 @@ impl DictionaryRuleExecutor for RealDictionaryExecutor {
         };
         let response = self
             .http
-            .fetch(&request, &SourceCancel::new())
+            .fetch(&request, cancel)
             .map_err(|error| failure_message(&error))?;
+        if cancel.is_cancelled() {
+            return Err("请求已取消".to_string());
+        }
         if !(200..300).contains(&response.status) {
             return Err(http_failure_message(response.status));
         }
