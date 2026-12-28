@@ -39,31 +39,43 @@
 
 **状态**：已登记·待统一修复（2026-12-28）。
 
-## WIN-002（P1，UI 图标/跨平台字体）：阅读页多处图标显示为方框（缺字）
+## WIN-002（P1，UI 图标/跨平台字体，全应用范围）：非中文字形图标普遍显示为方框（缺字）
 
-**现象**
+**现象（2026-12-28 真机补充复核：不仅阅读页，整个应用均出现）**
 
-Windows 真机打开阅读页并展开顶栏/阅读菜单后，顶栏右上角三点菜单、底栏「搜索 / 目录 / 设置」、阅读菜单内各操作图标均显示为方框（tofu），仅普通文字与部分基础符号（如 `←`、`×`）正常；见 `win002_003_reader_icons_back.png`。
+- 书架侧栏导航「书架 / 发现 / 订阅 / 首页」左侧图标、书架右上角搜索/更多图标显示为方框；见 `win002_shelf_sidebar_icons.png`。
+- 右上角账户菜单 9 项（书源管理 / 规则 / 字典规则 / 设置 / 备份 / 外观 / 缓存 / 诊断 / 应用信息）左侧图标全部显示为方框；见 `win002_account_menu_icons.png`。
+- 阅读页顶栏右上角三点菜单、底栏「搜索 / 目录 / 设置」、阅读菜单内各操作图标、换源页/搜索框/设置抽屉/书架菜单/发现/订阅/书源等组件中的同族符号图标同样显示为方框；见 `win002_003_reader_icons_back.png`。
+- 仅中文图标（「阅」「记」「字」「文」）与少数基础符号（`←`、`×`）正常，说明不是整体字体失效，而是所选字体缺少符号字形。
 
-**根因**
+**根因（全应用同源，非单页面遗漏）**
 
-- 当前图标以 Unicode 符号文本绘制，而非矢量图形：`ReaderPage.slint` 中顶栏更多 `⋮`、底栏 `ReaderDockButton` 的 `⌕` / `☰` / `⚙`、阅读菜单的 `⇄ / ↻ / ✦ / ⇩ / ★ / ☆ / ¶ / ≡`，以及章节/书源箭头 `↗ / ⌄`、换源页 `⋮ / ⚙ / ☰ / ⚲` 等同族符号均直接写在 `Text { text: "..." }`。
-- 这些图标 `Text` 使用 `Theme.font-ui`（`Noto Sans CJK SC`）且未指定符号回退字体；该字体不含上述多数 Unicode 符号字形，Windows 渲染时未完成逐字符回退，显示为缺字方框。截图仅 `←`、`×` 等字体覆盖符号正常，进一步印证是字形缺失而非布局遮挡。
-- 属于图标实现/字体回退问题，不是图标逻辑未接线；相关按钮仍可点击。
+- 当前大量图标以 Unicode 符号文本绘制，而非矢量图形：直接写在各 Slint 组件的 `Text { text: "..." }` 或 `glyph` 属性中，并由 `Theme.font-ui`（`Noto Sans CJK SC`）渲染。
+- 已核对涉及组件与符号示例：
+  - `AppNavigation.slint`：侧栏/底栏导航 `▤ / ◉ / ▭ / ⌂ / ☀ / ☾` 等；
+  - `AppTopBar.slint` 与 `app.slint` 账户菜单：`▤ ☰ ▣ ⚙ ⇧ ◐ ▦ ◈ ⓘ`；
+  - `BookshelfPage.slint`：搜索 `⌕`、更多 `⋮`、书籍菜单 `▦ ☰ ⇧ ◈ §`；
+  - `ReaderPage.slint`：顶栏 `⋮`、底栏 `⌕ ☰ ⚙`、阅读菜单 `⇄ ↻ ✦ ⇩ ★ ☆ ¶ ≡`、章节/书源箭头 `↗ ⌄`、换源页 `⋮ ⚙ ☰ ⚲`；
+  - `ReaderSettingsSheet.slint`：`◐ ≡ ↕` 等；
+  - `DiscoverPanels.slint` / `SourcePanels.slint` / `SubscriptionPanels.slint` / `PaperControls.slint` / `ContentCards.slint` / `ExploreBooksPage.slint`：`⇩ ⇧ ✎ ↻ ⌃ › … ◎ ! ◈ ▤ ⋯ ≋ ✓` 等；
+  - `ReaderSearchSheet.slint`：`⌕`。
+- `Noto Sans CJK SC` 不包含上述多数符号字形，Windows 下 Slint 文本渲染未形成有效的逐字符回退，导致全应用统一显示缺字方框。属于图标实现/字体回退问题，不是按钮逻辑未接线、也不是截图缩放或局部布局遮挡。
 
-**修复方案**
+**修复方案（需按全应用范围统一治理，不能只修阅读页）**
 
-1. 新增共享 `PaperIcon` 矢量图标组件（Slint `Path` + SVG path 命令，几何形状对齐最新整合原型内联 SVG），按语义枚举绘制：more(⋮)、search、toc/list、settings、switch、refresh、purify、cache、bookmark/star、reparse、log、chevron-down、external-link 等。
-2. 全面替换阅读页及阅读菜单/换源页/搜索框等处的 Unicode 图标 `Text`，避免依赖系统字体覆盖符号；按钮尺寸、命中区域（`TouchArea`）、激活态/禁用态配色保持不变。
-3. 不新增第三方依赖、不改 `Cargo.lock`；不改 UI 信息层级与最新原型布局；替换后保持 `app.slint`/页面行数门禁不抬高。
-4. Windows 真机复验：顶栏三点、底栏搜索/目录/设置、阅读菜单全部项、搜索/目录/设置/换源/缓存/日志浮层均不再出现方框；同步检查窄屏与 1280×800 布局无挤压。
+1. 新增共享 `PaperIcon` 矢量图标组件（Slint `Path` + SVG path 命令，几何形状对齐最新整合原型内联 SVG），按语义而非原始字符定义图标枚举；覆盖导航、账户菜单、书架工具/菜单、阅读顶栏/底栏/菜单、换源、设置抽屉、搜索、发现、书源、订阅、空态/状态图标。
+2. 全量排查并替换所有以 Unicode 符号文本承载的图标（`AppNavigation`、`AppTopBar`、`app.slint` 账户菜单、`BookshelfPage`、`ReaderPage`、`ReaderSettingsSheet`、`ReaderSearchSheet`、`DiscoverPanels`、`SourcePanels`、`SubscriptionPanels`、`PaperControls`、`ContentCards`、`ExploreBooksPage` 及后续同族位置）；中文单字标识与普通文案保持原样。
+3. 同步改造 `PaperIconButton` / `ReaderDockButton` / `ReaderMenuItem` / `AccountMenuItem` / `ShelfMenuItem` / `ShelfIconButton` 等图标容器，保留按钮尺寸、命中区（`TouchArea`）、悬停/激活/禁用配色、无障碍标签。
+4. 不新增第三方依赖、不改 `Cargo.lock`；不改页面布局与信息层级；保持 `app.slint`/页面行数门禁不抬高；最新整合原型如使用 SVG 图标，以其路径为几何依据。
+5. 增加静态检查：`ui_gate` 禁止 UI 层继续用 `Text`/`glyph` 承载非中文符号图标（可保留白名单基础符号如 `←`/`×` 或一并矢量化），防止回归。
+6. Windows 真机复验范围：书架侧栏四项图标、账户菜单 9 项、阅读页面全部图标、菜单/设置/搜索/换源/缓存/日志/发现/书源/订阅等页面无任何方框；宽屏 1280×800 与窄屏 720×520 布局无挤压。
 
 **约束与边界**
 
 - 遵守 `XY-DESIGN-004/006` 纸墨 token、`XY-PLAN-016/017/021` 与最新整合原型；仅替换图标承载方式，不改变功能/路由/后端。
 - schema v11、无新依赖、不改 `Cargo.lock`、不重写历史。
 
-**状态**：已登记·待统一修复（2026-12-28）。
+**状态**：已登记·待统一修复（2026-12-28，范围已扩展至全应用）。
 
 ## WIN-003（P1，交互/返回语义）：阅读页顶栏左上返回按钮点击后无法直接返回书架
 
