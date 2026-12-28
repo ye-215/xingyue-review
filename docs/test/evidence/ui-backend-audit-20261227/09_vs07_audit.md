@@ -84,10 +84,10 @@
   7. 新问题探索：宽/窄屏布局、今日一句/本地读者/统计卡高度与长文本省略、首页空态/错误态占位、切推荐源筛选后刷新、目标编辑卡输入行高度/键盘焦点、夜间主题对比度、`reading.goal`/`stats.local_date_offset_min` 等 `app_settings` key 前后一致、DB 用户表/派生表一致性。
 - **回传**：仅推送 `task/vs07-audit-b`（基于 `origin/task/vs07-audit-a` 最新提交），禁止 force push/改写已推送历史/推 main；报告 `remote-vs07-b.md`、日志 `remote-vs07-b-*.txt`、截图 `remote-vs07-b-screenshots/`、DB 快照 `remote-vs07-b-db-*.txt`；逐条确认 GAP-018/019/020/021、OBS-015～018 与新增问题，如实登记受限项（Android NDK、fixture 200 源私有语料、托管 CI、真实外网）。
 
-## 7. 可直接转发主机 B 提示词（VS-07；待另一台主机可用后执行）
+## 7. 可直接转发主机 B 提示词（VS-07；主机 B 下一执行队列）
 
 ```text
-你负责星阅项目 VS-07「统计与首页续读」阶段 2 只读复核（主机 B，含 VS-14 首页补全、VS-20 首页补缺与 UI Phase 1 首页校准增量）。仓库 git@gitee.com:liangjiahe-gitee/xingyue-review.git，分支基于 origin/task/vs07-audit-a 最新提交创建 task/vs07-audit-b；只允许推送 task/vs07-audit-b，禁止 force push、改写已推送历史或推送 main。如 VS-05/VS-06 主机 B 复核尚未完成，可按 docs/test/evidence/ui-backend-audit-20261227/07_vs05_audit.md §7 与 08_vs06_audit.md §7 先完成或分提交回传，不要混入同一 commit 推 main。
+你负责星阅项目 VS-07「统计与首页续读」阶段 2 只读复核（主机 B，含 VS-14 首页补全、VS-20 首页补缺与 UI Phase 1 首页校准增量）。仓库 git@gitee.com:liangjiahe-gitee/xingyue-review.git，分支基于 origin/task/vs07-audit-a 最新提交创建 task/vs07-audit-b；只允许推送 task/vs07-audit-b，禁止 force push、改写已推送历史或推送 main。VS-05/VS-06 主机 B 复核已完成并归档；新发现问题编号自 GAP-083 / OBS-049 起（GAP-080～082 已由 VS-06 B 复核占用）。
 
 先读：docs/plan/XY-PLAN-017_UI改造后端闭环与垂直切片复核排查方案_v1.0.md、docs/plan/XY-PLAN-016、docs/test/evidence/ui-backend-audit-20261227/09_vs07_audit.md、03_gap_register.md、01_slice_audit_matrix.md、02_ui_delta_matrix.md、04_evidence_index.md、XY-IMPL-008/015/025/042/045/052（旧路径映射 apps/reader-desktop 与 xy-reader-app/store）、XY-ARCH-005/007/008/009/011、XY-DESIGN-004/005/006、XY-SPEC-003 v1.5、XY-SPEC-007 v2.0，以及最新整合原型 docs/design/ui-prototype-paper-ink-integrated-v1.html 的首页段落和 docs/test/evidence/ui-redesign-20261226/phase1-shell/home-*.png、docs/test/evidence/vs-20/。遵守只读排查：不改业务代码/UI/schema/依赖/迁移，不碰 OBS-003/OBS-004②/GAP-004 暂停项和 GAP-012。
 
@@ -110,5 +110,5 @@
 6) 详情/续读/路由：最近阅读卡续读→退出回首页统计刷新；推荐卡→详情→返回首页（「← 首页」）；空态「去发现」；重启恢复 Route::Home；快速连续刷新观察代次/旧结果、Alt+Left/Alt+Right 边界。
 7) 新问题：宽窄屏卡片高度/文字省略、空态/错误态占位、目标编辑行高/键盘焦点、深浅主题对比度、今日一句/本地读者/统计卡与原型差异、DB/settings keys 前后一致、本地日期偏移标记/恢复后重建。
 
-回传要求：仅提交并推送 task/vs07-audit-b（基于 origin/task/vs07-audit-a），只新增 docs/test/evidence/ui-backend-audit-20261227/remote-vs07-b* 证据（报告 remote-vs07-b.md、日志 remote-vs07-b-*.txt、截图 remote-vs07-b-screenshots/、DB 快照 remote-vs07-b-db-*.txt）；报告中逐条给出自动化命令真实结果、GAP-018/019/020/021 与 OBS-015/016/017/018 确认/未复现（GAP-018 含维护页入口「查看书架」路由）、新增问题（现象/截图/复现/根因初判）、受限未执行项（Android NDK、fixture 200 源私有语料、托管 CI、真实外网如实登记）。不要修代码、不要推 main、不要假称未执行项通过。
+回传要求：仅提交并推送 task/vs07-audit-b（基于 origin/task/vs07-audit-a），只新增 docs/test/evidence/ui-backend-audit-20261227/remote-vs07-b* 证据（报告 remote-vs07-b.md、日志 remote-vs07-b-*.txt、截图 remote-vs07-b-screenshots/、DB 快照 remote-vs07-b-db-*.txt）；报告中逐条给出自动化命令真实结果、GAP-018/019/020/021 与 OBS-015/016/017/018 确认/未复现（GAP-018 含维护页入口「查看书架」路由）、新增问题（编号自 GAP-083 / OBS-049 起；现象/截图/复现/根因初判）、受限未执行项（Android NDK、fixture 200 源私有语料、托管 CI、真实外网如实登记）。不要修代码、不要推 main、不要假称未执行项通过。
 ```
