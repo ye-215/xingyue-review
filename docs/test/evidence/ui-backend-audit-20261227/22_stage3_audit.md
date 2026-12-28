@@ -121,3 +121,12 @@
 - 回归通过项：Phase 6A 设置五子页/恢复默认/滚动模式可选/自动翻页与对齐页边距诚实预览；搜索当前章真实匹配最多 6 条/Anchor 跳转/重开保留；日志会话倒序 30 条/清空/不持久化；缓存真实概览/二次确认/既有 GAP-068/069/071 边界；三浮层 Esc/遮罩/面板拦截/窄屏响应式/115%；确认无生产演示数据、`app.slint≤760`、schema v11。
 - 证据格式沿用主机 B 既有规范（日志含精确命令 exit code，截图按 01… 命名并报告列出对应场景，DB/配置快照隔离目录，不改业务代码/UI/schema/依赖/不推 main）。
 ```
+## 8. 逐项 callback / 属性 / Overlay 静态核对补充（baseline `a54fe7e`）
+
+> 目的：补齐阶段 3 方案要求的「Phase 0–7 新增/变更 UI callback、属性、Route、Overlay 逐项链路」静态证据；仅静态核对，不替代主机 B 真实 UI 交互验收；证据 `host-a/stage3_callback_wiring.txt`。
+
+- **ReaderPage 根回调**：`ReaderPage.slint` 共声明 78 个回调名，其中 77 个业务回调全部在 `app.slint` 的 `ReaderPage { ... }` 装配块有对应 `=> { ...Ui.*(); }` 处理（`app.slint` 中 `*Ui.*` 回调处理器 178 行，含其他页面）；唯一未在 `app.slint` 映射的 `clicked` 为 ReaderPage 内部通用事件，不是漏接。覆盖：搜索 `open-reader-search/search-requested/search-result-clicked`、日志 `open-reader-log/clear-reader-log`、缓存 `open-reader-cache/clear-chapter-cache`、设置 `open-reader-settings/set-reader-settings-page/reset-settings/...`、字体 `open-reader-font/select-font/download-font/import-font/delete-font/close-reader-font`、滚动 `scroll-reader-by/to/line/end`、翻页/章节、书签/刷新、换源菜单/选项/分组/逐条校验、选区/词典；未发现公开回调悬空。
+- **ReaderPage 属性**：`ReaderPage.slint` 共 168 个属性声明；`app.slint` 将搜索/日志/缓存/设置/字体/换源/选区/词典状态全部从 `ReaderUi`/`BookmarkUi`/`MaintenanceUi`/`SearchUi` 投影注入，其中 `search-query`、`switch-query`、`switch-group-query`、`source-pop-open` 为显式双向 `<=>`，其余为只读投影；无页面直读 `*Ui` global（页面目录直读计数 0）。属性数量较多但均为 ViewModel 字段，不构成业务缺口。
+- **子浮层回调**：`ReaderSearchSheet`(4 声明，含内部结果行 `picked`)、`ReaderLogSheet`(2)、`ReaderCacheSheet`(3)、`ReaderSettingsSheet`(20，含内部 `toggled`)、`ReaderSourceGroupSheet`(7)、`ReaderDictionarySheet`(3) 均在 `ReaderPage.slint` 内实例化并接线；`ReaderLayoutSettings`/`ReaderFontSettings`/`ReaderScriptSettings`/`ReaderSourceOptionSheet` 的嵌套回调由各自父组件内部接线（静态 grep 在 ReaderPage 直接找子组件内部回调的漏项均为内部事件误报，逐项归属父组件；组件实现内已有 `root.*` 调用）。未发现公开 callback 声明后无消费者。
+- **overlay 栈**：`shell/overlay.rs` 枚举含 `ReaderCache/ReaderLog/ReaderSearch/ReaderDictionary` 等；`ReaderCache|ReaderLog|ReaderSearch` priority=1，`ReaderDictionary` priority=7，与 `XY-DESIGN-006 §4.7` 对齐；`ReaderSearchSheet/ReaderLogSheet/ReaderCacheSheet/ReaderSettingsSheet/ReaderDictionarySheet` 均在 `ReaderPage.slint` 引用，`close-requested/backdrop-clicked/close` 路径分别落到 `reader-dismiss-overlay/reader-search/reader-log/reader-cache/dictionary-close` 回调；无新增独立 Route 或新 Overlay 枚举（既有枚举登记完整）。
+- **结论**：静态逐项 callback/属性/Overlay 核验未新增缺口；与 §1～§3 的 GAP-083/084、OBS-049～051 一并作为阶段 3 初检结果，交主机 B 真实 UI 复核。

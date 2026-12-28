@@ -428,4 +428,5 @@
 - 日志/证据：
   - `host-a/stage3_format_and_gates.txt`：根/桌面壳 `cargo fmt --check` exit 0；`ui_gate` `app.slint=742` errors=0 warnings=0；`engine_gate` v1.6 0/0；schema 迁移 0001～0011（v11）。
   - `host-a/stage3_static_checks.txt`：搜索空态/trim/同步扫描、`ReadingError::user_message`、`bindings/reader.rs` 直拼错误行、Overlay 登记、页面直读 global 计数 0、组件行数、`AsyncTasks` 溢出、文档/原型日志上限、`let _ =` 清单、`02_ui_delta_matrix` 阶段 3 行。
+  - `host-a/stage3_callback_wiring.txt`：ReaderPage 根回调 78 声明/77 业务回调全部在 `app.slint` 映射（`clicked` 为内部通用事件）、168 属性投影、子浮层回调在父组件/ReaderPage 接线、`Overlay` priority（ReaderCache/Log/Search=1，Dictionary=7）与组件引用核对（对应 `22_stage3_audit.md §8`）。
 - 主机 B 复核提示词：见 `22_stage3_audit.md §7`；约定分支 `task/stage3-audit-b`（基于 `origin/task/stage3-audit-a` 最新提交，只新增 `remote-stage3-b*` 证据，排在 VS-21 复核后）；后续新编号自 GAP-085/OBS-052 起。
