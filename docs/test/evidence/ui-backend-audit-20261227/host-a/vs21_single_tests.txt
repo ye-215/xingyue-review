@@ -1,0 +1,75 @@
+== VS-21 single-track tests @ d6a69c8 2026-12-28T12:57:09+08:00 ==
+== t_vs21_dictionary ==
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "t_vs21_dictionary") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 8.39s
+     Running tests/t_vs21_dictionary.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/431bc207daabe73c/out/t_vs21_dictionary-431bc207daabe73c)
+
+running 2 tests
+test dictionary_lookup_covers_no_rules_hit_nomatch_and_failures ... ok
+test dictionary_lookup_keeps_reading_progress_and_backup_roundtrips_rules ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+exit=0
+== u_p4_dictionary_feed_host ==
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "u_p4_dictionary_feed_host") generated 2 warnings
+    Finished `test` profile [unoptimized] target(s) in 2.87s
+     Running tests/u_p4_dictionary_feed_host.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/f81428a65517e98f/out/u_p4_dictionary_feed_host-f81428a65517e98f)
+
+running 2 tests
+test p4_real_dictionary_rule_js_fixture_and_failures ... ok
+test p4_real_rss_atom_refresh_and_failure_keeps_previous_articles ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+exit=0
+== xy-reader-app --lib ==
+test reader::usecases::save_reading_progress::tests::missing_book_is_not_found ... ok
+test reader::usecases::save_reading_progress::tests::save_progress_rejects_negative_offset ... ok
+test shared::error_text::tests::not_found_and_technical_errors_use_fixed_or_action_fallback ... ok
+test shared::error_text::tests::safe_chinese_content_unavailable_is_kept_and_technical_details_fall_back ... ok
+test shared::error_text::tests::safe_chinese_invalid_input_is_kept_and_unsafe_details_fall_back ... ok
+test shared::error_text::tests::source_failed_uses_structured_friendly_message_without_leaking_details ... ok
+test shared::script::tests::conversion_failure_falls_back_to_source_with_identity_map ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+exit=0
+== xy-reader-rule dictionary ==
+     Running unittests src/lib.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-rule/f226b95e13581d83/out/xy_reader_rule-f226b95e13581d83)
+test dictionary::tests::url_template_encodes_query_and_requires_placeholder ... ok
+test dictionary::tests::empty_show_rule_returns_html_text_or_json_and_errors_are_safe ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/compile_ir.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-rule/93c33212cd0eb4ac/out/compile_ir-93c33212cd0eb4ac)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+     Running tests/exec_core.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-rule/c7fbe3acf02abbd2/out/exec_core-c7fbe3acf02abbd2)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+     Running tests/exec_interleave.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-rule/da76d6c0b6f9a07b/out/exec_interleave-da76d6c0b6f9a07b)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+     Running tests/exec_js.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-rule/c57e2cc21467d163/out/exec_js-c57e2cc21467d163)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+exit=0
+== xy-reader-store --lib ==
+test dictionary::dictionary_repository::tests::orders_by_sort_order_then_name_and_short_circuits_first_hit ... ok
+test dictionary::dictionary_repository::tests::unknown_executor_failures_are_collected_not_fabricated ... ok
+test error::tests::legacy_string_source_error_stays_content_unavailable ... ok
+test error::tests::source_failure_keeps_structured_context_when_mapped_to_reading_error ... ok
+test explore::repository::tests::categories_cache_hit_touch_expire_and_force_refresh ... ok
+test explore::repository::tests::fixture_paging_and_errors_and_unknown_category ... ok
+test explore::repository::tests::refresh_failure_keeps_old_cache_and_reports_error ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+exit=0

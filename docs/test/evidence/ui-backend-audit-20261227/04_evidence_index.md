@@ -521,3 +521,10 @@
 - 门禁/静态：`host-a/vs19_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）；`host-a/vs19_single_source_checks.txt`（BookshelfPage `compact` 仅声明/传参、卡片布局无引用；`load_cover_image` 同步 `Image::load_from_path`、`shelf_items_with_query` 无条件调用、`refresh_shelf_view` 同步调用；`run_appearance_action` 失败仅 stderr、错误只投影 `maintenance-appearance-error`；MaintenancePage 固定 256/34/92px 与单行 elide；原型外观模态差异）。
 - 结论：GAP-074～076 与 OBS-043～044、VS-06 GAP-016 同口径源码复核仍存在；无新增 GAP/OBS（GAP-072/073 为历史 VS-05 编号，后续自 GAP-085/OBS-052 起）；VS-19 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
 
+## 43. VS-21 单轨轻量复核证据（2026-12-28，`task/stage3-audit-a @ d6a69c8`，真实 UI 待大内存补证）
+
+- 详表：`21_vs21_audit.md §9`；范围：VS-21 词典查词（`XY-IMPL-026`、`XY-DESIGN-006 §4.7/§4.8/§6/§7`、`XY-DESIGN-007`、`XY-SPEC-003 §2.12`、`XY-SPEC-004`、`XY-SPEC-007`、`XY-PLAN-016/017`、`XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004/005`、`XY-ENG-001/002`、最新整合原型词典浮层段落）；按单轨策略在当前审计链复核，未改业务代码/UI/schema/依赖。
+- 自动化日志：`host-a/vs21_single_tests.txt`：`t_vs21_dictionary` 2/0、`u_p4_dictionary_feed_host` 2/0、`xy-reader-app --lib` 30/0、`xy-reader-rule dictionary` 2/0、`xy-reader-store --lib` 20/0。
+- 门禁/静态：`host-a/vs21_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）；`host-a/vs21_single_source_checks.txt`（ReaderDictionarySheet 面板无拦截 TouchArea；dispatch 仅 spawn+代次、执行器 `SourceCancel::new()`、Feature/端口无取消；`format_lookup_error` 直拼 other；selection rect=0 仍 active、bar 坐标；AsyncTasks spawn 溢出语义；原型词典浮层；XY-SPEC-003/XY-IMPL-026 旧路径/夹具描述）。
+- 结论：GAP-077～079 与 OBS-045～048 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-21 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
+
