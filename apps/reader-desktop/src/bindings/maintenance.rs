@@ -1,5 +1,5 @@
 use chrono::{Local, TimeZone};
-use xy_reader_app::{CacheKind, CacheKindSummary, CacheOverview};
+use xy_reader_app::{safe_error_text as se, CacheKind, CacheKindSummary, CacheOverview};
 
 use crate::form_state::PendingConfirm;
 use crate::navigation::Route;
@@ -316,7 +316,7 @@ pub(crate) fn install_maintenance_callbacks(
             };
             apply_maintenance_snapshot(&window, &snapshot);
             if let Some(error) = error {
-                window.set_maintenance_error(error.to_string().into());
+                window.set_maintenance_error(se(&error, "导出备份失败，请稍后重试").into());
             }
             window.set_maintenance_restore_confirming(false);
         });
@@ -341,7 +341,7 @@ pub(crate) fn install_maintenance_callbacks(
             };
             apply_maintenance_snapshot(&window, &snapshot);
             if let Some(error) = error {
-                window.set_maintenance_error(error.to_string().into());
+                window.set_maintenance_error(se(&error, "导出诊断报告失败，请稍后重试").into());
             }
         });
     }

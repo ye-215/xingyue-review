@@ -1,7 +1,8 @@
 use std::path::Path;
 
 use slint::ComponentHandle;
-use xy_reader_app::{BookGroupSummary, BOOK_PIN_BASE};
+use xy_reader_app::{safe_error_text as se, BookGroupSummary, BOOK_PIN_BASE};
+
 use xy_reader_app::{BookshelfState, ShelfGroupFilter};
 
 use crate::form_state::PendingConfirm;
@@ -26,10 +27,6 @@ pub(crate) fn clean_error_text(text: &str) -> String {
         }
     }
     text.to_string()
-}
-
-fn clean_error(error: &impl std::fmt::Display) -> String {
-    clean_error_text(&error.to_string())
 }
 
 /// Slint 1.19 的 `Image.source` 只接受 `image`（不再从 string 隐式转换），
@@ -157,7 +154,9 @@ fn publish_summaries(
     let mut borrowed = state.borrow_mut();
     let summaries = match borrowed.host.bookshelf_mut().refresh_summaries() {
         Ok(summaries) => summaries,
-        Err(error) => return Err(clean_error(&error)),
+        Err(error) => {
+            return Err(se(&error, "加载书架失败，请稍后重试"));
+        }
     };
     // 当前分组失效（被删/迁移/不存在）时回退「全部」。
     if !summaries
@@ -348,7 +347,7 @@ pub(crate) fn confirm_delete_selected_books(
         }
         Err(error) => {
             window.set_shelf_message(String::new().into());
-            window.set_shelf_error(clean_error(&error).into());
+            window.set_shelf_error(se(&error, "书架操作失败，请稍后重试").into());
         }
     }
 }
@@ -382,7 +381,7 @@ pub(crate) fn confirm_delete_book_group(
         }
         Err(error) => {
             window.set_book_groups_message(String::new().into());
-            window.set_book_groups_error(clean_error(&error).into());
+            window.set_book_groups_error(se(&error, "分组操作失败，请稍后重试").into());
         }
     }
 }
@@ -476,11 +475,11 @@ pub(crate) fn install_bookshelf_callbacks(
                 borrowed.host.bookshelf_mut().exit_selection();
                 let mut errors = Vec::new();
                 if let Err(error) = save_best_effort(&mut borrowed) {
-                    errors.push(format!("保存阅读进度失败：{error}"));
+                    errors.push(se(&error, "保存阅读进度失败，请稍后重试"));
                 }
                 let now = borrowed.host.now_ms();
                 if let Err(error) = borrowed.host.reader_mut().finish_session(now) {
-                    errors.push(format!("结束阅读会话失败：{error}"));
+                    errors.push(se(&error, "结束阅读会话失败，请稍后重试"));
                 }
                 errors.join("；")
             };
@@ -544,7 +543,7 @@ pub(crate) fn install_bookshelf_callbacks(
                 }
                 Err(error) => {
                     window.set_shelf_message(String::new().into());
-                    window.set_shelf_error(clean_error(&error).into());
+                    window.set_shelf_error(se(&error, "书架操作失败，请稍后重试").into());
                 }
             }
         });
@@ -590,7 +589,7 @@ pub(crate) fn install_bookshelf_callbacks(
                 }
                 Err(error) => {
                     window.set_shelf_message(String::new().into());
-                    window.set_shelf_error(clean_error(&error).into());
+                    window.set_shelf_error(se(&error, "书架操作失败，请稍后重试").into());
                 }
             }
         });
@@ -747,7 +746,7 @@ pub(crate) fn install_bookshelf_callbacks(
                 }
                 Err(error) => {
                     window.set_shelf_message(String::new().into());
-                    window.set_shelf_error(clean_error(&error).into());
+                    window.set_shelf_error(se(&error, "书架操作失败，请稍后重试").into());
                 }
             }
         });
@@ -951,7 +950,7 @@ pub(crate) fn install_bookshelf_callbacks(
                 }
                 Err(error) => {
                     window.set_shelf_message(String::new().into());
-                    window.set_shelf_error(format!("排序未生效：{error}").into());
+                    window.set_shelf_error(se(&error, "排序未生效，请稍后重试").into());
                 }
             }
         });
@@ -996,7 +995,7 @@ pub(crate) fn install_bookshelf_callbacks(
                 }
                 Err(error) => {
                     window.set_shelf_message(String::new().into());
-                    window.set_shelf_error(clean_error(&error).into());
+                    window.set_shelf_error(se(&error, "书架操作失败，请稍后重试").into());
                 }
             }
         });
@@ -1121,7 +1120,7 @@ pub(crate) fn install_bookshelf_callbacks(
                 }
                 Err(error) => {
                     window.set_shelf_switch_message(String::new().into());
-                    window.set_shelf_switch_error(clean_error(&error).into());
+                    window.set_shelf_switch_error(se(&error, "切换书源失败，请稍后重试").into());
                 }
             }
         });

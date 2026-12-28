@@ -2,6 +2,7 @@
 
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
 - **2026-12-28 第一批修复（P0）启动**：用户确认暂停项与全部修复批次一并推进；基线合并 `main`（含 VS-05 主机 B GAP-072/073）与 `task/stage3-audit-a @ c5664be`，修复分支 `task/ui-backend-fix-a` 从合并提交创建。第一批含 GAP-004、OBS-003、OBS-004②（含 OBS-005）及原型/设计注记；本机 2 vCPU/4 GiB/0 Swap，仅实施+轻量/静态验证，真实 UI 待大内存复核。
+- **2026-12-28 第二批（P1 安全错误文案批）实施**：`task/ui-backend-fix-a` 在第一批后完成 GAP-014/016/019/024/025/026/038/043/047/079/083 的 Feature/Binder 安全中文映射与 GAP-025 SQLite UNIQUE 中文领域错误；`xy-reader-app --lib` 30/0、`xy-reader-store --lib` 20/0、根/桌面 fmt 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11；证据 `docs/test/evidence/ui-backend-fix-20261228/host-a/second_batch_*`、方案 `XY-PLAN-021 §7`；本机未构建桌面壳/未跑真实 UI，全部标记「已实现，待大内存/真实 UI 复核」，不宣称关闭。
 - 状态同步（2026-12-27）：阶段 0 原判保留作审计快照；GAP-001 已经用户确认由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
 - 判定：`D` 后端缺口/假闭环；`E` 文档/证据偏差；`C` 已知能力边界（不是缺陷）。阶段 0 登记 1 个 P2 行为缺口（GAP-001，已修复关闭）与 2 个 P2 文档/UI 卫生项；VS-03 阶段 2 新增 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 host-b 真实 UI 发现的 **GAP-005/006/007（P2）**；OBS-003/OBS-004 已按 host-b 实测更新。
 - **2026-12-28 VS-19 初检编号避让**：`main`（VS-05 主机 B 复核 `d378c6a`）已占用 **GAP-072/073**；本分支 `task/vs19-audit-a`（基于 VS-18 审计链）新增从 **GAP-074 / OBS-043** 起。（VS-21 初检已占用 GAP-077～079/OBS-045～048；VS-06 主机 B 复核已使用 **GAP-080～082**；**阶段 3 主机 A 初检已使用 GAP-083～084/OBS-049～051**，后续主机 B 复核新问题统一从 **GAP-085 / OBS-052** 起。）
@@ -960,3 +961,19 @@
 - **阶段 3 初检新增候选（待用户确认批次与优先级，待 host-b 复核，2026-12-28）**：阶段 3 已补齐 Phase 0–7 UI 增量矩阵与 UI-P1-01/UI-P4-01/UI-P6-01/UI-P7-01 四个专项项，均无新 D 缺口、不占 GAP/OBS 编号，仅需 host-b 阶段 3 补真实 UI 证据；**GAP-083（D+E-P2）** 阅读搜索跳转/刷新/保存进度/日志错误统一安全中文（与 GAP-016/019/024/079 合并）；**GAP-084（D+UI-P2）** 搜索浮层区分空白/未加载/无命中三态并改「没有找到相关内容」（改动小、纯 UI 投影，可先修）；OBS-049 搜索逐键同步扫描待长章实测，OBS-050 文档/原型日志上限与 `XY-IMPL-050` 注记同步，OBS-051 仅更正 OBS-048 事实记录；阶段 3 暂不判定整体 A，主机 B 复核提示词见 `22_stage3_audit.md §7`（排在 VS-21 后）。
 - **VS-21 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-077（D+UI-P2）** 词典浮层面板空白区点击穿透关闭（加面板拦截 TouchArea，与遮罩族 GAP-044/059/064 同批回归，改动小可先修）；**GAP-078（D+E-P2）** 查词后台取消令牌贯通（`DictionaryRepository`/`DictionaryRuleExecutor`/`RealDictionaryExecutor`/Feature/Binder，关闭/重试/换词/离页/退出取消并释放 worker，与 `XY-ARCH-011` 连接级取消横切项同批，需慢速回环复核）；**GAP-079（D+E-P2）** 非 `RuleFailed` 错误安全中文映射（与 GAP-016/019/026 安全错误文案批次合并）；OBS-045 需用户裁决最新整合原型词典浮层（拼音/生词本/收起/本地词库/鼠标触发）vs `XY-DESIGN-006 §4.8` 候选 A 口径并同步原型/文档；OBS-046 待 host-b 滚动选区实测；OBS-047 文档同步可随本片收口；OBS-048 归跨任务批次；VS-21 暂不判 A。
 - 文档/卫生项：GAP-002、GAP-003、GAP-004 可在最终汇总时一并收口，不与业务修复混提。
+
+
+## 第二批（P1 安全错误文案批）修复状态（2026-12-28，`task/ui-backend-fix-a`）
+
+- **状态口径**：均已完成源码修复与轻量验证，**待大内存/真实 UI 复核后再关闭**；本机未构建桌面壳、未跑根全量。
+- **GAP-014**：`SubscriptionFeature`/`RefreshSubscription` 安全中文映射，Binder 直接展示安全投影，不再重复动作前缀；刷新失败原因持久化不含 URL/英文前缀/内部细节。
+- **GAP-016**：`MaintenanceFeature` 全操作与 `AppearanceFeature` 错误投影走安全中文；诊断成功提示统一「诊断报告已导出」；维护/导出 Binder 不再用原始 `to_string()` 覆盖。
+- **GAP-019**：`HomeFeature` 本机聚合/推荐/每日目标错误安全化；首页打开失败继续使用阅读安全错误。
+- **GAP-024**：`BookmarkFeature` 与书签 Binder/阅读抽屉错误安全化。
+- **GAP-025**：`rule_store.rs` 词典规则插入/更新 UNIQUE 转中文 `DataError::Invalid("词典规则名称已存在，请换一个名称")`。
+- **GAP-026**：`RuleFeature` 与规则 Binder 删除/启停/保存/加载错误安全化。
+- **GAP-038**：`BookSwitchFeature` 与换源 Binder 候选加载/切换错误安全化，不暴露 `detail_key`/英文前缀。
+- **GAP-043**：`BookshelfFeature` 与书架 Binder 全操作错误安全化。
+- **GAP-047**：`ImportBookFeature` 本地导入与 URL 添加错误安全化。
+- **GAP-079**：`DictionaryFeature` 非 `RuleFailed` 错误安全化，`RuleFailed` 保留规则名与短中文原因。
+- **GAP-083**：`ReaderFeature` 与阅读 Binder 保存进度/结束会话/打开章节/搜索跳转/刷新等错误安全化。

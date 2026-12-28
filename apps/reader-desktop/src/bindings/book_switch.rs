@@ -1,6 +1,5 @@
 use crate::app_state::{BookSwitchGroupDraft, BookSwitchGroupFilter};
-use xy_reader_app::BookSwitchState;
-use xy_reader_app::SourceSwitchCandidate;
+use xy_reader_app::{safe_error_text as se, BookSwitchState, SourceSwitchCandidate};
 
 use crate::async_tasks::RequestGenerations;
 use crate::shell::Overlay;
@@ -798,7 +797,7 @@ pub(crate) fn install_book_switch_callbacks(
                 {
                     Ok(task) => task,
                     Err(error) => {
-                        window.set_switch_error(error.user_message().into());
+                        window.set_switch_error(se(&error, "切换书源失败，请稍后重试").into());
                         return;
                     }
                 };

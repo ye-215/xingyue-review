@@ -114,7 +114,10 @@ impl MaintenanceFeature {
                 self.last_error = None;
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(
+                    &error,
+                    "加载维护信息失败，请稍后重试",
+                ));
             }
         }
         self.refresh_cache_overview();
@@ -132,7 +135,10 @@ impl MaintenanceFeature {
                 if self.cache_overview.is_none() {
                     self.cache_status = CacheStatus::Error;
                 }
-                self.cache_error = Some(error.user_message());
+                self.cache_error = Some(crate::safe_error_text(
+                    &error,
+                    "加载缓存概览失败，请稍后重试",
+                ));
             }
         }
         self.snapshot()
@@ -159,7 +165,10 @@ impl MaintenanceFeature {
             }
             Err(error) => {
                 self.cache_message = None;
-                self.cache_error = Some(format!("清理{}缓存失败：{}", label, error));
+                self.cache_error = Some(crate::safe_error_text(
+                    &error,
+                    &format!("清理{}缓存失败，请稍后重试", label),
+                ));
                 self.reload_overview_after_clear(false);
                 Err(error)
             }
@@ -193,10 +202,16 @@ impl MaintenanceFeature {
                     self.cache_status = CacheStatus::Error;
                 }
                 if clear_error {
-                    self.cache_error = Some(error.user_message());
+                    self.cache_error = Some(crate::safe_error_text(
+                        &error,
+                        "加载缓存概览失败，请稍后重试",
+                    ));
                 } else {
                     let primary = self.cache_error.clone().unwrap_or_default();
-                    self.cache_error = Some(format!("{primary}；概览刷新失败：{error}"));
+                    self.cache_error = Some(format!(
+                        "{primary}；{}",
+                        crate::safe_error_text(&error, "概览刷新失败，请稍后重试")
+                    ));
                 }
             }
         }
@@ -217,7 +232,7 @@ impl MaintenanceFeature {
                 Ok(info)
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(&error, "导出备份失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -243,7 +258,7 @@ impl MaintenanceFeature {
                 Ok(None)
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(&error, "读取备份失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -268,7 +283,7 @@ impl MaintenanceFeature {
                         self.last_error = None;
                     }
                     Err(error) => {
-                        let reason = error.user_message();
+                        let reason = crate::safe_error_text(&error, "缓存清理失败，请稍后重试");
                         let warning = format!("缓存清理失败：{reason}");
                         self.backup_message = Some(format!(
                             "已恢复备份 {}（{} 个数据集），但{}；请到缓存管理手动重试",
@@ -282,12 +297,17 @@ impl MaintenanceFeature {
                 // 恢复/降级清理后让维护页概览与真实缓存一致；不覆盖上面的备份降级提示。
                 match self.load_cache_overview.execute() {
                     Ok(overview) => self.apply_overview(overview),
-                    Err(error) => self.cache_error = Some(error.user_message()),
+                    Err(error) => {
+                        self.cache_error = Some(crate::safe_error_text(
+                            &error,
+                            "加载缓存概览失败，请稍后重试",
+                        ))
+                    }
                 }
                 Ok(Some(outcome))
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(&error, "恢复备份失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -306,12 +326,15 @@ impl MaintenanceFeature {
     ) -> Result<DiagnosticReport, ReadingError> {
         match self.export_diagnostics.execute(now_ms, app_version) {
             Ok(report) => {
-                self.diagnostics_message = Some(format!("诊断报告已导出：{}", report.file_path));
+                self.diagnostics_message = Some("诊断报告已导出".into());
                 self.last_error = None;
                 Ok(report)
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(
+                    &error,
+                    "导出诊断报告失败，请稍后重试",
+                ));
                 Err(error)
             }
         }

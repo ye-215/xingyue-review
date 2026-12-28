@@ -97,7 +97,10 @@ impl BookSwitchFeature {
             Err(error) => {
                 self.candidates.clear();
                 self.message = None;
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(
+                    &error,
+                    "加载换源候选失败，请稍后重试",
+                ));
             }
         }
         self.snapshot()
@@ -140,7 +143,7 @@ impl BookSwitchFeature {
                 self.last_error = None;
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(&error, "切换书源失败，请稍后重试"));
             }
         }
         result

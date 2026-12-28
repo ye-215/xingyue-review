@@ -37,7 +37,10 @@ impl BookImportFeature {
                 Ok(result)
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(
+                    &error,
+                    "导入本地书籍失败，请稍后重试",
+                ));
                 Err(error)
             }
         }
@@ -62,7 +65,10 @@ impl BookImportFeature {
                 Ok(result)
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(
+                    &error,
+                    "添加 URL 书籍失败，请稍后重试",
+                ));
                 Err(error)
             }
         }

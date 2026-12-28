@@ -16,11 +16,14 @@ impl HomeRecommendationTask {
             Ok(result) if result.items.is_empty() && !result.failures.is_empty() => Err(result
                 .failures
                 .iter()
-                .map(ToString::to_string)
+                .map(|failure| failure.user_message())
                 .collect::<Vec<_>>()
                 .join("；")),
             Ok(result) => Ok(result.items),
-            Err(error) => Err(error.user_message()),
+            Err(error) => Err(crate::safe_error_text(
+                &error,
+                "加载推荐内容失败，请稍后重试",
+            )),
         }
     }
 }
@@ -102,7 +105,10 @@ impl HomeFeature {
                 self.state.recent = view.recent;
                 self.state.records = view.records;
             }
-            Err(error) => errors.push(error.user_message()),
+            Err(error) => errors.push(crate::safe_error_text(
+                &error,
+                "加载首页数据失败，请稍后重试",
+            )),
         }
 
         (
@@ -285,7 +291,12 @@ impl HomeFeature {
                 self.state.goal_input_words.clear();
                 self.state.error = None;
             }
-            Err(error) => self.state.error = Some(error.user_message()),
+            Err(error) => {
+                self.state.error = Some(crate::safe_error_text(
+                    &error,
+                    "保存每日目标失败，请稍后重试",
+                ))
+            }
         }
         self.snapshot()
     }
@@ -300,7 +311,12 @@ impl HomeFeature {
                 self.state.goal_input_words.clear();
                 self.state.error = None;
             }
-            Err(error) => self.state.error = Some(error.user_message()),
+            Err(error) => {
+                self.state.error = Some(crate::safe_error_text(
+                    &error,
+                    "清除每日目标失败，请稍后重试",
+                ))
+            }
         }
         self.snapshot()
     }

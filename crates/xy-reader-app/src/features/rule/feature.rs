@@ -123,7 +123,7 @@ impl RuleFeature {
                 Ok(removed)
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(&error, "删除规则失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -149,7 +149,10 @@ impl RuleFeature {
                 Ok(())
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(
+                    &error,
+                    "更新规则状态失败，请稍后重试",
+                ));
                 Err(error)
             }
         }
@@ -171,7 +174,10 @@ impl RuleFeature {
                 Ok(())
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(
+                    &error,
+                    &format!("保存{}规则失败，请稍后重试", label),
+                ));
                 Err(error)
             }
         }
@@ -184,7 +190,7 @@ impl RuleFeature {
                 self.last_error = None;
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(&error, "加载规则失败，请稍后重试"));
             }
         }
     }

@@ -2,6 +2,7 @@ use crate::form_state::PendingConfirm;
 use crate::navigation::Route;
 use crate::shell::Overlay;
 use crate::*;
+use xy_reader_app::safe_error_text;
 
 pub(crate) fn apply_bookmark_snapshot(window: &ReaderSliceWindow, snapshot: &BookmarkState) {
     let items: Vec<BookmarkItem> = snapshot
@@ -80,7 +81,7 @@ pub(crate) fn remove_bookmark_confirmed(
     };
     apply_bookmark_snapshot(window, &snapshot);
     if let Err(error) = result {
-        window.set_bookmark_error(format!("删除书签失败：{error}").into());
+        window.set_bookmark_error(safe_error_text(&error, "删除书签失败，请稍后重试").into());
     }
 }
 
@@ -252,7 +253,8 @@ pub(crate) fn install_bookmark_callbacks(
                     );
                     window.set_reader_toast(message.into());
                 }
-                Err(error) => window.set_error_text(error.to_string().into()),
+                Err(error) => window
+                    .set_error_text(safe_error_text(&error, "更新书签失败，请稍后重试").into()),
             }
         });
     }

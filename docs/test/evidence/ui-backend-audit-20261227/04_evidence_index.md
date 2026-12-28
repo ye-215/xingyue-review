@@ -542,3 +542,11 @@
 - 代码/文档：`apps/reader-desktop/ui/pages/SourcePage.slint` 返回图标描述改为「返回」；`SourceNavAction::OpenImport` 复用 `PendingConfirm::DiscardSource`；`XY-IMPL-003/004/049` 顶部旧→新映射注记；最新整合原型末尾追加已确认口径注释。
 - 自动化/门禁/静态日志：`docs/test/evidence/ui-backend-fix-20261228/host-a/first_batch_tests.txt`（`xy-reader-app --lib` 30/0）、`first_batch_fmt.txt`（根/桌面 fmt exit 0）、`first_batch_gates.txt`（`ui_gate` 742 0/0、`engine_gate` v1.6 0/0）、`first_batch_source_checks.txt`。
 - 结论：第一批文档与暂停项实现已落盘；schema v11、无新依赖；本机未构建桌面壳/未跑真实 UI，OBS-003/OBS-004② 待真实 UI 复核，不宣称关闭全部 UI 项。
+
+
+## 46. 第二批（P1 安全错误文案批）修复证据（2026-12-28，`task/ui-backend-fix-a`，真实 UI 待大内存复核）
+
+- 范围：GAP-014/016/019/024/025/026/038/043/047/079/083；方案见 `docs/plan/XY-PLAN-021_UI后端缺口第一批修复方案_v1.0.md §7`。
+- 代码：`crates/xy-reader-app/src/shared/error_text.rs` 统一映射；订阅/刷新持久化、维护/外观、首页、书签、换书源、导入、规则、词典、书架、阅读 Feature 与桌面 Binder 改为安全中文；`crates/xy-reader-store/src/database/stores/rule_store.rs::map_dict_rule_err` 处理词典规则 UNIQUE。
+- 自动化/门禁/静态日志：`docs/test/evidence/ui-backend-fix-20261228/host-a/second_batch_fmt.txt`（根/桌面 fmt 0）、`second_batch_tests.txt`（`xy-reader-app --lib` 30/0、`xy-reader-store --lib` 20/0）、`second_batch_gates.txt`（`ui_gate` 742 0/0、`engine_gate` v1.6 0/0）、`second_batch_source_checks.txt`。
+- 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 行数基线未抬高；最新整合原型未改内容；本机未构建桌面壳/未跑真实 UI，相关项均待大内存复核，不宣称关闭。

@@ -121,7 +121,7 @@ fn format_lookup_error(error: &ReadingError) -> String {
             }
             lines.join("\n")
         }
-        other => format!("查词失败：{other}"),
+        other => crate::safe_error_text(other, "查词失败，请稍后重试"),
     }
 }
 

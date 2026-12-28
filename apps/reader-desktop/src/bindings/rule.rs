@@ -1,7 +1,6 @@
-use xy_reader_app::RuleState;
 use xy_reader_app::{
-    parse_rule_sort_order, parse_rule_timeout_ms, DictRuleInput, ReplaceRuleInput, Rule, RuleKind,
-    TxtTocRuleInput,
+    parse_rule_sort_order, parse_rule_timeout_ms, safe_error_text as se, DictRuleInput,
+    ReplaceRuleInput, Rule, RuleKind, RuleState, TxtTocRuleInput,
 };
 
 use crate::form_state::{PendingConfirm, RuleFormBaseline, RuleNavAction};
@@ -288,7 +287,7 @@ pub(crate) fn delete_rule_confirmed(
     };
     apply_rule_snapshot(window, &snapshot);
     if let Err(error) = result {
-        window.set_rule_error(error.to_string().into());
+        window.set_rule_error(se(&error, "删除规则失败，请稍后重试").into());
     }
     if state.borrow().host.rules().editing().is_none() {
         state.borrow_mut().rule_baseline = None;
@@ -400,7 +399,7 @@ pub(crate) fn install_rule_callbacks(state: &Rc<RefCell<AppState>>, window: &Rea
             };
             apply_rule_snapshot(&window, &snapshot);
             if let Err(error) = result {
-                window.set_rule_error(error.to_string().into());
+                window.set_rule_error(se(&error, "更新规则状态失败，请稍后重试").into());
             }
         });
     }

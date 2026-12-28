@@ -112,7 +112,10 @@ impl AppearanceFeature {
             }
             Err(error) => {
                 self.status = AppearanceStatus::Error;
-                self.error = Some(error.user_message());
+                self.error = Some(crate::safe_error_text(
+                    &error,
+                    "加载外观设置失败，请稍后重试",
+                ));
                 Err(error)
             }
         }
@@ -126,7 +129,7 @@ impl AppearanceFeature {
             Ok(candidate) => candidate,
             Err(error) => {
                 self.status = AppearanceStatus::Error;
-                self.error = Some(error.user_message());
+                self.error = Some(crate::safe_error_text(&error, "外观设置无效，请检查后重试"));
                 return Err(error);
             }
         };
@@ -140,7 +143,10 @@ impl AppearanceFeature {
             Err(error) => {
                 // 保存失败：保留旧值，只记录错误供 UI 展示。
                 self.status = AppearanceStatus::Error;
-                self.error = Some(error.user_message());
+                self.error = Some(crate::safe_error_text(
+                    &error,
+                    "保存外观设置失败，请稍后重试",
+                ));
                 Err(error)
             }
         }
@@ -300,7 +306,7 @@ mod tests {
         assert_eq!(feature.theme_mode(), ThemeMode::Dark);
         assert_eq!(feature.font_scale(), FontScale::Normal);
         assert_eq!(feature.status(), AppearanceStatus::Error);
-        assert!(feature.error().unwrap().contains("disk full"));
+        assert_eq!(feature.error().unwrap(), "保存外观设置失败，请稍后重试");
     }
 
     #[test]

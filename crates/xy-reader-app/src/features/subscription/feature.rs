@@ -85,7 +85,10 @@ impl SubscriptionFeature {
             }
             Ok(sources) => self.sources_state = SubscriptionSourcesState::Ready(sources),
             Err(error) => {
-                self.sources_state = SubscriptionSourcesState::Error(error.user_message())
+                self.sources_state = SubscriptionSourcesState::Error(crate::safe_error_text(
+                    &error,
+                    "加载订阅源失败，请稍后重试",
+                ))
             }
         }
         &self.sources_state
@@ -99,7 +102,7 @@ impl SubscriptionFeature {
         let outcome = self
             .add_source
             .execute(draft, now_ms)
-            .map_err(|error| error.user_message())?;
+            .map_err(|error| crate::safe_error_text(&error, "添加订阅源失败，请稍后重试"))?;
         // 重新加载失败会写入 sources_state=Error，由界面展示，不覆盖已成功的添加结果。
         self.load_sources();
         Ok(outcome)
@@ -122,7 +125,8 @@ impl SubscriptionFeature {
         source_id: &str,
         result: Result<SubscriptionRefreshOutcome, ReadingError>,
     ) -> Result<SubscriptionRefreshOutcome, String> {
-        let result = result.map_err(|error| error.user_message());
+        let result =
+            result.map_err(|error| crate::safe_error_text(&error, "刷新订阅失败，请稍后重试"));
         self.load_sources();
         if result.is_ok() && self.active_source_id.as_deref() == Some(source_id) {
             // 加载失败会写入 articles_state=Error，由界面展示。
@@ -157,7 +161,10 @@ impl SubscriptionFeature {
                 }
             }
             Err(error) => {
-                self.articles_state = SubscriptionArticlesState::Error(error.user_message())
+                self.articles_state = SubscriptionArticlesState::Error(crate::safe_error_text(
+                    &error,
+                    "加载订阅文章失败，请稍后重试",
+                ))
             }
         }
         &self.articles_state
@@ -182,7 +189,12 @@ impl SubscriptionFeature {
                     article: view.article,
                 };
             }
-            Err(error) => self.reader_state = SubscriptionReaderState::Error(error.user_message()),
+            Err(error) => {
+                self.reader_state = SubscriptionReaderState::Error(crate::safe_error_text(
+                    &error,
+                    "打开订阅内容失败，请稍后重试",
+                ))
+            }
         }
         &self.reader_state
     }

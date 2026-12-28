@@ -6,7 +6,7 @@ use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
 use crate::shell::Overlay;
 use crate::*;
-use xy_reader_app::DictionaryLookupTask;
+use xy_reader_app::{safe_error_text as se, DictionaryLookupTask};
 
 pub(crate) fn apply_snapshot(window: &ReaderSliceWindow, snapshot: &ReaderState) {
     window.set_book_title(snapshot.book_title.clone().unwrap_or_default().into());
@@ -552,7 +552,9 @@ fn scroll_reader_to_y(
             match borrowed.host.reader_mut().save_progress(now) {
                 Ok(_) => borrowed.reader_scroll_last_save_ms = now,
                 // 保存失败保留上一次节流时间，下一次滚动继续重试并明确提示。
-                Err(error) => window.set_error_text(format!("保存阅读进度失败：{error}").into()),
+                Err(error) => {
+                    window.set_error_text(se(&error, "保存阅读进度失败，请稍后重试").into())
+                }
             }
         }
     }
@@ -627,7 +629,7 @@ fn scroll_reader_end(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) 
         result
     };
     if let Err(error) = result {
-        window.set_error_text(format!("保存阅读进度失败：{error}").into());
+        window.set_error_text(se(&error, "保存阅读进度失败，请稍后重试").into());
     }
     refresh_reader_meta(state, window);
     sync_reader_overlays(state, window);
@@ -1160,11 +1162,11 @@ pub(crate) fn leave_reader_session(state: &Rc<RefCell<AppState>>) -> Option<Stri
         {
             let now = borrowed.host.now_ms();
             if let Err(error) = borrowed.host.reader_mut().save_progress(now) {
-                errors.push(format!("保存阅读进度失败：{error}"));
+                errors.push(se(&error, "保存阅读进度失败，请稍后重试"));
             }
             let now = borrowed.host.now_ms();
             if let Err(error) = borrowed.host.reader_mut().finish_session(now) {
-                errors.push(format!("结束阅读会话失败：{error}"));
+                errors.push(se(&error, "结束阅读会话失败，请稍后重试"));
             }
         }
         borrowed.overlays.clear();
@@ -1333,7 +1335,7 @@ fn finish_page_action(
 ) {
     refresh_after_action(state, window);
     if let Some(error) = save_error {
-        window.set_error_text(format!("保存阅读进度失败：{error}").into());
+        window.set_error_text(se(&error, "保存阅读进度失败，请稍后重试").into());
     }
 }
 
@@ -1551,7 +1553,9 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             refresh_after_action(&state, &window);
             match result {
                 Ok(()) => window.set_reader_toast("已保存阅读进度".into()),
-                Err(error) => window.set_error_text(format!("保存阅读进度失败：{error}").into()),
+                Err(error) => {
+                    window.set_error_text(se(&error, "保存阅读进度失败，请稍后重试").into())
+                }
             }
         });
     }
@@ -1766,7 +1770,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                         );
                     }
                     Err(error) => {
-                        window.set_error_text(format!("跳转搜索结果失败：{error}").into());
+                        window.set_error_text(se(&error, "跳转搜索结果失败，请稍后重试").into());
                     }
                 },
             );
@@ -1841,7 +1845,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 false,
                 move |result, _state, window| {
                     if let Err(error) = result {
-                        window.set_error_text(format!("打开章节失败：{error}").into());
+                        window.set_error_text(se(&error, "打开章节失败，请稍后重试").into());
                     }
                 },
             );
@@ -1879,7 +1883,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 false,
                 move |result, _state, window| {
                     if let Err(error) = result {
-                        window.set_error_text(format!("跳转书签失败：{error}").into());
+                        window.set_error_text(se(&error, "跳转书签失败，请稍后重试").into());
                     }
                 },
             );
@@ -1915,7 +1919,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                         .into(),
                     );
                 }
-                Err(error) => window.set_error_text(error.to_string().into()),
+                Err(error) => window.set_error_text(se(&error, "删除书签失败，请稍后重试").into()),
             }
         });
     }
@@ -1970,7 +1974,8 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                         };
                         refresh_after_action(state, window);
                         if let Some(error) = save_error {
-                            window.set_error_text(format!("保存阅读进度失败：{error}").into());
+                            window
+                                .set_error_text(se(&error, "保存阅读进度失败，请稍后重试").into());
                         } else {
                             window.set_reader_toast("已刷新当前章并保留当前进度".into());
                         }
@@ -1996,12 +2001,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                             .last_error()
                             .unwrap_or("刷新当前章失败")
                             .to_string();
-                        record_reader_log(
-                            state,
-                            window,
-                            "刷新",
-                            format!("刷新当前章失败：{error}"),
-                        );
+                        record_reader_log(state, window, "刷新", error.clone());
                         window.set_error_text(error.into());
                     }
                 },

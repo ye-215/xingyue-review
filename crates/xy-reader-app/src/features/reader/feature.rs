@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use crate::{
-    new_entity_id, Book, Chapter, ChapterContent, ChapterLayout, ContentCacheRepository,
-    LoadChapter, ReaderSettings, ReadingAnchor, ReadingError, ReadingSession, ReadingStart,
-    RecordReadingSession, ResumeReading, SaveProgressCommand, SaveProgressOutcome,
-    SaveReadingProgress,
+    new_entity_id, safe_error_text as se, Book, Chapter, ChapterContent, ChapterLayout,
+    ContentCacheRepository, LoadChapter, ReaderSettings, ReadingAnchor, ReadingError,
+    ReadingSession, ReadingStart, RecordReadingSession, ResumeReading, SaveProgressCommand,
+    SaveProgressOutcome, SaveReadingProgress,
 };
 
 use super::state::{ReaderState, ReaderStatus};
@@ -138,7 +138,7 @@ impl ReaderFeature {
         if self.session_start.is_some() {
             if let Err(error) = self.finish_session(now_ms) {
                 // 上一段会话记录失败不阻断打开新书/新章节，但必须把错误暴露给阅读状态。
-                self.last_error = Some(format!("结束上一段阅读会话失败：{error}"));
+                self.last_error = Some(se(&error, "结束阅读会话失败，请稍后重试"));
             }
         }
         let Some(book) = self.book.as_ref() else {
@@ -321,7 +321,7 @@ impl ReaderFeature {
     /// 只对内存中已加载正文重排，不触发网络补拉；无正文时仅记录视口待重试。
     pub fn apply_viewport(&mut self, width: f32, height: f32) -> bool {
         if let Err(error) = self.load_chapter.update_viewport(width, height) {
-            self.last_error = Some(format!("更新阅读视口失败：{error}"));
+            self.last_error = Some(se(&error, "更新阅读视口失败，请稍后重试"));
             return false;
         }
         let Some(chapter) = self.chapter.clone() else {
@@ -342,7 +342,7 @@ impl ReaderFeature {
                 true
             }
             Err(error) => {
-                self.last_error = Some(format!("更新阅读视口失败：{error}"));
+                self.last_error = Some(se(&error, "更新阅读视口失败，请稍后重试"));
                 false
             }
         }
@@ -371,7 +371,7 @@ impl ReaderFeature {
             }
             Err(error) => {
                 self.settings = previous;
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(se(&error, "应用阅读设置失败，请稍后重试"));
                 false
             }
         }
@@ -419,7 +419,7 @@ impl ReaderFeature {
                 self.layout = None;
                 self.offset = 0;
                 self.page = 0;
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(se(&error, "打开书籍失败，请稍后重试"));
                 self.status = ReaderStatus::Error;
                 return ReaderOpenAction::Completed(self.status.clone());
             }
@@ -483,7 +483,7 @@ impl ReaderFeature {
                 self.layout = None;
                 self.offset = outcome.requested_offset.max(0);
                 self.page = 0;
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(se(&error, "打开章节失败，请稍后重试"));
                 self.status = ReaderStatus::Error;
             }
         }
@@ -549,7 +549,7 @@ impl ReaderFeature {
                 true
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(se(&error, "加载章节失败，请稍后重试"));
                 false
             }
         }
@@ -681,7 +681,7 @@ impl ReaderFeature {
                 Ok(outcome)
             }
             Err(error) => {
-                self.last_save_error = Some(error.user_message());
+                self.last_save_error = Some(se(&error, "保存阅读进度失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -695,7 +695,7 @@ impl ReaderFeature {
         match (outcome, session_result) {
             (Ok(outcome), Ok(_)) => Ok(outcome),
             (Ok(_), Err(error)) => {
-                self.last_error = Some(format!("结束阅读会话失败：{error}"));
+                self.last_error = Some(se(&error, "结束阅读会话失败，请稍后重试"));
                 Err(error)
             }
             (Err(error), Err(session_error)) => {

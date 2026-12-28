@@ -1,0 +1,15 @@
+# second batch source checks 2026-12-28T14:03:43+08:00
+--- target feature raw user_message residues
+crates/xy-reader-app/src/features/home/feature.rs:19:                .map(|failure| failure.user_message())
+--- target binder raw user_message residues
+--- dict unique mapping
+256:                .map_err(|error| map_dict_rule_err(error, &input.name))?;
+276:            .map_err(|error| map_dict_rule_err(error, &input.name))?;
+330:fn map_dict_rule_err(error: rusqlite::Error, name: &str) -> DataError {
+334:        DataError::Invalid("词典规则名称已存在，请换一个名称".into())
+--- diagnostics success message
+329:                self.diagnostics_message = Some("诊断报告已导出".into());
+--- schema migrations
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+mod.rs

@@ -229,7 +229,7 @@ pub(crate) fn refresh_subscription_sources(
             ui.set_sub_all_count(0);
             ui.set_sub_failed_count(0);
             ui.set_sub_unread_label("未读 —".into());
-            ui.set_sub_message(format!("加载订阅源失败：{error}").into());
+            ui.set_sub_message(error.into());
         }
         SubscriptionSourcesState::Idle | SubscriptionSourcesState::Loading => {
             ui.set_subscription_sources(slint::ModelRc::new(slint::VecModel::from(Vec::new())));
@@ -267,9 +267,7 @@ fn project_subscription_list(state: &Rc<RefCell<AppState>>, window: &ReaderSlice
     else {
         let (status, message) = match snapshot {
             SubscriptionArticlesState::Empty { .. } => ("empty".to_string(), String::new()),
-            SubscriptionArticlesState::Error(error) => {
-                ("error".to_string(), format!("加载资源失败：{error}"))
-            }
+            SubscriptionArticlesState::Error(error) => ("error".to_string(), error),
             _ => ("loading".to_string(), String::new()),
         };
         borrowed.sub_active_category = "全部".to_string();
@@ -624,7 +622,7 @@ pub(crate) fn apply_subscription_reader(state: &Rc<RefCell<AppState>>, window: &
             });
         }
         SubscriptionReaderState::Error(error) => {
-            ui.set_sub_message(format!("打开内容失败：{error}").into());
+            ui.set_sub_message(error.into());
         }
         SubscriptionReaderState::Idle | SubscriptionReaderState::Loading => {}
     }
@@ -763,7 +761,7 @@ pub(crate) fn install_subscription_callbacks(
                     );
                 }
                 Err(error) => {
-                    window.set_sub_message(format!("添加失败：{error}").into());
+                    window.set_sub_message(error.into());
                 }
             }
         });
@@ -872,7 +870,7 @@ pub(crate) fn install_subscription_callbacks(
                                 "刷新完成：拉取 {} 条，新增 {}，更新 {}",
                                 result.fetched_count, result.inserted_count, result.updated_count
                             ),
-                            Err(error) => format!("刷新失败（已保留上次条目）：{error}"),
+                            Err(error) => error,
                         }
                     };
                     let active_is_refreshed = {

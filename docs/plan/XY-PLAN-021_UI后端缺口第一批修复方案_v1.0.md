@@ -60,3 +60,24 @@
 - 静态检查 `SourceNavAction::OpenImport` / `DiscardSource` 接线与 `description` 文案；
 - 证据写入 `docs/test/evidence/ui-backend-fix-20261228/host-a/`；
 - 文档同步后提交并推送 `task/ui-backend-fix-a`。
+
+
+## 7. 第二批（P1 安全错误文案批）实施（2026-12-28，`task/ui-backend-fix-a`）
+
+- 范围：GAP-014（订阅）、GAP-016（维护/外观）、GAP-019（首页）、GAP-024（书签）、GAP-025（词典规则重名 SQLite）、GAP-026（规则）、GAP-038（换书源）、GAP-043（书架）、GAP-047（本地导入/添加 URL）、GAP-079（词典查词）、GAP-083（阅读）。
+- 共用映射：`crate::safe_error_text(error, fallback)`；`SourceFailed` 保留结构化 `failure.user_message()`，短中文 `InvalidInput`/`ContentUnavailable` 安全保留，其余回落动作级中文并在内部记录原错；不改全局 `ReadingError::user_message()`。
+- 实施要点：
+  - GAP-014：`SubscriptionFeature` 5 个入口与 `RefreshSubscription` 持久化失败原因改安全中文；`bindings/subscription.rs` 直接展示安全投影，去掉重复动作前缀。
+  - GAP-016：`MaintenanceFeature` 加载/概览/清理/备份/恢复/诊断统一安全文案；诊断成功文案改「诊断报告已导出」（提前落地 OBS-012 文案）；`AppearanceFeature` 加载/校验/保存错误同步安全映射；维护 Binder 导出错误不再 `to_string()` 覆盖安全投影；外观 Binder 经 `clean_error_text` 不再剥出解析细节。
+  - GAP-019：`HomeFeature` 加载、推荐失败、每日目标保存/清除改安全中文；首页 Binder 保留统一动作前缀。
+  - GAP-024：`BookmarkFeature` 5 处与书签 Binder/阅读抽屉删除改安全中文；内部原错不进 UI。
+  - GAP-025：`rule_store.rs` 新增 `map_dict_rule_err`，`dict_rules` 插入/更新遇 SQLite UNIQUE 转 `DataError::Invalid("词典规则名称已存在，请换一个名称")`。
+  - GAP-026：`RuleFeature` 删除/启停/保存/加载与规则 Binder 删除/启停改安全中文。
+  - GAP-038：`BookSwitchFeature` 候选加载/切换与换源 Binder 预检改安全中文，UI 不暴露 `detail_key`/英文前缀。
+  - GAP-043：`BookshelfFeature` 分组/汇总/操作错误与书架 Binder 删除/置顶/移出/移动/排序/换源/返回改安全中文。
+  - GAP-047：`ImportBookFeature` 本地导入与 URL 添加失败改安全中文。
+  - GAP-079：`DictionaryFeature::format_lookup_error` 仅 `RuleFailed` 列规则名与短中文原因，其余走安全中文兜底「查词失败，请稍后重试」。
+  - GAP-083：`ReaderFeature` 打开书籍/章节、加载章节、更新视口、应用设置、保存进度、结束会话全部改安全中文；`bindings/reader.rs` 对应错误提示与日志统一映射，`reader_open_error` 只读取安全 `last_error`。
+- 约束遵守：`XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型；schema 保持 v11、不新增依赖、不改 `Cargo.lock`、不改 `Cargo.toml`；`engine_gate` G5 行数基线保持不抬高（通过别名/紧凑调用控制）；`app.slint` 仍 742 行（≤760）。
+- 验证：根/桌面壳 `cargo fmt --check` 0；`xy-reader-app --lib` 30/0；`xy-reader-store --lib` 20/0；`ui_gate` 742 0/0；`engine_gate` v1.6 0/0；schema 最新迁移 0011（v11）；静态检查目标 Feature/Binder 无 `user_message()` 直出（见 `second_batch_*` 证据）。
+- 未完成边界：本机 2 vCPU/4 GiB/0 Swap 无法构建 `apps/reader-desktop`，真实 UI 失败态/成功提示同屏/旧消息清理（尤其 GAP-016/019/047/083）与根全量测试待大内存主机集中复核；不宣称第二批全部 UI 项关闭。

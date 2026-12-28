@@ -1,10 +1,10 @@
 use std::collections::BTreeSet;
 
 use crate::{
-    BatchDeleteBooks, BookGroup, BookGroupSummary, BookSummary, CreateBookGroup, DeleteBookGroup,
-    DeleteShelfBook, ListBookGroupSummaries, ListBookGroups, LoadBookGroupBooks, LoadBookshelf,
-    LoadShelfBookInfo, MoveBooksToGroup, ReadingError, RenameBookGroup, ReorderBookGroups,
-    ReorderShelfBooks, SetBookPinned, ShelfBookInfo,
+    safe_error_text as se, BatchDeleteBooks, BookGroup, BookGroupSummary, BookSummary,
+    CreateBookGroup, DeleteBookGroup, DeleteShelfBook, ListBookGroupSummaries, ListBookGroups,
+    LoadBookGroupBooks, LoadBookshelf, LoadShelfBookInfo, MoveBooksToGroup, ReadingError,
+    RenameBookGroup, ReorderBookGroups, ReorderShelfBooks, SetBookPinned, ShelfBookInfo,
 };
 
 use super::state::{BookshelfState, BookshelfUiSnapshot, ShelfGroupFilter};
@@ -96,7 +96,7 @@ impl BookshelfFeature {
     pub fn groups(&self) -> Result<Vec<BookGroup>, String> {
         self.list_groups
             .execute()
-            .map_err(|error| error.user_message())
+            .map_err(|error| se(&error, "加载分组失败，请稍后重试"))
     }
 
     pub fn state(&self) -> &BookshelfState {
@@ -123,7 +123,7 @@ impl BookshelfFeature {
                 Ok(self.summaries.clone())
             }
             Err(error) => {
-                self.operation_error = Some(error.user_message());
+                self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -217,7 +217,7 @@ impl BookshelfFeature {
             Ok(books) => self.set_filtered(books, query),
             Err(error) => {
                 self.visible_ids.clear();
-                self.state = BookshelfState::Error(error.user_message());
+                self.state = BookshelfState::Error(se(&error, "加载书架失败，请稍后重试"));
             }
         }
         &self.state
@@ -254,13 +254,13 @@ impl BookshelfFeature {
         match self.create_group.execute(name, now_ms) {
             Ok(group) => {
                 if let Err(error) = self.refresh_summaries() {
-                    self.operation_error = Some(error.user_message());
+                    self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 }
                 self.operation_message = Some(format!("已新建分组「{}」", group.name));
                 Ok(group)
             }
             Err(error) => {
-                self.operation_error = Some(error.user_message());
+                self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -277,14 +277,14 @@ impl BookshelfFeature {
             Ok(changed) => {
                 if changed {
                     if let Err(error) = self.refresh_summaries() {
-                        self.operation_error = Some(error.user_message());
+                        self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                     }
                     self.operation_message = Some("已更新分组名称".into());
                 }
                 Ok(changed)
             }
             Err(error) => {
-                self.operation_error = Some(error.user_message());
+                self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -306,7 +306,7 @@ impl BookshelfFeature {
             .collect();
         let Some(index) = custom_ids.iter().position(|id| id == group_id) else {
             let error = ReadingError::InvalidInput("分组不存在".into());
-            self.operation_error = Some(error.user_message());
+            self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
             return Err(error);
         };
         let target = index as i32 + offset;
@@ -324,7 +324,7 @@ impl BookshelfFeature {
                 Ok(changed)
             }
             Err(error) => {
-                self.operation_error = Some(error.user_message());
+                self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -340,13 +340,13 @@ impl BookshelfFeature {
             Ok(changed) => {
                 if changed {
                     if let Err(error) = self.refresh_summaries() {
-                        self.operation_error = Some(error.user_message());
+                        self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                     }
                 }
                 Ok(changed)
             }
             Err(error) => {
-                self.operation_error = Some(error.user_message());
+                self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -361,14 +361,14 @@ impl BookshelfFeature {
                         self.filter = ShelfGroupFilter::All;
                     }
                     if let Err(error) = self.refresh_summaries() {
-                        self.operation_error = Some(error.user_message());
+                        self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                     }
                     self.operation_message = Some("已删除分组，书籍已保留在书架".into());
                 }
                 Ok(changed)
             }
             Err(error) => {
-                self.operation_error = Some(error.user_message());
+                self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -419,12 +419,12 @@ impl BookshelfFeature {
                 self.selected_book_ids.clear();
                 self.operation_message = Some(format!("已移动 {count} 本书"));
                 if let Err(error) = self.refresh_summaries() {
-                    self.operation_error = Some(error.user_message());
+                    self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 }
                 Ok(count)
             }
             Err(error) => {
-                self.operation_error = Some(error.user_message());
+                self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -439,12 +439,12 @@ impl BookshelfFeature {
                 self.selected_book_ids.clear();
                 self.operation_message = Some(format!("已删除 {count} 本书"));
                 if let Err(error) = self.refresh_summaries() {
-                    self.operation_error = Some(error.user_message());
+                    self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 }
                 Ok(count)
             }
             Err(error) => {
-                self.operation_error = Some(error.user_message());
+                self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -455,7 +455,7 @@ impl BookshelfFeature {
         self.clear_operation_feedback();
         if !self.filter.is_all() || self.selection_mode {
             let error = ReadingError::InvalidInput("仅「全部」分组且非选择模式可拖拽排序".into());
-            self.operation_error = Some(error.user_message());
+            self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
             return Err(error);
         }
         if source_id == target_id {
@@ -463,7 +463,7 @@ impl BookshelfFeature {
         }
         let BookshelfState::Ready(books) = &self.state else {
             let error = ReadingError::InvalidInput("当前书架没有可排序的书籍".into());
-            self.operation_error = Some(error.user_message());
+            self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
             return Err(error);
         };
         let mut ordered: Vec<String> = books
@@ -473,12 +473,12 @@ impl BookshelfFeature {
             .collect();
         let Some(source_index) = ordered.iter().position(|id| id == source_id) else {
             let error = ReadingError::InvalidInput("置顶书籍不可拖拽跨区排序".into());
-            self.operation_error = Some(error.user_message());
+            self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
             return Err(error);
         };
         let Some(target_index) = ordered.iter().position(|id| id == target_id) else {
             let error = ReadingError::InvalidInput("拖拽目标不可为置顶书籍".into());
-            self.operation_error = Some(error.user_message());
+            self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
             return Err(error);
         };
         ordered.remove(source_index);
@@ -493,7 +493,7 @@ impl BookshelfFeature {
                 Ok(changed)
             }
             Err(error) => {
-                self.operation_error = Some(error.user_message());
+                self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -508,7 +508,7 @@ impl BookshelfFeature {
                 Ok(info)
             }
             Err(error) => {
-                self.operation_error = Some(error.user_message());
+                self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
                 Err(error)
             }
         }

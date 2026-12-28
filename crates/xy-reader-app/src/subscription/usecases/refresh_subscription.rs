@@ -38,7 +38,7 @@ impl RefreshSubscription {
             Err(error) => {
                 if let Err(record_error) = self.subscriptions.record_refresh_failure(
                     source_id,
-                    &error.user_message(),
+                    &crate::safe_error_text(&error, "刷新订阅失败，请稍后重试"),
                     now_ms,
                 ) {
                     return Err(ReadingError::Storage(format!(
