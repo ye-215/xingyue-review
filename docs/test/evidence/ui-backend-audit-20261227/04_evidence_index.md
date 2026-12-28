@@ -500,3 +500,10 @@
 - 门禁/静态：`host-a/vs16_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`）；`host-a/vs16_single_source_checks.txt`（`select_source`/`load_categories_for` 不清 `error/stale`、`refresh_source` 吞 `load_books_page` 结果、`apply_entries` 无 group_filter 修正、`DiscoverPage` 编辑层无 `TouchArea`、`on_open_sources`/`discard_explore_source_edit`/`confirm` 续动作缺失、`entries-message`/`entries-stale` 无绑定、`explore:` 缓存 key 与无清理）。
 - 结论：GAP-012、GAP-057～062 与 OBS-034～036 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-16 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
 
+## 40. VS-17 单轨轻量复核证据（2026-12-28，`task/stage3-audit-a @ 8c9b915`，真实 UI 待大内存补证）
+
+- 详表：`18_vs17_audit.md §9`；范围：VS-17 书架分组与编辑态（`XY-IMPL-022/046`、`XY-PLAN-006/007/016`、`XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004 §1.2`、`XY-DESIGN-005/006 §7`、`XY-SPEC-003/006/007`、`XY-ENG-001 §7.3/002`、最新整合原型相关段落）；按单轨策略在当前审计链复核，未改业务代码/UI/schema/依赖。
+- 自动化日志：`host-a/vs17_single_tests.txt`：`p_bookshelf_groups` 5/0、`k_bookshelf_management` 2/0、`xy-reader-app --lib` 30/0。
+- 门禁/静态：`host-a/vs17_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）；`host-a/vs17_single_source_checks.txt`（BookGroupsPage 独立页/固定高度/无 maxlength；移动/信息弹层无 TouchArea；window 返回序 selection 先于 move_menu；换源仅 set_shelf_info_source；0011 仅 UPDATE name、summary 全表查、移动拒 is_builtin；订阅源行式；旧消息清理缺口）。
+- 结论：GAP-063～067 与 OBS-037～039 源码复核仍存在；GAP-040～045 沿用 VS-12 单轨复核结论；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-17 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
+

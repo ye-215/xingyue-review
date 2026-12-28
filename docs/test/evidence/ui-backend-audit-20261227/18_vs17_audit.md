@@ -118,3 +118,21 @@
 
 - 新增：`18_vs17_audit.md`、`host-a/vs17_{tests,probe,format_and_gates}.txt`。
 - 同步：`01_slice_audit_matrix.md`（VS-17 状态/§3.15/§19）、`02_ui_delta_matrix.md`（§1.14/§20）、`03_gap_register.md`（标题/顶部状态/GAP-012 之后 VS-17 段/OBS-037～039）、`04_evidence_index.md`（§25）、`docs/plan/XY-PLAN-017_*`（状态/适用基线/切片表/§8.12/changelog）、`README.md`、`00-项目文档总索引.md`（v5.09）、`docs/guide/XY-OVERVIEW-001_*`（补记 30）。
+
+## 9. 单轨轻量复核（2026-12-28，当前审计链 `task/stage3-audit-a @ 8c9b915`）
+
+- 背景：按 `XY-PLAN-017 §6` 单轨策略，不再等待 `task/vs17-audit-b`；当前 4 GiB 主机在最新审计链完成静态/源码/轻量自动化复核，真实 UI/桌面壳/根全量列入待大内存集中补证清单。
+- 基线/范围：`task/stage3-audit-a @ 8c9b915`；只读审计，不改业务代码/UI/schema/依赖。核对 `XY-IMPL-022/046`、`XY-PLAN-006/007/016`、`XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004 §1.2`、`XY-DESIGN-005/006 §7`、`XY-SPEC-003/006/007`、`XY-ENG-001 §7.3/002` 与最新整合原型书架/分组/选择/拖拽/信息/换源/订阅源段落。
+- 轻量自动化（日志 `host-a/vs17_single_tests.txt`）：`p_bookshelf_groups` **5/0**（2.24s）、`k_bookshelf_management` **2/0**（1.12s）、`xy-reader-app --lib` **30/0**。
+- 门禁/静态（日志 `host-a/vs17_single_fmt_gates.txt`）：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011，无 0012+）。
+- 当前源码复核（日志 `host-a/vs17_single_source_checks.txt`）：
+  - **GAP-063 仍存在**：`BookGroupsPage.slint` 仍为独立 S10 页（`Route::BookGroups`），标题「分组管理」、ScrollView `height: parent.height - 210px`、输入/重命名 `LineEdit` 无 `maxlength`；与最新整合原型「书架内模态 / 未分组 / 删除本数 toast / maxlength=12」及删除后保留文案冲突仍在，待用户/产品确认真源。
+  - **GAP-064 仍存在**：`BookshelfPage.slint:609-641` 移动分组、`:643-700` 书籍信息弹层仍只有背景 `Rectangle` 与内层面板，无全屏遮罩 `TouchArea`、无面板吞事件拦截；点遮罩不能关闭、可穿透风险仍在（与 GAP-044/059 同族）。
+  - **GAP-065 仍存在**：`window.rs:429-438` 路由 0 返回优先序仍为 `shelf_more_open → shelf_selection_mode → shelf_info_visible → shelf_move_menu_open`；移动弹层仅在 `bindings/bookshelf.rs:712/719/743` 打开/关闭，退出选择/刷新书架不清移动菜单；错误仍只写遮罩下的 `shelf_error`。
+  - **GAP-066 仍存在**：`on_select_shelf_switch` 成功分支仍只 `window.set_shelf_info_source(info.source_name)`，未重绑标题/作者/目录数/进度/加入时间；`BookshelfPage.slint:666-672` 其余字段仍取旧 `shelf_info_*`。
+  - **GAP-067 仍存在**：`0011_normalize_book_groups.sql` 仍只 `UPDATE name`，未归一 `is_builtin/group_code`；`database/stores/book_group_store.rs:39-85` 先追加虚拟「全部/默认」再无过滤查全表，历史真实内置行仍作为只读影子组混入；`:226-242` 移动仍拒绝 `is_builtin != 0`。
+  - **OBS-037 仍存在**：`SubscriptionSourcesPage.slint` 仍 import/使用行式 `SubscriptionSourcePane`（:5/:70），无 `list-width`/网格；`XY-IMPL-022`/`XY-PLAN-006`/`XY-DESIGN-006 §7` 旧网格描述漂移仍在。
+  - **OBS-038 仍存在**：`BookGroupsPage.slint:60,104` LineEdit 无 `maxlength`，`:70` 固定 `parent.height - 210px`；错误+成功并存/窄屏 5 按钮挤压风险仍在（待真实 UI）。
+  - **OBS-039 仍存在**：`on_filter_shelf`（`bindings/bookshelf.rs:602-608`）不清理旧 `shelf_message`/`shelf_error`；`on_cancel_rename_book_group`（:855-864）只清 `book_groups_error`，保留 `book_groups_message`；Feature 刷新失败时成功/错误并存模式未改。
+- 结论：无新增 GAP/OBS，后续新编号仍自 **GAP-085 / OBS-052** 起；GAP-063～067 与 OBS-037～039 状态不变（待用户确认修复批次/口径）；既有 GAP-040～045 结论沿用 VS-12 单轨复核、本片未动；**VS-17 单轨轻量复核完成，暂不判 A**，真实 UI 待大内存集中补证。
+- 待大内存补证清单（VS-17）：桌面壳构建/测试、根全量、Xvfb+openbox 1280×800/960×700/720×520 真实 UI——书架分组 chips 与当前分组、S10 分组管理新建（合法/超长/保留名/重名/取消）、重命名、上移下移边界、删除当前组确认→回「全部」且书保留「默认」、返回书架与重启/路由恢复（S10、`shelf_group_code`、失效分组回退）、选择模式（已选 N/全选/取消/Esc、批量移动含移回默认、批量删除确认）、拖拽仅「全部」非筛选、置顶卡拖拽/落点、书籍信息各字段/关闭/重开、信息内换源候选/失败/成功后目录数/进度/作者/加入时间与 toast 一致性；重点验证 GAP-064 点遮罩/面板空白穿透与点击遮罩关闭、GAP-065 移动弹层 Esc 优先关闭与错误可见、GAP-066 多章节目标源换源后全字段刷新、GAP-067 旧库迁移影子组/移动被拒、GAP-063 原型差异/窄屏按钮挤压、OBS-038/039；宽窄屏/深色/115% 与 DB 快照。
