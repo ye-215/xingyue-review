@@ -235,6 +235,8 @@
 
 ## 19. Windows 真机测试问题登记（2026-12-28，先登记·待统一修复）
 
+> 统一修复方案见 [`XY-PLAN-022`](XY-PLAN-022_Windows真机问题与网页到前端链路缺口统一修复方案_v1.0.md)（2026-12-28 落库，状态“方案已整理·待用户确认启动”；覆盖 WIN-001～WIN-010 与 CHAIN-01～CHAIN-05，含架构/UI/数据/工程约束、外部项目参考、分波次实施、门禁/真机验收与自查记录）。以下 §19.1～§19.7 为登记原文，WIN 状态仍为“已登记·待统一修复”。
+
 - 测试产物：GitHub Actions `windows-build` run `52286873860`，提交 `ebf523d`，`xingyue-reader-desktop.exe`（SHA-256 `7c28bf2c...405766`）；Windows 真机测试反馈先统一登记，全部确认后再集中修复、重新构建与复验。
 - 登记文件：`docs/test/evidence/windows-real-machine-20261228/01_issue_register.md`；截图证据 `win001_console_window.png`。
 - **WIN-001（P1，体验/打包配置）**：启动 release 版弹出黑色控制台窗口，标题栏显示 exe 路径。根因是 `apps/reader-desktop/src/main.rs` 未声明 `#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]`，Rust 在 Windows 默认按 console subsystem 链接。修复方案：入口顶部增加该属性（debug 保留控制台、release 切 GUI 子系统），重新触发 `windows-build` 并真机复验无控制台窗口且主窗口正常；不改业务逻辑/UI/schema/依赖/`Cargo.lock`，遵守 `XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-001/003/004`、`XY-PLAN-016/017/021` 与最新整合原型。

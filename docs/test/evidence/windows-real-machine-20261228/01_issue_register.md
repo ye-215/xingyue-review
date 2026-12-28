@@ -1,5 +1,7 @@
 # 01 Windows 真机测试问题登记（2026-12-28）
 
+- 统一修复方案：见 [`XY-PLAN-022`](../../../plan/XY-PLAN-022_Windows真机问题与网页到前端链路缺口统一修复方案_v1.0.md)（2026-12-28 整理落库，状态“方案已整理·检查核对后落库·待用户确认启动”；合并覆盖 `WIN-001`～`WIN-010` 与关联链路缺口 `CHAIN-01`～`CHAIN-05`；本轮仍只规划、不改业务代码，各 WIN 状态保持“已登记·待统一修复”）。
+
 - 测试产物：`xingyue-reader-desktop.exe`（GitHub Actions `windows-build` run `52286873860`，提交 `ebf523d`，SHA-256 `7c28bf2c...405766`）
 - 测试环境：Windows 真机，用户本地路径 `D:\下载\xingyue-reader-desktop.exe\xingyue-reader-desktop.exe`
 - 记录方式：先登记问题、根因与解决方案，待用户确认后统一修复；本轮不修改业务代码。
