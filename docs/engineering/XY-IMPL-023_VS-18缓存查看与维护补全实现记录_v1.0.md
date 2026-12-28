@@ -110,3 +110,10 @@
 ## 8. 复核结论
 
 - **VS-18 单切片闭环完成，可进入 VS-19「应用外观基础设置」**；已知边界与不做项见 §7。
+
+## 9. 后续口径同步（2026-12-28，`XY-PLAN-021 §9`，GAP-068/081/082）
+
+- **清理按钮禁用**：`CacheKindRow` 增加 `enabled`，按 `is_clearable && entry_count > 0` 投影；分 kind 行为 0 条时「清理」按钮禁用，`Other` 仍显示「仅展示」；概览加载失败/刷新中保留旧 rows，不清空。投影逻辑迁入 `bindings/maintenance_cache_rows.rs` 并补单测。
+- **诊断卡高度**：诊断卡由 104px 调整为 128px（有 `diagnostics-message` 时再 +28px），确保标题、说明、消息与 38px「导出诊断」按钮在卡内不越界。
+- **当前章缓存状态**：阅读缓存浮层当前章不再使用 `ChapterContent.cached && chapter_cache_entries > 0` 门控，改由 `CacheRepository::chapter_cached(book_id, chapter_id)` 按真实章节缓存键查询；清理成功/失败后均按当前键投影，区分已缓存/未缓存/状态暂不可用/未加载。
+- **安全错误口径**：§7 第 3 条所述 UI 错误条保留 key/阶段为 VS-18 当时口径；经第二批 GAP-011 起 UI 仅显示动作级安全中文，内部 `ReadingError` 仍保留 key/阶段用于诊断日志，`q_cache_maintenance` 断言已同步。

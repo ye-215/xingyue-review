@@ -240,6 +240,7 @@ export component ReaderPage inherits Rectangle {
     in-out property <string> search-query: "";
     in property <[ReaderSearchItem]> search-results;
     in property <string> search-count-text: "";
+    in property <string> search-empty-kind: "idle";
     in property <bool> log-open: false;
     in property <[ReaderLogItem]> log-items;
     in property <string> log-meta-text: "";
@@ -1396,6 +1397,7 @@ export component ReaderPage inherits Rectangle {
         query <=> root.search-query;
         results: root.search-results;
         count-text: root.search-count-text;
+        empty-kind: root.search-empty-kind;
         book-title: root.book-title;
         chapter-count: root.reader-chapter-count;
         theme-index: root.theme-index;

@@ -1,0 +1,6 @@
+== root fmt check ==
+/bin/bash: line 1: cargo: command not found
+ROOT_FMT_EXIT=127
+== desktop fmt check ==
+/bin/bash: line 1: cargo: command not found
+DESKTOP_FMT_EXIT=127

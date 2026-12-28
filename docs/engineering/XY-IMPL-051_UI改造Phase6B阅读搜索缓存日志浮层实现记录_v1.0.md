@@ -81,3 +81,8 @@
 - **交互细节**：浮层打开后初始焦点在面板焦点锚点而非搜索输入框，输入需先点击输入框；如后续需要打开即聚焦输入框，可把 `focus-anchor` 改指向 `search-input`（会显示输入框焦点描边）。
 - **非目标**：未新增 Route/global/共享接口/schema；未改 Core/Data 缓存与日志存储语义；未实现日志持久化或重新分段。
 - **下一步**：Phase 7 全量回归、证据归档与文档收口（任务 #75）。
+
+## 7. 后续口径同步（2026-12-28，`XY-PLAN-021 §9`，GAP-068/084）
+
+- **当前章缓存状态**：§2 所述 `ChapterContent.cached && chapter_cache_entries > 0` 已由 `CacheRepository::chapter_cached(book_id, chapter_id)` 替代；浮层按当前书/章真实缓存键显示已缓存/未缓存/状态暂不可用/未加载，清理成功或失败后重新查询。
+- **搜索空态**：`ReaderSearchSheet` 新增 `empty-kind`（`idle/results/empty/no-content`）经 `ReaderUi.reader-search-empty-kind` 与 `ReaderPage.search-empty-kind` 传递；正文未加载显示「当前章节正文尚未加载/暂无法搜索，请先打开章节后再试。」，正文已加载且无命中才显示「没有找到匹配内容」；空查询仍显示提示 chips。

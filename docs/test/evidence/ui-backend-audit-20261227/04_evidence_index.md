@@ -558,3 +558,11 @@
 - 代码要点：规则取消只关编辑器；发现/书架/词典浮层事件拦截与自适应高度；发现退出动作确认后继续执行；书架返回顺序与移动菜单关闭；`FilteredChapterText.warning`→`LoadChapterResult.filter_warning`→`ReaderState.filter_warning`→`ReaderUi.filter-warning` 顶部警告；维护/导入/发现/外观/缓存反馈槽清理与错误条位置；全局 `app-toast`。
 - 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/third_batch_fmt.txt`、`third_batch_tests.txt`、`third_batch_gates.txt`、`third_batch_source_checks.txt`（以及桌面壳 check 日志若完成）。
 - 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 行数基线未抬高、`app.slint=754`（≤760）；`XY-SPEC-003`/`XY-ARCH-005` 已记 GAP-033 契约增量；本机真实 UI 交互验收受限，相关项均待大内存复核，不宣称关闭。
+
+
+## 48. 第四批（P3 缓存/维护/小修批 + GAP-084）修复证据（2026-12-28，`task/ui-backend-fix-a`，真实 UI 待大内存复核）
+
+- 范围：GAP-068/081/082、GAP-023/041/042/045/074、GAP-084；方案见 `docs/plan/XY-PLAN-021_UI后端缺口第一批修复方案_v1.0.md §9`。
+- 代码要点：`CacheRepository::chapter_cached`/`chapter_cache_key_for`/`ChapterCacheExists`/`Host::chapter_cached`；阅读缓存当前章真实键查询；`CacheKindRow.enabled` 与维护投影单测；诊断卡高度；书签/书架文案与搜索收起；置顶禁拖拽；`active-group-code` 分组空态；紧凑密度布局；搜索 `empty-kind` 空态区分。
+- 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/fourth_batch_fmt.txt`、`fourth_batch_tests.txt`、`fourth_batch_gates.txt`、`fourth_batch_desktop_check.txt`、`fourth_batch_source_checks.txt`。
+- 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 行数基线未抬高、`app.slint=756`（≤760）；文档同步 `XY-DESIGN-006 §7`、`XY-SPEC-003 v1.5`、`XY-ARCH-005 v1.2`、`XY-IMPL-023/024/051`；真实 UI 复核前不关闭。

@@ -17,21 +17,21 @@ use crate::feed_router::CompositeFeedFetch;
 use crate::{
     AddBookByUrl, AddBookToShelf, AddSubscriptionSource, AppearanceFeature, BatchDeleteBooks,
     BookDetailFeature, BookImportFeature, BookSearchFeature, BookSourceFeature, BookSwitchFeature,
-    BookmarkFeature, BookshelfFeature, ClearCache, CreateBackup, CreateBookGroup, DeleteBookGroup,
-    DeleteRule, DeleteShelfBook, DictionaryFeature, ExploreFeature, ExportDiagnosticReport,
-    FindBookSourceCandidates, FindBookmarkAt, HomeFeature, HostFixtureOptions, ImportBookSources,
-    ImportLocalTxtBook, LatestBackup, ListBookGroupSummaries, ListBookGroups, ListBookSources,
-    ListBookmarks, ListRules, ListSubscriptionArticles, ListSubscriptionSources,
-    LoadAppearanceSettings, LoadBookDetail, LoadBookDetailForBook, LoadBookGroupBooks,
-    LoadBookshelf, LoadCacheOverview, LoadChapter, LoadExploreBooks, LoadExploreCategories,
-    LoadExploreEntries, LoadReaderSettings, LoadReadingHome, LoadShelfBookInfo,
-    LoadSubscriptionArticle, LookupDictionary, MaintenanceFeature, MoveBooksToGroup, ReaderFeature,
-    ReaderSettingsFeature, ReaderSliceHost, RecordReadingSession, RefreshSubscription,
-    RemoveBookmark, RenameBookGroup, ReorderBookGroups, ReorderShelfBooks, RestoreBackup,
-    ResumeReading, RuleFeature, SaveAppearanceSettings, SaveArticleProgress, SaveReaderSettings,
-    SaveReadingGoal, SaveReadingProgress, SaveRule, SearchBooks, SetBookPinned,
-    SetExploreSourcePinned, SetRuleEnabled, SubscriptionFeature, SwitchBookSource, ToggleBookmark,
-    UpdateBookSource, UpdateCatalog, UpdateExploreSource,
+    BookmarkFeature, BookshelfFeature, ChapterCacheExists, ClearCache, CreateBackup,
+    CreateBookGroup, DeleteBookGroup, DeleteRule, DeleteShelfBook, DictionaryFeature,
+    ExploreFeature, ExportDiagnosticReport, FindBookSourceCandidates, FindBookmarkAt, HomeFeature,
+    HostFixtureOptions, ImportBookSources, ImportLocalTxtBook, LatestBackup,
+    ListBookGroupSummaries, ListBookGroups, ListBookSources, ListBookmarks, ListRules,
+    ListSubscriptionArticles, ListSubscriptionSources, LoadAppearanceSettings, LoadBookDetail,
+    LoadBookDetailForBook, LoadBookGroupBooks, LoadBookshelf, LoadCacheOverview, LoadChapter,
+    LoadExploreBooks, LoadExploreCategories, LoadExploreEntries, LoadReaderSettings,
+    LoadReadingHome, LoadShelfBookInfo, LoadSubscriptionArticle, LookupDictionary,
+    MaintenanceFeature, MoveBooksToGroup, ReaderFeature, ReaderSettingsFeature, ReaderSliceHost,
+    RecordReadingSession, RefreshSubscription, RemoveBookmark, RenameBookGroup, ReorderBookGroups,
+    ReorderShelfBooks, RestoreBackup, ResumeReading, RuleFeature, SaveAppearanceSettings,
+    SaveArticleProgress, SaveReaderSettings, SaveReadingGoal, SaveReadingProgress, SaveRule,
+    SearchBooks, SetBookPinned, SetExploreSourcePinned, SetRuleEnabled, SubscriptionFeature,
+    SwitchBookSource, ToggleBookmark, UpdateBookSource, UpdateCatalog, UpdateExploreSource,
 };
 
 /// 组合根注入应用层的全部端口（实现 crate 由壳层/平台装配，应用层不感知其类型）。
@@ -143,6 +143,7 @@ fn build_host(
     if appearance.load().is_err() {
         // 加载失败时保留内置默认与可读错误；不把默认写回存储，避免覆盖损坏/非法原值。
     }
+    let chapter_cache_exists = ChapterCacheExists::new(p.cache.clone());
     let mut maintenance = MaintenanceFeature::new(
         LoadCacheOverview::new(p.cache.clone()),
         ClearCache::new(p.cache.clone()),
@@ -236,6 +237,7 @@ fn build_host(
         settings,
         appearance,
         maintenance,
+        chapter_cache_exists,
         sources,
         rules,
         search,

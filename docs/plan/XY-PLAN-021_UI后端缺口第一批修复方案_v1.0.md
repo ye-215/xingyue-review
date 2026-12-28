@@ -34,7 +34,7 @@
 1. **P0（第一批）**：原型/文档注记 + 暂停项恢复：GAP-004、OBS-003、OBS-004②、OBS-005。
 2. **P1 安全错误文案批（A）**：GAP-014/016/019/024/025/026/038/043/047/079/083。
 3. **P2 弹层/返回/反馈槽批（C+D）**：GAP-027/044/059/060/064/065/077 与 GAP-017/033/048/056/061/070/071/076/080。
-4. **P3 缓存/维护/小修批**：GAP-068/081/082 及 GAP-023/041/042/045/074。
+4. **P3 缓存/维护/小修批**：GAP-068/081/082 及 GAP-023/041/042/045/074（实施时纳入阶段 3 新增 GAP-084）。
 5. **P4 UI 线程后台化与取消批（B）**：GAP-046（P1 先做）/055/069/075/078 + OBS-049/051。
 6. **P5 切片业务批**：订阅（013/015/072/073）、首页（018/020/021）、书签（022）、规则（028～032/034）、换源（035～037/039）、书架（040/063/066/067）、导入（049～053）、诊断（054）、发现（012/057/058/062）。
 7. **P6 文档收口**：缺口状态、证据索引、总索引版本与真实 UI 复核清单。
@@ -106,3 +106,21 @@
   - GAP-080：维护页底部错误条移出 ScrollView 固定在内容区上方，滚动/位于页面底部仍可见，并同步缩减 ScrollView 高度。
 - 约束遵守：`XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型；GAP-033 为端口增量字段，同步 `XY-SPEC-003 v1.5` 与 `XY-ARCH-005 v1.2` 变更记录；schema 保持 v11、不新增依赖、不改 `Cargo.lock`；`app.slint=754`（≤760）、G5 行数基线保持不抬高；最新整合原型无需新增差异注释（本批为交互/反馈补齐，未改页面视觉与结构）。
 - 验证：`docs/test/evidence/ui-backend-fix-20261228/host-a/third_batch_*`：根/桌面壳 `cargo fmt --check` 通过；`xy-reader-app` 30 passed / 0 failed、`xy-reader-store` 20 passed / 0 failed；`ui_gate`（app.slint=754，0/0）与 `engine_gate` v1.6（0/0）通过；桌面壳离线 `cargo check` EXIT=0、0 warning。桌面壳 check 同时暴露并修复第二批遗留 3 处 `se(&String)` 类型不匹配（异步开放错误已是安全中文文本，直接透传）、发现源面板 `self.panel-height` 引用及未使用 `ReaderAction` 清理；真实 Slint 点击验收/滚动区域/浮层键盘与焦点等仍待大内存主机复核，不宣称第三批全部 UI 项关闭。
+
+
+## 9. 第四批（P3 缓存/维护/小修批，含 GAP-084）实施（2026-12-28，`task/ui-backend-fix-a`）
+
+- 范围：GAP-068/081/082、GAP-023/041/042/045/074，并入 GAP-084（阶段 3 新增，原计划未单列）。
+- 缓存与维护：
+  - GAP-068：`CacheRepository` 新增只读 `chapter_cached(book_id, chapter_id)`，Store 以 `chapter_cache_key_for` 复用章节缓存键查询真实存在性；App 新增 `ChapterCacheExists` 用例并由 `ReaderSliceHost::chapter_cached` 暴露；`project_reader_cache_from_snapshot` 按当前书/章真实键投影已缓存/未缓存/状态暂不可用/未加载，不再依赖 `content.cached` 或章节总条目数；清理失败/成功后均重新查询。
+  - GAP-081：`CacheKindRow` 增 `enabled`，按 `kind.is_clearable() && entry_count > 0` 投影；`MaintenancePage` 清理按钮绑定 `enabled`，0 条类别禁用，`Other` 仍仅展示；加载失败/运行中保留旧概览（Feature 既有行为）；投影逻辑迁入 `maintenance_cache_rows.rs` 并补单测。
+  - GAP-082：诊断卡高度 104 → 128（有消息再 +28），容纳标题/说明/可选消息/38px 导出按钮与内边距。
+- 小修：
+  - GAP-023：书签页说明改为“全部书签按最近更新排序；点击条目跳转到对应章节与阅读位置，删除后不可恢复。”，与最近更新排序一致。
+  - GAP-041：书架搜索“收起”清空 `query` 并调用 `filter-shelf()` 恢复当前分组完整列表。
+  - GAP-042：置顶卡片不再接收/启用拖拽（父级 `can-drag` 排除 `book.pinned`，子级 `DropArea` 条件加 `!pinned`）；后端 `drag_reorder` 拒绝置顶保持既有中文安全错误与测试覆盖。
+  - GAP-045：`BookshelfPage` 接收 `active-group-code` 并由 `app.slint` 接线 `ShelfUi.shelf-active-code`；空态区分全局空书架、非 All/Default 分组空态、搜索无匹配三态，分组空态显示“这个分组还没有书”与“添加分组”（指向分组管理）。
+  - GAP-074：书架紧凑密度真实生效：卡片内边距 8/10，封面保持 3:4 按卡片宽计算，信息区高度 66/78，无封面行高 70/84（大字号额外 14/12）；紧凑网格按 140px 最小卡片宽度收紧列数阈值并缩小间距 10/8；无封面缩略图 36×50、间距 8、标题 `Theme.font-small`；纸墨占位内边距/间距收紧；舒适模式保持原基线。
+  - GAP-084：`ReaderSearchSheet` 增 `empty-kind`（`idle/results/empty/no-content`），经 `ReaderUi.reader-search-empty-kind` → `ReaderPage.search-empty-kind` 传递；空查询保持提示 chips，正文未加载显示“当前章节正文尚未加载/暂无法搜索，请先打开章节后再试。”，正文已加载无命中才显示“没有找到匹配内容”。
+- 约束遵守：`XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型；GAP-068 端口增量同步 `XY-SPEC-003 v1.5`/`XY-ARCH-005 v1.2`；UI 口径同步 `XY-DESIGN-006 §7`、`XY-IMPL-023/024/051`；schema v11、无新依赖/不改 `Cargo.lock`、G5 基线未抬高（reader 2170、ui_model 3572、maintenance 436）、`app.slint=756`（≤760）；最新整合原型无需新增差异注释。
+- 验证：`docs/test/evidence/ui-backend-fix-20261228/host-a/fourth_batch_*`：根/桌面壳 fmt 通过；`xy-reader-store --lib` 21 passed、`xy-reader-app --lib` 30 passed、`q_cache_maintenance` 3 passed、`p_bookshelf_groups` 5 passed；`ui_gate`（app.slint=756，0/0）与 `engine_gate` v1.6（0/0）；桌面壳离线 `cargo check` EXIT=0、0 warning；同步修正 `q_cache_maintenance` 中与第二批安全错误文案冲突的旧断言（内部 `ReadingError` 仍含 key/阶段，UI 不泄露）。`maintenance_cache_rows` 桌面单测已加入且随 check 编译，受 4 GiB 内存限制未执行桌面测试链接；第三批/第四批真实 Slint 点击、滚动、虚拟键盘与窄屏视觉仍待大内存主机复核，不宣称全部关闭。

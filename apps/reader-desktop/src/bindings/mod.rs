@@ -30,6 +30,7 @@ pub(crate) use home::*;
 mod import_book;
 pub(crate) use import_book::*;
 mod maintenance;
+mod maintenance_cache_rows;
 pub(crate) use maintenance::*;
 mod reader;
 pub(crate) use reader::*;

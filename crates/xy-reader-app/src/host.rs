@@ -12,9 +12,9 @@ use crate::assemble::ReaderAppParts;
 use crate::{
     AppearanceFeature, BookDetailFeature, BookImportFeature, BookRepository, BookSearchFeature,
     BookSourceFeature, BookSwitchFeature, BookSwitchState, BookmarkFeature, BookshelfFeature,
-    Chapter, ChapterRepository, Clock, DataError, DictionaryFeature, ExploreFeature, HomeFeature,
-    HostError, LocalDateProvider, MaintenanceFeature, ReaderFeature, ReaderSettingsFeature,
-    RuleFeature, SettingsRepository, SubscriptionFeature,
+    Chapter, ChapterCacheExists, ChapterRepository, Clock, DataError, DictionaryFeature,
+    ExploreFeature, HomeFeature, HostError, LocalDateProvider, MaintenanceFeature, ReaderFeature,
+    ReaderSettingsFeature, ReadingError, RuleFeature, SettingsRepository, SubscriptionFeature,
 };
 
 /// 开发/测试夹具开关；默认关闭，生产启动不得自动写示例数据。
@@ -45,6 +45,7 @@ pub struct ReaderSliceHost {
     pub(crate) settings: ReaderSettingsFeature,
     pub(crate) appearance: AppearanceFeature,
     pub(crate) maintenance: MaintenanceFeature,
+    pub(crate) chapter_cache_exists: ChapterCacheExists,
     pub(crate) sources: BookSourceFeature,
     pub(crate) rules: RuleFeature,
     pub(crate) search: BookSearchFeature,
@@ -171,6 +172,11 @@ impl ReaderSliceHost {
 
     pub fn maintenance_mut(&mut self) -> &mut MaintenanceFeature {
         &mut self.maintenance
+    }
+
+    /// 校验当前章节缓存是否仍存在（GAP-068）；只读，不影响阅读进度或缓存内容。
+    pub fn chapter_cached(&self, book_id: &str, chapter_id: &str) -> Result<bool, ReadingError> {
+        self.chapter_cache_exists.execute(book_id, chapter_id)
     }
 
     /// 应用版本：由最终应用注入（未注入时退回 Host crate 版本），用于备份 manifest 与诊断报告。

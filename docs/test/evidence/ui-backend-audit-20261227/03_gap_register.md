@@ -2,6 +2,7 @@
 
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
 - **2026-12-28 第一批修复（P0）启动**：用户确认暂停项与全部修复批次一并推进；基线合并 `main`（含 VS-05 主机 B GAP-072/073）与 `task/stage3-audit-a @ c5664be`，修复分支 `task/ui-backend-fix-a` 从合并提交创建。第一批含 GAP-004、OBS-003、OBS-004②（含 OBS-005）及原型/设计注记；本机 2 vCPU/4 GiB/0 Swap，仅实施+轻量/静态验证，真实 UI 待大内存复核。
+- **2026-12-28 第四批（P3 缓存/维护/小修批 + GAP-084）实施**：`task/ui-backend-fix-a` 完成 GAP-068/081/082、GAP-023/041/042/045/074 与 GAP-084；`CacheRepository::chapter_cached` 真实章节键查询、维护清理按钮空分类禁用与诊断卡高度、书签/书架搜索/置顶拖拽/分组空态/紧凑密度、搜索空态区分；`app.slint=756`、schema v11、G5 保持；证据 `host-a/fourth_batch_*`、方案 `XY-PLAN-021 §9`；真实 UI 待大内存复核，不宣称关闭。
 - **2026-12-28 第三批（P2 弹层/返回/反馈槽批）实施**：`task/ui-backend-fix-a` 完成 GAP-027/044/059/060/064/065/077 与 GAP-033/017/048/056/061/070/071/076/080；`FilteredChapterText.warning`/`LoadChapterResult.filter_warning`/`ReaderState.filter_warning`/`ReaderUi.filter-warning` 增量透传，维护/发现/外观/缓存反馈槽清理与浮层拦截补齐；`app.slint=754`、schema v11、G5 未抬高；证据 `host-a/third_batch_*`（桌面壳 `cargo check` 通过并修复第二批遗留 3 处 `se(&String)` 编译错误）、方案 `XY-PLAN-021 §8`；真实点击/滚动/焦点验收待大内存复核，均不宣称关闭。
 - **2026-12-28 第二批（P1 安全错误文案批）实施**：`task/ui-backend-fix-a` 在第一批后完成 GAP-014/016/019/024/025/026/038/043/047/079/083 的 Feature/Binder 安全中文映射与 GAP-025 SQLite UNIQUE 中文领域错误；`xy-reader-app --lib` 30/0、`xy-reader-store --lib` 20/0、根/桌面 fmt 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11；证据 `docs/test/evidence/ui-backend-fix-20261228/host-a/second_batch_*`、方案 `XY-PLAN-021 §7`；本机未构建桌面壳/未跑真实 UI，全部标记「已实现，待大内存/真实 UI 复核」，不宣称关闭。
 - 状态同步（2026-12-27）：阶段 0 原判保留作审计快照；GAP-001 已经用户确认由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
@@ -989,3 +990,14 @@
 - **GAP-033**：替换净化读取失败/无效规则返回降级 warning，完整正文仍可读；阅读页顶部警告条与快照透传已接，原始缓存不改写。
 - **GAP-017 / 048 / 056 / 061 / 070 / 080**：维护页进页清瞬时反馈、导入失败清旧成功消息、诊断/备份反馈互斥、发现页成功/过期提示接入、维护错误条移出滚动区；槽位互斥与滚动可见性待真实 UI 复核。
 - **GAP-071 / 076**：阅读缓存清理失败投影浮层专属错误；外观保存失败走根壳全局轻量提示，不覆盖页面专属错误槽。
+
+
+## 第四批（P3 缓存/维护/小修批 + GAP-084）修复状态（2026-12-28，`task/ui-backend-fix-a`）
+
+- **状态口径**：均已完成源码/静态接入与轻量验证，**待大内存/真实 UI 复核后再关闭**；不宣称已通过真实点击/窄屏视觉验收。
+- **GAP-068**：`CacheRepository::chapter_cached(book_id, chapter_id)` + Store `chapter_cache_key_for` + App `ChapterCacheExists`/Host `chapter_cached`；阅读缓存浮层当前章按真实缓存键查询，清理后立即正确显示已缓存/未缓存/状态暂不可用/未加载。
+- **GAP-081**：`CacheKindRow.enabled` 由 `is_clearable && entry_count > 0` 投影，0 条清理按钮禁用，Other 仅展示；新增 `maintenance_cache_rows.rs` 投影单测（桌面壳 check 编译通过，未在 4 GiB 主机链接执行）。
+- **GAP-082**：诊断卡高度 128px（消息 +28px），为 38px 按钮与文案留足空间。
+- **GAP-023 / 041 / 042 / 045 / 074**：书签文案对齐最近更新；搜索收起清空查询并刷新；置顶卡片禁用拖拽/DropArea；书架空态区分全局/分组/搜索并接线 active-group-code；紧凑密度压缩卡片与网格且有/无封面协调，舒适模式保持。
+- **GAP-084**：搜索浮层新增 `empty-kind` 区分空闲/结果/无命中/正文未加载，未加载不再误报“没有找到匹配内容”。
+- **补记**：同步修正 `q_cache_maintenance::clear_cache_failure_keeps_row_and_reports_readable_stage` 对第二批安全错误文案的旧断言（错误对象仍含 key/阶段；UI 错误不泄露内部细节）。

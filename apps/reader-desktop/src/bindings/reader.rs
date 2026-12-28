@@ -802,7 +802,6 @@ fn dispatch_dictionary_task(
         },
     );
 }
-
 /// 仅保留本次会话的阅读日志（倒序、最多 30 条）；不写库、不伪造演示条目。
 pub(crate) fn record_reader_log(
     state: &Rc<RefCell<AppState>>,
@@ -825,7 +824,6 @@ pub(crate) fn record_reader_log(
     }
     project_reader_log(state, window);
 }
-
 /// 把会话日志投影到日志浮层（空态由组件渲染）。
 pub(crate) fn project_reader_log(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let items: Vec<ReaderLogItem> = {
@@ -846,7 +844,6 @@ pub(crate) fn project_reader_log(state: &Rc<RefCell<AppState>>, window: &ReaderS
     window.set_reader_log_items(slint::ModelRc::new(slint::VecModel::from(items)));
     window.set_reader_log_meta_text(meta.into());
 }
-
 /// 真实缓存概览投影：章节缓存汇总 + 当前章 cached 状态；无逐章明细能力时由组件明示。
 pub(crate) fn project_reader_cache(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let snapshot = {
@@ -855,48 +852,44 @@ pub(crate) fn project_reader_cache(state: &Rc<RefCell<AppState>>, window: &Reade
     };
     project_reader_cache_from_snapshot(state, window, &snapshot);
 }
-
 /// 用调用方已取得（可能含失败错误）的维护快照重投影阅读缓存浮层，避免刷新清掉清理失败原因。
 pub(crate) fn project_reader_cache_from_snapshot(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
     snapshot: &MaintenanceState,
 ) {
-    let (subtitle, pill, total_line, can_clear, error, chapter_cache_entries) =
-        match snapshot.cache_overview.as_ref() {
-            Some(overview) => {
-                let chapter = overview
-                    .by_kind
-                    .iter()
-                    .find(|row| row.kind == xy_reader_app::CacheKind::Chapter);
-                let (entries, bytes) = chapter
-                    .map(|row| (row.entry_count, row.byte_size))
-                    .unwrap_or((0, 0));
-                (
-                    format!("章节缓存 {} 项 · 约 {}", entries, format_bytes(bytes)),
-                    format!("{entries} 项"),
-                    format!(
-                        "全部缓存 {} 项 · 约 {}",
-                        overview.total_entries,
-                        format_bytes(overview.total_bytes)
-                    ),
-                    entries > 0,
-                    snapshot.cache_error.clone().unwrap_or_default(),
-                    entries,
-                )
-            }
-            None => (
-                "缓存统计暂不可用".to_string(),
-                "—".to_string(),
-                "全部缓存统计暂不可用".to_string(),
-                false,
-                snapshot
-                    .cache_error
-                    .clone()
-                    .unwrap_or_else(|| "缓存概览尚未读取".to_string()),
-                0,
-            ),
-        };
+    let (subtitle, pill, total_line, can_clear, error) = match snapshot.cache_overview.as_ref() {
+        Some(overview) => {
+            let chapter = overview
+                .by_kind
+                .iter()
+                .find(|row| row.kind == xy_reader_app::CacheKind::Chapter);
+            let (entries, bytes) = chapter
+                .map(|row| (row.entry_count, row.byte_size))
+                .unwrap_or((0, 0));
+            (
+                format!("章节缓存 {} 项 · 约 {}", entries, format_bytes(bytes)),
+                format!("{entries} 项"),
+                format!(
+                    "全部缓存 {} 项 · 约 {}",
+                    overview.total_entries,
+                    format_bytes(overview.total_bytes)
+                ),
+                entries > 0,
+                snapshot.cache_error.clone().unwrap_or_default(),
+            )
+        }
+        None => (
+            "缓存统计暂不可用".to_string(),
+            "—".to_string(),
+            "全部缓存统计暂不可用".to_string(),
+            false,
+            snapshot
+                .cache_error
+                .clone()
+                .unwrap_or_else(|| "缓存概览尚未读取".to_string()),
+        ),
+    };
     let (current_title, current_state, current_cached) = {
         let borrowed = state.borrow();
         let reader = borrowed.host.reader();
@@ -904,11 +897,17 @@ pub(crate) fn project_reader_cache_from_snapshot(
             .chapter()
             .map(|chapter| chapter.title.clone())
             .unwrap_or_default();
-        let (state_text, cached) = match reader.content() {
-            // `content.cached` 只表示本次打开是否命中缓存；清空章节缓存后概览为 0 项时不能继续显示“已缓存”。
-            Some(content) if content.cached && chapter_cache_entries > 0 => ("已缓存", true),
-            Some(_) => ("未缓存", false),
-            None => ("未加载", false),
+        // GAP-068：按当前书/章的真实缓存键查询，避免清空后仍以旧正文或“本次命中”误显示已缓存。
+        let (state_text, cached) = match (reader.book(), reader.chapter(), reader.content()) {
+            (Some(book), Some(chapter), Some(_)) => {
+                match borrowed.host.chapter_cached(&book.id, &chapter.id) {
+                    Ok(true) => ("已缓存", true),
+                    Ok(false) => ("未缓存", false),
+                    Err(_) => ("缓存状态暂不可用", false),
+                }
+            }
+            (_, _, Some(_)) => ("未缓存", false),
+            _ => ("未加载", false),
         };
         (title, state_text, cached)
     };
@@ -921,7 +920,6 @@ pub(crate) fn project_reader_cache_from_snapshot(
     window.set_reader_cache_error(error.into());
     window.set_reader_cache_can_clear(can_clear);
 }
-
 /// 在字符层面做大小写无关匹配，返回命中的字符偏移与上下文片段（最多 limit 条）。
 fn find_text_hits(text: &str, query: &str, limit: usize) -> (usize, Vec<(usize, String)>) {
     let hay: Vec<char> = text.chars().collect();
@@ -950,7 +948,6 @@ fn find_text_hits(text: &str, query: &str, limit: usize) -> (usize, Vec<(usize, 
     }
     (total, hits)
 }
-
 fn build_search_snippet(hay: &[char], start: usize, len: usize) -> String {
     let from = start.saturating_sub(24);
     let to = (start + len + 36).min(hay.len());
@@ -970,7 +967,6 @@ fn build_search_snippet(hay: &[char], start: usize, len: usize) -> String {
     }
     snippet.trim().to_string()
 }
-
 /// 首版搜索：只对当前章真实正文做本地匹配，并投影范围说明与计数。
 pub(crate) fn run_reader_search(
     state: &Rc<RefCell<AppState>>,
@@ -978,8 +974,8 @@ pub(crate) fn run_reader_search(
     query: &str,
 ) {
     let trimmed = query.trim();
-    let (hits, count_text) = if trimmed.is_empty() {
-        (Vec::new(), String::new())
+    let (hits, count_text, empty_kind) = if trimmed.is_empty() {
+        (Vec::new(), String::new(), "idle")
     } else {
         let computed = {
             let borrowed = state.borrow();
@@ -1017,9 +1013,14 @@ pub(crate) fn run_reader_search(
                 } else {
                     format!("在当前章找到 {total} 条结果")
                 };
-                (hits, count)
+                let kind = if total == 0 { "empty" } else { "results" };
+                (hits, count, kind)
             } else {
-                (Vec::new(), "当前章节正文尚未加载，暂无法搜索。".to_string())
+                (
+                    Vec::new(),
+                    "当前章节正文尚未加载，暂无法搜索。".to_string(),
+                    "no-content",
+                )
             }
         };
         computed
@@ -1042,8 +1043,10 @@ pub(crate) fn run_reader_search(
     window.set_reader_search_query(query.into());
     window.set_reader_search_results(slint::ModelRc::new(slint::VecModel::from(items)));
     window.set_reader_search_count_text(count_text.into());
+    window
+        .global::<crate::ReaderUi>()
+        .set_reader_search_empty_kind(empty_kind.into());
 }
-
 /// 把全局浮层栈与阅读 chrome 投影到 Slint 窗口（阅读页/确认框唯一写入口）。
 pub(crate) fn sync_reader_overlays(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let mut borrowed = state.borrow_mut();
@@ -1119,11 +1122,9 @@ pub(crate) fn sync_reader_overlays(state: &Rc<RefCell<AppState>>, window: &Reade
         clear_selection_projection(window);
     }
 }
-
 fn overlays_contains(state: &Rc<RefCell<AppState>>, overlay: Overlay) -> bool {
     state.borrow().overlays.contains(overlay)
 }
-
 /// 按 Esc/遮罩语义关闭当前最高优先级浮层；确认框关闭等同取消。
 pub(crate) fn dismiss_top_overlay(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     // 设置子页打开时 Esc 先返回设置首页，再按一次才关闭抽屉。
@@ -1148,7 +1149,6 @@ pub(crate) fn dismiss_top_overlay(state: &Rc<RefCell<AppState>>, window: &Reader
     }
     sync_reader_overlays(state, window);
 }
-
 /// 结束阅读会话并清空阅读浮层；保存/会话失败返回错误文本但不阻断跳转。
 pub(crate) fn leave_reader_session(state: &Rc<RefCell<AppState>>) -> Option<String> {
     let mut errors = Vec::new();
@@ -1182,7 +1182,6 @@ pub(crate) fn leave_reader_session(state: &Rc<RefCell<AppState>>) -> Option<Stri
         Some(errors.join("；"))
     }
 }
-
 /// 统一异步打开阅读页：只有阅读器真正进入 Ready 才开始会话并切到阅读页；
 /// 失败原样返回错误，且在途结果按代次与来源路由丢弃，避免用户已离开后页面被抢占。
 pub(crate) fn open_reading_async<F>(
@@ -1241,7 +1240,6 @@ pub(crate) fn open_reading_async<F>(
         };
         (token, origin_route, load)
     };
-
     match load {
         ReaderUiLoad::Open(xy_reader_app::ReaderOpenAction::Completed(status)) => {
             let result = if matches!(status, xy_reader_app::ReaderStatus::Ready) {
@@ -1300,7 +1298,6 @@ pub(crate) fn open_reading_async<F>(
         }
     }
 }
-
 fn dispatch_reader_chapter_task<F>(
     state: &Rc<RefCell<AppState>>,
     _window: &ReaderSliceWindow,
@@ -1709,6 +1706,9 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                     Vec::<ReaderSearchItem>::new(),
                 )));
                 window.set_reader_search_count_text("".into());
+                window
+                    .global::<crate::ReaderUi>()
+                    .set_reader_search_empty_kind("idle".into());
             } else {
                 run_reader_search(&state, &window, &query);
             }

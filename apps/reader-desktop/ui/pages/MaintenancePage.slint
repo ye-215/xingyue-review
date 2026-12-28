@@ -9,6 +9,7 @@ export struct CacheKindRow {
     bytes-text: string,
     accessed-text: string,
     clearable: bool,
+    enabled: bool,
 }
 
 export component MaintenancePage inherits Rectangle {
@@ -367,6 +368,7 @@ export component MaintenancePage inherits Rectangle {
                             }
                             if row.clearable : PaperButton { kind: 2;
                                 label: "清理";
+                                enabled: row.enabled;
                                 clicked => { root.request-clear-cache(row.kind); }
                             }
                             if !row.clearable : Text {
@@ -382,7 +384,7 @@ export component MaintenancePage inherits Rectangle {
                     }
 
                     Rectangle {
-                        height: 104px + (root.diagnostics-message != "" ? 26px : 0px);
+                        height: 128px + (root.diagnostics-message != "" ? 28px : 0px);
                         border-radius: Theme.radius-md;
                         background: Theme.surface;
                         border-width: 1px;

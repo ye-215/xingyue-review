@@ -1,9 +1,10 @@
+use super::maintenance_cache_rows::build_cache_rows;
 use crate::form_state::PendingConfirm;
 use crate::navigation::Route;
 use crate::shell::Overlay;
 use crate::*;
 use chrono::{Local, TimeZone};
-use xy_reader_app::{safe_error_text as se, CacheKind, CacheKindSummary, CacheOverview};
+use xy_reader_app::{safe_error_text as se, CacheKind, CacheOverview};
 pub(crate) fn apply_maintenance_snapshot(window: &ReaderSliceWindow, snapshot: &MaintenanceState) {
     let rows = build_cache_rows(snapshot.cache_overview.as_ref());
     window.set_maintenance_cache_rows(slint::ModelRc::new(slint::VecModel::from(rows)));
@@ -47,30 +48,6 @@ pub(crate) fn apply_maintenance_snapshot(window: &ReaderSliceWindow, snapshot: &
     );
     window.set_maintenance_error(snapshot.error.clone().unwrap_or_default().into());
 }
-fn build_cache_rows(overview: Option<&CacheOverview>) -> Vec<CacheKindRow> {
-    let Some(overview) = overview else {
-        return Vec::new();
-    };
-    overview
-        .by_kind
-        .iter()
-        .map(cache_kind_row)
-        .collect::<Vec<_>>()
-}
-fn cache_kind_row(row: &CacheKindSummary) -> CacheKindRow {
-    CacheKindRow {
-        kind: row.kind.as_str().unwrap_or("other").into(),
-        label: row.kind.label().into(),
-        count_text: format!("{} 条", row.entry_count).into(),
-        bytes_text: format_bytes(row.byte_size).into(),
-        accessed_text: row
-            .last_accessed_at
-            .map(|ms| format!("最近访问 {}", format_local_time(ms)))
-            .unwrap_or_else(|| "从未访问".to_string())
-            .into(),
-        clearable: row.kind.is_clearable(),
-    }
-}
 fn format_cache_summary(overview: &CacheOverview) -> String {
     if overview.total_entries == 0 {
         "共 0 条 · 占用 0 B · 暂无缓存".to_string()
@@ -100,7 +77,7 @@ pub(crate) fn format_bytes(bytes: u64) -> String {
         format!("{bytes} B")
     }
 }
-fn format_local_time(ms: i64) -> String {
+pub(crate) fn format_local_time(ms: i64) -> String {
     Local
         .timestamp_millis_opt(ms)
         .single()

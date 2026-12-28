@@ -1,0 +1,83 @@
+== protocol/store/app key diff ==
+ crates/xy-reader-app/src/assemble.rs               | 32 ++++++++++++----------
+ crates/xy-reader-app/src/cache/usecases/mod.rs     |  2 ++
+ crates/xy-reader-app/src/host.rs                   | 12 ++++++--
+ crates/xy-reader-app/src/lib.rs                    |  4 +--
+ crates/xy-reader-app/tests/q_cache_maintenance.rs  |  3 +-
+ .../src/cache/ports/cache_repository.rs            |  3 ++
+ .../xy-reader-store/src/cache/cache_repository.rs  | 31 +++++++++++++++++++++
+ crates/xy-reader-store/src/lib.rs                  |  7 +++--
+ .../xy-reader-store/src/reader/chapter_content.rs  |  7 ++++-
+ crates/xy-reader-store/src/reader/mod.rs           |  3 +-
+ 10 files changed, 77 insertions(+), 27 deletions(-)
+== key symbols ==
+crates/xy-reader-model/src/cache/ports/cache_repository.rs:12:    fn chapter_cached(&self, book_id: &str, chapter_id: &str) -> Result<bool, ReadingError>;
+crates/xy-reader-store/src/reader/chapter_content.rs:9:    chapter_cache_key_for(&chapter.book_id, &chapter.id)
+crates/xy-reader-store/src/reader/chapter_content.rs:13:pub fn chapter_cache_key_for(book_id: &str, chapter_id: &str) -> String {
+crates/xy-reader-store/src/cache/cache_repository.rs:131:    fn chapter_cached(&self, book_id: &str, chapter_id: &str) -> Result<bool, ReadingError> {
+crates/xy-reader-store/src/cache/cache_repository.rs:132:        let cache_key = crate::reader::chapter_cache_key_for(book_id, chapter_id);
+crates/xy-reader-store/src/cache/cache_repository.rs:252:    fn chapter_cached_queries_book_and_chapter_key_and_survives_failed_clear() {
+crates/xy-reader-store/src/cache/cache_repository.rs:253:        let key = crate::reader::chapter_cache_key_for("book-1", "ch-1");
+crates/xy-reader-store/src/cache/cache_repository.rs:258:                    &crate::reader::chapter_cache_key_for("book-1", "ch-2"),
+crates/xy-reader-store/src/cache/cache_repository.rs:266:        assert!(repo.chapter_cached("book-1", "ch-1").unwrap());
+crates/xy-reader-store/src/cache/cache_repository.rs:267:        assert!(repo.chapter_cached("book-1", "ch-2").unwrap());
+crates/xy-reader-store/src/cache/cache_repository.rs:268:        assert!(!repo.chapter_cached("book-1", "missing").unwrap());
+crates/xy-reader-store/src/cache/cache_repository.rs:270:        assert!(repo.chapter_cached("book-1", "ch-1").unwrap());
+crates/xy-reader-app/src/cache/usecases/chapter_cache_exists.rs:7:pub struct ChapterCacheExists {
+crates/xy-reader-app/src/cache/usecases/chapter_cache_exists.rs:11:impl ChapterCacheExists {
+crates/xy-reader-app/src/cache/usecases/chapter_cache_exists.rs:17:        self.cache.chapter_cached(book_id, chapter_id)
+crates/xy-reader-app/src/cache/usecases/mod.rs:5:pub use chapter_cache_exists::ChapterCacheExists;
+crates/xy-reader-app/src/host.rs:15:    Chapter, ChapterCacheExists, ChapterRepository, Clock, DataError, DictionaryFeature,
+crates/xy-reader-app/src/host.rs:48:    pub(crate) chapter_cache_exists: ChapterCacheExists,
+crates/xy-reader-app/src/host.rs:178:    pub fn chapter_cached(&self, book_id: &str, chapter_id: &str) -> Result<bool, ReadingError> {
+crates/xy-reader-app/src/assemble.rs:20:    BookmarkFeature, BookshelfFeature, ChapterCacheExists, ClearCache, CreateBackup,
+crates/xy-reader-app/src/assemble.rs:146:    let chapter_cache_exists = ChapterCacheExists::new(p.cache.clone());
+apps/reader-desktop/src/bindings/reader.rs:903:                match borrowed.host.chapter_cached(&book.id, &chapter.id) {
+apps/reader-desktop/src/bindings/reader.rs:977:    let (hits, count_text, empty_kind) = if trimmed.is_empty() {
+apps/reader-desktop/src/bindings/reader.rs:1048:        .set_reader_search_empty_kind(empty_kind.into());
+apps/reader-desktop/src/bindings/reader.rs:1711:                    .set_reader_search_empty_kind("idle".into());
+apps/reader-desktop/ui/app.slint:200:                        active-group-code: ShelfUi.shelf-active-code;
+apps/reader-desktop/ui/app.slint:532:                    search-empty-kind: ReaderUi.reader-search-empty-kind;
+apps/reader-desktop/ui/components/DiscoverPanels.slint:491:    property <int> grid-columns: root.books-width >= 852px ? 6
+apps/reader-desktop/ui/components/DiscoverPanels.slint:496:    property <length> grid-card-width: Math.max(0px, (root.books-width - (root.grid-columns - 1) * 12px) / root.grid-columns);
+apps/reader-desktop/ui/components/DiscoverPanels.slint:501:    property <int> grid-rows: Math.max(1, Math.ceil(root.books.length / root.grid-columns));
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:108:    in property <string> empty-kind: "idle";
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:366:                                text: root.empty-kind == "no-content" ? "当前章节正文尚未加载" : "没有找到匹配内容";
+apps/reader-desktop/ui/components/ReaderSearchSheet.slint:376:                                text: root.empty-kind == "no-content" ? "暂无法搜索，请先打开章节后再试。" : "换一个关键词试试，例如「星阅」「章节」「阅读进度」。";
+apps/reader-desktop/ui/components/SubscriptionPanels.slint:448:    property <int> grid-columns: root.books-width >= 852px ? 6
+apps/reader-desktop/ui/components/SubscriptionPanels.slint:453:    property <length> grid-card-width: Math.max(0px, (root.books-width - (root.grid-columns - 1) * 12px) / root.grid-columns);
+apps/reader-desktop/ui/components/SubscriptionPanels.slint:458:    property <int> grid-rows: Math.max(1, Math.ceil(root.resources.length / root.grid-columns));
+apps/reader-desktop/ui/page_ui.slint:190:    in-out property <string> reader-search-empty-kind: "idle";
+apps/reader-desktop/ui/pages/BookshelfPage.slint:123:    property <length> card-pad: root.compact ? 8px : 10px;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:124:    property <length> cover-height: root.show-covers ? Math.max(0px, (root.width - root.card-pad * 2) * 4 / 3) : 0px;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:189:        x: root.card-pad; y: root.card-pad; width: parent.width - root.card-pad * 2; height: root.cover-height;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:238:            x: root.card-pad - 2px; y: root.card-pad - 2px; height: 18px; width: 34px; border-radius: 9px;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:243:            x: root.card-pad - 2px; y: root.card-pad - 2px; width: 26px; height: 26px; border-radius: 13px;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:252:        x: root.card-pad; y: root.cover-height + (root.compact ? 14px : 18px); width: parent.width - root.card-pad * 2;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:263:        x: root.card-pad; y: root.cover-height + (root.compact ? 32px : 38px); width: parent.width - root.card-pad * 2;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:273:        x: root.card-pad; y: root.cover-height + (root.compact ? 46px : 53px); width: parent.width - root.card-pad * 2;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:284:        x: root.card-pad; y: 0; width: parent.width - root.card-pad * 2; height: parent.height;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:334:    in property <string> active-group-code: "all";
+apps/reader-desktop/ui/pages/BookshelfPage.slint:396:    property <int> grid-columns: root.density == 1 && root.grid-content-width >= 1490px ? 10
+apps/reader-desktop/ui/pages/BookshelfPage.slint:413:    property <length> card-width: (root.grid-content-width - (root.grid-columns - 1) * root.grid-gap) / root.grid-columns;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:484:            PaperButton { label: "收起"; kind: 2; compact: true; clicked => { root.query = ""; root.search-open = false; root.filter-shelf(); } }
+apps/reader-desktop/ui/pages/BookshelfPage.slint:541:                        : root.active-group-code != "all" && root.active-group-code != "default" ? "这个分组还没有书"
+apps/reader-desktop/ui/pages/BookshelfPage.slint:551:                        : root.active-group-code != "all" && root.active-group-code != "default" ? "切换分组，或从右上角菜单导入本地书籍。"
+apps/reader-desktop/ui/pages/BookshelfPage.slint:559:                if root.query == "" && root.active-group-code != "all" && root.active-group-code != "default" : PaperButton {
+apps/reader-desktop/ui/pages/BookshelfPage.slint:562:                if root.query != "" || root.active-group-code == "all" || root.active-group-code == "default" : PaperButton {
+apps/reader-desktop/ui/pages/ExploreBooksPage.slint:29:    property <int> grid-columns: root.inner-width >= 852px ? 6
+apps/reader-desktop/ui/pages/ExploreBooksPage.slint:34:    property <length> grid-card-width: Math.max(0px, (root.inner-width - (root.grid-columns - 1) * 12px) / root.grid-columns);
+apps/reader-desktop/ui/pages/ExploreBooksPage.slint:36:    property <int> grid-rows: Math.max(1, Math.ceil(root.books.length / root.grid-columns));
+apps/reader-desktop/ui/pages/MaintenancePage.slint:371:                                enabled: row.enabled;
+apps/reader-desktop/ui/pages/ReaderPage.slint:243:    in property <string> search-empty-kind: "idle";
+apps/reader-desktop/ui/pages/ReaderPage.slint:1400:        empty-kind: root.search-empty-kind;
+== Cargo.lock diff lines ==
+0
+== G5 key line counts ==
+  2170 apps/reader-desktop/src/bindings/reader.rs
+  3569 apps/reader-desktop/src/ui_model.rs
+   413 apps/reader-desktop/src/bindings/maintenance.rs
+    62 apps/reader-desktop/src/bindings/maintenance_cache_rows.rs
+   756 apps/reader-desktop/ui/app.slint
+   405 crates/xy-reader-app/tests/q_cache_maintenance.rs
+  7375 total

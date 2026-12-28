@@ -6,7 +6,12 @@ use crate::reader::source::{BlobStore, CacheEntry, CacheStore, ChapterSourceAdap
 
 /// 章节正文缓存的逻辑键；与目录/正文分离，清缓存不会影响书架和进度。
 pub fn chapter_cache_key(chapter: &Chapter) -> String {
-    format!("chapter:{}:{}", chapter.book_id, chapter.id)
+    chapter_cache_key_for(&chapter.book_id, &chapter.id)
+}
+
+/// 按书目/章节标识构造章节缓存键（GAP-068：不构造完整 `Chapter` 也能精确查询）。
+pub fn chapter_cache_key_for(book_id: &str, chapter_id: &str) -> String {
+    format!("chapter:{book_id}:{chapter_id}")
 }
 
 pub fn normalize_text(text: &str) -> String {

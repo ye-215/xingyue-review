@@ -54,8 +54,8 @@ pub use host::{HostFixtureOptions, ReaderSliceHost, SummaryMaintenance};
 pub use xy_reader_model::{ChapterSourceAdapter, DataError, ReadingError};
 
 pub use cache::{
-    CacheClearResult, CacheKind, CacheKindSummary, CacheOverview, CacheRepository, ClearCache,
-    LoadCacheOverview,
+    CacheClearResult, CacheKind, CacheKindSummary, CacheOverview, CacheRepository,
+    ChapterCacheExists, ClearCache, LoadCacheOverview,
 };
 pub use dictionary::{
     DictionaryLookupResult, DictionaryMatch, DictionaryQuery, DictionaryRepository,

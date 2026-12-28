@@ -7,4 +7,7 @@ pub trait CacheRepository: Send + Sync {
 
     /// `None` 清全部；`Some(Other)` 不支持单独清理，返回 `InvalidInput`。
     fn clear(&self, kind: Option<CacheKind>) -> Result<CacheClearResult, ReadingError>;
+
+    /// 按章节缓存键查询 `book_id + chapter_id` 是否仍存在（GAP-068 阅读缓存浮层状态）。
+    fn chapter_cached(&self, book_id: &str, chapter_id: &str) -> Result<bool, ReadingError>;
 }
