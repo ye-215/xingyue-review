@@ -112,3 +112,10 @@
 
 回传要求：仅提交并推送 task/vs07-audit-b（基于 origin/task/vs07-audit-a），只新增 docs/test/evidence/ui-backend-audit-20261227/remote-vs07-b* 证据（报告 remote-vs07-b.md、日志 remote-vs07-b-*.txt、截图 remote-vs07-b-screenshots/、DB 快照 remote-vs07-b-db-*.txt）；报告中逐条给出自动化命令真实结果、GAP-018/019/020/021 与 OBS-015/016/017/018 确认/未复现（GAP-018 含维护页入口「查看书架」路由）、新增问题（编号自 GAP-085 / OBS-052 起；现象/截图/复现/根因初判）、受限未执行项（Android NDK、fixture 200 源私有语料、托管 CI、真实外网如实登记）。不要修代码、不要推 main、不要假称未执行项通过。
 ```
+
+## 8. 主机 B 合并受限复核（2026-12-28，主机 A 接替）
+
+- 分支/基线：`task/vs07-audit-b @ a60c237`（基于 `origin/task/vs07-audit-a @ 6d344e9`，已推送）；当前 4 GiB 主机接替复核，合并流程后改为单轨审计+大内存集中补证；仅新增 `remote-vs07-b.md`、`remote-vs07-b-*.txt`，不改业务代码/UI/schema/依赖，不碰暂停项与 GAP-012。
+- 自动化真实结果：`f_home_statistics` **4/0**、`m_home_completion` **3/0**、`s_vs20_home_goal` **7/0**、`xy-reader-app --lib` **30/0**、`xy-doctor` **7/0**；根/桌面壳 `cargo fmt --check` exit 0；`ui_gate` 742 行 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011，无 0012+）。
+- 大内存受限：桌面壳 `cargo build` 使用 `--offline -j 1`、`CARGO_PROFILE_DEV_CODEGEN_UNITS=1`、`DEBUG=0` 后，`rustc xingyue_reader_desktop` RSS 约 3.35 GiB、cgroup 近 3.94 GiB、可用 16 MiB（无 swap），19 分钟仍未产出二进制，手动停止；桌面壳测试、根 workspace 全量、真实 UI 交互/截图/DB 快照（0 张）均未执行，详见 `remote-vs07-b-build-memory.txt`、`remote-vs07-b.md §4`。
+- 结论：GAP-018/019/020/021 与 OBS-015～018 经源码/现有探针核对仍存在，无新增自动化失败、无新增 GAP/OBS（后续仍自 GAP-085/OBS-052 起）；真实 UI/桌面壳/全量待集中大内存补证，VS-07 暂不判 A。

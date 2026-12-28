@@ -436,3 +436,10 @@
 - 详表：`23_ui_increment_trace_matrix.md`；范围：`XY-PLAN-016 Phase 0–7` + §12 原型区块对照清单 + 4 个 UI 专项项（`UI-P1-01` 根壳/账户菜单 9 项/共享控件、`UI-P4-01` 订阅 Route16/17 与资源详情/舞台、`UI-P6-01` 阅读回归浮层、`UI-P7-01` Phase 7 未逐项重放清单）；基线 `0dfcfa9`；未改业务代码/UI/schema/依赖。
 - 静态证据：`host-a/stage3_ui_increment_checks.txt`（`app.slint=742`、`ui_gate` 0/0、`engine_gate` 0/0、Route 0～17 挂载、Overlay 14 项 priority、页面直读 `*Ui` global 0、账户菜单 9 项、Phase 证据目录计数）；`host-a/stage3_callback_wiring.txt`（ReaderPage 77 业务回调映射）。
 - 结论：Phase 0–7 全量映射完成；无新增 GAP/OBS（后续新问题自 GAP-085/OBS-052 起）；阶段 3 仍暂不判定整体 A，host-b 阶段 3 复核清单已并入 `22_stage3_audit.md §7`。
+
+## 31. VS-07 接替轻量复核证据（2026-12-28，`task/vs07-audit-b @ a60c237`，真实 UI 受限）
+
+- 详表：`remote-vs07-b.md`；范围：VS-07 统计与首页续读（含 VS-14/VS-20/Phase 1 首页）阶段 2 接替复核；基于 `origin/task/vs07-audit-a @ 6d344e9`；仅新增 `remote-vs07-b*` 证据，不改业务代码/UI/schema/依赖。
+- 自动化日志：`remote-vs07-b-f_home_statistics.txt`（4/0）、`remote-vs07-b-m_home_completion.txt`（3/0）、`remote-vs07-b-s_vs20_home_goal.txt`（7/0）、`remote-vs07-b-app_lib.txt`（30/0）、`remote-vs07-b-xy-doctor.txt`（7/0）、`remote-vs07-b-fmt-gates.txt`（fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）。
+- 大内存受限：`remote-vs07-b-build-memory.txt`、`remote-vs07-b-desktop-build.txt`、`remote-vs07-b-environment.txt`：桌面壳 `cargo build` RSS 约 3.35 GiB、无 swap，19 分钟未产出二进制，手动停止；真实 UI 截图 0 张、DB 快照未生成，待集中大内存补证。
+- 结论：GAP-018/019/020/021、OBS-015～018 仍存在（源码/现有探针复核）；无新增 GAP/OBS；VS-07 暂不判 A。
