@@ -1,0 +1,137 @@
+=== GAP-035 switch options local only ===
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_confirm_switch_options(move |options| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let (count, query) = {
+                let mut borrowed = state.borrow_mut();
+                borrowed.book_switch_options = options & 0xFF;
+                borrowed.overlays.remove(Overlay::BookSwitchOptions);
+                (
+                    borrowed.book_switch_options.count_ones(),
+                    window.get_switch_query().to_string(),
+                )
+            };
+            let snapshot = state.borrow().host.book_switch().snapshot();
+            apply_book_switch_snapshot(&state, &window, &snapshot, &query);
+            sync_reader_overlays(&state, &window);
+            window.set_reader_toast(format!("换源选项已保存 · 已启用 {} 项", count).into());
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_open_switch_groups(move || {
+            progress,
+            bookmarks,
+            discovery,
+        }
+    }
+
+    pub fn execute(
+        &self,
+        book_id: &str,
+        detail_key: &str,
+        now_ms: i64,
+    ) -> Result<SwitchBookSourceResult, ReadingError> {
+        if detail_key.trim().is_empty() {
+            return Err(ReadingError::InvalidInput("目标书源标识不能为空".into()));
+        }
+        let mut book = self
+            .books
+            .get_book(book_id)?
+            .ok_or_else(|| ReadingError::BookNotFound(book_id.to_string()))?;
+        let ctx = SourceRequestContext::default();
+        let detail = self.discovery.load_book_detail(detail_key, &ctx)?;
+apps/reader-desktop/src/app_state.rs:98:    pub book_switch_menu_options: i32,
+apps/reader-desktop/src/app_state.rs:99:    pub book_switch_options: i32,
+apps/reader-desktop/src/main.rs:135:        book_switch_menu_options: 11,
+apps/reader-desktop/src/main.rs:136:        book_switch_options: 95,
+=== GAP-036 menu bits ===
+const MENU_CHECK_AUTHOR: i32 = 1;
+const MENU_LOAD_DETAIL: i32 = 2;
+const MENU_LOAD_CATALOG: i32 = 4;
+const MENU_SHOW_MORE: i32 = 8;
+
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_toggle_switch_menu_option(move |option| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let bit = 1i32 << option.clamp(0, 3);
+            if bit != MENU_CHECK_AUTHOR
+                && bit != MENU_LOAD_DETAIL
+                && bit != MENU_LOAD_CATALOG
+                && bit != MENU_SHOW_MORE
+            {
+                return;
+            }
+            {
+                let mut borrowed = state.borrow_mut();
+                borrowed.book_switch_menu_options ^= bit;
+            }
+            let query = window.get_switch_query().to_string();
+            let snapshot = state.borrow().host.book_switch().snapshot();
+            apply_book_switch_snapshot(&state, &window, &snapshot, &query);
+            sync_reader_overlays(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+846:                                        record_reader_log(state, window, "换源", switch_log);
+=== GAP-037 local timer verify ===
+        window.on_switch_verify_tick(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let (finished, toast) = {
+                let mut borrowed = state.borrow_mut();
+                if !borrowed.book_switch_verify_running {
+                    return;
+                }
+                let total = borrowed.host.book_switch().candidates().len();
+                if borrowed.book_switch_verify_done >= total {
+                    borrowed.book_switch_verify_running = false;
+                    (
+                        true,
+                        format!("书源校验完成 · {} 个可用", borrowed.book_switch_verify_ok),
+                    )
+                } else {
+                    let candidate = borrowed
+                        .host
+                        .book_switch()
+                        .candidates()
+                        .get(borrowed.book_switch_verify_done)
+                        .cloned();
+                    let Some(candidate) = candidate else {
+                        borrowed.book_switch_verify_running = false;
+                        return;
+                    };
+                    // 真实候选在进入列表前已完成详情/目录加载：有章节即真实可用，不伪造网络结果。
+                    let ok = candidate.chapter_count > 0;
+                    borrowed
+                        .book_switch_verify_status
+                        .insert(candidate.detail_key.clone(), if ok { 1 } else { 2 });
+                    if ok {
+                        borrowed.book_switch_verify_ok += 1;
+                    }
+                    borrowed.book_switch_verify_done += 1;
+                    let done = borrowed.book_switch_verify_done;
+                    let all_done = done >= total;
+                    if all_done {
+                        borrowed.book_switch_verify_running = false;
+                        (
+                            true,
+                            format!("书源校验完成 · {} 个可用", borrowed.book_switch_verify_ok),
+                        )
+                    } else if ok {
+                        (false, String::new())
+                    } else {
+                        (
+                            false,
+                            format!("{}: 无法加载目录，暂不可用", candidate.source_name),
+                        )

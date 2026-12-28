@@ -519,6 +519,8 @@
 - **OBS-022（沿用 VS-09 登记）**：`timeout_ms` 模型/表单/校验/存储存在但 `ReplaceRuleTextFilter` 未消费；Rust `regex` 线性时间；是否移除展示或接执行器超时待产品确认，不重复编号。
 - **C 边界（不判 D）**：`XY-IMPL-011 §5` 明确替换净化只作用阅读章节标题/正文，不含书源搜索/发现字段与订阅文章；TXT 目录规则应用归 VS-13，词典规则应用归 VS-21；Legado 替换规则导入导出、规则调试/正则测试器、高亮标签、规则订阅不在本片；`XY-IMPL-011` 旧路径 `apps/reader-slice` 属历史写作文档漂移提示，不记缺陷；最新整合原型阅读选项的分享/全屏/书内搜索等其它动作不归本片；无 schema/依赖改动；OBS-003/OBS-004②/GAP-004 暂停未动，GAP-012 移交 VS-16，OBS-005/006/007 未纳入。
 
+- 2026-12-28 单轨轻量复核（`task/stage3-audit-a @ 3c05f0f`，`13_vs11_audit.md §9`）：GAP-035（8 项换源选项仅会话位掩码，`SwitchBookSource::execute` 不接收 options）、GAP-036（`CHECK_AUTHOR`/`LOAD_DETAIL` 未读取，仅成功换源写日志）、GAP-037（`on_switch_verify_tick` 520ms 本地计时按 `chapter_count` 判可用/失败）、GAP-038（Feature/Binder 错误直出 `invalid input:`/`book not found:` 与 `{error}`）、GAP-039（换源路径无缓存清理，旧 `chapter_id` 孤儿，删除已下载章节无后端）及 OBS-027（详情失败静默丢弃/目录失败记 0）、OBS-028（失败旧消息残留）仍存在；无新增 GAP/OBS；待用户确认修复批次，真实 UI 待大内存集中补证。
+
 ### GAP-035（D/UI，P2，主机 A 源码+最新整合原型确认；待 host-b 真实 UI 复核）：换源选项 8 项仅 UI 会话位掩码，不传后端、无持久化、toast 虚假生效
 
 - **关联切片/实现**：VS-11 → `apps/reader-desktop/src/app_state.rs:98-99`（`book_switch_options`/`book_switch_menu_options`）；`apps/reader-desktop/src/main.rs:135-136`（初始 `11/95`）；`apps/reader-desktop/src/bindings/book_switch.rs:453-470` `on_confirm_switch_options`；`crates/xy-reader-app/src/library/usecases/switch_book_source.rs:36` `execute(book_id, detail_key, now_ms)`；`crates/xy-reader-store/src/database/stores/book_store.rs:83-105,200-241`；`crates/xy-reader-model/src/library/book.rs`；契约 `XY-DESIGN-006 §4.4/§4.9`（8 项默认 95；§4.9 会话级 UI 状态「后续后端接线」）；最新整合原型 `docs/design/ui-prototype-paper-ink-integrated-v1.html:6038-6052 / 7348-7362`。

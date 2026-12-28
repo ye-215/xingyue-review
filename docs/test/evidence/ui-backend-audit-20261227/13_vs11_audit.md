@@ -115,3 +115,20 @@
 - 新增：`13_vs11_audit.md`、`host-a/vs11_probe.txt`、`vs11_j_book_switch.txt`、`vs11_app_lib.txt`、`vs11_format_and_gates.txt`。
 - 同步：`01_slice_audit_matrix.md`（标题、状态行、VS-11 行、§3.10、§14）、`02_ui_delta_matrix.md`（标题、§1.9、§3、§15）、`03_gap_register.md`（GAP-035～039、OBS-027～028、优先级建议）、`04_evidence_index.md`（§20）、`docs/plan/XY-PLAN-017*`（切片表、状态/适用基线、§8.7、changelog）、`README.md`、`00-项目文档总索引.md`（v5.04）、`docs/guide/XY-OVERVIEW-001*`（补记 25）。
 - 未改：生产代码、UI、迁移/schema、依赖、`Cargo.lock`。
+
+## 9. 单轨轻量复核（2026-12-28，当前审计链 `task/stage3-audit-a @ 3c05f0f`）
+
+- 背景：按 `XY-PLAN-017 §6` 单轨策略，不再等待 `task/vs11-audit-b` 双轨复核；当前 4 GiB 主机在最新审计链做静态/源码/轻量自动化复核，真实 UI 与桌面壳/根全量进待大内存集中补证清单。
+- 基线/范围：`task/stage3-audit-a @ 3c05f0f`；仅改审计文档/证据，不改业务代码/UI/schema/依赖。核对 `XY-IMPL-012`、`XY-IMPL-044`、`XY-DESIGN-006 §4.1–§4.9`、`XY-ARCH-005/007/008/009`、`XY-ENG-001 §7.3`、`XY-SPEC-007` 与最新整合原型换源弹层/选项/分组/顶部菜单段落。
+- 轻量自动化（日志 `host-a/vs11_single_tests.txt`）：`j_book_switch` **2/0**；`xy-reader-app --lib` **30/0**（均 0 failed / 0 ignored）。
+- 门禁/静态（日志 `host-a/vs11_single_fmt_gates.txt`）：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011，无 0012+）。
+- 当前源码复核（日志 `host-a/vs11_single_source_checks.txt`）：
+  - **GAP-035 仍存在**：`on_confirm_switch_options`（`book_switch.rs:453-470`）仍仅写 `AppState.book_switch_options = options & 0xFF` + toast，无 Host/Core/日志；`SwitchBookSource::execute(book_id, detail_key, now_ms)` 仍不接收 options；`app_state.rs:98-99` 与 `main.rs:135-136` 仍会话默认 `11/95`，无持久化；8 项合并语义仍无后端落地。
+  - **GAP-036 仍存在**：`MENU_CHECK_AUTHOR`/`MENU_LOAD_DETAIL` 仍无读取逻辑；`on_toggle_switch_menu_option` 仍只翻转位不写日志；`book_switch.rs` 仍仅成功换源（`:846`）一处 `record_reader_log`；候选仍全量预取详情/目录。
+  - **GAP-037 仍存在**：`on_switch_verify_tick`（`:685-735`）仍本地计时按 `candidate.chapter_count > 0` 标可用/失败，校验阶段无后端校验用例/网络复核/作者校验/失败原因；`FindBookSourceCandidates` 仍无校验接口。
+  - **GAP-038 仍存在**：`BookSwitchFeature` 仍 `error.user_message()`（`:100/143`）；Binder `:801` 仍 `error.user_message()`，`:850`「换源成功，但结束旧阅读会话失败：{error}」与 `:863`「换源成功，但打开新目录失败：{error}」仍直拼 `{error}`；未走 `safe_error_text`。
+  - **GAP-039 仍存在**：`switch_book_source.rs` / `book_store.rs` 换源路径仍无 `content_cache_entries` 清理（`grep content_cache|delete_cache` 无命中）；`replace_book_with_chapters` 仍只更新书/目录/进度/书签，旧 `chapter_id` 缓存行成为孤儿；「删除已下载章节」选项仍无后端路径。
+  - **OBS-027 仍存在**：`find_book_source_candidates.rs:30-32` 详情失败仍 `continue` 静默丢弃；`:44-46` 目录失败仍 `unwrap_or(0)` 无原因/日志。
+  - **OBS-028 仍存在**：`BookSwitchFeature::apply_switch_result` 失败分支（`:140-145`）仍只写 `last_error` 不清 `message`；旧「正在切换书源…」可与错误并存。
+- 结论：无新增 GAP/OBS，后续新编号仍自 **GAP-085 / OBS-052** 起；GAP-035～039 与 OBS-027/028 状态不变（待用户确认修复批次）；**VS-11 单轨轻量复核完成，暂不判 A**，真实 UI 待大内存集中补证。
+- 待大内存补证清单（VS-11）：桌面壳构建/测试、根全量、Xvfb+openbox 1280×800/960×700/720×520 真实 UI——换源主弹层/候选/初始 3 条/分组筛选/书源管理跳转/换源成功 toast 与新目录/进度书签保留/重启持久化；8 项换源选项默认 95、切换确认 toast、退出重开恢复默认与作者/简介/封面覆盖行为；顶部 `⋮` 四项切换无行为/无日志；`↻` 校验 520ms 本地计时/暂停/完成与失败候选表现；同源/缺失/打开新目录失败文案直出 `invalid input:`/`book not found:` 及旧「正在切换书源…」残留；打开旧章缓存→换源→DB 查 `content_cache_entries` 孤儿与「删除已下载章节」无效果；宽窄屏/深色/115% 布局与 DB 快照。
