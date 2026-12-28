@@ -306,6 +306,11 @@ pub(crate) fn apply_source_nav_action(
         SourceNavAction::ToggleEnabled(index) => {
             apply_source_toggle_enabled(state, window, index, confirmed);
         }
+        SourceNavAction::OpenImport => {
+            clear_source_error(state, window);
+            window.set_source_message("".into());
+            window.set_source_import_open(true);
+        }
     }
 }
 
@@ -414,9 +419,8 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            clear_source_error(&state, &window);
-            window.set_source_message("".into());
-            window.set_source_import_open(true);
+            // 有未保存的书源编辑时先确认放弃，避免导入成功后静默丢弃编辑内容。
+            apply_source_nav_action(&state, &window, SourceNavAction::OpenImport, false);
         });
     }
 

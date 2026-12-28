@@ -535,3 +535,10 @@
 - 门禁/静态：`host-a/stage3_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）；`host-a/stage3_single_source_checks.txt`（reader 原始错误直拼路径与 `user_message`；搜索 `has-query`/空态文案/trim 回写；`find_text_hits` 同步逐字符扫描；原型 80/20 与规范 30、`XY-IMPL-050` 弱化注记；`AsyncTasks` 溢出；三浮层 TouchArea、Overlay priority、页面直读 global 0、词典面板仍缺拦截）。
 - 结论：GAP-083/084 与 OBS-049～051 源码复核仍存在；Phase 6 静态接线/门禁通过；UI 专项项 `UI-P1-01/UI-P4-01/UI-P6-01/UI-P7-01` 结论维持；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；阶段 3 单轨轻量复核完成，整体暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/异常路径/慢章压测/截图/DB 快照列入待大内存集中补证清单。
 
+
+## 45. 第一批（P0）修复证据（2026-12-28，`task/ui-backend-fix-a`，真实 UI 待大内存复核）
+
+- 范围：原型/实现口径注记 + 暂停项恢复（GAP-004、OBS-003、OBS-004②、OBS-005）；方案见 `docs/plan/XY-PLAN-021_UI后端缺口第一批修复方案_v1.0.md`。
+- 代码/文档：`apps/reader-desktop/ui/pages/SourcePage.slint` 返回图标描述改为「返回」；`SourceNavAction::OpenImport` 复用 `PendingConfirm::DiscardSource`；`XY-IMPL-003/004/049` 顶部旧→新映射注记；最新整合原型末尾追加已确认口径注释。
+- 自动化/门禁/静态日志：`docs/test/evidence/ui-backend-fix-20261228/host-a/first_batch_tests.txt`（`xy-reader-app --lib` 30/0）、`first_batch_fmt.txt`（根/桌面 fmt exit 0）、`first_batch_gates.txt`（`ui_gate` 742 0/0、`engine_gate` v1.6 0/0）、`first_batch_source_checks.txt`。
+- 结论：第一批文档与暂停项实现已落盘；schema v11、无新依赖；本机未构建桌面壳/未跑真实 UI，OBS-003/OBS-004② 待真实 UI 复核，不宣称关闭全部 UI 项。
