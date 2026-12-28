@@ -1,10 +1,10 @@
-# XY-ARCH-009：平台能力矩阵与适配边界 v1.2
+# XY-ARCH-009：平台能力矩阵与适配边界 v1.3
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-ARCH-009 |
-| 版本 | v1.2（文件名沿用 v1.0 以保持既有链接稳定） |
-| 日期 | 2026-12-27 |
+| 版本 | v1.3（文件名沿用 v1.0 以保持既有链接稳定；2026-12-29 增补文件端口/代理矩阵） |
+| 日期 | 2026-12-27（2026-12-29 增补文件端口/代理矩阵） |
 | 状态 | 现行；平台能力声明、适配边界与降级依据（M5-6 壳改名/`xy-doctor`/门禁 v1.6 后现状） |
 | 适用范围 | 新基线 `crates/xy-reader-*`、`apps/reader-desktop` 及后续 `apps/<platform>`；旧 `apps/android`、旧 `xy-*` 仅作迁移来源 |
 | 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-004 v1.0` §10.5、`XY-ARCH-005 v1.2`、`XY-ARCH-007 v2.0`、`XY-ARCH-008 v1.0` |
@@ -54,7 +54,8 @@
 | 正文排版与分页 | ✅ `xy-reader-text::{TextChapterLayout,LayoutOptions,ParleyChapterAdapter,PageRenderSnapshot}`（M5-4 自 `xy-reader-store::compat` 迁入；Parley 单一真源；`viewport`/页图缓存经 `xy-reader-render`） | 🟡 W1 宽屏/窗口变化需验证 | ⬜ 移动端渲染与输入需另验 | — | `xy-reader-text` 排版 + `xy-reader-render` 渲染（`xy-reader-model` 端口/类型） | 只共享排版模型与窄契约；系统默认字体缺失返回明确 `LayoutFailed`；M5-4 不改 UI 分页/布局实现 |
 | Slint 桌面窗口 | ✅ 开发壳（固定窗口） | ⬜ W1：自适应/双栏/快捷键 | — | — | App Shell | 不共享页面代码；窗口能力缺失时保持单栏；M5-3 生产壳层通过 `xy-reader-platform::Lifecycle` 生成 `AppScope` 注入 Native 引擎（窗口事件接线随 W1） |
 | 移动触控/软键盘/手势 | — | — | ⬜ | — | 平台 Shell | 桌面不模拟移动手势 |
-| 文件选择/导入导出 | 🟡 本地路径输入与文件导入已有 | ⬜ 系统文件对话框待接 | ⬜ SAF/权限待接 | — | Platform + Host | 无选择器时允许“粘贴 JSON/路径”；不得在 Feature 直接拼路径 |
+| 文件选择/导入导出 | ✅ `xy-reader-platform::files`（多选/单选/保存/目录/受限二进制/原子写；Linux zenity；`XY-IMPL-061`） | 🟡 PowerShell STA 对话框已接·待真机复核 | 🟡 仅契约（`XY-ARCH-012` SAF）与显式 Unsupported | — | Platform + Host | 无选择器时允许“粘贴 JSON/路径”；不得在 Feature 直接拼路径；拖拽未实现（`S-DnD-07`） |
+| 网络代理设置与共享代理 | ✅ 维护页 `NetworkSettingsCard.slint` + `network.settings` 持久化 + `ProxyHandle` 全局策略（System/Direct/Manual http(s)，非法清洗回退与脱敏；回环测试 4 项；`XY-IMPL-061`） | 🟡 待真机复核 | ⬜ 随新壳 | — | Model/Store/App/Net/Desktop Host | socks/zstd/multipart/WebView 挑战未实现，保持显式 Unsupported/降级（`S-WV-01`）；不得在日志/UI 泄露代理凭据 |
 | 网络 HTTP/编码/重试 | 🟡 新引擎最终路径：`xy-reader-net`（`NetClient`/`NetHttpFetcher` 异步核心 + 同步端口适配；`roxmltree`+`chrono` 订阅解析）、`xy-reader-rule`/`xy-reader-js`/`xy-reader-source` 已由壳层组合根装配；`xy-reader-rule::RealDictionaryExecutor` 经 `NetHttpFetcher`+`JsPool` 执行词典规则，`xy-reader-net::feed::RealFeedFetch` 抓取 RSS/Atom/RDF；本地回环词典与 RSS/Atom/错误语义测试通过（`XY-IMPL-039`）；M5-1 真实外网 R-1 已通过并支撑 G0-A Go；UI 在线路径已异步化（`XY-IMPL-031/032`）；**自签证书、M5-7 全量 R-1 复跑、Windows/Android 未验证** | ⬜ | ⬜ | — | `xy-reader-net`/`xy-reader-rule`/`xy-reader-js`/`xy-reader-source` 实现端口；壳层组合根注入 | 真实外网失败/超时/取消映射结构化 `SourceFailure`（`Network`/`Timeout`/`Cancelled` 等）与 `ReadingError::SourceFailed`，UI 仅展示 `user_message`/友好文案、不展示 snippet；`platform` 不再承载网络/HTTP；离线功能保持可用 |
 | 书源规则与 JS 引擎 | 🟡 生产组合根只装配 Native：`xy-reader-source` 调度与五段管线 + `xy-reader-rule` XY-IR 执行 + `xy-reader-js` 线程池（`JsPool`，每任务隔离、超时/内存上限）+ `xy-reader-net` 网络；旧 `LegacySourceDiscovery`/`LegacyChapterSource` 已移出 platform，仅留在 `xy-reader-app/test-support` 回退对照（M5-5 删除）；词典真实执行器 `xy-reader-rule::RealDictionaryExecutor`（URL `{{key}}/{{q}}/{q}`、`@js:` 显示规则、固定可读错误不泄露 snippet），`fixture://dict` 仍走夹具；M5-1 真实外网 R-1 已通过并支撑 G0-A Go，UI 在线路径已异步化；**真实外网站点脚本完整覆盖/词典完整方言/HTTPS/自签证书/跨平台 Runtime 未验证** | ⬜ | ⬜ | — | `xy-reader-source`/`xy-reader-rule`/`xy-reader-js` + 壳层组合根 | JS 异常/超时/取消返回结构化失败且不泄漏 snippet/规则/请求；无真实源时夹具行为保持；词典显示规则失败压成可读短句、不伪造释义；`platform` 不再含 `source_bridge/` |
 | 订阅抓取（RSS/Atom/媒体） | 🟡 `xy-reader-net::feed::RealFeedFetch`（M5-3 自 platform `source_bridge` 迁入新网络层）使用 `NetHttpFetcher::fetch_net` + 新解析器 `RSS 2.0/Atom 1.0/RDF/OPML`，20s/8MB/2 attempts/Accept 头；Host `CompositeFeedFetch` 对 `fixture://` 走夹具、其余走真实（失败不回落）；`feed_fetch` 本地回环测试覆盖成功解析/相对链接/标题兜底/Image→Article、4xx 不重试、坏 XML 安全错误、非 http(s) 拒绝；UI 在线路径已异步化（`XY-IMPL-031`）；**真实外网/HTTPS/自签证书与 Windows/Android 未验证；`enclosure`/`media:*` 未映射（`cover_url`/`media_url=None`）** | ⬜ | ⬜ | — | `xy-reader-net` 实现 `FeedFetchPort` + 壳层组合根 | 真实抓取失败映射 `SourceFailed` 并保留旧条目/已读/进度，界面显示友好更新状态、不回落夹具；媒体扩展未映射前媒体条目仅展示文字说明，播放降级为占位/外部打开 |

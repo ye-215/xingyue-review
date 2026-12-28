@@ -1,3 +1,4 @@
+- **2026-12-29 Wave 1–4 实施（待真机复核）**：按 `XY-PLAN-023` 已实现 WIN-007 后台导入/忙态/代次收尾、CHAIN-02 详情/发现/订阅封面、CHAIN-03 完整文件端口（Android SAF 仅契约）、CHAIN-04 代理设置 UI 与共享全局代理；证据见 `docs/test/evidence/remaining-chains-20261229/verification.md`。未做 Windows 真机复验，原条目状态不关闭；Wave 5 与 CHAIN-05 未启动。
 # 01 Windows 真机测试问题登记（2026-12-28）
 - **2026-12-29 剩余链路与平台能力修复方案指针**：`WIN-007` 收尾（异步导入/拖拽 Spike）与 `CHAIN-02/03/04` 剩余项详见 [`XY-PLAN-023`](../../../plan/XY-PLAN-023_剩余链路缺口与平台能力修复方案_v1.0.md)；本登记表既有条目状态不变，后续实施/真机复核后按证据更新。
 

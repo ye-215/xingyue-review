@@ -1,6 +1,6 @@
 # XY-PLAN-023：星阅剩余链路缺口与平台能力修复方案 v1.0
 
-> 状态：**方案已整理·检查核对落库·待用户确认启动**（2026-12-29）
+> 状态：**Wave 1–4 已实现·待真机复核；Wave 5 与 CHAIN-05 未启动**（2026-12-29 实施更新，见 §13）
 >
 > 规划基线：`main @ 4f240f4 feat(chain): 完成详情规则编辑与CHAIN-01/02/04首轮修复`（工作树干净；Gitee / GitHub 同步）
 >
@@ -624,3 +624,18 @@ pub enum FileToolError {
 执行顺序：Wave 1 WIN-007 收尾（后台读取/抓取、解析写入后台、忙态/代次、S-DnD-07 拖拽 Spike）→ Wave 2 CHAIN-02 收尾（共享 cover_loader/cover_surface + 详情/发现/订阅封面控件与清理失效）→ Wave 3 CHAIN-03 完整文件端口（pick_files/pick_save_path/pick_directory/read_binary_limited/write_atomic + 本地 TXT 接入 + Android SAF 契约 + 拖拽结论）→ Wave 4 CHAIN-04 代理设置 UI + 共享 ProxyHandle 全局代理（system/direct/manual，无新依赖）→ Wave 5A/5B/5C/5D 逐项按语料/Spike/依赖审批决定是否实施或明确 Unsupported 收口。
 每波：实现（补中文注释）→ 根/桌面 cargo fmt --check、cargo check --offline（含 --tests）、ui_gate.py、engine_gate.py、git diff --check、对应单测/回环集成 → 证据落盘 docs/test/evidence/remaining-chains-20261229/ → 更新登记/XY-ARCH-009/索引/README/XY-IMPL → 原子提交并推送 origin main 与 github main；未执行全量/Windows 构建/真机复验的项标“已实现·待真机复核”，不得写通过。每波开始前先向用户汇报范围/文件边界与待确认项（尤其代理认证、封面开关语义、拖拽与 Wave 5 依赖）。
 ```
+
+## 13. 实施记录（2026-12-29，Wave 1–4 首轮）
+
+> 证据：`docs/test/evidence/remaining-chains-20261229/verification.md`。所有项均为“已实现·待真机复核”，未执行 Windows 真机/ release 构建/全量 cargo test，不宣称关闭。
+
+| 波次 | 状态 | 交付摘要 |
+|---|---|---|
+| Wave 1 WIN-007 | 已实现·待真机复核 | 导入任务后台读取（文件/路径/http(s) URL，共享 ProxyHandle 注入）+ 解析写入；独立 `source_import` 代次/忙态/取消；新增 `SourceImportDialog.slint`；本地 TXT 导入页接“选择文件”；拖拽按 `S-DnD-07` 结论本轮不实现，仅注记“拖拽文件暂未支持”。 |
+| Wave 2 CHAIN-02 | 已实现·待真机复核 | 新增 `CoverArt.slint` 共享占位/图片控件，接入书架、发现/书单、详情主卡、订阅列表/网格/详情/舞台；`ExploreBookItem`/SearchUi/SubscriptionUi 与路由投影封面；`cover_surface.rs` 承接 Pending 调度/回填/刷新/内存失效，清理图片缓存同步失效，内存缓存上限 128 并保留磁盘缓存。 |
+| Wave 3 CHAIN-03 | 已实现·待真机复核（Android SAF 仅契约） | `xy-reader-platform::files` 新端口（多选/单选/保存/目录/受限二进制/原子写）+ `files_dialogs.rs`（Windows PowerShell STA/macOS osascript/Linux zenity，Android 显式 Unsupported）；3 项 `files_tests` 通过；SAF 契约见 `XY-ARCH-012`。 |
+| Wave 4 CHAIN-04 | 已实现·待真机复核 | 新增 `NetworkSettings/ProxyMode/normalize_http_proxy_url` 模型、持久化键 `network.settings`、应用层 Load/Save usecase 与 `NetworkSettingsFeature`、`xy-reader-net::ProxyHandle/ProxyPolicy` 共享全局代理（System/Direct/Manual，非法 Manual 清洗回退、凭据脱敏、代次切换）+ 维护页 `NetworkSettingsCard.slint` 与绑定；桌面壳所有生产 fetcher（封面/源/词典/订阅/字体下载/书源导入）注入同一 handle。4 项回环 `proxy_settings` 测试通过。 |
+| Wave 5A/5B/5C/5D | 未启动（待批准） | multipart/zstd/socks/WebView 挑战未改 `Cargo.lock`、未新增依赖；`S-WV-01` 记录首轮评估，维持显式 Unsupported/降级；待用户按项批准依赖/ADR/Spike。 |
+| CHAIN-05 | 后置独立阶段 | 未改排版核心、分页/页帧/缓存键与渲染层。 |
+
+**未完成/待用户确认**：Wave 5 依赖范围批准；备份/诊断“另存为”入口是否接入（可选）；Windows 真机复验与 release 构建。
