@@ -232,10 +232,16 @@ impl SubscriptionFeature {
             return false;
         }
         if let SubscriptionReaderState::ArticleReady(view) = &mut self.reader_state {
+            let was_read = view.article.is_read;
             view.page = next_page;
             view.offset = next_offset;
-            view.article.read_progress = next_offset;
-            view.article.is_read = view.article.is_read || is_read;
+            // 已读文章保存进度不回退（与 Store SQL MAX 语义保持一致，GAP-073）。
+            view.article.read_progress = if was_read {
+                view.article.read_progress.max(next_offset)
+            } else {
+                next_offset
+            };
+            view.article.is_read = was_read || is_read;
         }
         true
     }
@@ -272,9 +278,14 @@ impl SubscriptionFeature {
             return false;
         }
         if let SubscriptionReaderState::ArticleReady(view) = &mut self.reader_state {
+            let was_read = view.article.is_read;
             view.page = prev_page;
             view.offset = prev_offset;
-            view.article.read_progress = prev_offset;
+            view.article.read_progress = if was_read {
+                view.article.read_progress.max(prev_offset)
+            } else {
+                prev_offset
+            };
         }
         true
     }
@@ -286,14 +297,55 @@ impl SubscriptionFeature {
             }
             _ => return false,
         };
-        self.save_progress
+        if self
+            .save_progress
             .execute(&SaveArticleProgressCommand {
                 article_id,
                 progress,
                 is_read,
                 now_ms,
             })
-            .is_ok()
+            .is_err()
+        {
+            return false;
+        }
+        if let SubscriptionReaderState::ArticleReady(view) = &mut self.reader_state {
+            if view.article.is_read {
+                view.article.read_progress = view.article.read_progress.max(progress);
+            } else {
+                view.article.read_progress = progress;
+            }
+        }
+        true
+    }
+
+    /// 显式把当前文章标记为已读：保留当前阅读偏移，成功后才更新状态（GAP-013）。
+    pub fn mark_article_read_now(&mut self, now_ms: i64) -> bool {
+        let (article_id, progress) = match &self.reader_state {
+            SubscriptionReaderState::ArticleReady(view) => (view.article.id.clone(), view.offset),
+            _ => return false,
+        };
+        if self
+            .save_progress
+            .execute(&SaveArticleProgressCommand {
+                article_id,
+                progress,
+                is_read: true,
+                now_ms,
+            })
+            .is_err()
+        {
+            return false;
+        }
+        if let SubscriptionReaderState::ArticleReady(view) = &mut self.reader_state {
+            if view.article.is_read {
+                view.article.read_progress = view.article.read_progress.max(progress);
+            } else {
+                view.article.read_progress = progress;
+            }
+            view.article.is_read = true;
+        }
+        true
     }
 
     pub fn save_media_progress(&mut self, progress: i64, is_read: bool, now_ms: i64) -> bool {

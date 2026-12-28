@@ -28,6 +28,7 @@ mod font_catalog;
 mod fonts;
 pub(crate) use fonts::*;
 mod home;
+mod home_actions;
 pub(crate) use home::*;
 mod import_book;
 pub(crate) use import_book::*;
@@ -52,6 +53,7 @@ mod source_projection;
 mod source_selection;
 pub(crate) use source::*;
 mod subscription;
+mod subscription_add;
 pub(crate) use subscription::*;
 
 /// 把所有路由/跨断点字段从 AppState 投影到 Slint 窗口（唯一写入口）。

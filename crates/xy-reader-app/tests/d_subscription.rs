@@ -296,3 +296,98 @@ fn d_path_subscription_add_refresh_read_preserves_user_state_across_restart() {
         }
     ));
 }
+
+#[test]
+fn article_mark_read_and_save_keep_read_progress_non_regressing() {
+    use xy_reader_app::{
+        LayoutSpec, SubscriptionArticlesState, SubscriptionKind, SubscriptionReaderState,
+        SubscriptionSourceDraft, SubscriptionSourcesState,
+    };
+
+    let dir = tempdir().unwrap();
+    let source = Arc::new(FixtureSource::new());
+    let mut host = ReaderSliceHost::open(
+        &dir.path().join("reader.db"),
+        &dir.path().join("cache"),
+        source,
+        "test-device",
+    )
+    .unwrap();
+    let draft = SubscriptionSourceDraft {
+        source_url: "fixture://feed/rss.xml".into(),
+        name: "示例订阅".into(),
+        kind: SubscriptionKind::Article,
+        group_names: vec![],
+    };
+    host.subscription_mut().add_source(&draft, 1_000).unwrap();
+    let source_id = match host.subscription().sources_state() {
+        SubscriptionSourcesState::Ready(items) => items[0].id.clone(),
+        other => panic!("expected sources, got {other:?}"),
+    };
+    host.subscription_mut()
+        .refresh_source(&source_id, 2_000)
+        .unwrap();
+    let articles = match host.subscription_mut().load_articles(&source_id) {
+        SubscriptionArticlesState::Ready { articles, .. } => articles.clone(),
+        other => panic!("expected articles, got {other:?}"),
+    };
+    let spec = LayoutSpec::default();
+
+    // 未读文章翻到末页自动已读，记录末页阅读进度。
+    let first_id = articles[0].id.clone();
+    let view = match host.subscription_mut().open_article(&first_id, &spec) {
+        SubscriptionReaderState::ArticleReady(view) => view.clone(),
+        other => panic!("expected article ready, got {other:?}"),
+    };
+    assert!(view.layout.page_count() >= 2);
+    while host.subscription_mut().next_article_page(3_000) {}
+    let saved = host
+        .store()
+        .get_subscription_article(&first_id)
+        .unwrap()
+        .unwrap();
+    assert!(saved.is_read);
+    let read_progress = saved.read_progress;
+    assert!(read_progress > 0);
+
+    // GAP-073：已读文章回上一页再保存，不得把进度覆盖回更低 offset。
+    assert!(host.subscription_mut().prev_article_page(3_100));
+    let before = host
+        .store()
+        .get_subscription_article(&first_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(before.read_progress, read_progress);
+    assert!(host.subscription_mut().save_article_progress_now(3_200));
+    let after = host
+        .store()
+        .get_subscription_article(&first_id)
+        .unwrap()
+        .unwrap();
+    assert!(after.is_read);
+    assert_eq!(after.read_progress, read_progress);
+
+    // GAP-013：未读文章通过显式「标记已读」写 is_read=true，并保留当前 offset。
+    let second_id = articles[1].id.clone();
+    let view = match host.subscription_mut().open_article(&second_id, &spec) {
+        SubscriptionReaderState::ArticleReady(view) => view.clone(),
+        other => panic!("expected article ready, got {other:?}"),
+    };
+    let offset = view.offset;
+    assert!(!view.article.is_read);
+    assert!(host.subscription_mut().mark_article_read_now(3_300));
+    let marked = host
+        .store()
+        .get_subscription_article(&second_id)
+        .unwrap()
+        .unwrap();
+    assert!(marked.is_read);
+    assert_eq!(marked.read_progress, offset);
+    match host.subscription().reader_state() {
+        SubscriptionReaderState::ArticleReady(view) => {
+            assert!(view.article.is_read);
+            assert_eq!(view.article.read_progress, offset);
+        }
+        other => panic!("expected article ready, got {other:?}"),
+    }
+}

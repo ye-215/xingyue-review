@@ -391,7 +391,7 @@ fn refresh_failure_keeps_old_recommendations_sources_and_active_key() {
     host.replace_home_discovery(Arc::new(ScriptedDiscovery::failing()));
     let failed = host.home_mut().refresh();
     assert!(failed.stale);
-    assert!(failed.error.unwrap().contains("network down"));
+    assert!(failed.error.unwrap().contains("加载推荐内容失败"));
     assert_eq!(failed.recommendations, selected_recommendations);
     assert_eq!(failed.sources, selected_sources);
     assert_eq!(

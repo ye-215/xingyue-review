@@ -107,19 +107,14 @@ pub(crate) fn install_bookmark_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            let previous = {
+            // GAP-022：页面按钮承诺「← 书架」，显式回书架；Esc/系统返回走 back_bookmarks_view 保留来源页。
+            let query = window.get_shelf_query().to_string();
+            {
                 let mut borrowed = state.borrow_mut();
-                if borrowed.routes.current() == Route::Bookmarks {
-                    borrowed.routes.back()
-                } else {
-                    borrowed.routes.current()
-                }
-            };
-            sync_route_projection(&state, &window);
-            if previous == Route::Shelf {
-                let query = window.get_shelf_query().to_string();
-                refresh_shelf_view(&state, &window, &query);
+                borrowed.routes.clear_to(Route::Shelf);
             }
+            sync_route_projection(&state, &window);
+            refresh_shelf_view(&state, &window, &query);
         });
     }
     {
@@ -257,5 +252,22 @@ pub(crate) fn install_bookmark_callbacks(
                     .set_error_text(safe_error_text(&error, "更新书签失败，请稍后重试").into()),
             }
         });
+    }
+}
+
+/// Esc/窗口返回：保留来源页语义（GAP-022）。
+pub(crate) fn back_bookmarks_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let previous = {
+        let mut borrowed = state.borrow_mut();
+        if borrowed.routes.current() == Route::Bookmarks {
+            borrowed.routes.back()
+        } else {
+            borrowed.routes.current()
+        }
+    };
+    sync_route_projection(state, window);
+    if previous == Route::Shelf {
+        let query = window.get_shelf_query().to_string();
+        refresh_shelf_view(state, window, &query);
     }
 }

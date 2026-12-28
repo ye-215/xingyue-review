@@ -481,8 +481,8 @@ fn navigate_back(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
         17 => window
             .global::<crate::SubscriptionUi>()
             .invoke_close_subscription_stage(),
-        8 => window.invoke_close_home(),
-        9 => window.invoke_close_bookmarks(),
+        8 => crate::bindings::back_home_view(state, window),
+        9 => crate::bindings::back_bookmarks_view(state, window),
         10 => {
             if window.get_show_rule_editor() {
                 window.invoke_cancel_rule_edit();

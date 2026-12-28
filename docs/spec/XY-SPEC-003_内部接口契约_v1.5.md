@@ -703,3 +703,9 @@ pub enum XyError {
 - `LookupDictionary` 增 `execute_with_cancel`；`DictionaryLookupTask` 携带取消令牌；`DictionaryFeature` prepare 前取消旧请求、clear 取消在途查词。
 - `AsyncTasks::spawn` 语义：返回 false 表示线程池断开且 overflow 线程创建失败（或无可消费 worker 且 overflow 失败）；生产调用方必须处理 false 并回退错误态/清 loading；工作线程对任务 panic 使用 `catch_unwind` 隔离。
 - 桌面侧新增 `RequestGenerations.reader_search/cache/cache_clear/diagnostics/import/cover` 代次槽；导入/维护/缓存清理/诊断导出/阅读搜索均在 `AsyncTasks` 后台执行，结果回 UI 线程按代次与当前路由投影；schema v11、无新 Route/schema/依赖。
+
+## 变更记录补充（2026-12-28，P5-A 订阅/首页/书签切片批，`XY-PLAN-021 §11`）
+
+- `SaveSubscriptionArticleProgress` 语义：对已读文章（DB 中 `is_read=1`）保存较低 `read_progress` 时按 `MAX(read_progress, 新值)` 保留最高进度，`is_read` 不被清零；未读文章允许正常向前/向后保存。Feature 提供 `mark_article_read_now(now_ms) -> bool` 显式写 `is_read=true` 并保留当前 offset，失败不改内存状态。
+- `ReadingHomeView/HomeState` 新增 `record_book_ids: Vec<Option<String>>`（按书籍是否存在生成，已删书为 None）；`ReadingHomeView` 新增 `goal_error: Option<ReadingError>`，目标损坏不阻断本地统计聚合；`HomeRefreshContext.had_local` 用于区分首次失败与已有旧数据 stale。
+- `Record`/`Home` 导航：页面「查看书架」显式 `clear_to(Shelf)`，系统返回保留来源栈；书签页按钮同上，`back_bookmarks_view` 仅供 Esc/窗口返回。桌面新增 `bindings/subscription_add.rs`、`bindings/home_actions.rs`，不改 Route/schema/依赖。

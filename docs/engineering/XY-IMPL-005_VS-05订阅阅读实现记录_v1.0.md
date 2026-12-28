@@ -135,3 +135,8 @@ cargo test -p xy-reader-core -p xy-reader-platform -p xy-reader-host
 - 多源导入、OPML 批量导入与导出。
 
 下一步按既定切片表顺序推进的下一个切片（具体编号与范围以切片表为准）。
+
+## 后续口径同步（2026-12-28，P5-A，`XY-PLAN-021 §11`）
+
+- GAP-013/073：已读文章进度保存按 MAX 不回退；新增 `mark_article_read_now` 保留当前 offset 显式写已读，失败不改状态；新增订阅进度回归测试 `article_mark_read_and_save_keep_read_progress_non_regressing`。
+- GAP-072：`SubscriptionStagePage` 操作区固定在滚动区外底栏；GAP-015：`bindings/subscription_add.rs` 添加成功关闭弹窗、清筛选、选中真实新源并加载条目。

@@ -22,6 +22,7 @@ pub struct HomeState {
     pub goal_input_words: String,
     pub recent: Vec<RecentReadingItem>,
     pub records: Vec<ReadingSession>,
+    pub record_book_ids: Vec<Option<String>>,
     pub recommendations: Vec<BookSearchResult>,
     pub sources: Vec<HomeSourceOption>,
     pub active_source_key: Option<String>,

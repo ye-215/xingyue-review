@@ -44,10 +44,11 @@ impl LoadReadingHome {
         let overview = self.sessions.load_overview(device_id)?;
         let stat_date = self.local_date.local_date(self.clock.now_ms());
         let today = self.sessions.load_daily_totals(device_id, &stat_date)?;
-        let goal = self
-            .settings
-            .load_reading_goal()?
-            .filter(|goal| !goal.is_cleared());
+        // GAP-021：目标损坏不阻断统计/最近/记录，降级为无目标并附带错误供 Feature 安全映射。
+        let (goal, goal_error) = match self.settings.load_reading_goal() {
+            Ok(goal) => (goal.filter(|goal| !goal.is_cleared()), None),
+            Err(error) => (None, Some(error)),
+        };
         let goal_progress = goal.as_ref().map(|goal| goal.progress(&today));
         // 先过滤已删除/不存在的书，再截断到最近上限，避免被已删书挤占名额。
         let totals = self
@@ -77,13 +78,25 @@ impl LoadReadingHome {
         let records = self
             .sessions
             .list_recent_sessions(device_id, record_limit)?;
+        let mut record_book_ids = Vec::with_capacity(records.len());
+        for session in &records {
+            let linked = match session.book_id.as_deref() {
+                Some(book_id) if self.books.get_book(book_id)?.is_some() => {
+                    Some(book_id.to_string())
+                }
+                _ => None,
+            };
+            record_book_ids.push(linked);
+        }
         Ok(ReadingHomeView {
             overview,
             today,
             goal,
+            goal_error,
             goal_progress,
             recent,
             records,
+            record_book_ids,
         })
     }
 }

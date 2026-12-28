@@ -1,0 +1,7 @@
+## root fmt
+root_fmt_rc=0
+## desktop fmt
+desktop_fmt_rc=0
+## git diff --check
+diff_check_rc=0
+## Cargo.lock diff

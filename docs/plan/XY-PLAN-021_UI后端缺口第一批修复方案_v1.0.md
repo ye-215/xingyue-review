@@ -137,3 +137,17 @@
   - OBS-051：`AsyncTasks` 统计成功创建 worker 数，worker 用 `catch_unwind` 防单任务 panic 杀死消费线程；worker 为 0 时不入无人消费队列而尝试一次性 overflow；队列满仍 overflow，池断开/overflow 创建失败返回 false。`RequestGenerations` 增 `reader_search/cache/cache_clear/diagnostics/import/cover`；全部生产 `tasks.spawn` 调用检查返回值，失败路径通过 `bindings/spawn_fallbacks.rs` 或各自安全错误投影复位 loading/写错误，新增 `ui_gate` 禁止 `let _ =` 吞错。
 - 约束遵守：`XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型；schema v11、无新依赖/不改 `Cargo.lock`；G5 行数基线保持（book_switch 907、home 413、subscription 1472、reader ≤2170、ui_model 3572）；`app.slint=759`（≤760）；新文件均 ≤400 行。
 - 验证：`docs/test/evidence/ui-backend-fix-20261228/host-a/fifth_batch_*`：根/桌面 fmt、`git diff --check`、`Cargo.lock` 无差异；`xy-reader-app --lib` 31/0、`xy-reader-store --lib` 21/0；`e_basic_maintenance` 7/0、`n_export_diagnostics` 3/0、`q_cache_maintenance` 3/0、`l_local_import` 6/0、`t_vs21_dictionary` 2/0、`u_p4_dictionary_feed_host` 2/0；`ui_gate` 759 0/0、`engine_gate` v1.6 0/0；桌面壳离线 `cargo check` EXIT=0、0 warning。桌面测试 `--no-run` 在本机 2 vCPU/4 GiB 240s 内未完成（未运行）；真实 Slint 交互/慢章/大文件/大缓存/封面性能/取消释放仍待大内存主机复核，相关项均标“已实现，待大内存/真实 UI 复核”，不宣称关闭。
+
+## 11. 第六批（P5-A 订阅/首页/书签切片批）实施（2026-12-28，`task/ui-backend-fix-a`）
+
+- 范围：GAP-013/015/072/073（订阅）、GAP-018/020/021（首页）、GAP-022（书签）。
+- 实施要点：
+  - GAP-013/073：Store `save_subscription_article_progress` SQL 改为已读记录 `read_progress = MAX(read_progress, ?2)`，未读记录按正常前进/后退写入；`SubscriptionFeature::next/prev/save_article_progress_now` 同步镜像不回退语义并新增 `mark_article_read_now` 显式写 `is_read=true` 且保留当前 offset、失败不改状态；桌面“标记已读”改调新方法；新增 `article_mark_read_and_save_keep_read_progress_non_regressing` 回归测试。
+  - GAP-072：`SubscriptionStagePage` 将 `StageActions` 移出滚动区，固定在所有内容/消息条下方作为底栏，消息条出现或内容滚动不再把「上一页/下一页/保存进度/标记已读」推出视口。
+  - GAP-015：新增 `bindings/subscription_add.rs`，添加成功关闭弹窗、清空输入、`sub_source_filter=0`，按规范化 URL 查找真实 `source_id`，加载新源条目、按宽/窄屏规则切到该源并成功提示；失败分支保留弹窗与输入。
+  - GAP-018：`ReadingHomeView/HomeState` 增加 `record_book_ids`（对每条记录校验书籍存在性，已删除书为 None），桌面 `AppState.home_record_book_ids` 绑定阅读记录行与「全部记录」；点已删书记录给出中文提示不打开。新增 `bindings/home_actions.rs`：页面「查看书架」按钮调 `go_home_shelf` 显式 `clear_to(Shelf)` 并刷新书架，Esc/系统返回（window route 8）走 `back_home_view` 保留来源栈。
+  - GAP-020：首页“今日一句”移除硬编码虚构引文/书名章节，改为“暂无摘录 / 读书摘录将在这里出现”诚实空态（UI 注释注明待真实摘录数据源落地）。
+  - GAP-021：`LoadReadingHome` 将 `reading.goal` 损坏降级为无目标并在视图中带原始错误，不阻断统计/最近/记录；HomeFeature 统一输出固定安全中文“读取每日阅读目标失败，已忽略损坏的设置”；刷新上下文记录 `had_local`，推荐成功不再无条件清 `stale`，本地失败且已有旧本地内容置 `stale=true`，首次失败保持空态+错误；清除目标成功后 Binder 触发异步刷新恢复。
+  - GAP-022：独立书签页左上「← 书架」按钮显式 `clear_to(Shelf)` 并刷新书架；Esc/窗口返回（window route 9）走 `back_bookmarks_view` 保留来源页语义。
+- 约束遵守：`XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型；schema v11、无新依赖/不改 `Cargo.lock`；G5 行数基线保持（subscription 1459≤1472、home 413、bookmark 273、app.slint 759≤760），新文件 `subscription_add.rs` 67 行、`home_actions.rs` 29 行。
+- 验证：`docs/test/evidence/ui-backend-fix-20261228/host-a/sixth_batch_*`：根/桌面 fmt、`git diff --check`、`Cargo.lock` 无差异；`xy-reader-app --lib` 31/0、`xy-reader-store --lib` 21/0；`d_subscription` 2/0、`f_home_statistics` 4/0、`s_vs20_home_goal` 7/0、`m_home_completion` 3/0、`g_bookmarks` 3/0、`v_p5_home_goal` 1/0；`ui_gate` 759 0/0、`engine_gate v1.6` 0/0；桌面壳离线 `cargo check` 通过。真实 Slint 交互/窄屏/订阅舞台滚动和首页/书签视觉待大内存主机复核，不宣称关闭。

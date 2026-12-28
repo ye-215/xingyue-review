@@ -6,7 +6,7 @@ use crate::navigation::Route;
 use crate::*;
 
 /// Phase 4 订阅资源列表默认每批展示条数（本地 limit，不落库）。
-const SUB_PAGE_SIZE: i32 = 4;
+pub(super) const SUB_PAGE_SIZE: i32 = 4;
 
 pub(crate) fn sub_kind_label(index: i32) -> &'static str {
     SUB_KINDS
@@ -22,7 +22,7 @@ pub(crate) fn sub_kind_at(index: i32) -> SubscriptionKind {
         .unwrap_or(SubscriptionKind::Article)
 }
 
-fn sub_ui(window: &ReaderSliceWindow) -> crate::SubscriptionUi<'_> {
+pub(super) fn sub_ui(window: &ReaderSliceWindow) -> crate::SubscriptionUi<'_> {
     window.global::<crate::SubscriptionUi>()
 }
 
@@ -736,29 +736,19 @@ pub(crate) fn install_subscription_callbacks(
                     .filter(|part| !part.is_empty())
                     .collect(),
             };
+            let source_url = draft.source_url.trim().to_string();
             let outcome = {
                 let mut borrowed = state.borrow_mut();
                 let now = borrowed.host.now_ms();
                 borrowed.host.subscription_mut().add_source(&draft, now)
             };
             match outcome {
-                Ok(result) => {
-                    window.set_sub_url("".into());
-                    window.set_sub_name("".into());
-                    window.set_sub_group("".into());
-                    refresh_subscription_sources(&state, &window);
-                    window.set_sub_message(
-                        match result {
-                            xy_reader_app::SubscriptionSourceWriteOutcome::Created => {
-                                "订阅源已添加"
-                            }
-                            xy_reader_app::SubscriptionSourceWriteOutcome::Updated => {
-                                "订阅源已更新"
-                            }
-                        }
-                        .into(),
-                    );
-                }
+                Ok(result) => super::subscription_add::finish_add_subscription(
+                    &state,
+                    &window,
+                    &source_url,
+                    result,
+                ),
                 Err(error) => {
                     window.set_sub_message(error.into());
                 }
@@ -1450,10 +1440,7 @@ pub(crate) fn install_subscription_callbacks(
                     }
                     SubscriptionReaderState::ArticleReady(_) => {
                         let now = borrowed.host.now_ms();
-                        borrowed
-                            .host
-                            .subscription_mut()
-                            .save_article_progress_now(now)
+                        borrowed.host.subscription_mut().mark_article_read_now(now)
                     }
                     _ => false,
                 }

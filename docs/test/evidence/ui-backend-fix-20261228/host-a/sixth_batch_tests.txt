@@ -1,0 +1,48 @@
+## app lib
+test shared::script::tests::conversion_failure_falls_back_to_source_with_identity_map ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+app_lib_rc=0
+## store lib
+test database::tests::tests::migration_0011_renames_reserved_and_invalid_group_names_keep_membership ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+store_lib_rc=0
+## d_subscription
+test d_path_subscription_add_refresh_read_preserves_user_state_across_restart ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+d_subscription_rc=0
+## f_home_statistics
+test sessions_roll_up_to_home_overview_recent_and_records ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+f_home_statistics_rc=0
+## s_vs20_home_goal
+test refresh_failure_keeps_old_recommendations_sources_and_active_key ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s
+
+s_vs20_home_goal_rc=0
+## m_home_completion
+test home_refresh_reloads_stats_and_shelf_detail_comes_from_authoritative_data ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+m_home_completion_rc=0
+## g_bookmarks
+test deleting_book_cascades_its_bookmarks ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
+g_bookmarks_rc=0
+## v_p5_home_goal
+test corrupt_goal_does_not_block_home_aggregates_and_clear_recovers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+v_p5_home_goal_rc=0

@@ -116,6 +116,7 @@ pub struct AppState {
     pub sub_grid_view: bool,
     pub sub_resource_limit: i32,
     pub home_book_ids: Vec<String>,
+    pub home_record_book_ids: Vec<Option<String>>,
     pub home_recommendation_keys: Vec<String>,
     pub routes: RouteStack,
     pub overlays: OverlayStack,

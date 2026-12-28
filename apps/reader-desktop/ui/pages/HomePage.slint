@@ -554,8 +554,9 @@ export component HomePage inherits Rectangle {
                                 Text { text: "今日一句"; font-family: Theme.font-serif; font-size: Theme.font-item; font-weight: 700; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
                                 PaperPill { label: "阅读签"; tone: 2; compact: true; pill-width: 48px; }
                             }
-                            Text { text: "“书页翻过去的声音，像小雨落在旧瓦上。”"; font-family: Theme.font-serif; font-size: Theme.font-item; font-weight: 600; color: Theme.ink; wrap: word-wrap; overflow: elide; vertical-stretch: 1; }
-                            Text { text: "—《山河入卷》第二章"; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; }
+                            // GAP-020：真实摘录数据源落地前不展示原型虚构引文与书名章节，改为诚实空态。
+                            Text { text: "暂无摘录"; font-family: Theme.font-serif; font-size: Theme.font-item; font-weight: 600; color: Theme.ink; wrap: word-wrap; overflow: elide; vertical-stretch: 1; }
+                            Text { text: "读书摘录将在这里出现"; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; }
                         }
                     }
 

@@ -1,0 +1,18 @@
+## ui_gate
+ui_gate: app.slint=759 行；errors=0 warnings=0
+rc=0
+## engine_gate
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+rc=0
+## line counts
+   759 apps/reader-desktop/ui/app.slint
+  1459 apps/reader-desktop/src/bindings/subscription.rs
+   413 apps/reader-desktop/src/bindings/home.rs
+   273 apps/reader-desktop/src/bindings/bookmark.rs
+    67 apps/reader-desktop/src/bindings/subscription_add.rs
+    29 apps/reader-desktop/src/bindings/home_actions.rs
+   517 apps/reader-desktop/ui/pages/SubscriptionStagePage.slint
+   597 apps/reader-desktop/ui/pages/HomePage.slint
+    46 crates/xy-reader-app/tests/v_p5_home_goal.rs
+  4160 total

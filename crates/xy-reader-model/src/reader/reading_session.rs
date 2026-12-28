@@ -63,7 +63,10 @@ pub struct ReadingHomeView {
     pub overview: ReadingStatsOverview,
     pub today: DailyReadingTotals,
     pub goal: Option<ReadingGoal>,
+    pub goal_error: Option<crate::ReadingError>,
     pub goal_progress: Option<GoalProgress>,
     pub recent: Vec<RecentReadingItem>,
     pub records: Vec<ReadingSession>,
+    /// 每条阅读记录对应书籍仍存在时的 book_id；已删除书籍为 None（GAP-018）。
+    pub record_book_ids: Vec<Option<String>>,
 }

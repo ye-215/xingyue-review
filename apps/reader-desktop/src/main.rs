@@ -152,6 +152,7 @@ fn run() -> Result<(), String> {
         sub_grid_view: false,
         sub_resource_limit: 4,
         home_book_ids: Vec::new(),
+        home_record_book_ids: Vec::new(),
         home_recommendation_keys: Vec::new(),
         routes: Default::default(),
         overlays: Default::default(),

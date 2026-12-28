@@ -1,6 +1,7 @@
 # 03 缺口与观察项登记（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-21 复核/初检 + 阶段 3 专项追溯）
 
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
+- **2026-12-28 第六批（P5-A 订阅/首页/书签切片批）实施**：`task/ui-backend-fix-a` 完成 GAP-013/015/072/073、GAP-018/020/021、GAP-022；订阅已读进度不回退+显式标记已读保留 offset+舞台底栏固定；添加订阅成功选源清筛选关弹窗；首页记录按真实书籍存在性绑定/「查看书架」与系统返回拆分/今日一句改诚实空态/损坏目标不阻断且 stale 语义修正；书签按钮回书架与系统返回拆分；证据 `host-a/sixth_batch_*`、方案 `XY-PLAN-021 §11`；真实 UI 复核前不关闭。
 - **2026-12-28 第五批（P4 UI 线程后台化/取消批）实施**：`task/ui-backend-fix-a` 完成 GAP-046/055/069/075/078 与 OBS-049/051；导入/维护缓存清理/诊断导出/阅读搜索走 `AsyncTasks`+代次+busy+提交失败安全错误回退，词典取消令牌贯通至执行器与 HTTP fetch 并补单测，AsyncTasks worker 失败/panic/提交失败不再静默，书架封面关闭不读盘+后台探测+缓存（解码仍 UI 线程每路径一次，已如实注明）；维护 Feature 拆分为 `maintenance.rs`+`maintenance_tasks.rs` 通过 G5；`app.slint=759`、schema v11、G5 保持；证据 `host-a/fifth_batch_*`、方案 `XY-PLAN-021 §10`；真实 UI/性能待大内存复核，均标“已实现，待大内存/真实 UI 复核”，不宣称关闭。
 - **2026-12-28 第一批修复（P0）启动**：用户确认暂停项与全部修复批次一并推进；基线合并 `main`（含 VS-05 主机 B GAP-072/073）与 `task/stage3-audit-a @ c5664be`，修复分支 `task/ui-backend-fix-a` 从合并提交创建。第一批含 GAP-004、OBS-003、OBS-004②（含 OBS-005）及原型/设计注记；本机 2 vCPU/4 GiB/0 Swap，仅实施+轻量/静态验证，真实 UI 待大内存复核。
 - **2026-12-28 第四批（P3 缓存/维护/小修批 + GAP-084）实施**：`task/ui-backend-fix-a` 完成 GAP-068/081/082、GAP-023/041/042/045/074 与 GAP-084；`CacheRepository::chapter_cached` 真实章节键查询、维护清理按钮空分类禁用与诊断卡高度、书签/书架搜索/置顶拖拽/分组空态/紧凑密度、搜索空态区分；`app.slint=756`、schema v11、G5 保持；证据 `host-a/fourth_batch_*`、方案 `XY-PLAN-021 §9`；真实 UI 待大内存复核，不宣称关闭。
@@ -245,6 +246,8 @@
 
 ### GAP-013（D，P1，主机 A 探针确认；待 host-b 真实 UI 复核）：文章内容舞台「标记已读」无效且虚假成功；单页文章无法通过 UI 转为已读
 
+- **修复状态（2026-12-28，第六批 P5-A，`XY-PLAN-021 §11`）**：已实现 `mark_article_read_now` 保留当前 offset 显式写已读、失败不改状态/不报成功，Binder 标记已读改走该方法；待真实 UI 单页文章复核。
+
 - **关联切片/UI**：VS-05 订阅阅读 → `SubscriptionStagePage` 文章态「标记已读」/「下一页」；`bindings/subscription.rs on_sub_reader_mark_read`、`crates/xy-reader-app/src/features/subscription/feature.rs`。
 - **现象与证据**：
   - 主机 A 临时探针（源码已删）打开未读文章，调用手动标记已读对应 Feature 路径：`save_ok=true`、`is_read_after=false`、`progress_after=0`；Binder 在 `ArticleReady` 分支无论如何都设置消息条「已标记已读」。
@@ -263,6 +266,8 @@
 
 ### GAP-015（D/UI，P2，主机 A 静态发现，待 host-b 真实 UI 确认）：添加订阅成功后弹窗不关闭、不选中新源、不重置筛选，偏离最新整合原型
 
+- **修复状态（2026-12-28，第六批 P5-A，`XY-PLAN-021 §11`）**：已实现 `subscription_add.rs` 成功关闭弹窗、清空输入、筛选归 0、按 URL 选真实 source_id 并按宽/窄屏加载条目/给成功提示；待真实 UI 复核。
+
 - **关联切片/UI**：`SubscriptionAddDialog.slint`、`SubscriptionWorkspace.slint`、`bindings/subscription.rs on_add_subscription`、`project_subscription_sources`、最新整合原型 `submitAddSubscription()`。
 - **现象与根因**：原型添加成功流程为 `closeModal()`、`state.subFilter='全部'`、选中新源、toast；当前 `on_add_subscription` 成功分支仅清空 URL/名称/分组、重新加载源列表、写入 `sub_message`（「订阅源已添加/已更新」），**未置 `sub-add-open=false`、未选中新源、未将 `sub_source_filter` 复位为 0**。因此：弹窗停留需再点取消；当前若停留在「失败」筛选，新添加的正常源不会出现在列表（需手动切「全部」）；成功提示与弹窗错误复用 `sub_message`，关闭后主页面仍可能残留提示条。
 - **修复方向（未实施）**：添加成功且重新加载源列表后，按规范化订阅 URL（`draft.source_url.trim()` 在 `sources_state`/仓储返回的稳定 `source_id` 查找，不依赖列表显示下标）设置当前选中源、按宽/窄屏规则加载其条目；将 `sub_source_filter` 置 0（全部）；关闭弹窗（`sub-add-open=false`）；主页面成功提示按原型显示（toast 或 `sub_message` 一次性提示，后续切源/打开页面时清理）；失败（校验/存储）保持弹窗打开并保留输入，不写成功提示。补 Binder 成功/失败分支与筛选=失败时添加回归测试；不改 schema/依赖，沿用纸墨 token 与原型结构。
@@ -278,6 +283,8 @@
 
 ### GAP-072（D+UI，P2，主机 B 真实 UI 确认，原 N1）：订阅舞台消息条出现后底部操作按钮被推出视口
 
+- **修复状态（2026-12-28，第六批 P5-A，`XY-PLAN-021 §11`）**：`StageActions` 移出滚动区固定在舞台底栏，消息条/内容滚动不再挤出视口；待 1280×800 与 720×520 真实 UI 复核。
+
 - **关联切片/UI**：VS-05 订阅阅读 → `SubscriptionStagePage` 文章/音频/视频/漫画/图片舞台；消息条/父容器布局。
 - **现象与复现（`remote-vs05-b.md §5`、`remote-vs05-b-screenshots/16,17,21,51`）**：任意舞台点击「标记已读」「保存进度」「下一页」等产生消息条后，舞台卡片被向下推挤，底部四个操作按钮（上一页/下一页/保存进度/标记已读）落到 1280×800 视口之外；720×520 同样出现（`51_narrow_image_stage_buttons_below_fold.png`）。用户需手动滚动/拖动才能再次点击。刷新/添加成功消息也会令顶部按钮下移约 46px。
 - **根因初判**：消息条占用垂直布局高度，舞台父容器未为消息条预留空间，也未在消息出现后保持底部操作区可见/自动滚动。
@@ -285,6 +292,8 @@
 - **验证约束**：不得以隐藏消息条或缩窄按钮触控区规避；错误/成功消息仍须完整可读；与 GAP-070/OBS-040 等消息条布局问题可同批评估。
 
 ### GAP-073（D+E，P2，主机 B 真实 UI 确认，原 N2）：已读文章「保存进度」可把阅读进度覆盖回 0
+
+- **修复状态（2026-12-28，第六批 P5-A，`XY-PLAN-021 §11`）**：Store SQL 已读记录 `MAX(read_progress, 新值)`，Feature 本地状态同步不回退，新增 `article_mark_read_and_save_keep_read_progress_non_regressing` 覆盖未读/已读/手动标记场景；待真实 UI 复核。
 
 - **关联切片/UI**：VS-05 订阅阅读 → 文章舞台「上一页/保存进度/末页自动已读」；`SubscriptionFeature::save_article_progress`、`SaveArticleProgress`、`xy-reader-store` 订阅进度写入 SQL。
 - **现象与复现（`remote-vs05-b.md §3/§5`、截图 `59/60`、`remote-vs05-b-db-gap013-evidence.txt`）**：多页文章翻到末页自动已读后 DB 为 `is_read=1, read_progress=937`；点「上一页」回到偏移 0，再点「保存进度」后 `read_progress` 变为 0（`is_read` 保持 1），重启/重进舞台回到第 1 页而非已读末页。
@@ -355,6 +364,8 @@
 
 ### GAP-018（D/UI，P2，主机 A 探针+静态确认；待 host-b 真实 UI 复核）：首页阅读记录行错绑最近阅读索引（错书/无响应）、“全部记录”错绑 recent[0]、维护页入口「查看书架」回维护页
 
+- **修复状态（2026-12-28，第六批 P5-A，`XY-PLAN-021 §11`）**：`record_book_ids` 校验书籍存在性并绑定记录行/全部记录（已删书提示不可打开）；`home_actions.rs` 拆分「查看书架」按钮 `clear_to(Shelf)` 与系统返回保留来源栈；待真实 UI 复核。
+
 - **关联切片/UI**：VS-07 统计与首页续读（合并 VS-14/Phase 1 首页增量）→ `apps/reader-desktop/ui/pages/HomePage.slint` 阅读记录行/「全部记录 ›」/继续阅读卡与空态「查看书架」、`bindings/home.rs`（`apply_home_snapshot` 构建 `home_book_ids`、`on_open_home_book_detail`、`on_close_home`、`open_home_view`）、`bindings/maintenance.rs:407-420`（`open_maintenance_entry(1)` → `open_home_view`）、`crates/xy-reader-app/src/features/home/feature.rs`（`records` 投影）。
 - **现象与证据**：
   - 运行探针（`host-a/vs07_probe.txt`，临时只读探针源码已删）：3 本书、4 次会话（同书 A 两次）→ `recent=["书A","书B","书C"]`、`records=["书A","书A","书B","书C"]`、`binder_maps_record_idx_to_recent=["书A","书B","书C","<无响应>"]`；`record1_is_bookA_but_binder_maps_to=Some("书B")`、`record3_is_bookC_but_binder_maps_to=None`。即第 2 条阅读记录（书A）打开书B 详情，第 4 条（书C）越界无响应。
@@ -378,6 +389,8 @@
 
 ### GAP-020（D/E，P2，主机 A 既有截图+静态确认；待 host-b 真实 UI 复核）：首页“今日一句”在空白数据目录写死原型引文与《山河入卷》第二章
 
+- **修复状态（2026-12-28，第六批 P5-A，`XY-PLAN-021 §11`）**：移除虚构引文与书名章节，改“暂无摘录 / 读书摘录将在这里出现”诚实空态并注释待真实数据源；待真实 UI 复核。
+
 - **关联切片/UI**：VS-07 首页（UI Phase 1 校准）→ `apps/reader-desktop/ui/pages/HomePage.slint:544-559` 今日一句卡、既有真实 UI 截图 `docs/test/evidence/ui-redesign-20261226/phase1-shell/home-1280x800.png`；文档 `XY-PLAN-016 §1.2`/`§3`、`XY-IMPL-042`、`XY-IMPL-052 §5`。
 - **现象与证据**：
   - `HomePage.slint:557-558` 静态写死：`text: "“书页翻过去的声音，像小雨落在旧瓦上。”";` 与 `"《山河入卷》第二章"`，无任何 `HomeUi` 属性、Feature 字段、Store/书签/摘录数据来源；无论用户书架与阅读数据如何均展示。
@@ -387,6 +400,8 @@
 - **修复方向（未实施，需用户/产品确认口径）**：优先在真实摘录数据源落地前隐藏该卡或展示诚实空态（如「暂无摘录」/「读书摘录将在这里出现」），不得继续展示伪造书名/章节；若保留「今日一句」功能，应接入用户本地真实数据（从本地书签/摘录或最近阅读段落读取，全局书签仓储已有 `list_bookmarks(None)`，摘录正文能力需确认），无数据时诚实空态；若产品坚持固定编辑文案，则改为不含虚构书名/章节署名的通用文案或明确标注示例，并同步修订 `XY-PLAN-016`/`XY-IMPL-042`/`XY-IMPL-052 §5` 记录，撤回“生产无写死原型样例”的不实声明。补空数据目录/有书签数据时卡片状态测试与真实 UI 截图；保持纸墨 `Theme.*` token 与最新整合原型结构，不改 schema/依赖。
 
 ### GAP-021（D/UI，P2，主机 A 探针+静态确认；待 host-b 真实 UI 复核）：单条损坏 `reading.goal` 阻断整个首页本地聚合，且推荐成功无条件清 `stale` 掩盖本地失败
+
+- **修复状态（2026-12-28，第六批 P5-A，`XY-PLAN-021 §11`）**：目标损坏降级无目标+固定安全中文错误不阻断统计/最近/记录；刷新按 `had_local`/推荐结果修正 stale，首次失败保持空态+错误；清除目标成功触发异步刷新；新增 `v_p5_home_goal` 回归；待真实 UI 复核。
 
 - **关联切片/UI**：VS-07（合并 VS-20 目标/本地日期）→ `crates/xy-reader-app/src/reader/usecases/load_reading_home.rs`（顺序 `?` 读取 overview/today/goal/recent/books/progress/records）、`crates/xy-reader-app/src/settings/usecases/load_reading_goal.rs`、`crates/xy-reader-app/src/features/home/feature.rs::{prepare_refresh,apply_refresh_result}`、`HomePage.slint:302` 错误条 stale 后缀。
 - **现象与证据**：
@@ -409,6 +424,8 @@
 - 2026-12-28 单轨轻量复核（`task/stage3-audit-a @ 624a54e`，`10_vs08_audit.md §8`）：GAP-022（按「← 书架」回维护页）、GAP-023（排序说明与实际最近更新相反）、GAP-024（错误直出英文/UUID）及 OBS-019/OBS-020 源码/现有探针口径仍存在；无新增 GAP/OBS；均待用户确认修复批次，真实 UI 待大内存集中补证。
 
 ### GAP-022（D/UI，P2，主机 A 源码+旧构建辅助 UI 确认；待 host-b 真实 UI 复核）：独立书签页左上「← 书架」实际返回设置与维护页
+
+- **修复状态（2026-12-28，第六批 P5-A，`XY-PLAN-021 §11`）**：页面按钮显式回书架并刷新，系统返回走 `back_bookmarks_view` 保留来源页；待真实 UI 复核。
 
 - **关联切片/UI**：VS-08 → `apps/reader-desktop/ui/pages/BookmarksPage.slint:44`（`PaperButton { kind: 2; label: "← 书架"; clicked => close-bookmarks(); }`）、`bindings/bookmark.rs:39-52`（`open_bookmarks_view` 注释“保留当前返回栈（返回回到维护页）”、`routes.push(Route::Bookmarks)`）、`:105-123`（`on_close_bookmarks` 执行 `routes.back()`，仅前一页为 Shelf 时刷新书架）、`bindings/maintenance.rs:412-413`（唯一业务入口）、`bindings/restore.rs:334`（启动恢复 `Route::Bookmarks`）、`navigation.rs`（`Bookmarks` 归 `TopDestination::Settings`）；既有 GAP-018(c) 同类。
 - **现象与证据**：
