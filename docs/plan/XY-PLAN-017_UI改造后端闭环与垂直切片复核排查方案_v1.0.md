@@ -544,6 +544,7 @@
 | 2026-12-28 | v1.0（单轨 VS-15 轻量复核） | 按 §6 策略在 `task/stage3-audit-a @ 8fbc5fb` 复核 VS-15 导出与诊断：`n_export_diagnostics` 3/0、`app lib` 30/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-054～056、OBS-033 仍存在，无新增 GAP/OBS，VS-15 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证清单；同步 `16_vs15_audit.md §9`、01/03/04、README、总索引 v5.23、`§8.26` |
 | 2026-12-28 | v1.0（单轨 VS-16 轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ bc5ebea` 复核 VS-16 发现页：`o_explore` 6/0、`app lib` 30/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-012、GAP-057～062、OBS-034～036 仍存在，无新增 GAP/OBS，VS-16 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证清单；同步 `17_vs16_audit.md §9`、01/03/04、README、总索引 v5.24、`§8.27` |
 | 2026-12-28 | v1.0（单轨 VS-17 轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ 8c9b915` 复核 VS-17 书架分组与编辑态：`p_bookshelf_groups` 5/0、`k_bookshelf_management` 2/0、`app lib` 30/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-063～067、OBS-037～039 仍存在，GAP-040～045 沿用 VS-12 结论，无新增 GAP/OBS；VS-17 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证；同步 `18_vs17_audit.md §9`、01/03/04、README、总索引 v5.25、`§8.28` |
+| 2026-12-28 | v1.0（单轨 VS-18 轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ 50b350f` 复核 VS-18 缓存查看与维护补全：`q_cache_maintenance` 3/0、`e_basic_maintenance` 7/0、`app lib` 30/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-068～071、OBS-040～042、VS-06 GAP-016/017 仍存在，无新增 GAP/OBS；VS-18 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证；同步 `19_vs18_audit.md §9`、01/03/04、README、总索引 v5.26、`§8.29` |
 
 
 ## 8.19 状态同步（2026-12-28 双主机任务合并 + VS-07 接替受限复核）
@@ -554,6 +555,13 @@
 - 受限登记：桌面壳 `cargo build` 尝试后 `rustc` RSS 约 3.35 GiB、cgroup 近 3.94 GiB、可用 16 MiB、无 swap，19 分钟未产出二进制，手动停止；桌面壳测试、根全量、真实 UI 截图/点击/DB 快照均未执行（0 张截图），详见 `remote-vs07-b.md`、`remote-vs07-b-build-memory.txt`。
 - VS-07 复核结论：主机 A 初检的 GAP-018/019/020/021、OBS-015～018 经源码/现有探针再次核对仍存在，无新增自动化失败，无新增 GAP/OBS（编号仍自 GAP-085/OBS-052 起）；**真实 UI 与桌面壳/全量待集中大内存补证，VS-07 暂不判 A**。
 - 后续队列简化为单轨：**VS-08→VS-09→VS-10→VS-11→VS-12→VS-13→VS-15→VS-16→VS-17→VS-18→VS-19→VS-21→阶段 3 复核**，每片在当前主机直接完成静态+轻量测试+探针并登记缺口；真实 UI/重型项统一追加到 `待大内存补证清单`，不再逐片输出双主机提示词。用户确认修复优先级后再启动修复批次。
+
+## 8.29 状态同步（2026-12-28 单轨 VS-18 轻量复核）
+
+- 基线：当前审计链 `task/stage3-audit-a @ 50b350f`；按 `§6` 单轨策略由 4 GiB 主机完成静态/源码/轻量自动化复核，真实 UI 列入集中补证清单。
+- 自动化：`q_cache_maintenance` 3/0、`e_basic_maintenance` 7/0、`xy-reader-app --lib` 30/0；根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`。
+- 源码复核：GAP-068（当前章状态仍按 `content.cached && chapter_cache_entries > 0` 推断、无按章存在性查询）、GAP-069（`on_open_maintenance`/`on_refresh_cache`/`confirm_clear_cache`/阅读页浮层概览均同步 UI 线程，无 AsyncTasks/忙态/代次）、GAP-070（`refresh_cache_overview` 与 `reload_overview_after_clear` 失败保留旧 `cache_message`、界面错误/成功同屏）、GAP-071（阅读页清理失败只 `set_error_text`，不投影浮层错误/概览；全局条 y=height-220 绘制在浮层后）与 OBS-040～042、VS-06 GAP-016/017 仍存在；无新增 GAP/OBS，编号仍自 GAP-085/OBS-052 起。
+- 结论：VS-18 单轨轻量复核完成，暂不判 A（待用户确认 GAP-068～071 修复批次与大内存真实 UI 补证）；证据 `host-a/vs18_single_*`、`19_vs18_audit.md §9`、`04_evidence_index.md §41`；后续按队列继续 VS-19。
 
 ## 8.28 状态同步（2026-12-28 单轨 VS-17 轻量复核）
 

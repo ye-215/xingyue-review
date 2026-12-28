@@ -1,0 +1,429 @@
+== VS-18 source checks @ 50b350f ==
+== GAP-068 reader project current chapter ==
+                false,
+                snapshot
+                    .cache_error
+                    .clone()
+                    .unwrap_or_else(|| "缓存概览尚未读取".to_string()),
+                0,
+            ),
+        };
+    let (current_title, current_state, current_cached) = {
+        let borrowed = state.borrow();
+        let reader = borrowed.host.reader();
+        let title = reader
+            .chapter()
+            .map(|chapter| chapter.title.clone())
+            .unwrap_or_default();
+        let (state_text, cached) = match reader.content() {
+            // `content.cached` 只表示本次打开是否命中缓存；清空章节缓存后概览为 0 项时不能继续显示“已缓存”。
+            Some(content) if content.cached && chapter_cache_entries > 0 => ("已缓存", true),
+            Some(_) => ("未缓存", false),
+            None => ("未加载", false),
+        };
+        (title, state_text, cached)
+    };
+    window.set_reader_cache_subtitle(subtitle.into());
+    window.set_reader_cache_pill(pill.into());
+    window.set_reader_cache_current_title(current_title.into());
+    window.set_reader_cache_current_state(current_state.into());
+    window.set_reader_cache_current_cached(current_cached);
+    window.set_reader_cache_total_line(total_line.into());
+    window.set_reader_cache_error(error.into());
+    window.set_reader_cache_can_clear(can_clear);
+crates/xy-reader-store/src/reader/chapter_content.rs:8:pub fn chapter_cache_key(chapter: &Chapter) -> String {
+== GAP-069 sync maintenance callbacks ==
+    Local
+        .timestamp_millis_opt(ms)
+        .single()
+        .map(|time| time.format("%Y-%m-%d %H:%M").to_string())
+        .unwrap_or_else(|| "—".to_string())
+}
+
+/// 二次确认后执行缓存清理；维护页显示结果，阅读页保留 toast/错误提示。
+pub(crate) fn confirm_clear_cache(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    kind: Option<CacheKind>,
+) {
+    let (snapshot, clear_outcome) = {
+        let mut borrowed = state.borrow_mut();
+        let result = borrowed.host.maintenance_mut().clear_cache(kind);
+        let snapshot = borrowed.host.maintenance().snapshot();
+        (snapshot, result)
+    };
+    apply_maintenance_snapshot(window, &snapshot);
+    if window.get_current_route() == Route::Reader.code() {
+        match clear_outcome {
+            Ok(result) => {
+                window.set_error_text("".into());
+                window.set_reader_toast("已清空章节正文缓存".into());
+                record_reader_log(
+                    state,
+                    window,
+                    "缓存",
+                    format!(
+                        "清理章节缓存：{} 条 · 释放 {}",
+                        result.cleared_entries,
+                        format_bytes(result.freed_bytes)
+                    ),
+                );
+                let cache_open = state.borrow().overlays.contains(Overlay::ReaderCache);
+                if cache_open {
+                    project_reader_cache(state, window);
+                }
+            }
+            Err(_) => {
+                let message = snapshot
+                    .cache_error
+                    .unwrap_or_else(|| "清理章节缓存失败".to_string());
+                record_reader_log(
+                    state,
+                    window,
+                    "缓存",
+                    format!("清理章节缓存失败：{message}"),
+                );
+                window.set_error_text(message.into());
+            }
+        }
+    }
+}
+
+/// 登记维护页回调（XY-IMPL-020 R-2e / VS-18）：缓存概览与清理、备份/恢复、诊断与功能入口。
+pub(crate) fn install_maintenance_callbacks(
+    state: &Rc<RefCell<AppState>>,
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_refresh_cache(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let snapshot = {
+                let mut borrowed = state.borrow_mut();
+                borrowed.host.maintenance_mut().refresh_cache_overview()
+            };
+            apply_maintenance_snapshot(&window, &snapshot);
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_request_clear_cache(move |kind_code| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let Some(kind) =
+                CacheKind::from_code(kind_code.as_str()).filter(|kind| kind.is_clearable())
+            else {
+                eprintln!("未知或不可单独清理的缓存类型：{kind_code}");
+                return;
+            };
+            open_confirm(
+                &state,
+                &window,
+                PendingConfirm::ClearCache { kind: Some(kind) },
+            );
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_request_clear_all_cache(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            open_confirm(&state, &window, PendingConfirm::ClearCache { kind: None });
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_clear_chapter_cache(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            // 阅读页快捷入口同样必须经过统一确认框，不直接清理。
+            open_confirm(
+                &state,
+                &window,
+                PendingConfirm::ClearCache {
+                    kind: Some(CacheKind::Chapter),
+                },
+            );
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_export_backup(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+== GAP-070 refresh/reload feedback ==
+            }
+            Err(error) => {
+                self.last_error = Some(error.user_message());
+            }
+        }
+        self.refresh_cache_overview();
+        self.snapshot()
+    }
+
+    /// 重新读取缓存概览；失败时保留旧概览并记录可读错误。
+    pub fn refresh_cache_overview(&mut self) -> MaintenanceState {
+        match self.load_cache_overview.execute() {
+            Ok(overview) => {
+                self.apply_overview(overview);
+                self.cache_error = None;
+            }
+            Err(error) => {
+                if self.cache_overview.is_none() {
+                    self.cache_status = CacheStatus::Error;
+                }
+                self.cache_error = Some(error.user_message());
+            }
+        }
+        self.snapshot()
+    }
+
+    /// 清理指定分类或全部内容缓存；失败保留可读错误并尽力刷新真实剩余概览。
+    pub fn clear_cache(
+        &mut self,
+        kind: Option<CacheKind>,
+    ) -> Result<CacheClearResult, ReadingError> {
+        let label = kind.map(CacheKind::label).unwrap_or("全部");
+        match self.clear_cache.execute(kind) {
+            Ok(result) => {
+                self.cache_message = Some(format!(
+                    "已清理{}缓存：{} 条，释放 {}；书架、进度、书源、订阅与设置均未受影响",
+                    label,
+                    result.cleared_entries,
+                    format_bytes(result.freed_bytes)
+                ));
+                self.cache_error = None;
+                self.last_error = None;
+                self.reload_overview_after_clear(true);
+                Ok(result)
+            }
+            Err(error) => {
+                self.cache_message = None;
+                self.cache_error = Some(format!("清理{}缓存失败：{}", label, error));
+                self.reload_overview_after_clear(false);
+                Err(error)
+            }
+        }
+    }
+
+    /// 兼容命令：委托章节分类清理。
+    pub fn clear_chapter_cache(&mut self) -> Result<(), ReadingError> {
+        self.clear_cache(Some(CacheKind::Chapter)).map(|_| ())
+    }
+
+    fn apply_overview(&mut self, overview: CacheOverview) {
+        self.cache_status = if overview.total_entries == 0 {
+            CacheStatus::Empty
+        } else {
+            CacheStatus::Ready
+        };
+        self.cache_overview = Some(overview);
+    }
+
+    fn reload_overview_after_clear(&mut self, clear_error: bool) {
+        match self.load_cache_overview.execute() {
+            Ok(overview) => {
+                self.apply_overview(overview);
+                if clear_error {
+                    self.cache_error = None;
+                }
+            }
+            Err(error) => {
+                if self.cache_overview.is_none() {
+                    self.cache_status = CacheStatus::Error;
+                }
+                if clear_error {
+                    self.cache_error = Some(error.user_message());
+                } else {
+                    let primary = self.cache_error.clone().unwrap_or_default();
+                    self.cache_error = Some(format!("{primary}；概览刷新失败：{error}"));
+                }
+            }
+        }
+    }
+
+    pub fn export_backup(
+        &mut self,
+        now_ms: i64,
+        app_version: &str,
+    ) -> Result<BackupInfo, ReadingError> {
+        match self.create_backup.execute(now_ms, app_version) {
+== GAP-071 reader cache failure path & UI error ==
+    };
+    apply_maintenance_snapshot(window, &snapshot);
+    if window.get_current_route() == Route::Reader.code() {
+        match clear_outcome {
+            Ok(result) => {
+                window.set_error_text("".into());
+                window.set_reader_toast("已清空章节正文缓存".into());
+                record_reader_log(
+                    state,
+                    window,
+                    "缓存",
+                    format!(
+                        "清理章节缓存：{} 条 · 释放 {}",
+                        result.cleared_entries,
+                        format_bytes(result.freed_bytes)
+                    ),
+                );
+                let cache_open = state.borrow().overlays.contains(Overlay::ReaderCache);
+                if cache_open {
+                    project_reader_cache(state, window);
+                }
+            }
+            Err(_) => {
+                let message = snapshot
+                    .cache_error
+                    .unwrap_or_else(|| "清理章节缓存失败".to_string());
+                record_reader_log(
+                    state,
+                    window,
+                    "缓存",
+                    format!("清理章节缓存失败：{message}"),
+                );
+                window.set_error_text(message.into());
+            }
+        }
+    }
+}
+
+/// 登记维护页回调（XY-IMPL-020 R-2e / VS-18）：缓存概览与清理、备份/恢复、诊断与功能入口。
+pub(crate) fn install_maintenance_callbacks(
+    state: &Rc<RefCell<AppState>>,
+        theme-index: root.theme-index;
+        close-requested() => { root.reader-dismiss-overlay(); }
+        search-requested(query) => { root.search-requested(query); }
+        result-picked(index) => { root.search-result-clicked(index); }
+    }
+    ReaderCacheSheet {
+        open: root.cache-open;
+        subtitle: root.cache-subtitle;
+        pill: root.cache-pill;
+        current-title: root.cache-current-title;
+        current-state: root.cache-current-state;
+        current-cached: root.cache-current-cached;
+        total-line: root.cache-total-line;
+        error-text: root.cache-error;
+        can-clear: root.cache-can-clear;
+        theme-index: root.theme-index;
+        close-requested() => { root.reader-dismiss-overlay(); }
+        clear-requested() => { root.clear-chapter-cache(); }
+    }
+    ReaderLogSheet {
+        open: root.log-open;
+        items: root.log-items;
+        meta-text: root.log-meta-text;
+        theme-index: root.theme-index;
+        close-requested() => { root.reader-dismiss-overlay(); }
+        clear-requested() => { root.clear-reader-log(); }
+    }
+
+    // ---------- 10. 错误与提示 ----------
+    if root.error-text != "" : Rectangle {
+        x: 20px; y: root.height - 220px; width: root.width - 40px; height: 42px;
+        border-radius: 12px;
+        background: root.reader-danger-soft;
+        Text { x: 10px; width: parent.width - 20px; height: 42px; text: root.error-text; font-size: Theme.font-caption; color: root.reader-danger; vertical-alignment: center; wrap: word-wrap; }
+    }
+    if root.reader-toast != "" : Rectangle {
+        x: 20px; y: root.toast-y; width: root.width - 40px; height: 42px;
+        border-radius: 12px;
+        background: root.reader-chip;
+        border-width: 1px;
+        border-color: root.reader-border;
+== OBS-040/042 MaintenancePage cache ==
+                                }
+                            }
+                        }
+                    }
+
+                    // 缓存概览：总条目/总占用/最近访问 + 刷新与全量清理入口；分 kind 行紧随其后。
+                    Rectangle {
+                        height: 176px
+                            + (root.cache-empty ? 26px : 0px)
+                            + (root.cache-message != "" ? 30px : 0px)
+                            + (root.cache-error != "" ? 30px : 0px);
+                        border-radius: Theme.radius-md;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalLayout {
+                            alignment: start;
+                            padding: Theme.space-md;
+                            spacing: Theme.space-sm;
+                            Text {
+                                height: 22px;
+                                text: "缓存概览";
+                                font-size: Theme.font-section;
+                                font-weight: 600;
+                                color: Theme.ink;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                height: 22px;
+                                text: root.cache-summary;
+                                font-size: Theme.font-body;
+                                color: Theme.ink-secondary;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Text {
+                                height: 30px;
+                                text: "仅清理缓存文件与缓存记录，不影响书架、进度、书源、订阅与设置。";
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                wrap: word-wrap;
+                            }
+                            if root.cache-empty : Text {
+                                height: 20px;
+                                text: "当前没有可清理的缓存。";
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                vertical-alignment: center;
+                            }
+                            if root.cache-error != "" : Text {
+                                height: 22px;
+                                text: root.cache-error;
+                                font-size: Theme.font-caption;
+                                color: Theme.danger;
+                                overflow: elide;
+                            }
+                            if root.cache-message != "" : Text {
+                                height: 22px;
+                                text: root.cache-message;
+                                font-size: Theme.font-caption;
+                                color: Theme.accent;
+                                overflow: elide;
+                            }
+                            HorizontalLayout {
+                                height: 34px;
+                                spacing: Theme.space-sm;
+                                PaperButton { kind: 2;
+                                    label: "刷新概览";
+                                    clicked => { root.refresh-cache(); }
+                                }
+                                PaperButton { kind: 2;
+== OBS-041 prototype stale text ==
+2933:        <button class="ir-btn primary" onclick="irCacheAllChapters()">缓存全部章节</button>
+3441:    cache:['缓存','可清理章节缓存与封面缓存；书架、阅读进度、书签与规则不会被删除。缓存查看将在 VS-18 补齐。'],
+6144:    <div class="modal-foot"><button class="btn btn-ghost" onclick="clearReaderCache()">清理缓存</button><button class="btn btn-ghost" onclick="cacheReaderChapters('current')">缓存当前章</button><button class="btn btn-primary" onclick="cacheReaderChapters('all')">${n>=total?'重新缓存全部':'缓存全部章节'}</button></div>`);
+6155:    pushReaderLog('离线缓存', `${scope==='current'?'缓存当前章':'缓存全部章节'} · 新增 ${missing.length} 章，共 ${state.readerCached.length}/${chapters.length} 章`);
+7527:  irAddLog('缓存','缓存全部章节');
+7528:  irToast('已缓存全部章节（原型演示）');
+== GAP-016/017 still ==
+crates/xy-reader-app/src/features/settings/maintenance.rs:298:        self.backup_message = Some("已取消恢复".into());

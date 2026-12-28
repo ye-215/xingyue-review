@@ -507,3 +507,10 @@
 - 门禁/静态：`host-a/vs17_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）；`host-a/vs17_single_source_checks.txt`（BookGroupsPage 独立页/固定高度/无 maxlength；移动/信息弹层无 TouchArea；window 返回序 selection 先于 move_menu；换源仅 set_shelf_info_source；0011 仅 UPDATE name、summary 全表查、移动拒 is_builtin；订阅源行式；旧消息清理缺口）。
 - 结论：GAP-063～067 与 OBS-037～039 源码复核仍存在；GAP-040～045 沿用 VS-12 单轨复核结论；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-17 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
 
+## 41. VS-18 单轨轻量复核证据（2026-12-28，`task/stage3-audit-a @ 50b350f`，真实 UI 待大内存补证）
+
+- 详表：`19_vs18_audit.md §9`；范围：VS-18 缓存查看与维护补全（`XY-IMPL-023/051`、`XY-IMPL-020 §7`、`XY-ARCH-005/007/008/011`、`XY-DESIGN-004 §1.2`、`XY-DESIGN-005/006 §1.4/§7`、`XY-SPEC-003/006/007`、`XY-ENG-001 §7.3/002`、最新整合原型相关段落）；按单轨策略在当前审计链复核，未改业务代码/UI/schema/依赖。
+- 自动化日志：`host-a/vs18_single_tests.txt`：`q_cache_maintenance` 3/0、`e_basic_maintenance` 7/0、`xy-reader-app --lib` 30/0。
+- 门禁/静态：`host-a/vs18_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）；`host-a/vs18_single_source_checks.txt`（readers 当前章推断条件、无按章存在性查询；维护 Binder 同步 load/refresh/clear、无 AsyncTasks；refresh/reload 不清旧 message；阅读页失败只 set_error_text、浮层 cache-error 绑定与全局条位置；MaintenancePage 单行 elide 与 +30px 高度；原型旧占位文本；VS-06 旧错误/取消恢复消息仍存在）。
+- 结论：GAP-068～071 与 OBS-040～042、VS-06 GAP-016/017 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-18 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
+

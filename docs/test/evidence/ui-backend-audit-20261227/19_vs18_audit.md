@@ -109,3 +109,20 @@
 
 - 新增：`19_vs18_audit.md`、`host-a/vs18_{tests,probe,format_and_gates}.txt`。
 - 同步：`01_slice_audit_matrix.md`（标题/顶部 VS-18 块/§3.16/§20）、`02_ui_delta_matrix.md`（标题/顶部状态/§1.15/§21）、`03_gap_register.md`（标题/顶部 VS-18 块/GAP-068～071 与 OBS-040～042/优先级）、`04_evidence_index.md`（标题/§26）、`docs/plan/XY-PLAN-017_*`（状态/适用基线/切片表/§8.13/changelog）、`README.md`、`00-项目文档总索引.md`（v5.10）、`docs/guide/XY-OVERVIEW-001_*`（补记 31）。
+## 9. 单轨轻量复核（2026-12-28，当前审计链 `task/stage3-audit-a @ 50b350f`）
+
+- 背景：按 `XY-PLAN-017 §6` 单轨策略，不再等待 `task/vs18-audit-b`；当前 4 GiB 主机在最新审计链完成静态/源码/轻量自动化复核，真实 UI/桌面壳/根全量列入待大内存集中补证清单。
+- 基线/范围：`task/stage3-audit-a @ 50b350f`；只读审计，不改业务代码/UI/schema/依赖。核对 `XY-IMPL-023/051`、`XY-IMPL-020 §7`、`XY-ARCH-005/007/008/011`、`XY-DESIGN-004 §1.2`、`XY-DESIGN-005/006 §1.4/§7`、`XY-SPEC-003/006/007`、`XY-ENG-001 §7.3/002` 与最新整合原型账户菜单缓存入口/阅读页离线缓存浮层段落。
+- 轻量自动化（日志 `host-a/vs18_single_tests.txt`）：`q_cache_maintenance` **3/0**（1.47s）、`e_basic_maintenance` **7/0**（3.01s）、`xy-reader-app --lib` **30/0**。
+- 门禁/静态（日志 `host-a/vs18_single_fmt_gates.txt`）：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011，无 0012+）。
+- 当前源码复核（日志 `host-a/vs18_single_source_checks.txt`）：
+  - **GAP-068 仍存在**：`bindings/reader.rs:898-910` 仍以 `content.cached && chapter_cache_entries > 0` 推断当前章「已缓存」，`content.cached` 仅表示本次读取是否命中；Store 仍只有 `chapter_cache_key` 生成函数，无按当前章 key 的存在性查询；首次从源加载写入缓存仍会显示未缓存、清当前章后他章残留仍会显示已缓存。
+  - **GAP-069 仍存在**：`bindings/maintenance.rs:176-205` `on_open_maintenance` 同步 `load()`；`:238-247` `on_refresh_cache` 同步 `refresh_cache_overview()`；`confirm.rs:73-75 → maintenance.rs:120-165` `confirm_clear_cache` 在确认回调同步 `clear_cache(kind)` + `snapshot()`；`bindings/reader.rs:861` 打开离线缓存浮层同步刷新概览；维护 Binder 无 `AsyncTasks`/请求代次/忙态禁用，UI 线程阻塞约束未改。
+  - **GAP-070 仍存在**：`MaintenanceFeature::refresh_cache_overview`（`maintenance.rs:125-139`）Ok 只清 `cache_error` 不触碰 `cache_message`、Err 只写 `cache_error` 不清旧 `cache_message`；`reload_overview_after_clear`（`:183-203`）失败保留旧成功消息；`MaintenancePage.slint:294-307` 仍同时渲染 `cache-error` 与 `cache-message`（各 +30px 单行 elide）。
+  - **GAP-071 仍存在**：`confirm_clear_cache` 阅读页 Err 分支（`maintenance.rs:151-165`）仍只 `set_error_text(message)`、不调用 `project_reader_cache`/`set_reader_cache_error`，不更新浮层剩余概览；`ReaderPage.slint:1453` 浮层错误仍绑 `cache-error`，而全局错误条仍绝对定位 `y=height-220px` 高 42px 并绘制在浮层之后，重叠/遮挡风险仍在（待真实 UI）。
+  - **OBS-040 仍存在**：`MaintenancePage.slint:251-255` 卡片高度按 message/error 各 +30px，`:294-307` 长错误/成功单行 `overflow: elide`，截断与换行高度不足风险仍在。
+  - **OBS-041 仍存在**：最新整合原型仍写「缓存查看将在 VS-18 补齐」及阅读页「缓存全部章节」；`XY-IMPL-023` 旧目录/旧行数/旧平台路径滞后未改（旧路径族随 GAP-004 暂停，不重复编号）。
+  - **OBS-042 仍存在**：`CacheRepository::clear` 失败即停、不回滚不报告已清理条数；Feature 失败只写「清理{X}缓存失败：…」并尽力重载概览，未提示部分已清理条数。
+  - **VS-06 GAP-016/017 仍存在**：错误仍直出 `storage error`/阶段/key/路径；`restore_cancel` 仍写「已取消恢复」等瞬态消息残留模式未改，沿用原编号不重复。
+- 结论：无新增 GAP/OBS，后续新编号仍自 **GAP-085 / OBS-052** 起；GAP-068～071 与 OBS-040～042、VS-06 GAP-016/017 状态不变（待用户确认修复批次）；**VS-18 单轨轻量复核完成，暂不判 A**，真实 UI 待大内存集中补证。
+- 待大内存补证清单（VS-18）：桌面壳构建/测试、根全量、Xvfb+openbox 1280×800/960×700/720×520 真实 UI——账户菜单「缓存」进维护页、缓存概览（总条目/占用/最近访问/空态）、刷新/按类清理/清理全部二次确认（取消/确认/Esc/遮罩）、成功消息与释放字节/统计刷新、失败文案/剩余条目、重启持久；阅读页三点菜单→离线缓存浮层副标题/pill/当前章/总览/说明/清理按钮禁用与二次确认、成功 toast/日志/刷新、失败路径、关闭重开；重点验证 GAP-068 首次新章/他章残留/全清/部分失败状态一致、GAP-069 大量条目（数百/数千）时卡顿/忙态/防重/无进度、GAP-070 成功→刷新/重载失败旧成功同屏与刷新成功清旧消息、GAP-071 失败时浮层错误可见且不遮挡按钮（1280×800/720×520）、VS-06 GAP-016 错误安全文案/GAP-017 跨进页残留、OBS-040 长文案截断、GAP-016 失败夹具；宽窄屏/深色/115% 与 DB 快照。
