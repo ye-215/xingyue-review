@@ -1,5 +1,6 @@
 import { Theme } from "../theme.slint";
 import { PaperIconButton } from "./PaperControls.slint";
+import { PaperIcon } from "PaperIcon.slint";
 
 component NavEntryRail inherits Rectangle {
     in property <string> icon;
@@ -30,15 +31,10 @@ component NavEntryRail inherits Rectangle {
         padding-left: 13px;
         padding-right: 13px;
         spacing: 12px;
-        Text {
+        VerticalLayout {
             width: 24px;
-            text: root.icon;
-            font-family: Theme.font-ui;
-            font-size: Theme.font-icon-lg;
-            font-weight: root.active ? 700 : 400;
-            color: root.active ? Theme.accent : Theme.ink-secondary;
-            horizontal-alignment: center;
-            vertical-alignment: center;
+            alignment: center;
+            PaperIcon { glyph: root.icon; icon-size: 20px; tint: root.active ? Theme.accent : Theme.ink-secondary; }
         }
         Text {
             text: root.label;
@@ -52,15 +48,7 @@ component NavEntryRail inherits Rectangle {
 
     if !root.expanded : VerticalLayout {
         alignment: center;
-        Text {
-            text: root.icon;
-            font-family: Theme.font-ui;
-            font-size: Theme.font-icon-lg;
-            font-weight: root.active ? 700 : 400;
-            color: root.active ? Theme.accent : Theme.ink-secondary;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
+        PaperIcon { glyph: root.icon; icon-size: 20px; tint: root.active ? Theme.accent : Theme.ink-secondary; }
     }
 
     focus-scope := FocusScope {
@@ -106,14 +94,7 @@ component NavEntryBottom inherits Rectangle {
     VerticalLayout {
         alignment: center;
         spacing: 1px;
-        Text {
-            text: root.icon;
-            font-family: Theme.font-ui;
-            font-size: Theme.font-item;
-            font-weight: root.active ? 700 : 400;
-            color: root.active ? Theme.accent : Theme.ink-secondary;
-            horizontal-alignment: center;
-        }
+        PaperIcon { glyph: root.icon; icon-size: 18px; tint: root.active ? Theme.accent : Theme.ink-secondary; }
         Text {
             text: root.label;
             font-family: Theme.font-ui;

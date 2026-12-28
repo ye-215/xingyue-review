@@ -3,6 +3,7 @@
 // 已接线的字号/主题/字体/简繁/翻页/字距/行距/段距/缩进真实生效；对齐、页边距、自动翻页为本地界面预览。
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 import { ReaderFontItem } from "../font_catalog.slint";
 import { ReaderFontPage } from "ReaderFontSettings.slint";
 import { ReaderScriptSettings } from "ReaderScriptSettings.slint";
@@ -39,7 +40,8 @@ component SettingsMenuRow inherits Rectangle {
             background: root.panel;
             border-width: 1px;
             border-color: root.border;
-            Text { text: root.glyph; font-family: Theme.font-ui; font-size: Theme.font-item; font-weight: 600; color: root.fg; horizontal-alignment: center; vertical-alignment: center; }
+            if root.glyph == "字" || root.glyph == "文" : Text { text: root.glyph; font-family: Theme.font-ui; font-size: Theme.font-item; font-weight: 600; color: root.fg; horizontal-alignment: center; vertical-alignment: center; }
+            if root.glyph != "字" && root.glyph != "文" : PaperIcon { x: (parent.width - 18px) / 2; y: (parent.height - 18px) / 2; glyph: root.glyph; icon-size: 18px; tint: root.fg; }
         }
         VerticalLayout {
             horizontal-stretch: 1;
@@ -48,7 +50,11 @@ component SettingsMenuRow inherits Rectangle {
             Text { text: root.title; font-family: Theme.font-ui; font-size: Theme.font-small; font-weight: 600; color: root.fg; overflow: elide; }
             Text { text: root.summary; font-family: Theme.font-ui; font-size: Theme.font-tiny; color: root.muted; overflow: elide; }
         }
-        Text { text: "›"; font-family: Theme.font-ui; font-size: Theme.font-subtitle; color: root.muted; vertical-alignment: center; }
+        PaperIcon {
+    glyph: "›";
+    icon-size: 20px;
+    tint: root.muted;
+}
     }
     scope := FocusScope {
         x: 0; y: 0; width: parent.width; height: parent.height;
@@ -89,7 +95,11 @@ component SettingsThemeCard inherits Rectangle {
     if root.active : Rectangle {
         x: parent.width - 18px; y: 4px; width: 14px; height: 14px; border-radius: 7px;
         background: root.accent;
-        Text { text: "✓"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: 700; color: root.swatch-bg; horizontal-alignment: center; vertical-alignment: center; }
+        PaperIcon {
+    glyph: "✓";
+    icon-size: 12px;
+    tint: root.swatch-bg;
+}
     }
     scope := FocusScope {
         x: 0; y: 0; width: parent.width; height: parent.height;
@@ -335,7 +345,11 @@ export component ReaderSettingsSheet inherits Rectangle {
                         width: 30px; height: 30px; border-radius: 9px;
                         background: back-hit.has-hover ? root.chip : root.bg;
                         border-width: 1px; border-color: back-scope.has-focus ? root.accent : root.border;
-                        Text { text: "‹"; font-family: Theme.font-ui; font-size: Theme.font-heading; font-weight: 700; color: root.fg; horizontal-alignment: center; vertical-alignment: center; }
+                        PaperIcon {
+    glyph: "‹";
+    icon-size: 22px;
+    tint: root.fg;
+}
                         accessible-role: button;
                         accessible-label: "返回设置";
                         back-scope := FocusScope {
@@ -359,7 +373,11 @@ export component ReaderSettingsSheet inherits Rectangle {
                         width: 32px; height: 32px; border-radius: 10px;
                         background: close-hit.has-hover ? root.chip : transparent;
                         border-width: 1px; border-color: close-scope.has-focus ? root.accent : transparent;
-                        Text { text: "×"; font-family: Theme.font-ui; font-size: Theme.font-heading; color: root.fg; horizontal-alignment: center; vertical-alignment: center; }
+                        PaperIcon {
+    glyph: "×";
+    icon-size: 22px;
+    tint: root.fg;
+}
                         accessible-role: button;
                         accessible-label: "关闭设置";
                         close-scope := FocusScope {

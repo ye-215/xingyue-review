@@ -183,6 +183,9 @@ pub(crate) fn open_search_view(state: &Rc<RefCell<AppState>>, window: &ReaderSli
     window.set_search_query("".into());
     window.global::<SearchUi>().set_search_state("idle".into());
     sync_route_projection(state, window);
+    // 书架搜索入口/快捷键进入全局搜索时聚焦输入框（SearchPage 监听 focus-tick）。
+    let next = window.get_search_focus_tick().saturating_add(1);
+    window.set_search_focus_tick(next);
 }
 
 /// 登记搜索页回调（XY-IMPL-020 R-2c）：open/close/run/select。

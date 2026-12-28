@@ -2,6 +2,7 @@
 // 仅展示 Binder 投影的纯数据，不直接访问 Feature/Host。
 import { ScrollView, TextEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 import { PaperButton, PaperIconButton, PaperPill } from "PaperControls.slint";
 
 export struct SourceItem {
@@ -282,13 +283,11 @@ export component SourceListPane inherits Rectangle {
                 padding-left: 10px;
                 padding-right: 10px;
                 spacing: 6px;
-                Text {
-                    text: "⌕";
-                    font-family: Theme.font-ui;
-                    font-size: Theme.font-icon;
-                    color: Theme.muted;
-                    vertical-alignment: center;
-                }
+                PaperIcon {
+    glyph: "⌕";
+    icon-size: 18px;
+    tint: Theme.muted;
+}
                 Rectangle {
                     horizontal-stretch: 1;
                     height: 30px;
@@ -482,38 +481,6 @@ export component SourceDetailPane inherits Rectangle {
                 padding-bottom: 14px;
                 spacing: 0;
 
-                HorizontalLayout {
-                    height: 30px;
-                    spacing: 8px;
-                    Text {
-                        text: "规则校验";
-                        font-family: Theme.font-serif;
-                        font-size: Theme.font-item;
-                        font-weight: 700;
-                        color: Theme.ink;
-                        vertical-alignment: center;
-                    }
-                    Rectangle { horizontal-stretch: 1; background: transparent; }
-                    PaperButton {
-                        label: "重新校验";
-                        kind: 2;
-                        compact: true;
-                        button-width: 92px;
-                        clicked => { root.recheck-requested(); }
-                    }
-                }
-                Rectangle { height: 8px; background: transparent; }
-                HorizontalLayout {
-                    height: 26px;
-                    spacing: 7px;
-                    SourceCheckPill { label: "搜索"; tone: root.item.search-tone; }
-                    SourceCheckPill { label: "详情"; tone: root.item.detail-tone; }
-                    SourceCheckPill { label: "目录"; tone: root.item.toc-tone; }
-                    SourceCheckPill { label: "正文"; tone: root.item.content-tone; }
-                    SourceCheckPill { label: "发现"; tone: root.item.explore-tone; }
-                }
-                Rectangle { height: 16px; background: transparent; }
-
                 Text {
                     height: 26px;
                     text: "基本设置";
@@ -654,6 +621,41 @@ export component SourceDetailPane inherits Rectangle {
                     PaperButton { label: "重置"; kind: 2; compact: true; button-width: 72px; clicked => { root.reset-requested(); } }
                     PaperButton { label: "保存修改"; kind: 0; compact: true; button-width: 104px; clicked => { root.save-requested(); } }
                 }
+                Rectangle { height: 16px; background: transparent; }
+                Rectangle { height: 1px; background: Theme.border; }
+                Rectangle { height: 16px; background: transparent; }
+                HorizontalLayout {
+                    height: 30px;
+                    spacing: 8px;
+                    Text {
+                        text: "规则校验";
+                        font-family: Theme.font-serif;
+                        font-size: Theme.font-item;
+                        font-weight: 700;
+                        color: Theme.ink;
+                        vertical-alignment: center;
+                    }
+                    Rectangle { horizontal-stretch: 1; background: transparent; }
+                    PaperButton {
+                        label: "重新校验";
+                        kind: 2;
+                        compact: true;
+                        button-width: 92px;
+                        clicked => { root.recheck-requested(); }
+                    }
+                }
+                Rectangle { height: 8px; background: transparent; }
+                HorizontalLayout {
+                    height: 26px;
+                    spacing: 7px;
+                    SourceCheckPill { label: "搜索"; tone: root.item.search-tone; }
+                    SourceCheckPill { label: "详情"; tone: root.item.detail-tone; }
+                    SourceCheckPill { label: "目录"; tone: root.item.toc-tone; }
+                    SourceCheckPill { label: "正文"; tone: root.item.content-tone; }
+                    SourceCheckPill { label: "发现"; tone: root.item.explore-tone; }
+                }
+                Rectangle { height: 16px; background: transparent; }
+
             }
         }
     }
@@ -664,6 +666,7 @@ export component SourceImportDialog inherits Rectangle {
     in property <string> error;
     in-out property <string> import-json;
     callback close-requested();
+    callback pick-file-requested();
     callback import-requested();
 
     background: Theme.overlay-strong;
@@ -751,13 +754,14 @@ export component SourceImportDialog inherits Rectangle {
                     }
                     Text {
                         horizontal-stretch: 1;
-                        text: "当前支持 Legado JSON 数组或单对象；文件/网络导入暂未接入。";
+                        text: "支持粘贴 JSON、本地文件路径或 http(s) 地址；拖拽文件后续完善。";
                         font-family: Theme.font-ui;
                         font-size: Theme.font-micro;
                         color: Theme.muted;
                         vertical-alignment: center;
                         wrap: word-wrap;
                     }
+                    PaperButton { label: "选择文件"; kind: 2; compact: true; button-width: 78px; clicked => { root.pick-file-requested(); } }
                 }
             }
             if root.error != "" : Rectangle {

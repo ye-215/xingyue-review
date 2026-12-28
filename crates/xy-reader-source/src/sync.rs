@@ -107,6 +107,19 @@ impl SyncSource {
         ))
     }
 
+    /// 解析发现分类（WIN-005）：真实源发现页入口，复用 pipeline::explore_categories。
+    pub fn explore_categories(
+        &self,
+        entry: Arc<CompiledSourceEntry>,
+        ctx: &SourceRequestContext,
+    ) -> Result<Vec<crate::ExploreCategory>, xy_reader_model::SourceFailure> {
+        let timeout = Self::timeout_ms(&self.engine, ctx);
+        self.rt.block_on(
+            self.engine
+                .explore_categories(entry, 1, &ctx.cancel, timeout),
+        )
+    }
+
     pub fn explore_books(
         &self,
         entry: Arc<CompiledSourceEntry>,

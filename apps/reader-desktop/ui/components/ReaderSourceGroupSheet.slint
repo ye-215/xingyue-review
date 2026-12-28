@@ -2,6 +2,7 @@
 // 全部书源 + 分组/书源页签 + 筛选 + 多选草稿由 Binder 持有，确认后应用过滤。
 import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 
 export struct SourceGroupFilterItem {
     name: string,
@@ -97,15 +98,15 @@ export component ReaderSourceGroupSheet inherits Rectangle {
                         height: 34px;
                         border-radius: 17px;
                         background: confirm-hit.has-hover ? Theme.reader-chip(root.theme-index) : root.accent;
-                        Text {
-                            x: 0; y: 0; width: parent.width; height: parent.height;
-                            text: "✓";
-                            font-size: Theme.font-caption;
-                            font-weight: 700;
-                            color: root.panel;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
+                        PaperIcon {
+    glyph: "✓";
+    icon-size: 14px;
+    tint: root.panel;
+    x: 0;
+    y: 0;
+    width: parent.width;
+    height: parent.height;
+}
                         confirm-hit := TouchArea { clicked => { root.confirm-requested(); } mouse-cursor: pointer; }
                     }
                 }
@@ -154,16 +155,16 @@ export component ReaderSourceGroupSheet inherits Rectangle {
                                     background: root.all-selected ? root.accent : transparent;
                                     border-width: 1px;
                                     border-color: root.all-selected ? root.accent : root.border;
-                                    Text {
-                                        x: 0; y: 0; width: parent.width; height: parent.height;
-                                        text: "✓";
-                                        font-size: Theme.font-caption;
-                                        font-weight: 700;
-                                        color: root.panel;
-                                        opacity: root.all-selected ? 1.0 : 0.0;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
+                                    PaperIcon {
+    glyph: "✓";
+    icon-size: 14px;
+    tint: root.panel;
+    x: 0;
+    y: 0;
+    width: parent.width;
+    height: parent.height;
+    opacity: root.all-selected ? 1.0 : 0.0;
+}
                                 }
                                 Text {
                                     text: "全部书源";
@@ -260,16 +261,16 @@ export component ReaderSourceGroupSheet inherits Rectangle {
                                         background: group.selected ? root.accent : root.bg;
                                         border-width: 1px;
                                         border-color: group.selected ? root.accent : root.border;
-                                        Text {
-                                            x: 0; y: 0; width: parent.width; height: parent.height;
-                                            text: "✓";
-                                            font-size: Theme.font-caption;
-                                            font-weight: 700;
-                                            color: root.panel;
-                                            opacity: group.selected ? 1.0 : 0.0;
-                                            horizontal-alignment: center;
-                                            vertical-alignment: center;
-                                        }
+                                        PaperIcon {
+    glyph: "✓";
+    icon-size: 14px;
+    tint: root.panel;
+    x: 0;
+    y: 0;
+    width: parent.width;
+    height: parent.height;
+    opacity: group.selected ? 1.0 : 0.0;
+}
                                     }
                                     Text {
                                         text: group.name;
@@ -314,16 +315,16 @@ export component ReaderSourceGroupSheet inherits Rectangle {
                                         background: source.selected ? root.accent : root.bg;
                                         border-width: 1px;
                                         border-color: source.selected ? root.accent : root.border;
-                                        Text {
-                                            x: 0; y: 0; width: parent.width; height: parent.height;
-                                            text: "✓";
-                                            font-size: Theme.font-caption;
-                                            font-weight: 700;
-                                            color: root.panel;
-                                            opacity: source.selected ? 1.0 : 0.0;
-                                            horizontal-alignment: center;
-                                            vertical-alignment: center;
-                                        }
+                                        PaperIcon {
+    glyph: "✓";
+    icon-size: 14px;
+    tint: root.panel;
+    x: 0;
+    y: 0;
+    width: parent.width;
+    height: parent.height;
+    opacity: source.selected ? 1.0 : 0.0;
+}
                                     }
                                     Text {
                                         text: source.name;

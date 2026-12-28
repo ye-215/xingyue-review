@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-use crate::composition::{BuiltinFontSpec, FontStatus};
+use crate::composition::{builtin_license_text, BuiltinFontSpec, FontStatus};
 use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
 use xy_reader_model::SourceCancel;
 use xy_reader_net::{NetClient, NetConfig, NetHttpFetcher, NetRequest};
@@ -26,7 +26,7 @@ use crate::{AppState, ReaderSliceWindow, ReaderUi};
 const MAX_IMPORT_FONT_BYTES: u64 = 50 * 1024 * 1024;
 /// 字体/许可证下载总大小上限（最大内置字体约 25 MiB，留足校验与重定向余量）。
 const MAX_FONT_FETCH_BYTES: usize = 64 * 1024 * 1024;
-const FONT_FETCH_TIMEOUT_MS: u64 = 120_000;
+const FONT_FETCH_TIMEOUT_MS: u64 = 60_000;
 
 /// 后台字体任务回到 UI 线程的事件。
 #[derive(Debug)]
@@ -408,20 +408,28 @@ fn fetch_and_install_builtin(
     urls.extend(spec.mirrors.iter().cloned());
     let mut font_bytes = None;
     let mut last_error = String::new();
-    for url in urls {
-        match transport.fetch(&url) {
+    for (index, url) in urls.iter().enumerate() {
+        match transport.fetch(url) {
             Ok(bytes) => {
                 font_bytes = Some(bytes);
                 break;
             }
-            Err(error) => last_error = format!("{url}：{error}"),
+            Err(error) => {
+                // 技术细节只写日志，UI 仅展示中文安全原因（XY-ARCH-011）。
+                eprintln!(
+                    "字体 {} 第 {} 个下载源失败：{error}",
+                    spec.logical_id,
+                    index + 1
+                );
+                last_error = format!("第 {} 个下载源：{error}", index + 1);
+            }
         }
     }
     let font_bytes = font_bytes.ok_or_else(|| {
         if last_error.is_empty() {
-            "字体下载地址为空".to_string()
+            "字体下载失败：下载地址为空".to_string()
         } else {
-            last_error
+            format!("字体下载失败：网络连接失败或下载源不可用，请检查网络后重试（{last_error}）")
         }
     })?;
     send_event(
@@ -432,10 +440,17 @@ fn fetch_and_install_builtin(
             total: spec.size_bytes,
         },
     );
-    let license_text = transport
-        .fetch(&spec.license_url)
-        .map_err(|error| format!("许可证下载失败：{error}"))?;
-    let license_text = String::from_utf8_lossy(&license_text).into_owned();
+    // 许可证在线抓取失败不阻断安装：使用内置 OFL 文本兜底（XY-PLAN-022 WIN-010）。
+    let license_text = match transport.fetch(&spec.license_url) {
+        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+        Err(error) => {
+            eprintln!(
+                "字体 {} 在线许可证获取失败，使用内置许可证文本：{error}",
+                spec.logical_id
+            );
+            builtin_license_text().to_string()
+        }
+    };
     provider.install_builtin(&spec.logical_id, font_bytes, license_text)
 }
 
@@ -492,31 +507,5 @@ fn import_font_path(provider: &RegistryFontProvider, path: &Path) -> Result<Stri
         .map(|imported| imported.logical_id)
 }
 #[cfg(test)]
-mod live_network_tests {
-    use super::*;
-    use std::sync::mpsc;
-
-    /// 真实联网核验（Phase 6）：通过生产 `NetHttpFetcher` 抓取思源宋体与许可证 → SHA-256/大小
-    /// 校验 → 原子安装；默认忽略，避免 CI/离线环境外网波动，可按需手动运行。
-    #[test]
-    #[ignore = "live network: downloads official Source Han Serif (~11 MiB) + OFL license"]
-    fn live_download_builtin_font_through_net_transport() {
-        let dir = std::env::temp_dir().join(format!("xy-p015-font-live-{}", std::process::id()));
-        let provider = Arc::new(RegistryFontProvider::open(dir.clone()));
-        let spec = provider
-            .builtin_spec("builtin:source-han-serif-cn")
-            .expect("official spec");
-        let (tx, _rx) = mpsc::channel();
-        fetch_and_install_builtin(&provider, &spec, &tx).expect("live font download and install");
-        let entry = provider
-            .catalog()
-            .into_iter()
-            .find(|entry| entry.logical_id == spec.logical_id)
-            .expect("font catalog entry");
-        assert_eq!(entry.status, FontStatus::Ready);
-        assert_eq!(entry.size_bytes, spec.size_bytes);
-        provider.set_active(&spec.logical_id).expect("set active");
-        assert!(provider.system_default_ready());
-        std::fs::remove_dir_all(&dir).ok();
-    }
-}
+#[path = "fonts_live_tests.rs"]
+mod live_network_tests;

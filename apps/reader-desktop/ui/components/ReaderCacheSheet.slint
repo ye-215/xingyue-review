@@ -2,6 +2,7 @@
 // 使用真实缓存概览（章节汇总 + 当前章 cached 状态）；无逐章明细/全章缓存能力时明确说明。
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 
 component SheetAction inherits FocusScope {
     in property <string> label;
@@ -139,7 +140,11 @@ export component ReaderCacheSheet inherits Rectangle {
                             background: close-touch.has-hover ? root.chip : transparent;
                             border-width: close-hit.has-focus ? 2px : 0px;
                             border-color: root.accent;
-                            Text { text: "×"; font-family: Theme.font-ui; font-size: Theme.font-icon; color: root.muted; horizontal-alignment: center; vertical-alignment: center; }
+                            PaperIcon {
+    glyph: "×";
+    icon-size: 18px;
+    tint: root.muted;
+}
                         }
                         close-touch := TouchArea { clicked => { root.close-requested(); } mouse-cursor: pointer; }
                     }

@@ -1503,6 +1503,19 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
         });
     }
     {
+        // WIN-003：顶栏「←」是显式退出，不受右键/系统返回的 chrome 收起与二次确认影响。
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window
+            .global::<crate::ReaderUi>()
+            .on_reader_exit_to_shelf(move || {
+                let Some(window) = ui_weak.upgrade() else {
+                    return;
+                };
+                reader_back_to_shelf(&state, &window);
+            });
+    }
+    {
         let state = state.clone();
         let ui_weak = window.as_weak();
         window.on_reader_dismiss_overlay(move || {

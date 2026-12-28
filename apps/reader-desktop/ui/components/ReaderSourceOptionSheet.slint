@@ -2,6 +2,7 @@
 // GAP-035 口径 B：仅 4 项可用，其余 4 项禁用并标暂未支持；打开复制草稿，确定回传新掩码。
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 
 component OptionRow inherits Rectangle {
     in property <string> label;
@@ -36,16 +37,16 @@ component OptionRow inherits Rectangle {
             background: root.checked ? root.accent : transparent;
             border-width: 1px;
             border-color: root.checked ? root.accent : root.border;
-            Text {
-                x: 0; y: 0; width: parent.width; height: parent.height;
-                text: "✓";
-                font-size: Theme.font-caption;
-                font-weight: 700;
-                color: root.panel;
-                opacity: root.checked ? 1.0 : 0.0;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
+            PaperIcon {
+    glyph: "✓";
+    icon-size: 14px;
+    tint: root.panel;
+    x: 0;
+    y: 0;
+    width: parent.width;
+    height: parent.height;
+    opacity: root.checked ? 1.0 : 0.0;
+}
         }
         VerticalLayout {
             horizontal-stretch: 1;

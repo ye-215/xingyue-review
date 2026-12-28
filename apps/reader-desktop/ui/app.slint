@@ -200,10 +200,8 @@ export component ReaderSliceWindow inherits Window {
                         active-group-code: ShelfUi.shelf-active-code;
                         shelf-message: ShelfUi.shelf-message;
                         shelf-error: ShelfUi.shelf-error;
-                        query <=> ShelfUi.shelf-query;
                         confirm-delete-index <=> ShelfUi.shelf-confirm-delete-index;
                         layout-class: root.layout-class;
-                        focus-tick: ShelfUi.shelf-focus-tick;
                         selection-mode: ShelfUi.shelf-selection-mode;
                         selected-count: ShelfUi.shelf-selected-count;
                         can-drag: ShelfUi.shelf-can-drag;
@@ -226,7 +224,6 @@ export component ReaderSliceWindow inherits Window {
                         open-detail(index) => { ShelfUi.open-shelf-detail(index); }
                         pin-book(index) => { ShelfUi.pin-book(index); }
                         delete-shelf-book(index) => { ShelfUi.delete-shelf-book(index); }
-                        filter-shelf() => { ShelfUi.filter-shelf(); }
                         filter-group-code(code) => { ShelfUi.filter-group-code(code); }
                         enter-selection() => { ShelfUi.enter-shelf-selection(); }
                         exit-selection() => { ShelfUi.exit-shelf-selection(); }
@@ -627,6 +624,7 @@ export component ReaderSliceWindow inherits Window {
                     layout-class: root.layout-class;
         
                     reader-back() => { ReaderUi.reader-back(); }
+                    reader-exit-to-shelf() => { ReaderUi.reader-exit-to-shelf(); }
                     reader-dismiss-overlay() => { ReaderUi.reader-dismiss-overlay(); }
                     toggle-reader-chrome() => { ReaderUi.toggle-reader-chrome(); }
                     toggle-reader-more() => { ReaderUi.toggle-reader-more(); }

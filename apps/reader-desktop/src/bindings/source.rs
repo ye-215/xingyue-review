@@ -412,6 +412,7 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
         });
     }
 
+    super::source_import::install_pick_import_file_callback(state, window);
     {
         let state = state.clone();
         let ui_weak = window.as_weak();
@@ -443,7 +444,14 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            let json_text = window.get_import_json().to_string();
+            let raw_input = window.get_import_json().to_string();
+            let json_text = match super::source_import::resolve_import_input(&raw_input) {
+                Ok(text) => text,
+                Err(message) => {
+                    window.set_source_error(message.into());
+                    return;
+                }
+            };
             let editing_id = {
                 let borrowed = state.borrow();
                 if window.get_show_source_editor() {

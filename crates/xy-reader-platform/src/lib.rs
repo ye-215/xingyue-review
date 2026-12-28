@@ -5,6 +5,7 @@
 
 pub mod browser;
 mod clock;
+pub mod files;
 pub mod fonts;
 pub mod lifecycle;
 mod local_date;
@@ -15,9 +16,11 @@ pub use browser::{
     BrowserSolver, UnsupportedBrowserSolver,
 };
 pub use clock::SystemClock;
+pub use files::{decode_text, pick_text_file, read_text_limited, MAX_TEXT_FILE_BYTES};
 pub use fonts::{
-    official_builtin_specs, pick_font_file, resolve_system_default_font, BuiltinFontSpec,
-    FontDownloadTransport, FontEntry, FontError, FontManager, FontStatus, ImportedFont,
+    builtin_license_text, official_builtin_specs, pick_font_file, resolve_system_default_font,
+    BuiltinFontSpec, FontDownloadTransport, FontEntry, FontError, FontManager, FontStatus,
+    ImportedFont,
 };
 pub use lifecycle::{Lifecycle, LifecyclePhase};
 pub use local_date::DefaultLocalDateProvider;

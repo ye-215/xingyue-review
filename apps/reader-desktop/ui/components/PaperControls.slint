@@ -1,4 +1,5 @@
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 
 /// 纸墨按钮（对齐原型 .btn）：kind 0 主按钮 / 1 柔和 / 2 幽灵描边 / 3 危险。
 export component PaperButton inherits Rectangle {
@@ -82,16 +83,14 @@ export component PaperIconButton inherits Rectangle {
 
     accessible-role: button;
     accessible-label: root.description != "" ? root.description : root.glyph;
-    Text {
-        x: 0; y: 0; width: parent.width; height: parent.height;
-        text: root.glyph;
-        font-family: Theme.font-ui;
-        font-size: Theme.font-icon-lg;
-        color: root.primary ? Theme.surface
+    PaperIcon {
+        x: (parent.width - 18px) / 2;
+        y: (parent.height - 18px) / 2;
+        glyph: root.glyph;
+        icon-size: 18px;
+        tint: root.primary ? Theme.surface
             : root.active ? Theme.accent
             : Theme.ink-secondary;
-        horizontal-alignment: center;
-        vertical-alignment: center;
     }
     scope := FocusScope {
         x: 0; y: 0; width: parent.width; height: parent.height;

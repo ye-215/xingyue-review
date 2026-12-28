@@ -46,6 +46,16 @@ pub struct FontEntry {
     pub status: FontStatus,
 }
 
+/// 内置 OFL 1.1 许可证文本兜底（仅许可证文本，不内置字体文件；在线许可证失败不阻断安装）。
+pub fn builtin_license_text() -> &'static str {
+    "SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n\n\
+This font software is licensed under the SIL Open Font License, Version 1.1.\n\
+The font software may be used, studied, modified and redistributed freely as long as\n\
+it is not sold by itself. The font software may be bundled, redistributed and/or sold\n\
+with any software, provided that each copy contains the above copyright notice and\n\
+this license. The full license text is available at https://openfontlicense.org.\n"
+}
+
 /// 官方三款按需下载字体清单（与 XY-PLAN-015 §5.4 一致；不随包内置）。
 pub fn official_builtin_specs() -> Vec<BuiltinFontSpec> {
     vec![
@@ -66,7 +76,9 @@ pub fn official_builtin_specs() -> Vec<BuiltinFontSpec> {
             license_name: "SIL OFL 1.1".into(),
             style: "Regular 400".into(),
             coverage: "GB 18030-2022 实现级别 2 · 含常用繁体".into(),
-            mirrors: vec![],
+            mirrors: vec![
+                "https://cdn.jsdelivr.net/gh/adobe-fonts/source-han-serif@release/SubsetOTF/CN/SourceHanSerifCN-Regular.otf".into(),
+            ],
         },
         BuiltinFontSpec {
             logical_id: "builtin:lxgw-wenkai-gb".into(),

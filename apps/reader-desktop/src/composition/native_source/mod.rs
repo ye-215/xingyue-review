@@ -5,6 +5,7 @@
 mod cache;
 mod chapter;
 mod discovery;
+mod explore;
 
 use std::sync::Arc;
 
@@ -22,6 +23,7 @@ use crate::composition::engine_adapters::{HostRuleBridge, SharedCookieStore};
 pub use cache::HostSourceCache;
 pub use chapter::NativeChapterSource;
 pub use discovery::NativeBookDiscovery;
+pub use explore::composite_explore_source;
 
 /// 生产装配新源引擎：NetClient/NetHttpFetcher → 每 host 请求门 → JsPool（`java.ajax` 同门）→ SourceEngine → SyncSource。
 /// 显式注入 `AppScope`（M5-3 起由平台 `Lifecycle::scope()` 驱动启停与取消）。

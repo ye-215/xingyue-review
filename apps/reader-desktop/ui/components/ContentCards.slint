@@ -2,6 +2,7 @@
 // 纯展示组件：所有字段由页面/Route 传入，不直接访问 Feature 或 Host。
 
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 import { PaperButton } from "PaperControls.slint";
 
 /// 书单列表行：38×52 3:4 小封面 + 书名 + 作者/来源 + 类型胶囊（对齐整合原型 .book-row）。
@@ -194,13 +195,12 @@ export component ContentEmptyTip inherits Rectangle {
                 background: Theme.surface-tint;
                 border-width: 1px;
                 border-color: Theme.border;
-                Text {
-                    text: root.glyph;
-                    font-family: Theme.font-serif;
-                    font-size: Theme.font-icon;
-                    color: Theme.muted;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+                PaperIcon {
+                    x: (parent.width - 20px) / 2;
+                    y: (parent.height - 20px) / 2;
+                    glyph: root.glyph;
+                    icon-size: 20px;
+                    tint: Theme.muted;
                 }
             }
         }

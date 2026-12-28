@@ -149,6 +149,7 @@ export global SearchUi {
     callback retry-detail();
     callback add-to-shelf();
     callback update-catalog();
+    callback pick-import-file();
     callback import-sources();
     callback select-source(int);
     callback toggle-edit-enabled();
@@ -279,6 +280,7 @@ export global ReaderUi {
     in-out property <string> dictionary-attempted-text: "";
 
     callback reader-back();
+    callback reader-exit-to-shelf();
     callback reader-dismiss-overlay();
     callback toggle-reader-chrome();
     callback toggle-reader-more();

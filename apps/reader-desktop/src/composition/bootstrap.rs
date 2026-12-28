@@ -1,8 +1,13 @@
 //! 生产壳层装配：把 data/platform/新引擎实现注入 `ReaderSliceHost`（组合根）。
-
+use crate::composition::dictionary_router::{
+    build_real_dictionary_executor, CompositeDictionaryExecutor,
+};
+use crate::composition::native_source::{
+    build_native_engine_with_cache_and_scope, NativeBookDiscovery, NativeChapterSource,
+};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-
+use xy_reader_app::EngineBackend;
 use xy_reader_app::{
     ArticleContentPort, BackupPort, BookDiscoveryPort, BookRepository, BookSourceDraft,
     BookSourceImportPort, BookSourceRepository, BookSourceType, ChapterLayoutPort,
@@ -26,20 +31,12 @@ use xy_reader_store::{
     DefaultReadingSessionRepository, DefaultRuleRepository, DefaultSettingsRepository,
     DefaultSourceRepository, DefaultSubscriptionRepository, DictionaryRuleExecutor,
     ExploreCacheStore, FixtureArticleContent, FixtureBookDiscovery, FixtureDictionaryExecutor,
-    FixtureExploreSource, FixtureFeedFetch, LegadoBookSourceImport, LocalBookStore,
-    ReaderSettingsStore, ReadingProgressStore, ReadingSessionStore, ReplaceRuleTextFilter,
-    RuleStore, SourceStore, SubscriptionStore,
+    FixtureFeedFetch, LegadoBookSourceImport, LocalBookStore, ReaderSettingsStore,
+    ReadingProgressStore, ReadingSessionStore, ReplaceRuleTextFilter, RuleStore, SourceStore,
+    SubscriptionStore,
 };
 use xy_reader_store::{DiagnosticService, FileBackupArchive, FileBlobStore, SqliteReaderStore};
 use xy_reader_text::{LayoutOptions, TextChapterLayout};
-
-use crate::composition::dictionary_router::{
-    build_real_dictionary_executor, CompositeDictionaryExecutor,
-};
-use crate::composition::native_source::{
-    build_native_engine_with_cache_and_scope, NativeBookDiscovery, NativeChapterSource,
-};
-use xy_reader_app::EngineBackend;
 
 /// 将底层 SQLite Store 的汇总重建暴露为应用层端口。
 struct StoreSummary {
@@ -154,6 +151,7 @@ fn assemble(
     let source_repo_port: Arc<dyn BookSourceRepository> = source_repo.clone();
     let blob_port: Arc<dyn BlobStore> = blobs;
     // 在线书源后端：M5-5 起仅装配 Native（新源引擎）；Legacy 回退已在 pre-e6-m5 tag 归档。
+    let explore_source;
     let (real_discovery, online_source): (
         Arc<dyn BookDiscoveryPort>,
         Arc<dyn ChapterSourceAdapter>,
@@ -167,6 +165,10 @@ fn assemble(
             lifecycle.scope(),
         )
         .map_err(HostError::Source)?;
+        explore_source = crate::composition::native_source::composite_explore_source(
+            engine.clone(),
+            sync.clone(),
+        );
         (
             Arc::new(NativeBookDiscovery::new(
                 source_repo_port.clone(),
@@ -224,7 +226,7 @@ fn assemble(
     let explore: Arc<dyn xy_reader_app::ExploreRepository> =
         Arc::new(DefaultExploreRepository::new(
             source_store,
-            Arc::new(FixtureExploreSource::new()),
+            explore_source,
             explore_cache_store,
             clock.clone(),
         ));
@@ -500,7 +502,6 @@ fn seed_source_demo_if_enabled(
     store.set_setting(SEEDED_KEY, "true", now_ms)?;
     Ok(())
 }
-
 /// Phase 4 显式夹具：仅在 `XINGYUE_DESKTOP_SEED_SUBSCRIPTION_DEMO=1` 时写入多源/多分类/多类型订阅演示数据。
 /// 生产默认不注入；写入后设置标记避免重复覆盖用户后续修改。
 fn seed_subscription_demo_if_enabled(
@@ -541,7 +542,6 @@ fn seed_subscription_demo_if_enabled(
         group_name: Some(group.to_string()),
     };
     let paragraph = "清晨的城市还没有完全醒来，窗外的光沿着屋檐慢慢落下来。案头的书翻到昨夜停下的那一页，纸面带着一点温度，也带着一点安静。\n\n把一天的开头留给阅读，是很多读者一直保持的小习惯。先读一段文章，再听一段电台，或者看几页漫画，节奏不必很快，重要的是让注意力重新回到自己身上。\n\n这份演示内容用于验证订阅双栏、动态分类、列表/网格切换、资源详情与不同内容类型的舞台占位，不代表真实订阅源数据。";
-
     let main_url = "fixture://subscription-demo/morning";
     store.upsert_subscription_source(
         &SubscriptionSourceDraft {

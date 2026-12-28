@@ -13,6 +13,8 @@ pub use manager::{
     FontError, FontManager, MAX_IMPORT_FONT_BYTES, MAX_IMPORT_FONT_COUNT, MAX_IMPORT_TOTAL_BYTES,
 };
 pub use picker::pick_font_file;
-pub use spec::{official_builtin_specs, BuiltinFontSpec, FontEntry, FontStatus};
+pub use spec::{
+    builtin_license_text, official_builtin_specs, BuiltinFontSpec, FontEntry, FontStatus,
+};
 pub use state::ImportedFont;
 pub use system::resolve_system_default_font;

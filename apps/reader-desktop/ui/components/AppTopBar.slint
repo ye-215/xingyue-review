@@ -1,4 +1,5 @@
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 
 /// 桌面/平板顶栏（对齐纸墨原型 v9）：面包屑「星阅 / 页面」+ 右侧头像入口。
 /// 头像不切换独立业务路由，只由根壳展开「我的」菜单；阅读页沉浸铺满时不显示本组件。
@@ -92,14 +93,10 @@ export component AccountMenuItem inherits Rectangle {
         padding-left: Theme.space-md;
         padding-right: Theme.space-md;
         spacing: Theme.space-sm;
-        if root.glyph != "" : Text {
+        if root.glyph != "" : VerticalLayout {
             width: 18px;
-            text: root.glyph;
-            font-family: Theme.font-ui;
-            font-size: Theme.font-item;
-            color: Theme.muted;
-            horizontal-alignment: center;
-            vertical-alignment: center;
+            alignment: center;
+            PaperIcon { glyph: root.glyph; icon-size: 18px; tint: Theme.muted; }
         }
         Text {
             text: root.label;

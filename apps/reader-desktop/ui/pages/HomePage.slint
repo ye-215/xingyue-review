@@ -1,5 +1,6 @@
 import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "../components/PaperIcon.slint";
 import { PaperButton, PaperPill, PaperPanel } from "../components/PaperControls.slint";
 
 export struct HomeRecommendItem {
@@ -73,7 +74,11 @@ component HomeListRow inherits Rectangle {
             Text { text: root.subtitle; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; overflow: elide; }
         }
         Rectangle { horizontal-stretch: 1; background: transparent; }
-        Text { text: "›"; font-size: Theme.font-icon; color: Theme.muted; vertical-alignment: center; }
+        PaperIcon {
+    glyph: "›";
+    icon-size: 18px;
+    tint: Theme.muted;
+}
     }
 }
 

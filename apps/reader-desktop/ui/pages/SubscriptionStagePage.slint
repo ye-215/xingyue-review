@@ -3,6 +3,7 @@
 
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "../components/PaperIcon.slint";
 import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
 
 component StageActions inherits HorizontalLayout {
@@ -178,15 +179,15 @@ export component SubscriptionStagePage inherits Rectangle {
                                     background: Theme.content-stage-play;
                                     border-width: 1px;
                                     border-color: Theme.content-stage-border;
-                                    Text {
-                                        x: 4px; y: 0px; width: parent.width - 4px; height: parent.height;
-                                        text: "▶";
-                                        font-family: Theme.font-ui;
-                                        font-size: Theme.font-hero;
-                                        color: Theme.content-stage-ink;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
+                                    PaperIcon {
+    glyph: "▶";
+    icon-size: 18px;
+    tint: Theme.content-stage-ink;
+    x: 4px;
+    y: 0px;
+    width: parent.width - 4px;
+    height: parent.height;
+}
                                 }
                             }
                             StageProgress { percent: root.progress-percent; }

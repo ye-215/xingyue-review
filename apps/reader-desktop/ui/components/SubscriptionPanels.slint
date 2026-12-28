@@ -3,6 +3,7 @@
 
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 import { PaperButton, PaperIconButton } from "PaperControls.slint";
 import { ContentEmptyTip, ContentViewToggle } from "ContentCards.slint";
 import { DiscoverChip } from "DiscoverPanels.slint";
@@ -481,16 +482,15 @@ export component SubscriptionDetailPane inherits Rectangle {
                 width: 34px; height: 34px;
                 border-radius: 11px;
                 background: Theme.accent-soft;
-                Text {
-                    x: 0px; y: 0px; width: parent.width; height: parent.height;
-                    text: "≋";
-                    font-family: Theme.font-serif;
-                    font-size: Theme.font-icon;
-                    font-weight: 700;
-                    color: Theme.accent;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
+                PaperIcon {
+    glyph: "≋";
+    icon-size: 18px;
+    tint: Theme.accent;
+    x: 0px;
+    y: 0px;
+    width: parent.width;
+    height: parent.height;
+}
             }
             Text {
                 text: root.active-source == "" ? "订阅源" : root.active-source;

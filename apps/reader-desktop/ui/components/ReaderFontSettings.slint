@@ -2,6 +2,7 @@
 // UI 先行：列表/详情/导入入口为本地展示；未接通下载与导入前不伪造成功状态。
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 import { ReaderFontDetail } from "ReaderFontDetail.slint";
 import { ReaderFontItem } from "../font_catalog.slint";
 
@@ -290,7 +291,11 @@ export component ReaderFontPage inherits VerticalLayout {
                     Text { text: "导入字体文件"; font-size: Theme.font-small; font-weight: 600; color: root.fg; overflow: elide; }
                     Text { text: "仅 .ttf / .otf · 单文件 ≤50 MB · 最多 10 个"; font-size: Theme.font-tiny; color: root.muted; overflow: elide; }
                 }
-                Text { text: "›"; font-size: Theme.font-subtitle; color: root.muted; vertical-alignment: center; }
+                PaperIcon {
+    glyph: "›";
+    icon-size: 20px;
+    tint: root.muted;
+}
             }
             import-scope := FocusScope {
                 x: 0; y: 0; width: parent.width; height: parent.height;

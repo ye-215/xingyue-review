@@ -2,6 +2,7 @@
 // 首版真实匹配当前章正文，范围与不支持项在界面明示，不写死演示结果。
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 
 export struct ReaderSearchItem {
     index: int,
@@ -208,7 +209,11 @@ export component ReaderSearchSheet inherits Rectangle {
                             background: close-touch.has-hover ? root.chip : transparent;
                             border-width: close-hit.has-focus ? 2px : 0px;
                             border-color: root.accent;
-                            Text { text: "×"; font-family: Theme.font-ui; font-size: Theme.font-icon; color: root.muted; horizontal-alignment: center; vertical-alignment: center; }
+                            PaperIcon {
+    glyph: "×";
+    icon-size: 18px;
+    tint: root.muted;
+}
                         }
                         close-touch := TouchArea { clicked => { root.close-requested(); } mouse-cursor: pointer; }
                     }
@@ -227,15 +232,15 @@ export component ReaderSearchSheet inherits Rectangle {
                         background: root.bg;
                         border-width: search-input.has-focus ? 2px : 1px;
                         border-color: search-input.has-focus ? root.accent : root.border;
-                        Text {
-                            x: 10px; y: 0px;
-                            width: 18px; height: parent.height;
-                            text: "⌕";
-                            font-family: Theme.font-ui;
-                            font-size: Theme.font-icon;
-                            color: root.muted;
-                            vertical-alignment: center;
-                        }
+                        PaperIcon {
+    glyph: "⌕";
+    icon-size: 18px;
+    tint: root.muted;
+    x: 10px;
+    y: 0px;
+    width: 18px;
+    height: parent.height;
+}
                         Rectangle {
                             x: 32px; y: 2px;
                             width: parent.width - 40px;

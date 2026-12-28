@@ -741,9 +741,8 @@ pub(crate) fn install_shortcut_handlers(state: Rc<RefCell<AppState>>, window: &R
             };
             match window.get_current_route() {
                 0 => {
-                    // 书架：聚焦书架搜索框，而不是进入搜索页。
-                    let next = window.get_shelf_focus_tick().saturating_add(1);
-                    window.set_shelf_focus_tick(next);
+                    // WIN-006：书架 Ctrl+F 与搜索按钮统一进入全局搜索页并聚焦输入框。
+                    window.invoke_open_search();
                 }
                 2 => {
                     let next = window.get_search_focus_tick().saturating_add(1);

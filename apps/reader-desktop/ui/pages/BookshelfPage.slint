@@ -1,5 +1,6 @@
 import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "../components/PaperIcon.slint";
 import { PaperButton, PaperIconButton, PaperPill, PaperPanel } from "../components/PaperControls.slint";
 
 export struct ShelfBookItem {
@@ -52,7 +53,7 @@ component ShelfMenuItem inherits Rectangle {
         padding-left: Theme.space-sm;
         padding-right: Theme.space-sm;
         spacing: Theme.space-sm;
-        Text { width: 18px; text: root.glyph; font-size: Theme.font-body; color: Theme.muted; vertical-alignment: center; horizontal-alignment: center; }
+        VerticalLayout { width: 18px; alignment: center; PaperIcon { glyph: root.glyph; icon-size: 16px; tint: Theme.muted; } }
         Text { text: root.label; font-family: Theme.font-ui; font-size: Theme.font-small; font-weight: 500; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
         Text { text: root.hint; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; vertical-alignment: center; }
     }
@@ -334,10 +335,8 @@ export component BookshelfPage inherits Rectangle {
     in property <string> active-group-code: "all";
     in property <string> shelf-message: "";
     in property <string> shelf-error: "";
-    in-out property <string> query: "";
     in-out property <int> confirm-delete-index: -1;
     in property <int> layout-class: 0;
-    in property <int> focus-tick: 0;
     in property <bool> selection-mode: false;
     in property <int> selected-count: 0;
     in property <bool> can-drag: false;
@@ -359,7 +358,6 @@ export component BookshelfPage inherits Rectangle {
     callback open-detail(int);
     callback pin-book(int);
     callback delete-shelf-book(int);
-    callback filter-shelf();
     callback filter-group-code(string);
     callback enter-selection();
     callback exit-selection();
@@ -415,22 +413,8 @@ export component BookshelfPage inherits Rectangle {
 
     background: Theme.paper-bg;
 
-    property <bool> search-open: false;
     in-out property <bool> more-open: false;
-    property <int> applied-focus-tick: 0;
-    property <bool> focus-pending: root.focus-tick > root.applied-focus-tick;
     property <int> drag-source-index: -1;
-    changed focus-tick => { root.focus-pending = root.focus-tick > root.applied-focus-tick; }
-    Timer {
-        interval: 1ms;
-        running: root.focus-pending;
-        triggered => {
-            root.search-open = true;
-            query-input.focus();
-            root.applied-focus-tick = root.focus-tick;
-            root.focus-pending = false;
-        }
-    }
 
     VerticalLayout {
         padding-left: root.pad-x;
@@ -461,27 +445,13 @@ export component BookshelfPage inherits Rectangle {
                 clicked => { if root.selected-count > 0 { root.clear-selection(); } else { root.select-all(); } }
             }
             if !root.selection-mode : PaperIconButton {
-                glyph: "⌕"; active: root.search-open;
-                clicked => { root.search-open = !root.search-open; if root.search-open { query-input.focus(); } }
+                glyph: "⌕";
+                clicked => { root.open-search(); }
             }
             if !root.selection-mode : PaperIconButton {
                 glyph: "⋮"; primary: true;
                 clicked => { root.more-open = true; }
             }
-        }
-
-        search-row := HorizontalLayout {
-            visible: (root.search-open || root.query != "") && !root.selection-mode;
-            height: 40px;
-            spacing: Theme.space-sm;
-            query-input := LineEdit {
-                horizontal-stretch: 1;
-                text <=> root.query;
-                placeholder-text: "搜索书架中的书名或作者";
-                accepted => { root.filter-shelf(); }
-            }
-            PaperButton { label: "搜索"; kind: 0; compact: true; clicked => { root.filter-shelf(); } }
-            PaperButton { label: "收起"; kind: 2; compact: true; clicked => { root.query = ""; root.search-open = false; root.filter-shelf(); } }
         }
 
         if root.selection-mode : HorizontalLayout {
@@ -534,11 +504,10 @@ export component BookshelfPage inherits Rectangle {
                 Rectangle {
                     width: 56px; height: 56px; border-radius: 16px;
                     background: Theme.accent-soft;
-                    Text { text: "▤"; font-size: Theme.font-display; color: Theme.accent; horizontal-alignment: center; vertical-alignment: center; }
+                    PaperIcon { x: (parent.width - 24px) / 2; y: (parent.height - 24px) / 2; glyph: "▤"; icon-size: 24px; tint: Theme.accent; }
                 }
                 Text {
-                    text: root.query != "" ? "没有匹配的书籍"
-                        : root.active-group-code != "all" && root.active-group-code != "default" ? "这个分组还没有书"
+                    text: root.active-group-code != "all" && root.active-group-code != "default" ? "这个分组还没有书"
                         : "书架还没有书";
                     font-family: Theme.font-serif;
                     font-size: Theme.font-page;
@@ -547,8 +516,7 @@ export component BookshelfPage inherits Rectangle {
                     horizontal-alignment: center;
                 }
                 Text {
-                    text: root.query != "" ? "换一个关键词试试。"
-                        : root.active-group-code != "all" && root.active-group-code != "default" ? "切换分组，或从右上角菜单导入本地书籍。"
+                    text: root.active-group-code != "all" && root.active-group-code != "default" ? "切换分组，或从右上角菜单导入本地书籍。"
                         : "从发现添加书籍，或通过右上角菜单导入本地文件。";
                     font-family: Theme.font-ui;
                     font-size: Theme.font-small;
@@ -556,10 +524,10 @@ export component BookshelfPage inherits Rectangle {
                     wrap: word-wrap;
                     horizontal-alignment: center;
                 }
-                if root.query == "" && root.active-group-code != "all" && root.active-group-code != "default" : PaperButton {
+                if root.active-group-code != "all" && root.active-group-code != "default" : PaperButton {
                     label: "添加分组"; kind: 0; clicked => { root.open-group-manage(); }
                 }
-                if root.query != "" || root.active-group-code == "all" || root.active-group-code == "default" : PaperButton {
+                if root.active-group-code == "all" || root.active-group-code == "default" : PaperButton {
                     label: "去发现"; kind: 0; clicked => { root.open-discover(); }
                 }
             }

@@ -2,6 +2,7 @@
 // 已接入 ReaderSettings 的字号/字距/行距/段距/缩进真实生效；
 // 对齐、页边距等后端尚未消费的参数为本地界面预览，底部统一说明，不宣称作用于正文。
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 
 component LayoutSliderRow inherits Rectangle {
     in property <string> label;
@@ -185,7 +186,11 @@ component LayoutMarginCell inherits Rectangle {
                 width: 18px; height: 26px; border-radius: 7px;
                 background: dec-hit.has-hover ? root.panel : transparent;
                 opacity: root.can-dec ? 1.0 : 0.35;
-                Text { text: "−"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: root.fg; horizontal-alignment: center; vertical-alignment: center; }
+                PaperIcon {
+    glyph: "−";
+    icon-size: 14px;
+    tint: root.fg;
+}
                 dec-hit := TouchArea { clicked => { if (root.can-dec) { root.adjust(-1); } } }
             }
             Text {

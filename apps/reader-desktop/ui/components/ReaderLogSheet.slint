@@ -2,6 +2,7 @@
 // 仅展示本次会话真实操作记录（倒序），不持久化、不写死演示条目。
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { PaperIcon } from "PaperIcon.slint";
 
 export struct ReaderLogItem {
     index: int,
@@ -157,7 +158,11 @@ export component ReaderLogSheet inherits Rectangle {
                             background: close-touch.has-hover ? root.chip : transparent;
                             border-width: close-hit.has-focus ? 2px : 0px;
                             border-color: root.accent;
-                            Text { text: "×"; font-family: Theme.font-ui; font-size: Theme.font-icon; color: root.muted; horizontal-alignment: center; vertical-alignment: center; }
+                            PaperIcon {
+    glyph: "×";
+    icon-size: 18px;
+    tint: root.muted;
+}
                         }
                         close-touch := TouchArea { clicked => { root.close-requested(); } mouse-cursor: pointer; }
                     }

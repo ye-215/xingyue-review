@@ -3,6 +3,8 @@
 //! 只保留数据目录准备、Host 装配、Shell 启动与按业务域注册 Binder；
 //! 页面回调、路由与视图投影均在 `bindings/`、`navigation.rs`、`layout.rs`、`shell/` 中。
 
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;

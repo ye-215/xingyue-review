@@ -19,6 +19,10 @@ pub(crate) fn official_builtin_specs() -> Vec<BuiltinFontSpec> {
     xy_reader_platform::official_builtin_specs()
 }
 
+pub(crate) fn builtin_license_text() -> &'static str {
+    xy_reader_platform::builtin_license_text()
+}
+
 pub(crate) struct RegistryFontProvider {
     manager: Mutex<FontManager>,
 }

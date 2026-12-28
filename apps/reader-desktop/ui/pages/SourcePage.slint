@@ -32,6 +32,7 @@ export component SourcePage inherits Rectangle {
     callback toggle-source-enabled(int);
     callback open-source-import();
     callback close-source-import();
+    callback pick-import-file();
     callback import-sources();
     callback toggle-edit-explore();
     callback save-source();
@@ -239,6 +240,7 @@ export component SourcePage inherits Rectangle {
         error: root.error;
         import-json <=> root.import-json;
         close-requested() => { root.close-source-import(); }
+        pick-file-requested() => { root.pick-import-file(); }
         import-requested() => { root.import-sources(); }
     }
 
