@@ -616,6 +616,8 @@
 
 ## VS-13 新增缺口与观察项（主机 A 初检，2026-12-27；另一台主机仍不可用）
 
+- 2026-12-28 单轨轻量复核（`task/stage3-audit-a @ 05016bd`，`15_vs13_audit.md §9`）：GAP-046（导入 TXT/添加 URL 仍在 Slint UI 回调同步执行，无 AsyncTasks/loading/禁用）、GAP-047（错误直出 `invalid input:`/`chapter content unavailable:`/OS 错误/示例 URL）、GAP-048（失败不清旧成功条，双条并存）、GAP-049（URL 重复添加更新目录未重定位旧进度/书签，`chapter_id` 被置空）、GAP-050（`is_volume` 卷条被当普通章可打开空白页/计入总数/参与前后章）、GAP-051（路径未规范化导致同文件变体重复建书）、GAP-052（菜单「导入 / URL」+独立页偏离原型「添加本地书籍」模态与关闭+toast）、GAP-053（导入未按原型优先归「文学」分组）及 OBS-031/032 均仍存在；无新增 GAP/OBS；待用户确认修复批次，真实 UI 待大内存集中补证。
+
 ### GAP-046（D+E，P1，主机 A 源码确认；待 host-b 真实 UI/耗时复核）：导入本地 TXT 与添加 URL 在 Slint UI 回调同步执行，未走 AsyncTasks，存在 UI 线程阻塞
 
 - **关联切片/实现**：VS-13 → `apps/reader-desktop/src/bindings/import_book.rs:43-79`（`on_import_local_txt` 同步 `host.import_mut().import_txt`；`on_add_book_url` 同步 `add_by_url`）；`crates/xy-reader-app/src/search/usecases/add_book_by_url.rs:35-57`（同步发现源）；`crates/xy-reader-app/src/library/usecases/import_local_txt_book.rs:68,164-202`（每条规则一次完整解析）；`crates/xy-reader-local/src/local_txt.rs:35-47,142-161`（每次整本 `std::fs::read`+解码）；`XY-ARCH-008 §5.2` 要求抓取/解析/导入/备份等长耗时任务不在 UI 线程执行；对照 `bindings/bookshelf.rs`/`search.rs`/`reader.rs` 已使用 `AsyncTasks`。

@@ -128,3 +128,22 @@
 - 新增：`15_vs13_audit.md`、`host-a/vs13_tests.txt`、`host-a/vs13_probe.txt`、`host-a/vs13_format_and_gates.txt`。
 - 同步：`01_slice_audit_matrix.md`（标题/状态行/VS-13 行/§3.12/§4/§16）、`02_ui_delta_matrix.md`（标题/状态/§1.11/§3/§17）、`03_gap_register.md`（GAP-046～053、OBS-031～032、优先级建议）、`04_evidence_index.md`（§22）、`docs/plan/XY-PLAN-017*`（状态/适用基线/切片表/§8.9/changelog）、`README.md`、`00-项目文档总索引.md`（v5.06）、`docs/guide/XY-OVERVIEW-001*`（补记 27）。
 - 未改：生产代码、UI、迁移/schema、依赖、`Cargo.lock`。
+
+## 9. 单轨轻量复核（2026-12-28，当前审计链 `task/stage3-audit-a @ 05016bd`）
+
+- 背景：按 `XY-PLAN-017 §6` 单轨策略，不再等待 `task/vs13-audit-b` 双轨复核；当前 4 GiB 主机在最新审计链做静态/源码/轻量自动化复核，真实 UI 与桌面壳/根全量进待大内存集中补证清单。
+- 基线/范围：`task/stage3-audit-a @ 05016bd`；仅改审计文档/证据，不改业务代码/UI/schema/依赖。核对 `XY-IMPL-014`、`XY-DESIGN-004 §1.2`、`XY-DESIGN-005/006`、`XY-ARCH-005/007/008/009`、`XY-SPEC-003/006/007`、`XY-ENG-001 §7.3` 与最新整合原型「添加本地书籍」段落。
+- 轻量自动化（日志 `host-a/vs13_single_tests.txt`）：`l_local_import` **6/0**；`xy-reader-local --lib` **0/0**（无单测目标）；`xy-reader-app --lib` **30/0**（均 0 failed / 0 ignored）。
+- 门禁/静态（日志 `host-a/vs13_single_fmt_gates.txt`）：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011，无 0012+）。
+- 当前源码复核（日志 `host-a/vs13_single_source_checks.txt`）：
+  - **GAP-046 仍存在（P1）**：`bindings/import_book.rs:42-80` 两个回调仍同步调用 `host.import_mut().import_txt`/`add_by_url`，未走 `AsyncTasks`/请求代号/loading/禁用；`add_by_url` 仍同步走发现源抓取，`import_txt` 仍同步按规则重复读盘解码。
+  - **GAP-047 仍存在**：`BookImportFeature` 失败仍 `error.user_message()`；Binder/ImportPage 仍原样投影 `snapshot.error`，无 `safe_error_text`；`invalid input:`/`chapter content unavailable:`/OS 错误/示例 URL 仍可直出。
+  - **GAP-048 仍存在**：`BookImportFeature` 两个失败分支仍只写 `last_error`、不清 `message`；`ImportPage` 仍同时渲染 `message`/`error` 两条，成功条可与新错误并存。
+  - **GAP-049 仍存在**：`AddBookToShelf::execute_with_group` 对已存在书仍直接调用 `replace_book_with_chapters(..., None, &[], None, now_ms)`，未读旧进度/书签做重定位；`insert_chapters_tx` 重插新 UUID + FK `ON DELETE SET NULL` 仍会把 `read_progress.chapter_id`/`bookmarks.chapter_id` 置空。
+  - **GAP-050 仍存在**：`is_volume` 只用于部分计数/定位（`load_shelf_book_info` 等），阅读 Feature/`ReaderPage`/`load_chapter` 无 `is_volume` 过滤；卷条仍进入章节表并可被 `open_at` 打开空白页、参与上下章；`ImportLocalTxtBook` 的 `total_chapter_count`/成功消息仍按 `parsed.chapters.len()` 计含卷条。
+  - **GAP-051 仍存在**：`ImportLocalTxtBook::execute` 仍直接 `path.trim()` 拼 `local-txt://{path}`，无绝对化/规范化/`canonicalize`，`sub/../file.txt` 与绝对路径仍生成不同幂等键与两本书。
+  - **GAP-052 仍存在**：书架菜单位置仍为「导入 / URL」（`BookshelfPage.slint:601`），`ImportPage.slint` 仍为独立页（标题「导入 / URL」+ 两固定卡片），非最新原型「添加本地书籍」模态/关闭+toast；原生选择器/EPUB/多选仍为 C 边界。
+  - **GAP-053 仍存在**：`ImportLocalTxtBook` 仍无分组写入/`assign_book`/「文学」优先逻辑；`AddBookToShelf::execute`（URL 入口）仍传 `None` group；导入书仍落默认组。
+  - **OBS-031/032 仍存在**：`local_txt.rs:41/151` 仍每次 `std::fs::read`+`decode_text` 整本；`parse_with_rules` 仍按规则重读、`Err(_) => continue` 静默跳过；`XY-IMPL-014` 旧路径/示例源描述未同步。
+- 结论：无新增 GAP/OBS，后续新编号仍自 **GAP-085 / OBS-052** 起；GAP-046～053 与 OBS-031/032 状态不变（待用户确认修复批次）；**VS-13 单轨轻量复核完成，暂不判 A**，真实 UI 待大内存集中补证。
+- 待大内存补证清单（VS-13）：桌面壳构建/测试、根全量、Xvfb+openbox 1280×800/960×700/720×520 真实 UI——书架更多菜单「导入 / URL」→返回；UTF-8 多章/GB18030/空文件/坏扩展/缺失路径/单章 TXT 导入与阅读；TXT 规则/卷规则导入分卷与章数；同路径重导保进度书签、删书保留源文件；`fixture://yanhai`/坏 URL/未知 URL/重复添加幂等；大 TXT（10–50MB）与 URL 添加时窗口卡顿/无响应复现 GAP-046；空路径/缺失/坏 URL 错误条直出英文/OS/示例 URL；成功→失败后绿+红双条并存；URL 重导后查 DB `chapter_id` 置空与续读/书签；卷条打开空白页/章数不一致/前后章；绝对路径 vs `sub/../file` 双书；当前独立页 vs 原型模态/菜单名/反馈/「文学」归组；宽窄屏/深色/115% 与 DB 快照。
