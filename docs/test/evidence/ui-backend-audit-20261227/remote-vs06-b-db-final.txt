@@ -1,0 +1,16 @@
+books 1
+chapters 3
+read_progress 1
+bookmarks 0
+book_sources 0
+book_groups 0
+replace_rules 0
+txt_toc_rules 0
+dict_rules 0
+subscription_sources 0
+subscription_articles 0
+content_cache_entries 5
+cache_entries 0
+app_settings 2
+settings keys: [('appearance.settings', '{"version":1,"theme_mode":"system","font_scale":"normal","show_covers":true,"shelf_density":"comfortable"}'), ('stats.local_date_offset_min', '480')]
+reading: [('01a2b9e7-2be9-73ad-a52b-a0039b454d2f', '01a2b9e7-2be9-73ad-a52b-a004b710a55b', 'sample://ch/0', 0, 651, '第一章 初见星阅', 'reader-desktop-ui', 1798416014426)]

@@ -1,0 +1,53 @@
+   Compiling xy-reader-model v0.0.1 (/workspace/xy-vs06-b/crates/xy-reader-model)
+   Compiling xy-reader-rule v0.0.1 (/workspace/xy-vs06-b/crates/xy-reader-rule)
+   Compiling xy-reader-text v0.0.1 (/workspace/xy-vs06-b/crates/xy-reader-text)
+   Compiling xy-reader-net v0.0.1 (/workspace/xy-vs06-b/crates/xy-reader-net)
+   Compiling xy-reader-js v0.0.1 (/workspace/xy-vs06-b/crates/xy-reader-js)
+   Compiling xy-reader-platform v0.0.1 (/workspace/xy-vs06-b/crates/xy-reader-platform)
+   Compiling xy-reader-source v0.1.0 (/workspace/xy-vs06-b/crates/xy-reader-source)
+   Compiling xy-reader-store v0.0.1 (/workspace/xy-vs06-b/crates/xy-reader-store)
+   Compiling xy-reader-local v0.0.1 (/workspace/xy-vs06-b/crates/xy-reader-local)
+   Compiling xy-reader-app v0.0.1 (/workspace/xy-vs06-b/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "e_basic_maintenance") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.68s
+     Running tests/e_basic_maintenance.rs (/home/user/.cache/xy-m5-target/debug/deps/e_basic_maintenance-9bae3921afd4af20)
+
+running 7 tests
+test backup_rejects_incompatible_version_and_keeps_data ... ok
+test latest_backup_uses_manifest_exported_at_and_skips_corrupt_files ... ok
+test cache_clear_only_clears_chapter_cache_and_keeps_user_data ... ok
+test backup_restore_roundtrip_is_idempotent_and_excludes_cache ... ok
+test restore_rejects_unknown_or_excluded_columns_and_keeps_data ... ok
+test restore_succeeds_with_warning_when_cache_clear_fails ... FAILED
+test settings_and_backup_persist_across_restart_and_entries_are_honest ... ok
+
+failures:
+
+---- restore_succeeds_with_warning_when_cache_clear_fails stdout ----
+
+thread 'restore_succeeds_with_warning_when_cache_clear_fails' (8193) panicked at crates/xy-reader-app/tests/e_basic_maintenance.rs:356:5:
+snapshot=MaintenanceState { cache_overview: Some(CacheOverview { total_entries: 0, total_bytes: 0, by_kind: [CacheKindSummary { kind: Chapter, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Image, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Audio, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Video, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Article, entry_count: 0, byte_size: 0, last_accessed_at: None }, CacheKindSummary { kind: Other, entry_count: 0, byte_size: 0, last_accessed_at: None }], latest_accessed_at: None }), cache_status: Empty, cache_message: None, cache_error: None, backup_message: Some("已恢复备份 backup-200（18 个数据集）"), latest_backup_text: Some("最近备份 backup-200 · schema v11 · 18 个数据集"), entry_notice: None, diagnostics_message: None, error: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    restore_succeeds_with_warning_when_cache_clear_fails
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+
+error: test failed, to rerun pass `-p xy-reader-app --test e_basic_maintenance`
+EXIT=101

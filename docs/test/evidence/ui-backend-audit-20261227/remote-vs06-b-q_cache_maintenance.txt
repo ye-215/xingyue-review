@@ -1,0 +1,27 @@
+   Compiling xy-reader-app v0.0.1 (/workspace/xy-vs06-b/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "q_cache_maintenance") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.06s
+     Running tests/q_cache_maintenance.rs (/home/user/.cache/xy-m5-target/debug/deps/q_cache_maintenance-e784c23529b7c1a8)
+
+running 3 tests
+test clear_all_cache_keeps_user_tables_and_explore_cache ... ok
+test clear_cache_failure_keeps_row_and_reports_readable_stage ... ok
+test cache_overview_and_category_clear_only_touch_target ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+EXIT=0
