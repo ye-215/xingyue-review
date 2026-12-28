@@ -1,0 +1,100 @@
+=== GAP-054 snapshot fields/collect ===
+use crate::ReadingError;
+
+/// 诊断快照：只读统计各域表数量与 schema 版本，不包含正文与用户隐私字段。
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct DiagnosticSnapshot {
+    pub schema_version: i64,
+    pub books: i64,
+    pub chapters: i64,
+    pub bookmarks: i64,
+    pub book_sources: i64,
+    pub subscription_sources: i64,
+    pub subscription_articles: i64,
+    pub reading_sessions: i64,
+    pub replace_rules: i64,
+    pub txt_toc_rules: i64,
+    pub dict_rules: i64,
+    pub local_books: i64,
+}
+
+/// 诊断导出端口：采集统计并把报告写到应用诊断目录。
+pub trait DiagnosticsPort: Send + Sync {
+    fn collect_snapshot(&self) -> Result<DiagnosticSnapshot, ReadingError>;
+    fn write_report(&self, file_name: &str, content: &str) -> Result<String, ReadingError>;
+}
+    fn collect_snapshot(&self) -> Result<DiagnosticSnapshot, ReadingError> {
+        let conn = self
+            .store
+            .lock()
+            .map_err(|error| ReadingError::Storage(error.to_string()))?;
+        let schema_version: i64 = conn
+            .query_row(
+                "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|error| ReadingError::Storage(error.to_string()))?;
+        Ok(DiagnosticSnapshot {
+            schema_version,
+            books: count(&conn, "books")?,
+            chapters: count(&conn, "chapters")?,
+            bookmarks: count(&conn, "bookmarks")?,
+            book_sources: count(&conn, "book_sources")?,
+            subscription_sources: count(&conn, "subscription_sources")?,
+            subscription_articles: count(&conn, "subscription_articles")?,
+            reading_sessions: count(&conn, "reading_sessions")?,
+            replace_rules: count(&conn, "replace_rules")?,
+            txt_toc_rules: count(&conn, "txt_toc_rules")?,
+            dict_rules: count(&conn, "dict_rules")?,
+            local_books: count(&conn, "local_book_files")?,
+        })
+    }
+
+=== report render ===
+            generated_at: now_ms,
+        })
+    }
+}
+
+fn render_report(
+    now_ms: i64,
+    app_version: &str,
+    snapshot: &DiagnosticSnapshot,
+    backup_line: &str,
+) -> String {
+    format!(
+        "星阅诊断报告\n\
+         生成时间: {now_ms} (Unix ms)\n\
+         应用版本: {app_version}\n\
+         数据库 schema 版本: {}\n\
+         \n\
+         [数据量]\n\
+         书籍: {}\n\
+         章节: {}\n\
+         本地 TXT 书: {}\n\
+         书签: {}\n\
+         书源: {}\n\
+         订阅源: {}\n\
+         订阅条目: {}\n\
+         阅读会话: {}\n\
+         替换净化规则: {}\n\
+         TXT 目录规则: {}\n\
+         词典规则: {}\n\
+         \n\
+         [本地备份]\n\
+         最近备份: {backup_line}\n",
+        snapshot.schema_version,
+        snapshot.books,
+        snapshot.chapters,
+        snapshot.local_books,
+        snapshot.bookmarks,
+        snapshot.book_sources,
+        snapshot.subscription_sources,
+        snapshot.subscription_articles,
+        snapshot.reading_sessions,
+        snapshot.replace_rules,
+        snapshot.txt_toc_rules,
+        snapshot.dict_rules,
+    )
+}

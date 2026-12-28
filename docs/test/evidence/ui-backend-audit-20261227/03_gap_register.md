@@ -682,6 +682,8 @@
 
 ## VS-15 新增缺口与观察项（主机 A 初检，2026-12-28；另一台主机仍不可用）
 
+- 2026-12-28 单轨轻量复核（`task/stage3-audit-a @ 8fbc5fb`，`16_vs15_audit.md §9`）：GAP-054（报告仅统计 11/22 张表、缺分组/书系/进度/统计/缓存计数与平台能力矩阵/最近错误摘要）、GAP-055（`on_export_diagnostics` 在 UI 回调同步执行 DB 计数+全量备份解析+写文件）、GAP-056（失败不清旧成功消息，错误横幅与旧绝对路径同屏）及 OBS-033（报告原样写入备份解析错误、同毫秒同名覆盖、`fs::write` 非原子、`XY-IMPL-016` 文档滞后）均仍存在；无新增 GAP/OBS；待用户确认修复批次，真实 UI 待大内存集中补证。
+
 ### GAP-054（D+E，P2，主机 A 源码+探针确认；待 host-b 复核）：诊断报告未对齐 `XY-ARCH-011 §5.2`——仅统计 11/22 张表，缺平台能力矩阵摘要与最近错误摘要
 
 - **关联切片/UI**：VS-15 导出与诊断 → `crates/xy-reader-model/src/reader/ports/diagnostics_port.rs:5-18`；`crates/xy-reader-store/src/diagnostics.rs:33-59`；`crates/xy-reader-app/src/reader/usecases/export_diagnostic_report.rs:49-94`；`docs/design/XY-ARCH-011_横切与非功能架构规范_v1.1.md:135`（§5.2）；`docs/engineering/XY-IMPL-016_VS-15导出与诊断实现记录_v1.0.md:21-25`；迁移 `0002/0003/0004/0006/0010`；`MaintenancePage.slint:383-420`。

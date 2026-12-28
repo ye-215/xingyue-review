@@ -125,3 +125,17 @@
 - 新增：`16_vs15_audit.md`、`host-a/vs15_tests.txt`、`host-a/vs15_probe.txt`、`host-a/vs15_format_and_gates.txt`。
 - 同步：`01_slice_audit_matrix.md`（标题/状态行/VS-15 行/§3.13/§4/§16）、`02_ui_delta_matrix.md`（标题/状态/§1.4 补充/§18）、`03_gap_register.md`（顶部状态、新增 VS-15 段 GAP-054～056/OBS-033、优先级建议）、`04_evidence_index.md`（§23）、`docs/plan/XY-PLAN-017*`（状态/适用基线/切片表/§8.10/changelog）、`README.md`（顶部块）、`00-项目文档总索引.md`（v5.07）、`docs/guide/XY-OVERVIEW-001*`（补记 28）。
 - 未改：生产代码、UI、迁移/schema、依赖、`Cargo.lock`。
+
+## 9. 单轨轻量复核（2026-12-28，当前审计链 `task/stage3-audit-a @ 8fbc5fb`）
+
+- 背景：按 `XY-PLAN-017 §6` 单轨策略，不再等待 `task/vs15-audit-b` 双轨复核；当前 4 GiB 主机在最新审计链做静态/源码/轻量自动化复核，真实 UI 与桌面壳/根全量进待大内存集中补证清单。
+- 基线/范围：`task/stage3-audit-a @ 8fbc5fb`；仅改审计文档/证据，不改业务代码/UI/schema/依赖。核对 `XY-IMPL-016`、`XY-ARCH-005 §8.1/§8.2`、`XY-ARCH-011 §5.2`、`XY-ARCH-008 §5.2`、`XY-DESIGN-004 v1.2 §1.2`、`XY-DESIGN-005/006`、`XY-SPEC-003 v1.5`、`XY-SPEC-007 v2.1`、`XY-ENG-001 §7.3` 与最新整合原型诊断段落。
+- 轻量自动化（日志 `host-a/vs15_single_tests.txt`）：`n_export_diagnostics` **3/0**；`xy-reader-app --lib` **30/0**（均 0 failed / 0 ignored）。
+- 门禁/静态（日志 `host-a/vs15_single_fmt_gates.txt`）：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011，无 0012+）。
+- 当前源码复核（日志 `host-a/vs15_single_source_checks.txt`）：
+  - **GAP-054 仍存在**：`DiagnosticSnapshot` 仍仅 `schema_version + 11` 个计数字段；`DiagnosticService::collect_snapshot` 仍只统计 11 张表（迁移 `CREATE TABLE` 仍 22 张，缺 `app_settings`/`book_groups`/`book_group_members`/`book_series`/`read_progress`/`reading_daily_stats`/`reading_book_totals`/`book_source_groups`/`book_source_group_members`/`content_cache_entries`/`cache_entries` 等）；`render_report` 仍无平台能力矩阵摘要与最近错误摘要段。
+  - **GAP-055 仍存在**：`bindings/maintenance.rs:328-348` `on_export_diagnostics` 仍在 Slint 回调内同步调用 `maintenance_mut().export_diagnostics`（DB 锁下全表计数 + `latest_backup()` 全量备份读取解析 + 同步写文件），无 `AsyncTasks`/busy/禁用/请求代号。
+  - **GAP-056 仍存在**：`MaintenanceFeature::export_diagnostics` 失败分支仍只写 `last_error` 不清 `diagnostics_message`；`MaintenancePage.slint:95-102` 顶部错误横幅与 `:384/408-410` 诊断卡旧成功消息仍可同屏显示。
+  - **OBS-033 仍存在**：`export_diagnostic_report.rs:41` 仍 `format!("读取失败：{error}")` 原样写入报告；`:44` 仍以 `xingyue-diagnostic-{now_ms}.txt` 命名且 `diagnostics.rs:70` 直接 `std::fs::write` 覆盖写，无临时文件+rename/同毫秒序号；`XY-IMPL-016` 旧路径/schema 9/旧测试数描述未同步。
+- 结论：无新增 GAP/OBS，后续新编号仍自 **GAP-085 / OBS-052** 起；GAP-054～056 与 OBS-033 状态不变（待用户确认修复批次）；**VS-15 单轨轻量复核完成，暂不判 A**，真实 UI 待大内存集中补证。
+- 待大内存补证清单（VS-15）：桌面壳构建/测试、根全量、Xvfb+openbox 1280×800/960×700/720×520 真实 UI——维护页诊断卡导出→读取 `cache/diagnostics/xingyue-diagnostic-*.txt` 验证版本/schema/计数/最近备份且无正文规则；空库/有书章节书签规则本地书/有备份分别导出；导出前后业务表不变；建分组/书系/进度/阅读统计/缓存后报告仍缺分组/书系/进度/统计/缓存行且无平台能力矩阵/最近错误段；多份备份/大库导出时 UI 卡顿/快速双击同毫秒覆盖；成功→诊断目录被占用失败后顶部错误与旧成功路径同屏残留；损坏 `backup-1.json` 报告含原始英文/JSON/backup id；诊断卡高度/按钮贴底/说明 `elide` 截断、错误安全文案与路径成功提示（VS-06 已登记项复现不重复编号）；宽窄屏/深色/115% 与 DB 快照。

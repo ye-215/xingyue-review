@@ -486,3 +486,10 @@
 - 门禁/静态：`host-a/vs13_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`）；`host-a/vs13_single_source_checks.txt`（同步回调、无 `safe_error_text`/失败不清 message、`AddBookToShelf` 未重定位、`is_volume` 未在 reader 过滤、路径幂等键无规范化、菜单/ImportPage 文案与入口、无分组写入、整本重读与 `Err(_) => continue`）。
 - 结论：GAP-046～053 与 OBS-031/032 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-13 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
 
+## 38. VS-15 单轨轻量复核证据（2026-12-28，`task/stage3-audit-a @ 8fbc5fb`，真实 UI 待大内存补证）
+
+- 详表：`16_vs15_audit.md §9`；范围：VS-15 导出与诊断（`XY-IMPL-016`、`XY-ARCH-005 §8.1/§8.2`、`XY-ARCH-011 §5.2`、`XY-ARCH-008 §5.2`、`XY-DESIGN-004 v1.2 §1.2`、`XY-DESIGN-005/006`、`XY-SPEC-003/007`、`XY-ENG-001 §7.3`、最新整合原型诊断段落）；按单轨策略在当前审计链复核，未改业务代码/UI/schema/依赖。
+- 自动化日志：`host-a/vs15_single_tests.txt`：`n_export_diagnostics` 3/0、`xy-reader-app --lib` 30/0。
+- 门禁/静态：`host-a/vs15_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`）；`host-a/vs15_single_source_checks.txt`（`DiagnosticSnapshot` 字段与 `collect_snapshot` 11 项、`render_report` 字段、`CREATE TABLE` 22 张、`on_export_diagnostics` 同步调用、失败不清 `diagnostics_message`、`MaintenancePage` 错误/诊断消息、备份读取错误行与 `fs::write`）。
+- 结论：GAP-054～056 与 OBS-033 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-15 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
+

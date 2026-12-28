@@ -541,6 +541,7 @@
 | 2026-12-28 | v1.0（单轨 VS-11 轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ 3c05f0f` 复核 VS-11 换源：`j_book_switch` 2/0、`app lib` 30/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-035～039、OBS-027/028 仍存在，无新增 GAP/OBS，VS-11 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证清单；同步 `13_vs11_audit.md §9`、01/03/04、README、总索引 v5.20、`§8.23` |
 | 2026-12-28 | v1.0（单轨 VS-12 轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ 784de40` 复核 VS-12 书架管理：`k_bookshelf_management` 2/0、`p_bookshelf_groups` 5/0、`app lib` 30/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-040～045、OBS-029/030 仍存在，无新增 GAP/OBS，VS-12 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证清单；同步 `14_vs12_audit.md §9`、01/03/04、README、总索引 v5.21、`§8.24` |
 | 2026-12-28 | v1.0（单轨 VS-13 轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ 05016bd` 复核 VS-13 本地导入与添加 URL：`l_local_import` 6/0、`xy-reader-local --lib` 0/0、`app lib` 30/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-046～053、OBS-031/032 仍存在，无新增 GAP/OBS，VS-13 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证清单；同步 `15_vs13_audit.md §9`、01/03/04、README、总索引 v5.22、`§8.25` |
+| 2026-12-28 | v1.0（单轨 VS-15 轻量复核） | 按 §6 策略在 `task/stage3-audit-a @ 8fbc5fb` 复核 VS-15 导出与诊断：`n_export_diagnostics` 3/0、`app lib` 30/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-054～056、OBS-033 仍存在，无新增 GAP/OBS，VS-15 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证清单；同步 `16_vs15_audit.md §9`、01/03/04、README、总索引 v5.23、`§8.26` |
 
 
 ## 8.19 状态同步（2026-12-28 双主机任务合并 + VS-07 接替受限复核）
@@ -551,6 +552,13 @@
 - 受限登记：桌面壳 `cargo build` 尝试后 `rustc` RSS 约 3.35 GiB、cgroup 近 3.94 GiB、可用 16 MiB、无 swap，19 分钟未产出二进制，手动停止；桌面壳测试、根全量、真实 UI 截图/点击/DB 快照均未执行（0 张截图），详见 `remote-vs07-b.md`、`remote-vs07-b-build-memory.txt`。
 - VS-07 复核结论：主机 A 初检的 GAP-018/019/020/021、OBS-015～018 经源码/现有探针再次核对仍存在，无新增自动化失败，无新增 GAP/OBS（编号仍自 GAP-085/OBS-052 起）；**真实 UI 与桌面壳/全量待集中大内存补证，VS-07 暂不判 A**。
 - 后续队列简化为单轨：**VS-08→VS-09→VS-10→VS-11→VS-12→VS-13→VS-15→VS-16→VS-17→VS-18→VS-19→VS-21→阶段 3 复核**，每片在当前主机直接完成静态+轻量测试+探针并登记缺口；真实 UI/重型项统一追加到 `待大内存补证清单`，不再逐片输出双主机提示词。用户确认修复优先级后再启动修复批次。
+
+## 8.26 状态同步（2026-12-28 单轨 VS-15 轻量复核）
+
+- 基线：当前审计链 `task/stage3-audit-a @ 8fbc5fb`；按 `§6` 单轨策略不再等待 `task/vs15-audit-b`，由 4 GiB 主机完成静态/轻量自动化复核，真实 UI 归入集中补证清单。
+- 自动化：`n_export_diagnostics` 3/0、`xy-reader-app --lib` 30/0；根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`。
+- 源码复核：GAP-054（报告仍仅 11/22 表计数，缺平台能力矩阵摘要与最近错误摘要）、GAP-055（`on_export_diagnostics` 在 Slint 回调同步执行 DB 计数+全量备份解析+写文件）、GAP-056（失败不清旧成功消息，错误横幅与旧绝对路径同屏）及 OBS-033（备份读取原始错误入报告、同毫秒同名覆盖、`fs::write` 非原子、文档滞后）仍存在；无新增 GAP/OBS，编号仍自 GAP-085/OBS-052 起。
+- 结论：VS-15 单轨轻量复核完成，暂不判 A（待用户确认 GAP-054～056 修复批次与大内存真实 UI/DB 补证）；证据 `host-a/vs15_single_*`、`16_vs15_audit.md §9`、`04_evidence_index.md §38`；后续按队列继续 VS-16。
 
 ## 8.25 状态同步（2026-12-28 单轨 VS-13 轻量复核）
 
