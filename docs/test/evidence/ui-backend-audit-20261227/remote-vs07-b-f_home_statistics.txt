@@ -1,0 +1,146 @@
+   Compiling syn v3.0.10
+   Compiling synstructure v0.14.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling zerofrom v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling yoke v0.8.4
+   Compiling syn v2.0.119
+   Compiling zerovec-derive v0.11.7
+   Compiling zerovec v0.11.9
+   Compiling displaydoc v0.2.7
+   Compiling foldhash v0.2.0
+   Compiling tinystr v0.8.5
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling once_cell v1.21.4
+   Compiling hashbrown v0.17.2
+   Compiling icu_provider v2.4.0
+   Compiling serde_derive v1.0.230
+   Compiling serde v1.0.230
+   Compiling icu_collections v2.4.0
+   Compiling ptr_meta_derive v0.3.2
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling tokio-macros v2.7.2
+   Compiling tokio v1.55.0
+   Compiling thiserror v2.0.21
+   Compiling thiserror-impl v2.0.21
+   Compiling bytecheck_derive v0.8.3
+   Compiling log v0.4.35
+   Compiling phf_macros v0.11.3
+   Compiling simd-adler32 v0.3.10
+   Compiling phf v0.11.3
+   Compiling uuid v1.29.3
+   Compiling munge_macro v0.4.7
+   Compiling bytemuck_derive v1.12.1
+   Compiling miniz_oxide v0.9.1
+   Compiling bytemuck v1.25.2
+   Compiling xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs07-audit-b-20261228/crates/xy-reader-model)
+   Compiling idna_adapter v1.2.2
+   Compiling ptr_meta v0.3.2
+   Compiling indexmap v2.15.0
+   Compiling num-traits v0.2.19
+   Compiling tokio-util v0.7.20
+   Compiling rancor v0.1.3
+   Compiling idna v1.1.0
+   Compiling string_cache v0.8.9
+   Compiling font-types v0.12.7
+   Compiling flate2 v1.1.11
+   Compiling rkyv_derive v0.8.18
+   Compiling futures-task v0.3.34
+   Compiling libc v0.2.192
+   Compiling tracing v0.1.45
+   Compiling bytecheck v0.8.3
+   Compiling futures-util v0.3.34
+   Compiling read-fonts v0.47.0
+   Compiling web_atoms v0.1.3
+   Compiling url v2.5.9
+   Compiling ahash v0.8.17
+   Compiling cssparser-macros v0.6.1
+   Compiling derive_more-impl v2.1.1
+   Compiling h2 v0.4.21
+   Compiling derive_more v2.1.1
+   Compiling cssparser v0.35.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling markup5ever v0.35.0
+   Compiling rend v0.5.4
+   Compiling munge v0.4.7
+   Compiling futures-channel v0.3.34
+   Compiling match_token v0.35.0
+   Compiling linebender_resource_handle v0.1.1
+   Compiling parlance v0.1.2
+   Compiling getrandom v0.4.4
+   Compiling compression-codecs v0.4.49
+   Compiling rkyv v0.8.18
+   Compiling chrono v0.4.46
+   Compiling selectors v0.31.0
+   Compiling html5ever v0.35.0
+   Compiling hyper v1.13.1
+   Compiling rustls v0.23.49
+   Compiling icu_segmenter v2.4.0
+   Compiling yeslogic-fontconfig-sys v6.0.2
+   Compiling harfrust v0.16.2
+   Compiling parley_data v0.14.0
+   Compiling parley_engine v0.14.0
+   Compiling tempfile v3.27.0
+   Compiling hyper-util v0.1.22
+   Compiling tower v0.5.3
+   Compiling scraper v0.24.0
+   Compiling fontique v0.14.0
+   Compiling ferrous-opencc-compiler v0.4.0
+   Compiling hashbrown v0.14.5
+   Compiling tokio-rustls v0.26.6
+   Compiling async-compression v0.4.54
+   Compiling zopfli v0.8.4
+   Compiling serde_urlencoded v0.7.1
+   Compiling tower-http v0.6.11
+   Compiling ferrous-opencc v0.4.0
+   Compiling rquickjs-core v0.13.0
+   Compiling hyper-rustls v0.27.11
+   Compiling hashlink v0.9.1
+   Compiling parley v0.14.0
+   Compiling phf_macros v0.13.1
+   Compiling rusqlite v0.32.1
+   Compiling phf v0.13.1
+   Compiling xy-reader-rule v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs07-audit-b-20261228/crates/xy-reader-rule)
+   Compiling xy-reader-text v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs07-audit-b-20261228/crates/xy-reader-text)
+   Compiling reqwest v0.12.28
+   Compiling rquickjs v0.13.0
+   Compiling zip v2.6.1
+   Compiling linux-raw-sys v0.12.1
+   Compiling xy-reader-js v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs07-audit-b-20261228/crates/xy-reader-js)
+   Compiling rustix v1.1.7
+   Compiling xy-reader-net v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs07-audit-b-20261228/crates/xy-reader-net)
+   Compiling xy-reader-platform v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs07-audit-b-20261228/crates/xy-reader-platform)
+   Compiling xy-reader-source v0.1.0 (/home/user/Doubao/chats/38461405970773506-vs07-audit-b-20261228/crates/xy-reader-source)
+   Compiling xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs07-audit-b-20261228/crates/xy-reader-store)
+   Compiling xy-reader-local v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs07-audit-b-20261228/crates/xy-reader-local)
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs07-audit-b-20261228/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "f_home_statistics") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 5m 45s
+     Running tests/f_home_statistics.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/5cee501e61d5dffd/out/f_home_statistics-5cee501e61d5dffd)
+
+running 4 tests
+test deleted_book_history_remains_in_stats_but_not_in_recent_links ... ok
+test backup_restore_roundtrips_sessions_and_rebuilds_summaries ... ok
+test leaving_reader_on_app_background_ends_session_before_idle_time ... ok
+test sessions_roll_up_to_home_overview_recent_and_records ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.13s
+
+EXIT=0
