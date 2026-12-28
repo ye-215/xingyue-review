@@ -242,3 +242,9 @@
 - **WIN-003（P1，交互/返回语义）**：阅读页顶栏「←」点击无法直接返回书架；根因是顶栏返回复用 `root.reader-back()` → `bindings/reader.rs::reader_back`，chrome 展开时首次点击仅收起 chrome、再次点击仅进入 2.5 秒二次确认，第三次才调用 `reader_back_to_shelf`。修复方案：拆出顶栏独立回调 `reader-exit-to-shelf()` 并直连 `reader_back_to_shelf`（结束会话、刷新书架、清浮层、重置路由）；系统返回/Esc 保留既有覆盖层→选区→chrome→二次确认语义；补路由与会话验证，不改保存/续读口径。
 - 约束：遵守 `XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-001/003/004`、`XY-PLAN-016/017/021` 与最新整合原型；schema v11、不新增依赖/不改 `Cargo.lock`；修复后统一重新构建 Windows 产物并真机复验。
 - 状态：**WIN-001～WIN-003 已登记·待统一修复**；本段仅记录问题与解决方案，不修改业务代码、不宣称已关闭。
+
+### 19.1 Windows 真机问题补充（WIN-004，2026-12-28，仅登记）
+
+- **WIN-004（P1，发现页左栏滚动）**：发现页左栏书源过多时无法滚动查看，超出条目被外层左栏卡片裁掉；根因是 `DiscoverPanels.slint::DiscoverSourcesPanel` 的 `ScrollView` 内直接并列两个按 `compact-list` 条件切换的 `VerticalLayout` 兄弟内容，未形成单一滚动内容布局，视口高度未按内容总高度展开。
+- 修复方案：将 `ScrollView` 内容收敛为单一无条件 `VerticalLayout`，循环内按 `compact-list` 切换 `SourceCompactRow` / `SourceAccordionCard`；校验左栏卡片与 `ScrollView` 高度约束（`vertical-stretch: 1`、必要时显式视口/内容高度），保证滚动条与滚轮可用；宽屏/窄屏用 30+ 书源复验滚动到末尾且操作区可点击、右侧书单区不被挤压；不改后端查询/数据结构/schema/依赖/`Cargo.lock`。
+- 状态：**WIN-004 已登记·待统一修复**；本轮不修改业务代码。

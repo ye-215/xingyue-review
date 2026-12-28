@@ -102,3 +102,28 @@
 - schema v11、无新依赖、不改 `Cargo.lock`。
 
 **状态**：已登记·待统一修复（2026-12-28）。
+## WIN-004（P1，发现页左栏滚动）：发现页左栏书源过多时无法滚动查看
+
+**现象**
+
+Windows 真机发现页左栏书源数量较多时，超出左栏卡片高度的书源条目被裁掉，无法滚动查看后面的书源；右侧书单区有自己的滚动，但左侧书源列表没有可用的滚动行为。
+
+**根因（代码核查）**
+
+- `apps/reader-desktop/ui/components/DiscoverPanels.slint::DiscoverSourcesPanel` 中，书源列表使用 `ScrollView { vertical-stretch: 1; if root.compact-list : VerticalLayout { ... } if !root.compact-list : VerticalLayout { ... } }`，在 `ScrollView` 内直接并列了两个由 `if` 条件切换的 `VerticalLayout` 兄弟内容，而不是单一内容布局。
+- Slint 的 `ScrollView` 按唯一内容子项计算 `viewport-height`；当前写法没有形成稳定的单一滚动内容布局，高度未被内容总高度撑开，外层左栏卡片 `clip: true` 直接把超出部分裁掉，导致滚轮/滚动条均无法滚动（宽屏 `DiscoverPage` 左栏卡片与窄屏 `DiscoverSourcesPanel` 共用该组件，均有风险）。
+- 这是布局/滚动容器结构问题，不是书源数据被截断或查询条数限制。
+
+**修复方案**
+
+1. 重构 `DiscoverSourcesPanel` 的 `ScrollView` 为**单一、无条件的 `VerticalLayout` 内容容器**；在循环内按 `compact-list` 切换 `SourceCompactRow` / `SourceAccordionCard`，或把条件子布局收敛到该单一 `VerticalLayout` 内部，确保内容高度为全部书源条目之和。
+2. 检查左栏卡片与 `DiscoverSourcesPanel` 的高度约束：`ScrollView` 保持 `vertical-stretch: 1` 并限制在父容器可用高度内，避免内容把外层撑开或被 `clip` 裁掉；必要时为 `ScrollView`/内容布局补 `viewport-height` 或明确的 preferred-height 计算，确保出现可用滚动条且滚轮可用。
+3. 宽屏与窄屏同步复核：30+ 书源时左栏可滚动到末尾、选中/置顶/编辑/刷新操作区仍可点击，滚动不导致左栏卡片溢出或挤压右侧书单区；收起/展开书源、分组筛选后滚动范围随之更新。
+4. 不新增依赖、不改 `Cargo.lock`、不改后端查询与数据结构；保持 `XY-DESIGN-005/006` 双栏布局与最新整合原型不变。
+
+**约束与边界**
+
+- 遵守 `XY-ARCH-005/007/008/011`、`XY-DESIGN-004/005/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型。
+- schema v11、无新依赖、不改 `Cargo.lock`、不重写历史。
+
+**状态**：已登记·待统一修复（2026-12-28）。
