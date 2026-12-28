@@ -1,0 +1,254 @@
+== VS-19 source checks @ f4ba64e ==
+== GAP-074 compact refs ==
+apps/reader-desktop/ui/pages/BookshelfPage.slint:104:    in property <bool> compact: false;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:311:                PaperButton { label: "确认删除"; kind: 3; compact: true; clicked => { root.delete-book(); } }
+apps/reader-desktop/ui/pages/BookshelfPage.slint:312:                PaperButton { label: "取消"; kind: 2; compact: true; clicked => { root.cancel-delete(); } }
+apps/reader-desktop/ui/pages/BookshelfPage.slint:463:            PaperButton { label: "搜索"; kind: 0; compact: true; clicked => { root.filter-shelf(); } }
+apps/reader-desktop/ui/pages/BookshelfPage.slint:464:            PaperButton { label: "收起"; kind: 2; compact: true; clicked => { root.search-open = false; } }
+apps/reader-desktop/ui/pages/BookshelfPage.slint:553:                    compact: root.density == 1;
+apps/reader-desktop/ui/pages/BookshelfPage.slint:664:                    PaperButton { label: "关闭"; kind: 2; compact: true; clicked => { root.close-shelf-info(); } }
+apps/reader-desktop/ui/app.slint:195:                        density: ShelfUi.shelf-density;
+apps/reader-desktop/src/bindings/appearance.rs:22:fn shelf_density_index(density: ShelfDensity) -> i32 {
+apps/reader-desktop/src/bindings/appearance.rs:42:            feature.shelf_density(),
+apps/reader-desktop/src/bindings/appearance.rs:45:            shelf_density_index(feature.shelf_density()),
+apps/reader-desktop/src/bindings/appearance.rs:54:    shelf.set_shelf_density(shelf_density_index(density));
+apps/reader-desktop/src/bindings/appearance.rs:155:                    feature.set_shelf_density(density)
+== GAP-075 cover sync ==
+
+fn clean_error(error: &impl std::fmt::Display) -> String {
+    clean_error_text(&error.to_string())
+}
+
+/// Slint 1.19 的 `Image.source` 只接受 `image`（不再从 string 隐式转换），
+/// 因此书架模型同时携带 `cover-url`（业务来源）与 Binder 解析后的 `cover-image`。
+/// 本地路径 / `file://` 可加载；远程 http(s) 或缺失文件返回空图，由卡片显示纸墨占位，不伪造封面。
+fn load_cover_image(url: &str) -> slint::Image {
+    let trimmed = url.trim();
+    if trimmed.is_empty() {
+        return slint::Image::default();
+    }
+    let path = trimmed.strip_prefix("file://").unwrap_or(trimmed);
+    let path = Path::new(path);
+    if path.is_file() {
+        slint::Image::load_from_path(path).unwrap_or_default()
+    } else {
+        slint::Image::default()
+    }
+}
+
+/// 将 epoch 毫秒格式化为可读的本地日期时间（东八区，移动端/桌面默认展示口径）。
+fn format_added_at(ms: i64) -> String {
+    let secs = ms.div_euclid(1000) + 8 * 3600;
+    let z = secs.div_euclid(86400) + 719_468;
+                .iter()
+                .map(|book| book.manual_order >= BOOK_PIN_BASE)
+                .collect();
+            Ok(books
+                .iter()
+                .enumerate()
+                .map(|(index, book)| ShelfBookItem {
+                    index: index as i32,
+                    title: book.name.clone().into(),
+                    author: book.author.clone().into(),
+                    cover_url: book.cover_url.clone().unwrap_or_default().into(),
+                    cover_image: load_cover_image(book.cover_url.as_deref().unwrap_or("")),
+                    subtitle: format!(
+                        "{}{} 章 · {}",
+                        if book.manual_order >= BOOK_PIN_BASE {
+                            "已置顶 · "
+                        } else {
+                            ""
+pub(crate) fn refresh_shelf_view(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    query: &str,
+) {
+    let group_error = refresh_groups_view(state, window);
+    let (items, mut error) = {
+        let mut borrowed = state.borrow_mut();
+        match shelf_items_with_query(&mut borrowed, query) {
+            Ok(items) => (items, String::new()),
+            Err(error) => (Vec::new(), error),
+        }
+    };
+    if error.is_empty() {
+        if let Some(group_error) = group_error {
+            error = clean_error_text(&group_error);
+        }
+    } else {
+        error = clean_error_text(&error);
+    }
+    window.set_books(slint::ModelRc::new(slint::VecModel::from(items)));
+    sync_selection_view(state, window);
+    window.set_shelf_error(error.into());
+    window.set_shelf_confirm_delete_index(-1);
+}
+apps/reader-desktop/src/bindings/bookshelf.rs:38:fn load_cover_image(url: &str) -> slint::Image {
+apps/reader-desktop/src/bindings/bookshelf.rs:95:    shelf_items_with_query(state, "")
+apps/reader-desktop/src/bindings/bookshelf.rs:98:pub(crate) fn shelf_items_with_query(
+apps/reader-desktop/src/bindings/bookshelf.rs:126:                    cover_image: load_cover_image(book.cover_url.as_deref().unwrap_or("")),
+apps/reader-desktop/src/bindings/bookshelf.rs:274:        match shelf_items_with_query(&mut borrowed, query) {
+== GAP-076 appearance action error ==
+        ShelfDensity::Compact => 1,
+    }
+}
+
+/// 唯一外观投影入口：把 `AppearanceFeature` 状态写到根主题、书架和设置页控件。
+/// 阅读正文的 `ReaderSettings` 投影仍由 `apply_settings_to_window` 独立完成，二者互不覆盖。
+pub(crate) fn apply_appearance_to_window(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+) {
+    let (dark, scale, show_covers, density, theme_mode, font_scale, density_index, error) = {
+        let borrowed = state.borrow();
+        let feature = borrowed.host.appearance();
+        (
+            feature.effective_dark(),
+            feature.font_scale().factor(),
+            feature.show_covers(),
+            feature.shelf_density(),
+            theme_mode_index(feature.theme_mode()),
+            font_scale_index(feature.font_scale()),
+            shelf_density_index(feature.shelf_density()),
+            feature.error().map(clean_error_text).unwrap_or_default(),
+        )
+    };
+    window.set_theme_dark(dark);
+    window.set_font_scale(scale);
+
+    let shelf = window.global::<ShelfUi>();
+    shelf.set_shelf_show_covers(show_covers);
+    shelf.set_shelf_density(shelf_density_index(density));
+
+    let maintenance = window.global::<MaintenanceUi>();
+    maintenance.set_maintenance_appearance_theme_mode(theme_mode);
+    maintenance.set_maintenance_appearance_font_scale(font_scale);
+    maintenance.set_maintenance_appearance_show_covers(show_covers);
+    maintenance.set_maintenance_appearance_density(density_index);
+    maintenance.set_maintenance_appearance_error(error.into());
+    maintenance.set_maintenance_appearance_effective_text(
+        format!(
+            "当前实际：{} · 修改即时生效并保存；阅读正文主题与字号不受影响。",
+            if dark { "深色" } else { "浅色" }
+        )
+        .into(),
+    );
+}
+
+fn run_appearance_action(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    action: impl FnOnce(
+        &mut xy_reader_app::AppearanceFeature,
+    ) -> Result<AppearanceSettings, ReadingError>,
+) {
+    let outcome = {
+        let mut borrowed = state.borrow_mut();
+        action(borrowed.host.appearance_mut())
+    };
+    if let Err(error) = outcome {
+        // Feature 已保留旧值并记录可读错误；这里只补充日志，随后重投影让 UI 回显旧值与错误。
+        eprintln!("外观设置保存失败：{error}");
+    }
+    apply_appearance_to_window(state, window);
+}
+
+/// 登记应用外观回调（VS-19 维护页「应用外观」区块）；不触碰阅读设置回调。
+pub(crate) fn install_appearance_callbacks(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+) {
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window
+            .global::<MaintenanceUi>()
+            .on_set_maintenance_appearance_theme_mode(move |index| {
+                let Some(window) = ui_weak.upgrade() else {
+                    return;
+                };
+                let mode = match index {
+                    1 => ThemeMode::Light,
+                    2 => ThemeMode::Dark,
+                    _ => ThemeMode::System,
+                };
+                run_appearance_action(&state, &window, |feature| feature.set_theme_mode(mode));
+            });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window
+            .global::<MaintenanceUi>()
+apps/reader-desktop/ui/pages/MaintenancePage.slint:31:    in property <string> appearance-error: "";
+apps/reader-desktop/ui/pages/MaintenancePage.slint:127:                        height: 256px + (root.appearance-error != "" ? 30px : 0px);
+apps/reader-desktop/ui/pages/MaintenancePage.slint:154:                            if root.appearance-error != "" : Text {
+apps/reader-desktop/ui/pages/MaintenancePage.slint:156:                                text: root.appearance-error;
+apps/reader-desktop/ui/app.slint:489:                        appearance-error: MaintenanceUi.maintenance-appearance-error;
+== OBS-043 layout ==
+                    // 应用外观（VS-19 临时 E2 基础区块）：只改应用壳层；阅读正文仍由 ReadingSettings 控制。
+                    Rectangle {
+                        height: 256px + (root.appearance-error != "" ? 30px : 0px);
+                        border-radius: Theme.radius-md;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalLayout {
+                            alignment: start;
+                            padding: Theme.space-md;
+                            spacing: Theme.space-sm;
+                            Text {
+                                height: 22px;
+                                text: "应用外观";
+                                font-size: Theme.font-section;
+                                font-weight: 600;
+                                color: Theme.ink;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                height: 34px;
+                                text: root.appearance-effective-text == ""
+                                    ? "仅影响应用界面；阅读正文主题与字号仍在阅读页独立设置。"
+                                    : root.appearance-effective-text;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                wrap: word-wrap;
+                                vertical-alignment: center;
+                            }
+                            if root.appearance-error != "" : Text {
+                                height: 22px;
+                                text: root.appearance-error;
+                                font-size: Theme.font-caption;
+                                color: Theme.danger;
+                                overflow: elide;
+                            }
+                            HorizontalLayout {
+                                height: 34px;
+                                spacing: Theme.space-xs;
+                                Text {
+                                    width: 92px;
+== OBS-044 prototype modal ==
+function appearanceModalHtml(){
+  const mode=state.themeMode||'light';
+  const resolved=document.documentElement.dataset.theme||'light';
+  const acc=state.accent||'pine';
+  const accMeta=ACCENT_OPTIONS.find(a=>a.key===acc)||ACCENT_OPTIONS[0];
+  const modes=[['auto','跟随系统'],['light','纸墨浅色'],['dark','墨夜深色']];
+  return `<div class="appearance-options">
+    <div class="appearance-preview">
+      <div class="appearance-preview-copy"><span>实时预览</span><b>星阅 · 让阅读回到纸上</b><small>${resolved==='dark'?'墨夜深色':'纸墨浅色'} · ${accMeta.label}主题色</small></div>
+      <div class="appearance-preview-card"><i></i><i></i><i></i><button>主按钮</button></div>
+    </div>
+    <div class="appearance-section-title">主题模式</div>
+    <div class="appearance-seg">${modes.map(m=>`<button class="${mode===m[0]?'active':''}" onclick="setThemeMode('${m[0]}')">${m[1]}</button>`).join('')}</div>
+    <div class="appearance-section-title">主题色</div>
+    <div class="accent-swatches">${ACCENT_OPTIONS.map(a=>`<button class="accent-swatch ${acc===a.key?'active':''}" onclick="setAccent('${a.key}')"><i style="background:${a.color}"></i>${a.label}</button>`).join('')}</div>
+    <div class="setting-row"><div><b>显示首页</b><span>关闭后桌面侧栏与移动端底栏隐藏「首页」入口；可随时回到外观中重新开启。</span></div><button class="toggle-switch ${state.showHome?'on':''}" onclick="toggleShowHome()" role="switch" aria-checked="${state.showHome}" aria-label="显示首页"></button></div>
+    <div class="appearance-note">深色模式仅改变应用界面；阅读页纸张、护眼、墨夜、豆沙主题在阅读设置中独立调整。</div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="resetAppearance()">恢复默认</button><button class="btn btn-primary" onclick="closeModal()">完成</button></div>
+  </div>`;
+}
+function openMineInfo(type){
+  const maps={
+    mine:['我的','桌面端功能收在右上角账户菜单中。'],
+    history:['阅读记录','今日阅读 42 分钟，连续 7 天；最近在读：《山河入卷》《雾中行舟》《长安十二封信》。'],

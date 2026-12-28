@@ -1,0 +1,165 @@
+=== GAP-025 rule_store save_dict_rule ===
+    fn save_dict_rule(&self, input: &DictRuleInput, _now_ms: i64) -> Result<DictRule, DataError> {
+        let conn = self.lock()?;
+        let id = if let Some(id) = &input.id {
+            let changed = conn
+                .execute(
+                    "UPDATE dict_rules SET
+                        name = ?2, url_rule = ?3, show_rule = ?4, is_enabled = ?5,
+                        sort_order = ?6
+                     WHERE id = ?1",
+                    params![
+                        id,
+                        input.name,
+                        input.url_rule,
+                        input.show_rule,
+                        input.is_enabled as i64,
+                        input.sort_order,
+                    ],
+                )
+                .map_err(db_err)?;
+            if changed == 0 {
+                return Err(DataError::Invalid(format!("dict rule not found: {id}")));
+            }
+            id.clone()
+        } else {
+            let id = new_entity_id();
+            conn.execute(
+                "INSERT INTO dict_rules (
+                    id, name, url_rule, show_rule, is_enabled, sort_order
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    id,
+                    input.name,
+                    input.url_rule,
+                    input.show_rule,
+                    input.is_enabled as i64,
+                    input.sort_order,
+                ],
+            )
+            .map_err(|error| {
+                let message = error.to_string();
+                if message.contains("UNIQUE") {
+                    DataError::Invalid(format!("词典规则名称已存在: {}", input.name))
+                } else {
+                    db_err(error)
+                }
+            })?;
+            id
+        };
+        select_dict(&conn, &id)
+    }
+
+    fn delete_rule(&self, kind: RuleKind, rule_id: &str) -> Result<bool, DataError> {
+        let conn = self.lock()?;
+=== GAP-026 rule feature user_message ===
+19:    last_error: Option<String>,
+39:            last_error: None,
+59:        self.message = None;
+116:                self.message = Some(if removed {
+121:                self.last_error = None;
+126:                self.last_error = Some(error.user_message());
+142:                self.message = Some(format!(
+147:                self.last_error = None;
+152:                self.last_error = Some(error.user_message());
+166:                self.message = Some(format!("已保存{label}规则"));
+167:                self.last_error = None;
+174:                self.last_error = Some(error.user_message());
+184:                self.last_error = None;
+187:                self.last_error = Some(error.user_message());
+199:            message: self.message.clone(),
+200:            error: self.last_error.clone(),
+=== GAP-026 binder to_string ===
+51:                title: rule.name().to_string().into(),
+114:            window.set_rule_timeout(item.timeout_ms.to_string().into());
+116:            window.set_rule_order(item.sort_order.to_string().into());
+123:            window.set_rule_order(item.sort_order.to_string().into());
+129:            window.set_rule_order(item.sort_order.to_string().into());
+138:        name: window.get_rule_name().to_string(),
+139:        group: window.get_rule_group().to_string(),
+140:        pattern: window.get_rule_pattern().to_string(),
+141:        replacement: window.get_rule_replacement().to_string(),
+145:        scope: window.get_rule_scope().to_string(),
+146:        exclude_scope: window.get_rule_exclude_scope().to_string(),
+147:        timeout: window.get_rule_timeout().to_string(),
+148:        chapter: window.get_rule_chapter().to_string(),
+149:        volume: window.get_rule_volume().to_string(),
+150:        example: window.get_rule_example().to_string(),
+151:        url: window.get_rule_url().to_string(),
+152:        dict_show: window.get_rule_show().to_string(),
+154:        order: window.get_rule_order().to_string(),
+204:                let query = window.get_shelf_query().to_string();
+291:        window.set_rule_error(error.to_string().into());
+=== GAP-027 cancel edit ===
+190:        RuleNavAction::Close => {
+319:            apply_rule_nav_action(&state, &window, RuleNavAction::Close, false);
+411:        window.on_cancel_rule_edit(move || {
+415:            apply_rule_nav_action(&state, &window, RuleNavAction::Close, false);
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_cancel_rule_edit(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            apply_rule_nav_action(&state, &window, RuleNavAction::Close, false);
+        });
+    }
+
+    {
+        let state = state.clone();
+=== GAP-028 page title/tabs/buttons ===
+
+        VerticalLayout {
+            alignment: start;
+            padding: root.pad;
+            spacing: Theme.space-sm;
+
+            HorizontalLayout {
+                height: 56px;
+                spacing: Theme.space-sm;
+                PaperIconButton { glyph: "←"; clicked => { root.close-rules(); } }
+                Text {
+                    width: parent.width - 170px;
+                    text: "规则中心";
+                    font-family: Theme.font-serif;
+                    font-size: Theme.font-display;
+                    font-weight: 700;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                }
+                PaperButton { kind: 2;
+                    label: "新建规则";
+                    clicked => { root.new-rule(); }
+                }
+            }
+
+            Text {
+                height: 34px;
+                text: "按分类维护替换净化、TXT 目录与词典规则；修改规则会立即保存并在后续阅读与解析中生效。";
+                font-size: Theme.font-caption;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                height: 34px;
+                spacing: 6px;
+                PaperButton { kind: 2;
+                    label: root.kind-index == 0 ? "● 替换净化" : "替换净化";
+                    clicked => { root.select-rule-kind(0); }
+                }
+                PaperButton { kind: 2;
+                    label: root.kind-index == 1 ? "● TXT 目录" : "TXT 目录";
+                    clicked => { root.select-rule-kind(1); }
+                }
+                PaperButton { kind: 2;
+                    label: root.kind-index == 2 ? "● 词典" : "词典";
+                    clicked => { root.select-rule-kind(2); }
+                }
+            }
+
+            if root.message != "" : Rectangle {

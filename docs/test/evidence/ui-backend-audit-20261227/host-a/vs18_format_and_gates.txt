@@ -1,0 +1,30 @@
+=== root fmt ===
+root_fmt_exit=0
+=== desktop fmt ===
+desktop_fmt_exit=0
+=== ui_gate ===
+ui_gate: app.slint=742 行；errors=0 warnings=0
+ui_gate_exit=0
+=== engine_gate ===
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+engine_gate_exit=0
+=== migrations ===
+0008_create_rules.sql
+0009_create_local_books.sql
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+mod.rs
+crates/xy-reader-store/src/lib.rs:25:pub use database::{known_migrations, SqliteReaderStore, LATEST_SCHEMA_VERSION};
+crates/xy-reader-store/src/database/mod.rs:10:pub use migrations::{known_migrations, LATEST_SCHEMA_VERSION};
+crates/xy-reader-store/src/database/migrations/mod.rs:4:pub const LATEST_SCHEMA_VERSION: i64 = 11;
+=== line counts ===
+  436 apps/reader-desktop/src/bindings/maintenance.rs
+  527 apps/reader-desktop/ui/pages/MaintenancePage.slint
+  335 apps/reader-desktop/ui/components/ReaderCacheSheet.slint
+  372 crates/xy-reader-app/src/features/settings/maintenance.rs
+ 1670 total
+=== git status ===
+?? docs/test/evidence/ui-backend-audit-20261227/host-a/vs18_format_and_gates.txt
+?? docs/test/evidence/ui-backend-audit-20261227/host-a/vs18_probe.txt
+?? docs/test/evidence/ui-backend-audit-20261227/host-a/vs18_tests.txt

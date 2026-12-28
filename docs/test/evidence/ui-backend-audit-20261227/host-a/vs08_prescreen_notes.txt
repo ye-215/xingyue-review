@@ -1,0 +1,16 @@
+VS-08 主机 A 旧构建辅助 UI 预观察说明（非正式 host-b 复核）
+
+- 二进制：/home/user/.cache/xy-slice-target/debug/xingyue-reader-slice
+- 构建时间：2026-12-26 05:41:37 +0800，大小 200516272 字节（早于 31c9407 UI 整合改造与 090f660 壳改名，仅用于辅助预观察）
+- 时间：2026-12-27
+- 环境：DISPLAY=:99（Xvfb），独立数据目录 XINGYUE_SLICE_DATA_DIR=/tmp/vs08-old-data2，未访问外网
+- 代码差异核对：`git diff 413ba71 31c9407 -- apps/reader-slice/ui/pages/BookmarksPage.slint apps/reader-slice/src/bindings/bookmark.rs apps/reader-slice/src/bindings/maintenance.rs` 显示 BookmarksPage 仅将 Button 换为 PaperButton、字体改为 Theme.font-serif/font-display，文案/路由/列表结构未变；bookmark.rs 仅在 toggle 成功追加 reader log，错误文案与返回路径未变；maintenance.rs 未改书签入口行为。
+
+截图与观察：
+1. vs08_prescreen_bookmarks_list.png：独立书签页含一条书签。标题「书签」，左上「← 书架」，说明“全部书签按书籍与阅读位置排序；点击条目跳转到对应章节与偏移，删除后不可恢复。”，列表行为整行铺满（标题含「偏移 0」+摘录），右侧「删除」按钮，无裁切；与当前源码静态一致。
+2. vs08_prescreen_back_returns_maintenance.png：在独立书签页点击「← 书架」后，实际落在「设置与维护」页顶部，而非书架（GAP-022 行为佐证；当前源码 routes [Shelf, Maintenance, Bookmarks] + routes.back() 一致）。
+3. vs08_prescreen_toc_bookmarks.png：阅读页左侧目录/书签抽屉切到书签页签，显示 `1 个书签 · 按章节与偏移排序` 与条目副标题 `偏移 0 · …`（与 XY-IMPL-020 §7.2 已登记口径一致）。
+4. vs08_prescreen_maintenance_entry.png：设置与维护页底部功能入口行（书签/阅读记录/替换净化/TXT 目录/词典），确认书签唯一业务入口位于「设置与维护」。
+5. 另经交互确认：独立页点击书签条目可成功打开阅读页第一章；在阅读页三点菜单点击「添加书签」后出现底部 toast「已添加书签」，重启同数据目录后书签仍在。
+
+注意：以上为旧构建辅助截图，不作为当前基线正式真实 UI 复核结论；当前基线正式截图（含确认删除弹层、错误文案、宽窄屏/深浅主题）由主机 B 在 remote-vs08-b-screenshots/ 完成。

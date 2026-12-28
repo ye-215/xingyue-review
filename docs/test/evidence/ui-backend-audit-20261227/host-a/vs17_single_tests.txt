@@ -1,0 +1,67 @@
+== VS-17 single-track tests @ 8c9b915 2026-12-28T12:14:47+08:00 ==
+== p_bookshelf_groups ==
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "p_bookshelf_groups") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 18.48s
+     Running tests/p_bookshelf_groups.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/ae59344a894a826d/out/p_bookshelf_groups-ae59344a894a826d)
+
+running 5 tests
+test drag_reorder_only_all_non_selection_and_persists_across_restart ... ok
+test groups_builtin_custom_validation_order_and_rename ... ok
+test move_selected_delete_group_keeps_books_and_filter_falls_back ... ok
+test selection_batch_delete_cascades_and_rejects_empty_or_bad_target ... ok
+test shelf_book_info_and_switch_source_keep_progress_and_bookmarks ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.24s
+
+exit=0
+== k_bookshelf_management ==
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "k_bookshelf_management") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 7.48s
+     Running tests/k_bookshelf_management.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/2a1afb50c1af08dd/out/k_bookshelf_management-2a1afb50c1af08dd)
+
+running 2 tests
+test delete_book_removes_shelf_entry_and_cascades_progress_and_bookmarks ... ok
+test pin_moves_book_to_top_and_unpin_restores_original_order ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+exit=0
+== xy-reader-app --lib ==
+test features::settings::appearance::tests::updates_persist_and_effective_theme_follows_system_only_in_system_mode ... ok
+test features::settings::rollback_tests::mark_applied_advances_snapshot_only_after_success ... ok
+test features::settings::rollback_tests::rollback_restores_current_and_persisted_snapshot ... ok
+test features::settings::rollback_tests::rollback_save_failure_keeps_current_and_records_error ... ok
+test reader::rules::reading_anchor::tests::clamp_offset_keeps_value_within_range ... ok
+test reader::rules::reading_anchor::tests::clamps_out_of_range_index ... ok
+test reader::rules::reading_anchor::tests::empty_catalog_returns_none ... ok
+test reader::rules::reading_anchor::tests::falls_back_to_url_when_chapter_id_missing ... ok
+test reader::rules::reading_anchor::tests::first_chapter_when_no_progress ... ok
+test reader::rules::reading_anchor::tests::prefers_chapter_id_over_index ... ok
+test reader::usecases::save_reading_progress::tests::missing_book_is_not_found ... ok
+test reader::usecases::save_reading_progress::tests::save_progress_rejects_negative_offset ... ok
+test shared::error_text::tests::not_found_and_technical_errors_use_fixed_or_action_fallback ... ok
+test shared::error_text::tests::safe_chinese_content_unavailable_is_kept_and_technical_details_fall_back ... ok
+test shared::error_text::tests::safe_chinese_invalid_input_is_kept_and_unsafe_details_fall_back ... ok
+test shared::error_text::tests::source_failed_uses_structured_friendly_message_without_leaking_details ... ok
+test shared::script::tests::conversion_failure_falls_back_to_source_with_identity_map ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+exit=0

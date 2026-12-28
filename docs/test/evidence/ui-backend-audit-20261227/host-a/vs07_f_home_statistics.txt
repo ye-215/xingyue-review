@@ -1,0 +1,27 @@
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs07-audit-a-20261227/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "f_home_statistics") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.83s
+     Running tests/f_home_statistics.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/c621d22f0bf714f0/out/f_home_statistics-c621d22f0bf714f0)
+
+running 4 tests
+test deleted_book_history_remains_in_stats_but_not_in_recent_links ... ok
+test backup_restore_roundtrips_sessions_and_rebuilds_summaries ... ok
+test sessions_roll_up_to_home_overview_recent_and_records ... ok
+test leaving_reader_on_app_background_ends_session_before_idle_time ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+

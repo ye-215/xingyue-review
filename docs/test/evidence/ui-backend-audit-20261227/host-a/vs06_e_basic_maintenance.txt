@@ -1,0 +1,30 @@
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "e_basic_maintenance") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 39.25s
+     Running tests/e_basic_maintenance.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/ca0020948e11d481/out/e_basic_maintenance-ca0020948e11d481)
+
+running 7 tests
+test backup_rejects_incompatible_version_and_keeps_data ... ok
+test backup_restore_roundtrip_is_idempotent_and_excludes_cache ... ok
+test cache_clear_only_clears_chapter_cache_and_keeps_user_data ... ok
+test latest_backup_uses_manifest_exported_at_and_skips_corrupt_files ... ok
+test restore_rejects_unknown_or_excluded_columns_and_keeps_data ... ok
+test restore_succeeds_with_warning_when_cache_clear_fails ... ok
+test settings_and_backup_persist_across_restart_and_entries_are_honest ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s
+

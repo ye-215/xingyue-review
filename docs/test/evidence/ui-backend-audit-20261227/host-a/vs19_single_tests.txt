@@ -1,0 +1,102 @@
+== VS-19 single-track tests @ f4ba64e 2026-12-28T12:52:47+08:00 ==
+== r_appearance ==
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "r_appearance") generated 2 warnings
+    Finished `test` profile [unoptimized] target(s) in 18.53s
+     Running tests/r_appearance.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/bc8fab510695a081/out/r_appearance-bc8fab510695a081)
+
+running 5 tests
+test appearance_defaults_and_status_are_ready_at_open ... ok
+test appearance_persists_across_restart_and_does_not_touch_reader_settings ... ok
+test backup_restore_reloads_appearance_and_preserves_reader_settings ... ok
+test book_summary_passes_cover_url_through ... ok
+test corrupt_appearance_keeps_store_untouched_and_uses_default_with_error ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.99s
+
+exit=0
+== s_vs20_home_goal ==
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "s_vs20_home_goal") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 3.00s
+     Running tests/s_vs20_home_goal.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/c0d476dfdfc0669b/out/s_vs20_home_goal-c0d476dfdfc0669b)
+
+running 7 tests
+test backup_restore_rebuilds_summaries_and_rechecks_offset_marker ... ok
+test goal_persists_across_restart_without_overwriting_appearance_or_reader_settings ... ok
+test goal_progress_matches_real_sessions_and_clear_removes_goal ... ok
+test local_date_cross_midnight_and_offset_change_rebuilds_today_totals ... ok
+test recent_reads_filter_deleted_books_before_truncating_to_three ... ok
+test refresh_failure_keeps_old_recommendations_sources_and_active_key ... ok
+test same_source_name_with_different_keys_filters_independently ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.62s
+
+exit=0
+== xy-reader-app --lib ==
+test reader::usecases::save_reading_progress::tests::missing_book_is_not_found ... ok
+test reader::usecases::save_reading_progress::tests::save_progress_rejects_negative_offset ... ok
+test shared::error_text::tests::not_found_and_technical_errors_use_fixed_or_action_fallback ... ok
+test shared::error_text::tests::safe_chinese_content_unavailable_is_kept_and_technical_details_fall_back ... ok
+test shared::error_text::tests::safe_chinese_invalid_input_is_kept_and_unsafe_details_fall_back ... ok
+test shared::error_text::tests::source_failed_uses_structured_friendly_message_without_leaking_details ... ok
+test shared::script::tests::conversion_failure_falls_back_to_source_with_identity_map ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+exit=0
+== xy-reader-model settings ==
+running 14 tests
+test reader::reader_settings::tests::defaults_match_phase1_contract ... ok
+test reader::reader_settings::tests::layout_spec_carries_letter_spacing_and_heading_gap ... ok
+test reader::reader_settings::tests::legacy_and_imported_font_ids_are_normalized_without_clobbering ... ok
+test reader::reader_settings::tests::old_json_missing_fields_and_unknown_values_remain_loadable ... ok
+test reader::reader_settings::tests::sanitize_clamps_new_and_existing_ranges ... ok
+test settings::appearance_settings::tests::defaults_match_vs19_baseline ... ok
+test settings::appearance_settings::tests::invalid_enum_and_type_are_rejected ... ok
+test settings::appearance_settings::tests::json_roundtrip_keeps_version_and_values ... ok
+test settings::appearance_settings::tests::missing_fields_fall_back_to_defaults ... ok
+test settings::appearance_settings::tests::system_mode_mapping_never_guesses_unknown ... ok
+test settings::appearance_settings::tests::unknown_version_is_rejected ... ok
+test settings::reading_goal::tests::json_roundtrip_and_invalid_payload_rejected ... ok
+test settings::reading_goal::tests::progress_floors_and_clamps ... ok
+test settings::reading_goal::tests::validates_ranges_and_clear_state ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+exit=0
+== xy-reader-platform system_theme ==
+   Compiling fontique v0.14.0
+   Compiling uuid v1.29.3
+   Compiling xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-model)
+   Compiling parley v0.14.0
+   Compiling xy-reader-text v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-text)
+   Compiling xy-reader-platform v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-platform)
+    Finished `test` profile [unoptimized] target(s) in 1m 03s
+     Running unittests src/lib.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-platform/1e590cb41b2821a4/out/xy_reader_platform-1e590cb41b2821a4)
+
+running 2 tests
+test system_theme::desktop::tests::non_windows_reports_unknown ... ok
+test system_theme::desktop::tests::registry_mapping_and_unknown_fallback ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+exit=0
+== xy-reader-store --lib ==
+test dictionary::dictionary_repository::tests::orders_by_sort_order_then_name_and_short_circuits_first_hit ... ok
+test dictionary::dictionary_repository::tests::unknown_executor_failures_are_collected_not_fabricated ... ok
+test error::tests::legacy_string_source_error_stays_content_unavailable ... ok
+test error::tests::source_failure_keeps_structured_context_when_mapped_to_reading_error ... ok
+test explore::repository::tests::categories_cache_hit_touch_expire_and_force_refresh ... ok
+test explore::repository::tests::fixture_paging_and_errors_and_unknown_category ... ok
+test explore::repository::tests::refresh_failure_keeps_old_cache_and_reports_error ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+exit=0

@@ -1,0 +1,18 @@
+== root fmt
+root_fmt_exit=0
+== desktop fmt
+desktop_fmt_exit=0
+== ui_gate
+ui_gate: app.slint=742 行；errors=0 warnings=0
+ui_gate_exit=0
+== engine_gate
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+engine_gate_exit=0
+== migrations
+0009_create_local_books.sql
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+mod.rs
+crates/xy-reader-store/src/database/migrations/mod.rs:4:pub const LATEST_SCHEMA_VERSION: i64 = 11;
+crates/xy-reader-store/src/database/mod.rs:10:pub use migrations::{known_migrations, LATEST_SCHEMA_VERSION};

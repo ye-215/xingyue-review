@@ -1,0 +1,191 @@
+== VS-21 source checks @ d6a69c8 ==
+== GAP-077 ReaderDictionarySheet ==
+17:    callback backdrop-clicked();
+24:    property <color> panel: Theme.reader-panel(root.theme-index);
+33:    property <length> panel-width: root.compact ? root.width : root.narrow ? root.width - 24px : Math.min(720px, root.width - 64px);
+34:    property <length> panel-bottom: root.compact ? 0px : root.narrow ? 12px : 16px;
+37:    if root.open : Rectangle {
+44:        TouchArea {
+49:            clicked => { root.backdrop-clicked(); }
+52:        panel := Rectangle {
+53:            x: (root.width - root.panel-width) / 2;
+54:            width: root.panel-width;
+56:            y: root.height - root.panel-bottom - self.height;
+58:            background: root.panel;
+117:                        TouchArea { clicked => { root.close-requested(); } }
+261:                            Text { text: "重试"; font-size: Theme.font-small; font-weight: 600; color: root.panel; horizontal-alignment: center; vertical-alignment: center; }
+263:                        TouchArea { clicked => { root.retry-requested(); } }
+291:                        TouchArea { clicked => { root.close-requested(); } }
+== GAP-078 dispatch/cancel/executor ==
+789:fn dispatch_dictionary_task(
+797:    state.borrow().tasks.spawn(
+802:                if borrowed.generations.dictionary != token {
+1056:        RequestGenerations::next(&mut borrowed.generations.dictionary);
+1254:            state.borrow().tasks.spawn(
+1277:            state.borrow().tasks.spawn(
+1311:    state.borrow().tasks.spawn(
+2117:                let token = RequestGenerations::next(&mut borrowed.generations.dictionary);
+2118:                let task = borrowed.host.dictionary_mut().prepare_lookup(&query);
+2157:                let token = RequestGenerations::next(&mut borrowed.generations.dictionary);
+crates/xy-reader-rule/src/dictionary.rs:14:    RuleErrorCause, RuleStage, SourceCancel,
+crates/xy-reader-rule/src/dictionary.rs:109:            .fetch(&request, &SourceCancel::new())
+crates/xy-reader-rule/src/dictionary.rs:277:            _cancel: &SourceCancel,
+4:pub struct DictionaryLookupTask {
+5-    lookup: LookupDictionary,
+6-    query: String,
+7-}
+8-
+9-impl DictionaryLookupTask {
+10-    pub fn query(&self) -> &str {
+11-        &self.query
+12-    }
+13-
+14-    pub fn run(self) -> Result<DictionaryLookupResult, ReadingError> {
+15-        self.lookup.execute(&self.query)
+16-    }
+17-}
+18-
+19-use super::state::{DictionaryState, DictionaryStatus};
+20-
+21-/// 词典查词状态机：调用 Core 用例并归并展示态；错误统一转成可读文本（不泄露内部堆栈）。
+22-pub struct DictionaryFeature {
+23-    lookup: LookupDictionary,
+24-    state: DictionaryState,
+25-}
+26-
+27-impl DictionaryFeature {
+28-    pub fn new(lookup: LookupDictionary) -> Self {
+29-        Self {
+30-            lookup,
+31-            state: DictionaryState::default(),
+32-        }
+33-    }
+34-
+35-    pub fn snapshot(&self) -> DictionaryState {
+36-        self.state.clone()
+37-    }
+38-
+39-    /// 进入加载态并返回后台查词任务；空查询直接给出提示并返回 `None`。
+40-    pub fn prepare_lookup(&mut self, text: &str) -> Option<DictionaryLookupTask> {
+41-        let trimmed = text.trim();
+42-        self.state.query = trimmed.to_string();
+43-        self.state.result = None;
+44-        self.state.error = None;
+== GAP-079 format_lookup_error ==
+115:fn format_lookup_error(error: &ReadingError) -> String {
+116-    match error {
+117-        ReadingError::RuleFailed { failures } => {
+118-            let mut lines = vec!["没有规则命中，且至少一条启用规则执行失败。".to_string()];
+119-            for failure in failures {
+120-                lines.push(format!("· {}：{}", failure.rule_name, failure.message));
+121-            }
+122-            lines.join("\n")
+123-        }
+124-        other => format!("查词失败：{other}"),
+125-    }
+126-}
+127-
+128-#[cfg(test)]
+129-mod tests {
+130-    use std::sync::{Arc, Mutex};
+131-
+132-    use crate::{
+133-        DictionaryLookupResult, DictionaryMatch, DictionaryRepository, DictionaryRuleFailure,
+134-    };
+135-
+136-    use super::*;
+137-
+138-    struct FakeDictionary {
+139-        calls: Mutex<Vec<String>>,
+140-        result: Result<DictionaryLookupResult, ReadingError>,
+141-    }
+142-
+143-    impl DictionaryRepository for FakeDictionary {
+== OBS-046 selection out of viewport ==
+636:fn project_selection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+637-    let projection = {
+638-        let borrowed = state.borrow();
+639-        match borrowed.reader_selection {
+640-            Some((start, end)) => {
+641-                let text = selection_text_for_state(&borrowed, start, end);
+642-                let rect = borrowed.reader_page_geometry.selection_rect(start, end);
+643-                Some((start, end, text, rect))
+644-            }
+645-            None => None,
+646-        }
+647-    };
+648-    match projection {
+649-        Some((start, end, text, rect)) => {
+650-            window.set_reader_selection_active(!text.is_empty());
+651-            window.set_reader_selection_start(start as i32);
+652-            window.set_reader_selection_end(end as i32);
+653-            window.set_reader_selection_text(text.into());
+654-            // 滚动到选区完全离开视口时清空高亮矩形，避免残留旧位置。
+655-            let (x, y, w, h) = rect.unwrap_or((0.0, 0.0, 0.0, 0.0));
+656-            window.set_reader_selection_rect_x(x);
+657-            window.set_reader_selection_rect_y(y);
+658-            window.set_reader_selection_rect_w(w);
+659-            window.set_reader_selection_rect_h(h);
+660-        }
+661-        None => clear_selection_projection(window),
+662-    }
+663-}
+664-
+665-fn project_dictionary_state(window: &ReaderSliceWindow, state: &DictionaryState) {
+666-    window.set_dictionary_query(state.query.clone().into());
+667-    let status = if state.status == DictionaryStatus::Loading {
+668-        "loading"
+669-    } else if state.error.is_some() {
+670-        "failed"
+671-    } else if let Some(result) = &state.result {
+672-        if let Some(matched) = &result.matched {
+673-            window.set_dictionary_title(matched.title.clone().into());
+674-            window.set_dictionary_definition(matched.definition.clone().into());
+675-            window.set_dictionary_rule_name(matched.rule_name.clone().into());
+676-            window.set_dictionary_source(matched.source.clone().into());
+20:    in property <bool> selection-active: false;
+55:    property <length> bar-x: Math.max(8px, Math.min(root.width - 8px - root.bar-width, root.selection-rect-x + root.selection-rect-w / 2 - root.bar-width / 2));
+56:    property <length> bar-y: root.bar-below ? root.selection-rect-y + root.selection-rect-h + 10px : root.selection-rect-y - 56px;
+82:        visible: root.selection-active && cell.index >= root.selection-start && cell.index < root.selection-end;
+105:                if (root.selection-active) {
+121:                    if (root.long-fired && root.selection-active) {
+152:                } else if (!root.moved && root.long-fired && root.selection-active) {
+179:    if root.selection-active && !root.dictionary-open && root.selection-text != "" : Rectangle {
+187:            x: root.bar-x;
+188:            y: root.bar-y;
+== OBS-048 spawn return ==
+== OBS-045 prototype dict ==
+  <!-- 词典查词浮层 -->
+  <div class="ir-layer" id="irDictLayer" onclick="if(event.target===this)irCloseLayers()">
+    <div class="ir-sheet ir-dict-sheet" aria-label="词典查词">
+      <div class="ir-dict-body">
+        <div style="display:flex;align-items:flex-start;gap:8px">
+          <div style="flex:1;min-width:0"><div class="ir-dict-word" id="irDictWord">星阅</div><div class="ir-dict-pinyin" id="irDictPinyin">xīng yuè</div></div>
+          <button class="ir-layer-close" onclick="irCloseLayers()" aria-label="关闭词典">×</button>
+        </div>
+        <p class="ir-dict-def" id="irDictDef"></p>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="ir-dict-src" style="flex:1" id="irDictSrc">现代汉语词典 · 本地词库</span>
+          <button class="ir-btn" onclick="irAddWordBook()">加入生词本</button>
+          <button class="ir-btn primary" onclick="irCloseLayers()">收起</button>
+        </div>
+== OBS-047 stale docs ==
+docs/spec/XY-SPEC-003_内部接口契约_v1.5.md:426:> 说明：`§2.1–§2.11` 记录 Phase 1a（`xy-*` + 旧 `apps/android`）的已冻结契约，保留备查；本小节同步新基线端口与用例清单，不跨层暴露 SQL/路径/HTTP 类型。**M5-2 应用层载体注记（2026-12-26，`XY-IMPL-038`）**：原 `xy-reader-core` 剩余用例、`xy-reader-feature`、`xy-reader-host` 已合并为 `crates/xy-reader-app`（简称“应用层/Core 用例载体”），其默认正常依赖只允许 `xy-reader-model`（模型/端口/错误）；`xy-reader-data`/`xy-reader-platform` 继续实现端口并改为依赖 `xy-reader-model`；具体存储/平台/新引擎实现由壳层组合根 `apps/reader-slice/src/composition/` 经 `ReaderAppParts` 注入应用层。本小节历史行中的 `xy-reader-core`/`xy-reader-feature`/`xy-reader-host` 名称按该映射理解，旧三 crate 已归档 tag `archive-e6-m5-2-core-feature-host`@`89eb312`；端口/用例语义与 UI 契约不变。
+docs/spec/XY-SPEC-003_内部接口契约_v1.5.md:455:| `DictionaryRepository` | Dictionary | VS-21 新增：`lookup(query) -> Result<DictionaryLookupResult, ReadingError>`；Data `DefaultDictionaryRepository` 读取 `RuleKind::Dict` 且 `is_enabled` 的规则，按 `sort_order ASC, name ASC`（Rust 字符串字节序）执行，禁用跳过、首条命中短路；无启用规则返回 `attempted_rules=0` 正常结果；全部执行且无命中时 `attempted_rules=启用数` 正常返回；无命中且有失败收集为 `ReadingError::RuleFailed { failures: Vec<DictionaryRuleFailure> }`；内部窄端口 `DictionaryRuleExecutor` 当前实现 `FixtureDictionaryExecutor`（仅 `url_rule == "fixture://dict"` 的「星阅」「剑」「剑意」，其他词 `Ok(None)`，其他规则 `Err("词典规则执行器尚未接入网络/规则引擎")`，不联网/不伪造释义） |
+docs/spec/XY-SPEC-003_内部接口契约_v1.5.md:476:- 应用层 `xy-reader-app` 承载原 Core 用例/模型 re-export、Feature 状态机与 Host 应用门面/路由（默认只依赖 `xy-reader-model`，不依赖 SQLite/Slint/文件系统具体实现）；Data 实现仓储并依赖 Platform 的 Store/文件适配；具体存储/平台/新引擎实现由壳层组合根 `apps/reader-slice/src/composition/` 经 `ReaderAppParts` 注入应用层（应用层只接收端口与 Clock 等注入）；
+docs/spec/XY-SPEC-003_内部接口契约_v1.5.md:486:- 真实源接入准备（XY-PLAN-008 P1/P2，2026-12-25）：Core 新增 `SourceCancel`（`new/cancel/is_cancelled/on_cancel/child`，父取消向子传播、子不反传）、`SourceRequestContext { cancel, timeout_ms }`、`SourceErrorKind { Network, Timeout, Parse, Rule, Script, Cancelled, Unsupported, Platform }`、`SourceFailure { kind, stage, field, rule, source_key, source_name, request, message, retryable, timed_out, response_snippet }`（snippet 按字符截断 ≤2048）、`SearchBooksResult` 与 `ReadingError::SourceFailed { failure }`；Data 新增 `DataError::SourceFailure(SourceFailure)` 并保留 `Source(String)`，`into_reading_error`/`ChapterContentService` 保留 `SourceFailed`（`Storage` 仍映射 `Storage`，`Source(String)`/`Blob(String)` 仍为 `ContentUnavailable`）；Platform `source_bridge/` 以 `LegacySourceDiscovery` 实现 `BookDiscoveryPort`、以 `LegacyChapterSource` 实现 `ChapterSourceAdapter`（P2 首期无 JS；P2b 起生产路径注入 `QuickJsEvaluator`，3s/64MB、每任务隔离 Runtime，`@js:` 搜索 URL/字段/正文可执行，JS 异常统一映射 `Script`，取消可中断规则钩子内脚本；`fixture://` 与非文本书源不接管；`DataError::SourceFailure` 失败不写缓存；`stage` 新增 `resolve`）；依赖收紧：`apps/reader-slice` 不再直接依赖 `xy-reader-data`，改用 `xy-reader-host::{ChapterSourceAdapter, DataError}` 重导出；Host 双轨路由与 UI 部分失败提示留 P3；
+docs/spec/XY-SPEC-003_内部接口契约_v1.5.md:487:- VS-21 词典查词：Data 内部窄端口 `DictionaryRuleExecutor::execute(&DictRule, &str) -> Result<Option<DictionaryMatch>, String>` 由 `DefaultDictionaryRepository` 注入（Host 用 `FixtureDictionaryExecutor`），不触碰规则仓储 CRUD；`DictionaryFeature` 将 `RuleFailed` 格式化为「没有规则命中，且至少一条启用规则执行失败。\n· {rule_name}：{message}」，不暴露内部调试结构；复用 `dict_rules`、无新表/迁移；查词不改阅读进度/书签/缓存（Host `t_vs21_dictionary` 2 项与 Data 9 项、Core 4 项、Feature 4 项锁定）；
+docs/spec/XY-SPEC-003_内部接口契约_v1.5.md:685:| 2026-12-25 | v1.4（补充） | VS-21 契约同步：§2.12 登记 `DictionaryRepository`、`DictionaryRuleExecutor`（`FixtureDictionaryExecutor` 边界）、`LookupDictionary`、`DictionaryQuery`/`DictionaryMatch`/`DictionaryRuleFailure`/`DictionaryLookupResult`、`ReadingError::RuleFailed` 与 `DictionaryFeature` 状态机/错误文案；§2.13 补 `Overlay::ReaderDictionary` priority 7、`ReaderUi` 62 属性/40 回调与 `ReaderText`/`ReaderDictionarySheet` 职责、复制/关闭/离开阅读语义；无新表/新 Route |
+docs/spec/XY-SPEC-003_内部接口契约_v1.5.md:686:| 2026-12-25 | v1.4（补充） | 真实源接入准备 P1/P2 契约同步：§2.12 更新 `BookDiscoveryPort` 带 `SourceRequestContext`/`SearchBooksResult`/`source_key`/`toc_url`/options 契约，登记 `SourceCancel`/`SourceFailure`/`SourceErrorKind`/`ReadingError::SourceFailed`/`DataError::SourceFailure`、Platform `LegacySourceDiscovery`/`LegacyChapterSource` 与 `apps/reader-slice` 依赖收紧；P2b/P3 未开始 |
+docs/spec/XY-SPEC-003_内部接口契约_v1.5.md:689:| 2026-12-26 | v1.5（补充） | M5-2 应用层合并契约同步（`XY-IMPL-038`）：§2.12 标题与载体注记更新为 `crates/xy-reader-app`（原 `xy-reader-core` 剩余用例 + `xy-reader-feature` + `xy-reader-host` 合并，默认依赖仅 `xy-reader-model`；`data/platform` 依赖 model 端口；组合根归壳层 `apps/reader-slice/src/composition/` 经 `ReaderAppParts` 注入）；同步“分层与调用约束”中的 Core/Data/Host 职责与 UI 调用边界；§2.13 标题、映射注记与归属表改为 `xy-reader-app`；端口/用例/UI 契约语义不变，不改 UI 原则/页面/路由 |
+docs/engineering/XY-IMPL-026_VS-21词典查词实现记录_v1.0.md:9:| 结论 | **用户确认候选 A：长按选词 + 就近操作条「复制｜查词」，复制保留**。Core `dictionary/`、Data `DefaultDictionaryRepository` + `FixtureDictionaryExecutor`、Feature `DictionaryFeature`、Host `dictionary()/dictionary_mut()`、`Overlay::ReaderDictionary`（优先级 7）与阅读页 `ReaderText`/`ReaderDictionarySheet` 全链路落地；复用 `dict_rules`，**无新表、无新迁移（schema 仍 v11）**；五 crate **138 passed**（Core 26 / Data 14 / Platform 11 / Feature 8 / Host 79；较 VS-20 的 119 新增 19）、根 workspace **276 passed**、切片 **16 passed**，两个 workspace `cargo fmt --check` 与切片构建通过（零告警），`tools/ui_gate.py` 通过（`app.slint=686`，上限 760，0 errors/0 warnings）；Xvfb `:99` 1280×800 / 720×520 / 纸白与深色实测，证据 `docs/test/evidence/vs-21/` **18 张** |
+docs/engineering/XY-IMPL-026_VS-21词典查词实现记录_v1.0.md:18:  - 新增 `dictionary/` 域：内部窄端口 `DictionaryRuleExecutor::execute(&DictRule, &str) -> Result<Option<DictionaryMatch>, String>`；`FixtureDictionaryExecutor` 仅识别 `url_rule == "fixture://dict"`（「星阅」→ 标题「星阅」；「剑」/「剑意」→ 标题「剑意」；其他词 `Ok(None)`），释义明确标注为「本切片内置示例词条/仅用于 VS-21 夹具验证」；其他 `url_rule` 返回 `Err("词典规则执行器尚未接入网络/规则引擎")`，不联网、不伪造释义。
+docs/engineering/XY-IMPL-026_VS-21词典查词实现记录_v1.0.md:22:  - Host `lib.rs` 增加 `dictionary` 字段与 `dictionary()/dictionary_mut()`；`bootstrap.rs` 在规则 Feature 前用 `rule_repo.clone()` + `FixtureDictionaryExecutor` 构造 `DefaultDictionaryRepository` → `LookupDictionary` → `DictionaryFeature`；新增集成测试 `tests/t_vs21_dictionary.rs`（2 项）。
+docs/engineering/XY-IMPL-026_VS-21词典查词实现记录_v1.0.md:24:  - `apps/reader-slice/src/shell/overlay.rs` 新增 `Overlay::ReaderDictionary`，`dismiss_priority=7`（位于 `ReaderSettings`=6 与 `ReaderMoreMenu`=8 之间），更新关闭顺序单测并新增位置关系单测。
+docs/engineering/XY-IMPL-026_VS-21词典查词实现记录_v1.0.md:46:**App（`apps/reader-slice/`）**
+docs/engineering/XY-IMPL-026_VS-21词典查词实现记录_v1.0.md:57:- **端口**：`DictionaryRepository::lookup(&str)`；Data 内部窄端口 `DictionaryRuleExecutor::execute(&DictRule, &str)`（不属 Core，Host 注入 `FixtureDictionaryExecutor`）。
+docs/engineering/XY-IMPL-026_VS-21词典查词实现记录_v1.0.md:78:| `cargo fmt --all --check`（根）与 `apps/reader-slice` `cargo fmt --all --check` | 通过 |
+docs/engineering/XY-IMPL-026_VS-21词典查词实现记录_v1.0.md:81:| `cd apps/reader-slice && cargo test --offline` | **16 passed / 0 failed**（较 VS-20 的 12 新增 4：`reader_text.rs` 3 + `overlay.rs` 1） |
+docs/engineering/XY-IMPL-026_VS-21词典查词实现记录_v1.0.md:82:| `cd apps/reader-slice && cargo build --offline` | 通过、**零告警** |
+docs/engineering/XY-IMPL-026_VS-21词典查词实现记录_v1.0.md:94:> 环境：Xvfb `:99` screen 1920×1080；应用 `DISPLAY=:99 XINGYUE_SLICE_DATA_DIR=/tmp/vs21-data ./apps/reader-slice/target/debug/xingyue-reader-slice`。因无 sqlite3 CLI，在应用停止后用 Python `sqlite3` 向 `/tmp/vs21-data/reader-slice.db` 的 `dict_rules` 写入两条规则：`dict-fixture`「夹具词典」`fixture://dict`（启用，sort 10）、`dict-offline`「未接线离线词典」`https://dict.example.com/{q}`（按场景切换启用，sort 20）；无规则态以仅含规则管理入口的干净数据目录复核。主要为纸白主题，另切换阅读主题=深色验证主题 token。
+docs/engineering/XY-IMPL-026_VS-21词典查词实现记录_v1.0.md:128:1. **词典规则执行器为夹具**：当前仅 `FixtureDictionaryExecutor` 识别 `fixture://dict` 的「星阅」「剑」「剑意」，其他 `url_rule` 返回结构化「规则执行器尚未接入网络/规则引擎」；未接入真实网络/JS/规则引擎，不提供真实在线释义；后续按 `XY-ARCH-010` 接入并替换执行器。

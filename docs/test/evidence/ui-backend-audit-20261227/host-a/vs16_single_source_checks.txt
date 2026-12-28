@@ -1,0 +1,133 @@
+=== GAP-012 select_source/load_categories ===
+        self.snapshot()
+    }
+
+    /// 宽屏左栏选源：不压路由，只更新右栏所选源；首次选中懒加载分类。
+    pub fn select_source(&mut self, source_id: &str) -> ExploreState {
+        if !self
+            .visible_entries()
+            .iter()
+            .any(|entry| entry.source_id == source_id)
+        {
+            return self.snapshot();
+        }
+        let changed = self.state.selected_source_id.as_deref() != Some(source_id);
+        self.state.selected_source_id = Some(source_id.to_string());
+        if changed {
+            self.clear_selected_category();
+        }
+        if !self.state.expanded_source_ids.contains(source_id) {
+            self.state.expanded_source_ids.insert(source_id.to_string());
+        }
+        if !self.state.categories_by_source.contains_key(source_id) {
+            let _ = self.load_categories_for(source_id, false);
+        }
+        self.snapshot()
+    }
+
+    /// 刷新指定源分类；若当前选中该源的分类，同时刷新书单第一页。
+    pub fn refresh_source(&mut self, source_id: &str) -> ExploreState {
+    fn load_categories_for(
+        &mut self,
+        source_id: &str,
+        force_refresh: bool,
+    ) -> Result<(), ReadingError> {
+        self.state
+            .categories_status_by_source
+            .insert(source_id.to_string(), ExploreStatus::Loading);
+        match self.load_categories.execute(source_id, force_refresh) {
+            Ok(categories) => {
+                let status = if categories.is_empty() {
+                    ExploreStatus::Empty
+                } else {
+                    ExploreStatus::Ready
+                };
+                self.state
+                    .categories_by_source
+                    .insert(source_id.to_string(), categories);
+                self.state
+                    .categories_status_by_source
+                    .insert(source_id.to_string(), status);
+                Ok(())
+            }
+            Err(error) => {
+                self.state.error = Some(err_text(&error, "请稍后重试"));
+                self.state.stale = true;
+                self.state.categories_status_by_source.insert(
+                    source_id.to_string(),
+                    if self.state.categories_by_source.contains_key(source_id) {
+                        ExploreStatus::Ready
+                    } else {
+                        ExploreStatus::Error
+                    },
+                );
+                Err(error)
+            }
+        }
+    }
+
+    fn load_books_page(
+=== GAP-057 refresh_source swallowed result ===
+    pub fn refresh_source(&mut self, source_id: &str) -> ExploreState {
+        if self
+            .visible_entries()
+            .iter()
+            .all(|entry| entry.source_id != source_id)
+        {
+            self.state.error = Some("发现源不存在或未启用".into());
+            return self.snapshot();
+        }
+        match self.load_categories_for(source_id, true) {
+            Ok(()) => {
+                let selected_category = self.state.selected_category_key.clone();
+                if self.state.selected_source_id.as_deref() == Some(source_id) {
+                    if let Some(category_key) = selected_category {
+                        let _ = self.load_books_page(source_id, &category_key, 1, true, false);
+                    }
+                }
+                self.state.message = Some("已刷新发现源".into());
+                self.state.error = None;
+                self.state.stale = false;
+            }
+            Err(error) => {
+                self.state.error = Some(err_text(&error, "刷新发现源失败，请稍后重试"));
+                self.state.stale = true;
+            }
+        }
+        self.snapshot()
+    }
+=== GAP-058 apply_entries no group filter correction ===
+    fn apply_entries(&mut self, entries: Vec<ExploreEntry>) {
+        let visible_ids: BTreeSet<String> = entries
+            .iter()
+            .map(|entry| entry.source_id.clone())
+            .collect();
+        self.state.entries = entries;
+        self.state
+            .expanded_source_ids
+            .retain(|source_id| visible_ids.contains(source_id));
+        self.state
+            .categories_by_source
+            .retain(|source_id, _| visible_ids.contains(source_id));
+        self.state
+            .categories_status_by_source
+            .retain(|source_id, _| visible_ids.contains(source_id));
+        self.state.books_by_category.retain(|key, _| {
+            key.split_once("::")
+                .is_some_and(|(source_id, _)| visible_ids.contains(source_id))
+        });
+        if let Some(selected) = self.state.selected_source_id.clone() {
+            if !visible_ids.contains(&selected) {
+                self.clear_selection();
+            }
+        }
+        self.state.entries_status = if self.state.entries.is_empty() {
+            ExploreStatus::Empty
+        } else {
+            ExploreStatus::Ready
+        };
+    }
+
+    fn reload_entries_after_write(&mut self) -> Result<(), ReadingError> {
+        match self.load_entries.execute() {
+            Ok(entries) => {

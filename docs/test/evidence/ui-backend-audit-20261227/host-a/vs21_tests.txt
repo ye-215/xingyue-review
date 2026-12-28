@@ -1,0 +1,193 @@
+### t_vs21_dictionary
+   Compiling xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-model)
+   Compiling xy-reader-rule v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-rule)
+   Compiling xy-reader-text v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-text)
+   Compiling xy-reader-net v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-net)
+   Compiling xy-reader-js v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-js)
+   Compiling xy-reader-platform v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-platform)
+   Compiling xy-reader-source v0.1.0 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-source)
+   Compiling xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-store)
+   Compiling xy-reader-local v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-local)
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "t_vs21_dictionary") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 27s
+     Running tests/t_vs21_dictionary.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/29c099955adc3d64/out/t_vs21_dictionary-29c099955adc3d64)
+
+running 2 tests
+test dictionary_lookup_covers_no_rules_hit_nomatch_and_failures ... ok
+test dictionary_lookup_keeps_reading_progress_and_backup_roundtrips_rules ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+EXIT=0
+### u_p4_dictionary_feed_host
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-app)
+warning: methods `set_text`, `fail`, and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "u_p4_dictionary_feed_host") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.27s
+     Running tests/u_p4_dictionary_feed_host.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/339f9e552e505279/out/u_p4_dictionary_feed_host-339f9e552e505279)
+
+running 2 tests
+test p4_real_dictionary_rule_js_fixture_and_failures ... ok
+test p4_real_rss_atom_refresh_and_failure_keeps_previous_articles ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+
+EXIT=0
+### xy-reader-app lib
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-app)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.93s
+     Running unittests src/lib.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/770cdb6be3e5862a/out/xy_reader_app-770cdb6be3e5862a)
+
+running 30 tests
+test dictionary::usecases::lookup_dictionary::tests::propagates_structured_rule_failures ... ok
+test dictionary::usecases::lookup_dictionary::tests::rejects_blank_without_calling_repository ... ok
+test dictionary::usecases::lookup_dictionary::tests::trims_before_calling_repository ... ok
+test features::dictionary::feature::tests::clear_resets_all_state_and_blank_query_does_not_call_repository ... ok
+test features::dictionary::feature::tests::hit_transitions_to_ready ... ok
+test features::dictionary::feature::tests::no_match_is_not_an_error ... ok
+test features::dictionary::feature::tests::rule_failed_error_lists_rule_names_and_retry_reruns_query ... ok
+test features::search::tests::all_sources_failed_becomes_error_not_empty ... ok
+test features::search::tests::partial_failure_preserves_items_and_failures ... ok
+test features::search::tests::technical_and_chinese_errors_use_safe_action_messages ... ok
+test features::settings::appearance::tests::save_failure_keeps_previous_settings_and_reports_error ... ok
+test features::settings::appearance::tests::load_failure_keeps_default_without_overwriting_store ... ok
+test features::settings::appearance::tests::system_unknown_maps_to_light_and_refresh_picks_new_value ... ok
+test features::settings::rollback_tests::mark_applied_advances_snapshot_only_after_success ... ok
+test features::settings::appearance::tests::updates_persist_and_effective_theme_follows_system_only_in_system_mode ... ok
+test features::settings::rollback_tests::rollback_restores_current_and_persisted_snapshot ... ok
+test features::settings::rollback_tests::rollback_save_failure_keeps_current_and_records_error ... ok
+test reader::rules::reading_anchor::tests::clamp_offset_keeps_value_within_range ... ok
+test reader::rules::reading_anchor::tests::empty_catalog_returns_none ... ok
+test reader::rules::reading_anchor::tests::clamps_out_of_range_index ... ok
+test reader::rules::reading_anchor::tests::falls_back_to_url_when_chapter_id_missing ... ok
+test reader::rules::reading_anchor::tests::first_chapter_when_no_progress ... ok
+test reader::rules::reading_anchor::tests::prefers_chapter_id_over_index ... ok
+test reader::usecases::save_reading_progress::tests::missing_book_is_not_found ... ok
+test reader::usecases::save_reading_progress::tests::save_progress_rejects_negative_offset ... ok
+test shared::error_text::tests::not_found_and_technical_errors_use_fixed_or_action_fallback ... ok
+test shared::error_text::tests::safe_chinese_content_unavailable_is_kept_and_technical_details_fall_back ... ok
+test shared::error_text::tests::source_failed_uses_structured_friendly_message_without_leaking_details ... ok
+test shared::error_text::tests::safe_chinese_invalid_input_is_kept_and_unsafe_details_fall_back ... ok
+test shared::script::tests::conversion_failure_falls_back_to_source_with_identity_map ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT=0
+### xy-reader-rule dictionary
+   Compiling selectors v0.31.0
+   Compiling scraper v0.24.0
+   Compiling xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-model)
+   Compiling xy-reader-rule v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-rule)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s
+     Running unittests src/lib.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-rule/a1e9fc10bd78f6b4/out/xy_reader_rule-a1e9fc10bd78f6b4)
+
+running 2 tests
+test dictionary::tests::empty_show_rule_returns_html_text_or_json_and_errors_are_safe ... ok
+test dictionary::tests::url_template_encodes_query_and_requires_placeholder ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/compile_ir.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-rule/9e99ff3d302cac44/out/compile_ir-9e99ff3d302cac44)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+     Running tests/exec_core.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-rule/84f4e13f4b55cfbe/out/exec_core-84f4e13f4b55cfbe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+     Running tests/exec_interleave.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-rule/b4e6f71f850f38ee/out/exec_interleave-b4e6f71f850f38ee)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/exec_js.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-rule/c85ca84a1ce8630d/out/exec_js-c85ca84a1ce8630d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+EXIT=0
+### xy-reader-store lib
+   Compiling xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-model)
+   Compiling xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228/crates/xy-reader-store)
+warning: associated function `with_dicts` is never used
+  --> crates/xy-reader-store/src/dictionary/dictionary_repository.rs:99:12
+   |
+98 |     impl MemoryRules {
+   |     ---------------- associated function in this implementation
+99 |         fn with_dicts(dicts: Vec<DictRule>) -> Self {
+   |            ^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-store` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.78s
+     Running unittests src/lib.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-store/c75a3fa6cabc28c5/out/xy_reader_store-c75a3fa6cabc28c5)
+
+running 20 tests
+test cache::cache_repository::tests::overview_aggregates_negative_sizes_to_zero_and_unknown_to_other ... ok
+test cache::cache_repository::tests::clear_maps_blob_failure_to_storage_and_keeps_row ... ok
+test database::tests::tests::delete_book_cascades_chapters_and_progress ... ok
+test database::tests::tests::daily_stats_follow_local_date_and_rebuild_replaces_legacy_utc_rows ... ok
+test database::tests::tests::migration_is_idempotent ... ok
+test dictionary::dictionary_repository::tests::crud_changes_apply_to_next_lookup ... ok
+test dictionary::dictionary_repository::tests::disabled_rules_are_skipped ... ok
+test dictionary::dictionary_repository::tests::failure_before_later_hit_returns_hit ... ok
+test dictionary::dictionary_repository::tests::fixture_executor_returns_match_for_fixed_words_only ... ok
+test dictionary::dictionary_repository::tests::invalid_rule_does_not_return_fake_definition ... ok
+test dictionary::dictionary_repository::tests::no_enabled_rules_returns_attempted_zero_not_error ... ok
+test dictionary::dictionary_repository::tests::no_match_is_normal_result_with_attempted_count ... ok
+test dictionary::dictionary_repository::tests::orders_by_sort_order_then_name_and_short_circuits_first_hit ... ok
+test dictionary::dictionary_repository::tests::unknown_executor_failures_are_collected_not_fabricated ... ok
+test error::tests::legacy_string_source_error_stays_content_unavailable ... ok
+test error::tests::source_failure_keeps_structured_context_when_mapped_to_reading_error ... ok
+test explore::repository::tests::categories_cache_hit_touch_expire_and_force_refresh ... ok
+test explore::repository::tests::fixture_paging_and_errors_and_unknown_category ... ok
+test explore::repository::tests::refresh_failure_keeps_old_cache_and_reports_error ... ok
+test database::tests::tests::migration_0011_renames_reserved_and_invalid_group_names_keep_membership ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+EXIT=0
