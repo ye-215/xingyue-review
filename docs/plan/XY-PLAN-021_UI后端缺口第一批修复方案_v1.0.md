@@ -290,3 +290,9 @@
 - 根因：`SourceDetailPane` 只有少量基本字段；模型已有各阶段 `rule_*_json`、`header_json`、`extra_json`、`js_lib`、`concurrent_rate`、`book_url_pattern`、`variable_comment` 等原始字段但 UI 未读写。修复：新增 6 页签与 `SourceRuleForm.slint` 表单（≤400 行，不抬高 `app.slint` 行数门禁）；desktop binding 解析 `rule_*_json` 子字段并用 `serde_json::Value` 合并回写、保留未知键；模型不支持的字段显示禁用输入框 `---` 且不写入；保持保存/重置/切源/滚动与校验，兼容窄屏；不改 schema、不新增依赖、不改 `Cargo.lock`；补字段映射、保存回读、未知键保留、坏 JSON 中文提示与 Windows 真机复验。
 - 证据：`docs/test/evidence/windows-real-machine-20261228/win009_source_rule_tabs_request.png`。
 - 状态：**WIN-009 已登记·待统一修复**（详情页签字段待确认）；本轮不修改业务代码。
+
+### 19.7 Windows 真机问题补充（WIN-010，2026-12-28，仅登记）
+
+- **WIN-010（P1，字体下载）**：内置字体下载失败且原因未知。核查：`xy-reader-platform/src/fonts/spec.rs` 三款字体 `download_url` 为 `raw.githubusercontent.com` 或 `github.com/.../releases/download/...`，`license_url` 也全为 raw.githubusercontent，`mirrors` 均为空；`bindings/fonts.rs::fetch_and_install_builtin` 单独下载许可证，失败即整体失败；失败只写入 `FontStatus::Failed` 和 stderr，UI 只显示「下载失败：<message>」，无阶段/URL/HTTP 信息，`FONT_FETCH_TIMEOUT_MS=120s` 主地址卡住时体验差。
+- 修复方案：为三款字体配置实测可用镜像并默认主地址+镜像按序回退；落地 `XY-PLAN-015` 的应用内镜像源设置；将 OFL 许可证文本内置/失败回退，不把 raw 许可证下载作为必需网络步骤；`fetch`/安装流程记录结构化失败阶段（初始化/请求/HTTP/超时/上限/许可证/哈希/落盘）并在诊断页可查，UI 用中文安全原因并支持重试；保留 SHA-256 校验与原子落盘，镜像内容哈希不符自动换下一源；补超时/404/许可证不可达/哈希不匹配/镜像回退测试及 Windows 真机下载安装与重启保持验证；不新增依赖/不改 `Cargo.lock`、schema v11、不内置字体文件（许可证文本除外）。
+- 状态：**WIN-010 已登记·待统一修复**（具体报错待真机日志确认）；本轮不修改业务代码。
