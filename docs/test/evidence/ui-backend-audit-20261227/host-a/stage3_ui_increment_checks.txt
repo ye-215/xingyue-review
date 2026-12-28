@@ -1,0 +1,149 @@
+=== Stage 3 UI 改造增量矩阵静态核对（baseline 0dfcfa9） ===
+[1] app.slint 行数与 ui_gate
+742 apps/reader-desktop/ui/app.slint
+ui_gate: app.slint=742 行；errors=0 warnings=0
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+[2] app.slint route 挂载（0..17）
+191:                    if root.current-route == 0 : BookshelfPage {
+254:                    if root.current-route == 15 : BookGroupsPage {
+273:            if root.current-route == 2 : HorizontalLayout {
+315:            if root.current-route == 3 : BookDetailPage {
+334:            if root.current-route == 13 : DiscoverRoute {
+339:            if root.current-route == 14 : DiscoverRoute {
+344:                    if root.current-route == 4 : SourceRoute {
+348:                    if root.current-route == 12 : ImportPage {
+361:            if root.current-route == 5 : SubscriptionWorkspace {
+367:            if root.current-route == 6 && root.layout-class < 2 : SubscriptionListRoute {
+371:            if root.current-route == 7 && root.layout-class < 2 : SubscriptionReaderPage {
+388:            if root.current-route == 16 : SubscriptionResourceRoute {
+392:            if root.current-route == 17 : SubscriptionStageRoute {
+396:                    if root.current-route == 8 : HomePage {
+424:                    if root.current-route == 9 : BookmarksPage {
+434:                    if root.current-route == 10 : RulePage {
+472:                    if root.current-route == 11 : MaintenancePage {
+508:            if root.current-route == 1 : ReaderPage {
+[3] navigation.rs Route codes
+    Shelf,
+    Reader,
+    Search,
+    BookDetail,
+    Source,
+    SubscriptionSources,
+    SubscriptionArticles,
+    SubscriptionReader,
+    Home,
+    Bookmarks,
+    Rules,
+    Maintenance,
+    Import,
+    Discover,
+    ExploreBooks,
+    BookGroups,
+    SubscriptionResource,
+    SubscriptionStage,
+            Self::Shelf => 0,
+            Self::Reader => 1,
+            Self::Search => 2,
+            Self::BookDetail => 3,
+            Self::Source => 4,
+            Self::SubscriptionSources => 5,
+            Self::SubscriptionArticles => 6,
+            Self::SubscriptionReader => 7,
+            Self::Home => 8,
+            Self::Bookmarks => 9,
+            Self::Rules => 10,
+            Self::Maintenance => 11,
+            Self::Import => 12,
+            Self::Discover => 13,
+            Self::ExploreBooks => 14,
+            Self::BookGroups => 15,
+            Self::SubscriptionResource => 16,
+            Self::SubscriptionStage => 17,
+            0 => Self::Shelf,
+            1 => Self::Reader,
+            2 => Self::Search,
+            3 => Self::BookDetail,
+            4 => Self::Source,
+            5 => Self::SubscriptionSources,
+            6 => Self::SubscriptionArticles,
+            7 => Self::SubscriptionReader,
+            8 => Self::Home,
+            9 => Self::Bookmarks,
+            10 => Self::Rules,
+            11 => Self::Maintenance,
+            12 => Self::Import,
+            13 => Self::Discover,
+            14 => Self::ExploreBooks,
+            15 => Self::BookGroups,
+            16 => Self::SubscriptionResource,
+            17 => Self::SubscriptionStage,
+[4] overlay enum / priority
+8:pub(crate) enum Overlay {
+9-    Confirm,
+10-    ReaderCache,
+11-    ReaderLog,
+12-    ReaderSearch,
+13-    BookSwitchTopMenu,
+14-    BookSwitchOptions,
+15-    BookSwitchGroups,
+16-    BookSwitchMain,
+17-    ReaderSettings,
+18-    ReaderMargin,
+19-    ReaderFont,
+20-    ReaderDictionary,
+21-    ReaderMoreMenu,
+22-    ReaderToc,
+23-}
+24-
+25-impl Overlay {
+26-    /// 越小越先关闭（XY-DESIGN-006 §4.7 原文顺序）。
+27-    pub(crate) fn dismiss_priority(self) -> u8 {
+28-        match self {
+29-            Self::Confirm => 0,
+30-            Self::ReaderCache | Self::ReaderLog | Self::ReaderSearch => 1,
+31-            Self::BookSwitchTopMenu => 2,
+32-            Self::BookSwitchOptions => 3,
+33-            Self::BookSwitchGroups => 4,
+34-            Self::BookSwitchMain => 5,
+35-            // 字体弹层是阅读设置子层：同优先级，后压入者先关闭。
+36-            Self::ReaderSettings | Self::ReaderMargin | Self::ReaderFont => 6,
+37-            Self::ReaderDictionary => 7,
+38-            Self::ReaderMoreMenu => 8,
+39-            Self::ReaderToc => 9,
+40-        }
+41-    }
+42-}
+43-
+[5] pages direct *Ui global usage (expect 0)
+0
+[6] route assembly globals usage
+     43 apps/reader-desktop/ui/routes/DiscoverRoute.slint
+     33 apps/reader-desktop/ui/routes/SourceRoute.slint
+     45 apps/reader-desktop/ui/routes/SubscriptionRoutes.slint
+     44 apps/reader-desktop/ui/routes/SubscriptionWorkspace.slint
+[7] account menu items / destinations
+717:                    AccountMenuItem { glyph: "▤"; label: "书源管理"; hint: "书源"; clicked => { root.account-menu-open = false; SearchUi.open-sources(); } }
+718:                    AccountMenuItem { glyph: "☰"; label: "规则"; hint: "校验规则"; clicked => { root.account-menu-open = false; RuleUi.open-rules(0); } }
+719:                    AccountMenuItem { glyph: "▣"; label: "字典规则"; hint: "词典"; clicked => { root.account-menu-open = false; RuleUi.open-rules(2); } }
+721:                    AccountMenuItem { glyph: "⚙"; label: "设置"; hint: "应用设置"; clicked => { root.account-menu-open = false; MaintenanceUi.open-maintenance(); } }
+722:                    AccountMenuItem { glyph: "⇧"; label: "备份"; hint: "导出 / 恢复"; clicked => { root.account-menu-open = false; MaintenanceUi.open-maintenance(); } }
+723:                    AccountMenuItem { glyph: "◐"; label: "外观"; hint: "主题 / 字号"; clicked => { root.account-menu-open = false; MaintenanceUi.open-maintenance(); } }
+724:                    AccountMenuItem { glyph: "▦"; label: "缓存"; hint: "清理缓存"; clicked => { root.account-menu-open = false; MaintenanceUi.open-maintenance(); } }
+725:                    AccountMenuItem { glyph: "◈"; label: "诊断"; hint: "运行诊断"; clicked => { root.account-menu-open = false; MaintenanceUi.open-maintenance(); } }
+726:                    AccountMenuItem { glyph: "ⓘ"; label: "应用信息"; hint: "关于星阅"; clicked => { root.account-menu-open = false; MaintenanceUi.open-maintenance(); } }
+[8] desktop nav vs narrow nav item counts
+147:        // 桌面 Shell：主导航位于左侧/底部；阅读页沉浸式铺满并隐藏主导航。
+183:        // 页面承载区：Compact 底部导航让位；桌面侧栏让出左侧宽度；阅读页铺满。
+[9] phase evidence dirs/files counts
+phase1-shell: 14
+phase2-shelf: 3
+phase3-discover: 17
+phase4-subscription: 18
+phase5-sources: 22
+phase6a-reader-settings: 21
+phase6b-reader-layers: 30
+phase7-regression: 33
+[10] UI专项项相关文件/说明
+docs/plan/XY-PLAN-017_UI改造后端闭环与垂直切片复核排查方案_v1.0.md:191:- 对没有明确切片归属的 UI 增量，登记为“UI 专项项”，标明是否已有后端能力或属合法边界。
+docs/plan/XY-PLAN-016_UI界面按整合原型改造实施方案_v1.0.md:12:| 关联计划 | `XY-PLAN-015`（排版/字体；Phase 0–5 已完成，待 Phase 6/7/8，实际接线边界以该文档为准）、`XY-PLAN-014`（引擎切片收口，避免并发改 UI） |

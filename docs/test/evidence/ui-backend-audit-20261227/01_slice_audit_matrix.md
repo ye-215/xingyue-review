@@ -537,3 +537,10 @@
 - 门禁/静态：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011 无 `0012+`）；页面目录直读 `*Ui` global 计数 0；三浮层 `Overlay` 登记与 `XY-ARCH-008`/`XY-SPEC-003` 一致；无生产演示数据；证据 `host-a/stage3_{format_and_gates,static_checks}.txt`。
 - 新增缺口/观察：**GAP-083（D+E-P2）** 阅读搜索跳转/刷新当前章/保存进度/日志失败路径直出原始 `ReadingError`/`last_error` 英文前缀与内部细节（与 GAP-016/019/024/079 同族）；**GAP-084（D+UI-P2）** 搜索浮层纯空白输入/正文未加载误显示「没有找到匹配内容」并与规范文案不一致；**OBS-049** 搜索逐键同步全章扫描性能观察；**OBS-050** 原型旧模态日志 80 条 vs 浮层 20 条 vs 规范/实现 30 条、`XY-IMPL-050` 上下滚动弱化记录未加 Phase 7 后续注记；**OBS-051** 更正 VS-21 OBS-048：`AsyncTasks` 队列满溢出一次性线程而非直接 false，仅溢出线程失败/池关闭/结果回传失败丢回调。
 - 结论：阶段 3 核心增量主链路静态成立，**暂不判定整体 A**；主机 B 阶段 3 复核排在 VS-21 复核之后（`task/stage3-audit-b`，基于 `origin/task/stage3-audit-a`，提示词见 `22_stage3_audit.md §7`）；后续新编号自 **GAP-085 / OBS-052** 起（VS-07/VS-21 提示词同步避让）。OBS-003/OBS-004②/GAP-004 保持暂停，GAP-012 仍移交 VS-16，GAP-016/017/080～082 等修复批次待用户确认。
+
+## 30. 阶段 3 补充：UI 改造增量全量逐项链路矩阵（2026-12-28，主机 A 只读静态）
+
+- 依据 `XY-PLAN-017` 阶段 3、`XY-PLAN-016` Phase 0–7 与 §12 原型区块对照清单，新增 `23_ui_increment_trace_matrix.md` 与 `host-a/stage3_ui_increment_checks.txt`；未改业务代码/UI/schema/依赖、未新增切片。
+- Phase 0–7 全部映射：Phase 0 基线/对照清单；Phase 1 根壳/账户菜单/共享控件/首页；Phase 2 书架；Phase 3 发现；Phase 4 订阅（含 Route16/17）；Phase 5 书源管理；Phase 6A/6B/7 回归项；18 Route（0～17）与 14 Overlay/priority 静态核对通过；页面直读 `*Ui` global 0；`app.slint=742`、`ui_gate` 0/0、`engine_gate` v1.6 0/0、schema v11。
+- 登记 4 个 UI 专项项（不占 GAP/OBS 编号）：**UI-P1-01** 根壳 4/5 导航 + 账户菜单 9 项 + 共享控件（VS-06 B 只验维护相关 6 项；前3项分别落 VS-03/09/21，需阶段 3 B 统一逐项点击核验）；**UI-P4-01** 订阅资源详情/舞台 Route16/17（VS-05 已归档，补三尺寸/115%/返回栈）；**UI-P6-01** 阅读回归浮层（目录书签/三点菜单/换源/字体详情/词典）；**UI-P7-01** Phase 7 未逐项重放清单补证。
+- 本补充未新增 GAP/OBS，后续新问题自 **GAP-085 / OBS-052** 起；阶段 3 暂不判定整体 A，待 host-b 复核（提示词见 `22_stage3_audit.md §7`，已含矩阵 §4 清单）。

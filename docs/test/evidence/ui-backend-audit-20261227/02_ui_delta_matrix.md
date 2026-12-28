@@ -400,3 +400,17 @@
 - 通过：五子页真实接线（上下滚动已启用，对齐/页边距/自动翻页诚实预览）；搜索当前章真实匹配最多 6 条/页码真实/Anchor 跳转/重开保留；缓存真实概览/二次确认；日志会话倒序最多 30 条/清空/不落库；三浮层 `Overlay` priority 1、`ReaderPage` 仅属性/回调、页面层直读 global 为 0、面板 `TouchArea` 拦截；`app.slint=742`；schema v11；无生产演示数据。
 - 缺口/观察：**GAP-083** 阅读页搜索跳转/刷新当前章/保存进度/日志失败路径直出原始 `ReadingError` Display（`chapter content unavailable:`/`storage error:`/`invalid input:` 等）；**GAP-084** 搜索浮层 `has-query = query != ""` 与 Binder `trim()` 错位导致纯空白输入/正文未加载显示「没有找到匹配内容」，且无结果文案与 `XY-DESIGN-006 §1.4`「没有找到相关内容」不符；**OBS-049** 搜索逐键同步全章扫描性能观察；**OBS-050** 原型日志上限 80/20 与规范/实现 30 不一致、`XY-IMPL-050` 未加 Phase 7 后续注记；**OBS-051** OBS-048 `AsyncTasks` 队列满溢出行为更正。
 - 主机 B 复核提示词见 `22_stage3_audit.md §7`（排在 VS-21 复核后）；阶段 3 暂不判定整体 A；后续新编号自 **GAP-085 / OBS-052** 起。
+
+## 1.3 阶段 3 补充：Phase 0–7 全量 UI 增量矩阵与 UI 专项项（2026-12-28，主机 A 只读静态）
+
+> 详表：`23_ui_increment_trace_matrix.md`；目的：补齐阶段 3 对 `XY-PLAN-016 Phase 0–7` 全量 UI callback/属性/Route/Overlay 的逐项链路与无单切片归属的 UI 专项项；不新增 VS 切片、不改业务代码/UI/schema/依赖。
+
+| UI 专项项 | 范围 | 归属/已有证据 | 当前判定与待复核 |
+|---|---|---|---|
+| **UI-P1-01** | 根壳桌面 4 项/窄屏 5 项导航、账户菜单 9 项、共享控件/纸墨 token、`app.slint` 门禁 | Phase 1（`XY-IMPL-045`）；菜单 9 项静态回调均非 no-op；后 6 项维护入口 VS-06 B 已验；前 3 项分别落 VS-03（书源管理，已判 A）、VS-09/VS-21（规则/字典规则）；首页归 VS-07 待 B | **无新 GAP**；`ui_gate` 742 0/0、页面直读 global 0；阶段 3 B 补验 9 项逐点击落点/三尺寸导航/115%，结果另记 |
+| **UI-P4-01** | 订阅资源详情 Route16（S7a）→内容舞台 Route17（S7b）、宽/窄屏 push/back、重启恢复 | Phase 4（`XY-IMPL-048`）；已登记 `XY-ARCH-008 §11.1`/`XY-SPEC-003 v1.5 §2.13`；VS-05 初检 + host-b 复核已归档 `main d378c6a`；已登记 GAP-013～015/OBS-009～011 | **无新 GAP**；跨源未读总数/媒体真实播放为 C 边界；OBS-010 Alt+Right 恢复丢失 `article_id` 保留；阶段 3 B 补三尺寸/115%/逐级返回复核 |
+| **UI-P6-01** | 阅读页回归类浮层/抽屉/菜单：目录/书签抽屉、三点菜单 6 项、换源主弹层/菜单/选项/分组、字体详情、词典选区六态 | Phase 6A/6B + VS-08/11/21；`XY-IMPL-052 §5` 声明部分未逐项重放；各分项缺口已登记（书签 GAP-022～024、换源 GAP-035～039、词典 GAP-077～079、阶段 3 GAP-083/084） | **无新增缺口**；阶段 3 B 各走一次主路径/Esc/遮罩并记录；旧编号不重复 |
+| **UI-P7-01** | Phase 7 三尺寸全量回归与未逐项重放清单（订阅四类舞台/书源导入/账户菜单其他子页/词典六态） | Phase 7（`XY-IMPL-052`，归档 125+33 张）；`XY-IMPL-052 §5` 明示未逐项重放；阶段 2 分片 host-b（VS-05/06 已归档等）与阶段 3 B 补证 | **证据完整性/覆盖项（C/E）**；无新代码缺口；阶段 3 B 汇总覆盖矩阵，未执行项如实登记，不伪造通过 |
+
+- 静态结构：18 个 Route（0～17）均在 `navigation.rs` 与 `app.slint` 一一挂载；14 个 `Overlay` 枚举 priority 与 `XY-DESIGN-006 §4.7` 一致（Confirm=0，ReaderCache/Log/Search=1，BookSwitchTopMenu/Options/Groups/Main=2～5，ReaderSettings/Margin/Font=6，ReaderDictionary=7，ReaderMoreMenu=8，ReaderToc=9）；Phase 5 无新 Route/Overlay/global；Phase 6A 无新 Overlay 枚举；Phase 6B 新增 `Overlay::ReaderSearch` 已登记。Phase 0–7 映射详表 `23_ui_increment_trace_matrix.md §2～§5`。
+- 编号：本补充不占 GAP/OBS 编号，后续新问题自 **GAP-085 / OBS-052** 起；阶段 3 整体仍暂不判定 A，待 host-b 真实 UI 补证。

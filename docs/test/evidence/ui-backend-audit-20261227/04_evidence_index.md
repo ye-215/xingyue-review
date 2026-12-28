@@ -430,3 +430,9 @@
   - `host-a/stage3_static_checks.txt`：搜索空态/trim/同步扫描、`ReadingError::user_message`、`bindings/reader.rs` 直拼错误行、Overlay 登记、页面直读 global 计数 0、组件行数、`AsyncTasks` 溢出、文档/原型日志上限、`let _ =` 清单、`02_ui_delta_matrix` 阶段 3 行。
   - `host-a/stage3_callback_wiring.txt`：ReaderPage 根回调 78 声明/77 业务回调全部在 `app.slint` 映射（`clicked` 为内部通用事件）、168 属性投影、子浮层回调在父组件/ReaderPage 接线、`Overlay` priority（ReaderCache/Log/Search=1，Dictionary=7）与组件引用核对（对应 `22_stage3_audit.md §8`）。
 - 主机 B 复核提示词：见 `22_stage3_audit.md §7`；约定分支 `task/stage3-audit-b`（基于 `origin/task/stage3-audit-a` 最新提交，只新增 `remote-stage3-b*` 证据，排在 VS-21 复核后）；后续新编号自 GAP-085/OBS-052 起。
+
+## 30. 阶段 3 补充：UI 改造增量全量矩阵与 UI 专项项证据（2026-12-28）
+
+- 详表：`23_ui_increment_trace_matrix.md`；范围：`XY-PLAN-016 Phase 0–7` + §12 原型区块对照清单 + 4 个 UI 专项项（`UI-P1-01` 根壳/账户菜单 9 项/共享控件、`UI-P4-01` 订阅 Route16/17 与资源详情/舞台、`UI-P6-01` 阅读回归浮层、`UI-P7-01` Phase 7 未逐项重放清单）；基线 `0dfcfa9`；未改业务代码/UI/schema/依赖。
+- 静态证据：`host-a/stage3_ui_increment_checks.txt`（`app.slint=742`、`ui_gate` 0/0、`engine_gate` 0/0、Route 0～17 挂载、Overlay 14 项 priority、页面直读 `*Ui` global 0、账户菜单 9 项、Phase 证据目录计数）；`host-a/stage3_callback_wiring.txt`（ReaderPage 77 业务回调映射）。
+- 结论：Phase 0–7 全量映射完成；无新增 GAP/OBS（后续新问题自 GAP-085/OBS-052 起）；阶段 3 仍暂不判定整体 A，host-b 阶段 3 复核清单已并入 `22_stage3_audit.md §7`。
