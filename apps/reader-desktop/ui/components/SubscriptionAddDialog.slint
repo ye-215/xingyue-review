@@ -42,16 +42,16 @@ export component SubscriptionAddDialog inherits Rectangle {
             spacing: Theme.space-sm;
             Text { height: 34px; text: "添加订阅源"; font-family: Theme.font-serif; font-size: Theme.font-page; font-weight: 700; color: Theme.ink; vertical-alignment: center; }
             Text { text: "订阅地址"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; }
-            LineEdit { height: 36px; text <=> root.sub-url; placeholder-text: "RSS / Atom / 媒体页地址"; accepted => { root.add-requested(); } }
+            LineEdit { height: 36px; text <=> root.sub-url; placeholder-text: "RSS / Atom 订阅地址"; accepted => { root.add-requested(); } }
             Text { text: "名称（可选）"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; }
-            LineEdit { height: 36px; text <=> root.sub-name; placeholder-text: "留空则使用站点标题"; accepted => { root.add-requested(); } }
+            LineEdit { height: 36px; text <=> root.sub-name; placeholder-text: "留空则使用订阅地址作为名称"; accepted => { root.add-requested(); } }
             Text { text: "分组（可选）"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; }
             LineEdit { height: 36px; text <=> root.sub-group; placeholder-text: "如：技术、播客"; accepted => { root.add-requested(); } }
             HorizontalLayout {
                 spacing: Theme.space-sm;
                 PaperButton { label: "类型 · " + root.kind-label; kind: 2; compact: true; button-width: 190px; clicked => { root.cycle-kind(); } }
                 Rectangle { horizontal-stretch: 1; background: transparent; }
-                Text { text: "支持 RSS / Atom / 媒体页"; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; vertical-alignment: center; }
+                Text { text: "支持 RSS 2.0 / Atom 1.0"; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; vertical-alignment: center; }
             }
             if root.message != "" : Rectangle {
                 min-height: 34px; border-radius: 10px; background: Theme.surface-soft;

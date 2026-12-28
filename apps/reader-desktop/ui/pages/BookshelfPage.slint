@@ -262,7 +262,7 @@ component ShelfBookCard inherits Rectangle {
     if root.show-covers : Text {
         x: root.card-pad; y: root.cover-height + (root.compact ? 32px : 38px); width: parent.width - root.card-pad * 2;
         height: root.compact ? 14px : 15px;
-        text: root.author + (root.pinned ? " · 已置顶" : "");
+        text: root.author;
         font-family: Theme.font-ui;
         font-size: Theme.font-tiny;
         color: Theme.muted;

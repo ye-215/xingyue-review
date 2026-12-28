@@ -1,0 +1,15 @@
+# source checks
+--- new files line counts
+  14 apps/reader-desktop/src/bindings/home_format.rs
+  43 apps/reader-desktop/src/shell/subscription_forward.rs
+  57 total
+--- protected line counts
+  412 apps/reader-desktop/src/bindings/home.rs
+  756 apps/reader-desktop/src/shell/window.rs
+  760 apps/reader-desktop/ui/app.slint
+ 1928 total
+--- OBS key markers
+apps/reader-desktop/src/bindings/home_format.rs:1://! 首页时长格式化（OBS-018）：统一秒/分/小时口径，避免记录行直接拼秒数。
+apps/reader-desktop/src/shell/subscription_forward.rs:1://! 订阅前进恢复辅助（OBS-010）：open_subscriptions 会清空上下文，先快照源与文章再恢复。
+crates/xy-reader-app/src/features/bookmark/feature.rs:130:    /// OBS-020：进入独立书签页时清掉 Feature 内旧的阅读页成功提示，避免刷新后重现。
+crates/xy-reader-store/src/diagnostics.rs:108:        // OBS-033：同毫秒导出不覆盖旧报告；先写同目录临时文件再原子替换目标。

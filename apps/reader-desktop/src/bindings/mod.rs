@@ -10,6 +10,7 @@ mod appearance;
 pub(crate) use appearance::*;
 mod book_detail;
 mod detail_message;
+mod home_format;
 pub(crate) use book_detail::*;
 mod bookmark;
 pub(crate) use bookmark::*;
@@ -78,19 +79,6 @@ pub(crate) fn sync_route_projection(state: &Rc<RefCell<AppState>>, window: &Read
     );
     let explore_ui = window.global::<ExploreUi>();
     explore_ui.set_layout_class(borrowed.layout_class.code());
-    let from_discover = borrowed
-        .routes
-        .snapshot()
-        .iter()
-        .any(|route| matches!(route, Route::Discover | Route::ExploreBooks));
-    explore_ui.set_search_back_label(
-        if from_discover {
-            "← 发现"
-        } else {
-            "← 书架"
-        }
-        .into(),
-    );
 }
 
 /// 布局断点变化时调用：由纯函数归一化路由/双栏状态并重写页面栈。

@@ -109,7 +109,7 @@ pub(crate) fn shelf_items_with_query(
                     ),
                     subtitle: format!(
                         "{}{} 章 · {}",
-                        if book.manual_order >= BOOK_PIN_BASE {
+                        if !show_covers && book.manual_order >= BOOK_PIN_BASE {
                             "已置顶 · "
                         } else {
                             ""
@@ -595,6 +595,7 @@ pub(crate) fn install_bookshelf_callbacks(
                 return;
             };
             let query = window.get_shelf_query().to_string();
+            clear_feedback(&window);
             refresh_shelf_view(&state, &window, &query);
         });
     }
@@ -854,6 +855,8 @@ pub(crate) fn install_bookshelf_callbacks(
                 window.set_book_groups_renaming_id(String::new().into());
                 window.set_book_groups_rename_name(String::new().into());
                 window.set_book_groups_error(String::new().into());
+                window.set_book_groups_message(String::new().into());
+                clear_feedback(&window);
             }
         });
     }

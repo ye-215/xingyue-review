@@ -101,6 +101,7 @@ impl BookmarkFeature {
                 Ok(outcome)
             }
             Err(error) => {
+                self.message = None;
                 self.last_error = Some(crate::safe_error_text(&error, "更新书签失败，请稍后重试"));
                 Err(error)
             }
@@ -119,10 +120,16 @@ impl BookmarkFeature {
                 Ok(removed)
             }
             Err(error) => {
+                self.message = None;
                 self.last_error = Some(crate::safe_error_text(&error, "删除书签失败，请稍后重试"));
                 Err(error)
             }
         }
+    }
+
+    /// OBS-020：进入独立书签页时清掉 Feature 内旧的阅读页成功提示，避免刷新后重现。
+    pub fn clear_message(&mut self) {
+        self.message = None;
     }
 
     pub fn snapshot(&self) -> BookmarkState {

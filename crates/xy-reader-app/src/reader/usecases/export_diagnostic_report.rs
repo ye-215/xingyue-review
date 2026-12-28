@@ -39,7 +39,8 @@ impl ExportDiagnosticReport {
                 info.manifest.datasets.len()
             ),
             Ok(None) => "无".to_string(),
-            Err(error) => format!("读取失败：{error}"),
+            // OBS-033：报告不写入备份解析原始错误或内部路径，仅保留可读状态。
+            Err(_) => "读取失败（本地备份不可读）".to_string(),
         };
         let content = render_report(now_ms, app_version, &snapshot, &backup_line);
         let file_name = format!("xingyue-diagnostic-{now_ms}.txt");

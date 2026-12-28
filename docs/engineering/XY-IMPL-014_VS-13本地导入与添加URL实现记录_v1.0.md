@@ -1,5 +1,8 @@
 # XY-IMPL-014：VS-13「本地导入与添加 URL」实现记录 v1.0
 
+> **当前路径与语义注记（2026-12-28，OBS-032/P5-C）**：本文旧路径 `apps/reader-slice`、`crates/xy-reader-host/...` 为当时实现，当前归 `xy-reader-local`/`xy-reader-app`/`apps/reader-desktop`；新增路径规范化查重、现有「文学」归组、卷条跳过、重导进度书签重定位与添加页成功回书架口径见 `XY-PLAN-021 §13`。
+
+
 > 依据：`XY-ARCH-005` v1.1 §2.2 / §8.1、`XY-DESIGN-004` v1.1 §1.2、`XY-SPEC-006` v1.0 `books` / `chapters` / `local_book_files`、`XY-SPEC-007` v2.0 §8、`XY-ARCH-007` v1.1、`XY-ENG-001` v1.0。
 > 范围：新基线 `crates/xy-reader-*` 与 `apps/reader-slice`；不触碰旧 `apps/android`、旧 `xy-storage`。
 

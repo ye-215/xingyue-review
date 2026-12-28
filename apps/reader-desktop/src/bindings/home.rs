@@ -1,16 +1,8 @@
+use super::home_format::format_duration;
 use crate::async_tasks::RequestGenerations;
 use crate::navigation::{DetailOrigin, Route};
 use crate::*;
 
-fn format_duration(ms: i64) -> String {
-    if ms <= 0 {
-        "0 秒".to_string()
-    } else if ms < 60_000 {
-        format!("{} 秒", ms / 1000)
-    } else {
-        format!("{} 分钟", ms / 60_000)
-    }
-}
 fn format_goal_summary(minutes: Option<u32>, words: Option<u32>) -> String {
     let mut parts = Vec::new();
     if let Some(minutes) = minutes {
@@ -70,14 +62,17 @@ pub(crate) fn apply_home_snapshot(
         .map(|(index, session)| HomeRecordItem {
             index: index as i32,
             title: format!(
-                "{} · 第 {} 章",
+                "{} · {}",
                 session.book_name,
-                session.chapter_index.map(|index| index + 1).unwrap_or(0)
+                session
+                    .chapter_index
+                    .map(|index| format!("第 {} 章", index + 1))
+                    .unwrap_or_else(|| "章节未记录".to_string())
             )
             .into(),
             subtitle: format!(
-                "{} 秒 · {} 字",
-                ((session.end_at - session.start_at).max(0)) / 1000,
+                "{} · {} 字",
+                format_duration((session.end_at - session.start_at).max(0)),
                 session.word_count
             )
             .into(),
@@ -151,6 +146,10 @@ fn refresh_home_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow)
         let mut borrowed = state.borrow_mut();
         if let Err(error) = borrowed.host.ensure_local_date_summaries() {
             eprintln!("刷新首页时校验本地日期汇总失败：{error}");
+            borrowed
+                .host
+                .home_mut()
+                .set_local_summary_error("本地日期汇总更新失败，已沿用上次统计");
         }
         let token = RequestGenerations::next(&mut borrowed.generations.home_refresh);
         let (context, task) = borrowed.host.home_mut().prepare_refresh();

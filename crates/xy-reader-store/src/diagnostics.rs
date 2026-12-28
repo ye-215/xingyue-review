@@ -105,9 +105,32 @@ impl DiagnosticsPort for DiagnosticService {
         }
         std::fs::create_dir_all(&self.dir)
             .map_err(|error| ReadingError::Storage(format!("创建诊断目录失败：{error}")))?;
-        let path = self.dir.join(file_name);
-        std::fs::write(&path, content)
+        // OBS-033：同毫秒导出不覆盖旧报告；先写同目录临时文件再原子替换目标。
+        let base = file_name.trim_end_matches(".txt");
+        let mut path = self.dir.join(file_name);
+        let mut suffix = 1u32;
+        while path.exists() {
+            path = self.dir.join(format!("{base}-{suffix}.txt"));
+            suffix += 1;
+            if suffix > 10_000 {
+                return Err(ReadingError::Storage("诊断报告文件名冲突过多".into()));
+            }
+        }
+        let tmp = self.dir.join(format!(
+            ".{}.{}.tmp",
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("diag"),
+            std::process::id()
+        ));
+        std::fs::write(&tmp, content)
             .map_err(|error| ReadingError::Storage(format!("写入诊断报告失败：{error}")))?;
+        if let Err(error) = std::fs::rename(&tmp, &path) {
+            match std::fs::remove_file(&tmp) {
+                Ok(()) | Err(_) => {}
+            }
+            return Err(ReadingError::Storage(format!("保存诊断报告失败：{error}")));
+        }
         Ok(path.to_string_lossy().to_string())
     }
 }

@@ -177,6 +177,13 @@ pub(crate) fn install_book_detail_callbacks(
             }
             {
                 let mut borrowed = state.borrow_mut();
+                // OBS-007：关闭详情时统一取消未完成的详情/目录任务并清理详情上下文，
+                // 避免后台结果在隐藏页面回写或串到下一本书。
+                RequestGenerations::next(&mut borrowed.generations.detail_load);
+                RequestGenerations::next(&mut borrowed.generations.detail_catalog);
+                borrowed.detail_key = None;
+                borrowed.detail_book_id = None;
+                borrowed.detail_origin = None;
                 if origin == Some(DetailOrigin::Search)
                     && wide
                     && borrowed.routes.current() == Route::Search

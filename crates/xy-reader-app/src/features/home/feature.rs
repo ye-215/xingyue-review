@@ -274,6 +274,14 @@ impl HomeFeature {
 
     pub fn cancel_goal_editor(&mut self) -> HomeState {
         self.state.goal_editing = false;
+        // OBS-015：取消编辑同时清掉上次校验错误，避免重新打开表单残留旧提示。
+        self.state.error = None;
+        self.snapshot()
+    }
+
+    /// OBS-016：本地日期汇总刷新失败时把安全中文提示投影到首页，不覆盖已有推荐结果。
+    pub fn set_local_summary_error(&mut self, message: &str) -> HomeState {
+        self.state.error = Some(message.to_string());
         self.snapshot()
     }
 

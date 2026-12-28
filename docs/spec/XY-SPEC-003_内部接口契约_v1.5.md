@@ -724,3 +724,7 @@ pub enum XyError {
 - `DiagnosticSnapshot` 增 11 个表计数字段（`book_series/read_progress/content_cache_entries/app_settings/book_source_groups/book_source_group_members/book_groups/book_group_members/reading_book_totals/reading_daily_stats/cache_entries`）与 `recent_errors: Vec<String>`；诊断报告输出 22 表、平台能力矩阵基线摘要与最近错误摘要。
 - 发现缓存键改为带源版本指纹 `explore:categories:{id}:{updated_at}:{explore_url_len}` 与对应书单键 `...:books:{category_key}:{page}:{page_size}`，源更新/导入后自动切键失效。
 - 导入本地 TXT 用例增加分组依赖，首次创建按现有「文学」分组归组；路径 canonicalize 后查重并兼容旧原始路径记录；重导/URL 重导替换目录前重定位进度与书签；卷条不计入可读章数。schema v11、无依赖变化。
+
+## 文档口径补充（2026-12-28，OBS-047）
+
+- §2.12 主端口表早期“当前实现 `FixtureDictionaryExecutor`、不联网”为 VS-21 初版边界；M5-3 起生产接线为 `RealDictionaryExecutor`（`xy-reader-rule` 规则引擎 + `xy-reader-net` HTTP），`FixtureDictionaryExecutor` 仅测试/示例夹具。词典后台取消令牌已由 GAP-078 贯通至执行器与 HTTP fetch。

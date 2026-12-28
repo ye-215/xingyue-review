@@ -67,7 +67,7 @@ export component BookGroupsPage inherits Rectangle {
             if root.error != "" : Text { text: root.error; font-size: Theme.font-caption; color: Theme.danger; wrap: word-wrap; }
             if root.message != "" : Text { text: root.message; font-size: Theme.font-caption; color: Theme.accent; wrap: word-wrap; }
             ScrollView {
-                height: parent.height - 210px;
+                vertical-stretch: 1;
                 VerticalLayout {
                     spacing: Theme.space-sm;
                     for item in root.items : Rectangle {
