@@ -514,3 +514,10 @@
 - 门禁/静态：`host-a/vs18_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）；`host-a/vs18_single_source_checks.txt`（readers 当前章推断条件、无按章存在性查询；维护 Binder 同步 load/refresh/clear、无 AsyncTasks；refresh/reload 不清旧 message；阅读页失败只 set_error_text、浮层 cache-error 绑定与全局条位置；MaintenancePage 单行 elide 与 +30px 高度；原型旧占位文本；VS-06 旧错误/取消恢复消息仍存在）。
 - 结论：GAP-068～071 与 OBS-040～042、VS-06 GAP-016/017 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-18 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
 
+## 42. VS-19 单轨轻量复核证据（2026-12-28，`task/stage3-audit-a @ f4ba64e`，真实 UI 待大内存补证）
+
+- 详表：`20_vs19_audit.md §9`；范围：VS-19 应用外观基础设置（`XY-IMPL-024`、`XY-IMPL-007/016/023/051`、`XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004/005/006`、`XY-SPEC-003/004/007`、`XY-PLAN-016`、`XY-ENG-001 §7.3/002`、最新整合原型外观模态段落）；按单轨策略在当前审计链复核，未改业务代码/UI/schema/依赖。
+- 自动化日志：`host-a/vs19_single_tests.txt`：`r_appearance` 5/0、`s_vs20_home_goal` 7/0、`xy-reader-app --lib` 30/0、`xy-reader-model settings` 14/0、`xy-reader-platform --lib system_theme` 2/0、`xy-reader-store --lib` 20/0。
+- 门禁/静态：`host-a/vs19_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）；`host-a/vs19_single_source_checks.txt`（BookshelfPage `compact` 仅声明/传参、卡片布局无引用；`load_cover_image` 同步 `Image::load_from_path`、`shelf_items_with_query` 无条件调用、`refresh_shelf_view` 同步调用；`run_appearance_action` 失败仅 stderr、错误只投影 `maintenance-appearance-error`；MaintenancePage 固定 256/34/92px 与单行 elide；原型外观模态差异）。
+- 结论：GAP-074～076 与 OBS-043～044、VS-06 GAP-016 同口径源码复核仍存在；无新增 GAP/OBS（GAP-072/073 为历史 VS-05 编号，后续自 GAP-085/OBS-052 起）；VS-19 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
+
