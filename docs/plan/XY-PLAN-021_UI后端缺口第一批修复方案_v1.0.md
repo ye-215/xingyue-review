@@ -263,3 +263,10 @@
 - 修复方案：按原型将书架搜索按钮改为独立回调 `open-search()`，由 Binder 路由到现有 `SearchRoute`/`SearchUi` 并聚焦输入框；移除书架内联 `search-row` 与 `filter-shelf` 顶栏入口及 `query != ""` 空态分支（保留分组页签过滤）；复用现有跨已启用书源搜索→详情→加入书架→返回书架刷新全链路；如需“书架内本地筛选”另立原型/设计确认。验证入口跳转与聚焦、关键词「大明」结果与搜索页直入一致、无结果/网络失败中文提示、返回状态保持及 Windows 真机复验；不改数据/schema/依赖/`Cargo.lock`。
 - 证据：`docs/test/evidence/windows-real-machine-20261228/win006_shelf_search_local_only.png`。
 - 状态：**WIN-006 已登记·待统一修复**；本轮不修改业务代码。
+
+### 19.4 Windows 真机问题补充（WIN-007，2026-12-28，仅登记）
+
+- **WIN-007（P1，书源导入方式）**：导入书源弹窗只有 JSON 粘贴框，缺少本地文件选择与网络地址导入；当前 `SourcePanels.slint` 仅 `TextEdit` 且提示“文件/网络导入暂未接入”，`bindings/source.rs::on_import_sources` 将输入直接交给 `LegadoBookSourceImport::parse_legado_json`，输入 URL/本地路径按 JSON 解析失败；`xy-reader-platform` 虽有 `windows-sys` 但无文件选择端口，`xy-reader-net` 未接导入。
+- 修复方案：按原型补虚线文件区+「选择文件」按钮及已选文件展示；在 `xy-reader-platform` 复用现有 `windows-sys` 实现 Windows 文件对话框（不新增 crate），支持读取本地 `.json`（≤10 MB、BOM/编码处理），并支持路径/`file://` 读取；`http(s)://` 通过既有 `xy-reader-net` 抓取（超时/重定向/大小上限、charset 解码，拒绝非 http(s) scheme）后送同一 `parse_legado_json`；保留校验/成功失败统计/不自动启用坏源口径，错误中文安全文案；验证合法/坏文件、合法/404/超时/非 JSON/超限 URL、粘贴 JSON 回归与 Windows 真机三路径导入；不新增依赖/不改 `Cargo.lock`、schema v11。
+- 证据：`docs/test/evidence/windows-real-machine-20261228/win007_import_source_no_file_url.png`（弹窗仅 JSON 输入且提示文件/网络暂未接入）。
+- 状态：**WIN-007 已登记·待统一修复**；本轮不修改业务代码。

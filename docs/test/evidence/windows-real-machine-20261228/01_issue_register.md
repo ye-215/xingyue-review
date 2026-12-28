@@ -187,3 +187,38 @@ Windows 真机发现页左栏书源数量较多时，超出左栏卡片高度的
 - schema v11、无新依赖、不改 `Cargo.lock`、不改本地书架过滤内部能力与数据。
 
 **状态**：已登记·待统一修复（2026-12-28）。
+
+## WIN-007（P1，书源导入方式）：导入书源只有 JSON 粘贴框，缺少本地文件选择与网络地址导入
+
+**现象**
+
+书源管理「导入书源」弹窗只有 JSON 文本框和「开始导入」，没有原型中的文件选择/拖放区域，也不能输入网络地址导入；提示条明写「当前支持 Legado JSON 数组或单对象；文件/网络导入暂未接入。」见截图 `win007_import_source_no_file_url.png`。在输入框里填 `http(s)://` 地址或本地文件路径会被当作 JSON 直接解析报错。
+
+**根因（代码与原型核查）**
+
+- 最新原型 `docs/design/ui-prototype-paper-ink-integrated-v1.html::iyOpenImportSourceModal` 除文本框外还有虚线文件区：「拖拽书源 JSON 文件到这里，或点击选择文件」+「选择文件」按钮，输入提示为「粘贴书源 JSON 文本，或输入书源文件 / 网络地址」。
+- 当前 `apps/reader-desktop/ui/components/SourcePanels.slint` 的导入弹窗只保留了 `TextEdit` + JSON 提示条，未实现文件区/选择文件按钮，并在文案中直接声明文件/网络导入暂未接入。
+- `apps/reader-desktop/src/bindings/source.rs::on_import_sources` 仅把 `window.get_import_json()` 原样交给 `SourcesFeature::import_json` → `LegadoBookSourceImport::parse_legado_json`；后端只接受 JSON 文本，没有“识别 URL/本地路径并读取内容”的预处理，也没有文件对话框或 URL 抓取。
+- 桌面壳当前没有本地文件选择能力接线；`crates/xy-reader-platform` 已有 Windows `windows-sys` 依赖但未提供文件对话框端口；网络侧已有 `crates/xy-reader-net` 请求能力但未接到书源导入。
+
+**修复方案**
+
+1. 按原型补全导入弹窗 UI：保留 JSON 粘贴框 + 新增虚线文件区与「选择文件」按钮（显示已选文件名，可清除重选），输入提示保留「粘贴书源 JSON 文本，或输入书源文件 / 网络地址」，提示条改为说明支持 JSON 文本 / 本地文件 / 网络地址及格式校验/失败报告口径；按钮与错误区沿用纸墨风格，不抬高 `app.slint` 行数门禁。
+2. 文件导入：
+   - 在 `xy-reader-platform`（复用现有 `windows-sys` 依赖，不新增 crate）补桌面文件选择端口（Windows 用 `IFileOpenDialog` 选 `.json`，其他平台提供路径输入/文件选择回退）；选中后读取文件文本（带大小上限，如 ≤10 MB、UTF-8/带 BOM 处理），回填/直接导入同一 `parse_legado_json` 校验管线。
+   - 支持 `file://` 或本地绝对路径文本输入并读取；文件不存在/无权限/超限/非 UTF-8 显示固定中文错误，不泄漏系统路径细节到日志之外的 UI。
+3. 网络地址导入：
+   - 对输入为 `http://`/`https://` 的内容走现有 `xy-reader-net` HTTP 请求（不新增依赖、不改 `Cargo.lock`），设置超时、重定向上限与响应大小上限，按响应 charset/UTF-8 解码后送入 `parse_legado_json`；仅允许 http(s)，拒绝其他 scheme。
+   - 网络失败/HTTP 非 2xx/非 JSON/超限显示中文安全原因（如「下载书源失败：网络连接失败」「书源地址返回内容不是有效 JSON」），保留原 JSON 解析错误口径；加载中禁用重复提交并显示状态。
+4. 保持导入校验口径：仍按 `LegadoBookSourceImport` 校验 `bookSourceUrl`/`bookSourceName`/规则并报告成功/失败数量，不自动启用未通过校验的书源，不写入部分坏源；弹窗失败保持打开，成功后关闭并刷新书源列表。
+5. 验证：
+   - 本地合法 JSON 文件（单对象/数组/bookSources 包装/带 BOM）导入成功；不存在/过大/非 UTF-8 文件中文报错；取消选择不改输入。
+   - 本地 HTTP 测试源 URL 返回合法 JSON 导入成功；404/超时/断网/非 JSON/超限中文报错；`file://`/`ftp://` 等不支持 scheme 拒绝；粘贴 JSON 原行为不回归。
+   - Windows 真机：选择文件、输入网络地址、粘贴 JSON 三条路径均可完成导入，书源列表刷新且计数正确，错误文案无英文前缀。
+
+**约束与边界**
+
+- 遵守 `XY-ARCH-005/007/008/011`、`XY-DESIGN-006`、`XY-SPEC-001/003/004`、`XY-PLAN-016/017/021` 与最新整合原型；网络请求仅通过既有 `xy-reader-net`/引擎 HTTP 基础设施，不直接引入新依赖、不改 `Cargo.lock`。
+- 复用现有 `xy-reader-platform` 的 `windows-sys` 能力，仅按需启用 feature；schema v11、不改书源表结构、不重写历史。
+
+**状态**：已登记·待统一修复（2026-12-28）。
