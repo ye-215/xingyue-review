@@ -13,7 +13,23 @@ fn mode_index(mode: ProxyMode) -> i32 {
     }
 }
 
-fn project_network_state(window: &ReaderSliceWindow, snapshot: &NetworkSettingsState) {
+fn app_data_dir(state: &AppState) -> std::path::PathBuf {
+    state
+        .cover_cache_dir
+        .parent()
+        .map(std::path::Path::to_path_buf)
+        .unwrap_or_else(|| state.cover_cache_dir.clone())
+}
+
+fn browser_assist_status_text(state: &AppState) -> String {
+    crate::composition::browser_assist::status_text(&app_data_dir(state))
+}
+
+fn project_network_state(
+    state: &AppState,
+    window: &ReaderSliceWindow,
+    snapshot: &NetworkSettingsState,
+) {
     let ui = window.global::<MaintenanceUi>();
     ui.set_network_mode(mode_index(snapshot.settings.proxy_mode));
     ui.set_network_url(
@@ -27,6 +43,8 @@ fn project_network_state(window: &ReaderSliceWindow, snapshot: &NetworkSettingsS
     ui.set_network_summary(snapshot.settings.summary_text().into());
     ui.set_network_message(snapshot.message.clone().unwrap_or_default().into());
     ui.set_network_error(snapshot.error.clone().unwrap_or_default().into());
+    ui.set_browser_assist_enabled(snapshot.settings.browser_assist_enabled);
+    ui.set_browser_assist_status(browser_assist_status_text(state).into());
 }
 
 /// 打开维护页或启动时重读网络设置：损坏时展示安全中文错误而不是覆盖原值。
@@ -41,7 +59,7 @@ pub(crate) fn refresh_network_settings_surface(
         }
         borrowed.host.network_settings().state()
     };
-    project_network_state(window, &snapshot);
+    project_network_state(&state.borrow(), window, &snapshot);
 }
 
 pub(crate) fn install_network_settings_callbacks(
@@ -95,7 +113,7 @@ pub(crate) fn install_network_settings_callbacks(
                             .proxy
                             .set(ProxyPolicy::from_settings(&settings));
                         let snapshot = state.borrow().host.network_settings().state();
-                        project_network_state(&window, &snapshot);
+                        project_network_state(&state.borrow(), &window, &snapshot);
                     }
                     Err(_) => {
                         // 失败保留用户输入与上次生效策略，只内联显示安全中文原因。
@@ -117,6 +135,101 @@ pub(crate) fn install_network_settings_callbacks(
                     return;
                 };
                 refresh_network_settings_surface(&state, &window);
+            });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window
+            .global::<MaintenanceUi>()
+            .on_toggle_browser_assist(move |enabled| {
+                let Some(window) = ui_weak.upgrade() else {
+                    return;
+                };
+                let saved = state
+                    .borrow_mut()
+                    .host
+                    .network_settings_mut()
+                    .set_browser_assist(enabled);
+                let ui = window.global::<MaintenanceUi>();
+                ui.set_browser_assist_error("".into());
+                match saved {
+                    Ok(settings) => {
+                        let installed = crate::composition::browser_assist::is_installed(
+                            &app_data_dir(&state.borrow()),
+                        );
+                        ui.set_browser_assist_enabled(settings.browser_assist_enabled);
+                        ui.set_browser_assist_status(
+                            browser_assist_status_text(&state.borrow()).into(),
+                        );
+                        ui.set_browser_assist_message(if enabled && !installed {
+                            "已开启；请先安装组件后才会在遇到验证时生效".into()
+                        } else if enabled {
+                            "已开启；仅在遇到站点验证时临时启动".into()
+                        } else {
+                            "已关闭；不会启动浏览器验证组件".into()
+                        });
+                    }
+                    Err(_) => {
+                        ui.set_browser_assist_message("".into());
+                        ui.set_browser_assist_error("保存浏览器验证设置失败，请稍后重试".into());
+                    }
+                }
+            });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window
+            .global::<MaintenanceUi>()
+            .on_install_browser_assist(move || {
+                let Some(window) = ui_weak.upgrade() else {
+                    return;
+                };
+                let dir = app_data_dir(&state.borrow());
+                let ui = window.global::<MaintenanceUi>();
+                match crate::composition::browser_assist::install_from_picker(&dir) {
+                    Ok(false) => {}
+                    Err(message) => {
+                        ui.set_browser_assist_message("".into());
+                        ui.set_browser_assist_error(message.into());
+                    }
+                    Ok(true) => {
+                        ui.set_browser_assist_error("".into());
+                        ui.set_browser_assist_status(
+                            browser_assist_status_text(&state.borrow()).into(),
+                        );
+                        ui.set_browser_assist_message(
+                            "组件已安装；只有开启后遇到验证时才会临时启动".into(),
+                        );
+                    }
+                }
+            });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window
+            .global::<MaintenanceUi>()
+            .on_uninstall_browser_assist(move || {
+                let Some(window) = ui_weak.upgrade() else {
+                    return;
+                };
+                let dir = app_data_dir(&state.borrow());
+                let ui = window.global::<MaintenanceUi>();
+                match crate::composition::browser_assist::uninstall(&dir) {
+                    Ok(()) => {
+                        ui.set_browser_assist_error("".into());
+                        ui.set_browser_assist_status(
+                            browser_assist_status_text(&state.borrow()).into(),
+                        );
+                        ui.set_browser_assist_message("组件已卸载；不会驻留任何浏览器进程".into());
+                    }
+                    Err(message) => {
+                        ui.set_browser_assist_message("".into());
+                        ui.set_browser_assist_error(message.into());
+                    }
+                }
             });
     }
 }

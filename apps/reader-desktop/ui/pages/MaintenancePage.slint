@@ -254,9 +254,16 @@ export component MaintenancePage inherits Rectangle {
                         summary: MaintenanceUi.network-summary;
                         message: MaintenanceUi.network-message;
                         error: MaintenanceUi.network-error;
+                        browser-assist-enabled: MaintenanceUi.browser-assist-enabled;
+                        browser-assist-status: MaintenanceUi.browser-assist-status;
+                        browser-assist-message: MaintenanceUi.browser-assist-message;
+                        browser-assist-error: MaintenanceUi.browser-assist-error;
                         mode-selected(mode) => { MaintenanceUi.set-network-mode(mode); }
                         save-requested() => { MaintenanceUi.save-network-settings(); }
                         refresh-requested() => { MaintenanceUi.refresh-network-settings(); }
+                        toggle-browser-assist(enabled) => { MaintenanceUi.toggle-browser-assist(enabled); }
+                        install-browser-assist() => { MaintenanceUi.install-browser-assist(); }
+                        uninstall-browser-assist() => { MaintenanceUi.uninstall-browser-assist(); }
                     }
 
                     // 缓存概览：总条目/总占用/最近访问 + 刷新与全量清理入口；分 kind 行紧随其后。

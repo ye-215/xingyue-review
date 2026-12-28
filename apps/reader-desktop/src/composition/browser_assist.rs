@@ -1,0 +1,46 @@
+//! 可选浏览器验证组件的桌面装配（XY-PLAN-023 Wave 5D）：bindings 只调用本模块，不直接依赖平台 crate。
+
+use std::path::Path;
+
+use xy_reader_platform::browser::assist::{
+    component_status, install_component, uninstall_component,
+};
+use xy_reader_platform::files::{pick_single_file, FileDialogOptions};
+
+pub(crate) fn status_text(app_data_dir: &Path) -> String {
+    let status = component_status(app_data_dir);
+    if !status.installed {
+        return "组件未安装".into();
+    }
+    if !cfg!(windows) {
+        return "已安装（当前系统不支持 WebView2）".into();
+    }
+    if !status.runtime_available {
+        return "已安装 · 系统缺少 WebView2 运行时".into();
+    }
+    "已安装 · 运行时就绪".into()
+}
+
+pub(crate) fn is_installed(app_data_dir: &Path) -> bool {
+    component_status(app_data_dir).installed
+}
+
+/// 弹出本地文件选择器并安装组件；返回安全中文错误，不暴露平台细节。
+pub(crate) fn install_from_picker(app_data_dir: &Path) -> Result<bool, String> {
+    let options = FileDialogOptions {
+        title: "选择浏览器验证组件（browser-assist.exe）".into(),
+        filters: Vec::new(),
+        start_dir: None,
+    };
+    match pick_single_file(&options) {
+        Ok(None) => Ok(false),
+        Err(_) => Err("无法打开文件选择器，请稍后重试".into()),
+        Ok(Some(path)) => install_component(app_data_dir, &path)
+            .map(|_| true)
+            .map_err(|_| "安装失败：请选择有效的组件文件（不超过 50 MB）".into()),
+    }
+}
+
+pub(crate) fn uninstall(app_data_dir: &Path) -> Result<(), String> {
+    uninstall_component(app_data_dir).map_err(|_| "卸载失败，请关闭占用组件的程序后重试".into())
+}

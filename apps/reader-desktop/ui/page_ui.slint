@@ -544,6 +544,10 @@ export global MaintenanceUi {
     in-out property <string> network-summary: "当前：跟随系统代理";
     in-out property <string> network-message: "";
     in-out property <string> network-error: "";
+    in-out property <bool> browser-assist-enabled: false;
+    in-out property <string> browser-assist-status: "组件未安装";
+    in-out property <string> browser-assist-message: "";
+    in-out property <string> browser-assist-error: "";
 
     callback open-maintenance();
     callback close-maintenance();
@@ -563,6 +567,9 @@ export global MaintenanceUi {
     callback set-network-mode(int);
     callback save-network-settings();
     callback refresh-network-settings();
+    callback toggle-browser-assist(bool);
+    callback install-browser-assist();
+    callback uninstall-browser-assist();
 }
 
 export global ConfirmUi {

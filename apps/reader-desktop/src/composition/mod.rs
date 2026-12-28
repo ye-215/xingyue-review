@@ -2,6 +2,7 @@
 //! 只有本模块与平台启动装配认识具体实现 crate，应用层默认只依赖 `xy-reader-model`。
 
 mod bootstrap;
+pub(crate) mod browser_assist;
 mod dictionary_router;
 mod engine_adapters;
 mod font_provider;

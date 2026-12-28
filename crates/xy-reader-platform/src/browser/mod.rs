@@ -3,6 +3,8 @@
 //! 1.0 只提供 UI/平台无关接口：不引入 WebView2/Android WebView 依赖，不实现 L2 回注；
 //! 默认 `UnsupportedBrowserSolver` 返回结构化 `Unsupported`，调用方不得据此伪造页面结果。
 
+pub mod assist;
+
 use std::fmt;
 use std::sync::Arc;
 
@@ -25,6 +27,8 @@ pub struct BrowserSolveResponse {
 pub enum BrowserError {
     Unsupported(String),
     Cancelled,
+    Timeout,
+    Failed(String),
 }
 
 impl fmt::Display for BrowserError {
@@ -32,6 +36,8 @@ impl fmt::Display for BrowserError {
         match self {
             Self::Unsupported(reason) => write!(f, "browser unsupported: {reason}"),
             Self::Cancelled => f.write_str("browser solve cancelled"),
+            Self::Timeout => f.write_str("browser solve timeout"),
+            Self::Failed(reason) => write!(f, "browser solve failed: {reason}"),
         }
     }
 }

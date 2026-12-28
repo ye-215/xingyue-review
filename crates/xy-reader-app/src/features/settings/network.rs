@@ -96,6 +96,7 @@ impl NetworkSettingsFeature {
             version: NETWORK_SETTINGS_VERSION,
             proxy_mode: mode,
             manual_proxy_url,
+            browser_assist_enabled: self.settings.browser_assist_enabled,
         };
         match self.save.execute(candidate) {
             Ok(saved) => {
@@ -109,6 +110,37 @@ impl NetworkSettingsFeature {
                 // 失败不改内存设置，界面继续显示上次生效值并给出安全中文原因。
                 self.status = NetworkSettingsStatus::Error;
                 self.error = Some(safe_error_text(&error, "保存网络设置失败，请稍后重试"));
+                Err(error)
+            }
+        }
+    }
+
+    /// Wave 5D：仅切换可选浏览器验证组件开关，保留当前代理模式/地址并持久化。
+    pub fn set_browser_assist(&mut self, enabled: bool) -> Result<NetworkSettings, ReadingError> {
+        let candidate = NetworkSettings {
+            version: NETWORK_SETTINGS_VERSION,
+            proxy_mode: self.settings.proxy_mode,
+            manual_proxy_url: self.settings.manual_proxy_url.clone(),
+            browser_assist_enabled: enabled,
+        };
+        match self.save.execute(candidate) {
+            Ok(saved) => {
+                self.settings = saved.clone();
+                self.status = NetworkSettingsStatus::Ready;
+                self.error = None;
+                self.message = Some(if enabled {
+                    "浏览器验证辅助已开启".to_string()
+                } else {
+                    "浏览器验证辅助已关闭".to_string()
+                });
+                Ok(saved)
+            }
+            Err(error) => {
+                self.status = NetworkSettingsStatus::Error;
+                self.error = Some(safe_error_text(
+                    &error,
+                    "保存浏览器验证设置失败，请稍后重试",
+                ));
                 Err(error)
             }
         }

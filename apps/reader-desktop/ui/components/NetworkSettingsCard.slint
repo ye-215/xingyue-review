@@ -9,12 +9,20 @@ export component NetworkSettingsCard inherits Rectangle {
     in property <string> summary: "";
     in property <string> message: "";
     in property <string> error: "";
+    in property <bool> browser-assist-enabled: false;
+    in property <string> browser-assist-status: "组件未安装";
+    in property <string> browser-assist-message: "";
+    in property <string> browser-assist-error: "";
 
     callback mode-selected(int);
     callback save-requested();
     callback refresh-requested();
+    callback toggle-browser-assist(bool);
+    callback install-browser-assist();
+    callback uninstall-browser-assist();
 
-    height: 228px + (root.message != "" ? 26px : 0px) + (root.error != "" ? 48px : 0px);
+    height: 400px + (root.message != "" ? 26px : 0px) + (root.error != "" ? 48px : 0px)
+        + (root.browser-assist-message != "" ? 24px : 0px) + (root.browser-assist-error != "" ? 40px : 0px);
     border-radius: Theme.radius-md;
     background: Theme.surface;
     border-width: 1px;
@@ -107,6 +115,67 @@ export component NetworkSettingsCard inherits Rectangle {
                 label: "重新读取";
                 clicked => { root.refresh-requested(); }
             }
+        }
+        Rectangle { height: 1px; background: Theme.border; }
+        Text {
+            height: 22px;
+            text: "浏览器验证辅助（WebView2）";
+            font-size: Theme.font-section;
+            font-weight: 600;
+            color: Theme.ink;
+            vertical-alignment: center;
+        }
+        Text {
+            height: 44px;
+            text: "默认关闭。安装组件并开启后，仅在站点要求浏览器验证时临时启动，完成或超时后立即关闭；平时不运行。";
+            font-size: Theme.font-caption;
+            color: Theme.muted;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        HorizontalLayout {
+            height: 34px;
+            spacing: Theme.space-sm;
+            Text {
+                horizontal-stretch: 1;
+                text: root.browser-assist-status;
+                font-size: Theme.font-caption;
+                color: Theme.ink-secondary;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            PaperButton { kind: 2; compact: true;
+                label: root.browser-assist-enabled ? "已开启" : "已关闭";
+                clicked => { root.toggle-browser-assist(!root.browser-assist-enabled); }
+            }
+        }
+        HorizontalLayout {
+            height: 36px;
+            spacing: Theme.space-sm;
+            PaperButton { kind: 2;
+                label: "安装组件…";
+                clicked => { root.install-browser-assist(); }
+            }
+            PaperButton { kind: 2;
+                label: "卸载组件";
+                clicked => { root.uninstall-browser-assist(); }
+            }
+        }
+        if root.browser-assist-message != "" : Text {
+            height: 22px;
+            text: root.browser-assist-message;
+            font-size: Theme.font-caption;
+            color: Theme.accent;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.browser-assist-error != "" : Text {
+            height: 36px;
+            text: root.browser-assist-error;
+            font-size: Theme.font-caption;
+            color: Theme.danger;
+            wrap: word-wrap;
+            vertical-alignment: center;
         }
     }
 }

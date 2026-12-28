@@ -38,6 +38,9 @@ pub struct NetworkSettings {
     pub version: u32,
     pub proxy_mode: ProxyMode,
     pub manual_proxy_url: Option<String>,
+    /// Wave 5D：可选浏览器验证组件开关（默认关闭；仅影响挑战/显式 WebView 能力，不影响代理）。
+    #[serde(default)]
+    pub browser_assist_enabled: bool,
 }
 
 impl Default for NetworkSettings {
@@ -46,6 +49,7 @@ impl Default for NetworkSettings {
             version: default_version(),
             proxy_mode: ProxyMode::System,
             manual_proxy_url: None,
+            browser_assist_enabled: false,
         }
     }
 }
@@ -80,6 +84,7 @@ impl NetworkSettings {
             version: NETWORK_SETTINGS_VERSION,
             proxy_mode: self.proxy_mode,
             manual_proxy_url,
+            browser_assist_enabled: self.browser_assist_enabled,
         })
     }
 
@@ -216,6 +221,7 @@ mod tests {
             version: 1,
             proxy_mode: ProxyMode::Manual,
             manual_proxy_url: Some("HTTP://127.0.0.1:7890".into()),
+            ..NetworkSettings::default()
         };
         let normalized = manual.validated().unwrap();
         assert_eq!(
