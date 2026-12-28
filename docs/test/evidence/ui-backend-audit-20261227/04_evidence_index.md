@@ -607,3 +607,12 @@
 - 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/ninth_batch_fmt.txt`、`ninth_batch_tests.txt`、`ninth_batch_gates.txt`、`ninth_batch_desktop_check.txt`、`ninth_batch_source_checks.txt`。
 - 验证：根/桌面 fmt 0、`git diff --check` 0、`Cargo.lock` 无变更；`xy-reader-app` 全测试通过（35 test binary/doc-test ok）、`xy-reader-store --lib` 22/0、`xy-doctor` check/test 通过；`ui_gate`（app.slint=760，0 error/1 上限 warning）与 `engine_gate v1.6`（0/0）；桌面壳离线 `cargo check` EXIT=0。
 - 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 基线未抬高、新文件 ≤400 行、`app.slint=760` 冻结上限；本批外保留项与原型注记项未改，真实 UI/Windows 构建待后续复核，复核前不关闭。
+
+
+## 54. 第十批（剩余 OBS 全量收口批）修复证据（2026-12-28，`task/ui-backend-fix-a3`）
+
+- 范围：OBS-014/019/022/023/025/031/036/040/042/043；方案见 `docs/plan/XY-PLAN-021_UI后端缺口第一批修复方案_v1.0.md §17-§18`。
+- 代码要点：`LoadChapter::execute_with_anchor` 与书签摘录打开链路；`DefaultRuleRepository` TXT 正则保存校验与 timeout 兼容标签；`LocalTxtParserPort::parse_import` 一次解码与跳过规则提示；`SourceStore::list_book_source_group_names_all`、发现缓存写失败降级、追加去重、写后重载反馈；维护页错误/提示条换行与外观布局；`CacheClearResult.failed_entries` 部分清理进度；`FileBackupArchive` 保留 10 份与指纹缓存；新增 `anchor_support.rs`/`explore/paging.rs`/`explore/write_feedback.rs` 与 `backup_retention.rs` 测试。
+- 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/tenth_batch_fmt.txt`、`tenth_batch_tests.txt`、`tenth_batch_gates.txt`、`tenth_batch_desktop_check.txt`、`tenth_batch_source_checks.txt`。
+- 验证：根/桌面 fmt 0、`git diff --check` 0、`Cargo.lock` 无变更；`xy-reader-app` 全测试通过（36 test binary/doc-test ok）、`xy-reader-store --lib` 22/0、`xy-doctor` check/test 通过；`ui_gate`（app.slint=760，0 error/1 上限 warning）与 `engine_gate v1.6`（0/0）；桌面壳离线 `cargo check` EXIT=0。
+- 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 基线未抬高、新文件 ≤400 行、`app.slint=760` 冻结上限；原型注记项（GAP-040/052/063、OBS-044/045、GAP-028 等）因文档/ schema 边界未纳入本批，真实 UI/Windows 构建待后续复核。

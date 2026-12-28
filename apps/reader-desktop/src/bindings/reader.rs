@@ -727,6 +727,7 @@ pub(crate) enum ReaderOpenTarget<'a> {
         book_id: &'a str,
         chapter_index: i64,
         chapter_offset: i64,
+        excerpt: Option<&'a str>,
     },
 }
 
@@ -1098,13 +1099,17 @@ pub(crate) fn open_reading_async<F>(
             book_id,
             chapter_index,
             chapter_offset,
-        } => (book_id.to_string(), Some((chapter_index, chapter_offset))),
+            excerpt,
+        } => (
+            book_id.to_string(),
+            Some((chapter_index, chapter_offset, excerpt.map(str::to_string))),
+        ),
     };
     let (token, origin_route, load) = {
         let mut borrowed = state.borrow_mut();
         let token = RequestGenerations::next(&mut borrowed.generations.reader_load);
         let origin_route = borrowed.routes.current();
-        let load = if let Some((chapter_index, chapter_offset)) = anchor {
+        let load = if let Some((chapter_index, chapter_offset, excerpt)) = anchor {
             let same_book_ready = matches!(
                 borrowed.host.reader().status(),
                 xy_reader_app::ReaderStatus::Ready
@@ -1115,23 +1120,27 @@ pub(crate) fn open_reading_async<F>(
                 .map(|book| book.id == book_id)
                 .unwrap_or(false);
             if same_book_ready {
-                match borrowed
-                    .host
-                    .reader_mut()
-                    .begin_jump_in_book(chapter_index, chapter_offset)
-                {
+                match borrowed.host.reader_mut().begin_jump_in_book_with_excerpt(
+                    chapter_index,
+                    chapter_offset,
+                    excerpt.as_deref(),
+                ) {
                     Some(task) => ReaderUiLoad::Jump(task),
-                    None => ReaderUiLoad::Open(borrowed.host.reader_mut().begin_open_at(
-                        &book_id,
-                        chapter_index,
-                        chapter_offset,
-                    )),
+                    None => {
+                        ReaderUiLoad::Open(borrowed.host.reader_mut().begin_open_at_with_excerpt(
+                            &book_id,
+                            chapter_index,
+                            chapter_offset,
+                            excerpt.as_deref(),
+                        ))
+                    }
                 }
             } else {
-                ReaderUiLoad::Open(borrowed.host.reader_mut().begin_open_at(
+                ReaderUiLoad::Open(borrowed.host.reader_mut().begin_open_at_with_excerpt(
                     &book_id,
                     chapter_index,
                     chapter_offset,
+                    excerpt.as_deref(),
                 ))
             }
         } else {
@@ -1679,6 +1688,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                     book_id: &book_id,
                     chapter_index: hit.chapter_index,
                     chapter_offset: hit.chapter_offset,
+                    excerpt: None,
                 },
                 false,
                 move |result, state, window| match result {
@@ -1767,6 +1777,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                     book_id: &book_id,
                     chapter_index: chapter_index.max(0) as i64,
                     chapter_offset: 0,
+                    excerpt: None,
                 },
                 false,
                 move |result, _state, window| {
@@ -1805,6 +1816,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                     book_id: &book_id,
                     chapter_index: bookmark.chapter_index,
                     chapter_offset: bookmark.chapter_offset,
+                    excerpt: Some(bookmark.excerpt.as_str()),
                 },
                 false,
                 move |result, _state, window| {

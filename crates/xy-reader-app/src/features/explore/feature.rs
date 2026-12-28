@@ -1,4 +1,5 @@
 use super::error_text::err_text;
+use super::paging::append_unique_books;
 use super::state::{ExploreBooksState, ExploreState, ExploreStatus};
 use crate::{
     ExploreBookPage, ExploreEntry, ExploreSourceEdit, LoadExploreBooks, LoadExploreCategories,
@@ -18,7 +19,7 @@ pub struct ExploreFeature {
     load_books: LoadExploreBooks,
     set_pinned: SetExploreSourcePinned,
     update_source: UpdateExploreSource,
-    state: ExploreState,
+    pub(super) state: ExploreState,
 }
 impl ExploreFeature {
     pub fn new(
@@ -189,16 +190,16 @@ impl ExploreFeature {
     pub fn set_pinned(&mut self, source_id: &str, pinned: bool) -> Result<(), ReadingError> {
         self.state.message = None;
         match self.set_pinned.execute(source_id, pinned) {
-            Ok(_) => {
-                self.reload_entries_after_write()?;
-                self.state.message = Some(if pinned {
-                    "已置顶发现源".into()
-                } else {
-                    "已取消置顶".into()
-                });
-                self.state.error = None;
-                Ok(())
-            }
+            Ok(_) => self.finish_write_reload(
+                || {
+                    if pinned {
+                        "已置顶发现源".into()
+                    } else {
+                        "已取消置顶".into()
+                    }
+                },
+                "已保存置顶状态，但刷新发现源列表失败，请稍后重试",
+            ),
             Err(error) => {
                 self.state.error = Some(err_text(&error, "更新置顶状态失败，请稍后重试"));
                 Err(error)
@@ -214,12 +215,10 @@ impl ExploreFeature {
     ) -> Result<(), ReadingError> {
         self.state.message = None;
         match self.update_source.execute(edit, now_ms) {
-            Ok(()) => {
-                self.reload_entries_after_write()?;
-                self.state.message = Some(format!("已保存发现源「{}」", edit.name.trim()));
-                self.state.error = None;
-                Ok(())
-            }
+            Ok(()) => self.finish_write_reload(
+                || format!("已保存发现源「{}」", edit.name.trim()),
+                "已保存发现源，但刷新发现源列表失败，请稍后重试",
+            ),
             Err(error) => {
                 self.state.error = Some(err_text(&error, "保存发现源失败，请稍后重试"));
                 Err(error)
@@ -319,7 +318,7 @@ impl ExploreFeature {
         };
     }
 
-    fn reload_entries_after_write(&mut self) -> Result<(), ReadingError> {
+    pub(super) fn reload_entries_after_write(&mut self) -> Result<(), ReadingError> {
         match self.load_entries.execute() {
             Ok(entries) => {
                 self.apply_entries(entries);
@@ -413,8 +412,7 @@ impl ExploreFeature {
                 .get(key)
                 .cloned()
                 .unwrap_or_default();
-            let mut items = current.items;
-            items.extend(page_data.items);
+            let items = append_unique_books(current.items, page_data.items);
             ExploreBooksState {
                 items,
                 loaded_page: page_data.page,

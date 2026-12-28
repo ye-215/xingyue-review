@@ -4,8 +4,8 @@ use std::sync::Arc;
 use crate::library::content_relocation::{relocate_bookmarks, relocate_progress};
 use crate::library::{
     local_txt_chapter_url, BookGroupRepository, BookRepository, BookmarkRepository, LocalBookFile,
-    LocalTxtParserPort, ParsedLocalTxt, ReadingProgressRepository, LOCAL_TXT_BOOK_TYPE,
-    LOCAL_TXT_SOURCE_KEY, LOCAL_TXT_SOURCE_NAME,
+    LocalTxtParserPort, LocalTxtRuleCandidate, ParsedLocalTxt, ReadingProgressRepository,
+    LOCAL_TXT_BOOK_TYPE, LOCAL_TXT_SOURCE_KEY, LOCAL_TXT_SOURCE_NAME,
 };
 use crate::shared::BookId;
 use crate::source::{Rule, RuleKind, RuleRepository};
@@ -19,6 +19,8 @@ pub struct ImportLocalTxtResult {
     pub chapter_count: usize,
     pub encoding: String,
     pub rule_name: String,
+    /// OBS-031：导入时被跳过/未命中的 TXT 目录规则诊断。
+    pub skipped_rules: Vec<String>,
 }
 
 /// 本地 TXT 导入：按启用的 TXT 目录规则依次尝试分章，全部未命中时回退内置规则，
@@ -71,7 +73,7 @@ impl ImportLocalTxtBook {
         let canonical = canonical_txt_path(raw_path)?;
         let path = canonical.as_str();
 
-        let (parsed, rule_name) = self.parse_with_rules(path)?;
+        let (parsed, rule_name, skipped_rules) = self.parse_with_rules(path)?;
         if parsed.chapters.is_empty() {
             return Err(ReadingError::InvalidInput("未识别到可导入的章节".into()));
         }
@@ -192,10 +194,14 @@ impl ImportLocalTxtBook {
             chapter_count,
             encoding: parsed.encoding,
             rule_name,
+            skipped_rules,
         })
     }
 
-    fn parse_with_rules(&self, path: &str) -> Result<(ParsedLocalTxt, String), ReadingError> {
+    fn parse_with_rules(
+        &self,
+        path: &str,
+    ) -> Result<(ParsedLocalTxt, String, Vec<String>), ReadingError> {
         let mut txt_rules: Vec<_> = self
             .rules
             .list_rules(RuleKind::Txt)?
@@ -209,30 +215,22 @@ impl ImportLocalTxtBook {
             })
             .collect();
         txt_rules.sort_by_key(|rule| rule.sort_order);
-
-        for rule in txt_rules {
-            let chapter_rule = rule.chapter_rule.trim();
-            let volume_rule = rule.volume_rule.trim();
-            let parsed = match self.parser.parse(
-                path,
-                (!chapter_rule.is_empty()).then_some(chapter_rule),
-                (!volume_rule.is_empty()).then_some(volume_rule),
-            ) {
-                Ok(parsed) => parsed,
-                // 单条规则正则无效或文件读取失败时跳过；文件读取错误由最终回退再暴露。
-                Err(_) => continue,
-            };
-            if !parsed.chapters.is_empty() {
-                return Ok((parsed, rule.name));
-            }
+        let candidates: Vec<LocalTxtRuleCandidate> = txt_rules
+            .into_iter()
+            .map(|rule| LocalTxtRuleCandidate {
+                name: rule.name,
+                chapter_rule: (!rule.chapter_rule.trim().is_empty())
+                    .then(|| rule.chapter_rule.trim().to_string()),
+                volume_rule: (!rule.volume_rule.trim().is_empty())
+                    .then(|| rule.volume_rule.trim().to_string()),
+            })
+            .collect();
+        let outcome = self.parser.parse_import(path, &candidates)?;
+        if !outcome.skipped_rules.is_empty() {
+            // OBS-031：坏规则不再静默跳过，保留诊断并供导入结果提示；不影响回退解析。
+            eprintln!("TXT 目录规则跳过：{}", outcome.skipped_rules.join("；"));
         }
-
-        let builtin = self.parser.parse(path, None, None)?;
-        if !builtin.chapters.is_empty() {
-            return Ok((builtin, "内置目录规则".into()));
-        }
-        let whole = self.parser.parse_whole(path)?;
-        Ok((whole, "全文单章".into()))
+        Ok((outcome.parsed, outcome.rule_name, outcome.skipped_rules))
     }
 }
 

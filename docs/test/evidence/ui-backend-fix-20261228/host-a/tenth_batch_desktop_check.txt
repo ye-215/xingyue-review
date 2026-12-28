@@ -1,0 +1,11 @@
+# desktop check
+    Checking xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-fix-integration-20261228/crates/xy-reader-app)
+   Compiling xingyue-reader-desktop v0.1.0 (/home/user/Doubao/chats/38461405970773506-fix-integration-20261228/apps/reader-desktop)
+    Checking xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-fix-integration-20261228/crates/xy-reader-store)
+    Finished `dev` profile [unoptimized] target(s) in 1m 31s
+--- xy-doctor check
+    Checking xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-fix-integration-20261228/crates/xy-reader-model)
+    Checking xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-fix-integration-20261228/crates/xy-reader-store)
+    Checking xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-fix-integration-20261228/crates/xy-reader-app)
+    Checking xy-doctor v0.0.1 (/home/user/Doubao/chats/38461405970773506-fix-integration-20261228/apps/xy-doctor)
+    Finished `dev` profile [unoptimized] target(s) in 9.26s

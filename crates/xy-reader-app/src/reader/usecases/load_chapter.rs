@@ -21,6 +21,8 @@ pub struct LoadChapterResult {
     pub offset_map: OffsetMap,
     /// 替换净化非阻断降级原因（顶部警告条用）；重新排版沿用当前内容，不重新净化。
     pub filter_warning: Option<String>,
+    /// OBS-019：书签摘录在锚点附近无法恢复时，回退章节开头并给出提示。
+    pub anchor_warning: Option<String>,
 }
 
 #[derive(Clone)]
@@ -111,6 +113,7 @@ impl LoadChapter {
             display_text: converted.display_text.clone(),
             offset_map: converted.map.clone(),
             filter_warning: None,
+            anchor_warning: None,
         })
     }
 
@@ -119,6 +122,18 @@ impl LoadChapter {
         book: &Book,
         chapter: &Chapter,
         requested_offset: i64,
+        spec: &LayoutSpec,
+    ) -> Result<LoadChapterResult, ReadingError> {
+        self.execute_with_anchor(book, chapter, requested_offset, None, spec)
+    }
+
+    /// OBS-019：按书签摘录恢复锚点；无摘录时保持既有偏移 clamp 行为。
+    pub fn execute_with_anchor(
+        &self,
+        book: &Book,
+        chapter: &Chapter,
+        requested_offset: i64,
+        excerpt: Option<&str>,
         spec: &LayoutSpec,
     ) -> Result<LoadChapterResult, ReadingError> {
         let content = self.content.load_content(book, chapter)?;
@@ -139,7 +154,8 @@ impl LoadChapter {
             text: filtered.text,
             cached: content.cached,
         };
-        let offset = clamp_offset(requested_offset, content.char_len());
+        let (offset, anchor_warning) =
+            resolve_anchor_offset(&content.text, requested_offset, excerpt);
         let (layout, converted) =
             self.layout_with_script(&display_chapter.title, &content.text, offset, spec)?;
         let page = layout.page_for_offset(offset);
@@ -152,8 +168,56 @@ impl LoadChapter {
             display_text: converted.display_text.clone(),
             offset_map: converted.map.clone(),
             filter_warning,
+            anchor_warning,
         })
     }
+}
+
+/// 书签/高亮锚点恢复（XY-SPEC-001 §3）：先按偏移命中，再在 ±200 字窗口按摘录模糊匹配，
+/// 仍失败退回章节开头并返回提示；摘录匹配忽略空白差异。
+fn resolve_anchor_offset(
+    text: &str,
+    requested_offset: i64,
+    excerpt: Option<&str>,
+) -> (i64, Option<String>) {
+    let chars: Vec<char> = text.chars().collect();
+    let total = chars.len();
+    let Some(excerpt) = excerpt.map(str::trim).filter(|value| !value.is_empty()) else {
+        return (clamp_offset(requested_offset, total), None);
+    };
+    let needle: Vec<char> = excerpt.chars().filter(|ch| !ch.is_whitespace()).collect();
+    if needle.is_empty() {
+        return (clamp_offset(requested_offset, total), None);
+    }
+    let requested = clamp_offset(requested_offset, total) as usize;
+    let window_start = requested.saturating_sub(200);
+    let window_end = (requested + 200).min(chars.len());
+    let (compact, mapping) = compact_window(&chars[window_start..window_end]);
+    if let Some(position) = find_chars(&compact, &needle) {
+        return ((window_start + mapping[position]) as i64, None);
+    }
+    (0, Some("未找到书签摘录，已定位到章节开头".to_string()))
+}
+
+fn compact_window(window: &[char]) -> (Vec<char>, Vec<usize>) {
+    let mut compact = Vec::new();
+    let mut mapping = Vec::new();
+    for (index, ch) in window.iter().enumerate() {
+        if !ch.is_whitespace() {
+            compact.push(*ch);
+            mapping.push(index);
+        }
+    }
+    (compact, mapping)
+}
+
+fn find_chars(haystack: &[char], needle: &[char]) -> Option<usize> {
+    if needle.is_empty() || needle.len() > haystack.len() {
+        return None;
+    }
+    haystack
+        .windows(needle.len())
+        .position(|window| window == needle)
 }
 
 /// 分页由显示文本字符偏移回映到原文偏移；保证首 0、末原文长度、单调且连续。
@@ -207,5 +271,32 @@ fn map_layout_to_source(
     ChapterLayout {
         pages,
         char_count: source_chars,
+    }
+}
+
+#[cfg(test)]
+mod anchor_tests {
+    use super::resolve_anchor_offset;
+
+    #[test]
+    fn anchor_uses_offset_when_excerpt_matches() {
+        let (offset, warning) = resolve_anchor_offset("前缀摘录正文后缀", 2, Some("摘录正文"));
+        assert_eq!(offset, 2);
+        assert!(warning.is_none());
+    }
+
+    #[test]
+    fn anchor_recovers_within_window_ignoring_whitespace() {
+        let text = format!("{}书签 摘录{}", "甲".repeat(100), "乙".repeat(200));
+        let (offset, warning) = resolve_anchor_offset(&text, 0, Some("书签摘录"));
+        assert_eq!(offset, 100);
+        assert!(warning.is_none());
+    }
+
+    #[test]
+    fn anchor_falls_back_to_chapter_start_with_warning() {
+        let (offset, warning) = resolve_anchor_offset("完全不同的正文", 3, Some("不存在的摘录"));
+        assert_eq!(offset, 0);
+        assert_eq!(warning.as_deref(), Some("未找到书签摘录，已定位到章节开头"));
     }
 }

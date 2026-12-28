@@ -26,4 +26,14 @@ pub trait BackupArchive: Send + Sync {
 
     /// 列出全部备份标识，供上层按 manifest 的 `exported_at` 选出最新可用备份。
     fn list_ids(&self) -> Result<Vec<String>, DataError>;
+
+    /// OBS-014：仅保留最近 `keep` 份备份，返回清理份数；默认实现兼容测试替身。
+    fn prune(&self, _keep: usize) -> Result<usize, DataError> {
+        Ok(0)
+    }
+
+    /// OBS-014：优先返回带缓存的最近备份标识；`None` 表示归档不支持/无法判定，由上层回退扫描。
+    fn cached_latest_id(&self) -> Result<Option<String>, DataError> {
+        Ok(None)
+    }
 }

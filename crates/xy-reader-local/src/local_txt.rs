@@ -3,9 +3,10 @@ use std::sync::{Arc, OnceLock};
 
 use crate::decode_text;
 use regex::Regex;
+use xy_reader_model::LocalTxtImportParse;
 use xy_reader_model::{
     parse_local_txt_chapter_url, Book, Chapter, ChapterSourceAdapter, DataError, LocalBookStore,
-    LocalTxtChapterDraft, LocalTxtParserPort, ParsedLocalTxt, ReadingError,
+    LocalTxtChapterDraft, LocalTxtParserPort, LocalTxtRuleCandidate, ParsedLocalTxt, ReadingError,
 };
 
 fn builtin_heading_re() -> &'static Regex {
@@ -49,15 +50,15 @@ fn decode_file(path: &Path) -> Result<(String, String, u64), ReadingError> {
 /// 本地 TXT 解析器：编码检测复用 xy-reader-local，按规则扫描标题行并输出解码文本字节区间。
 pub struct LocalTxtParser;
 
-impl LocalTxtParserPort for LocalTxtParser {
-    fn parse(
-        &self,
-        file_path: &str,
+impl LocalTxtParser {
+    fn parse_text(
+        path: &Path,
+        text: &str,
+        encoding: String,
+        file_len: u64,
         chapter_rule: Option<&str>,
         volume_rule: Option<&str>,
     ) -> Result<ParsedLocalTxt, ReadingError> {
-        let path = Path::new(file_path);
-        let (text, encoding, file_len) = decode_file(path)?;
         if text.trim().is_empty() {
             return Err(ReadingError::InvalidInput("TXT 文件内容为空".into()));
         }
@@ -69,7 +70,6 @@ impl LocalTxtParserPort for LocalTxtParser {
             Some(rule) => Some(compile_rule(rule, "卷名")?),
             None => None,
         };
-
         let mut heads: Vec<(String, u64, bool)> = Vec::new();
         let mut offset: u64 = 0;
         for line in text.split_inclusive('\n') {
@@ -108,9 +108,12 @@ impl LocalTxtParserPort for LocalTxtParser {
         })
     }
 
-    fn parse_whole(&self, file_path: &str) -> Result<ParsedLocalTxt, ReadingError> {
-        let path = Path::new(file_path);
-        let (text, encoding, file_len) = decode_file(path)?;
+    fn whole_from_text(
+        path: &Path,
+        text: &str,
+        encoding: String,
+        file_len: u64,
+    ) -> Result<ParsedLocalTxt, ReadingError> {
         if text.trim().is_empty() {
             return Err(ReadingError::InvalidInput("TXT 文件内容为空".into()));
         }
@@ -124,6 +127,76 @@ impl LocalTxtParserPort for LocalTxtParser {
                 start: 0,
                 end: text.len() as u64,
             }],
+        })
+    }
+}
+
+impl LocalTxtParserPort for LocalTxtParser {
+    fn parse(
+        &self,
+        file_path: &str,
+        chapter_rule: Option<&str>,
+        volume_rule: Option<&str>,
+    ) -> Result<ParsedLocalTxt, ReadingError> {
+        let path = Path::new(file_path);
+        let (text, encoding, file_len) = decode_file(path)?;
+        Self::parse_text(path, &text, encoding, file_len, chapter_rule, volume_rule)
+    }
+
+    fn parse_whole(&self, file_path: &str) -> Result<ParsedLocalTxt, ReadingError> {
+        let path = Path::new(file_path);
+        let (text, encoding, file_len) = decode_file(path)?;
+        Self::whole_from_text(path, &text, encoding, file_len)
+    }
+
+    /// OBS-031：整本文件只读取并解码一次，依次尝试 TXT 目录规则，失败规则记录诊断，
+    /// 全部未命中再复用同一正文走内置规则与全文单章。
+    fn parse_import(
+        &self,
+        file_path: &str,
+        rules: &[LocalTxtRuleCandidate],
+    ) -> Result<LocalTxtImportParse, ReadingError> {
+        let path = Path::new(file_path);
+        let (text, encoding, file_len) = decode_file(path)?;
+        if text.trim().is_empty() {
+            return Err(ReadingError::InvalidInput("TXT 文件内容为空".into()));
+        }
+        let mut skipped_rules = Vec::new();
+        for rule in rules {
+            match Self::parse_text(
+                path,
+                &text,
+                encoding.clone(),
+                file_len,
+                rule.chapter_rule.as_deref(),
+                rule.volume_rule.as_deref(),
+            ) {
+                Ok(parsed) if !parsed.chapters.is_empty() => {
+                    return Ok(LocalTxtImportParse {
+                        parsed,
+                        rule_name: rule.name.clone(),
+                        skipped_rules,
+                    });
+                }
+                Ok(_) => skipped_rules.push(format!("{}（未匹配标题）", rule.name)),
+                Err(error) => {
+                    skipped_rules.push(format!("{}（{}）", rule.name, error));
+                }
+            }
+        }
+        let builtin = Self::parse_text(path, &text, encoding.clone(), file_len, None, None)?;
+        if !builtin.chapters.is_empty() {
+            return Ok(LocalTxtImportParse {
+                parsed: builtin,
+                rule_name: "内置目录规则".into(),
+                skipped_rules,
+            });
+        }
+        let whole = Self::whole_from_text(path, &text, encoding, file_len)?;
+        Ok(LocalTxtImportParse {
+            parsed: whole,
+            rule_name: "全文单章".into(),
+            skipped_rules,
         })
     }
 }

@@ -198,7 +198,7 @@ impl MaintenanceFeature {
     ) -> (MaintenanceState, Result<CacheClearResult, ReadingError>) {
         self.cache_busy = false;
         let outcome = match &result {
-            Ok(cleared) => {
+            Ok(cleared) if cleared.failed_entries == 0 => {
                 self.cache_message = Some(format!(
                     "已清理{}缓存：{} 条，释放 {}；书架、进度、书源、订阅与设置均未受影响",
                     label,
@@ -209,6 +209,15 @@ impl MaintenanceFeature {
                 self.last_error = None;
                 Ok(cleared.clone())
             }
+            Ok(cleared) => {
+                // OBS-042：部分清理失败不得显示成功文案，明确已清理条数与剩余失败条数。
+                self.cache_message = None;
+                self.cache_error = Some(format!(
+                    "清理{}缓存部分失败：已清理 {} 条，剩余 {} 条清理失败，请稍后重试",
+                    label, cleared.cleared_entries, cleared.failed_entries
+                ));
+                Err(ReadingError::Storage(format!("清理{}缓存部分失败", label)))
+            }
             Err(error) => {
                 self.cache_message = None;
                 self.cache_error = Some(crate::safe_error_text(
@@ -218,7 +227,7 @@ impl MaintenanceFeature {
                 Err(error.clone())
             }
         };
-        self.apply_overview_after_clear(reload, result.is_ok());
+        self.apply_overview_after_clear(reload, outcome.is_ok());
         (self.snapshot(), outcome)
     }
 

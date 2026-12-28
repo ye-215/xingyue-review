@@ -10,6 +10,9 @@ use xy_reader_model::ReadingError;
 use crate::reader::source::{BackupArchive, BackupStore};
 use crate::DataError;
 
+/// OBS-014：本地备份保留最近 10 份，超出后按 ID 最旧优先清理。
+const BACKUP_RETENTION_KEEP: usize = 10;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct ManifestDto {
     format_version: u32,
@@ -102,6 +105,10 @@ impl BackupPort for DefaultBackupRepository {
         self.archive
             .write(&backup_id, &content)
             .map_err(DataError::into_reading_error)?;
+        // OBS-014：备份清理失败不阻断本次备份成功，仅记录日志。
+        if let Err(error) = self.archive.prune(BACKUP_RETENTION_KEEP) {
+            eprintln!("本地备份清理旧文件失败：{error}");
+        }
         Ok(BackupInfo {
             backup_id,
             manifest,
@@ -109,6 +116,25 @@ impl BackupPort for DefaultBackupRepository {
     }
 
     fn latest_backup(&self) -> Result<Option<BackupInfo>, ReadingError> {
+        // OBS-014：优先使用归档层缓存的最新备份 ID（文件未变不重复扫描全部归档）。
+        if let Some(backup_id) = self
+            .archive
+            .cached_latest_id()
+            .map_err(DataError::into_reading_error)?
+        {
+            if let Some(content) = self
+                .archive
+                .read(&backup_id)
+                .map_err(DataError::into_reading_error)?
+            {
+                let (manifest, _) =
+                    Self::parse_envelope(&content).map_err(DataError::into_reading_error)?;
+                return Ok(Some(BackupInfo {
+                    backup_id,
+                    manifest,
+                }));
+            }
+        }
         let ids = self
             .archive
             .list_ids()

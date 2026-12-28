@@ -64,9 +64,18 @@ impl BookImportFeature {
     ) -> BookImportState {
         match result {
             Ok(result) => {
+                let skipped = if result.skipped_rules.is_empty() {
+                    String::new()
+                } else {
+                    format!("；已跳过 {} 条无效目录规则", result.skipped_rules.len())
+                };
                 self.message = Some(format!(
-                    "已导入《{}》：{} 章 · {} · {}",
-                    result.book_name, result.chapter_count, result.encoding, result.rule_name
+                    "已导入《{}》：{} 章 · {} · {}{}",
+                    result.book_name,
+                    result.chapter_count,
+                    result.encoding,
+                    result.rule_name,
+                    skipped
                 ));
                 self.last_error = None;
             }

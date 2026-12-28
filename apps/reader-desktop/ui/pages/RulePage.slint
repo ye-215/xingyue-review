@@ -233,8 +233,8 @@ component RuleEditorPanel inherits Rectangle {
                 if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.scope; placeholder-text: "作用域（正则，可留空）"; }
                 if root.kind-index == 0 : Text { text: "排除范围（正则，可留空）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
                 if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.exclude-scope; placeholder-text: "排除范围（正则，可留空）"; }
-                if root.kind-index == 0 : Text { text: "超时（毫秒，必须大于 0）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
-                if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.timeout; placeholder-text: "超时（毫秒，>0）"; }
+                if root.kind-index == 0 : Text { text: "超时（毫秒，仅 Legado 兼容保留；当前引擎线性时间不强制截断）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.timeout; placeholder-text: "超时（毫秒，>0，兼容保留）"; }
 
                 if root.kind-index == 1 : Text { text: "章节匹配规则（正则，可留空）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
                 if root.kind-index == 1 : LineEdit { height: 32px; text <=> root.chapter; placeholder-text: "章节匹配规则"; }

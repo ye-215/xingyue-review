@@ -1,0 +1,44 @@
+# source checks
+--- new files line counts
+ 100 crates/xy-reader-app/src/features/reader/anchor_support.rs
+  21 crates/xy-reader-app/src/features/explore/write_feedback.rs
+  18 crates/xy-reader-app/src/features/explore/paging.rs
+  42 crates/xy-reader-app/tests/backup_retention.rs
+ 181 total
+--- protected line counts
+   691 crates/xy-reader-app/src/features/reader/feature.rs
+   458 crates/xy-reader-app/src/features/explore/feature.rs
+   508 crates/xy-reader-store/src/explore/repository.rs
+   369 crates/xy-reader-app/tests/e_basic_maintenance.rs
+   405 crates/xy-reader-app/tests/q_cache_maintenance.rs
+   760 apps/reader-desktop/ui/app.slint
+   412 apps/reader-desktop/src/bindings/home.rs
+   756 apps/reader-desktop/src/shell/window.rs
+  4359 total
+--- OBS markers
+crates/xy-reader-app/src/features/explore/paging.rs:1://! OBS-036：发现书单追加去重辅助（按 detail_key），控制 ExploreFeature 旧文件行数。
+crates/xy-reader-app/src/features/explore/write_feedback.rs:1://! OBS-036：发现源写操作成功后的列表重载反馈封装，避免把已写库操作谎报失败并控制旧文件行数。
+crates/xy-reader-app/src/features/reader/anchor_support.rs:1://! OBS-019 书签摘录锚点恢复与后台章节任务承载；避免继续膨胀既有 ReaderFeature 文件。
+crates/xy-reader-app/src/features/reader/anchor_support.rs:68:    /// OBS-019：带书签摘录打开目标章节，用于锚点失效时的模糊恢复。
+crates/xy-reader-app/src/features/reader/anchor_support.rs:82:    /// OBS-019：同书跳转支持携带书签摘录，命中后精确定位，失败回退章节开头并提示。
+crates/xy-reader-app/src/features/settings/maintenance_tasks.rs:213:                // OBS-042：部分清理失败不得显示成功文案，明确已清理条数与剩余失败条数。
+crates/xy-reader-app/src/library/usecases/import_local_txt_book.rs:22:    /// OBS-031：导入时被跳过/未命中的 TXT 目录规则诊断。
+crates/xy-reader-app/src/library/usecases/import_local_txt_book.rs:230:            // OBS-031：坏规则不再静默跳过，保留诊断并供导入结果提示；不影响回退解析。
+crates/xy-reader-app/src/reader/usecases/load_chapter.rs:24:    /// OBS-019：书签摘录在锚点附近无法恢复时，回退章节开头并给出提示。
+crates/xy-reader-app/src/reader/usecases/load_chapter.rs:130:    /// OBS-019：按书签摘录恢复锚点；无摘录时保持既有偏移 clamp 行为。
+crates/xy-reader-local/src/local_txt.rs:152:    /// OBS-031：整本文件只读取并解码一次，依次尝试 TXT 目录规则，失败规则记录诊断，
+crates/xy-reader-model/src/cache/cache_clear_result.rs:6:    /// OBS-042：继续尝试其余条目后仍失败的条数。
+crates/xy-reader-model/src/library/ports/local_txt_parser_port.rs:4:/// 单条待尝试的 TXT 目录规则（OBS-031：一次解码后复用正文，避免逐规则重读）。
+crates/xy-reader-model/src/library/ports/local_txt_parser_port.rs:33:    /// OBS-031：按规则顺序解析，全部未命中回退内置规则/全文单章；默认实现兼容测试替身。
+crates/xy-reader-store/src/backup/file_backup_archive.rs:143:    /// OBS-014：按备份 ID 升序保留最新 `keep` 份，清理更早文件避免归档无限累积。
+crates/xy-reader-store/src/backup/file_backup_archive.rs:161:    /// OBS-014：按目录文件指纹缓存最近备份 ID；文件变化后才重新扫描，避免重复进页解析全部归档。
+crates/xy-reader-store/src/cache/cache_repository.rs:116:            // OBS-042：先删 Blob（NotFound 视为成功），成功后才删 DB 行；单条失败保留该行并继续清理其余条目，
+crates/xy-reader-store/src/database/stores/source_store.rs:211:    /// OBS-036：一次查询读取全部书源分组名称，按 source_id 聚合，避免列表页 N+1。
+crates/xy-reader-store/src/reader/repository/backup_repository.rs:13:/// OBS-014：本地备份保留最近 10 份，超出后按 ID 最旧优先清理。
+crates/xy-reader-store/src/reader/repository/backup_repository.rs:108:        // OBS-014：备份清理失败不阻断本次备份成功，仅记录日志。
+crates/xy-reader-store/src/reader/repository/backup_repository.rs:119:        // OBS-014：优先使用归档层缓存的最新备份 ID（文件未变不重复扫描全部归档）。
+crates/xy-reader-store/src/reader/source/backup_store.rs:30:    /// OBS-014：仅保留最近 `keep` 份备份，返回清理份数；默认实现兼容测试替身。
+crates/xy-reader-store/src/reader/source/backup_store.rs:35:    /// OBS-014：优先返回带缓存的最近备份标识；`None` 表示归档不支持/无法判定，由上层回退扫描。
+crates/xy-reader-store/src/source/repository/rule_repository.rs:89:/// OBS-023：TXT 目录规则保存前静态校验章节/卷名正则，避免坏规则入库后静默回退。
+crates/xy-reader-store/src/source/repository/rule_repository.rs:99:            // OBS-023：原始编译细节只进日志，UI 接收短中文安全提示。
+crates/xy-reader-store/src/source/source/source_store.rs:18:    /// OBS-036：批量读取书源分组名称，避免列表页逐源 N+1 查询；默认实现兼容测试替身。

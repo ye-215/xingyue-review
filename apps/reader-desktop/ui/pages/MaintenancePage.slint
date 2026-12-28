@@ -91,17 +91,18 @@ export component MaintenancePage inherits Rectangle {
 
             // GAP-080：底部错误条固定在滚动区外，滚动或位于页面底部时仍可见。
             if root.error != "" : Rectangle {
-                height: 36px;
+                height: 44px;
                 border-radius: Theme.radius-sm;
                 background: Theme.danger-soft;
                 Text {
                     x: 12px;
                     width: parent.width - 24px;
+                    height: parent.height;
                     text: root.error;
                     font-size: Theme.font-caption;
                     color: Theme.danger;
                     vertical-alignment: center;
-                    overflow: elide;
+                    wrap: word-wrap;
                 }
             }
 
@@ -112,23 +113,24 @@ export component MaintenancePage inherits Rectangle {
                     spacing: Theme.space-md;
 
                     if root.entry-notice != "" : Rectangle {
-                        height: 36px;
+                        height: 44px;
                         border-radius: Theme.radius-sm;
                         background: Theme.accent-soft;
                         Text {
                             x: 12px;
                             width: parent.width - 24px;
+                            height: parent.height;
                             text: root.entry-notice;
                             font-size: Theme.font-caption;
                             color: Theme.accent;
                             vertical-alignment: center;
-                            overflow: elide;
+                            wrap: word-wrap;
                         }
                     }
 
                     // 应用外观（VS-19 临时 E2 基础区块）：只改应用壳层；阅读正文仍由 ReadingSettings 控制。
                     Rectangle {
-                        height: 256px + (root.appearance-error != "" ? 30px : 0px);
+                        height: 292px + (root.appearance-error != "" ? 60px : 0px);
                         border-radius: Theme.radius-md;
                         background: Theme.surface;
                         border-width: 1px;
@@ -156,17 +158,18 @@ export component MaintenancePage inherits Rectangle {
                                 vertical-alignment: center;
                             }
                             if root.appearance-error != "" : Text {
-                                height: 22px;
+                                height: 56px;
                                 text: root.appearance-error;
                                 font-size: Theme.font-caption;
                                 color: Theme.danger;
-                                overflow: elide;
+                                wrap: word-wrap;
+                                vertical-alignment: center;
                             }
                             HorizontalLayout {
-                                height: 34px;
+                                height: 40px;
                                 spacing: Theme.space-xs;
                                 Text {
-                                    width: 92px;
+                                    width: 112px;
                                     text: "主题模式";
                                     font-size: Theme.font-body;
                                     color: Theme.ink-secondary;
@@ -189,10 +192,10 @@ export component MaintenancePage inherits Rectangle {
                                 }
                             }
                             HorizontalLayout {
-                                height: 34px;
+                                height: 40px;
                                 spacing: Theme.space-xs;
                                 Text {
-                                    width: 92px;
+                                    width: 112px;
                                     text: "字体缩放";
                                     font-size: Theme.font-body;
                                     color: Theme.ink-secondary;
@@ -215,10 +218,10 @@ export component MaintenancePage inherits Rectangle {
                                 }
                             }
                             HorizontalLayout {
-                                height: 34px;
+                                height: 40px;
                                 spacing: Theme.space-xs;
                                 Text {
-                                    width: 92px;
+                                    width: 112px;
                                     text: "书架显示封面";
                                     font-size: Theme.font-body;
                                     color: Theme.ink-secondary;
@@ -230,10 +233,10 @@ export component MaintenancePage inherits Rectangle {
                                 }
                             }
                             HorizontalLayout {
-                                height: 34px;
+                                height: 40px;
                                 spacing: Theme.space-xs;
                                 Text {
-                                    width: 92px;
+                                    width: 112px;
                                     text: "书架密度";
                                     font-size: Theme.font-body;
                                     color: Theme.ink-secondary;
@@ -255,8 +258,8 @@ export component MaintenancePage inherits Rectangle {
                     Rectangle {
                         height: 176px
                             + (root.cache-empty ? 26px : 0px)
-                            + (root.cache-message != "" ? 30px : 0px)
-                            + (root.cache-error != "" ? 30px : 0px);
+                            + (root.cache-message != "" ? 44px : 0px)
+                            + (root.cache-error != "" ? 44px : 0px);
                         border-radius: Theme.radius-md;
                         background: Theme.surface;
                         border-width: 1px;
@@ -296,18 +299,20 @@ export component MaintenancePage inherits Rectangle {
                                 vertical-alignment: center;
                             }
                             if root.cache-error != "" : Text {
-                                height: 22px;
+                                height: 40px;
                                 text: root.cache-error;
                                 font-size: Theme.font-caption;
                                 color: Theme.danger;
-                                overflow: elide;
+                                wrap: word-wrap;
+                                vertical-alignment: center;
                             }
                             if root.cache-message != "" : Text {
-                                height: 22px;
+                                height: 40px;
                                 text: root.cache-message;
                                 font-size: Theme.font-caption;
                                 color: Theme.accent;
-                                overflow: elide;
+                                wrap: word-wrap;
+                                vertical-alignment: center;
                             }
                             HorizontalLayout {
                                 height: 34px;

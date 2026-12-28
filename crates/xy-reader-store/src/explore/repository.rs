@@ -36,7 +36,6 @@ impl DefaultExploreRepository {
             clock,
         }
     }
-
     fn usable_source(&self, source_id: &str) -> Result<BookSource, ReadingError> {
         let source = self
             .sources
@@ -48,7 +47,6 @@ impl DefaultExploreRepository {
         }
         Ok(source)
     }
-
     fn read_cache<T: serde::de::DeserializeOwned>(
         &self,
         key: &str,
@@ -71,7 +69,6 @@ impl DefaultExploreRepository {
             Err(_) => Ok(None),
         }
     }
-
     fn write_cache<T: serde::Serialize>(
         &self,
         key: &str,
@@ -94,15 +91,16 @@ impl DefaultExploreRepository {
 impl ExploreRepository for DefaultExploreRepository {
     fn list_entries(&self) -> Result<Vec<ExploreEntry>, ReadingError> {
         let sources = self.sources.list_book_sources().map_err(map_err)?;
+        let mut group_map = self
+            .sources
+            .list_book_source_group_names_all()
+            .map_err(map_err)?;
         let mut entries = Vec::new();
         for source in sources {
             if !source.is_enabled || !source.is_explore_enabled {
                 continue;
             }
-            let group_names = self
-                .sources
-                .list_book_source_group_names(&source.id)
-                .map_err(map_err)?;
+            let group_names = group_map.remove(&source.id).unwrap_or_default();
             entries.push(ExploreEntry {
                 source_id: source.id,
                 name: source.name,
@@ -136,7 +134,8 @@ impl ExploreRepository for DefaultExploreRepository {
             .source_port
             .fetch_categories(&source)
             .map_err(map_err)?;
-        self.write_cache(&key, &categories, now_ms)?;
+        self.write_cache(&key, &categories, now_ms)
+            .unwrap_or_else(|error| eprintln!("发现分类缓存写入失败，已返回实时结果：{error}"));
         Ok(categories)
     }
 
@@ -169,7 +168,8 @@ impl ExploreRepository for DefaultExploreRepository {
             .source_port
             .fetch_books(&source, category_key, page, page_size)
             .map_err(map_err)?;
-        self.write_cache(&key, &result, now_ms)?;
+        self.write_cache(&key, &result, now_ms)
+            .unwrap_or_else(|error| eprintln!("发现书单缓存写入失败，已返回实时结果：{error}"));
         Ok(result)
     }
 }

@@ -1,3 +1,5 @@
+use super::anchor_support::{merge_warnings, new_chapter_task};
+pub use super::anchor_support::{ReaderChapterOutcome, ReaderChapterTask};
 use super::state::{ReaderState, ReaderStatus};
 use crate::{
     new_entity_id, safe_error_text as se, Book, Chapter, ChapterContent, ChapterLayout,
@@ -6,34 +8,6 @@ use crate::{
     SaveProgressOutcome, SaveReadingProgress,
 };
 use std::sync::Arc;
-/// 后台章节加载任务：抓取/净化/排版都只读 Core 端口，结果由 `ReaderFeature` 在 UI 线程提交。
-pub struct ReaderChapterTask {
-    pub(super) load_chapter: LoadChapter,
-    book: Book,
-    chapter: Chapter,
-    requested_offset: i64,
-    spec: crate::LayoutSpec,
-}
-/// 章节任务产物：保留目标任务与请求偏移，供失败时恢复打开错误态/保留原章节语义。
-pub struct ReaderChapterOutcome {
-    pub chapter: Chapter,
-    pub requested_offset: i64,
-    pub result: Result<crate::LoadChapterResult, ReadingError>,
-}
-impl ReaderChapterTask {
-    pub fn run(self) -> ReaderChapterOutcome {
-        let chapter = self.chapter.clone();
-        let requested_offset = self.requested_offset;
-        let result =
-            self.load_chapter
-                .execute(&self.book, &self.chapter, requested_offset, &self.spec);
-        ReaderChapterOutcome {
-            chapter,
-            requested_offset,
-            result,
-        }
-    }
-}
 /// 打开书籍/指定章节的同步完成或后台加载分支。
 pub enum ReaderOpenAction {
     Completed(ReaderStatus),
@@ -59,7 +33,7 @@ pub struct ReaderFeature {
     save_progress: SaveReadingProgress,
     content_cache: Arc<dyn ContentCacheRepository>,
     device_id: String,
-    settings: ReaderSettings,
+    pub(super) settings: ReaderSettings,
     status: ReaderStatus,
     pub(super) book: Option<Book>,
     pub(super) chapters: Vec<Chapter>,
@@ -283,13 +257,17 @@ impl ReaderFeature {
         chapter: Chapter,
         requested_offset: i64,
     ) -> ReaderChapterTask {
-        ReaderChapterTask {
-            load_chapter: self.load_chapter.clone(),
-            book,
-            chapter,
-            requested_offset,
-            spec: self.settings.layout_spec(),
-        }
+        self.make_chapter_task_with_anchor(book, chapter, requested_offset, None)
+    }
+
+    pub(super) fn make_chapter_task_with_anchor(
+        &self,
+        book: Book,
+        chapter: Chapter,
+        requested_offset: i64,
+        anchor_excerpt: Option<String>,
+    ) -> ReaderChapterTask {
+        new_chapter_task(self, book, chapter, requested_offset, anchor_excerpt)
     }
 
     fn reflow_loaded(
@@ -391,10 +369,14 @@ impl ReaderFeature {
         chapter_index: i64,
         chapter_offset: i64,
     ) -> ReaderOpenAction {
-        self.begin_open_inner(book_id, Some((chapter_index, chapter_offset)))
+        self.begin_open_inner(book_id, Some((chapter_index, chapter_offset, None)))
     }
 
-    fn begin_open_inner(&mut self, book_id: &str, target: Option<(i64, i64)>) -> ReaderOpenAction {
+    pub(super) fn begin_open_inner(
+        &mut self,
+        book_id: &str,
+        target: Option<(i64, i64, Option<String>)>,
+    ) -> ReaderOpenAction {
         self.status = ReaderStatus::Loading;
         self.last_error = None;
         self.last_save = None;
@@ -435,9 +417,10 @@ impl ReaderFeature {
                 chapter,
                 anchor,
             } => {
+                let excerpt = target.as_ref().and_then(|(_, _, excerpt)| excerpt.clone());
                 let (target_chapter, requested_offset) = super::reapply::resolve_open_chapter(
                     &chapters,
-                    target,
+                    target.map(|(chapter_index, offset, _)| (chapter_index, offset)),
                     &chapter,
                     anchor.chapter_offset.max(0),
                 );
@@ -448,7 +431,12 @@ impl ReaderFeature {
                 self.layout = None;
                 self.offset = requested_offset;
                 self.page = 0;
-                let task = self.make_chapter_task(book, target_chapter, requested_offset);
+                let task = self.make_chapter_task_with_anchor(
+                    book,
+                    target_chapter,
+                    requested_offset,
+                    excerpt,
+                );
                 ReaderOpenAction::Load(task)
             }
         }
@@ -458,7 +446,8 @@ impl ReaderFeature {
     pub fn finish_open(&mut self, outcome: ReaderChapterOutcome) -> ReaderStatus {
         match outcome.result {
             Ok(loaded) => {
-                let warning = loaded.filter_warning.clone();
+                let warning =
+                    merge_warnings(loaded.anchor_warning.clone(), loaded.filter_warning.clone());
                 self.chapter = Some(loaded.chapter);
                 self.content = Some(loaded.content);
                 self.offset = loaded.offset;
@@ -504,10 +493,7 @@ impl ReaderFeature {
         chapter_index: i64,
         chapter_offset: i64,
     ) -> Option<ReaderChapterTask> {
-        let book = self.book.clone()?;
-        let target_index = Self::select_chapter_index(&self.chapters, chapter_index)?;
-        let chapter = self.chapters.get(target_index)?.clone();
-        Some(self.make_chapter_task(book, chapter, chapter_offset.max(0)))
+        self.begin_jump_in_book_with_excerpt(chapter_index, chapter_offset, None)
     }
 
     /// 只重新拉取当前章节正文（例如失败重试），不改变章节或进度语义。
@@ -532,7 +518,8 @@ impl ReaderFeature {
     pub fn finish_chapter_load(&mut self, outcome: ReaderChapterOutcome) -> bool {
         match outcome.result {
             Ok(loaded) => {
-                let warning = loaded.filter_warning.clone();
+                let warning =
+                    merge_warnings(loaded.anchor_warning.clone(), loaded.filter_warning.clone());
                 self.chapter = Some(loaded.chapter);
                 self.content = Some(loaded.content);
                 self.offset = loaded.offset;

@@ -43,6 +43,7 @@ impl RuleRepository for DefaultRuleRepository {
         input: &TxtTocRuleInput,
         now_ms: i64,
     ) -> Result<TxtTocRule, ReadingError> {
+        validate_txt_toc_patterns(input)?;
         self.store.save_txt_toc_rule(input, now_ms).map_err(map_err)
     }
 
@@ -81,6 +82,24 @@ fn validate_replace_patterns(input: &ReplaceRuleInput) -> Result<(), ReadingErro
         }
         Regex::new(expression)
             .map_err(|error| ReadingError::InvalidInput(format!("{label}正则无法编译: {error}")))?;
+    }
+    Ok(())
+}
+
+/// OBS-023：TXT 目录规则保存前静态校验章节/卷名正则，避免坏规则入库后静默回退。
+fn validate_txt_toc_patterns(input: &TxtTocRuleInput) -> Result<(), ReadingError> {
+    for (label, expression) in [
+        ("章节规则", input.chapter_rule.trim()),
+        ("卷名规则", input.volume_rule.trim()),
+    ] {
+        if expression.is_empty() {
+            continue;
+        }
+        Regex::new(expression).map_err(|error| {
+            // OBS-023：原始编译细节只进日志，UI 接收短中文安全提示。
+            eprintln!("TXT {label}正则编译失败：{error}");
+            ReadingError::InvalidInput(format!("TXT {label}正则无法编译，请检查括号与转义"))
+        })?;
     }
     Ok(())
 }

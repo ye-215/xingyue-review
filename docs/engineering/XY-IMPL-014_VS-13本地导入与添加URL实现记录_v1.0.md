@@ -62,3 +62,8 @@
 ## 补充注记（2026-12-28）
 
 - P5-C 导入（GAP-049/050/051/052/053）：重导前进度/书签重定位；路径 canonicalize 查重并兼容旧记录；首次导入归入现有「文学」组；卷条跳过、不计可读章；添加页成功返回书架+toast，菜单/标题统一“添加书籍”，原型模态注记保留（`XY-PLAN-021 §13`）。
+
+## 第十批补充（2026-12-28，OBS-031）
+
+- `LocalTxtParserPort` 新增 `parse_import`（`LocalTxtRuleCandidate`/`LocalTxtImportParse`），真实解析器整本只读取/解码一次，依次复用同一正文尝试启用 TXT 规则；无效规则不再静默跳过，收集为 `skipped_rules` 诊断，全部未命中回退内置规则/全文单章，避免逐规则重复解码大文件。
+- `ImportLocalTxtResult` 暴露 `skipped_rules`，导入成功消息在存在跳过规则时追加「已跳过 N 条无效目录规则」，同时 stderr 记录规则名；规则保存期校验见 `XY-IMPL-011`。
