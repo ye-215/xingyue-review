@@ -146,6 +146,7 @@ pub(crate) fn install_bookmark_callbacks(
                     book_id: &book_id,
                     chapter_index: bookmark.chapter_index,
                     chapter_offset: bookmark.chapter_offset,
+                    excerpt: Some(bookmark.excerpt.as_str()),
                 },
                 false,
                 move |result, _state, window| {

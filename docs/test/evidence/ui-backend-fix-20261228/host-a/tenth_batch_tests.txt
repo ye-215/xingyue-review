@@ -1,0 +1,80 @@
+# tenth batch tests
+--- app
+     Running unittests src/lib.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/0e7638aecb6870d5/out/xy_reader_app-0e7638aecb6870d5)
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/a_source_error_messages.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/d9b32832b0e66b2b/out/a_source_error_messages-d9b32832b0e66b2b)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+     Running tests/a_source_ready.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/66e33ce46a52e9c4/out/a_source_ready-66e33ce46a52e9c4)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+     Running tests/b_find_and_add_book.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/b0affe3c5e77694d/out/b_find_and_add_book-b0affe3c5e77694d)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+     Running tests/backup_retention.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/52dd7863e8fe912e/out/backup_retention-52dd7863e8fe912e)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+     Running tests/c_reading_resume.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/79077e33febd3cfd/out/c_reading_resume-79077e33febd3cfd)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.80s
+     Running tests/c_reading_settings_rollback.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/bea86e42ed502fc6/out/c_reading_settings_rollback-bea86e42ed502fc6)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+     Running tests/d_subscription.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/6b0013b5e093f970/out/d_subscription-6b0013b5e093f970)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+     Running tests/e3_host_adapters.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/9cf63095fdf73040/out/e3_host_adapters-9cf63095fdf73040)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+     Running tests/e3_js_compat.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/1304d0dd0a97a325/out/e3_js_compat-1304d0dd0a97a325)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+     Running tests/e4_net_host.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/ab275ebd76ffba91/out/e4_net_host-ab275ebd76ffba91)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+     Running tests/e5_native_source_host.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/8ffaaeb9e8738a96/out/e5_native_source_host-8ffaaeb9e8738a96)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+     Running tests/e_basic_maintenance.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/fd73cc283651853e/out/e_basic_maintenance-fd73cc283651853e)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s
+     Running tests/f_home_statistics.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/5cee501e61d5dffd/out/f_home_statistics-5cee501e61d5dffd)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+     Running tests/g_bookmarks.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/250c66fae82dd194/out/g_bookmarks-250c66fae82dd194)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+     Running tests/h_rules.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/421c73e4040325f0/out/h_rules-421c73e4040325f0)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+     Running tests/i_rule_application.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/89013245ebd72c60/out/i_rule_application-89013245ebd72c60)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
+     Running tests/j_book_switch.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/29d9a8efc4fa7b0a/out/j_book_switch-29d9a8efc4fa7b0a)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+     Running tests/k_bookshelf_management.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/2a1afb50c1af08dd/out/k_bookshelf_management-2a1afb50c1af08dd)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+     Running tests/l_local_import.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/d06ace95e1335b0d/out/l_local_import-d06ace95e1335b0d)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+     Running tests/m_home_completion.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/0415b36ca0e2417e/out/m_home_completion-0415b36ca0e2417e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+     Running tests/n_export_diagnostics.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/06baa8ad706ddd40/out/n_export_diagnostics-06baa8ad706ddd40)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+     Running tests/o_explore.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/2e9373268c179b4f/out/o_explore-2e9373268c179b4f)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
+     Running tests/p_bookshelf_groups.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/ae59344a894a826d/out/p_bookshelf_groups-ae59344a894a826d)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+     Running tests/parley_font_registry.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/6c2574e5155e2a6f/out/parley_font_registry-6c2574e5155e2a6f)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+     Running tests/q_cache_maintenance.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/d750885cd924700c/out/q_cache_maintenance-d750885cd924700c)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+     Running tests/r_appearance.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/bc8fab510695a081/out/r_appearance-bc8fab510695a081)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+     Running tests/s_vs20_home_goal.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/c0d476dfdfc0669b/out/s_vs20_home_goal-c0d476dfdfc0669b)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+     Running tests/script_conversion.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/8a4bcb880290486b/out/script_conversion-8a4bcb880290486b)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/t_vs21_dictionary.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/431bc207daabe73c/out/t_vs21_dictionary-431bc207daabe73c)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+     Running tests/u_p3_real_source_host.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/2e2275253ed11e44/out/u_p3_real_source_host-2e2275253ed11e44)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+     Running tests/u_p4_dictionary_feed_host.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/f81428a65517e98f/out/u_p4_dictionary_feed_host-f81428a65517e98f)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+     Running tests/v_p5_home_goal.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/0c1e5711ff2f030e/out/v_p5_home_goal-0c1e5711ff2f030e)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+     Running tests/vs04_gap_fixes.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/9a0e59f2d7bf58c3/out/vs04_gap_fixes-9a0e59f2d7bf58c3)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+     Running tests/w_p5_rule_closure.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/e8c42e892d9a732f/out/w_p5_rule_closure-e8c42e892d9a732f)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+--- store lib
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+--- xy-doctor
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

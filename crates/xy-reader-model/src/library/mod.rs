@@ -25,7 +25,8 @@ pub use local_txt::{
 };
 pub use ports::{
     BookGroupRepository, BookRepository, BookmarkRepository, ChapterRepository,
-    LocalBookFileRepository, LocalBookStore, LocalTxtParserPort, ReadingProgressRepository,
+    LocalBookFileRepository, LocalBookStore, LocalTxtImportParse, LocalTxtParserPort,
+    LocalTxtRuleCandidate, ReadingProgressRepository,
 };
 pub use reading_progress::{
     ReadingAnchor, ReadingProgress, SaveProgressCommand, SaveProgressOutcome,

@@ -208,6 +208,32 @@ impl SourceStore for SqliteReaderStore {
             .map_err(db_err)
     }
 
+    /// OBS-036：一次查询读取全部书源分组名称，按 source_id 聚合，避免列表页 N+1。
+    fn list_book_source_group_names_all(
+        &self,
+    ) -> Result<std::collections::HashMap<String, Vec<String>>, DataError> {
+        let conn = self.lock()?;
+        let mut statement = conn
+            .prepare(
+                "SELECT m.source_id, g.name FROM book_source_groups g
+                 JOIN book_source_group_members m ON m.group_id = g.id
+                 ORDER BY m.source_id ASC, g.sort_order ASC, g.name ASC",
+            )
+            .map_err(db_err)?;
+        let rows = statement
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })
+            .map_err(db_err)?;
+        let mut map: std::collections::HashMap<String, Vec<String>> =
+            std::collections::HashMap::new();
+        for row in rows {
+            let (source_id, group_name) = row.map_err(db_err)?;
+            map.entry(source_id).or_default().push(group_name);
+        }
+        Ok(map)
+    }
+
     fn set_manual_order(&self, source_id: &str, manual_order: i64) -> Result<(), DataError> {
         let conn = self.lock()?;
         let changed = conn

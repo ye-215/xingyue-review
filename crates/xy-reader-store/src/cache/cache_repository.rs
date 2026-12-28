@@ -110,21 +110,42 @@ impl CacheRepository for DefaultCacheRepository {
 
         let mut cleared_entries = 0u64;
         let mut freed_bytes = 0u64;
+        let mut failed_entries = 0u64;
+        let mut first_error: Option<ReadingError> = None;
         for entry in entries {
-            // 先删 Blob（NotFound 视为成功），成功后才删 DB 行；任一步失败即保留该行并停止后续条目。
-            self.blobs
-                .remove(&entry.relative_path)
-                .map_err(|error| clear_error("删除缓存文件阶段", &entry.cache_key, error))?;
-            self.store
-                .delete_cache_entry(&entry.cache_key)
-                .map_err(|error| clear_error("删除缓存记录阶段", &entry.cache_key, error))?;
-            cleared_entries += 1;
-            freed_bytes = freed_bytes.saturating_add(entry.byte_size.max(0) as u64);
+            // OBS-042：先删 Blob（NotFound 视为成功），成功后才删 DB 行；单条失败保留该行并继续清理其余条目，
+            // 汇总已清理条数与失败条数，避免 UI 误以为什么都没清。
+            let result = (|| -> Result<(), ReadingError> {
+                self.blobs
+                    .remove(&entry.relative_path)
+                    .map_err(|error| clear_error("删除缓存文件阶段", &entry.cache_key, error))?;
+                self.store
+                    .delete_cache_entry(&entry.cache_key)
+                    .map_err(|error| clear_error("删除缓存记录阶段", &entry.cache_key, error))?;
+                Ok(())
+            })();
+            match result {
+                Ok(()) => {
+                    cleared_entries += 1;
+                    freed_bytes = freed_bytes.saturating_add(entry.byte_size.max(0) as u64);
+                }
+                Err(error) => {
+                    failed_entries += 1;
+                    if first_error.is_none() {
+                        first_error = Some(error);
+                    }
+                }
+            }
         }
-
+        if cleared_entries == 0 && failed_entries > 0 {
+            if let Some(error) = first_error {
+                return Err(error);
+            }
+        }
         Ok(CacheClearResult {
             cleared_entries,
             freed_bytes,
+            failed_entries,
         })
     }
 

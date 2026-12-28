@@ -236,3 +236,24 @@ fn cache_clear_keeps_rules_backup_roundtrips_and_reading_is_unaffected() {
     assert_eq!(host.rules_mut().select_kind(RuleKind::Txt).items.len(), 1);
     assert_eq!(host.rules_mut().select_kind(RuleKind::Dict).items.len(), 1);
 }
+
+#[test]
+fn invalid_txt_pattern_is_rejected_on_save() {
+    let dir = tempdir().unwrap();
+    let source = Arc::new(FixtureSource::new());
+    let mut host =
+        ReaderSliceHost::open_in_memory(dir.path().join("cache"), source, "rule-bad-txt").unwrap();
+    let error = host
+        .rules_mut()
+        .save_txt(txt_input("坏正则", "(", 1), 1_000)
+        .unwrap_err();
+    assert!(error.to_string().contains("无法编译"), "{error}");
+    let state = host.rules_mut().snapshot();
+    assert!(state
+        .error
+        .as_deref()
+        .unwrap_or_default()
+        .contains("无法编译"));
+    let state = host.rules_mut().select_kind(RuleKind::Txt);
+    assert!(state.items.is_empty());
+}

@@ -26,12 +26,13 @@ impl DefaultSourceRepository {
 impl BookSourceRepository for DefaultSourceRepository {
     fn list_sources(&self) -> Result<Vec<BookSourceListItem>, ReadingError> {
         let sources = self.store.list_book_sources().map_err(map_err)?;
+        let mut group_map = self
+            .store
+            .list_book_source_group_names_all()
+            .map_err(map_err)?;
         let mut items = Vec::with_capacity(sources.len());
         for source in sources {
-            let group_names = self
-                .store
-                .list_book_source_group_names(&source.id)
-                .map_err(map_err)?;
+            let group_names = group_map.remove(&source.id).unwrap_or_default();
             items.push(BookSourceListItem {
                 source,
                 group_names,

@@ -13,5 +13,5 @@ pub use bookmark_repository::BookmarkRepository;
 pub use chapter_repository::ChapterRepository;
 pub use local_book_file_repository::LocalBookFileRepository;
 pub use local_book_store::LocalBookStore;
-pub use local_txt_parser_port::LocalTxtParserPort;
+pub use local_txt_parser_port::{LocalTxtImportParse, LocalTxtParserPort, LocalTxtRuleCandidate};
 pub use reading_progress_repository::ReadingProgressRepository;

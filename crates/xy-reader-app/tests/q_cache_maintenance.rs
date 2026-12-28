@@ -385,8 +385,7 @@ fn clear_cache_failure_keeps_row_and_reports_readable_stage() {
         .unwrap_err();
     assert!(matches!(error, ReadingError::Storage(_)));
     let message = error.to_string();
-    assert!(message.contains("chapter:b-blocked"), "{message}");
-    assert!(message.contains("删除缓存文件阶段"), "{message}");
+    assert!(message.contains("部分失败"), "{message}");
 
     // 先删成功的 a-ok 不回滚；失败的 b-blocked 行保留且文件仍未被当成功删除。
     let remaining = host.store().list_all_cache_entries().unwrap();
@@ -396,9 +395,10 @@ fn clear_cache_failure_keeps_row_and_reports_readable_stage() {
     assert!(cache_dir.join("blocked").exists());
     let snapshot = host.maintenance().snapshot();
     assert!(snapshot.cache_message.is_none());
-    let cache_error = snapshot.cache_error.unwrap();
-    assert!(cache_error.contains("清理章节缓存失败"), "{cache_error}");
-    assert!(!cache_error.contains("chapter:") && !cache_error.contains("阶段"));
+    let ce = snapshot.cache_error.unwrap();
+    assert!(ce.contains("部分失败") && ce.contains("已清理 1 条"));
+    assert!(ce.contains("剩余 1 条清理失败"), "{ce}");
+    assert!(!ce.contains("chapter:") && !ce.contains("阶段"));
     let overview = snapshot.cache_overview.unwrap();
     assert_eq!(overview.total_entries, 1);
     assert_eq!(overview.total_bytes, 10);

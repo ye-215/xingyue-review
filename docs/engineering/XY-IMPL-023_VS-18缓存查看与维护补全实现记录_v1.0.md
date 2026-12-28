@@ -121,3 +121,8 @@
 ## 10. 后续口径同步（2026-12-28，`XY-PLAN-021 §10`，GAP-069）
 
 - 维护页缓存概览/清理、阅读缓存浮层刷新改后台任务 + `cache_busy` + `cache/cache_clear` 代次，`MaintenanceUi`/`MaintenancePage` 增 busy 禁用与“正在读取缓存概览…”空态；`features/settings/maintenance.rs` 拆出 `maintenance_tasks.rs`（≤400）保留旧同步测试入口；`confirm_restore` 内部缓存清理保留同步语义；真实 UI/大缓存待复核。
+
+## 第十批补充（2026-12-28，OBS-040/042）
+
+- 维护页顶部错误条/入口提示条改为固定 44px 高度 + `word-wrap` 两行展示，去除 `overflow: elide` 单行截断；缓存卡错误/成功条改为 40px 换行并随内容增高卡片。
+- 缓存清理部分失败语义与 `XY-IMPL-007` 一致：`failed_entries > 0` 时保持旧缓存概览不误判成功，显示已清理/剩余失败条数；补集成测试覆盖部分失败统计与安全文案。

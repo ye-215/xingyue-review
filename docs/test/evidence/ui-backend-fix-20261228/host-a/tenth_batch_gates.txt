@@ -1,0 +1,6 @@
+ui_gate: app.slint=760 行；errors=0 warnings=1
+WARN: ui/app.slint 行数 760 已达冻结上限 760
+UI_GATE=0
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+ENGINE_GATE=0
