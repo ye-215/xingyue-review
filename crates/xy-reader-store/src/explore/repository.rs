@@ -125,7 +125,7 @@ impl ExploreRepository for DefaultExploreRepository {
         force_refresh: bool,
     ) -> Result<Vec<ExploreCategory>, ReadingError> {
         let source = self.usable_source(source_id)?;
-        let key = format!("explore:categories:{source_id}");
+        let key = super::cache_key::category_cache_key(&source);
         let now_ms = self.clock.now_ms();
         if !force_refresh {
             if let Some(cached) = self.read_cache::<Vec<ExploreCategory>>(&key, now_ms)? {
@@ -158,7 +158,7 @@ impl ExploreRepository for DefaultExploreRepository {
                 "发现分类不存在：{category_key}"
             )));
         }
-        let key = format!("explore:books:{source_id}:{category_key}:{page}:{page_size}");
+        let key = super::cache_key::books_cache_key(&source, &category_key, page, page_size);
         let now_ms = self.clock.now_ms();
         if !force_refresh {
             if let Some(cached) = self.read_cache::<ExploreBookPage>(&key, now_ms)? {
@@ -404,7 +404,7 @@ mod tests {
         let first = repo.load_categories("s1", false).unwrap();
         assert_eq!(first.len(), 1);
         assert_eq!(port.category_calls.load(Ordering::SeqCst), 1);
-        let key = "explore:categories:s1";
+        let key = "explore:categories:s1:10:12";
         let entry = cache.entries.lock().unwrap().get(key).cloned().unwrap();
         assert_eq!(entry.expires_at, 1_000 + EXPLORE_CACHE_TTL_MS);
         assert_eq!(entry.created_at, 1_000);
@@ -446,7 +446,7 @@ mod tests {
             .entries
             .lock()
             .unwrap()
-            .contains_key("explore:categories:s1"));
+            .contains_key("explore:categories:s1:10:12"));
 
         // 失败后旧缓存仍可在有效期内命中。
         port.set_fail(None);

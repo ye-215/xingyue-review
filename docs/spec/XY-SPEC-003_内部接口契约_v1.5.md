@@ -694,3 +694,33 @@ pub enum XyError {
 | 2026-12-26 | v1.5（补充） | XY-PLAN-016 Phase 6B 阅读搜索/离线缓存/阅读日志浮层契约同步：§2.13.4 登记 `Overlay::ReaderSearch`（新增 priority 1，与既有 `ReaderCache`/`ReaderLog` 同层）及三浮层组件 `ReaderSearchSheet`/`ReaderCacheSheet`/`ReaderLogSheet`；`ReaderUi` 新增搜索/缓存/日志只读投影与回调，`ReaderSearchItem`/`ReaderLogItem` 模型；搜索仅真实匹配当前章并标注范围、点击结果走 Anchor 跳转；缓存复用 `CacheOverview` 与 `PendingConfirm::ClearCache(Chapter)`；日志仅会话内记录真实操作、不持久化；无新 Route/global/共享接口/schema |
 | 2026-12-27 | v1.5（补充） | XY-PLAN-015 Phase 7 滚动模式契约同步：§2.13.4 登记 `ReaderUi` 4 个滚动投影（`reader-progress-ratio`/`reader-scroll-ratio`/`reader-scroll-thumb-ratio`/`reader-scrollable`）与 4 个回调（`scroll-reader-by/to/line/end`）、`ReaderText` 滚动输入属性；底栏字符进度、章节偏移保存、章末/章首切章与失败回退口径；无新 Route/Overlay/共享接口/schema |
 | 2026-12-27 | v1.5（补充） | VS-03 书源就绪 GAP-005/006/007 修复后契约同步（`XY-IMPL-059`）：§2.13.4 补书源稳定 `source_id` 重定位与 toast 捕获名、Store/Feature 动作级安全中文错误映射与统一清错、`SourcePage.slint` toast 避让与移除点击拦截（`dismiss-source-message` 回调保留但不由 toast 点击触发）、`source_selection.rs`/`source_projection.rs` 拆分与文件行数；`app.slint=741`/`SourcePage.slint=276`/schema v11/依赖未变；OBS-003/OBS-004②/GAP-004 暂停 |
+| 2026-12-28 | v1.5（补充） | UI 后端缺口第三批（GAP-033 等）契约同步：`FilteredChapterText` 增 `warning: Option<String>`（规则读取失败/无效规则跳过时返回降级原因，正文仍可读且不改 raw cache）；`LoadChapterResult` 增 `filter_warning: Option<String>`，`ReaderState`/`ReaderUi` 透传到 `ReaderPage` 顶部警告条；`ReaderUi` 增 `filter-warning`，根壳增 `app-toast`，无新 Route/schema/依赖 |
+| 2026-12-28 | v1.5（补充） | UI 后端缺口第四批（GAP-068 等）契约同步：`CacheRepository` 增只读 `chapter_cached(book_id, chapter_id) -> Result<bool, ReadingError>`（按章节缓存键真实存在性，不修改缓存）；Store 新增 `chapter_cache_key_for`，App 新增 `ChapterCacheExists` 用例与 `ReaderSliceHost::chapter_cached`；阅读搜索增 `reader-search-empty-kind`/`empty-kind`（idle/results/empty/no-content），书架增 `active-group-code`；无新 Route/schema/依赖 |
+
+## 变更记录补充（2026-12-28，UI 后端缺口第五批 P4，`XY-PLAN-021 §10`）
+
+- `DictionaryRepository` 增默认方法 `lookup_with_cancel(query, &SourceCancel)`，默认委托 `lookup(query)`；`DictionaryRuleExecutor` 增默认方法 `execute_with_cancel(rule, query, cancel)`，默认委托 `execute`；`DefaultDictionaryRepository`/`RealDictionaryExecutor`/`CompositeDictionaryExecutor` 覆盖并将取消令牌传入逐规则检查与 `HttpFetcher::fetch`。
+- `LookupDictionary` 增 `execute_with_cancel`；`DictionaryLookupTask` 携带取消令牌；`DictionaryFeature` prepare 前取消旧请求、clear 取消在途查词。
+- `AsyncTasks::spawn` 语义：返回 false 表示线程池断开且 overflow 线程创建失败（或无可消费 worker 且 overflow 失败）；生产调用方必须处理 false 并回退错误态/清 loading；工作线程对任务 panic 使用 `catch_unwind` 隔离。
+- 桌面侧新增 `RequestGenerations.reader_search/cache/cache_clear/diagnostics/import/cover` 代次槽；导入/维护/缓存清理/诊断导出/阅读搜索均在 `AsyncTasks` 后台执行，结果回 UI 线程按代次与当前路由投影；schema v11、无新 Route/schema/依赖。
+
+## 变更记录补充（2026-12-28，P5-A 订阅/首页/书签切片批，`XY-PLAN-021 §11`）
+
+- `SaveSubscriptionArticleProgress` 语义：对已读文章（DB 中 `is_read=1`）保存较低 `read_progress` 时按 `MAX(read_progress, 新值)` 保留最高进度，`is_read` 不被清零；未读文章允许正常向前/向后保存。Feature 提供 `mark_article_read_now(now_ms) -> bool` 显式写 `is_read=true` 并保留当前 offset，失败不改内存状态。
+- `ReadingHomeView/HomeState` 新增 `record_book_ids: Vec<Option<String>>`（按书籍是否存在生成，已删书为 None）；`ReadingHomeView` 新增 `goal_error: Option<ReadingError>`，目标损坏不阻断本地统计聚合；`HomeRefreshContext.had_local` 用于区分首次失败与已有旧数据 stale。
+- `Record`/`Home` 导航：页面「查看书架」显式 `clear_to(Shelf)`，系统返回保留来源栈；书签页按钮同上，`back_bookmarks_view` 仅供 Esc/窗口返回。桌面新增 `bindings/subscription_add.rs`、`bindings/home_actions.rs`，不改 Route/schema/依赖。
+
+## 变更记录补充（2026-12-28，P5-B1，`XY-PLAN-021 §12`）
+
+- `ChapterTextFilterPort` 增默认方法 `enabled_rule_count(&self) -> usize`（默认 0；`ReplaceRuleTextFilter` 返回已启用替换规则数）；`LoadChapter::enabled_replace_rule_count` 与 `ReaderFeature::replace_rule_count` 暴露真实计数。
+- `ReaderFeature::begin_reapply_replace_filter` 基于目录原始章节重新过滤排版并保留当前偏移；`begin_retry_current` 同样改用目录原始章节，展示标题仍由净化结果投影；新增 `features/reader/reapply.rs` 承载相关方法。
+- `RuleStore::list_rules(Replace)` 执行顺序改为 `sort_order ASC, created_at ASC, id ASC`（不再使用可变 `updated_at`）；`ReplaceRuleTextFilter` 运行期跳过空 `pattern` 并计入 invalid 告警。
+- 桌面新增 `ReaderUi` 回调 `purify-replace-rules()` 与属性 `replace-rule-count`，由 `bindings/reader_purify.rs` 接管后台重净/代次/日志/toast，`app.slint` 保持 759 行。
+
+## 变更记录补充（2026-12-28，P5-C，`XY-PLAN-021 §13`）
+
+- `CacheRepository` 新增必需方法 `clear_book(book_id) -> Result<u64, ReadingError>`：删除该书的章节缓存文件与索引行；删书/批量删书在删除书籍前调用，换源成功后调用清理旧目录失效缓存。
+- 换源用例新增 `execute_with_options(book_id, detail_key, options, now_ms)` 与 `SUPPORTED_SWITCH_OPTIONS = bit0|bit1|bit5|bit7`（默认 163）；关闭阅读进度位时进度落到新目录首个正文章偏移 0；新增 `VerifyBookSourceCandidate` 真实校验目标详情/目录可读章并返回 `VerifiedSourceCandidate { chapter_count }`。
+- `DiagnosticSnapshot` 增 11 个表计数字段（`book_series/read_progress/content_cache_entries/app_settings/book_source_groups/book_source_group_members/book_groups/book_group_members/reading_book_totals/reading_daily_stats/cache_entries`）与 `recent_errors: Vec<String>`；诊断报告输出 22 表、平台能力矩阵基线摘要与最近错误摘要。
+- 发现缓存键改为带源版本指纹 `explore:categories:{id}:{updated_at}:{explore_url_len}` 与对应书单键 `...:books:{category_key}:{page}:{page_size}`，源更新/导入后自动切键失效。
+- 导入本地 TXT 用例增加分组依赖，首次创建按现有「文学」分组归组；路径 canonicalize 后查重并兼容旧原始路径记录；重导/URL 重导替换目录前重定位进度与书签；卷条不计入可读章数。schema v11、无依赖变化。

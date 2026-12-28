@@ -1,0 +1,56 @@
+=== GAP-030 retry/display ===
+            }
+        }
+    }
+
+    /// 已在阅读页内的同书目录/书签跳转：保留当前页面直到目标章加载成功，失败不改当前章。
+    pub fn begin_jump_in_book(
+        &mut self,
+        chapter_index: i64,
+        chapter_offset: i64,
+    ) -> Option<ReaderChapterTask> {
+        let book = self.book.clone()?;
+        let target_index = Self::select_chapter_index(&self.chapters, chapter_index)?;
+        let chapter = self.chapters.get(target_index)?.clone();
+        Some(self.make_chapter_task(book, chapter, chapter_offset.max(0)))
+    }
+
+    /// 只重新拉取当前章节正文（例如失败重试），不改变章节或进度语义。
+    pub fn begin_retry_current(&mut self) -> Option<ReaderChapterTask> {
+        let chapter = self.chapter.clone()?;
+        let book = self.book.clone()?;
+        Some(self.make_chapter_task(book, chapter, self.offset))
+    }
+
+    pub fn retry_current(&mut self) -> bool {
+        match self.begin_retry_current() {
+            Some(task) => {
+                let outcome = task.run();
+                self.finish_chapter_load(outcome)
+    ) -> Result<LoadChapterResult, ReadingError> {
+        let content = self.content.load_content(book, chapter)?;
+        let filtered = match &self.text_filter {
+            Some(filter) => filter.filter_chapter(book, chapter, &content.title, &content.text),
+            None => FilteredChapterText {
+                title: content.title.clone(),
+                text: content.text.clone(),
+            },
+        };
+        let mut display_chapter = chapter.clone();
+        display_chapter.title = filtered.title.clone();
+        let content = ChapterContent {
+            chapter_id: content.chapter_id,
+            title: filtered.title,
+            text: filtered.text,
+            cached: content.cached,
+        };
+        let offset = clamp_offset(requested_offset, content.char_len());
+        let (layout, converted) =
+            self.layout_with_script(&display_chapter.title, &content.text, offset, spec)?;
+        let page = layout.page_for_offset(offset);
+        Ok(LoadChapterResult {
+            chapter: display_chapter,
+            content,
+            offset,
+            layout,
+=== GAP-031 replace order/update ===

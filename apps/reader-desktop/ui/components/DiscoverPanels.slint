@@ -310,6 +310,8 @@ export component DiscoverSourcesPanel inherits Rectangle {
     in property <[ExploreGroupItem]> groups;
     in property <string> entries-status: "idle";
     in property <string> entries-error: "";
+    in property <string> entries-message: "";
+    in property <bool> entries-stale: false;
     in property <string> selected-source-id: "";
 
     callback open-sources();
@@ -358,6 +360,19 @@ export component DiscoverSourcesPanel inherits Rectangle {
             }
         }
 
+        if root.entries-message != "" && root.entries-error == "" : Rectangle {
+            min-height: 32px;
+            border-radius: Theme.radius-sm;
+            background: Theme.accent-soft;
+            Text { x: 10px; width: parent.width - 20px; height: parent.height; text: root.entries-message; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.accent; vertical-alignment: center; overflow: elide; }
+        }
+        if root.entries-stale && root.entries.length > 0 : Text {
+            text: "当前显示的是上次内容，可能已过期。";
+            font-family: Theme.font-ui;
+            font-size: Theme.font-micro;
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
         if root.entries-error != "" && root.entries.length > 0 : Rectangle {
             min-height: 36px;
             border-radius: Theme.radius-sm;

@@ -1,0 +1,60 @@
+### VS-15 host A probe 2026-12-28T00:05:46+08:00
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs15-audit-a-20261227/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "vs15_probe") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.48s
+     Running tests/vs15_probe.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/ddd14236835cb254/out/vs15_probe-ddd14236835cb254)
+
+running 1 test
+group_id=01a2b840-d0e9-74ee-897f-b8429af6dffa group_name=诊断分组
+content_has_group_domain_line=false
+content_has_series_line=false
+content_has_stats_line=false
+content_has_progress_line=false
+diag_report_begin
+星阅诊断报告
+生成时间: 20000 (Unix ms)
+应用版本: 9.9.9
+数据库 schema 版本: 11
+
+[数据量]
+书籍: 1
+章节: 1
+本地 TXT 书: 0
+书签: 0
+书源: 0
+订阅源: 0
+订阅条目: 0
+阅读会话: 0
+替换净化规则: 0
+TXT 目录规则: 0
+词典规则: 0
+
+[本地备份]
+最近备份: 无
+diag_report_end
+same_ms_paths_equal=true
+backup_failure_line=最近备份: 读取失败：invalid input: 本地备份文件损坏，无法读取：backup-1: invalid data: 备份文件不是有效 JSON: key must be a string at line 1 column 2
+degraded_export_still_succeeds=true
+write_fail_display=storage error: 创建诊断目录失败：File exists (os error 17)
+write_fail_snapshot_last_error=storage error: 创建诊断目录失败：File exists (os error 17)
+write_fail_message_retained=诊断报告已导出：/tmp/.tmpSAsGqJ/cache/diagnostics/xingyue-diagnostic-20002.txt
+probe_done=1
+test vs15_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+vs15_probe_exit=0

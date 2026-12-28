@@ -1,9 +1,10 @@
-use crate::{DictionaryLookupResult, LookupDictionary, ReadingError};
+use crate::{DictionaryLookupResult, LookupDictionary, ReadingError, SourceCancel};
 
-/// 后台词典查词任务：不读写 Feature/UI 状态。
+/// 后台词典查词任务：不读写 Feature/UI 状态；持有共享取消句柄，关闭/重试/重选词时立即取消。
 pub struct DictionaryLookupTask {
     lookup: LookupDictionary,
     query: String,
+    cancel: SourceCancel,
 }
 
 impl DictionaryLookupTask {
@@ -12,7 +13,7 @@ impl DictionaryLookupTask {
     }
 
     pub fn run(self) -> Result<DictionaryLookupResult, ReadingError> {
-        self.lookup.execute(&self.query)
+        self.lookup.execute_with_cancel(&self.query, &self.cancel)
     }
 }
 
@@ -22,6 +23,7 @@ use super::state::{DictionaryState, DictionaryStatus};
 pub struct DictionaryFeature {
     lookup: LookupDictionary,
     state: DictionaryState,
+    active_cancel: Option<SourceCancel>,
 }
 
 impl DictionaryFeature {
@@ -29,6 +31,7 @@ impl DictionaryFeature {
         Self {
             lookup,
             state: DictionaryState::default(),
+            active_cancel: None,
         }
     }
 
@@ -38,6 +41,9 @@ impl DictionaryFeature {
 
     /// 进入加载态并返回后台查词任务；空查询直接给出提示并返回 `None`。
     pub fn prepare_lookup(&mut self, text: &str) -> Option<DictionaryLookupTask> {
+        if let Some(previous) = self.active_cancel.take() {
+            previous.cancel();
+        }
         let trimmed = text.trim();
         self.state.query = trimmed.to_string();
         self.state.result = None;
@@ -48,9 +54,12 @@ impl DictionaryFeature {
             return None;
         }
         self.state.status = DictionaryStatus::Loading;
+        let cancel = SourceCancel::new();
+        self.active_cancel = Some(cancel.clone());
         Some(DictionaryLookupTask {
             lookup: self.lookup.clone(),
             query: trimmed.to_string(),
+            cancel,
         })
     }
 
@@ -58,6 +67,7 @@ impl DictionaryFeature {
         &mut self,
         result: Result<DictionaryLookupResult, ReadingError>,
     ) -> DictionaryState {
+        self.active_cancel = None;
         match result {
             Ok(result) => {
                 self.state.result = Some(result);
@@ -106,6 +116,9 @@ impl DictionaryFeature {
 
     /// 离开阅读页/切换书籍时清空查询词、结果、错误与状态。
     pub fn clear(&mut self) -> DictionaryState {
+        if let Some(previous) = self.active_cancel.take() {
+            previous.cancel();
+        }
         self.state = DictionaryState::default();
         self.snapshot()
     }
@@ -121,7 +134,7 @@ fn format_lookup_error(error: &ReadingError) -> String {
             }
             lines.join("\n")
         }
-        other => format!("查词失败：{other}"),
+        other => crate::safe_error_text(other, "查词失败，请稍后重试"),
     }
 }
 
@@ -225,5 +238,38 @@ mod tests {
         let result = state.result.unwrap();
         assert!(result.matched.is_none());
         assert_eq!(result.attempted_rules, 1);
+    }
+
+    struct CancelAwareDictionary;
+
+    impl DictionaryRepository for CancelAwareDictionary {
+        fn lookup(&self, _query: &str) -> Result<DictionaryLookupResult, ReadingError> {
+            unreachable!("must use lookup_with_cancel")
+        }
+
+        fn lookup_with_cancel(
+            &self,
+            query: &str,
+            cancel: &SourceCancel,
+        ) -> Result<DictionaryLookupResult, ReadingError> {
+            if cancel.is_cancelled() {
+                return Err(ReadingError::InvalidInput("查词已取消".into()));
+            }
+            Ok(DictionaryLookupResult {
+                query: query.to_string(),
+                matched: None,
+                attempted_rules: 1,
+            })
+        }
+    }
+
+    #[test]
+    fn clear_cancels_inflight_lookup_task() {
+        let repo: Arc<dyn DictionaryRepository> = Arc::new(CancelAwareDictionary);
+        let mut feature = DictionaryFeature::new(LookupDictionary::new(repo));
+        let task = feature.prepare_lookup("星阅").unwrap();
+        feature.clear();
+        let error = task.run().unwrap_err();
+        assert!(matches!(error, ReadingError::InvalidInput(message) if message.contains("已取消")));
     }
 }

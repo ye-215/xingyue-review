@@ -97,6 +97,7 @@ export global SearchUi {
     in-out property <[SearchResultItem]> search-results;
     in-out property <string> import-message: "";
     in-out property <string> import-error: "";
+    in-out property <bool> import-busy: false;
     in-out property <string> import-txt-path: "";
     in-out property <string> import-book-url: "";
     in-out property <string> search-query: "";
@@ -187,7 +188,9 @@ export global ReaderUi {
     in-out property <string> reader-search-query: "";
     in-out property <[ReaderSearchItem]> reader-search-results;
     in-out property <string> reader-search-count-text: "";
+    in-out property <string> reader-search-empty-kind: "idle";
     in-out property <bool> reader-log-open: false;
+    in-out property <int> replace-rule-count: 0;
     in-out property <[ReaderLogItem]> reader-log-items;
     in-out property <string> reader-log-meta-text: "";
     in-out property <bool> reader-switch-menu-open: false;
@@ -217,7 +220,7 @@ export global ReaderUi {
     in-out property <string> switch-error: "";
     in-out property <int> switch-menu-options: 11;
     in-out property <bool> switch-options-open: false;
-    in-out property <int> switch-options: 95;
+    in-out property <int> switch-options: 163;
     in-out property <bool> switch-groups-open: false;
     in-out property <[SourceGroupFilterItem]> switch-group-items;
     in-out property <[SourceFilterSourceItem]> switch-source-items;
@@ -236,6 +239,7 @@ export global ReaderUi {
     in-out property <string> page-text: "";
     in-out property <string> status-text: "";
     in-out property <string> error-text: "";
+    in-out property <string> filter-warning: "";
     in-out property <bool> can-prev-page: false;
     in-out property <bool> can-next-page: false;
     in-out property <bool> can-prev-chapter: false;
@@ -324,6 +328,7 @@ export global ReaderUi {
     callback open-reader-bookmark(int);
     callback remove-reader-bookmark(int);
     callback refresh-current-chapter();
+    callback purify-replace-rules();
     callback reader-notice(string);
     callback dismiss-reader-toast();
     callback filter-switch-candidates(string);
@@ -460,6 +465,7 @@ export global BookmarkUi {
 export global RuleUi {
     in-out property <[RuleItem]> rule-items;
     in-out property <int> rule-kind: 0;
+    in-out property <int> rule-enabled-count: 0;
     in-out property <string> rule-message: "";
     in-out property <string> rule-error: "";
     in-out property <bool> show-rule-editor: false;
@@ -504,6 +510,8 @@ export global MaintenanceUi {
     in-out property <string> maintenance-cache-error: "";
     in-out property <bool> maintenance-cache-has-overview: false;
     in-out property <bool> maintenance-cache-empty: false;
+    in-out property <bool> maintenance-cache-busy: false;
+    in-out property <bool> maintenance-diagnostics-busy: false;
     in-out property <string> maintenance-backup-message: "";
     in-out property <string> maintenance-diagnostics-message: "";
     in-out property <string> maintenance-latest-backup: "";

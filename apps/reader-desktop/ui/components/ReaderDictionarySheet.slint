@@ -58,6 +58,8 @@ export component ReaderDictionarySheet inherits Rectangle {
             background: root.panel;
             border-width: 1px;
             border-color: root.border;
+            // GAP-077：面板自身拦截点击，避免点空白误触背景关闭。
+            TouchArea { }
 
             content := VerticalLayout {
                 padding-left: 18px;

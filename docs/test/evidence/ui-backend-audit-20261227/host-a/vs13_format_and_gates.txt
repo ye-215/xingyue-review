@@ -1,0 +1,44 @@
+### VS-13 host A format & gates 2026-12-27T23:52:26+08:00
+### cargo fmt --check
+root_fmt_exit=0
+### desktop fmt
+desktop_fmt_exit=0
+### ui_gate
+ui_gate: app.slint=742 行；errors=0 warnings=0
+ui_gate_exit=0
+### engine_gate
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+engine_gate_exit=0
+### schema
+0001_reader_slice_baseline.sql
+0002_create_app_settings.sql
+0003_create_source_management.sql
+0004_create_book_groups.sql
+0005_create_subscriptions.sql
+0006_create_reading_stats.sql
+0007_create_bookmarks.sql
+0008_create_rules.sql
+0009_create_local_books.sql
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql
+mod.rs
+crates/xy-reader-store/src/database/migrations/mod.rs:4:pub const LATEST_SCHEMA_VERSION: i64 = 11;
+crates/xy-reader-store/src/database/mod.rs:10:pub use migrations::{known_migrations, LATEST_SCHEMA_VERSION};
+crates/xy-reader-store/src/lib.rs:25:pub use database::{known_migrations, SqliteReaderStore, LATEST_SCHEMA_VERSION};
+### line counts
+   167 apps/reader-desktop/ui/pages/ImportPage.slint
+    81 apps/reader-desktop/src/bindings/import_book.rs
+    82 crates/xy-reader-app/src/features/import_book/feature.rs
+   203 crates/xy-reader-app/src/library/usecases/import_local_txt_book.rs
+    60 crates/xy-reader-app/src/search/usecases/add_book_by_url.rs
+   162 crates/xy-reader-local/src/local_txt.rs
+   503 crates/xy-reader-local/src/txt.rs
+    91 crates/xy-reader-app/src/composite_discovery.rs
+   302 crates/xy-reader-app/src/test_support/native_source/discovery.rs
+   742 apps/reader-desktop/ui/app.slint
+  2393 total
+### git status
+?? docs/test/evidence/ui-backend-audit-20261227/host-a/vs13_format_and_gates.txt
+?? docs/test/evidence/ui-backend-audit-20261227/host-a/vs13_probe.txt
+?? docs/test/evidence/ui-backend-audit-20261227/host-a/vs13_tests.txt

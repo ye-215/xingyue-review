@@ -71,7 +71,7 @@ export component BookGroupsPage inherits Rectangle {
                 VerticalLayout {
                     spacing: Theme.space-sm;
                     for item in root.items : Rectangle {
-                        height: root.renaming-id == item.id ? 128px : 88px;
+                        height: root.renaming-id == item.id ? 160px : 116px;
                         border-radius: Theme.radius-md;
                         background: Theme.surface;
                         border-width: 1px;
@@ -84,6 +84,10 @@ export component BookGroupsPage inherits Rectangle {
                                 Text { text: item.name; font-size: Theme.font-section; font-weight: 600; color: Theme.ink; vertical-alignment: center; }
                                 Text { text: item.count-text + " 本"; font-size: Theme.font-caption; color: Theme.muted; vertical-alignment: center; }
                                 if item.builtin : Text { text: "内置"; font-size: Theme.font-caption; color: Theme.accent; vertical-alignment: center; }
+                                Rectangle { horizontal-stretch: 1; }
+                            }
+                            HorizontalLayout {
+                                spacing: Theme.space-sm;
                                 Rectangle { horizontal-stretch: 1; }
                                 PaperButton { kind: 2; label: "查看"; clicked => { root.open-group(item.id); } }
                                 if !item.builtin : PaperButton { kind: 2;

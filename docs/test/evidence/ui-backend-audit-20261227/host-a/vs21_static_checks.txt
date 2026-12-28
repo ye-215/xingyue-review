@@ -1,0 +1,233 @@
+### 1. layer map
+4:pub struct DictionaryLookupTask {
+9:impl DictionaryLookupTask {
+40:    pub fn prepare_lookup(&mut self, text: &str) -> Option<DictionaryLookupTask> {
+51:        Some(DictionaryLookupTask {
+69:                self.state.error = Some(format_lookup_error(&error));
+77:        match self.prepare_lookup(text) {
+87:    pub fn prepare_retry(&mut self) -> Option<DictionaryLookupTask> {
+94:        self.prepare_lookup(&query)
+115:fn format_lookup_error(error: &ReadingError) -> String {
+124:        other => format!("查词失败：{other}"),
+20:const DEFAULT_TIMEOUT_MS: u64 = 15_000;
+22:pub struct RealDictionaryExecutor {
+28:impl RealDictionaryExecutor {
+95:impl DictionaryRuleExecutor for RealDictionaryExecutor {
+103:            timeout_ms: DEFAULT_TIMEOUT_MS,
+109:            .fetch(&request, &SourceCancel::new())
+306:        let exec = RealDictionaryExecutor::new(http.clone(), None);
+324:        let exec = RealDictionaryExecutor::new(html_http, None);
+332:        let exec = RealDictionaryExecutor::new(json_http, None);
+342:        let exec = RealDictionaryExecutor::new(fail_http, None);
+apps/reader-desktop/src/composition/dictionary_router.rs:12:pub(crate) struct CompositeDictionaryExecutor {
+apps/reader-desktop/src/composition/dictionary_router.rs:17:impl CompositeDictionaryExecutor {
+apps/reader-desktop/src/composition/dictionary_router.rs:26:impl DictionaryRuleExecutor for CompositeDictionaryExecutor {
+apps/reader-desktop/src/composition/dictionary_router.rs:28:        if rule.url_rule.trim() == FixtureDictionaryExecutor::URL_RULE {
+apps/reader-desktop/src/composition/dictionary_router.rs:37:pub(crate) fn build_real_dictionary_executor() -> Result<Arc<dyn DictionaryRuleExecutor>, HostError>
+apps/reader-desktop/src/composition/dictionary_router.rs:59:    let executor = xy_reader_rule::RealDictionaryExecutor::new(http, Some(js_pool));
+apps/reader-desktop/src/composition/bootstrap.rs:37:    build_real_dictionary_executor, CompositeDictionaryExecutor,
+apps/reader-desktop/src/composition/bootstrap.rs:248:    let real_dictionary = build_real_dictionary_executor()?;
+apps/reader-desktop/src/composition/bootstrap.rs:250:        CompositeDictionaryExecutor::new(real_dictionary, Arc::new(FixtureDictionaryExecutor)),
+10:/// 词典查词仓储：按启用顺序（sort_order ASC, name ASC）执行规则，
+35:            a.sort_order
+36:                .cmp(&b.sort_order)
+44:                attempted_rules: 0,
+48:        let mut attempted_rules = 0u32;
+51:            attempted_rules += 1;
+57:                        attempted_rules,
+73:                attempted_rules,
+76:            Err(ReadingError::RuleFailed { failures })
+106:        fn push(&self, name: &str, url_rule: &str, sort_order: i64, is_enabled: bool) {
+116:                sort_order,
+165:                rule.sort_order = input.sort_order;
+175:                sort_order: input.sort_order,
+210:            DefaultDictionaryRepository::new(rules.clone(), Arc::new(FixtureDictionaryExecutor));
+220:        assert_eq!(result.attempted_rules, 0);
+225:    fn orders_by_sort_order_then_name_and_short_circuits_first_hit() {
+233:        assert_eq!(result.attempted_rules, 1);
+243:        assert_eq!(result.attempted_rules, 1);
+252:        assert_eq!(result.attempted_rules, 1);
+263:        assert_eq!(result.attempted_rules, 2);
+273:            ReadingError::RuleFailed { failures } => {
+279:            other => panic!("expected RuleFailed, got {other:?}"),
+290:        assert_eq!(result.attempted_rules, 2);
+299:            matches!(error, ReadingError::RuleFailed { failures } if failures[0].message.contains("尚未接入"))
+314:                    sort_order: 1,
+
+### 2. binder async/cancel path
+apps/reader-desktop/src/bindings/reader.rs:789:fn dispatch_dictionary_task(
+apps/reader-desktop/src/bindings/reader.rs:797:    state.borrow().tasks.spawn(
+apps/reader-desktop/src/bindings/reader.rs:1056:        RequestGenerations::next(&mut borrowed.generations.dictionary);
+apps/reader-desktop/src/bindings/reader.rs:1254:            state.borrow().tasks.spawn(
+apps/reader-desktop/src/bindings/reader.rs:1277:            state.borrow().tasks.spawn(
+apps/reader-desktop/src/bindings/reader.rs:1311:    state.borrow().tasks.spawn(
+apps/reader-desktop/src/bindings/reader.rs:2117:                let token = RequestGenerations::next(&mut borrowed.generations.dictionary);
+apps/reader-desktop/src/bindings/reader.rs:2118:                let task = borrowed.host.dictionary_mut().prepare_lookup(&query);
+apps/reader-desktop/src/bindings/reader.rs:2123:                Some(task) => dispatch_dictionary_task(&state, &window, token, task),
+apps/reader-desktop/src/bindings/reader.rs:2157:                let token = RequestGenerations::next(&mut borrowed.generations.dictionary);
+apps/reader-desktop/src/bindings/reader.rs:2158:                let task = borrowed.host.dictionary_mut().prepare_retry();
+apps/reader-desktop/src/bindings/reader.rs:2162:                Some(task) => dispatch_dictionary_task(&state, &window, token, task),
+crates/xy-reader-app/src/features/dictionary/feature.rs:40:    pub fn prepare_lookup(&mut self, text: &str) -> Option<DictionaryLookupTask> {
+crates/xy-reader-app/src/features/dictionary/feature.rs:77:        match self.prepare_lookup(text) {
+crates/xy-reader-app/src/features/dictionary/feature.rs:87:    pub fn prepare_retry(&mut self) -> Option<DictionaryLookupTask> {
+crates/xy-reader-app/src/features/dictionary/feature.rs:94:        self.prepare_lookup(&query)
+crates/xy-reader-app/src/features/dictionary/feature.rs:98:        match self.prepare_retry() {
+apps/reader-desktop/src/async_tasks.rs:160:        assert!(tasks.spawn(
+23:const DEFAULT_WORKERS: usize = 4;
+34:        Self::with_workers(DEFAULT_WORKERS)
+
+### 3. Esc/selection semantics
+82:    callback shell-escape();
+103:        capture-key-pressed(event) => {
+108:                    root.shell-escape();
+422:fn navigate_back(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+712:            navigate_back(&state, &window);
+718:        window.on_shell_escape(move || {
+722:            navigate_back(&state, &window);
+706:fn clear_reader_selection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+1126:pub(crate) fn dismiss_top_overlay(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+1354:pub(crate) fn reader_back(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+1357:        dismiss_top_overlay(state, window);
+1361:        clear_reader_selection(state, window);
+1576:            dismiss_top_overlay(&state, &window);
+2084:            clear_reader_selection(&state, &window);
+
+### 4. dictionary sheet panel touch-through evidence
+44:        TouchArea {
+52:        panel := Rectangle {
+62:            content := VerticalLayout {
+117:                        TouchArea { clicked => { root.close-requested(); } }
+263:                        TouchArea { clicked => { root.retry-requested(); } }
+291:                        TouchArea { clicked => { root.close-requested(); } }
+-- siblings with blocking TouchArea
+apps/reader-desktop/ui/components/ReaderFontSettings.slint-386-            clip: true;
+apps/reader-desktop/ui/components/ReaderFontSettings.slint-387-
+apps/reader-desktop/ui/components/ReaderFontSettings.slint:388:            // 吞掉面板空白区域点击，避免落到背景关闭层。
+apps/reader-desktop/ui/components/ReaderFontSettings.slint-389-            TouchArea { x: 0; y: 0; width: 100%; height: 100%; }
+apps/reader-desktop/ui/components/ReaderFontSettings.slint-390-
+--
+apps/reader-desktop/ui/components/ReaderSourceOptionSheet.slint-106-            border-width: 1px;
+apps/reader-desktop/ui/components/ReaderSourceOptionSheet.slint-107-            border-color: root.border;
+apps/reader-desktop/ui/components/ReaderSourceOptionSheet.slint:108:            // 面板空白处也要吃掉点击，避免穿透到遮罩把弹层关掉。
+apps/reader-desktop/ui/components/ReaderSourceOptionSheet.slint-109-            TouchArea { }
+apps/reader-desktop/ui/components/ReaderSourceOptionSheet.slint-110-
+--
+apps/reader-desktop/ui/components/ReaderSourceGroupSheet.slint-65-            border-width: 1px;
+apps/reader-desktop/ui/components/ReaderSourceGroupSheet.slint-66-            border-color: root.border;
+apps/reader-desktop/ui/components/ReaderSourceGroupSheet.slint:67:            // 面板空白处也要吃掉点击，避免穿透到遮罩把弹层关掉。
+apps/reader-desktop/ui/components/ReaderSourceGroupSheet.slint-68-            TouchArea { }
+apps/reader-desktop/ui/components/ReaderSourceGroupSheet.slint-69-
+
+### 5. sheet no ScrollView / max-height
+35:    property <length> sheet-max-height: root.compact ? root.height - 24px : root.narrow ? root.height - 24px : root.height - 32px;
+55:            height: Math.min(root.sheet-max-height, content.preferred-height);
+
+### 6. prototype vs current
+  <!-- 词典查词浮层 -->
+  <div class="ir-layer" id="irDictLayer" onclick="if(event.target===this)irCloseLayers()">
+    <div class="ir-sheet ir-dict-sheet" aria-label="词典查词">
+      <div class="ir-dict-body">
+        <div style="display:flex;align-items:flex-start;gap:8px">
+          <div style="flex:1;min-width:0"><div class="ir-dict-word" id="irDictWord">星阅</div><div class="ir-dict-pinyin" id="irDictPinyin">xīng yuè</div></div>
+          <button class="ir-layer-close" onclick="irCloseLayers()" aria-label="关闭词典">×</button>
+        </div>
+        <p class="ir-dict-def" id="irDictDef"></p>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="ir-dict-src" style="flex:1" id="irDictSrc">现代汉语词典 · 本地词库</span>
+          <button class="ir-btn" onclick="irAddWordBook()">加入生词本</button>
+          <button class="ir-btn primary" onclick="irCloseLayers()">收起</button>
+        </div>
+/* ----- 词典查词 ----- */
+function irOpenDict(word){
+  const w=(word||'星阅').trim(); if(!w) return;
+  const t=$('#irToast'); if(t) t.classList.remove('show');
+  const d=IR_DICT[w]||{pinyin:'本地词库',def:`「${w}」：这是本地词库中的示例释义。正文长按选词后可在这里查看释义、加入生词本。`};
+  const ww=$('#irDictWord'), py=$('#irDictPinyin'), def=$('#irDictDef'), src=$('#irDictSrc');
+  if(ww) ww.textContent=w;
+  if(py) py.textContent=d.pinyin;
+  if(def) def.textContent=d.def;
+  if(src) src.textContent='现代汉语词典 · 本地词库 · 不联网';
+  irCloseLayers();
+  const layer=$('#irDictLayer'); if(layer){ layer.classList.add('open'); irActiveLayer='irDictLayer'; }
+  const r=$('#implReader'); if(r) r.classList.add('chrome');
+}
+function irAddWordBook(){ irToast('已加入生词本（原型演示）'); irCloseLayers(); }
+/* ----- 字体详情 ----- */
+function irOpenFontDetail(id){
+  const f=irFontById(id); if(!f) return;
+  const t=$('#irToast'); if(t) t.classList.remove('show');
+  const imported=String(f.id).startsWith('import_');
+  const infos={
+    system:{source:'系统字体',version:'跟随系统',size:'无需下载',coverage:'由系统默认字体决定，缺字回退系统默认',license:'系统许可'},
+    'source-serif':{source:'思源宋体（Noto Serif SC）· Google / Adobe',version:'v2.003 · 地区子集',size:'约 8.6 MB',coverage:'常用简体与标点；缺字回退系统默认字体',license:'SIL OFL 1.1'},
+    'lxgw':{source:'霞鹜文楷 GB · LXGW',version:'v1.520',size:'约 13.2 MB',coverage:'GB 2312 常用简体；缺字回退系统默认字体',license:'SIL OFL 1.1'},
+    'lxgw-screen':{source:'霞鹜文楷屏幕版 GB · LXGW',version:'v0.820 · 屏幕优化',size:'约 11.8 MB',coverage:'GB 常用简体与屏幕阅读优化；缺字回退系统默认字体',license:'SIL OFL 1.1'}
+  };
+  const info=infos[f.id]||{source:'用户导入 · 仅本机使用',version:'本地文件',size:'本地文件',coverage:'由字体文件决定；缺字回退系统默认字体',license:'用户自备字体 · 仅本地使用'};
+  const status=f.id===irFontId?'使用中':(f.state==='未下载'?'未下载':(f.state==='下载中…'?'下载中…':'已下载'));
+  const title=$('#irFontDetailTitle'), sub=$('#irFontDetailSub'), body=$('#irFontDetailBody'), foot=$('#irFontDetailFoot');
+  if(title) title.textContent=f.label;
+  if(sub) sub.textContent=imported?'用户导入 · 仅本地使用':(f.id==='system'?'系统字体 · 默认':'按需下载字体');
+docs/spec/XY-SPEC-004_功能验收清单_v0.1.md:83:> **VS-21 范围注记（2026-12-25）**：VS-21 词典查词应用按用户确认的**候选 A（长按选词 + 就近操作条「复制｜查词」）**落地 S4 阅读页选词查词子项与词典浮层四态/无规则态：正文长按约 450ms 按字符命中、拖动按字符扩选、选区高亮与就近操作条、复制保留（写入系统剪贴板）；词典底部浮层覆盖加载中/命中（释义、规则名、来源）/未命中/规则失败（失败规则名 + 重试/关闭）/未配置启用规则，打开不暂停阅读会话、不改页码/进度/书签/缓存，`Overlay::ReaderDictionary` 关闭优先级 7。**不包含**在线词典、AI 释义、划词翻译/朗读、规则编辑器增强，不新增表（复用 `dict_rules`）；**M7 工具条与三点菜单不新增「查词」项**（三点菜单保持现有 6 项，底栏沿用现有上一章/目录/设置/下一章 + 左右翻页圆钮）。S4/M7 全量清单中与词典无关的其余项不在本切片范围，不宣称全量通过；详见 `XY-DESIGN-006 §4.8`、`XY-IMPL-026`。
+docs/design/XY-DESIGN-006_纸墨阅读界面设计规范_v1.0.md:34:- 词典查词不做在线词典、AI 释义、划词翻译、朗读与规则编辑器增强（VS-21 边界）。
+
+### 7. doc drift ports / old impl
+| `DictionaryRepository` | Dictionary | VS-21 新增：`lookup(query) -> Result<DictionaryLookupResult, ReadingError>`；Data `DefaultDictionaryRepository` 读取 `RuleKind::Dict` 且 `is_enabled` 的规则，按 `sort_order ASC, name ASC`（Rust 字符串字节序）执行，禁用跳过、首条命中短路；无启用规则返回 `attempted_rules=0` 正常结果；全部执行且无命中时 `attempted_rules=启用数` 正常返回；无命中且有失败收集为 `ReadingError::RuleFailed { failures: Vec<DictionaryRuleFailure> }`；内部窄端口 `DictionaryRuleExecutor` 当前实现 `FixtureDictionaryExecutor`（仅 `url_rule == "fixture://dict"` 的「星阅」「剑」「剑意」，
+> **M5-3 存储/平台与执行器载体注记（2026-12-26，`XY-IMPL-039`，`618605f`）**：原 `xy-reader-data` 与 `xy-reader-platform` 的 DB/备份/blob/诊断实现已合并为 **`crates/xy-reader-store`**（默认只依赖 `xy-reader-model`；`compat-ports` 可选 feature 过渡承接 `TextChapterLayout`/`LayoutOptions`/`LocalTxtParser`/`LocalTxtFileSource`，M5-4 迁出至 `xy-reader-text/local` 后删除）；`SqliteReaderStore`/`FileBlobStore`/`FileBackupArchive`/`DiagnosticService` 
+9:| 结论 | **用户确认候选 A：长按选词 + 就近操作条「复制｜查词」，复制保留**。Core `dictionary/`、Data `DefaultDictionaryRepository` + `FixtureDictionaryExecutor`、Feature `DictionaryFeature`、Host `dictionary()/dictionary_mut()`、`Overlay::ReaderDictionary`（优先级 7）与阅读页 `ReaderText`/`ReaderDictionarySheet` 全链路落地；复用 `dict_rules`，**无新表、无新迁移（schema 仍 v11）**；五 crate **138 passed**（Core 26 / Data 14 / Platform 11 / Feature 8 / Host 79；较 VS-20 的 119 新增 19）、根 workspace **276 passed**、切片 **16 passed**，两个 workspace `cargo fmt --check` 与切片构建通过（零告警），`tools/ui_gate.py` 通过（`app.slint=686`，上限 760，0 errors/0 warnings）；Xvfb `:99` 1280×800 / 720×520 / 纸白与深色实测，证据 `docs/test/evidence/vs-21/` **18 张** |
+18:  - 新增 `dictionary/` 域：内部窄端口 `DictionaryRuleExecutor::execute(&DictRule, &str) -> Result<Option<DictionaryMatch>, String>`；`FixtureDictionaryExecutor` 仅识别 `url_rule == "fixture://dict"`（「星阅」→ 标题「星阅」；「剑」/「剑意」→ 标题「剑意」；其他词 `Ok(None)`），释义明确标注为「本切片内置示例词条/仅用于 VS-21 夹具验证」；其他 `url_rule` 返回 `Err("词典规则执行器尚未接入网络/规则引擎")`，不联网、不伪造释义。
+22:  - Host `lib.rs` 增加 `dictionary` 字段与 `dictionary()/dictionary_mut()`；`bootstrap.rs` 在规则 Feature 前用 `rule_repo.clone()` + `FixtureDictionaryExecutor` 构造 `DefaultDictionaryRepository` → `LookupDictionary` → `DictionaryFeature`；新增集成测试 `tests/t_vs21_dictionary.rs`（2 项）。
+24:  - `apps/reader-slice/src/shell/overlay.rs` 新增 `Overlay::ReaderDictionary`，`dismiss_priority=7`（位于 `ReaderSettings`=6 与 `ReaderMoreMenu`=8 之间），更新关闭顺序单测并新增位置关系单测。
+46:**App（`apps/reader-slice/`）**
+47:- 新增 `src/reader_text.rs`（188 行）、`ui/components/ReaderText.slint`（289 行）、`ui/components/ReaderDictionarySheet.slint`（320 行）；
+48:- 修改 `ui/theme.slint`（91 行）、`ui/page_ui.slint`（409 行）、`ui/app.slint`（686 行）、`ui/pages/ReaderPage.slint`（757 行）、`src/shell/overlay.rs`（176 行）、`src/{main.rs,app_state.rs,ui_model.rs}`、`src/bindings/{reader.rs,settings.rs}`。
+57:- **端口**：`DictionaryRepository::lookup(&str)`；Data 内部窄端口 `DictionaryRuleExecutor::execute(&DictRule, &str)`（不属 Core，Host 注入 `FixtureDictionaryExecutor`）。
+69:- **查词流程**：Binder 读取当前 `page_text` 与选区得到查询词 → trim 为空时 toast「请选择要查询的文字」→ 推入 `Overlay::ReaderDictionary` 并保持 chrome 隐藏 → 投影 `loading`（查询词=选区原文 trim，清旧结果/错误）→ 同步调用 `host.dictionary_mut().lookup(&query)` → `sync_reader_overlays` 后投影结果；不调用翻页/保存进度，不读会话时间，不写书签/缓存。
+70:- **状态映射**：`DictionaryStatus::Loading` → `loading`；`error.is_some()` → `failed`；`result.matched.is_some()` → `hit`；`attempted_rules == 0` → `no-rules`；其余 → `nomatch`；未打开时为 `idle`。由于当前执行器为同步夹具调用，`loading` 只做短暂投影，实测未捕获独立加载帧（状态与文案已实现，见 §8）。
+78:| `cargo fmt --all --check`（根）与 `apps/reader-slice` `cargo fmt --all --check` | 通过 |
+81:| `cd apps/reader-slice && cargo test --offline` | **16 passed / 0 failed**（较 VS-20 的 12 新增 4：`reader_text.rs` 3 + `overlay.rs` 1） |
+82:| `cd apps/reader-slice && cargo build --offline` | 通过、**零告警** |
+94:> 环境：Xvfb `:99` screen 1920×1080；应用 `DISPLAY=:99 XINGYUE_SLICE_DATA_DIR=/tmp/vs21-data ./apps/reader-slice/target/debug/xingyue-reader-slice`。因无 sqlite3 CLI，在应用停止后用 Python `sqlite3` 向 `/tmp/vs21-data/reader-slice.db` 的 `dict_rules` 写入两条规则：`dict-fixture`「夹具词典」`fixture://dict`（启用，sort 10）、`dict-offline`「未接线离线词典」`https://dict.example.com/{q}`（按场景切换启用，sort 20）；无规则态以仅含规则管理入口的干净数据目录复核。主要为纸白主题，另切换阅读主题=深色验证主题 token。
+115:> 证据目录 `docs/test/evidence/vs-21/` 共 **18 张**。说明：`17-wide-no-rules.png` 采集自去重前构建，页面状态与最终一致；`loading` 为同步查词前的短暂投影未捕获独立帧；`≤640px` 紧凑断点因桌面最小窗口宽 720 未实测。
+123:- **UI 门禁**：`app.slint=686`，0 errors/0 warnings；`theme.slint` 外无硬编码颜色/字号；新增 3 个主题 token 覆盖选区/操作条；`ReaderPage` 757 行、`ReaderText` 289 行、`ReaderDictionarySheet` 320 行均在拆分标准内。
+128:1. **词典规则执行器为夹具**：当前仅 `FixtureDictionaryExecutor` 识别 `fixture://dict` 的「星阅」「剑」「剑意」，其他 `url_rule` 返回结构化「规则执行器尚未接入网络/规则引擎」；未接入真实网络/JS/规则引擎，不提供真实在线释义；后续按 `XY-ARCH-010` 接入并替换执行器。
+134:7. **`loading` 态为短暂投影**：查词为同步调用，UI 已支持 `loading` 文案/状态映射，但实测无法稳定截取独立加载帧；接入异步执行器后需补加载态与取消/防抖测试。
+
+### 8. scroll selection offscreen projection
+}
+
+fn project_selection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let projection = {
+        let borrowed = state.borrow();
+        match borrowed.reader_selection {
+            Some((start, end)) => {
+                let text = selection_text_for_state(&borrowed, start, end);
+                let rect = borrowed.reader_page_geometry.selection_rect(start, end);
+                Some((start, end, text, rect))
+            }
+            None => None,
+        }
+    };
+    match projection {
+        Some((start, end, text, rect)) => {
+            window.set_reader_selection_active(!text.is_empty());
+            window.set_reader_selection_start(start as i32);
+            window.set_reader_selection_end(end as i32);
+            window.set_reader_selection_text(text.into());
+            // 滚动到选区完全离开视口时清空高亮矩形，避免残留旧位置。
+            let (x, y, w, h) = rect.unwrap_or((0.0, 0.0, 0.0, 0.0));
+            window.set_reader_selection_rect_x(x);
+            window.set_reader_selection_rect_y(y);
+            window.set_reader_selection_rect_w(w);
+            window.set_reader_selection_rect_h(h);
+        }
+        None => clear_selection_projection(window),
+    }
+}
+
+54:    property <bool> bar-below: root.selection-rect-y < 56px;
+55:    property <length> bar-x: Math.max(8px, Math.min(root.width - 8px - root.bar-width, root.selection-rect-x + root.selection-rect-w / 2 - root.bar-width / 2));
+56:    property <length> bar-y: root.bar-below ? root.selection-rect-y + root.selection-rect-h + 10px : root.selection-rect-y - 56px;
+82:        visible: root.selection-active && cell.index >= root.selection-start && cell.index < root.selection-end;
+187:            x: root.bar-x;
+188:            y: root.bar-y;

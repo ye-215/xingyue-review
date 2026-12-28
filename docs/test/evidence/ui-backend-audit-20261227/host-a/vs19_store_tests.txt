@@ -1,0 +1,40 @@
+$ cargo test -p xy-reader-store --lib --offline -j 1
+warning: associated function `with_dicts` is never used
+  --> crates/xy-reader-store/src/dictionary/dictionary_repository.rs:99:12
+   |
+98 |     impl MemoryRules {
+   |     ---------------- associated function in this implementation
+99 |         fn with_dicts(dicts: Vec<DictRule>) -> Self {
+   |            ^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-store` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.26s
+     Running unittests src/lib.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-store/c75a3fa6cabc28c5/out/xy_reader_store-c75a3fa6cabc28c5)
+
+running 20 tests
+test cache::cache_repository::tests::clear_maps_blob_failure_to_storage_and_keeps_row ... ok
+test cache::cache_repository::tests::overview_aggregates_negative_sizes_to_zero_and_unknown_to_other ... ok
+test database::tests::tests::delete_book_cascades_chapters_and_progress ... ok
+test database::tests::tests::daily_stats_follow_local_date_and_rebuild_replaces_legacy_utc_rows ... ok
+test database::tests::tests::migration_is_idempotent ... ok
+test dictionary::dictionary_repository::tests::crud_changes_apply_to_next_lookup ... ok
+test dictionary::dictionary_repository::tests::disabled_rules_are_skipped ... ok
+test dictionary::dictionary_repository::tests::failure_before_later_hit_returns_hit ... ok
+test dictionary::dictionary_repository::tests::fixture_executor_returns_match_for_fixed_words_only ... ok
+test dictionary::dictionary_repository::tests::invalid_rule_does_not_return_fake_definition ... ok
+test dictionary::dictionary_repository::tests::no_enabled_rules_returns_attempted_zero_not_error ... ok
+test dictionary::dictionary_repository::tests::no_match_is_normal_result_with_attempted_count ... ok
+test dictionary::dictionary_repository::tests::orders_by_sort_order_then_name_and_short_circuits_first_hit ... ok
+test dictionary::dictionary_repository::tests::unknown_executor_failures_are_collected_not_fabricated ... ok
+test error::tests::legacy_string_source_error_stays_content_unavailable ... ok
+test error::tests::source_failure_keeps_structured_context_when_mapped_to_reading_error ... ok
+test explore::repository::tests::categories_cache_hit_touch_expire_and_force_refresh ... ok
+test explore::repository::tests::fixture_paging_and_errors_and_unknown_category ... ok
+test explore::repository::tests::refresh_failure_keeps_old_cache_and_reports_error ... ok
+test database::tests::tests::migration_0011_renames_reserved_and_invalid_group_names_keep_membership ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+EXIT:0

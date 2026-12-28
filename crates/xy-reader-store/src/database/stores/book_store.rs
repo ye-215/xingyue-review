@@ -121,10 +121,17 @@ impl BookStore for SqliteReaderStore {
     }
 
     fn delete_book(&self, book_id: &str) -> Result<bool, DataError> {
-        let conn = self.lock()?;
-        let changed = conn
+        let mut conn = self.lock()?;
+        let tx = conn.transaction().map_err(db_err)?;
+        tx.execute(
+            "DELETE FROM content_cache_entries WHERE book_id = ?1",
+            params![book_id],
+        )
+        .map_err(db_err)?;
+        let changed = tx
             .execute("DELETE FROM books WHERE id = ?1", params![book_id])
             .map_err(db_err)?;
+        tx.commit().map_err(db_err)?;
         Ok(changed > 0)
     }
 
@@ -188,6 +195,11 @@ impl BookStore for SqliteReaderStore {
         let tx = conn.transaction().map_err(db_err)?;
         let mut deleted = 0usize;
         for book_id in book_ids {
+            tx.execute(
+                "DELETE FROM content_cache_entries WHERE book_id = ?1",
+                params![book_id],
+            )
+            .map_err(db_err)?;
             deleted += tx
                 .execute("DELETE FROM books WHERE id = ?1", params![book_id])
                 .map_err(db_err)?;

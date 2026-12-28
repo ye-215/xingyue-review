@@ -83,7 +83,7 @@ impl RuleStore for SqliteReaderStore {
             RuleKind::Replace => {
                 let sql = format!(
                     "SELECT {REPLACE_COLUMNS} FROM replace_rules
-                     ORDER BY sort_order ASC, updated_at DESC, name ASC"
+                     ORDER BY sort_order ASC, created_at ASC, id ASC"
                 );
                 let mut stmt = conn.prepare(&sql).map_err(db_err)?;
                 let rows = stmt.query_map([], map_replace).map_err(db_err)?;
@@ -93,7 +93,7 @@ impl RuleStore for SqliteReaderStore {
             RuleKind::Txt => {
                 let sql = format!(
                     "SELECT {TXT_COLUMNS} FROM txt_toc_rules
-                     ORDER BY sort_order ASC, updated_at DESC, name ASC"
+                     ORDER BY sort_order ASC, created_at ASC, id ASC"
                 );
                 let mut stmt = conn.prepare(&sql).map_err(db_err)?;
                 let rows = stmt.query_map([], map_txt).map_err(db_err)?;
@@ -253,7 +253,7 @@ impl RuleStore for SqliteReaderStore {
                         input.sort_order,
                     ],
                 )
-                .map_err(db_err)?;
+                .map_err(|error| map_dict_rule_err(error, &input.name))?;
             if changed == 0 {
                 return Err(DataError::Invalid(format!("dict rule not found: {id}")));
             }
@@ -273,14 +273,7 @@ impl RuleStore for SqliteReaderStore {
                     input.sort_order,
                 ],
             )
-            .map_err(|error| {
-                let message = error.to_string();
-                if message.contains("UNIQUE") {
-                    DataError::Invalid(format!("词典规则名称已存在: {}", input.name))
-                } else {
-                    db_err(error)
-                }
-            })?;
+            .map_err(|error| map_dict_rule_err(error, &input.name))?;
             id
         };
         select_dict(&conn, &id)
@@ -331,5 +324,15 @@ impl RuleStore for SqliteReaderStore {
                 .map_err(db_err)?,
         };
         Ok(affected > 0)
+    }
+}
+
+fn map_dict_rule_err(error: rusqlite::Error, name: &str) -> DataError {
+    let message = error.to_string();
+    if message.contains("UNIQUE") {
+        eprintln!("[xy-reader-store] 词典规则重名：{name} ({message})");
+        DataError::Invalid("词典规则名称已存在，请换一个名称".into())
+    } else {
+        db_err(error)
     }
 }

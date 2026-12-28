@@ -1,0 +1,70 @@
+== protocol/model/store/app key diff ==
+ .../xy-reader-app/src/features/explore/feature.rs  | 20 ++++----
+ .../src/features/import_book/feature.rs            |  6 +++
+ .../xy-reader-app/src/features/reader/feature.rs   | 22 ++++-----
+ crates/xy-reader-app/src/features/reader/state.rs  |  1 +
+ .../src/features/settings/maintenance.rs           | 53 ++++++++++++----------
+ .../src/reader/usecases/load_chapter.rs            |  6 +++
+ .../src/reader/ports/chapter_text_filter_port.rs   |  2 +
+ .../xy-reader-store/src/reader/replace_filter.rs   | 13 ++++--
+ 8 files changed, 75 insertions(+), 48 deletions(-)
+== key symbols ==
+apps/reader-desktop/src/bindings/confirm.rs:64:        PendingConfirm::DiscardExploreSource(action) => {
+apps/reader-desktop/src/bindings/explore.rs:5:use crate::form_state::{ExploreExitAction, ExploreFormBaseline, PendingConfirm};
+apps/reader-desktop/src/bindings/explore.rs:224:        resume_explore_exit(state, window, ExploreExitAction::CloseDiscover, false);
+apps/reader-desktop/src/bindings/explore.rs:476:    action: ExploreExitAction,
+apps/reader-desktop/src/bindings/explore.rs:480:        open_confirm(state, window, PendingConfirm::DiscardExploreSource(action));
+apps/reader-desktop/src/bindings/explore.rs:485:        ExploreExitAction::CancelEdit => {}
+apps/reader-desktop/src/bindings/explore.rs:486:        ExploreExitAction::OpenSources => {
+apps/reader-desktop/src/bindings/explore.rs:494:        ExploreExitAction::CloseDiscover => reset_route_to_shelf(state, window),
+apps/reader-desktop/src/bindings/explore.rs:532:                resume_explore_exit(&state, &window, ExploreExitAction::CloseDiscover, false);
+apps/reader-desktop/src/bindings/explore.rs:683:                resume_explore_exit(&state, &window, ExploreExitAction::OpenSources, false);
+apps/reader-desktop/src/bindings/explore.rs:768:            resume_explore_exit(&state, &window, ExploreExitAction::CancelEdit, false);
+apps/reader-desktop/src/bindings/maintenance.rs:157:                    crate::bindings::reader::project_reader_cache_from_snapshot(
+apps/reader-desktop/src/bindings/maintenance.rs:194:                borrowed.host.maintenance_mut().enter_page()
+apps/reader-desktop/src/bindings/reader.rs:49:        .set_filter_warning(snapshot.filter_warning.clone().unwrap_or_default().into());
+apps/reader-desktop/src/bindings/reader.rs:856:    project_reader_cache_from_snapshot(state, window, &snapshot);
+apps/reader-desktop/src/bindings/reader.rs:860:pub(crate) fn project_reader_cache_from_snapshot(
+apps/reader-desktop/src/bindings/rule.rs:199:        RuleNavAction::CancelEdit => {
+apps/reader-desktop/src/bindings/rule.rs:415:            apply_rule_nav_action(&state, &window, RuleNavAction::CancelEdit, false);
+apps/reader-desktop/src/bindings/source.rs:297:        SourceNavAction::CancelEdit => {
+apps/reader-desktop/src/bindings/source.rs:679:            apply_source_nav_action(&state, &window, SourceNavAction::CancelEdit, false);
+apps/reader-desktop/src/form_state.rs:51:    CancelEdit,
+apps/reader-desktop/src/form_state.rs:58:pub(crate) enum ExploreExitAction {
+apps/reader-desktop/src/form_state.rs:59:    CancelEdit,
+apps/reader-desktop/src/form_state.rs:68:    CancelEdit,
+apps/reader-desktop/src/form_state.rs:79:    DiscardExploreSource(ExploreExitAction),
+apps/reader-desktop/src/form_state.rs:88:            Self::DiscardRule(_) | Self::DiscardSource(_) | Self::DiscardExploreSource(_) => {
+apps/reader-desktop/src/form_state.rs:103:            Self::DiscardExploreSource(_) => "当前发现源修改尚未保存，放弃后将丢失。",
+apps/reader-desktop/src/form_state.rs:121:            Self::DiscardRule(_) | Self::DiscardSource(_) | Self::DiscardExploreSource(_) => {
+apps/reader-desktop/src/form_state.rs:134:            Self::DiscardRule(_) | Self::DiscardSource(_) | Self::DiscardExploreSource(_) => {
+apps/reader-desktop/ui/app.slint:52:    in-out property <string> app-toast: "";
+apps/reader-desktop/ui/app.slint:549:                    filter-warning: ReaderUi.filter-warning;
+apps/reader-desktop/ui/app.slint:734:        if root.app-toast != "" : Rectangle {
+apps/reader-desktop/ui/app.slint:738:            Text { x: 12px; width: parent.width - 24px; height: 40px; text: root.app-toast; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.ink; vertical-alignment: center; wrap: word-wrap; }
+apps/reader-desktop/ui/app.slint:739:            TouchArea { clicked => { root.app-toast = ""; } }
+apps/reader-desktop/ui/app.slint:741:        Timer { interval: 4s; running: root.app-toast != ""; triggered => { root.app-toast = ""; } }
+apps/reader-desktop/ui/page_ui.slint:239:    in-out property <string> filter-warning: "";
+apps/reader-desktop/ui/pages/ReaderPage.slint:172:    in property <string> filter-warning: "";
+apps/reader-desktop/ui/pages/ReaderPage.slint:1431:    if root.filter-warning != "" : Rectangle {
+apps/reader-desktop/ui/pages/ReaderPage.slint:1440:        Text { x: 10px; width: parent.width - 20px; height: 40px; text: root.filter-warning; font-size: Theme.font-caption; color: Theme.ink; vertical-alignment: center; wrap: word-wrap; }
+crates/xy-reader-model/src/reader/ports/chapter_text_filter_port.rs:9:    pub warning: Option<String>,
+crates/xy-reader-app/src/features/reader/feature.rs:74:    filter_warning: Option<String>,
+crates/xy-reader-app/src/features/reader/feature.rs:105:            filter_warning: None,
+crates/xy-reader-app/src/features/reader/feature.rs:267:            filter_warning: self.filter_warning.clone(),
+crates/xy-reader-app/src/features/reader/feature.rs:405:        self.filter_warning = None;
+crates/xy-reader-app/src/features/reader/feature.rs:467:                let warning = loaded.filter_warning.clone();
+crates/xy-reader-app/src/features/reader/feature.rs:473:                self.filter_warning = warning;
+crates/xy-reader-app/src/features/reader/feature.rs:483:                self.filter_warning = None;
+crates/xy-reader-app/src/features/reader/feature.rs:540:                let warning = loaded.filter_warning.clone();
+crates/xy-reader-app/src/features/reader/feature.rs:546:                self.filter_warning = warning;
+crates/xy-reader-app/src/features/reader/state.rs:29:    pub filter_warning: Option<String>,
+crates/xy-reader-app/src/features/settings/maintenance.rs:103:    pub fn enter_page(&mut self) -> MaintenanceState {
+crates/xy-reader-app/src/reader/usecases/load_chapter.rs:23:    pub filter_warning: Option<String>,
+crates/xy-reader-app/src/reader/usecases/load_chapter.rs:105:            filter_warning: None,
+crates/xy-reader-app/src/reader/usecases/load_chapter.rs:125:        let filter_warning = filtered.warning;
+crates/xy-reader-app/src/reader/usecases/load_chapter.rs:146:            filter_warning,
+== cargo lock diff lines ==
+0
+== app.slint lines ==
+754 apps/reader-desktop/ui/app.slint

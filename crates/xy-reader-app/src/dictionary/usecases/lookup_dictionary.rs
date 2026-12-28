@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use crate::{DictionaryLookupResult, DictionaryQuery, DictionaryRepository, ReadingError};
+use crate::{
+    DictionaryLookupResult, DictionaryQuery, DictionaryRepository, ReadingError, SourceCancel,
+};
 
 /// 查词用例：先做 Core 侧查询词校验，再委托端口归并结果与结构化失败。
 #[derive(Clone)]
@@ -14,8 +16,16 @@ impl LookupDictionary {
     }
 
     pub fn execute(&self, query: &str) -> Result<DictionaryLookupResult, ReadingError> {
+        self.execute_with_cancel(query, &SourceCancel::new())
+    }
+
+    pub fn execute_with_cancel(
+        &self,
+        query: &str,
+        cancel: &SourceCancel,
+    ) -> Result<DictionaryLookupResult, ReadingError> {
         let query = DictionaryQuery::parse(query)?;
-        self.repository.lookup(&query.text)
+        self.repository.lookup_with_cancel(&query.text, cancel)
     }
 }
 

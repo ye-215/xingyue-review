@@ -1,13 +1,9 @@
-use std::path::Path;
-
-use slint::ComponentHandle;
-use xy_reader_app::{BookGroupSummary, BOOK_PIN_BASE};
-use xy_reader_app::{BookshelfState, ShelfGroupFilter};
-
 use crate::form_state::PendingConfirm;
 use crate::navigation::{DetailOrigin, Route};
 use crate::*;
-
+use slint::ComponentHandle;
+use xy_reader_app::{safe_error_text as se, BookGroupSummary, BOOK_PIN_BASE};
+use xy_reader_app::{BookshelfState, ShelfGroupFilter};
 /// 去掉核心/数据层错误里的英文分类前缀，只保留可展示的中文原因。
 pub(crate) fn clean_error_text(text: &str) -> String {
     for prefix in [
@@ -28,26 +24,8 @@ pub(crate) fn clean_error_text(text: &str) -> String {
     text.to_string()
 }
 
-fn clean_error(error: &impl std::fmt::Display) -> String {
-    clean_error_text(&error.to_string())
-}
-
-/// Slint 1.19 的 `Image.source` 只接受 `image`（不再从 string 隐式转换），
-/// 因此书架模型同时携带 `cover-url`（业务来源）与 Binder 解析后的 `cover-image`。
-/// 本地路径 / `file://` 可加载；远程 http(s) 或缺失文件返回空图，由卡片显示纸墨占位，不伪造封面。
-fn load_cover_image(url: &str) -> slint::Image {
-    let trimmed = url.trim();
-    if trimmed.is_empty() {
-        return slint::Image::default();
-    }
-    let path = trimmed.strip_prefix("file://").unwrap_or(trimmed);
-    let path = Path::new(path);
-    if path.is_file() {
-        slint::Image::load_from_path(path).unwrap_or_default()
-    } else {
-        slint::Image::default()
-    }
-}
+mod shelf_info;
+use shelf_info::{apply_shelf_info, clamp_group_name};
 
 /// 将 epoch 毫秒格式化为可读的本地日期时间（东八区，移动端/桌面默认展示口径）。
 fn format_added_at(ms: i64) -> String {
@@ -115,6 +93,7 @@ pub(crate) fn shelf_items_with_query(
                 .iter()
                 .map(|book| book.manual_order >= BOOK_PIN_BASE)
                 .collect();
+            let show_covers = state.host.appearance().show_covers();
             Ok(books
                 .iter()
                 .enumerate()
@@ -123,7 +102,11 @@ pub(crate) fn shelf_items_with_query(
                     title: book.name.clone().into(),
                     author: book.author.clone().into(),
                     cover_url: book.cover_url.clone().unwrap_or_default().into(),
-                    cover_image: load_cover_image(book.cover_url.as_deref().unwrap_or("")),
+                    cover_image: shelf_covers::cover_image(
+                        state,
+                        book.cover_url.as_deref().unwrap_or(""),
+                        show_covers,
+                    ),
                     subtitle: format!(
                         "{}{} 章 · {}",
                         if book.manual_order >= BOOK_PIN_BASE {
@@ -157,7 +140,9 @@ fn publish_summaries(
     let mut borrowed = state.borrow_mut();
     let summaries = match borrowed.host.bookshelf_mut().refresh_summaries() {
         Ok(summaries) => summaries,
-        Err(error) => return Err(clean_error(&error)),
+        Err(error) => {
+            return Err(se(&error, "加载书架失败，请稍后重试"));
+        }
     };
     // 当前分组失效（被删/迁移/不存在）时回退「全部」。
     if !summaries
@@ -260,6 +245,9 @@ fn sync_selection_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow
     let query_empty = window.get_shelf_query().is_empty();
     window.set_shelf_selection_mode(selection_mode);
     window.set_shelf_selected_count(selected_count as i32);
+    if !selection_mode || selected_count == 0 {
+        window.set_shelf_move_menu_open(false);
+    }
     window.set_shelf_can_drag(active_all && !selection_mode && query_empty && has_unpinned);
 }
 
@@ -287,6 +275,7 @@ pub(crate) fn refresh_shelf_view(
     sync_selection_view(state, window);
     window.set_shelf_error(error.into());
     window.set_shelf_confirm_delete_index(-1);
+    crate::bindings::shelf_covers::schedule_pending_covers(state, window);
 }
 
 fn clear_feedback(window: &ReaderSliceWindow) {
@@ -348,7 +337,7 @@ pub(crate) fn confirm_delete_selected_books(
         }
         Err(error) => {
             window.set_shelf_message(String::new().into());
-            window.set_shelf_error(clean_error(&error).into());
+            window.set_shelf_error(se(&error, "书架操作失败，请稍后重试").into());
         }
     }
 }
@@ -382,7 +371,7 @@ pub(crate) fn confirm_delete_book_group(
         }
         Err(error) => {
             window.set_book_groups_message(String::new().into());
-            window.set_book_groups_error(clean_error(&error).into());
+            window.set_book_groups_error(se(&error, "分组操作失败，请稍后重试").into());
         }
     }
 }
@@ -476,11 +465,11 @@ pub(crate) fn install_bookshelf_callbacks(
                 borrowed.host.bookshelf_mut().exit_selection();
                 let mut errors = Vec::new();
                 if let Err(error) = save_best_effort(&mut borrowed) {
-                    errors.push(format!("保存阅读进度失败：{error}"));
+                    errors.push(se(&error, "保存阅读进度失败，请稍后重试"));
                 }
                 let now = borrowed.host.now_ms();
                 if let Err(error) = borrowed.host.reader_mut().finish_session(now) {
-                    errors.push(format!("结束阅读会话失败：{error}"));
+                    errors.push(se(&error, "结束阅读会话失败，请稍后重试"));
                 }
                 errors.join("；")
             };
@@ -544,7 +533,7 @@ pub(crate) fn install_bookshelf_callbacks(
                 }
                 Err(error) => {
                     window.set_shelf_message(String::new().into());
-                    window.set_shelf_error(clean_error(&error).into());
+                    window.set_shelf_error(se(&error, "书架操作失败，请稍后重试").into());
                 }
             }
         });
@@ -582,7 +571,9 @@ pub(crate) fn install_bookshelf_callbacks(
             match result {
                 Ok(true) => {
                     clear_feedback(&window);
-                    window.set_shelf_message("已从书架删除该书，相关进度与书签已清理".into());
+                    window.set_shelf_message(
+                        "已从书架删除该书，相关进度、书签与章节缓存已清理".into(),
+                    );
                 }
                 Ok(false) => {
                     window.set_shelf_message(String::new().into());
@@ -590,7 +581,7 @@ pub(crate) fn install_bookshelf_callbacks(
                 }
                 Err(error) => {
                     window.set_shelf_message(String::new().into());
-                    window.set_shelf_error(clean_error(&error).into());
+                    window.set_shelf_error(se(&error, "书架操作失败，请稍后重试").into());
                 }
             }
         });
@@ -647,6 +638,7 @@ pub(crate) fn install_bookshelf_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
+            window.set_shelf_move_menu_open(false);
             state.borrow_mut().host.bookshelf_mut().exit_selection();
             let query = window.get_shelf_query().to_string();
             refresh_shelf_view(&state, &window, &query);
@@ -746,8 +738,9 @@ pub(crate) fn install_bookshelf_callbacks(
                     publish_manage_feedback(&state, &window);
                 }
                 Err(error) => {
+                    window.set_shelf_move_menu_open(false);
                     window.set_shelf_message(String::new().into());
-                    window.set_shelf_error(clean_error(&error).into());
+                    window.set_shelf_error(se(&error, "书架操作失败，请稍后重试").into());
                 }
             }
         });
@@ -806,12 +799,14 @@ pub(crate) fn install_bookshelf_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
+            let limited = clamp_group_name(name.as_str());
+            window.set_book_groups_new_name(limited.clone().into());
             let now = state.borrow().host.now_ms();
             let result = state
                 .borrow_mut()
                 .host
                 .bookshelf_mut()
-                .create_group(name.as_str(), now);
+                .create_group(limited.as_str(), now);
             if result.is_ok() {
                 window.set_book_groups_new_name(String::new().into());
             }
@@ -837,10 +832,12 @@ pub(crate) fn install_bookshelf_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
+            let limited = clamp_group_name(name.as_str());
+            window.set_book_groups_rename_name(limited.clone().into());
             let now = state.borrow().host.now_ms();
             let result = state.borrow_mut().host.bookshelf_mut().rename_group(
                 id.as_str(),
-                name.as_str(),
+                limited.as_str(),
                 now,
             );
             if matches!(result, Ok(true)) {
@@ -951,7 +948,7 @@ pub(crate) fn install_bookshelf_callbacks(
                 }
                 Err(error) => {
                     window.set_shelf_message(String::new().into());
-                    window.set_shelf_error(format!("排序未生效：{error}").into());
+                    window.set_shelf_error(se(&error, "排序未生效，请稍后重试").into());
                 }
             }
         });
@@ -977,17 +974,7 @@ pub(crate) fn install_bookshelf_callbacks(
             match result {
                 Ok(info) => {
                     state.borrow_mut().shelf_info_book_id = Some(book_id);
-                    window.set_shelf_info_title(info.name.into());
-                    window.set_shelf_info_author(info.author.into());
-                    window.set_shelf_info_source(info.source_name.into());
-                    window.set_shelf_info_chapters(info.chapter_count.to_string().into());
-                    let progress = match (info.progress_chapter_title, info.progress_percent) {
-                        (Some(title), Some(percent)) => format!("{title} · {percent}%"),
-                        (Some(title), None) => title,
-                        _ => "—（尚未开始阅读）".to_string(),
-                    };
-                    window.set_shelf_info_progress(progress.into());
-                    window.set_shelf_info_added(format_added_at(info.added_at).into());
+                    apply_shelf_info(&window, &info);
                     window.set_shelf_info_visible(true);
                     window.set_shelf_switch_open(false);
                     window.set_shelf_switch_message(String::new().into());
@@ -996,7 +983,7 @@ pub(crate) fn install_bookshelf_callbacks(
                 }
                 Err(error) => {
                     window.set_shelf_message(String::new().into());
-                    window.set_shelf_error(clean_error(&error).into());
+                    window.set_shelf_error(se(&error, "书架操作失败，请稍后重试").into());
                 }
             }
         });
@@ -1102,7 +1089,7 @@ pub(crate) fn install_bookshelf_callbacks(
                         .bookshelf_mut()
                         .load_shelf_book_info(&book_id);
                     if let Ok(info) = info {
-                        window.set_shelf_info_source(info.source_name.into());
+                        apply_shelf_info(&window, &info);
                     }
                     let query = window.get_shelf_query().to_string();
                     refresh_shelf_view(&state, &window, &query);
@@ -1121,7 +1108,7 @@ pub(crate) fn install_bookshelf_callbacks(
                 }
                 Err(error) => {
                     window.set_shelf_switch_message(String::new().into());
-                    window.set_shelf_switch_error(clean_error(&error).into());
+                    window.set_shelf_switch_error(se(&error, "切换书源失败，请稍后重试").into());
                 }
             }
         });

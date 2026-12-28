@@ -176,7 +176,8 @@ export component ReaderText inherits Rectangle {
     }
 
     // 候选 A：就近操作条「复制｜查词」，位于选词上方（不足时翻到下方）。
-    if root.selection-active && !root.dictionary-open && root.selection-text != "" : Rectangle {
+    // OBS-046：选区滚出视口时隐藏操作条但保留选区；滚回后几何恢复再显示。
+    if root.selection-active && !root.dictionary-open && root.selection-text != "" && root.selection-rect-w > 0px && root.selection-rect-h > 0px : Rectangle {
         x: 0;
         y: 0;
         width: root.width;

@@ -7,6 +7,7 @@ export component ImportPage inherits Rectangle {
     in property <string> error: "";
     in-out property <string> txt-path: "";
     in-out property <string> book-url: "";
+    in property <bool> busy: false;
     in property <int> layout-class: 0;
 
     callback close-import();
@@ -41,7 +42,7 @@ export component ImportPage inherits Rectangle {
                 spacing: Theme.space-sm;
                 PaperButton { kind: 2; label: "← 书架"; clicked => { root.close-import(); } }
                 Text {
-                    text: "导入 / URL";
+                    text: "添加书籍";
                     font-family: Theme.font-serif;
                     font-size: Theme.font-display;
                     font-weight: 700;
@@ -52,7 +53,7 @@ export component ImportPage inherits Rectangle {
 
             Text {
                 height: 38px;
-                text: "导入本地 TXT 或添加网络书籍地址；导入成功后书籍会出现在书架并按需加载目录。";
+                text: "添加本地 TXT 或网络书籍地址；成功后返回书架并在顶部提示结果，目录按需加载。";
                 font-size: Theme.font-caption;
                 color: Theme.muted;
                 wrap: word-wrap;
@@ -109,19 +110,21 @@ export component ImportPage inherits Rectangle {
                         color: Theme.ink;
                     }
                     Text {
-                        text: "填写本地 TXT 文件的绝对路径，支持按章节目录规则拆分。";
+                        text: "填写本地 TXT 文件路径（相对/绝对均可），支持按章节目录规则拆分。";
                         font-size: Theme.font-caption;
                         color: Theme.muted;
                         wrap: word-wrap;
                     }
                     LineEdit {
                         height: 34px;
+                        enabled: !root.busy;
                         text <=> root.txt-path;
-                        placeholder-text: "本地 TXT 文件绝对路径";
-                        accepted => { root.import-local-txt(); }
+                        placeholder-text: "本地 TXT 文件路径";
+                        accepted => { if !root.busy { root.import-local-txt(); } }
                     }
                     PaperButton { kind: 0;
-                        label: "导入本地 TXT";
+                        label: root.busy ? "处理中…" : "导入本地 TXT";
+                        enabled: !root.busy;
                         clicked => { root.import-local-txt(); }
                     }
                 }
@@ -151,12 +154,14 @@ export component ImportPage inherits Rectangle {
                     }
                     LineEdit {
                         height: 34px;
+                        enabled: !root.busy;
                         text <=> root.book-url;
                         placeholder-text: "网络书籍地址（URL）";
-                        accepted => { root.add-book-url(); }
+                        accepted => { if !root.busy { root.add-book-url(); } }
                     }
                     PaperButton { kind: 0;
-                        label: "添加 URL";
+                        label: root.busy ? "处理中…" : "添加 URL";
+                        enabled: !root.busy;
                         clicked => { root.add-book-url(); }
                     }
                 }

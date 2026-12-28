@@ -3,6 +3,7 @@ use std::sync::Arc;
 use crate::cache::{CacheClearResult, CacheKind, CacheRepository};
 use crate::ReadingError;
 
+#[derive(Clone)]
 pub struct ClearCache {
     cache: Arc<dyn CacheRepository>,
 }

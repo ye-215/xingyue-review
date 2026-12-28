@@ -1,0 +1,34 @@
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs10-audit-a-20261227/crates/xy-reader-app)
+warning: methods `fail` and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:30:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "vs10_probe") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.05s
+     Running tests/vs10_probe.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/2456e17ab1edcc7d/out/vs10_probe-2456e17ab1edcc7d)
+
+running 1 test
+empty_literal_text="X甲X乙X" chars=5
+literal_and_empty_regex_text="YXYAYXYBYXY"
+capture_text="[123]结束"
+order_before names=["乙变丙", "甲变乙"] text="乙丙"
+order_mid_disabled names=["甲变乙", "乙变丙"]
+order_after names=["甲变乙", "乙变丙"] enabled=[("甲变乙", true), ("乙变丙", true)] text="丙丙"
+filtered offset=4 char_at_offset='B' text="AAAABBBB"
+after_disable resume offset=4 char_at_offset='A' text="广告AAAABBBB"
+first_open title=Some("第1章 保留") text="Z"
+retry_current ok=true title=Some("第1章 保留") text="X"
+test vs10_probe_behaviors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.98s
+

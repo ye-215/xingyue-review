@@ -1,4 +1,5 @@
 mod backup_store;
+mod book_group_rules;
 mod book_group_store;
 mod book_store;
 mod bookmark_store;

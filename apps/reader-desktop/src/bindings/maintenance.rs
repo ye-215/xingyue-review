@@ -1,15 +1,12 @@
-use chrono::{Local, TimeZone};
-use xy_reader_app::{CacheKind, CacheKindSummary, CacheOverview};
-
+use super::maintenance_cache_rows::build_cache_rows;
 use crate::form_state::PendingConfirm;
 use crate::navigation::Route;
-use crate::shell::Overlay;
 use crate::*;
-
+use chrono::{Local, TimeZone};
+use xy_reader_app::{safe_error_text as se, CacheKind, CacheOverview};
 pub(crate) fn apply_maintenance_snapshot(window: &ReaderSliceWindow, snapshot: &MaintenanceState) {
     let rows = build_cache_rows(snapshot.cache_overview.as_ref());
     window.set_maintenance_cache_rows(slint::ModelRc::new(slint::VecModel::from(rows)));
-
     let (summary, has_overview, empty) = match snapshot.cache_overview.as_ref() {
         Some(overview) => (
             format_cache_summary(overview),
@@ -27,8 +24,11 @@ pub(crate) fn apply_maintenance_snapshot(window: &ReaderSliceWindow, snapshot: &
         ),
     };
     window.set_maintenance_cache_summary(summary.into());
-    window.set_maintenance_cache_has_overview(has_overview);
-    window.set_maintenance_cache_empty(empty);
+    let ui = window.global::<MaintenanceUi>();
+    ui.set_maintenance_cache_has_overview(has_overview);
+    ui.set_maintenance_cache_empty(empty);
+    ui.set_maintenance_cache_busy(snapshot.cache_busy);
+    ui.set_maintenance_diagnostics_busy(snapshot.diagnostics_busy);
     window.set_maintenance_cache_message(snapshot.cache_message.clone().unwrap_or_default().into());
     window.set_maintenance_cache_error(snapshot.cache_error.clone().unwrap_or_default().into());
     window
@@ -50,33 +50,6 @@ pub(crate) fn apply_maintenance_snapshot(window: &ReaderSliceWindow, snapshot: &
     );
     window.set_maintenance_error(snapshot.error.clone().unwrap_or_default().into());
 }
-
-fn build_cache_rows(overview: Option<&CacheOverview>) -> Vec<CacheKindRow> {
-    let Some(overview) = overview else {
-        return Vec::new();
-    };
-    overview
-        .by_kind
-        .iter()
-        .map(cache_kind_row)
-        .collect::<Vec<_>>()
-}
-
-fn cache_kind_row(row: &CacheKindSummary) -> CacheKindRow {
-    CacheKindRow {
-        kind: row.kind.as_str().unwrap_or("other").into(),
-        label: row.kind.label().into(),
-        count_text: format!("{} 条", row.entry_count).into(),
-        bytes_text: format_bytes(row.byte_size).into(),
-        accessed_text: row
-            .last_accessed_at
-            .map(|ms| format!("最近访问 {}", format_local_time(ms)))
-            .unwrap_or_else(|| "从未访问".to_string())
-            .into(),
-        clearable: row.kind.is_clearable(),
-    }
-}
-
 fn format_cache_summary(overview: &CacheOverview) -> String {
     if overview.total_entries == 0 {
         "共 0 条 · 占用 0 B · 暂无缓存".to_string()
@@ -92,7 +65,6 @@ fn format_cache_summary(overview: &CacheOverview) -> String {
         )
     }
 }
-
 pub(crate) fn format_bytes(bytes: u64) -> String {
     const KB: u64 = 1024;
     const MB: u64 = 1024 * 1024;
@@ -107,64 +79,21 @@ pub(crate) fn format_bytes(bytes: u64) -> String {
         format!("{bytes} B")
     }
 }
-
-fn format_local_time(ms: i64) -> String {
+pub(crate) fn format_local_time(ms: i64) -> String {
     Local
         .timestamp_millis_opt(ms)
         .single()
         .map(|time| time.format("%Y-%m-%d %H:%M").to_string())
         .unwrap_or_else(|| "—".to_string())
 }
-
 /// 二次确认后执行缓存清理；维护页显示结果，阅读页保留 toast/错误提示。
 pub(crate) fn confirm_clear_cache(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
     kind: Option<CacheKind>,
 ) {
-    let (snapshot, clear_outcome) = {
-        let mut borrowed = state.borrow_mut();
-        let result = borrowed.host.maintenance_mut().clear_cache(kind);
-        let snapshot = borrowed.host.maintenance().snapshot();
-        (snapshot, result)
-    };
-    apply_maintenance_snapshot(window, &snapshot);
-    if window.get_current_route() == Route::Reader.code() {
-        match clear_outcome {
-            Ok(result) => {
-                window.set_error_text("".into());
-                window.set_reader_toast("已清空章节正文缓存".into());
-                record_reader_log(
-                    state,
-                    window,
-                    "缓存",
-                    format!(
-                        "清理章节缓存：{} 条 · 释放 {}",
-                        result.cleared_entries,
-                        format_bytes(result.freed_bytes)
-                    ),
-                );
-                let cache_open = state.borrow().overlays.contains(Overlay::ReaderCache);
-                if cache_open {
-                    project_reader_cache(state, window);
-                }
-            }
-            Err(_) => {
-                let message = snapshot
-                    .cache_error
-                    .unwrap_or_else(|| "清理章节缓存失败".to_string());
-                record_reader_log(
-                    state,
-                    window,
-                    "缓存",
-                    format!("清理章节缓存失败：{message}"),
-                );
-                window.set_error_text(message.into());
-            }
-        }
-    }
+    super::maintenance_tasks::clear_cache_async(state, window, kind);
 }
-
 /// 登记维护页回调（XY-IMPL-020 R-2e / VS-18）：缓存概览与清理、备份/恢复、诊断与功能入口。
 pub(crate) fn install_maintenance_callbacks(
     state: &Rc<RefCell<AppState>>,
@@ -189,11 +118,7 @@ pub(crate) fn install_maintenance_callbacks(
                 borrowed.host.appearance_mut().refresh_system_theme();
             }
             apply_appearance_to_window(&state, &window);
-            let snapshot = {
-                let mut borrowed = state.borrow_mut();
-                borrowed.host.maintenance_mut().load()
-            };
-            apply_maintenance_snapshot(&window, &snapshot);
+            super::maintenance_tasks::start_maintenance_load(&state, &window);
             if let Some(error) = session_error {
                 window.set_maintenance_error(format!("已离开阅读页，但{error}").into());
             }
@@ -239,11 +164,7 @@ pub(crate) fn install_maintenance_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            let snapshot = {
-                let mut borrowed = state.borrow_mut();
-                borrowed.host.maintenance_mut().refresh_cache_overview()
-            };
-            apply_maintenance_snapshot(&window, &snapshot);
+            super::maintenance_tasks::refresh_cache_async(&state, &window);
         });
     }
 
@@ -316,7 +237,7 @@ pub(crate) fn install_maintenance_callbacks(
             };
             apply_maintenance_snapshot(&window, &snapshot);
             if let Some(error) = error {
-                window.set_maintenance_error(error.to_string().into());
+                window.set_maintenance_error(se(&error, "导出备份失败，请稍后重试").into());
             }
             window.set_maintenance_restore_confirming(false);
         });
@@ -329,20 +250,7 @@ pub(crate) fn install_maintenance_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            let (snapshot, error) = {
-                let mut borrowed = state.borrow_mut();
-                let now = borrowed.host.now_ms();
-                let app_version = borrowed.host.app_version().to_string();
-                let result = borrowed
-                    .host
-                    .maintenance_mut()
-                    .export_diagnostics(now, &app_version);
-                (borrowed.host.maintenance().snapshot(), result.err())
-            };
-            apply_maintenance_snapshot(&window, &snapshot);
-            if let Some(error) = error {
-                window.set_maintenance_error(error.to_string().into());
-            }
+            super::maintenance_tasks::export_diagnostics_async(&state, &window);
         });
     }
 

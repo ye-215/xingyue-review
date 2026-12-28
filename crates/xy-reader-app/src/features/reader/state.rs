@@ -26,4 +26,5 @@ pub struct ReaderState {
     pub can_next_chapter: bool,
     pub last_save: Option<SaveProgressOutcome>,
     pub error: Option<String>,
+    pub filter_warning: Option<String>,
 }

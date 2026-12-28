@@ -1,30 +1,25 @@
-use std::sync::Arc;
-
-use crate::{
-    new_entity_id, Book, Chapter, ChapterContent, ChapterLayout, ContentCacheRepository,
-    LoadChapter, ReaderSettings, ReadingAnchor, ReadingError, ReadingSession, ReadingStart,
-    RecordReadingSession, ResumeReading, SaveProgressCommand, SaveProgressOutcome,
-    SaveReadingProgress,
-};
-
 use super::state::{ReaderState, ReaderStatus};
-
+use crate::{
+    new_entity_id, safe_error_text as se, Book, Chapter, ChapterContent, ChapterLayout,
+    ContentCacheRepository, LoadChapter, ReaderSettings, ReadingAnchor, ReadingError,
+    ReadingSession, ReadingStart, RecordReadingSession, ResumeReading, SaveProgressCommand,
+    SaveProgressOutcome, SaveReadingProgress,
+};
+use std::sync::Arc;
 /// 后台章节加载任务：抓取/净化/排版都只读 Core 端口，结果由 `ReaderFeature` 在 UI 线程提交。
 pub struct ReaderChapterTask {
-    load_chapter: LoadChapter,
+    pub(super) load_chapter: LoadChapter,
     book: Book,
     chapter: Chapter,
     requested_offset: i64,
     spec: crate::LayoutSpec,
 }
-
 /// 章节任务产物：保留目标任务与请求偏移，供失败时恢复打开错误态/保留原章节语义。
 pub struct ReaderChapterOutcome {
     pub chapter: Chapter,
     pub requested_offset: i64,
     pub result: Result<crate::LoadChapterResult, ReadingError>,
 }
-
 impl ReaderChapterTask {
     pub fn run(self) -> ReaderChapterOutcome {
         let chapter = self.chapter.clone();
@@ -39,13 +34,11 @@ impl ReaderChapterTask {
         }
     }
 }
-
 /// 打开书籍/指定章节的同步完成或后台加载分支。
 pub enum ReaderOpenAction {
     Completed(ReaderStatus),
     Load(ReaderChapterTask),
 }
-
 #[derive(Debug, Clone)]
 struct SessionStart {
     started_at: i64,
@@ -56,30 +49,29 @@ struct SessionStart {
     chapter_index: Option<i64>,
     start_offset: i64,
 }
-
 /// 阅读状态机（VS-01）：
 ///
 /// - 切章：先加载成功再提交，失败保留原章节与旧进度；
 /// - 保存：失败只记录错误，不破坏已保存的旧进度。
 pub struct ReaderFeature {
     resume: ResumeReading,
-    load_chapter: LoadChapter,
+    pub(super) load_chapter: LoadChapter,
     save_progress: SaveReadingProgress,
     content_cache: Arc<dyn ContentCacheRepository>,
     device_id: String,
     settings: ReaderSettings,
-
     status: ReaderStatus,
-    book: Option<Book>,
-    chapters: Vec<Chapter>,
-    chapter: Option<Chapter>,
+    pub(super) book: Option<Book>,
+    pub(super) chapters: Vec<Chapter>,
+    pub(super) chapter: Option<Chapter>,
     content: Option<ChapterContent>,
     layout: Option<ChapterLayout>,
-    offset: i64,
+    pub(super) offset: i64,
     page: usize,
     last_error: Option<String>,
     last_save: Option<SaveProgressOutcome>,
     last_save_error: Option<String>,
+    filter_warning: Option<String>,
     session_recorder: Option<RecordReadingSession>,
     session_start: Option<SessionStart>,
 }
@@ -110,6 +102,7 @@ impl ReaderFeature {
             last_error: None,
             last_save: None,
             last_save_error: None,
+            filter_warning: None,
             session_recorder: None,
             session_start: None,
         }
@@ -138,7 +131,7 @@ impl ReaderFeature {
         if self.session_start.is_some() {
             if let Err(error) = self.finish_session(now_ms) {
                 // 上一段会话记录失败不阻断打开新书/新章节，但必须把错误暴露给阅读状态。
-                self.last_error = Some(format!("结束上一段阅读会话失败：{error}"));
+                self.last_error = Some(se(&error, "结束阅读会话失败，请稍后重试"));
             }
         }
         let Some(book) = self.book.as_ref() else {
@@ -262,15 +255,20 @@ impl ReaderFeature {
             offset: self.offset,
             can_previous_page: self.page > 0,
             can_next_page: page_count > 0 && self.page + 1 < page_count,
-            can_previous_chapter: chapter_index.map(|index| index > 0).unwrap_or(false),
+            can_previous_chapter: chapter_index
+                .and_then(|index| {
+                    super::reapply::readable_index(&self.chapters, index.saturating_sub(1), false)
+                })
+                .is_some(),
             can_next_chapter: chapter_index
-                .map(|index| index + 1 < self.chapters.len())
-                .unwrap_or(false),
+                .and_then(|index| super::reapply::readable_index(&self.chapters, index + 1, true))
+                .is_some(),
             last_save: self.last_save,
             error: self
                 .last_save_error
                 .clone()
                 .or_else(|| self.last_error.clone()),
+            filter_warning: self.filter_warning.clone(),
         }
     }
 
@@ -279,7 +277,7 @@ impl ReaderFeature {
         self.content_cache.clear_chapter_cache()
     }
 
-    fn make_chapter_task(
+    pub(super) fn make_chapter_task(
         &self,
         book: Book,
         chapter: Chapter,
@@ -306,22 +304,15 @@ impl ReaderFeature {
     }
 
     /// 目标章节定位：先按章节序号字段匹配，再按目录下标兜底（与书签跳转一致）。
-    fn select_chapter_index(chapters: &[Chapter], chapter_index: i64) -> Option<usize> {
-        chapters
-            .iter()
-            .position(|chapter| chapter.chapter_index == chapter_index)
-            .or_else(|| {
-                usize::try_from(chapter_index)
-                    .ok()
-                    .filter(|index| *index < chapters.len())
-            })
+    pub(super) fn select_chapter_index(chapters: &[Chapter], chapter_index: i64) -> Option<usize> {
+        super::reapply::select_chapter_index(chapters, chapter_index)
     }
 
     /// 平台视口变化后重排当前章节：保持字符偏移不变，失败保留旧布局并暴露错误。
     /// 只对内存中已加载正文重排，不触发网络补拉；无正文时仅记录视口待重试。
     pub fn apply_viewport(&mut self, width: f32, height: f32) -> bool {
         if let Err(error) = self.load_chapter.update_viewport(width, height) {
-            self.last_error = Some(format!("更新阅读视口失败：{error}"));
+            self.last_error = Some(se(&error, "更新阅读视口失败，请稍后重试"));
             return false;
         }
         let Some(chapter) = self.chapter.clone() else {
@@ -342,7 +333,7 @@ impl ReaderFeature {
                 true
             }
             Err(error) => {
-                self.last_error = Some(format!("更新阅读视口失败：{error}"));
+                self.last_error = Some(se(&error, "更新阅读视口失败，请稍后重试"));
                 false
             }
         }
@@ -371,7 +362,7 @@ impl ReaderFeature {
             }
             Err(error) => {
                 self.settings = previous;
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(se(&error, "应用阅读设置失败，请稍后重试"));
                 false
             }
         }
@@ -408,6 +399,7 @@ impl ReaderFeature {
         self.last_error = None;
         self.last_save = None;
         self.last_save_error = None;
+        self.filter_warning = None;
 
         let start = match self.resume.execute(book_id) {
             Ok(start) => start,
@@ -419,7 +411,7 @@ impl ReaderFeature {
                 self.layout = None;
                 self.offset = 0;
                 self.page = 0;
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(se(&error, "打开书籍失败，请稍后重试"));
                 self.status = ReaderStatus::Error;
                 return ReaderOpenAction::Completed(self.status.clone());
             }
@@ -443,15 +435,12 @@ impl ReaderFeature {
                 chapter,
                 anchor,
             } => {
-                let (target_chapter, requested_offset) = match target {
-                    Some((chapter_index, chapter_offset)) => {
-                        let target_chapter = Self::select_chapter_index(&chapters, chapter_index)
-                            .and_then(|index| chapters.get(index).cloned())
-                            .unwrap_or_else(|| chapter.clone());
-                        (target_chapter, chapter_offset.max(0))
-                    }
-                    None => (chapter, anchor.chapter_offset.max(0)),
-                };
+                let (target_chapter, requested_offset) = super::reapply::resolve_open_chapter(
+                    &chapters,
+                    target,
+                    &chapter,
+                    anchor.chapter_offset.max(0),
+                );
                 self.book = Some(book.clone());
                 self.chapters = chapters;
                 self.chapter = Some(target_chapter.clone());
@@ -469,11 +458,13 @@ impl ReaderFeature {
     pub fn finish_open(&mut self, outcome: ReaderChapterOutcome) -> ReaderStatus {
         match outcome.result {
             Ok(loaded) => {
+                let warning = loaded.filter_warning.clone();
                 self.chapter = Some(loaded.chapter);
                 self.content = Some(loaded.content);
                 self.offset = loaded.offset;
                 self.page = loaded.page;
                 self.layout = Some(loaded.layout);
+                self.filter_warning = warning;
                 self.last_error = None;
                 self.status = ReaderStatus::Ready;
             }
@@ -483,7 +474,8 @@ impl ReaderFeature {
                 self.layout = None;
                 self.offset = outcome.requested_offset.max(0);
                 self.page = 0;
-                self.last_error = Some(error.user_message());
+                self.filter_warning = None;
+                self.last_error = Some(se(&error, "打开章节失败，请稍后重试"));
                 self.status = ReaderStatus::Error;
             }
         }
@@ -519,8 +511,9 @@ impl ReaderFeature {
     }
 
     /// 只重新拉取当前章节正文（例如失败重试），不改变章节或进度语义。
+    /// 始终用目录原始章节作为过滤输入，避免标题净化结果导致作用域漂移（GAP-030）。
     pub fn begin_retry_current(&mut self) -> Option<ReaderChapterTask> {
-        let chapter = self.chapter.clone()?;
+        let chapter = self.current_catalog_chapter()?;
         let book = self.book.clone()?;
         Some(self.make_chapter_task(book, chapter, self.offset))
     }
@@ -539,17 +532,19 @@ impl ReaderFeature {
     pub fn finish_chapter_load(&mut self, outcome: ReaderChapterOutcome) -> bool {
         match outcome.result {
             Ok(loaded) => {
+                let warning = loaded.filter_warning.clone();
                 self.chapter = Some(loaded.chapter);
                 self.content = Some(loaded.content);
                 self.offset = loaded.offset;
                 self.page = loaded.page;
                 self.layout = Some(loaded.layout);
+                self.filter_warning = warning;
                 self.last_error = None;
                 self.status = ReaderStatus::Ready;
                 true
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(se(&error, "加载章节失败，请稍后重试"));
                 false
             }
         }
@@ -601,6 +596,7 @@ impl ReaderFeature {
     }
 
     pub fn begin_switch_chapter_index(&mut self, index: usize) -> Option<ReaderChapterTask> {
+        let index = super::reapply::readable_index(&self.chapters, index, true)?;
         let target = self.chapters.get(index)?.clone();
         let book = self.book.clone()?;
         Some(self.make_chapter_task(book, target, 0))
@@ -615,15 +611,16 @@ impl ReaderFeature {
 
     pub fn begin_next_chapter(&mut self) -> Option<ReaderChapterTask> {
         let index = self.current_chapter_index()?;
-        self.begin_switch_chapter_index(index.checked_add(1)?)
+        let next = super::reapply::readable_index(&self.chapters, index + 1, true)?;
+        self.begin_switch_chapter_index(next)
     }
 
     pub fn begin_previous_chapter(&mut self) -> Option<ReaderChapterTask> {
         let index = self.current_chapter_index()?;
-        if index == 0 {
-            return None;
-        }
-        self.begin_switch_chapter_index(index - 1)
+        let prev = super::reapply::readable_index(&self.chapters, index.saturating_sub(1), false)?;
+        (prev < index)
+            .then(|| self.begin_switch_chapter_index(prev))
+            .flatten()
     }
 
     pub fn next_chapter(&mut self) -> bool {
@@ -681,12 +678,11 @@ impl ReaderFeature {
                 Ok(outcome)
             }
             Err(error) => {
-                self.last_save_error = Some(error.user_message());
+                self.last_save_error = Some(se(&error, "保存阅读进度失败，请稍后重试"));
                 Err(error)
             }
         }
     }
-
     /// 宿主进入后台/退出时调用；保存进度并结束当前阅读会话。
     /// 进度保存与会话记录都执行，任一失败都返回错误（进度失败优先返回）。
     pub fn on_app_background(&mut self, now_ms: i64) -> Result<SaveProgressOutcome, ReadingError> {
@@ -695,7 +691,7 @@ impl ReaderFeature {
         match (outcome, session_result) {
             (Ok(outcome), Ok(_)) => Ok(outcome),
             (Ok(_), Err(error)) => {
-                self.last_error = Some(format!("结束阅读会话失败：{error}"));
+                self.last_error = Some(se(&error, "结束阅读会话失败，请稍后重试"));
                 Err(error)
             }
             (Err(error), Err(session_error)) => {

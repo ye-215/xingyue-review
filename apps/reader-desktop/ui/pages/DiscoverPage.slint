@@ -1,4 +1,4 @@
-import { LineEdit } from "std-widgets.slint";
+import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { ExploreEntryItem, ExploreGroupItem, ExploreCategoryItem, ExploreBookItem } from "../explore_ui.slint";
 import { PaperButton } from "../components/PaperControls.slint";
@@ -20,11 +20,13 @@ component SourceEditorOverlay inherits Rectangle {
     height: 100%;
     background: Theme.overlay-strong;
 
+    TouchArea { clicked => { root.cancel-source-edit(); } }
     Rectangle {
+        property <length> panel-height: Math.max(220px, Math.min(parent.height - 48px, 396px));
         x: (parent.width - min(parent.width - 40px, 440px)) / 2;
-        y: Math.max(24px, (parent.height - 396px) / 2);
+        y: (parent.height - self.panel-height) / 2;
         width: min(parent.width - 40px, 440px);
-        height: 396px;
+        height: self.panel-height;
         border-radius: Theme.radius-lg;
         background: Theme.surface;
         border-width: 1px;
@@ -32,25 +34,30 @@ component SourceEditorOverlay inherits Rectangle {
         drop-shadow-blur: 32px;
         drop-shadow-offset-y: 12px;
         drop-shadow-color: Theme.shadow-strong;
-
+        TouchArea { }
         VerticalLayout {
             padding: Theme.space-lg;
             spacing: Theme.space-sm;
             Text { height: 32px; text: "编辑发现源"; font-family: Theme.font-serif; font-size: Theme.font-page; font-weight: 700; color: Theme.ink; vertical-alignment: center; }
-            Text { text: "名称"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; }
-            LineEdit { height: 36px; text <=> root.edit-name; placeholder-text: "书源名称"; }
-            Text { text: "备注"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; }
-            LineEdit { height: 36px; text <=> root.edit-comment; placeholder-text: "备注（可选）"; }
-            Text { text: "分组（逗号分隔）"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; }
-            LineEdit { height: 36px; text <=> root.edit-groups; placeholder-text: "如：示例, 小说"; }
-            PaperButton {
-                label: root.edit-explore ? "探索开关：开" : "探索开关：关";
-                kind: root.edit-explore ? 1 : 2;
-                clicked => { root.toggle-edit-explore(); }
+            ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    spacing: Theme.space-sm;
+                    Text { text: "名称"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; }
+                    LineEdit { height: 36px; text <=> root.edit-name; placeholder-text: "书源名称"; }
+                    Text { text: "备注"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; }
+                    LineEdit { height: 36px; text <=> root.edit-comment; placeholder-text: "备注（可选）"; }
+                    Text { text: "分组（逗号分隔）"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; }
+                    LineEdit { height: 36px; text <=> root.edit-groups; placeholder-text: "如：示例, 小说"; }
+                    PaperButton {
+                        label: root.edit-explore ? "探索开关：开" : "探索开关：关";
+                        kind: root.edit-explore ? 1 : 2;
+                        clicked => { root.toggle-edit-explore(); }
+                    }
+                    if root.edit-error != "" : Text { text: root.edit-error; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.danger; overflow: elide; }
+                    Text { text: "源 URL 与启停状态请在书源管理中修改；删除/禁用/登录不在此处。"; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; wrap: word-wrap; }
+                }
             }
-            if root.edit-error != "" : Text { text: root.edit-error; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.danger; overflow: elide; }
-            Text { text: "源 URL 与启停状态请在书源管理中修改；删除/禁用/登录不在此处。"; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; wrap: word-wrap; }
-            Rectangle { vertical-stretch: 1; background: transparent; }
             HorizontalLayout {
                 height: 38px;
                 spacing: Theme.space-sm;
@@ -73,6 +80,8 @@ export component DiscoverPage inherits Rectangle {
     in property <[ExploreGroupItem]> groups;
     in property <string> entries-status: "idle";
     in property <string> entries-error: "";
+    in property <string> entries-message: "";
+    in property <bool> entries-stale: false;
     in property <string> selected-source-id: "";
     in property <string> selected-source-name: "";
     in property <[ExploreCategoryItem]> selected-categories;
@@ -170,6 +179,8 @@ export component DiscoverPage inherits Rectangle {
                     groups: root.groups;
                     entries-status: root.entries-status;
                     entries-error: root.entries-error;
+                    entries-message: root.entries-message;
+                    entries-stale: root.entries-stale;
                     selected-source-id: root.selected-source-id;
                     open-sources() => { root.open-sources(); }
                     search-submit() => { root.search-submit(); }
@@ -216,6 +227,8 @@ export component DiscoverPage inherits Rectangle {
             groups: root.groups;
             entries-status: root.entries-status;
             entries-error: root.entries-error;
+            entries-message: root.entries-message;
+            entries-stale: root.entries-stale;
             selected-source-id: root.selected-source-id;
             open-sources() => { root.open-sources(); }
             search-submit() => { root.search-submit(); }

@@ -130,7 +130,7 @@ pub(crate) fn execute_search(
     window
         .global::<SearchUi>()
         .set_search_state("loading".into());
-    state.borrow().tasks.spawn(
+    let spawned = state.borrow().tasks.spawn(
         move || task.run(),
         move |result, state, window| {
             let mut borrowed = state.borrow_mut();
@@ -153,7 +153,19 @@ pub(crate) fn execute_search(
             sync_route_projection(state, window);
         },
     );
-    sync_route_projection(state, window);
+    if !spawned {
+        let mut borrowed = state.borrow_mut();
+        if borrowed.generations.search == token {
+            borrowed.host.search_mut().apply_search_result(Err(
+                xy_reader_app::ReadingError::InvalidInput("搜索服务暂时不可用，请稍后重试".into()),
+            ));
+            apply_search_state(window, borrowed.host.search());
+            drop(borrowed);
+            sync_route_projection(state, window);
+        }
+    } else {
+        sync_route_projection(state, window);
+    }
 }
 
 pub(crate) fn open_search_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {

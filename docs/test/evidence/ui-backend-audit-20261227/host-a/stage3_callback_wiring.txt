@@ -1,0 +1,38 @@
+=== Stage 3 callback / property / overlay static wiring (baseline a54fe7e) ===
+[1] ReaderPage declared callback names=78; missing handler in app.slint=['clicked']
+[2] ReaderSearchSheet: callbacks=4; not found in ReaderPage=['picked']
+[2] ReaderLogSheet: callbacks=2; not found in ReaderPage=[]
+[2] ReaderCacheSheet: callbacks=3; not found in ReaderPage=[]
+[2] ReaderSettingsSheet: callbacks=20; not found in ReaderPage=['toggled']
+[2] ReaderLayoutSettings: callbacks=12; not found in ReaderPage=['adjust', 'toggle-indent', 'set-align', 'select-margin-tab', 'adjust-margin']
+[2] ReaderFontSettings: callbacks=9; not found in ReaderPage=['open-detail']
+[2] ReaderScriptSettings: callbacks=3; not found in ReaderPage=['select-script', 'toggle-convert']
+[2] ReaderSourceOptionSheet: callbacks=4; not found in ReaderPage=['toggled']
+[2] ReaderSourceGroupSheet: callbacks=7; not found in ReaderPage=[]
+[2] ReaderDictionarySheet: callbacks=3; not found in ReaderPage=[]
+[3] ReaderPage property declarations=168
+[4] ReaderSearchSheet referenced in ReaderPage.slint=True; in app.slint=True
+[4] ReaderLogSheet referenced in ReaderPage.slint=True; in app.slint=True
+[4] ReaderCacheSheet referenced in ReaderPage.slint=True; in app.slint=False
+[4] ReaderSettingsSheet referenced in ReaderPage.slint=True; in app.slint=False
+[4] ReaderDictionarySheet referenced in ReaderPage.slint=True; in app.slint=False
+[5] Overlay priority lines:
+    ReaderCache,
+    ReaderLog,
+    ReaderSearch,
+    ReaderDictionary,
+    pub(crate) fn dismiss_priority(self) -> u8 {
+    Self::ReaderCache | Self::ReaderLog | Self::ReaderSearch => 1,
+    Self::ReaderDictionary => 7,
+    .min_by_key(|(index, overlay)| (overlay.dismiss_priority(), std::cmp::Reverse(*index)))
+    (overlay.dismiss_priority(), std::cmp::Reverse(*index))
+    fn dismiss_priority_matches_design_order() {
+    stack.push(Overlay::ReaderCache);
+    stack.push(Overlay::ReaderDictionary);
+    assert_eq!(stack.dismiss_top(), Some(Overlay::ReaderCache));
+    assert_eq!(stack.dismiss_top(), Some(Overlay::ReaderDictionary));
+    assert_eq!(Overlay::ReaderDictionary.dismiss_priority(), 7);
+    stack.push(Overlay::ReaderDictionary);
+    assert_eq!(stack.dismiss_top(), Some(Overlay::ReaderDictionary));
+    fn confirm_is_highest_priority() {
+[6] app.slint ReaderUi handler lines = 178

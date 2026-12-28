@@ -3,6 +3,7 @@
 pub struct HomeRefreshContext {
     errors: Vec<String>,
     any_ok: bool,
+    had_local: bool,
 }
 
 /// 后台首页推荐任务：只执行发现源推荐搜索。
@@ -16,11 +17,14 @@ impl HomeRecommendationTask {
             Ok(result) if result.items.is_empty() && !result.failures.is_empty() => Err(result
                 .failures
                 .iter()
-                .map(ToString::to_string)
+                .map(|failure| failure.user_message())
                 .collect::<Vec<_>>()
                 .join("；")),
             Ok(result) => Ok(result.items),
-            Err(error) => Err(error.user_message()),
+            Err(error) => Err(crate::safe_error_text(
+                &error,
+                "加载推荐内容失败，请稍后重试",
+            )),
         }
     }
 }
@@ -88,6 +92,7 @@ impl HomeFeature {
     pub fn prepare_refresh(&mut self) -> (HomeRefreshContext, HomeRecommendationTask) {
         let mut errors: Vec<String> = Vec::new();
         let mut any_ok = false;
+        let had_local = self.state.loaded;
 
         match self.load.execute(&self.device_id, HOME_RECENT_LIMIT, 20) {
             Ok(view) => {
@@ -101,12 +106,24 @@ impl HomeFeature {
                 self.state.goal_progress = view.goal_progress;
                 self.state.recent = view.recent;
                 self.state.records = view.records;
+                self.state.record_book_ids = view.record_book_ids;
+                if view.goal_error.is_some() {
+                    // 目标 JSON 解析细节可能含英文诊断串，不回显给 UI（GAP-019/021）。
+                    errors.push("读取每日阅读目标失败，已忽略损坏的设置".into());
+                }
             }
-            Err(error) => errors.push(error.user_message()),
+            Err(error) => errors.push(crate::safe_error_text(
+                &error,
+                "加载首页数据失败，请稍后重试",
+            )),
         }
 
         (
-            HomeRefreshContext { errors, any_ok },
+            HomeRefreshContext {
+                errors,
+                any_ok,
+                had_local,
+            },
             HomeRecommendationTask {
                 search: self.search.clone(),
             },
@@ -119,10 +136,11 @@ impl HomeFeature {
         recommendations: Result<Vec<BookSearchResult>, String>,
     ) -> HomeState {
         let mut errors = context.errors;
-        let mut any_ok = context.any_ok;
+        let local_ok = context.any_ok;
+        let had_local = context.had_local;
+        let rec_ok = recommendations.is_ok();
         match recommendations {
             Ok(recommendations) => {
-                any_ok = true;
                 self.all_recommendations = recommendations;
                 let sources = Self::collect_sources(&self.all_recommendations);
                 if let Some(active) = self.state.active_source_key.as_deref() {
@@ -134,7 +152,6 @@ impl HomeFeature {
                 self.state.recommendations = self.filtered_recommendations();
                 self.state.last_success_sources = sources;
                 self.state.last_success_recommendations = self.all_recommendations.clone();
-                self.state.stale = false;
             }
             Err(error) => {
                 errors.push(error);
@@ -145,8 +162,17 @@ impl HomeFeature {
             }
         }
 
-        if any_ok {
+        if local_ok {
             self.state.loaded = true;
+            if rec_ok {
+                self.state.stale = false;
+            }
+        } else {
+            let has_old_rec = !rec_ok
+                && (!self.state.recommendations.is_empty() || !self.state.sources.is_empty());
+            if had_local || has_old_rec {
+                self.state.stale = true;
+            }
         }
         self.state.error = if errors.is_empty() {
             None
@@ -285,7 +311,12 @@ impl HomeFeature {
                 self.state.goal_input_words.clear();
                 self.state.error = None;
             }
-            Err(error) => self.state.error = Some(error.user_message()),
+            Err(error) => {
+                self.state.error = Some(crate::safe_error_text(
+                    &error,
+                    "保存每日目标失败，请稍后重试",
+                ))
+            }
         }
         self.snapshot()
     }
@@ -300,7 +331,12 @@ impl HomeFeature {
                 self.state.goal_input_words.clear();
                 self.state.error = None;
             }
-            Err(error) => self.state.error = Some(error.user_message()),
+            Err(error) => {
+                self.state.error = Some(crate::safe_error_text(
+                    &error,
+                    "清除每日目标失败，请稍后重试",
+                ))
+            }
         }
         self.snapshot()
     }

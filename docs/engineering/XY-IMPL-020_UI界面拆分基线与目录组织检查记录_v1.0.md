@@ -662,3 +662,7 @@ apps/reader-slice/
 - 新增 `src/reader_text.rs`（**188 行**）：`ReaderTextLayout::build(text,width,font_size,line_height)`（宽度下限 40px；CJK 宽=font_size、ASCII 0.56/0.62、空格 0.38、`\n` 换行）与 `cell_at`/`selection_text`（字符索引半开区间）/`selection_rect` 命中与包围盒；3 项单测。
 - `src/shell/overlay.rs`（176 行）新增 `Overlay::ReaderDictionary` 并登记 `dismiss_priority=7`（Settings=6 与 More=8 之间），2 项单测锁定；`src/app_state.rs` 64 行新增 `reader_text_layout`/`reader_selection`/`reader_selection_anchor`；`src/bindings/reader.rs` 增至 **1024 行**（重建 `ReaderCharCell` 模型、选区/词典投影、长按/拖选/清除/复制/查词/关闭/重试回调、`sync_reader_overlays` 词典打开时保留选区而离开阅读清空），`src/bindings/settings.rs` 在提交设置后重建正文布局；`src/ui_model.rs` 3021 行补齐 `WindowUiExt` 新属性/回调转发；`src/main.rs` 16 行。
 - `tools/ui_gate.py` 结果：`app.slint=686 行；errors=0 warnings=0`。详情、测试与 18 张证据见 `XY-IMPL-026`。
+
+## 后续口径同步（2026-12-28，P5-B1，`XY-PLAN-021 §12`）
+
+- 阅读菜单补齐最新整合原型“替换净化”项（GAP-034）：`ReaderPage` 新增 `replace-rule-count` 属性与 `purify-replace-rules` 回调，`page_ui.slint`/`app.slint` 接线；处理逻辑拆到 `bindings/reader_purify.rs`；编辑规则字段标签与规则页信息架构（GAP-028/029）留待专门原型对齐批次，未在本批擅自删改字段。

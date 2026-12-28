@@ -49,6 +49,7 @@ export component ReaderSliceWindow inherits Window {
     in property <bool> sub-has-articles: false;
     in property <bool> sub-has-reader: false;
     in property <int> active-destination: 0;
+    in-out property <string> app-toast: "";
     property <bool> account-menu-open: false;
     property <length> nav-width: root.layout-class >= 3 ? 248px : 80px;
     property <string> topbar-title: root.current-route == 0 ? "书架"
@@ -196,6 +197,7 @@ export component ReaderSliceWindow inherits Window {
                         groups: ShelfUi.groups;
                         group-chips: ShelfUi.shelf-group-chips;
                         active-group-label: ShelfUi.active-group-label;
+                        active-group-code: ShelfUi.shelf-active-code;
                         shelf-message: ShelfUi.shelf-message;
                         shelf-error: ShelfUi.shelf-error;
                         query <=> ShelfUi.shelf-query;
@@ -348,6 +350,7 @@ export component ReaderSliceWindow inherits Window {
                     if root.current-route == 12 : ImportPage {
                         message: SearchUi.import-message;
                         error: SearchUi.import-error;
+                        busy: SearchUi.import-busy;
                         txt-path <=> SearchUi.import-txt-path;
                         book-url <=> SearchUi.import-book-url;
                         layout-class: root.layout-class;
@@ -434,6 +437,7 @@ export component ReaderSliceWindow inherits Window {
                     if root.current-route == 10 : RulePage {
                         rules: RuleUi.rule-items;
                         kind-index: RuleUi.rule-kind;
+                        enabled-count: RuleUi.rule-enabled-count;
                         message: RuleUi.rule-message;
                         error: RuleUi.rule-error;
                         show-editor <=> RuleUi.show-rule-editor;
@@ -476,6 +480,8 @@ export component ReaderSliceWindow inherits Window {
                         cache-error: MaintenanceUi.maintenance-cache-error;
                         cache-has-overview: MaintenanceUi.maintenance-cache-has-overview;
                         cache-empty: MaintenanceUi.maintenance-cache-empty;
+                        cache-busy: MaintenanceUi.maintenance-cache-busy;
+                        diagnostics-busy: MaintenanceUi.maintenance-diagnostics-busy;
                         backup-message: MaintenanceUi.maintenance-backup-message;
                         diagnostics-message: MaintenanceUi.maintenance-diagnostics-message;
                         latest-backup: MaintenanceUi.maintenance-latest-backup;
@@ -527,11 +533,13 @@ export component ReaderSliceWindow inherits Window {
                     search-query <=> ReaderUi.reader-search-query;
                     search-results: ReaderUi.reader-search-results;
                     search-count-text: ReaderUi.reader-search-count-text;
+                    search-empty-kind: ReaderUi.reader-search-empty-kind;
                     log-open: ReaderUi.reader-log-open;
                     log-items: ReaderUi.reader-log-items;
                     log-meta-text: ReaderUi.reader-log-meta-text;
                     switch-menu-open: ReaderUi.reader-switch-menu-open;
                     book-title: ReaderUi.book-title;
+                    replace-rule-count: ReaderUi.replace-rule-count;
                     chapter-title: ReaderUi.chapter-title;
                     reader-source-name: ReaderUi.reader-source-name;
                     reader-chapter-url: ReaderUi.reader-chapter-url;
@@ -545,6 +553,7 @@ export component ReaderSliceWindow inherits Window {
                     reader-scroll-thumb-ratio: ReaderUi.reader-scroll-thumb-ratio;
                     reader-scrollable: ReaderUi.reader-scrollable;
                     error-text: ReaderUi.error-text;
+                    filter-warning: ReaderUi.filter-warning;
                     can-prev-page: ReaderUi.can-prev-page;
                     can-next-page: ReaderUi.can-next-page;
                     can-prev-chapter: ReaderUi.can-prev-chapter;
@@ -665,6 +674,7 @@ export component ReaderSliceWindow inherits Window {
                     remove-reader-bookmark(index) => { ReaderUi.remove-reader-bookmark(index); }
                     toggle-bookmark() => { BookmarkUi.toggle-bookmark(); }
                     refresh-current-chapter() => { ReaderUi.refresh-current-chapter(); }
+                    purify-replace-rules() => { ReaderUi.purify-replace-rules(); }
                     clear-chapter-cache() => { MaintenanceUi.clear-chapter-cache(); }
                     reader-notice(message) => { ReaderUi.reader-notice(message); }
                     dismiss-reader-toast() => { ReaderUi.dismiss-reader-toast(); }
@@ -727,7 +737,15 @@ export component ReaderSliceWindow inherits Window {
                 }
             }
         }
-
+        // 全局轻量提示（GAP-076）：主题快捷切换失败等跨页反馈，不覆盖页面专属错误槽。
+        if root.app-toast != "" : Rectangle {
+            x: (root.width - Math.min(root.width - 40px, 560px)) / 2; y: root.current-route == 1 ? 16px : 78px; width: Math.min(root.width - 40px, 560px); height: 40px;
+            border-radius: 12px; background: Theme.accent-warm-soft; border-width: 1px; border-color: Theme.accent-warm;
+            drop-shadow-blur: 16px; drop-shadow-offset-y: 6px; drop-shadow-color: Theme.shadow;
+            Text { x: 12px; width: parent.width - 24px; height: 40px; text: root.app-toast; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.ink; vertical-alignment: center; wrap: word-wrap; }
+            TouchArea { clicked => { root.app-toast = ""; } }
+        }
+        Timer { interval: 4s; running: root.app-toast != ""; triggered => { root.app-toast = ""; } }
         ConfirmDialog {
             shown: ConfirmUi.confirm-visible;
             title: ConfirmUi.confirm-title;

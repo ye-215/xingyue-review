@@ -117,6 +117,9 @@ fn run() -> Result<(), String> {
         host,
         tasks: async_tasks::AsyncTasks::new(),
         generations: Default::default(),
+        import_busy: false,
+        cover_cache: std::collections::HashMap::new(),
+        reader_search_text: None,
         shelf_ids: Vec::new(),
         shelf_pinned: Vec::new(),
         search_detail_keys: Vec::new(),
@@ -133,8 +136,9 @@ fn run() -> Result<(), String> {
         shelf_info_book_id: None,
         shelf_switch_keys: Vec::new(),
         book_switch_menu_options: 11,
-        book_switch_options: 95,
+        book_switch_options: 163,
         book_switch_verify_running: false,
+        book_switch_verify_inflight: false,
         book_switch_verify_done: 0,
         book_switch_verify_ok: 0,
         book_switch_verify_status: std::collections::HashMap::new(),
@@ -149,6 +153,7 @@ fn run() -> Result<(), String> {
         sub_grid_view: false,
         sub_resource_limit: 4,
         home_book_ids: Vec::new(),
+        home_record_book_ids: Vec::new(),
         home_recommendation_keys: Vec::new(),
         routes: Default::default(),
         overlays: Default::default(),
@@ -229,6 +234,7 @@ fn run() -> Result<(), String> {
     restore_navigation(&state, &window, &window_memory.saved_navigation());
     sync_route_projection(&state, &window);
     sync_reader_overlays(&state, &window);
+    crate::bindings::shelf_covers::schedule_pending_covers(&state, &window);
 
     window.run().map_err(|error| error.to_string())
 }

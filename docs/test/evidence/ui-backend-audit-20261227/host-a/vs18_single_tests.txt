@@ -1,0 +1,67 @@
+== VS-18 single-track tests @ 50b350f 2026-12-28T12:20:52+08:00 ==
+== q_cache_maintenance ==
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "q_cache_maintenance") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 18.55s
+     Running tests/q_cache_maintenance.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/d750885cd924700c/out/q_cache_maintenance-d750885cd924700c)
+
+running 3 tests
+test cache_overview_and_category_clear_only_touch_target ... ok
+test clear_all_cache_keeps_user_tables_and_explore_cache ... ok
+test clear_cache_failure_keeps_row_and_reports_readable_stage ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.47s
+
+exit=0
+== e_basic_maintenance ==
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "e_basic_maintenance") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 13.61s
+     Running tests/e_basic_maintenance.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/fd73cc283651853e/out/e_basic_maintenance-fd73cc283651853e)
+
+running 7 tests
+test backup_rejects_incompatible_version_and_keeps_data ... ok
+test backup_restore_roundtrip_is_idempotent_and_excludes_cache ... ok
+test cache_clear_only_clears_chapter_cache_and_keeps_user_data ... ok
+test latest_backup_uses_manifest_exported_at_and_skips_corrupt_files ... ok
+test restore_rejects_unknown_or_excluded_columns_and_keeps_data ... ok
+test restore_succeeds_with_warning_when_cache_clear_fails ... ok
+test settings_and_backup_persist_across_restart_and_entries_are_honest ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.01s
+
+exit=0
+== xy-reader-app --lib ==
+test features::settings::appearance::tests::updates_persist_and_effective_theme_follows_system_only_in_system_mode ... ok
+test features::settings::rollback_tests::mark_applied_advances_snapshot_only_after_success ... ok
+test features::settings::rollback_tests::rollback_restores_current_and_persisted_snapshot ... ok
+test features::settings::rollback_tests::rollback_save_failure_keeps_current_and_records_error ... ok
+test reader::rules::reading_anchor::tests::clamp_offset_keeps_value_within_range ... ok
+test reader::rules::reading_anchor::tests::clamps_out_of_range_index ... ok
+test reader::rules::reading_anchor::tests::empty_catalog_returns_none ... ok
+test reader::rules::reading_anchor::tests::falls_back_to_url_when_chapter_id_missing ... ok
+test reader::rules::reading_anchor::tests::first_chapter_when_no_progress ... ok
+test reader::rules::reading_anchor::tests::prefers_chapter_id_over_index ... ok
+test reader::usecases::save_reading_progress::tests::missing_book_is_not_found ... ok
+test reader::usecases::save_reading_progress::tests::save_progress_rejects_negative_offset ... ok
+test shared::error_text::tests::not_found_and_technical_errors_use_fixed_or_action_fallback ... ok
+test shared::error_text::tests::safe_chinese_content_unavailable_is_kept_and_technical_details_fall_back ... ok
+test shared::error_text::tests::safe_chinese_invalid_input_is_kept_and_unsafe_details_fall_back ... ok
+test shared::error_text::tests::source_failed_uses_structured_friendly_message_without_leaking_details ... ok
+test shared::script::tests::conversion_failure_falls_back_to_source_with_identity_map ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+exit=0

@@ -1,0 +1,42 @@
+## retry catalog chapter
+crates/xy-reader-app/src/features/reader/feature.rs:521:    pub fn begin_retry_current(&mut self) -> Option<ReaderChapterTask> {
+crates/xy-reader-app/src/features/reader/feature.rs:522:        let chapter = self.current_catalog_chapter()?;
+crates/xy-reader-app/src/features/reader/feature.rs:528:        match self.begin_retry_current() {
+crates/xy-reader-app/src/features/reader/reapply.rs:7:    pub(super) fn current_catalog_chapter(&self) -> Option<Chapter> {
+crates/xy-reader-app/src/features/reader/reapply.rs:20:    pub fn begin_reapply_replace_filter(&mut self) -> Option<ReaderChapterTask> {
+crates/xy-reader-app/src/features/reader/reapply.rs:21:        let chapter = self.current_catalog_chapter()?;
+crates/xy-reader-app/src/features/reader/reapply.rs:28:        match self.begin_reapply_replace_filter() {
+## stable order
+86:                     ORDER BY sort_order ASC, created_at ASC, id ASC"
+96:                     ORDER BY sort_order ASC, created_at ASC, id ASC"
+105:                     ORDER BY sort_order ASC, name ASC"
+## empty pattern guard
+71:        if rule.pattern.is_empty() {
+72:            invalid_rules += 1;
+81:                invalid_rules += 1;
+115:            *invalid_rules += 1;
+124:            *invalid_rules += 1;
+## enabled count + UI
+crates/xy-reader-model/src/reader/ports/chapter_text_filter_port.rs:14:    /// 当前已启用替换净化规则数（阅读页手动重净提示用，GAP-034）。
+crates/xy-reader-model/src/reader/ports/chapter_text_filter_port.rs:15:    fn enabled_rule_count(&self) -> usize {
+crates/xy-reader-store/src/reader/replace_filter.rs:10:/// 替换净化执行器：每次加载章节时读取已启用规则并作用在标题/正文的展示副本上。
+crates/xy-reader-store/src/reader/replace_filter.rs:23:    fn enabled_rule_count(&self) -> usize {
+crates/xy-reader-app/src/reader/usecases/load_chapter.rs:22:    /// 替换净化非阻断降级原因（顶部警告条用）；重新排版沿用当前内容，不重新净化。
+crates/xy-reader-app/src/reader/usecases/load_chapter.rs:49:    /// 当前已启用替换净化规则数（未注入过滤器时为 0）。
+crates/xy-reader-app/src/reader/usecases/load_chapter.rs:53:            .map(|filter| filter.enabled_rule_count())
+apps/reader-desktop/ui/page_ui.slint:193:    in-out property <int> replace-rule-count: 0;
+apps/reader-desktop/ui/page_ui.slint:331:    callback purify-replace-rules();
+apps/reader-desktop/ui/pages/ReaderPage.slint:159:    in property <int> replace-rule-count: 0;
+apps/reader-desktop/ui/pages/ReaderPage.slint:415:    callback purify-replace-rules();
+apps/reader-desktop/ui/pages/ReaderPage.slint:875:                ReaderMenuItem { glyph: "✦"; title: "替换净化"; subtitle: root.replace-rule-count > 0 ? "应用 " + root.replace-rule-count + " 条已启用净化规则，过滤广告与乱码" : "暂无已启用替换净化规则"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.purify-replace-rules(); } }
+apps/reader-desktop/ui/pages/ReaderPage.slint:1435:    // GAP-033：替换净化失败等降级提示，正文仍可读且不阻断操作。
+apps/reader-desktop/ui/app.slint:541:                    replace-rule-count: ReaderUi.replace-rule-count;
+apps/reader-desktop/ui/app.slint:676:                    purify-replace-rules() => { ReaderUi.purify-replace-rules(); }
+apps/reader-desktop/src/bindings/reader_purify.rs:1://! 阅读菜单「替换净化」手动重净回调（GAP-034，从 reader.rs 拆出控制行数）。
+apps/reader-desktop/src/bindings/reader_purify.rs:44:                    "替换净化",
+apps/reader-desktop/src/bindings/reader_purify.rs:45:                    "暂无已启用替换净化规则".to_string(),
+apps/reader-desktop/src/bindings/reader_purify.rs:47:                window.set_reader_toast("暂无已启用替换净化规则，正文未变化".into());
+apps/reader-desktop/src/bindings/reader_purify.rs:59:                record_reader_log(&state, &window, "替换净化", error.clone());
+apps/reader-desktop/src/bindings/reader_purify.rs:82:                                format!("已应用 {rule_count} 条替换净化规则，正文已重新净化");
+apps/reader-desktop/src/bindings/reader_purify.rs:84:                            record_reader_log(state, window, "替换净化", message);
+apps/reader-desktop/src/bindings/reader_purify.rs:95:                        record_reader_log(state, window, "替换净化", error.clone());

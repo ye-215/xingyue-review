@@ -1,5 +1,6 @@
 mod appearance;
 mod maintenance;
+mod maintenance_tasks;
 #[cfg(test)]
 mod rollback_tests;
 use crate::{

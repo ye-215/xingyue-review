@@ -322,3 +322,37 @@ fn reimport_relocates_progress_and_bookmarks_to_new_catalog() {
     };
     assert_eq!(books.len(), 1);
 }
+
+#[test]
+fn import_assigns_existing_literature_group_and_canonicalizes_path() {
+    let dir = tempdir().unwrap();
+    let source = Arc::new(FixtureSource::new());
+    let mut host = open_host(&dir, &source);
+    let literature = host.bookshelf_mut().create_group("文学", 800).unwrap();
+    let txt = dir.path().join("文学归组.txt");
+    fs::write(&txt, "第一章 初见\n正文一\n第二章 再会\n正文二\n").unwrap();
+    let first = host
+        .import_mut()
+        .import_txt(txt.to_str().unwrap(), 900)
+        .unwrap();
+    assert!(first.created);
+    let summaries = host.bookshelf_mut().refresh_summaries().unwrap();
+    let lit = summaries
+        .iter()
+        .find(|item| item.id.as_deref() == Some(literature.id.as_str()))
+        .unwrap();
+    assert_eq!(lit.book_count, 1);
+    let second_path = dir.path().join(".").join("文学归组.txt");
+    let second = host
+        .import_mut()
+        .import_txt(second_path.to_str().unwrap(), 1_000)
+        .unwrap();
+    assert!(!second.created);
+    assert_eq!(second.book_id, first.book_id);
+    let summaries = host.bookshelf_mut().refresh_summaries().unwrap();
+    let lit = summaries
+        .iter()
+        .find(|item| item.id.as_deref() == Some(literature.id.as_str()))
+        .unwrap();
+    assert_eq!(lit.book_count, 1, "重导不得重复归组或新建书");
+}

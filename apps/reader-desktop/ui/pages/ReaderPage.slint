@@ -18,6 +18,7 @@ export struct ReaderChapterItem {
     title: string,
     display-title: string,
     is-current: bool,
+    is-volume: bool,
 }
 
 export struct ReaderBookmarkItem {
@@ -44,46 +45,6 @@ export struct SwitchCandidateItem {
     is-current: bool,
     pinned: bool,
     status-kind: int,
-}
-
-component ReaderAction inherits Rectangle {
-    in property <string> label;
-    in property <color> fg;
-    in property <color> chip;
-    in property <bool> enabled: true;
-    in property <bool> active: false;
-    callback clicked();
-
-    height: 42px;
-    border-radius: 12px;
-    opacity: root.enabled ? 1.0 : 0.45;
-    background: root.active ? root.chip : transparent;
-    border-width: 1px;
-    border-color: active ? root.chip : transparent;
-    Text {
-        text: root.label;
-        font-size: Theme.font-body;
-        font-weight: root.active ? 700 : 500;
-        color: root.fg;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-    scope := FocusScope {
-        x: 0; y: 0; width: parent.width; height: parent.height;
-        enabled: root.enabled;
-        focus-on-click: true; focus-on-tab-navigation: true;
-        key-pressed(event) => {
-            if root.enabled && (event.text == Key.Return || event.text == Key.Space) { root.clicked(); accept } else { reject }
-        }
-    }
-    TouchArea {
-        clicked => {
-            if (root.enabled) {
-                root.clicked();
-            }
-        }
-    }
-    if scope.has-focus : Rectangle { border-width: 2px; border-radius: 12px; border-color: root.fg; background: transparent; }
 }
 
 component ReaderDockButton inherits Rectangle {
@@ -196,6 +157,7 @@ component ReaderTextButton inherits Rectangle {
 export component ReaderPage inherits Rectangle {
     // Reader snapshot (projected by bindings/reader.rs)
     in property <string> book-title;
+    in property <int> replace-rule-count: 0;
     in property <string> chapter-title;
     in property <string> reader-source-name;
     in property <string> reader-chapter-url;
@@ -209,6 +171,7 @@ export component ReaderPage inherits Rectangle {
     in property <float> reader-scroll-thumb-ratio: 1.0;
     in property <bool> reader-scrollable: false;
     in property <string> error-text;
+    in property <string> filter-warning: "";
     in property <bool> can-prev-page: false;
     in property <bool> can-next-page: false;
     in property <bool> can-prev-chapter: false;
@@ -254,7 +217,7 @@ export component ReaderPage inherits Rectangle {
     in-out property <string> switch-query: "";
     in property <int> switch-menu-options: 11;
     in property <bool> switch-options-open: false;
-    in property <int> switch-options: 95;
+    in property <int> switch-options: 163;
     in property <bool> switch-groups-open: false;
     in property <[SourceGroupFilterItem]> switch-group-items;
     in property <[SourceFilterSourceItem]> switch-source-items;
@@ -279,6 +242,7 @@ export component ReaderPage inherits Rectangle {
     in-out property <string> search-query: "";
     in property <[ReaderSearchItem]> search-results;
     in property <string> search-count-text: "";
+    in property <string> search-empty-kind: "idle";
     in property <bool> log-open: false;
     in property <[ReaderLogItem]> log-items;
     in property <string> log-meta-text: "";
@@ -449,6 +413,7 @@ export component ReaderPage inherits Rectangle {
     callback remove-reader-bookmark(int);
     callback toggle-bookmark();
     callback refresh-current-chapter();
+    callback purify-replace-rules();
     callback clear-chapter-cache();
     callback reader-notice(string);
     callback dismiss-reader-toast();
@@ -908,6 +873,7 @@ export component ReaderPage inherits Rectangle {
                 Rectangle { height: 1px; background: root.reader-border; }
                 ReaderMenuItem { glyph: "⇄"; title: "换源"; subtitle: "切换书源或加载候选"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.open-book-switch(); } }
                 ReaderMenuItem { glyph: "↻"; title: "刷新"; subtitle: "重新抓取当前章节"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.refresh-current-chapter(); } }
+                ReaderMenuItem { glyph: "✦"; title: "替换净化"; subtitle: root.replace-rule-count > 0 ? "应用 " + root.replace-rule-count + " 条已启用净化规则，过滤广告与乱码" : "暂无已启用替换净化规则"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.purify-replace-rules(); } }
                 ReaderMenuItem { glyph: "⇩"; title: "离线缓存"; subtitle: "缓存管理与清理"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.open-reader-cache(); } }
                 Rectangle { height: 1px; background: root.reader-border; }
                 ReaderMenuItem { glyph: root.bookmarked-current ? "★" : "☆"; title: root.bookmarked-current ? "移除书签" : "添加书签"; subtitle: "收藏当前阅读屏"; active: root.bookmarked-current; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-bookmark(); } }
@@ -992,29 +958,32 @@ export component ReaderPage inherits Rectangle {
                         VerticalLayout {
                             spacing: 2px;
                             for item in root.reader-chapters : Rectangle {
-                                height: 44px;
+                                height: item.is-volume ? 38px : 44px;
                                 border-radius: 12px;
-                                background: item.is-current ? root.reader-chip : (chap-hit.has-hover ? root.reader-bg : transparent);
+                                background: item.is-current ? root.reader-chip : (!item.is-volume && chap-hit.has-hover ? root.reader-bg : transparent);
                                 HorizontalLayout {
                                     padding-left: 8px; padding-right: 8px;
                                     spacing: 8px;
                                     Text {
                                         width: 26px;
-                                        text: (item.index + 1) < 10 ? "0" + (item.index + 1) : "" + (item.index + 1);
+                                        text: item.is-volume ? "卷" : ((item.index + 1) < 10 ? "0" + (item.index + 1) : "" + (item.index + 1));
                                         font-family: Theme.font-ui; font-size: Theme.font-tiny; color: root.reader-muted;
                                         vertical-alignment: center;
                                     }
                                     Text {
                                         text: item.title;
                                         font-family: Theme.font-ui; font-size: Theme.font-small;
-                                        font-weight: item.is-current ? 700 : 400;
-                                        color: item.is-current ? root.reader-accent : root.reader-fg;
+                                        font-weight: item.is-volume ? 700 : (item.is-current ? 700 : 400);
+                                        color: item.is-volume ? root.reader-accent : (item.is-current ? root.reader-accent : root.reader-fg);
                                         vertical-alignment: center; horizontal-stretch: 1;
                                         overflow: elide;
                                     }
                                     if item.is-current : Rectangle { width: 7px; height: 7px; border-radius: 4px; background: root.reader-accent; }
                                 }
-                                chap-hit := TouchArea { clicked => { root.open-reader-chapter(item.chapter-index); } }
+                                chap-hit := TouchArea {
+                                    enabled: !item.is-volume;
+                                    clicked => { if !item.is-volume { root.open-reader-chapter(item.chapter-index); } }
+                                }
                             }
                         }
                     }
@@ -1435,6 +1404,7 @@ export component ReaderPage inherits Rectangle {
         query <=> root.search-query;
         results: root.search-results;
         count-text: root.search-count-text;
+        empty-kind: root.search-empty-kind;
         book-title: root.book-title;
         chapter-count: root.reader-chapter-count;
         theme-index: root.theme-index;
@@ -1466,6 +1436,18 @@ export component ReaderPage inherits Rectangle {
     }
 
     // ---------- 10. 错误与提示 ----------
+    // GAP-033：替换净化失败等降级提示，正文仍可读且不阻断操作。
+    if root.filter-warning != "" : Rectangle {
+        x: (root.width - Math.min(root.width - 40px, 560px)) / 2;
+        y: 72px;
+        width: Math.min(root.width - 40px, 560px);
+        height: 40px;
+        border-radius: 12px;
+        background: Theme.accent-warm-soft;
+        border-width: 1px;
+        border-color: Theme.accent-warm;
+        Text { x: 10px; width: parent.width - 20px; height: 40px; text: root.filter-warning; font-size: Theme.font-caption; color: Theme.ink; vertical-alignment: center; wrap: word-wrap; }
+    }
     if root.error-text != "" : Rectangle {
         x: 20px; y: root.height - 220px; width: root.width - 40px; height: 42px;
         border-radius: 12px;

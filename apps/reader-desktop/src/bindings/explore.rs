@@ -2,7 +2,7 @@ use xy_reader_app::{safe_error_text, ExploreSourceEdit, ReadingError};
 use xy_reader_app::{ExploreBooksState, ExploreState, ExploreStatus};
 
 use super::explore_projection::{category_message, status_code};
-use crate::form_state::{ExploreFormBaseline, PendingConfirm};
+use crate::form_state::{ExploreExitAction, ExploreFormBaseline, PendingConfirm};
 use crate::navigation::{is_wide_layout, DetailOrigin, Route};
 use crate::*;
 
@@ -221,7 +221,7 @@ pub(crate) fn apply_explore_state(state: &Rc<RefCell<AppState>>, window: &Reader
 /// Discover 根页返回：编辑未保存时走确认框，否则清栈回书架。
 pub(crate) fn close_discover_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     if window.global::<ExploreUi>().get_edit_visible() {
-        discard_explore_source_edit(state, window, false);
+        resume_explore_exit(state, window, ExploreExitAction::CloseDiscover, false);
     } else {
         reset_route_to_shelf(state, window);
     }
@@ -470,16 +470,29 @@ fn save_explore_editor(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow
     }
 }
 
-pub(crate) fn discard_explore_source_edit(
+pub(crate) fn resume_explore_exit(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
+    action: ExploreExitAction,
     confirmed: bool,
 ) {
     if !confirmed && is_explore_form_dirty(state, window) {
-        open_confirm(state, window, PendingConfirm::DiscardExploreSource);
+        open_confirm(state, window, PendingConfirm::DiscardExploreSource(action));
         return;
     }
     close_explore_editor(state, window);
+    match action {
+        ExploreExitAction::CancelEdit => {}
+        ExploreExitAction::OpenSources => {
+            {
+                let mut borrowed = state.borrow_mut();
+                borrowed.explore_editing_source_id = None;
+                borrowed.explore_form_baseline = None;
+            }
+            window.invoke_open_sources();
+        }
+        ExploreExitAction::CloseDiscover => reset_route_to_shelf(state, window),
+    }
 }
 
 fn refresh_source_after_pin_error(
@@ -516,7 +529,7 @@ pub(crate) fn install_explore_callbacks(state: &Rc<RefCell<AppState>>, window: &
                 return;
             };
             if window.global::<ExploreUi>().get_edit_visible() {
-                discard_explore_source_edit(&state, &window, false);
+                resume_explore_exit(&state, &window, ExploreExitAction::CloseDiscover, false);
                 return;
             }
             reset_route_to_shelf(&state, &window);
@@ -666,10 +679,8 @@ pub(crate) fn install_explore_callbacks(state: &Rc<RefCell<AppState>>, window: &
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            if state.borrow().explore_form_baseline.is_some()
-                && window.global::<ExploreUi>().get_edit_visible()
-            {
-                open_confirm(&state, &window, PendingConfirm::DiscardExploreSource);
+            if window.global::<ExploreUi>().get_edit_visible() {
+                resume_explore_exit(&state, &window, ExploreExitAction::OpenSources, false);
                 return;
             }
             {
@@ -754,7 +765,7 @@ pub(crate) fn install_explore_callbacks(state: &Rc<RefCell<AppState>>, window: &
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            discard_explore_source_edit(&state, &window, false);
+            resume_explore_exit(&state, &window, ExploreExitAction::CancelEdit, false);
         });
     }
     {

@@ -123,8 +123,14 @@ fn explore_empty_by_default_and_fixture_seed_is_paging_ready() {
     assert_eq!(books.items.len(), 3);
     assert!(!books.has_more);
     assert_eq!(books.loaded_page, 2);
-
-    let cache_key = format!("explore:categories:{}", entry.source_id);
+    let sources = seeded.store().list_book_sources().unwrap();
+    let source = &sources[0];
+    let cache_key = format!(
+        "explore:categories:{}:{}:{}",
+        source.id,
+        source.updated_at,
+        source.explore_url.trim().len()
+    );
     let cached = seeded
         .store()
         .get_explore_cache(&cache_key)

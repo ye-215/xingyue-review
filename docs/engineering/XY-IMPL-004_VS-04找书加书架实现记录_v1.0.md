@@ -1,5 +1,13 @@
 # XY-IMPL-004：VS-04「B 找书加书架」实现记录 v1.0
 
+> **历史路径/当前映射注记（2026-12-28，GAP-004/OBS-005 恢复修复）**：本记录写于旧壳阶段，以下旧名称仅作历史变更说明，不改写当时的验收结论与测试数字：
+> - `apps/reader-slice` → `apps/reader-desktop`；
+> - `xy-reader-core`（剩余用例）+ `xy-reader-feature` + `xy-reader-host` → `xy-reader-app`；
+> - `xy-reader-data` → `xy-reader-store`；`xy-reader-platform` 保留，但具体实现由壳层组合根注入；
+> - 环境变量 `XINGYUE_SLICE_SEED_SOURCES_DEMO` → `XINGYUE_DESKTOP_SEED_SOURCES_DEMO`；
+> - 旧测试命令中的 `xy-reader-core/feature/host` 对应 `cargo test -p xy-reader-app`，`xy-reader-data` 对应 `cargo test -p xy-reader-store`，`reader-slice` 工作目录对应 `apps/reader-desktop`；schema 仍为 v11。
+
+
 > 性质：垂直切片实现记录（对应主路径 B）
 > 依据：`XY-DESIGN-004 v1.1`、`XY-ARCH-005 v1.1`、`XY-SPEC-007 v2.0`、`XY-ENG-001 v1.0`、`XY-IMPL-003 v1.0`
 > 切片：B「找书加书架」（P0）

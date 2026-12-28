@@ -1,0 +1,6 @@
+# second batch gates 2026-12-28T14:03:40+08:00
+ui_gate: app.slint=742 行；errors=0 warnings=0
+ui_gate=0
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+engine_gate=0

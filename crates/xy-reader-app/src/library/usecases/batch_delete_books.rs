@@ -1,16 +1,19 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use xy_reader_model::CacheRepository;
+
 use crate::library::BookRepository;
 use crate::ReadingError;
 
 pub struct BatchDeleteBooks {
     books: Arc<dyn BookRepository>,
+    cache: Arc<dyn CacheRepository>,
 }
 
 impl BatchDeleteBooks {
-    pub fn new(books: Arc<dyn BookRepository>) -> Self {
-        Self { books }
+    pub fn new(books: Arc<dyn BookRepository>, cache: Arc<dyn CacheRepository>) -> Self {
+        Self { books, cache }
     }
 
     pub fn execute(&self, book_ids: &[String]) -> Result<usize, ReadingError> {
@@ -23,6 +26,9 @@ impl BatchDeleteBooks {
         }
         if book_ids.iter().any(|id| id.trim().is_empty()) {
             return Err(ReadingError::InvalidInput("书籍 ID 不能为空".into()));
+        }
+        for book_id in book_ids {
+            self.cache.clear_book(book_id)?;
         }
         self.books.delete_books(book_ids)
     }

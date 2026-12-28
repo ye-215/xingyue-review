@@ -1,0 +1,7 @@
+VS-07 host-B takeover on host A
+Date: 2026-12-28 (Asia/Shanghai)
+Host: container, 2 vCPU / 3.9 GiB RAM / no swap
+UID: user (1234)
+Branch base: origin/task/vs07-audit-a @ 6d344e9
+Target: CARGO_TARGET_DIR=/home/user/.cache/xy-m5-target
+Offline, jobs=1, codegen-units=1, debug=0, incremental=0; desktop build deferred due 4 GiB host limit (see remote-vs07-b-build-memory.txt)

@@ -394,12 +394,11 @@ fn clear_cache_failure_keeps_row_and_reports_readable_stage() {
     assert_eq!(remaining[0].cache_key, "chapter:b-blocked");
     assert!(!cache_dir.join("chapters/a.txt").exists());
     assert!(cache_dir.join("blocked").exists());
-
     let snapshot = host.maintenance().snapshot();
     assert!(snapshot.cache_message.is_none());
     let cache_error = snapshot.cache_error.unwrap();
     assert!(cache_error.contains("清理章节缓存失败"), "{cache_error}");
-    assert!(cache_error.contains("chapter:b-blocked"), "{cache_error}");
+    assert!(!cache_error.contains("chapter:") && !cache_error.contains("阶段"));
     let overview = snapshot.cache_overview.unwrap();
     assert_eq!(overview.total_entries, 1);
     assert_eq!(overview.total_bytes, 10);

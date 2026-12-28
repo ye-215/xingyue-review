@@ -1,0 +1,5 @@
+== ui_gate ==
+ui_gate: app.slint=754 行；errors=0 warnings=0
+== engine_gate ==
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0

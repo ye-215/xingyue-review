@@ -61,8 +61,8 @@ pub(crate) fn accept_confirm(state: &Rc<RefCell<AppState>>, window: &ReaderSlice
         PendingConfirm::DeleteBookmark(index) => {
             remove_bookmark_confirmed(state, window, index);
         }
-        PendingConfirm::DiscardExploreSource => {
-            discard_explore_source_edit(state, window, true);
+        PendingConfirm::DiscardExploreSource(action) => {
+            resume_explore_exit(state, window, action, true);
         }
         PendingConfirm::DeleteSelectedBooks => {
             confirm_delete_selected_books(state, window);

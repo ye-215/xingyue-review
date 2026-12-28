@@ -1,0 +1,5 @@
+$ source checks
+75:            PaperIconButton { glyph: "←"; description: "返回"; size: 36; tonal: true; clicked => { root.close-sources(); } }
+apps/reader-desktop/src/form_state.rs:62:    OpenImport,
+apps/reader-desktop/src/bindings/source.rs:309:        SourceNavAction::OpenImport => {
+apps/reader-desktop/src/bindings/source.rs:423:            apply_source_nav_action(&state, &window, SourceNavAction::OpenImport, false);

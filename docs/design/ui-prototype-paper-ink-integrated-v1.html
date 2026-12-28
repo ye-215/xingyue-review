@@ -5818,13 +5818,13 @@ function pickReaderSource(name){
 function pushReaderLog(title,detail,level='info'){
   const now=new Date(), pad=n=>String(n).padStart(2,'0');
   const time=`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-  state.readerLogs=[{time,title,detail,level},...(state.readerLogs||[])].slice(0,80);
+  state.readerLogs=[{time,title,detail,level},...(state.readerLogs||[])].slice(0,30);
 }
 function openReaderLogModal(){
   closeReaderPanels();
   const logs=state.readerLogs||[];
   const rows=logs.length?logs.map(l=>`<div class="reader-log-row ${l.level==='error'?'error':''}"><span class="reader-log-time">${esc(l.time)}</span><div class="reader-log-main"><b>${esc(l.title)}</b><span>${esc(l.detail)}</span></div></div>`).join(''):'<div class="reader-search-empty">暂无日志。换源、刷新、缓存、书签与重新分段等操作会记录在这里。</div>';
-  openModal('阅读日志', `<div class="info-card" style="margin-bottom:12px">记录本次阅读中的章节加载、换源校验、刷新、离线缓存、书签与重新分段等操作，最多保留最近 80 条。</div><div class="reader-log-list">${rows}</div><div class="modal-foot"><button class="btn btn-ghost" onclick="clearReaderLogs()">清空日志</button><button class="btn btn-primary" onclick="closeModal()">关闭</button></div>`);
+  openModal('阅读日志', `<div class="info-card" style="margin-bottom:12px">记录本次阅读中的章节加载、换源校验、刷新、离线缓存、书签与重新分段等操作，最多保留最近 30 条。</div><div class="reader-log-list">${rows}</div><div class="modal-foot"><button class="btn btn-ghost" onclick="clearReaderLogs()">清空日志</button><button class="btn btn-primary" onclick="closeModal()">关闭</button></div>`);
 }
 function clearReaderLogs(){ state.readerLogs=[]; openReaderLogModal(); toast('阅读日志已清空'); }
 
@@ -7541,7 +7541,7 @@ function irRenderLog(){
     return;
   }
   box.innerHTML=`<div class="ir-log-meta"><span>最近 ${irLogEntries.length} 条记录</span><button onclick="irClearLog()">清空日志</button></div>`+
-    irLogEntries.slice(0,20).map(e=>`<div class="ir-log-row"><time>${e.time}</time><span class="tag">${e.tag}</span><span class="msg">${e.msg}</span></div>`).join('');
+    irLogEntries.slice(0,30).map(e=>`<div class="ir-log-row"><time>${e.time}</time><span class="tag">${e.tag}</span><span class="msg">${e.msg}</span></div>`).join('');
 }
 function irClearLog(){ irLogEntries=[]; irRenderLog(); irToast('阅读日志已清空'); }
 /* ----- 词典查词 ----- */
@@ -7696,3 +7696,17 @@ document.addEventListener('keydown', function(e){
 </script>
 </body>
 </html>
+<!--
+  当前实现口径注记（2026-12-28，第一批修复 P0；保留以上原型演示内容，不修改既有布局/行号）
+  以下为已确认的“当前实现/后续完善”差异注记，后续实现不得误判为遗漏，也不得删除原型目标能力：
+  1. GAP-040：原型“移出书架保留本地文件/进度缓存”保留为后续目标；当前按方案 B 执行删除并级联清理进度、书签、章节缓存。
+  2. GAP-063：原型书架内分组模态、“未分组”、删除本数提示保留为后续目标；当前按方案 A 保留 S10 独立页与“默认”命名、重命名/排序，补 12 字限长与删除本数提示。
+  3. GAP-052：原型“添加本地书籍”模态保留为后续目标；当前按方案 B 保留独立导入页（本地路径 + URL）。
+  4. OBS-044：原型完整“外观”模态保留为后续目标；当前按方案 B 保留维护页基础子集。
+  5. OBS-045：原型词典浮层的拼音、生词本、收起、本地词库文案保留为原型演示/后续目标；当前按方案 B 使用长按选区操作条与规则驱动查词，且不为规则请求标注“不联网”。
+  6. GAP-020：原“今日一句”示例引文仅作原型演示；当前按方案 B 保留卡片位置，无真实摘录时显示诚实空态，不展示虚构书名/引文。
+  7. GAP-035：原型 8 项换源选项保留；当前按方案 B 仅启用阅读进度、分组排序、作者、删除已下载章节，其余 4 项隐藏/禁用并标“暂未支持”。
+  8. OBS-050：日志条数统一为 30 条；已清理原型旧 80 条模态与 20 条浮层说明，并同步 XY-IMPL-050。
+  9. GAP-022：书签页返回保留“返回上一页”语义，文案改动态“返回”；OBS-046：已实现选区滚出视口隐藏操作条但保留选区；OBS-012：诊断导出成功提示不展示绝对路径；GAP-073：已读文章保存进度不回退。
+  10. GAP-028/029：规则页已对齐页头/分类术语/动态规则与启用计数/卡片右侧启停删除/字段持久可见中文标签与单位；原型中的规则类型/匹配模式下拉控件与“重置”按钮保留为后续完善目标，当前以分类按钮/开关按钮/取消重开承载，不删除真实字段。
+-->

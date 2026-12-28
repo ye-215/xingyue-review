@@ -127,6 +127,35 @@ impl CacheRepository for DefaultCacheRepository {
             freed_bytes,
         })
     }
+
+    fn chapter_cached(&self, book_id: &str, chapter_id: &str) -> Result<bool, ReadingError> {
+        let cache_key = crate::reader::chapter_cache_key_for(book_id, chapter_id);
+        self.store
+            .get_cache_entry(&cache_key)
+            .map(|entry| entry.is_some())
+            .map_err(|error| ReadingError::Storage(format!("读取章节缓存状态失败：{error}")))
+    }
+
+    fn clear_book(&self, book_id: &str) -> Result<u64, ReadingError> {
+        let entries = self
+            .store
+            .list_all_cache_entries()
+            .map_err(overview_error)?;
+        let mut cleared = 0u64;
+        for entry in entries
+            .into_iter()
+            .filter(|entry| entry.book_id.as_deref() == Some(book_id))
+        {
+            self.blobs
+                .remove(&entry.relative_path)
+                .map_err(|error| clear_error("删除书籍缓存文件阶段", &entry.cache_key, error))?;
+            self.store
+                .delete_cache_entry(&entry.cache_key)
+                .map_err(|error| clear_error("删除书籍缓存记录阶段", &entry.cache_key, error))?;
+            cleared += 1;
+        }
+        Ok(cleared)
+    }
 }
 
 #[cfg(test)]
@@ -238,6 +267,29 @@ mod tests {
         assert_eq!(other.kind, CacheKind::Other);
         assert_eq!(other.entry_count, 1);
         assert_eq!(other.byte_size, 3);
+    }
+
+    #[test]
+    fn chapter_cached_queries_book_and_chapter_key_and_survives_failed_clear() {
+        let key = crate::reader::chapter_cache_key_for("book-1", "ch-1");
+        let store = Arc::new(FakeStore {
+            entries: Mutex::new(vec![
+                entry(&key, "chapter", 10, 10),
+                entry(
+                    &crate::reader::chapter_cache_key_for("book-1", "ch-2"),
+                    "chapter",
+                    10,
+                    10,
+                ),
+            ]),
+        });
+        let repo = DefaultCacheRepository::new(store.clone(), Arc::new(FailingBlobs));
+        assert!(repo.chapter_cached("book-1", "ch-1").unwrap());
+        assert!(repo.chapter_cached("book-1", "ch-2").unwrap());
+        assert!(!repo.chapter_cached("book-1", "missing").unwrap());
+        assert!(repo.clear(None).is_err());
+        assert!(repo.chapter_cached("book-1", "ch-1").unwrap());
+        assert_eq!(store.list_all_cache_entries().unwrap().len(), 2);
     }
 
     #[test]

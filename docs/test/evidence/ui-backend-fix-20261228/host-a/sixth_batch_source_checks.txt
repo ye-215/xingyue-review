@@ -1,0 +1,41 @@
+## subscription progress SQL/semantics
+280:                         WHEN is_read = 1 THEN MAX(read_progress, ?2)
+238:            // 已读文章保存进度不回退（与 Store SQL MAX 语义保持一致，GAP-073）。
+239:            view.article.read_progress = if was_read {
+284:            view.article.read_progress = if was_read {
+323:    pub fn mark_article_read_now(&mut self, now_ms: i64) -> bool {
+## add source select
+5:pub(crate) fn finish_add_subscription(
+15:    ui.set_sub_add_open(false);
+18:        borrowed.sub_source_filter = 0;
+34:            borrowed.host.subscription_mut().load_articles(&source_id);
+35:            borrowed.sub_active_source_name = source_name.clone();
+55:        ui.set_sub_active_source(source_name.into());
+## stage fixed actions
+8:component StageActions inherits HorizontalLayout {
+508:        // GAP-072：操作区固定在滚动区外，消息条/内容滚动不再把底部按钮推出视口。
+509:        StageActions {
+## home record links/goal
+crates/xy-reader-model/src/reader/reading_session.rs:71:    pub record_book_ids: Vec<Option<String>>,
+crates/xy-reader-app/src/reader/usecases/load_reading_home.rs:81:        let mut record_book_ids = Vec::with_capacity(records.len());
+crates/xy-reader-app/src/reader/usecases/load_reading_home.rs:89:            record_book_ids.push(linked);
+crates/xy-reader-app/src/reader/usecases/load_reading_home.rs:99:            record_book_ids,
+crates/xy-reader-app/src/features/home/state.rs:25:    pub record_book_ids: Vec<Option<String>>,
+apps/reader-desktop/src/app_state.rs:119:    pub home_record_book_ids: Vec<Option<String>>,
+apps/reader-desktop/src/bindings/home.rs:103:        borrowed.home_record_book_ids = snapshot.record_book_ids.clone();
+apps/reader-desktop/src/bindings/home.rs:328:                    .home_record_book_ids
+apps/reader-desktop/src/bindings/home.rs:373:            super::home_actions::go_home_shelf(&state, &window);
+apps/reader-desktop/src/bindings/home.rs:411:pub(crate) fn back_home_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+apps/reader-desktop/src/bindings/home_actions.rs:5:pub(crate) fn go_home_shelf(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+apps/reader-desktop/src/shell/window.rs:484:        8 => crate::bindings::back_home_view(state, window),
+## home quote empty
+557:                            // GAP-020：真实摘录数据源落地前不展示原型虚构引文与书名章节，改为诚实空态。
+558:                            Text { text: "暂无摘录"; font-family: Theme.font-serif; font-size: Theme.font-item; font-weight: 600; color: Theme.ink; wrap: word-wrap; overflow: elide; vertical-stretch: 1; }
+559:                            Text { text: "读书摘录将在这里出现"; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; }
+## bookmarks navigation
+apps/reader-desktop/src/bindings/bookmark.rs:110:            // GAP-022：页面按钮承诺「← 书架」，显式回书架；Esc/系统返回走 back_bookmarks_view 保留来源页。
+apps/reader-desktop/src/bindings/bookmark.rs:114:                borrowed.routes.clear_to(Route::Shelf);
+apps/reader-desktop/src/bindings/bookmark.rs:258:/// Esc/窗口返回：保留来源页语义（GAP-022）。
+apps/reader-desktop/src/bindings/bookmark.rs:259:pub(crate) fn back_bookmarks_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+apps/reader-desktop/src/shell/window.rs:485:        9 => crate::bindings::back_bookmarks_view(state, window),
+apps/reader-desktop/src/shell/window.rs:535:                borrowed.routes.clear_to(Route::Shelf);

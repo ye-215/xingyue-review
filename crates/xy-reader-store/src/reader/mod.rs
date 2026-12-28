@@ -5,7 +5,8 @@ pub mod repository;
 pub mod source;
 
 pub use chapter_content::{
-    chapter_cache_key, normalize_chapter_text, normalize_text, ChapterContentService,
+    chapter_cache_key, chapter_cache_key_for, normalize_chapter_text, normalize_text,
+    ChapterContentService,
 };
 pub use replace_filter::ReplaceRuleTextFilter;
 pub use repository::{

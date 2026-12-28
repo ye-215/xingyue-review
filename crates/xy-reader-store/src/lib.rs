@@ -40,9 +40,10 @@ pub use library::{
 };
 pub use local_date::DefaultLocalDateProvider;
 pub use reader::{
-    chapter_cache_key, normalize_chapter_text, normalize_text, BackupArchive, BackupSnapshot,
-    BackupStore, ChapterContentService, DefaultBackupRepository, DefaultContentCacheRepository,
-    DefaultReaderSettingsRepository, DefaultReadingSessionRepository, ReplaceRuleTextFilter,
+    chapter_cache_key, chapter_cache_key_for, normalize_chapter_text, normalize_text,
+    BackupArchive, BackupSnapshot, BackupStore, ChapterContentService, DefaultBackupRepository,
+    DefaultContentCacheRepository, DefaultReaderSettingsRepository,
+    DefaultReadingSessionRepository, ReplaceRuleTextFilter,
 };
 pub use reader::{
     BlobStore, CacheEntry, CacheStore, ChapterSourceAdapter, ReaderSettingsStore,

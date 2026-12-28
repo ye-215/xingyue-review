@@ -1,0 +1,33 @@
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs07-audit-a-20261227/crates/xy-reader-app)
+warning: method `fetches` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:34:12
+   |
+14 | impl FixtureSource {
+   | ------------------ method in this implementation
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xy-reader-app` (test "vs07_probe") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.04s
+     Running tests/vs07_probe.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/d5ebbe7918591601/out/vs07_probe-d5ebbe7918591601)
+
+running 1 test
+initial: error=None recs=3 sources=2 total_books=0 recent=0 records=0
+records_mapping: recent=["书A", "书B", "书C"] records=["书A", "书A", "书B", "书C"] binder_maps_record_idx_to_recent=["书A", "书B", "书C", "<无响应>"]
+record1_is_bookA_but_binder_maps_to=Some("书B"); record3_is_bookC_but_binder_maps_to=None
+goal_invalid_error=Some("每日阅读时长请输入 1～上限范围内的整数") editing=false
+goal_cancel_after_invalid: editing=false error_still=Some("每日阅读时长请输入 1～上限范围内的整数")
+corrupt_goal_load: error=Some("invalid input: 阅读目标 JSON 无效：expected ident at line 1 column 2") total_books=3 today_read_ms=0 recent_len=3 records_len=4 goal=None
+after_clear_corrupt_goal_without_refresh: error=None total_books=3 today_read_ms=0 recent_len=3 records_len=4
+after_refresh: error=None total_books=3 today_read_ms=0 recent_len=3 records_len=4
+refresh_storage_error: error=Some("storage error: network down") stale=true recs_kept=3
+refresh_all_sources_failed: error="测试源（search）：搜索词为空 token=secret" stale=true contains_stage=true contains_secret=true
+open_bad_book_status=Error last_error=Some("chapter content unavailable: content source error: simulated failure for chapter 01a2b7be-0827-77e2-8241-bfecaf6fa7d1")
+fresh_corrupt_goal_load: error=Some("invalid input: 阅读目标 JSON 无效：expected ident at line 1 column 2") total_books=0 today_read_ms=0 recent_len=0 records_len=0 recommendations=3
+test probe_vs07_home_edges ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+

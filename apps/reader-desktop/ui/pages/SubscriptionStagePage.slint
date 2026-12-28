@@ -225,13 +225,6 @@ export component SubscriptionStagePage inherits Rectangle {
                                 color: Theme.muted;
                                 wrap: word-wrap;
                             }
-                            StageActions {
-                                page-mode: false;
-                                prev() => { root.prev(); }
-                                next() => { root.next(); }
-                                save() => { root.save-progress(); }
-                                mark-read() => { root.mark-read(); }
-                            }
                         }
                     }
 
@@ -323,13 +316,6 @@ export component SubscriptionStagePage inherits Rectangle {
                                 horizontal-alignment: center;
                                 wrap: word-wrap;
                             }
-                            StageActions {
-                                page-mode: false;
-                                prev() => { root.prev(); }
-                                next() => { root.next(); }
-                                save() => { root.save-progress(); }
-                                mark-read() => { root.mark-read(); }
-                            }
                         }
                     }
 
@@ -401,13 +387,6 @@ export component SubscriptionStagePage inherits Rectangle {
                                 horizontal-alignment: center;
                                 wrap: word-wrap;
                             }
-                            StageActions {
-                                page-mode: true;
-                                prev() => { root.prev(); }
-                                next() => { root.next(); }
-                                save() => { root.save-progress(); }
-                                mark-read() => { root.mark-read(); }
-                            }
                         }
                     }
 
@@ -463,13 +442,6 @@ export component SubscriptionStagePage inherits Rectangle {
                                 color: Theme.muted;
                                 horizontal-alignment: center;
                                 wrap: word-wrap;
-                            }
-                            StageActions {
-                                page-mode: true;
-                                prev() => { root.prev(); }
-                                next() => { root.next(); }
-                                save() => { root.save-progress(); }
-                                mark-read() => { root.mark-read(); }
                             }
                         }
                     }
@@ -528,17 +500,18 @@ export component SubscriptionStagePage inherits Rectangle {
                                 color: Theme.muted;
                                 wrap: word-wrap;
                             }
-                            StageActions {
-                                page-mode: true;
-                                prev() => { root.prev(); }
-                                next() => { root.next(); }
-                                save() => { root.save-progress(); }
-                                mark-read() => { root.mark-read(); }
-                            }
                         }
                     }
                 }
             }
+        }
+        // GAP-072：操作区固定在滚动区外，消息条/内容滚动不再把底部按钮推出视口。
+        StageActions {
+            page-mode: root.page-mode;
+            prev() => { root.prev(); }
+            next() => { root.next(); }
+            save() => { root.save-progress(); }
+            mark-read() => { root.mark-read(); }
         }
     }
 }

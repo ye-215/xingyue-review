@@ -1,4 +1,6 @@
-use xy_reader_app::{AppearanceSettings, FontScale, ReadingError, ShelfDensity, ThemeMode};
+use xy_reader_app::{
+    safe_error_text, AppearanceSettings, FontScale, ReadingError, ShelfDensity, ThemeMode,
+};
 
 use super::*;
 use crate::*;
@@ -79,11 +81,22 @@ fn run_appearance_action(
         let mut borrowed = state.borrow_mut();
         action(borrowed.host.appearance_mut())
     };
-    if let Err(error) = outcome {
-        // Feature 已保留旧值并记录可读错误；这里只补充日志，随后重投影让 UI 回显旧值与错误。
-        eprintln!("外观设置保存失败：{error}");
-    }
+    let toast = match outcome {
+        Ok(_) => String::new(),
+        Err(error) => {
+            eprintln!("外观设置保存失败：{error}");
+            state
+                .borrow()
+                .host
+                .appearance()
+                .error()
+                .map(str::to_string)
+                .unwrap_or_else(|| safe_error_text(&error, "保存外观设置失败，请稍后重试"))
+        }
+    };
     apply_appearance_to_window(state, window);
+    // GAP-076：跨页可见的全局轻量提示，不覆盖阅读浮层/书架/发现页专属错误槽。
+    window.set_app_toast(toast.into());
 }
 
 /// 登记应用外观回调（VS-19 维护页「应用外观」区块）；不触碰阅读设置回调。

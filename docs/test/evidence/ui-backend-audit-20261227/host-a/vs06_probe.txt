@@ -1,0 +1,58 @@
+   Compiling xy-reader-model v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227/crates/xy-reader-model)
+   Compiling xy-reader-rule v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227/crates/xy-reader-rule)
+   Compiling xy-reader-text v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227/crates/xy-reader-text)
+   Compiling xy-reader-net v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227/crates/xy-reader-net)
+   Compiling xy-reader-js v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227/crates/xy-reader-js)
+   Compiling xy-reader-platform v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227/crates/xy-reader-platform)
+   Compiling xy-reader-source v0.1.0 (/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227/crates/xy-reader-source)
+   Compiling xy-reader-store v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227/crates/xy-reader-store)
+   Compiling xy-reader-local v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227/crates/xy-reader-local)
+   Compiling xy-reader-app v0.0.1 (/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227/crates/xy-reader-app)
+warning: methods `set_text`, `fail`, and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "vs06_probe") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 23s
+     Running tests/vs06_probe.rs (/home/user/.cache/xy-m5-target/debug/build/xy-reader-app/4f2c92b894e98681/out/vs06_probe-4f2c92b894e98681)
+
+running 1 test
+initial_backup_message=None
+after_close_reopen_backup_message=Some("已取消恢复")
+backup_id=backup-1000
+diagnostics_report_path=/tmp/.tmpDJWOff/cache/diagnostics/xingyue-diagnostic-2000.txt
+diagnostics_message=诊断报告已导出：/tmp/.tmpDJWOff/cache/diagnostics/xingyue-diagnostic-2000.txt
+diagnostics_message_contains_abs_path=true
+restore_incompatible_error=invalid input: 备份格式版本不兼容: 99（当前支持 1）
+restore_incompatible_snapshot_error=Some("invalid input: 备份格式版本不兼容: 99（当前支持 1）")
+export_backup_error_display=chapter content unavailable: Not a directory (os error 20)
+export_backup_error_user=chapter content unavailable: Not a directory (os error 20)
+export_backup_snapshot_error=Some("chapter content unavailable: Not a directory (os error 20)")
+export_diagnostics_error_display=storage error: 创建诊断目录失败：File exists (os error 17)
+export_diagnostics_snapshot_error=Some("storage error: 创建诊断目录失败：File exists (os error 17)")
+clear_cache_error_display=storage error: 清理缓存失败（删除缓存文件阶段，key=audio:blocked）：remove /tmp/.tmpDJWOff/cache/cache-blobs/blocked failed: Is a directory (os error 21)
+clear_cache_snapshot_error=Some("清理音频缓存失败：storage error: 清理缓存失败（删除缓存文件阶段，key=audio:blocked）：remove /tmp/.tmpDJWOff/cache/cache-blobs/blocked failed: Is a directory (os error 21)")
+probe_done=1
+test vs06_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+

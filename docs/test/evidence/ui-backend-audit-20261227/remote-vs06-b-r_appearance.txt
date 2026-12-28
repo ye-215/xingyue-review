@@ -1,0 +1,38 @@
+   Compiling xy-reader-app v0.0.1 (/workspace/xy-vs06-b/crates/xy-reader-app)
+warning: methods `set_text`, `fail`, and `fetches` are never used
+  --> crates/xy-reader-app/tests/support/mod.rs:23:12
+   |
+14 | impl FixtureSource {
+   | ------------------ methods in this implementation
+...
+23 |     pub fn set_text(&self, chapter_id: &str, text: &str) {
+   |            ^^^^^^^^
+...
+30 |     pub fn fail(&self, chapter_id: &str) {
+   |            ^^^^
+...
+34 |     pub fn fetches(&self) -> usize {
+   |            ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `seed_book` is never used
+  --> crates/xy-reader-app/tests/support/mod.rs:57:8
+   |
+57 | pub fn seed_book(
+   |        ^^^^^^^^^
+
+warning: `xy-reader-app` (test "r_appearance") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.94s
+     Running tests/r_appearance.rs (/home/user/.cache/xy-m5-target/debug/deps/r_appearance-32c28be2e6fc3ad4)
+
+running 5 tests
+test book_summary_passes_cover_url_through ... ok
+test appearance_defaults_and_status_are_ready_at_open ... ok
+test backup_restore_reloads_appearance_and_preserves_reader_settings ... ok
+test corrupt_appearance_keeps_store_untouched_and_uses_default_with_error ... ok
+test appearance_persists_across_restart_and_does_not_touch_reader_settings ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.09s
+
+EXIT=0

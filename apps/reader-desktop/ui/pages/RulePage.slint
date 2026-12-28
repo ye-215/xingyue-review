@@ -1,4 +1,5 @@
 import { LineEdit, ScrollView } from "std-widgets.slint";
+// 当前口径注记（GAP-028/029）：原型下拉控件与“重置”按钮保留为后续完善；当前用分类按钮/开关按钮/取消重开承载，真实字段全部保留并配持久可见中文标签。
 import { Theme } from "../theme.slint";
 import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
 import { EmptyPane } from "../components/EmptyPane.slint";
@@ -13,6 +14,8 @@ export struct RuleItem {
 
 component RuleListPanel inherits Rectangle {
     in property <[RuleItem]> rules;
+    in property <string> kind-label: "";
+    in property <int> enabled-count: 0;
     callback edit-rule(int);
     callback toggle-rule(int);
     callback delete-rule(int);
@@ -30,7 +33,7 @@ component RuleListPanel inherits Rectangle {
 
             Text {
                 height: 22px;
-                text: "规则列表 · " + root.rules.length + " 条";
+                text: root.kind-label + " · " + root.rules.length + " 条 · 已启用 " + root.enabled-count;
                 font-size: Theme.font-section;
                 font-weight: 600;
                 color: Theme.ink;
@@ -100,37 +103,36 @@ component RuleListPanel inherits Rectangle {
                     clicked => { root.edit-rule(item.index); }
                 }
 
-                VerticalLayout {
-                    alignment: start;
+                HorizontalLayout {
                     padding: Theme.space-md;
-                    spacing: 5px;
-
-                    Text {
-                        text: item.title;
-                        font-size: Theme.font-body;
-                        font-weight: 600;
-                        color: Theme.ink;
-                        overflow: elide;
-                    }
-                    Text {
-                        text: item.summary;
-                        font-size: Theme.font-caption;
-                        color: Theme.muted;
-                        overflow: elide;
-                    }
-                    Text {
-                        text: item.state;
-                        font-size: Theme.font-caption;
-                        color: item.enabled ? Theme.accent : Theme.muted;
-                        overflow: elide;
-                    }
-                    HorizontalLayout {
-                        height: 32px;
-                        spacing: Theme.space-sm;
-                        PaperButton { kind: 2;
-                            label: "编辑";
-                            clicked => { root.edit-rule(item.index); }
+                    spacing: Theme.space-sm;
+                    VerticalLayout {
+                        alignment: start;
+                        spacing: 5px;
+                        horizontal-stretch: 1;
+                        Text {
+                            text: item.title;
+                            font-size: Theme.font-body;
+                            font-weight: 600;
+                            color: Theme.ink;
+                            overflow: elide;
                         }
+                        Text {
+                            text: item.summary;
+                            font-size: Theme.font-caption;
+                            color: Theme.muted;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: item.state;
+                            font-size: Theme.font-caption;
+                            color: item.enabled ? Theme.accent : Theme.muted;
+                            overflow: elide;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 6px;
                         PaperButton { kind: 2;
                             label: item.enabled ? "停用" : "启用";
                             clicked => { root.toggle-rule(item.index); }
@@ -180,9 +182,9 @@ component RuleEditorPanel inherits Rectangle {
         y: 0;
         width: root.width;
         height: root.height;
-        content-height: root.kind-index == 0 ? 460px : root.kind-index == 1 ? 300px : 260px;
+        content-height: root.kind-index == 0 ? 820px : root.kind-index == 1 ? 520px : 420px;
         Rectangle {
-            height: root.kind-index == 0 ? 460px : root.kind-index == 1 ? 300px : 260px;
+            height: root.kind-index == 0 ? 820px : root.kind-index == 1 ? 520px : 420px;
             border-radius: Theme.radius-md;
             background: Theme.surface;
             border-width: 1px;
@@ -202,32 +204,20 @@ component RuleEditorPanel inherits Rectangle {
                     vertical-alignment: center;
                 }
 
-                LineEdit {
-                    height: 32px;
-                    text <=> root.rule-name;
-                    placeholder-text: "规则名称";
-                }
-
-                if root.kind-index == 0 : LineEdit {
-                    height: 32px;
-                    text <=> root.rule-group;
-                    placeholder-text: "分组（可选）";
-                }
-                if root.kind-index == 0 : LineEdit {
-                    height: 32px;
-                    text <=> root.rule-pattern;
-                    placeholder-text: "匹配模式";
-                }
-                if root.kind-index == 0 : LineEdit {
-                    height: 32px;
-                    text <=> root.rule-replacement;
-                    placeholder-text: "替换为";
-                }
+                Text { text: "名称"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                LineEdit { height: 32px; text <=> root.rule-name; placeholder-text: "规则名称"; }
+                if root.kind-index == 0 : Text { text: "分组（可选）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.rule-group; placeholder-text: "分组（可选）"; }
+                if root.kind-index == 0 : Text { text: "查找内容（字面量或正则表达式）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.rule-pattern; placeholder-text: "查找内容（字面量或正则表达式）"; }
+                if root.kind-index == 0 : Text { text: "替换为（留空表示删除匹配内容）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.rule-replacement; placeholder-text: "替换为（留空表示删除）"; }
+                if root.kind-index == 0 : Text { text: "匹配方式与作用范围"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
                 if root.kind-index == 0 : HorizontalLayout {
                     height: 32px;
                     spacing: Theme.space-sm;
                     PaperButton { kind: 2;
-                        label: root.is-regex ? "正则：开" : "正则：关";
+                        label: root.is-regex ? "正则：开" : "字面量：开";
                         clicked => { root.toggle-rule-regex(); }
                     }
                     PaperButton { kind: 2;
@@ -239,49 +229,26 @@ component RuleEditorPanel inherits Rectangle {
                         clicked => { root.toggle-rule-scope-content(); }
                     }
                 }
-                if root.kind-index == 0 : LineEdit {
-                    height: 32px;
-                    text <=> root.scope;
-                    placeholder-text: "适用范围（可选）";
-                }
-                if root.kind-index == 0 : LineEdit {
-                    height: 32px;
-                    text <=> root.exclude-scope;
-                    placeholder-text: "排除范围（可选）";
-                }
-                if root.kind-index == 0 : LineEdit {
-                    height: 32px;
-                    text <=> root.timeout;
-                    placeholder-text: "正则超时（毫秒）";
-                }
+                if root.kind-index == 0 : Text { text: "作用域（正则，可留空）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.scope; placeholder-text: "作用域（正则，可留空）"; }
+                if root.kind-index == 0 : Text { text: "排除范围（正则，可留空）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.exclude-scope; placeholder-text: "排除范围（正则，可留空）"; }
+                if root.kind-index == 0 : Text { text: "超时（毫秒，必须大于 0）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.timeout; placeholder-text: "超时（毫秒，>0）"; }
 
-                if root.kind-index == 1 : LineEdit {
-                    height: 32px;
-                    text <=> root.chapter;
-                    placeholder-text: "章节匹配规则";
-                }
-                if root.kind-index == 1 : LineEdit {
-                    height: 32px;
-                    text <=> root.volume;
-                    placeholder-text: "卷匹配规则（可选）";
-                }
-                if root.kind-index == 1 : LineEdit {
-                    height: 32px;
-                    text <=> root.example;
-                    placeholder-text: "测试示例文本（可选）";
-                }
+                if root.kind-index == 1 : Text { text: "章节匹配规则（正则，可留空）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 1 : LineEdit { height: 32px; text <=> root.chapter; placeholder-text: "章节匹配规则"; }
+                if root.kind-index == 1 : Text { text: "卷匹配规则（可选）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 1 : LineEdit { height: 32px; text <=> root.volume; placeholder-text: "卷匹配规则（可选）"; }
+                if root.kind-index == 1 : Text { text: "测试示例文本（可选）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 1 : LineEdit { height: 32px; text <=> root.example; placeholder-text: "测试示例文本（可选）"; }
 
-                if root.kind-index == 2 : LineEdit {
-                    height: 32px;
-                    text <=> root.url;
-                    placeholder-text: "词典 URL 规则";
-                }
-                if root.kind-index == 2 : LineEdit {
-                    height: 32px;
-                    text <=> root.dict-show;
-                    placeholder-text: "词典显示规则";
-                }
+                if root.kind-index == 2 : Text { text: "词典 URL 规则"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 2 : LineEdit { height: 32px; text <=> root.url; placeholder-text: "词典 URL 规则"; }
+                if root.kind-index == 2 : Text { text: "词典显示规则"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 2 : LineEdit { height: 32px; text <=> root.dict-show; placeholder-text: "词典显示规则"; }
 
+                Text { text: "启用与排序"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
                 HorizontalLayout {
                     height: 32px;
                     spacing: Theme.space-sm;
@@ -291,10 +258,9 @@ component RuleEditorPanel inherits Rectangle {
                     }
                     LineEdit {
                         text <=> root.order;
-                        placeholder-text: "排序（整数）";
+                        placeholder-text: "排序（整数，越小越靠前）";
                     }
                 }
-
                 HorizontalLayout {
                     height: 34px;
                     spacing: Theme.space-sm;
@@ -318,6 +284,7 @@ export component RulePage inherits Rectangle {
     in property <string> message: "";
     in property <string> error: "";
     in property <bool> show-editor: false;
+    in property <int> enabled-count: 0;
     in property <int> layout-class: 0;
 
     in-out property <string> rule-name: "";
@@ -374,7 +341,7 @@ export component RulePage inherits Rectangle {
                 PaperIconButton { glyph: "←"; clicked => { root.close-rules(); } }
                 Text {
                     width: parent.width - 170px;
-                    text: "规则中心";
+                    text: "规则";
                     font-family: Theme.font-serif;
                     font-size: Theme.font-display;
                     font-weight: 700;
@@ -389,7 +356,7 @@ export component RulePage inherits Rectangle {
 
             Text {
                 height: 34px;
-                text: "按分类维护替换净化、TXT 目录与词典规则；修改规则会立即保存并在后续阅读与解析中生效。";
+                text: root.rules.length + " 条规则 · 已启用 " + root.enabled-count + "（当前分类）；修改需点击保存，替换净化重载章节后生效，TXT 规则新导入生效。";
                 font-size: Theme.font-caption;
                 color: Theme.muted;
                 wrap: word-wrap;
@@ -403,11 +370,11 @@ export component RulePage inherits Rectangle {
                     clicked => { root.select-rule-kind(0); }
                 }
                 PaperButton { kind: 2;
-                    label: root.kind-index == 1 ? "● TXT 目录" : "TXT 目录";
+                    label: root.kind-index == 1 ? "● TXT 目录规则" : "TXT 目录规则";
                     clicked => { root.select-rule-kind(1); }
                 }
                 PaperButton { kind: 2;
-                    label: root.kind-index == 2 ? "● 词典" : "词典";
+                    label: root.kind-index == 2 ? "● 字典规则" : "字典规则";
                     clicked => { root.select-rule-kind(2); }
                 }
             }
@@ -450,6 +417,8 @@ export component RulePage inherits Rectangle {
                 RuleListPanel {
                     width: 380px;
                     rules: root.rules;
+                    kind-label: root.kind-index == 0 ? "替换净化" : root.kind-index == 1 ? "TXT 目录规则" : "字典规则";
+                    enabled-count: root.enabled-count;
                     edit-rule(index) => { root.edit-rule(index); }
                     toggle-rule(index) => { root.toggle-rule(index); }
                     delete-rule(index) => { root.delete-rule(index); }
@@ -495,6 +464,8 @@ export component RulePage inherits Rectangle {
                 height: parent.height - root.pad - root.pad - 56px - 34px - 34px - 24px
                     - (root.message != "" ? 44px : 0px) - (root.error != "" ? 44px : 0px) - 30px;
                 rules: root.rules;
+                kind-label: root.kind-index == 0 ? "替换净化" : root.kind-index == 1 ? "TXT 目录规则" : "字典规则";
+                enabled-count: root.enabled-count;
                 edit-rule(index) => { root.edit-rule(index); }
                 toggle-rule(index) => { root.toggle-rule(index); }
                 delete-rule(index) => { root.delete-rule(index); }

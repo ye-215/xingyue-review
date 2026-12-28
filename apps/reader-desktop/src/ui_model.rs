@@ -1,5 +1,4 @@
 //! 根壳页面模型分组的 Rust 投影层（VS-17 R2-02）。
-
 use slint::ComponentHandle;
 
 #[allow(dead_code)]
@@ -809,7 +808,6 @@ pub trait WindowUiExt {
     fn on_reader_dictionary_retry<F: Fn() + 'static>(&self, callback: F);
     fn invoke_reader_dictionary_retry(&self);
 }
-
 impl WindowUiExt for crate::ReaderSliceWindow {
     fn set_books(&self, value: slint::ModelRc<crate::ShelfBookItem>) {
         self.global::<crate::ShelfUi>().set_books(value);
@@ -2547,7 +2545,6 @@ impl WindowUiExt for crate::ReaderSliceWindow {
         self.global::<crate::ReaderUi>()
             .on_switch_verify_tick(callback);
     }
-
     fn invoke_filter_switch_candidates(&self, arg0: slint::SharedString) {
         self.global::<crate::ReaderUi>()
             .invoke_filter_switch_candidates(arg0);

@@ -82,6 +82,8 @@ fn deleted_book_history_remains_in_stats_but_not_in_recent_links() {
     assert_eq!(state.records.len(), 1);
     assert_eq!(state.records[0].book_name, "将删除");
     assert!(state.records[0].book_id.is_some());
+    // GAP-018：已删除书的阅读记录仍保留历史文本，但不可作为可打开详情链接。
+    assert_eq!(state.record_book_ids, vec![None]);
 }
 
 #[test]

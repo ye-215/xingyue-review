@@ -1,0 +1,216 @@
+== VS-17 source checks @ 8c9b915 ==
+== GAP-063 BookGroupsPage / route / prototype ==
+15:export component BookGroupsPage inherits Rectangle {
+50:                Text { text: "分组管理"; font-family: Theme.font-serif; font-size: Theme.font-display; font-weight: 700; color: Theme.ink; vertical-alignment: center; }
+70:                height: parent.height - 210px;
+apps/reader-desktop/src/shell/window.rs:36:    pub shelf_group_code: Option<String>,
+apps/reader-desktop/src/shell/window.rs:139:                "shelf_group_code" if !value.is_empty() => {
+apps/reader-desktop/src/shell/window.rs:140:                    saved_navigation.shelf_group_code = Some(value.to_string());
+apps/reader-desktop/src/shell/window.rs:234:        if let Some(group_code) = navigation.shelf_group_code.as_deref() {
+apps/reader-desktop/src/shell/window.rs:235:            content.push_str(&format!("shelf_group_code={group_code}\n"));
+apps/reader-desktop/src/shell/window.rs:389:                shelf_group_code: if borrowed.active_group_code == "all" {
+apps/reader-desktop/src/shell/window.rs:696:        Route::BookGroups => {
+apps/reader-desktop/src/bindings/bookshelf.rs:322:        if borrowed.routes.current() != Route::BookGroups {
+apps/reader-desktop/src/bindings/bookshelf.rs:323:            borrowed.routes.push(Route::BookGroups);
+apps/reader-desktop/src/bindings/bookshelf.rs:378:            if route != Route::BookGroups {
+apps/reader-desktop/src/bindings/bookshelf.rs:792:                if borrowed.routes.current() == Route::BookGroups {
+apps/reader-desktop/src/bindings/bookshelf.rs:909:                if borrowed.routes.current() == Route::BookGroups {
+== GAP-064 move/info overlays TouchArea ==
+                ShelfMenuItem { glyph: "☰"; label: "书架管理"; hint: "批量移动 / 删除"; clicked => { root.more-open = false; root.enter-selection(); } }
+                ShelfMenuItem { glyph: "⇧"; label: "导入 / URL"; hint: "TXT · 网络"; clicked => { root.more-open = false; root.open-import(); } }
+                Rectangle { height: 1px; background: Theme.border; }
+                ShelfMenuItem { glyph: "◈"; label: "书源管理"; hint: "书源"; clicked => { root.more-open = false; root.open-sources(); } }
+                ShelfMenuItem { glyph: "§"; label: "规则中心"; hint: "校验规则"; clicked => { root.more-open = false; root.open-rules(0); } }
+            }
+        }
+    }
+
+    if root.move-menu-open : Rectangle {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        background: Theme.overlay-strong;
+        Rectangle {
+            x: (parent.width - min(parent.width - 48px, 360px)) / 2;
+            y: (parent.height - 320px) / 2;
+            width: min(parent.width - 48px, 360px);
+            height: 320px;
+            border-radius: Theme.radius-lg;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 30px;
+            drop-shadow-offset-y: 12px;
+            drop-shadow-color: Theme.shadow-strong;
+            VerticalLayout {
+                padding: Theme.space-lg;
+                spacing: Theme.space-sm;
+                Text { text: "移动到分组"; font-family: Theme.font-serif; font-size: Theme.font-section; font-weight: 700; color: Theme.ink; }
+                ScrollView {
+                    height: parent.height - 110px;
+                    VerticalLayout {
+                        spacing: Theme.space-xs;
+                        for option in root.move-options : PaperButton {
+                            label: option.label; kind: 1;
+                            clicked => { root.move-selected(option.target-code); }
+                        }
+                    }
+                }
+                PaperButton { label: "取消"; kind: 2; clicked => { root.close-move-menu(); } }
+            }
+        }
+    }
+
+    if root.info-visible : Rectangle {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        background: Theme.overlay-strong;
+        Rectangle {
+            x: (parent.width - min(parent.width - 48px, 460px)) / 2;
+            y: (parent.height - 440px) / 2;
+            width: min(parent.width - 48px, 460px);
+            height: 440px;
+            border-radius: Theme.radius-lg;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 30px;
+            drop-shadow-offset-y: 12px;
+            drop-shadow-color: Theme.shadow-strong;
+            VerticalLayout {
+                padding: Theme.space-lg;
+                spacing: Theme.space-sm;
+                HorizontalLayout {
+                    Text { text: "书籍信息"; font-family: Theme.font-serif; font-size: Theme.font-section; font-weight: 700; color: Theme.ink; vertical-alignment: center; }
+                    Rectangle { horizontal-stretch: 1; background: transparent; }
+                    PaperButton { label: "关闭"; kind: 2; compact: true; clicked => { root.close-shelf-info(); } }
+                }
+                Text { text: root.info-title; font-family: Theme.font-serif; font-size: Theme.font-page; font-weight: 700; color: Theme.ink; overflow: elide; }
+                Rectangle { height: 1px; background: Theme.border; }
+                Text { text: "作者：" + root.info-author; font-family: Theme.font-ui; font-size: Theme.font-small; color: Theme.ink-secondary; overflow: elide; }
+                Text { text: "书源：" + root.info-source; font-family: Theme.font-ui; font-size: Theme.font-small; color: Theme.ink-secondary; overflow: elide; }
+                Text { text: "目录：" + root.info-chapters + " 章"; font-family: Theme.font-ui; font-size: Theme.font-small; color: Theme.ink-secondary; overflow: elide; }
+                Text { text: "进度：" + root.info-progress; font-family: Theme.font-ui; font-size: Theme.font-small; color: Theme.ink-secondary; overflow: elide; }
+                Text { text: "加入时间：" + root.info-added; font-family: Theme.font-ui; font-size: Theme.font-small; color: Theme.ink-secondary; overflow: elide; }
+                HorizontalLayout {
+                    spacing: Theme.space-sm;
+                    PaperButton { label: "换源"; kind: 1; clicked => { root.open-shelf-switch(); } }
+                }
+                if root.switch-open : Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: Theme.radius-sm;
+                    background: Theme.surface-soft;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    VerticalLayout {
+                        padding: Theme.space-sm;
+                        spacing: Theme.space-xs;
+                        if root.switch-message != "" : Text { text: root.switch-message; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.accent; wrap: word-wrap; }
+                        if root.switch-error != "" : Text { text: root.switch-error; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.danger; wrap: word-wrap; }
+                        ScrollView {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                spacing: Theme.space-xs;
+                                for candidate in root.switch-candidates : PaperButton {
+                                    label: candidate.source-name + " · " + candidate.detail; kind: 2;
+                                    clicked => { root.select-shelf-switch(candidate.index); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+== GAP-065 window back priority ==
+fn navigate_back(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    if window.get_confirm_visible() {
+        window.invoke_confirm_cancel();
+        return;
+    }
+    let route = window.get_current_route();
+    match route {
+        0 => {
+            if window.global::<crate::ShelfUi>().get_shelf_more_open() {
+                window.global::<crate::ShelfUi>().set_shelf_more_open(false);
+            } else if window.global::<crate::ShelfUi>().get_shelf_selection_mode() {
+                window.invoke_exit_shelf_selection();
+            } else if window.global::<crate::ShelfUi>().get_shelf_info_visible() {
+                window.invoke_close_shelf_info();
+            } else if window.global::<crate::ShelfUi>().get_shelf_move_menu_open() {
+                window.invoke_close_shelf_move_menu();
+            }
+        }
+        1 => {
+            if window
+                .global::<crate::ReaderUi>()
+712:            window.set_shelf_move_menu_open(true);
+719:                window.set_shelf_move_menu_open(false);
+743:                    window.set_shelf_move_menu_open(false);
+== GAP-066 switch source info refresh ==
+            };
+            let (Some(book_id), Some(detail_key)) = (book_id, detail_key) else {
+                return;
+            };
+            let now = state.borrow().host.now_ms();
+            let result = state
+                .borrow_mut()
+                .host
+                .shelf_book_switch_to(&book_id, &detail_key, now);
+            match result {
+                Ok(switched) => {
+                    let info = state
+                        .borrow_mut()
+                        .host
+                        .bookshelf_mut()
+                        .load_shelf_book_info(&book_id);
+                    if let Ok(info) = info {
+                        window.set_shelf_info_source(info.source_name.into());
+                    }
+                    let query = window.get_shelf_query().to_string();
+                    refresh_shelf_view(&state, &window, &query);
+                    window.set_shelf_switch_open(false);
+                    window.set_shelf_switch_error(String::new().into());
+                    window.set_shelf_switch_message(
+                        format!(
+                            "已切换至 {}（{} 章），原有进度与书签已保留",
+                            switched.source_name, switched.chapter_count
+                        )
+                        .into(),
+                    );
+                    clear_feedback(&window);
+                    window
+                        .set_shelf_message(format!("已切换书源：{}", switched.source_name).into());
+                }
+                Err(error) => {
+                    window.set_shelf_switch_message(String::new().into());
+                    window.set_shelf_switch_error(clean_error(&error).into());
+                }
+== GAP-067 migration & summaries ==
+-- VS-17：修正旧版可能写入的真实保留名/非法分组名行；不删除用户成员关系。
+-- 「全部」「默认」改为虚拟只读汇总，DB 中不再保留同名真实行。
+UPDATE book_groups
+SET name = '旧分组-' || substr(id, 1, 8),
+    updated_at = updated_at
+WHERE trim(name) IN ('全部', '默认')
+   OR trim(name) = ''
+   OR length(trim(name)) > 12;
+== OBS-037 subscription sources ==
+5:import { SubscriptionSourceItem, SubscriptionSourcePane } from "../components/SubscriptionPanels.slint";
+70:        SubscriptionSourcePane {
+== GAP-040/041/042/043/044/045 ==
+12:    pinned: bool,
+105:    in property <bool> pinned: false;
+158:            MenuItem { title: root.pinned ? "取消置顶" : "置顶"; activated => { root.pin-book(); } }
+206:                if root.pinned : Rectangle {
+233:        if root.pinned && root.cover-url != "" && root.cover-image.width > 0 : Rectangle {
+259:        text: root.author + (root.pinned ? " · 已置顶" : "");
+311:                PaperButton { label: "确认删除"; kind: 3; compact: true; clicked => { root.delete-book(); } }
+464:            PaperButton { label: "收起"; kind: 2; compact: true; clicked => { root.search-open = false; } }
+554:                    pinned: book.pinned;
+== extended source checks ==
+GAP-067 list_group_summaries: crates/xy-reader-store/src/database/stores/book_group_store.rs:39-85 appends virtual 全部/默认 then queries all book_groups rows including is_builtin=1; move reject is_builtin at :226-242.
+GAP-067 migration: 0011 only UPDATE name, no is_builtin/group_code normalization.
+OBS-037: apps/reader-desktop/ui/pages/SubscriptionSourcesPage.slint:5,70 imports/uses SubscriptionSourcePane; no list-width/grid.
+OBS-038: BookGroupsPage.slint:60,104 LineEdit no maxlength; :70 ScrollView height parent.height-210px.
+OBS-039: bindings/bookshelf.rs:602-608 on_filter_shelf does not clear shelf_message/shelf_error; :855-864 on_cancel_rename_book_group clears book_groups_error only, keeps book_groups_message.
+GAP-065: bindings/bookshelf.rs:712/719/743 only move-menu open/close sites; exit selection does not close move menu (window.rs:429-438 checks selection_mode before move_menu_open).
+GAP-040..045: no edits in this slice; VS-12 single-track review conclusions remain (GAP-040~045 unresolved).

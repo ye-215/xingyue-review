@@ -81,3 +81,13 @@
 - **交互细节**：浮层打开后初始焦点在面板焦点锚点而非搜索输入框，输入需先点击输入框；如后续需要打开即聚焦输入框，可把 `focus-anchor` 改指向 `search-input`（会显示输入框焦点描边）。
 - **非目标**：未新增 Route/global/共享接口/schema；未改 Core/Data 缓存与日志存储语义；未实现日志持久化或重新分段。
 - **下一步**：Phase 7 全量回归、证据归档与文档收口（任务 #75）。
+
+## 7. 后续口径同步（2026-12-28，`XY-PLAN-021 §9`，GAP-068/084）
+
+- **当前章缓存状态**：§2 所述 `ChapterContent.cached && chapter_cache_entries > 0` 已由 `CacheRepository::chapter_cached(book_id, chapter_id)` 替代；浮层按当前书/章真实缓存键显示已缓存/未缓存/状态暂不可用/未加载，清理成功或失败后重新查询。
+- **搜索空态**：`ReaderSearchSheet` 新增 `empty-kind`（`idle/results/empty/no-content`）经 `ReaderUi.reader-search-empty-kind` 与 `ReaderPage.search-empty-kind` 传递；正文未加载显示「当前章节正文尚未加载/暂无法搜索，请先打开章节后再试。」，正文已加载且无命中才显示「没有找到匹配内容」；空查询仍显示提示 chips。
+
+## 8. 后续口径同步（2026-12-28，`XY-PLAN-021 §10`，OBS-049/051）
+
+- 阅读搜索改为 `bindings/reader_search.rs` 后台扫描：预计算小写 `Vec<char>`、限制结果数、按书/章/长度复用正文 `Arc<str>`，UI 先显示“正在搜索当前章…”+`empty-kind=loading`，回调校验代次/当前书章后投影 results/empty/error；`reader.rs` 移除同步搜索；`ReaderSearchSheet` 增 loading/error 空态。
+- `AsyncTasks` 增 worker 统计、`catch_unwind` 与 worker=0 overflow；生产 `tasks.spawn` 全部检查返回值并回退（`spawn_fallbacks.rs`）；`RequestGenerations` 增 `reader_search/cache/cache_clear/diagnostics/import/cover`。

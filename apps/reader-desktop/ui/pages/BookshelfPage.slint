@@ -119,9 +119,12 @@ component ShelfBookCard inherits Rectangle {
     callback drop-on();
     pure callback make-transfer() -> data-transfer;
 
-    // 封面 3:4：卡片左右各 10px 内边距，宽 (card-width - 20px)，高 = 宽 × 4 / 3。
-    property <length> cover-height: root.show-covers ? Math.max(0px, (root.width - 20px) * 4 / 3) : 0px;
-    height: root.show-covers ? root.cover-height + 78px + (Theme.font-scale > 1.0 ? 20px : 0px) : 84px;
+    // 封面 3:4：卡片内边距由密度控制；紧凑模式压缩信息区与无封面行高（GAP-074）。
+    property <length> card-pad: root.compact ? 8px : 10px;
+    property <length> cover-height: root.show-covers ? Math.max(0px, (root.width - root.card-pad * 2) * 4 / 3) : 0px;
+    height: root.show-covers
+        ? root.cover-height + (root.compact ? 66px : 78px) + (Theme.font-scale > 1.0 ? (root.compact ? 14px : 20px) : 0px)
+        : (root.compact ? 70px : 84px) + (Theme.font-scale > 1.0 ? 12px : 0px);
     border-radius: 14px;
     background: touch.has-hover ? Theme.shelf-card-hover : Theme.shelf-card;
     border-width: root.selected ? 2px : 1px;
@@ -161,7 +164,7 @@ component ShelfBookCard inherits Rectangle {
         }
     }
 
-    if root.can-drag : DropArea {
+    if root.can-drag && !root.pinned : DropArea {
         can-drop(event) => { return DragAction.move; }
         dropped(event) => { root.drop-on(); return DragAction.move; }
     }
@@ -183,8 +186,8 @@ component ShelfBookCard inherits Rectangle {
 
     // 封面直接置于卡面 10px 内边距内（对齐整合原型 #view-shelf v10：页面底 → 卡面 → 封面三层）。
     if root.show-covers : Rectangle {
-        x: 10px; y: 10px; width: parent.width - 20px; height: root.cover-height;
-        border-radius: 10px;
+        x: root.card-pad; y: root.card-pad; width: parent.width - root.card-pad * 2; height: root.cover-height;
+        border-radius: root.compact ? 8px : 10px;
         border-width: 1px;
         border-color: Theme.cover-border;
         drop-shadow-blur: 12px;
@@ -198,8 +201,9 @@ component ShelfBookCard inherits Rectangle {
             width: parent.width; height: parent.height; source: root.cover-image; image-fit: cover;
         }
         if root.cover-url == "" || root.cover-image.width <= 0 : VerticalLayout {
-            padding-left: 16px; padding-right: 10px; padding-top: 10px; padding-bottom: 9px;
-            spacing: 4px;
+            padding-left: root.compact ? 10px : 16px; padding-right: root.compact ? 8px : 10px;
+            padding-top: root.compact ? 8px : 10px; padding-bottom: root.compact ? 6px : 9px;
+            spacing: root.compact ? 2px : 4px;
             HorizontalLayout {
                 Text { text: "星阅"; font-family: Theme.font-ui; font-size: Theme.font-tiny; letter-spacing: 1.2px; color: Theme.cover-muted; }
                 Rectangle { horizontal-stretch: 1; background: transparent; }
@@ -231,12 +235,12 @@ component ShelfBookCard inherits Rectangle {
             }
         }
         if root.pinned && root.cover-url != "" && root.cover-image.width > 0 : Rectangle {
-            x: 8px; y: 8px; height: 18px; width: 34px; border-radius: 9px;
+            x: root.card-pad - 2px; y: root.card-pad - 2px; height: 18px; width: 34px; border-radius: 9px;
             background: Theme.accent-warm;
             Text { text: "置顶"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: 700; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; }
         }
         if root.selection-mode : Rectangle {
-            x: 8px; y: 8px; width: 26px; height: 26px; border-radius: 13px;
+            x: root.card-pad - 2px; y: root.card-pad - 2px; width: 26px; height: 26px; border-radius: 13px;
             background: root.selected ? Theme.accent : Theme.surface;
             border-width: 2px;
             border-color: root.selected ? Theme.accent : Theme.muted;
@@ -245,17 +249,19 @@ component ShelfBookCard inherits Rectangle {
     }
 
     if root.show-covers : Text {
-        x: 10px; y: 18px + root.cover-height; width: parent.width - 20px; height: 20px;
+        x: root.card-pad; y: root.cover-height + (root.compact ? 14px : 18px); width: parent.width - root.card-pad * 2;
+        height: root.compact ? 18px : 20px;
         text: root.title;
         font-family: Theme.font-serif;
-        font-size: Theme.font-body;
+        font-size: root.compact ? Theme.font-small : Theme.font-body;
         font-weight: 700;
         color: Theme.ink;
         vertical-alignment: center;
         overflow: elide;
     }
     if root.show-covers : Text {
-        x: 10px; y: 38px + root.cover-height; width: parent.width - 20px; height: 15px;
+        x: root.card-pad; y: root.cover-height + (root.compact ? 32px : 38px); width: parent.width - root.card-pad * 2;
+        height: root.compact ? 14px : 15px;
         text: root.author + (root.pinned ? " · 已置顶" : "");
         font-family: Theme.font-ui;
         font-size: Theme.font-tiny;
@@ -264,7 +270,8 @@ component ShelfBookCard inherits Rectangle {
         overflow: elide;
     }
     if root.show-covers : Text {
-        x: 10px; y: 53px + root.cover-height; width: parent.width - 20px; height: 14px;
+        x: root.card-pad; y: root.cover-height + (root.compact ? 46px : 53px); width: parent.width - root.card-pad * 2;
+        height: root.compact ? 13px : 14px;
         text: root.subtitle;
         font-family: Theme.font-ui;
         font-size: Theme.font-tiny;
@@ -274,10 +281,10 @@ component ShelfBookCard inherits Rectangle {
     }
 
     if !root.show-covers : HorizontalLayout {
-        x: 12px; y: 0; width: parent.width - 24px; height: parent.height;
-        spacing: Theme.space-md;
+        x: root.card-pad; y: 0; width: parent.width - root.card-pad * 2; height: parent.height;
+        spacing: root.compact ? Theme.space-sm : Theme.space-md;
         Rectangle {
-            width: 44px; height: 60px; border-radius: 8px;
+            width: root.compact ? 36px : 44px; height: root.compact ? 50px : 60px; border-radius: 8px;
             background: Theme.cover-color(root.book-index);
             clip: true;
             Rectangle { x: 0; y: 0; width: 4px; height: parent.height; background: Theme.cover-spine-color(root.book-index); }
@@ -285,8 +292,8 @@ component ShelfBookCard inherits Rectangle {
         }
         VerticalLayout {
             alignment: center; spacing: 2px;
-            Text { text: root.title; font-family: Theme.font-serif; font-size: Theme.font-subtitle; font-weight: 700; color: Theme.ink; overflow: elide; }
-            Text { text: root.author + " · " + root.subtitle; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; overflow: elide; }
+            Text { text: root.title; font-family: Theme.font-serif; font-size: root.compact ? Theme.font-small : Theme.font-subtitle; font-weight: 700; color: Theme.ink; overflow: elide; }
+            Text { text: root.author + " · " + root.subtitle; font-family: Theme.font-ui; font-size: root.compact ? Theme.font-tiny : Theme.font-micro; color: Theme.muted; overflow: elide; }
         }
         if root.selection-mode : Rectangle {
             width: 24px; height: 24px; border-radius: 12px;
@@ -300,6 +307,8 @@ component ShelfBookCard inherits Rectangle {
         x: 0; y: 0; width: parent.width; height: parent.height;
         border-radius: 14px;
         background: Theme.overlay-strong;
+        // GAP-044：确认层覆盖整卡并拦截点击，避免穿透到卡片/书架。
+        TouchArea { }
         VerticalLayout {
             alignment: center;
             spacing: Theme.space-sm;
@@ -322,6 +331,7 @@ export component BookshelfPage inherits Rectangle {
     in property <[GroupItem]> groups;
     in property <[ShelfGroupChipItem]> group-chips;
     in property <string> active-group-label: "全部";
+    in property <string> active-group-code: "all";
     in property <string> shelf-message: "";
     in property <string> shelf-error: "";
     in-out property <string> query: "";
@@ -382,14 +392,24 @@ export component BookshelfPage inherits Rectangle {
     property <length> pad-bottom: root.layout-class >= 2 ? 44px : 36px;
     property <length> grid-content-width: root.width - root.pad-x * 2;
     // 对齐原型 grid auto-fill minmax(168px, 1fr)：按可用宽度自动计算列数（168px 卡宽 + gap）。
-    property <int> grid-columns: root.grid-content-width >= 1442px ? 8
+    // 紧凑模式按更小卡片最小宽度增加列数并收紧间距（GAP-074）。
+    property <int> grid-columns: root.density == 1 && root.grid-content-width >= 1490px ? 10
+        : root.density == 1 && root.grid-content-width >= 1340px ? 9
+        : root.density == 1 && root.grid-content-width >= 1190px ? 8
+        : root.density == 1 && root.grid-content-width >= 1040px ? 7
+        : root.density == 1 && root.grid-content-width >= 890px ? 6
+        : root.density == 1 && root.grid-content-width >= 740px ? 5
+        : root.density == 1 && root.grid-content-width >= 590px ? 4
+        : root.density == 1 && root.grid-content-width >= 440px ? 3
+        : root.density == 1 && root.grid-content-width >= 290px ? 2
+        : root.grid-content-width >= 1442px ? 8
         : root.grid-content-width >= 1260px ? 7
         : root.grid-content-width >= 1078px ? 6
         : root.grid-content-width >= 896px ? 5
         : root.grid-content-width >= 714px ? 4
         : root.grid-content-width >= 532px ? 3
         : root.grid-content-width >= 350px ? 2 : 1;
-    property <length> grid-gap: root.layout-class >= 2 ? 14px : 10px;
+    property <length> grid-gap: root.density == 1 ? (root.layout-class >= 2 ? 10px : 8px) : (root.layout-class >= 2 ? 14px : 10px);
     property <length> card-width: (root.grid-content-width - (root.grid-columns - 1) * root.grid-gap) / root.grid-columns;
     property <string> subtitle-text: (root.active-group-label == "全部" ? "全部分组" : root.active-group-label) + " · 共 " + root.books.length + " 本";
 
@@ -461,7 +481,7 @@ export component BookshelfPage inherits Rectangle {
                 accepted => { root.filter-shelf(); }
             }
             PaperButton { label: "搜索"; kind: 0; compact: true; clicked => { root.filter-shelf(); } }
-            PaperButton { label: "收起"; kind: 2; compact: true; clicked => { root.search-open = false; } }
+            PaperButton { label: "收起"; kind: 2; compact: true; clicked => { root.query = ""; root.search-open = false; root.filter-shelf(); } }
         }
 
         if root.selection-mode : HorizontalLayout {
@@ -517,7 +537,9 @@ export component BookshelfPage inherits Rectangle {
                     Text { text: "▤"; font-size: Theme.font-display; color: Theme.accent; horizontal-alignment: center; vertical-alignment: center; }
                 }
                 Text {
-                    text: root.query == "" ? "书架还没有书" : "没有匹配的书籍";
+                    text: root.query != "" ? "没有匹配的书籍"
+                        : root.active-group-code != "all" && root.active-group-code != "default" ? "这个分组还没有书"
+                        : "书架还没有书";
                     font-family: Theme.font-serif;
                     font-size: Theme.font-page;
                     font-weight: 700;
@@ -525,14 +547,21 @@ export component BookshelfPage inherits Rectangle {
                     horizontal-alignment: center;
                 }
                 Text {
-                    text: root.query == "" ? "从发现添加书籍，或通过右上角菜单导入本地文件。" : "换一个关键词试试。";
+                    text: root.query != "" ? "换一个关键词试试。"
+                        : root.active-group-code != "all" && root.active-group-code != "default" ? "切换分组，或从右上角菜单导入本地书籍。"
+                        : "从发现添加书籍，或通过右上角菜单导入本地文件。";
                     font-family: Theme.font-ui;
                     font-size: Theme.font-small;
                     color: Theme.muted;
                     wrap: word-wrap;
                     horizontal-alignment: center;
                 }
-                PaperButton { label: "去发现"; kind: 0; clicked => { root.open-discover(); } }
+                if root.query == "" && root.active-group-code != "all" && root.active-group-code != "default" : PaperButton {
+                    label: "添加分组"; kind: 0; clicked => { root.open-group-manage(); }
+                }
+                if root.query != "" || root.active-group-code == "all" || root.active-group-code == "default" : PaperButton {
+                    label: "去发现"; kind: 0; clicked => { root.open-discover(); }
+                }
             }
         }
 
@@ -555,7 +584,7 @@ export component BookshelfPage inherits Rectangle {
                     confirming: root.confirm-delete-index == book.index;
                     selected: book.selected;
                     selection-mode: root.selection-mode;
-                    can-drag: root.can-drag && !root.selection-mode;
+                    can-drag: root.can-drag && !root.selection-mode && !book.pinned;
                     open-book => { root.open-book(book.index); }
                     open-detail => { root.open-detail(book.index); }
                     open-info => { root.open-shelf-info(book.index); }
@@ -598,7 +627,7 @@ export component BookshelfPage inherits Rectangle {
                 spacing: 2px;
                 ShelfMenuItem { glyph: "▦"; label: "分组管理"; hint: "书架分组"; clicked => { root.more-open = false; root.open-group-manage(); } }
                 ShelfMenuItem { glyph: "☰"; label: "书架管理"; hint: "批量移动 / 删除"; clicked => { root.more-open = false; root.enter-selection(); } }
-                ShelfMenuItem { glyph: "⇧"; label: "导入 / URL"; hint: "TXT · 网络"; clicked => { root.more-open = false; root.open-import(); } }
+                ShelfMenuItem { glyph: "⇧"; label: "添加书籍"; hint: "本地 TXT · URL"; clicked => { root.more-open = false; root.open-import(); } }
                 Rectangle { height: 1px; background: Theme.border; }
                 ShelfMenuItem { glyph: "◈"; label: "书源管理"; hint: "书源"; clicked => { root.more-open = false; root.open-sources(); } }
                 ShelfMenuItem { glyph: "§"; label: "规则中心"; hint: "校验规则"; clicked => { root.more-open = false; root.open-rules(0); } }
@@ -609,6 +638,7 @@ export component BookshelfPage inherits Rectangle {
     if root.move-menu-open : Rectangle {
         x: 0; y: 0; width: parent.width; height: parent.height;
         background: Theme.overlay-strong;
+        TouchArea { clicked => { root.close-move-menu(); } }
         Rectangle {
             x: (parent.width - min(parent.width - 48px, 360px)) / 2;
             y: (parent.height - 320px) / 2;
@@ -621,6 +651,7 @@ export component BookshelfPage inherits Rectangle {
             drop-shadow-blur: 30px;
             drop-shadow-offset-y: 12px;
             drop-shadow-color: Theme.shadow-strong;
+            TouchArea { }
             VerticalLayout {
                 padding: Theme.space-lg;
                 spacing: Theme.space-sm;
@@ -643,11 +674,12 @@ export component BookshelfPage inherits Rectangle {
     if root.info-visible : Rectangle {
         x: 0; y: 0; width: parent.width; height: parent.height;
         background: Theme.overlay-strong;
+        TouchArea { clicked => { root.close-shelf-info(); } }
         Rectangle {
             x: (parent.width - min(parent.width - 48px, 460px)) / 2;
-            y: (parent.height - 440px) / 2;
+            y: (parent.height - min(parent.height - 48px, 440px)) / 2;
             width: min(parent.width - 48px, 460px);
-            height: 440px;
+            height: min(parent.height - 48px, 440px);
             border-radius: Theme.radius-lg;
             background: Theme.surface;
             border-width: 1px;
@@ -655,6 +687,7 @@ export component BookshelfPage inherits Rectangle {
             drop-shadow-blur: 30px;
             drop-shadow-offset-y: 12px;
             drop-shadow-color: Theme.shadow-strong;
+            TouchArea { }
             VerticalLayout {
                 padding: Theme.space-lg;
                 spacing: Theme.space-sm;

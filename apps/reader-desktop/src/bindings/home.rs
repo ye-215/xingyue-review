@@ -11,7 +11,6 @@ fn format_duration(ms: i64) -> String {
         format!("{} 分钟", ms / 60_000)
     }
 }
-
 fn format_goal_summary(minutes: Option<u32>, words: Option<u32>) -> String {
     let mut parts = Vec::new();
     if let Some(minutes) = minutes {
@@ -26,7 +25,6 @@ fn format_goal_summary(minutes: Option<u32>, words: Option<u32>) -> String {
         parts.join(" · ")
     }
 }
-
 fn format_goal_progress(progress: Option<&xy_reader_app::GoalProgress>) -> String {
     let Some(progress) = progress else {
         return String::new();
@@ -40,7 +38,6 @@ fn format_goal_progress(progress: Option<&xy_reader_app::GoalProgress>) -> Strin
     }
     parts.join(" · ")
 }
-
 pub(crate) fn apply_home_snapshot(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
@@ -103,6 +100,7 @@ pub(crate) fn apply_home_snapshot(
     {
         let mut borrowed = state.borrow_mut();
         borrowed.home_book_ids = book_ids;
+        borrowed.home_record_book_ids = snapshot.record_book_ids.clone();
         borrowed.home_recommendation_keys = recommendation_keys;
     }
     window.set_home_recent(slint::ModelRc::new(slint::VecModel::from(recent)));
@@ -148,7 +146,6 @@ pub(crate) fn apply_home_snapshot(
     );
     window.set_home_error(snapshot.error.clone().unwrap_or_default().into());
 }
-
 fn refresh_home_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let (token, context, task, immediate) = {
         let mut borrowed = state.borrow_mut();
@@ -162,8 +159,9 @@ fn refresh_home_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow)
     };
     // 先展示本地统计/最近阅读，推荐结果在后台线程返回后回填；失败保留旧推荐。
     apply_home_snapshot(state, window, &immediate);
-    state.borrow().tasks.spawn(
-        move || (context, task.run()),
+    let job_context = context.clone();
+    let spawned = state.borrow().tasks.spawn(
+        move || (job_context, task.run()),
         move |(context, result), state, window| {
             let snapshot = {
                 let mut borrowed = state.borrow_mut();
@@ -178,6 +176,9 @@ fn refresh_home_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow)
             apply_home_snapshot(state, window, &snapshot);
         },
     );
+    if !spawned {
+        super::spawn_fallbacks::home_refresh_failed(state, window, token, context);
+    }
 }
 
 pub(crate) fn open_home_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
@@ -276,7 +277,11 @@ pub(crate) fn install_home_callbacks(state: &Rc<RefCell<AppState>>, window: &Rea
                 return;
             };
             let snapshot = state.borrow_mut().host.home_mut().clear_reading_goal();
+            let cleared = snapshot.error.is_none();
             apply_home_snapshot(&state, &window, &snapshot);
+            if cleared {
+                refresh_home_async(&state, &window);
+            }
         });
     }
 
@@ -319,9 +324,13 @@ pub(crate) fn install_home_callbacks(state: &Rc<RefCell<AppState>>, window: &Rea
             };
             let book_id = {
                 let borrowed = state.borrow();
-                borrowed.home_book_ids.get(index.max(0) as usize).cloned()
+                borrowed
+                    .home_record_book_ids
+                    .get(index.max(0) as usize)
+                    .cloned()
             };
-            let Some(book_id) = book_id else {
+            let Some(Some(book_id)) = book_id else {
+                window.set_home_error("书籍已删除，无法打开详情".into());
                 return;
             };
             let (mut added, mut detail_book_id) = {
@@ -361,19 +370,7 @@ pub(crate) fn install_home_callbacks(state: &Rc<RefCell<AppState>>, window: &Rea
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            let query = window.get_shelf_query().to_string();
-            {
-                let mut borrowed = state.borrow_mut();
-                if borrowed.routes.current() == Route::Home {
-                    borrowed.routes.back();
-                } else {
-                    borrowed.routes.clear_to(Route::Shelf);
-                }
-            }
-            sync_route_projection(&state, &window);
-            if state.borrow().routes.current() == Route::Shelf {
-                refresh_shelf_view(&state, &window, &query);
-            }
+            super::home_actions::go_home_shelf(&state, &window);
         });
     }
 
@@ -410,4 +407,7 @@ pub(crate) fn install_home_callbacks(state: &Rc<RefCell<AppState>>, window: &Rea
             );
         });
     }
+}
+pub(crate) fn back_home_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    super::home_actions::back_home(state, window);
 }

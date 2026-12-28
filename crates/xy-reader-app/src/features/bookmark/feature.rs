@@ -47,7 +47,7 @@ impl BookmarkFeature {
                 self.last_error = None;
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(&error, "加载书签失败，请稍后重试"));
             }
         }
         self.snapshot()
@@ -60,7 +60,7 @@ impl BookmarkFeature {
                 self.last_error = None;
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(&error, "加载书签失败，请稍后重试"));
             }
         }
         self.snapshot()
@@ -80,7 +80,10 @@ impl BookmarkFeature {
             }
             Err(error) => {
                 self.current_bookmarked = false;
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(
+                    &error,
+                    "读取当前书签状态失败，请稍后重试",
+                ));
                 false
             }
         }
@@ -98,7 +101,7 @@ impl BookmarkFeature {
                 Ok(outcome)
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(&error, "更新书签失败，请稍后重试"));
                 Err(error)
             }
         }
@@ -116,7 +119,7 @@ impl BookmarkFeature {
                 Ok(removed)
             }
             Err(error) => {
-                self.last_error = Some(error.user_message());
+                self.last_error = Some(crate::safe_error_text(&error, "删除书签失败，请稍后重试"));
                 Err(error)
             }
         }

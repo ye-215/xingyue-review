@@ -5,6 +5,7 @@ use std::sync::Arc;
 use crate::test_support::engine_adapters::HostRuleBridge;
 use crate::{DictRule, DictionaryMatch, HostError};
 use xy_reader_js::{EnginePorts, JsPool, JsPoolConfig};
+use xy_reader_model::SourceCancel;
 use xy_reader_net::{MemoryCookieStore, NetClient, NetConfig, NetHttpFetcher};
 use xy_reader_store::{DictionaryRuleExecutor, FixtureDictionaryExecutor};
 
@@ -24,10 +25,19 @@ impl CompositeDictionaryExecutor {
 
 impl DictionaryRuleExecutor for CompositeDictionaryExecutor {
     fn execute(&self, rule: &DictRule, query: &str) -> Result<Option<DictionaryMatch>, String> {
+        self.execute_with_cancel(rule, query, &SourceCancel::new())
+    }
+
+    fn execute_with_cancel(
+        &self,
+        rule: &DictRule,
+        query: &str,
+        cancel: &SourceCancel,
+    ) -> Result<Option<DictionaryMatch>, String> {
         if rule.url_rule.trim() == FixtureDictionaryExecutor::URL_RULE {
-            self.fixture.execute(rule, query)
+            self.fixture.execute_with_cancel(rule, query, cancel)
         } else {
-            self.real.execute(rule, query)
+            self.real.execute_with_cancel(rule, query, cancel)
         }
     }
 }

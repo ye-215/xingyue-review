@@ -1,0 +1,28 @@
+== root fmt --check ==
+root_fmt_exit=0
+== desktop fmt --check ==
+desktop_fmt_exit=0
+== ui_gate ==
+ui_gate: app.slint=742 行；errors=0 warnings=0
+ui_gate_exit=0
+== engine_gate ==
+[engine_gate] v1.6 members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']
+[engine_gate] errors=0 warnings=0
+engine_gate_exit=0
+== schema/migrations ==
+grep: crates/xy-reader-store/src/migrations/mod.rs: No such file or directory
+ls: cannot access 'crates/xy-reader-store/src/migrations': No such file or directory
+== line counts ==
+   742 apps/reader-desktop/ui/app.slint
+   596 apps/reader-desktop/ui/pages/HomePage.slint
+   413 apps/reader-desktop/src/bindings/home.rs
+   338 crates/xy-reader-app/src/features/home/feature.rs
+    33 crates/xy-reader-app/src/features/home/state.rs
+  2122 total
+== probe file exists? ==
+no
+== schema/migrations(corrected) ==
+4:pub const LATEST_SCHEMA_VERSION: i64 = 11;
+0009_create_local_books.sql
+0010_create_cache_entries.sql
+0011_normalize_book_groups.sql

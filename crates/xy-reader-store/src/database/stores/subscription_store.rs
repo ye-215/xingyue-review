@@ -276,7 +276,10 @@ impl SubscriptionStore for SqliteReaderStore {
         let changed = conn
             .execute(
                 "UPDATE subscription_articles
-                 SET read_progress = ?2,
+                 SET read_progress = CASE
+                         WHEN is_read = 1 THEN MAX(read_progress, ?2)
+                         ELSE ?2
+                     END,
                      is_read = CASE WHEN is_read = 1 THEN 1 ELSE ?3 END,
                      updated_at = ?4
                  WHERE id = ?1",

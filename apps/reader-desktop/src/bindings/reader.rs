@@ -1,13 +1,11 @@
-use chrono::Local;
-use slint::ComponentHandle;
-
-use crate::app_state::{ReaderLogEntry, ReaderSearchHit};
+use crate::app_state::ReaderLogEntry;
 use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
 use crate::shell::Overlay;
 use crate::*;
-use xy_reader_app::DictionaryLookupTask;
-
+use chrono::Local;
+use slint::ComponentHandle;
+use xy_reader_app::{safe_error_text as se, DictionaryLookupTask};
 pub(crate) fn apply_snapshot(window: &ReaderSliceWindow, snapshot: &ReaderState) {
     window.set_book_title(snapshot.book_title.clone().unwrap_or_default().into());
     window.set_chapter_title(snapshot.chapter_title.clone().unwrap_or_default().into());
@@ -46,12 +44,14 @@ pub(crate) fn apply_snapshot(window: &ReaderSliceWindow, snapshot: &ReaderState)
     window.set_reader_scroll_thumb_ratio(1.0);
     window.set_reader_scrollable(false);
     window.set_error_text(snapshot.error.clone().unwrap_or_default().into());
+    window
+        .global::<ReaderUi>()
+        .set_filter_warning(snapshot.filter_warning.clone().unwrap_or_default().into());
     window.set_can_prev_page(snapshot.can_previous_page);
     window.set_can_next_page(snapshot.can_next_page);
     window.set_can_prev_chapter(snapshot.can_previous_chapter);
     window.set_can_next_chapter(snapshot.can_next_chapter);
 }
-
 /// 把当前阅读来源、目录和本书书签投影到 UI；所有数据来自 Reader/Bookmark Feature。
 pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let (book_id, source_name, chapter_url, current_chapter_index, chapters, reversed) = {
@@ -74,7 +74,9 @@ pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &Reader
     };
     window.set_reader_source_name(source_name.clone().into());
     window.set_reader_chapter_url(chapter_url.into());
-
+    window
+        .global::<crate::ReaderUi>()
+        .set_replace_rule_count(state.borrow().host.reader().replace_rule_count() as i32);
     let mut items: Vec<ReaderChapterItem> = chapters
         .iter()
         .enumerate()
@@ -92,18 +94,19 @@ pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &Reader
                 )
                 .into(),
                 is_current,
+                is_volume: chapter.is_volume,
             }
         })
         .collect();
     if reversed {
         items.reverse();
     }
+    let readable_count = chapters.iter().filter(|chapter| !chapter.is_volume).count();
     window.set_reader_chapters(slint::ModelRc::new(slint::VecModel::from(items)));
-    window.set_reader_chapter_count(chapters.len() as i32);
+    window.set_reader_chapter_count(readable_count as i32);
     window.set_reader_chapter_summary(
-        format!("共 {} 章 · 来源：{}", chapters.len(), source_name).into(),
+        format!("共 {} 章 · 来源：{}", readable_count, source_name).into(),
     );
-
     let (chapter_index, offset) = {
         let borrowed = state.borrow();
         let reader = borrowed.host.reader();
@@ -165,11 +168,9 @@ pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &Reader
     window.set_reader_bookmark_tab_label(format!("书签 · {}", count).into());
     window.set_bookmarked_current(bookmark_snapshot.current_bookmarked);
 }
-
 pub(crate) fn refresh_after_action(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     refresh_after_action_with(state, window, false);
 }
-
 /// 设置/窗口宽度变化导致重排时，滚动模式按原文锚点重新定位（不清空阅读位置）。
 pub(crate) fn refresh_after_action_reanchor(
     state: &Rc<RefCell<AppState>>,
@@ -177,7 +178,6 @@ pub(crate) fn refresh_after_action_reanchor(
 ) {
     refresh_after_action_with(state, window, true);
 }
-
 fn refresh_after_action_with(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
@@ -209,7 +209,6 @@ fn refresh_after_action_with(
     refresh_reader_meta(state, window);
     sync_reader_overlays(state, window);
 }
-
 fn render_theme_for(theme: xy_reader_model::ReadingTheme) -> xy_reader_render::RenderTheme {
     match theme {
         xy_reader_model::ReadingTheme::Paper => xy_reader_render::RenderTheme::paper(),
@@ -218,7 +217,6 @@ fn render_theme_for(theme: xy_reader_model::ReadingTheme) -> xy_reader_render::R
         xy_reader_model::ReadingTheme::Bean => xy_reader_render::RenderTheme::bean(),
     }
 }
-
 /// 从后端当前页 `PageScene` 取页图与选区几何；前端不再估算字宽或重排正文。
 pub(crate) fn rebuild_reader_page(
     state: &Rc<RefCell<AppState>>,
@@ -272,7 +270,6 @@ pub(crate) fn rebuild_reader_page(
     }
     clear_selection_projection(window);
 }
-
 fn clear_selection_projection(window: &ReaderSliceWindow) {
     window.set_reader_selection_active(false);
     window.set_reader_selection_start(0);
@@ -283,7 +280,6 @@ fn clear_selection_projection(window: &ReaderSliceWindow) {
     window.set_reader_selection_rect_w(0.0);
     window.set_reader_selection_rect_h(0.0);
 }
-
 fn clear_dictionary_projection(window: &ReaderSliceWindow) {
     window.set_dictionary_query("".into());
     window.set_dictionary_status("idle".into());
@@ -552,7 +548,9 @@ fn scroll_reader_to_y(
             match borrowed.host.reader_mut().save_progress(now) {
                 Ok(_) => borrowed.reader_scroll_last_save_ms = now,
                 // 保存失败保留上一次节流时间，下一次滚动继续重试并明确提示。
-                Err(error) => window.set_error_text(format!("保存阅读进度失败：{error}").into()),
+                Err(error) => {
+                    window.set_error_text(se(&error, "保存阅读进度失败，请稍后重试").into())
+                }
             }
         }
     }
@@ -627,7 +625,7 @@ fn scroll_reader_end(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) 
         result
     };
     if let Err(error) = result {
-        window.set_error_text(format!("保存阅读进度失败：{error}").into());
+        window.set_error_text(se(&error, "保存阅读进度失败，请稍后重试").into());
     }
     refresh_reader_meta(state, window);
     sync_reader_overlays(state, window);
@@ -794,7 +792,7 @@ fn dispatch_dictionary_task(
 ) {
     let loading = state.borrow().host.dictionary().snapshot();
     project_dictionary_state(window, &loading);
-    state.borrow().tasks.spawn(
+    let spawned = state.borrow().tasks.spawn(
         move || task.run(),
         move |result, state, window| {
             let snapshot = {
@@ -808,8 +806,20 @@ fn dispatch_dictionary_task(
             project_dictionary_state(window, &snapshot);
         },
     );
+    if !spawned {
+        let snapshot = {
+            let mut borrowed = state.borrow_mut();
+            if borrowed.generations.dictionary != token {
+                return;
+            }
+            borrowed.host.dictionary_mut().apply_lookup_result(Err(
+                xy_reader_app::ReadingError::InvalidInput("查词服务暂时不可用，请稍后重试".into()),
+            ))
+        };
+        sync_reader_overlays(state, window);
+        project_dictionary_state(window, &snapshot);
+    }
 }
-
 /// 仅保留本次会话的阅读日志（倒序、最多 30 条）；不写库、不伪造演示条目。
 pub(crate) fn record_reader_log(
     state: &Rc<RefCell<AppState>>,
@@ -832,7 +842,6 @@ pub(crate) fn record_reader_log(
     }
     project_reader_log(state, window);
 }
-
 /// 把会话日志投影到日志浮层（空态由组件渲染）。
 pub(crate) fn project_reader_log(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let items: Vec<ReaderLogItem> = {
@@ -853,48 +862,55 @@ pub(crate) fn project_reader_log(state: &Rc<RefCell<AppState>>, window: &ReaderS
     window.set_reader_log_items(slint::ModelRc::new(slint::VecModel::from(items)));
     window.set_reader_log_meta_text(meta.into());
 }
-
 /// 真实缓存概览投影：章节缓存汇总 + 当前章 cached 状态；无逐章明细能力时由组件明示。
 pub(crate) fn project_reader_cache(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
-    let snapshot = {
-        let mut borrowed = state.borrow_mut();
-        borrowed.host.maintenance_mut().refresh_cache_overview()
+    super::maintenance_tasks::refresh_cache_async(state, window);
+}
+/// 用调用方已取得（可能含失败错误）的维护快照重投影阅读缓存浮层，避免刷新清掉清理失败原因。
+pub(crate) fn project_reader_cache_from_snapshot(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    snapshot: &MaintenanceState,
+) {
+    let (subtitle, pill, total_line, can_clear, error) = match snapshot.cache_overview.as_ref() {
+        Some(overview) => {
+            let chapter = overview
+                .by_kind
+                .iter()
+                .find(|row| row.kind == xy_reader_app::CacheKind::Chapter);
+            let (entries, bytes) = chapter
+                .map(|row| (row.entry_count, row.byte_size))
+                .unwrap_or((0, 0));
+            (
+                format!("章节缓存 {} 项 · 约 {}", entries, format_bytes(bytes)),
+                format!("{entries} 项"),
+                format!(
+                    "全部缓存 {} 项 · 约 {}",
+                    overview.total_entries,
+                    format_bytes(overview.total_bytes)
+                ),
+                entries > 0 && !snapshot.cache_busy,
+                snapshot.cache_error.clone().unwrap_or_default(),
+            )
+        }
+        None if snapshot.cache_busy => (
+            "正在读取缓存概览…".to_string(),
+            "…".to_string(),
+            "正在读取全部缓存…".to_string(),
+            false,
+            String::new(),
+        ),
+        None => (
+            "缓存统计暂不可用".to_string(),
+            "—".to_string(),
+            "全部缓存统计暂不可用".to_string(),
+            false,
+            snapshot
+                .cache_error
+                .clone()
+                .unwrap_or_else(|| "缓存概览尚未读取".to_string()),
+        ),
     };
-    let (subtitle, pill, total_line, can_clear, error, chapter_cache_entries) =
-        match snapshot.cache_overview.as_ref() {
-            Some(overview) => {
-                let chapter = overview
-                    .by_kind
-                    .iter()
-                    .find(|row| row.kind == xy_reader_app::CacheKind::Chapter);
-                let (entries, bytes) = chapter
-                    .map(|row| (row.entry_count, row.byte_size))
-                    .unwrap_or((0, 0));
-                (
-                    format!("章节缓存 {} 项 · 约 {}", entries, format_bytes(bytes)),
-                    format!("{entries} 项"),
-                    format!(
-                        "全部缓存 {} 项 · 约 {}",
-                        overview.total_entries,
-                        format_bytes(overview.total_bytes)
-                    ),
-                    entries > 0,
-                    snapshot.cache_error.clone().unwrap_or_default(),
-                    entries,
-                )
-            }
-            None => (
-                "缓存统计暂不可用".to_string(),
-                "—".to_string(),
-                "全部缓存统计暂不可用".to_string(),
-                false,
-                snapshot
-                    .cache_error
-                    .clone()
-                    .unwrap_or_else(|| "缓存概览尚未读取".to_string()),
-                0,
-            ),
-        };
     let (current_title, current_state, current_cached) = {
         let borrowed = state.borrow();
         let reader = borrowed.host.reader();
@@ -902,11 +918,17 @@ pub(crate) fn project_reader_cache(state: &Rc<RefCell<AppState>>, window: &Reade
             .chapter()
             .map(|chapter| chapter.title.clone())
             .unwrap_or_default();
-        let (state_text, cached) = match reader.content() {
-            // `content.cached` 只表示本次打开是否命中缓存；清空章节缓存后概览为 0 项时不能继续显示“已缓存”。
-            Some(content) if content.cached && chapter_cache_entries > 0 => ("已缓存", true),
-            Some(_) => ("未缓存", false),
-            None => ("未加载", false),
+        // GAP-068：按当前书/章的真实缓存键查询，避免清空后仍以旧正文或“本次命中”误显示已缓存。
+        let (state_text, cached) = match (reader.book(), reader.chapter(), reader.content()) {
+            (Some(book), Some(chapter), Some(_)) => {
+                match borrowed.host.chapter_cached(&book.id, &chapter.id) {
+                    Ok(true) => ("已缓存", true),
+                    Ok(false) => ("未缓存", false),
+                    Err(_) => ("缓存状态暂不可用", false),
+                }
+            }
+            (_, _, Some(_)) => ("未缓存", false),
+            _ => ("未加载", false),
         };
         (title, state_text, cached)
     };
@@ -919,135 +941,12 @@ pub(crate) fn project_reader_cache(state: &Rc<RefCell<AppState>>, window: &Reade
     window.set_reader_cache_error(error.into());
     window.set_reader_cache_can_clear(can_clear);
 }
-
-/// 在字符层面做大小写无关匹配，返回命中的字符偏移与上下文片段（最多 limit 条）。
-fn find_text_hits(text: &str, query: &str, limit: usize) -> (usize, Vec<(usize, String)>) {
-    let hay: Vec<char> = text.chars().collect();
-    let needle: Vec<char> = query.chars().collect();
-    if needle.is_empty() {
-        return (0, Vec::new());
-    }
-    let mut hits = Vec::new();
-    let mut total = 0usize;
-    let mut index = 0usize;
-    while index + needle.len() <= hay.len() {
-        let matched = (0..needle.len()).all(|offset| {
-            hay[index + offset]
-                .to_lowercase()
-                .eq(needle[offset].to_lowercase())
-        });
-        if matched {
-            total += 1;
-            if hits.len() < limit {
-                hits.push((index, build_search_snippet(&hay, index, needle.len())));
-            }
-            index += needle.len();
-        } else {
-            index += 1;
-        }
-    }
-    (total, hits)
-}
-
-fn build_search_snippet(hay: &[char], start: usize, len: usize) -> String {
-    let from = start.saturating_sub(24);
-    let to = (start + len + 36).min(hay.len());
-    let mut snippet = String::new();
-    if from > 0 {
-        snippet.push('…');
-    }
-    for &ch in &hay[from..to] {
-        let ch = if ch.is_whitespace() { ' ' } else { ch };
-        if ch == ' ' && snippet.ends_with(' ') {
-            continue;
-        }
-        snippet.push(ch);
-    }
-    if to < hay.len() {
-        snippet.push('…');
-    }
-    snippet.trim().to_string()
-}
-
-/// 首版搜索：只对当前章真实正文做本地匹配，并投影范围说明与计数。
-pub(crate) fn run_reader_search(
-    state: &Rc<RefCell<AppState>>,
-    window: &ReaderSliceWindow,
-    query: &str,
-) {
-    let trimmed = query.trim();
-    let (hits, count_text) = if trimmed.is_empty() {
-        (Vec::new(), String::new())
-    } else {
-        let computed = {
-            let borrowed = state.borrow();
-            let reader = borrowed.host.reader();
-            if let Some(content) = reader.content() {
-                let chapter_title = reader
-                    .chapter()
-                    .map(|chapter| chapter.title.clone())
-                    .unwrap_or_default();
-                let chapter_index = reader
-                    .chapter()
-                    .map(|chapter| chapter.chapter_index)
-                    .unwrap_or(0);
-                let layout = reader.layout();
-                let (total, raw) = find_text_hits(&content.text, trimmed, 6);
-                let hits: Vec<ReaderSearchHit> = raw
-                    .into_iter()
-                    .map(|(char_index, snippet)| {
-                        let page = layout
-                            .map(|layout| layout.page_for_offset(char_index as i64))
-                            .unwrap_or(0);
-                        ReaderSearchHit {
-                            chapter_index,
-                            chapter_offset: char_index as i64,
-                            chapter_title: chapter_title.clone(),
-                            page_label: format!("第 {} 屏", page + 1),
-                            snippet,
-                        }
-                    })
-                    .collect();
-                let count = if total == 0 {
-                    format!("在当前章未找到「{trimmed}」相关内容")
-                } else if total > hits.len() {
-                    format!("在当前章找到 {total} 条结果 · 仅显示前 {} 条", hits.len())
-                } else {
-                    format!("在当前章找到 {total} 条结果")
-                };
-                (hits, count)
-            } else {
-                (Vec::new(), "当前章节正文尚未加载，暂无法搜索。".to_string())
-            }
-        };
-        computed
-    };
-    let items: Vec<ReaderSearchItem> = hits
-        .iter()
-        .enumerate()
-        .map(|(index, hit)| ReaderSearchItem {
-            index: index as i32,
-            chapter_title: hit.chapter_title.clone().into(),
-            page_label: hit.page_label.clone().into(),
-            snippet: hit.snippet.clone().into(),
-        })
-        .collect();
-    {
-        let mut borrowed = state.borrow_mut();
-        borrowed.reader_search_query = query.to_string();
-        borrowed.reader_search_results = hits;
-    }
-    window.set_reader_search_query(query.into());
-    window.set_reader_search_results(slint::ModelRc::new(slint::VecModel::from(items)));
-    window.set_reader_search_count_text(count_text.into());
-}
-
 /// 把全局浮层栈与阅读 chrome 投影到 Slint 窗口（阅读页/确认框唯一写入口）。
 pub(crate) fn sync_reader_overlays(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let mut borrowed = state.borrow_mut();
-    let overlays = &borrowed.overlays;
-    let dictionary_open = overlays.contains(Overlay::ReaderDictionary);
-    let has_overlay = !overlays.is_empty();
+    let dictionary_open = borrowed.overlays.contains(Overlay::ReaderDictionary);
+    let search_open = borrowed.overlays.contains(Overlay::ReaderSearch);
+    let has_overlay = !borrowed.overlays.is_empty();
     let chrome_visible = borrowed.reader_chrome_visible;
     let on_reader = borrowed.routes.current() == Route::Reader;
     let selection_active = on_reader && borrowed.reader_selection.is_some();
@@ -1056,9 +955,14 @@ pub(crate) fn sync_reader_overlays(state: &Rc<RefCell<AppState>>, window: &Reade
         RequestGenerations::next(&mut borrowed.generations.dictionary);
         borrowed.host.dictionary_mut().clear();
     }
+    if !search_open {
+        // 搜索浮层关闭后作废在途搜索，避免旧结果回填下次打开的浮层。
+        RequestGenerations::next(&mut borrowed.generations.reader_search);
+    }
     if !on_reader {
         borrowed.reader_selection = None;
         borrowed.reader_selection_anchor = 0;
+        borrowed.reader_search_text = None;
     }
     drop(borrowed);
     window.set_reader_toc_open(overlays_contains(state, Overlay::ReaderToc));
@@ -1117,11 +1021,9 @@ pub(crate) fn sync_reader_overlays(state: &Rc<RefCell<AppState>>, window: &Reade
         clear_selection_projection(window);
     }
 }
-
 fn overlays_contains(state: &Rc<RefCell<AppState>>, overlay: Overlay) -> bool {
     state.borrow().overlays.contains(overlay)
 }
-
 /// 按 Esc/遮罩语义关闭当前最高优先级浮层；确认框关闭等同取消。
 pub(crate) fn dismiss_top_overlay(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     // 设置子页打开时 Esc 先返回设置首页，再按一次才关闭抽屉。
@@ -1146,7 +1048,6 @@ pub(crate) fn dismiss_top_overlay(state: &Rc<RefCell<AppState>>, window: &Reader
     }
     sync_reader_overlays(state, window);
 }
-
 /// 结束阅读会话并清空阅读浮层；保存/会话失败返回错误文本但不阻断跳转。
 pub(crate) fn leave_reader_session(state: &Rc<RefCell<AppState>>) -> Option<String> {
     let mut errors = Vec::new();
@@ -1160,11 +1061,11 @@ pub(crate) fn leave_reader_session(state: &Rc<RefCell<AppState>>) -> Option<Stri
         {
             let now = borrowed.host.now_ms();
             if let Err(error) = borrowed.host.reader_mut().save_progress(now) {
-                errors.push(format!("保存阅读进度失败：{error}"));
+                errors.push(se(&error, "保存阅读进度失败，请稍后重试"));
             }
             let now = borrowed.host.now_ms();
             if let Err(error) = borrowed.host.reader_mut().finish_session(now) {
-                errors.push(format!("结束阅读会话失败：{error}"));
+                errors.push(se(&error, "结束阅读会话失败，请稍后重试"));
             }
         }
         borrowed.overlays.clear();
@@ -1180,7 +1081,6 @@ pub(crate) fn leave_reader_session(state: &Rc<RefCell<AppState>>) -> Option<Stri
         Some(errors.join("；"))
     }
 }
-
 /// 统一异步打开阅读页：只有阅读器真正进入 Ready 才开始会话并切到阅读页；
 /// 失败原样返回错误，且在途结果按代次与来源路由丢弃，避免用户已离开后页面被抢占。
 pub(crate) fn open_reading_async<F>(
@@ -1239,7 +1139,6 @@ pub(crate) fn open_reading_async<F>(
         };
         (token, origin_route, load)
     };
-
     match load {
         ReaderUiLoad::Open(xy_reader_app::ReaderOpenAction::Completed(status)) => {
             let result = if matches!(status, xy_reader_app::ReaderStatus::Ready) {
@@ -1251,7 +1150,9 @@ pub(crate) fn open_reading_async<F>(
             on_done(result, state, window);
         }
         ReaderUiLoad::Open(xy_reader_app::ReaderOpenAction::Load(task)) => {
-            state.borrow().tasks.spawn(
+            let on_done = std::sync::Arc::new(std::sync::Mutex::new(Some(on_done)));
+            let done = on_done.clone();
+            let spawned = state.borrow().tasks.spawn(
                 move || task.run(),
                 move |outcome, state, window| {
                     let status = {
@@ -1263,18 +1164,27 @@ pub(crate) fn open_reading_async<F>(
                         }
                         borrowed.host.reader_mut().finish_open(outcome)
                     };
-                    if matches!(status, xy_reader_app::ReaderStatus::Ready) {
+                    let result = if matches!(status, xy_reader_app::ReaderStatus::Ready) {
                         finish_open_success(state, window, preserve_forward);
-                        on_done(Ok(()), state, window);
+                        Ok(())
                     } else {
-                        let error = reader_open_error(state);
-                        on_done(Err(error), state, window);
+                        Err(reader_open_error(state))
+                    };
+                    if let Some(done) = done.lock().ok().and_then(|mut guard| guard.take()) {
+                        done(result, state, window);
                     }
                 },
             );
+            if !spawned {
+                if let Some(done) = on_done.lock().ok().and_then(|mut guard| guard.take()) {
+                    done(Err("阅读页加载暂不可用，请稍后重试".into()), state, window);
+                }
+            }
         }
         ReaderUiLoad::Jump(task) => {
-            state.borrow().tasks.spawn(
+            let on_done = std::sync::Arc::new(std::sync::Mutex::new(Some(on_done)));
+            let done = on_done.clone();
+            let spawned = state.borrow().tasks.spawn(
                 move || task.run(),
                 move |outcome, state, window| {
                     let ok = {
@@ -1286,29 +1196,37 @@ pub(crate) fn open_reading_async<F>(
                         }
                         borrowed.host.reader_mut().finish_chapter_load(outcome)
                     };
-                    if ok {
+                    let result = if ok {
                         finish_open_success(state, window, preserve_forward);
-                        on_done(Ok(()), state, window);
+                        Ok(())
                     } else {
-                        let error = reader_open_error(state);
-                        on_done(Err(error), state, window);
+                        Err(reader_open_error(state))
+                    };
+                    if let Some(done) = done.lock().ok().and_then(|mut guard| guard.take()) {
+                        done(result, state, window);
                     }
                 },
             );
+            if !spawned {
+                if let Some(done) = on_done.lock().ok().and_then(|mut guard| guard.take()) {
+                    done(Err("阅读页加载暂不可用，请稍后重试".into()), state, window);
+                }
+            }
         }
     }
 }
-
-fn dispatch_reader_chapter_task<F>(
+pub(crate) fn dispatch_reader_chapter_task<F>(
     state: &Rc<RefCell<AppState>>,
-    _window: &ReaderSliceWindow,
+    window: &ReaderSliceWindow,
     token: u64,
     task: xy_reader_app::ReaderChapterTask,
     on_done: F,
 ) where
     F: FnOnce(bool, &Rc<RefCell<AppState>>, &ReaderSliceWindow) + Send + 'static,
 {
-    state.borrow().tasks.spawn(
+    let on_done = std::sync::Arc::new(std::sync::Mutex::new(Some(on_done)));
+    let done = on_done.clone();
+    let spawned = state.borrow().tasks.spawn(
         move || task.run(),
         move |outcome, state, window| {
             let ok = {
@@ -1320,9 +1238,16 @@ fn dispatch_reader_chapter_task<F>(
                 }
                 borrowed.host.reader_mut().finish_chapter_load(outcome)
             };
-            on_done(ok, state, window);
+            if let Some(done) = done.lock().ok().and_then(|mut guard| guard.take()) {
+                done(ok, state, window);
+            }
         },
     );
+    if !spawned {
+        if let Some(done) = on_done.lock().ok().and_then(|mut guard| guard.take()) {
+            done(false, state, window);
+        }
+    }
 }
 
 fn finish_page_action(
@@ -1333,7 +1258,7 @@ fn finish_page_action(
 ) {
     refresh_after_action(state, window);
     if let Some(error) = save_error {
-        window.set_error_text(format!("保存阅读进度失败：{error}").into());
+        window.set_error_text(se(&error, "保存阅读进度失败，请稍后重试").into());
     }
 }
 
@@ -1551,7 +1476,9 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             refresh_after_action(&state, &window);
             match result {
                 Ok(()) => window.set_reader_toast("已保存阅读进度".into()),
-                Err(error) => window.set_error_text(format!("保存阅读进度失败：{error}").into()),
+                Err(error) => {
+                    window.set_error_text(se(&error, "保存阅读进度失败，请稍后重试").into())
+                }
             }
         });
     }
@@ -1705,6 +1632,9 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                     Vec::<ReaderSearchItem>::new(),
                 )));
                 window.set_reader_search_count_text("".into());
+                window
+                    .global::<crate::ReaderUi>()
+                    .set_reader_search_empty_kind("idle".into());
             } else {
                 run_reader_search(&state, &window, &query);
             }
@@ -1766,7 +1696,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                         );
                     }
                     Err(error) => {
-                        window.set_error_text(format!("跳转搜索结果失败：{error}").into());
+                        window.set_error_text(error.into());
                     }
                 },
             );
@@ -1841,7 +1771,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 false,
                 move |result, _state, window| {
                     if let Err(error) = result {
-                        window.set_error_text(format!("打开章节失败：{error}").into());
+                        window.set_error_text(error.into());
                     }
                 },
             );
@@ -1879,7 +1809,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 false,
                 move |result, _state, window| {
                     if let Err(error) = result {
-                        window.set_error_text(format!("跳转书签失败：{error}").into());
+                        window.set_error_text(error.into());
                     }
                 },
             );
@@ -1915,7 +1845,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                         .into(),
                     );
                 }
-                Err(error) => window.set_error_text(error.to_string().into()),
+                Err(error) => window.set_error_text(se(&error, "删除书签失败，请稍后重试").into()),
             }
         });
     }
@@ -1970,7 +1900,8 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                         };
                         refresh_after_action(state, window);
                         if let Some(error) = save_error {
-                            window.set_error_text(format!("保存阅读进度失败：{error}").into());
+                            window
+                                .set_error_text(se(&error, "保存阅读进度失败，请稍后重试").into());
                         } else {
                             window.set_reader_toast("已刷新当前章并保留当前进度".into());
                         }
@@ -1996,18 +1927,14 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                             .last_error()
                             .unwrap_or("刷新当前章失败")
                             .to_string();
-                        record_reader_log(
-                            state,
-                            window,
-                            "刷新",
-                            format!("刷新当前章失败：{error}"),
-                        );
+                        record_reader_log(state, window, "刷新", error.clone());
                         window.set_error_text(error.into());
                     }
                 },
             );
         });
     }
+    super::reader_purify::register(&state, &window);
     {
         let ui_weak = window.as_weak();
         window.on_reader_notice(move |message| {
