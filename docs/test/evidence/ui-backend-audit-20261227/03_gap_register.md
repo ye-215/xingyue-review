@@ -475,6 +475,8 @@
 
 ## VS-10 新增缺口与观察项（主机 A 初检，2026-12-27；另一台主机仍不可用）
 
+- 2026-12-28 单轨轻量复核（`task/stage3-audit-a @ ef4a702`，`12_vs10_audit.md §9`）：GAP-030（`begin_retry_current` 复用过滤后标题，作用域重判）、GAP-031（`updated_at DESC` 次排序 + 启停刷新 `updated_at` 致顺序漂移）、GAP-032（历史空 pattern 运行期膨胀）、GAP-033（规则读取失败静默降级）、GAP-034（阅读页菜单缺「替换净化」手动重净入口）及 OBS-025（过滤后偏移续读漂移）、OBS-026（每次加载重编译正则）仍存在；无新增 GAP/OBS；待用户确认修复批次，真实 UI 待大内存集中补证。
+
 ### GAP-030（D+B，P2，主机 A 探针确认；待 host-b 真实 UI 复核）：刷新/重试当前章复用已过滤章节对象，作用域按过滤后标题重判导致净化结果漂移
 
 - **关联切片/实现**：VS-10 → `crates/xy-reader-app/src/features/reader/feature.rs:522-525` `begin_retry_current`（取 `self.chapter.clone()`）；`crates/xy-reader-app/src/reader/usecases/load_chapter.rs:114-122`（`display_chapter.title = filtered.title` 返回给 Feature 成为 `self.chapter`）；`crates/xy-reader-store/src/reader/replace_filter.rs:56,90-104` `scope_matches(rule, &chapter.title)`；`apps/reader-desktop/src/bindings/reader.rs:1925-1997` `on_refresh_current_chapter`；契约 `XY-IMPL-011 §3`（包含/排除范围按章节标题判断、规则变更后重开按当前规则重算）。

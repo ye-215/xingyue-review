@@ -537,6 +537,7 @@
 | 2026-12-28 | v1.0（流程合并 + VS-07 接替复核） | 用户决定合并双主机任务、简化流程：§6 改为单轨综合只读审计 + 大内存集中补证；4 GiB 主机只跑静态/轻量测试/探针，重型任务预算 >2.5 GiB 即停止并登记；VS-07 `task/vs07-audit-b @ a60c237` 轻量复核全绿（`f_home_statistics` 4/0、`m_home_completion` 3/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、`xy-doctor` 7/0、fmt/两门禁 0/0、schema v11），桌面壳编译 3.35 GiB/19 分钟未完成、真实 UI 0 张截图受限登记，GAP-018～021/OBS-015～018 仍存在，VS-07 暂不判 A；后续切片单轨推进，真实 UI 集中补证 |
 | 2026-12-28 | v1.0（单轨 VS-08 轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ 624a54e` 复核 VS-08 书签：`g_bookmarks` 3/0、`j_book_switch` 2/0、`k_bookshelf_management` 2/0、`l_local_import` 6/0、`p_bookshelf_groups` 5/0、`q_cache_maintenance` 3/0、`t_vs21_dictionary` 2/0、`app lib` 30/0、`xy-doctor` 7/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-022/023/024 与 OBS-019/020 仍存在，无新增 GAP/OBS，VS-08 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证清单；同步 `10_vs08_audit.md §8`、01/03/04、README、总索引 v5.17、`§8.20` |
 | 2026-12-28 | v1.0（单轨 VS-09 轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ d6c6ee8` 复核 VS-09 规则管理：`h_rules` 3/0、`i_rule_application` 4/0、`t_vs21_dictionary` 2/0、`u_p4_dictionary_feed_host` 2/0、`app lib` 30/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-025～029、OBS-021～023 仍存在，无新增 GAP/OBS，VS-09 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证清单；同步 `11_vs09_audit.md §9`、01/03/04、README、总索引 v5.18、`§8.21` |
+| 2026-12-28 | v1.0（单轨 VS-10 轻量复核） | 按 §6 单轨策略在 `task/stage3-audit-a @ ef4a702` 复核 VS-10 替换净化应用：`i_rule_application` 4/0、`h_rules` 3/0、`app lib` 30/0、fmt/两门禁 0/0、schema v11；源码复核 GAP-030～034、OBS-025/026 仍存在，无新增 GAP/OBS，VS-10 暂不判 A，真实 UI/桌面壳/全量进待大内存集中补证清单；同步 `12_vs10_audit.md §9`、01/03/04、README、总索引 v5.19、`§8.22` |
 
 
 ## 8.19 状态同步（2026-12-28 双主机任务合并 + VS-07 接替受限复核）
@@ -547,6 +548,13 @@
 - 受限登记：桌面壳 `cargo build` 尝试后 `rustc` RSS 约 3.35 GiB、cgroup 近 3.94 GiB、可用 16 MiB、无 swap，19 分钟未产出二进制，手动停止；桌面壳测试、根全量、真实 UI 截图/点击/DB 快照均未执行（0 张截图），详见 `remote-vs07-b.md`、`remote-vs07-b-build-memory.txt`。
 - VS-07 复核结论：主机 A 初检的 GAP-018/019/020/021、OBS-015～018 经源码/现有探针再次核对仍存在，无新增自动化失败，无新增 GAP/OBS（编号仍自 GAP-085/OBS-052 起）；**真实 UI 与桌面壳/全量待集中大内存补证，VS-07 暂不判 A**。
 - 后续队列简化为单轨：**VS-08→VS-09→VS-10→VS-11→VS-12→VS-13→VS-15→VS-16→VS-17→VS-18→VS-19→VS-21→阶段 3 复核**，每片在当前主机直接完成静态+轻量测试+探针并登记缺口；真实 UI/重型项统一追加到 `待大内存补证清单`，不再逐片输出双主机提示词。用户确认修复优先级后再启动修复批次。
+
+## 8.22 状态同步（2026-12-28 单轨 VS-10 轻量复核）
+
+- 基线：当前审计链 `task/stage3-audit-a @ ef4a702`；按 `§6` 单轨策略不再等待 `task/vs10-audit-b`，由 4 GiB 主机完成静态/轻量自动化复核，真实 UI 归入集中补证清单。
+- 自动化：`i_rule_application` 4/0、`h_rules` 3/0、`xy-reader-app --lib` 30/0；根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`。
+- 源码复核：GAP-030（`begin_retry_current` 复用已过滤标题致作用域重判）、GAP-031（`updated_at DESC` 次排序 + 启停更新 `updated_at` 致顺序漂移）、GAP-032（空 pattern 运行期膨胀）、GAP-033（规则读取失败静默降级）、GAP-034（阅读页缺「替换净化」入口）及 OBS-025（过滤后偏移续读漂移）、OBS-026（每次加载重编译正则）仍存在；无新增 GAP/OBS，编号仍自 GAP-085/OBS-052 起。
+- 结论：VS-10 单轨轻量复核完成，暂不判 A（待用户确认 GAP-030～034 修复批次与大内存真实 UI 补证）；证据 `host-a/vs10_single_*`、`12_vs10_audit.md §9`、`04_evidence_index.md §34`；后续按队列继续 VS-11。
 
 ## 8.21 状态同步（2026-12-28 单轨 VS-09 轻量复核）
 

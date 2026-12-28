@@ -458,3 +458,10 @@
 - 门禁/静态：`host-a/vs09_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`）；`host-a/vs09_single_source_checks.txt`（`save_dict_rule` UPDATE/INSERT 分支、`RuleFeature` 错误/旧消息、`bindings/rule.rs` `to_string`/取消编辑、`RulePage` 标题/页签/字段与 placeholder、`timeout_ms` 消费、TXT 正则校验）。
 - 结论：GAP-025～029 与 OBS-021～023 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-09 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
 
+## 34. VS-10 单轨轻量复核证据（2026-12-28，`task/stage3-audit-a @ ef4a702`，真实 UI 待大内存补证）
+
+- 详表：`12_vs10_audit.md §9`；范围：VS-10 替换净化应用（`XY-IMPL-011`、`XY-ENG-001 §7.3`、`XY-ARCH-005/007/008/009`、`XY-SPEC-006 replace_rules`、`XY-SPEC-007`、`XY-DESIGN-004/005/006`、最新整合原型阅读选项/替换净化段落）；按单轨策略在当前审计链复核，未改业务代码/UI/schema/依赖。
+- 自动化日志：`host-a/vs10_single_tests.txt`：`i_rule_application` 4/0、`h_rules` 3/0、`xy-reader-app --lib` 30/0。
+- 门禁/静态：`host-a/vs10_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`）；`host-a/vs10_single_source_checks.txt`（`begin_retry_current`/`display_chapter`、`list_rules` 排序与 `set_rule_enabled`、`replace_filter` 空模式/错误吞没/正则重编译、非 Result 端口、阅读菜单 6 项与无 `purify`、偏移 clamp、`timeout_ms` 未消费）。
+- 结论：GAP-030～034 与 OBS-025/026 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-10 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
+

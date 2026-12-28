@@ -120,3 +120,20 @@
 - 新增：`12_vs10_audit.md`、`host-a/vs10_probe.txt`、`vs10_i_rule_application.txt`、`vs10_h_rules.txt`、`vs10_app_lib.txt`、`vs10_format_and_gates.txt`。
 - 同步：`01_slice_audit_matrix.md`（VS-10 状态、§3.9、§13）、`02_ui_delta_matrix.md`（§1.8、§14）、`03_gap_register.md`（GAP-030～034、OBS-025～026）、`04_evidence_index.md`（§19）、`docs/plan/XY-PLAN-017*`（切片表、§8.6、状态/基线/changelog）、`README.md`、`00-项目文档总索引.md`（v5.03）、`docs/guide/XY-OVERVIEW-001*`（补记 24）。
 - 未改：生产代码、UI、迁移/schema、依赖、`Cargo.lock`。
+## 9. 单轨轻量复核（2026-12-28，当前审计链 `task/stage3-audit-a @ ef4a702`）
+
+- 背景：按 `XY-PLAN-017 §6` 单轨策略，不再等待 `task/vs10-audit-b` 双轨复核；当前 4 GiB 主机在最新审计链做静态/源码/轻量自动化复核，真实 UI 与桌面壳/根全量进待大内存集中补证清单。
+- 基线/范围：`task/stage3-audit-a @ ef4a702`；仅改审计文档/证据，不改业务代码/UI/schema/依赖。核对 `XY-IMPL-011`、`XY-ENG-001 §7.3`、`XY-ARCH-005/007/008/009`、`XY-SPEC-006 replace_rules`、`XY-SPEC-007`、`XY-DESIGN-004/005/006` 与最新整合原型阅读选项/替换净化段落。
+- 轻量自动化（日志 `host-a/vs10_single_tests.txt`）：`i_rule_application` **4/0**；`h_rules` **3/0**；`xy-reader-app --lib` **30/0**（均 0 failed / 0 ignored）。
+- 门禁/静态（日志 `host-a/vs10_single_fmt_gates.txt`）：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011，无 0012+）。
+- 当前源码复核（日志 `host-a/vs10_single_source_checks.txt`）：
+  - **GAP-030 仍存在**：`begin_retry_current`（`features/reader/feature.rs:522-526`）仍 `self.chapter.clone()` 复用已过滤标题的 `display_chapter`；`load_chapter.rs:121-122` 仍以 `filtered.title` 覆盖 `display_chapter.title`；`replace_filter.rs:90-104` `scope_matches` 仍按传入 `chapter.title` 重判，刷新/重试作用域仍可能失效。
+  - **GAP-031 仍存在**：`rule_store.rs:86/96` 替换/TXT 列表排序仍 `ORDER BY sort_order ASC, updated_at DESC, name ASC`；`set_rule_enabled`（`:316`）仍更新 `updated_at`，同 `sort_order` 启停/编辑仍会改变执行顺序。
+  - **GAP-032 仍存在**：`replace_filter.rs:59-81` 仍无空 `pattern` 防护；字面量 `str::replace("", repl)` 与空正则仍会在字符边界插入替换串导致膨胀。
+  - **GAP-033 仍存在**：`ChapterTextFilterPort::filter_chapter` 仍返回非 `Result` 的 `FilteredChapterText`；`replace_filter.rs:30-35` 读取规则失败仍 `let Ok(rules) = … else { return 原文 }`，无日志/状态/UI 提示。
+  - **GAP-034 仍存在**：`ReaderPage.slint` 三点菜单仍为 6 项（换源/刷新/离线缓存/书签/重新分段/日志），无「替换净化」；`apps/reader-desktop/src`、`ReaderPage.slint`、`features/reader`、`reader` 下无 `purify`/手动重净回调或 `ReaderUi` 投影。
+  - **OBS-025 仍存在**：`load_chapter.rs` 仍对过滤后 `content.char_len()` clamp 并保存过滤后偏移，原缓存未过滤，规则变更后续读偏移可能漂移。
+  - **OBS-026 仍存在**：`replace_filter.rs` 每次加载仍对每条规则 `Regex::new` 重编译（主表达式/范围/排除），无缓存/指纹失效。
+  - **OBS-022 仍存在（沿用 VS-09）**：`timeout_ms` 仍未在 `xy-reader-store/src/reader`、`xy-reader-app/src/reader` 消费。
+- 结论：无新增 GAP/OBS，后续新编号仍自 **GAP-085 / OBS-052** 起；GAP-030～034 与 OBS-025/026 状态不变（待用户确认修复批次）；**VS-10 单轨轻量复核完成，暂不判 A**，真实 UI 待大内存集中补证。
+- 待大内存补证清单（VS-10）：桌面壳构建/测试、根全量、Xvfb+openbox 1280×800/960×700/720×520 真实 UI——新建替换规则后章节标题/正文净化与缓存原文不变、停用/删除/改规则重开重算、清缓存重算、标题净化+包含范围规则首次打开与点「刷新」复现 GAP-030、同 `sort_order` 链式规则启停顺序漂移、历史空模式膨胀（隔离数据目录构造）、阅读页 ⋮ 菜单缺少「替换净化」入口对照最新原型、OBS-025 过滤后偏移续读漂移、窄屏/深色布局、DB 快照。
