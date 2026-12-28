@@ -120,3 +120,20 @@
 - 新增：`14_vs12_audit.md`、`host-a/vs12_probe.txt`、`vs12_tests.txt`、`vs12_format_and_gates.txt`。
 - 同步：`01_slice_audit_matrix.md`（标题、状态行、VS-12 行、§3.11、§4、§15）、`02_ui_delta_matrix.md`（标题、状态、§1.10、§3、§16）、`03_gap_register.md`（GAP-040～045、OBS-029～030、优先级建议）、`04_evidence_index.md`（§21）、`docs/plan/XY-PLAN-017*`（切片表、状态/适用基线、§8.8、changelog）、`README.md`、`00-项目文档总索引.md`（v5.05）、`docs/guide/XY-OVERVIEW-001*`（补记 26）。
 - 未改：生产代码、UI、迁移/schema、依赖、`Cargo.lock`。
+
+## 9. 单轨轻量复核（2026-12-28，当前审计链 `task/stage3-audit-a @ 784de40`）
+
+- 背景：按 `XY-PLAN-017 §6` 单轨策略，不再等待 `task/vs12-audit-b` 双轨复核；当前 4 GiB 主机在最新审计链做静态/源码/轻量自动化复核，真实 UI 与桌面壳/根全量进待大内存集中补证清单。
+- 基线/范围：`task/stage3-audit-a @ 784de40`；仅改审计文档/证据，不改业务代码/UI/schema/依赖。核对 `XY-IMPL-013`、叠加 `XY-IMPL-022`/`XY-IMPL-046`、`XY-DESIGN-004 §1.2`、`XY-DESIGN-005/006`、`XY-ARCH-005/007/008/009`、`XY-SPEC-003/006/007`、`XY-ENG-001 §7.3` 与最新整合原型书架段落。
+- 轻量自动化（日志 `host-a/vs12_single_tests.txt`）：`k_bookshelf_management` **2/0**；`p_bookshelf_groups` **5/0**；`xy-reader-app --lib` **30/0**（均 0 failed / 0 ignored）。
+- 门禁/静态（日志 `host-a/vs12_single_fmt_gates.txt`）：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011，无 0012+）。
+- 当前源码复核（日志 `host-a/vs12_single_source_checks.txt`）：
+  - **GAP-040 仍存在**：`DeleteShelfBook::execute` 仍直接 `delete_book` 硬删；`bindings/bookshelf.rs:578-585` 仍提示「已从书架删除该书，相关进度与书签已清理」；`book_store.rs`/`delete_shelf_book.rs` 无 `content_cache_entries` 清理；最新原型仍含「移出书架不会删除本地文件或阅读进度缓存」，硬删+缓存孤儿与原型口径冲突未解。
+  - **GAP-041 仍存在**：`BookshelfPage.slint:454-464` 搜索行可见性仍 `(search-open || query != "") && !selection-mode`，但「收起」仍只 `search-open = false`、不清空 `query`，query 非空时仍无法收起。
+  - **GAP-042 仍存在**：`BookshelfPage.slint:164-171` `DropArea`/`DragArea` 仍只看 `root.can-drag`，未排除 `book.pinned`；页面绑定（`:554-558`）仍 `can-drag: root.can-drag && !root.selection-mode`；置顶卡仍可拖拽/作落点并触发 `invalid input:` 错误。
+  - **GAP-043 仍存在**：`bindings/bookshelf.rs` 仍仅 `clean_error_text` 剥前缀，缺书/内部 ID 仍可显示；`:434`「打开书籍失败：{error}」、`:479/483`「保存阅读进度失败：{error}」/「结束阅读会话失败：{error}」、`:954`「排序未生效：{error}」、`:1060` 换源仍 `clean_error_text`；`safe_error_text` 未用于书架路径。
+  - **GAP-044 仍存在**：删除确认覆盖层（`BookshelfPage.slint:299-316`）仍只有 Rectangle+文字+两按钮，无底层满卡 `TouchArea` 拦截，覆盖层空白/文字点击仍可能穿透到卡片 `TouchArea`/`DragArea`。
+  - **GAP-045 仍存在**：空态（`BookshelfPage.slint:514-538`）仍仅按 `query == ""` 显示「书架还没有书/从发现添加书籍…/去发现」，未区分空自定义分组；最新原型仍含「这个分组还没有书」，未套用分组空态。
+  - **OBS-029/030 仍存在**：菜单（`:585-620`）仍为分组管理/书架管理/导入-URL/书源管理/规则中心，无原型列表视图/排序/导入导出/添加本地书籍；书架管理仍进选择模式；置顶提示仍多处重复（封面徽标 + `author · 已置顶` + `subtitle` 前缀 `已置顶 ·`）。
+- 结论：无新增 GAP/OBS，后续新编号仍自 **GAP-085 / OBS-052** 起；GAP-040～045 与 OBS-029/030 状态不变（待用户确认修复批次）；**VS-12 单轨轻量复核完成，暂不判 A**，真实 UI 待大内存集中补证。
+- 待大内存补证清单（VS-12）：桌面壳构建/测试、根全量、Xvfb+openbox 1280×800/960×700/720×520 真实 UI——书架多书/分组 Tabs/搜索/空态/置顶顺序/删除确认/批量移动删除与分组管理回归；删除前有进度书签章节缓存→删除后核对 `content_cache_entries`/blob/`read_progress`/`bookmarks`/`local_book_files` 与本地文件；搜索输入关键词点「收起」及返回书架后状态；置顶卡拖拽/作为落点与错误条；缺失书籍置顶/打开失败/排序失败/换源失败文案是否含 `invalid input:`/`book not found:`/内部 ID；删除确认遮罩点文字/空白是否穿透；空自定义分组/搜索无结果文案；最新原型菜单差异与卡片置顶标记重复；宽窄屏/深色/115% 布局与 DB 快照。

@@ -1,0 +1,105 @@
+=== GAP-040 delete + cache ===
+use std::sync::Arc;
+
+use crate::library::BookRepository;
+use crate::ReadingError;
+
+/// 从书架删除书籍：删除 books 行，由外键级联清理目录、进度、书签与分组成员。
+pub struct DeleteShelfBook {
+    books: Arc<dyn BookRepository>,
+}
+
+impl DeleteShelfBook {
+    pub fn new(books: Arc<dyn BookRepository>) -> Self {
+        Self { books }
+    }
+
+    pub fn execute(&self, book_id: &str) -> Result<bool, ReadingError> {
+        if book_id.trim().is_empty() {
+            return Err(ReadingError::InvalidInput("书籍 ID 不能为空".into()));
+        }
+        self.books.delete_book(book_id)
+    }
+}
+            let Some(book_id) = book_id else {
+                window.set_shelf_confirm_delete_index(-1);
+                return;
+            };
+            let result = state
+                .borrow_mut()
+                .host
+                .bookshelf_mut()
+                .delete_book(&book_id);
+            let query = window.get_shelf_query().to_string();
+            refresh_shelf_view(&state, &window, &query);
+            window.set_shelf_confirm_delete_index(-1);
+            match result {
+                Ok(true) => {
+                    clear_feedback(&window);
+                    window.set_shelf_message("已从书架删除该书，相关进度与书签已清理".into());
+                }
+                Ok(false) => {
+                    window.set_shelf_message(String::new().into());
+                    window.set_shelf_error("书籍不存在或已删除".into());
+                }
+NO_CACHE_CLEANUP_IN_DELETE_PATH
+=== GAP-041 search collapse ===
+                label: root.selected-count > 0 ? "取消全选" : "全选"; kind: 1;
+                clicked => { if root.selected-count > 0 { root.clear-selection(); } else { root.select-all(); } }
+            }
+            if !root.selection-mode : PaperIconButton {
+                glyph: "⌕"; active: root.search-open;
+                clicked => { root.search-open = !root.search-open; if root.search-open { query-input.focus(); } }
+            }
+            if !root.selection-mode : PaperIconButton {
+                glyph: "⋮"; primary: true;
+                clicked => { root.more-open = true; }
+            }
+        }
+
+        search-row := HorizontalLayout {
+            visible: (root.search-open || root.query != "") && !root.selection-mode;
+            height: 40px;
+            spacing: Theme.space-sm;
+            query-input := LineEdit {
+                horizontal-stretch: 1;
+                text <=> root.query;
+                placeholder-text: "搜索书架中的书名或作者";
+                accepted => { root.filter-shelf(); }
+            }
+            PaperButton { label: "搜索"; kind: 0; compact: true; clicked => { root.filter-shelf(); } }
+            PaperButton { label: "收起"; kind: 2; compact: true; clicked => { root.search-open = false; } }
+        }
+
+        if root.selection-mode : HorizontalLayout {
+            height: 38px;
+=== GAP-042 drag pinned/drop ===
+            MenuItem { title: "阅读"; activated => { root.open-book(); } }
+            MenuItem { title: "查看详情"; activated => { root.open-detail(); } }
+            MenuItem { title: "书籍信息"; activated => { root.open-info(); } }
+            MenuItem { title: root.pinned ? "取消置顶" : "置顶"; activated => { root.pin-book(); } }
+            MenuSeparator {}
+            MenuItem { title: "删除"; activated => { root.delete-book(); } }
+        }
+    }
+
+    if root.can-drag : DropArea {
+        can-drop(event) => { return DragAction.move; }
+        dropped(event) => { root.drop-on(); return DragAction.move; }
+    }
+
+    DragArea {
+        enabled: root.can-drag;
+        allow-move: true;
+        data: root.make-transfer();
+        drag-finished(action) => { root.drag-clear(); }
+        touch := TouchArea {
+            x: 0; y: 0; width: parent.width; height: parent.height;
+            pointer-event(event) => { if event.kind == PointerEventKind.down { root.drag-pressed(); } }
+            clicked => {
+                root.drag-clear();
+                if root.selection-mode { root.toggle-select(); } else { root.open-book(); }
+            }
+        }
+    }
+

@@ -472,3 +472,10 @@
 - 门禁/静态：`host-a/vs11_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`）；`host-a/vs11_single_source_checks.txt`（`on_confirm_switch_options` 仅写 `AppState`、`SwitchBookSource::execute` 无 options、菜单位翻转/日志单点、`on_switch_verify_tick` 本地计时、错误直出、换源路径无缓存清理、候选失败静默、`apply_switch_result` 旧消息残留）。
 - 结论：GAP-035～039 与 OBS-027/028 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-11 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
 
+## 36. VS-12 单轨轻量复核证据（2026-12-28，`task/stage3-audit-a @ 784de40`，真实 UI 待大内存补证）
+
+- 详表：`14_vs12_audit.md §9`；范围：VS-12 书架管理（`XY-IMPL-013`、叠加 `XY-IMPL-022`/`XY-IMPL-046`、`XY-DESIGN-004 §1.2`、`XY-DESIGN-005/006`、`XY-ARCH-005/007/008/009`、`XY-SPEC-003/006/007`、`XY-ENG-001 §7.3`、最新整合原型书架段落）；按单轨策略在当前审计链复核，未改业务代码/UI/schema/依赖。
+- 自动化日志：`host-a/vs12_single_tests.txt`：`k_bookshelf_management` 2/0、`p_bookshelf_groups` 5/0、`xy-reader-app --lib` 30/0。
+- 门禁/静态：`host-a/vs12_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`）；`host-a/vs12_single_source_checks.txt`（`DeleteShelfBook`/`bookshelf.rs` 删除提示/无缓存清理、搜索行与收起按钮、`DropArea`/`DragArea` 未排除 pinned、错误直出路径、确认覆盖层无拦截、空态仅按 query、原型口径 grep、菜单与置顶重复标记）。
+- 结论：GAP-040～045 与 OBS-029/030 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-12 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
+

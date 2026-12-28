@@ -564,6 +564,8 @@
 
 ## VS-12 新增缺口与观察项（主机 A 初检，2026-12-27；另一台主机仍不可用）
 
+- 2026-12-28 单轨轻量复核（`task/stage3-audit-a @ 784de40`，`14_vs12_audit.md §9`）：GAP-040（原型「移出保留本地文件/阅读进度缓存」vs `DeleteShelfBook` 硬删级联进度书签 + 删除后缓存孤儿）、GAP-041（query 非空时「收起」仅关 search-open 无效）、GAP-042（`can-drag`/`DropArea` 未排除 pinned，置顶卡可拖拽/作落点并报 `invalid input:`）、GAP-043（`clean_error_text` 剥前缀后仍直出内部 ID/裸 `{error}`）、GAP-044（删除确认覆盖层缺满卡 `TouchArea` 拦截）、GAP-045（空态仅按 query 判断，空自定义分组仍显示全局空态），及 OBS-029（菜单/管理弹层原型差异）、OBS-030（置顶标记重复）均仍存在；无新增 GAP/OBS；待用户确认修复批次，真实 UI/DB 待大内存集中补证。
+
 ### GAP-040（D+UI+E，P2，主机 A 探针确认；待 host-b 真实 UI/DB 复核）：最新原型「移出书架保留本地文件/进度缓存」与当前硬删级联进度书签冲突，且删除后章节缓存成孤儿
 
 - **关联切片/实现**：VS-12 → 最新整合原型 `docs/design/ui-prototype-paper-ink-integrated-v1.html:3615`「管理书架顺序与书籍去留；移出书架不会删除本地文件或阅读进度缓存。」、`:3626` toast「已将《…》移出书架」；`apps/reader-desktop/src/bindings/bookshelf.rs:556-600`（提示「已从书架删除该书，相关进度与书签已清理」）；`crates/xy-reader-app/src/library/usecases/delete_shelf_book.rs:20`；`crates/xy-reader-store/src/database/stores/book_store.rs:127-134` `DELETE FROM books WHERE id=?`；迁移 FK：`0001_reader_slice_baseline.sql` chapters/read_progress/bookmarks、`0004_create_book_groups.sql` book_group_members、`0009_create_local_books.sql` local_book_files 级联，`0010_create_cache_entries.sql` 无外键；`XY-DESIGN-004 §1.2`（首版可先做删除/置顶）、`XY-IMPL-013 §1/§3`（删除级联清理）。
