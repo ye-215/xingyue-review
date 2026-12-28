@@ -120,3 +120,20 @@
 - 新增：`11_vs09_audit.md`、`host-a/vs09_probe.txt`、`vs09_h_rules.txt`、`vs09_related_integrations.txt`、`vs09_app_lib.txt`、`vs09_format_and_gates.txt`、`vs09_prescreen_{rules_empty,rules_new,save_error,after_cancel}.png`。
 - 同步：`01_slice_audit_matrix.md`（VS-09 状态、§3.8）、`02_ui_delta_matrix.md`（§1.7、§13）、`03_gap_register.md`（GAP-025～029、OBS-021～023）、`04_evidence_index.md`（§18）、`docs/plan/XY-PLAN-017*`（切片表、§8.5、当前状态/基线/changelog）、`README.md`、`00-项目文档总索引.md`（v5.02）、`docs/guide/XY-OVERVIEW-001*`（补记 23）。
 - 未改：生产代码、UI、迁移/schema、依赖、`Cargo.lock`。
+## 9. 单轨轻量复核（2026-12-28，当前审计链 `task/stage3-audit-a @ d6c6ee8`）
+
+- 背景：按 `XY-PLAN-017 §6` 单轨策略，不再等待 `task/vs09-audit-b` 双轨复核；在当前 4 GiB 主机于最新审计链做静态/源码/轻量自动化复核，真实 UI 与桌面壳/根全量进待大内存集中补证清单。
+- 基线/范围：`task/stage3-audit-a @ d6c6ee8`；仅改审计文档/证据，不改业务代码/UI/schema/依赖。核对 `XY-IMPL-010`、`XY-IMPL-020 §7.3/§9/§10`、`XY-DESIGN-004/005/006`、`XY-ARCH-005/007/008/009/011` 与最新整合原型规则管理段落。
+- 轻量自动化（日志 `host-a/vs09_single_tests.txt`）：`h_rules` **3/0**；`i_rule_application` **4/0**；`t_vs21_dictionary` **2/0**；`u_p4_dictionary_feed_host` **2/0**；`xy-reader-app --lib` **30/0**（均 0 failed / 0 ignored）。
+- 门禁/静态（日志 `host-a/vs09_single_fmt_gates.txt`）：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011，无 0012+）。
+- 当前源码复核（日志 `host-a/vs09_single_source_checks.txt`）：
+  - **GAP-025 仍存在**：`rule_store.rs` `save_dict_rule` UPDATE 分支仍 `map_err(db_err)?`，仅 INSERT 分支捕获 `UNIQUE` 并映射为「词典规则名称已存在」；编辑重名仍会走 `storage error: UNIQUE constraint failed: dict_rules.name`。
+  - **GAP-026 仍存在**：`RuleFeature` 各失败分支仍 `error.user_message()`；`bindings/rule.rs:291`（删除确认）/`:403`（启停）仍 `error.to_string()` 覆盖快照；`rule_repository.rs:73` 仍将正则编译错误拼为 `invalid input: 正则表达式无法编译: {error}`（含英文多行解析）。
+  - **GAP-027 仍存在**：`on_cancel_rule_edit`（`bindings/rule.rs:411-417`）仍调用 `apply_rule_nav_action(RuleNavAction::Close, false)`，编辑态取消/Esc/Alt+Left 仍直接关闭整个规则页而非仅退出编辑。
+  - **GAP-028 仍存在**：`RulePage.slint` 仍为「规则中心」标题 + 三分类按钮 + 卡片三按钮列表；无分组单列表/行右侧开关/右栏规则类型与重置；「词典」术语与原型/账户菜单「字典规则」仍不一致；说明仍称“修改规则会立即保存”（实际显式保存）。
+  - **GAP-029 仍部分存在**：`RulePage.slint` 字段仍主要依赖 `placeholder-text`；`timeout`/`order` 虽带说明性 placeholder（“正则超时（毫秒）”“排序（整数）”），但新建/编辑时预填 `3000`/`0`，placeholder 不显示，仍为无持久可见标签的裸数值；作用域开关/匹配模式/替换仍缺持久标签与多行输入。
+  - **OBS-021 仍存在**：`RuleFeature` 失败分支只写 `last_error`、不清旧 `message`；`snapshot` 同时返回旧 `message` 与新 `error`。
+  - **OBS-022 仍存在**：`timeout_ms` 仅模型/校验/存储/表单传递，`ReplaceRuleTextFilter` 未消费，仍为可编辑不生效字段。
+  - **OBS-023 仍存在**：`normalize_txt` 与 `rule_repository` 对 `chapter_rule`/`volume_rule` 未做保存期正则编译校验，非法正则仍可保存。
+- 结论：无新增 GAP/OBS，后续新编号仍自 **GAP-085 / OBS-052** 起；GAP-025～029 与 OBS-021～023 状态不变（待用户确认修复批次）；**VS-09 单轨轻量复核完成，暂不判 A**，真实 UI 待大内存集中补证。
+- 待大内存补证清单（VS-09）：桌面壳构建/测试、根全量、Xvfb+openbox 1280×800/960×700/720×520 真实 UI——维护页三入口与账户菜单「规则/字典规则」可达性、新建/编辑/启停/删除、词典编辑重名错误文案、留空/坏正则/不存在 ID 错误文案、旧成功条与错误条并存、宽/窄屏取消与 Esc/Alt+Left 去向、表单字段标签/超时/排序裸值与滚动裁切、三分类结构/标题/术语与最新原型对照、TXT 坏正则保存、重启/备份恢复/清缓存保留与 DB 快照。

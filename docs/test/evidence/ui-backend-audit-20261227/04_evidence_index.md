@@ -451,3 +451,10 @@
 - 门禁/静态：`host-a/vs08_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` `app.slint=742` 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`）；`host-a/vs08_single_source_checks.txt`（书签按钮/排序文案、路由返回栈、Binder/Feature 错误直出、全局/按书排序 SQL、`open_at` 仅偏移 clamp、文档/原型引用）。
 - 结论：GAP-022/023/024 与 OBS-019/020 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-08 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
 
+## 33. VS-09 单轨轻量复核证据（2026-12-28，`task/stage3-audit-a @ d6c6ee8`，真实 UI 待大内存补证）
+
+- 详表：`11_vs09_audit.md §9`；范围：VS-09 规则管理（`XY-IMPL-010`、`XY-IMPL-020 §7.3/§9/§10`、`XY-DESIGN-004/005/006`、最新整合原型规则管理段落）；按单轨策略在当前审计链复核，未改业务代码/UI/schema/依赖。
+- 自动化日志：`host-a/vs09_single_tests.txt`：`h_rules` 3/0、`i_rule_application` 4/0、`t_vs21_dictionary` 2/0、`u_p4_dictionary_feed_host` 2/0、`xy-reader-app --lib` 30/0。
+- 门禁/静态：`host-a/vs09_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`）；`host-a/vs09_single_source_checks.txt`（`save_dict_rule` UPDATE/INSERT 分支、`RuleFeature` 错误/旧消息、`bindings/rule.rs` `to_string`/取消编辑、`RulePage` 标题/页签/字段与 placeholder、`timeout_ms` 消费、TXT 正则校验）。
+- 结论：GAP-025～029 与 OBS-021～023 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-09 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
+

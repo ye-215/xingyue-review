@@ -413,6 +413,8 @@
 
 ## VS-09 新增缺口与观察项（主机 A 初检，2026-12-27；另一台主机仍不可用）
 
+- 2026-12-28 单轨轻量复核（`task/stage3-audit-a @ d6c6ee8`，`11_vs09_audit.md §9`）：GAP-025（编辑重名直出 SQLite UNIQUE）、GAP-026（错误文案直出英文/正则解析/内部 ID 与 Binder `to_string()` 覆盖）、GAP-027（取消编辑退整页）、GAP-028（规则中心三分类/卡片/术语/说明与最新原型结构差异）、GAP-029（字段主要靠 placeholder，超时/排序预填裸值无持久标签）及 OBS-021/022/023 仍存在；无新增 GAP/OBS；待用户确认修复批次，真实 UI 待大内存集中补证。
+
 ### GAP-025（B/D，P2，主机 A 探针+源码确认；待 host-b 真实 UI 复核）：词典规则编辑重命名撞名直出 SQLite UNIQUE 错误，未返回明确中文错误
 
 - **关联切片/UI**：VS-09 → `crates/xy-reader-store/src/database/stores/rule_store.rs` `save_dict_rule`（INSERT 分支捕获 `UNIQUE` 转 `DataError::Invalid(format!("词典规则名称已存在: {}", input.name))`；UPDATE 分支走 `db_err(error)` 未映射）、`crates/xy-reader-store/src/database/migrations/0008_create_rules.sql`（`dict_rules.name TEXT NOT NULL UNIQUE`）、`crates/xy-reader-app/src/features/rule/feature.rs` `save_dict`、`bindings/rule.rs on_save_rule`。
