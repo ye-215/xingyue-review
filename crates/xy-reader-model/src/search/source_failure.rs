@@ -140,7 +140,9 @@ impl SourceFailure {
             SourceErrorKind::Cancelled => "请求已取消",
             SourceErrorKind::Unsupported => "暂不支持该类型",
             SourceErrorKind::Platform => "平台能力异常",
-            SourceErrorKind::Challenge => "站点要求验证，暂时无法访问",
+            SourceErrorKind::Challenge => {
+                "站点要求浏览器验证，当前版本不支持自动验证，请稍后重试或切换书源"
+            }
             SourceErrorKind::RateLimited => "请求过于频繁，请稍后再试",
         };
         format!("{source}：{reason}")

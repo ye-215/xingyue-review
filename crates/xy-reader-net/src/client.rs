@@ -12,6 +12,7 @@ use xy_reader_model::ports::CookieStore;
 use xy_reader_model::SourceCancel;
 
 use crate::challenge::{classify_status, detect_html_challenge};
+use crate::content_encoding::unsupported_content_encoding;
 use crate::cookies::MemoryCookieStore;
 use crate::encode::{charset_from_content_type, charset_from_meta, decode_bytes};
 use crate::error::{NetError, NetErrorKind};
@@ -328,6 +329,10 @@ impl NetClient {
                 ));
             }
             let resp_headers = collect_headers(resp.headers());
+            // Wave 5B：未引入 zstd 依赖前显式 Unsupported，避免把压缩字节当文本解码。
+            if let Some(reason) = unsupported_content_encoding(&resp_headers) {
+                return Err(NetError::unsupported(reason));
+            }
             let content_type = resp
                 .headers()
                 .get("content-type")

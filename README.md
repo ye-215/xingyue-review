@@ -1,3 +1,5 @@
+> **Wave 5 Step 0 核查（2026-12-29，`XY-PLAN-023 §14`，索引 v5.53）**：5A multipart 不列为缺口；5B 新增 zstd 响应头显式 Unsupported 守卫（3 项测试通过）；5C socks 维持显式 Unsupported/回退全局代理；5D 更新 Challenge 中文提示并保持降级；未改 `Cargo.lock`/未新增依赖。
+
 > **剩余链路 Wave 1–4 实施（2026-12-29，`XY-PLAN-023 §13`，索引 v5.52）**：`WIN-007` 异步导入收尾、`CHAIN-02` 详情/发现/订阅封面、`CHAIN-03` 完整文件端口（含 `XY-ARCH-012` Android SAF 契约）、`CHAIN-04` 代理设置 UI 与共享全局代理已实现待真机复核；Wave 5（multipart/zstd/socks/WebView）与 `CHAIN-05` 未启动；未改 `Cargo.lock`/schema/依赖。
 
 > **剩余链路缺口与平台能力修复方案落库（2026-12-29，`XY-PLAN-023`，索引 v5.51，仅规划未改业务代码）**：新增 [`XY-PLAN-023`](docs/plan/XY-PLAN-023_剩余链路缺口与平台能力修复方案_v1.0.md)，承接 `XY-PLAN-022` 尚未完成项：`WIN-007` 异步导入/拖拽 Spike、`CHAIN-02` 详情/发现/订阅封面控件、`CHAIN-03` 完整文件工具（多选/保存/目录/二进制/原子写/Android SAF 契约）、`CHAIN-04` 代理设置 UI/共享全局代理及 socks/zstd/multipart/WebView 决策门槛；`CHAIN-05` 后置独立阶段。

@@ -514,6 +514,13 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 2. 1.0 的 S-3/S-5 差异按 `legacy_bug`、`unsupported_1_0`、`md3_only_deferred`、`implementation_gap` 四类逐条归因，不允许未解释差异；
 3. MD3 文档与旧 `xy-js`/本契约观察行为不一致时，不自动改 C2 目标；先登记判定，确需变更走 `XY-ADR-0012` 评审并同步本契约与 `XY-SPEC-005`。
 
+
+## 12.7 Wave 5 Step 0 核查（2026-12-29，XY-PLAN-023）
+
+- **multipart/FormData**：语料汇总/API 清单无 `FormData`/`multipart` 命中；不提供 `FormData` 构造器，不列为 1.0 缺口。`body` 字符串 + 自定义 `Content-Type` 已覆盖手动 boundary 字符串 POST；如后续出现真实结构化需求再按无新增依赖方案补 multipart 契约。
+- **zstd**：未启用 zstd feature 前，响应头 `Content-Encoding` 含 `zstd` 时返回 `NetError::Unsupported("zstd 响应压缩暂不支持")`，不把压缩字节当正文；依赖变更待批准。
+- **socks 代理**：URL options 的 socks 协议与设置手动代理均保持显式 Unsupported/回落全局策略，不静默直连；依赖变更待批准。
+- **WebView/JS 挑战**：保持显式 Challenge/Unsupported 降级；用户文案提示站点要求浏览器验证且当前版本不支持自动验证；WebView 依赖与 ADR 待批准。
 ---
 
 ## 13. v0.5 变更记录
@@ -522,3 +529,5 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 |---|---|---|---|
 | 2026-12-25 | v0.5 | E1 文档闸门（缺2、张2）：新增 §12——12.1 三套 JS 占比口径并列（整源 1229/27.57% vs 规则字段 1875/42.1% vs C2 1892/42.44%）；12.2 L1/L2/L3 通道分级与覆盖矩阵（L0 1.0 做、L1/L2/L3 后置；WebView 7 源 0.16% 1.0 不生效、显式 `Unsupported`；L2 ≠ C 档 `java.webView*`；CookieJar 仅内存）；12.3 Rhino 范围收窄（1.0 统一 rquickjs 0.13，不引第二引擎）；12.4 边界用例 B-1～B-10；§3.6 增 C 档 1.0 边界注；§11.5 XY-IR 时点改为 `XY-ADR-0012`（E2）；头部版本 v0.4 文件名不一致一并修正为 v0.5；v0.4 移入归档区 | 项目负责人 |
 | 2026-12-25 | v0.5（补充 1） | 按 Legado-with-MD3 开发文档对照校订：新增 §12.6 MD3 文档差异登记（`%%`/`@@`、`{{}}`/连接符/JS 位置、XPath、Java 正则、URL 参数、Rhino/JS API、登录/WebView、五阶段外扩展、源调试页）；明确 MD3 文档不改变 C2 清单与 1.0 范围，差异按四分类归因；同步 `XY-SPEC-005 v0.2（校订 1）` 与四分类口径 | 项目负责人 |
+
+| 2026-12-29 | v0.5（补充 2） | 新增 §12.7 Wave 5 Step 0 核查：multipart/FormData 不列为缺口；zstd 显式 Unsupported 守卫；socks 保持显式 Unsupported/回退全局代理；WebView 挑战保持降级与中文友好提示；未改 `Cargo.lock`/未新增依赖 | 项目负责人 |

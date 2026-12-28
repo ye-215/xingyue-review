@@ -53,3 +53,11 @@
 - Windows release 构建与真机逐项截图/日志（Wave 1 文件/URL 导入与忙态、Wave 2 三处封面、Wave 3 原生对话框、Wave 4 代理切换与维护页卡片）。
 - 桌面单测可执行二进制（链接受本机内存限制）；全量 `cargo test`。
 - Android SAF 真机/壳实现（本轮仅端口错误边界与契约文档）。
+
+
+## Wave 5 Step 0 追加（2026-12-29）
+- 5A：语料/API 扫描无 FormData/multipart 命中，按方案分支不实施、不列为缺口（详见 `wave5_step0.md`）。
+- 5B：新增 `content_encoding.rs` 守卫；`cargo test -p xy-reader-net --offline --lib content_encoding` 1/1；`cargo test -p xy-reader-net --offline --test content_encoding` 2/2。
+- 5C：维持 socks 显式 Unsupported + 回退全局代理，不改依赖。
+- 5D：Challenge 中文文案更新；`cargo test -p xy-reader-model --offline challenge_and_rate_limited` 通过。
+- `Cargo.lock` 仍无 diff；未新增依赖。
