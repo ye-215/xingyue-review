@@ -1,0 +1,4 @@
+== root fmt ==
+ROOT_FMT_EXIT=0
+== desktop fmt ==
+DESKTOP_FMT_EXIT=0

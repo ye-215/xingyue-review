@@ -49,6 +49,7 @@ export component ReaderSliceWindow inherits Window {
     in property <bool> sub-has-articles: false;
     in property <bool> sub-has-reader: false;
     in property <int> active-destination: 0;
+    in-out property <string> app-toast: "";
     property <bool> account-menu-open: false;
     property <length> nav-width: root.layout-class >= 3 ? 248px : 80px;
     property <string> topbar-title: root.current-route == 0 ? "书架"
@@ -545,6 +546,7 @@ export component ReaderSliceWindow inherits Window {
                     reader-scroll-thumb-ratio: ReaderUi.reader-scroll-thumb-ratio;
                     reader-scrollable: ReaderUi.reader-scrollable;
                     error-text: ReaderUi.error-text;
+                    filter-warning: ReaderUi.filter-warning;
                     can-prev-page: ReaderUi.can-prev-page;
                     can-next-page: ReaderUi.can-next-page;
                     can-prev-chapter: ReaderUi.can-prev-chapter;
@@ -727,6 +729,16 @@ export component ReaderSliceWindow inherits Window {
                 }
             }
         }
+
+        // 全局轻量提示（GAP-076）：主题快捷切换失败等跨页反馈，不覆盖页面专属错误槽。
+        if root.app-toast != "" : Rectangle {
+            x: (root.width - Math.min(root.width - 40px, 560px)) / 2; y: root.current-route == 1 ? 16px : 78px; width: Math.min(root.width - 40px, 560px); height: 40px;
+            border-radius: 12px; background: Theme.accent-warm-soft; border-width: 1px; border-color: Theme.accent-warm;
+            drop-shadow-blur: 16px; drop-shadow-offset-y: 6px; drop-shadow-color: Theme.shadow;
+            Text { x: 12px; width: parent.width - 24px; height: 40px; text: root.app-toast; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.ink; vertical-alignment: center; wrap: word-wrap; }
+            TouchArea { clicked => { root.app-toast = ""; } }
+        }
+        Timer { interval: 4s; running: root.app-toast != ""; triggered => { root.app-toast = ""; } }
 
         ConfirmDialog {
             shown: ConfirmUi.confirm-visible;

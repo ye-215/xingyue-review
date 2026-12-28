@@ -1,14 +1,10 @@
-use std::path::Path;
-
-use slint::ComponentHandle;
-use xy_reader_app::{safe_error_text as se, BookGroupSummary, BOOK_PIN_BASE};
-
-use xy_reader_app::{BookshelfState, ShelfGroupFilter};
-
 use crate::form_state::PendingConfirm;
 use crate::navigation::{DetailOrigin, Route};
 use crate::*;
-
+use slint::ComponentHandle;
+use std::path::Path;
+use xy_reader_app::{safe_error_text as se, BookGroupSummary, BOOK_PIN_BASE};
+use xy_reader_app::{BookshelfState, ShelfGroupFilter};
 /// 去掉核心/数据层错误里的英文分类前缀，只保留可展示的中文原因。
 pub(crate) fn clean_error_text(text: &str) -> String {
     for prefix in [
@@ -259,6 +255,9 @@ fn sync_selection_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow
     let query_empty = window.get_shelf_query().is_empty();
     window.set_shelf_selection_mode(selection_mode);
     window.set_shelf_selected_count(selected_count as i32);
+    if !selection_mode || selected_count == 0 {
+        window.set_shelf_move_menu_open(false);
+    }
     window.set_shelf_can_drag(active_all && !selection_mode && query_empty && has_unpinned);
 }
 
@@ -646,6 +645,7 @@ pub(crate) fn install_bookshelf_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
+            window.set_shelf_move_menu_open(false);
             state.borrow_mut().host.bookshelf_mut().exit_selection();
             let query = window.get_shelf_query().to_string();
             refresh_shelf_view(&state, &window, &query);
@@ -745,6 +745,7 @@ pub(crate) fn install_bookshelf_callbacks(
                     publish_manage_feedback(&state, &window);
                 }
                 Err(error) => {
+                    window.set_shelf_move_menu_open(false);
                     window.set_shelf_message(String::new().into());
                     window.set_shelf_error(se(&error, "书架操作失败，请稍后重试").into());
                 }

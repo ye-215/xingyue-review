@@ -1,12 +1,10 @@
+use crate::form_state::{PendingConfirm, RuleFormBaseline, RuleNavAction};
+use crate::navigation::Route;
+use crate::*;
 use xy_reader_app::{
     parse_rule_sort_order, parse_rule_timeout_ms, safe_error_text as se, DictRuleInput,
     ReplaceRuleInput, Rule, RuleKind, RuleState, TxtTocRuleInput,
 };
-
-use crate::form_state::{PendingConfirm, RuleFormBaseline, RuleNavAction};
-use crate::navigation::Route;
-use crate::*;
-
 pub(crate) fn apply_rule_snapshot(window: &ReaderSliceWindow, snapshot: &RuleState) {
     let items: Vec<RuleItem> = snapshot
         .items
@@ -69,7 +67,6 @@ pub(crate) fn apply_rule_snapshot(window: &ReaderSliceWindow, snapshot: &RuleSta
     window.set_rule_message(snapshot.message.clone().unwrap_or_default().into());
     window.set_rule_error(snapshot.error.clone().unwrap_or_default().into());
 }
-
 pub(crate) fn reset_rule_form(window: &ReaderSliceWindow, kind: RuleKind) {
     window.set_rule_name("".into());
     window.set_rule_group("".into());
@@ -96,7 +93,6 @@ pub(crate) fn reset_rule_form(window: &ReaderSliceWindow, kind: RuleKind) {
     });
     window.set_show_rule_editor(false);
 }
-
 pub(crate) fn prefill_rule_form(window: &ReaderSliceWindow, rule: &Rule) {
     reset_rule_form(window, rule.kind());
     window.set_rule_name(rule.name().into());
@@ -130,7 +126,6 @@ pub(crate) fn prefill_rule_form(window: &ReaderSliceWindow, rule: &Rule) {
     }
     window.set_show_rule_editor(true);
 }
-
 fn capture_rule_baseline(window: &ReaderSliceWindow) -> RuleFormBaseline {
     RuleFormBaseline {
         kind_index: window.get_rule_kind(),
@@ -153,7 +148,6 @@ fn capture_rule_baseline(window: &ReaderSliceWindow) -> RuleFormBaseline {
         order: window.get_rule_order().to_string(),
     }
 }
-
 fn is_rule_dirty(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) -> bool {
     if !window.get_show_rule_editor() {
         return false;
@@ -165,7 +159,6 @@ fn is_rule_dirty(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) -> b
         .map(|baseline| *baseline != capture_rule_baseline(window))
         .unwrap_or(false)
 }
-
 fn rule_kind_at(index: i32) -> RuleKind {
     match index {
         1 => RuleKind::Txt,
@@ -173,7 +166,6 @@ fn rule_kind_at(index: i32) -> RuleKind {
         _ => RuleKind::Replace,
     }
 }
-
 /// 统一执行规则页导航；未保存修改先弹“放弃修改？”确认（XY-DESIGN-005 §2.2）。
 pub(crate) fn apply_rule_nav_action(
     state: &Rc<RefCell<AppState>>,
@@ -203,6 +195,16 @@ pub(crate) fn apply_rule_nav_action(
                 let query = window.get_shelf_query().to_string();
                 refresh_shelf_view(state, window, &query);
             }
+        }
+        RuleNavAction::CancelEdit => {
+            state.borrow_mut().rule_baseline = None;
+            let snapshot = {
+                let mut borrowed = state.borrow_mut();
+                let snapshot = borrowed.host.rules_mut().cancel_edit();
+                snapshot
+            };
+            apply_rule_snapshot(window, &snapshot);
+            reset_rule_form(window, snapshot.kind);
         }
         RuleNavAction::SelectKind(kind) => {
             state.borrow_mut().rule_baseline = None;
@@ -247,7 +249,6 @@ pub(crate) fn apply_rule_nav_action(
         }
     }
 }
-
 pub(crate) fn open_rules_view(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
@@ -411,7 +412,7 @@ pub(crate) fn install_rule_callbacks(state: &Rc<RefCell<AppState>>, window: &Rea
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            apply_rule_nav_action(&state, &window, RuleNavAction::Close, false);
+            apply_rule_nav_action(&state, &window, RuleNavAction::CancelEdit, false);
         });
     }
 

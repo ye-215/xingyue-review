@@ -1,13 +1,11 @@
-use chrono::Local;
-use slint::ComponentHandle;
-
 use crate::app_state::{ReaderLogEntry, ReaderSearchHit};
 use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
 use crate::shell::Overlay;
 use crate::*;
+use chrono::Local;
+use slint::ComponentHandle;
 use xy_reader_app::{safe_error_text as se, DictionaryLookupTask};
-
 pub(crate) fn apply_snapshot(window: &ReaderSliceWindow, snapshot: &ReaderState) {
     window.set_book_title(snapshot.book_title.clone().unwrap_or_default().into());
     window.set_chapter_title(snapshot.chapter_title.clone().unwrap_or_default().into());
@@ -46,12 +44,14 @@ pub(crate) fn apply_snapshot(window: &ReaderSliceWindow, snapshot: &ReaderState)
     window.set_reader_scroll_thumb_ratio(1.0);
     window.set_reader_scrollable(false);
     window.set_error_text(snapshot.error.clone().unwrap_or_default().into());
+    window
+        .global::<ReaderUi>()
+        .set_filter_warning(snapshot.filter_warning.clone().unwrap_or_default().into());
     window.set_can_prev_page(snapshot.can_previous_page);
     window.set_can_next_page(snapshot.can_next_page);
     window.set_can_prev_chapter(snapshot.can_previous_chapter);
     window.set_can_next_chapter(snapshot.can_next_chapter);
 }
-
 /// 把当前阅读来源、目录和本书书签投影到 UI；所有数据来自 Reader/Bookmark Feature。
 pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let (book_id, source_name, chapter_url, current_chapter_index, chapters, reversed) = {
@@ -74,7 +74,6 @@ pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &Reader
     };
     window.set_reader_source_name(source_name.clone().into());
     window.set_reader_chapter_url(chapter_url.into());
-
     let mut items: Vec<ReaderChapterItem> = chapters
         .iter()
         .enumerate()
@@ -103,7 +102,6 @@ pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &Reader
     window.set_reader_chapter_summary(
         format!("共 {} 章 · 来源：{}", chapters.len(), source_name).into(),
     );
-
     let (chapter_index, offset) = {
         let borrowed = state.borrow();
         let reader = borrowed.host.reader();
@@ -165,11 +163,9 @@ pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &Reader
     window.set_reader_bookmark_tab_label(format!("书签 · {}", count).into());
     window.set_bookmarked_current(bookmark_snapshot.current_bookmarked);
 }
-
 pub(crate) fn refresh_after_action(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     refresh_after_action_with(state, window, false);
 }
-
 /// 设置/窗口宽度变化导致重排时，滚动模式按原文锚点重新定位（不清空阅读位置）。
 pub(crate) fn refresh_after_action_reanchor(
     state: &Rc<RefCell<AppState>>,
@@ -177,7 +173,6 @@ pub(crate) fn refresh_after_action_reanchor(
 ) {
     refresh_after_action_with(state, window, true);
 }
-
 fn refresh_after_action_with(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
@@ -209,7 +204,6 @@ fn refresh_after_action_with(
     refresh_reader_meta(state, window);
     sync_reader_overlays(state, window);
 }
-
 fn render_theme_for(theme: xy_reader_model::ReadingTheme) -> xy_reader_render::RenderTheme {
     match theme {
         xy_reader_model::ReadingTheme::Paper => xy_reader_render::RenderTheme::paper(),
@@ -218,7 +212,6 @@ fn render_theme_for(theme: xy_reader_model::ReadingTheme) -> xy_reader_render::R
         xy_reader_model::ReadingTheme::Bean => xy_reader_render::RenderTheme::bean(),
     }
 }
-
 /// 从后端当前页 `PageScene` 取页图与选区几何；前端不再估算字宽或重排正文。
 pub(crate) fn rebuild_reader_page(
     state: &Rc<RefCell<AppState>>,
@@ -272,7 +265,6 @@ pub(crate) fn rebuild_reader_page(
     }
     clear_selection_projection(window);
 }
-
 fn clear_selection_projection(window: &ReaderSliceWindow) {
     window.set_reader_selection_active(false);
     window.set_reader_selection_start(0);
@@ -283,7 +275,6 @@ fn clear_selection_projection(window: &ReaderSliceWindow) {
     window.set_reader_selection_rect_w(0.0);
     window.set_reader_selection_rect_h(0.0);
 }
-
 fn clear_dictionary_projection(window: &ReaderSliceWindow) {
     window.set_dictionary_query("".into());
     window.set_dictionary_status("idle".into());
@@ -862,6 +853,15 @@ pub(crate) fn project_reader_cache(state: &Rc<RefCell<AppState>>, window: &Reade
         let mut borrowed = state.borrow_mut();
         borrowed.host.maintenance_mut().refresh_cache_overview()
     };
+    project_reader_cache_from_snapshot(state, window, &snapshot);
+}
+
+/// 用调用方已取得（可能含失败错误）的维护快照重投影阅读缓存浮层，避免刷新清掉清理失败原因。
+pub(crate) fn project_reader_cache_from_snapshot(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    snapshot: &MaintenanceState,
+) {
     let (subtitle, pill, total_line, can_clear, error, chapter_cache_entries) =
         match snapshot.cache_overview.as_ref() {
             Some(overview) => {
@@ -1770,7 +1770,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                         );
                     }
                     Err(error) => {
-                        window.set_error_text(se(&error, "跳转搜索结果失败，请稍后重试").into());
+                        window.set_error_text(error.into());
                     }
                 },
             );
@@ -1845,7 +1845,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 false,
                 move |result, _state, window| {
                     if let Err(error) = result {
-                        window.set_error_text(se(&error, "打开章节失败，请稍后重试").into());
+                        window.set_error_text(error.into());
                     }
                 },
             );
@@ -1883,7 +1883,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 false,
                 move |result, _state, window| {
                     if let Err(error) = result {
-                        window.set_error_text(se(&error, "跳转书签失败，请稍后重试").into());
+                        window.set_error_text(error.into());
                     }
                 },
             );

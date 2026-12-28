@@ -1,3 +1,5 @@
+> **第三批（P2 弹层/返回/反馈槽批）实施（2026-12-28，`XY-PLAN-021 §8`，`task/ui-backend-fix-a`，索引 v5.32）**：GAP-027/044/059/060/064/065/077 + GAP-033/017/048/056/061/070/071/076/080；浮层拦截/自适应、确认后继续动作、替换净化降级 warning、反馈槽清理、维护错误条与全局 app-toast；`app.slint=754`、schema v11、G5 保持；真实 UI 待大内存复核；证据 `host-a/third_batch_*`。
+
 > **第二批（P1 安全错误文案批）实施（2026-12-28，`XY-PLAN-021 §7`，`task/ui-backend-fix-a`，索引 v5.31）**：GAP-014/016/019/024/025/026/038/043/047/079/083 的 Feature/Binder 统一安全中文错误映射，补 GAP-025 词典规则重名中文错误；`xy-reader-app --lib` 30/0、`xy-reader-store --lib` 20/0、根/桌面 fmt 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11；桌面壳/真实 UI 待大内存复核；证据 `host-a/second_batch_*`。
 
 > **第一批（P0）修复启动：原型差异注记 + 暂停项恢复（2026-12-28，`XY-PLAN-021`，`task/ui-backend-fix-a`，索引 v5.30）**：合并 `main`（含 VS-05 GAP-072/073）与 `task/stage3-audit-a` 形成修复基线；最新整合原型末尾追加已确认口径注释（GAP-040/063/052、OBS-044/045/050、GAP-020/035 等保留原型能力并标当前实现/后续完善）；`XY-IMPL-003/004/049` 顶部补旧→新路径/crate/命令/环境变量映射注记；`SourcePage.slint` 返回描述改「返回」；`SourceNavAction::OpenImport` 复用 `PendingConfirm::DiscardSource`。验证：`xy-reader-app --lib` 30/0、根/桌面 fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11；桌面壳/真实 UI 待大内存复核。

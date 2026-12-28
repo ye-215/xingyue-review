@@ -48,7 +48,7 @@ export component MaintenancePage inherits Rectangle {
 
     property <length> pad: root.layout-class >= 2 ? Theme.space-xl : Theme.space-lg;
     property <length> content-width: Math.min(root.width - root.pad - root.pad, 820px);
-    property <length> scroll-height: root.height - root.pad - root.pad - 56px - 34px - 16px - 6px;
+    property <length> scroll-height: root.height - root.pad - root.pad - 56px - 34px - 16px - 6px - (root.error != "" ? 44px : 0px);
 
     background: Theme.paper-bg;
 
@@ -86,26 +86,27 @@ export component MaintenancePage inherits Rectangle {
                 wrap: word-wrap;
             }
 
+            // GAP-080：底部错误条固定在滚动区外，滚动或位于页面底部时仍可见。
+            if root.error != "" : Rectangle {
+                height: 36px;
+                border-radius: Theme.radius-sm;
+                background: Theme.danger-soft;
+                Text {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    text: root.error;
+                    font-size: Theme.font-caption;
+                    color: Theme.danger;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+
             ScrollView {
                 height: root.scroll-height;
                 VerticalLayout {
                     alignment: start;
                     spacing: Theme.space-md;
-
-                    if root.error != "" : Rectangle {
-                        height: 36px;
-                        border-radius: Theme.radius-sm;
-                        background: Theme.danger-soft;
-                        Text {
-                            x: 12px;
-                            width: parent.width - 24px;
-                            text: root.error;
-                            font-size: Theme.font-caption;
-                            color: Theme.danger;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                    }
 
                     if root.entry-notice != "" : Rectangle {
                         height: 36px;

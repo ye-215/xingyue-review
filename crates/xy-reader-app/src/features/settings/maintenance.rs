@@ -3,7 +3,6 @@ use crate::{
     CreateBackup, DiagnosticReport, ExportDiagnosticReport, LatestBackup, LoadCacheOverview,
     ReadingError, RestoreBackup,
 };
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MaintenanceEntry {
     Bookmarks,
@@ -12,7 +11,6 @@ pub enum MaintenanceEntry {
     TxtRules,
     DictionaryRules,
 }
-
 impl MaintenanceEntry {
     pub fn from_index(index: i32) -> Option<Self> {
         match index {
@@ -24,7 +22,6 @@ impl MaintenanceEntry {
             _ => None,
         }
     }
-
     pub fn label(self) -> &'static str {
         match self {
             Self::Bookmarks => "书签",
@@ -35,7 +32,6 @@ impl MaintenanceEntry {
         }
     }
 }
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CacheStatus {
     #[default]
@@ -44,7 +40,6 @@ pub enum CacheStatus {
     Empty,
     Error,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MaintenanceState {
     pub cache_overview: Option<CacheOverview>,
@@ -57,7 +52,6 @@ pub struct MaintenanceState {
     pub diagnostics_message: Option<String>,
     pub error: Option<String>,
 }
-
 /// E2 基础维护状态机：缓存概览/按范围清理、本地备份恢复、P1 入口聚合。
 pub struct MaintenanceFeature {
     load_cache_overview: LoadCacheOverview,
@@ -77,7 +71,6 @@ pub struct MaintenanceFeature {
     diagnostics_message: Option<String>,
     last_error: Option<String>,
 }
-
 impl MaintenanceFeature {
     pub fn new(
         load_cache_overview: LoadCacheOverview,
@@ -106,7 +99,20 @@ impl MaintenanceFeature {
             last_error: None,
         }
     }
-
+    /// 进入维护页：清理上次离开前的瞬时反馈，再读取最新备份与缓存概览（GAP-017）。
+    pub fn enter_page(&mut self) -> MaintenanceState {
+        self.pending_restore = None;
+        self.clear_feedback();
+        self.load()
+    }
+    fn clear_feedback(&mut self) {
+        self.cache_message = None;
+        self.cache_error = None;
+        self.backup_message = None;
+        self.entry_notice = None;
+        self.diagnostics_message = None;
+        self.last_error = None;
+    }
     pub fn load(&mut self) -> MaintenanceState {
         match self.latest_backup.execute() {
             Ok(info) => {
@@ -123,9 +129,9 @@ impl MaintenanceFeature {
         self.refresh_cache_overview();
         self.snapshot()
     }
-
     /// 重新读取缓存概览；失败时保留旧概览并记录可读错误。
     pub fn refresh_cache_overview(&mut self) -> MaintenanceState {
+        self.cache_message = None;
         match self.load_cache_overview.execute() {
             Ok(overview) => {
                 self.apply_overview(overview);
@@ -143,13 +149,13 @@ impl MaintenanceFeature {
         }
         self.snapshot()
     }
-
     /// 清理指定分类或全部内容缓存；失败保留可读错误并尽力刷新真实剩余概览。
     pub fn clear_cache(
         &mut self,
         kind: Option<CacheKind>,
     ) -> Result<CacheClearResult, ReadingError> {
         let label = kind.map(CacheKind::label).unwrap_or("全部");
+        self.clear_feedback();
         match self.clear_cache.execute(kind) {
             Ok(result) => {
                 self.cache_message = Some(format!(
@@ -174,12 +180,10 @@ impl MaintenanceFeature {
             }
         }
     }
-
     /// 兼容命令：委托章节分类清理。
     pub fn clear_chapter_cache(&mut self) -> Result<(), ReadingError> {
         self.clear_cache(Some(CacheKind::Chapter)).map(|_| ())
     }
-
     fn apply_overview(&mut self, overview: CacheOverview) {
         self.cache_status = if overview.total_entries == 0 {
             CacheStatus::Empty
@@ -188,7 +192,6 @@ impl MaintenanceFeature {
         };
         self.cache_overview = Some(overview);
     }
-
     fn reload_overview_after_clear(&mut self, clear_error: bool) {
         match self.load_cache_overview.execute() {
             Ok(overview) => {
@@ -202,6 +205,7 @@ impl MaintenanceFeature {
                     self.cache_status = CacheStatus::Error;
                 }
                 if clear_error {
+                    self.cache_message = None;
                     self.cache_error = Some(crate::safe_error_text(
                         &error,
                         "加载缓存概览失败，请稍后重试",
@@ -216,12 +220,12 @@ impl MaintenanceFeature {
             }
         }
     }
-
     pub fn export_backup(
         &mut self,
         now_ms: i64,
         app_version: &str,
     ) -> Result<BackupInfo, ReadingError> {
+        self.clear_feedback();
         match self.create_backup.execute(now_ms, app_version) {
             Ok(info) => {
                 self.latest = Some(info.clone());
@@ -232,14 +236,15 @@ impl MaintenanceFeature {
                 Ok(info)
             }
             Err(error) => {
+                self.backup_message = None;
                 self.last_error = Some(crate::safe_error_text(&error, "导出备份失败，请稍后重试"));
                 Err(error)
             }
         }
     }
-
     /// 第一次点击：读取最近备份并进入待确认状态；不直接改数据。
     pub fn request_restore(&mut self) -> Result<Option<BackupInfo>, ReadingError> {
+        self.clear_feedback();
         match self.latest_backup.execute() {
             Ok(Some(info)) => {
                 self.pending_restore = Some(info.backup_id.clone());
@@ -258,22 +263,22 @@ impl MaintenanceFeature {
                 Ok(None)
             }
             Err(error) => {
+                self.backup_message = None;
                 self.last_error = Some(crate::safe_error_text(&error, "读取备份失败，请稍后重试"));
                 Err(error)
             }
         }
     }
-
     /// 第二次点击：执行恢复；失败时保持 pending 以便用户重试或取消。
     pub fn confirm_restore(&mut self) -> Result<Option<BackupRestoreOutcome>, ReadingError> {
         let Some(backup_id) = self.pending_restore.clone() else {
             return Ok(None);
         };
+        self.clear_feedback();
         match self.restore_backup.execute(&backup_id) {
             Ok(outcome) => {
                 self.pending_restore = None;
-                // 备份不含缓存；恢复后清掉派生章节缓存，避免旧正文与恢复后的权威数据不一致。
-                // 清缓存失败不回滚已成功的恢复，但必须在消息与状态中明确降级提示（06-2）。
+                // 备份不含缓存；清缓存失败不回滚恢复，但需明确降级提示（06-2）。
                 match self.clear_cache.execute(Some(CacheKind::Chapter)) {
                     Ok(_) => {
                         self.backup_message = Some(format!(
@@ -294,7 +299,6 @@ impl MaintenanceFeature {
                         self.last_error = Some(warning);
                     }
                 }
-                // 恢复/降级清理后让维护页概览与真实缓存一致；不覆盖上面的备份降级提示。
                 match self.load_cache_overview.execute() {
                     Ok(overview) => self.apply_overview(overview),
                     Err(error) => {
@@ -307,23 +311,24 @@ impl MaintenanceFeature {
                 Ok(Some(outcome))
             }
             Err(error) => {
+                self.backup_message = None;
                 self.last_error = Some(crate::safe_error_text(&error, "恢复备份失败，请稍后重试"));
                 Err(error)
             }
         }
     }
-
     pub fn cancel_restore(&mut self) {
         self.pending_restore = None;
         self.backup_message = Some("已取消恢复".into());
+        self.last_error = None;
     }
-
     /// 生成诊断报告文件：仅包含版本、schema、各域数据量与最近备份摘要。
     pub fn export_diagnostics(
         &mut self,
         now_ms: i64,
         app_version: &str,
     ) -> Result<DiagnosticReport, ReadingError> {
+        self.clear_feedback();
         match self.export_diagnostics.execute(now_ms, app_version) {
             Ok(report) => {
                 self.diagnostics_message = Some("诊断报告已导出".into());
@@ -331,6 +336,7 @@ impl MaintenanceFeature {
                 Ok(report)
             }
             Err(error) => {
+                self.diagnostics_message = None;
                 self.last_error = Some(crate::safe_error_text(
                     &error,
                     "导出诊断报告失败，请稍后重试",
@@ -339,9 +345,9 @@ impl MaintenanceFeature {
             }
         }
     }
-
     pub fn open_entry(&mut self, index: i32) -> Option<&'static str> {
         let entry = MaintenanceEntry::from_index(index)?;
+        self.clear_feedback();
         let notice = match entry {
             MaintenanceEntry::Bookmarks => {
                 "入口已保留；书签数据与页面将在后续 P1 切片落地，当前不展示伪造数据"
@@ -354,9 +360,9 @@ impl MaintenanceFeature {
             }
         };
         self.entry_notice = Some(format!("{} · {}", entry.label(), notice));
+        self.last_error = None;
         Some(notice)
     }
-
     pub fn snapshot(&self) -> MaintenanceState {
         MaintenanceState {
             cache_overview: self.cache_overview.clone(),
@@ -378,7 +384,6 @@ impl MaintenanceFeature {
         }
     }
 }
-
 fn format_bytes(bytes: u64) -> String {
     const KB: u64 = 1024;
     const MB: u64 = 1024 * 1024;

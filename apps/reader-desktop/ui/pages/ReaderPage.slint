@@ -46,46 +46,6 @@ export struct SwitchCandidateItem {
     status-kind: int,
 }
 
-component ReaderAction inherits Rectangle {
-    in property <string> label;
-    in property <color> fg;
-    in property <color> chip;
-    in property <bool> enabled: true;
-    in property <bool> active: false;
-    callback clicked();
-
-    height: 42px;
-    border-radius: 12px;
-    opacity: root.enabled ? 1.0 : 0.45;
-    background: root.active ? root.chip : transparent;
-    border-width: 1px;
-    border-color: active ? root.chip : transparent;
-    Text {
-        text: root.label;
-        font-size: Theme.font-body;
-        font-weight: root.active ? 700 : 500;
-        color: root.fg;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-    scope := FocusScope {
-        x: 0; y: 0; width: parent.width; height: parent.height;
-        enabled: root.enabled;
-        focus-on-click: true; focus-on-tab-navigation: true;
-        key-pressed(event) => {
-            if root.enabled && (event.text == Key.Return || event.text == Key.Space) { root.clicked(); accept } else { reject }
-        }
-    }
-    TouchArea {
-        clicked => {
-            if (root.enabled) {
-                root.clicked();
-            }
-        }
-    }
-    if scope.has-focus : Rectangle { border-width: 2px; border-radius: 12px; border-color: root.fg; background: transparent; }
-}
-
 component ReaderDockButton inherits Rectangle {
     in property <string> glyph;
     in property <color> fg;
@@ -209,6 +169,7 @@ export component ReaderPage inherits Rectangle {
     in property <float> reader-scroll-thumb-ratio: 1.0;
     in property <bool> reader-scrollable: false;
     in property <string> error-text;
+    in property <string> filter-warning: "";
     in property <bool> can-prev-page: false;
     in property <bool> can-next-page: false;
     in property <bool> can-prev-chapter: false;
@@ -1466,6 +1427,18 @@ export component ReaderPage inherits Rectangle {
     }
 
     // ---------- 10. 错误与提示 ----------
+    // GAP-033：替换净化失败等降级提示，正文仍可读且不阻断操作。
+    if root.filter-warning != "" : Rectangle {
+        x: (root.width - Math.min(root.width - 40px, 560px)) / 2;
+        y: 72px;
+        width: Math.min(root.width - 40px, 560px);
+        height: 40px;
+        border-radius: 12px;
+        background: Theme.accent-warm-soft;
+        border-width: 1px;
+        border-color: Theme.accent-warm;
+        Text { x: 10px; width: parent.width - 20px; height: 40px; text: root.filter-warning; font-size: Theme.font-caption; color: Theme.ink; vertical-alignment: center; wrap: word-wrap; }
+    }
     if root.error-text != "" : Rectangle {
         x: 20px; y: root.height - 220px; width: root.width - 40px; height: 42px;
         border-radius: 12px;

@@ -550,3 +550,11 @@
 - 代码：`crates/xy-reader-app/src/shared/error_text.rs` 统一映射；订阅/刷新持久化、维护/外观、首页、书签、换书源、导入、规则、词典、书架、阅读 Feature 与桌面 Binder 改为安全中文；`crates/xy-reader-store/src/database/stores/rule_store.rs::map_dict_rule_err` 处理词典规则 UNIQUE。
 - 自动化/门禁/静态日志：`docs/test/evidence/ui-backend-fix-20261228/host-a/second_batch_fmt.txt`（根/桌面 fmt 0）、`second_batch_tests.txt`（`xy-reader-app --lib` 30/0、`xy-reader-store --lib` 20/0）、`second_batch_gates.txt`（`ui_gate` 742 0/0、`engine_gate` v1.6 0/0）、`second_batch_source_checks.txt`。
 - 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 行数基线未抬高；最新整合原型未改内容；本机未构建桌面壳/未跑真实 UI，相关项均待大内存复核，不宣称关闭。
+
+
+## 47. 第三批（P2 弹层/返回/反馈槽批）修复证据（2026-12-28，`task/ui-backend-fix-a`，真实 UI 待大内存复核）
+
+- 范围：GAP-027/044/059/060/064/065/077、GAP-033/017/048/056/061/070/071/076/080；方案见 `docs/plan/XY-PLAN-021_UI后端缺口第一批修复方案_v1.0.md §8`。
+- 代码要点：规则取消只关编辑器；发现/书架/词典浮层事件拦截与自适应高度；发现退出动作确认后继续执行；书架返回顺序与移动菜单关闭；`FilteredChapterText.warning`→`LoadChapterResult.filter_warning`→`ReaderState.filter_warning`→`ReaderUi.filter-warning` 顶部警告；维护/导入/发现/外观/缓存反馈槽清理与错误条位置；全局 `app-toast`。
+- 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/third_batch_fmt.txt`、`third_batch_tests.txt`、`third_batch_gates.txt`、`third_batch_source_checks.txt`（以及桌面壳 check 日志若完成）。
+- 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 行数基线未抬高、`app.slint=754`（≤760）；`XY-SPEC-003`/`XY-ARCH-005` 已记 GAP-033 契约增量；本机真实 UI 交互验收受限，相关项均待大内存复核，不宣称关闭。

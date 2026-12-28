@@ -5,6 +5,8 @@ use crate::library::{Book, Chapter};
 pub struct FilteredChapterText {
     pub title: String,
     pub text: String,
+    /// 非阻断降级原因（如替换规则读取失败/部分无效）；正文仍按可用规则展示。
+    pub warning: Option<String>,
 }
 
 /// 章节文字过滤端口：由 Data/Platform 适配规则读取与替换执行，Core 只负责调用顺序。

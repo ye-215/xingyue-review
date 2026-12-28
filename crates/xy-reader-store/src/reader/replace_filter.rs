@@ -31,6 +31,7 @@ impl ChapterTextFilterPort for ReplaceRuleTextFilter {
             return FilteredChapterText {
                 title: title.to_string(),
                 text: text.to_string(),
+                warning: Some("替换规则读取失败，已跳过正文净化".into()),
             };
         };
         let replace_rules: Vec<ReplaceRule> = rules
@@ -52,13 +53,15 @@ fn apply_replace_rules(
 ) -> FilteredChapterText {
     let mut output_title = title.to_string();
     let mut output_text = text.to_string();
+    let mut invalid_rules = 0usize;
     for rule in rules {
-        if !scope_matches(rule, &chapter.title) {
+        if !scope_matches(rule, &chapter.title, &mut invalid_rules) {
             continue;
         }
         if rule.is_regex {
             let Ok(compiled) = Regex::new(&rule.pattern) else {
-                // 非法正则跳过，不影响其余规则与章节可读性。
+                // 非法正则跳过，不影响其余规则与章节可读性，但把降级原因交给顶部警告条。
+                invalid_rules += 1;
                 continue;
             };
             if rule.scope_title {
@@ -83,13 +86,16 @@ fn apply_replace_rules(
     FilteredChapterText {
         title: output_title,
         text: output_text,
+        warning: (invalid_rules > 0)
+            .then(|| format!("部分替换规则无效，已跳过（{invalid_rules} 条）")),
     }
 }
 
 /// scope / exclude_scope 按章节标题正则判断：不满足包含范围或被排除范围命中时跳过规则。
-fn scope_matches(rule: &ReplaceRule, chapter_title: &str) -> bool {
+fn scope_matches(rule: &ReplaceRule, chapter_title: &str, invalid_rules: &mut usize) -> bool {
     if !rule.scope.trim().is_empty() {
         let Ok(scope) = Regex::new(rule.scope.trim()) else {
+            *invalid_rules += 1;
             return false;
         };
         if !scope.is_match(chapter_title) {
@@ -98,6 +104,7 @@ fn scope_matches(rule: &ReplaceRule, chapter_title: &str) -> bool {
     }
     if !rule.exclude_scope.trim().is_empty() {
         let Ok(exclude) = Regex::new(rule.exclude_scope.trim()) else {
+            *invalid_rules += 1;
             return false;
         };
         if exclude.is_match(chapter_title) {

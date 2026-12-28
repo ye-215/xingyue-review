@@ -19,6 +19,8 @@ pub struct LoadChapterResult {
     pub display_text: String,
     /// 显示偏移 → 原文偏移映射（与 `display_text` 对应；无转换时为恒等映射）。
     pub offset_map: OffsetMap,
+    /// 替换净化非阻断降级原因（顶部警告条用）；重新排版沿用当前内容，不重新净化。
+    pub filter_warning: Option<String>,
 }
 
 #[derive(Clone)]
@@ -100,6 +102,7 @@ impl LoadChapter {
             page,
             display_text: converted.display_text.clone(),
             offset_map: converted.map.clone(),
+            filter_warning: None,
         })
     }
 
@@ -116,8 +119,10 @@ impl LoadChapter {
             None => FilteredChapterText {
                 title: content.title.clone(),
                 text: content.text.clone(),
+                warning: None,
             },
         };
+        let filter_warning = filtered.warning;
         let mut display_chapter = chapter.clone();
         display_chapter.title = filtered.title.clone();
         let content = ChapterContent {
@@ -138,6 +143,7 @@ impl LoadChapter {
             page,
             display_text: converted.display_text.clone(),
             offset_map: converted.map.clone(),
+            filter_warning,
         })
     }
 }

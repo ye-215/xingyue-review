@@ -27,6 +27,8 @@ impl BookImportFeature {
         file_path: &str,
         now_ms: i64,
     ) -> Result<ImportLocalTxtResult, ReadingError> {
+        self.message = None;
+        self.last_error = None;
         match self.import_txt.execute(file_path, now_ms) {
             Ok(result) => {
                 self.message = Some(format!(
@@ -37,6 +39,7 @@ impl BookImportFeature {
                 Ok(result)
             }
             Err(error) => {
+                self.message = None;
                 self.last_error = Some(crate::safe_error_text(
                     &error,
                     "导入本地书籍失败，请稍后重试",
@@ -51,6 +54,8 @@ impl BookImportFeature {
         url: &str,
         now_ms: i64,
     ) -> Result<AddBookByUrlResult, ReadingError> {
+        self.message = None;
+        self.last_error = None;
         match self.add_by_url.execute(url, now_ms) {
             Ok(result) => {
                 self.message = Some(if result.created {
@@ -65,6 +70,7 @@ impl BookImportFeature {
                 Ok(result)
             }
             Err(error) => {
+                self.message = None;
                 self.last_error = Some(crate::safe_error_text(
                     &error,
                     "添加 URL 书籍失败，请稍后重试",

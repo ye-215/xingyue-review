@@ -48,9 +48,17 @@ pub(crate) struct RuleFormBaseline {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RuleNavAction {
     Close,
+    CancelEdit,
     SelectKind(i32),
     Edit(usize),
     New,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ExploreExitAction {
+    CancelEdit,
+    OpenSources,
+    CloseDiscover,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,7 +76,7 @@ pub(crate) enum PendingConfirm {
     DiscardSource(SourceNavAction),
     DeleteRule(usize),
     DeleteBookmark(usize),
-    DiscardExploreSource,
+    DiscardExploreSource(ExploreExitAction),
     DeleteSelectedBooks,
     DeleteBookGroup(String),
     ClearCache { kind: Option<CacheKind> },
@@ -77,7 +85,7 @@ pub(crate) enum PendingConfirm {
 impl PendingConfirm {
     pub(crate) fn title(&self) -> &'static str {
         match self {
-            Self::DiscardRule(_) | Self::DiscardSource(_) | Self::DiscardExploreSource => {
+            Self::DiscardRule(_) | Self::DiscardSource(_) | Self::DiscardExploreSource(_) => {
                 "放弃修改？"
             }
             Self::DeleteRule(_)
@@ -92,7 +100,7 @@ impl PendingConfirm {
         match self {
             Self::DiscardRule(_) => "当前规则修改尚未保存，放弃后将丢失。",
             Self::DiscardSource(_) => "当前书源修改尚未保存，放弃后将丢失。",
-            Self::DiscardExploreSource => "当前发现源修改尚未保存，放弃后将丢失。",
+            Self::DiscardExploreSource(_) => "当前发现源修改尚未保存，放弃后将丢失。",
             Self::DeleteRule(_) => "删除后该规则不再生效，且不可恢复。",
             Self::DeleteBookmark(_) => "删除后该书签不可恢复。",
             Self::DeleteSelectedBooks => "将删除所选书籍，并清理其目录、进度与书签，操作不可恢复。",
@@ -110,7 +118,7 @@ impl PendingConfirm {
 
     pub(crate) fn confirm_label(&self) -> &'static str {
         match self {
-            Self::DiscardRule(_) | Self::DiscardSource(_) | Self::DiscardExploreSource => {
+            Self::DiscardRule(_) | Self::DiscardSource(_) | Self::DiscardExploreSource(_) => {
                 "放弃修改"
             }
             Self::DeleteRule(_)
@@ -123,7 +131,7 @@ impl PendingConfirm {
 
     pub(crate) fn cancel_label(&self) -> &'static str {
         match self {
-            Self::DiscardRule(_) | Self::DiscardSource(_) | Self::DiscardExploreSource => {
+            Self::DiscardRule(_) | Self::DiscardSource(_) | Self::DiscardExploreSource(_) => {
                 "继续编辑"
             }
             Self::DeleteRule(_)

@@ -429,12 +429,12 @@ fn navigate_back(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
         0 => {
             if window.global::<crate::ShelfUi>().get_shelf_more_open() {
                 window.global::<crate::ShelfUi>().set_shelf_more_open(false);
-            } else if window.global::<crate::ShelfUi>().get_shelf_selection_mode() {
-                window.invoke_exit_shelf_selection();
-            } else if window.global::<crate::ShelfUi>().get_shelf_info_visible() {
-                window.invoke_close_shelf_info();
             } else if window.global::<crate::ShelfUi>().get_shelf_move_menu_open() {
                 window.invoke_close_shelf_move_menu();
+            } else if window.global::<crate::ShelfUi>().get_shelf_info_visible() {
+                window.invoke_close_shelf_info();
+            } else if window.global::<crate::ShelfUi>().get_shelf_selection_mode() {
+                window.invoke_exit_shelf_selection();
             }
         }
         1 => {

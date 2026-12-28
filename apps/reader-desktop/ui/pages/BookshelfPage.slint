@@ -300,6 +300,8 @@ component ShelfBookCard inherits Rectangle {
         x: 0; y: 0; width: parent.width; height: parent.height;
         border-radius: 14px;
         background: Theme.overlay-strong;
+        // GAP-044：确认层覆盖整卡并拦截点击，避免穿透到卡片/书架。
+        TouchArea { }
         VerticalLayout {
             alignment: center;
             spacing: Theme.space-sm;
@@ -609,6 +611,7 @@ export component BookshelfPage inherits Rectangle {
     if root.move-menu-open : Rectangle {
         x: 0; y: 0; width: parent.width; height: parent.height;
         background: Theme.overlay-strong;
+        TouchArea { clicked => { root.close-move-menu(); } }
         Rectangle {
             x: (parent.width - min(parent.width - 48px, 360px)) / 2;
             y: (parent.height - 320px) / 2;
@@ -621,6 +624,7 @@ export component BookshelfPage inherits Rectangle {
             drop-shadow-blur: 30px;
             drop-shadow-offset-y: 12px;
             drop-shadow-color: Theme.shadow-strong;
+            TouchArea { }
             VerticalLayout {
                 padding: Theme.space-lg;
                 spacing: Theme.space-sm;
@@ -643,11 +647,12 @@ export component BookshelfPage inherits Rectangle {
     if root.info-visible : Rectangle {
         x: 0; y: 0; width: parent.width; height: parent.height;
         background: Theme.overlay-strong;
+        TouchArea { clicked => { root.close-shelf-info(); } }
         Rectangle {
             x: (parent.width - min(parent.width - 48px, 460px)) / 2;
-            y: (parent.height - 440px) / 2;
+            y: (parent.height - min(parent.height - 48px, 440px)) / 2;
             width: min(parent.width - 48px, 460px);
-            height: 440px;
+            height: min(parent.height - 48px, 440px);
             border-radius: Theme.radius-lg;
             background: Theme.surface;
             border-width: 1px;
@@ -655,6 +660,7 @@ export component BookshelfPage inherits Rectangle {
             drop-shadow-blur: 30px;
             drop-shadow-offset-y: 12px;
             drop-shadow-color: Theme.shadow-strong;
+            TouchArea { }
             VerticalLayout {
                 padding: Theme.space-lg;
                 spacing: Theme.space-sm;

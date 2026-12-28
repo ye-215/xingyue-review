@@ -1,19 +1,15 @@
-use std::collections::BTreeSet;
-
 use super::error_text::err_text;
 use super::state::{ExploreBooksState, ExploreState, ExploreStatus};
 use crate::{
     ExploreBookPage, ExploreEntry, ExploreSourceEdit, LoadExploreBooks, LoadExploreCategories,
     LoadExploreEntries, ReadingError, SetExploreSourcePinned, UpdateExploreSource,
 };
-
+use std::collections::BTreeSet;
 // 与 VS-16 夹具验收口径对齐：3 本书按 page_size=2 切两页，UI 可实际触发「加载更多」。
 const BOOK_PAGE_SIZE: u32 = 2;
-
 fn book_key(source_id: &str, category_key: &str) -> String {
     format!("{source_id}::{category_key}")
 }
-
 /// 发现页状态机：只读发现仓储，写操作走 Core 用例；失败保留旧快照。
 pub struct ExploreFeature {
     load_entries: LoadExploreEntries,
@@ -23,7 +19,6 @@ pub struct ExploreFeature {
     update_source: UpdateExploreSource,
     state: ExploreState,
 }
-
 impl ExploreFeature {
     pub fn new(
         load_entries: LoadExploreEntries,
@@ -41,17 +36,15 @@ impl ExploreFeature {
             state: ExploreState::default(),
         }
     }
-
     pub fn state(&self) -> &ExploreState {
         &self.state
     }
-
     pub fn snapshot(&self) -> ExploreState {
         self.state.clone()
     }
-
     /// 加载可用发现源；失败时保留旧列表并标记 stale。
     pub fn load(&mut self) -> ExploreState {
+        self.state.message = None;
         self.state.entries_status = ExploreStatus::Loading;
         match self.load_entries.execute() {
             Ok(entries) => {
@@ -71,7 +64,6 @@ impl ExploreFeature {
         }
         self.snapshot()
     }
-
     pub fn set_group_filter(&mut self, group_filter: Option<String>) -> ExploreState {
         let filter = group_filter
             .map(|value| value.trim().to_string())
@@ -91,6 +83,7 @@ impl ExploreFeature {
 
     /// 窄屏手风琴展开/收起；首次展开懒加载分类，并把它设为当前选中源。
     pub fn toggle_source(&mut self, source_id: &str) -> ExploreState {
+        self.state.message = None;
         if self.state.expanded_source_ids.contains(source_id) {
             self.state.expanded_source_ids.remove(source_id);
         } else {
@@ -102,6 +95,7 @@ impl ExploreFeature {
 
     /// 宽屏左栏选源：不压路由，只更新右栏所选源；首次选中懒加载分类。
     pub fn select_source(&mut self, source_id: &str) -> ExploreState {
+        self.state.message = None;
         if !self
             .visible_entries()
             .iter()
@@ -125,6 +119,7 @@ impl ExploreFeature {
 
     /// 刷新指定源分类；若当前选中该源的分类，同时刷新书单第一页。
     pub fn refresh_source(&mut self, source_id: &str) -> ExploreState {
+        self.state.message = None;
         if self
             .visible_entries()
             .iter()
@@ -160,6 +155,7 @@ impl ExploreFeature {
         category_key: &str,
         force_refresh: bool,
     ) -> ExploreState {
+        self.state.message = None;
         if self.state.selected_source_id.as_deref() != Some(source_id) {
             self.state.selected_source_id = Some(source_id.to_string());
         }
@@ -180,6 +176,7 @@ impl ExploreFeature {
 
     /// 重新加载当前选中分类的第一页并替换。
     pub fn refresh_books(&mut self) -> ExploreState {
+        self.state.message = None;
         let (Some(source_id), Some(category_key)) = (
             self.state.selected_source_id.clone(),
             self.state.selected_category_key.clone(),
@@ -198,6 +195,7 @@ impl ExploreFeature {
 
     /// 当前分类有下一页时追加加载；失败保留已有条目。
     pub fn load_more_books(&mut self) -> ExploreState {
+        self.state.message = None;
         let (Some(source_id), Some(category_key)) = (
             self.state.selected_source_id.clone(),
             self.state.selected_category_key.clone(),
@@ -221,6 +219,7 @@ impl ExploreFeature {
 
     /// 置顶/取消置顶并在成功后重载入口顺序；失败保留旧列表。
     pub fn set_pinned(&mut self, source_id: &str, pinned: bool) -> Result<(), ReadingError> {
+        self.state.message = None;
         match self.set_pinned.execute(source_id, pinned) {
             Ok(_) => {
                 self.reload_entries_after_write()?;
@@ -245,6 +244,7 @@ impl ExploreFeature {
         edit: &ExploreSourceEdit,
         now_ms: i64,
     ) -> Result<(), ReadingError> {
+        self.state.message = None;
         match self.update_source.execute(edit, now_ms) {
             Ok(()) => {
                 self.reload_entries_after_write()?;

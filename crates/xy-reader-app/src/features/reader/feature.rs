@@ -1,14 +1,11 @@
-use std::sync::Arc;
-
+use super::state::{ReaderState, ReaderStatus};
 use crate::{
     new_entity_id, safe_error_text as se, Book, Chapter, ChapterContent, ChapterLayout,
     ContentCacheRepository, LoadChapter, ReaderSettings, ReadingAnchor, ReadingError,
     ReadingSession, ReadingStart, RecordReadingSession, ResumeReading, SaveProgressCommand,
     SaveProgressOutcome, SaveReadingProgress,
 };
-
-use super::state::{ReaderState, ReaderStatus};
-
+use std::sync::Arc;
 /// 后台章节加载任务：抓取/净化/排版都只读 Core 端口，结果由 `ReaderFeature` 在 UI 线程提交。
 pub struct ReaderChapterTask {
     load_chapter: LoadChapter,
@@ -17,14 +14,12 @@ pub struct ReaderChapterTask {
     requested_offset: i64,
     spec: crate::LayoutSpec,
 }
-
 /// 章节任务产物：保留目标任务与请求偏移，供失败时恢复打开错误态/保留原章节语义。
 pub struct ReaderChapterOutcome {
     pub chapter: Chapter,
     pub requested_offset: i64,
     pub result: Result<crate::LoadChapterResult, ReadingError>,
 }
-
 impl ReaderChapterTask {
     pub fn run(self) -> ReaderChapterOutcome {
         let chapter = self.chapter.clone();
@@ -39,13 +34,11 @@ impl ReaderChapterTask {
         }
     }
 }
-
 /// 打开书籍/指定章节的同步完成或后台加载分支。
 pub enum ReaderOpenAction {
     Completed(ReaderStatus),
     Load(ReaderChapterTask),
 }
-
 #[derive(Debug, Clone)]
 struct SessionStart {
     started_at: i64,
@@ -56,7 +49,6 @@ struct SessionStart {
     chapter_index: Option<i64>,
     start_offset: i64,
 }
-
 /// 阅读状态机（VS-01）：
 ///
 /// - 切章：先加载成功再提交，失败保留原章节与旧进度；
@@ -68,7 +60,6 @@ pub struct ReaderFeature {
     content_cache: Arc<dyn ContentCacheRepository>,
     device_id: String,
     settings: ReaderSettings,
-
     status: ReaderStatus,
     book: Option<Book>,
     chapters: Vec<Chapter>,
@@ -80,6 +71,7 @@ pub struct ReaderFeature {
     last_error: Option<String>,
     last_save: Option<SaveProgressOutcome>,
     last_save_error: Option<String>,
+    filter_warning: Option<String>,
     session_recorder: Option<RecordReadingSession>,
     session_start: Option<SessionStart>,
 }
@@ -110,6 +102,7 @@ impl ReaderFeature {
             last_error: None,
             last_save: None,
             last_save_error: None,
+            filter_warning: None,
             session_recorder: None,
             session_start: None,
         }
@@ -271,6 +264,7 @@ impl ReaderFeature {
                 .last_save_error
                 .clone()
                 .or_else(|| self.last_error.clone()),
+            filter_warning: self.filter_warning.clone(),
         }
     }
 
@@ -408,6 +402,7 @@ impl ReaderFeature {
         self.last_error = None;
         self.last_save = None;
         self.last_save_error = None;
+        self.filter_warning = None;
 
         let start = match self.resume.execute(book_id) {
             Ok(start) => start,
@@ -469,11 +464,13 @@ impl ReaderFeature {
     pub fn finish_open(&mut self, outcome: ReaderChapterOutcome) -> ReaderStatus {
         match outcome.result {
             Ok(loaded) => {
+                let warning = loaded.filter_warning.clone();
                 self.chapter = Some(loaded.chapter);
                 self.content = Some(loaded.content);
                 self.offset = loaded.offset;
                 self.page = loaded.page;
                 self.layout = Some(loaded.layout);
+                self.filter_warning = warning;
                 self.last_error = None;
                 self.status = ReaderStatus::Ready;
             }
@@ -483,6 +480,7 @@ impl ReaderFeature {
                 self.layout = None;
                 self.offset = outcome.requested_offset.max(0);
                 self.page = 0;
+                self.filter_warning = None;
                 self.last_error = Some(se(&error, "打开章节失败，请稍后重试"));
                 self.status = ReaderStatus::Error;
             }
@@ -539,11 +537,13 @@ impl ReaderFeature {
     pub fn finish_chapter_load(&mut self, outcome: ReaderChapterOutcome) -> bool {
         match outcome.result {
             Ok(loaded) => {
+                let warning = loaded.filter_warning.clone();
                 self.chapter = Some(loaded.chapter);
                 self.content = Some(loaded.content);
                 self.offset = loaded.offset;
                 self.page = loaded.page;
                 self.layout = Some(loaded.layout);
+                self.filter_warning = warning;
                 self.last_error = None;
                 self.status = ReaderStatus::Ready;
                 true

@@ -81,3 +81,28 @@
 - 约束遵守：`XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型；schema 保持 v11、不新增依赖、不改 `Cargo.lock`、不改 `Cargo.toml`；`engine_gate` G5 行数基线保持不抬高（通过别名/紧凑调用控制）；`app.slint` 仍 742 行（≤760）。
 - 验证：根/桌面壳 `cargo fmt --check` 0；`xy-reader-app --lib` 30/0；`xy-reader-store --lib` 20/0；`ui_gate` 742 0/0；`engine_gate` v1.6 0/0；schema 最新迁移 0011（v11）；静态检查目标 Feature/Binder 无 `user_message()` 直出（见 `second_batch_*` 证据）。
 - 未完成边界：本机 2 vCPU/4 GiB/0 Swap 无法构建 `apps/reader-desktop`，真实 UI 失败态/成功提示同屏/旧消息清理（尤其 GAP-016/019/047/083）与根全量测试待大内存主机集中复核；不宣称第二批全部 UI 项关闭。
+
+
+## 8. 第三批（P2 弹层/返回/反馈槽批）实施（2026-12-28，`task/ui-backend-fix-a`）
+
+- 范围：弹层与返回 GAP-027/044/059/060/064/065/077；反馈槽与降级提示 GAP-033/017/048/056/061/070/071/076/080。
+- 弹层/返回：
+  - GAP-027：新增 `RuleNavAction::CancelEdit`；规则编辑「取消」/Esc 只关闭编辑器并重置表单，保留规则列表页；未保存修改仍先走“放弃修改？”确认，确认后仅取消编辑不退出规则页。
+  - GAP-044：书架卡删除确认层增加整卡 `TouchArea` 拦截，避免确认/取消点击穿透到卡片/书架。
+  - GAP-059：发现源编辑浮层增加背景点击取消与面板点击拦截；固定 396px 改为 `min(height-48px, 396px)` 自适应，内容区 ScrollView，保存/取消固定底部。
+  - GAP-060：`PendingConfirm::DiscardExploreSource(ExploreExitAction)` 携带取消编辑/打开书源/关闭发现三种后续动作；确认后继续执行原动作；书源管理入口仅在真实脏表单时弹确认，未修改直接关闭编辑器并进入书源管理。
+  - GAP-064：书架移动分组/书籍信息浮层增加背景点击关闭与面板点击拦截；信息浮层高度随窗口自适应。
+  - GAP-065：返回/Esc 优先关闭移动分组浮层，再处理信息浮层与选择模式；退出选择、刷新书架选择数为 0 时自动关闭移动菜单；移动失败先关浮层再显示全局错误，避免错误被遮挡。
+  - GAP-077：词典查词底部浮层面板增加 `TouchArea` 拦截，面板空白点击不再关闭浮层，背景点击/关闭按钮仍有效。
+- 反馈槽与降级：
+  - GAP-033：`FilteredChapterText` 增加 `warning: Option<String>`；`ReplaceRuleTextFilter` 在规则读取失败、非法正则/范围规则被跳过时返回降级原因；`LoadChapterResult.filter_warning` 经 `ReaderFeature` 快照透传到 `ReaderUi.filter-warning`/`ReaderPage` 顶部警告条，正文保持可读、不写回原始缓存、不阻断翻页；重新排版沿用当前警告。
+  - GAP-017：维护页新增 `enter_page`，进入时清空上次缓存/备份/诊断/入口/全局错误等瞬时反馈后再读取最新数据；取消恢复同时清旧错误。
+  - GAP-048：本地导入与 URL 添加开始/失败清旧成功消息与旧错误；成功后清旧错误。
+  - GAP-056：诊断导出失败清旧成功提示并写底部错误，成功清旧错误；备份/恢复/入口动作同样通过统一 `clear_feedback` 清理旧反馈避免双显。
+  - GAP-061：发现页 `entries-message`/`entries-stale` 接入视图；动作开始/失败清上一条成功消息，成功保留动作反馈；过期提示与错误条分开展示。
+  - GAP-070：清理成功但概览刷新失败时清掉清理成功消息只保留错误；各维护动作开始前统一清空瞬时反馈槽，缓存/备份/诊断/入口不双显。
+  - GAP-071：新增 `project_reader_cache_from_snapshot`；阅读页离线缓存浮层打开时清理失败写入浮层专属 `cache-error` 并清空全局错误条，不抢占阅读页错误槽。
+  - GAP-076：根壳新增全局轻量 `app-toast`；外观保存失败经 `AppearanceFeature` 安全错误投递到全局提示条（4s 自动消失/可点击关闭），不覆盖阅读浮层或书架/发现页专属错误槽；成功清 toast。
+  - GAP-080：维护页底部错误条移出 ScrollView 固定在内容区上方，滚动/位于页面底部仍可见，并同步缩减 ScrollView 高度。
+- 约束遵守：`XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型；GAP-033 为端口增量字段，同步 `XY-SPEC-003 v1.5` 与 `XY-ARCH-005 v1.2` 变更记录；schema 保持 v11、不新增依赖、不改 `Cargo.lock`；`app.slint=754`（≤760）、G5 行数基线保持不抬高；最新整合原型无需新增差异注释（本批为交互/反馈补齐，未改页面视觉与结构）。
+- 验证：`docs/test/evidence/ui-backend-fix-20261228/host-a/third_batch_*`：根/桌面壳 `cargo fmt --check` 通过；`xy-reader-app` 30 passed / 0 failed、`xy-reader-store` 20 passed / 0 failed；`ui_gate`（app.slint=754，0/0）与 `engine_gate` v1.6（0/0）通过；桌面壳离线 `cargo check` EXIT=0、0 warning。桌面壳 check 同时暴露并修复第二批遗留 3 处 `se(&String)` 类型不匹配（异步开放错误已是安全中文文本，直接透传）、发现源面板 `self.panel-height` 引用及未使用 `ReaderAction` 清理；真实 Slint 点击验收/滚动区域/浮层键盘与焦点等仍待大内存主机复核，不宣称第三批全部 UI 项关闭。

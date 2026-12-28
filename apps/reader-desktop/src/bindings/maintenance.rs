@@ -1,15 +1,12 @@
-use chrono::{Local, TimeZone};
-use xy_reader_app::{safe_error_text as se, CacheKind, CacheKindSummary, CacheOverview};
-
 use crate::form_state::PendingConfirm;
 use crate::navigation::Route;
 use crate::shell::Overlay;
 use crate::*;
-
+use chrono::{Local, TimeZone};
+use xy_reader_app::{safe_error_text as se, CacheKind, CacheKindSummary, CacheOverview};
 pub(crate) fn apply_maintenance_snapshot(window: &ReaderSliceWindow, snapshot: &MaintenanceState) {
     let rows = build_cache_rows(snapshot.cache_overview.as_ref());
     window.set_maintenance_cache_rows(slint::ModelRc::new(slint::VecModel::from(rows)));
-
     let (summary, has_overview, empty) = match snapshot.cache_overview.as_ref() {
         Some(overview) => (
             format_cache_summary(overview),
@@ -50,7 +47,6 @@ pub(crate) fn apply_maintenance_snapshot(window: &ReaderSliceWindow, snapshot: &
     );
     window.set_maintenance_error(snapshot.error.clone().unwrap_or_default().into());
 }
-
 fn build_cache_rows(overview: Option<&CacheOverview>) -> Vec<CacheKindRow> {
     let Some(overview) = overview else {
         return Vec::new();
@@ -61,7 +57,6 @@ fn build_cache_rows(overview: Option<&CacheOverview>) -> Vec<CacheKindRow> {
         .map(cache_kind_row)
         .collect::<Vec<_>>()
 }
-
 fn cache_kind_row(row: &CacheKindSummary) -> CacheKindRow {
     CacheKindRow {
         kind: row.kind.as_str().unwrap_or("other").into(),
@@ -76,7 +71,6 @@ fn cache_kind_row(row: &CacheKindSummary) -> CacheKindRow {
         clearable: row.kind.is_clearable(),
     }
 }
-
 fn format_cache_summary(overview: &CacheOverview) -> String {
     if overview.total_entries == 0 {
         "共 0 条 · 占用 0 B · 暂无缓存".to_string()
@@ -92,7 +86,6 @@ fn format_cache_summary(overview: &CacheOverview) -> String {
         )
     }
 }
-
 pub(crate) fn format_bytes(bytes: u64) -> String {
     const KB: u64 = 1024;
     const MB: u64 = 1024 * 1024;
@@ -107,7 +100,6 @@ pub(crate) fn format_bytes(bytes: u64) -> String {
         format!("{bytes} B")
     }
 }
-
 fn format_local_time(ms: i64) -> String {
     Local
         .timestamp_millis_opt(ms)
@@ -115,7 +107,6 @@ fn format_local_time(ms: i64) -> String {
         .map(|time| time.format("%Y-%m-%d %H:%M").to_string())
         .unwrap_or_else(|| "—".to_string())
 }
-
 /// 二次确认后执行缓存清理；维护页显示结果，阅读页保留 toast/错误提示。
 pub(crate) fn confirm_clear_cache(
     state: &Rc<RefCell<AppState>>,
@@ -152,19 +143,28 @@ pub(crate) fn confirm_clear_cache(
             Err(_) => {
                 let message = snapshot
                     .cache_error
-                    .unwrap_or_else(|| "清理章节缓存失败".to_string());
+                    .clone()
+                    .unwrap_or_else(|| "清理章节缓存失败，请稍后重试".to_string());
                 record_reader_log(
                     state,
                     window,
                     "缓存",
                     format!("清理章节缓存失败：{message}"),
                 );
-                window.set_error_text(message.into());
+                let cache_open = state.borrow().overlays.contains(Overlay::ReaderCache);
+                if cache_open {
+                    // GAP-071：失败投影到离线缓存浮层专属错误槽，不抢占全局错误条。
+                    crate::bindings::reader::project_reader_cache_from_snapshot(
+                        state, window, &snapshot,
+                    );
+                    window.set_error_text("".into());
+                } else {
+                    window.set_error_text(message.into());
+                }
             }
         }
     }
 }
-
 /// 登记维护页回调（XY-IMPL-020 R-2e / VS-18）：缓存概览与清理、备份/恢复、诊断与功能入口。
 pub(crate) fn install_maintenance_callbacks(
     state: &Rc<RefCell<AppState>>,
@@ -191,7 +191,7 @@ pub(crate) fn install_maintenance_callbacks(
             apply_appearance_to_window(&state, &window);
             let snapshot = {
                 let mut borrowed = state.borrow_mut();
-                borrowed.host.maintenance_mut().load()
+                borrowed.host.maintenance_mut().enter_page()
             };
             apply_maintenance_snapshot(&window, &snapshot);
             if let Some(error) = session_error {
