@@ -529,3 +529,11 @@
 - 缺口：**GAP-077（D+UI-P2）** 词典浮层 `panel` 缺拦截 `TouchArea`，点击面板空白/文本区域穿透遮罩关闭浮层；**GAP-078（D+E-P2）** 查词后台任务不可取消（每条规则 `SourceCancel::new()`/15s/顺序执行），关闭/重试/换词仅丢弃 UI 结果仍占用默认 4 worker `AsyncTasks`；**GAP-079（D+E-P2）** `format_lookup_error` 非 `RuleFailed` 直拼 `查词失败：{other}` 泄漏 `storage error:` 等英文/SQLite 细节。观察 OBS-045（原型词典浮层拼音/生词本/收起/本地词库/鼠标触发 vs 当前候选 A 长按+操作条+规则六态，待口径确认）、OBS-046（滚动选区完全滚出后操作条固定左上，待 host-b 实测）、OBS-047（XY-SPEC-003/XY-IMPL-026 文档滞后与「不做在线词典」术语歧义）、OBS-048（忽略 `tasks.spawn` 返回 bool，队列满永久 loading 跨任务问题）。
 - 边界：结果区无内部滚动（panel 无 clip/ScrollView，`XY-IMPL-026 §8` 已知）；不内置在线词典/AI 释义/划词翻译/朗读/规则编辑器增强/生词本/拼音生成；`FixtureDictionaryExecutor` 仅用于 `fixture://dict` 夹具；schema v11；不改页码/进度/书签/缓存/阅读会话；GAP-016/019/026 同口径不重复编号。
 - VS-21 暂不判 A，待主机 B 真实 UI/自动化复核（提示词 `21_vs21_audit.md §7`，排在 VS-19 后）与用户确认修复批次/OBS-045 口径；VS-05～VS-13/VS-15/VS-16/VS-17/VS-18/VS-19 初检保持暂不判 A 待 host-b；VS-01～VS-04 保持已关闭结论。
+
+## 29. 阶段 3 UI 改造增量专项追溯（2026-12-28，主机 A 只读初检）
+
+- 基线/分支：`task/vs21-audit-a @ 01472e3` 新建 `task/stage3-audit-a`（`/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228`）；仅改审计文档/证据，不改业务代码/UI/schema/依赖、不推 main；详表 `22_stage3_audit.md`。
+- 范围：`XY-PLAN-016` Phase 0–7 增量专项（重点此前切片未覆盖的 Phase 6A 阅读设置子页、Phase 6B 搜索/缓存/日志浮层、Phase 7 滚动模式），并核对 `XY-IMPL-041` 页面数据边界、`XY-IMPL-050/051/052/053`、`XY-ARCH-008/011`、`XY-DESIGN-006 §1.3/§1.4/§4.7/§4.8`、`XY-SPEC-003 v1.5 §2.13.4`、`XY-SPEC-007`、`XY-ENG-001/002` 与最新整合原型。
+- 门禁/静态：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011 无 `0012+`）；页面目录直读 `*Ui` global 计数 0；三浮层 `Overlay` 登记与 `XY-ARCH-008`/`XY-SPEC-003` 一致；无生产演示数据；证据 `host-a/stage3_{format_and_gates,static_checks}.txt`。
+- 新增缺口/观察：**GAP-083（D+E-P2）** 阅读搜索跳转/刷新当前章/保存进度/日志失败路径直出原始 `ReadingError`/`last_error` 英文前缀与内部细节（与 GAP-016/019/024/079 同族）；**GAP-084（D+UI-P2）** 搜索浮层纯空白输入/正文未加载误显示「没有找到匹配内容」并与规范文案不一致；**OBS-049** 搜索逐键同步全章扫描性能观察；**OBS-050** 原型旧模态日志 80 条 vs 浮层 20 条 vs 规范/实现 30 条、`XY-IMPL-050` 上下滚动弱化记录未加 Phase 7 后续注记；**OBS-051** 更正 VS-21 OBS-048：`AsyncTasks` 队列满溢出一次性线程而非直接 false，仅溢出线程失败/池关闭/结果回传失败丢回调。
+- 结论：阶段 3 核心增量主链路静态成立，**暂不判定整体 A**；主机 B 阶段 3 复核排在 VS-21 复核之后（`task/stage3-audit-b`，基于 `origin/task/stage3-audit-a`，提示词见 `22_stage3_audit.md §7`）；后续新编号自 **GAP-085 / OBS-052** 起（VS-07/VS-21 提示词同步避让）。OBS-003/OBS-004②/GAP-004 保持暂停，GAP-012 仍移交 VS-16，GAP-016/017/080～082 等修复批次待用户确认。

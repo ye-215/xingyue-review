@@ -26,7 +26,7 @@
 | 自动翻页 | `ReaderSettingsSheet.slint` | 仅本地开关；未接入真实自动翻页 | C（合法本地预览，已登记） | 界面明示「尚未接入真实翻页」，host-b 实测 toast 提示且不写 DB |
 | 字距/行距/段距/缩进滑杆 | `ReaderLayoutSettings.slint` | 回调 → `set_letter_spacing_em`/`set_line_height`/`set_paragraph_spacing_em`/`set_first_line_indent_em` | A（host-b 实测通过） | 模型范围规整单测通过；host-b 真实调整字距/行距/段距/缩进并即时重排 |
 | 简繁转换 | `ReaderScriptSettings.slint` | `set_script_mode`/`set_script_convert` → 设置持久化 → 排版文本层（`XY-PLAN-015`） | A（host-b 实测通过） | host-b 实测简繁开关与繁体模式后正文即时显示繁体；转换算法实现归 PLAN-015 验证 |
-| 搜索/缓存/日志浮层（Phase 6B） | `ReaderSearchSheet`、`ReaderCacheSheet`、`ReaderLogSheet` | 搜索当前章/缓存汇总/会话内日志均由既有/新增 Feature 支撑；回调已绑定 | C（已登记边界：搜索仅当前章原文、缓存只读汇总、日志不落库） | 以 `XY-ARCH-008`/`XY-IMPL-051` 已登记边界为准，不判 D；host-b 已实测缓存浮层真实汇总与清理确认；搜索/日志交互细节归阶段 3 复核 |
+| 搜索/缓存/日志浮层（Phase 6B） | `ReaderSearchSheet`、`ReaderCacheSheet`、`ReaderLogSheet` | 搜索当前章/缓存汇总/会话内日志均由既有/新增 Feature 支撑；回调已绑定 | C（搜索仅当前章/缓存只读汇总/日志不落库）+ 阶段 3 复核登记 **GAP-083（D+E-P2 搜索跳转/刷新/保存进度/日志错误直出）**、**GAP-084（D+UI-P2 空白输入/正文未加载误判无结果）**、OBS-049～051 | 阶段 3 已完成主机 A 只读初检（`22_stage3_audit.md`）：主链路静态通过，面板拦截/浮层栈/真实数据通过；GAP-083 待 host-b 异常路径复现，GAP-084 待 host-b 三视口复核；OBS-050 文档/原型口径滞后、OBS-051 为 OBS-048 事实更正；host-b 已实测缓存浮层真实汇总与清理确认 |
 | 词典查词浮层（VS-21） | `ReaderText` 选区层、`ReaderDictionarySheet` | `DictionaryFeature` 六态；回调已绑定 | A（回调和状态静态通过，业务细节归阶段 2 VS-21） | 本轮不重复下结论；host-b 注册表盘点已确认回调绑定 |
 | 滚动模式 | 阅读设置翻页子页 | `XY-PLAN-015 Phase 7`/`XY-IMPL-053` 已接入 | A（历史口径，host-b 实测可用） | host-b 实测滚动模式滚轮/滚动条/进度保存/重启恢复；不按旧 `XY-IMPL-050` 的 toast 记录判缺 |
 | `HomeUi.open_home_discover` 未绑定 | `HomePage.slint` 发现入口 | `app.slint:420` 直接调用 `ExploreUi.navigate-discover()`（已绑定） | E-P2（无用户可见断链） | 未使用的 global 声明；清理归文档/UI 卫生项，不判 D |
@@ -392,3 +392,11 @@
 - 缺口：**GAP-077（D+UI-P2）** `ReaderDictionarySheet` 面板无拦截 TouchArea，点击查询词/释义/来源/底部说明等面板空白区穿透遮罩关闭浮层（同遮罩族，待 host-b 真实 UI 确认）；**GAP-078（D+E-P2）** 词典查词后台任务无取消令牌（`SourceCancel::new()`/15s/多条顺序），关闭/重试/换词仅丢弃 UI 结果仍占用默认 4 worker `AsyncTasks` 最坏 `N×15s`；**GAP-079（D+E-P2）** `format_lookup_error` 非 `RuleFailed` 直拼 `查词失败：{other}` 泄漏 `storage error:`/`invalid input:`/SQLite 细节。观察 OBS-045（最新整合原型词典浮层拼音/生词本/收起/本地词库/鼠标选中 vs 当前候选 A 长按+操作条+规则六态，待用户确认口径）、OBS-046（滚动选区完全滚出视口操作条固定左上）、OBS-047（XY-SPEC-003 v1.5 §2.12/XY-IMPL-026 旧实现描述滞后与「不做在线词典」术语歧义）、OBS-048（忽略 `tasks.spawn` 返回 bool，队列满永久 loading 跨任务问题）。
 - 边界：结果区无内部滚动（`XY-IMPL-026 §8` 已知，panel 无 clip/ScrollView，长错误/多失败规则/720×520/115% 待 host-b 实测）；不内置在线词典/AI 释义/划词翻译/朗读/规则编辑器增强/生词本/拼音自动生成；`FixtureDictionaryExecutor` 仅 `fixture://dict` 夹具路由；schema v11；不改页码/进度/书签/缓存/阅读会话；GAP-016/019/026 同口径不重复。
 - VS-21 暂不判 A，待主机 B 真实 UI 复核（提示词 `21_vs21_audit.md §7`，排在 VS-19 后）与用户确认修复批次/OBS-045 口径；VS-05～VS-13/VS-15/VS-16/VS-17/VS-18/VS-19 初检保持暂不判 A 待 host-b；VS-01～VS-04 保持已关闭结论。
+
+
+## 1.2 阶段 3 专项追溯结论（2026-12-28，主机 A 只读初检）
+
+- 覆盖 `XY-PLAN-016 Phase 0–7` 中切片审计未单独覆盖的 Phase 6A 阅读设置子页、Phase 6B 阅读搜索/离线缓存/阅读日志浮层、Phase 7 滚动模式，以及跨层硬约束（页面数据边界、Overlay 登记、异步/代次、token/门禁、错误安全文案、生产写死演示数据）。
+- 通过：五子页真实接线（上下滚动已启用，对齐/页边距/自动翻页诚实预览）；搜索当前章真实匹配最多 6 条/页码真实/Anchor 跳转/重开保留；缓存真实概览/二次确认；日志会话倒序最多 30 条/清空/不落库；三浮层 `Overlay` priority 1、`ReaderPage` 仅属性/回调、页面层直读 global 为 0、面板 `TouchArea` 拦截；`app.slint=742`；schema v11；无生产演示数据。
+- 缺口/观察：**GAP-083** 阅读页搜索跳转/刷新当前章/保存进度/日志失败路径直出原始 `ReadingError` Display（`chapter content unavailable:`/`storage error:`/`invalid input:` 等）；**GAP-084** 搜索浮层 `has-query = query != ""` 与 Binder `trim()` 错位导致纯空白输入/正文未加载显示「没有找到匹配内容」，且无结果文案与 `XY-DESIGN-006 §1.4`「没有找到相关内容」不符；**OBS-049** 搜索逐键同步全章扫描性能观察；**OBS-050** 原型日志上限 80/20 与规范/实现 30 不一致、`XY-IMPL-050` 未加 Phase 7 后续注记；**OBS-051** OBS-048 `AsyncTasks` 队列满溢出行为更正。
+- 主机 B 复核提示词见 `22_stage3_audit.md §7`（排在 VS-21 复核后）；阶段 3 暂不判定整体 A；后续新编号自 **GAP-085 / OBS-052** 起。

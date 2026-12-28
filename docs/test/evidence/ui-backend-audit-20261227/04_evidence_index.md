@@ -419,3 +419,13 @@
   - `vs21_format_and_gates.txt`：根/桌面壳 `cargo fmt --check` exit 0；`ui_gate` `app.slint=742` errors=0 warnings=0；`engine_gate` v1.6 0/0；schema v11 无 `0012+`；未改生产代码。
 - 主机 A 未执行：当前基线桌面壳构建/真实 UI 截图（长按选词/操作条/六态浮层/真实规则/取消并发/面板穿透/滚动选区/响应式/115%）、桌面壳完整测试、根 workspace 全量、真实外网词典、Windows/Android 实机、托管 CI；均为只读静态/轻量隔离测试。
 - 主机 B 复核提示词：见 `21_vs21_audit.md §7`；约定分支 `task/vs21-audit-b`（基于 `origin/task/vs21-audit-a` 最新提交，只新增 `remote-vs21-b*` 证据，排在 VS-19 后）；VS-05～VS-13/VS-15/VS-16/VS-17/VS-18/VS-19 host-b 复核队列仍待执行。
+
+## 29. 阶段 3 主机 A 只读初检证据（2026-12-28，待主机 B 复核）
+
+- 审计基线：`task/vs21-audit-a @ 01472e3`，分支 `task/stage3-audit-a`（仅新增/修改审计文档与证据，不改业务代码/UI/schema/依赖、不改 `main`）。
+- 详表：`22_stage3_audit.md`；范围：`XY-PLAN-016` Phase 0–7 增量专项（Phase 6A 设置子页、Phase 6B 搜索/缓存/日志浮层、Phase 7 滚动模式）+ 页面数据边界/Overlay/异步/错误安全/原型一致性；遵守 `XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004/005/006`、`XY-SPEC-003 v1.5 §2.13.4`、`XY-SPEC-004`、`XY-SPEC-007 v2.0/v2.1`、`XY-ENG-001/002` 与最新整合原型。
+- 初检缺口：**GAP-083（D+E-P2）** 阅读搜索跳转/刷新当前章/保存进度/日志失败直出原始错误前缀与内部细节；**GAP-084（D+UI-P2）** 搜索浮层纯空白输入/正文未加载误显示「没有找到匹配内容」且无结果文案与规范不一致；OBS-049（逐键同步全章扫描）、OBS-050（原型日志上限 80/20 vs 30、`XY-IMPL-050` 未加 Phase 7 注记）、OBS-051（`AsyncTasks` 队列满溢出行为更正 OBS-048）；阶段 3 暂不判定整体 A。
+- 日志/证据：
+  - `host-a/stage3_format_and_gates.txt`：根/桌面壳 `cargo fmt --check` exit 0；`ui_gate` `app.slint=742` errors=0 warnings=0；`engine_gate` v1.6 0/0；schema 迁移 0001～0011（v11）。
+  - `host-a/stage3_static_checks.txt`：搜索空态/trim/同步扫描、`ReadingError::user_message`、`bindings/reader.rs` 直拼错误行、Overlay 登记、页面直读 global 计数 0、组件行数、`AsyncTasks` 溢出、文档/原型日志上限、`let _ =` 清单、`02_ui_delta_matrix` 阶段 3 行。
+- 主机 B 复核提示词：见 `22_stage3_audit.md §7`；约定分支 `task/stage3-audit-b`（基于 `origin/task/stage3-audit-a` 最新提交，只新增 `remote-stage3-b*` 证据，排在 VS-21 复核后）；后续新编号自 GAP-085/OBS-052 起。
