@@ -1,0 +1,5 @@
+# ninth batch fmt
+ROOT_FMT=0
+DESKTOP_FMT=0
+DIFF_CHECK=0
+--- Cargo.lock diff

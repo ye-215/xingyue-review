@@ -35,7 +35,6 @@ export struct ExploreBookItem {
 /// 发现页 UI 状态集：根壳只负责路由挂载，页面与 Binder 经此投影读写，避免继续膨胀 app.slint。
 export global ExploreUi {
     in-out property <int> layout-class: 0;
-    in-out property <string> search-back-label: "← 书架";
     in-out property <string> discover-search-query: "";
     in-out property <string> discover-search-error: "";
     in-out property <[ExploreEntryItem]> entries;

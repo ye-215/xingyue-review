@@ -40,6 +40,7 @@ pub(crate) fn apply_bookmark_snapshot(window: &ReaderSliceWindow, snapshot: &Boo
 pub(crate) fn open_bookmarks_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let snapshot = {
         let mut borrowed = state.borrow_mut();
+        borrowed.host.bookmarks_mut().clear_message();
         borrowed.host.bookmarks_mut().load_all()
     };
     apply_bookmark_snapshot(window, &snapshot);

@@ -184,3 +184,28 @@
 - 主机 A（当前）：已完成上述全部代码/测试/静态与离线壳检查、文档与证据更新；低内存串行验证（`CARGO_BUILD_JOBS=1`、`CARGO_INCREMENTAL=0`、dev/test 单 codegen unit/无 debug），未并行抢工作区。
 - 主机 B / GitHub Actions（后续大内存）：Windows `windows-latest` 原生构建 `xingyue-reader-desktop.exe` 并上传 artifact 供用户下载测试；真实 UI 点击/窄屏/滚动/换源逐条校验/规则页表单与分组弹层截图复核。
 - 可直接转发的后续提示词：`请在当前仓库基于 task/ui-backend-fix-a 最新提交复核第八批（XY-PLAN-021 §13）后端闭环：运行 Windows 端构建/真实 UI 主链路与换源/规则/分组/导入/诊断关键路径；遵守 XY-ARCH-005/007/008/011、XY-DESIGN-004/006、XY-SPEC-003/004 与最新整合原型；schema v11、禁止新增依赖/改写历史/推 main；结果与证据写入 docs/test/evidence/ui-backend-fix-20261228/host-b/，发现问题先记录不直接关闭 GAP。`
+
+
+## 15. 第九批（P5-D 可确定 OBS 收口批）实施（2026-12-28，`task/ui-backend-fix-a2`）
+
+- 范围：按用户选择“先修可确定项（保留原型注记）”，完成 GAP-002/003 文档卫生项与 OBS-006/007/009/010/015/016/018/020/021/026/030/033/034/038/039/047；原型/产品口径项按约定保留注记或待确认，不纳入代码改造。
+- 实施要点：
+  - GAP-002/003：`XY-IMPL-001/002` 顶部补充历史路径/字体与主题口径注记；核对 `HomeUi.open-home-discover` 已在 `HomePage.slint` 与 `app.slint` 真实绑定，原“未消费属性”登记已过时，不删代码。
+  - OBS-006：删除 `ExploreUi.search-back-label` 未消费属性声明及 `bindings/mod.rs` 对应 setter 投影。
+  - OBS-007：`bindings/book_detail.rs::on_close_detail` 关闭前递增 `detail_load/detail_catalog` 代次并清理 `detail_key/detail_book_id/detail_origin`，防止后台结果回写已关闭页面。
+  - OBS-009：`SubscriptionAddDialog.slint` 文案对齐真实能力（RSS/Atom 地址、名称留空用地址、支持 RSS 2.0/Atom 1.0）。
+  - OBS-010：新增 `shell/subscription_forward.rs`，前进恢复订阅资源/舞台前先快照源与文章 ID，再 `open_subscriptions` 后按源 ID 恢复资源；控制 `window.rs` 行数不高于基线。
+  - OBS-015/016/018：首页取消目标编辑清错误；本地日期汇总失败经 `set_local_summary_error` 投影中文安全错误；时长统一 `format_duration` 显示秒/分/时，缺章节显示“章节未记录”。
+  - OBS-020/021：书签 toggle/remove 失败清旧成功消息并进页清消息；规则删除/启停/保存/加载失败清旧成功消息，避免双反馈。
+  - OBS-026：`ReplaceRuleTextFilter` 增加按启用规则列表指纹复用的编译缓存，规则变化自动重建，保留无缓存回退。
+  - OBS-030/038/039：置顶标记按封面/非封面去重；`BookGroupsPage` 列表改 `vertical-stretch: 1` 去固定高度；书架筛选切换/取消重命名清旧反馈。
+  - OBS-033/034/032/047：诊断报告备份读取失败改安全中文，导出同毫秒同名追加 `-1/-2…` 且临时文件原子 rename、失败清临时文件；`XY-IMPL-021/014` 与 `XY-SPEC-003 v1.5` 补充词典/发现当前实现注记。
+- 约束遵守：`XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型；schema v11、无新依赖/不改 `Cargo.lock`；G5 基线未抬高（`home.rs` 412≤413、`window.rs` 756≤777，新文件 `home_format.rs` 14 行、`subscription_forward.rs` 48 行）；`app.slint=760` 冻结上限内；原型/产品口径差异项保留“当前口径/后续完善”注记。
+- 验证：`docs/test/evidence/ui-backend-fix-20261228/host-a/ninth_batch_*`：根/桌面 fmt 0、`git diff --check` 0、`Cargo.lock` 无变更；`xy-reader-app` 全测试通过（35 个 test binary/doc-test ok）、`xy-reader-store --lib` 22/0、`xy-doctor` check/test 通过；`ui_gate`（app.slint=760，0 error/1 上限 warning）与 `engine_gate v1.6`（0/0）；桌面壳离线 `cargo check` EXIT=0。
+- 本批外保留项：OBS-019 书签摘录模糊恢复、OBS-022 timeout_ms 存而未用、OBS-023 坏 TXT 正则保存期不校验、OBS-025 过滤后偏移口径、OBS-031 大 TXT 重复解码边界、OBS-036 发现页性能、OBS-040 维护页长错误单行截断、OBS-042 部分清理失败进度、OBS-043 外观区布局、OBS-014 备份进页解析；以及按用户选择保留注记的原型差异项（规则下拉/重置、添加/分组/外观模态、词典浮层、移出书架保留缓存等），均待产品/后续版本确认，不宣称关闭。
+
+## 16. 第九批主机分工与后续提示词（2026-12-28）
+
+- 主机 A（当前）：已完成 P5-D 代码/文档/证据与低内存串行验证，准备提交并推送 `task/ui-backend-fix-a2` 后合入 `main`。
+- 主机 B / GitHub Actions（后续大内存）：全部修复完成后统一做 Windows 构建与下载测试；当前 GitHub 触发仍受令牌/仓库未配置阻塞，需用户提供可访问的 GitHub 仓库与登录令牌后再执行 `windows-build.yml`；同步由大内存主机完成真实 Slint 全量交互/窄屏/性能验收。
+- 可直接转发提示词：`请在当前仓库基于 main 最新提交验证第九批（XY-PLAN-021 §15）与全量 UI 后端闭环：运行 Windows 原生构建并下载安装测试，复核首页/书签/规则/换源/订阅前进/诊断导出/分组/书架关键路径；遵守 XY-ARCH-005/007/008/011、XY-DESIGN-004/006、XY-SPEC-003/004 与最新整合原型；schema v11、禁止新增依赖/改写历史/推 main；证据写入 docs/test/evidence/ui-backend-fix-20261228/host-b/，发现问题先记录不直接关闭 GAP。`

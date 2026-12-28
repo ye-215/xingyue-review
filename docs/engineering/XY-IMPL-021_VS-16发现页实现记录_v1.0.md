@@ -1,5 +1,8 @@
 # XY-IMPL-021：VS-16 发现页实现记录 v1.0
 
+> **当前实现注记（2026-12-28，OBS-034）**：本文旧路径 `crates/xy-reader-core/data/feature/host`、`apps/reader-slice`、schema 10、`app.slint=819`、78 passed 等为当时记录；当前为 `xy-reader-app`/`xy-reader-store`/`apps/reader-desktop`、schema v11，行数与测试数以最新 `README`/证据为准；新增缓存指纹键、分组筛选校正与失败传播见 `XY-PLAN-021 §13`。
+
+
 | 项目 | 内容 |
 |---|---|
 | 编号 / 版本 | XY-IMPL-021 v1.0 |

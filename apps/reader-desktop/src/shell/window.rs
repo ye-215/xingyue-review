@@ -626,28 +626,7 @@ fn navigate_forward(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
             restore(state);
         }
         Route::SubscriptionResource | Route::SubscriptionStage => {
-            window.invoke_open_subscriptions();
-            let source_index = {
-                let borrowed = state.borrow();
-                borrowed
-                    .host
-                    .subscription()
-                    .active_source_id()
-                    .and_then(|id| borrowed.sub_source_ids.iter().position(|item| item == id))
-            };
-            if let Some(source_index) = source_index {
-                window.invoke_select_subscription_source(source_index as i32);
-            }
-            if let Some(article_id) = state.borrow().sub_active_article_id.clone() {
-                window
-                    .global::<crate::SubscriptionUi>()
-                    .invoke_open_subscription_resource(article_id.into());
-                if target == Route::SubscriptionStage {
-                    window
-                        .global::<crate::SubscriptionUi>()
-                        .invoke_open_subscription_stage();
-                }
-            }
+            crate::shell::restore_subscription_forward(state, window);
             restore(state);
         }
         Route::Home => {

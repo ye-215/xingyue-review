@@ -1,5 +1,8 @@
 # XY-IMPL-001：VS-01「阅读续读」实现记录 v1.2
 
+> **历史路径注记（2026-12-28，GAP-002）**：本文中的 `apps/reader-slice`、`xy-reader-core/feature/host/data/platform` 等为当时实现路径；当前映射为 `apps/reader-desktop`、`xy-reader-app`、`xy-reader-store`、`xy-reader-model`、`xy-reader-platform`、`xy-reader-text`、`xy-reader-render`，详见 `XY-ARCH-005 §8.1` 与 `XY-IMPL-055/057`。原验收结论不改写。
+
+
 > 性质：垂直切片实现记录（与 `XY-ARCH-006 v1.0` 设计对应）
 > 依据：`XY-ARCH-003 v1.1`、`XY-ARCH-004 v1.0`、`XY-ENG-001 v1.0`、`XY-SPEC-007 v2.0`、`XY-ARCH-006 v1.0`
 > 切片：主路径 C「阅读续读」

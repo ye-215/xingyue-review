@@ -598,3 +598,12 @@
 - 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/eighth_batch_fmt.txt`、`eighth_batch_tests.txt`、`eighth_batch_gates.txt`、`eighth_batch_desktop_check.txt`、`eighth_batch_source_checks.txt`。
 - 验证：根/桌面 fmt 0、`git diff --check` 0、`Cargo.lock` 无变更；`xy-reader-app` 全测试 35 个 test binary/doc-test 均 ok、`xy-reader-store --lib` 22/0、`xy-doctor` 7/0；`ui_gate`（app.slint=760，0 error/1 warning 上限提示）与 `engine_gate v1.6`（0/0）；桌面壳离线 `cargo check` EXIT=0、`xy-doctor` check EXIT=0。
 - 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 基线未抬高、新文件 ≤400 行、`app.slint=760` 冻结上限；原型差异已加“当前口径/后续完善”注记；真实 UI/Windows 构建待后续复核，复核前不关闭。
+
+
+## 53. 第九批（P5-D 可确定 OBS 收口批）修复证据（2026-12-28，`task/ui-backend-fix-a2`）
+
+- 范围：GAP-002/003、OBS-006/007/009/010/015/016/018/020/021/026/030/033/034/038/039/047；方案见 `docs/plan/XY-PLAN-021_UI后端缺口第一批修复方案_v1.0.md §15-§16`。
+- 代码要点：`ExploreUi.search-back-label` 清理；书签/详情关闭代次清理；`SubscriptionAddDialog` 文案；`subscription_forward.rs` 订阅前进快照恢复；`home_format.rs` 时长格式与首页错误投影；书签/规则失败清旧成功消息；`replace_filter.rs` 编译缓存；置顶标记去重/分组滚动/取消重命名清反馈；诊断备份安全文本与原子 rename/同名后缀；`XY-IMPL-001/002/014/021` 与 `XY-SPEC-003 v1.5` 文档注记。
+- 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/ninth_batch_fmt.txt`、`ninth_batch_tests.txt`、`ninth_batch_gates.txt`、`ninth_batch_desktop_check.txt`、`ninth_batch_source_checks.txt`。
+- 验证：根/桌面 fmt 0、`git diff --check` 0、`Cargo.lock` 无变更；`xy-reader-app` 全测试通过（35 test binary/doc-test ok）、`xy-reader-store --lib` 22/0、`xy-doctor` check/test 通过；`ui_gate`（app.slint=760，0 error/1 上限 warning）与 `engine_gate v1.6`（0/0）；桌面壳离线 `cargo check` EXIT=0。
+- 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 基线未抬高、新文件 ≤400 行、`app.slint=760` 冻结上限；本批外保留项与原型注记项未改，真实 UI/Windows 构建待后续复核，复核前不关闭。
