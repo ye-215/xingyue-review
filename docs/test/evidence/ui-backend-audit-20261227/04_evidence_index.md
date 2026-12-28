@@ -1,9 +1,10 @@
-# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13/VS-15/VS-16/VS-17/VS-18/VS-19 复核/初检）
+# 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13/VS-15/VS-16/VS-17/VS-18/VS-19/VS-21 复核/初检）
 
 - 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
 - 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。VS-06 基础维护主机 A 初检见 §15、`08_vs06_audit.md`（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待主机 B 复核）。VS-07 统计与首页续读（合并核对 VS-14/VS-20/Phase 1 首页校准）主机 A 初检见 §16、`09_vs07_audit.md`（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待主机 B 复核）。VS-08 书签主机 A 初检见 §17、`10_vs08_audit.md`（基线 `task/vs07-audit-a @ 6d344e9`，新增 GAP-022/023/024 与 OBS-019/020，待主机 B 复核）。VS-09 规则管理见 §18、VS-10 替换净化应用见 §19、VS-11 换源见 §20、VS-12 书架管理见 §21（均为主机 A 初检，待主机 B 复核）。VS-13 本地导入与添加 URL 主机 A 初检证据见 §22（基线 `task/vs12-audit-a @ 8305bac`，待 host-b 复核）；
 - 状态同步（2026-12-28 VS-18）：主机 A `task/vs18-audit-a`（基于 `task/vs17-audit-a @ e9e8a70`）完成缓存查看与维护补全只读初检，证据见 §26、`19_vs18_audit.md`、`host-a/vs18_*`；新增 GAP-068～071 与 OBS-040～042，VS-18 暂不判 A，待主机 B 复核与用户确认修复批次；VS-06 GAP-016/017 等不重复编号。
 - 状态同步（2026-12-28 VS-19）：主机 A `task/vs19-audit-a`（基于 `task/vs18-audit-a @ 68520ef`）完成应用外观基础设置只读初检，证据见 §27、`20_vs19_audit.md`、`host-a/vs19_*`；新增 GAP-074～076 与 OBS-043～044（编号避让 `main` VS-05 B 已占的 GAP-072/073），VS-19 暂不判 A，待主机 B 复核与用户确认修复批次。
+- 状态同步（2026-12-28 VS-21）：主机 A `task/vs21-audit-a`（基于 `task/vs19-audit-a @ 8e679fd`）完成词典查词只读初检，证据见 §28、`21_vs21_audit.md`、`host-a/vs21_*`；新增 GAP-077～079 与 OBS-045～048，VS-21 暂不判 A，待主机 B 复核与用户确认修复批次。
 - 本机环境：2 vCPU / 3.9 GiB RAM / 无 swap；Cargo target `/home/user/.cache/xy-m5-target`；`--offline -j 1` 控制内存。
 - 基线：阶段 0/VS-01/VS-02 证据基于 `2274661`（代码等价 `61f9e3a`，分支 `task/ui-backend-audit-a` 只新增证据）；GAP-001 修复证据见 `docs/test/evidence/gap001-rollback-20261227/`，已随修复复核合入 `main 6c6eac7`；VS-03 阶段 2 证据基于 `main bb9ba88`；主机 A `task/vs03-audit-a`、主机 B `task/vs03-audit-b`（`1d44a75`）已合入本次集成。
 
@@ -394,3 +395,21 @@
   - `vs19_format_and_gates.txt`：根/桌面壳 `cargo fmt --check` exit 0；`ui_gate` `app.slint=742` errors=0 warnings=0；`engine_gate` v1.6 0/0；schema v11 无 `0012+`；未改生产代码。
 - 主机 A 未执行：当前基线桌面壳构建/真实 UI 截图与交互（主题切换/侧栏切换、90/100/115%、封面开关本地/远程/缺失、密度对比、115% 维护页外观区/错误态布局、失败注入反馈、重启/备份恢复，1280×800/960×700/720×520，交主机 B）、100～300 本大封面性能压测、桌面壳完整测试、根 workspace 全量、Android/Windows 实机、托管 CI；均为只读静态/轻量隔离测试。
 - 主机 B 复核提示词：见 `20_vs19_audit.md §7`；约定分支 `task/vs19-audit-b`（基于 `origin/task/vs19-audit-a` 最新提交，只新增 `remote-vs19-b*` 证据，排在 VS-18 后）；VS-05～VS-13、VS-15、VS-16、VS-17、VS-18 host-b 复核队列仍待执行。
+
+
+## 28. VS-21 词典查词主机 A 初检证据（2026-12-28，待主机 B 复核）
+
+- 审计基线：`task/vs19-audit-a @ 8e679fd`，工作树 `/home/user/Doubao/chats/38461405970773506-vs21-audit-a-20261228`，分支 `task/vs21-audit-a`（仅新增/修改审计文档与证据，不改业务代码/UI/schema/依赖、不改 `main`）。
+- 详表：`21_vs21_audit.md`；范围：`XY-IMPL-026` VS-21「词典查词」+ 最新整合原型词典浮层/JS 对照；遵循 `XY-PLAN-016/017`、`XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004/005/006 §4.7/§4.8`、`XY-SPEC-003 v1.5 §2.12`、`XY-SPEC-004` VS-21 范围注记、`XY-SPEC-007 v2.0/v2.1`、`XY-ENG-001/002`；编号避让 `main` GAP-072/073、VS-19 GAP-074～076/OBS-043～044。
+- 初检缺口：
+  - **GAP-077（D+UI-P2，源码确认，待 host-b 真实 UI）**：`ReaderDictionarySheet.slint` 的 `panel` 普通 Rectangle 无拦截 TouchArea，全屏 backdrop TouchArea 在下方；点击查询词/释义/来源/底部说明等面板空白区穿透关闭浮层；兄弟浮层 `ReaderFontSettings`/`ReaderSourceOptionSheet`/`ReaderSourceGroupSheet` 均有面板拦截 TouchArea。
+  - **GAP-078（D+E-P2，源码确认）**：词典查词后台任务不可取消；`RealDictionaryExecutor` 每规则 `SourceCancel::new()`、默认 15s、顺序执行多条规则；`generations.dictionary` 仅丢弃过期 UI 结果，关闭/重试/换词/离页仍遗留后台任务占用默认 4 worker `AsyncTasks`，最坏 `N×15s`，违反 `XY-ARCH-011 §1.2/§6.1`。
+  - **GAP-079（D+E-P2，源码确认）**：`DictionaryFeature::format_lookup_error` 非 `RuleFailed` 走 `format!("查词失败：{other}")`，规则读取/DB 失败会显示 `storage error:` 等英文前缀/SQLite 细节，与 Feature 注释及 GAP-016/019/026 同口径不一致。
+  - 观察 **OBS-045**（最新整合原型词典浮层拼音/生词本/收起/本地词库/鼠标选中触发 vs 当前 `XY-DESIGN-006 §4.8` 长按+操作条+规则六态/无拼音生词本，待用户确认口径）、**OBS-046**（滚动模式选区完全滚出视口时高亮 rect=0 但 selection-active 保持，操作条固定左上 `(8,10)`，待 host-b 实测）、**OBS-047**（`XY-SPEC-003 v1.5 §2.12` 主表 `FixtureDictionaryExecutor`/不联网滞后、`XY-IMPL-026` 旧 `apps/reader-slice`/同步夹具/旧行数滞后、「不做在线词典」术语与用户 http(s) 规则真实请求歧义）、**OBS-048**（`dispatch_dictionary_task` 忽略 `tasks.spawn` 返回 bool，队列满 256/关闭时永久 loading 无错误，跨任务系统性问题）。
+  - C 边界：结果区无内部滚动（panel 无 clip/ScrollView，`XY-IMPL-026 §8` 已知）；不内置在线词典/AI 释义/划词翻译/朗读/规则编辑器增强/生词本/拼音生成；`FixtureDictionaryExecutor` 仅 `fixture://dict` 夹具路由；schema v11；不改页码/进度/书签/缓存/阅读会话；真实桌面 UI/慢网/多规则/Windows/Android/CI 未执行。
+- 主机 A 日志（`host-a/`）：
+  - `vs21_tests.txt`：`t_vs21_dictionary` **2 passed / 0 failed**（0.86s）；`u_p4_dictionary_feed_host` **2 passed / 0 failed**（1.06s）；`xy-reader-app --lib` **30 passed / 0 failed**；`xy-reader-rule dictionary` **2 passed / 0 failed**（0.08s，其余目标 0/过滤）；`xy-reader-store --lib` **20 passed / 0 failed**（0.35s）。
+  - `vs21_static_checks.txt`：五层定位、`DictionaryLookupTask`/`dispatch_dictionary_task`/`generations.dictionary`、`RealDictionaryExecutor` `SourceCancel::new()`/15s、`AsyncTasks` 4 workers、`ReaderDictionarySheet` 面板无 TouchArea 与兄弟浮层拦截对比/无 ScrollView、`format_lookup_error` 原文、Esc/选区、原型词典浮层与 JS、文档滞后引用。
+  - `vs21_format_and_gates.txt`：根/桌面壳 `cargo fmt --check` exit 0；`ui_gate` `app.slint=742` errors=0 warnings=0；`engine_gate` v1.6 0/0；schema v11 无 `0012+`；未改生产代码。
+- 主机 A 未执行：当前基线桌面壳构建/真实 UI 截图（长按选词/操作条/六态浮层/真实规则/取消并发/面板穿透/滚动选区/响应式/115%）、桌面壳完整测试、根 workspace 全量、真实外网词典、Windows/Android 实机、托管 CI；均为只读静态/轻量隔离测试。
+- 主机 B 复核提示词：见 `21_vs21_audit.md §7`；约定分支 `task/vs21-audit-b`（基于 `origin/task/vs21-audit-a` 最新提交，只新增 `remote-vs21-b*` 证据，排在 VS-19 后）；VS-05～VS-13/VS-15/VS-16/VS-17/VS-18/VS-19 host-b 复核队列仍待执行。
