@@ -83,7 +83,7 @@ impl RuleStore for SqliteReaderStore {
             RuleKind::Replace => {
                 let sql = format!(
                     "SELECT {REPLACE_COLUMNS} FROM replace_rules
-                     ORDER BY sort_order ASC, updated_at DESC, name ASC"
+                     ORDER BY sort_order ASC, created_at ASC, id ASC"
                 );
                 let mut stmt = conn.prepare(&sql).map_err(db_err)?;
                 let rows = stmt.query_map([], map_replace).map_err(db_err)?;
@@ -93,7 +93,7 @@ impl RuleStore for SqliteReaderStore {
             RuleKind::Txt => {
                 let sql = format!(
                     "SELECT {TXT_COLUMNS} FROM txt_toc_rules
-                     ORDER BY sort_order ASC, updated_at DESC, name ASC"
+                     ORDER BY sort_order ASC, created_at ASC, id ASC"
                 );
                 let mut stmt = conn.prepare(&sql).map_err(db_err)?;
                 let rows = stmt.query_map([], map_txt).map_err(db_err)?;

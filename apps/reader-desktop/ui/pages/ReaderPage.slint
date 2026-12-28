@@ -156,6 +156,7 @@ component ReaderTextButton inherits Rectangle {
 export component ReaderPage inherits Rectangle {
     // Reader snapshot (projected by bindings/reader.rs)
     in property <string> book-title;
+    in property <int> replace-rule-count: 0;
     in property <string> chapter-title;
     in property <string> reader-source-name;
     in property <string> reader-chapter-url;
@@ -411,6 +412,7 @@ export component ReaderPage inherits Rectangle {
     callback remove-reader-bookmark(int);
     callback toggle-bookmark();
     callback refresh-current-chapter();
+    callback purify-replace-rules();
     callback clear-chapter-cache();
     callback reader-notice(string);
     callback dismiss-reader-toast();
@@ -870,6 +872,7 @@ export component ReaderPage inherits Rectangle {
                 Rectangle { height: 1px; background: root.reader-border; }
                 ReaderMenuItem { glyph: "⇄"; title: "换源"; subtitle: "切换书源或加载候选"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.open-book-switch(); } }
                 ReaderMenuItem { glyph: "↻"; title: "刷新"; subtitle: "重新抓取当前章节"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.refresh-current-chapter(); } }
+                ReaderMenuItem { glyph: "✦"; title: "替换净化"; subtitle: root.replace-rule-count > 0 ? "应用 " + root.replace-rule-count + " 条已启用净化规则，过滤广告与乱码" : "暂无已启用替换净化规则"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.purify-replace-rules(); } }
                 ReaderMenuItem { glyph: "⇩"; title: "离线缓存"; subtitle: "缓存管理与清理"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.open-reader-cache(); } }
                 Rectangle { height: 1px; background: root.reader-border; }
                 ReaderMenuItem { glyph: root.bookmarked-current ? "★" : "☆"; title: root.bookmarked-current ? "移除书签" : "添加书签"; subtitle: "收藏当前阅读屏"; active: root.bookmarked-current; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-bookmark(); } }

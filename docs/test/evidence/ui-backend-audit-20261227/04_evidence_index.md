@@ -582,3 +582,11 @@
 - 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/sixth_batch_fmt.txt`、`sixth_batch_tests.txt`、`sixth_batch_gates.txt`、`sixth_batch_desktop_check.txt`、`sixth_batch_source_checks.txt`。
 - 验证：根/桌面 fmt 0、`git diff --check` 0、`Cargo.lock` 无变更；`xy-reader-app --lib` 31/0、`xy-reader-store --lib` 21/0；`d_subscription` 2/0、`f_home_statistics` 4/0、`s_vs20_home_goal` 7/0、`m_home_completion` 3/0、`g_bookmarks` 3/0、`v_p5_home_goal` 1/0；`ui_gate`（app.slint=759，0/0）与 `engine_gate v1.6`（0/0）；桌面壳离线 `cargo check` EXIT=0。
 - 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 行数基线保持、`app.slint=759`（≤760）；真实 Slint 交互/窄屏/视觉待大内存主机复核，复核前不关闭。
+
+## 51. 第七批（P5-B1 规则正确性与阅读手动重净批）修复证据（2026-12-28，`task/ui-backend-fix-a`）
+
+- 范围：GAP-030/031/032/034；方案见 `docs/plan/XY-PLAN-021_UI后端缺口第一批修复方案_v1.0.md §12`。
+- 代码要点：`features/reader/reapply.rs` 原始目录章节输入与手动重净；`rule_store.rs` 稳定排序 `sort_order, created_at, id`；`replace_filter.rs` 空 pattern 跳过+告警；`ChapterTextFilterPort::enabled_rule_count` 贯通与阅读菜单“替换净化”+`bindings/reader_purify.rs` 后台调用/日志/toast。
+- 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/seventh_batch_fmt.txt`、`seventh_batch_tests.txt`、`seventh_batch_gates.txt`、`seventh_batch_desktop_check.txt`、`seventh_batch_source_checks.txt`。
+- 验证：根/桌面 fmt 0、`git diff --check` 0、`Cargo.lock` 无变更；`xy-reader-app --lib` 31/0、`xy-reader-store --lib` 21/0；`w_p5_rule_closure` 3/0、`i_rule_application` 4/0、`h_rules` 3/0、`c_reading_resume` 12/0；`ui_gate`（app.slint=759，0/0）与 `engine_gate v1.6`（0/0）；桌面壳离线 `cargo check` 通过。
+- 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 基线保持、新文件 ≤400 行、`app.slint=759`（≤760）；真实 UI/长章性能待大内存复核，复核前不关闭。

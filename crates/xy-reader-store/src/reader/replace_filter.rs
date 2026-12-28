@@ -20,6 +20,18 @@ impl ReplaceRuleTextFilter {
 }
 
 impl ChapterTextFilterPort for ReplaceRuleTextFilter {
+    fn enabled_rule_count(&self) -> usize {
+        self.rules
+            .list_rules(RuleKind::Replace)
+            .map(|rules| {
+                rules
+                    .into_iter()
+                    .filter(|rule| matches!(rule, Rule::Replace(rule) if rule.is_enabled))
+                    .count()
+            })
+            .unwrap_or(0)
+    }
+
     fn filter_chapter(
         &self,
         _book: &Book,
@@ -55,6 +67,11 @@ fn apply_replace_rules(
     let mut output_text = text.to_string();
     let mut invalid_rules = 0usize;
     for rule in rules {
+        // GAP-032：历史/外部空模式跳过并计入告警，避免字面量/空正则在每个字符边界插入膨胀。
+        if rule.pattern.is_empty() {
+            invalid_rules += 1;
+            continue;
+        }
         if !scope_matches(rule, &chapter.title, &mut invalid_rules) {
             continue;
         }

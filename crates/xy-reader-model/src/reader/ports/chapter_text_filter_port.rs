@@ -11,6 +11,11 @@ pub struct FilteredChapterText {
 
 /// 章节文字过滤端口：由 Data/Platform 适配规则读取与替换执行，Core 只负责调用顺序。
 pub trait ChapterTextFilterPort: Send + Sync {
+    /// 当前已启用替换净化规则数（阅读页手动重净提示用，GAP-034）。
+    fn enabled_rule_count(&self) -> usize {
+        0
+    }
+
     fn filter_chapter(
         &self,
         book: &Book,

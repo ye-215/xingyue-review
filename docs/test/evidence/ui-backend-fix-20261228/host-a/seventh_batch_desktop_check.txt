@@ -1,0 +1,2 @@
+    Finished `dev` profile [unoptimized] target(s) in 19.53s
+desktop_check_rc=0

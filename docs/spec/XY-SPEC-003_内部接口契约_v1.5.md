@@ -709,3 +709,10 @@ pub enum XyError {
 - `SaveSubscriptionArticleProgress` 语义：对已读文章（DB 中 `is_read=1`）保存较低 `read_progress` 时按 `MAX(read_progress, 新值)` 保留最高进度，`is_read` 不被清零；未读文章允许正常向前/向后保存。Feature 提供 `mark_article_read_now(now_ms) -> bool` 显式写 `is_read=true` 并保留当前 offset，失败不改内存状态。
 - `ReadingHomeView/HomeState` 新增 `record_book_ids: Vec<Option<String>>`（按书籍是否存在生成，已删书为 None）；`ReadingHomeView` 新增 `goal_error: Option<ReadingError>`，目标损坏不阻断本地统计聚合；`HomeRefreshContext.had_local` 用于区分首次失败与已有旧数据 stale。
 - `Record`/`Home` 导航：页面「查看书架」显式 `clear_to(Shelf)`，系统返回保留来源栈；书签页按钮同上，`back_bookmarks_view` 仅供 Esc/窗口返回。桌面新增 `bindings/subscription_add.rs`、`bindings/home_actions.rs`，不改 Route/schema/依赖。
+
+## 变更记录补充（2026-12-28，P5-B1，`XY-PLAN-021 §12`）
+
+- `ChapterTextFilterPort` 增默认方法 `enabled_rule_count(&self) -> usize`（默认 0；`ReplaceRuleTextFilter` 返回已启用替换规则数）；`LoadChapter::enabled_replace_rule_count` 与 `ReaderFeature::replace_rule_count` 暴露真实计数。
+- `ReaderFeature::begin_reapply_replace_filter` 基于目录原始章节重新过滤排版并保留当前偏移；`begin_retry_current` 同样改用目录原始章节，展示标题仍由净化结果投影；新增 `features/reader/reapply.rs` 承载相关方法。
+- `RuleStore::list_rules(Replace)` 执行顺序改为 `sort_order ASC, created_at ASC, id ASC`（不再使用可变 `updated_at`）；`ReplaceRuleTextFilter` 运行期跳过空 `pattern` 并计入 invalid 告警。
+- 桌面新增 `ReaderUi` 回调 `purify-replace-rules()` 与属性 `replace-rule-count`，由 `bindings/reader_purify.rs` 接管后台重净/代次/日志/toast，`app.slint` 保持 759 行。

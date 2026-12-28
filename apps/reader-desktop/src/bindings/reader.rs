@@ -74,6 +74,9 @@ pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &Reader
     };
     window.set_reader_source_name(source_name.clone().into());
     window.set_reader_chapter_url(chapter_url.into());
+    window
+        .global::<crate::ReaderUi>()
+        .set_replace_rule_count(state.borrow().host.reader().replace_rule_count() as i32);
     let mut items: Vec<ReaderChapterItem> = chapters
         .iter()
         .enumerate()
@@ -1210,7 +1213,7 @@ pub(crate) fn open_reading_async<F>(
         }
     }
 }
-fn dispatch_reader_chapter_task<F>(
+pub(crate) fn dispatch_reader_chapter_task<F>(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
     token: u64,
@@ -1929,6 +1932,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             );
         });
     }
+    super::reader_purify::register(&state, &window);
     {
         let ui_weak = window.as_weak();
         window.on_reader_notice(move |message| {

@@ -45,3 +45,8 @@ VS-10 收窄为「替换净化应用」，把 VS-09 已管理的替换规则接�
 - 替换净化当前作用于阅读章节标题与正文，不含书源搜索/发现字段与订阅文章；
 - TXT 目录规则应用随 VS-13 本地导入落地；词典规则应用待查词入口设计；
 - 下一步 VS-11 换源 → VS-12 书架管理 → VS-13 本地导入与添加 URL → VS-14 首页补全。
+
+## 后续口径同步（2026-12-28，P5-B1，`XY-PLAN-021 §12`）
+
+- GAP-030/031/032：刷新/重试/手动重净统一从目录原始章节判断作用域；替换规则执行顺序改为 `sort_order ASC, created_at ASC, id ASC`；空 pattern 历史规则运行期跳过并计入无效告警（不膨胀正文）。
+- GAP-034：新增 `enabled_rule_count` 端口与 `ReaderFeature::begin_reapply_replace_filter`/`reapply_replace_filter`，阅读菜单“替换净化”由 `bindings/reader_purify.rs` 后台执行并反馈真实规则数。

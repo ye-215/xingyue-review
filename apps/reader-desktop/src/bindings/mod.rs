@@ -37,6 +37,7 @@ mod maintenance_cache_rows;
 mod maintenance_tasks;
 pub(crate) use maintenance::*;
 mod reader;
+mod reader_purify;
 mod reader_search;
 pub(crate) use reader::*;
 pub(crate) use reader_search::run_reader_search;

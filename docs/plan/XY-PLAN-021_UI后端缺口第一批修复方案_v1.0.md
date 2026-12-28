@@ -151,3 +151,14 @@
   - GAP-022：独立书签页左上「← 书架」按钮显式 `clear_to(Shelf)` 并刷新书架；Esc/窗口返回（window route 9）走 `back_bookmarks_view` 保留来源页语义。
 - 约束遵守：`XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型；schema v11、无新依赖/不改 `Cargo.lock`；G5 行数基线保持（subscription 1459≤1472、home 413、bookmark 273、app.slint 759≤760），新文件 `subscription_add.rs` 67 行、`home_actions.rs` 29 行。
 - 验证：`docs/test/evidence/ui-backend-fix-20261228/host-a/sixth_batch_*`：根/桌面 fmt、`git diff --check`、`Cargo.lock` 无差异；`xy-reader-app --lib` 31/0、`xy-reader-store --lib` 21/0；`d_subscription` 2/0、`f_home_statistics` 4/0、`s_vs20_home_goal` 7/0、`m_home_completion` 3/0、`g_bookmarks` 3/0、`v_p5_home_goal` 1/0；`ui_gate` 759 0/0、`engine_gate v1.6` 0/0；桌面壳离线 `cargo check` 通过。真实 Slint 交互/窄屏/订阅舞台滚动和首页/书签视觉待大内存主机复核，不宣称关闭。
+
+## 12. 第七批（P5-B1 规则正确性与阅读手动重净批）实施（2026-12-28，`task/ui-backend-fix-a`）
+
+- 范围：GAP-030（刷新/重试作用域漂移）、GAP-031（同 sort_order 顺序漂移）、GAP-032（历史空 pattern 膨胀）、GAP-034（阅读菜单“替换净化”手动重净）。
+- 实施要点：
+  - GAP-030：`ReaderFeature` 新增 `features/reader/reapply.rs`（从 feature.rs 拆出以守 708 行基线），`current_catalog_chapter` 从目录原始章节按章号取对象；`begin_retry_current` 与新 `begin_reapply_replace_filter` 均用原始目录章节作为过滤输入，`self.chapter` 仍保留展示用净化标题；新增回归覆盖标题净化+包含作用域首次/刷新/手动重净一致。
+  - GAP-031：`rule_store.rs` 替换规则 `list_rules` ORDER BY 由 `sort_order ASC, updated_at DESC, name ASC` 改为 `sort_order ASC, created_at ASC, id ASC`（执行与列表共用同一查询）；启停/编辑不再改变同 sort_order 顺序；新增链式规则启停/编辑回归测试。
+  - GAP-032：`replace_filter.rs` 运行期跳过 `pattern.is_empty()` 的字面量/正则规则并计入 invalid 告警（正文保持原文不膨胀），新写入校验继续拒绝空模式；新增历史空模式测试。
+  - GAP-034：`ChapterTextFilterPort` 增默认 `enabled_rule_count`（Store 实现统计已启用替换规则），`LoadChapter`/`ReaderFeature::replace_rule_count` 暴露真实计数；`ReaderFeature::begin_reapply_replace_filter`/`reapply_replace_filter` 基于原始章节重新过滤排版并保留偏移（超长由既有 clamp 处理）；`ReaderPage` 阅读菜单新增“替换净化”项与 `replace-rule-count` 属性，副标题动态显示应用 N 条或“暂无已启用替换净化规则”；新增 `bindings/reader_purify.rs` 回调走 `AsyncTasks`+reader_load 代次，成功 toast「已应用 N 条替换净化规则，正文已重新净化」、0 条诚实提示、失败安全中文错误并写阅读日志。
+- 约束遵守：`XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型；schema v11、无新依赖/不改 `Cargo.lock`；G5 行数基线保持（feature.rs 708、reader.rs 2095≤2170、app.slint 759≤760），新文件 `features/reader/reapply.rs` 36 行、`bindings/reader_purify.rs` 101 行。
+- 验证：`docs/test/evidence/ui-backend-fix-20261228/host-a/seventh_batch_*`：根/桌面 fmt、`git diff --check`、`Cargo.lock` 无差异；`xy-reader-app --lib` 31/0、`xy-reader-store --lib` 21/0；`w_p5_rule_closure` 3/0、`i_rule_application` 4/0、`h_rules` 3/0、`c_reading_resume` 12/0；`ui_gate` 759 0/0、`engine_gate v1.6` 0/0；桌面壳离线 `cargo check` 通过。真实 UI 阅读菜单 1280×800/720×520 与 toast 视觉待大内存复核，不宣称关闭。

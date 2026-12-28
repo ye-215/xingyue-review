@@ -190,6 +190,7 @@ export global ReaderUi {
     in-out property <string> reader-search-count-text: "";
     in-out property <string> reader-search-empty-kind: "idle";
     in-out property <bool> reader-log-open: false;
+    in-out property <int> replace-rule-count: 0;
     in-out property <[ReaderLogItem]> reader-log-items;
     in-out property <string> reader-log-meta-text: "";
     in-out property <bool> reader-switch-menu-open: false;
@@ -327,6 +328,7 @@ export global ReaderUi {
     callback open-reader-bookmark(int);
     callback remove-reader-bookmark(int);
     callback refresh-current-chapter();
+    callback purify-replace-rules();
     callback reader-notice(string);
     callback dismiss-reader-toast();
     callback filter-switch-candidates(string);

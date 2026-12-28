@@ -1,0 +1,36 @@
+## app lib
+test shared::error_text::tests::safe_chinese_invalid_input_is_kept_and_unsafe_details_fall_back ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+app_lib_rc=0
+## store lib
+test database::tests::tests::migration_0011_renames_reserved_and_invalid_group_names_keep_membership ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+store_lib_rc=0
+## w_p5_rule_closure
+test same_sort_order_toggle_and_edit_keep_stable_execution_order ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+w_p5_rule_closure_rc=0
+## i_rule_application
+test rules_run_in_order_and_changes_apply_to_cached_chapter ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+i_rule_application_rc=0
+## h_rules
+test three_rule_kinds_support_crud_order_and_enable ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+
+h_rules_rc=0
+## c_reading_resume
+test save_and_resume_across_restart ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.62s
+
+c_reading_resume_rc=0

@@ -538,6 +538,7 @@ export component ReaderSliceWindow inherits Window {
                     log-meta-text: ReaderUi.reader-log-meta-text;
                     switch-menu-open: ReaderUi.reader-switch-menu-open;
                     book-title: ReaderUi.book-title;
+                    replace-rule-count: ReaderUi.replace-rule-count;
                     chapter-title: ReaderUi.chapter-title;
                     reader-source-name: ReaderUi.reader-source-name;
                     reader-chapter-url: ReaderUi.reader-chapter-url;
@@ -672,6 +673,7 @@ export component ReaderSliceWindow inherits Window {
                     remove-reader-bookmark(index) => { ReaderUi.remove-reader-bookmark(index); }
                     toggle-bookmark() => { BookmarkUi.toggle-bookmark(); }
                     refresh-current-chapter() => { ReaderUi.refresh-current-chapter(); }
+                    purify-replace-rules() => { ReaderUi.purify-replace-rules(); }
                     clear-chapter-cache() => { MaintenanceUi.clear-chapter-cache(); }
                     reader-notice(message) => { ReaderUi.reader-notice(message); }
                     dismiss-reader-toast() => { ReaderUi.dismiss-reader-toast(); }
@@ -734,7 +736,6 @@ export component ReaderSliceWindow inherits Window {
                 }
             }
         }
-
         // 全局轻量提示（GAP-076）：主题快捷切换失败等跨页反馈，不覆盖页面专属错误槽。
         if root.app-toast != "" : Rectangle {
             x: (root.width - Math.min(root.width - 40px, 560px)) / 2; y: root.current-route == 1 ? 16px : 78px; width: Math.min(root.width - 40px, 560px); height: 40px;
@@ -744,7 +745,6 @@ export component ReaderSliceWindow inherits Window {
             TouchArea { clicked => { root.app-toast = ""; } }
         }
         Timer { interval: 4s; running: root.app-toast != ""; triggered => { root.app-toast = ""; } }
-
         ConfirmDialog {
             shown: ConfirmUi.confirm-visible;
             title: ConfirmUi.confirm-title;

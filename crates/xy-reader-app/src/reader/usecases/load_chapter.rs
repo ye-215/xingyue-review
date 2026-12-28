@@ -46,6 +46,14 @@ impl LoadChapter {
         self
     }
 
+    /// 当前已启用替换净化规则数（未注入过滤器时为 0）。
+    pub fn enabled_replace_rule_count(&self) -> usize {
+        self.text_filter
+            .as_ref()
+            .map(|filter| filter.enabled_rule_count())
+            .unwrap_or(0)
+    }
+
     pub fn update_viewport(&self, width: f32, height: f32) -> Result<(), ReadingError> {
         self.layout.update_viewport(width, height)
     }

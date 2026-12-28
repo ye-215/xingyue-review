@@ -8,7 +8,7 @@ use crate::{
 use std::sync::Arc;
 /// 后台章节加载任务：抓取/净化/排版都只读 Core 端口，结果由 `ReaderFeature` 在 UI 线程提交。
 pub struct ReaderChapterTask {
-    load_chapter: LoadChapter,
+    pub(super) load_chapter: LoadChapter,
     book: Book,
     chapter: Chapter,
     requested_offset: i64,
@@ -55,18 +55,18 @@ struct SessionStart {
 /// - 保存：失败只记录错误，不破坏已保存的旧进度。
 pub struct ReaderFeature {
     resume: ResumeReading,
-    load_chapter: LoadChapter,
+    pub(super) load_chapter: LoadChapter,
     save_progress: SaveReadingProgress,
     content_cache: Arc<dyn ContentCacheRepository>,
     device_id: String,
     settings: ReaderSettings,
     status: ReaderStatus,
-    book: Option<Book>,
-    chapters: Vec<Chapter>,
-    chapter: Option<Chapter>,
+    pub(super) book: Option<Book>,
+    pub(super) chapters: Vec<Chapter>,
+    pub(super) chapter: Option<Chapter>,
     content: Option<ChapterContent>,
     layout: Option<ChapterLayout>,
-    offset: i64,
+    pub(super) offset: i64,
     page: usize,
     last_error: Option<String>,
     last_save: Option<SaveProgressOutcome>,
@@ -273,7 +273,7 @@ impl ReaderFeature {
         self.content_cache.clear_chapter_cache()
     }
 
-    fn make_chapter_task(
+    pub(super) fn make_chapter_task(
         &self,
         book: Book,
         chapter: Chapter,
@@ -300,7 +300,7 @@ impl ReaderFeature {
     }
 
     /// 目标章节定位：先按章节序号字段匹配，再按目录下标兜底（与书签跳转一致）。
-    fn select_chapter_index(chapters: &[Chapter], chapter_index: i64) -> Option<usize> {
+    pub(super) fn select_chapter_index(chapters: &[Chapter], chapter_index: i64) -> Option<usize> {
         chapters
             .iter()
             .position(|chapter| chapter.chapter_index == chapter_index)
@@ -517,8 +517,9 @@ impl ReaderFeature {
     }
 
     /// 只重新拉取当前章节正文（例如失败重试），不改变章节或进度语义。
+    /// 始终用目录原始章节作为过滤输入，避免标题净化结果导致作用域漂移（GAP-030）。
     pub fn begin_retry_current(&mut self) -> Option<ReaderChapterTask> {
-        let chapter = self.chapter.clone()?;
+        let chapter = self.current_catalog_chapter()?;
         let book = self.book.clone()?;
         Some(self.make_chapter_task(book, chapter, self.offset))
     }
@@ -686,7 +687,6 @@ impl ReaderFeature {
             }
         }
     }
-
     /// 宿主进入后台/退出时调用；保存进度并结束当前阅读会话。
     /// 进度保存与会话记录都执行，任一失败都返回错误（进度失败优先返回）。
     pub fn on_app_background(&mut self, now_ms: i64) -> Result<SaveProgressOutcome, ReadingError> {
