@@ -247,4 +247,5 @@
 
 - **WIN-004（P1，发现页左栏滚动）**：发现页左栏书源过多时无法滚动查看，超出条目被外层左栏卡片裁掉；根因是 `DiscoverPanels.slint::DiscoverSourcesPanel` 的 `ScrollView` 内直接并列两个按 `compact-list` 条件切换的 `VerticalLayout` 兄弟内容，未形成单一滚动内容布局，视口高度未按内容总高度展开。
 - 修复方案：将 `ScrollView` 内容收敛为单一无条件 `VerticalLayout`，循环内按 `compact-list` 切换 `SourceCompactRow` / `SourceAccordionCard`；校验左栏卡片与 `ScrollView` 高度约束（`vertical-stretch: 1`、必要时显式视口/内容高度），保证滚动条与滚轮可用；宽屏/窄屏用 30+ 书源复验滚动到末尾且操作区可点击、右侧书单区不被挤压；不改后端查询/数据结构/schema/依赖/`Cargo.lock`。
+- 证据：`docs/test/evidence/windows-real-machine-20261228/win004_discover_source_list_no_scroll.png`（左栏列表在「得奇小说」处被裁切，无滚动条）。
 - 状态：**WIN-004 已登记·待统一修复**；本轮不修改业务代码。
