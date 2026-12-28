@@ -127,3 +127,35 @@ Windows 真机发现页左栏书源数量较多时，超出左栏卡片高度的
 - schema v11、无新依赖、不改 `Cargo.lock`、不重写历史。
 
 **状态**：已登记·待统一修复（2026-12-28）。
+
+## WIN-005（P1，发现页真实源接入）：加载发现分类失败——“发现源适配器尚未接入”
+
+**现象**
+
+在发现页选择真实书源（如「肉文屋2」「台灣小說網 简体版」）后，右栏与左栏均报错「加载分类失败：发现源适配器尚未接入」/「发现源适配器尚未接入」，无法展开分类和书单；见截图 `win005_explore_adapter_missing.png`。
+
+**根因（代码核查）**
+
+- `apps/reader-desktop/src/composition/bootstrap.rs` 构建 `DefaultExploreRepository` 时注入的是 `Arc::new(FixtureExploreSource::new())`。
+- `crates/xy-reader-store/src/explore/fixture_explore_source.rs::ensure_fixture` 只接受 `fixture://` 开头的 `explore_url`，对真实书源的 `http(s)://` `exploreUrl` 一律返回 `DataError::Source("发现源适配器尚未接入")`；这是 VS-16 阶段开发夹具的诚实边界，不是书源规则问题。
+- 新源引擎侧其实已具备发现能力：`crates/xy-reader-source/src/pipeline/search.rs` 已实现 `explore_categories`（静态 JSON 数组/`名称::url` 行/`@js:`/`<js>`）与 `explore_books`（按分类索引渲染 URL、抓取并按 `ruleExplore` 解析书单），`SyncSource` 目前只暴露了 `explore_books`，桌面端未实现并注入真实源的 `ExploreSourcePort` 适配器。
+- 因此当前所有真实书源（非 `fixture://`）在发现页必然失败，与截图中左栏多个真实源均提示“发现源适配器尚未接入”一致。
+
+**修复方案**
+
+1. 在桌面端新增 `NativeExploreSource`（建议 `apps/reader-desktop/src/composition/native_source/explore.rs`）实现 `ExploreSourcePort`：
+   - `fetch_categories`：通过新引擎 `explore_categories` 解析真实源 `exploreUrl`（兼容静态 JSON 数组、`名称::url` 多行、`@js:`/`<js>`），映射为 `ExploreCategory` 并生成源内稳定 `category_key`（如按分类索引/规范化标题+URL，保证刷新后同分类键稳定且能反查索引）；
+   - `fetch_books`：按 `category_key` 定位分类索引，调用引擎 `explore_books(entry, index, page)` 抓取并按 `ruleExplore` 解析，转换为 `ExploreBook`；`detail_key` 用 `detail_key_for(source.id, 书籍 URL)` 编码，保证与 `NativeBookDiscovery` 的详情/目录/正文链路互通；`source_key` 用 `source_url`，映射 `source_name`/`book_type`/`cover_url`/`intro`；页码、每页数量与 `has_more` 维持既有口径。
+2. 为 `SyncSource` 补 `explore_categories` 包装（当前只有 `explore_books`），统一走引擎调度、超时与取消；解析失败/翻页失败复用 `SourceFailure` 中文安全文案，不泄漏 URL/规则细节。
+3. 在 `composition/bootstrap.rs` 按源类型选择适配器：`fixture://`（含「星阅示例源」）继续走 `FixtureExploreSource`；真实 `http(s)` 源走 `NativeExploreSource`；`exploreUrl` 为空保持「该源未配置发现入口」；不支持的 scheme 或无发现规则返回明确中文原因，真实源失败不回落伪造数据。
+4. 保持 `DefaultExploreRepository` 的发现缓存、分类/书单状态机与按源错误归属（避免坏源→好源旧错残留）；检查 `DiscoverSourcesPanel` 左栏列表滚动（与 WIN-004 一并复验）、错误横幅重试与切源清理。
+5. 验证：
+   - 单元/集成：静态 JSON、`名称::url`、`@js:` 分类解析；分类键稳定映射与页签切换；`explore_books` 到 `ExploreBook` 的 `detail_key` 可被 `decode_detail_key` 还原；`ruleExplore` 书单解析（含分页 `has_more`）；空 `exploreUrl`/坏源中文错误；真实 `.test` 本地 HTTP 源发现分类→书单→打开详情→加入书架全链路。
+   - Windows 真机：在发现页选真实书源（含「肉文屋2」「台灣小說網 简体版」）可加载分类与书单，翻页正常，切源无旧错残留，左侧书源列表可滚动；网络失败显示中文失败原因与重试，不显示“适配器尚未接入”。
+
+**约束与边界**
+
+- 遵守 `XY-ARCH-005/007/008/011`、`XY-DESIGN-005/006`、`XY-SPEC-001/003/004`、`XY-PLAN-016/017/021` 与最新整合原型；遵循新引擎五段管线与 `AsyncTasks`/代次约定，不引入旧 Legacy 回退。
+- schema v11、不新增依赖/不改 `Cargo.lock`、不重写历史；真实书源抓取失败不伪造数据。
+
+**状态**：已登记·待统一修复（2026-12-28）。

@@ -249,3 +249,10 @@
 - 修复方案：将 `ScrollView` 内容收敛为单一无条件 `VerticalLayout`，循环内按 `compact-list` 切换 `SourceCompactRow` / `SourceAccordionCard`；校验左栏卡片与 `ScrollView` 高度约束（`vertical-stretch: 1`、必要时显式视口/内容高度），保证滚动条与滚轮可用；宽屏/窄屏用 30+ 书源复验滚动到末尾且操作区可点击、右侧书单区不被挤压；不改后端查询/数据结构/schema/依赖/`Cargo.lock`。
 - 证据：`docs/test/evidence/windows-real-machine-20261228/win004_discover_source_list_no_scroll.png`（左栏列表在「得奇小说」处被裁切，无滚动条）。
 - 状态：**WIN-004 已登记·待统一修复**；本轮不修改业务代码。
+
+### 19.2 Windows 真机问题补充（WIN-005，2026-12-28，仅登记）
+
+- **WIN-005（P1，发现页真实源接入）**：发现页选择真实书源后报「加载分类失败：发现源适配器尚未接入」。根因：`composition/bootstrap.rs` 给 `DefaultExploreRepository` 注入的是仅支持 `fixture://` 的 `FixtureExploreSource`，真实 `http(s)` 书源的 `exploreUrl` 被直接拒绝；新引擎 `xy-reader-source/src/pipeline/search.rs` 已实现 `explore_categories` 与 `explore_books`，但桌面端缺少 `NativeExploreSource` 适配器，`SyncSource` 也只有 `explore_books` 包装。
+- 修复方案：新增 `NativeExploreSource` 实现 `ExploreSourcePort`，走新引擎分类解析（JSON/`名称::url`/`@js:`/`<js>`）→稳定 `category_key`→索引→分页书单→`ExploreBook`，用 `detail_key_for` 保持详情/目录/正文链路互通；补 `SyncSource::explore_categories`；`bootstrap.rs` 按 `fixture://` 与真实 `http(s)` 源分流注入；保留缓存、错误归属和中文安全文案。补引擎映射单测与本地 HTTP `.test` 源“发现分类→书单→详情→加书架”集成验证，并在 Windows 真机复验真实源分类/书单/翻页/切源/重试；不新增依赖、不改 `Cargo.lock`、schema v11。
+- 证据：`docs/test/evidence/windows-real-machine-20261228/win005_explore_adapter_missing.png`。
+- 状态：**WIN-005 已登记·待统一修复**；本轮不修改业务代码。
