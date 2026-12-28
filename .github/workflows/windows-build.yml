@@ -13,6 +13,8 @@ jobs:
   build-windows:
     runs-on: windows-latest
     timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -35,3 +37,18 @@ jobs:
           path: dist-win/
           retention-days: 14
           if-no-files-found: error
+      - name: Publish prerelease asset for direct download
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "windows-build-latest"
+          $title = "Windows desktop rolling build"
+          $notes = "自动构建的 Windows 测试版，仅供真机验证；提交 ${{ github.sha }}。"
+          $files = @("dist-win/xingyue-reader-desktop.exe", "dist-win/SHA256.txt", "dist-win/VERSION.txt")
+          gh release view $tag --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag $files --repo "${{ github.repository }}" --target "${{ github.sha }}" --title $title --notes $notes --prerelease
+          } else {
+            gh release upload $tag $files --repo "${{ github.repository }}" --clobber
+          }
