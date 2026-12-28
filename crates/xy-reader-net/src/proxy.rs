@@ -8,9 +8,9 @@ use std::time::Duration;
 use crate::error::NetError;
 use crate::request::NetConfig;
 
-use xy_reader_model::{normalize_http_proxy_url, NetworkSettings, ProxyMode};
+use xy_reader_model::{normalize_proxy_url, NetworkSettings, ProxyMode};
 
-/// 生效代理策略：System 沿 reqwest 系统/环境代理；Direct 显式禁用；Manual 仅无凭据 http(s)。
+/// 生效代理策略：System 沿 reqwest 系统/环境代理；Direct 显式禁用；Manual 为无凭据 http(s)/socks5(h)。
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum ProxyPolicy {
     #[default]
@@ -28,7 +28,7 @@ impl ProxyPolicy {
             ProxyMode::Manual => settings
                 .manual_proxy_url
                 .as_deref()
-                .and_then(|raw| normalize_http_proxy_url(raw).ok())
+                .and_then(|raw| normalize_proxy_url(raw).ok())
                 .map(Self::Manual)
                 .unwrap_or(Self::System),
         }
@@ -96,10 +96,10 @@ impl std::fmt::Debug for ProxyHandle {
     }
 }
 
-/// 手动策略只接受规范化 http(s) 地址；非法/socks 回落 System，避免 reqwest 错误泄露原串。
+/// 手动策略只接受规范化 http(s)/socks5(h) 地址；非法回落 System，避免 reqwest 错误泄露原串。
 fn sanitize_policy(policy: ProxyPolicy) -> ProxyPolicy {
     match policy {
-        ProxyPolicy::Manual(raw) => normalize_http_proxy_url(&raw)
+        ProxyPolicy::Manual(raw) => normalize_proxy_url(&raw)
             .map(ProxyPolicy::Manual)
             .unwrap_or(ProxyPolicy::System),
         other => other,

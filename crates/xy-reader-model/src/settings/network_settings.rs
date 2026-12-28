@@ -1,5 +1,5 @@
 //! 网络代理设置（XY-PLAN-023 Wave 4 / CHAIN-04）：独立持久化于 `app_settings["network.settings"]`。
-//! 首版仅支持无账号密码的 http/https 手动代理；socks 保留后续依赖审批（Wave 5C）。
+//! 支持无账号密码的 http/https 与 socks5/socks5h 手动代理（Wave 5C）。
 
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +12,7 @@ fn default_version() -> u32 {
     NETWORK_SETTINGS_VERSION
 }
 
-/// 代理模式：默认跟随系统；`Direct` 显式禁用代理；`Manual` 使用规范化的 http(s) 地址。
+/// 代理模式：默认跟随系统；`Direct` 显式禁用代理；`Manual` 使用规范化的 http(s)/socks5(h) 地址。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum ProxyMode {
@@ -51,7 +51,7 @@ impl Default for NetworkSettings {
 }
 
 impl NetworkSettings {
-    /// 校验并规范化：Manual 必须为无凭据、带显式端口的 http/https 地址；
+    /// 校验并规范化：Manual 必须为无凭据、带显式端口的 http/https/socks5/socks5h 地址；
     /// System/Direct 清理遗留 URL，不把旧值带入新配置。
     pub fn validated(self) -> Result<Self, ReadingError> {
         if self.version != NETWORK_SETTINGS_VERSION {
@@ -110,7 +110,8 @@ impl NetworkSettings {
 
 /// 校验并规范化手动代理或 URL options 代理：仅 http/https、必须显式端口、
 /// 禁止 userinfo/路径/查询/片段；不引入 url crate，保持 model 依赖面不变。
-pub fn normalize_http_proxy_url(raw: &str) -> Result<String, ReadingError> {
+/// 规范化手动代理地址（http/https/socks5/socks5h）；`normalize_http_proxy_url` 保留兼容别名。
+pub fn normalize_proxy_url(raw: &str) -> Result<String, ReadingError> {
     let text = raw.trim();
     if text.is_empty() {
         return Err(ReadingError::InvalidInput("代理地址不能为空".into()));
@@ -127,13 +128,13 @@ pub fn normalize_http_proxy_url(raw: &str) -> Result<String, ReadingError> {
     }
     let Some((scheme_raw, rest)) = text.split_once("://") else {
         return Err(ReadingError::InvalidInput(
-            "代理地址格式应为 http://主机:端口 或 https://主机:端口".into(),
+            "代理地址格式应为 http://主机:端口、https://主机:端口、socks5://主机:端口 或 socks5h://主机:端口".into(),
         ));
     };
     let scheme = scheme_raw.to_ascii_lowercase();
-    if scheme != "http" && scheme != "https" {
+    if !matches!(scheme.as_str(), "http" | "https" | "socks5" | "socks5h") {
         return Err(ReadingError::InvalidInput(
-            "仅支持 http:// 或 https:// 代理地址".into(),
+            "仅支持 http://、https://、socks5:// 或 socks5h:// 代理地址".into(),
         ));
     }
     if rest.contains('@') {
@@ -196,6 +197,11 @@ pub fn normalize_http_proxy_url(raw: &str) -> Result<String, ReadingError> {
     Ok(format!("{scheme}://{host}:{port}"))
 }
 
+/// 兼容旧调用点：现在遵循统一代理规则（含 socks5/socks5h）。
+pub fn normalize_http_proxy_url(raw: &str) -> Result<String, ReadingError> {
+    normalize_proxy_url(raw)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -222,8 +228,19 @@ mod tests {
 
     #[test]
     fn rejects_invalid_proxy_urls_without_leaking_credentials() {
+        let socks = NetworkSettings {
+            proxy_mode: ProxyMode::Manual,
+            manual_proxy_url: Some("SOCKS5://127.0.0.1:1080".into()),
+            ..NetworkSettings::default()
+        }
+        .validated()
+        .unwrap();
+        assert_eq!(
+            socks.manual_proxy_url.as_deref(),
+            Some("socks5://127.0.0.1:1080")
+        );
         for raw in [
-            "socks5://127.0.0.1:1080",
+            "socks4://127.0.0.1:1080",
             "http://127.0.0.1",
             "http://user:secret@127.0.0.1:7890",
             "http://127.0.0.1:7890/path",

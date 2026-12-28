@@ -1,3 +1,5 @@
+> **Wave 5B/5C 实施（2026-12-29，`XY-IMPL-062`，索引 v5.54）**：已获批准启用 reqwest `zstd` 与 `socks` feature；zstd 响应解压并按 `max_bytes` 截断，socks5/socks5h 代理可用、socks4 显式 Unsupported 回退全局；`xy-reader-net` 全量测试通过。
+
 > **Wave 5 Step 0 核查（2026-12-29，`XY-PLAN-023 §14`，索引 v5.53）**：5A multipart 不列为缺口；5B 新增 zstd 响应头显式 Unsupported 守卫（3 项测试通过）；5C socks 维持显式 Unsupported/回退全局代理；5D 更新 Challenge 中文提示并保持降级；未改 `Cargo.lock`/未新增依赖。
 
 > **剩余链路 Wave 1–4 实施（2026-12-29，`XY-PLAN-023 §13`，索引 v5.52）**：`WIN-007` 异步导入收尾、`CHAIN-02` 详情/发现/订阅封面、`CHAIN-03` 完整文件端口（含 `XY-ARCH-012` Android SAF 契约）、`CHAIN-04` 代理设置 UI 与共享全局代理已实现待真机复核；Wave 5（multipart/zstd/socks/WebView）与 `CHAIN-05` 未启动；未改 `Cargo.lock`/schema/依赖。

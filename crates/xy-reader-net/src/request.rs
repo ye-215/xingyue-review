@@ -132,7 +132,7 @@ impl NetRequest {
     /// - `charset` → `charset_hint`；`method` → 方法（校验合法 HTTP 方法 token）；
     /// - `headers` → 覆盖同名（大小写不敏感）；`body` → 请求体；
     /// - `retry` → 尝试次数（数字 n 额外重试 n 次，bool；非法类型记 Unsupported）；
-    /// - `proxy` → 支持 http/https 代理（每请求代理客户端缓存）；socks 等非法/不支持协议记 Unsupported 并继续直连；
+    /// - `proxy` → 支持 http/https/socks5/socks5h 代理（每请求代理客户端缓存）；socks4 等非法/不支持协议记 Unsupported 并回退全局代理策略；
     /// - `type` → 1.0 未映射（不改变请求），记 Unsupported；
     /// - `webView:true` → 1.0 不生效、不走 WebView，记 Unsupported。
     pub fn apply_url_options(&mut self, input: &UrlOptionsInput) -> Vec<UrlOptionIssue> {
@@ -204,20 +204,16 @@ impl NetRequest {
         {
             match url::Url::parse(proxy) {
                 Ok(parsed)
-                    if matches!(parsed.scheme(), "http" | "https")
+                    if matches!(parsed.scheme(), "http" | "https" | "socks5" | "socks5h")
                         && parsed.host_str().is_some() =>
                 {
                     self.options.proxy = Some(proxy.to_string());
                 }
-                Ok(parsed)
-                    if parsed.scheme() == "socks5"
-                        || parsed.scheme() == "socks5h"
-                        || parsed.scheme() == "socks4" =>
-                {
+                Ok(parsed) if parsed.scheme() == "socks4" => {
                     issues.push(UrlOptionIssue::new(
                         "proxy",
                         proxy,
-                        "socks proxy is unsupported without extra dependency; falls back to global proxy policy",
+                        "socks4 proxy is unsupported; falls back to global proxy policy",
                     ));
                 }
                 _ => {

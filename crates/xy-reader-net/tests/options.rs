@@ -142,9 +142,23 @@ fn url_options_proxy_accepts_http_and_reports_type_webview() {
         proxy: Some("socks5://127.0.0.1:1080".into()),
         ..UrlOptionsInput::default()
     });
+    assert!(
+        issues.iter().all(|i| i.option != "proxy"),
+        "issues={issues:?}"
+    );
+    assert_eq!(
+        socks.options.proxy.as_deref(),
+        Some("socks5://127.0.0.1:1080")
+    );
+
+    let mut socks4 = NetRequest::get("https://e.test/");
+    let issues = socks4.apply_url_options(&UrlOptionsInput {
+        proxy: Some("socks4://127.0.0.1:1080".into()),
+        ..UrlOptionsInput::default()
+    });
     let proxy = issues.iter().find(|i| i.option == "proxy").expect("proxy");
-    assert!(proxy.reason.contains("socks"), "{}", proxy.reason);
-    assert_eq!(socks.options.proxy, None);
+    assert!(proxy.reason.contains("socks4"), "{}", proxy.reason);
+    assert_eq!(socks4.options.proxy, None);
 
     let mut invalid = NetRequest::get("https://e.test/");
     let issues = invalid.apply_url_options(&UrlOptionsInput {

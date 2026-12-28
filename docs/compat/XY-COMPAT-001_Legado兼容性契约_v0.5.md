@@ -518,8 +518,8 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 ## 12.7 Wave 5 Step 0 核查（2026-12-29，XY-PLAN-023）
 
 - **multipart/FormData**：语料汇总/API 清单无 `FormData`/`multipart` 命中；不提供 `FormData` 构造器，不列为 1.0 缺口。`body` 字符串 + 自定义 `Content-Type` 已覆盖手动 boundary 字符串 POST；如后续出现真实结构化需求再按无新增依赖方案补 multipart 契约。
-- **zstd**：未启用 zstd feature 前，响应头 `Content-Encoding` 含 `zstd` 时返回 `NetError::Unsupported("zstd 响应压缩暂不支持")`，不把压缩字节当正文；依赖变更待批准。
-- **socks 代理**：URL options 的 socks 协议与设置手动代理均保持显式 Unsupported/回落全局策略，不静默直连；依赖变更待批准。
+- **zstd**：2026-12-29 已获批准启用 reqwest `zstd` feature，响应自动解压后按 `max_bytes` 流式截断（`XY-IMPL-062`）。
+- **socks 代理**：2026-12-29 已获批准启用 reqwest `socks` feature，接受无凭据 `socks5://`/`socks5h://`（设置与请求级代理），`socks4`/非法仍显式 Unsupported 并回退全局策略，不静默直连（`XY-IMPL-062`）。
 - **WebView/JS 挑战**：保持显式 Challenge/Unsupported 降级；用户文案提示站点要求浏览器验证且当前版本不支持自动验证；WebView 依赖与 ADR 待批准。
 ---
 

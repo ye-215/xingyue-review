@@ -6,7 +6,6 @@
 mod blocking;
 mod challenge;
 mod client;
-mod content_encoding;
 mod cookies;
 mod encode;
 mod error;

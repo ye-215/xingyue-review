@@ -12,7 +12,6 @@ use xy_reader_model::ports::CookieStore;
 use xy_reader_model::SourceCancel;
 
 use crate::challenge::{classify_status, detect_html_challenge};
-use crate::content_encoding::unsupported_content_encoding;
 use crate::cookies::MemoryCookieStore;
 use crate::encode::{charset_from_content_type, charset_from_meta, decode_bytes};
 use crate::error::{NetError, NetErrorKind};
@@ -73,9 +72,9 @@ impl NetClient {
 
     fn client_for(&self, request: &NetRequest) -> Result<reqwest::Client, NetError> {
         let generation = self.inner.proxy.generation();
-        // 请求级合法 http(s) 代理优先于全局策略；socks/非法在解析阶段记 issue 后回退全局。
+        // 请求级合法 http(s)/socks5(h) 代理优先于全局策略；socks4/非法在解析阶段记 issue 后回退全局。
         if let Some(raw) = request.options.proxy.as_deref() {
-            if let Ok(normalized) = xy_reader_model::normalize_http_proxy_url(raw) {
+            if let Ok(normalized) = xy_reader_model::normalize_proxy_url(raw) {
                 let key = format!("request:{normalized}");
                 return self.cached_proxy_client(key, generation, ProxyBuild::Manual(&normalized));
             }
@@ -329,10 +328,6 @@ impl NetClient {
                 ));
             }
             let resp_headers = collect_headers(resp.headers());
-            // Wave 5B：未引入 zstd 依赖前显式 Unsupported，避免把压缩字节当文本解码。
-            if let Some(reason) = unsupported_content_encoding(&resp_headers) {
-                return Err(NetError::unsupported(reason));
-            }
             let content_type = resp
                 .headers()
                 .get("content-type")

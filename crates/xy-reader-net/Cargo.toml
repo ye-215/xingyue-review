@@ -7,7 +7,7 @@ description = "星阅新引擎网络层：异步 reqwest、内存 CookieJar、�
 
 [dependencies]
 xy-reader-model = { path = "../xy-reader-model" }
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "http2", "brotli", "gzip", "deflate"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "http2", "brotli", "gzip", "deflate", "zstd", "socks"] }
 tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "net", "macros"] }
 encoding_rs = "0.8"
 url = "2"

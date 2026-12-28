@@ -1,6 +1,6 @@
 # XY-PLAN-023：星阅剩余链路缺口与平台能力修复方案 v1.0
 
-> 状态：**Wave 1–4 已实现·待真机复核；Wave 5 Step 0 门槛核查完成（5B 显式 Unsupported 守卫 + 5D 友好文案；5A/5C 维持边界）；CHAIN-05 未启动**（2026-12-29 实施更新，见 §13/§14）
+> 状态：**Wave 1–4 已实现·待真机复核；Wave 5B/5C 已实现（zstd 解压 + socks5/5h 代理）；5A 不列为缺口；5D 按可选组件方案待实施；CHAIN-05 未启动**（2026-12-29 实施更新，见 §13/§14）
 >
 > 规划基线：`main @ 4f240f4 feat(chain): 完成详情规则编辑与CHAIN-01/02/04首轮修复`（工作树干净；Gitee / GitHub 同步）
 >
@@ -635,7 +635,10 @@ pub enum FileToolError {
 | Wave 2 CHAIN-02 | 已实现·待真机复核 | 新增 `CoverArt.slint` 共享占位/图片控件，接入书架、发现/书单、详情主卡、订阅列表/网格/详情/舞台；`ExploreBookItem`/SearchUi/SubscriptionUi 与路由投影封面；`cover_surface.rs` 承接 Pending 调度/回填/刷新/内存失效，清理图片缓存同步失效，内存缓存上限 128 并保留磁盘缓存。 |
 | Wave 3 CHAIN-03 | 已实现·待真机复核（Android SAF 仅契约） | `xy-reader-platform::files` 新端口（多选/单选/保存/目录/受限二进制/原子写）+ `files_dialogs.rs`（Windows PowerShell STA/macOS osascript/Linux zenity，Android 显式 Unsupported）；3 项 `files_tests` 通过；SAF 契约见 `XY-ARCH-012`。 |
 | Wave 4 CHAIN-04 | 已实现·待真机复核 | 新增 `NetworkSettings/ProxyMode/normalize_http_proxy_url` 模型、持久化键 `network.settings`、应用层 Load/Save usecase 与 `NetworkSettingsFeature`、`xy-reader-net::ProxyHandle/ProxyPolicy` 共享全局代理（System/Direct/Manual，非法 Manual 清洗回退、凭据脱敏、代次切换）+ 维护页 `NetworkSettingsCard.slint` 与绑定；桌面壳所有生产 fetcher（封面/源/词典/订阅/字体下载/书源导入）注入同一 handle。4 项回环 `proxy_settings` 测试通过。 |
-| Wave 5A/5B/5C/5D | Step 0 已完成；获批实现项未启动 | 5A：语料/API 清单无 FormData/multipart 命中，按方案分支不提供 FormData 构造器、不列为缺口；5B：新增响应头 zstd 守卫返回 `NetError::Unsupported("zstd 响应压缩暂不支持")`；5C：socks 保持显式 Unsupported 并回退全局代理；5D：Challenge 中文文案提示站点要求浏览器验证且当前版本不支持自动验证，保持降级。未改 `Cargo.lock`、未新增依赖；获批准入项待用户确认。 |
+| Wave 5A | Step 0 完成（不实施） | 语料/API 清单无 FormData/multipart 命中，按方案分支不提供 FormData 构造器、不列为缺口。 |
+| Wave 5B | 已实现·待真机复核 | reqwest 启用 `zstd`；响应自动解压后仍受 `max_bytes` 流式上限；固定 zstd 帧回环测试 2/2。`Cargo.lock` 新增 zstd/zstd-safe/zstd-sys/jobserver。 |
+| Wave 5C | 已实现·待真机复核 | reqwest 启用 `socks`；模型/设置/请求级代理接受无凭据 socks5/socks5h，socks4 显式 Unsupported 并回退全局；mock SOCKS5 回环测试通过。 |
+| Wave 5D | 按可选组件方案待实施 | 用户已批准按“可选组件（sidecar）+ 默认关闭 + 安装/卸载 + 用时启动用完退出”推进；维护页开关/组件管理与 WebView2 真机项待后续提交。 |
 | CHAIN-05 | 后置独立阶段 | 未改排版核心、分页/页帧/缓存键与渲染层。 |
 
 **未完成/待用户确认**：Wave 5 依赖范围批准；备份/诊断“另存为”入口是否接入（可选）；Windows 真机复验与 release 构建。
@@ -652,4 +655,4 @@ pub enum FileToolError {
 | 5C socks | 保持 `UrlOptionIssue` 显式 Unsupported + 回退全局代理策略，不静默直连；设置仅 http/https。 | 不改依赖 |
 | 5D WebView 挑战 | 维持 `UnsupportedBrowserSolver`/degraded 与 `webView:true` Unsupported；Challenge 用户文案改为“站点要求浏览器验证，当前版本不支持自动验证，请稍后重试或切换书源”。 | 仅文案/测试，不改依赖 |
 
-**仍需用户批准才能进入实现**：5B reqwest `zstd` feature、5C `socks` feature、5D WebView2/ADR/Spike 范围；`CHAIN-05` 独立阶段。
+**用户已批准（2026-12-29）**：5B `zstd` feature、5C `socks` feature、5D 按可选组件方案、CHAIN-05；5B/5C 已实现，5D/CHAIN-05 尚未完成。

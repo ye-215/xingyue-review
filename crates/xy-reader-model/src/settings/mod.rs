@@ -11,7 +11,8 @@ pub mod theme_mode;
 pub use appearance_settings::{AppearanceSettings, APPEARANCE_SETTINGS_VERSION};
 pub use font_scale::{FontScale, FONT_SCALE_LARGE, FONT_SCALE_NORMAL, FONT_SCALE_SMALL};
 pub use network_settings::{
-    normalize_http_proxy_url, NetworkSettings, ProxyMode, NETWORK_SETTINGS_VERSION,
+    normalize_http_proxy_url, normalize_proxy_url, NetworkSettings, ProxyMode,
+    NETWORK_SETTINGS_VERSION,
 };
 pub use ports::{resolve_dark_mode, SettingsRepository, SystemTheme, SystemThemeSource};
 pub use reading_goal::{
