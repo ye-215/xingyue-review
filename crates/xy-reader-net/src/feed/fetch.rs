@@ -113,10 +113,9 @@ fn map_articles(
                 DateTime::<Utc>::from_timestamp_millis(millis)
                     .map(|dt| dt.format("%Y-%m-%d").to_string())
             });
-            let content = if !article.content_text.trim().is_empty() {
+            // CHAIN-01：只有 feed 自带全文才写入 content；摘要只留在 summary，打开时再抓文章页。
+            let content = if article.has_full_content && !article.content_text.trim().is_empty() {
                 Some(article.content_text.trim().to_string())
-            } else if !article.summary.trim().is_empty() {
-                Some(article.summary.trim().to_string())
             } else {
                 None
             };
@@ -188,6 +187,10 @@ fn net_failure(error: &NetError, url: &str, name: &str) -> ReadingError {
     let (kind, message, retryable, timed_out) = match &error.kind {
         NetErrorKind::Network => (SourceErrorKind::Network, "网络连接失败", true, false),
         NetErrorKind::Timeout => (SourceErrorKind::Timeout, "请求超时", true, true),
+        NetErrorKind::ConnectTimeout => (SourceErrorKind::Timeout, "连接超时", true, true),
+        NetErrorKind::Dns => (SourceErrorKind::Network, "域名解析失败", true, false),
+        NetErrorKind::Tls => (SourceErrorKind::Network, "TLS 握手失败", false, false),
+        NetErrorKind::Proxy => (SourceErrorKind::Network, "代理连接失败", true, false),
         NetErrorKind::Cancelled => (SourceErrorKind::Cancelled, "请求已取消", false, false),
         NetErrorKind::Challenge(_) => (
             SourceErrorKind::Challenge,

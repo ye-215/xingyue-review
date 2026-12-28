@@ -1,6 +1,6 @@
 # 01 Windows 真机测试问题登记（2026-12-28）
 
-- 统一修复方案：见 [`XY-PLAN-022`](../../../plan/XY-PLAN-022_Windows真机问题与网页到前端链路缺口统一修复方案_v1.0.md)（2026-12-28 整理落库，状态“方案已整理·检查核对后落库·待用户确认启动”；合并覆盖 `WIN-001`～`WIN-010` 与关联链路缺口 `CHAIN-01`～`CHAIN-05`；本轮仍只规划、不改业务代码，各 WIN 状态保持“已登记·待统一修复”）。
+- 统一修复方案：见 [`XY-PLAN-022`](../../../plan/XY-PLAN-022_Windows真机问题与网页到前端链路缺口统一修复方案_v1.0.md)（2026-12-28 整理落库；后续已按用户确认批次实现 WIN-001～010 首版与 CHAIN-01/02/04 首轮修复，均标“已实现·待 Windows 真机复核”，尚未关闭；CHAIN-05 明确后置独立阶段）。
 
 - 测试产物：`xingyue-reader-desktop.exe`（GitHub Actions `windows-build` run `52286873860`，提交 `ebf523d`，SHA-256 `7c28bf2c...405766`）
 - 测试环境：Windows 真机，用户本地路径 `D:\下载\xingyue-reader-desktop.exe\xingyue-reader-desktop.exe`
@@ -261,7 +261,7 @@ Windows 真机发现页左栏书源数量较多时，超出左栏卡片高度的
 - **基本**：源URL、源书名、源分组、源注释、登录URL、登录UI、登录检查JS、封面解密、书籍URL正则、请求头、变量说明、并发率、jsLib。
 - **搜索**：搜索地址（url）、书籍列表规则、作者规则、分类规则、字数规则、最新章节规则、封面规则、详情页URL规则。
 - **发现**：发现地址规则、书籍列表规则、书名规则、作者规则、分类规则、字数规则、最新章节规则、简介规则、封面规则、目录URL规则、允许修改作者名、下载URL规则、关连书籍。
-- **详情**：用户本次未列出具体字段；暂按 Legado `ruleBookInfo` 常见字段（初始化、书名、作者、分类、字数、最新章节、简介、封面、目录URL、下载URL等）以待确认口径列出，缺失项以 `---` 占位，待用户补充清单后对齐。
+- **详情**：初始化规则、书名规则、作者规则、允许修改作者名（`canReName`）、分类规则、字数规则、最新章节规则、简介规则、封面规则、目录URL规则、下载URL规则（全部可编辑并保存；用户已明确补充「允许修改作者名」）。
 - **目录**：更新之前JS、目录列表规则、章节名称规则、章节URL规则、格式化规则、Volume标识、更新时间、VIP标识、购买标识、目录下一页规则。
 - **正文**：正文规则、副文规则、正文下一页URL规则、资源规则、替换规则、图片样式、图片解密、购买操作、callBackJs。
 
@@ -278,7 +278,7 @@ Windows 真机发现页左栏书源数量较多时，超出左栏卡片高度的
    - 基本：`source_url`、`name`、分组、`comment` 绑定现有字段；`book_url_pattern`、`header_json`、`variable_comment`、`concurrent_rate`、`js_lib` 若模型有值/可编辑则绑定并回写；登录URL/登录UI/登录检查JS/封面解密等模型无独立字段者显示 `---` 占位（只读/禁用态，不写库）。`source_type`、`is_enabled`、`is_explore_enabled` 等开关保持现有能力。
    - 搜索：`search_url` + `rule_search_json` 拆出 bookList/name/author/kind/wordCount/lastChapter/coverUrl/bookUrl 子字段；JSON 读写用 `serde_json::Value` 合并，**保留未知键和未展示字段**，原值缺失或未映射项显示 `---`。
    - 发现：`explore_url` + `rule_explore_json` 拆出对应字段（bookList/name/author/kind/wordCount/lastChapter/intro/coverUrl/bookUrl/tocUrl/下载URL/允许修改作者名/关连书籍等），没有独立模型字段的项以 `---` 占位。
-   - 详情：`rule_book_info_json` 对应字段（字段清单以用户后续补充为准；未确认前按占位/已有键展示，不伪造）。
+   - 详情：`rule_book_info_json` 对应字段全部可编辑，含 `canReName`（允许修改作者名，写布尔值；输入 true/false），JSON 用 `Value` 合并保留未知键。
    - 目录：`rule_toc_json` 拆出 preUpdateJs/chapterList/chapterName/chapterUrl/formatJs/isVolume/updateTime/isVip/isPay/nextTocUrl 等子字段。
    - 正文：`rule_content_json` 拆出 content/subContent/nextContentUrl/资源规则/replaceRegex/imageStyle/imageDecode/payAction/callBackJs 等子字段。
 3. 「没有的输入框以 `---` 代替」统一实现为：字段存在值则正常展示实际值；字段不存在/模型未支持/只读占位时显示禁用输入框并呈现 `---`（或 placeholder `---`），不把 `---` 当作真实规则保存进后端。
@@ -291,7 +291,7 @@ Windows 真机发现页左栏书源数量较多时，超出左栏卡片高度的
 - 规则字段按 Legado JSON 原始键读写，不改变新引擎编译/执行语义；不新增依赖、不改 `Cargo.lock`、不新增 schema/迁移、不重写历史。
 - 本次仅登记；「详情」页签具体字段待用户确认后再锁定映射。
 
-**状态**：已实现·待 Windows 真机复核（2026-12-28；详情页签按常见字段只读 `---` 占位，待用户确认字段清单）。
+**状态**：已实现·待 Windows 真机复核（2026-12-28；详情页签全部字段可编辑并保存，含 `canReName`；测试 `w_source_rules`/`source_rules_tests` 覆盖可编辑保存与未知键保留）。
 
 ## WIN-010（P1，字体下载）：内置字体下载失败，当前原因不明确
 
@@ -327,4 +327,11 @@ Windows 真机发现页左栏书源数量较多时，超出左栏卡片高度的
 
 ## 修复进展（2026-12-28 第一批）
 
-按 `XY-PLAN-022` 已实现 WIN-001、WIN-002、WIN-003、WIN-004、WIN-005、WIN-006、WIN-007、WIN-008、WIN-009、WIN-010（首版），均标“已实现·待 Windows 真机复核”，尚未关闭。WIN-009 已实现右栏六页签规则表单、规则 JSON 合并保留未知键、非法 JSON 页签只读保留原文、基础字段+规则字段单事务保存、草稿纳入未保存确认；详情页签暂按常见字段只读 `---` 占位。详见 `04_fix_wave1_wave3.md`。
+按 `XY-PLAN-022` 已实现 WIN-001、WIN-002、WIN-003、WIN-004、WIN-005、WIN-006、WIN-007、WIN-008、WIN-009、WIN-010（首版），均标“已实现·待 Windows 真机复核”，尚未关闭。WIN-009 已实现右栏六页签规则表单、规则 JSON 合并保留未知键、非法 JSON 页签只读保留原文、基础字段+规则字段单事务保存、草稿纳入未保存确认；详情页签全部字段可编辑并保存，含「允许修改作者名」（`canReName`）。
+
+### 链路缺口进展（2026-12-28 第二批）
+
+- `CHAIN-01`：已实现真实订阅文章正文抽取（feed 全文优先、无全文抓文章页并保守抽取；失败统一提示「无法提取正文，请打开原文」，不生成假段落；fixture 走夹具、真实失败不回落），桌面订阅打开改后台任务 + 加载/失败态。状态：**已实现·待真机复核**。
+- `CHAIN-02`：已实现远程封面后台下载/校验/原子缓存/书架回填与失败/加载中纸墨占位；`CacheKind::Image` 统计与清理接入；失败记录诊断摘要。边界：详情/发现/订阅页面暂未新增图片封面控件。状态：**已实现·待真机复核**。
+- `CHAIN-04`：已实现连接超时、http/https 代理（socks 显式 Unsupported）、deflate、DNS/TLS/连接超时/代理错误分类、最近网络失败摘要与维护页展示；zstd/multipart/WebView 未实现（按 `XY-ARCH-009` 1.0 保持占位/后续立项）。状态：**第一优先项已实现·待真机复核**。
+- `CHAIN-05`：明确后置为独立阶段，不纳入当前批次（涉及排版核心内容模型、分页/缓存键与渲染层）。

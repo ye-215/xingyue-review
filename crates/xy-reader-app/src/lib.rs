@@ -47,7 +47,8 @@ pub use features::{
     MaintenanceFeature, MaintenanceState, ReaderChapterOutcome, ReaderChapterTask, ReaderFeature,
     ReaderOpenAction, ReaderSettingsFeature, ReaderState, ReaderStatus, RuleFeature, RuleState,
     SearchState, SearchTask, ShelfGroupFilter, SubscriptionArticlesState, SubscriptionFeature,
-    SubscriptionReaderState, SubscriptionRefreshTask, SubscriptionSourcesState,
+    SubscriptionOpenTask, SubscriptionReaderState, SubscriptionRefreshTask,
+    SubscriptionSourcesState,
 };
 pub use host::{HostFixtureOptions, ReaderSliceHost, SummaryMaintenance};
 
@@ -127,10 +128,10 @@ pub use source::{
     RuleSaveRequest, SaveRule, SetRuleEnabled, TxtTocRule, TxtTocRuleInput, UpdateBookSource,
 };
 pub use subscription::{
-    AddSubscriptionSource, ArticleContentPort, ArticleReadingView, FeedArticleDraft, FeedFetchPort,
-    ListSubscriptionArticles, ListSubscriptionSources, LoadSubscriptionArticle,
-    RefreshSubscription, SaveArticleProgress, SaveArticleProgressCommand, SubscriptionArticle,
-    SubscriptionKind, SubscriptionRefreshOutcome, SubscriptionRepository, SubscriptionSource,
-    SubscriptionSourceDraft, SubscriptionSourceWriteOutcome,
+    AddSubscriptionSource, ArticleContentPort, ArticleReadingView, CompositeArticleContent,
+    FeedArticleDraft, FeedFetchPort, ListSubscriptionArticles, ListSubscriptionSources,
+    LoadSubscriptionArticle, RefreshSubscription, SaveArticleProgress, SaveArticleProgressCommand,
+    SubscriptionArticle, SubscriptionKind, SubscriptionRefreshOutcome, SubscriptionRepository,
+    SubscriptionSource, SubscriptionSourceDraft, SubscriptionSourceWriteOutcome,
 };
 pub use time::{FixedOffsetLocalDateProvider, LocalDateProvider};

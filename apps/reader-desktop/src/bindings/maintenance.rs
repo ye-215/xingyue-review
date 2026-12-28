@@ -48,6 +48,7 @@ pub(crate) fn apply_maintenance_snapshot(window: &ReaderSliceWindow, snapshot: &
             .unwrap_or_default()
             .into(),
     );
+    ui.set_maintenance_network_failures_text(snapshot.network_failures_text.clone().into());
     window.set_maintenance_error(snapshot.error.clone().unwrap_or_default().into());
 }
 fn format_cache_summary(overview: &CacheOverview) -> String {

@@ -11,6 +11,8 @@ pub const DEFAULT_UA: &str = "Mozilla/5.0 (Linux; Android 12; Pixel 6) AppleWebK
 #[derive(Debug, Clone)]
 pub struct NetConfig {
     pub default_timeout_ms: u64,
+    /// 连接建立阶段单独超时（含 DNS/TCP/TLS 建连）；0 表示回退总超时。
+    pub connect_timeout_ms: u64,
     pub max_bytes: usize,
     pub max_redirects: u8,
     /// 幂等方法（GET/HEAD/OPTIONS）的默认总尝试次数；非幂等方法固定 1 次。
@@ -27,6 +29,7 @@ impl Default for NetConfig {
     fn default() -> Self {
         Self {
             default_timeout_ms: 30_000,
+            connect_timeout_ms: 10_000,
             max_bytes: 4 * 1024 * 1024,
             max_redirects: 5,
             max_attempts: 3,
@@ -66,6 +69,8 @@ impl NetConfig {
 pub struct RequestOptions {
     /// `None` 时按 `NetConfig` 与请求方法取默认策略。
     pub retry: Option<RetryPolicy>,
+    /// URL options 显式指定的 HTTP(S) 代理（仅 http/https，不含凭据日志）。
+    pub proxy: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -127,7 +132,7 @@ impl NetRequest {
     /// - `charset` → `charset_hint`；`method` → 方法（校验合法 HTTP 方法 token）；
     /// - `headers` → 覆盖同名（大小写不敏感）；`body` → 请求体；
     /// - `retry` → 尝试次数（数字 n 额外重试 n 次，bool；非法类型记 Unsupported）；
-    /// - `proxy` → 1.0 不支持代理（L1/L3 后置），不直连静默当作支持，记 Unsupported 并继续直连；
+    /// - `proxy` → 支持 http/https 代理（每请求代理客户端缓存）；socks 等非法/不支持协议记 Unsupported 并继续直连；
     /// - `type` → 1.0 未映射（不改变请求），记 Unsupported；
     /// - `webView:true` → 1.0 不生效、不走 WebView，记 Unsupported。
     pub fn apply_url_options(&mut self, input: &UrlOptionsInput) -> Vec<UrlOptionIssue> {
@@ -197,11 +202,32 @@ impl NetRequest {
             .map(str::trim)
             .filter(|s| !s.is_empty())
         {
-            issues.push(UrlOptionIssue::new(
-                "proxy",
-                proxy,
-                "proxy url option is unsupported in 1.0 (no proxy route; request sent direct)",
-            ));
+            match url::Url::parse(proxy) {
+                Ok(parsed)
+                    if matches!(parsed.scheme(), "http" | "https")
+                        && parsed.host_str().is_some() =>
+                {
+                    self.options.proxy = Some(proxy.to_string());
+                }
+                Ok(parsed)
+                    if parsed.scheme() == "socks5"
+                        || parsed.scheme() == "socks5h"
+                        || parsed.scheme() == "socks4" =>
+                {
+                    issues.push(UrlOptionIssue::new(
+                        "proxy",
+                        proxy,
+                        "socks proxy is unsupported without extra dependency; request sent direct",
+                    ));
+                }
+                _ => {
+                    issues.push(UrlOptionIssue::new(
+                        "proxy",
+                        proxy,
+                        "invalid proxy url (expect http:// or https://host:port); request sent direct",
+                    ));
+                }
+            }
         }
         if let Some(req_type) = input
             .req_type

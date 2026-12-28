@@ -36,6 +36,7 @@ pub struct ReaderSliceHost {
     pub(crate) books: Arc<dyn BookRepository>,
     pub(crate) chapters: Arc<dyn ChapterRepository>,
     pub(crate) summary: Arc<dyn SummaryMaintenance>,
+    pub(crate) cache_registry: Arc<dyn crate::CacheRepository>,
     pub(crate) bookshelf: BookshelfFeature,
     pub(crate) reader: ReaderFeature,
     pub(crate) home: HomeFeature,
@@ -65,6 +66,21 @@ impl ReaderSliceHost {
     /// 由壳层/平台组合根注入全部端口后构造应用门面。
     pub fn from_parts(parts: ReaderAppParts) -> Self {
         crate::assemble::assemble(parts)
+    }
+
+    /// 登记图片缓存元数据（CHAIN-02）：封面文件由壳层原子落盘后调用，纳入缓存统计与清理。
+    pub fn record_image_cache(
+        &self,
+        cache_key: &str,
+        relative_path: &str,
+        byte_size: u64,
+    ) -> Result<(), ReadingError> {
+        self.cache_registry.record_image_cache(
+            cache_key,
+            relative_path,
+            byte_size,
+            self.clock.now_ms(),
+        )
     }
 
     /// 统一时间来源；UI 不自行读取系统时钟。

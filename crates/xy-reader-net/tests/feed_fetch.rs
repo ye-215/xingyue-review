@@ -72,7 +72,8 @@ fn fetches_parses_and_resolves_relative_links() {
     );
     assert_eq!(result[0].sort_key, "0000");
     assert_eq!(result[0].pub_date.as_deref(), Some("2026-12-22"));
-    assert_eq!(result[0].content.as_deref(), Some("摘要一"));
+    // CHAIN-01：summary 不再回退写入 content，避免把摘要当全文。
+    assert_eq!(result[0].content, None);
     // Image 源按旧行为映射为 Article 内容类型。
     assert_eq!(result[0].content_type, SubscriptionKind::Article);
     assert_eq!(result[1].title, "无标题文章 2");

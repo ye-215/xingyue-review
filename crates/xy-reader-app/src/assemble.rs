@@ -238,6 +238,7 @@ fn build_host(
         SaveArticleProgress::new(p.subscriptions),
     );
 
+    let cache_registry = p.cache.clone();
     let host = ReaderSliceHost {
         clock: p.clock,
         local_date: p.local_date,
@@ -245,6 +246,7 @@ fn build_host(
         books: p.books,
         chapters: p.chapters,
         summary: p.summary,
+        cache_registry,
         bookshelf,
         reader,
         home,

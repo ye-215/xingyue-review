@@ -1,9 +1,11 @@
 use crate::{
-    AddSubscriptionSource, LayoutSpec, ListSubscriptionArticles, ListSubscriptionSources,
-    LoadSubscriptionArticle, ReadingError, RefreshSubscription, SaveArticleProgress,
-    SaveArticleProgressCommand, SubscriptionKind, SubscriptionRefreshOutcome,
+    AddSubscriptionSource, ArticleReadingView, LayoutSpec, ListSubscriptionArticles,
+    ListSubscriptionSources, LoadSubscriptionArticle, ReadingError, RefreshSubscription,
+    SaveArticleProgress, SaveArticleProgressCommand, SubscriptionRefreshOutcome,
     SubscriptionSourceDraft, SubscriptionSourceWriteOutcome,
 };
+
+use super::open_task::SubscriptionOpenTask;
 
 /// 后台订阅刷新任务：网络抓取与写库都在后台线程完成。
 pub struct SubscriptionRefreshTask {
@@ -170,33 +172,37 @@ impl SubscriptionFeature {
         &self.articles_state
     }
 
+    /// 准备后台打开文章任务；网络抓正文由调用方在工作线程执行，避免阻塞 UI。
+    pub fn prepare_open_article(
+        &mut self,
+        article_id: &str,
+        spec: &LayoutSpec,
+    ) -> SubscriptionOpenTask {
+        self.reader_state = SubscriptionReaderState::Loading;
+        SubscriptionOpenTask::new(
+            self.load_article.clone(),
+            article_id.to_string(),
+            spec.clone(),
+        )
+    }
+
+    /// 应用后台打开结果：成功进入文章/媒体状态，失败给出安全中文提示。
+    pub fn apply_open_article_result(
+        &mut self,
+        result: Result<ArticleReadingView, ReadingError>,
+    ) -> &SubscriptionReaderState {
+        self.reader_state = super::open_task::reader_state_from_result(result);
+        &self.reader_state
+    }
+
     pub fn open_article(
         &mut self,
         article_id: &str,
         spec: &LayoutSpec,
     ) -> &SubscriptionReaderState {
-        self.reader_state = SubscriptionReaderState::Loading;
-        match self.load_article.execute(article_id, None, spec) {
-            Ok(view) if view.article.content_type == SubscriptionKind::Article => {
-                self.reader_state = SubscriptionReaderState::ArticleReady(view);
-            }
-            Ok(view) => {
-                self.reader_state = SubscriptionReaderState::MediaReady {
-                    source_name: view.source_name,
-                    progress: view.article.read_progress,
-                    is_read: view.article.is_read,
-                    content_text: view.content_text,
-                    article: view.article,
-                };
-            }
-            Err(error) => {
-                self.reader_state = SubscriptionReaderState::Error(crate::safe_error_text(
-                    &error,
-                    "打开订阅内容失败，请稍后重试",
-                ))
-            }
-        }
-        &self.reader_state
+        let task = self.prepare_open_article(article_id, spec);
+        let result = task.run();
+        self.apply_open_article_result(result)
     }
 
     pub fn next_article_page(&mut self, now_ms: i64) -> bool {

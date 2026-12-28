@@ -52,10 +52,53 @@ fn save_validation_checks_header_and_concurrent_rate() {
 }
 
 #[test]
-fn detail_tab_is_readonly_with_dash_placeholder() {
-    let draft = SourceRuleDraft::default();
+fn detail_tab_is_editable_and_can_rename_saves_with_unknown_keys() {
+    let mut draft = SourceRuleDraft::default();
     let items = active_fields(&draft, 3);
     assert_eq!(items.len(), DETAIL_FIELDS.len());
-    assert!(items.iter().all(|item| item.readonly));
-    assert!(items.iter().all(|item| item.value.as_str() == "---"));
+    assert!(items.iter().all(|item| !item.readonly));
+    assert!(items.iter().all(|item| item.value.as_str().is_empty()));
+    assert!(items
+        .iter()
+        .any(|item| item.key.as_str() == "rule_book_info.canReName"));
+    assert!(items
+        .iter()
+        .any(|item| item.key.as_str() == "rule_book_info.downloadUrls"));
+
+    draft.rule_book_info_json = r#"{"name":"//h1","unknown":{"keep":1}}"#.into();
+    apply_field_edit(
+        &mut draft,
+        "rule_book_info.author",
+        "//span[@class='author']",
+    )
+    .unwrap();
+    apply_field_edit(&mut draft, "rule_book_info.canReName", "true").unwrap();
+    let save = rules_from_draft(&draft, "s1").unwrap();
+    let value: serde_json::Value =
+        serde_json::from_str(save.rule_book_info_json.as_deref().unwrap()).unwrap();
+    assert_eq!(value["name"], "//h1");
+    assert_eq!(value["author"], "//span[@class='author']");
+    assert_eq!(value["canReName"], true);
+    assert_eq!(value["unknown"]["keep"], 1);
+
+    apply_field_edit(&mut draft, "rule_book_info.canReName", "false").unwrap();
+    let value: serde_json::Value = serde_json::from_str(&draft.rule_book_info_json).unwrap();
+    assert_eq!(value["canReName"], false);
+
+    apply_field_edit(&mut draft, "rule_book_info.author", "").unwrap();
+    let value: serde_json::Value = serde_json::from_str(&draft.rule_book_info_json).unwrap();
+    assert!(value.get("author").is_none());
+}
+
+#[test]
+fn rule_tab_field_keys_are_prefixed_for_writeback() {
+    let mut draft = SourceRuleDraft::default();
+    draft.rule_search_json = r#"{"bookList":"//a"}"#.into();
+    let items = active_fields(&draft, 1);
+    assert!(items
+        .iter()
+        .any(|item| item.key.as_str() == "rule_search.bookList"));
+    apply_field_edit(&mut draft, "rule_search.author", "张三").unwrap();
+    let value: serde_json::Value = serde_json::from_str(&draft.rule_search_json).unwrap();
+    assert_eq!(value["author"], "张三");
 }

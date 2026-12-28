@@ -128,11 +128,15 @@ pub(super) fn map_transport_error(url: &Url, err: &reqwest::Error) -> NetError {
     let https = url.scheme() == "https";
     match classify_transport(https, err.is_timeout(), err.is_connect(), &messages) {
         TransportFailure::Timeout => NetError::timeout("request timeout"),
+        TransportFailure::ConnectTimeout => NetError::connect_timeout("connect timeout"),
+        TransportFailure::Dns => NetError::dns(messages.join(": ")),
+        TransportFailure::Tls => NetError::tls(messages.join(": ")),
         TransportFailure::TlsHandshakeReset => NetError::challenge(
             ChallengeKind::TlsHandshakeReset,
             format!("tls handshake reset: {}", messages.join(": ")),
             None,
         ),
+        TransportFailure::Proxy => NetError::proxy(messages.join(": ")),
         TransportFailure::Network => NetError::network(messages.join(": ")),
     }
 }

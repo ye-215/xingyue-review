@@ -30,6 +30,16 @@ impl ExportDiagnosticReport {
         now_ms: i64,
         app_version: &str,
     ) -> Result<DiagnosticReport, ReadingError> {
+        self.execute_with_network(now_ms, app_version, &[])
+    }
+
+    /// 导出诊断报告并附加会话内最近网络失败摘要（源/阶段/错误类别/耗时，已脱敏截断）。
+    pub fn execute_with_network(
+        &self,
+        now_ms: i64,
+        app_version: &str,
+        network_failures: &[String],
+    ) -> Result<DiagnosticReport, ReadingError> {
         let snapshot = self.diagnostics.collect_snapshot()?;
         let backup_line = match self.backups.latest_backup() {
             Ok(Some(info)) => format!(
@@ -42,7 +52,13 @@ impl ExportDiagnosticReport {
             // OBS-033：报告不写入备份解析原始错误或内部路径，仅保留可读状态。
             Err(_) => "读取失败（本地备份不可读）".to_string(),
         };
-        let content = render_report(now_ms, app_version, &snapshot, &backup_line);
+        let content = render_report(
+            now_ms,
+            app_version,
+            &snapshot,
+            &backup_line,
+            network_failures,
+        );
         let file_name = format!("xingyue-diagnostic-{now_ms}.txt");
         let file_path = self.diagnostics.write_report(&file_name, &content)?;
         Ok(DiagnosticReport {
@@ -58,7 +74,17 @@ fn render_report(
     app_version: &str,
     snapshot: &DiagnosticSnapshot,
     backup_line: &str,
+    network_failures: &[String],
 ) -> String {
+    let network_summary = if network_failures.is_empty() {
+        "暂无网络失败记录".to_string()
+    } else {
+        network_failures
+            .iter()
+            .map(|line| format!("- {line}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
     let recent_errors = if snapshot.recent_errors.is_empty() {
         "暂无持久化错误记录".to_string()
     } else {
@@ -107,6 +133,9 @@ fn render_report(
          \n\
          [最近错误摘要]\n\
          {recent_errors}\n\
+         \n\
+         [最近网络失败摘要]\n\
+         {network_summary}\n\
          \n\
          [本地备份]\n\
          最近备份: {backup_line}\n",

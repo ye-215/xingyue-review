@@ -1,7 +1,8 @@
 //! 异步 HTTP 客户端：reqwest 0.12（rustls + http2 + brotli/gzip）+ tokio；
 //! 自建重定向/超时/重试/退避、内存 CookieJar 开关、编码识别、挑战三分类与取消。
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use reqwest::header::{LOCATION, SET_COOKIE};
@@ -29,34 +30,66 @@ pub struct NetClient {
 
 struct ClientInner {
     http: reqwest::Client,
+    /// 按 URL options 代理串缓存的客户端，避免每请求重建连接池。
+    proxied: Mutex<HashMap<String, reqwest::Client>>,
     config: NetConfig,
     cookies: Arc<MemoryCookieStore>,
 }
 
 impl NetClient {
     pub fn new(config: NetConfig, cookies: Arc<MemoryCookieStore>) -> Result<Self, NetError> {
+        let http = Self::build_client(&config, None)?;
+        Ok(Self {
+            inner: Arc::new(ClientInner {
+                http,
+                proxied: Mutex::new(HashMap::new()),
+                config,
+                cookies,
+            }),
+        })
+    }
+
+    fn build_client(config: &NetConfig, proxy: Option<&str>) -> Result<reqwest::Client, NetError> {
         let mut builder = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
             .pool_max_idle_per_host(config.max_idle_per_host)
             .pool_idle_timeout(Duration::from_secs(30))
             .tcp_nodelay(true)
             .gzip(true)
-            .brotli(true);
+            .brotli(true)
+            .deflate(true);
+        if config.connect_timeout_ms > 0 {
+            builder = builder.connect_timeout(Duration::from_millis(config.connect_timeout_ms));
+        }
         if config.http2_prior_knowledge {
             builder = builder.http2_prior_knowledge();
         }
-        let http = config
+        if let Some(proxy_url) = proxy {
+            let p = reqwest::Proxy::all(proxy_url)
+                .map_err(|e| NetError::proxy(format!("proxy_config: {e}")))?;
+            builder = builder.proxy(p);
+        }
+        config
             .tls
             .apply(builder)
             .build()
-            .map_err(|e| NetError::network(format!("http_client_init: {e}")))?;
-        Ok(Self {
-            inner: Arc::new(ClientInner {
-                http,
-                config,
-                cookies,
-            }),
-        })
+            .map_err(|e| NetError::network(format!("http_client_init: {e}")))
+    }
+
+    fn client_for(&self, request: &NetRequest) -> Result<reqwest::Client, NetError> {
+        let Some(proxy) = request.options.proxy.as_deref() else {
+            return Ok(self.inner.http.clone());
+        };
+        if let Ok(cache) = self.inner.proxied.lock() {
+            if let Some(client) = cache.get(proxy) {
+                return Ok(client.clone());
+            }
+        }
+        let client = Self::build_client(&self.inner.config, Some(proxy))?;
+        if let Ok(mut cache) = self.inner.proxied.lock() {
+            cache.insert(proxy.to_string(), client.clone());
+        }
+        Ok(client)
     }
 
     pub fn new_with_cookies(config: NetConfig) -> Result<(Self, Arc<MemoryCookieStore>), NetError> {
@@ -145,13 +178,18 @@ impl NetClient {
         match &err.kind {
             NetErrorKind::Challenge(_) => false,
             NetErrorKind::RateLimited { .. } => true,
-            NetErrorKind::Network => !is_protocol_error(err) && RetryPolicy::is_idempotent(method),
-            NetErrorKind::Timeout => RetryPolicy::is_idempotent(method),
-            NetErrorKind::Cancelled | NetErrorKind::Unsupported(_) => false,
+            NetErrorKind::Network | NetErrorKind::Dns | NetErrorKind::Proxy => {
+                !is_protocol_error(err) && RetryPolicy::is_idempotent(method)
+            }
+            NetErrorKind::Timeout | NetErrorKind::ConnectTimeout => {
+                RetryPolicy::is_idempotent(method)
+            }
+            NetErrorKind::Tls | NetErrorKind::Cancelled | NetErrorKind::Unsupported(_) => false,
         }
     }
 
     async fn fetch_attempt(&self, request: &NetRequest) -> Result<NetResponse, NetError> {
+        let http = self.client_for(request)?;
         let mut url =
             Url::parse(&request.url).map_err(|e| NetError::network(format!("invalid_url: {e}")))?;
         if !matches!(url.scheme(), "http" | "https") {
@@ -189,7 +227,7 @@ impl NetClient {
             {
                 hop_headers.push(("Accept".into(), "*/*".into()));
             }
-            let mut builder = self.inner.http.request(method.clone(), url.clone());
+            let mut builder = http.request(method.clone(), url.clone());
             for (k, v) in &hop_headers {
                 builder = builder.header(k.as_str(), v.as_str());
             }

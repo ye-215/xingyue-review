@@ -79,7 +79,11 @@ pub fn detect_html_challenge(body: &str, content_type: &str) -> Option<Challenge
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransportFailure {
     Timeout,
+    ConnectTimeout,
+    Dns,
+    Tls,
     TlsHandshakeReset,
+    Proxy,
     Network,
 }
 
@@ -91,16 +95,40 @@ pub fn classify_transport(
     is_connect: bool,
     messages: &[String],
 ) -> TransportFailure {
-    if is_timeout {
-        return TransportFailure::Timeout;
-    }
     let low = messages.join(" | ").to_ascii_lowercase();
+    let connect_timeout_like = low.contains("connect timed out")
+        || low.contains("connection timed out")
+        || low.contains("connect timeout")
+        || low.contains("tcp connect")
+        || low.contains("dns timeout");
+    if is_timeout {
+        return if is_connect || connect_timeout_like {
+            TransportFailure::ConnectTimeout
+        } else {
+            TransportFailure::Timeout
+        };
+    }
+    if low.contains("proxy") {
+        return TransportFailure::Proxy;
+    }
+    let dns_like = low.contains("dns")
+        || low.contains("failed to lookup address")
+        || low.contains("name or service not known")
+        || low.contains("nodename nor servname")
+        || low.contains("no such host")
+        || low.contains("resolve");
+    if dns_like {
+        return TransportFailure::Dns;
+    }
     let reset_like = ["reset", "eof", "unexpected end", "closed", "broken pipe"]
         .iter()
         .any(|w| low.contains(w));
-    let tls_like = low.contains("tls") || low.contains("handshake");
+    let tls_like = low.contains("tls") || low.contains("handshake") || low.contains("certificate");
     if scheme_https && reset_like && (tls_like || is_connect) {
         return TransportFailure::TlsHandshakeReset;
+    }
+    if scheme_https && tls_like {
+        return TransportFailure::Tls;
     }
     TransportFailure::Network
 }

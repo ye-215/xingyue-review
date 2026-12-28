@@ -51,6 +51,7 @@ pub struct MaintenanceState {
     pub latest_backup_text: Option<String>,
     pub entry_notice: Option<String>,
     pub diagnostics_message: Option<String>,
+    pub network_failures_text: String,
     pub error: Option<String>,
 }
 /// 后台维护加载任务：最近备份摘要 + 缓存概览（进入维护页时执行）。
@@ -73,6 +74,7 @@ pub struct MaintenanceFeature {
     pub(super) backup_message: Option<String>,
     pub(super) entry_notice: Option<String>,
     pub(super) diagnostics_message: Option<String>,
+    pub(super) recent_network_failures: Vec<String>,
     pub(super) last_error: Option<String>,
 }
 impl MaintenanceFeature {
@@ -102,6 +104,7 @@ impl MaintenanceFeature {
             backup_message: None,
             entry_notice: None,
             diagnostics_message: None,
+            recent_network_failures: Vec::new(),
             last_error: None,
         }
     }
@@ -245,6 +248,19 @@ impl MaintenanceFeature {
         self.last_error = None;
         Some(notice)
     }
+    /// 记录最近网络失败摘要文本（调用方已完成源/阶段/类别截断脱敏）。
+    pub fn record_network_failure_line(&mut self, line: String) {
+        if line.trim().is_empty() {
+            return;
+        }
+        self.recent_network_failures.insert(0, line);
+        self.recent_network_failures.truncate(8);
+    }
+
+    pub fn network_failure_lines(&self) -> Vec<String> {
+        self.recent_network_failures.clone()
+    }
+
     pub fn snapshot(&self) -> MaintenanceState {
         MaintenanceState {
             cache_overview: self.cache_overview.clone(),
@@ -264,6 +280,19 @@ impl MaintenanceFeature {
             }),
             entry_notice: self.entry_notice.clone(),
             diagnostics_message: self.diagnostics_message.clone(),
+            network_failures_text: if self.recent_network_failures.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "最近网络失败：\n{}",
+                    self.recent_network_failures
+                        .iter()
+                        .take(3)
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                )
+            },
             error: self.last_error.clone(),
         }
     }

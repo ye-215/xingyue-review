@@ -10,6 +10,10 @@ use crate::challenge::ChallengeKind;
 pub enum NetErrorKind {
     Network,
     Timeout,
+    ConnectTimeout,
+    Dns,
+    Tls,
+    Proxy,
     Cancelled,
     Challenge(ChallengeKind),
     RateLimited { retry_after_ms: Option<u64> },
@@ -21,6 +25,10 @@ impl NetErrorKind {
         match self {
             Self::Network => "network",
             Self::Timeout => "timeout",
+            Self::ConnectTimeout => "connect_timeout",
+            Self::Dns => "dns",
+            Self::Tls => "tls",
+            Self::Proxy => "proxy",
             Self::Cancelled => "cancelled",
             Self::Challenge(_) => "challenge",
             Self::RateLimited { .. } => "rate_limited",
@@ -48,6 +56,38 @@ impl NetError {
     pub fn timeout(message: impl Into<String>) -> Self {
         Self {
             kind: NetErrorKind::Timeout,
+            message: message.into(),
+            status: None,
+        }
+    }
+
+    pub fn connect_timeout(message: impl Into<String>) -> Self {
+        Self {
+            kind: NetErrorKind::ConnectTimeout,
+            message: message.into(),
+            status: None,
+        }
+    }
+
+    pub fn dns(message: impl Into<String>) -> Self {
+        Self {
+            kind: NetErrorKind::Dns,
+            message: message.into(),
+            status: None,
+        }
+    }
+
+    pub fn tls(message: impl Into<String>) -> Self {
+        Self {
+            kind: NetErrorKind::Tls,
+            message: message.into(),
+            status: None,
+        }
+    }
+
+    pub fn proxy(message: impl Into<String>) -> Self {
+        Self {
+            kind: NetErrorKind::Proxy,
             message: message.into(),
             status: None,
         }
@@ -122,8 +162,10 @@ impl std::error::Error for NetError {}
 impl From<NetError> for HttpFailure {
     fn from(err: NetError) -> Self {
         let kind = match &err.kind {
-            NetErrorKind::Network => HttpFailureKind::Network,
-            NetErrorKind::Timeout => HttpFailureKind::Timeout,
+            NetErrorKind::Network | NetErrorKind::Dns | NetErrorKind::Tls | NetErrorKind::Proxy => {
+                HttpFailureKind::Network
+            }
+            NetErrorKind::Timeout | NetErrorKind::ConnectTimeout => HttpFailureKind::Timeout,
             NetErrorKind::Cancelled => HttpFailureKind::Cancelled,
             NetErrorKind::Challenge(_) => HttpFailureKind::Challenge,
             NetErrorKind::RateLimited { .. } => HttpFailureKind::RateLimited,

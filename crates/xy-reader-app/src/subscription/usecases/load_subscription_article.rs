@@ -14,6 +14,7 @@ pub struct ArticleReadingView {
     pub page: usize,
 }
 
+#[derive(Clone)]
 pub struct LoadSubscriptionArticle {
     subscriptions: Arc<dyn SubscriptionRepository>,
     content: Arc<dyn ArticleContentPort>,

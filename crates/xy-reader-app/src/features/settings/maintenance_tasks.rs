@@ -62,12 +62,16 @@ pub struct DiagnosticsExportTask {
     export_diagnostics: ExportDiagnosticReport,
     now_ms: i64,
     app_version: String,
+    network_failures: Vec<String>,
 }
 
 impl DiagnosticsExportTask {
     pub fn run(self) -> Result<DiagnosticReport, ReadingError> {
-        self.export_diagnostics
-            .execute(self.now_ms, &self.app_version)
+        self.export_diagnostics.execute_with_network(
+            self.now_ms,
+            &self.app_version,
+            &self.network_failures,
+        )
     }
 }
 
@@ -288,6 +292,7 @@ impl MaintenanceFeature {
             export_diagnostics: self.export_diagnostics.clone(),
             now_ms,
             app_version: app_version.to_string(),
+            network_failures: self.recent_network_failures.clone(),
         };
         (task, self.snapshot())
     }

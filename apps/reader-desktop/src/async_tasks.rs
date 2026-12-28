@@ -127,6 +127,7 @@ pub(crate) struct RequestGenerations {
     pub(crate) detail_catalog: u64,
     pub(crate) dictionary: u64,
     pub(crate) subscription_refresh: u64,
+    pub(crate) subscription_open: u64,
     pub(crate) home_refresh: u64,
     pub(crate) switch_candidates: u64,
     pub(crate) switch_confirm: u64,

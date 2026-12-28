@@ -1,12 +1,12 @@
 # XY-PLAN-022：Windows 真机问题与网页到前端链路缺口统一修复方案 v1.0
 
-> 状态：**方案已整理·检查核对后落库·待用户确认启动**（2026-12-28）
+> 状态：**第一～四波 WIN-001～010 首版与 CHAIN-01/02/04 首轮修复已落地·待 Windows 真机复核**（2026-12-28 更新；CHAIN-05 后置为独立阶段）
 >
 > 规划基线：`main @ ba02f12 docs(windows): 登记 WIN-010 内置字体下载失败原因不明`（已同步 Gitee / GitHub）
 >
 > 范围：Windows 真机问题 `WIN-001`～`WIN-010`（均已登记·待统一修复）+ 网页拉取到前端显示链路缺口 `CHAIN-01`～`CHAIN-05`（本方案新登记为规划项，不占用 WIN 编号，不改变原 WIN 状态）
 >
-> 本文只落库修复方案、约束、实现参考、验收与自查记录；**不修改业务代码、UI、schema、依赖与 `Cargo.lock`**。
+> 本文记录修复方案、约束、实现参考、验收与自查记录；原规划落库时不改业务代码，现按用户确认的批次执行（schema v11、`Cargo.lock` 不变，未新增依赖）。
 
 ## 1. 目标、范围与停止线
 
@@ -24,14 +24,14 @@
 |---|---|---|
 | 本方案第一～四波 | `WIN-001`～`WIN-010` | Windows 真机当前登记清单，全部纳入可执行修复范围 |
 | 本方案第三波 | `CHAIN-01` 真实订阅文章正文抽取、`CHAIN-02` 远程封面下载/缓存/显示、`CHAIN-03` 最小文件工具端口（支撑 WIN-007） | 用户已明确追问“从网页拉取到前端显示有没有缺”，且属于当前 UI 能直接暴露的断点，建议随本轮收口 |
-| 本方案后续独立阶段 | `CHAIN-03` 完整文件工具（保存对话框/目录/多选/拖拽/Android SAF）、`CHAIN-04` 网络兼容（代理/WebView 挑战/deflate/zstd/multipart/连接超时诊断）、`CHAIN-05` 阅读页内嵌图片与资源规则 | 纳入统一路线图和设计边界；需单独确认是否扩大 1.0 范围，不与本轮快修混做 |
+| 本方案后续独立阶段 | `CHAIN-03` 完整文件工具（保存对话框/目录/多选/拖拽/Android SAF）、`CHAIN-04` 剩余网络兼容（WebView 挑战/zstd/multipart/socks 代理）、`CHAIN-05` 阅读页内嵌图片与资源规则 | 纳入统一路线图和设计边界；本轮按用户明确范围先落 CHAIN-04 第一优先项 + http/https 代理 + deflate + 诊断摘要；WebView 按 `XY-ARCH-009` 1.0 仍占位，CHAIN-05 明确后置独立阶段，不与当前批次混做 |
 
 ### 1.3 不做与停止线
 
 - 不新增 crate、不新增第三方依赖、**不改 `Cargo.lock`**；`windows-sys` 若需启用已有包的其他 feature，先确认不改变 `Cargo.lock`，否则改用现有 PowerShell/标准库路径。
 - **schema 仍为 v11、无 `0012+` 迁移**；`loginUrl`/`loginUi`/`loginCheckJs`/`coverDecodeJs` 等未建模字段不得为了表单编辑而临时加列。
 - 不以夹具/演示数据冒充真实链路成功：真实发现失败不回落 `FixtureExploreSource`；真实订阅正文抓取失败不回落占位段落；远程封面失败显示占位；书源导入失败保留原校验口径。
-- 不引入 WebView/WebView2 依赖，不把代理、WebView 挑战、deflate/zstd、multipart 混入本轮快修；它们按 `XY-ARCH-009` 仅保留明确 Unsupported/降级。
+- 不引入 WebView/WebView2 依赖、不新增 Cargo 依赖；WebView 挑战、zstd/multipart 与 socks 代理不混入本轮，按 `XY-ARCH-009` 保留明确 Unsupported/降级。CHAIN-04 已落地项为 connect_timeout、http/https 代理、deflate（reqwest 已有 feature，`Cargo.lock` 未变）、DNS/TLS/连接超时/代理错误分类与最近网络失败诊断摘要。
 - 不改 `apps/reader-desktop/ui/app.slint` 的 760 行冻结上限（当前已 760 行，**一行都不能再加**）；新文件 ≤400 行，存量迁移旧文件不得靠继续增长解决。
 - 不重写 Git 历史、不 force push；本轮文档提交同步推送 `origin`（Gitee）与 `github` 的 `main`。
 - 不把“已写方案/已改代码”当成“已关闭”：所有 WIN/CHAIN 项最终关闭以自动化、门禁与 Windows 真机复验证据为准。
@@ -406,6 +406,8 @@ Slint UI (pages/components, 只读投影 + callback)
 
 ### 6.11 CHAIN-01：真实订阅文章正文抽取（建议纳入第三波）
 
+> 实施状态（2026-12-28）：已落地 `xy-reader-net/src/feed/article.rs`（feed 自带全文优先；无全文按 `article.link` 抓取，20s/8MiB/2 次尝试，保守噪声清理 + article/main/body 抽取，200k 字符上限；失败统一 `ReadingError::ContentUnavailable("无法提取正文，请打开原文")`）；`ParsedArticle.has_full_content` 避免把摘要当全文；新增 `CompositeArticleContent`（fixture 走夹具、真实失败不回落），桌面订阅打开改后台任务并展示加载/失败态。测试：`xy-reader-net` `feed_article` 4 项 + `feed_fetch`/`options`/`challenge_retry` 通过，`xy-reader-app` 单测与 `d_subscription`/`u_p4_dictionary_feed_host` 通过；详见证据 `04_fix_wave1_wave3.md`。
+
 - **端口与路由**：
   - `xy-reader-net/src/feed/` 新增 `RealArticleContent` 实现 `ArticleContentPort`：先用 `article.content`（feed 自带全文，优先直接返回）；为空且 `article.link` 是 `http(s)` 时用 `NetHttpFetcher::fetch_net` 抓取（超时 20s、上限 8 MiB、2 次尝试，按响应 charset 解码）；仅 `SubscriptionKind::Article` 走正文抽取；音视频/漫画条目保持既有诚实占位/说明，不伪造正文。
   - 抽取：保守 HTML 文本提取（去 `script/style/nav/header/footer/aside/form/noscript`；优先 `<article>` → `<main>` → 最长密集文本块 → `<body>` 兜底；保留段落换行、解码常见实体、合并空白；限制输出字符数如 200k）；不新增 HTML 解析 crate；用现有 `html_to_text` 思路扩展为带块级分隔的受控解析器。若首版只能做基础正文抽取，失败/空内容明确提示“无法提取正文，请打开原文”，不生成示例段落。
@@ -416,6 +418,8 @@ Slint UI (pages/components, 只读投影 + callback)
 - **边界**：不处理需要 JS 渲染/登录/付费墙/WebView 挑战的正文（明确失败）；不实现内嵌图片渲染（CHAIN-05）；不引入新依赖。
 
 ### 6.12 CHAIN-02：远程封面下载/缓存/显示（建议纳入第三波）
+
+> 实施状态（2026-12-28）：已落地 `bindings/shelf_covers.rs` 后台下载 http(s) 封面（15s/2MiB/1 次尝试，校验状态码/content-type/魔数/截断，原子落盘 `covers/<sha256>.img`），缓存命中直接回填、失败/加载中显示现有纸墨占位且不阻塞列表，关闭显示封面不请求；`CacheRepository::record_image_cache` 登记 `CacheKind::Image` 并接入清理；失败记录最近网络失败摘要。边界：当前仅书架有图片封面槽位，详情/发现/订阅页面尚未新增图片封面控件；桌面单测因内存仅做 `cargo check --tests`，`q_cache_image_record` 1/1 通过。
 
 - **目标**：书架/详情/发现/订阅卡片中的 `cover_url` 为 `http(s)` 时，异步下载 → 校验 → 缓存 → 回填显示；失败显示现有纸墨占位；不影响列表滚动/阅读。
 - **设计**：
@@ -435,6 +439,8 @@ Slint UI (pages/components, 只读投影 + callback)
 
 ### 6.14 CHAIN-04：网络兼容与诊断（后续独立阶段）
 
+> 实施状态（2026-12-28，第一优先项 + 代理/deflate 子集已落地）：`NetConfig.connect_timeout_ms=10_000`；`RequestOptions.proxy` 支持 http/https URL（socks5/5h/4 或非法地址标 Unsupported 并继续直连）；reqwest 启用 deflate feature（`Cargo.lock` 无变更）；新增 `TransportFailure`/`NetErrorKind` 的 `ConnectTimeout/Dns/Tls/Proxy` 分类与中文错误映射；诊断报告追加 `[最近网络失败摘要]`，维护页展示会话内最近网络失败（最多 8 条缓冲、快照最近 3 条，脱敏/截断），订阅刷新/正文/封面失败均登记源/阶段/类别/耗时。测试：`options`/`challenge_retry`/`feed_fetch`/`feed_article` 通过，`n_export_diagnostics` 4/4 通过。边界：WebView 挑战（`XY-ARCH-009` 1.0 占位）、zstd/multipart、socks 代理仍未实现，后续单独立项。
+
 - **第一优先（低依赖、可独立落）**：
   - `NetConfig`/请求支持 `connect_timeout`（连接超时单独配置，保留总超时）；将 timeout/connect/DNS/TLS/HTTP/浏览器挑战分类细化到既有 `TransportFailure`/诊断摘要；
   - 诊断页/日志展示最近网络失败摘要（源/阶段/耗时/错误类别，截断且脱敏）；
@@ -446,6 +452,8 @@ Slint UI (pages/components, 只读投影 + callback)
 - **验收**：第一优先项用回环测试与诊断断言；代理/WebView/压缩/multipart 各自单独立项有 Spike 报告与证据，不混入 WIN 关闭条件。
 
 ### 6.15 CHAIN-05：阅读页内嵌图片与资源规则（后续独立阶段）
+
+> 实施状态（2026-12-28）：**明确后置为独立阶段，不纳入当前批次**；涉及排版核心内容模型、分页/页帧/缓存键与渲染层，不能当小修补塞入当前修复批次。
 
 - 现状：阅读页纯文本分页；`imageStyle`/`imageDecode`/`sourceRegex` 等字段可存储/部分解析但未渲染内嵌图片。
 - 设计方向（立项时细化，不在本轮实现）：

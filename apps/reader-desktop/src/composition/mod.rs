@@ -12,5 +12,6 @@ pub(crate) use font_provider::{
 pub(crate) use xy_reader_platform::pick_font_file;
 pub(crate) use xy_reader_platform::{pick_text_file, read_text_limited, MAX_TEXT_FILE_BYTES};
 mod native_source;
+mod subscription_ports;
 
 pub use bootstrap::open_with_viewport_and_fixture_options;

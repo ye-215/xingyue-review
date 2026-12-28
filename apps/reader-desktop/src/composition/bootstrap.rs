@@ -9,16 +9,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use xy_reader_app::EngineBackend;
 use xy_reader_app::{
-    ArticleContentPort, BackupPort, BookDiscoveryPort, BookRepository, BookSourceDraft,
-    BookSourceImportPort, BookSourceRepository, BookSourceType, ChapterLayoutPort,
-    ChapterRepository, ChapterSourceAdapter, ChapterTextFilterPort, Clock, ContentCacheRepository,
-    FeedArticleDraft, FeedFetchPort, HostChapterSourceRouter, HostError, HostFixtureOptions,
-    LocalDateProvider, LocalTxtParserPort, ReaderAppParts, ReaderSettingsRepository,
-    ReaderSliceHost, ReadingProgressRepository, RuleRepository, SettingsRepository,
-    SubscriptionKind, SubscriptionSourceDraft, SummaryMaintenance, SystemThemeSource,
+    BackupPort, BookDiscoveryPort, BookRepository, BookSourceDraft, BookSourceImportPort,
+    BookSourceRepository, BookSourceType, ChapterLayoutPort, ChapterRepository,
+    ChapterSourceAdapter, ChapterTextFilterPort, Clock, ContentCacheRepository, FeedArticleDraft,
+    HostChapterSourceRouter, HostError, HostFixtureOptions, LocalDateProvider, LocalTxtParserPort,
+    ReaderAppParts, ReaderSettingsRepository, ReaderSliceHost, ReadingProgressRepository,
+    RuleRepository, SettingsRepository, SubscriptionKind, SubscriptionSourceDraft,
+    SummaryMaintenance, SystemThemeSource,
 };
 use xy_reader_local::{LocalTxtFileSource, LocalTxtParser};
-use xy_reader_net::feed::RealFeedFetch;
 use xy_reader_platform::{
     DefaultLocalDateProvider, DesktopSystemThemeSource, Lifecycle, SystemClock,
 };
@@ -30,10 +29,9 @@ use xy_reader_store::{
     DefaultExploreRepository, DefaultReaderSettingsRepository, DefaultReadingProgressRepository,
     DefaultReadingSessionRepository, DefaultRuleRepository, DefaultSettingsRepository,
     DefaultSourceRepository, DefaultSubscriptionRepository, DictionaryRuleExecutor,
-    ExploreCacheStore, FixtureArticleContent, FixtureBookDiscovery, FixtureDictionaryExecutor,
-    FixtureFeedFetch, LegadoBookSourceImport, LocalBookStore, ReaderSettingsStore,
-    ReadingProgressStore, ReadingSessionStore, ReplaceRuleTextFilter, RuleStore, SourceStore,
-    SubscriptionStore,
+    ExploreCacheStore, FixtureBookDiscovery, FixtureDictionaryExecutor, LegadoBookSourceImport,
+    LocalBookStore, ReaderSettingsStore, ReadingProgressStore, ReadingSessionStore,
+    ReplaceRuleTextFilter, RuleStore, SourceStore, SubscriptionStore,
 };
 use xy_reader_store::{DiagnosticService, FileBackupArchive, FileBlobStore, SqliteReaderStore};
 use xy_reader_text::{LayoutOptions, TextChapterLayout};
@@ -256,12 +254,8 @@ fn assemble(
     );
     let subscriptions: Arc<dyn xy_reader_app::SubscriptionRepository> =
         Arc::new(DefaultSubscriptionRepository::new(subscription_store));
-    let real_feed = Arc::new(
-        RealFeedFetch::with_default_http()
-            .map_err(|error| HostError::Source(error.user_message()))?,
-    );
-    let fixture_feed: Arc<dyn FeedFetchPort> = Arc::new(FixtureFeedFetch::new());
-    let article_content: Arc<dyn ArticleContentPort> = Arc::new(FixtureArticleContent::new());
+    // CHAIN-01：真实 feed/正文抓取 + fixture 路由；真实失败不回落假段落。
+    let (real_feed, fixture_feed, article_content) = super::subscription_ports::build()?;
     let fixture_discovery: Arc<dyn BookDiscoveryPort> = Arc::new(FixtureBookDiscovery::new());
     let summary: Arc<dyn SummaryMaintenance> = Arc::new(StoreSummary {
         store: store.clone(),

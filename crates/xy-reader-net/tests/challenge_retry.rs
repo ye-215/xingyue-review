@@ -160,4 +160,26 @@ fn status_and_transport_classification_pure_rules() {
     assert_eq!(http_reset, TransportFailure::Network);
     let plain = classify_transport(true, false, false, &["connection refused".into()]);
     assert_eq!(plain, TransportFailure::Network);
+
+    let connect_timeout = classify_transport(
+        true,
+        true,
+        true,
+        &[
+            "error sending request".into(),
+            "connection timed out".into(),
+        ],
+    );
+    assert_eq!(connect_timeout, TransportFailure::ConnectTimeout);
+    let dns = classify_transport(
+        true,
+        false,
+        true,
+        &["failed to lookup address information: Name or service not known".into()],
+    );
+    assert_eq!(dns, TransportFailure::Dns);
+    let tls = classify_transport(true, false, true, &["certificate verify failed".into()]);
+    assert_eq!(tls, TransportFailure::Tls);
+    let proxy = classify_transport(false, false, true, &["proxy CONNECT failed".into()]);
+    assert_eq!(proxy, TransportFailure::Proxy);
 }

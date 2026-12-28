@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
 
@@ -75,6 +76,25 @@ pub struct ReaderLogEntry {
     pub message: String,
 }
 
+/// 最近网络失败摘要（会话内最多 8 条，供维护页诊断卡片与导出报告展示，不写库）。
+#[derive(Debug, Clone)]
+pub struct NetworkFailureEntry {
+    pub time: String,
+    pub stage: String,
+    pub source: String,
+    pub category: String,
+    pub elapsed_ms: u64,
+}
+
+impl NetworkFailureEntry {
+    pub fn summary_line(&self) -> String {
+        format!(
+            "{} {} {} {} {}ms",
+            self.time, self.stage, self.source, self.category, self.elapsed_ms
+        )
+    }
+}
+
 pub struct AppState {
     pub host: ReaderSliceHost,
     pub tasks: AsyncTasks,
@@ -82,6 +102,8 @@ pub struct AppState {
     pub layout_class: LayoutClass,
     pub import_busy: bool,
     pub cover_cache: HashMap<String, crate::bindings::shelf_covers::CoverEntry>,
+    pub cover_cache_dir: PathBuf,
+    pub cover_http: Arc<xy_reader_net::NetHttpFetcher>,
     pub reader_search_text: Option<(String, String, usize, Arc<str>)>,
     pub shelf_ids: Vec<String>,
     pub shelf_pinned: Vec<bool>,
@@ -166,6 +188,59 @@ pub struct AppState {
 }
 
 impl AppState {
+    /// 记录最近网络失败摘要：源/阶段/错误类别/耗时，自动截断脱敏，最多保留 8 条。
+    pub(crate) fn record_network_failure(
+        &mut self,
+        stage: &str,
+        source: &str,
+        category: &str,
+        elapsed_ms: u64,
+    ) {
+        let now = self.host.now_ms();
+        let secs = now.div_euclid(1000) + 8 * 3600;
+        let sod = secs.rem_euclid(86400);
+        let time = format!("{:02}:{:02}:{:02}", sod / 3600, (sod % 3600) / 60, sod % 60);
+        let clean_source: String = source
+            .split('?')
+            .next()
+            .unwrap_or(source)
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(48)
+            .collect();
+        let entry = NetworkFailureEntry {
+            time,
+            stage: stage.chars().take(24).collect(),
+            source: if clean_source.trim().is_empty() {
+                "未知来源".into()
+            } else {
+                clean_source
+            },
+            category: category.chars().take(24).collect(),
+            elapsed_ms,
+        };
+        self.host
+            .maintenance_mut()
+            .record_network_failure_line(entry.summary_line());
+    }
+
+    pub(crate) fn record_reading_error(
+        &mut self,
+        stage: &str,
+        source: &str,
+        error: &xy_reader_app::ReadingError,
+        elapsed_ms: u64,
+    ) {
+        let category = match error {
+            xy_reader_app::ReadingError::SourceFailed { failure } => failure.kind.as_str(),
+            xy_reader_app::ReadingError::ContentUnavailable(_) => "content_unavailable",
+            xy_reader_app::ReadingError::LayoutFailed(_) => "layout_failed",
+            xy_reader_app::ReadingError::InvalidInput(_) => "invalid_input",
+            _ => "other",
+        };
+        self.record_network_failure(stage, source, category, elapsed_ms);
+    }
+
     pub(crate) fn route_layout(&self) -> RouteLayoutState {
         RouteLayoutState {
             route: self.routes.current(),

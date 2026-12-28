@@ -1050,4 +1050,4 @@
 
 ## 修复进展（2026-12-28 第一批）
 
-WIN-001～WIN-008、WIN-010 首版已落地并过静态门禁（待真机复核）；WIN-009 与 CHAIN-01/02/04/05 后续继续按 `XY-PLAN-022` 推进。证据见 `docs/test/evidence/windows-real-machine-20261228/04_fix_wave1_wave3.md`。
+WIN-001～WIN-010 首版与 CHAIN-01/02/04 首轮修复已落地并通过静态门禁（待真机复核），WIN-009 详情页签已支持全部字段编辑保存（含「允许修改作者名」）；CHAIN-05 明确后置独立阶段。证据见 `docs/test/evidence/windows-real-machine-20261228/04_fix_wave1_wave3.md`。

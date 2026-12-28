@@ -111,7 +111,7 @@ fn url_options_mapping_updates_charset_method_headers_body_and_retry() {
 }
 
 #[test]
-fn url_options_proxy_type_webview_are_explicit_unsupported_issues() {
+fn url_options_proxy_accepts_http_and_reports_type_webview() {
     let mut req = NetRequest::get("https://e.test/");
     let issues = req.apply_url_options(&UrlOptionsInput {
         proxy: Some("http://127.0.0.1:7890".into()),
@@ -119,10 +119,9 @@ fn url_options_proxy_type_webview_are_explicit_unsupported_issues() {
         web_view: true,
         ..UrlOptionsInput::default()
     });
-    assert_eq!(issues.len(), 3, "issues={issues:?}");
-    let proxy = issues.iter().find(|i| i.option == "proxy").expect("proxy");
-    assert_eq!(proxy.value, "http://127.0.0.1:7890");
-    assert!(proxy.reason.contains("unsupported"), "{}", proxy.reason);
+    assert_eq!(issues.len(), 2, "issues={issues:?}");
+    assert_eq!(req.options.proxy.as_deref(), Some("http://127.0.0.1:7890"));
+    assert!(issues.iter().all(|i| i.option != "proxy"));
     let req_type = issues.iter().find(|i| i.option == "type").expect("type");
     assert_eq!(req_type.value, "json");
     assert!(
@@ -136,9 +135,29 @@ fn url_options_proxy_type_webview_are_explicit_unsupported_issues() {
         .expect("webView");
     assert_eq!(web_view.value, "true");
     assert!(web_view.reason.contains("no effect"), "{}", web_view.reason);
-    // 显式诊断不等于静默生效：请求保持默认 GET 且没有代理字段。
     assert_eq!(req.method, "GET");
-    assert_eq!(req.options.retry, None);
+
+    let mut socks = NetRequest::get("https://e.test/");
+    let issues = socks.apply_url_options(&UrlOptionsInput {
+        proxy: Some("socks5://127.0.0.1:1080".into()),
+        ..UrlOptionsInput::default()
+    });
+    let proxy = issues.iter().find(|i| i.option == "proxy").expect("proxy");
+    assert!(proxy.reason.contains("socks"), "{}", proxy.reason);
+    assert_eq!(socks.options.proxy, None);
+
+    let mut invalid = NetRequest::get("https://e.test/");
+    let issues = invalid.apply_url_options(&UrlOptionsInput {
+        proxy: Some("not a proxy".into()),
+        ..UrlOptionsInput::default()
+    });
+    assert_eq!(issues.len(), 1);
+    assert!(
+        issues[0].reason.contains("invalid proxy"),
+        "{}",
+        issues[0].reason
+    );
+    assert_eq!(invalid.options.proxy, None);
 }
 
 #[test]
@@ -146,6 +165,8 @@ fn default_config_is_strict_and_source_compat_relaxes_tls_only() {
     assert!(!NetConfig::default().tls.accept_invalid_certs);
     assert!(NetConfig::source_compat().tls.accept_invalid_certs);
     assert_eq!(NetConfig::default().max_redirects, 5);
+    assert_eq!(NetConfig::default().connect_timeout_ms, 10_000);
+    assert_eq!(NetConfig::source_compat().connect_timeout_ms, 10_000);
     assert_eq!(NetConfig::default().max_attempts, 3);
     let get_policy = NetConfig::default().retry_policy("GET");
     assert_eq!(get_policy.max_attempts, 3);

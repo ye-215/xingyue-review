@@ -24,10 +24,10 @@ use xy_reader_store::{
     DefaultExploreRepository, DefaultReaderSettingsRepository, DefaultReadingProgressRepository,
     DefaultReadingSessionRepository, DefaultRuleRepository, DefaultSettingsRepository,
     DefaultSourceRepository, DefaultSubscriptionRepository, DictionaryRuleExecutor,
-    ExploreCacheStore, FixtureArticleContent, FixtureBookDiscovery, FixtureDictionaryExecutor,
-    FixtureExploreSource, FixtureFeedFetch, LegadoBookSourceImport, LocalBookStore,
-    ReaderSettingsStore, ReadingProgressStore, ReadingSessionStore, ReplaceRuleTextFilter,
-    RuleStore, SourceStore, SubscriptionStore,
+    ExploreCacheStore, FixtureBookDiscovery, FixtureDictionaryExecutor, FixtureExploreSource,
+    FixtureFeedFetch, LegadoBookSourceImport, LocalBookStore, ReaderSettingsStore,
+    ReadingProgressStore, ReadingSessionStore, ReplaceRuleTextFilter, RuleStore, SourceStore,
+    SubscriptionStore,
 };
 use xy_reader_store::{DiagnosticService, FileBackupArchive, FileBlobStore, SqliteReaderStore};
 use xy_reader_text::{
@@ -399,7 +399,7 @@ fn assemble(
             .map_err(|error| HostError::Source(error.user_message()))?,
     );
     let fixture_feed: Arc<dyn FeedFetchPort> = Arc::new(FixtureFeedFetch::new());
-    let article_content: Arc<dyn ArticleContentPort> = Arc::new(FixtureArticleContent::new());
+    let article_content: Arc<dyn ArticleContentPort> = super::article_content::build()?;
     let fixture_discovery: Arc<dyn BookDiscoveryPort> = Arc::new(FixtureBookDiscovery::new());
     let summary: Arc<dyn SummaryMaintenance> = Arc::new(StoreSummary {
         store: store.clone(),

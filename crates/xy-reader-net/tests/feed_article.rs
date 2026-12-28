@@ -1,0 +1,155 @@
+//! CHAIN-01：真实订阅正文抓取与保守抽取（本地回环，无外网）。
+mod support;
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use support::{response, TestServer};
+use xy_reader_model::{
+    ArticleContentPort, ReadingError, SubscriptionArticle, SubscriptionKind, SubscriptionSource,
+};
+use xy_reader_net::feed::{
+    extract_article_text, RealArticleContent, ARTICLE_EXTRACT_FAILED_MESSAGE,
+};
+use xy_reader_net::{MemoryCookieStore, NetClient, NetConfig};
+
+fn source() -> SubscriptionSource {
+    SubscriptionSource {
+        id: "s-1".into(),
+        source_url: "http://127.0.0.1/feed.xml".into(),
+        name: "本地订阅".into(),
+        icon_url: None,
+        group_names: vec![],
+        kind: SubscriptionKind::Article,
+        is_enabled: true,
+        last_update_at: 0,
+        last_update_status: None,
+        last_update_error: None,
+        created_at: 0,
+        updated_at: 0,
+    }
+}
+
+fn article(link: &str, content: Option<&str>, kind: SubscriptionKind) -> SubscriptionArticle {
+    SubscriptionArticle {
+        id: "a-1".into(),
+        source_id: "s-1".into(),
+        article_key: "k-1".into(),
+        link: link.into(),
+        sort_key: "0000".into(),
+        title: "真实文章".into(),
+        summary: "摘要".into(),
+        content: content.map(str::to_string),
+        content_key: None,
+        content_type: kind,
+        cover_url: None,
+        media_url: None,
+        pub_date: None,
+        published_at: None,
+        fetched_at: 0,
+        updated_at: 0,
+        group_name: None,
+        is_read: false,
+        read_progress: 0,
+    }
+}
+
+fn content_port() -> RealArticleContent {
+    let client = NetClient::new(
+        NetConfig::source_compat(),
+        Arc::new(MemoryCookieStore::new()),
+    )
+    .expect("client");
+    RealArticleContent::from_client(client).expect("article content")
+}
+
+#[test]
+fn extraction_removes_noise_and_prefers_article_body() {
+    let html = r#"<html><body>
+        <nav>首页 导航</nav>
+        <aside>侧栏广告</aside>
+        <article><h1>标题</h1><p>第一段正文。</p><script>var a = "<p>bad</p>";</script>
+        <p>第二段正文。</p></article>
+        <footer>版权页脚</footer>
+    </body></html>"#;
+    let text = extract_article_text(html);
+    assert!(text.contains("标题"), "{text}");
+    assert!(text.contains("第一段正文。"), "{text}");
+    assert!(text.contains("第二段正文。"), "{text}");
+    assert!(!text.contains("导航"), "{text}");
+    assert!(!text.contains("侧栏广告"), "{text}");
+    assert!(!text.contains("版权页脚"), "{text}");
+    assert!(!text.contains("var a"), "{text}");
+}
+
+#[test]
+fn fetches_article_page_when_feed_has_no_full_content() {
+    let body = r#"<html><body><nav>导航</nav><main><p>这是抓取到的真实正文第一段。</p><p>第二段。</p></main></body></html>"#;
+    let server = TestServer::spawn(1, move |_i, _req| {
+        (
+            Duration::ZERO,
+            response(
+                200,
+                &[("Content-Type", "text/html; charset=utf-8")],
+                body.as_bytes(),
+            ),
+        )
+    });
+    let link = server.url("/post/1");
+    let text = content_port()
+        .load_article_content(&source(), &article(&link, None, SubscriptionKind::Article))
+        .expect("article fetch should succeed");
+    assert!(text.contains("这是抓取到的真实正文第一段。"), "{text}");
+    assert!(!text.contains("导航"), "{text}");
+    assert_eq!(server.requests().len(), 1);
+}
+
+#[test]
+fn feed_full_content_is_used_without_network() {
+    let server = TestServer::spawn(0, |_i, _req| (Duration::ZERO, Vec::new()));
+    let text = content_port()
+        .load_article_content(
+            &source(),
+            &article(
+                &server.url("/never"),
+                Some("feed 自带全文"),
+                SubscriptionKind::Article,
+            ),
+        )
+        .expect("feed content");
+    assert_eq!(text, "feed 自带全文");
+}
+
+#[test]
+fn missing_or_failed_extraction_returns_explicit_message_without_fake_paragraphs() {
+    let server = TestServer::spawn(2, |index, _req| {
+        if index == 0 {
+            (Duration::ZERO, response(404, &[], b"not found"))
+        } else {
+            (
+                Duration::ZERO,
+                response(
+                    200,
+                    &[("Content-Type", "text/html; charset=utf-8")],
+                    b"<html><body><nav>only nav</nav></body></html>",
+                ),
+            )
+        }
+    });
+    let port = content_port();
+    for path in ["/missing", "/empty"] {
+        let err = port
+            .load_article_content(
+                &source(),
+                &article(&server.url(path), None, SubscriptionKind::Article),
+            )
+            .expect_err("should fail");
+        match err {
+            ReadingError::ContentUnavailable(message) => {
+                assert_eq!(message, ARTICLE_EXTRACT_FAILED_MESSAGE);
+                assert_eq!(message, "无法提取正文，请打开原文");
+            }
+            other => panic!("unexpected error: {other:?}"),
+        }
+    }
+}

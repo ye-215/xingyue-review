@@ -23,6 +23,7 @@ export component MaintenancePage inherits Rectangle {
     in property <bool> diagnostics-busy: false;
     in property <string> backup-message: "";
     in property <string> diagnostics-message: "";
+    in property <string> network-failures-text: "";
     in property <string> latest-backup: "";
     in property <string> entry-notice: "";
     in property <string> error: "";
@@ -392,7 +393,7 @@ export component MaintenancePage inherits Rectangle {
                     }
 
                     Rectangle {
-                        height: 128px + (root.diagnostics-message != "" ? 28px : 0px);
+                        height: 128px + (root.diagnostics-message != "" ? 28px : 0px) + (root.network-failures-text != "" ? 78px : 0px);
                         border-radius: Theme.radius-md;
                         background: Theme.surface;
                         border-width: 1px;
@@ -421,6 +422,14 @@ export component MaintenancePage inherits Rectangle {
                                 text: root.diagnostics-message;
                                 font-size: Theme.font-caption;
                                 color: Theme.ink-secondary;
+                                overflow: elide;
+                            }
+                            if root.network-failures-text != "" : Text {
+                                height: 50px;
+                                text: root.network-failures-text;
+                                font-size: Theme.font-caption;
+                                color: Theme.muted;
+                                wrap: word-wrap;
                                 overflow: elide;
                             }
                             PaperButton { kind: 2;

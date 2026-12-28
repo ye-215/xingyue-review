@@ -25,6 +25,8 @@ fn rule_edit_from(source: &BookSource) -> BookSourceRuleEdit {
     rules.explore_url = "https://a.test/explore".into();
     rules.rule_search_json = Some(r#"{"bookList":"//a","author":"//b","unknown":{"k":1}}"#.into());
     rules.rule_explore_json = Some(r#"{"bookList":"//x","relatedBooks":"//rel"}"#.into());
+    rules.rule_book_info_json =
+        Some(r#"{"name":"//h1","canReName":true,"unknown":{"keep":1}}"#.into());
     rules.rule_toc_json = Some(r#"{"chapterList":"//li","nextTocUrl":"//next"}"#.into());
     rules.rule_content_json = Some(r#"{"content":"//p","callBackJs":"run()"}"#.into());
     rules.header_json = Some(r#"{"User-Agent":"xingyue"}"#.into());
@@ -72,7 +74,12 @@ fn source_rules_save_roundtrip_preserves_unknown_and_detail() {
     assert_eq!(s.variable_comment, "变量说明");
     assert_eq!(s.concurrent_rate, Some(4));
     assert_eq!(s.js_lib, "function f(){}");
-    assert_eq!(s.rule_book_info_json, detail_before);
+    assert_ne!(s.rule_book_info_json, detail_before);
+    let detail: serde_json::Value =
+        serde_json::from_str(s.rule_book_info_json.as_deref().unwrap()).unwrap();
+    assert_eq!(detail["name"], "//h1");
+    assert_eq!(detail["canReName"], true);
+    assert_eq!(detail["unknown"]["keep"], 1);
     let search: serde_json::Value =
         serde_json::from_str(s.rule_search_json.as_deref().unwrap()).unwrap();
     assert_eq!(search["author"], "//b");

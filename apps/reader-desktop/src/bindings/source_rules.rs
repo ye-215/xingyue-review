@@ -60,7 +60,13 @@ pub(super) fn project_active_fields(state: &Rc<RefCell<AppState>>, window: &Read
         .set_source_rule_fields(ModelRc::new(VecModel::from(items)));
 }
 
-fn set_json_key(raw: &mut String, key: &str, value: &str, label: &str) -> Result<(), String> {
+fn set_json_key(
+    raw: &mut String,
+    key: &str,
+    value: &str,
+    label: &str,
+    bool_value: bool,
+) -> Result<(), String> {
     let mut object = if raw.trim().is_empty() {
         serde_json::Map::new()
     } else {
@@ -69,8 +75,15 @@ fn set_json_key(raw: &mut String, key: &str, value: &str, label: &str) -> Result
             _ => return Err(format!("{label} JSON 格式错误，当前页签已只读保留原文")),
         }
     };
-    if value.trim().is_empty() {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
         object.remove(key);
+    } else if bool_value && matches!(trimmed.to_ascii_lowercase().as_str(), "true" | "false") {
+        // Legado canReName 为布尔语义；输入 true/false 时按布尔写回，其余文本保留字符串原文。
+        object.insert(
+            key.to_string(),
+            serde_json::Value::Bool(trimmed.eq_ignore_ascii_case("true")),
+        );
     } else {
         object.insert(
             key.to_string(),
@@ -96,16 +109,25 @@ fn apply_field_edit(draft: &mut SourceRuleDraft, key: &str, value: &str) -> Resu
         "explore_url" => draft.explore_url = value.to_string(),
         _ => {
             if let Some(key) = key.strip_prefix("rule_search.") {
-                return set_json_key(&mut draft.rule_search_json, key, value, "搜索规则");
+                return set_json_key(&mut draft.rule_search_json, key, value, "搜索规则", false);
             }
             if let Some(key) = key.strip_prefix("rule_explore.") {
-                return set_json_key(&mut draft.rule_explore_json, key, value, "发现规则");
+                return set_json_key(&mut draft.rule_explore_json, key, value, "发现规则", false);
+            }
+            if let Some(key) = key.strip_prefix("rule_book_info.") {
+                return set_json_key(
+                    &mut draft.rule_book_info_json,
+                    key,
+                    value,
+                    "详情规则",
+                    key == "canReName",
+                );
             }
             if let Some(key) = key.strip_prefix("rule_toc.") {
-                return set_json_key(&mut draft.rule_toc_json, key, value, "目录规则");
+                return set_json_key(&mut draft.rule_toc_json, key, value, "目录规则", false);
             }
             if let Some(key) = key.strip_prefix("rule_content.") {
-                return set_json_key(&mut draft.rule_content_json, key, value, "正文规则");
+                return set_json_key(&mut draft.rule_content_json, key, value, "正文规则", false);
             }
         }
     }
@@ -171,6 +193,7 @@ fn rules_from_draft(
         search_url: draft.search_url.trim().to_string(),
         rule_search_json: normalize_rule_json(&draft.rule_search_json),
         rule_explore_json: normalize_rule_json(&draft.rule_explore_json),
+        rule_book_info_json: normalize_rule_json(&draft.rule_book_info_json),
         rule_toc_json: normalize_rule_json(&draft.rule_toc_json),
         rule_content_json: normalize_rule_json(&draft.rule_content_json),
         header_json: normalize_json_object(&draft.header_json, "请求头")?,

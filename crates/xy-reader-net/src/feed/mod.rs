@@ -4,6 +4,7 @@
 //! 使用 `roxmltree` + `chrono`；解析失败返回 `FeedParseError`，由 `RealFeedFetch` 映射为
 //! `SourceErrorKind::Parse`，不包含响应摘要与敏感内容。
 
+mod article;
 mod fetch;
 mod html;
 mod opml;
@@ -11,6 +12,7 @@ mod opml;
 use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use roxmltree::{Document, Node};
 
+pub use article::{extract_article_text, RealArticleContent, ARTICLE_EXTRACT_FAILED_MESSAGE};
 pub use fetch::RealFeedFetch;
 pub use html::html_to_text;
 pub use html::html_to_text as feed_html_to_text;
@@ -26,6 +28,8 @@ pub struct ParsedArticle {
     pub summary: String,
     pub content_html: String,
     pub content_text: String,
+    /// 是否来自 feed 自带全文（`content:encoded` / Atom `content`），而非摘要回退。
+    pub has_full_content: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -206,8 +210,11 @@ pub fn parse_feed(xml: &str) -> Result<ParsedFeed, FeedParseError> {
         };
         let guid_raw = child_text(item, &["guid", "id"]).unwrap_or_default();
         let raw_summary = child_text(item, &["description", "summary"]).unwrap_or_default();
-        let raw_content =
-            child_text(item, &["encoded", "content"]).unwrap_or_else(|| raw_summary.clone());
+        let full_content = child_text(item, &["encoded", "content"]);
+        let has_full_content = full_content
+            .as_deref()
+            .is_some_and(|value| !value.trim().is_empty());
+        let raw_content = full_content.unwrap_or_else(|| raw_summary.clone());
         if raw_content.trim().is_empty()
             && raw_summary.trim().is_empty()
             && url.trim().is_empty()
@@ -259,6 +266,7 @@ pub fn parse_feed(xml: &str) -> Result<ParsedFeed, FeedParseError> {
             summary,
             content_html,
             content_text,
+            has_full_content,
         });
     }
     Ok(ParsedFeed {

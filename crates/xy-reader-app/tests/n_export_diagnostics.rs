@@ -86,3 +86,24 @@ fn app_version_is_injected_before_backup_and_diagnostics() {
     assert!(report.content.contains("应用版本: 0.1.0"));
     assert!(!report.content.contains("应用版本: 0.0.1"));
 }
+
+#[test]
+fn diagnostics_report_and_snapshot_include_recent_network_failures() {
+    let dir = tempdir().unwrap();
+    let source = Arc::new(FixtureSource::new());
+    let mut host =
+        ReaderSliceHost::open_in_memory(dir.path().join("cache"), source, "net-diag").unwrap();
+    host.maintenance_mut()
+        .record_network_failure_line("12:00:01 订阅刷新 示例源 connect_timeout 1500ms".into());
+    let snapshot = host.maintenance().snapshot();
+    assert!(snapshot.network_failures_text.contains("最近网络失败"));
+    assert!(snapshot.network_failures_text.contains("connect_timeout"));
+    let report = host
+        .maintenance_mut()
+        .export_diagnostics(40_000, "0.1.0")
+        .unwrap();
+    assert!(report.content.contains("[最近网络失败摘要]"));
+    assert!(report
+        .content
+        .contains("订阅刷新 示例源 connect_timeout 1500ms"));
+}

@@ -111,6 +111,16 @@ fn run() -> Result<(), String> {
     let mut host = host.with_app_version(env!("CARGO_PKG_VERSION"));
     host.ensure_sample_book()
         .map_err(|error| format!("初始化示例书失败：{error}"))?;
+    // CHAIN-02：远程封面下载共用一个网络适配器，实际请求在 AsyncTasks 后台线程执行。
+    let cover_client = xy_reader_net::NetClient::new(
+        xy_reader_net::NetConfig::source_compat(),
+        Arc::new(xy_reader_net::MemoryCookieStore::new()),
+    )
+    .map_err(|error| format!("初始化封面网络客户端失败：{error}"))?;
+    let cover_http = Arc::new(
+        xy_reader_net::NetHttpFetcher::new(cover_client)
+            .map_err(|error| format!("初始化封面网络适配器失败：{error}"))?,
+    );
 
     let layout_class = LayoutClass::from_width(window_memory.width());
     let window = shell::create_window(layout_class, &window_memory)?;
@@ -121,6 +131,8 @@ fn run() -> Result<(), String> {
         generations: Default::default(),
         import_busy: false,
         cover_cache: std::collections::HashMap::new(),
+        cover_cache_dir: cache_dir.clone(),
+        cover_http,
         reader_search_text: None,
         shelf_ids: Vec::new(),
         shelf_pinned: Vec::new(),

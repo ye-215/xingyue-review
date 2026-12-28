@@ -44,6 +44,6 @@ pub use settings::{
 };
 pub use source::{BookSourceFeature, BookSourceState, BookSourceStatus, BookSourceUiItem};
 pub use subscription::{
-    SubscriptionArticlesState, SubscriptionFeature, SubscriptionReaderState,
+    SubscriptionArticlesState, SubscriptionFeature, SubscriptionOpenTask, SubscriptionReaderState,
     SubscriptionRefreshTask, SubscriptionSourcesState,
 };

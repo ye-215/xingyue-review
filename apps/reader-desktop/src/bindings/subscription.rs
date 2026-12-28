@@ -5,6 +5,10 @@ use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
 use crate::*;
 
+mod subscription_reader;
+pub(crate) use subscription_reader::apply_subscription_reader;
+use subscription_reader::begin_open_subscription_article;
+
 /// Phase 4 订阅资源列表默认每批展示条数（本地 limit，不落库）。
 pub(super) const SUB_PAGE_SIZE: i32 = 4;
 
@@ -496,137 +500,6 @@ fn apply_subscription_detail(state: &Rc<RefCell<AppState>>, window: &ReaderSlice
     }
 }
 
-pub(crate) fn apply_subscription_reader(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
-    let reader_snapshot = state.borrow().host.subscription().reader_state().clone();
-    let ui = sub_ui(window);
-    match reader_snapshot {
-        SubscriptionReaderState::ArticleReady(view) => {
-            let text = view
-                .layout
-                .page_span(view.page)
-                .map(|span| {
-                    let chars: Vec<char> = view.content_text.chars().collect();
-                    let start = span.start_offset.max(0) as usize;
-                    let end = (span.end_offset.max(0) as usize).min(chars.len());
-                    chars
-                        .get(start..end)
-                        .map(|slice| slice.iter().collect::<String>())
-                        .unwrap_or_default()
-                })
-                .unwrap_or_default();
-            let page_count = view.layout.page_count();
-            let progress_percent = if page_count > 0 {
-                ((view.page + 1) * 100 / page_count) as i32
-            } else {
-                0
-            };
-            let time_text = article_time_text(&view.article);
-            let meta = if time_text.is_empty() {
-                view.source_name.clone()
-            } else {
-                format!("{} · {}", view.source_name, time_text)
-            };
-            ui.set_sub_stage_kind("article".into());
-            ui.set_sub_stage_kind_label("文章阅读".into());
-            ui.set_sub_stage_progress(progress_percent);
-            ui.set_sub_stage_progress_label(
-                format!("第 {} / {} 页", view.page + 1, page_count).into(),
-            );
-            ui.set_sub_stage_meta(meta.into());
-            ui.set_sub_reader_title(view.article.title.clone().into());
-            ui.set_sub_reader_subtitle(format!("{} · 文章", view.source_name).into());
-            ui.set_sub_reader_status(
-                format!(
-                    "第 {} / {} 页 · 字符偏移 {}{}",
-                    view.page + 1,
-                    page_count,
-                    view.offset,
-                    if view.article.is_read {
-                        " · 已读"
-                    } else {
-                        ""
-                    }
-                )
-                .into(),
-            );
-            ui.set_sub_reader_text(text.into());
-            ui.set_sub_reader_is_media(false);
-            ui.set_sub_reader_step(1);
-        }
-        SubscriptionReaderState::MediaReady {
-            source_name,
-            article,
-            content_text,
-            progress,
-            is_read,
-        } => {
-            let kind = article.content_type;
-            let status = match kind {
-                SubscriptionKind::Comic => format!(
-                    "漫画查看 · 第 {} 页 · 进度 {}{}",
-                    progress + 1,
-                    progress,
-                    if is_read { " · 已读" } else { "" }
-                ),
-                SubscriptionKind::Image => format!(
-                    "图片查看 · 进度 {}{}",
-                    progress,
-                    if is_read { " · 已读" } else { "" }
-                ),
-                SubscriptionKind::Audio => format!(
-                    "音频播放占位 · 进度 {}%{}",
-                    progress,
-                    if is_read { " · 已读" } else { "" }
-                ),
-                SubscriptionKind::Video => format!(
-                    "视频播放占位 · 进度 {}%{}",
-                    progress,
-                    if is_read { " · 已读" } else { "" }
-                ),
-                SubscriptionKind::Article => "文章".to_string(),
-            };
-            let progress_percent = match kind {
-                SubscriptionKind::Comic | SubscriptionKind::Image => {
-                    ((progress.clamp(0, 4)) * 100 / 4) as i32
-                }
-                _ => progress.clamp(0, 100) as i32,
-            };
-            let progress_label = match kind {
-                SubscriptionKind::Comic => format!("第 {} 页 · 漫画阅读占位", progress + 1),
-                SubscriptionKind::Image => format!("图片查看占位 · 进度 {progress}"),
-                SubscriptionKind::Audio => format!("播放进度 {progress}%"),
-                SubscriptionKind::Video => format!("播放进度 {progress}%"),
-                SubscriptionKind::Article => String::new(),
-            };
-            let time_text = article_time_text(&article);
-            let meta = if time_text.is_empty() {
-                source_name.clone()
-            } else {
-                format!("{} · {}", source_name, time_text)
-            };
-            ui.set_sub_stage_kind(kind.as_str().into());
-            ui.set_sub_stage_kind_label(kind_stage_label(kind).into());
-            ui.set_sub_stage_progress(progress_percent);
-            ui.set_sub_stage_progress_label(progress_label.into());
-            ui.set_sub_stage_meta(meta.into());
-            ui.set_sub_reader_title(article.title.clone().into());
-            ui.set_sub_reader_subtitle(format!("{} · {}", source_name, kind.label()).into());
-            ui.set_sub_reader_status(status.into());
-            ui.set_sub_reader_text(content_text.into());
-            ui.set_sub_reader_is_media(true);
-            ui.set_sub_reader_step(if kind == SubscriptionKind::Comic {
-                1
-            } else {
-                25
-            });
-        }
-        SubscriptionReaderState::Error(error) => {
-            ui.set_sub_message(error.into());
-        }
-        SubscriptionReaderState::Idle | SubscriptionReaderState::Loading => {}
-    }
-}
-
 /// 登记订阅页回调（XY-IMPL-020 + XY-PLAN-016 Phase 4）：源列表、动态分类/资源、详情与舞台。
 pub(crate) fn install_subscription_callbacks(
     state: &Rc<RefCell<AppState>>,
@@ -842,13 +715,36 @@ pub(crate) fn install_subscription_callbacks(
             };
             window.set_sub_message("正在刷新订阅源…".into());
             let refreshed_source = source_id.clone();
+            let source_name = {
+                let borrowed = state.borrow();
+                match borrowed.host.subscription().sources_state() {
+                    xy_reader_app::SubscriptionSourcesState::Ready(sources) => sources
+                        .iter()
+                        .find(|source| source.id == refreshed_source)
+                        .map(|source| source.name.clone())
+                        .unwrap_or_else(|| refreshed_source.clone()),
+                    _ => refreshed_source.clone(),
+                }
+            };
             let spawned = state.borrow().tasks.spawn(
-                move || task.run(),
-                move |result, state, window| {
+                move || {
+                    let started = std::time::Instant::now();
+                    let result = task.run();
+                    (result, started.elapsed().as_millis() as u64)
+                },
+                move |(result, elapsed_ms), state, window| {
                     let message = {
                         let mut borrowed = state.borrow_mut();
                         if borrowed.generations.subscription_refresh != token {
                             return;
+                        }
+                        if let Err(error) = &result {
+                            borrowed.record_reading_error(
+                                "订阅刷新",
+                                &source_name,
+                                error,
+                                elapsed_ms,
+                            );
                         }
                         match borrowed
                             .host
@@ -928,11 +824,6 @@ pub(crate) fn install_subscription_callbacks(
             let wide = state.borrow().layout_class.code() >= 2;
             {
                 let mut borrowed = state.borrow_mut();
-                // 打开失败会进入 SubscriptionReaderState::Error，由 apply_subscription_reader 展示。
-                borrowed
-                    .host
-                    .subscription_mut()
-                    .open_article(&article_id, &LayoutSpec::default());
                 borrowed.sub_active_article_id = Some(article_id.clone());
                 borrowed.sub_has_articles = true;
                 borrowed.sub_has_reader = true;
@@ -951,7 +842,7 @@ pub(crate) fn install_subscription_callbacks(
                     ]);
                 }
             }
-            window.set_sub_message("".into());
+            begin_open_subscription_article(&state, &window, article_id);
             apply_subscription_reader(&state, &window);
             sync_route_projection(&state, &window);
         });
@@ -1151,10 +1042,6 @@ pub(crate) fn install_subscription_callbacks(
             apply_subscription_detail(&state, &window);
             {
                 let mut borrowed = state.borrow_mut();
-                borrowed
-                    .host
-                    .subscription_mut()
-                    .open_article(&article_id, &LayoutSpec::default());
                 borrowed.sub_has_reader = false;
                 if borrowed.routes.current() == Route::SubscriptionResource {
                     borrowed.routes.push(Route::SubscriptionStage);
@@ -1167,7 +1054,7 @@ pub(crate) fn install_subscription_callbacks(
                     ]);
                 }
             }
-            window.set_sub_message("".into());
+            begin_open_subscription_article(&state, &window, article_id);
             apply_subscription_reader(&state, &window);
             sync_route_projection(&state, &window);
         });

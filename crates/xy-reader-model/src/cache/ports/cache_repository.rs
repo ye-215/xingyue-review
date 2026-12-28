@@ -13,4 +13,14 @@ pub trait CacheRepository: Send + Sync {
 
     /// 清理指定书籍的全部内容缓存（blob 与索引行）；删除书籍时级联调用。
     fn clear_book(&self, book_id: &str) -> Result<u64, ReadingError>;
+
+    /// 登记远程封面等图片缓存（CHAIN-02）：只写元数据行，文件由调用方原子落盘；
+    /// 清理 `CacheKind::Image` 时与 blob 一起删除，纳入缓存统计。
+    fn record_image_cache(
+        &self,
+        cache_key: &str,
+        relative_path: &str,
+        byte_size: u64,
+        now_ms: i64,
+    ) -> Result<(), ReadingError>;
 }

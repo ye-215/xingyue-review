@@ -2,6 +2,10 @@
 
 pub use xy_reader_model::subscription::*;
 
+mod article_router;
+
 pub mod usecases;
+
+pub use article_router::CompositeArticleContent;
 
 pub use usecases::*;

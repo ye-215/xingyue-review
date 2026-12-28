@@ -4,7 +4,7 @@ use xy_reader_model::{
     CacheClearResult, CacheKind, CacheKindSummary, CacheOverview, CacheRepository, ReadingError,
 };
 
-use crate::reader::source::{BlobStore, CacheStore};
+use crate::reader::source::{BlobStore, CacheEntry, CacheStore};
 use crate::DataError;
 
 /// 内容缓存统计/清理实现：聚合 `CacheStore` 元数据与 `BlobStore` 文件。
@@ -155,6 +155,31 @@ impl CacheRepository for DefaultCacheRepository {
             .get_cache_entry(&cache_key)
             .map(|entry| entry.is_some())
             .map_err(|error| ReadingError::Storage(format!("读取章节缓存状态失败：{error}")))
+    }
+
+    fn record_image_cache(
+        &self,
+        cache_key: &str,
+        relative_path: &str,
+        byte_size: u64,
+        now_ms: i64,
+    ) -> Result<(), ReadingError> {
+        let entry = CacheEntry {
+            cache_key: cache_key.to_string(),
+            kind: CacheKind::Image.as_str().unwrap_or("image").to_string(),
+            book_id: None,
+            chapter_id: None,
+            relative_path: relative_path.to_string(),
+            content_hash: None,
+            etag: None,
+            byte_size: i64::try_from(byte_size).unwrap_or(i64::MAX),
+            fetched_at: now_ms,
+            last_accessed_at: now_ms,
+            expires_at: None,
+        };
+        self.store
+            .upsert_cache_entry(&entry)
+            .map_err(|error| ReadingError::Storage(format!("登记图片缓存失败：{error}")))
     }
 
     fn clear_book(&self, book_id: &str) -> Result<u64, ReadingError> {

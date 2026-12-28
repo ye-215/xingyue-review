@@ -72,16 +72,17 @@ pub(super) const EXPLORE_FIELDS: &[FieldSpec] = &[
 ];
 
 pub(super) const DETAIL_FIELDS: &[FieldSpec] = &[
-    ro("init", "初始化规则"),
-    ro("name", "书名规则"),
-    ro("author", "作者规则"),
-    ro("kind", "分类规则"),
-    ro("wordCount", "字数规则"),
-    ro("lastChapter", "最新章节规则"),
-    ro("intro", "简介规则"),
-    ro("coverUrl", "封面规则"),
-    ro("tocUrl", "目录URL规则"),
-    ro("downloadUrls", "下载URL规则"),
+    f("init", "初始化规则"),
+    f("name", "书名规则"),
+    f("author", "作者规则"),
+    f("canReName", "允许修改作者名"),
+    f("kind", "分类规则"),
+    f("wordCount", "字数规则"),
+    f("lastChapter", "最新章节规则"),
+    f("intro", "简介规则"),
+    f("coverUrl", "封面规则"),
+    f("tocUrl", "目录URL规则"),
+    f("downloadUrls", "下载URL规则"),
 ];
 
 pub(super) const TOC_FIELDS: &[FieldSpec] = &[
@@ -138,13 +139,14 @@ pub(super) fn push_rule_fields(
     out: &mut Vec<RuleFieldItem>,
     raw: &str,
     specs: &[FieldSpec],
+    key_prefix: &str,
     page_label: &str,
     invalid_key: &str,
 ) {
     if raw.trim().is_empty() {
         for spec in specs {
             out.push(item(
-                spec.key,
+                &format!("{key_prefix}{}", spec.key),
                 spec.label,
                 String::new(),
                 spec.multiline,
@@ -163,7 +165,7 @@ pub(super) fn push_rule_fields(
                     value
                 };
                 out.push(item(
-                    spec.key,
+                    &format!("{key_prefix}{}", spec.key),
                     spec.label,
                     value,
                     spec.multiline,
@@ -221,6 +223,7 @@ pub(super) fn active_fields(draft: &SourceRuleDraft, tab: i32) -> Vec<RuleFieldI
                 &mut out,
                 &draft.rule_search_json,
                 SEARCH_FIELDS,
+                "rule_search.",
                 "搜索",
                 "invalid_search_json",
             );
@@ -237,6 +240,7 @@ pub(super) fn active_fields(draft: &SourceRuleDraft, tab: i32) -> Vec<RuleFieldI
                 &mut out,
                 &draft.rule_explore_json,
                 EXPLORE_FIELDS,
+                "rule_explore.",
                 "发现",
                 "invalid_explore_json",
             );
@@ -245,6 +249,7 @@ pub(super) fn active_fields(draft: &SourceRuleDraft, tab: i32) -> Vec<RuleFieldI
             &mut out,
             &draft.rule_book_info_json,
             DETAIL_FIELDS,
+            "rule_book_info.",
             "详情",
             "invalid_detail_json",
         ),
@@ -252,6 +257,7 @@ pub(super) fn active_fields(draft: &SourceRuleDraft, tab: i32) -> Vec<RuleFieldI
             &mut out,
             &draft.rule_toc_json,
             TOC_FIELDS,
+            "rule_toc.",
             "目录",
             "invalid_toc_json",
         ),
@@ -259,6 +265,7 @@ pub(super) fn active_fields(draft: &SourceRuleDraft, tab: i32) -> Vec<RuleFieldI
             &mut out,
             &draft.rule_content_json,
             CONTENT_FIELDS,
+            "rule_content.",
             "正文",
             "invalid_content_json",
         ),
