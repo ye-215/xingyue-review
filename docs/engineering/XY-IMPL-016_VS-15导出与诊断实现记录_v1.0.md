@@ -48,3 +48,7 @@
 ## 后续口径同步（2026-12-28，`XY-PLAN-021 §10`，GAP-055）
 
 - 维护页诊断导出改后台 `DiagnosticsExportTask` + `MaintenanceState.diagnostics_busy` + `RequestGenerations.diagnostics`，提交失败写安全错误复位 busy；旧同步 `export_diagnostics` 保留为任务+归并兼容入口；真实 UI/大批量备份待复核。
+
+## 补充注记（2026-12-28，GAP-054，`XY-PLAN-021 §13`）
+
+- 诊断报告已升级为 `[数据量 22 表]` 全量计数 + `[平台能力矩阵摘要（XY-ARCH-009 基线，不代表本机实测结论）]` + `[最近错误摘要]` + 本地备份；`xy-doctor diagnostics` 同步快照字段并避免重复 `cache_entries` 行。旧“schema 9 / 11 表”表述以本注记与 `XY-SPEC-003` 补充为准。

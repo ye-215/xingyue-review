@@ -162,3 +162,25 @@
   - GAP-034：`ChapterTextFilterPort` 增默认 `enabled_rule_count`（Store 实现统计已启用替换规则），`LoadChapter`/`ReaderFeature::replace_rule_count` 暴露真实计数；`ReaderFeature::begin_reapply_replace_filter`/`reapply_replace_filter` 基于原始章节重新过滤排版并保留偏移（超长由既有 clamp 处理）；`ReaderPage` 阅读菜单新增“替换净化”项与 `replace-rule-count` 属性，副标题动态显示应用 N 条或“暂无已启用替换净化规则”；新增 `bindings/reader_purify.rs` 回调走 `AsyncTasks`+reader_load 代次，成功 toast「已应用 N 条替换净化规则，正文已重新净化」、0 条诚实提示、失败安全中文错误并写阅读日志。
 - 约束遵守：`XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型；schema v11、无新依赖/不改 `Cargo.lock`；G5 行数基线保持（feature.rs 708、reader.rs 2095≤2170、app.slint 759≤760），新文件 `features/reader/reapply.rs` 36 行、`bindings/reader_purify.rs` 101 行。
 - 验证：`docs/test/evidence/ui-backend-fix-20261228/host-a/seventh_batch_*`：根/桌面 fmt、`git diff --check`、`Cargo.lock` 无差异；`xy-reader-app --lib` 31/0、`xy-reader-store --lib` 21/0；`w_p5_rule_closure` 3/0、`i_rule_application` 4/0、`h_rules` 3/0、`c_reading_resume` 12/0；`ui_gate` 759 0/0、`engine_gate v1.6` 0/0；桌面壳离线 `cargo check` 通过。真实 UI 阅读菜单 1280×800/720×520 与 toast 视觉待大内存复核，不宣称关闭。
+
+## 13. 第八批（P5-C 剩余缺口与 OBS 收口批，含 2026-12-28 用户确认项）实施（2026-12-28，`task/ui-backend-fix-a`）
+
+- 范围：按用户确认口径一次性处理剩余项：GAP-028/029（规则页对齐与可见标签）、GAP-035/036/037/039（换源选项/菜单/真实逐条校验/旧缓存清理）、GAP-040（删书清章节缓存）、GAP-049/050/051/052/053（导入/URL 重导重定位、卷语义、路径规范化、添加页落地口径、文学归组）、GAP-054（诊断 22 表/平台矩阵/最近错误）、GAP-063/066/067（分组限长与删除提示/信息全字段刷新/遗留内置行归一）、GAP-012/057/058/062（发现状态清理/刷新失败传播/筛选校正/缓存键随源版本失效）、OBS-046（选区滚出视口隐藏操作条但保留选区）、OBS-050（日志统一 30 条并清理原型旧 80/20 说明）。
+- 实施要点：
+  - 规则页（GAP-028/029）：`RulePage.slint` 页头统一“规则”并按当前分类显示“N 条规则 · 已启用 M”；列表卡右侧改为启用/停用、删除按钮并显示动态启用数；分类按钮统一为“替换净化 / TXT 目录规则 / 字典规则”；编辑器所有字段增加持久可见中文标签、单位与说明（匹配模式/超时毫秒/排序等，不再仅靠 placeholder）；右侧 `RuleUi.rule-enabled-count` 经 `page_ui` 投影。保留真实词典 URL/显示规则、TXT 章节/卷/示例与替换高级字段；原型的下拉化/重置按钮仍按“当前口径/后续完善”注记，不删除原型目标能力。
+  - 换源（GAP-035/036/037/039）：`SwitchBookSource::execute_with_options` 落实可用位 bit0 阅读进度、bit1 分组排序、bit5 作者、bit7 删除缓存；关闭进度位时进度落到新目录首个正文章偏移 0；替换成功后清理旧章节缓存；`VerifyBookSourceCandidate`/`BookSwitchVerifyTask` 真实拉取目标详情/目录校验可读章；桌面逐条校验改为后台任务+inflight 防重+代次防护；顶部菜单“校验作者/加载详情/加载目录/显示更多”真实影响候选投影，“校验作者”不一致阻止换源；选项/菜单/校验/切换结果写阅读日志；选项面板仅启用 4 项可用位，其余 4 项禁用并标“暂未支持（后续版本开放）”，默认掩码 163。
+  - 书架（GAP-040/063/066/067）：`CacheRepository::clear_book` 清理该书章节缓存文件与索引；删书/批量删书执行前调用；`apply_shelf_info` 统一首次打开与换源成功后的信息弹层全字段投影；分组创建/重命名前端截断 12 字并回写；删除分组按本数提示移入默认分组；`normalize_legacy_builtin_groups` 只读归一旧库遗留真实内置行为普通自定义分组（保留成员/名称、清 group_code），schema v11 不变；分组卡布局改为按钮独立行防挤压。
+  - 导入/添加 URL（GAP-049/050/051/052/053）：`AddBookToShelf` 在替换目录前读取旧进度/书签并重定位；`ImportLocalTxtBook` 增加分组依赖，首次导入归入已有「文学」分组（不新建演示组），路径 canonicalize 后用规范路径查重，兼容旧 raw path 记录；非卷正文章计数与阅读打开/前后章/目录投影跳过卷条，卷条不可点击；`ImportPage` 标题/说明对齐“添加书籍”，成功写全局 toast、清空表单并返回书架，失败保留页内错误；书架菜单改“添加书籍 / 本地 TXT · URL”（独立页为当前口径，模态保留为原型后续目标已注记）。
+  - 诊断（GAP-054）：`DiagnosticSnapshot` 补齐 22 表计数与 `recent_errors`；诊断报告输出 `[数据量 22 表]`、`[平台能力矩阵摘要（XY-ARCH-009 基线，不代表本机实测结论）]`、`[最近错误摘要]`；`xy-doctor` 同步 22 表字段与最近错误摘要段，并移除重复 `cache_entries` 行。
+  - 发现（GAP-012/057/058/062）：选中源/分类切换清旧错误与 stale；刷新源分类成功后若书单刷新失败保留错误不报成功，选中分类不存在时清选中；`set_group_filter` 忽略“全部”/不存在分组，`apply_entries` 校正滞留筛选并清理不可见选中源；缓存键带源 `updated_at` 与 `explore_url` 指纹，源更新/导入后自动失效。
+  - OBS-046/050：`ReaderText` 操作条仅在选区矩形有效（宽高 >0）时显示，滚出视口隐藏操作条但保留选区状态/文本；日志原型旧 80/20 统一改 30 条并同步 `XY-IMPL-050` 注记。
+- 约束遵守：`XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-003/004`、`XY-PLAN-016/017/021` 与最新整合原型；schema 保持 v11、无新依赖/不改 `Cargo.lock`；G5 行数基线未抬高（新增 helper 拆入 `bindings/book_switch/{projection,verify_runner}.rs`、`bindings/bookshelf/shelf_info.rs`、`bindings/rule/reset_form.rs`、`features/explore/feature/refresh.rs`、`features/bookshelf/feature/groups.rs`、`database/stores/book_group_rules.rs`、`explore/cache_key.rs` 等 ≤400 行文件）；`app.slint=760`（冻结上限内）；最新整合原型末尾追加当前口径注记，不删除原型目标能力。
+- 测试：新增/更新回归覆盖删书清章节缓存文件与索引、重导进度书签重定位、导入「文学」归组与路径规范化、换源真实校验/选项关闭进度归零/旧缓存清理、诊断 22 表与摘要、遗留内置分组归一；`o_explore` 测试适配新缓存键。
+- 验证：`docs/test/evidence/ui-backend-fix-20261228/host-a/eighth_batch_{fmt,tests,gates,desktop_check}.txt`；`xy-reader-app` 全测试通过、`xy-reader-store --lib` 22/0、`ui_gate` 0 error（app.slint=760 上限 warning）、`engine_gate` v1.6 0/0、桌面壳与 `xy-doctor` 离线 check 通过。
+- 未完成边界：真实 Slint 交互/窄屏视觉/大内存全量 UI 复核仍待 Windows/大内存主机；GAP-028/029 的原型下拉控件与重置按钮按注记留后续完善；Windows 产物经 GitHub Actions 构建与下载测试在代码推送后执行。本机 4 GiB 环境未把“真实 UI 已验收”写成关闭。
+
+## 14. 本批主机分工与后续提示词（2026-12-28）
+
+- 主机 A（当前）：已完成上述全部代码/测试/静态与离线壳检查、文档与证据更新；低内存串行验证（`CARGO_BUILD_JOBS=1`、`CARGO_INCREMENTAL=0`、dev/test 单 codegen unit/无 debug），未并行抢工作区。
+- 主机 B / GitHub Actions（后续大内存）：Windows `windows-latest` 原生构建 `xingyue-reader-desktop.exe` 并上传 artifact 供用户下载测试；真实 UI 点击/窄屏/滚动/换源逐条校验/规则页表单与分组弹层截图复核。
+- 可直接转发的后续提示词：`请在当前仓库基于 task/ui-backend-fix-a 最新提交复核第八批（XY-PLAN-021 §13）后端闭环：运行 Windows 端构建/真实 UI 主链路与换源/规则/分组/导入/诊断关键路径；遵守 XY-ARCH-005/007/008/011、XY-DESIGN-004/006、XY-SPEC-003/004 与最新整合原型；schema v11、禁止新增依赖/改写历史/推 main；结果与证据写入 docs/test/evidence/ui-backend-fix-20261228/host-b/，发现问题先记录不直接关闭 GAP。`

@@ -1,0 +1,5 @@
+# 第八批（P5-C）格式与工作树检查（2026-12-28，host-a）
+cargo fmt --all -- --check: EXIT 0
+cargo fmt --all --manifest-path apps/reader-desktop/Cargo.toml -- --check: EXIT 0
+git diff --check: EXIT 0
+Cargo.lock 无变更（git status 未列出）；schema v11 无新迁移。

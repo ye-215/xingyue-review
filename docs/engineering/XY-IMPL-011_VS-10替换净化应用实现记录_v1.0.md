@@ -50,3 +50,7 @@ VS-10 收窄为「替换净化应用」，把 VS-09 已管理的替换规则接�
 
 - GAP-030/031/032：刷新/重试/手动重净统一从目录原始章节判断作用域；替换规则执行顺序改为 `sort_order ASC, created_at ASC, id ASC`；空 pattern 历史规则运行期跳过并计入无效告警（不膨胀正文）。
 - GAP-034：新增 `enabled_rule_count` 端口与 `ReaderFeature::begin_reapply_replace_filter`/`reapply_replace_filter`，阅读菜单“替换净化”由 `bindings/reader_purify.rs` 后台执行并反馈真实规则数。
+
+## 补充注记（2026-12-28）
+
+- P5-C 规则页（GAP-028/029）：编辑器字段全部增加持久可见中文标签/单位与动态启用计数，分类术语统一为“替换净化 / TXT 目录规则 / 字典规则”；原型下拉/重置按钮差异已注记为当前口径/后续完善（`XY-PLAN-021 §13`）。

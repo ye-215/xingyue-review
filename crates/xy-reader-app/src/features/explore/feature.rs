@@ -7,6 +7,7 @@ use crate::{
 use std::collections::BTreeSet;
 // 与 VS-16 夹具验收口径对齐：3 本书按 page_size=2 切两页，UI 可实际触发「加载更多」。
 const BOOK_PAGE_SIZE: u32 = 2;
+mod refresh;
 fn book_key(source_id: &str, category_key: &str) -> String {
     format!("{source_id}::{category_key}")
 }
@@ -65,20 +66,7 @@ impl ExploreFeature {
         self.snapshot()
     }
     pub fn set_group_filter(&mut self, group_filter: Option<String>) -> ExploreState {
-        let filter = group_filter
-            .map(|value| value.trim().to_string())
-            .filter(|value| !value.is_empty());
-        self.state.group_filter = filter;
-        if let Some(selected) = self.state.selected_source_id.clone() {
-            if !self
-                .visible_entries()
-                .iter()
-                .any(|entry| entry.source_id == selected)
-            {
-                self.clear_selection();
-            }
-        }
-        self.snapshot()
+        self.set_group_filter_inner(group_filter)
     }
 
     /// 窄屏手风琴展开/收起；首次展开懒加载分类，并把它设为当前选中源。
@@ -106,6 +94,8 @@ impl ExploreFeature {
         let changed = self.state.selected_source_id.as_deref() != Some(source_id);
         self.state.selected_source_id = Some(source_id.to_string());
         if changed {
+            self.state.error = None;
+            self.state.stale = false;
             self.clear_selected_category();
         }
         if !self.state.expanded_source_ids.contains(source_id) {
@@ -119,33 +109,7 @@ impl ExploreFeature {
 
     /// 刷新指定源分类；若当前选中该源的分类，同时刷新书单第一页。
     pub fn refresh_source(&mut self, source_id: &str) -> ExploreState {
-        self.state.message = None;
-        if self
-            .visible_entries()
-            .iter()
-            .all(|entry| entry.source_id != source_id)
-        {
-            self.state.error = Some("发现源不存在或未启用".into());
-            return self.snapshot();
-        }
-        match self.load_categories_for(source_id, true) {
-            Ok(()) => {
-                let selected_category = self.state.selected_category_key.clone();
-                if self.state.selected_source_id.as_deref() == Some(source_id) {
-                    if let Some(category_key) = selected_category {
-                        let _ = self.load_books_page(source_id, &category_key, 1, true, false);
-                    }
-                }
-                self.state.message = Some("已刷新发现源".into());
-                self.state.error = None;
-                self.state.stale = false;
-            }
-            Err(error) => {
-                self.state.error = Some(err_text(&error, "刷新发现源失败，请稍后重试"));
-                self.state.stale = true;
-            }
-        }
-        self.snapshot()
+        self.refresh_source_inner(source_id)
     }
 
     /// 选中分类并加载第一页；已有缓存页也允许通过 `force_refresh` 重取。
@@ -158,6 +122,10 @@ impl ExploreFeature {
         self.state.message = None;
         if self.state.selected_source_id.as_deref() != Some(source_id) {
             self.state.selected_source_id = Some(source_id.to_string());
+        }
+        if self.state.selected_category_key.as_deref() != Some(category_key) {
+            self.state.error = None;
+            self.state.stale = false;
         }
         if self.state.selected_category_key.as_deref() == Some(category_key)
             && !force_refresh
@@ -312,6 +280,16 @@ impl ExploreFeature {
             .map(|entry| entry.source_id.clone())
             .collect();
         self.state.entries = entries;
+        if let Some(group) = self.state.group_filter.as_deref() {
+            if !self
+                .state
+                .entries
+                .iter()
+                .any(|entry| entry.group_names.iter().any(|name| name == group))
+            {
+                self.state.group_filter = None;
+            }
+        }
         self.state
             .expanded_source_ids
             .retain(|source_id| visible_ids.contains(source_id));
@@ -326,7 +304,11 @@ impl ExploreFeature {
                 .is_some_and(|(source_id, _)| visible_ids.contains(source_id))
         });
         if let Some(selected) = self.state.selected_source_id.clone() {
-            if !visible_ids.contains(&selected) {
+            let selected_visible = self
+                .visible_entries()
+                .iter()
+                .any(|entry| entry.source_id == selected);
+            if !selected_visible {
                 self.clear_selection();
             }
         }

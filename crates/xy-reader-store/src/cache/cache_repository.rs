@@ -135,6 +135,27 @@ impl CacheRepository for DefaultCacheRepository {
             .map(|entry| entry.is_some())
             .map_err(|error| ReadingError::Storage(format!("读取章节缓存状态失败：{error}")))
     }
+
+    fn clear_book(&self, book_id: &str) -> Result<u64, ReadingError> {
+        let entries = self
+            .store
+            .list_all_cache_entries()
+            .map_err(overview_error)?;
+        let mut cleared = 0u64;
+        for entry in entries
+            .into_iter()
+            .filter(|entry| entry.book_id.as_deref() == Some(book_id))
+        {
+            self.blobs
+                .remove(&entry.relative_path)
+                .map_err(|error| clear_error("删除书籍缓存文件阶段", &entry.cache_key, error))?;
+            self.store
+                .delete_cache_entry(&entry.cache_key)
+                .map_err(|error| clear_error("删除书籍缓存记录阶段", &entry.cache_key, error))?;
+            cleared += 1;
+        }
+        Ok(cleared)
+    }
 }
 
 #[cfg(test)]

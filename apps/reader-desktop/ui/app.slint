@@ -437,6 +437,7 @@ export component ReaderSliceWindow inherits Window {
                     if root.current-route == 10 : RulePage {
                         rules: RuleUi.rule-items;
                         kind-index: RuleUi.rule-kind;
+                        enabled-count: RuleUi.rule-enabled-count;
                         message: RuleUi.rule-message;
                         error: RuleUi.rule-error;
                         show-editor <=> RuleUi.show-rule-editor;

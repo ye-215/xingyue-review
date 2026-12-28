@@ -1,5 +1,7 @@
 use crate::app_state::{BookSwitchGroupDraft, BookSwitchGroupFilter};
-use xy_reader_app::{safe_error_text as se, BookSwitchState, SourceSwitchCandidate};
+use xy_reader_app::{
+    safe_error_text as se, BookSwitchState, SourceSwitchCandidate, SUPPORTED_SWITCH_OPTIONS,
+};
 
 use super::spawn_fallbacks as fb;
 use crate::async_tasks::RequestGenerations;
@@ -9,6 +11,9 @@ const MENU_CHECK_AUTHOR: i32 = 1;
 const MENU_LOAD_DETAIL: i32 = 2;
 const MENU_LOAD_CATALOG: i32 = 4;
 const MENU_SHOW_MORE: i32 = 8;
+mod projection;
+mod verify_runner;
+pub(crate) use projection::apply_book_switch_snapshot;
 fn current_source_name(state: &Rc<RefCell<AppState>>) -> String {
     state
         .borrow()
@@ -90,6 +95,14 @@ fn visible_candidates(
     rows
 }
 
+/// GAP-036：勾选「校验作者」时，候选作者与当前书作者均非空且不一致则标记/阻止换源。
+fn author_mismatch(enabled: bool, current: &str, candidate: &str) -> bool {
+    enabled
+        && !current.trim().is_empty()
+        && !candidate.trim().is_empty()
+        && !current.trim().eq_ignore_ascii_case(candidate.trim())
+}
+
 /// 候选卡来源行：一边逐条校验一边实时显示当前项「校验中…」和已完成项的「可用/校验失败」。
 fn format_source_line(source_name: &str, is_current: bool, status: u8, checking: bool) -> String {
     let mut parts = vec![source_name.to_string()];
@@ -115,85 +128,13 @@ fn project_verify_state(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindo
     window.set_switch_verify_ok(borrowed.book_switch_verify_ok as i32);
     window.set_switch_group_active(!borrowed.book_switch_group_filter.all);
 }
-pub(crate) fn apply_book_switch_snapshot(
-    state: &Rc<RefCell<AppState>>,
-    window: &ReaderSliceWindow,
-    snapshot: &BookSwitchState,
-    query: &str,
-) {
-    let current_source = current_source_name(state);
-    let rows = visible_candidates(state, query);
-    let (menu_options, status_map, checking_key) = {
-        let borrowed = state.borrow();
-        let candidates = borrowed.host.book_switch().candidates();
-        let done = borrowed.book_switch_verify_done;
-        let checking_key = if borrowed.book_switch_verify_running {
-            candidates
-                .get(done)
-                .map(|candidate| candidate.detail_key.clone())
-        } else {
-            None
-        };
-        (
-            borrowed.book_switch_menu_options,
-            borrowed.book_switch_verify_status.clone(),
-            checking_key,
-        )
-    };
-    let show_more = (menu_options & MENU_SHOW_MORE) != 0;
-    let load_catalog = (menu_options & MENU_LOAD_CATALOG) != 0;
-    let items: Vec<SwitchCandidateItem> = rows
-        .iter()
-        .enumerate()
-        .map(|(display_index, (candidate, groups))| {
-            let is_current = !current_source.is_empty() && candidate.source_name == current_source;
-            let status = status_map.get(&candidate.detail_key).copied().unwrap_or(0);
-            let checking =
-                checking_key.as_deref() == Some(candidate.detail_key.as_str()) && status == 0;
-            let display_source =
-                format_source_line(&candidate.source_name, is_current, status, checking);
-            let status_kind = if checking { 3 } else { status as i32 };
-            let group_text = if groups.is_empty() {
-                "未分组".to_string()
-            } else {
-                groups.join(" / ")
-            };
-            let meta_line = if show_more {
-                format!("分组：{}", group_text)
-            } else {
-                String::new()
-            };
-            let chapter_count_text = if load_catalog {
-                format!("共 {} 章", candidate.chapter_count)
-            } else {
-                String::new()
-            };
-            SwitchCandidateItem {
-                index: display_index as i32,
-                source_name: candidate.source_name.clone().into(),
-                book_name: candidate.name.clone().into(),
-                author: candidate.author.clone().into(),
-                chapter_count: candidate.chapter_count as i32,
-                display_source: display_source.into(),
-                display_detail: format!("{} · {}", candidate.author, candidate.name).into(),
-                meta_line: meta_line.into(),
-                chapter_count_text: chapter_count_text.into(),
-                is_current,
-                pinned: false,
-                status_kind,
-            }
-        })
-        .collect();
-    window.set_switch_candidates(slint::ModelRc::new(slint::VecModel::from(items)));
-    window.set_switch_message(snapshot.message.clone().unwrap_or_default().into());
-    window.set_switch_error(snapshot.error.clone().unwrap_or_default().into());
-    project_verify_state(state, window);
-}
 fn close_overlay(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     {
         let mut borrowed = state.borrow_mut();
         borrowed.overlays.remove_book_switch_family();
         borrowed.book_switch_verify_running = false;
+        borrowed.book_switch_verify_inflight = false;
+        RequestGenerations::next(&mut borrowed.generations.switch_verify);
         borrowed.book_switch_group_draft = None;
     }
     project_verify_state(state, window);
@@ -324,6 +265,8 @@ pub(crate) fn install_book_switch_callbacks(
                 let token = RequestGenerations::next(&mut borrowed.generations.switch_candidates);
                 RequestGenerations::next(&mut borrowed.generations.switch_confirm);
                 borrowed.book_switch_verify_running = false;
+                borrowed.book_switch_verify_inflight = false;
+                RequestGenerations::next(&mut borrowed.generations.switch_verify);
                 borrowed.book_switch_verify_done = 0;
                 borrowed.book_switch_verify_ok = 0;
                 borrowed.book_switch_verify_status.clear();
@@ -402,14 +345,31 @@ pub(crate) fn install_book_switch_callbacks(
             {
                 return;
             }
-            {
+            let (enabled, label) = {
                 let mut borrowed = state.borrow_mut();
                 borrowed.book_switch_menu_options ^= bit;
-            }
+                let label = match bit {
+                    MENU_CHECK_AUTHOR => "校验作者",
+                    MENU_LOAD_DETAIL => "加载详情",
+                    MENU_LOAD_CATALOG => "加载目录",
+                    _ => "显示更多信息",
+                };
+                ((borrowed.book_switch_menu_options & bit) != 0, label)
+            };
             let query = window.get_switch_query().to_string();
             let snapshot = state.borrow().host.book_switch().snapshot();
             apply_book_switch_snapshot(&state, &window, &snapshot, &query);
             sync_reader_overlays(&state, &window);
+            record_reader_log(
+                &state,
+                &window,
+                "换源",
+                format!(
+                    "切换菜单项「{}」：{}",
+                    label,
+                    if enabled { "开" } else { "关" }
+                ),
+            );
         });
     }
     {
@@ -452,19 +412,26 @@ pub(crate) fn install_book_switch_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            let (count, query) = {
+            let (count, query, saved) = {
                 let mut borrowed = state.borrow_mut();
-                borrowed.book_switch_options = options & 0xFF;
+                borrowed.book_switch_options = options & SUPPORTED_SWITCH_OPTIONS;
                 borrowed.overlays.remove(Overlay::BookSwitchOptions);
                 (
                     borrowed.book_switch_options.count_ones(),
                     window.get_switch_query().to_string(),
+                    borrowed.book_switch_options,
                 )
             };
             let snapshot = state.borrow().host.book_switch().snapshot();
             apply_book_switch_snapshot(&state, &window, &snapshot, &query);
             sync_reader_overlays(&state, &window);
             window.set_reader_toast(format!("换源选项已保存 · 已启用 {} 项", count).into());
+            record_reader_log(
+                &state,
+                &window,
+                "换源",
+                format!("保存换源选项掩码：{saved}（启用 {count} 项，仅支持 4 项）"),
+            );
         });
     }
     {
@@ -641,6 +608,12 @@ pub(crate) fn install_book_switch_callbacks(
             apply_book_switch_snapshot(&state, &window, &snapshot, &query);
             sync_reader_overlays(&state, &window);
             window.set_reader_toast(format!("已应用书源分组筛选：{}", label).into());
+            record_reader_log(
+                &state,
+                &window,
+                "换源",
+                format!("应用书源分组筛选：{}", label),
+            );
         });
     }
     {
@@ -655,6 +628,8 @@ pub(crate) fn install_book_switch_callbacks(
                 let mut borrowed = state.borrow_mut();
                 if borrowed.book_switch_verify_running {
                     borrowed.book_switch_verify_running = false;
+                    borrowed.book_switch_verify_inflight = false;
+                    RequestGenerations::next(&mut borrowed.generations.switch_verify);
                     (false, borrowed.book_switch_verify_done)
                 } else {
                     if borrowed.book_switch_verify_done >= total {
@@ -663,6 +638,8 @@ pub(crate) fn install_book_switch_callbacks(
                         borrowed.book_switch_verify_status.clear();
                     }
                     borrowed.book_switch_verify_running = true;
+                    borrowed.book_switch_verify_inflight = false;
+                    RequestGenerations::next(&mut borrowed.generations.switch_verify);
                     (true, borrowed.book_switch_verify_done)
                 }
             };
@@ -670,11 +647,13 @@ pub(crate) fn install_book_switch_callbacks(
             let snapshot = state.borrow().host.book_switch().snapshot();
             apply_book_switch_snapshot(&state, &window, &snapshot, &query);
             sync_reader_overlays(&state, &window);
-            if running {
-                window.set_reader_toast("开始校验书源…".into());
+            let toast = if running {
+                "开始逐条校验书源…".to_string()
             } else {
-                window.set_reader_toast(format!("已停止校验 · {}/{}", done, total).into());
-            }
+                format!("已停止校验 · {}/{}", done, total)
+            };
+            window.set_reader_toast(toast.clone().into());
+            record_reader_log(&state, &window, "换源", toast);
         });
     }
     {
@@ -684,63 +663,7 @@ pub(crate) fn install_book_switch_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            let (finished, toast) = {
-                let mut borrowed = state.borrow_mut();
-                if !borrowed.book_switch_verify_running {
-                    return;
-                }
-                let total = borrowed.host.book_switch().candidates().len();
-                if borrowed.book_switch_verify_done >= total {
-                    borrowed.book_switch_verify_running = false;
-                    (
-                        true,
-                        format!("书源校验完成 · {} 个可用", borrowed.book_switch_verify_ok),
-                    )
-                } else {
-                    let candidate = borrowed
-                        .host
-                        .book_switch()
-                        .candidates()
-                        .get(borrowed.book_switch_verify_done)
-                        .cloned();
-                    let Some(candidate) = candidate else {
-                        borrowed.book_switch_verify_running = false;
-                        return;
-                    };
-                    // 真实候选在进入列表前已完成详情/目录加载：有章节即真实可用，不伪造网络结果。
-                    let ok = candidate.chapter_count > 0;
-                    borrowed
-                        .book_switch_verify_status
-                        .insert(candidate.detail_key.clone(), if ok { 1 } else { 2 });
-                    if ok {
-                        borrowed.book_switch_verify_ok += 1;
-                    }
-                    borrowed.book_switch_verify_done += 1;
-                    let done = borrowed.book_switch_verify_done;
-                    let all_done = done >= total;
-                    if all_done {
-                        borrowed.book_switch_verify_running = false;
-                        (
-                            true,
-                            format!("书源校验完成 · {} 个可用", borrowed.book_switch_verify_ok),
-                        )
-                    } else if ok {
-                        (false, String::new())
-                    } else {
-                        (
-                            false,
-                            format!("{}: 无法加载目录，暂不可用", candidate.source_name),
-                        )
-                    }
-                }
-            };
-            let query = window.get_switch_query().to_string();
-            let snapshot = state.borrow().host.book_switch().snapshot();
-            apply_book_switch_snapshot(&state, &window, &snapshot, &query);
-            sync_reader_overlays(&state, &window);
-            if finished || !toast.is_empty() {
-                window.set_reader_toast(toast.into());
-            }
+            verify_runner::tick(&state, &window);
         });
     }
     {
@@ -773,6 +696,32 @@ pub(crate) fn install_book_switch_callbacks(
                 window.set_reader_toast("当前已在使用该来源".into());
                 return;
             }
+            let (check_author, options) = {
+                let borrowed = state.borrow();
+                let author = borrowed
+                    .host
+                    .reader()
+                    .book()
+                    .map(|book| book.author.clone())
+                    .unwrap_or_default();
+                (
+                    author_mismatch(
+                        (borrowed.book_switch_menu_options & MENU_CHECK_AUTHOR) != 0,
+                        &author,
+                        &candidate.author,
+                    ),
+                    borrowed.book_switch_options,
+                )
+            };
+            if check_author {
+                let message = format!(
+                    "{}: 作者与当前书籍不一致，已阻止换源",
+                    candidate.source_name
+                );
+                window.set_reader_toast(message.clone().into());
+                record_reader_log(&state, &window, "换源", message);
+                return;
+            }
             let failed = state
                 .borrow()
                 .book_switch_verify_status
@@ -789,11 +738,11 @@ pub(crate) fn install_book_switch_callbacks(
             let (token, task) = {
                 let mut borrowed = state.borrow_mut();
                 let token = RequestGenerations::next(&mut borrowed.generations.switch_confirm);
-                let task = match borrowed
-                    .host
-                    .book_switch_mut()
-                    .prepare_switch(&candidate.detail_key, now)
-                {
+                let task = match borrowed.host.book_switch_mut().prepare_switch_with_options(
+                    &candidate.detail_key,
+                    options,
+                    now,
+                ) {
                     Ok(task) => task,
                     Err(error) => {
                         window.set_switch_error(se(&error, "切换书源失败，请稍后重试").into());
@@ -819,6 +768,15 @@ pub(crate) fn install_book_switch_callbacks(
                     let snapshot_state = state.borrow().host.book_switch().snapshot();
                     match snapshot {
                         Ok(switched) => {
+                            record_reader_log(
+                                state,
+                                window,
+                                "换源",
+                                format!(
+                                    "开始切换至「{}」（选项掩码 {}）",
+                                    switched.source_name, options
+                                ),
+                            );
                             let session_error = {
                                 let mut borrowed = state.borrow_mut();
                                 borrowed.host.reader_mut().finish_session(now).err()
@@ -865,6 +823,12 @@ pub(crate) fn install_book_switch_callbacks(
                             );
                         }
                         Err(_) => {
+                            record_reader_log(
+                                state,
+                                window,
+                                "换源",
+                                format!("切换至「{}」失败，已保留原书源", candidate.source_name),
+                            );
                             apply_book_switch_snapshot(state, window, &snapshot_state, &query);
                         }
                     }

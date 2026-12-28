@@ -55,3 +55,7 @@
 ## 后续口径同步（2026-12-28，`XY-PLAN-021 §10`，GAP-046）
 
 - 桌面 Binder 导入本地 TXT/添加 URL 改为 `AsyncTasks` 后台任务 + `import_busy` 防重 + `RequestGenerations.import` 代次；Feature 新增 `ImportLocalTxtTask`/`AddBookByUrlTask` 与 prepare/apply/fail 入口，原同步入口保留供测试复用同一任务；`ImportPage` busy 禁用与“处理中…”文案；提交失败写安全中文并复位 busy。真实 UI/超大文件耗时待大内存复核。
+
+## 补充注记（2026-12-28）
+
+- P5-C 导入（GAP-049/050/051/052/053）：重导前进度/书签重定位；路径 canonicalize 查重并兼容旧记录；首次导入归入现有「文学」组；卷条跳过、不计可读章；添加页成功返回书架+toast，菜单/标题统一“添加书籍”，原型模态注记保留（`XY-PLAN-021 §13`）。

@@ -94,16 +94,18 @@ pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &Reader
                 )
                 .into(),
                 is_current,
+                is_volume: chapter.is_volume,
             }
         })
         .collect();
     if reversed {
         items.reverse();
     }
+    let readable_count = chapters.iter().filter(|chapter| !chapter.is_volume).count();
     window.set_reader_chapters(slint::ModelRc::new(slint::VecModel::from(items)));
-    window.set_reader_chapter_count(chapters.len() as i32);
+    window.set_reader_chapter_count(readable_count as i32);
     window.set_reader_chapter_summary(
-        format!("共 {} 章 · 来源：{}", chapters.len(), source_name).into(),
+        format!("共 {} 章 · 来源：{}", readable_count, source_name).into(),
     );
     let (chapter_index, offset) = {
         let borrowed = state.borrow();

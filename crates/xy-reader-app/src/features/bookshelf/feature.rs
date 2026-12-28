@@ -8,6 +8,7 @@ use crate::{
 };
 
 use super::state::{BookshelfState, BookshelfUiSnapshot, ShelfGroupFilter};
+mod groups;
 
 pub struct BookshelfFeature {
     load_bookshelf: LoadBookshelf,
@@ -353,25 +354,7 @@ impl BookshelfFeature {
     }
 
     pub fn delete_group(&mut self, group_id: &str) -> Result<bool, ReadingError> {
-        self.clear_operation_feedback();
-        match self.delete_group.execute(group_id) {
-            Ok(changed) => {
-                if changed {
-                    if self.filter.group_id() == Some(group_id) {
-                        self.filter = ShelfGroupFilter::All;
-                    }
-                    if let Err(error) = self.refresh_summaries() {
-                        self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
-                    }
-                    self.operation_message = Some("已删除分组，书籍已保留在书架".into());
-                }
-                Ok(changed)
-            }
-            Err(error) => {
-                self.operation_error = Some(se(&error, "书架操作失败，请稍后重试"));
-                Err(error)
-            }
-        }
+        self.delete_group_inner(group_id)
     }
 
     // ---- 选择模式与批量操作 ----

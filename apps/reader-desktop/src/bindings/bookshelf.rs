@@ -24,6 +24,9 @@ pub(crate) fn clean_error_text(text: &str) -> String {
     text.to_string()
 }
 
+mod shelf_info;
+use shelf_info::{apply_shelf_info, clamp_group_name};
+
 /// 将 epoch 毫秒格式化为可读的本地日期时间（东八区，移动端/桌面默认展示口径）。
 fn format_added_at(ms: i64) -> String {
     let secs = ms.div_euclid(1000) + 8 * 3600;
@@ -568,7 +571,9 @@ pub(crate) fn install_bookshelf_callbacks(
             match result {
                 Ok(true) => {
                     clear_feedback(&window);
-                    window.set_shelf_message("已从书架删除该书，相关进度与书签已清理".into());
+                    window.set_shelf_message(
+                        "已从书架删除该书，相关进度、书签与章节缓存已清理".into(),
+                    );
                 }
                 Ok(false) => {
                     window.set_shelf_message(String::new().into());
@@ -794,12 +799,14 @@ pub(crate) fn install_bookshelf_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
+            let limited = clamp_group_name(name.as_str());
+            window.set_book_groups_new_name(limited.clone().into());
             let now = state.borrow().host.now_ms();
             let result = state
                 .borrow_mut()
                 .host
                 .bookshelf_mut()
-                .create_group(name.as_str(), now);
+                .create_group(limited.as_str(), now);
             if result.is_ok() {
                 window.set_book_groups_new_name(String::new().into());
             }
@@ -825,10 +832,12 @@ pub(crate) fn install_bookshelf_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
+            let limited = clamp_group_name(name.as_str());
+            window.set_book_groups_rename_name(limited.clone().into());
             let now = state.borrow().host.now_ms();
             let result = state.borrow_mut().host.bookshelf_mut().rename_group(
                 id.as_str(),
-                name.as_str(),
+                limited.as_str(),
                 now,
             );
             if matches!(result, Ok(true)) {
@@ -965,17 +974,7 @@ pub(crate) fn install_bookshelf_callbacks(
             match result {
                 Ok(info) => {
                     state.borrow_mut().shelf_info_book_id = Some(book_id);
-                    window.set_shelf_info_title(info.name.into());
-                    window.set_shelf_info_author(info.author.into());
-                    window.set_shelf_info_source(info.source_name.into());
-                    window.set_shelf_info_chapters(info.chapter_count.to_string().into());
-                    let progress = match (info.progress_chapter_title, info.progress_percent) {
-                        (Some(title), Some(percent)) => format!("{title} · {percent}%"),
-                        (Some(title), None) => title,
-                        _ => "—（尚未开始阅读）".to_string(),
-                    };
-                    window.set_shelf_info_progress(progress.into());
-                    window.set_shelf_info_added(format_added_at(info.added_at).into());
+                    apply_shelf_info(&window, &info);
                     window.set_shelf_info_visible(true);
                     window.set_shelf_switch_open(false);
                     window.set_shelf_switch_message(String::new().into());
@@ -1090,7 +1089,7 @@ pub(crate) fn install_bookshelf_callbacks(
                         .bookshelf_mut()
                         .load_shelf_book_info(&book_id);
                     if let Ok(info) = info {
-                        window.set_shelf_info_source(info.source_name.into());
+                        apply_shelf_info(&window, &info);
                     }
                     let query = window.get_shelf_query().to_string();
                     refresh_shelf_view(&state, &window, &query);

@@ -21,6 +21,7 @@ mod set_book_pinned;
 mod switch_book_source;
 mod toggle_bookmark;
 mod update_catalog;
+mod verify_book_source_candidate;
 
 pub use add_book_to_shelf::{AddBookResult, AddBookToShelf};
 pub use batch_delete_books::BatchDeleteBooks;
@@ -42,6 +43,10 @@ pub use rename_book_group::RenameBookGroup;
 pub use reorder_book_groups::ReorderBookGroups;
 pub use reorder_shelf_books::ReorderShelfBooks;
 pub use set_book_pinned::SetBookPinned;
-pub use switch_book_source::SwitchBookSource;
+pub use switch_book_source::{
+    SwitchBookSource, DEFAULT_SWITCH_OPTIONS, SUPPORTED_SWITCH_OPTIONS, SWITCH_OPTION_AUTHOR,
+    SWITCH_OPTION_DELETE_CACHE, SWITCH_OPTION_GROUP_ORDER, SWITCH_OPTION_PROGRESS,
+};
 pub use toggle_bookmark::ToggleBookmark;
 pub use update_catalog::{UpdateCatalog, UpdateCatalogResult};
+pub use verify_book_source_candidate::{VerifiedSourceCandidate, VerifyBookSourceCandidate};

@@ -716,3 +716,11 @@ pub enum XyError {
 - `ReaderFeature::begin_reapply_replace_filter` 基于目录原始章节重新过滤排版并保留当前偏移；`begin_retry_current` 同样改用目录原始章节，展示标题仍由净化结果投影；新增 `features/reader/reapply.rs` 承载相关方法。
 - `RuleStore::list_rules(Replace)` 执行顺序改为 `sort_order ASC, created_at ASC, id ASC`（不再使用可变 `updated_at`）；`ReplaceRuleTextFilter` 运行期跳过空 `pattern` 并计入 invalid 告警。
 - 桌面新增 `ReaderUi` 回调 `purify-replace-rules()` 与属性 `replace-rule-count`，由 `bindings/reader_purify.rs` 接管后台重净/代次/日志/toast，`app.slint` 保持 759 行。
+
+## 变更记录补充（2026-12-28，P5-C，`XY-PLAN-021 §13`）
+
+- `CacheRepository` 新增必需方法 `clear_book(book_id) -> Result<u64, ReadingError>`：删除该书的章节缓存文件与索引行；删书/批量删书在删除书籍前调用，换源成功后调用清理旧目录失效缓存。
+- 换源用例新增 `execute_with_options(book_id, detail_key, options, now_ms)` 与 `SUPPORTED_SWITCH_OPTIONS = bit0|bit1|bit5|bit7`（默认 163）；关闭阅读进度位时进度落到新目录首个正文章偏移 0；新增 `VerifyBookSourceCandidate` 真实校验目标详情/目录可读章并返回 `VerifiedSourceCandidate { chapter_count }`。
+- `DiagnosticSnapshot` 增 11 个表计数字段（`book_series/read_progress/content_cache_entries/app_settings/book_source_groups/book_source_group_members/book_groups/book_group_members/reading_book_totals/reading_daily_stats/cache_entries`）与 `recent_errors: Vec<String>`；诊断报告输出 22 表、平台能力矩阵基线摘要与最近错误摘要。
+- 发现缓存键改为带源版本指纹 `explore:categories:{id}:{updated_at}:{explore_url_len}` 与对应书单键 `...:books:{category_key}:{page}:{page_size}`，源更新/导入后自动切键失效。
+- 导入本地 TXT 用例增加分组依赖，首次创建按现有「文学」分组归组；路径 canonicalize 后查重并兼容旧原始路径记录；重导/URL 重导替换目录前重定位进度与书签；卷条不计入可读章数。schema v11、无依赖变化。

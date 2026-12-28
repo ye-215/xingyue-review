@@ -4,9 +4,7 @@
 use std::sync::Arc;
 
 use xy_reader_app::{BookSourceRepository, DiagnosticSnapshot, DiagnosticsPort};
-use xy_reader_store::{
-    CacheStore, DefaultSourceRepository, DiagnosticService, SourceStore, SqliteReaderStore,
-};
+use xy_reader_store::{DefaultSourceRepository, DiagnosticService, SourceStore, SqliteReaderStore};
 
 use crate::paths::DoctorPaths;
 
@@ -35,6 +33,20 @@ fn render_snapshot(snapshot: &DiagnosticSnapshot) -> Vec<String> {
         format!("txt_toc_rules: {}", snapshot.txt_toc_rules),
         format!("dict_rules: {}", snapshot.dict_rules),
         format!("local_books: {}", snapshot.local_books),
+        format!("book_series: {}", snapshot.book_series),
+        format!("read_progress: {}", snapshot.read_progress),
+        format!("content_cache_entries: {}", snapshot.content_cache_entries),
+        format!("app_settings: {}", snapshot.app_settings),
+        format!("book_source_groups: {}", snapshot.book_source_groups),
+        format!(
+            "book_source_group_members: {}",
+            snapshot.book_source_group_members
+        ),
+        format!("book_groups: {}", snapshot.book_groups),
+        format!("book_group_members: {}", snapshot.book_group_members),
+        format!("reading_book_totals: {}", snapshot.reading_book_totals),
+        format!("reading_daily_stats: {}", snapshot.reading_daily_stats),
+        format!("cache_entries: {}", snapshot.cache_entries),
     ]
 }
 
@@ -53,10 +65,6 @@ pub fn render(paths: &DoctorPaths) -> Result<String, String> {
     let applied = store
         .applied_migrations()
         .map_err(|error| format!("读取迁移记录失败：{error}"))?;
-    let cache_entries = store
-        .list_all_cache_entries()
-        .map_err(|error| format!("读取缓存元数据失败：{error}"))?
-        .len();
     let source_store: Arc<dyn SourceStore> = store.clone();
     let source_repo = DefaultSourceRepository::new(source_store);
     let sources = source_repo
@@ -73,10 +81,13 @@ pub fn render(paths: &DoctorPaths) -> Result<String, String> {
         format!("db_path: {}", paths.db_path().display()),
         format!("db_exists: true"),
         format!("migrations_applied: {}", applied.len()),
-        format!("cache_entries: {cache_entries}"),
         format!("book_sources_enabled: {enabled_sources}"),
     ];
     lines.extend(render_snapshot(&snapshot));
+    if !snapshot.recent_errors.is_empty() {
+        lines.push("[最近错误摘要]".into());
+        lines.extend(snapshot.recent_errors.iter().cloned());
+    }
     lines.push("read_only: true（未写入业务数据库）".into());
     Ok(lines.join("\n"))
 }

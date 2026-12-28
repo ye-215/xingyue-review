@@ -42,7 +42,7 @@ export component ImportPage inherits Rectangle {
                 spacing: Theme.space-sm;
                 PaperButton { kind: 2; label: "← 书架"; clicked => { root.close-import(); } }
                 Text {
-                    text: "导入 / URL";
+                    text: "添加书籍";
                     font-family: Theme.font-serif;
                     font-size: Theme.font-display;
                     font-weight: 700;
@@ -53,7 +53,7 @@ export component ImportPage inherits Rectangle {
 
             Text {
                 height: 38px;
-                text: "导入本地 TXT 或添加网络书籍地址；导入成功后书籍会出现在书架并按需加载目录。";
+                text: "添加本地 TXT 或网络书籍地址；成功后返回书架并在顶部提示结果，目录按需加载。";
                 font-size: Theme.font-caption;
                 color: Theme.muted;
                 wrap: word-wrap;
@@ -110,7 +110,7 @@ export component ImportPage inherits Rectangle {
                         color: Theme.ink;
                     }
                     Text {
-                        text: "填写本地 TXT 文件的绝对路径，支持按章节目录规则拆分。";
+                        text: "填写本地 TXT 文件路径（相对/绝对均可），支持按章节目录规则拆分。";
                         font-size: Theme.font-caption;
                         color: Theme.muted;
                         wrap: word-wrap;
@@ -119,7 +119,7 @@ export component ImportPage inherits Rectangle {
                         height: 34px;
                         enabled: !root.busy;
                         text <=> root.txt-path;
-                        placeholder-text: "本地 TXT 文件绝对路径";
+                        placeholder-text: "本地 TXT 文件路径";
                         accepted => { if !root.busy { root.import-local-txt(); } }
                     }
                     PaperButton { kind: 0;

@@ -1,11 +1,11 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::library::content_relocation::{relocate_bookmarks, relocate_progress};
 use crate::library::{
-    local_txt_chapter_url, BookRepository, BookmarkRepository, LocalBookFile, LocalTxtParserPort,
-    ParsedLocalTxt, ReadingProgressRepository, LOCAL_TXT_BOOK_TYPE, LOCAL_TXT_SOURCE_KEY,
-    LOCAL_TXT_SOURCE_NAME,
+    local_txt_chapter_url, BookGroupRepository, BookRepository, BookmarkRepository, LocalBookFile,
+    LocalTxtParserPort, ParsedLocalTxt, ReadingProgressRepository, LOCAL_TXT_BOOK_TYPE,
+    LOCAL_TXT_SOURCE_KEY, LOCAL_TXT_SOURCE_NAME,
 };
 use crate::shared::BookId;
 use crate::source::{Rule, RuleKind, RuleRepository};
@@ -30,6 +30,7 @@ pub struct ImportLocalTxtBook {
     books: Arc<dyn BookRepository>,
     progress: Arc<dyn ReadingProgressRepository>,
     bookmarks: Arc<dyn BookmarkRepository>,
+    groups: Arc<dyn BookGroupRepository>,
 }
 
 impl ImportLocalTxtBook {
@@ -39,6 +40,7 @@ impl ImportLocalTxtBook {
         books: Arc<dyn BookRepository>,
         progress: Arc<dyn ReadingProgressRepository>,
         bookmarks: Arc<dyn BookmarkRepository>,
+        groups: Arc<dyn BookGroupRepository>,
     ) -> Self {
         Self {
             parser,
@@ -46,6 +48,7 @@ impl ImportLocalTxtBook {
             books,
             progress,
             bookmarks,
+            groups,
         }
     }
 
@@ -54,17 +57,19 @@ impl ImportLocalTxtBook {
         file_path: &str,
         now_ms: i64,
     ) -> Result<ImportLocalTxtResult, ReadingError> {
-        let path = file_path.trim();
-        if path.is_empty() {
+        let raw_path = file_path.trim();
+        if raw_path.is_empty() {
             return Err(ReadingError::InvalidInput("TXT 文件路径不能为空".into()));
         }
-        if !Path::new(path)
+        if !Path::new(raw_path)
             .extension()
             .and_then(|ext| ext.to_str())
             .is_some_and(|ext| ext.eq_ignore_ascii_case("txt"))
         {
             return Err(ReadingError::InvalidInput("仅支持导入 .txt 文件".into()));
         }
+        let canonical = canonical_txt_path(raw_path)?;
+        let path = canonical.as_str();
 
         let (parsed, rule_name) = self.parse_with_rules(path)?;
         if parsed.chapters.is_empty() {
@@ -72,9 +77,16 @@ impl ImportLocalTxtBook {
         }
 
         let book_url = format!("{LOCAL_TXT_SOURCE_KEY}://{path}");
-        let existing = self
+        let raw_book_url = format!("{LOCAL_TXT_SOURCE_KEY}://{raw_path}");
+        let existing = match self
             .books
-            .find_by_source_url(LOCAL_TXT_SOURCE_KEY, &book_url)?;
+            .find_by_source_url(LOCAL_TXT_SOURCE_KEY, &book_url)?
+        {
+            Some(book) => Some(book),
+            None => self
+                .books
+                .find_by_source_url(LOCAL_TXT_SOURCE_KEY, &raw_book_url)?,
+        };
         let created = existing.is_none();
         let mut book = match existing {
             Some(book) => book,
@@ -96,7 +108,17 @@ impl ImportLocalTxtBook {
         book.source_name = LOCAL_TXT_SOURCE_NAME.into();
         book.toc_url = book_url;
         book.book_type = LOCAL_TXT_BOOK_TYPE.into();
-        book.total_chapter_count = parsed.chapters.len() as i64;
+        let readable_count = parsed
+            .chapters
+            .iter()
+            .filter(|chapter| !chapter.is_volume)
+            .count();
+        let chapter_count = if readable_count > 0 {
+            readable_count
+        } else {
+            parsed.chapters.len()
+        };
+        book.total_chapter_count = chapter_count as i64;
         book.latest_chapter_title = parsed
             .chapters
             .iter()
@@ -151,12 +173,23 @@ impl ImportLocalTxtBook {
             Some(&local_file),
             now_ms,
         )?;
+        // GAP-053：首次导入优先归入现有「文学」自定义组；不凭空创建演示组，重导不覆盖用户手移分组。
+        if created {
+            if let Some(group) = self
+                .groups
+                .list_groups()?
+                .into_iter()
+                .find(|group| group.name == "文学")
+            {
+                self.groups.assign_book(&book.id, &group.id, now_ms)?;
+            }
+        }
 
         Ok(ImportLocalTxtResult {
             book_id: book.id,
             book_name: book.name,
             created,
-            chapter_count: chapters.len(),
+            chapter_count,
             encoding: parsed.encoding,
             rule_name,
         })
@@ -201,4 +234,18 @@ impl ImportLocalTxtBook {
         let whole = self.parser.parse_whole(path)?;
         Ok((whole, "全文单章".into()))
     }
+}
+
+/// GAP-051：导入路径规范化，兼容不同相对/绝对路径写法；Windows 规范前缀去掉 `\\?\` 便于显示与幂等。
+fn canonical_txt_path(raw_path: &str) -> Result<String, ReadingError> {
+    let path = PathBuf::from(raw_path);
+    let canonical = std::fs::canonicalize(&path)
+        .map_err(|_| ReadingError::InvalidInput("无法读取 TXT 文件，请检查路径是否存在".into()))?;
+    if !canonical.is_file() {
+        return Err(ReadingError::InvalidInput(
+            "路径不是可读取的 TXT 文件".into(),
+        ));
+    }
+    let text = canonical.to_string_lossy();
+    Ok(text.strip_prefix(r"\\?\").unwrap_or(&text).to_string())
 }

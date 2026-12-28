@@ -5,8 +5,10 @@ use crate::library::usecases::add_book_to_shelf::build_chapters;
 use crate::library::{
     BookRepository, BookmarkRepository, ReadingProgressRepository, SwitchBookSourceResult,
 };
+use crate::library::{ReadingAnchor, ReadingProgress};
 use crate::search::{BookDiscoveryPort, SourceRequestContext};
 use crate::ReadingError;
+use xy_reader_model::CacheRepository;
 
 /// 换源：拉取目标详情与目录，单事务替换来源、目录并重定位进度与书签，
 /// 保留 book_id 与书架关系。
@@ -15,6 +17,7 @@ pub struct SwitchBookSource {
     books: Arc<dyn BookRepository>,
     progress: Arc<dyn ReadingProgressRepository>,
     bookmarks: Arc<dyn BookmarkRepository>,
+    cache: Arc<dyn CacheRepository>,
     discovery: Arc<dyn BookDiscoveryPort>,
 }
 
@@ -23,22 +26,37 @@ impl SwitchBookSource {
         books: Arc<dyn BookRepository>,
         progress: Arc<dyn ReadingProgressRepository>,
         bookmarks: Arc<dyn BookmarkRepository>,
+        cache: Arc<dyn CacheRepository>,
         discovery: Arc<dyn BookDiscoveryPort>,
     ) -> Self {
         Self {
             books,
             progress,
             bookmarks,
+            cache,
             discovery,
         }
     }
 
+    /// 兼容入口：使用四项目前可用的默认口径（进度/分组排序/作者/删除已下载章节）。
     pub fn execute(
         &self,
         book_id: &str,
         detail_key: &str,
         now_ms: i64,
     ) -> Result<SwitchBookSourceResult, ReadingError> {
+        self.execute_with_options(book_id, detail_key, DEFAULT_SWITCH_OPTIONS, now_ms)
+    }
+
+    /// GAP-035：按换源选项掩码执行；仅 bit0/1/5/7 生效，其余位忽略。
+    pub fn execute_with_options(
+        &self,
+        book_id: &str,
+        detail_key: &str,
+        options: i32,
+        now_ms: i64,
+    ) -> Result<SwitchBookSourceResult, ReadingError> {
+        let options = options & SUPPORTED_SWITCH_OPTIONS;
         if detail_key.trim().is_empty() {
             return Err(ReadingError::InvalidInput("目标书源标识不能为空".into()));
         }
@@ -81,10 +99,10 @@ impl SwitchBookSource {
         } else {
             detail.name.trim().to_string()
         };
-        let author = if detail.author.trim().is_empty() {
-            book.author.clone()
-        } else {
+        let author = if (options & SWITCH_OPTION_AUTHOR) != 0 && !detail.author.trim().is_empty() {
             detail.author.trim().to_string()
+        } else {
+            book.author.clone()
         };
         book.source_id = detail.source_id.clone().or(book.source_id);
         book.source_key = detail.source_key.clone();
@@ -100,15 +118,35 @@ impl SwitchBookSource {
         if detail.intro.is_some() {
             book.intro = detail.intro.clone();
         }
-        book.total_chapter_count = chapters.len() as i64;
+        let readable_count = chapters.iter().filter(|chapter| !chapter.is_volume).count();
+        let chapter_count = if readable_count > 0 {
+            readable_count
+        } else {
+            chapters.len()
+        };
+        book.total_chapter_count = chapter_count as i64;
         book.latest_chapter_title = latest.clone();
         book.updated_at = now_ms;
 
-        let relocated_progress = self
-            .progress
-            .get_progress(book_id)?
-            .as_ref()
-            .map(|old| relocate_progress(old, &chapters, now_ms));
+        let old_progress = self.progress.get_progress(book_id)?;
+        let relocated_progress = old_progress.as_ref().map(|old| {
+            if (options & SWITCH_OPTION_PROGRESS) != 0 {
+                relocate_progress(old, &chapters, now_ms)
+            } else {
+                // 关闭「阅读进度」时不保留旧偏移：落到新目录首个正文章开头。
+                let first = chapters
+                    .iter()
+                    .find(|chapter| !chapter.is_volume)
+                    .unwrap_or(&chapters[0]);
+                ReadingProgress {
+                    book_id: old.book_id.clone(),
+                    anchor: ReadingAnchor::from_chapter(first, 0),
+                    chapter_title: first.title.clone(),
+                    device_id: old.device_id.clone(),
+                    updated_at: now_ms.max(old.updated_at),
+                }
+            }
+        });
         let old_bookmarks = self.bookmarks.list_bookmarks(Some(book_id))?;
         let relocated_bookmarks = relocate_bookmarks(&old_bookmarks, &chapters, now_ms);
 
@@ -120,13 +158,23 @@ impl SwitchBookSource {
             None,
             now_ms,
         )?;
+        // GAP-039：旧源章节缓存已失效（chapter_id 变化），换源成功后清理，避免孤儿缓存命中/膨胀。
+        self.cache.clear_book(book_id)?;
 
         Ok(SwitchBookSourceResult {
             book_id: book.id,
             book_name: book.name,
             source_name: book.source_name,
-            chapter_count: chapters.len(),
+            chapter_count,
             latest_chapter_title: latest,
         })
     }
 }
+
+/// 换源选项位（对齐 ReaderSourceOptionSheet/GAP-035 口径 B）。
+pub const SUPPORTED_SWITCH_OPTIONS: i32 = 1 | 2 | 32 | 128;
+pub const DEFAULT_SWITCH_OPTIONS: i32 = 1 | 2 | 32 | 128;
+pub const SWITCH_OPTION_PROGRESS: i32 = 1;
+pub const SWITCH_OPTION_GROUP_ORDER: i32 = 2;
+pub const SWITCH_OPTION_AUTHOR: i32 = 32;
+pub const SWITCH_OPTION_DELETE_CACHE: i32 = 128;

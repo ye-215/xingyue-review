@@ -78,8 +78,11 @@ pub use library::{
     ReadingProgressRepository, RemoveBookmark, RenameBookGroup, ReorderBookGroups,
     ReorderShelfBooks, SaveProgressCommand, SaveProgressOutcome, SetBookPinned, ShelfBookInfo,
     SourceSwitchCandidate, SwitchBookSource, SwitchBookSourceResult, ToggleBookmark, UpdateCatalog,
-    UpdateCatalogResult, BOOK_PIN_BASE, LOCAL_TXT_BOOK_TYPE, LOCAL_TXT_SOURCE_KEY,
-    LOCAL_TXT_SOURCE_NAME, MAX_BOOK_GROUP_NAME_CHARS, RESERVED_BOOK_GROUP_NAMES,
+    UpdateCatalogResult, VerifiedSourceCandidate, VerifyBookSourceCandidate, BOOK_PIN_BASE,
+    DEFAULT_SWITCH_OPTIONS, LOCAL_TXT_BOOK_TYPE, LOCAL_TXT_SOURCE_KEY, LOCAL_TXT_SOURCE_NAME,
+    MAX_BOOK_GROUP_NAME_CHARS, RESERVED_BOOK_GROUP_NAMES, SUPPORTED_SWITCH_OPTIONS,
+    SWITCH_OPTION_AUTHOR, SWITCH_OPTION_DELETE_CACHE, SWITCH_OPTION_GROUP_ORDER,
+    SWITCH_OPTION_PROGRESS,
 };
 pub use reader::{
     clamp_offset, normalize_font_family_id, resolve_reading_anchor, BackupInfo, BackupManifest,

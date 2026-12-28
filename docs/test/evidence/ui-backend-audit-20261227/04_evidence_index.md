@@ -590,3 +590,11 @@
 - 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/seventh_batch_fmt.txt`、`seventh_batch_tests.txt`、`seventh_batch_gates.txt`、`seventh_batch_desktop_check.txt`、`seventh_batch_source_checks.txt`。
 - 验证：根/桌面 fmt 0、`git diff --check` 0、`Cargo.lock` 无变更；`xy-reader-app --lib` 31/0、`xy-reader-store --lib` 21/0；`w_p5_rule_closure` 3/0、`i_rule_application` 4/0、`h_rules` 3/0、`c_reading_resume` 12/0；`ui_gate`（app.slint=759，0/0）与 `engine_gate v1.6`（0/0）；桌面壳离线 `cargo check` 通过。
 - 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 基线保持、新文件 ≤400 行、`app.slint=759`（≤760）；真实 UI/长章性能待大内存复核，复核前不关闭。
+
+## 52. 第八批（P5-C 剩余缺口/OBS 收口批）修复证据（2026-12-28，`task/ui-backend-fix-a`）
+
+- 范围：GAP-028/029、035/036/037/039、040、049/050/051/052/053、054、063/066/067、012/057/058/062 与 OBS-046/050；方案见 `docs/plan/XY-PLAN-021_UI后端缺口第一批修复方案_v1.0.md §13-§14`。
+- 代码要点：`RulePage` 标签/术语/启用计数/启停删除按钮，`RuleUi.rule-enabled-count` 投影；换源 `execute_with_options` 可用 4 位/默认 163/关闭进度落新目录首章偏移 0/成功后清旧缓存/真实 `VerifyBookSourceCandidate` 后台逐条校验与作者不一致阻止；`CacheRepository::clear_book`+删书事务清索引；`apply_shelf_info` 全字段刷新；分组 12 字截断/删除按本数提示/旧内置行只读归一；URL/本地重导进度书签重定位、canonicalize 查重、现有「文学」归组、卷条跳过；诊断 22 表计数+矩阵基线摘要+最近错误摘要+`xy-doctor` 去重；发现带源版本指纹缓存键/失败不假成功/筛选校正/切换清 stale；阅读选区视口外隐藏操作条；日志统一 30 条并同步原型与 `XY-IMPL-050`。
+- 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/eighth_batch_fmt.txt`、`eighth_batch_tests.txt`、`eighth_batch_gates.txt`、`eighth_batch_desktop_check.txt`、`eighth_batch_source_checks.txt`。
+- 验证：根/桌面 fmt 0、`git diff --check` 0、`Cargo.lock` 无变更；`xy-reader-app` 全测试 35 个 test binary/doc-test 均 ok、`xy-reader-store --lib` 22/0、`xy-doctor` 7/0；`ui_gate`（app.slint=760，0 error/1 warning 上限提示）与 `engine_gate v1.6`（0/0）；桌面壳离线 `cargo check` EXIT=0、`xy-doctor` check EXIT=0。
+- 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 基线未抬高、新文件 ≤400 行、`app.slint=760` 冻结上限；原型差异已加“当前口径/后续完善”注记；真实 UI/Windows 构建待后续复核，复核前不关闭。

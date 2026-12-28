@@ -130,6 +130,7 @@ pub(crate) struct RequestGenerations {
     pub(crate) home_refresh: u64,
     pub(crate) switch_candidates: u64,
     pub(crate) switch_confirm: u64,
+    pub(crate) switch_verify: u64,
     pub(crate) reader_load: u64,
     pub(crate) reader_search: u64,
     pub(crate) cache: u64,

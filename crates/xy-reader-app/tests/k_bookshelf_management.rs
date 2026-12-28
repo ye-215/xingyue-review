@@ -1,5 +1,6 @@
 mod support;
 
+use std::fs;
 use std::sync::Arc;
 
 use support::*;
@@ -7,7 +8,7 @@ use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::ReaderStatus;
 use xy_reader_app::{AddBookmarkCommand, ReadingError, BOOK_PIN_BASE};
-use xy_reader_store::{BookStore, ChapterStore, ReadingProgressStore};
+use xy_reader_store::{BookStore, CacheEntry, CacheStore, ChapterStore, ReadingProgressStore};
 
 fn shelf_ids(host: &mut ReaderSliceHost) -> Vec<String> {
     let state = host.bookshelf_mut().load().clone();
@@ -134,4 +135,36 @@ fn delete_book_removes_shelf_entry_and_cascades_progress_and_bookmarks() {
         host.bookshelf_mut().delete_book("   "),
         Err(ReadingError::InvalidInput(_))
     ));
+}
+
+#[test]
+fn delete_book_clears_chapter_cache_rows_and_blobs() {
+    let dir = tempdir().unwrap();
+    let cache_dir = dir.path().join("cache");
+    let source = Arc::new(FixtureSource::new());
+    let mut host =
+        ReaderSliceHost::open_in_memory(cache_dir.clone(), source.clone(), "shelf-device").unwrap();
+    let (book, chapters) = seed_book(&host, &source, "缓存清理", &[("e1", "第一章")], 100);
+    let blob = cache_dir.join("chapters").join("e1.txt");
+    fs::create_dir_all(blob.parent().unwrap()).unwrap();
+    fs::write(&blob, "cached chapter body").unwrap();
+    host.store()
+        .upsert_cache_entry(&CacheEntry {
+            cache_key: format!("chapter:{}:{}", book.id, chapters[0].id),
+            kind: "chapter".into(),
+            book_id: Some(book.id.clone()),
+            chapter_id: Some(chapters[0].id.clone()),
+            relative_path: "chapters/e1.txt".into(),
+            content_hash: None,
+            etag: None,
+            byte_size: 19,
+            fetched_at: 100,
+            last_accessed_at: 100,
+            expires_at: None,
+        })
+        .unwrap();
+    assert_eq!(host.store().list_all_cache_entries().unwrap().len(), 1);
+    assert!(host.bookshelf_mut().delete_book(&book.id).unwrap());
+    assert!(host.store().list_all_cache_entries().unwrap().is_empty());
+    assert!(!blob.exists());
 }

@@ -6,6 +6,11 @@ use xy_reader_app::{
     ReplaceRuleInput, Rule, RuleKind, RuleState, TxtTocRuleInput,
 };
 pub(crate) fn apply_rule_snapshot(window: &ReaderSliceWindow, snapshot: &RuleState) {
+    let enabled_count = snapshot
+        .items
+        .iter()
+        .filter(|rule| rule.is_enabled())
+        .count() as i32;
     let items: Vec<RuleItem> = snapshot
         .items
         .iter()
@@ -64,35 +69,14 @@ pub(crate) fn apply_rule_snapshot(window: &ReaderSliceWindow, snapshot: &RuleSta
         RuleKind::Dict => 2,
     };
     window.set_rule_kind(kind_index);
+    window
+        .global::<crate::RuleUi>()
+        .set_rule_enabled_count(enabled_count);
     window.set_rule_message(snapshot.message.clone().unwrap_or_default().into());
     window.set_rule_error(snapshot.error.clone().unwrap_or_default().into());
 }
-pub(crate) fn reset_rule_form(window: &ReaderSliceWindow, kind: RuleKind) {
-    window.set_rule_name("".into());
-    window.set_rule_group("".into());
-    window.set_rule_pattern("".into());
-    window.set_rule_replacement("".into());
-    window.set_rule_is_regex(true);
-    window.set_rule_scope_title(false);
-    window.set_rule_scope_content(true);
-    window.set_rule_scope("".into());
-    window.set_rule_exclude_scope("".into());
-    window.set_rule_timeout("3000".into());
-    window.set_rule_chapter("".into());
-    window.set_rule_volume("".into());
-    window.set_rule_example("".into());
-    window.set_rule_url("".into());
-    window.set_rule_show("".into());
-    window.set_rule_enabled(true);
-    window.set_rule_order("0".into());
-    window.set_editing_rule_index(-1);
-    window.set_rule_kind(match kind {
-        RuleKind::Replace => 0,
-        RuleKind::Txt => 1,
-        RuleKind::Dict => 2,
-    });
-    window.set_show_rule_editor(false);
-}
+mod reset_form;
+pub(crate) use reset_form::reset_rule_form;
 pub(crate) fn prefill_rule_form(window: &ReaderSliceWindow, rule: &Rule) {
     reset_rule_form(window, rule.kind());
     window.set_rule_name(rule.name().into());

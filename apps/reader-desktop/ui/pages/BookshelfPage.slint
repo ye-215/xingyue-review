@@ -627,7 +627,7 @@ export component BookshelfPage inherits Rectangle {
                 spacing: 2px;
                 ShelfMenuItem { glyph: "▦"; label: "分组管理"; hint: "书架分组"; clicked => { root.more-open = false; root.open-group-manage(); } }
                 ShelfMenuItem { glyph: "☰"; label: "书架管理"; hint: "批量移动 / 删除"; clicked => { root.more-open = false; root.enter-selection(); } }
-                ShelfMenuItem { glyph: "⇧"; label: "导入 / URL"; hint: "TXT · 网络"; clicked => { root.more-open = false; root.open-import(); } }
+                ShelfMenuItem { glyph: "⇧"; label: "添加书籍"; hint: "本地 TXT · URL"; clicked => { root.more-open = false; root.open-import(); } }
                 Rectangle { height: 1px; background: Theme.border; }
                 ShelfMenuItem { glyph: "◈"; label: "书源管理"; hint: "书源"; clicked => { root.more-open = false; root.open-sources(); } }
                 ShelfMenuItem { glyph: "§"; label: "规则中心"; hint: "校验规则"; clicked => { root.more-open = false; root.open-rules(0); } }

@@ -101,6 +101,7 @@ pub struct AppState {
     pub book_switch_menu_options: i32,
     pub book_switch_options: i32,
     pub book_switch_verify_running: bool,
+    pub book_switch_verify_inflight: bool,
     pub book_switch_verify_done: usize,
     pub book_switch_verify_ok: usize,
     pub book_switch_verify_status: HashMap<String, u8>,

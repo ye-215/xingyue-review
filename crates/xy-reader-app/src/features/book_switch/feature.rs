@@ -1,6 +1,7 @@
 use crate::{
     FindBookSourceCandidates, ReadingError, SourceSwitchCandidate, SwitchBookSource,
-    SwitchBookSourceResult,
+    SwitchBookSourceResult, VerifiedSourceCandidate, VerifyBookSourceCandidate,
+    DEFAULT_SWITCH_OPTIONS,
 };
 
 use super::state::BookSwitchState;
@@ -21,18 +22,35 @@ impl BookSwitchCandidatesTask {
     }
 }
 
+/// 后台单候选校验任务（GAP-037）：真实拉取目标详情/目录验证可读章节。
+pub struct BookSwitchVerifyTask {
+    verify: VerifyBookSourceCandidate,
+    detail_key: String,
+}
+
+impl BookSwitchVerifyTask {
+    pub fn run(self) -> Result<VerifiedSourceCandidate, ReadingError> {
+        self.verify.execute(&self.detail_key)
+    }
+}
+
 /// 后台换源确认任务：抓取目标详情/目录并在事务内替换来源与重定位进度。
 pub struct BookSwitchConfirmTask {
     switch_source: SwitchBookSource,
     book_id: String,
     detail_key: String,
+    options: i32,
     now_ms: i64,
 }
 
 impl BookSwitchConfirmTask {
     pub fn run(self) -> Result<SwitchBookSourceResult, ReadingError> {
-        self.switch_source
-            .execute(&self.book_id, &self.detail_key, self.now_ms)
+        self.switch_source.execute_with_options(
+            &self.book_id,
+            &self.detail_key,
+            self.options,
+            self.now_ms,
+        )
     }
 }
 
@@ -40,6 +58,7 @@ impl BookSwitchConfirmTask {
 pub struct BookSwitchFeature {
     find_candidates: FindBookSourceCandidates,
     switch_source: SwitchBookSource,
+    verify_candidate: VerifyBookSourceCandidate,
     book_id: Option<String>,
     candidates: Vec<SourceSwitchCandidate>,
     message: Option<String>,
@@ -47,10 +66,15 @@ pub struct BookSwitchFeature {
 }
 
 impl BookSwitchFeature {
-    pub fn new(find_candidates: FindBookSourceCandidates, switch_source: SwitchBookSource) -> Self {
+    pub fn new(
+        find_candidates: FindBookSourceCandidates,
+        switch_source: SwitchBookSource,
+        verify_candidate: VerifyBookSourceCandidate,
+    ) -> Self {
         Self {
             find_candidates,
             switch_source,
+            verify_candidate,
             book_id: None,
             candidates: Vec::new(),
             message: None,
@@ -112,9 +136,25 @@ impl BookSwitchFeature {
         self.apply_load_candidates_result(book_id, result)
     }
 
+    pub fn prepare_verify_candidate(&self, detail_key: &str) -> BookSwitchVerifyTask {
+        BookSwitchVerifyTask {
+            verify: self.verify_candidate.clone(),
+            detail_key: detail_key.to_string(),
+        }
+    }
+
     pub fn prepare_switch(
         &mut self,
         detail_key: &str,
+        now_ms: i64,
+    ) -> Result<BookSwitchConfirmTask, ReadingError> {
+        self.prepare_switch_with_options(detail_key, DEFAULT_SWITCH_OPTIONS, now_ms)
+    }
+
+    pub fn prepare_switch_with_options(
+        &mut self,
+        detail_key: &str,
+        options: i32,
         now_ms: i64,
     ) -> Result<BookSwitchConfirmTask, ReadingError> {
         let Some(book_id) = self.book_id.clone() else {
@@ -126,6 +166,7 @@ impl BookSwitchFeature {
             switch_source: self.switch_source.clone(),
             book_id,
             detail_key: detail_key.to_string(),
+            options,
             now_ms,
         })
     }
@@ -155,6 +196,17 @@ impl BookSwitchFeature {
         now_ms: i64,
     ) -> Result<SwitchBookSourceResult, ReadingError> {
         let task = self.prepare_switch(detail_key, now_ms)?;
+        let result = task.run();
+        self.apply_switch_result(result)
+    }
+
+    pub fn switch_to_with_options(
+        &mut self,
+        detail_key: &str,
+        options: i32,
+        now_ms: i64,
+    ) -> Result<SwitchBookSourceResult, ReadingError> {
+        let task = self.prepare_switch_with_options(detail_key, options, now_ms)?;
         let result = task.run();
         self.apply_switch_result(result)
     }

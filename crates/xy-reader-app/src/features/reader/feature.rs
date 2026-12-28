@@ -255,10 +255,14 @@ impl ReaderFeature {
             offset: self.offset,
             can_previous_page: self.page > 0,
             can_next_page: page_count > 0 && self.page + 1 < page_count,
-            can_previous_chapter: chapter_index.map(|index| index > 0).unwrap_or(false),
+            can_previous_chapter: chapter_index
+                .and_then(|index| {
+                    super::reapply::readable_index(&self.chapters, index.saturating_sub(1), false)
+                })
+                .is_some(),
             can_next_chapter: chapter_index
-                .map(|index| index + 1 < self.chapters.len())
-                .unwrap_or(false),
+                .and_then(|index| super::reapply::readable_index(&self.chapters, index + 1, true))
+                .is_some(),
             last_save: self.last_save,
             error: self
                 .last_save_error
@@ -301,14 +305,7 @@ impl ReaderFeature {
 
     /// 目标章节定位：先按章节序号字段匹配，再按目录下标兜底（与书签跳转一致）。
     pub(super) fn select_chapter_index(chapters: &[Chapter], chapter_index: i64) -> Option<usize> {
-        chapters
-            .iter()
-            .position(|chapter| chapter.chapter_index == chapter_index)
-            .or_else(|| {
-                usize::try_from(chapter_index)
-                    .ok()
-                    .filter(|index| *index < chapters.len())
-            })
+        super::reapply::select_chapter_index(chapters, chapter_index)
     }
 
     /// 平台视口变化后重排当前章节：保持字符偏移不变，失败保留旧布局并暴露错误。
@@ -438,15 +435,12 @@ impl ReaderFeature {
                 chapter,
                 anchor,
             } => {
-                let (target_chapter, requested_offset) = match target {
-                    Some((chapter_index, chapter_offset)) => {
-                        let target_chapter = Self::select_chapter_index(&chapters, chapter_index)
-                            .and_then(|index| chapters.get(index).cloned())
-                            .unwrap_or_else(|| chapter.clone());
-                        (target_chapter, chapter_offset.max(0))
-                    }
-                    None => (chapter, anchor.chapter_offset.max(0)),
-                };
+                let (target_chapter, requested_offset) = super::reapply::resolve_open_chapter(
+                    &chapters,
+                    target,
+                    &chapter,
+                    anchor.chapter_offset.max(0),
+                );
                 self.book = Some(book.clone());
                 self.chapters = chapters;
                 self.chapter = Some(target_chapter.clone());
@@ -602,6 +596,7 @@ impl ReaderFeature {
     }
 
     pub fn begin_switch_chapter_index(&mut self, index: usize) -> Option<ReaderChapterTask> {
+        let index = super::reapply::readable_index(&self.chapters, index, true)?;
         let target = self.chapters.get(index)?.clone();
         let book = self.book.clone()?;
         Some(self.make_chapter_task(book, target, 0))
@@ -616,15 +611,16 @@ impl ReaderFeature {
 
     pub fn begin_next_chapter(&mut self) -> Option<ReaderChapterTask> {
         let index = self.current_chapter_index()?;
-        self.begin_switch_chapter_index(index.checked_add(1)?)
+        let next = super::reapply::readable_index(&self.chapters, index + 1, true)?;
+        self.begin_switch_chapter_index(next)
     }
 
     pub fn begin_previous_chapter(&mut self) -> Option<ReaderChapterTask> {
         let index = self.current_chapter_index()?;
-        if index == 0 {
-            return None;
-        }
-        self.begin_switch_chapter_index(index - 1)
+        let prev = super::reapply::readable_index(&self.chapters, index.saturating_sub(1), false)?;
+        (prev < index)
+            .then(|| self.begin_switch_chapter_index(prev))
+            .flatten()
     }
 
     pub fn next_chapter(&mut self) -> bool {

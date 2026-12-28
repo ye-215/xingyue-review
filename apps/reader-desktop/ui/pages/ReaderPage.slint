@@ -18,6 +18,7 @@ export struct ReaderChapterItem {
     title: string,
     display-title: string,
     is-current: bool,
+    is-volume: bool,
 }
 
 export struct ReaderBookmarkItem {
@@ -216,7 +217,7 @@ export component ReaderPage inherits Rectangle {
     in-out property <string> switch-query: "";
     in property <int> switch-menu-options: 11;
     in property <bool> switch-options-open: false;
-    in property <int> switch-options: 95;
+    in property <int> switch-options: 163;
     in property <bool> switch-groups-open: false;
     in property <[SourceGroupFilterItem]> switch-group-items;
     in property <[SourceFilterSourceItem]> switch-source-items;
@@ -957,29 +958,32 @@ export component ReaderPage inherits Rectangle {
                         VerticalLayout {
                             spacing: 2px;
                             for item in root.reader-chapters : Rectangle {
-                                height: 44px;
+                                height: item.is-volume ? 38px : 44px;
                                 border-radius: 12px;
-                                background: item.is-current ? root.reader-chip : (chap-hit.has-hover ? root.reader-bg : transparent);
+                                background: item.is-current ? root.reader-chip : (!item.is-volume && chap-hit.has-hover ? root.reader-bg : transparent);
                                 HorizontalLayout {
                                     padding-left: 8px; padding-right: 8px;
                                     spacing: 8px;
                                     Text {
                                         width: 26px;
-                                        text: (item.index + 1) < 10 ? "0" + (item.index + 1) : "" + (item.index + 1);
+                                        text: item.is-volume ? "卷" : ((item.index + 1) < 10 ? "0" + (item.index + 1) : "" + (item.index + 1));
                                         font-family: Theme.font-ui; font-size: Theme.font-tiny; color: root.reader-muted;
                                         vertical-alignment: center;
                                     }
                                     Text {
                                         text: item.title;
                                         font-family: Theme.font-ui; font-size: Theme.font-small;
-                                        font-weight: item.is-current ? 700 : 400;
-                                        color: item.is-current ? root.reader-accent : root.reader-fg;
+                                        font-weight: item.is-volume ? 700 : (item.is-current ? 700 : 400);
+                                        color: item.is-volume ? root.reader-accent : (item.is-current ? root.reader-accent : root.reader-fg);
                                         vertical-alignment: center; horizontal-stretch: 1;
                                         overflow: elide;
                                     }
                                     if item.is-current : Rectangle { width: 7px; height: 7px; border-radius: 4px; background: root.reader-accent; }
                                 }
-                                chap-hit := TouchArea { clicked => { root.open-reader-chapter(item.chapter-index); } }
+                                chap-hit := TouchArea {
+                                    enabled: !item.is-volume;
+                                    clicked => { if !item.is-volume { root.open-reader-chapter(item.chapter-index); } }
+                                }
                             }
                         }
                     }

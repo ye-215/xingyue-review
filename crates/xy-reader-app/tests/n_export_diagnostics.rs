@@ -27,6 +27,10 @@ fn diagnostics_report_exports_empty_database_with_schema_and_version() {
     assert!(written.contains("书籍: 0"));
     assert!(written.contains("最近备份: 无"));
     assert!(written.contains("本地 TXT 书: 0"));
+    assert!(written.contains("[数据量 22 表]"));
+    assert!(written.contains("[平台能力矩阵摘要"));
+    assert!(written.contains("[最近错误摘要]"));
+    assert!(written.contains("暂无持久化错误记录"));
     let message = host.maintenance().snapshot().diagnostics_message.unwrap();
     assert!(message.contains("诊断报告已导出"));
 }

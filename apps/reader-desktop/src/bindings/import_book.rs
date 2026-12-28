@@ -96,9 +96,17 @@ pub(crate) fn install_import_book_callbacks(
                     let query = window.get_shelf_query().to_string();
                     refresh_shelf_view(state, window, &query);
                     if state.borrow().routes.current() == Route::Import {
-                        apply_import_feedback(window, &snapshot);
                         if accepted {
+                            let message = snapshot.message.clone().unwrap_or_default();
+                            if !message.is_empty() {
+                                window.set_app_toast(message.into());
+                            }
                             window.set_import_txt_path("".into());
+                            window.set_import_book_url("".into());
+                            state.borrow_mut().host.import_mut().clear_message();
+                            reset_route_to_shelf(state, window);
+                        } else {
+                            apply_import_feedback(window, &snapshot);
                         }
                     }
                 },
@@ -157,9 +165,17 @@ pub(crate) fn install_import_book_callbacks(
                     let query = window.get_shelf_query().to_string();
                     refresh_shelf_view(state, window, &query);
                     if state.borrow().routes.current() == Route::Import {
-                        apply_import_feedback(window, &snapshot);
                         if accepted {
+                            let message = snapshot.message.clone().unwrap_or_default();
+                            if !message.is_empty() {
+                                window.set_app_toast(message.into());
+                            }
+                            window.set_import_txt_path("".into());
                             window.set_import_book_url("".into());
+                            state.borrow_mut().host.import_mut().clear_message();
+                            reset_route_to_shelf(state, window);
+                        } else {
+                            apply_import_feedback(window, &snapshot);
                         }
                     }
                 },

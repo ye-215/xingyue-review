@@ -220,7 +220,7 @@ export global ReaderUi {
     in-out property <string> switch-error: "";
     in-out property <int> switch-menu-options: 11;
     in-out property <bool> switch-options-open: false;
-    in-out property <int> switch-options: 95;
+    in-out property <int> switch-options: 163;
     in-out property <bool> switch-groups-open: false;
     in-out property <[SourceGroupFilterItem]> switch-group-items;
     in-out property <[SourceFilterSourceItem]> switch-source-items;
@@ -465,6 +465,7 @@ export global BookmarkUi {
 export global RuleUi {
     in-out property <[RuleItem]> rule-items;
     in-out property <int> rule-kind: 0;
+    in-out property <int> rule-enabled-count: 0;
     in-out property <string> rule-message: "";
     in-out property <string> rule-error: "";
     in-out property <bool> show-rule-editor: false;

@@ -7,27 +7,12 @@ use xy_reader_model::*;
 use crate::database::connection::{db_err, SqliteReaderStore};
 use crate::database::mappers::*;
 
-fn validate_group_name(name: &str) -> Result<String, DataError> {
-    let trimmed = name.trim();
-    if trimmed.is_empty() {
-        return Err(DataError::Invalid("分组名称不能为空".into()));
-    }
-    if trimmed.chars().count() > MAX_BOOK_GROUP_NAME_CHARS {
-        return Err(DataError::Invalid(format!(
-            "分组名称不能超过 {MAX_BOOK_GROUP_NAME_CHARS} 个字"
-        )));
-    }
-    if RESERVED_BOOK_GROUP_NAMES.contains(&trimmed) {
-        return Err(DataError::Invalid(
-            "「全部」「默认」为内置分组名，不能使用".into(),
-        ));
-    }
-    Ok(trimmed.to_string())
-}
+use super::book_group_rules::{normalize_legacy_builtin_groups, validate_group_name};
 
 impl BookGroupStore for SqliteReaderStore {
     fn list_book_groups(&self) -> Result<Vec<BookGroup>, DataError> {
         let conn = self.lock()?;
+        normalize_legacy_builtin_groups(&conn)?;
         let sql = format!(
             "SELECT {BOOK_GROUP_COLUMNS} FROM book_groups ORDER BY sort_order ASC, created_at ASC, id ASC"
         );
@@ -38,6 +23,7 @@ impl BookGroupStore for SqliteReaderStore {
 
     fn list_group_summaries(&self) -> Result<Vec<BookGroupSummary>, DataError> {
         let conn = self.lock()?;
+        normalize_legacy_builtin_groups(&conn)?;
         let all_count: i64 = conn
             .query_row("SELECT COUNT(*) FROM books", [], |row| row.get(0))
             .map_err(db_err)?;
@@ -332,6 +318,7 @@ impl BookGroupStore for SqliteReaderStore {
     ) -> Result<usize, DataError> {
         let mut conn = self.lock()?;
         let tx = conn.transaction().map_err(db_err)?;
+        normalize_legacy_builtin_groups(&tx)?;
         if let Some(group_id) = target_group_id {
             let existing: Option<i64> = tx
                 .query_row(

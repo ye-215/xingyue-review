@@ -1,5 +1,6 @@
 mod support;
 
+use std::fs;
 use std::sync::Arc;
 
 use support::*;
@@ -7,7 +8,7 @@ use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::ReaderStatus;
 use xy_reader_app::{AddBookmarkCommand, SwitchBookSourceResult};
-use xy_reader_store::{BookStore, ChapterStore, ReadingProgressStore};
+use xy_reader_store::{BookStore, CacheEntry, CacheStore, ChapterStore, ReadingProgressStore};
 
 fn seed_fixture_book(host: &mut ReaderSliceHost, source: &FixtureSource) -> (String, String) {
     let (book, chapters) = seed_book(
@@ -149,4 +150,62 @@ fn invalid_switch_target_keeps_old_source_catalog_and_progress() {
     assert_eq!(progress.anchor.chapter_offset, 2);
     let snapshot = host.book_switch().snapshot();
     assert!(snapshot.error.is_some());
+}
+
+#[test]
+fn switch_options_clear_cache_reset_progress_and_real_verify() {
+    let dir = tempdir().unwrap();
+    let cache_dir = dir.path().join("cache");
+    let source = Arc::new(FixtureSource::new());
+    let mut host =
+        ReaderSliceHost::open_in_memory(cache_dir.clone(), source.clone(), "switch-device")
+            .unwrap();
+    let (book_id, old_chapter_id) = seed_fixture_book(&mut host, &source);
+    assert_eq!(host.reader_mut().open(&book_id), ReaderStatus::Ready);
+    host.reader_mut().set_offset(4);
+    host.reader_mut().save_progress(2_000).unwrap();
+    let blob = cache_dir.join("chapters").join("old.txt");
+    fs::create_dir_all(blob.parent().unwrap()).unwrap();
+    fs::write(&blob, "old cache").unwrap();
+    host.store()
+        .upsert_cache_entry(&CacheEntry {
+            cache_key: format!("chapter:{}:{}", book_id, old_chapter_id),
+            kind: "chapter".into(),
+            book_id: Some(book_id.clone()),
+            chapter_id: Some(old_chapter_id.clone()),
+            relative_path: "chapters/old.txt".into(),
+            content_hash: None,
+            etag: None,
+            byte_size: 9,
+            fetched_at: 100,
+            last_accessed_at: 100,
+            expires_at: None,
+        })
+        .unwrap();
+
+    let state = host.book_switch_mut().load_candidates(&book_id);
+    let detail_key = state.candidates[0].detail_key.clone();
+    let verified = host
+        .book_switch()
+        .prepare_verify_candidate(&detail_key)
+        .run()
+        .unwrap();
+    assert!(verified.chapter_count > 0);
+    assert!(host
+        .book_switch()
+        .prepare_verify_candidate("missing-source")
+        .run()
+        .is_err());
+
+    // 关闭阅读进度位（bit0），仍启用分组排序/作者/删除缓存。
+    let result = host
+        .book_switch_mut()
+        .switch_to_with_options(&detail_key, 2 | 32 | 128, 3_000)
+        .unwrap();
+    assert_eq!(result.book_id, book_id);
+    assert!(host.store().list_all_cache_entries().unwrap().is_empty());
+    assert!(!blob.exists());
+    let progress = host.store().get_progress(&book_id).unwrap().unwrap();
+    assert_eq!(progress.anchor.chapter_index, 0);
+    assert_eq!(progress.anchor.chapter_offset, 0);
 }

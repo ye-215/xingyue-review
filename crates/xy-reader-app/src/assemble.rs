@@ -32,6 +32,7 @@ use crate::{
     SaveArticleProgress, SaveReaderSettings, SaveReadingGoal, SaveReadingProgress, SaveRule,
     SearchBooks, SetBookPinned, SetExploreSourcePinned, SetRuleEnabled, SubscriptionFeature,
     SwitchBookSource, ToggleBookmark, UpdateBookSource, UpdateCatalog, UpdateExploreSource,
+    VerifyBookSourceCandidate,
 };
 
 /// 组合根注入应用层的全部端口（实现 crate 由壳层/平台装配，应用层不感知其类型）。
@@ -108,8 +109,10 @@ fn build_host(
             p.books.clone(),
             progress_port,
             p.bookmarks.clone(),
+            p.cache.clone(),
             discovery.clone(),
         ),
+        VerifyBookSourceCandidate::new(discovery.clone()),
     );
     let load_chapter =
         LoadChapter::new(p.content, p.layout.clone()).with_text_filter(p.text_filter);
@@ -121,13 +124,13 @@ fn build_host(
         ListBookGroupSummaries::new(p.groups.clone()),
         LoadBookGroupBooks::new(p.groups.clone()),
         SetBookPinned::new(p.books.clone()),
-        DeleteShelfBook::new(p.books.clone()),
+        DeleteShelfBook::new(p.books.clone(), p.cache.clone()),
         CreateBookGroup::new(p.groups.clone()),
         RenameBookGroup::new(p.groups.clone()),
         ReorderBookGroups::new(p.groups.clone()),
         DeleteBookGroup::new(p.groups.clone()),
         MoveBooksToGroup::new(p.groups.clone()),
-        BatchDeleteBooks::new(p.books.clone()),
+        BatchDeleteBooks::new(p.books.clone(), p.cache.clone()),
         ReorderShelfBooks::new(p.books.clone()),
         LoadShelfBookInfo::new(p.books.clone(), p.chapters.clone(), p.progress.clone()),
     );
@@ -199,7 +202,12 @@ fn build_host(
     let detail = BookDetailFeature::new(
         LoadBookDetail::new(discovery.clone()),
         LoadBookDetailForBook::new(p.books.clone(), p.chapters.clone()),
-        AddBookToShelf::new(p.books.clone(), p.groups.clone()),
+        AddBookToShelf::new(
+            p.books.clone(),
+            p.groups.clone(),
+            p.progress.clone(),
+            p.bookmarks.clone(),
+        ),
         UpdateCatalog::new(p.books.clone(), p.chapters.clone(), discovery.clone()),
     );
     let import = BookImportFeature::new(
@@ -208,9 +216,18 @@ fn build_host(
             p.rules.clone(),
             p.books.clone(),
             progress_for_import,
-            p.bookmarks,
+            p.bookmarks.clone(),
+            p.groups.clone(),
         ),
-        AddBookByUrl::new(discovery, AddBookToShelf::new(p.books.clone(), p.groups)),
+        AddBookByUrl::new(
+            discovery,
+            AddBookToShelf::new(
+                p.books.clone(),
+                p.groups.clone(),
+                p.progress.clone(),
+                p.bookmarks.clone(),
+            ),
+        ),
     );
     let subscription = SubscriptionFeature::new(
         ListSubscriptionSources::new(p.subscriptions.clone()),

@@ -1,5 +1,5 @@
 // 换源选项二级底部弹层（XY-DESIGN-006 §4.4 / §5.2）。
-// 8 项圆形勾选 + 底部说明 + 取消/确定；打开复制草稿，确定回传新掩码。
+// GAP-035 口径 B：仅 4 项可用，其余 4 项禁用并标暂未支持；打开复制草稿，确定回传新掩码。
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 
@@ -7,6 +7,7 @@ component OptionRow inherits Rectangle {
     in property <string> label;
     in property <string> note: "";
     in property <bool> checked: false;
+    in property <bool> disabled: false;
     in property <int> theme-index: 0;
     callback toggled();
 
@@ -16,6 +17,7 @@ component OptionRow inherits Rectangle {
     property <color> border: Theme.reader-border(root.theme-index);
     property <color> accent: Theme.reader-accent(root.theme-index);
     property <color> panel: Theme.reader-panel(root.theme-index);
+    property <color> label-color: root.disabled ? root.muted : root.fg;
 
     height: root.note == "" ? 46px : 60px;
     border-radius: 12px;
@@ -53,7 +55,7 @@ component OptionRow inherits Rectangle {
                 text: root.label;
                 font-size: Theme.font-caption;
                 font-weight: 600;
-                color: root.fg;
+                color: root.label-color;
                 vertical-alignment: center;
             }
             if root.note != "" : Text {
@@ -65,7 +67,11 @@ component OptionRow inherits Rectangle {
             }
         }
     }
-    row-hit := TouchArea { clicked => { root.toggled(); } mouse-cursor: pointer; }
+    row-hit := TouchArea {
+        enabled: !root.disabled;
+        clicked => { if !root.disabled { root.toggled(); } }
+        mouse-cursor: root.disabled ? default : pointer;
+    }
 }
 
 export component ReaderSourceOptionSheet inherits Rectangle {
@@ -150,21 +156,24 @@ export component ReaderSourceOptionSheet inherits Rectangle {
                         }
                         OptionRow {
                             label: "自定义封面";
-                            checked: Math.mod(root.draft, 8) >= 4;
+                            note: "暂未支持（后续版本开放）";
+                            checked: false;
+                            disabled: true;
                             theme-index: root.theme-index;
-                            toggled => { root.draft = Math.mod(root.draft, 8) >= 4 ? root.draft - 4 : root.draft + 4; }
                         }
                         OptionRow {
                             label: "分类与标签";
-                            checked: Math.mod(root.draft, 16) >= 8;
+                            note: "暂未支持（后续版本开放）";
+                            checked: false;
+                            disabled: true;
                             theme-index: root.theme-index;
-                            toggled => { root.draft = Math.mod(root.draft, 16) >= 8 ? root.draft - 8 : root.draft + 8; }
                         }
                         OptionRow {
                             label: "备注和自定义简介";
-                            checked: Math.mod(root.draft, 32) >= 16;
+                            note: "暂未支持（后续版本开放）";
+                            checked: false;
+                            disabled: true;
                             theme-index: root.theme-index;
-                            toggled => { root.draft = Math.mod(root.draft, 32) >= 16 ? root.draft - 16 : root.draft + 16; }
                         }
                         OptionRow {
                             label: "作者";
@@ -174,9 +183,10 @@ export component ReaderSourceOptionSheet inherits Rectangle {
                         }
                         OptionRow {
                             label: "阅读设置";
-                            checked: Math.mod(root.draft, 128) >= 64;
+                            note: "暂未支持（后续版本开放）";
+                            checked: false;
+                            disabled: true;
                             theme-index: root.theme-index;
-                            toggled => { root.draft = Math.mod(root.draft, 128) >= 64 ? root.draft - 64 : root.draft + 64; }
                         }
                         OptionRow {
                             label: "删除已下载章节";

@@ -490,3 +490,10 @@ feature/settings → SettingsRepository / CacheRepository / ContentCacheReposito
 - 词典查词取消令牌由 UI/Feature 贯通 `DictionaryRepository::lookup_with_cancel` → `DictionaryRuleExecutor::execute_with_cancel` → `HttpFetcher::fetch`，关闭/重试/换词/离页取消在途任务释放 worker。
 - 书架本地封面：`show_covers=false` 不读盘；后台仅做 `metadata` 文件探测与缓存/去重，`slint::Image::load_from_path` 因 Slint Image 非 Send 仍在 UI 线程每路径一次解码（如实边界，不宣称完全后台解码）。
 - `AsyncTasks` 工作线程创建失败/池断开/提交失败必须显式回退，不再吞掉 `spawn` 返回值；维护 Feature 拆分为 `maintenance.rs`+`maintenance_tasks.rs` 以满足新文件 ≤400 行门禁，职责边界不变；schema v11、依赖与端口边界不变。
+
+## 补充注记（2026-12-28，P5-C，`XY-PLAN-021 §13`）
+
+- 缓存边界：`CacheRepository::clear_book` 聚合 `CacheStore` 与 `BlobStore` 清理指定书缓存，删书/批量删书用例与换源用例在各自事务/流程中调用；`BookStore` 删除书时仍清理 `content_cache_entries` 索引行，不改变 schema v11 与模块依赖。
+- 诊断边界：`DiagnosticSnapshot` 扩展为 22 表计数+最近错误摘要，Store 只读采集；`xy-doctor`/报告导出复用同一快照，平台能力矩阵为静态基线说明（不代表本机实测）。
+- 发现缓存边界：派生缓存键纳入书源版本与 explore 入口长度指纹，源更新/导入后自然失效；分组筛选/状态校正由 ExploreFeature 处理，不新增仓储端口。
+- 书架/导入边界：`AddBookToShelf` 与 `ImportLocalTxtBook` 增加分组依赖用于首次导入归入现有「文学」组；`normalize_legacy_builtin_groups` 仅只读兼容归一旧库 `is_builtin/group_code`，不新增迁移。

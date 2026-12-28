@@ -1,7 +1,9 @@
 use std::sync::Arc;
 
+use crate::library::content_relocation::{relocate_bookmarks, relocate_progress};
 use crate::library::{
-    validate_book_group_name, Book, BookGroupRepository, BookRepository, Chapter,
+    validate_book_group_name, Book, BookGroupRepository, BookRepository, BookmarkRepository,
+    Chapter, ReadingProgressRepository,
 };
 use crate::search::{BookDetail, ChapterDraft};
 use crate::shared::BookId;
@@ -19,11 +21,23 @@ pub struct AddBookResult {
 pub struct AddBookToShelf {
     books: Arc<dyn BookRepository>,
     groups: Arc<dyn BookGroupRepository>,
+    progress: Arc<dyn ReadingProgressRepository>,
+    bookmarks: Arc<dyn BookmarkRepository>,
 }
 
 impl AddBookToShelf {
-    pub fn new(books: Arc<dyn BookRepository>, groups: Arc<dyn BookGroupRepository>) -> Self {
-        Self { books, groups }
+    pub fn new(
+        books: Arc<dyn BookRepository>,
+        groups: Arc<dyn BookGroupRepository>,
+        progress: Arc<dyn ReadingProgressRepository>,
+        bookmarks: Arc<dyn BookmarkRepository>,
+    ) -> Self {
+        Self {
+            books,
+            groups,
+            progress,
+            bookmarks,
+        }
     }
 
     pub fn execute(&self, detail: &BookDetail, now_ms: i64) -> Result<AddBookResult, ReadingError> {
@@ -74,7 +88,16 @@ impl AddBookToShelf {
         book.cover_url = detail.cover_url.clone();
         book.intro = detail.intro.clone();
         let chapter_count = if !detail.chapters.is_empty() {
-            detail.chapters.len()
+            let readable = detail
+                .chapters
+                .iter()
+                .filter(|draft| !draft.is_volume)
+                .count();
+            if readable > 0 {
+                readable
+            } else {
+                detail.chapters.len()
+            }
         } else {
             book.total_chapter_count.max(0) as usize
         };
@@ -94,9 +117,30 @@ impl AddBookToShelf {
             self.books.upsert_book(&book)?;
         } else {
             let chapters = build_chapters(&book.id, &detail.chapters);
-            // 书籍元数据与初始目录在同一事务内写入。
-            self.books
-                .replace_book_with_chapters(&book, &chapters, None, &[], None, now_ms)?;
+            // GAP-049：重复添加且新目录替换时，按标题/URL/顺序重定位旧进度与书签，避免 FK 置空。
+            let old_progress = if created {
+                None
+            } else {
+                self.progress.get_progress(&book.id)?
+            };
+            let relocated_progress = old_progress
+                .as_ref()
+                .map(|old| relocate_progress(old, &chapters, now_ms));
+            let old_bookmarks = if created {
+                Vec::new()
+            } else {
+                self.bookmarks.list_bookmarks(Some(&book.id))?
+            };
+            let relocated_bookmarks = relocate_bookmarks(&old_bookmarks, &chapters, now_ms);
+            // 书籍元数据、初始目录与重定位后的进度/书签在同一事务内写入。
+            self.books.replace_book_with_chapters(
+                &book,
+                &chapters,
+                relocated_progress.as_ref(),
+                &relocated_bookmarks,
+                None,
+                now_ms,
+            )?;
         }
         if let Some(group_name) = normalized_group.as_deref() {
             let group = self.groups.ensure_group(group_name, now_ms)?;

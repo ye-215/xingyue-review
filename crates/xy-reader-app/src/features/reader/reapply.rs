@@ -2,6 +2,52 @@
 use super::feature::{ReaderChapterTask, ReaderFeature};
 use crate::Chapter;
 
+/// GAP-050：从 start 起按方向查找可读正文章（跳过 is_volume 卷条）。
+pub(super) fn readable_index(chapters: &[Chapter], start: usize, forward: bool) -> Option<usize> {
+    if chapters.is_empty() {
+        return None;
+    }
+    if forward {
+        (start.min(chapters.len())..chapters.len()).find(|&i| !chapters[i].is_volume)
+    } else if start < chapters.len() {
+        (0..=start)
+            .rev()
+            .find(|&i| !chapters.get(i).map(|c| c.is_volume).unwrap_or(true))
+    } else {
+        chapters.iter().rposition(|c| !c.is_volume)
+    }
+}
+
+/// 目标章节定位：先按章节序号字段匹配，再按目录下标兜底；命中卷条时跳到下一正文章。
+pub(super) fn select_chapter_index(chapters: &[Chapter], chapter_index: i64) -> Option<usize> {
+    let raw = chapters
+        .iter()
+        .position(|chapter| chapter.chapter_index == chapter_index)
+        .or_else(|| {
+            usize::try_from(chapter_index)
+                .ok()
+                .filter(|i| *i < chapters.len())
+        })?;
+    readable_index(chapters, raw, true)
+}
+
+/// GAP-050：打开书籍时定位目标正文章；目标/续读章为卷条时跳到下一正文章，避免空白页。
+pub(super) fn resolve_open_chapter(
+    chapters: &[Chapter],
+    target: Option<(i64, i64)>,
+    fallback: &Chapter,
+    anchor_offset: i64,
+) -> (Chapter, i64) {
+    let (requested, offset) = match target {
+        Some((chapter_index, chapter_offset)) => (chapter_index, chapter_offset.max(0)),
+        None => (fallback.chapter_index, anchor_offset),
+    };
+    let selected = select_chapter_index(chapters, requested)
+        .and_then(|index| chapters.get(index).cloned())
+        .unwrap_or_else(|| fallback.clone());
+    (selected, offset)
+}
+
 impl ReaderFeature {
     /// 当前章对应的目录原始章节对象（不携带标题净化结果），供刷新/重试/重新净化使用。
     pub(super) fn current_catalog_chapter(&self) -> Option<Chapter> {
