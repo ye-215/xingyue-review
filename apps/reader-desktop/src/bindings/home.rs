@@ -347,7 +347,7 @@ pub(crate) fn install_home_callbacks(state: &Rc<RefCell<AppState>>, window: &Rea
                 (true, Some(book_id))
             };
             {
-                let borrowed = state.borrow();
+                let mut borrowed = state.borrow_mut();
                 apply_detail_state(
                     &window,
                     borrowed.host.detail(),
@@ -355,6 +355,7 @@ pub(crate) fn install_home_callbacks(state: &Rc<RefCell<AppState>>, window: &Rea
                     &mut detail_book_id,
                 );
             }
+            crate::bindings::book_detail::project_detail_cover_and_schedule(&state, &window);
             window.set_detail_back_label("← 首页".into());
             window.set_detail_added(true);
             window.set_detail_message("".into());

@@ -51,7 +51,7 @@ pub use reader::{
 };
 pub use search::FixtureBookDiscovery;
 pub use settings::{
-    DefaultSettingsRepository, APPEARANCE_SETTINGS_KEY, READING_GOAL_KEY,
+    DefaultSettingsRepository, APPEARANCE_SETTINGS_KEY, NETWORK_SETTINGS_KEY, READING_GOAL_KEY,
     STATS_LOCAL_DATE_OFFSET_MIN_KEY,
 };
 pub use source::{

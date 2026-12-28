@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use xy_reader_model::{AppearanceSettings, Clock, ReadingError, ReadingGoal, SettingsRepository};
+use xy_reader_model::{
+    AppearanceSettings, Clock, NetworkSettings, ReadingError, ReadingGoal, SettingsRepository,
+};
 
 use crate::reader::source::ReaderSettingsStore;
 use crate::DataError;
@@ -9,6 +11,8 @@ use crate::DataError;
 pub const APPEARANCE_SETTINGS_KEY: &str = "appearance.settings";
 /// 每日阅读目标（VS-20）；与外观/阅读设置互不覆盖。
 pub const READING_GOAL_KEY: &str = "reading.goal";
+/// 网络代理设置（XY-PLAN-023 Wave 4）；独立命名空间，不新增 schema。
+pub const NETWORK_SETTINGS_KEY: &str = "network.settings";
 /// 日汇总按本地日期归属时使用的时区偏移标记（分钟）；缺失或不一致时全量重算。
 pub const STATS_LOCAL_DATE_OFFSET_MIN_KEY: &str = "stats.local_date_offset_min";
 
@@ -48,6 +52,24 @@ impl SettingsRepository for DefaultSettingsRepository {
         let json = settings.to_json()?;
         self.store
             .set_setting(APPEARANCE_SETTINGS_KEY, &json, self.now_ms())
+            .map_err(map_err)
+    }
+
+    fn load_network_settings(&self) -> Result<NetworkSettings, ReadingError> {
+        let raw = self
+            .store
+            .get_setting(NETWORK_SETTINGS_KEY)
+            .map_err(map_err)?;
+        match raw {
+            None => Ok(NetworkSettings::default()),
+            Some(json) => NetworkSettings::from_json(&json),
+        }
+    }
+
+    fn save_network_settings(&self, settings: &NetworkSettings) -> Result<(), ReadingError> {
+        let json = settings.to_json()?;
+        self.store
+            .set_setting(NETWORK_SETTINGS_KEY, &json, self.now_ms())
             .map_err(map_err)
     }
 
@@ -99,5 +121,51 @@ impl SettingsRepository for DefaultSettingsRepository {
         self.store
             .set_setting(STATS_LOCAL_DATE_OFFSET_MIN_KEY, &json, self.now_ms())
             .map_err(map_err)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::SqliteReaderStore;
+    use xy_reader_model::{NetworkSettings, ProxyMode};
+
+    struct FixedClock(i64);
+    impl Clock for FixedClock {
+        fn now_ms(&self) -> i64 {
+            self.0
+        }
+    }
+
+    #[test]
+    fn network_settings_roundtrip_is_isolated_and_corruption_is_rejected() {
+        let store = Arc::new(SqliteReaderStore::open_in_memory().unwrap());
+        let repo =
+            DefaultSettingsRepository::new(store.clone(), Arc::new(FixedClock(1_700_000_000)));
+        assert_eq!(
+            repo.load_network_settings().unwrap(),
+            NetworkSettings::default()
+        );
+        let manual = NetworkSettings {
+            proxy_mode: ProxyMode::Manual,
+            manual_proxy_url: Some("http://127.0.0.1:7890".into()),
+            ..NetworkSettings::default()
+        };
+        repo.save_network_settings(&manual).unwrap();
+        assert_eq!(repo.load_network_settings().unwrap(), manual);
+        assert_eq!(
+            repo.load_appearance().unwrap(),
+            AppearanceSettings::default()
+        );
+
+        store
+            .set_setting(NETWORK_SETTINGS_KEY, "{broken", 1_700_000_001)
+            .unwrap();
+        assert!(repo.load_network_settings().is_err());
+        // 网络设置损坏不得影响外观命名空间。
+        assert_eq!(
+            repo.load_appearance().unwrap(),
+            AppearanceSettings::default()
+        );
     }
 }

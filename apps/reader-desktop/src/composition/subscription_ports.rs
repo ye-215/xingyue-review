@@ -4,9 +4,12 @@ use std::sync::Arc;
 
 use xy_reader_app::{ArticleContentPort, CompositeArticleContent, FeedFetchPort, HostError};
 use xy_reader_net::feed::{RealArticleContent, RealFeedFetch};
+use xy_reader_net::{MemoryCookieStore, NetClient, NetConfig, ProxyHandle};
 use xy_reader_store::{FixtureArticleContent, FixtureFeedFetch};
 
-pub(super) fn build() -> Result<
+pub(super) fn build(
+    proxy: &ProxyHandle,
+) -> Result<
     (
         Arc<dyn FeedFetchPort>,
         Arc<dyn FeedFetchPort>,
@@ -14,13 +17,26 @@ pub(super) fn build() -> Result<
     ),
     HostError,
 > {
+    // XY-PLAN-023 Wave 4：订阅 feed/正文与全局代理共享同一 ProxyHandle。
+    let feed_client = NetClient::new_with_proxy(
+        NetConfig::source_compat(),
+        Arc::new(MemoryCookieStore::new()),
+        proxy.clone(),
+    )
+    .map_err(|error| HostError::Source(error.to_string()))?;
     let real_feed = Arc::new(
-        RealFeedFetch::with_default_http()
+        RealFeedFetch::from_client(feed_client)
             .map_err(|error| HostError::Source(error.user_message()))?,
     );
     let fixture_feed: Arc<dyn FeedFetchPort> = Arc::new(FixtureFeedFetch::new());
-    let real_article = RealArticleContent::with_default_http()
-        .map_err(|error| HostError::Source(error.user_message()))?;
+    let article_client = NetClient::new_with_proxy(
+        NetConfig::source_compat(),
+        Arc::new(MemoryCookieStore::new()),
+        proxy.clone(),
+    )
+    .map_err(|error| HostError::Source(error.to_string()))?;
+    let real_article = RealArticleContent::from_client(article_client)
+        .map_err(|error| HostError::Source(error.to_string()))?;
     let article_content: Arc<dyn ArticleContentPort> = Arc::new(CompositeArticleContent::new(
         Arc::new(real_article),
         Arc::new(FixtureArticleContent::new()),

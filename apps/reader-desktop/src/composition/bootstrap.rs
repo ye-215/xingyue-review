@@ -18,6 +18,7 @@ use xy_reader_app::{
     SummaryMaintenance, SystemThemeSource,
 };
 use xy_reader_local::{LocalTxtFileSource, LocalTxtParser};
+use xy_reader_net::ProxyHandle;
 use xy_reader_platform::{
     DefaultLocalDateProvider, DesktopSystemThemeSource, Lifecycle, SystemClock,
 };
@@ -51,6 +52,7 @@ type OpenSliceResult = (
     ReaderSliceHost,
     Arc<TextChapterLayout>,
     Arc<crate::composition::font_provider::RegistryFontProvider>,
+    ProxyHandle,
 );
 
 fn assemble_from_path_with_fixture_options(
@@ -137,6 +139,8 @@ fn assemble(
     let cache_store: Arc<dyn CacheStore> = store.clone();
     let explore_cache_store: Arc<dyn ExploreCacheStore> = store.clone();
     let settings_store: Arc<dyn ReaderSettingsStore> = store.clone();
+    let proxy_handle =
+        super::network_bootstrap::initial_proxy_handle(settings_store.clone(), clock.clone());
     let source_store: Arc<dyn SourceStore> = store.clone();
     let rule_store: Arc<dyn RuleStore> = store.clone();
     let subscription_store: Arc<dyn SubscriptionStore> = store.clone();
@@ -161,6 +165,7 @@ fn assemble(
             blob_port.clone(),
             clock.clone(),
             lifecycle.scope(),
+            proxy_handle.clone(),
         )
         .map_err(HostError::Source)?;
         explore_source = crate::composition::native_source::composite_explore_source(
@@ -245,7 +250,7 @@ fn assemble(
         Arc::new(DefaultReadingSessionRepository::new(session_store));
     let text_filter: Arc<dyn ChapterTextFilterPort> =
         Arc::new(ReplaceRuleTextFilter::new(rule_store.clone()));
-    let real_dictionary = build_real_dictionary_executor()?;
+    let real_dictionary = build_real_dictionary_executor(&proxy_handle)?;
     let dictionary_executor: Arc<dyn DictionaryRuleExecutor> = Arc::new(
         CompositeDictionaryExecutor::new(real_dictionary, Arc::new(FixtureDictionaryExecutor)),
     );
@@ -255,7 +260,8 @@ fn assemble(
     let subscriptions: Arc<dyn xy_reader_app::SubscriptionRepository> =
         Arc::new(DefaultSubscriptionRepository::new(subscription_store));
     // CHAIN-01：真实 feed/正文抓取 + fixture 路由；真实失败不回落假段落。
-    let (real_feed, fixture_feed, article_content) = super::subscription_ports::build()?;
+    let (real_feed, fixture_feed, article_content) =
+        super::subscription_ports::build(&proxy_handle)?;
     let fixture_discovery: Arc<dyn BookDiscoveryPort> = Arc::new(FixtureBookDiscovery::new());
     let summary: Arc<dyn SummaryMaintenance> = Arc::new(StoreSummary {
         store: store.clone(),
@@ -297,7 +303,7 @@ fn assemble(
         fixture_options,
     };
     let host = ReaderSliceHost::from_parts(parts);
-    Ok((host, layout, font_provider))
+    Ok((host, layout, font_provider, proxy_handle))
 }
 
 /// 仅在显式开启夹具开关且尚未标记时写入示例源；已有任何书源或已标记删除则不写回。

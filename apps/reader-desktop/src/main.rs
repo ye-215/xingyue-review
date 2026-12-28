@@ -98,23 +98,25 @@ fn run() -> Result<(), String> {
         seed_sample_source: std::env::var("XINGYUE_DESKTOP_SEED_SAMPLE").ok().as_deref()
             == Some("1"),
     };
-    let (host, page_layout, font_provider) = composition::open_with_viewport_and_fixture_options(
-        dir.join("reader-desktop.db"),
-        &cache_dir,
-        source.clone(),
-        "reader-desktop-ui",
-        viewport_width,
-        viewport_height,
-        fixture_options,
-    )
-    .map_err(|error| format!("打开阅读切片存储失败：{error}"))?;
+    let (host, page_layout, font_provider, proxy_handle) =
+        composition::open_with_viewport_and_fixture_options(
+            dir.join("reader-desktop.db"),
+            &cache_dir,
+            source.clone(),
+            "reader-desktop-ui",
+            viewport_width,
+            viewport_height,
+            fixture_options,
+        )
+        .map_err(|error| format!("打开阅读切片存储失败：{error}"))?;
     let mut host = host.with_app_version(env!("CARGO_PKG_VERSION"));
     host.ensure_sample_book()
         .map_err(|error| format!("初始化示例书失败：{error}"))?;
     // CHAIN-02：远程封面下载共用一个网络适配器，实际请求在 AsyncTasks 后台线程执行。
-    let cover_client = xy_reader_net::NetClient::new(
+    let cover_client = xy_reader_net::NetClient::new_with_proxy(
         xy_reader_net::NetConfig::source_compat(),
         Arc::new(xy_reader_net::MemoryCookieStore::new()),
+        proxy_handle.clone(),
     )
     .map_err(|error| format!("初始化封面网络客户端失败：{error}"))?;
     let cover_http = Arc::new(
@@ -130,9 +132,13 @@ fn run() -> Result<(), String> {
         tasks: async_tasks::AsyncTasks::new(),
         generations: Default::default(),
         import_busy: false,
+        source_import_busy: false,
+        source_import_status: String::new(),
+        source_import_selected_file: String::new(),
         cover_cache: std::collections::HashMap::new(),
         cover_cache_dir: cache_dir.clone(),
         cover_http,
+        proxy: proxy_handle,
         reader_search_text: None,
         shelf_ids: Vec::new(),
         shelf_pinned: Vec::new(),
@@ -225,6 +231,7 @@ fn run() -> Result<(), String> {
     install_home_callbacks(&state, &window);
     install_rule_callbacks(&state, &window);
     install_maintenance_callbacks(&state, &window);
+    install_network_settings_callbacks(&state, &window);
     install_confirm_callbacks(&state, &window);
     install_explore_callbacks(&state, &window);
 
@@ -245,6 +252,7 @@ fn run() -> Result<(), String> {
     }
     // 启动时把持久化外观投影到根主题与设置控件（与阅读设置互不覆盖）。
     apply_appearance_to_window(&state, &window);
+    refresh_network_settings_surface(&state, &window);
     // 重启恢复上次路由与最小上下文（无效目标回落书架并提示）。
     restore_navigation(&state, &window, &window_memory.saved_navigation());
     sync_route_projection(&state, &window);

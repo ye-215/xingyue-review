@@ -46,6 +46,8 @@ export component SubscriptionResourceRoute inherits Rectangle {
         action-label: SubscriptionUi.sub-detail-action-label;
         cover-index: SubscriptionUi.sub-detail-cover-index;
         cover-text: SubscriptionUi.sub-detail-cover-text;
+        cover-url: SubscriptionUi.sub-detail-cover-url;
+        cover-image: SubscriptionUi.sub-detail-cover-image;
         message: SubscriptionUi.sub-message;
         back() => { SubscriptionUi.close-subscription-resource(); }
         open-stage() => { SubscriptionUi.open-subscription-stage(); }
@@ -70,6 +72,8 @@ export component SubscriptionStageRoute inherits Rectangle {
         message: SubscriptionUi.sub-message;
         cover-index: SubscriptionUi.sub-detail-cover-index;
         cover-text: SubscriptionUi.sub-detail-cover-text;
+        cover-url: SubscriptionUi.sub-detail-cover-url;
+        cover-image: SubscriptionUi.sub-detail-cover-image;
         back() => { SubscriptionUi.close-subscription-stage(); }
         prev() => { SubscriptionUi.sub-reader-prev(); }
         next() => { SubscriptionUi.sub-reader-next(); }

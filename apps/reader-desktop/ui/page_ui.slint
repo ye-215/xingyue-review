@@ -14,7 +14,7 @@ import { RuleItem } from "pages/RulePage.slint";
 import { ReaderChapterItem, ReaderBookmarkItem, SwitchCandidateItem } from "pages/ReaderPage.slint";
 import { SourceGroupFilterItem, SourceFilterSourceItem } from "components/ReaderSourceGroupSheet.slint";
 import { ReaderCharCell } from "components/ReaderText.slint";
-import { CacheKindRow } from "pages/MaintenancePage.slint";
+import { CacheKindRow } from "components/CacheKindRow.slint";
 import { ReaderFontItem } from "font_catalog.slint";
 import { ReaderSearchItem } from "components/ReaderSearchSheet.slint";
 import { ReaderLogItem } from "components/ReaderLogSheet.slint";
@@ -107,6 +107,8 @@ export global SearchUi {
     in-out property <string> detail-back-label: "← 搜索";
     in-out property <string> detail-title: "";
     in-out property <string> detail-subtitle: "";
+    in-out property <string> detail-cover-url: "";
+    in-out property <image> detail-cover-image;
     in-out property <string> detail-intro: "";
     in-out property <string> detail-chapters: "";
     in-out property <string> detail-message: "";
@@ -115,6 +117,9 @@ export global SearchUi {
     in-out property <bool> detail-added: false;
     in-out property <string> detail-group: "";
     in-out property <string> import-json: "";
+    in-out property <bool> source-import-busy: false;
+    in-out property <string> source-import-status: "";
+    in-out property <string> source-import-selected: "";
     in-out property <string> source-summary: "";
     in-out property <string> source-error: "";
     in-out property <string> source-query: "";
@@ -383,6 +388,8 @@ export global SubscriptionUi {
     in-out property <string> sub-detail-summary: "";
     in-out property <string> sub-detail-action-label: "";
     in-out property <int> sub-detail-cover-index: 0;
+    in-out property <string> sub-detail-cover-url: "";
+    in-out property <image> sub-detail-cover-image;
     in-out property <string> sub-detail-cover-text: "";
     in-out property <string> sub-stage-kind: "article";
     in-out property <string> sub-stage-kind-label: "文章阅读";
@@ -532,6 +539,11 @@ export global MaintenanceUi {
     in-out property <int> maintenance-appearance-density: 0;
     in-out property <string> maintenance-appearance-error: "";
     in-out property <string> maintenance-appearance-effective-text: "";
+    in-out property <int> network-mode: 0;
+    in-out property <string> network-url: "";
+    in-out property <string> network-summary: "当前：跟随系统代理";
+    in-out property <string> network-message: "";
+    in-out property <string> network-error: "";
 
     callback open-maintenance();
     callback close-maintenance();
@@ -548,6 +560,9 @@ export global MaintenanceUi {
     callback set-maintenance-appearance-font-scale(int);
     callback set-maintenance-appearance-show-covers(bool);
     callback set-maintenance-appearance-density(int);
+    callback set-network-mode(int);
+    callback save-network-settings();
+    callback refresh-network-settings();
 }
 
 export global ConfirmUi {

@@ -138,6 +138,7 @@ pub(crate) struct RequestGenerations {
     pub(crate) cache_clear: u64,
     pub(crate) diagnostics: u64,
     pub(crate) import: u64,
+    pub(crate) source_import: u64,
     pub(crate) cover: u64,
 }
 

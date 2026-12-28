@@ -149,7 +149,10 @@ export component ExploreBooksPage inherits Rectangle {
                 spacing: 2px;
                 if !root.grid-view : VerticalLayout {
                     spacing: 2px;
-                    for book in root.books : ContentBookRow {
+                    for book[book-index] in root.books : ContentBookRow {
+                        cover-index: book-index;
+                        cover-url: book.cover-url;
+                        cover-image: book.cover-image;
                         title: book.name;
                         author: book.author;
                         source-name: book.source-name;
@@ -164,6 +167,8 @@ export component ExploreBooksPage inherits Rectangle {
                     for book[book-index] in root.books : ContentBookGridCard {
                         width: root.grid-card-width;
                         cover-index: book-index;
+                        cover-url: book.cover-url;
+                        cover-image: book.cover-image;
                         title: book.name;
                         author: book.author;
                         type-label: book.book-type-label;

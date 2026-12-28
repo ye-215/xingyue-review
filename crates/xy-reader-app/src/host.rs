@@ -13,8 +13,9 @@ use crate::{
     AppearanceFeature, BookDetailFeature, BookImportFeature, BookRepository, BookSearchFeature,
     BookSourceFeature, BookSwitchFeature, BookSwitchState, BookmarkFeature, BookshelfFeature,
     Chapter, ChapterCacheExists, ChapterRepository, Clock, DataError, DictionaryFeature,
-    ExploreFeature, HomeFeature, HostError, LocalDateProvider, MaintenanceFeature, ReaderFeature,
-    ReaderSettingsFeature, ReadingError, RuleFeature, SettingsRepository, SubscriptionFeature,
+    ExploreFeature, HomeFeature, HostError, LocalDateProvider, MaintenanceFeature,
+    NetworkSettingsFeature, ReaderFeature, ReaderSettingsFeature, ReadingError, RuleFeature,
+    SettingsRepository, SubscriptionFeature,
 };
 
 /// 开发/测试夹具开关；默认关闭，生产启动不得自动写示例数据。
@@ -45,6 +46,7 @@ pub struct ReaderSliceHost {
     pub(crate) dictionary: DictionaryFeature,
     pub(crate) settings: ReaderSettingsFeature,
     pub(crate) appearance: AppearanceFeature,
+    pub(crate) network: NetworkSettingsFeature,
     pub(crate) maintenance: MaintenanceFeature,
     pub(crate) chapter_cache_exists: ChapterCacheExists,
     pub(crate) sources: BookSourceFeature,
@@ -180,6 +182,14 @@ impl ReaderSliceHost {
 
     pub fn appearance_mut(&mut self) -> &mut AppearanceFeature {
         &mut self.appearance
+    }
+
+    pub fn network_settings(&self) -> &NetworkSettingsFeature {
+        &self.network
+    }
+
+    pub fn network_settings_mut(&mut self) -> &mut NetworkSettingsFeature {
+        &mut self.network
     }
 
     pub fn maintenance(&self) -> &MaintenanceFeature {

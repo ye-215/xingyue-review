@@ -44,7 +44,8 @@ pub use features::{
     DetailLoadTask, DictionaryFeature, DictionaryLookupTask, DictionaryState, DictionaryStatus,
     ExploreBooksState, ExploreFeature, ExploreState, ExploreStatus, HomeFeature,
     HomeRecommendationTask, HomeRefreshContext, HomeSourceOption, HomeState, MaintenanceEntry,
-    MaintenanceFeature, MaintenanceState, ReaderChapterOutcome, ReaderChapterTask, ReaderFeature,
+    MaintenanceFeature, MaintenanceState, NetworkSettingsFeature, NetworkSettingsState,
+    NetworkSettingsStatus, ReaderChapterOutcome, ReaderChapterTask, ReaderFeature,
     ReaderOpenAction, ReaderSettingsFeature, ReaderState, ReaderStatus, RuleFeature, RuleState,
     SearchState, SearchTask, ShelfGroupFilter, SubscriptionArticlesState, SubscriptionFeature,
     SubscriptionOpenTask, SubscriptionReaderState, SubscriptionRefreshTask,
@@ -113,10 +114,11 @@ pub use search::{
 };
 pub use settings::{
     resolve_dark_mode, AppearanceSettings, FontScale, GoalProgress, LoadAppearanceSettings,
-    LoadReadingGoal, ReadingGoal, SaveAppearanceSettings, SaveReadingGoal, SettingsRepository,
-    ShelfDensity, SystemTheme, SystemThemeSource, ThemeMode, APPEARANCE_SETTINGS_VERSION,
-    FONT_SCALE_LARGE, FONT_SCALE_NORMAL, FONT_SCALE_SMALL, MAX_DAILY_MINUTES, MAX_DAILY_WORDS,
-    MIN_DAILY_MINUTES, MIN_DAILY_WORDS, READING_GOAL_VERSION,
+    LoadNetworkSettings, LoadReadingGoal, NetworkSettings, ProxyMode, ReadingGoal,
+    SaveAppearanceSettings, SaveNetworkSettings, SaveReadingGoal, SettingsRepository, ShelfDensity,
+    SystemTheme, SystemThemeSource, ThemeMode, APPEARANCE_SETTINGS_VERSION, FONT_SCALE_LARGE,
+    FONT_SCALE_NORMAL, FONT_SCALE_SMALL, MAX_DAILY_MINUTES, MAX_DAILY_WORDS, MIN_DAILY_MINUTES,
+    MIN_DAILY_WORDS, NETWORK_SETTINGS_VERSION, READING_GOAL_VERSION,
 };
 pub use shared::{new_entity_id, safe_error_text, BookId, ChapterId, Clock};
 pub use source::{

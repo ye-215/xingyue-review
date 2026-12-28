@@ -1,0 +1,112 @@
+import { LineEdit } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { PaperButton } from "./PaperControls.slint";
+
+/// 网络代理设置卡片（XY-PLAN-023 Wave 4）：纯展示，状态由维护页与 Binder 投影。
+export component NetworkSettingsCard inherits Rectangle {
+    in property <int> mode: 0;
+    in-out property <string> url: "";
+    in property <string> summary: "";
+    in property <string> message: "";
+    in property <string> error: "";
+
+    callback mode-selected(int);
+    callback save-requested();
+    callback refresh-requested();
+
+    height: 228px + (root.message != "" ? 26px : 0px) + (root.error != "" ? 48px : 0px);
+    border-radius: Theme.radius-md;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    VerticalLayout {
+        alignment: start;
+        padding: Theme.space-md;
+        spacing: Theme.space-sm;
+        Text {
+            height: 22px;
+            text: "网络代理";
+            font-size: Theme.font-section;
+            font-weight: 600;
+            color: Theme.ink;
+            vertical-alignment: center;
+        }
+        Text {
+            height: 34px;
+            text: "默认跟随系统代理；可改为直连或手动 http(s) 代理。";
+            font-size: Theme.font-caption;
+            color: Theme.muted;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        HorizontalLayout {
+            height: 40px;
+            spacing: Theme.space-xs;
+            PaperButton { kind: 2; horizontal-stretch: 1;
+                label: root.mode == 0 ? "跟随系统 ✓" : "跟随系统";
+                clicked => { root.mode-selected(0); }
+            }
+            PaperButton { kind: 2; horizontal-stretch: 1;
+                label: root.mode == 1 ? "直连 ✓" : "直连";
+                clicked => { root.mode-selected(1); }
+            }
+            PaperButton { kind: 2; horizontal-stretch: 1;
+                label: root.mode == 2 ? "手动代理 ✓" : "手动代理";
+                clicked => { root.mode-selected(2); }
+            }
+        }
+        if root.mode == 2 : VerticalLayout {
+            spacing: Theme.space-xs;
+            LineEdit {
+                height: 36px;
+                text <=> root.url;
+                placeholder-text: "http://127.0.0.1:7890";
+            }
+            Text {
+                height: 22px;
+                text: "仅支持无账号密码的 http:// 或 https:// 代理地址（必须包含端口）。";
+                font-size: Theme.font-caption;
+                color: Theme.muted;
+                wrap: word-wrap;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            height: 22px;
+            text: root.summary == "" ? "当前：跟随系统代理" : root.summary;
+            font-size: Theme.font-body;
+            color: Theme.ink-secondary;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.message != "" : Text {
+            height: 22px;
+            text: root.message;
+            font-size: Theme.font-caption;
+            color: Theme.accent;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.error != "" : Text {
+            height: 44px;
+            text: root.error;
+            font-size: Theme.font-caption;
+            color: Theme.danger;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        HorizontalLayout {
+            height: 36px;
+            spacing: Theme.space-sm;
+            PaperButton { kind: 0;
+                label: "保存代理设置";
+                clicked => { root.save-requested(); }
+            }
+            PaperButton { kind: 2;
+                label: "重新读取";
+                clicked => { root.refresh-requested(); }
+            }
+        }
+    }
+}

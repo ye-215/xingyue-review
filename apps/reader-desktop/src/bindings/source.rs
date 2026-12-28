@@ -13,7 +13,7 @@ fn clear_source_error(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow)
 
 /// 写后按稳定 source_id 对齐当前编辑下标；若源被筛出/不存在则收起详情。
 /// 必须在 `apply_source_snapshot` 之前调用，让可见性判断基于正确的新下标。
-fn align_source_editor_by_id(
+pub(super) fn align_source_editor_by_id(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
     source_id: Option<&str>,
@@ -123,7 +123,11 @@ fn is_source_dirty(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) ->
         .unwrap_or(false)
 }
 
-fn apply_source_select(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow, index: usize) {
+pub(super) fn apply_source_select(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    index: usize,
+) {
     let item = {
         let borrowed = state.borrow();
         borrowed.host.sources().items().get(index).cloned()
@@ -442,6 +446,8 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
+            // XY-PLAN-023 Wave 1：关闭弹窗即作废当前读取/导入代次，后台结果不再回填。
+            super::source_import::cancel_source_import_state(&state, &window);
             clear_source_error(&state, &window);
             window.set_source_import_open(false);
         });
@@ -454,57 +460,7 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            let raw_input = window.get_import_json().to_string();
-            let json_text = match super::source_import::resolve_import_input(&raw_input) {
-                Ok(text) => text,
-                Err(message) => {
-                    window.set_source_error(message.into());
-                    return;
-                }
-            };
-            let editing_id = {
-                let borrowed = state.borrow();
-                if window.get_show_source_editor() {
-                    source_id_at(borrowed.host.sources().items(), window.get_editing_index())
-                } else {
-                    None
-                }
-            };
-            let (snapshot, result) = {
-                let mut borrowed = state.borrow_mut();
-                let result = {
-                    let now = borrowed.host.now_ms();
-                    borrowed.host.sources_mut().import_json(&json_text, now)
-                };
-                let snapshot = borrowed.host.sources().snapshot();
-                (snapshot, result)
-            };
-            match result {
-                Ok(summary) => {
-                    window.set_import_json("".into());
-                    window.set_source_import_open(false);
-                    // 再导入也会更新 updated_at 并重排：按写前编辑项 id 恢复选中而不是旧下标。
-                    let next_index =
-                        align_source_editor_by_id(&state, &window, editing_id.as_deref());
-                    apply_source_snapshot(&window, &state, &snapshot);
-                    if window.get_show_source_editor() {
-                        if let Some(index) = next_index {
-                            apply_source_select(&state, &window, index);
-                        }
-                    }
-                    if snapshot.error.is_none() {
-                        window.set_source_message(summary.message().into());
-                    }
-                }
-                Err(error) => {
-                    // 失败保持弹窗打开；安全中文原因已由 Feature 写入 snapshot.error，原始错误只进日志。
-                    eprintln!("导入书源失败（技术细节）：{error}");
-                    apply_source_snapshot(&window, &state, &snapshot);
-                    if snapshot.error.is_none() {
-                        window.set_source_error("导入书源失败，请稍后重试".into());
-                    }
-                }
-            }
+            super::source_import::start_source_import(&state, &window);
         });
     }
 

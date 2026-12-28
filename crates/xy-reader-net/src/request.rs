@@ -217,14 +217,14 @@ impl NetRequest {
                     issues.push(UrlOptionIssue::new(
                         "proxy",
                         proxy,
-                        "socks proxy is unsupported without extra dependency; request sent direct",
+                        "socks proxy is unsupported without extra dependency; falls back to global proxy policy",
                     ));
                 }
                 _ => {
                     issues.push(UrlOptionIssue::new(
                         "proxy",
                         proxy,
-                        "invalid proxy url (expect http:// or https://host:port); request sent direct",
+                        "invalid proxy url (expect http:// or https://host:port); falls back to global proxy policy",
                     ));
                 }
             }

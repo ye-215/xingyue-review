@@ -24,15 +24,15 @@ use crate::{
     ListBookGroupSummaries, ListBookGroups, ListBookSources, ListBookmarks, ListRules,
     ListSubscriptionArticles, ListSubscriptionSources, LoadAppearanceSettings, LoadBookDetail,
     LoadBookDetailForBook, LoadBookGroupBooks, LoadBookshelf, LoadCacheOverview, LoadChapter,
-    LoadExploreBooks, LoadExploreCategories, LoadExploreEntries, LoadReaderSettings,
-    LoadReadingHome, LoadShelfBookInfo, LoadSubscriptionArticle, LookupDictionary,
-    MaintenanceFeature, MoveBooksToGroup, ReaderFeature, ReaderSettingsFeature, ReaderSliceHost,
-    RecordReadingSession, RefreshSubscription, RemoveBookmark, RenameBookGroup, ReorderBookGroups,
-    ReorderShelfBooks, RestoreBackup, ResumeReading, RuleFeature, SaveAppearanceSettings,
-    SaveArticleProgress, SaveReaderSettings, SaveReadingGoal, SaveReadingProgress, SaveRule,
-    SearchBooks, SetBookPinned, SetExploreSourcePinned, SetRuleEnabled, SubscriptionFeature,
-    SwitchBookSource, ToggleBookmark, UpdateBookSource, UpdateCatalog, UpdateExploreSource,
-    VerifyBookSourceCandidate,
+    LoadExploreBooks, LoadExploreCategories, LoadExploreEntries, LoadNetworkSettings,
+    LoadReaderSettings, LoadReadingHome, LoadShelfBookInfo, LoadSubscriptionArticle,
+    LookupDictionary, MaintenanceFeature, MoveBooksToGroup, NetworkSettingsFeature, ReaderFeature,
+    ReaderSettingsFeature, ReaderSliceHost, RecordReadingSession, RefreshSubscription,
+    RemoveBookmark, RenameBookGroup, ReorderBookGroups, ReorderShelfBooks, RestoreBackup,
+    ResumeReading, RuleFeature, SaveAppearanceSettings, SaveArticleProgress, SaveNetworkSettings,
+    SaveReaderSettings, SaveReadingGoal, SaveReadingProgress, SaveRule, SearchBooks, SetBookPinned,
+    SetExploreSourcePinned, SetRuleEnabled, SubscriptionFeature, SwitchBookSource, ToggleBookmark,
+    UpdateBookSource, UpdateCatalog, UpdateExploreSource, VerifyBookSourceCandidate,
 };
 
 /// 组合根注入应用层的全部端口（实现 crate 由壳层/平台装配，应用层不感知其类型）。
@@ -146,6 +146,13 @@ fn build_host(
     if appearance.load().is_err() {
         // 加载失败时保留内置默认与可读错误；不把默认写回存储，避免覆盖损坏/非法原值。
     }
+    let mut network = NetworkSettingsFeature::new(
+        LoadNetworkSettings::new(p.app_settings.clone()),
+        SaveNetworkSettings::new(p.app_settings.clone()),
+    );
+    if network.load().is_err() {
+        // 网络设置损坏时保留默认 System 并展示错误，不静默写回覆盖原值。
+    }
     let chapter_cache_exists = ChapterCacheExists::new(p.cache.clone());
     let mut maintenance = MaintenanceFeature::new(
         LoadCacheOverview::new(p.cache.clone()),
@@ -255,6 +262,7 @@ fn build_host(
         dictionary,
         settings,
         appearance,
+        network,
         maintenance,
         chapter_cache_exists,
         sources,

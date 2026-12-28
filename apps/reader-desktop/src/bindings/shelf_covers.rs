@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 use xy_reader_model::SourceRequestContext;
 use xy_reader_net::{NetHttpFetcher, NetRequest, RetryPolicy};
 
-use crate::async_tasks::RequestGenerations;
-use crate::navigation::Route;
 use crate::*;
+
+pub(crate) use super::cover_surface::{invalidate_cover_memory, schedule_pending_covers};
 
 const COVER_TIMEOUT_MS: u64 = 15_000;
 const COVER_MAX_BYTES: usize = 2 * 1024 * 1024;
@@ -24,12 +24,12 @@ pub(crate) enum CoverEntry {
     Loaded(slint::Image),
 }
 
-struct CoverJobResult {
-    key: String,
-    abs_path: Option<PathBuf>,
-    relative_path: Option<String>,
-    ok: bool,
-    category: &'static str,
+pub(super) struct CoverJobResult {
+    pub(super) key: String,
+    pub(super) abs_path: Option<PathBuf>,
+    pub(super) relative_path: Option<String>,
+    pub(super) ok: bool,
+    pub(super) category: &'static str,
 }
 
 fn is_remote_url(url: &str) -> bool {
@@ -106,6 +106,18 @@ pub(crate) fn cover_image(state: &mut AppState, url: &str, show_covers: bool) ->
             slint::Image::default()
         }
         None => {
+            // 长会话内存上限 128 条：只淘汰已结束的 Loaded/Missing，不丢 Pending/Loading；
+            // 磁盘缓存保留，必要时下次重新解码。
+            if state.cover_cache.len() >= 128 {
+                if let Some(evict_key) = state
+                    .cover_cache
+                    .iter()
+                    .find(|(_, entry)| matches!(entry, CoverEntry::Loaded(_) | CoverEntry::Missing))
+                    .map(|(key, _)| key.clone())
+                {
+                    state.cover_cache.remove(&evict_key);
+                }
+            }
             state.cover_cache.insert(key, CoverEntry::Pending);
             slint::Image::default()
         }
@@ -162,7 +174,7 @@ fn write_cover_atomic(abs: &Path, bytes: &[u8]) -> Result<(), &'static str> {
     })
 }
 
-fn remove_cover_file(path: &Path) {
+pub(super) fn remove_cover_file(path: &Path) {
     if let Err(error) = std::fs::remove_file(path) {
         if error.kind() != std::io::ErrorKind::NotFound {
             eprintln!("[cover] remove cache file failed: {error}");
@@ -170,7 +182,11 @@ fn remove_cover_file(path: &Path) {
     }
 }
 
-fn prepare_cover_job(http: &NetHttpFetcher, cache_dir: &Path, key: &str) -> CoverJobResult {
+pub(super) fn prepare_cover_job(
+    http: &NetHttpFetcher,
+    cache_dir: &Path,
+    key: &str,
+) -> CoverJobResult {
     if is_remote_url(key) {
         let relative = remote_cover_relative_path(key);
         let abs = cache_dir.join(&relative);
@@ -213,121 +229,6 @@ fn prepare_cover_job(http: &NetHttpFetcher, cache_dir: &Path, key: &str) -> Cove
             category: if ok { "" } else { "local_missing" },
         }
     }
-}
-
-/// 把 Pending 封面提交到后台探测/下载；失败回填 Missing，避免永久占位与重复请求。
-pub(crate) fn schedule_pending_covers(
-    state: &Rc<std::cell::RefCell<AppState>>,
-    window: &ReaderSliceWindow,
-) {
-    let (keys, http, cache_dir) = {
-        let mut borrowed = state.borrow_mut();
-        if !borrowed.host.appearance().show_covers() {
-            return;
-        }
-        RequestGenerations::next(&mut borrowed.generations.cover);
-        let mut pending = Vec::new();
-        for (key, entry) in borrowed.cover_cache.iter_mut() {
-            if matches!(entry, CoverEntry::Pending) {
-                *entry = CoverEntry::Loading;
-                pending.push(key.clone());
-            }
-        }
-        (
-            pending,
-            borrowed.cover_http.clone(),
-            borrowed.cover_cache_dir.clone(),
-        )
-    };
-    for key in keys {
-        let job_key = key.clone();
-        let job_http = http.clone();
-        let job_dir = cache_dir.clone();
-        let spawned = state.borrow().tasks.spawn(
-            move || prepare_cover_job(&job_http, &job_dir, &job_key),
-            |result, state, window| finish_cover_probe(result, state, window),
-        );
-        if !spawned {
-            finish_cover_probe(
-                CoverJobResult {
-                    key,
-                    abs_path: None,
-                    relative_path: None,
-                    ok: false,
-                    category: "task_unavailable",
-                },
-                state,
-                window,
-            );
-        }
-    }
-}
-
-fn finish_cover_probe(
-    result: CoverJobResult,
-    state: &Rc<std::cell::RefCell<AppState>>,
-    window: &ReaderSliceWindow,
-) {
-    // 关闭显示封面后不保留结果，下次开启重新探测；不产生无意义解码。
-    let show_covers = state.borrow().host.appearance().show_covers();
-    if !show_covers {
-        state.borrow_mut().cover_cache.remove(&result.key);
-        return;
-    }
-    let entry = if result.ok {
-        match result.abs_path.as_deref().map(slint::Image::load_from_path) {
-            Some(Ok(image)) => {
-                if let Some(relative) = result.relative_path.as_deref() {
-                    let size = result
-                        .abs_path
-                        .as_deref()
-                        .and_then(|path| std::fs::metadata(path).ok())
-                        .map(|meta| meta.len())
-                        .unwrap_or(0);
-                    let cache_key = format!("cover:{}", relative);
-                    let borrowed = state.borrow();
-                    // 元数据登记失败不阻塞封面显示；清理阶段仍会兜底删除缓存文件。
-                    if let Err(error) = borrowed.host.record_image_cache(&cache_key, relative, size)
-                    {
-                        eprintln!("[cover] record cache metadata failed: {error}");
-                    }
-                }
-                CoverEntry::Loaded(image)
-            }
-            _ => {
-                if let Some(path) = result.abs_path.as_deref() {
-                    remove_cover_file(path);
-                }
-                CoverEntry::Missing
-            }
-        }
-    } else {
-        if result.category.starts_with("network")
-            || matches!(
-                result.category,
-                "timeout" | "connect_timeout" | "dns" | "tls" | "challenge" | "http_status"
-            )
-        {
-            let mut state_ref = state.borrow_mut();
-            state_ref.record_network_failure(
-                "封面下载",
-                result.key.split('/').nth(2).unwrap_or("远程封面"),
-                result.category,
-                0,
-            );
-        }
-        CoverEntry::Missing
-    };
-    state.borrow_mut().cover_cache.insert(result.key, entry);
-    if state.borrow().routes.current() != Route::Shelf {
-        return;
-    }
-    let query = window.get_shelf_query().to_string();
-    let items = {
-        let mut borrowed = state.borrow_mut();
-        shelf_items_with_query(&mut borrowed, &query).unwrap_or_default()
-    };
-    window.set_books(slint::ModelRc::new(slint::VecModel::from(items)));
 }
 
 #[cfg(test)]

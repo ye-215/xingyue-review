@@ -14,7 +14,8 @@ fn live_download_builtin_font_through_net_transport() {
         .builtin_spec("builtin:source-han-serif-cn")
         .expect("official spec");
     let (tx, _rx) = mpsc::channel();
-    fetch_and_install_builtin(&provider, &spec, &tx).expect("live font download and install");
+    fetch_and_install_builtin(&provider, &spec, &tx, xy_reader_net::ProxyHandle::default())
+        .expect("live font download and install");
     let entry = provider
         .catalog()
         .into_iter()

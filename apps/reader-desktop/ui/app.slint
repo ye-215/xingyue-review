@@ -42,7 +42,6 @@ export component ReaderSliceWindow inherits Window {
     in-out property <float> font-scale: 1.0;
     changed theme-dark => { Theme.theme-dark = root.theme-dark; }
     changed font-scale => { Theme.font-scale = root.font-scale; }
-
     in property <int> layout-class: 0;
     in property <int> current-route: 0;
     in property <bool> search-detail: false;
@@ -71,21 +70,17 @@ export component ReaderSliceWindow inherits Window {
         : root.current-route == 16 ? "资源详情"
         : root.current-route == 17 ? "内容播放"
         : "星阅";
-
     property <color> reader-bg: Theme.reader-bg(ReaderUi.theme-index);
     property <color> reader-fg: Theme.reader-fg(ReaderUi.theme-index);
     property <color> reader-muted: Theme.reader-muted(ReaderUi.theme-index);
     property <color> panel-bg: Theme.reader-panel(ReaderUi.theme-index);
     property <color> panel-border: Theme.reader-border(ReaderUi.theme-index);
-
     callback shell-back();
     callback shell-forward();
     callback shell-escape();
     callback shell-save();
     callback shell-settings();
     callback shell-find();
-
-
 
     forward-focus: key-scope;
     // 根键盘作用域包住全部界面：任意子控件/空白处点击后 Esc、返回与阅读翻页键仍可达。
@@ -290,6 +285,8 @@ export component ReaderSliceWindow inherits Window {
             back-label: SearchUi.detail-back-label;
             title: SearchUi.detail-title;
             subtitle: SearchUi.detail-subtitle;
+            cover-url: SearchUi.detail-cover-url;
+            cover-image: SearchUi.detail-cover-image;
             intro: SearchUi.detail-intro;
             chapters: SearchUi.detail-chapters;
             message: SearchUi.detail-message;
@@ -315,6 +312,8 @@ export component ReaderSliceWindow inherits Window {
             back-label: SearchUi.detail-back-label;
             title: SearchUi.detail-title;
             subtitle: SearchUi.detail-subtitle;
+            cover-url: SearchUi.detail-cover-url;
+            cover-image: SearchUi.detail-cover-image;
             intro: SearchUi.detail-intro;
             chapters: SearchUi.detail-chapters;
             message: SearchUi.detail-message;
@@ -353,6 +352,7 @@ export component ReaderSliceWindow inherits Window {
                         layout-class: root.layout-class;
                         close-import() => { SearchUi.close-import(); }
                         import-local-txt() => { SearchUi.import-local-txt(); }
+                        pick-local-txt-file() => { SearchUi.pick-import-file(); }
                         add-book-url() => { SearchUi.add-book-url(); }
                     }
 

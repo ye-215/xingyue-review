@@ -12,7 +12,7 @@ use std::sync::Arc;
 use xy_reader_app::Clock;
 use xy_reader_js::{EnginePorts, JsPool, JsPoolConfig};
 use xy_reader_model::ports::SourceCache;
-use xy_reader_net::{NetClient, NetConfig, NetHttpFetcher};
+use xy_reader_net::{NetClient, NetConfig, NetHttpFetcher, ProxyHandle};
 use xy_reader_source::{
     AppScope, EngineConfig, SchedulerConfig, SourceEngine, SourceScheduler, SyncSource,
 };
@@ -30,11 +30,12 @@ pub use explore::composite_explore_source;
 pub fn build_native_engine_with_scope(
     cache: Arc<dyn SourceCache>,
     scope: Arc<AppScope>,
+    proxy: ProxyHandle,
 ) -> Result<(Arc<SourceEngine>, Arc<SyncSource>), String> {
     let config = EngineConfig::default();
     let scheduler = SourceScheduler::new(SchedulerConfig::from_engine(&config));
     let cookies = Arc::new(SharedCookieStore::new());
-    let client = NetClient::new(NetConfig::source_compat(), cookies.clone())
+    let client = NetClient::new_with_proxy(NetConfig::source_compat(), cookies.clone(), proxy)
         .map_err(|error| format!("初始化网络客户端失败：{error}"))?;
     let raw_http = Arc::new(
         NetHttpFetcher::new(client).map_err(|error| format!("初始化网络适配器失败：{error}"))?,
@@ -64,7 +65,8 @@ pub fn build_native_engine_with_cache_and_scope(
     blobs: Arc<dyn BlobStore>,
     clock: Arc<dyn Clock>,
     scope: Arc<AppScope>,
+    proxy: ProxyHandle,
 ) -> Result<(Arc<SourceEngine>, Arc<SyncSource>), String> {
     let cache: Arc<dyn SourceCache> = Arc::new(HostSourceCache::new(store, blobs, clock));
-    build_native_engine_with_scope(cache, scope)
+    build_native_engine_with_scope(cache, scope, proxy)
 }

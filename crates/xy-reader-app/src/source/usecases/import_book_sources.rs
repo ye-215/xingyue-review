@@ -6,6 +6,7 @@ use crate::source::{
 };
 use crate::ReadingError;
 
+#[derive(Clone)]
 pub struct ImportBookSources {
     import: Arc<dyn BookSourceImportPort>,
     sources: Arc<dyn BookSourceRepository>,

@@ -1,16 +1,9 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
-
-export struct CacheKindRow {
-    kind: string,
-    label: string,
-    count-text: string,
-    bytes-text: string,
-    accessed-text: string,
-    clearable: bool,
-    enabled: bool,
-}
+import { NetworkSettingsCard } from "../components/NetworkSettingsCard.slint";
+import { MaintenanceUi } from "../page_ui.slint";
+import { CacheKindRow } from "../components/CacheKindRow.slint";
 
 export component MaintenancePage inherits Rectangle {
     in property <[CacheKindRow]> cache-rows;
@@ -253,6 +246,17 @@ export component MaintenancePage inherits Rectangle {
                                 }
                             }
                         }
+                    }
+
+                    NetworkSettingsCard {
+                        mode: MaintenanceUi.network-mode;
+                        url <=> MaintenanceUi.network-url;
+                        summary: MaintenanceUi.network-summary;
+                        message: MaintenanceUi.network-message;
+                        error: MaintenanceUi.network-error;
+                        mode-selected(mode) => { MaintenanceUi.set-network-mode(mode); }
+                        save-requested() => { MaintenanceUi.save-network-settings(); }
+                        refresh-requested() => { MaintenanceUi.refresh-network-settings(); }
                     }
 
                     // 缓存概览：总条目/总占用/最近访问 + 刷新与全量清理入口；分 kind 行紧随其后。

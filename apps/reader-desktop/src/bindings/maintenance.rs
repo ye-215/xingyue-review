@@ -119,6 +119,7 @@ pub(crate) fn install_maintenance_callbacks(
                 borrowed.host.appearance_mut().refresh_system_theme();
             }
             apply_appearance_to_window(&state, &window);
+            super::network_settings::refresh_network_settings_surface(&state, &window);
             super::maintenance_tasks::start_maintenance_load(&state, &window);
             if let Some(error) = session_error {
                 window.set_maintenance_error(format!("已离开阅读页，但{error}").into());

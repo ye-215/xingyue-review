@@ -9,6 +9,7 @@ mod client;
 mod cookies;
 mod encode;
 mod error;
+mod proxy;
 mod ratelimit;
 mod request;
 mod response;
@@ -26,6 +27,7 @@ pub use cookies::MemoryCookieStore;
 pub use encode::{charset_from_content_type, charset_from_meta, decode_bytes};
 pub mod feed;
 pub use error::{NetError, NetErrorKind};
+pub use proxy::{ProxyHandle, ProxyPolicy};
 pub use ratelimit::ConcurrentRate;
 pub use request::{
     NetConfig, NetRequest, RequestOptions, UrlOptionIssue, UrlOptionsInput, DEFAULT_UA,

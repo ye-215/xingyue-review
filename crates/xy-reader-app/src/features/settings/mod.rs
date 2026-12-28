@@ -1,6 +1,7 @@
 mod appearance;
 mod maintenance;
 mod maintenance_tasks;
+mod network;
 #[cfg(test)]
 mod rollback_tests;
 use crate::{
@@ -11,6 +12,7 @@ use crate::{
 };
 pub use appearance::{AppearanceFeature, AppearanceState, AppearanceStatus};
 pub use maintenance::{CacheStatus, MaintenanceEntry, MaintenanceFeature, MaintenanceState};
+pub use network::{NetworkSettingsFeature, NetworkSettingsState, NetworkSettingsStatus};
 
 /// E1 基础阅读设置状态机：所有入口（阅读页 Aa / 设置）共享同一份配置并立即持久化。
 pub struct ReaderSettingsFeature {

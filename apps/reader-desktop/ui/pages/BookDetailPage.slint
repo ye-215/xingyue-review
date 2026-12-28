@@ -1,11 +1,14 @@
 import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PaperButton } from "../components/PaperControls.slint";
+import { CoverArt } from "../components/CoverArt.slint";
 
 export component BookDetailPage inherits Rectangle {
     in property <string> back-label: "← 搜索";
     in property <string> title: "";
     in property <string> subtitle: "";
+    in property <string> cover-url: "";
+    in property <image> cover-image;
     in property <string> intro: "";
     in property <string> chapters: "";
     in property <string> message: "";
@@ -127,30 +130,47 @@ export component BookDetailPage inherits Rectangle {
                         background: Theme.surface;
                         border-width: 1px;
                         border-color: Theme.border;
-                        VerticalLayout {
+                        HorizontalLayout {
                             alignment: start;
                             padding: Theme.space-lg;
-                            spacing: Theme.space-sm;
-                            Text {
-                                text: root.title;
-                                font-size: Theme.font-display;
-                                font-weight: 700;
-                                color: Theme.ink;
-                                wrap: word-wrap;
+                            spacing: Theme.space-md;
+                            CoverArt {
+                                width: 104px;
+                                height: 139px;
+                                art-radius: 10px;
+                                spine-width: 6px;
+                                text-inset-x: 10px;
+                                text-inset-y: 10px;
+                                title-size: Theme.font-small;
+                                cover-index: 0;
+                                cover-image: root.cover-image;
+                                cover-text: root.title;
                             }
-                            Text {
-                                text: root.subtitle;
-                                font-size: Theme.font-caption;
-                                color: Theme.muted;
-                                wrap: word-wrap;
-                            }
-                            Rectangle { height: 1px; background: Theme.border; }
-                            Text {
-                                text: root.intro;
-                                font-size: Theme.font-body;
-                                color: Theme.ink-secondary;
-                                wrap: word-wrap;
-                                overflow: elide;
+                            VerticalLayout {
+                                vertical-stretch: 1;
+                                alignment: start;
+                                spacing: Theme.space-sm;
+                                Text {
+                                    text: root.title;
+                                    font-size: Theme.font-display;
+                                    font-weight: 700;
+                                    color: Theme.ink;
+                                    wrap: word-wrap;
+                                }
+                                Text {
+                                    text: root.subtitle;
+                                    font-size: Theme.font-caption;
+                                    color: Theme.muted;
+                                    wrap: word-wrap;
+                                }
+                                Rectangle { height: 1px; background: Theme.border; }
+                                Text {
+                                    text: root.intro;
+                                    font-size: Theme.font-body;
+                                    color: Theme.ink-secondary;
+                                    wrap: word-wrap;
+                                    overflow: elide;
+                                }
                             }
                         }
                     }

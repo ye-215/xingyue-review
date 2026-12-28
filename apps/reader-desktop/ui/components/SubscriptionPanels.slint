@@ -6,6 +6,7 @@ import { Theme } from "../theme.slint";
 import { PaperIcon } from "PaperIcon.slint";
 import { PaperButton, PaperIconButton } from "PaperControls.slint";
 import { ContentEmptyTip, ContentViewToggle } from "ContentCards.slint";
+import { CoverArt } from "./CoverArt.slint";
 import { DiscoverChip } from "DiscoverPanels.slint";
 
 export struct SubscriptionSourceItem {
@@ -33,6 +34,8 @@ export struct SubscriptionResourceItem {
     kind-key: string,
     cover-index: int,
     cover-text: string,
+    cover-url: string,
+    cover-image: image,
     meta: string,
     time-text: string,
     is-read: bool,
@@ -263,26 +266,11 @@ export component SubscriptionResourceRow inherits Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         padding-left: 8px; padding-right: 10px; padding-top: 8px; padding-bottom: 8px;
         spacing: 10px;
-        Rectangle {
+        CoverArt {
             width: 38px; height: 52px;
-            border-radius: 7px;
-            background: Theme.cover-spine-color(root.item.cover-index);
-            border-width: 1px;
-            border-color: Theme.cover-border;
-            clip: true;
-            Rectangle { x: 0px; y: 0px; width: 4px; height: parent.height; background: Theme.overlay-soft; }
-            Text {
-                x: 6px; y: 2px; width: parent.width - 9px; height: parent.height - 4px;
-                text: root.item.cover-text;
-                font-family: Theme.font-serif;
-                font-size: Theme.font-tiny;
-                font-weight: 600;
-                color: Theme.content-cover-ink;
-                wrap: word-wrap;
-                overflow: elide;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
+            cover-image: root.item.cover-image;
+            cover-index: root.item.cover-index;
+            cover-text: root.item.cover-text;
         }
         VerticalLayout {
             vertical-stretch: 1;
@@ -363,23 +351,18 @@ export component SubscriptionResourceGridCard inherits Rectangle {
         Rectangle {
             width: parent.width;
             height: root.cover-height;
-            border-radius: 10px;
-            background: Theme.cover-spine-color(root.item.cover-index);
-            border-width: 1px;
-            border-color: Theme.cover-border;
-            clip: true;
-            Rectangle { x: 0px; y: 0px; width: 6px; height: parent.height; background: Theme.overlay-soft; }
-            Text {
-                x: 12px; y: 12px; width: parent.width - 24px; height: parent.height - 24px;
-                text: root.item.cover-text;
-                font-family: Theme.font-serif;
-                font-size: Theme.font-heading;
-                font-weight: 700;
-                color: Theme.content-cover-ink;
-                wrap: word-wrap;
-                overflow: elide;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+            background: transparent;
+            CoverArt {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                art-radius: 10px;
+                spine-width: 6px;
+                text-inset-x: 12px;
+                text-inset-y: 12px;
+                title-size: Theme.font-heading;
+                title-weight: 700;
+                cover-image: root.item.cover-image;
+                cover-index: root.item.cover-index;
+                cover-text: root.item.cover-text;
             }
             Rectangle {
                 x: 8px; y: 8px;

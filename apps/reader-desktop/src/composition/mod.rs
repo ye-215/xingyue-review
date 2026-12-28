@@ -5,6 +5,7 @@ mod bootstrap;
 mod dictionary_router;
 mod engine_adapters;
 mod font_provider;
+mod network_bootstrap;
 pub(crate) use font_provider::{
     builtin_license_text, official_builtin_specs, BuiltinFontSpec, FontEntry, FontStatus,
     RegistryFontProvider,

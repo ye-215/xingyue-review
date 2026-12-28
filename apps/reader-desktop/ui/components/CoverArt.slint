@@ -1,0 +1,46 @@
+// 纸墨封面槽位（XY-PLAN-023 CHAIN-02）：图片叠层 + 现有纸墨文字占位，加载/失败/关闭封面时保持占位不跳版。
+import { Theme } from "../theme.slint";
+
+export component CoverArt inherits Rectangle {
+    in property <image> cover-image;
+    in property <int> cover-index: 0;
+    in property <string> cover-text: "";
+    in property <length> art-radius: 7px;
+    in property <length> spine-width: 4px;
+    in property <length> text-inset-x: 6px;
+    in property <length> text-inset-y: 2px;
+    in property <length> title-size: Theme.font-tiny;
+    in property <int> title-weight: 600;
+    in property <bool> title-center: true;
+    in property <bool> spine-overlay: true;
+
+    border-radius: root.art-radius;
+    background: Theme.cover-spine-color(root.cover-index);
+    border-width: 1px;
+    border-color: Theme.cover-border;
+    clip: true;
+
+    if root.spine-overlay : Rectangle {
+        x: 0px; y: 0px; width: root.spine-width; height: parent.height;
+        background: Theme.overlay-soft;
+    }
+    if root.cover-image.width <= 0 : Text {
+        x: root.text-inset-x; y: root.text-inset-y;
+        width: parent.width - root.text-inset-x * 2;
+        height: parent.height - root.text-inset-y * 2;
+        text: root.cover-text;
+        font-family: Theme.font-serif;
+        font-size: root.title-size;
+        font-weight: root.title-weight;
+        color: Theme.content-cover-ink;
+        wrap: word-wrap;
+        overflow: elide;
+        horizontal-alignment: root.title-center ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
+        vertical-alignment: root.title-center ? TextVerticalAlignment.center : TextVerticalAlignment.top;
+    }
+    if root.cover-image.width > 0 : Image {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        source: root.cover-image;
+        image-fit: cover;
+    }
+}

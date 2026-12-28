@@ -111,6 +111,7 @@ pub(crate) fn clear_cache_async(
     if state.borrow().overlays.contains(Overlay::ReaderCache) {
         crate::bindings::reader::project_reader_cache_from_snapshot(state, window, &snapshot);
     }
+    let clear_kind = kind;
     let spawned = state.borrow().tasks.spawn(
         move || task.run(),
         move |(result, reload), state, window| {
@@ -125,7 +126,11 @@ pub(crate) fn clear_cache_async(
                     .apply_clear_cache_result(label, result, reload)
             };
             apply_maintenance_snapshot(window, &snapshot);
+            let cleared_ok = outcome.is_ok();
             finish_clear_cache_feedback(state, window, snapshot, outcome);
+            if cleared_ok && matches!(clear_kind, None | Some(CacheKind::Image)) {
+                crate::bindings::shelf_covers::invalidate_cover_memory(state, window);
+            }
         },
     );
     if !spawned {

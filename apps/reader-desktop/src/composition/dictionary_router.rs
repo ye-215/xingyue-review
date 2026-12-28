@@ -7,7 +7,7 @@ use xy_reader_app::HostError;
 use xy_reader_app::{DictRule, DictionaryMatch};
 use xy_reader_js::{EnginePorts, JsPool, JsPoolConfig};
 use xy_reader_model::SourceCancel;
-use xy_reader_net::{MemoryCookieStore, NetClient, NetConfig, NetHttpFetcher};
+use xy_reader_net::{MemoryCookieStore, NetClient, NetConfig, NetHttpFetcher, ProxyHandle};
 use xy_reader_store::{DictionaryRuleExecutor, FixtureDictionaryExecutor};
 
 pub(crate) struct CompositeDictionaryExecutor {
@@ -44,11 +44,13 @@ impl DictionaryRuleExecutor for CompositeDictionaryExecutor {
 }
 
 /// M5-3：真实词典执行器已迁入 `xy-reader-rule`；此处注入新网络适配器与带 `HostRuleBridge` 的 JS 池。
-pub(crate) fn build_real_dictionary_executor() -> Result<Arc<dyn DictionaryRuleExecutor>, HostError>
-{
-    let client = NetClient::new(
+pub(crate) fn build_real_dictionary_executor(
+    proxy: &ProxyHandle,
+) -> Result<Arc<dyn DictionaryRuleExecutor>, HostError> {
+    let client = NetClient::new_with_proxy(
         NetConfig::source_compat(),
         Arc::new(MemoryCookieStore::new()),
+        proxy.clone(),
     )
     .map_err(|error| HostError::Source(format!("初始化词典网络客户端失败：{error}")))?;
     let http = Arc::new(

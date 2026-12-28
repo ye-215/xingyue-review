@@ -2,6 +2,7 @@
 
 pub mod appearance_settings;
 pub mod font_scale;
+pub mod network_settings;
 pub mod ports;
 pub mod reading_goal;
 pub mod shelf_density;
@@ -9,6 +10,9 @@ pub mod theme_mode;
 
 pub use appearance_settings::{AppearanceSettings, APPEARANCE_SETTINGS_VERSION};
 pub use font_scale::{FontScale, FONT_SCALE_LARGE, FONT_SCALE_NORMAL, FONT_SCALE_SMALL};
+pub use network_settings::{
+    normalize_http_proxy_url, NetworkSettings, ProxyMode, NETWORK_SETTINGS_VERSION,
+};
 pub use ports::{resolve_dark_mode, SettingsRepository, SystemTheme, SystemThemeSource};
 pub use reading_goal::{
     GoalProgress, ReadingGoal, MAX_DAILY_MINUTES, MAX_DAILY_WORDS, MIN_DAILY_MINUTES,

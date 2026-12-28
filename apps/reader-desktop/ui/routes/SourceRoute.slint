@@ -17,6 +17,9 @@ export component SourceRoute inherits Rectangle {
         filter: SearchUi.source-filter;
         query: SearchUi.source-query;
         import-json <=> SearchUi.import-json;
+        import-busy: SearchUi.source-import-busy;
+        import-status: SearchUi.source-import-status;
+        selected-file: SearchUi.source-import-selected;
         summary: SearchUi.source-summary;
         error: SearchUi.source-error;
         message: SearchUi.source-message;

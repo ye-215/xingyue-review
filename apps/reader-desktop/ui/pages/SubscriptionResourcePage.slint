@@ -4,6 +4,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
 import { ContentEmptyTip } from "../components/ContentCards.slint";
+import { CoverArt } from "../components/CoverArt.slint";
 
 component DetailPill inherits Rectangle {
     in property <string> text: "";
@@ -38,6 +39,8 @@ export component SubscriptionResourcePage inherits Rectangle {
     in property <string> action-label: "";
     in property <int> cover-index: 0;
     in property <string> cover-text: "";
+    in property <string> cover-url: "";
+    in property <image> cover-image;
     in property <string> message: "";
 
     callback back();
@@ -121,27 +124,18 @@ export component SubscriptionResourcePage inherits Rectangle {
                         padding: 22px;
                         spacing: 22px;
 
-                        Rectangle {
+                        CoverArt {
                             width: 148px;
                             height: 197px;
-                            border-radius: 12px;
-                            background: Theme.cover-spine-color(root.cover-index);
-                            border-width: 1px;
-                            border-color: Theme.cover-border;
-                            clip: true;
-                            Rectangle { x: 0px; y: 0px; width: 8px; height: parent.height; background: Theme.overlay-soft; }
-                            Text {
-                                x: 22px; y: 20px; width: parent.width - 34px; height: parent.height - 40px;
-                                text: root.cover-text;
-                                font-family: Theme.font-serif;
-                                font-size: Theme.font-title;
-                                font-weight: 700;
-                                color: Theme.content-cover-ink;
-                                wrap: word-wrap;
-                                overflow: elide;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
+                            art-radius: 12px;
+                            spine-width: 8px;
+                            text-inset-x: 22px;
+                            text-inset-y: 20px;
+                            title-size: Theme.font-title;
+                            title-weight: 700;
+                            cover-image: root.cover-image;
+                            cover-index: root.cover-index;
+                            cover-text: root.cover-text;
                         }
 
                         VerticalLayout {

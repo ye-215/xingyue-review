@@ -8,6 +8,7 @@ use crate::*;
 
 fn apply_models_to_ui(
     window: &ReaderSliceWindow,
+    app_state: &Rc<RefCell<AppState>>,
     snapshot: &ExploreState,
     feature_state: &ExploreFeatureView,
 ) {
@@ -141,19 +142,8 @@ fn apply_models_to_ui(
 
     let books: Option<&ExploreBooksState> = feature_state.selected_books.as_ref();
     let book_items: Vec<ExploreBookItem> = books
-        .map(|state| {
-            state
-                .items
-                .iter()
-                .map(|book| ExploreBookItem {
-                    detail_key: book.detail_key.clone().into(),
-                    name: book.name.clone().into(),
-                    author: book.author.clone().into(),
-                    source_name: book.source_name.clone().into(),
-                    book_type_label: book.book_type.label().into(),
-                    intro: book.intro.clone().into(),
-                })
-                .collect()
+        .map(|books_state| {
+            super::explore_cover::book_items(&mut app_state.borrow_mut(), books_state)
         })
         .unwrap_or_default();
     ui.set_books(slint::ModelRc::new(slint::VecModel::from(book_items)));
@@ -215,7 +205,8 @@ pub(crate) fn apply_explore_state(state: &Rc<RefCell<AppState>>, window: &Reader
         };
         (snapshot, view)
     };
-    apply_models_to_ui(window, &snapshot, &view);
+    apply_models_to_ui(window, state, &snapshot, &view);
+    super::explore_cover::schedule_if_visible(state, window);
 }
 
 /// Discover 根页返回：编辑未保存时走确认框，否则清栈回书架。

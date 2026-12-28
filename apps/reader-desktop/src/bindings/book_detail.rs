@@ -9,10 +9,38 @@ pub(crate) fn clear_detail_view(window: &ReaderSliceWindow) {
     window.set_detail_error_text("".into());
     window.set_detail_title("".into());
     window.set_detail_subtitle("".into());
+    let ui = window.global::<crate::SearchUi>();
+    ui.set_detail_cover_url("".into());
+    ui.set_detail_cover_image(slint::Image::default());
     window.set_detail_intro("".into());
     window.set_detail_chapters("".into());
     window.set_detail_added(false);
     window.set_detail_group("".into());
+}
+
+/// 投影详情封面：URL/图片由共享封面 loader 提供，加载中/失败保持默认空图由 CoverArt 显示纸墨占位。
+pub(crate) fn project_detail_cover(state: &mut AppState, window: &ReaderSliceWindow) {
+    let (cover_url, show_covers) = {
+        let detail_state = state.host.detail().state();
+        let url = match detail_state {
+            BookDetailState::Ready(detail) => detail.cover_url.clone().unwrap_or_default(),
+            _ => String::new(),
+        };
+        (url, state.host.appearance().show_covers())
+    };
+    let cover_image = crate::bindings::shelf_covers::cover_image(state, &cover_url, show_covers);
+    let ui = window.global::<crate::SearchUi>();
+    ui.set_detail_cover_url(cover_url.into());
+    ui.set_detail_cover_image(cover_image);
+}
+
+/// 详情封面投影后补调度 Pending；路由刷新与详情加载共用，避免 Pending 永久占位。
+pub(crate) fn project_detail_cover_and_schedule(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+) {
+    project_detail_cover(&mut state.borrow_mut(), window);
+    crate::bindings::shelf_covers::schedule_pending_covers(state, window);
 }
 
 /// 按 detail_key 载入详情（搜索/重启恢复/前进共用）；不改路由与返回栈。
@@ -52,6 +80,8 @@ pub(crate) fn load_detail_key(
             if let Some(book_id) = book_id {
                 borrowed.detail_book_id = Some(book_id);
             }
+            drop(borrowed);
+            project_detail_cover_and_schedule(state, window);
         },
     );
     if !spawned {
@@ -82,7 +112,7 @@ pub(crate) fn load_detail_for_book(
     let mut added = true;
     let mut detail_book_id = Some(book_id.to_string());
     {
-        let borrowed = state.borrow();
+        let mut borrowed = state.borrow_mut();
         apply_detail_state(
             window,
             borrowed.host.detail(),
@@ -90,6 +120,7 @@ pub(crate) fn load_detail_for_book(
             &mut detail_book_id,
         );
     }
+    project_detail_cover_and_schedule(state, window);
     window.set_detail_added(true);
 }
 

@@ -103,6 +103,19 @@ impl BookSourceFeature {
         now_ms: i64,
     ) -> Result<BookSourceImportSummary, ReadingError> {
         let outcome = self.import_sources.execute(json, now_ms);
+        self.apply_import_result(outcome)
+    }
+
+    /// XY-PLAN-023 Wave 1：克隆可后台执行的导入用例（只持 Arc 端口，不持 Feature/Host）。
+    pub fn import_task(&self) -> ImportBookSources {
+        self.import_sources.clone()
+    }
+
+    /// UI 线程应用后台导入结果：成功刷新列表，失败记录安全中文错误并保留原输入。
+    pub fn apply_import_result(
+        &mut self,
+        outcome: Result<BookSourceImportSummary, ReadingError>,
+    ) -> Result<BookSourceImportSummary, ReadingError> {
         match outcome {
             Ok(summary) => {
                 self.summary_text = Some(summary.message());

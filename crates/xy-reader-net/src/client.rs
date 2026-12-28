@@ -15,6 +15,7 @@ use crate::challenge::{classify_status, detect_html_challenge};
 use crate::cookies::MemoryCookieStore;
 use crate::encode::{charset_from_content_type, charset_from_meta, decode_bytes};
 use crate::error::{NetError, NetErrorKind};
+use crate::proxy::{build_client, ProxyBuild, ProxyHandle, ProxyPolicy};
 use crate::request::{NetConfig, NetRequest, DEFAULT_UA};
 use crate::response::NetResponse;
 use crate::retry::{backoff_delay_ms, RetryPolicy};
@@ -29,73 +30,109 @@ pub struct NetClient {
 }
 
 struct ClientInner {
+    /// 跟随系统代理的默认客户端（System 策略直接复用）。
     http: reqwest::Client,
-    /// 按 URL options 代理串缓存的客户端，避免每请求重建连接池。
-    proxied: Mutex<HashMap<String, reqwest::Client>>,
+    /// 按 `(代次, 策略键)` 缓存的代理客户端，避免每请求重建连接池；上限 8 条。
+    proxied: Mutex<ProxiedCache>,
     config: NetConfig,
     cookies: Arc<MemoryCookieStore>,
+    proxy: ProxyHandle,
+}
+
+struct ProxiedCache {
+    generation: u64,
+    clients: HashMap<String, reqwest::Client>,
 }
 
 impl NetClient {
     pub fn new(config: NetConfig, cookies: Arc<MemoryCookieStore>) -> Result<Self, NetError> {
-        let http = Self::build_client(&config, None)?;
+        Self::new_with_proxy(config, cookies, ProxyHandle::default())
+    }
+
+    /// 注入共享全局代理句柄：所有生产 fetcher 共用同一 `ProxyHandle`。
+    pub fn new_with_proxy(
+        config: NetConfig,
+        cookies: Arc<MemoryCookieStore>,
+        proxy: ProxyHandle,
+    ) -> Result<Self, NetError> {
+        let http = build_client(&config, ProxyBuild::System)?;
         Ok(Self {
             inner: Arc::new(ClientInner {
                 http,
-                proxied: Mutex::new(HashMap::new()),
+                proxied: Mutex::new(ProxiedCache {
+                    generation: proxy.generation(),
+                    clients: HashMap::new(),
+                }),
                 config,
                 cookies,
+                proxy,
             }),
         })
     }
 
-    fn build_client(config: &NetConfig, proxy: Option<&str>) -> Result<reqwest::Client, NetError> {
-        let mut builder = reqwest::Client::builder()
-            .redirect(reqwest::redirect::Policy::none())
-            .pool_max_idle_per_host(config.max_idle_per_host)
-            .pool_idle_timeout(Duration::from_secs(30))
-            .tcp_nodelay(true)
-            .gzip(true)
-            .brotli(true)
-            .deflate(true);
-        if config.connect_timeout_ms > 0 {
-            builder = builder.connect_timeout(Duration::from_millis(config.connect_timeout_ms));
-        }
-        if config.http2_prior_knowledge {
-            builder = builder.http2_prior_knowledge();
-        }
-        if let Some(proxy_url) = proxy {
-            let p = reqwest::Proxy::all(proxy_url)
-                .map_err(|e| NetError::proxy(format!("proxy_config: {e}")))?;
-            builder = builder.proxy(p);
-        }
-        config
-            .tls
-            .apply(builder)
-            .build()
-            .map_err(|e| NetError::network(format!("http_client_init: {e}")))
-    }
-
     fn client_for(&self, request: &NetRequest) -> Result<reqwest::Client, NetError> {
-        let Some(proxy) = request.options.proxy.as_deref() else {
-            return Ok(self.inner.http.clone());
-        };
-        if let Ok(cache) = self.inner.proxied.lock() {
-            if let Some(client) = cache.get(proxy) {
-                return Ok(client.clone());
+        let generation = self.inner.proxy.generation();
+        // 请求级合法 http(s) 代理优先于全局策略；socks/非法在解析阶段记 issue 后回退全局。
+        if let Some(raw) = request.options.proxy.as_deref() {
+            if let Ok(normalized) = xy_reader_model::normalize_http_proxy_url(raw) {
+                let key = format!("request:{normalized}");
+                return self.cached_proxy_client(key, generation, ProxyBuild::Manual(&normalized));
             }
         }
-        let client = Self::build_client(&self.inner.config, Some(proxy))?;
+        match self.inner.proxy.snapshot() {
+            ProxyPolicy::System => Ok(self.inner.http.clone()),
+            ProxyPolicy::Direct => {
+                self.cached_proxy_client("direct".to_string(), generation, ProxyBuild::Direct)
+            }
+            ProxyPolicy::Manual(url) => {
+                let key = format!("manual:{url}");
+                self.cached_proxy_client(key, generation, ProxyBuild::Manual(&url))
+            }
+        }
+    }
+
+    fn cached_proxy_client(
+        &self,
+        key: String,
+        generation: u64,
+        build: ProxyBuild<'_>,
+    ) -> Result<reqwest::Client, NetError> {
+        if let Ok(cache) = self.inner.proxied.lock() {
+            if cache.generation == generation {
+                if let Some(client) = cache.clients.get(&key) {
+                    return Ok(client.clone());
+                }
+            }
+        }
+        let client = build_client(&self.inner.config, build)?;
         if let Ok(mut cache) = self.inner.proxied.lock() {
-            cache.insert(proxy.to_string(), client.clone());
+            if cache.generation != generation {
+                cache.clients.clear();
+                cache.generation = generation;
+            }
+            if cache.clients.len() >= 8 && !cache.clients.contains_key(&key) {
+                cache.clients.clear();
+            }
+            cache.clients.insert(key, client.clone());
         }
         Ok(client)
     }
 
     pub fn new_with_cookies(config: NetConfig) -> Result<(Self, Arc<MemoryCookieStore>), NetError> {
+        Self::new_with_cookies_and_proxy(config, ProxyHandle::default())
+    }
+
+    pub fn new_with_cookies_and_proxy(
+        config: NetConfig,
+        proxy: ProxyHandle,
+    ) -> Result<(Self, Arc<MemoryCookieStore>), NetError> {
         let cookies = Arc::new(MemoryCookieStore::new());
-        let client = Self::new(config, cookies.clone())?;
+        let client = Self::new_with_proxy(config, cookies.clone(), proxy)?;
         Ok((client, cookies))
+    }
+
+    pub fn proxy_handle(&self) -> ProxyHandle {
+        self.inner.proxy.clone()
     }
 
     pub fn config(&self) -> &NetConfig {

@@ -15,7 +15,9 @@ use std::time::Duration;
 use crate::composition::{builtin_license_text, BuiltinFontSpec, FontStatus};
 use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
 use xy_reader_model::SourceCancel;
-use xy_reader_net::{NetClient, NetConfig, NetHttpFetcher, NetRequest};
+use xy_reader_net::{
+    MemoryCookieStore, NetClient, NetConfig, NetHttpFetcher, NetRequest, ProxyHandle,
+};
 
 use super::font_catalog::{build_reader_font_catalog, FontCatalogView};
 use super::settings::run_settings_action;
@@ -145,11 +147,12 @@ fn request_download_at(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow
     let Some(id) = registry_id_at(state, index) else {
         return;
     };
-    let (provider, tx) = {
+    let (provider, tx, proxy) = {
         let borrowed = state.borrow();
         (
             borrowed.font_provider.clone(),
             borrowed.font_event_tx.clone(),
+            borrowed.proxy.clone(),
         )
     };
     if state.borrow().font_progress.contains_key(&id) {
@@ -171,7 +174,7 @@ fn request_download_at(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow
     let worker_id = id.clone();
     let spawned = thread::Builder::new()
         .name("xy-font-download".into())
-        .spawn(move || download_font_worker(provider, spec, worker_id, worker_tx));
+        .spawn(move || download_font_worker(provider, spec, worker_id, worker_tx, proxy));
     if let Err(error) = spawned {
         state.borrow_mut().font_progress.remove(&id);
         if let Err(record_error) = state
@@ -338,13 +341,13 @@ struct FontTransport {
 }
 
 impl FontTransport {
-    fn new() -> Result<Self, String> {
+    fn new(proxy: ProxyHandle) -> Result<Self, String> {
         let config = NetConfig {
             max_bytes: MAX_FONT_FETCH_BYTES,
             default_timeout_ms: FONT_FETCH_TIMEOUT_MS,
             ..NetConfig::default()
         };
-        let (client, _cookies) = NetClient::new_with_cookies(config)
+        let client = NetClient::new_with_proxy(config, Arc::new(MemoryCookieStore::new()), proxy)
             .map_err(|error| format!("初始化字体下载网络客户端失败：{error}"))?;
         let fetcher = NetHttpFetcher::new(client)
             .map_err(|error| format!("初始化字体下载线程失败：{error}"))?;
@@ -375,6 +378,7 @@ fn download_font_worker(
     spec: BuiltinFontSpec,
     id: String,
     tx: Sender<FontEvent>,
+    proxy: ProxyHandle,
 ) {
     send_event(
         &tx,
@@ -384,7 +388,7 @@ fn download_font_worker(
             total: spec.size_bytes,
         },
     );
-    let result = fetch_and_install_builtin(&provider, &spec, &tx);
+    let result = fetch_and_install_builtin(&provider, &spec, &tx, proxy);
     match result {
         Ok(()) => {
             send_event(&tx, FontEvent::Downloaded { id });
@@ -402,8 +406,9 @@ fn fetch_and_install_builtin(
     provider: &RegistryFontProvider,
     spec: &BuiltinFontSpec,
     tx: &Sender<FontEvent>,
+    proxy: ProxyHandle,
 ) -> Result<(), String> {
-    let transport = FontTransport::new()?;
+    let transport = FontTransport::new(proxy)?;
     let mut urls = vec![spec.download_url.clone()];
     urls.extend(spec.mirrors.iter().cloned());
     let mut font_bytes = None;

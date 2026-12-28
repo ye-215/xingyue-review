@@ -2,7 +2,8 @@
 // 仅消费 Binder 投影的纯数据并转发用户意图，不直接访问 Feature/Host。
 import { Theme } from "../theme.slint";
 import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
-import { SourceItem, SourceListPane, SourceDetailPane, SourceImportDialog } from "../components/SourcePanels.slint";
+import { SourceItem, SourceListPane, SourceDetailPane } from "../components/SourcePanels.slint";
+import { SourceImportDialog } from "../components/SourceImportDialog.slint";
 import { RuleFieldItem } from "../components/SourceRuleForm.slint";
 
 export component SourcePage inherits Rectangle {
@@ -13,6 +14,9 @@ export component SourcePage inherits Rectangle {
     in property <int> filter: 0;
     in property <string> query: "";
     in-out property <string> import-json;
+    in property <bool> import-busy: false;
+    in property <string> import-status: "";
+    in property <string> selected-file: "";
     in property <string> summary: "";
     in property <string> error: "";
     in property <string> message: "";
@@ -252,6 +256,9 @@ export component SourcePage inherits Rectangle {
         x: 0; y: 0; width: parent.width; height: parent.height;
         error: root.error;
         import-json <=> root.import-json;
+        busy: root.import-busy;
+        status-text: root.import-status;
+        selected-file: root.selected-file;
         close-requested() => { root.close-source-import(); }
         pick-file-requested() => { root.pick-import-file(); }
         import-requested() => { root.import-sources(); }

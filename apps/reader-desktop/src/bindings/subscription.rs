@@ -347,6 +347,7 @@ fn project_subscription_list(state: &Rc<RefCell<AppState>>, window: &ReaderSlice
         .collect();
     let limit = borrowed.sub_resource_limit.max(1) as usize;
     let visible: Vec<&SubscriptionArticle> = filtered.iter().take(limit).copied().collect();
+    let show_covers = borrowed.host.appearance().show_covers();
     let items: Vec<SubscriptionResourceItem> = visible
         .iter()
         .enumerate()
@@ -372,8 +373,13 @@ fn project_subscription_list(state: &Rc<RefCell<AppState>>, window: &ReaderSlice
             } else {
                 article.summary.as_str()
             };
+            let cover_url = article.cover_url.clone().unwrap_or_default();
+            let cover_image =
+                crate::bindings::shelf_covers::cover_image(&mut borrowed, &cover_url, show_covers);
             SubscriptionResourceItem {
                 id: article.id.clone().into(),
+                cover_url: cover_url.into(),
+                cover_image,
                 title: article.title.clone().into(),
                 summary: excerpt(summary_source, 160).into(),
                 category: category.into(),
@@ -400,6 +406,46 @@ pub(crate) fn refresh_subscription_articles(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
 ) {
+    project_subscription_list(state, window);
+    if matches!(
+        state.borrow().routes.current(),
+        Route::SubscriptionSources
+            | Route::SubscriptionArticles
+            | Route::SubscriptionResource
+            | Route::SubscriptionStage
+    ) {
+        crate::bindings::shelf_covers::schedule_pending_covers(state, window);
+    }
+}
+
+/// 封面后台完成后只刷新订阅展示面（列表 + 详情/舞台封面），不重读文章或清空舞台正文。
+pub(crate) fn refresh_subscription_cover_surface(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+) {
+    let selected_cover = {
+        let borrowed = state.borrow();
+        let selected_id = borrowed.sub_active_article_id.clone();
+        selected_id.and_then(|id| match borrowed.host.subscription().articles_state() {
+            SubscriptionArticlesState::Ready { articles, .. } => articles
+                .iter()
+                .find(|article| article.id == id)
+                .map(|article| article.cover_url.clone().unwrap_or_default()),
+            _ => None,
+        })
+    };
+    if let Some(cover_url) = selected_cover {
+        let (show_covers, cover_image) = {
+            let mut borrowed = state.borrow_mut();
+            let show = borrowed.host.appearance().show_covers();
+            let image = crate::bindings::shelf_covers::cover_image(&mut borrowed, &cover_url, show);
+            (show, image)
+        };
+        let _show_covers = show_covers;
+        let ui = sub_ui(window);
+        ui.set_sub_detail_cover_url(cover_url.into());
+        ui.set_sub_detail_cover_image(cover_image);
+    }
     project_subscription_list(state, window);
 }
 
@@ -459,6 +505,16 @@ fn apply_subscription_detail(state: &Rc<RefCell<AppState>>, window: &ReaderSlice
         ui.set_sub_detail_action_label(kind_action_label(kind).into());
         ui.set_sub_detail_cover_index(index as i32);
         ui.set_sub_detail_cover_text(cover_text(&article.title).into());
+        let cover_url = article.cover_url.clone().unwrap_or_default();
+        let (show_covers, cover_image) = {
+            let mut borrowed = state.borrow_mut();
+            let show = borrowed.host.appearance().show_covers();
+            let image = crate::bindings::shelf_covers::cover_image(&mut borrowed, &cover_url, show);
+            (show, image)
+        };
+        let _show_covers = show_covers;
+        ui.set_sub_detail_cover_url(cover_url.into());
+        ui.set_sub_detail_cover_image(cover_image);
         // 舞台初始回退值：打开失败或加载中仍保留正确标题/类型与封面。
         ui.set_sub_stage_kind(kind.as_str().into());
         ui.set_sub_stage_kind_label(kind_stage_label(kind).into());
@@ -486,6 +542,8 @@ fn apply_subscription_detail(state: &Rc<RefCell<AppState>>, window: &ReaderSlice
         ui.set_sub_detail_action_label("".into());
         ui.set_sub_detail_cover_index(0);
         ui.set_sub_detail_cover_text("".into());
+        ui.set_sub_detail_cover_url("".into());
+        ui.set_sub_detail_cover_image(slint::Image::default());
         ui.set_sub_stage_kind("article".into());
         ui.set_sub_stage_kind_label("文章阅读".into());
         ui.set_sub_stage_progress(0);

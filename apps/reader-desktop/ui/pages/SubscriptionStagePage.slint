@@ -3,6 +3,7 @@
 
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { CoverArt } from "../components/CoverArt.slint";
 import { PaperIcon } from "../components/PaperIcon.slint";
 import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
 
@@ -74,6 +75,8 @@ export component SubscriptionStagePage inherits Rectangle {
     in property <string> message: "";
     in property <int> cover-index: 0;
     in property <string> cover-text: "";
+    in property <string> cover-url: "";
+    in property <image> cover-image;
 
     callback back();
     callback prev();
@@ -248,26 +251,17 @@ export component SubscriptionStagePage inherits Rectangle {
 
                             HorizontalLayout {
                                 alignment: center;
-                                Rectangle {
+                                CoverArt {
                                     width: 180px; height: 180px;
-                                    border-radius: Theme.radius-md;
-                                    background: Theme.cover-spine-color(root.cover-index);
-                                    border-width: 1px;
-                                    border-color: Theme.cover-border;
-                                    clip: true;
-                                    Rectangle { x: 0px; y: 0px; width: 8px; height: parent.height; background: Theme.overlay-soft; }
-                                    Text {
-                                        x: 18px; y: 18px; width: parent.width - 36px; height: parent.height - 36px;
-                                        text: root.cover-text;
-                                        font-family: Theme.font-serif;
-                                        font-size: Theme.font-page;
-                                        font-weight: 700;
-                                        color: Theme.content-cover-ink;
-                                        wrap: word-wrap;
-                                        overflow: elide;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
+                                    art-radius: Theme.radius-md;
+                                    spine-width: 8px;
+                                    text-inset-x: 18px;
+                                    text-inset-y: 18px;
+                                    title-size: Theme.font-page;
+                                    title-weight: 700;
+                                    cover-image: root.cover-image;
+                                    cover-index: root.cover-index;
+                                    cover-text: root.cover-text;
                                 }
                             }
                             Text {
