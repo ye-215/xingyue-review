@@ -92,3 +92,20 @@
 - 新增：`17_vs16_audit.md`、`host-a/vs16_tests.txt`、`host-a/vs16_probe.txt`、`host-a/vs16_format_and_gates.txt`。
 - 同步：`01_slice_audit_matrix.md`（标题/状态行/VS-16 行/§3.14/§4/§18）、`02_ui_delta_matrix.md`（标题/状态行/§1.13/§3/§19）、`03_gap_register.md`（顶部状态、VS-16 段 GAP-012 更新 + GAP-057～062/OBS-034～036、优先级建议）、`04_evidence_index.md`（§24）、`docs/plan/XY-PLAN-017*`（状态/适用基线/切片表/§8.11/changelog）、`README.md`（顶部块）、`00-项目文档总索引.md`（v5.08）、`docs/guide/XY-OVERVIEW-001*`（补记 29）。
 - 未改：生产代码、UI、迁移/schema、依赖、`Cargo.lock`；探针源码已删除。
+## 9. 单轨轻量复核（2026-12-28，当前审计链 `task/stage3-audit-a @ bc5ebea`）
+
+- 背景：按 `XY-PLAN-017 §6` 单轨策略，不再等待 `task/vs16-audit-b` 双轨复核；当前 4 GiB 主机在最新审计链做静态/源码/轻量自动化复核，真实 UI 与桌面壳/根全量进待大内存集中补证清单。
+- 基线/范围：`task/stage3-audit-a @ bc5ebea`；仅改审计文档/证据，不改业务代码/UI/schema/依赖。核对 `XY-IMPL-021`、`XY-PLAN-006/007/016`、`XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004 §1.2`、`XY-DESIGN-005/006`、`XY-SPEC-003/006/007`、`XY-ENG-001 §7.3` 与最新整合原型发现页段落。
+- 轻量自动化（日志 `host-a/vs16_single_tests.txt`）：`o_explore` **6/0**；`xy-reader-app --lib` **30/0**（均 0 failed / 0 ignored）。
+- 门禁/静态（日志 `host-a/vs16_single_fmt_gates.txt`）：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 0/0；schema v11（0001～0011，无 0012+）。
+- 当前源码复核（日志 `host-a/vs16_single_source_checks.txt`）：
+  - **GAP-012 仍存在**：`select_source` 切换源只更新 `selected_source_id`/懒加载分类，不清理共享 `state.error`/`stale`；`load_categories_for` 成功分支不清 `error/stale`；仍有失败源→正常源旧错误与 `stale=true` 残留风险。
+  - **GAP-057 仍存在**：`refresh_source` 仍 `let _ = self.load_books_page(...)` 忽略当前分类书单刷新结果，随后无条件 `message=Some("已刷新发现源")`、`error=None`、`stale=false`。
+  - **GAP-058 仍存在**：`apply_entries` 仍只 retain 可见源相关状态，未校验 `group_filter` 是否仍在当前分组集合；改分组后旧筛选仍可滞留致列表空白。
+  - **GAP-059 仍存在**：`DiscoverPage.slint:15-79` 编辑来源弹层仍为固定高/固定 `y`、无全屏遮罩 `TouchArea` 与面板内吞事件拦截（待真实 UI 复核穿透/裁切）。
+  - **GAP-060 仍存在**：`discard_explore_source_edit` 的取消路径已先判 dirty，但 `on_open_sources`（`explore.rs:665-681`）仍只要 `baseline.is_some() && edit_visible` 就直接弹 `DiscardExploreSource`（干净表单也弹）；`confirm.rs:64-66` 确认分支仍只 `discard_explore_source_edit(..., true)` 关闭弹层，不继续 `invoke_open_sources`，`on_close_discover` 同样未继续关闭发现页。
+  - **GAP-061 仍存在**：`entries-message`/`entries-stale` 仍只在 `explore_ui.slint` 声明，`DiscoverRoute.slint`/`DiscoverPage.slint`/`DiscoverPanels.slint`/`explore_projection.rs` 无绑定/显示；Feature 成功 `message` 在后续 `load()` 成功时仍不清，失败时仍不清旧消息。
+  - **GAP-062 仍存在**：缓存 key 仍仅 `explore:categories:{source_id}`/`explore:books:{source_id}:{category_key}:{page}:{page_size}`，无源 `updated_at`/规则指纹；书源更新/导入路径无 `explore:` 前缀清理；`apply_entries` 对仍可见源保留内存分类/书单缓存。
+  - **OBS-034/035/036 仍存在**：`XY-IMPL-021` 旧路径/schema/行数描述滞后；来源行扩展操作区/原型差异/`books-page-label` 未显示仍待评估；N+1 查询、缓存写失败放大失败、追加分页未按 `detail_key` 去重、写后重载失败临界等观察项未改。
+- 结论：无新增 GAP/OBS，后续新编号仍自 **GAP-085 / OBS-052** 起；GAP-012 确认仍未关闭，GAP-057～062 与 OBS-034～036 状态不变（待用户确认修复批次）；**VS-16 单轨轻量复核完成，暂不判 A**，真实 UI 待大内存集中补证。
+- 待大内存补证清单（VS-16）：桌面壳构建/测试、根全量、Xvfb+openbox 1280×800/960×700/720×520 真实 UI——空源态/示例源（`XINGYUE_SLICE_SEED_SAMPLE=1`）/分组 chips/展开收起/懒加载分类/宽屏双栏与窄屏 `ExploreBooksPage`/分页加载更多到底/进入详情与返回保状态/搜索与返回/置顶取消/编辑来源保存取消/刷新；坏源→正常源旧错误与 stale 残留；分类成功书单失败仍虚假报「已刷新发现源」；改分组后筛选滞留空白；编辑弹层点遮罩/面板底层是否穿透、720×520 错误态固定高裁切；干净/脏编辑点管理书源或返回确认后是否续动作/是否二次点击；置顶/编辑/刷新成功无提示、旧成功消息与错误并存、stale 不可见；更新 `explore_url` 后 TTL 内仍显示旧分类/书单；原型来源行/默认分类/右栏刷新/`books-page-label` 与窄屏拥挤；宽窄屏/深色/115% 与 DB 快照。

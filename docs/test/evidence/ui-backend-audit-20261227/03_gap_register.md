@@ -725,6 +725,8 @@
 
 ## VS-16 新增缺口与观察项（主机 A 初检，2026-12-28；另一台主机仍不可用）
 
+- 2026-12-28 单轨轻量复核（`task/stage3-audit-a @ bc5ebea`，`17_vs16_audit.md §9`）：GAP-012（`select_source`/`load_categories_for` 成功不清共享 `error/stale`，坏源→好源旧错误残留）、GAP-057（`refresh_source` 仍 `let _ = load_books_page` 后无条件报成功）、GAP-058（`apply_entries` 不校正 `group_filter`）、GAP-059（编辑来源弹层固定高、无遮罩/面板 `TouchArea` 拦截）、GAP-060（`on_open_sources` 仍不判 dirty 直接确认，确认/关闭不续动作；取消路径已判 dirty）、GAP-061（`entries_message`/`entries_stale` 仅声明未绑定，旧成功消息不清）、GAP-062（缓存 key 无源版本/更新不清理 `explore:` 缓存）及 OBS-034～036 均仍存在；无新增 GAP/OBS；待用户确认修复批次，真实 UI 待大内存集中补证。
+
 ### GAP-057（D+UI，P2）：`refresh_source` 吞掉当前分类书单刷新失败并虚假报成功
 
 - **位置/证据**：`crates/xy-reader-app/src/features/explore/feature.rs::refresh_source`（分类刷新成功后的 `let _ = self.load_books_page(...)` 忽略结果，随后无条件 `message=Some("已刷新发现源")`、`error=None`、`stale=false`）；探针 `host-a/vs16_probe.txt`：`refresh_partial_error=None`、`refresh_partial_stale=false`、`refresh_partial_message=Some("已刷新发现源")`、`refresh_partial_books_status=Ready`、`refresh_partial_books=Some(1)`。
