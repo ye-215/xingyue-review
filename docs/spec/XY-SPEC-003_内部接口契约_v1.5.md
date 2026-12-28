@@ -728,3 +728,14 @@ pub enum XyError {
 ## 文档口径补充（2026-12-28，OBS-047）
 
 - §2.12 主端口表早期“当前实现 `FixtureDictionaryExecutor`、不联网”为 VS-21 初版边界；M5-3 起生产接线为 `RealDictionaryExecutor`（`xy-reader-rule` 规则引擎 + `xy-reader-net` HTTP），`FixtureDictionaryExecutor` 仅测试/示例夹具。词典后台取消令牌已由 GAP-078 贯通至执行器与 HTTP fetch。
+
+---
+
+## 3. CHAIN-05 计划接口注记（2026-12-29，尚未实现）
+
+> 依据 `XY-PLAN-024`；以下为计划目标，当前接口未变更。
+
+- `ChapterContent` 计划增加可选图片引用列表（`anchor_char`、规范化 URL、宽高比、可选 `alt`），文本 `text` 与字符偏移语义不变；旧章节缓存无该字段时按空列表读取。
+- 计划新增图片获取端口（模型层 trait，由桌面组合根用现有 `NetHttpFetcher` + 共享 `ProxyHandle` + 内存 `CookieJar` + 挑战求解器实现），负责限额下载、解码校验与 `CacheKind::Image` 缓存；排版/渲染层不直接访问网络。
+- 排版输入组装由 App 层完成：`ChapterDoc` 文本块 + 按 `anchor_char` 插入的 `Block::Image`；不改变 `xy-reader-text`/`xy-reader-render` 的依赖方向。
+- 实施 Wave 1 前需将本节升级为正式契约并补对应测试；未获批前不引入新 crate/依赖。
