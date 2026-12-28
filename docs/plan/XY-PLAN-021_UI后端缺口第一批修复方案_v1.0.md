@@ -232,3 +232,10 @@
 - 主机 A（当前）：完成第十批代码、文档、证据与低内存串行验证，提交 `949ccd6` 推送 `task/ui-backend-fix-a3` 并已合入 `main`（`7a364dd`）；本段随文档同步并入 `main`，后续仅剩真实 UI/Windows 大内存验收与 GitHub Actions 构建。
 - 主机 B / GitHub Actions（后续大内存）：待用户提供可访问的 GitHub 仓库与登录令牌后，基于最新 `main` 触发/运行 `.github/workflows/windows-build.yml` 下载 exe，并在 Windows 真机复核维护页、规则页、发现页、书签恢复与本地 TXT 导入；同时补宿主 A/B 真实点击验收，发现问题先记录不直接关闭 GAP。
 - 可直接转发提示词：`请在最新 main 上运行 Windows 原生构建并下载安装测试，重点验证 OBS-014 备份保留10份与进页速度、OBS-019 书签摘录恢复/回退提示、OBS-023 坏 TXT 正则保存提示、OBS-031 大 TXT 导入一次解码与跳过规则提示、OBS-036 发现批量分组/追加去重/写后重载失败提示、OBS-040/042/043 维护页换行与部分清理反馈；遵守 XY-ARCH-005/007/008/011、XY-DESIGN-004/006、XY-SPEC-001/003/004 与最新整合原型；schema v11、禁止新增依赖/改写历史/直接推 main；证据写入 docs/test/evidence/ui-backend-fix-20261228/host-b/，真实 UI 未复核前不关闭项。`
+
+## 19. Windows 真机测试问题登记（2026-12-28，先登记·待统一修复）
+
+- 测试产物：GitHub Actions `windows-build` run `52286873860`，提交 `ebf523d`，`xingyue-reader-desktop.exe`（SHA-256 `7c28bf2c...405766`）；Windows 真机测试反馈先统一登记，全部确认后再集中修复、重新构建与复验。
+- 登记文件：`docs/test/evidence/windows-real-machine-20261228/01_issue_register.md`；截图证据 `win001_console_window.png`。
+- **WIN-001（P1，体验/打包配置）**：启动 release 版弹出黑色控制台窗口，标题栏显示 exe 路径。根因是 `apps/reader-desktop/src/main.rs` 未声明 `#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]`，Rust 在 Windows 默认按 console subsystem 链接。修复方案：入口顶部增加该属性（debug 保留控制台、release 切 GUI 子系统），重新触发 `windows-build` 并真机复验无控制台窗口且主窗口正常；不改业务逻辑/UI/schema/依赖/`Cargo.lock`，遵守 `XY-ARCH-005/007/008/011`、`XY-DESIGN-004/006`、`XY-SPEC-001/003/004`、`XY-PLAN-016/017/021` 与最新整合原型。
+- 状态：**已登记·待统一修复**；本段仅记录问题与解决方案，不修改业务代码、不宣称 WIN-001 已关闭。
