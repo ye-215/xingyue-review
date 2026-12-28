@@ -111,3 +111,20 @@
 
 回传要求：仅提交并推送 task/vs08-audit-b（基于 origin/task/vs08-audit-a），只新增 docs/test/evidence/ui-backend-audit-20261227/remote-vs08-b* 证据（报告 remote-vs08-b.md、日志 remote-vs08-b-*.txt、截图 remote-vs08-b-screenshots/、DB 快照 remote-vs08-b-db-*.txt）；报告中逐条给出自动化命令真实结果、GAP-022/023/024 与 OBS-019/020 确认/未复现及证据、新增问题（现象/截图/复现/根因初判）、受限未执行项；初检阶段不要修代码、不要推 main、不要假称未执行项通过、不要合并其他切片改动。
 ```
+## 8. 单轨轻量复核（2026-12-28，当前审计链 `task/stage3-audit-a @ 624a54e`）
+
+- 背景：用户决定合并两台主机任务为单轨执行；本片不再等待 `task/vs08-audit-b` 双轨复核，由当前 4 GiB 主机在最新审计链上做静态/源码/轻量自动化复核，真实 UI 与桌面壳/根全量归入大内存集中补证清单。
+- 基线/范围：`task/stage3-audit-a @ 624a54e`（基于 VS-05～VS-21 初检、VS-06 B 复核与阶段 3 审计链）；仅改审计文档/证据，不改业务代码/UI/schema/依赖。核对 `XY-IMPL-009`、`XY-IMPL-020 §7.1/§7.2`、`XY-DESIGN-006 §2.1/§2.2/补充 7`、`XY-IMPL-053`、`XY-ARCH-005/007/008/009/011`、`XY-SPEC-001 §3`、`XY-SPEC-004 M12` 与最新整合原型书签段落。
+- 轻量自动化（全部真实运行，日志 `host-a/vs08_single_tests.txt`）：
+  - `g_bookmarks` **3 passed / 0 failed / 0 ignored**（toggle 同锚点幂等+锚点跳转、清缓存保留+备份往返、删书级联）
+  - `j_book_switch` **2/0**、`k_bookshelf_management` **2/0**、`l_local_import` **6/0**、`p_bookshelf_groups` **5/0**、`q_cache_maintenance` **3/0**、`t_vs21_dictionary` **2/0**
+  - `xy-reader-app --lib` **30/0**；`xy-doctor` **7/0**
+- 静态门禁（日志 `host-a/vs08_single_fmt_gates.txt`）：根/桌面壳 `cargo fmt --check` exit 0；`ui_gate` `app.slint=742` errors=0 warnings=0；`engine_gate` v1.6 `members=15 target_crates=11/11` 0/0；schema v11（`0001`～`0011`，`LATEST_SCHEMA_VERSION=11`，无 `0012+`）。
+- 当前源码复核（日志 `host-a/vs08_single_source_checks.txt`）：
+  - **GAP-022 仍存在**：`BookmarksPage.slint:44` 按钮固定「← 书架」，`open_bookmarks_view` 注释“保留当前返回栈（返回回到维护页）”并 `routes.push(Route::Bookmarks)`，`on_close_bookmarks` 仍 `routes.back()`；维护页唯一入口栈 `[Shelf, Maintenance, Bookmarks]` 回维护页。
+  - **GAP-023 仍存在**：`BookmarksPage.slint:58` 仍写“全部书签按书籍与阅读位置排序”，`bookmark_store.rs:107` 全局 `list_bookmarks(None)` 仍 `ORDER BY updated_at DESC, created_at DESC`（按书查询为 `chapter_index, chapter_offset, created_at`）。
+  - **GAP-024 仍存在**：`BookmarkFeature` 5 个入口仍 `error.user_message()`；`bindings/bookmark.rs:83/156/255` 与 `bindings/reader.rs:1882/1918` 仍 `format!("删除书签失败：{error}")`/`format!("跳转书签失败：{error}")`/`error.to_string()`；旧探针 `host-a/vs08_probe.txt` 已证明 `storage error:`/`chapter content unavailable:`/UUID 直出，当前代码路径未变。
+  - **OBS-019 仍存在**：`ReaderFeature::open_at`/`begin_jump_in_book` 仍按章节+偏移 clamp 定位，未使用 `excerpt` 模糊恢复或回退提示。
+  - **OBS-020 仍存在**：`open_bookmarks_view` 仍只 `set_bookmark_message("")`，未清 `BookmarkFeature.message`；`BookmarkFeature::snapshot` 仍返回旧 `message`，删除失败场景可同屏残留旧成功条。
+- 结论：无新增 GAP/OBS，后续新编号仍自 **GAP-085 / OBS-052** 起；GAP-022/023/024 与 OBS-019/020 状态不变（待用户确认修复批次）；**VS-08 单轨轻量复核完成，暂不判 A**，真实 UI 待大内存集中补证。
+- 待大内存补证清单（VS-08）：当前基线桌面壳 `cargo build`/桌面壳测试、根 workspace 全量、Xvfb+openbox 1280×800/960×700/720×520 真实 UI——独立书签页空态/列表/深浅主题/长摘录省略、维护入口与启动恢复两条路径的「← 书架」实际去向、两本书书签全局排序与文案、独立页删除确认/抽屉直删、存储/缺章失败文案与旧成功条残留、重启/删书级联/清缓存/换源/重导入/备份恢复与 DB 快照；不重复逐片等待主机 B，不在此 4 GiB 主机尝试桌面壳编译。

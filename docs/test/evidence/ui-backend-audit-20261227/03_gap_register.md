@@ -374,6 +374,8 @@
 
 ## VS-08 新增缺口与观察项（主机 A 初检，2026-12-27；另一台主机暂不可用）
 
+- 2026-12-28 单轨轻量复核（`task/stage3-audit-a @ 624a54e`，`10_vs08_audit.md §8`）：GAP-022（按「← 书架」回维护页）、GAP-023（排序说明与实际最近更新相反）、GAP-024（错误直出英文/UUID）及 OBS-019/OBS-020 源码/现有探针口径仍存在；无新增 GAP/OBS；均待用户确认修复批次，真实 UI 待大内存集中补证。
+
 ### GAP-022（D/UI，P2，主机 A 源码+旧构建辅助 UI 确认；待 host-b 真实 UI 复核）：独立书签页左上「← 书架」实际返回设置与维护页
 
 - **关联切片/UI**：VS-08 → `apps/reader-desktop/ui/pages/BookmarksPage.slint:44`（`PaperButton { kind: 2; label: "← 书架"; clicked => close-bookmarks(); }`）、`bindings/bookmark.rs:39-52`（`open_bookmarks_view` 注释“保留当前返回栈（返回回到维护页）”、`routes.push(Route::Bookmarks)`）、`:105-123`（`on_close_bookmarks` 执行 `routes.back()`，仅前一页为 Shelf 时刷新书架）、`bindings/maintenance.rs:412-413`（唯一业务入口）、`bindings/restore.rs:334`（启动恢复 `Route::Bookmarks`）、`navigation.rs`（`Bookmarks` 归 `TopDestination::Settings`）；既有 GAP-018(c) 同类。

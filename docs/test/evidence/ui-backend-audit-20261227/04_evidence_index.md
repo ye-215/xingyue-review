@@ -443,3 +443,11 @@
 - 自动化日志：`remote-vs07-b-f_home_statistics.txt`（4/0）、`remote-vs07-b-m_home_completion.txt`（3/0）、`remote-vs07-b-s_vs20_home_goal.txt`（7/0）、`remote-vs07-b-app_lib.txt`（30/0）、`remote-vs07-b-xy-doctor.txt`（7/0）、`remote-vs07-b-fmt-gates.txt`（fmt exit 0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）。
 - 大内存受限：`remote-vs07-b-build-memory.txt`、`remote-vs07-b-desktop-build.txt`、`remote-vs07-b-environment.txt`：桌面壳 `cargo build` RSS 约 3.35 GiB、无 swap，19 分钟未产出二进制，手动停止；真实 UI 截图 0 张、DB 快照未生成，待集中大内存补证。
 - 结论：GAP-018/019/020/021、OBS-015～018 仍存在（源码/现有探针复核）；无新增 GAP/OBS；VS-07 暂不判 A。
+
+## 32. VS-08 单轨轻量复核证据（2026-12-28，`task/stage3-audit-a @ 624a54e`，真实 UI 待大内存补证）
+
+- 详表：`10_vs08_audit.md §8`；范围：VS-08 书签阶段 2（`XY-IMPL-009`、`XY-IMPL-020 §7.1/§7.2`、`XY-DESIGN-006 §2.1/§2.2`、最新整合原型书签段落）；按单轨策略在当前审计链复核，未改业务代码/UI/schema/依赖。
+- 自动化日志：`host-a/vs08_single_tests.txt`：`g_bookmarks` 3/0、`j_book_switch` 2/0、`k_bookshelf_management` 2/0、`l_local_import` 6/0、`p_bookshelf_groups` 5/0、`q_cache_maintenance` 3/0、`t_vs21_dictionary` 2/0、`xy-reader-app --lib` 30/0、`xy-doctor` 7/0。
+- 门禁/静态：`host-a/vs08_single_fmt_gates.txt`（根/桌面壳 fmt exit 0、`ui_gate` `app.slint=742` 0/0、`engine_gate` v1.6 0/0、schema v11 无 `0012+`）；`host-a/vs08_single_source_checks.txt`（书签按钮/排序文案、路由返回栈、Binder/Feature 错误直出、全局/按书排序 SQL、`open_at` 仅偏移 clamp、文档/原型引用）。
+- 结论：GAP-022/023/024 与 OBS-019/020 源码复核仍存在；无新增 GAP/OBS（后续自 GAP-085/OBS-052 起）；VS-08 单轨轻量复核完成，暂不判 A；桌面壳构建/测试、根全量、Xvfb 真实 UI/截图/DB 快照列入待大内存集中补证清单。
+

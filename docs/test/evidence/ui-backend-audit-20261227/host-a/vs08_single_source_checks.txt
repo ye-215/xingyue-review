@@ -1,0 +1,135 @@
+=== BookmarksPage button/sort ===
+            padding: root.pad;
+            spacing: Theme.space-sm;
+
+            HorizontalLayout {
+                height: 44px;
+                spacing: Theme.space-sm;
+                PaperButton { kind: 2; label: "← 书架"; clicked => { root.close-bookmarks(); } }
+                Text {
+                    width: parent.width - 90px;
+                    text: "书签";
+                    font-family: Theme.font-serif;
+                    font-size: Theme.font-display;
+                    font-weight: 700;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                height: 34px;
+                text: "全部书签按书籍与阅读位置排序；点击条目跳转到对应章节与偏移，删除后不可恢复。";
+                font-size: Theme.font-caption;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+=== bookmark binder ===
+34:    window.set_bookmark_message(snapshot.message.clone().unwrap_or_default().into());
+38:/// 从设置与维护进入独立书签页：保留当前返回栈（返回回到维护页）。
+39:pub(crate) fn open_bookmarks_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+45:    window.set_bookmark_message(String::new().into());
+83:        window.set_bookmark_error(format!("删除书签失败：{error}").into());
+156:                        window.set_bookmark_error(format!("跳转书签失败：{error}").into());
+255:                Err(error) => window.set_error_text(error.to_string().into()),
+=== open/close route ===
+        let ui_weak = window.as_weak();
+        window.on_close_bookmarks(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            let previous = {
+                let mut borrowed = state.borrow_mut();
+                if borrowed.routes.current() == Route::Bookmarks {
+                    borrowed.routes.back()
+                } else {
+                    borrowed.routes.current()
+                }
+            };
+            sync_route_projection(&state, &window);
+            if previous == Route::Shelf {
+                let query = window.get_shelf_query().to_string();
+                refresh_shelf_view(&state, &window, &query);
+            }
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_open_bookmark(move |index| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+=== reader drawer binder ===
+1882:                        window.set_error_text(format!("跳转书签失败：{error}").into());
+1911:                            "已删除书签"
+1913:                            "书签不存在或已删除"
+1918:                Err(error) => window.set_error_text(error.to_string().into()),
+=== feature error/text ===
+17:    last_error: Option<String>,
+35:            last_error: None,
+47:                self.last_error = None;
+50:                self.last_error = Some(error.user_message());
+60:                self.last_error = None;
+63:                self.last_error = Some(error.user_message());
+78:                self.last_error = None;
+83:                self.last_error = Some(error.user_message());
+96:                self.message = Some(outcome.message());
+97:                self.last_error = None;
+101:                self.last_error = Some(error.user_message());
+110:                self.message = Some(if removed {
+111:                    "已删除书签".into()
+113:                    "书签不存在或已删除".into()
+115:                self.last_error = None;
+119:                self.last_error = Some(error.user_message());
+130:            message: self.message.clone(),
+131:            error: self.last_error.clone(),
+=== store order ===
+    fn list_bookmarks(&self, book_id: Option<&str>) -> Result<Vec<Bookmark>, DataError> {
+        let conn = self.lock()?;
+        let mut bookmarks = Vec::new();
+        if let Some(book_id) = book_id {
+            let sql = format!(
+                "SELECT {SELECT_COLUMNS} FROM bookmarks
+                 WHERE book_id = ?1
+                 ORDER BY chapter_index ASC, chapter_offset ASC, created_at ASC"
+            );
+            let mut stmt = conn.prepare(&sql).map_err(db_err)?;
+            let rows = stmt
+                .query_map(params![book_id], map_bookmark)
+                .map_err(db_err)?;
+            for row in rows {
+                bookmarks.push(row.map_err(db_err)?);
+            }
+        } else {
+            let sql = format!(
+                "SELECT {SELECT_COLUMNS} FROM bookmarks
+                 ORDER BY updated_at DESC, created_at DESC"
+            );
+            let mut stmt = conn.prepare(&sql).map_err(db_err)?;
+            let rows = stmt.query_map([], map_bookmark).map_err(db_err)?;
+            for row in rows {
+                bookmarks.push(row.map_err(db_err)?);
+=== anchor open_at ===
+crates/xy-reader-app/src/features/reader/feature.rs:494:    pub fn open_at(
+=== docs/design bookmark references ===
+17:**目标**：把纸墨 UI 原型 v8 的阅读页基础，推进到 v9 的完整阅读操作闭环：目录与书签统一收进左侧面板，右上三点只承担阅读操作，换源采用底部弹层并按内容自适应高度。
+22:- 左侧目录面板：目录 / 书签双页签，书签跳转与删除；
+23:- 右上三点菜单：换源、刷新、离线缓存、添加/移除书签、重新分段、日志；
+55:- **首页**：标题「设置」+ 关闭按钮；5 个入口行（图标 + 标题 + 当前值摘要 + ›）：阅读主题、字体、排版、简繁设置、翻页模式；底部「恢复默认设置」（仅重置设置项，不删除导入字体/书签等用户数据）+ 说明「字体、主题、字号、字距、行距、段距、缩进与简繁设置即时生效并保存在本机；对齐、页边距与自动翻页当前为界面预览。」。
+89:- 字体设置与繁简设置互不替代：字体只决定显示字形，繁简转换是文本层能力；不写回书源/章节原文；切换后阅读进度、书签不丢。
+120:- 目录 / 书签 / 搜索跳转：仍按原文锚点（章节字符偏移）定位；偏移 0 回到章首顶部（保留章首边距并显示章首标题），其余偏移将目标行顶对齐阅读视口顶边并夹取到 `[0, max_scroll]`（滚动偏移以整章布局顶边为 0，视口切片与偏移回读共用同一坐标系）；无法滚动时短章按顶部显示。
+121:- 选区与查词：滚动偏移换算为章节字符坐标；选区覆盖层按当前可见行盒裁剪并随内容滚动；选区完全滚出视口时清空高亮矩形；复制/查词/书签仍按正文字符偏移，跨视口选区文本从整章正文截取。
+140:  - 结构：标题「阅读日志」+ 关闭 ×；副标题「加载、换源、刷新、缓存与书签操作记录」；非空时 meta「最近 N 条记录 · 仅保留本次会话」+「清空日志」；行格式 HH:MM + 标签（加载/刷新/搜索/书签/换源/缓存）+ 内容，倒序，最多保留 30 条；空态「暂无阅读日志」+ 说明「加载章节、换源、刷新、缓存与书签操作会记录在这里；仅保留本次会话。」。
+141:  - 行为：记录本次会话真实的加载/切换章节、刷新成功/失败、书签增删、换源成功、缓存清理成功/失败、搜索跳转；不落库、不写死演示条目；「清空日志」清空后会话列表为空并 toast「阅读日志已清空」；重开应用无历史日志。
+147:## 2. 左侧目录面板：目录 / 书签双页签
+152:- 顶部标题随页签切换为「目录」或「书签」；标题下方为页签栏：
+154:  - `书签`：展示书签列表，并在页签上显示数量徽标。
+162:- 书签页：
+163:  - 副标题显示 `N 个书签 · 按章节与屏排序`；
+165:  - 点击书签主体跳转到对应章节与屏并关闭面板；
+166:  - 右侧删除图标直接移除该书签，并同步刷新数量与三点菜单中的书签状态；
+167:  - 无书签时显示空态：「还没有书签。在阅读页右上角 ⋮ 选择『添加书签』，收藏当前阅读屏。」
+169:### 2.2 书签数据与交互
+171:- 书签按 `{ chapter, page }` 记录；添加当前屏书签时若已存在则移除（切换语义）。
+172:- 支持从三点菜单「添加书签 / 移除书签」操作，菜单项在当前位置已有书签时切换为「移除书签」并高亮。
