@@ -270,3 +270,10 @@
 - 修复方案：按原型补虚线文件区+「选择文件」按钮及已选文件展示；在 `xy-reader-platform` 复用现有 `windows-sys` 实现 Windows 文件对话框（不新增 crate），支持读取本地 `.json`（≤10 MB、BOM/编码处理），并支持路径/`file://` 读取；`http(s)://` 通过既有 `xy-reader-net` 抓取（超时/重定向/大小上限、charset 解码，拒绝非 http(s) scheme）后送同一 `parse_legado_json`；保留校验/成功失败统计/不自动启用坏源口径，错误中文安全文案；验证合法/坏文件、合法/404/超时/非 JSON/超限 URL、粘贴 JSON 回归与 Windows 真机三路径导入；不新增依赖/不改 `Cargo.lock`、schema v11。
 - 证据：`docs/test/evidence/windows-real-machine-20261228/win007_import_source_no_file_url.png`（弹窗仅 JSON 输入且提示文件/网络暂未接入）。
 - 状态：**WIN-007 已登记·待统一修复**；本轮不修改业务代码。
+
+### 19.5 Windows 真机问题补充（WIN-008，2026-12-28，仅登记）
+
+- **WIN-008（P2，书源管理布局）**：书源管理宽屏右栏「规则校验/校验书源」区块需移到下方。根因 `SourcePanels.slint::SourceDetailPane` 的 `VerticalLayout` 当前顺序为标题/状态 → 规则校验 → 基本设置 → 发现分类 → 重置/保存修改。
+- 修复方案：按 标题/状态 → 基本设置 → 发现分类 → 重置/保存修改 → 规则校验（含重新校验与状态胶囊）重排；保持绑定/回调/样式与校验逻辑不变，宽屏右栏内容超出时可滚动、窄屏编辑 Sheet 同步可滚动到校验区，保存/重置不被挤出；不新增依赖/不改 `Cargo.lock`/schema/后端、不抬高行数门禁；Windows 真机复验首屏顺序与重新校验/保存/重置可用。
+- 证据：`docs/test/evidence/windows-real-machine-20261228/win008_source_check_order.png`。
+- 状态：**WIN-008 已登记·待统一修复**；本轮不修改业务代码。
