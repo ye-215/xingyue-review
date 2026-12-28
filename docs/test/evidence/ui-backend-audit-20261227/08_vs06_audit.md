@@ -1,9 +1,12 @@
-# 08 VS-06 基础维护阶段 2 审计记录（主机 A 静态与轻量验证）
+# 08 VS-06 基础维护阶段 2 审计记录（主机 A 静态/轻量验证 + 主机 B 真实 UI 复核）
 
 - 日期：2026-12-27
 - 基线：`task/vs05-audit-a @ 5fa9943`（基于 `main 2091113` + VS-05 初检文档；因另一台主机暂不可用，主机 A 按 `XY-PLAN-017` 顺序继续下一片 VS-06 初检）；工作分支 `task/vs06-audit-a`，仅新增审计文档/证据，不改业务代码/UI/schema/依赖。
 - 范围：`XY-PLAN-017` 阶段 2 下一片 VS-06「基础维护」（`XY-IMPL-007`），叠加后续已落地的维护页增量：VS-15 诊断导出（`XY-IMPL-016`）、VS-18 缓存概览/分类清理（`XY-IMPL-023`）、VS-19 应用外观基础设置（`XY-IMPL-024`），以及现行整合原型 `我的` 账户菜单中的设置/备份/外观/缓存/诊断入口。
-- 结论（主机 A 初检，待主机 B 真实 UI 复核；VS-06 暂不判 A）：基础维护主链路可用——清缓存只清 `content_cache_entries`/缓存 Blob、保留书架/进度/书签/规则/设置；备份导出/恢复带 manifest 版本与 schema 校验、单事务恢复、拒绝未知/排除列、外键检查、恢复后重建派生汇总、缓存清理失败降级不吞提示；诊断报告只含聚合计数/版本/最近备份不含正文；外观设置持久化并与阅读设置隔离；功能入口已转到真实书签/首页/规则中心。主机 A 轻量测试全绿：`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`xy-reader-app --lib` 30/0、根/桌面壳 fmt、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0。**新增 GAP-016（D/E-P2 维护页错误文案直出英文前缀/文件系统错误/缓存 key 与本地绝对路径）与 GAP-017（D/UI-P2 关闭维护页后重进备份区虚假显示「已取消恢复」）**；登记 OBS-012（诊断成功消息暴露本地绝对路径）、OBS-013（诊断卡固定高度偏紧，待 host-b 真实 UI 确认按钮压缩/贴底）、OBS-014（备份无清理入口且每次打开同步解析所有备份文件）。本轮未改生产代码。
+- 结论（主机 A 初检；已由主机 B 复核，见 §8；VS-06 暂不判 A）：基础维护主链路可用——清缓存只清 `content_cache_entries`/缓存 Blob、保留书架/进度/书签/规则/设置；备份导出/恢复带 manifest 版本与 schema 校验、单事务恢复、拒绝未知/排除列、外键检查、恢复后重建派生汇总、缓存清理失败降级不吞提示；诊断报告只含聚合计数/版本/最近备份不含正文；外观设置持久化并与阅读设置隔离；功能入口已转到真实书签/首页/规则中心。主机 A 轻量测试全绿：`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`xy-reader-app --lib` 30/0、根/桌面壳 fmt、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0。**新增 GAP-016（D/E-P2 维护页错误文案直出英文前缀/文件系统错误/缓存 key 与本地绝对路径）与 GAP-017（D/UI-P2 关闭维护页后重进备份区虚假显示「已取消恢复」）**；登记 OBS-012（诊断成功消息暴露本地绝对路径）、OBS-013（诊断卡固定高度偏紧，待 host-b 真实 UI 确认按钮压缩/贴底）、OBS-014（备份无清理入口且每次打开同步解析所有备份文件）。本轮未改生产代码。
+
+- **最新状态（2026-12-28）：主机 B `task/vs06-audit-b @ c16ddf8`（基于 `daed518`）已完成只读复核并回传 36 张截图/15 份日志/DB 快照，详见 §8；GAP-016、GAP-017 与 OBS-012/013/014 全部确认复现，新增 GAP-080（原 N1）、GAP-081（原 N2），原 OBS-013 按初检定级条件升级为 GAP-082；VS-06 暂不判 A，待用户确认修复批次。**
+
 
 ## 1. 文档依据
 
@@ -72,7 +75,7 @@
 - **OBS-014（性能/UX 边界）**：`MaintenanceFeature::load()` 每次进页同步调用 `latest_backup` → `FileBackupArchive::list_ids` + `read_to_string` + `parse_envelope` 遍历全部 `.json` 备份并逐份解析；当前无备份删除/清理 UI，长期使用会累积文件并拖慢进页/恢复确认。属 `XY-IMPL-007 §6` 多份管理未落地的延伸边界，建议后续在备份管理任务中处理（保留最近 N 份或按需读取最新 manifest）；当前不判 D。
 - **C 边界（不判缺口）**：完整书架导出/导入、WebDAV、日志中心（`XY-IMPL-016 §5` P2）；备份文件选择/删除/多份管理/导入文件选择 UI（`XY-IMPL-007 §6` P1）；`cache_entries` Explore KV 不统计/不清理、无缓存配额/LRU/TTL/离线整书下载（`XY-IMPL-023 §7`）；当前生产仅写章节缓存（`content_cache_entries` 其余类型为预留/测试）；Android NDK/fixture 200 源/私有语料/托管 CI/真实外网受限；旧实现记录（`XY-IMPL-007/016/023/024`）路径与数据集清单/入口描述历史漂移同 GAP-004 暂停类，待文档收口统一补注。
 
-## 6. 主机 B 复核清单与分工（另一台主机暂不可用，待恢复后执行）
+## 6. 主机 B 复核清单与分工（已执行完成，见 §8）
 
 - **主机 A（本机，2 vCPU / 3.9 GiB）已完成**：五层链路静态核对、轻量测试（`e_basic_maintenance`/`q_cache_maintenance`/`r_appearance`/`n_export_diagnostics`/`app lib`）、临时只读探针（源码已删）、fmt/两门禁、审计文档与缺口登记；不跑桌面壳完整测试/根全量/真实 UI。
 - **主机 B（5 vCPU / 8.2 GiB，待恢复）**：基于 `origin/task/vs06-audit-a` 最新提交建 `task/vs06-audit-b`，仅新增 `docs/test/evidence/ui-backend-audit-20261227/remote-vs06-b*` 证据，不改业务代码/UI/schema/依赖；不碰暂停项与 GAP-012。若 VS-05 主机 B 复核仍待做，可先完成 VS-05 `task/vs05-audit-b`（`07_vs05_audit.md §7`），再执行本片。
@@ -87,7 +90,7 @@
   7. 新问题探索：宽/窄屏布局、状态条残留、恢复确认态、诊断卡按钮贴底/压缩（OBS-013）、长文本省略、按钮可点击性/键盘焦点、重启保持、DB 快照核对（用户表/缓存表/设置 key）。
 - **回传**：仅推送 `task/vs06-audit-b`（基于 `origin/task/vs06-audit-a` 最新提交），禁止 force push/改写已推送历史/推 main；报告 `remote-vs06-b.md`、日志 `remote-vs06-b-*.txt`、截图 `remote-vs06-b-screenshots/`、DB 快照 `remote-vs06-b-db-*.txt`；逐条确认 GAP-016/017、OBS-012/013/014 与新增问题，如实登记受限项（Android NDK、fixture 200 源私有语料、托管 CI、真实外网）。
 
-## 7. 可直接转发主机 B 提示词（VS-06；待另一台主机可用后执行）
+## 7. 可直接转发主机 B 提示词（VS-06；已执行完成，保留历史）
 
 ```text
 你负责星阅项目 VS-06「基础维护」阶段 2 只读复核（主机 B）。仓库 git@gitee.com:liangjiahe-gitee/xingyue-review.git，分支基于 origin/task/vs06-audit-a 最新提交创建 task/vs06-audit-b；只允许推送 task/vs06-audit-b，禁止 force push、改写已推送历史或推送 main。如 VS-05 主机 B 复核尚未完成，先按 docs/test/evidence/ui-backend-audit-20261227/07_vs05_audit.md §7 完成 VS-05，再做本片。
@@ -115,3 +118,23 @@
 
 回传要求：仅提交并推送 task/vs06-audit-b（基于 origin/task/vs06-audit-a），只新增 docs/test/evidence/ui-backend-audit-20261227/remote-vs06-b* 证据（报告 remote-vs06-b.md、日志 remote-vs06-b-*.txt、截图 remote-vs06-b-screenshots/、DB 快照 remote-vs06-b-db-*.txt）；报告中逐条给出自动化命令真实结果、GAP-016/017 与 OBS-012/013/014 确认/未复现、新增问题（现象/截图/复现/根因初判）、受限未执行项（Android NDK、fixture 200 源私有语料、托管 CI、真实外网如实登记）。不要修代码、不要推 main、不要假称未执行项通过。
 ```
+
+## 8. 主机 B 真实 UI/自动化复核（2026-12-28，已完成）
+
+- 分支/基线：`task/vs06-audit-b @ c16ddf8`，基于 `origin/task/vs06-audit-a @ daed518`；独立工作树 `/workspace/xy-vs06-b`；只读复核，仅新增 `remote-vs06-b*` 证据，未改业务代码/UI/schema/依赖，未触碰暂停项与 GAP-012。
+- 环境：5 vCPU / 8.2 GiB 无 swap，uid=0 root；Xvfb `:99` + openbox，1280×800 / 720×520 / 960×700，隔离数据目录 `/tmp/vs06-ui-data`，不访问外网。
+- 自动化：
+  - 桌面壳 build exit 0；桌面壳 test **34 passed / 0 failed / 2 ignored**；
+  - 根 workspace `--no-fail-fast` **418 passed / 1 failed**（唯一失败为既有 root 权限项 `e_basic_maintenance::restore_succeeds_with_warning_when_cache_clear_fails`），同一二进制 `nobody` 复验 **7 passed / 0 failed**，有效 **419/0**（未宣称 root 全绿）；
+  - `e_basic_maintenance` root 6 passed/1 failed、`nobody` 7/0；`q_cache_maintenance` 3/0；`r_appearance` 5/0；`n_export_diagnostics` 3/0；`xy-reader-app --lib` 30/0；`xy-doctor` 7/0；
+  - 根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742` 0/0；`engine_gate` v1.6 `members=15 target_crates=11/11` 0/0；schema 止于 `0011_normalize_book_groups.sql`，`LATEST_SCHEMA_VERSION=11` 无 `0012+`。
+- 真实 UI 主链路：账户菜单 6 项均进入维护页对应分区；1280/960/720 宽窄屏完整滚动无横向裁切；空缓存「共 0 条 · 占用 0 B」「当前没有可清理的缓存」「清理全部缓存」禁用；7 条注入缓存 6 行固定顺序（章节/图片/音频/视频/文章/其他）、条数/字节/最近访问正确、Other「仅展示」；图片分类清理二次确认→取消→确认成功；全量清理失败行保留、用户表不变；备份导出 manifest `format_version=1/schema=11/18 数据集` 无缓存/正文；连续导出累积 3 份并指向最新摘要；两段恢复取消/确认后外观与脏 key 清除、章节缓存清理、书架/章节恢复、提示「已恢复备份 …（18 个数据集）」；外观四组即时生效与隔离、损坏 `appearance.settings` 错误态保留旧值并自动 +30px 无裁切；功能入口书签真实页返回/Alt+Right 恢复；维护页关闭重启恢复干净；阅读翻页进度写入 DB。
+- **GAP-016 确认（D/E-P2）**：真实 UI 全部路径复现——清缓存失败 `storage error: 清理缓存失败（删除缓存文件阶段，key=audio:track1）：remove /tmp/...`；备份版本不兼容 `invalid input: ...`；损坏 JSON `invalid input: ... invalid data: ... line ...`；未知列 `invalid input: ... evil_unknown_column`；诊断目录冲突 `storage error: 创建诊断目录失败：File exists (os error 17)`；外观损坏 `外观设置 JSON 无效：key must be a string at line 1 column 2`；各拒绝场景原数据保留（截图 10/17/18/19/20/32，DB 快照）。
+- **GAP-017 确认（D/UI-P2）**：取消恢复后关闭重进（截图 15）与成功恢复后关闭重进（截图 25）均在无 pending 恢复时显示「已取消恢复」，上次成功提示不跨进页保留；进程重启后干净（33）。
+- **OBS-012 确认**：诊断成功消息 `诊断报告已导出：/tmp/vs06-ui-data/cache/diagnostics/xingyue-diagnostic-1798415496178.txt`，暴露本地绝对路径且跨关闭重进残留（16/23）。
+- **OBS-013 确认并升级 GAP-082**：诊断卡固定 104px（带消息 130px），「导出诊断」按钮约 30px 低于 `PaperButton` preferred 38px、下缘距卡底约 8–12px；1280×800/960×700/720×520 均见压缩/贴底（04/11/29/23），外观错误态自动 +30px 无裁切；功能入口卡 264px 5 按钮未见明显压缩。按初检“确认压扁/再定级”口径在 `03_gap_register.md` 升级为 **GAP-082（D+UI，P3）**。
+- **OBS-014 确认**：无备份清理/删除 UI，两次追加导出后 `backups/` 累积 3 份 `.json`，进页同步解析全部并取最新摘要（34）。
+- **新增 GAP-080（D+UI，P2，主机 B 真实 UI 确认，原 N1）**：错误条在滚动内容首行、非吸顶区，底部操作失败时当前视口看不到错误，需手动滚到顶；且错误条在随后成功的外观修改等操作后仍残留（`MaintenancePage.slint` 将 `root.error` 放在 `ScrollView` 内首行；`MaintenanceFeature::last_error` 仅维护页动作成功时清，`AppearanceFeature` 成功不清维护页错误槽）。详见 `03_gap_register.md`。
+- **新增 GAP-081（D+UI，P3，主机 B 真实 UI 确认，原 N2）**：0 条缓存分类行显示「0 条 · 0 B · 从未访问」但「清理」按钮仍可点击（09）；`MaintenancePage.slint` `CacheKindRow` 结构缺条目数/禁用态，`PaperButton` 未绑定 `entry_count > 0`。详见 `03_gap_register.md`。
+- 受限未执行：Android NDK / fixture 200 源私有语料 / 托管 CI 未执行；不访问外网；导出目录占用与 `on_export_backup`/`on_export_diagnostics` 的 `error.to_string()` 覆盖分支未在真实 UI 触发（以诊断目录冲突验证同类文案）；读屏器可访问性未实测。
+- 结论：VS-06 主链路、宽窄屏、缓存/备份/诊断/外观/功能入口与重启恢复均可用；GAP-016/017 与 OBS-012/013/014 全部确认复现，新增 GAP-080/081/082；**暂不判 A**，待用户确认修复批次后修复 + 主机 B 真实 UI 复验。

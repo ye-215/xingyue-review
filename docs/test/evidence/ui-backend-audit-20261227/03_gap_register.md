@@ -3,8 +3,8 @@
 - 排查阶段只登记、不修改业务代码/UI/schema；修复优先级与批次由用户确认。
 - 状态同步（2026-12-27）：阶段 0 原判保留作审计快照；GAP-001 已经用户确认由 `XY-IMPL-058` 修复、host-b 复核通过并合入 `main 6c6eac7`。
 - 判定：`D` 后端缺口/假闭环；`E` 文档/证据偏差；`C` 已知能力边界（不是缺陷）。阶段 0 登记 1 个 P2 行为缺口（GAP-001，已修复关闭）与 2 个 P2 文档/UI 卫生项；VS-03 阶段 2 新增 `GAP-004`（E-P2 文档旧路径/旧环境变量名）及 host-b 真实 UI 发现的 **GAP-005/006/007（P2）**；OBS-003/OBS-004 已按 host-b 实测更新。
-- **2026-12-28 VS-19 初检编号避让**：`main`（VS-05 主机 B 复核 `d378c6a`）已占用 **GAP-072/073**；本分支 `task/vs19-audit-a`（基于 VS-18 审计链）新增从 **GAP-074 / OBS-043** 起。（后续 VS-21 初检已占用 GAP-077～079/OBS-045～048，主机 B 复核 VS-19 及后续队列新问题统一从 **GAP-080 / OBS-049** 起。）
-- **2026-12-28 VS-21 初检编号同步**：本分支 `task/vs21-audit-a`（基于 `task/vs19-audit-a @ 8e679fd`）在 VS-19 已占 GAP-074～076/OBS-043～044 后新增 **GAP-077～079 / OBS-045～048**；后续主机 B VS-21 复核新增从 **GAP-080 / OBS-049** 起（`main` VS-05 B 已占 GAP-072/073）。
+- **2026-12-28 VS-19 初检编号避让**：`main`（VS-05 主机 B 复核 `d378c6a`）已占用 **GAP-072/073**；本分支 `task/vs19-audit-a`（基于 VS-18 审计链）新增从 **GAP-074 / OBS-043** 起。（VS-21 初检已占用 GAP-077～079/OBS-045～048；VS-06 主机 B 复核已使用 **GAP-080～082**，后续主机 B 复核新问题统一从 **GAP-083 / OBS-049** 起。）
+- **2026-12-28 VS-21 初检编号同步**：本分支 `task/vs21-audit-a`（基于 `task/vs19-audit-a @ 8e679fd`）在 VS-19 已占 GAP-074～076/OBS-043～044 后新增 **GAP-077～079 / OBS-045～048**；VS-06 主机 B 复核使用 **GAP-080～082**（原 N1/N2 与升级 OBS-013）；后续主机 B VS-21 复核新增从 **GAP-083 / OBS-049** 起（`main` VS-05 B 已占 GAP-072/073）。
 - **2026-12-27 规划状态同步（历史）**：GAP-005/006/007 已整理修复方案、规范约束与主机 A/B 资源分工，见 `docs/plan/XY-PLAN-018_VS03书源缺口GAP-005至007修复方案_v1.0.md`；该规划阶段未改业务代码。
 - **2026-12-27 当前状态同步（修复完成）**：GAP-005/006/007 修复已由 `XY-IMPL-059` 完成，主机 A 实施+轻量验证（`task/vs03-gap-fix-a` @ `9f9ad46`，含桌面壳格式修正）、主机 B 全量/真实 UI 复核（`task/vs03-gap-fix-b` @ `d35cab4`，桌面壳 28 passed/2 ignored、根 410 passed/1 failed 既有 root 权限项、`nobody` 7/7 有效 411/0、25 张截图全部通过）、独立干净集成工作树复验并合入 `main`；三项已关闭，VS-03 审升级为 A；OBS-003/OBS-004②/GAP-004 经用户确认三项一起暂停（2026-12-27，保留登记、不纳入当前范围），下一片按 `XY-PLAN-017` 推进 VS-04 找书加书架。
 - **2026-12-27 VS-04 初检同步**：`XY-PLAN-017` 阶段 2 下一片 VS-04 找书加书架（基线 `main 797b3e8`）主机 A 静态/轻量完成；新增 **GAP-008（D-P1）** 与 **GAP-009～012（均 P2）**，详见 `06_vs04_audit.md`；初检阶段不判 A。
@@ -25,6 +25,8 @@
 
 - **2026-12-27 VS-06 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机暂不可用）**：阶段 2 下一片 VS-06 基础维护（基础 `task/vs05-audit-a @ 5fa9943`，分支 `task/vs06-audit-a`，覆盖 `XY-IMPL-007/016/023/024` 与最新原型维护页/账户菜单入口）新增 **GAP-016（D/E-P2 维护页错误文案直出英文前缀/OS 错误/缓存 key/绝对路径）**、**GAP-017（D/UI-P2 关闭维护页重进备份区虚假显示「已取消恢复」）** 与 OBS-012（诊断成功消息绝对路径）、OBS-013（诊断卡高度偏紧待 host-b 真实 UI 确认）、OBS-014（备份无清理、进页同步解析全部备份）；详见 `08_vs06_audit.md` 与 `host-a/vs06_probe.txt`；`e_basic_maintenance` 7/0、`q_cache_maintenance` 3/0、`r_appearance` 5/0、`n_export_diagnostics` 3/0、`app lib` 30/0；初检不判 A，未改业务代码/UI/schema/依赖；VS-05 host-b 复核仍待另一台主机恢复后执行。
 - **2026-12-27 VS-07 初检同步（主机 A 静态/轻量，待 host-b 复核；另一台主机暂不可用）**：阶段 2 下一片 VS-07 统计与首页续读（基线 `task/vs06-audit-a @ daed518`，分支 `task/vs07-audit-a`，合并核对 VS-14 首页补全、VS-20 首页补缺、`XY-IMPL-042/045` 与 `XY-PLAN-016` Phase 1 首页校准、最新整合原型首页）新增 **GAP-018（D/UI-P2 首页阅读记录行/全部记录错绑 recent 下标致错书或无响应、维护页入口「查看书架」回维护页）**、**GAP-019（D/E-P2 首页错误文案直出英文前缀/源失败内部 stage·message/令牌细节/缺章 UUID）**、**GAP-020（D/E-P2 今日一句写死原型引文与《山河入卷》第二章，空白库仍展示，背离 `XY-PLAN-016`/`XY-IMPL-052 §5`）**、**GAP-021（D/UI-P2 单条损坏 `reading.goal` 阻断整个首页本地聚合、清除后不自动重载、本地失败+推荐成功 stale 误清）**，及 OBS-015（取消目标编辑残留校验错误）、OBS-016（本地日期汇总失败仅 stderr/标记读错被吞与 `XY-IMPL-025 §4` 偏差）、OBS-017（推荐 `SearchBooks("")` 真源空词/部分源失败边界）、OBS-018（记录时长秒数/第 0 章/默认文案小口径）；详见 `09_vs07_audit.md`、`host-a/vs07_probe.txt`；`f_home_statistics` 4/0、`m_home_completion` 3/0、`s_vs20_home_goal` 7/0、`app lib` 30/0、fmt/两门禁 0/0，临时探针 1/0（源码已删）；初检不判 A（VS-14/VS-20 随此综合初检暂不判 A），未改业务代码/UI/schema/依赖，待主机 B 真实 UI/自动化复核与用户确认修复批次。
+
+- **2026-12-28 VS-06 主机 B 复核同步**：`task/vs06-audit-b @ c16ddf8`（基于 `daed518`）完成真实 UI/自动化复核（36 张截图/15 份日志/DB 快照，桌面壳 34/0/2 ignored、根 418/1 既有 root 权限项经 `nobody` 7/0 有效 419/0、`ui_gate` 742 0/0、`engine_gate` v1.6 0/0、schema v11）；**GAP-016/GAP-017 与 OBS-012/OBS-013/OBS-014 全部确认复现**；新增 **GAP-080（D+UI-P2 原 N1：维护页错误条位于滚动首行不吸顶/底部操作失败不可见，且成功外观操作后旧错误残留）**、**GAP-081（D+UI-P3 原 N2：0 条缓存分类行「清理」按钮未禁用）**，原 **OBS-013** 按初检定级条件升级为 **GAP-082（D+UI-P3 诊断卡固定 104px 致按钮约 30px 压缩/贴底）**；其余 VS-06 结论暂不判 A，待用户确认修复批次；未改业务代码/UI/schema/依赖，暂停项与 GAP-012 未动；详 `08_vs06_audit.md §8`、`remote-vs06-b.md`。
 
 ## GAP-001（D/E，P2，已修复，host-b 复核通过并合入 main）：阅读设置保存成功后重排失败，持久化/current/字体 active 未回滚，与提示“已回滚阅读设置”不一致
 
@@ -256,11 +258,12 @@
 - **OBS-011（非阻断，UI/可访问性信息可见性）**：`SubscriptionSourceRow` 仅显示首字/名称/徽标，`SubscriptionSourceItem.state`（类型·启用·最近刷新成功/失败原因）只写入 `accessible-label`，屏幕不展示；刷新失败提示条只在操作后可见，切页/重启后用户仅见「失败」徽标，无法在界面查看 `last_update_error`。`XY-IMPL-005 §3.1` 旧描述与 `XY-IMPL-048 §4.1` 原型口径不一致，建议阶段 3/5 明确是否提供可见详情入口或修正历史描述，当前不判 D。
 - **C 边界（不判 D）**：跨源未读总数/未读筛选禁用（显示「未读 —」）、媒体舞台占位（无真实播放/漫画图片渲染/图片加载）、源编辑/停用/删除/置顶、搜索源/条目、收藏/阅读记录、OPML 导入导出、规则订阅/登录、真实外网抓取（主机 A 仅本地回环）、Android NDK/fixture 200 源/托管 CI 受限。
 
-## VS-06 新增缺口与观察项（主机 A 初检，2026-12-27；另一台主机暂不可用）
+## VS-06 新增缺口与观察项（主机 A 初检 + 主机 B 复核，2026-12-27/28）
 
-### GAP-016（D/E，P2，主机 A 探针 + VS-18 既有截图确认；待 host-b 真实 UI 复核）：维护页错误文案直出英文前缀、底层 OS 错误、缓存 key 与本地绝对路径
+### GAP-016（D/E，P2，主机 A 探针 + VS-18 既有截图确认 + 主机 B 真实 UI 确认）：维护页错误文案直出英文前缀、底层 OS 错误、缓存 key 与本地绝对路径
 
 - **关联切片/UI**：VS-06 基础维护（叠加 VS-15 诊断导出、VS-18 缓存清理、VS-19 应用外观）→ `MaintenancePage.slint` 缓存错误行/状态条与外观错误行、`bindings/maintenance.rs`（`on_export_backup`/`on_export_diagnostics`/`apply_maintenance_snapshot`/`on_clear_cache`）与 `bindings/appearance.rs`、`crates/xy-reader-app/src/features/settings/{maintenance.rs,appearance.rs}`、`crates/xy-reader-app/src/shared/error_text.rs`。
+- **主机 B 复核确认（2026-12-28）**：截图 10/17/18/19/20/32 与 DB 快照在真实 UI 复现清缓存失败、诊断目录冲突、恢复版本不兼容/损坏 JSON/未知列、外观损坏 JSON 原文案；拒绝场景原数据均保留（详见 `08_vs06_audit.md §8`、`remote-vs06-b.md`）。
 - **现象与证据（探针 `host-a/vs06_probe.txt`，临时只读探针源码已删）**：
   - 备份恢复版本不兼容：`backup_message` 为 `invalid input: 备份格式版本不兼容: 99（当前支持 1）`；
   - 备份导出目标冲突：`Error::Display` 与 `user_message` 均为 `chapter content unavailable: Not a directory (os error 20)`，`snapshot.last_error` 同串；Binder `on_export_backup` 在 `apply_maintenance_snapshot` 后又执行 `set_maintenance_error(error.to_string())` 覆盖已投影错误；
@@ -270,20 +273,48 @@
 - **根因**：未复用 GAP-011/014 已建立的 `shared::error_text::safe_error_text` 动作级安全中文口径；`ReadingError::user_message()` 对 `Storage`/`ContentUnavailable`/`InvalidInput` 仍返回带英文前缀的 Display；Binder 导出回调错误地用 `error.to_string()` 覆盖 Feature 的投影。
 - **修复方向（未实施）**：在 `MaintenanceFeature`（以及 `AppearanceFeature` 的错误投影）按动作调用 `safe_error_text`（或等价动作级映射）：例如备份导出失败「导出备份失败，请检查本地存储后重试」、恢复失败「恢复备份失败，数据未改动」、诊断导出失败「导出诊断报告失败，请稍后重试」、缓存概览/清理失败「读取缓存概览失败/清理缓存失败，请稍后重试」、外观保存失败「保存外观设置失败，请稍后重试」；仅允许短中文业务原因（如「备份格式版本不兼容」）保留，过滤英文前缀、`key=`、`os error`、绝对路径与 SQL；内部 `Display` 只写日志。Binder 不再覆盖安全投影（或同样走映射）；「清理音频缓存失败」类前缀只保留中文原因。补失败注入文案断言：探针/测试覆盖不兼容版本、备份/诊断目录被占用、缓存 Blob 路径为目录、损坏设置；断言输出不含 `storage error:`/`invalid input:`/`chapter content unavailable:`/`os error`/`key=`/本地绝对路径；不改全局 `ReadingError::user_message()`，不改 schema/依赖。
 
-### GAP-017（D/UI，P2，主机 A 探针确认；待 host-b 真实 UI 复核）：关闭维护页后再次进入，备份区虚假显示「已取消恢复」，瞬态提示跨进页残留
+### GAP-017（D/UI，P2，主机 A 探针确认 + 主机 B 真实 UI 确认）：关闭维护页后再次进入，备份区虚假显示「已取消恢复」，瞬态提示跨进页残留
 
 - **关联切片/UI**：VS-06 基础维护 → `bindings/maintenance.rs on_close_maintenance`、`crates/xy-reader-app/src/features/settings/maintenance.rs`（`cancel_restore`/`load`/成功与取消提示）、`MaintenancePage.slint` 备份卡消息/诊断卡消息/缓存消息/功能入口提示。
+- **主机 B 复核确认（2026-12-28）**：取消恢复后关闭重进（截图 15）与成功恢复后关闭重进（截图 25）均显示「已取消恢复」；上次成功提示不跨进页保留；进程重启后更干净（33）。
 - **现象与证据**：
   - 探针：初始 `backup_message=None` → 调用 `cancel_restore()`（模拟关闭维护页）→ `load()`（模拟再次进入）→ `backup_message=Some("已取消恢复")`。
   - 静态：`on_close_maintenance` 每次关闭都调用 `maintenance_mut().cancel_restore()`；`cancel_restore()` 无论 `pending_restore` 是否存在都执行 `self.backup_message = Some("已取消恢复".into())`；`load()` 只刷新最近备份/概览，不清 `backup_message`；`toast` 无显示。成功导出/诊断/恢复/缓存清理/入口提示也未被 `load()` 清空，是否保留到下次进入需一并界定。
 - **影响**：用户只是正常进出「设置与维护」页，未发起恢复操作，再次进入即在备份卡看到绿色强调色的「已取消恢复」；长期残留此前一次操作的成功提示，误导当前页面状态。
 - **修复方向（未实施）**：`cancel_restore()` 仅在 `pending_restore.take().is_some()` 时写入取消提示（或新增静默丢弃方法给关闭页使用，不写消息）；进入/`load()` 时清理一次性的 `backup_message`/`cache_message`/`diagnostics_message`/`entry_notice`，保留 `last_error`/`cache_error` 真实错误与 `latest_backup` 摘要；恢复成功后的降级缓存清理警告仍应在当次可见，并在下次进入清理。补 Feature 生命周期测试（无 pending 关闭→重开不显示取消；有 pending 取消→显示取消；成功恢复提示下次进入不残留）与 Binder/UI 回归。
 
+### GAP-080（D+UI，P2，主机 B 真实 UI 确认，原 N1）：维护页错误条位于滚动内容首行，底部操作失败看不到，且成功操作后旧错误残留
+
+- **发现**：VS-06 基础维护（`XY-IMPL-007/016/023/024` 叠加；主机 B `task/vs06-audit-b @ c16ddf8`，N1；主机 B 初判 E/UX-P3，汇总按同类反馈槽/布局根因归 D+UI-P2）。
+- **现象与证据**：`remote-vs06-b.md` N1；`MaintenancePage.slint` 中 `root.error` 位于 `ScrollView` 内容首行，非吸顶；用户在页面底部执行恢复/缓存清理等操作失败后错误条在当前视口外，必须手动滚到顶部才能看到；随后进行外观等成功操作，旧维护错误仍持续残留，与当前成功状态冲突；主机 B 实测窄屏/长页底部失败场景复现。
+- **根因**：错误条位置依赖滚动内容首行而非固定可视区；`MaintenanceFeature.last_error` 仅在维护页自身成功路径清理，`AppearanceFeature` 保存成功不清理维护页错误槽（跨功能反馈槽残留，与 GAP-061/070 同类）。
+- **文档约束**：遵循 `XY-PLAN-017` 只读边界（本轮不修，用户确认批次后另起修复任务）；修复时遵守 `XY-ARCH-005`（UI 仅消费投影、不在 Slint 伪造状态）、`XY-ARCH-007/008`（页面/反馈槽边界）、`XY-DESIGN-006` 纸墨 token 与最新整合原型维护页布局、`XY-SPEC-004` VS-06 验收、`XY-IMPL-007/023/024` 同步；`app.slint` 行数 ≤760、`ui_gate`/`engine_gate` 0/0、schema v11 不变，不改全局 `ReadingError::user_message()`。
+- **修复方向（未实施，待确认批次）**：将错误条移出 `ScrollView` 内容流，放到标题/说明下方或固定吸顶反馈区（保留 8px/12px token，窄屏与 115% 不遮挡正文/不溢出）；确保底部任何操作失败后错误立即可见；成功操作（含外观保存成功）清理页面级过期错误/统一页面反馈槽，同时保留最新真实错误；补 Feature/Binder 投影测试与主机 B 1280×800/720×520 底部失败 + 成功清除真实 UI 复验，并同步实现记录。
+- **范围/优先级**：非阻断但影响错误发现与状态可信度，建议与 GAP-017、VS-18 反馈槽缺口同批；修正后主机 B 复验通过再关闭。
+
+### GAP-081（D+UI，P3，主机 B 真实 UI 确认，原 N2）：0 条缓存分类行仍显示可点击「清理」按钮
+
+- **发现**：VS-06 基础维护 / VS-18 缓存区（`XY-IMPL-007/023`；主机 B `task/vs06-audit-b @ c16ddf8`，N2，主机 B 初判 E/UI-P3）。
+- **现象与证据**：截图 09 实测「文章 | 0 条 | 0 B | 从未访问」行右侧「清理」按钮仍可点击（`MaintenancePage.slint` `CacheKindRow` 结构只含 `key/label/count_text/size_text/accessed_text/clearable`，`clearable` 仅区分 Others；Slint `PaperButton` 未绑定禁用态）。
+- **根因**：`CacheKindRow` 投影缺少启用态/条目数，UI 仅以 kind 判断是否可清理，未按 `entry_count > 0` 禁用。
+- **文档约束**：遵循 `XY-PLAN-017` 只读边界；修复遵守 `XY-ARCH-005`（禁用态来自投影）、`XY-DESIGN-006` 纸墨控件禁用态/最新整合原型维护页缓存区、`XY-SPEC-004` VS-06 验收、`XY-IMPL-023 §5` 同步；不新增页面/路由，schema v11，保持 Other「仅展示」。
+- **修复方向（未实施，待确认批次）**：为 `CacheKindRow` 增加 `enabled` 或 `entry_count` 投影，绑定 `clearable && count > 0` 到 `PaperButton.enabled`；空行保持数据展示但按钮禁用/无 hover/不触发确认弹窗；补 UI model/Binder 投影单测与主机 B 真实 UI 对照；全量清空后所有分类按钮均禁用。
+- **范围/优先级**：非阻断体验一致性，可与 GAP-080/082 维护页布局批次一起修。
+
+### GAP-082（D+UI，P3，主机 B 真实 UI 确认，原 OBS-013 升级）：诊断卡固定 104px 导致「导出诊断」按钮压缩贴底
+
+- **发现**：VS-06 基础维护 / VS-15 诊断（`XY-IMPL-007/016`；主机 B `task/vs06-audit-b @ c16ddf8` 确认原 OBS-013；按初检“确认压扁/再定级”升级）。
+- **现象与证据**：截图 04/11/23/29 在 1280×800/960×700/720×520 均见诊断卡固定 104px（有成功消息 130px）下「导出诊断」按钮约 30px 高（低于 `PaperButton` preferred 38px）、下缘距卡底约 8–12px；暗色模式下卡片顶部随滚动贴顶属滚动视口；功能入口卡 264px 未见明显压缩；外观错误态卡片自动 +30px 无裁切。
+- **根因**：`diagnostics-card` 固定高度未随 `PaperButton` preferred/min-height + `Theme.space-md/sm` 内容自适应；Slint 压缩子元素高度。
+- **文档约束**：遵循 `XY-PLAN-017` 只读边界；修复遵守 `XY-DESIGN-006` 纸墨间距/按钮 token 与最新整合原型诊断区、`XY-SPEC-004` VS-06 验收、`XY-IMPL-016` 同步；不改变诊断导出协议/报告格式，schema v11。
+- **修复方向（未实施，待确认批次）**：诊断卡改为内容自适应最小高度（或按带消息/无消息显式预留），保证按钮保持 38px preferred 且底部留 12px；同步核对恢复确认态/外观错误态/115%；主机 B 三视口复验后关闭。
+- **范围/优先级**：非阻断视觉一致性，建议与 GAP-080 维护页布局批次同修。
+
 ### VS-06 观察项
 
-- **OBS-012（E-P3，文案/路径口径，待确认设计取舍）**：诊断导出成功消息显示本地绝对路径：探针 `diagnostics_message=诊断报告已导出：/tmp/.tmpDJWOff/cache/diagnostics/xingyue-diagnostic-2000.txt`、`diagnostics_message_contains_abs_path=true`；UI 单行 `overflow: elide; text-overflow: ellipsis`，长路径易截断且暴露本地目录结构，与 `XY-IMPL-007 §3` 备份不向调用方暴露路径口径不一致。建议成功提示只显示文件名/「诊断报告已导出到诊断目录」，或提供打开目录入口；不单独判 D。
-- **OBS-013（UI 布局，待 host-b 真实 UI 确认）**：`MaintenancePage.slint` 诊断卡固定 `height: 104px + (diagnostics_message != "" ? 26px : 0px)`；按当前 `PaperButton` preferred 38px、`Theme.space-md=12`、`Theme.space-sm=8` 计算内容 preferred 高度约 120px（带消息约 148px），历史截图 `vs-18/05_maintenance_720_rows_scrolled.png` 中诊断按钮底部贴卡底较紧；需 host-b 在 1280×800/720×520/960×700 及外观错误态/恢复确认态核对按钮是否被压缩、底边距不足或文字截断；功能入口卡固定 264px 与内容 preferred 约 266px 也临界。确认压扁/溢出再定级，不提前判 D。
-- **OBS-014（性能/UX 边界，不判 D）**：`MaintenanceFeature::load()` 每次进维护页同步调 `latest_backup` → `FileBackupArchive` 列出并逐份读取解析全部 `backup-*.json`；当前无备份删除/清理 UI，长期使用备份文件累积会拖慢进页与恢复确认，兼有磁盘增长。属 `XY-IMPL-007 §6` 多份管理未落地延伸边界，建议后续备份管理任务处理（保留最近 N 份/索引最新 manifest）。
+- **OBS-012（E-P3，文案/路径口径，主机 B 2026-12-28 真实 UI 确认；待确认设计取舍）**：诊断导出成功消息直出本地绝对路径且跨关闭重进残留（截图 16/23 实测 `诊断报告已导出：/tmp/vs06-ui-data/cache/diagnostics/xingyue-diagnostic-1798415496178.txt`）；探针 `diagnostics_message=诊断报告已导出：/tmp/.tmpDJWOff/cache/diagnostics/xingyue-diagnostic-2000.txt`、`diagnostics_message_contains_abs_path=true`；UI 单行 `overflow: elide; text-overflow: ellipsis`，长路径易截断且暴露本地目录结构，与 `XY-IMPL-007 §3` 备份不向调用方暴露路径口径不一致。建议成功提示只显示文件名/「诊断报告已导出到诊断目录」，或提供打开目录入口；不单独判 D。
+- **OBS-013（已升级 GAP-082；保留原始观察记录，不重复计数）**：`MaintenancePage.slint` 诊断卡固定 `height: 104px + (diagnostics_message != "" ? 26px : 0px)`；主机 B 2026-12-28 在 1280×800/960×700/720×520 真实 UI 确认「导出诊断」按钮约 30px（低于 `PaperButton` preferred 38px）、下缘距卡底约 8–12px；外观错误态自动 +30px 无裁切；功能入口卡 264px 未见明显压缩；按本项初检「确认压扁/再定级」条件，已升级为 **GAP-082（D+UI，P3）**，见下文。
+- **OBS-014（性能/UX 边界，不判 D；主机 B 2026-12-28 确认）**：`MaintenanceFeature::load()` 每次进维护页同步调 `latest_backup` → `FileBackupArchive` 列出并逐份读取解析全部 `backup-*.json`；当前无备份删除/清理 UI，长期使用备份文件累积会拖慢进页与恢复确认，兼有磁盘增长（主机 B 实测两次追加导出后 `backups/` 累积 3 份 `.json`，截图 34）；属 `XY-IMPL-007 §6` 多份管理未落地延伸边界，按 `XY-IMPL-016 §1`/`XY-DESIGN-004 v1.2 §1.2` P2 不判 D，建议后续备份管理任务处理（保留最近 N 份/索引最新 manifest）。
 - **C 边界（不判 D）**：完整书架导出/导入、WebDAV、日志中心（`XY-IMPL-016 §5` P2）；备份文件选择/删除/多份管理/导入文件选择 UI（`XY-IMPL-007 §6` P1）；`cache_entries`（Explore KV）不统计/不清理、无配额/LRU/TTL/离线整书下载（`XY-IMPL-023 §7`）；当前生产仅写章节缓存（其余类型为预留/测试）；Android NDK/fixture 200 源私有语料/托管 CI/真实外网受限；`XY-IMPL-007/016/023/024` 旧路径、旧 12 数据集清单、旧“功能入口仅提示保留”描述属历史文档漂移，归 GAP-004 暂停类，待统一收口补注，不重复登记缺口。
 
 ## VS-07 新增缺口与观察项（主机 A 初检，2026-12-27；另一台主机暂不可用）
@@ -674,7 +705,7 @@
   - **报告内原始错误**：损坏 `cache/backups/backup-1.json` 后探针导出报告行 `最近备份: 读取失败：invalid input: 本地备份文件损坏，无法读取：backup-1: invalid data: 备份文件不是有效 JSON: key must be a string at line 1 column 2`（`degraded_export_still_succeeds=true`），含内部备份 ID、英文错误前缀与 JSON 解析器细节；建议按 `XY-ARCH-011 §5.2`「最近错误摘要」口径仅输出安全中文分类，原始细节写 stderr/日志，避免绝对路径/内部 ID。
   - **文件写入/命名**：`DiagnosticService::write_report` 直接 `std::fs::write` 覆盖写，未像备份那样临时文件+原子 rename；同 `now_ms` 重复导出返回同一路径（探针 `same_ms_paths_equal=true`），快速双击或固定时钟下后一份静默覆盖前一份；建议临时文件+rename，并加唯一后缀（或由 GAP-055 异步在途禁用覆盖双击）。
   - **实现记录滞后**：`XY-IMPL-016` 仍写 schema 9、旧路径 `crates/xy-reader-host/tests/n_export_diagnostics.rs`、旧壳 `apps/reader-slice`、61 项旧测试与旧口径；当前已迁至 `crates/xy-reader-app/tests/n_export_diagnostics.rs`、schema v11、`apps/reader-desktop`、`xy-reader-app --lib 30/0`；建议与 GAP-054 同批更新记录并补记 `XY-ARCH-011 §5.2` 两摘要。
-- **C 边界（不判 D）**：完整书架导出/导入、WebDAV、日志采集/查看中心、日志级别设置按 `XY-IMPL-016 §1`/`XY-DESIGN-004 v1.2 §1.2` P2 不扩；最新原型诊断模态 vs 当前维护页诊断卡已由 VS-06 §1.4 登记（GAP-016/017、OBS-012～014 不重复编号）；真实桌面 UI 宽窄屏/点击/诊断卡高度 OBS-013 待 host-b；Android/真实外网/托管 CI 未执行。
+- **C 边界（不判 D）**：完整书架导出/导入、WebDAV、日志采集/查看中心、日志级别设置按 `XY-IMPL-016 §1`/`XY-DESIGN-004 v1.2 §1.2` P2 不扩；最新原型诊断模态 vs 当前维护页诊断卡已由 VS-06 §1.4 登记（GAP-016/017、OBS-012～014 不重复编号）；真实桌面 UI 宽窄屏/点击/诊断卡高度已由主机 B 复核，OBS-013 升级为 GAP-082；Android/真实外网/托管 CI 未执行。
 
 ## VS-16 新增缺口与观察项（主机 A 初检，2026-12-28；另一台主机仍不可用）
 
@@ -808,7 +839,7 @@
 - **VS-19 观察项**：
   - **OBS-043（P3，UI 布局/可读性，待 host-b 实测）**：`MaintenancePage.slint:125-256` 外观区固定 `height: 256px + (error != "" ? 30px : 0px)`、每行高 34px、左标签宽 92px、`PaperButton` preferred 38px（`PaperControls.slint:12`）置于 34px 行压缩；115% 大字号 `Theme.font-body=16.1px` 下 6 字「书架显示封面」约 96.6px > 92px 可能裁切；`appearance-error` 单行 22px `overflow: elide` 截断长 JSON/错误。需 host-b 在 1280×800/960×700/720×520 × 100%/115%、无错/损坏态实拍核对。
   - **OBS-044（P3，最新原型/实现/文档口径不一致，待用户确认）**：最新整合原型 `docs/design/ui-prototype-paper-ink-integrated-v1.html:3413-3434` 的「外观」模态含实时预览、主题色 4 色（松绿/靛青/琥珀/绛红）、显示首页开关、恢复默认；入口为「我的→外观」/账户菜单「外观」（`:2486,3389`）。当前为 `MaintenancePage` 顶部内联「应用外观」区（主题三档/字体缩放三档/书架封面/书架密度），无预览/主题色/显示首页/恢复默认且入口形态不同。`XY-SPEC-004` VS-19 范围注记与 `XY-IMPL-024 §8` 已列为不做项/基础子集，故按 C 边界不判 D；若以最新原型为验收唯一依据，则上述属未实现项，需用户口径裁决并同步原型/设计文档或另立切片。
-  - **C 边界**：Windows 注册表系统主题读取仅映射单测/非 Windows `Unknown`→浅色；不监听系统主题变化（仅启动/打开维护页/恢复后刷新）；远程封面不抓取、仅本地路径/`file://`；仅 S14/S21 基础子集；字体缩放只作用应用壳层；外观挂 `MaintenancePage` 无新 Route/迁移，schema v11；外观错误英文/JSON 细节归 **GAP-016** 同口径、跨进页瞬态消息归 **GAP-017**、错误态高度归 **OBS-013** 不重复编号。
+  - **C 边界**：Windows 注册表系统主题读取仅映射单测/非 Windows `Unknown`→浅色；不监听系统主题变化（仅启动/打开维护页/恢复后刷新）；远程封面不抓取、仅本地路径/`file://`；仅 S14/S21 基础子集；字体缩放只作用应用壳层；外观挂 `MaintenancePage` 无新 Route/迁移，schema v11；外观错误英文/JSON 细节归 **GAP-016** 同口径、跨进页瞬态消息归 **GAP-017**、错误态高度归原 **OBS-013**（已升级 **GAP-082**）不重复编号。
 
 - **GAP-077（D+UI，P2，源码确认，待 host-b 真实 UI）**：词典浮层面板空白区点击穿透关闭。`ReaderDictionarySheet.slint` 根先声明全屏 `backdrop` TouchArea，随后 `panel := Rectangle` 内只有文本/按钮，面板本身及文本/空白区域无拦截 `TouchArea`；点击查询词行、释义、来源、底部说明等非按钮区域会落到遮罩 TouchArea 关闭浮层。兄弟浮层 `ReaderFontSettings`/`ReaderSourceOptionSheet`/`ReaderSourceGroupSheet` 均显式放 `TouchArea { }` 拦截并注释防穿透。违反 `XY-DESIGN-006 §4.8` 仅点遮罩关闭语义。
   - **位置/证据**：`apps/reader-desktop/ui/components/ReaderDictionarySheet.slint`、`ReaderFontSettings.slint`、`ReaderSourceOptionSheet.slint`、`ReaderSourceGroupSheet.slint`、`host-a/vs21_static_checks.txt`。
@@ -832,7 +863,7 @@
 - 业务行为修复：**GAP-001、GAP-005、GAP-006、GAP-007 均已修复关闭**（GAP-001 见 `XY-IMPL-058`，GAP-005/006/007 见 `XY-IMPL-059`；后者经主机 B 复核并合入 `main`，VS-03 审升级为 A）。
 - **VS-04 已完成并判定为 A（GAP-008～011 + OBS-008 + N1～N3 全部关闭，`XY-IMPL-060`）**：`GAP-012` 按用户决定移交 VS-16；`OBS-005` 随 GAP-004 暂停，`OBS-003`/`OBS-004②`/`GAP-004` 保持暂停，`OBS-006`/`OBS-007` 未纳入。
 - **VS-05 初检新增候选（待用户确认批次与优先级）**：**GAP-013（D-P1）** 文章手动标记已读失效/单页不可达建议优先；**GAP-014（D/E-P2）** 订阅错误文案安全中文与持久化同步；**GAP-015（D/UI-P2）** 添加成功弹窗/选中/筛选对齐原型（待 host-b 真实 UI 确认后定级）；OBS-009 文案可与 GAP-015 同批，OBS-010/011 非阻断可后续/阶段 3 决定。VS-05 暂不判 A，待主机 B 复核与用户确认修复方案。
-- **VS-06 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-016（D/E-P2）** 维护页错误文案安全中文（备份/恢复/诊断/缓存/外观）建议与 GAP-014 同口径统一；**GAP-017（D/UI-P2）** 关闭重进虚假「已取消恢复」/瞬态消息残留；OBS-012 诊断路径文案、OBS-013 维护页诊断卡高度（待 host-b 实测确认）、OBS-014 备份累积/同步解析属非阻断观察；VS-06 暂不判 A。
+- **VS-06 主机 B 复核新增候选（待用户确认批次与优先级，2026-12-28）**：**GAP-016（D/E-P2，确认）** 维护页错误文案安全中文（备份/恢复/诊断/缓存/外观）建议与 GAP-014 同口径统一；**GAP-017（D/UI-P2，确认）** 关闭重进虚假「已取消恢复」/瞬态消息残留；**GAP-080（D+UI-P2，真实 UI 确认，原 N1）** 错误条位于滚动首行、底部失败不可见且成功外观操作后旧错残留；**GAP-081（D+UI-P3，真实 UI 确认，原 N2）** 0 条缓存分类「清理」按钮未禁用；**GAP-082（D+UI-P3，原 OBS-013 升级）** 诊断卡固定 104px 按钮压缩贴底；OBS-012 诊断路径文案确认、OBS-014 备份累积/同步解析确认属非阻断观察；VS-06 暂不判 A。
 - **VS-07 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-018（D/UI-P2）** 首页阅读记录错绑/“全部记录”错绑/维护页入口“查看书架”错路由；**GAP-019（D/E-P2）** 首页错误文案安全中文（与 GAP-011/014/016 同口径统一）；**GAP-020（D/E-P2）** 今日一句写死原型引文/《山河入卷》第二章需产品定夺真实摘录或诚实空态并修正文档；**GAP-021（D/UI-P2）** 损坏 goal 阻断本地聚合与 stale 语义修正；OBS-015（取消编辑残留校验错误）、OBS-016（本地日期汇总失败/标记读错吞错）、OBS-017（推荐空词/真源/部分源失败边界）、OBS-018（记录时长/第 0 章/默认文案小口径）属非阻断观察；VS-07（含 VS-14/VS-20 综合初检）暂不判 A。
 - **VS-08 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-022（D/UI-P2）** 独立书签页「← 书架」实际回维护页（修复取向：保留返回栈改动态/「← 返回」或显式回书架，与 GAP-018(c) 同族统一口径）；**GAP-023（D/UI-P2）** 独立页说明排序与实际最近更新排序相反（建议改文案与 `XY-IMPL-009` 一致，或改全局查询分组）；**GAP-024（D/E-P2）** 书签错误文案直出英文前缀/UUID（建议与 GAP-014/016/019 合并统一安全错误文案批次）；OBS-019（excerpt 模糊恢复未实现/偏移超长仅 clamp，规范偏差）、OBS-020（旧成功条在删除失败时可能残留）属非阻断观察；`偏移 N/按章节与偏移排序` 为 `XY-IMPL-020 §7.2` 已登记 C 边界不判 D（如需对齐最新原型“第 N 屏”另立页号映射任务）；VS-08 暂不判 A。
 - **VS-09 初检新增候选（待用户确认批次与优先级，待 host-b 复核）**：**GAP-025（B/D-P2）** 词典规则编辑重名直出 SQLite UNIQUE 错误（Store UPDATE 分支补 UNIQUE→中文领域错误，补新增/编辑重名集成测试）；**GAP-026（D/E-P2）** 规则错误文案直出英文前缀/正则多行解析/内部 ID/SQLite 细节（与 GAP-014/016/019/024 合并安全错误文案批次，RuleFeature+Binder 统一 `safe_error_text`，清旧成功条）；**GAP-027（D/UI-P2）** 规则编辑「取消」/Esc/Alt+Left 误关整页（拆分取消编辑与关闭页，补宽窄屏回归）；**GAP-028（D/UI-P2）** 规则页结构与最新整合原型偏离、未登记对齐验收（建议后续 UI 对齐批次：分组单列表+右侧开关+右栏规则类型/匹配模式/重置，保留词典/TXT/超时等真实字段，统一术语与说明文案，先补设计口径）；**GAP-029（D/UI-P2）** 编辑器字段仅 placeholder、超时/排序无可见标签、匹配模式占位歧义（与 GAP-028 同批先补可见标签/单位/多行文本域）；OBS-021（旧成功条与错误并存，随 GAP-026 清理）、OBS-022（timeout_ms 存而未用，待产品确认）、OBS-023（TXT 章节/卷名坏正则保存不校验，待确认是否补校验）非阻断观察；规则导入导出/调试/高亮/订阅属 C 范围外，下游执行归 VS-10/13/21；VS-09 暂不判 A。

@@ -1,10 +1,11 @@
 # 04 证据索引与执行记录（阶段 0 + VS-01/VS-02 校准 + VS-03～VS-13/VS-15/VS-16/VS-17/VS-18/VS-19/VS-21 复核/初检）
 
 - 证据根：`docs/test/evidence/ui-backend-audit-20261227/`
-- 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。VS-06 基础维护主机 A 初检见 §15、`08_vs06_audit.md`（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014，待主机 B 复核）。VS-07 统计与首页续读（合并核对 VS-14/VS-20/Phase 1 首页校准）主机 A 初检见 §16、`09_vs07_audit.md`（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待主机 B 复核）。VS-08 书签主机 A 初检见 §17、`10_vs08_audit.md`（基线 `task/vs07-audit-a @ 6d344e9`，新增 GAP-022/023/024 与 OBS-019/020，待主机 B 复核）。VS-09 规则管理见 §18、VS-10 替换净化应用见 §19、VS-11 换源见 §20、VS-12 书架管理见 §21（均为主机 A 初检，待主机 B 复核）。VS-13 本地导入与添加 URL 主机 A 初检证据见 §22（基线 `task/vs12-audit-a @ 8305bac`，待 host-b 复核）；
+- 状态同步（2026-12-27）：阶段 0 远程日志与报告保留当时口径；当前状态以本索引与 `03_gap_register.md` 为准。GAP-005/006/007 已按 `XY-PLAN-018` 由 `XY-IMPL-059` 修复并经主机 B 复核通过、合入 `main`；修复证据见本文件 §8 与 `docs/test/evidence/vs03-gap-fix-20261227/`。 VS-04 已按 `XY-PLAN-019/020` 由 `XY-IMPL-060` 修复关闭并判 A（见 §12/§13）；VS-05 订阅阅读主机 A 初检完成（基线 `main 2091113`，分支 `task/vs05-audit-a`，见 §14、`07_vs05_audit.md`），新增 GAP-013/014/015 与 OBS-009～011，待主机 B 复核，暂不判 A。VS-06 基础维护主机 A 初检见 §15、`08_vs06_audit.md`（基线 `task/vs05-audit-a @ 5fa9943`，新增 GAP-016/017 与 OBS-012～014；已于 2026-12-28 由主机 B 复核完成，见 §15 与 `08_vs06_audit.md §8`）。VS-07 统计与首页续读（合并核对 VS-14/VS-20/Phase 1 首页校准）主机 A 初检见 §16、`09_vs07_audit.md`（基线 `task/vs06-audit-a @ daed518`，新增 GAP-018/019/020/021 与 OBS-015～018，待主机 B 复核）。VS-08 书签主机 A 初检见 §17、`10_vs08_audit.md`（基线 `task/vs07-audit-a @ 6d344e9`，新增 GAP-022/023/024 与 OBS-019/020，待主机 B 复核）。VS-09 规则管理见 §18、VS-10 替换净化应用见 §19、VS-11 换源见 §20、VS-12 书架管理见 §21（均为主机 A 初检，待主机 B 复核）。VS-13 本地导入与添加 URL 主机 A 初检证据见 §22（基线 `task/vs12-audit-a @ 8305bac`，待 host-b 复核）；
 - 状态同步（2026-12-28 VS-18）：主机 A `task/vs18-audit-a`（基于 `task/vs17-audit-a @ e9e8a70`）完成缓存查看与维护补全只读初检，证据见 §26、`19_vs18_audit.md`、`host-a/vs18_*`；新增 GAP-068～071 与 OBS-040～042，VS-18 暂不判 A，待主机 B 复核与用户确认修复批次；VS-06 GAP-016/017 等不重复编号。
 - 状态同步（2026-12-28 VS-19）：主机 A `task/vs19-audit-a`（基于 `task/vs18-audit-a @ 68520ef`）完成应用外观基础设置只读初检，证据见 §27、`20_vs19_audit.md`、`host-a/vs19_*`；新增 GAP-074～076 与 OBS-043～044（编号避让 `main` VS-05 B 已占的 GAP-072/073），VS-19 暂不判 A，待主机 B 复核与用户确认修复批次。
 - 状态同步（2026-12-28 VS-21）：主机 A `task/vs21-audit-a`（基于 `task/vs19-audit-a @ 8e679fd`）完成词典查词只读初检，证据见 §28、`21_vs21_audit.md`、`host-a/vs21_*`；新增 GAP-077～079 与 OBS-045～048，VS-21 暂不判 A，待主机 B 复核与用户确认修复批次。
+- 状态同步（2026-12-28 VS-06 主机 B 复核完成）：主机 B `task/vs06-audit-b @ c16ddf8` 回传 `remote-vs06-b.md`、15 份 `remote-vs06-b-*.txt` 日志、36 张 `remote-vs06-b-screenshots/` 截图与 DB 快照；GAP-016/017 与 OBS-012/013/014 全部确认，新增 GAP-080/081，原 OBS-013 升级 GAP-082；VS-06 暂不判 A；证据归档于 §15。
 - 本机环境：2 vCPU / 3.9 GiB RAM / 无 swap；Cargo target `/home/user/.cache/xy-m5-target`；`--offline -j 1` 控制内存。
 - 基线：阶段 0/VS-01/VS-02 证据基于 `2274661`（代码等价 `61f9e3a`，分支 `task/ui-backend-audit-a` 只新增证据）；GAP-001 修复证据见 `docs/test/evidence/gap001-rollback-20261227/`，已随修复复核合入 `main 6c6eac7`；VS-03 阶段 2 证据基于 `main bb9ba88`；主机 A `task/vs03-audit-a`、主机 B `task/vs03-audit-b`（`1d44a75`）已合入本次集成。
 
@@ -21,7 +22,7 @@
 | 06 VS-04 审计 | `06_vs04_audit.md` | VS-04 找书加书架五层链路、验收点、主机 A 轻量测试/探针、GAP-008～012、OBS-005～008、主机 B 复核清单与结果（§7） |
 | 07 VS-05 审计 | `07_vs05_audit.md` | VS-05 订阅阅读五层链路、验收点、主机 A 轻量测试/探针、GAP-013～015、OBS-009～011、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
 | VS-05 主机 A 证据 | `host-a/vs05_*.txt` | 探针、`d_subscription`、`u_p4_dictionary_feed_host`、`app lib`、`net feed_fetch`、fmt/两门禁日志 |
-| 08 VS-06 审计 | `08_vs06_audit.md` | VS-06 基础维护（叠加 VS-15/18/19 维护页增量）五层链路、验收点、主机 A 轻量测试/探针、GAP-016/017、OBS-012～014、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
+| 08 VS-06 审计 | `08_vs06_audit.md` | VS-06 基础维护（叠加 VS-15/18/19 维护页增量）五层链路、验收点、主机 A 轻量测试/探针、GAP-016/017、OBS-012～014、C 边界、主机 B 复核清单与提示词（§7）、**主机 B 真实 UI/自动化复核结果（§8：GAP-080/081/082、36 张截图确认）** |
 | VS-06 主机 A 证据 | `host-a/vs06_*.txt` | 探针、`e_basic_maintenance`、`q_cache_maintenance`、`r_appearance`、`n_export_diagnostics`、`app lib`、fmt/两门禁日志 |
 | 09 VS-07 审计 | `09_vs07_audit.md` | VS-07 统计与首页续读（合并 VS-14 首页补全、VS-20 首页补缺与 UI Phase 1 首页校准）五层链路、12 验收点、主机 A 轻量测试/探针、GAP-018～021、OBS-015～018、C 边界、主机 B 复核清单与可直接转发提示词（§7） |
 | VS-07 主机 A 证据 | `host-a/vs07_*.txt` | 探针、`f_home_statistics`、`m_home_completion`、`s_vs20_home_goal`、`app lib`、fmt/两门禁日志 |
@@ -157,7 +158,7 @@
 - 主机 A 未执行：桌面壳完整构建/测试、根 workspace 全量、真实 UI 截图（交 8 GiB 主机 B）；真实外网订阅源（仅本地回环自动化覆盖）；Android NDK、fixture 200 源私有语料、托管 CI 仍受限。
 - 主机 B 复核提示词：见 `07_vs05_audit.md §7`；约定分支 `task/vs05-audit-b`（基于 `origin/task/vs05-audit-a` 最新提交，只新增 `remote-vs05-b*` 证据），待回传后由主机 A 汇总确认 GAP-013/014/015、观察项与新增问题，再交用户确认修复批次。
 
-## 15. VS-06 基础维护主机 A 初检证据（2026-12-27，待主机 B 复核；另一台主机暂不可用）
+## 15. VS-06 基础维护主机 A 初检 + 主机 B 复核证据（2026-12-27/28，复核已完成）
 
 - 审计基线：`task/vs05-audit-a @ 5fa9943`（基于 `main 2091113` + VS-05 初检文档），工作树 `/home/user/Doubao/chats/38461405970773506-vs06-audit-a-20261227`，分支 `task/vs06-audit-a`（仅新增审计文档/证据，不改业务代码/UI/schema/依赖，不改 `main`）。
 - 详表：`08_vs06_audit.md`；初检缺口：**GAP-016（D/E-P2，维护页错误文案直出英文前缀/OS 错误/缓存 key/绝对路径）**、**GAP-017（D/UI-P2，关闭维护页重进备份区虚假显示「已取消恢复」）**；观察：OBS-012（诊断成功消息绝对路径）、OBS-013（诊断卡高度偏紧待 host-b 真实 UI 确认）、OBS-014（备份无清理/每次进页同步解析全部备份）；C 边界见 `08_vs06_audit.md §5` 与 `03_gap_register.md`。
@@ -170,7 +171,12 @@
   - `vs06_app_lib.txt`：**30 passed / 0 failed**；
   - `vs06_format_and_gates.txt`：根/桌面壳 fmt exit 0；`ui_gate` `app.slint=742 行；errors=0 warnings=0`；`engine_gate` v1.6 `members=15 target_crates=11/11 shells=['apps/reader-desktop', 'apps/xy-doctor']` 0/0；schema v11 无 `0012+`；`bindings/maintenance.rs=436`、`MaintenancePage.slint=527`、`bindings/appearance.rs=159`。
 - 主机 A 未执行：桌面壳完整测试、根 workspace 全量、真实 UI 与截图（交主机 B）；Android NDK、fixture 200 源私有语料、托管 CI、真实外网受限。
-- 主机 B 复核提示词：见 `08_vs06_audit.md §7`；约定分支 `task/vs06-audit-b`（基于 `origin/task/vs06-audit-a` 最新提交，只新增 `remote-vs06-b*` 证据）；VS-05 主机 B 复核（`task/vs05-audit-b`，提示词见 `07_vs05_audit.md §7`）仍待另一台主机恢复后执行。
+- 主机 B 复核（已完成，2026-12-28）：分支 `task/vs06-audit-b @ c16ddf8`（基于 `daed518`），历史提示词见 `08_vs06_audit.md §7`；只读复核仅新增 `remote-vs06-b*` 证据，已由主机 A 将证据合入 `task/vs21-audit-a` 最新审计链并同步文档。
+- **主机 B 复核证据（2026-12-28）**：
+  - 报告：`remote-vs06-b.md`；源码/测试命令、环境、真实 UI 主链路与限制。
+  - 日志（15 份）：`remote-vs06-b-environment.txt`、`remote-vs06-b-desktop-build.txt`、`remote-vs06-b-desktop-test.txt`、`remote-vs06-b-workspace-test.txt`、`remote-vs06-b-e_basic_maintenance.txt`、`remote-vs06-b-e_basic_maintenance-nonroot.txt`、`remote-vs06-b-q_cache_maintenance.txt`、`remote-vs06-b-r_appearance.txt`、`remote-vs06-b-n_export_diagnostics.txt`、`remote-vs06-b-app-lib.txt`、`remote-vs06-b-xy-doctor.txt`、`remote-vs06-b-fmt-gates.txt`、`remote-vs06-b-app-log.txt`、`remote-vs06-b-db-after-cache-failure.txt`、`remote-vs06-b-db-final.txt`。
+  - 截图（36 张）：`remote-vs06-b-screenshots/01_bookshelf_initial.png` ～ `36_reader_page2_progress_saved.png`（关键：10/17/18/19/20/32 GAP-016，15/25 GAP-017，16/23 OBS-012，04/11/23/29 OBS-013→GAP-082，34 OBS-014，09 GAP-081，33 重启干净）。
+  - 结论：桌面壳 34/0/2 ignored；根 418/1（既有 root 权限项，`nobody` 7/0 有效 419/0）；`q_cache_maintenance` 3/0；`r_appearance` 5/0；`n_export_diagnostics` 3/0；`xy-reader-app --lib` 30/0；`xy-doctor` 7/0；fmt exit 0；`ui_gate` 742 0/0；`engine_gate` v1.6 0/0；schema v11；确认 GAP-016/017 与 OBS-012/013/014，新增 GAP-080/081/082；VS-06 暂不判 A，待用户确认修复批次。
 
 ## 16. VS-07 统计与首页续读（合并 VS-14/VS-20/Phase 1 首页）主机 A 初检证据（2026-12-27，待主机 B 复核；另一台主机暂不可用）
 
