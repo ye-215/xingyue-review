@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 
-use xy_reader_model::{BookSource, BookSourceDraft, BookSourceEdit, BookSourceWriteOutcome};
+use xy_reader_model::{
+    BookSource, BookSourceDraft, BookSourceEdit, BookSourceRuleEdit, BookSourceWriteOutcome,
+};
 
 use crate::DataError;
 
@@ -13,6 +15,15 @@ pub trait SourceStore: Send + Sync {
         now_ms: i64,
     ) -> Result<BookSourceWriteOutcome, DataError>;
     fn update_book_source(&self, edit: &BookSourceEdit, now_ms: i64) -> Result<(), DataError>;
+    /// WIN-009：基础字段与规则列单事务更新；默认实现兼容旧测试替身。
+    fn update_book_source_with_rules(
+        &self,
+        edit: &BookSourceEdit,
+        _rules: &BookSourceRuleEdit,
+        now_ms: i64,
+    ) -> Result<(), DataError> {
+        self.update_book_source(edit, now_ms)
+    }
     fn list_book_source_group_names(&self, source_id: &str) -> Result<Vec<String>, DataError>;
 
     /// OBS-036：批量读取书源分组名称，避免列表页逐源 N+1 查询；默认实现兼容测试替身。

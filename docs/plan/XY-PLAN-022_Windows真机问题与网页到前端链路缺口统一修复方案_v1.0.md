@@ -277,6 +277,8 @@ Slint UI (pages/components, 只读投影 + callback)
 
 ### 6.9 WIN-009：书源管理六页签规则表单
 
+> 实施状态（2026-12-28）：已按本节完成六页签表单、字段规格投影、规则 JSON 合并保留未知键、非法 JSON 只读保留、基础+规则单事务保存与未保存草稿比较；`SourceRuleForm.slint`、`bindings/source_rule_fields.rs`、`bindings/source_rules.rs` 均 ≤400 行；详见 `docs/test/evidence/windows-real-machine-20261228/04_fix_wave1_wave3.md`。
+
 #### 6.9.1 UI 结构
 
 - 新增 `apps/reader-desktop/ui/components/SourceRuleForm.slint`（≤400 行；如字段辅助行较多可拆 `SourceRuleField.slint`/`SourceRuleTabBar.slint`，各自 ≤400），由 `SourceDetailPane` 引用；**`app.slint` 不增行**（已 760 上限）。

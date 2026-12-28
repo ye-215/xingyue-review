@@ -28,6 +28,8 @@ export component SourceRoute inherits Rectangle {
         edit-comment <=> SearchUi.edit-comment;
         edit-groups <=> SearchUi.edit-groups;
         edit-explore: SearchUi.edit-explore;
+        rule-tab <=> SearchUi.source-rule-tab;
+        rule-fields <=> SearchUi.source-rule-fields;
         close-sources() => { SearchUi.close-sources(); }
         query-changed(query) => { SearchUi.set-source-query(query); }
         filter-changed(filter) => { SearchUi.set-source-filter(filter); }
@@ -42,6 +44,8 @@ export component SourceRoute inherits Rectangle {
         cancel-source-edit() => { SearchUi.cancel-source-edit(); }
         recheck-source() => { SearchUi.recheck-source(); }
         reset-source-form() => { SearchUi.reset-source-form(); }
+        rule-tab-changed(tab) => { SearchUi.set-source-rule-tab(tab); }
+        rule-field-edited(key, value) => { SearchUi.source-rule-field-edited(key, value); }
         source-more-hint() => { SearchUi.source-more-hint(); }
         dismiss-source-message() => { SearchUi.dismiss-source-message(); }
     }

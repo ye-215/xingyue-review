@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xy_reader_model::{
     BookSource, BookSourceDraft, BookSourceEdit, BookSourceListItem, BookSourceRepository,
-    BookSourceWriteOutcome, ReadingError,
+    BookSourceRuleEdit, BookSourceWriteOutcome, ReadingError,
 };
 
 use crate::source::source::SourceStore;
@@ -57,6 +57,17 @@ impl BookSourceRepository for DefaultSourceRepository {
 
     fn update_source(&self, edit: &BookSourceEdit, now_ms: i64) -> Result<(), ReadingError> {
         self.store.update_book_source(edit, now_ms).map_err(map_err)
+    }
+
+    fn update_source_with_rules(
+        &self,
+        edit: &BookSourceEdit,
+        rules: &BookSourceRuleEdit,
+        now_ms: i64,
+    ) -> Result<(), ReadingError> {
+        self.store
+            .update_book_source_with_rules(edit, rules, now_ms)
+            .map_err(map_err)
     }
 
     fn set_manual_order(&self, source_id: &str, manual_order: i64) -> Result<(), ReadingError> {

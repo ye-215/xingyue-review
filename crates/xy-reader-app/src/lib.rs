@@ -121,10 +121,10 @@ pub use shared::{new_entity_id, safe_error_text, BookId, ChapterId, Clock};
 pub use source::{
     parse_rule_sort_order, parse_rule_timeout_ms, BookSource, BookSourceDraft, BookSourceEdit,
     BookSourceImportBatch, BookSourceImportIssue, BookSourceImportPort, BookSourceImportSummary,
-    BookSourceListItem, BookSourceRepository, BookSourceType, BookSourceWriteOutcome, DeleteRule,
-    DictRule, DictRuleInput, ImportBookSources, ListBookSources, ListRules, ReplaceRule,
-    ReplaceRuleInput, Rule, RuleKind, RuleRepository, RuleSaveRequest, SaveRule, SetRuleEnabled,
-    TxtTocRule, TxtTocRuleInput, UpdateBookSource,
+    BookSourceListItem, BookSourceRepository, BookSourceRuleEdit, BookSourceType,
+    BookSourceWriteOutcome, DeleteRule, DictRule, DictRuleInput, ImportBookSources,
+    ListBookSources, ListRules, ReplaceRule, ReplaceRuleInput, Rule, RuleKind, RuleRepository,
+    RuleSaveRequest, SaveRule, SetRuleEnabled, TxtTocRule, TxtTocRuleInput, UpdateBookSource,
 };
 pub use subscription::{
     AddSubscriptionSource, ArticleContentPort, ArticleReadingView, FeedArticleDraft, FeedFetchPort,

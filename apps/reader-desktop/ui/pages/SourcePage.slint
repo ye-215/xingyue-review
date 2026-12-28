@@ -3,6 +3,7 @@
 import { Theme } from "../theme.slint";
 import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
 import { SourceItem, SourceListPane, SourceDetailPane, SourceImportDialog } from "../components/SourcePanels.slint";
+import { RuleFieldItem } from "../components/SourceRuleForm.slint";
 
 export component SourcePage inherits Rectangle {
     in property <[SourceItem]> sources;
@@ -23,6 +24,8 @@ export component SourcePage inherits Rectangle {
     in-out property <string> edit-comment: "";
     in-out property <string> edit-groups: "";
     in property <bool> edit-explore: true;
+    in-out property <int> rule-tab: 0;
+    in-out property <[RuleFieldItem]> rule-fields;
     in property <int> layout-class: 0;
 
     callback close-sources();
@@ -39,6 +42,8 @@ export component SourcePage inherits Rectangle {
     callback cancel-source-edit();
     callback recheck-source();
     callback reset-source-form();
+    callback rule-tab-changed(int);
+    callback rule-field-edited(string, string);
     callback source-more-hint();
     callback dismiss-source-message();
 
@@ -139,6 +144,10 @@ export component SourcePage inherits Rectangle {
                 edit-comment <=> root.edit-comment;
                 edit-groups <=> root.edit-groups;
                 edit-explore: root.edit-explore;
+                rule-tab <=> root.rule-tab;
+                rule-fields <=> root.rule-fields;
+                rule-tab-changed(tab) => { root.rule-tab-changed(tab); }
+                rule-field-edited(key, value) => { root.rule-field-edited(key, value); }
                 more-hint() => { root.source-more-hint(); }
                 recheck-requested() => { root.recheck-source(); }
                 toggle-explore() => { root.toggle-edit-explore(); }
@@ -225,6 +234,10 @@ export component SourcePage inherits Rectangle {
                 edit-comment <=> root.edit-comment;
                 edit-groups <=> root.edit-groups;
                 edit-explore: root.edit-explore;
+                rule-tab <=> root.rule-tab;
+                rule-fields <=> root.rule-fields;
+                rule-tab-changed(tab) => { root.rule-tab-changed(tab); }
+                rule-field-edited(key, value) => { root.rule-field-edited(key, value); }
                 close-requested() => { root.cancel-source-edit(); }
                 more-hint() => { root.source-more-hint(); }
                 recheck-requested() => { root.recheck-source(); }

@@ -1,6 +1,6 @@
 use crate::{
-    BookSourceEdit, BookSourceImportSummary, BookSourceListItem, ImportBookSources,
-    ListBookSources, ReadingError, UpdateBookSource,
+    BookSourceEdit, BookSourceImportSummary, BookSourceListItem, BookSourceRuleEdit,
+    ImportBookSources, ListBookSources, ReadingError, UpdateBookSource,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,6 +124,27 @@ impl BookSourceFeature {
         now_ms: i64,
     ) -> Result<(), ReadingError> {
         match self.update_source.execute(edit, now_ms) {
+            Ok(()) => {
+                self.summary_text = Some(format!("已保存书源「{}」", edit.name.trim()));
+                self.last_error = None;
+                self.reload_after_write();
+                Ok(())
+            }
+            Err(error) => {
+                self.status = BookSourceStatus::Error;
+                self.last_error = Some(update_error_message(&error));
+                Err(error)
+            }
+        }
+    }
+
+    pub fn update_source_with_rules(
+        &mut self,
+        edit: &BookSourceEdit,
+        rules: &BookSourceRuleEdit,
+        now_ms: i64,
+    ) -> Result<(), ReadingError> {
+        match self.update_source.execute_with_rules(edit, rules, now_ms) {
             Ok(()) => {
                 self.summary_text = Some(format!("已保存书源「{}」", edit.name.trim()));
                 self.last_error = None;

@@ -191,6 +191,71 @@ impl SourceStore for SqliteReaderStore {
         Ok(())
     }
 
+    fn update_book_source_with_rules(
+        &self,
+        edit: &BookSourceEdit,
+        rules: &BookSourceRuleEdit,
+        now_ms: i64,
+    ) -> Result<(), DataError> {
+        let mut conn = self.lock()?;
+        let tx = conn.transaction().map_err(db_err)?;
+        let changed = tx
+            .execute(
+                "UPDATE book_sources SET
+                    name = ?2,
+                    source_url = ?3,
+                    comment = ?4,
+                    is_enabled = ?5,
+                    is_explore_enabled = ?6,
+                    book_url_pattern = ?7,
+                    explore_url = ?8,
+                    search_url = ?9,
+                    rule_search_json = ?10,
+                    rule_explore_json = ?11,
+                    rule_toc_json = ?12,
+                    rule_content_json = ?13,
+                    header_json = ?14,
+                    variable_comment = ?15,
+                    concurrent_rate = ?16,
+                    js_lib = ?17,
+                    updated_at = ?18
+                 WHERE id = ?1",
+                params![
+                    edit.source_id,
+                    edit.name.trim(),
+                    edit.source_url.trim(),
+                    edit.comment.trim(),
+                    edit.is_enabled as i64,
+                    edit.is_explore_enabled as i64,
+                    rules.book_url_pattern.trim(),
+                    rules.explore_url.trim(),
+                    rules.search_url.trim(),
+                    rules.rule_search_json,
+                    rules.rule_explore_json,
+                    rules.rule_toc_json,
+                    rules.rule_content_json,
+                    rules.header_json,
+                    rules.variable_comment.trim(),
+                    rules.concurrent_rate,
+                    rules.js_lib,
+                    now_ms,
+                ],
+            )
+            .map_err(map_source_update_error)?;
+        if changed == 0 {
+            eprintln!(
+                "book source rule update skipped: source_id={} not found",
+                edit.source_id
+            );
+            return Err(DataError::Invalid(
+                "书源不存在或已被删除，请刷新后重试".into(),
+            ));
+        }
+        replace_book_source_groups(&tx, &edit.source_id, &edit.group_names, now_ms)?;
+        tx.commit().map_err(db_err)?;
+        Ok(())
+    }
+
     fn list_book_source_group_names(&self, source_id: &str) -> Result<Vec<String>, DataError> {
         let conn = self.lock()?;
         let mut statement = conn

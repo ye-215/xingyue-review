@@ -186,6 +186,7 @@ fn run() -> Result<(), String> {
         reader_exit_armed_until: None,
         last_reader_book_id: None,
         source_baseline: None,
+        source_rules: None,
         rule_baseline: None,
         explore_form_baseline: None,
         explore_editing_source_id: None,

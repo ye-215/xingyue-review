@@ -1,0 +1,290 @@
+// 书源管理右栏六页签规则表单（WIN-009）：基本/搜索/发现/详情/目录/正文。
+// 只消费 Binder 投影的字段模型；字段编辑通过 field-edited 回写，不直接访问后端。
+import { ScrollView, TextEdit } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export struct RuleFieldItem {
+    key: string,
+    label: string,
+    value: string,
+    multiline: bool,
+    readonly: bool,
+}
+
+component RuleTabButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked();
+    horizontal-stretch: 1;
+    height: 30px;
+    border-radius: 9px;
+    background: root.active ? Theme.accent-soft : Theme.surface-soft;
+    border-width: 1px;
+    border-color: root.active ? Theme.accent : Theme.border;
+    Text {
+        x: 4px; y: 0; width: parent.width - 8px; height: parent.height;
+        text: root.label;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-caption;
+        font-weight: root.active ? 700 : 500;
+        color: root.active ? Theme.accent : Theme.ink-secondary;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+component RuleInput inherits Rectangle {
+    in property <string> placeholder: "";
+    in-out property <string> text;
+    callback submitted();
+    height: 38px;
+    border-radius: 11px;
+    background: Theme.surface-soft;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.border;
+    input := TextInput {
+        x: 10px; y: 0; width: parent.width - 20px; height: parent.height;
+        text <=> root.text;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-small;
+        color: Theme.ink;
+        vertical-alignment: center;
+        single-line: true;
+        accepted => { root.submitted(); }
+    }
+    if root.text == "" : Text {
+        x: 10px; y: 0; width: parent.width - 20px; height: parent.height;
+        text: root.placeholder;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-small;
+        color: Theme.muted;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+component RuleDynamicInput inherits Rectangle {
+    in property <string> initial: "";
+    in property <string> placeholder: "---";
+    callback edited(string);
+    callback submitted();
+    height: 38px;
+    border-radius: 11px;
+    background: Theme.surface-soft;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.border;
+    input := TextInput {
+        x: 10px; y: 0; width: parent.width - 20px; height: parent.height;
+        text: root.initial;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-small;
+        color: Theme.ink;
+        vertical-alignment: center;
+        single-line: true;
+        edited => { root.edited(input.text); }
+        accepted => { root.submitted(); }
+    }
+    if input.text == "" : Text {
+        x: 10px; y: 0; width: parent.width - 20px; height: parent.height;
+        text: root.placeholder;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-small;
+        color: Theme.muted;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+component RuleMultiline inherits Rectangle {
+    in property <string> initial: "";
+    callback edited(string);
+    height: 104px;
+    border-radius: 11px;
+    background: Theme.surface-soft;
+    border-width: 1px;
+    border-color: edit-input.has-focus ? Theme.accent : Theme.border;
+    edit-input := TextEdit {
+        x: 10px; y: 8px; width: parent.width - 20px; height: parent.height - 16px;
+        text: root.initial;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-small;
+        wrap: word-wrap;
+        edited => { root.edited(edit-input.text); }
+    }
+}
+
+component RuleLabel inherits Text {
+    height: 16px;
+    font-family: Theme.font-ui;
+    font-size: Theme.font-micro;
+    font-weight: 600;
+    color: Theme.ink-secondary;
+    vertical-alignment: center;
+}
+
+component RuleReadonlyRow inherits Rectangle {
+    in property <string> value;
+    in property <bool> multiline: false;
+    height: root.multiline ? 72px : 38px;
+    border-radius: 11px;
+    background: Theme.surface-tint;
+    border-width: 1px;
+    border-color: Theme.border;
+    Text {
+        x: 10px; y: 0; width: parent.width - 20px; height: parent.height;
+        text: root.value;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-small;
+        color: Theme.muted;
+        vertical-alignment: root.multiline ? top : center;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+}
+
+export component SourceRuleForm inherits VerticalLayout {
+    in-out property <int> active-tab: 0;
+    in-out property <[RuleFieldItem]> fields;
+    in-out property <string> edit-name: "";
+    in-out property <string> edit-url: "";
+    in-out property <string> edit-comment: "";
+    in-out property <string> edit-groups: "";
+    in property <bool> edit-explore: true;
+    callback tab-changed(int);
+    callback field-edited(string, string);
+    callback toggle-explore();
+    callback save-requested();
+
+    spacing: 10px;
+
+    // 六页签切换条（顺序固定：基本/搜索/发现/详情/目录/正文）。
+    HorizontalLayout {
+        height: 34px;
+        spacing: 4px;
+        RuleTabButton { label: "基本"; active: root.active-tab == 0; clicked => { root.tab-changed(0); } }
+        RuleTabButton { label: "搜索"; active: root.active-tab == 1; clicked => { root.tab-changed(1); } }
+        RuleTabButton { label: "发现"; active: root.active-tab == 2; clicked => { root.tab-changed(2); } }
+        RuleTabButton { label: "详情"; active: root.active-tab == 3; clicked => { root.tab-changed(3); } }
+        RuleTabButton { label: "目录"; active: root.active-tab == 4; clicked => { root.tab-changed(4); } }
+        RuleTabButton { label: "正文"; active: root.active-tab == 5; clicked => { root.tab-changed(5); } }
+    }
+
+    // 基本页固定字段：源 URL / 源书名 / 源分组 / 源注释 + 发现分类开关。
+    if root.active-tab == 0 : VerticalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            spacing: 4px;
+            RuleLabel { text: "源URL"; }
+            RuleInput {
+                placeholder: "https://example.com/source 或 fixture://…";
+                text <=> root.edit-url;
+                submitted => { root.save-requested(); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                RuleLabel { text: "源书名"; }
+                RuleInput {
+                    placeholder: "书源名称";
+                    text <=> root.edit-name;
+                    submitted => { root.save-requested(); }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                RuleLabel { text: "源分组"; }
+                RuleInput {
+                    placeholder: "如：默认书源、备用书源";
+                    text <=> root.edit-groups;
+                    submitted => { root.save-requested(); }
+                }
+            }
+        }
+        VerticalLayout {
+            spacing: 4px;
+            RuleLabel { text: "源注释"; }
+            RuleInput {
+                placeholder: "备注（可选）";
+                text <=> root.edit-comment;
+                submitted => { root.save-requested(); }
+            }
+        }
+        Rectangle {
+            height: 44px;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.surface-soft;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 10px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 1px;
+                    Text {
+                        text: "发现分类";
+                        font-family: Theme.font-ui;
+                        font-size: Theme.font-small;
+                        font-weight: 600;
+                        color: Theme.ink;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "关闭后不在发现页展示该源";
+                        font-family: Theme.font-ui;
+                        font-size: Theme.font-micro;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle {
+                    width: 38px;
+                    height: 44px;
+                    background: transparent;
+                    Rectangle {
+                        x: 0px;
+                        y: 11px;
+                        width: 38px;
+                        height: 22px;
+                        border-radius: 99px;
+                        background: root.edit-explore ? Theme.accent : Theme.surface-tint;
+                        border-width: 1px;
+                        border-color: root.edit-explore ? Theme.accent : Theme.border-strong;
+                        Rectangle {
+                            x: root.edit-explore ? 19px : 3px;
+                            y: 3px;
+                            width: 16px;
+                            height: 16px;
+                            border-radius: 8px;
+                            background: Theme.surface;
+                        }
+                    }
+                    TouchArea { clicked => { root.toggle-explore(); } }
+                }
+            }
+        }
+    }
+
+    // 当前页签的动态字段列表（基本页剩余字段与其余五页共用同一渲染路径）。
+    for item in root.fields : VerticalLayout {
+        spacing: 4px;
+        RuleLabel { text: item.label; }
+        if item.readonly : RuleReadonlyRow { value: item.value; multiline: item.multiline; }
+        if !item.readonly && item.multiline : RuleMultiline {
+            initial: item.value;
+            edited(t) => { root.field-edited(item.key, t); }
+        }
+        if !item.readonly && !item.multiline : RuleDynamicInput {
+            initial: item.value;
+            edited(t) => { root.field-edited(item.key, t); }
+            submitted => { root.save-requested(); }
+        }
+    }
+}

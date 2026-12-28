@@ -95,7 +95,10 @@ pub(crate) fn apply_source_snapshot(
     window.set_source_error(snapshot.error.clone().unwrap_or_default().into());
 }
 
-fn capture_source_baseline(window: &ReaderSliceWindow) -> SourceFormBaseline {
+fn capture_source_baseline(
+    window: &ReaderSliceWindow,
+    rules: &crate::form_state::SourceRuleDraft,
+) -> SourceFormBaseline {
     SourceFormBaseline {
         name: window.get_edit_name().to_string(),
         url: window.get_edit_url().to_string(),
@@ -103,6 +106,7 @@ fn capture_source_baseline(window: &ReaderSliceWindow) -> SourceFormBaseline {
         groups: window.get_edit_groups().to_string(),
         enabled: window.get_edit_enabled(),
         explore: window.get_edit_explore(),
+        rules: rules.clone(),
     }
 }
 
@@ -111,10 +115,11 @@ fn is_source_dirty(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) ->
     if !window.get_show_source_editor() {
         return false;
     }
+    let rules = borrowed.source_rules.clone().unwrap_or_default();
     borrowed
         .source_baseline
         .as_ref()
-        .map(|baseline| *baseline != capture_source_baseline(window))
+        .map(|baseline| *baseline != capture_source_baseline(window, &rules))
         .unwrap_or(false)
 }
 
@@ -133,10 +138,14 @@ fn apply_source_select(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow
     window.set_edit_groups(item.group_names.join(",").into());
     window.set_edit_enabled(item.source.is_enabled);
     window.set_edit_explore(item.source.is_explore_enabled);
+    super::source_rules::load_rule_draft(state, &item.source);
+    window.global::<SearchUi>().set_source_rule_tab(0);
+    super::source_rules::project_active_fields(state, window);
     window.set_show_source_editor(true);
     window.set_source_error("".into());
     window.set_source_message("".into());
-    state.borrow_mut().source_baseline = Some(capture_source_baseline(window));
+    let rules = state.borrow().source_rules.clone().unwrap_or_default();
+    state.borrow_mut().source_baseline = Some(capture_source_baseline(window, &rules));
 }
 
 /// 行内启停即时保存；若有未保存编辑先确认放弃修改，再落库并刷新详情基准。
@@ -413,6 +422,7 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
     }
 
     super::source_import::install_pick_import_file_callback(state, window);
+    super::source_rules::install_source_rule_bindings(state, window);
     {
         let state = state.clone();
         let ui_weak = window.as_weak();
@@ -631,13 +641,23 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                     .filter(|part| !part.is_empty())
                     .collect(),
             };
+            let rules = match super::source_rules::build_rule_edit(&state, &source_id) {
+                Ok(rules) => rules,
+                Err(message) => {
+                    window.set_source_error(message.into());
+                    return;
+                }
+            };
             // 保存前捕获提交名称，避免写后重投影把 toast 错用成另一条书源名称。
             let saved_name = edit.name.trim().to_string();
             let (snapshot, result) = {
                 let mut borrowed = state.borrow_mut();
                 let result = {
                     let now = borrowed.host.now_ms();
-                    borrowed.host.sources_mut().update_source(&edit, now)
+                    borrowed
+                        .host
+                        .sources_mut()
+                        .update_source_with_rules(&edit, &rules, now)
                 };
                 let snapshot = borrowed.host.sources().snapshot();
                 (snapshot, result)

@@ -5,6 +5,23 @@
 
 use xy_reader_app::CacheKind;
 
+/// 书源六页签规则表单草稿（WIN-009）：随打开书源从已持久化内容载入，切页签不丢。
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) struct SourceRuleDraft {
+    pub book_url_pattern: String,
+    pub header_json: String,
+    pub variable_comment: String,
+    pub concurrent_rate: String,
+    pub js_lib: String,
+    pub search_url: String,
+    pub explore_url: String,
+    pub rule_search_json: String,
+    pub rule_explore_json: String,
+    pub rule_toc_json: String,
+    pub rule_content_json: String,
+    pub rule_book_info_json: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SourceFormBaseline {
     pub name: String,
@@ -13,6 +30,7 @@ pub(crate) struct SourceFormBaseline {
     pub groups: String,
     pub enabled: bool,
     pub explore: bool,
+    pub rules: SourceRuleDraft,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

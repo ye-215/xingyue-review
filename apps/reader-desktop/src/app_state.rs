@@ -9,7 +9,7 @@ use crate::async_tasks::{AsyncTasks, RequestGenerations};
 use crate::bindings::FontEvent;
 use crate::composition::RegistryFontProvider;
 use crate::form_state::{
-    ExploreFormBaseline, PendingConfirm, RuleFormBaseline, SourceFormBaseline,
+    ExploreFormBaseline, PendingConfirm, RuleFormBaseline, SourceFormBaseline, SourceRuleDraft,
 };
 use crate::layout::LayoutClass;
 use crate::navigation::{DetailOrigin, RouteLayoutState, RouteStack};
@@ -158,6 +158,7 @@ pub struct AppState {
     pub last_reader_book_id: Option<String>,
     // W1-R1 编辑/确认状态
     pub source_baseline: Option<SourceFormBaseline>,
+    pub source_rules: Option<SourceRuleDraft>,
     pub rule_baseline: Option<RuleFormBaseline>,
     pub explore_form_baseline: Option<ExploreFormBaseline>,
     pub explore_editing_source_id: Option<String>,

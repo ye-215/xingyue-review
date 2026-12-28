@@ -2,6 +2,7 @@ import { ShelfBookItem, GroupItem, ShelfGroupChipItem, ShelfMoveOptionItem, Shel
 import { ManageGroupItem } from "pages/BookGroupsPage.slint";
 import { SearchResultItem } from "pages/SearchPage.slint";
 import { SourceItem } from "components/SourcePanels.slint";
+import { RuleFieldItem } from "components/SourceRuleForm.slint";
 import {
     SubscriptionSourceItem,
     SubscriptionCategoryItem,
@@ -122,6 +123,8 @@ export global SearchUi {
     in-out property <int> source-enabled-count: 0;
     in-out property <int> source-disabled-count: 0;
     in-out property <SourceItem> source-selected;
+    in-out property <int> source-rule-tab: 0;
+    in-out property <[RuleFieldItem]> source-rule-fields;
     in-out property <string> source-message: "";
     in-out property <bool> source-import-open: false;
     in-out property <int> search-focus-tick: 0;
@@ -163,6 +166,8 @@ export global SearchUi {
     callback close-source-import();
     callback recheck-source();
     callback reset-source-form();
+    callback set-source-rule-tab(int);
+    callback source-rule-field-edited(string, string);
     callback source-more-hint();
     callback dismiss-source-message();
 }

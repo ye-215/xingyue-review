@@ -4,6 +4,7 @@ import { ScrollView, TextEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PaperIcon } from "PaperIcon.slint";
 import { PaperButton, PaperIconButton, PaperPill } from "PaperControls.slint";
+import { SourceRuleForm, RuleFieldItem } from "SourceRuleForm.slint";
 
 export struct SourceItem {
     index: int,
@@ -129,37 +130,6 @@ component SourceCheckPill inherits Rectangle {
 }
 
 /// 表单输入框：统一 surface-soft 圆角外观与占位文字。
-component SourceTextField inherits Rectangle {
-    in property <string> placeholder: "";
-    in-out property <string> text;
-    callback submitted(string);
-
-    height: 38px;
-    border-radius: 11px;
-    background: Theme.surface-soft;
-    border-width: 1px;
-    border-color: input.has-focus ? Theme.accent : Theme.border;
-
-    input := TextInput {
-        x: 10px; y: 0; width: parent.width - 20px; height: parent.height;
-        text <=> root.text;
-        font-family: Theme.font-ui;
-        font-size: Theme.font-small;
-        color: Theme.ink;
-        vertical-alignment: center;
-        single-line: true;
-        accepted => { root.submitted(root.text); }
-    }
-    if root.text == "" : Text {
-        x: 10px; y: 0; width: parent.width - 20px; height: parent.height;
-        text: root.placeholder;
-        font-family: Theme.font-ui;
-        font-size: Theme.font-small;
-        color: Theme.muted;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-}
 
 /// 左栏单行书源卡片。
 component SourceRowCard inherits Rectangle {
@@ -376,6 +346,10 @@ export component SourceDetailPane inherits Rectangle {
     in-out property <string> edit-comment;
     in-out property <string> edit-groups;
     in property <bool> edit-explore;
+    in-out property <int> rule-tab: 0;
+    in-out property <[RuleFieldItem]> rule-fields;
+    callback rule-tab-changed(int);
+    callback rule-field-edited(string, string);
     callback close-requested();
     callback more-hint();
     callback recheck-requested();
@@ -481,135 +455,18 @@ export component SourceDetailPane inherits Rectangle {
                 padding-bottom: 14px;
                 spacing: 0;
 
-                Text {
-                    height: 26px;
-                    text: "基本设置";
-                    font-family: Theme.font-serif;
-                    font-size: Theme.font-item;
-                    font-weight: 700;
-                    color: Theme.ink;
-                    vertical-alignment: center;
-                }
-                Rectangle { height: 4px; background: transparent; }
-                HorizontalLayout {
-                    height: 60px;
-                    spacing: 12px;
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 4px;
-                        Text {
-                            height: 16px;
-                            text: "名称";
-                            font-family: Theme.font-ui;
-                            font-size: Theme.font-micro;
-                            font-weight: 600;
-                            color: Theme.ink-secondary;
-                            vertical-alignment: center;
-                        }
-                        SourceTextField {
-                            placeholder: "书源名称";
-                            text <=> root.edit-name;
-                            submitted(t) => { root.save-requested(); }
-                        }
-                    }
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 4px;
-                        Text {
-                            height: 16px;
-                            text: "分组";
-                            font-family: Theme.font-ui;
-                            font-size: Theme.font-micro;
-                            font-weight: 600;
-                            color: Theme.ink-secondary;
-                            vertical-alignment: center;
-                        }
-                        SourceTextField {
-                            placeholder: "如：默认书源、备用书源";
-                            text <=> root.edit-groups;
-                            submitted(t) => { root.save-requested(); }
-                        }
-                    }
-                }
-                Rectangle { height: 8px; background: transparent; }
-                VerticalLayout {
-                    height: 60px;
-                    spacing: 4px;
-                    Text {
-                        height: 16px;
-                        text: "书源地址";
-                        font-family: Theme.font-ui;
-                        font-size: Theme.font-micro;
-                        font-weight: 600;
-                        color: Theme.ink-secondary;
-                        vertical-alignment: center;
-                    }
-                    SourceTextField {
-                        placeholder: "https://example.com/source 或 fixture://…";
-                        text <=> root.edit-url;
-                        submitted(t) => { root.save-requested(); }
-                    }
-                }
-                Rectangle { height: 8px; background: transparent; }
-                VerticalLayout {
-                    height: 60px;
-                    spacing: 4px;
-                    Text {
-                        height: 16px;
-                        text: "备注";
-                        font-family: Theme.font-ui;
-                        font-size: Theme.font-micro;
-                        font-weight: 600;
-                        color: Theme.ink-secondary;
-                        vertical-alignment: center;
-                    }
-                    SourceTextField {
-                        placeholder: "备注（可选）";
-                        text <=> root.edit-comment;
-                        submitted(t) => { root.save-requested(); }
-                    }
-                }
-                Rectangle { height: 12px; background: transparent; }
-                Rectangle {
-                    height: 44px;
-                    border-radius: 12px;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    background: Theme.surface-soft;
-                    HorizontalLayout {
-                        padding-left: 12px;
-                        padding-right: 12px;
-                        spacing: 10px;
-                        VerticalLayout {
-                            horizontal-stretch: 1;
-                            alignment: center;
-                            spacing: 1px;
-                            Text {
-                                text: "发现分类";
-                                font-family: Theme.font-ui;
-                                font-size: Theme.font-small;
-                                font-weight: 600;
-                                color: Theme.ink;
-                                vertical-alignment: center;
-                            }
-                            Text {
-                                text: "关闭后不在发现页展示该源";
-                                font-family: Theme.font-ui;
-                                font-size: Theme.font-micro;
-                                color: Theme.muted;
-                                vertical-alignment: center;
-                            }
-                        }
-                        VerticalLayout {
-                            width: 38px; height: 44px;
-                            alignment: center;
-                            SourceToggle {
-                                active: root.edit-explore;
-                                description: root.edit-explore ? "关闭发现分类" : "开启发现分类";
-                                toggled => { root.toggle-explore(); }
-                            }
-                        }
-                    }
+                SourceRuleForm {
+                    active-tab <=> root.rule-tab;
+                    fields <=> root.rule-fields;
+                    edit-name <=> root.edit-name;
+                    edit-url <=> root.edit-url;
+                    edit-comment <=> root.edit-comment;
+                    edit-groups <=> root.edit-groups;
+                    edit-explore: root.edit-explore;
+                    tab-changed(tab) => { root.rule-tab-changed(tab); }
+                    field-edited(key, value) => { root.rule-field-edited(key, value); }
+                    toggle-explore() => { root.toggle-explore(); }
+                    save-requested() => { root.save-requested(); }
                 }
                 Rectangle { height: 14px; background: transparent; }
                 Rectangle { height: 1px; background: Theme.border; }

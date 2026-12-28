@@ -53,6 +53,8 @@ pub(crate) use settings::*;
 mod source;
 mod source_import;
 mod source_projection;
+mod source_rule_fields;
+mod source_rules;
 mod source_selection;
 pub(crate) use source::*;
 mod subscription;
