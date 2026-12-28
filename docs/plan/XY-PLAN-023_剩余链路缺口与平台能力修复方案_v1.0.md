@@ -1,6 +1,6 @@
 # XY-PLAN-023：星阅剩余链路缺口与平台能力修复方案 v1.0
 
-> 状态：**Wave 1–4 已实现·待真机复核；Wave 5B/5C 已实现（zstd 解压 + socks5/5h 代理）；5A 不列为缺口；5D 可选组件管理/开关/协议首版已实现（Windows WebView2 本体与自动回注待做）；CHAIN-05 未启动；CHAIN-05 未启动**（2026-12-29 实施更新，见 §13/§14）
+> 状态：**Wave 1–4 已实现·待真机复核；Wave 5B/5C 已实现（zstd 解压 + socks5/5h 代理）；5A 不列为缺口；5D 可选组件管理/开关/协议首版 + 挑战自动回注（求解一次→Cookie→重放一次）已实现；Windows WebView2 本体与真机验证待做；CHAIN-05 未启动；CHAIN-05 未启动**（2026-12-29 实施更新，见 §13/§14）
 >
 > 规划基线：`main @ 4f240f4 feat(chain): 完成详情规则编辑与CHAIN-01/02/04首轮修复`（工作树干净；Gitee / GitHub 同步）
 >
@@ -638,7 +638,7 @@ pub enum FileToolError {
 | Wave 5A | Step 0 完成（不实施） | 语料/API 清单无 FormData/multipart 命中，按方案分支不提供 FormData 构造器、不列为缺口。 |
 | Wave 5B | 已实现·待真机复核 | reqwest 启用 `zstd`；响应自动解压后仍受 `max_bytes` 流式上限；固定 zstd 帧回环测试 2/2。`Cargo.lock` 新增 zstd/zstd-safe/zstd-sys/jobserver。 |
 | Wave 5C | 已实现·待真机复核 | reqwest 启用 `socks`；模型/设置/请求级代理接受无凭据 socks5/socks5h，socks4 显式 Unsupported 并回退全局；mock SOCKS5 回环测试通过。 |
-| Wave 5D | 首版已实现·待续 | 平台 `browser/assist.rs` 组件安装/卸载/status + `SidecarBrowserSolver`（临时子进程、JSON 协议、取消/超时 kill）3 项测试通过；`browser_assist_enabled` 默认 false 持久化；维护页网络卡片新增开关/状态/安装/卸载；`XY-ARCH-013` 契约。待做：Windows WebView2 sidecar 本体、Challenge 自动回注、真机验证。 |
+| Wave 5D | 自动回注已实现·待续 | 平台 `assist.rs`/`assist_control.rs`（组件管理、sidecar、共享开关）+ 模型 `ChallengePageSolver` + 网络 `with_challenge_solver`（挑战求解一次→Cookie→重放一次，失败保留原挑战）；桌面组合根注入 Native/订阅/词典/封面；`XY-IMPL-064`/`XY-ARCH-013 §4`。待做：Windows WebView2 sidecar 本体与真机验证；CHAIN-05 未启动。 |
 | CHAIN-05 | 后置独立阶段 | 未改排版核心、分页/页帧/缓存键与渲染层。 |
 
 **未完成/待用户确认**：Wave 5 依赖范围批准；备份/诊断“另存为”入口是否接入（可选）；Windows 真机复验与 release 构建。

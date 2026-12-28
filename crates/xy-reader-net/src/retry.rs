@@ -3,6 +3,9 @@
 
 use serde_json::Value;
 
+use crate::error::{NetError, NetErrorKind};
+use crate::transport::is_protocol_error;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RetryPolicy {
     /// 总尝试次数（>=1）；`1` 表示不重试。
@@ -71,4 +74,21 @@ pub fn backoff_delay_ms(
         .base_delay_ms
         .saturating_mul(1u64 << shift)
         .min(policy.max_delay_ms)
+}
+
+/// 错误是否应按策略重试：`Challenge` 永不自动重试；`RateLimited` 可退避；
+/// 网络/DNS/代理仅在非协议错误且方法幂等时重试；超时仅幂等方法。
+pub fn should_retry_error(err: &NetError, policy: &RetryPolicy, attempt: u8, method: &str) -> bool {
+    if attempt >= policy.max_attempts {
+        return false;
+    }
+    match &err.kind {
+        NetErrorKind::Challenge(_) => false,
+        NetErrorKind::RateLimited { .. } => true,
+        NetErrorKind::Network | NetErrorKind::Dns | NetErrorKind::Proxy => {
+            !is_protocol_error(err) && RetryPolicy::is_idempotent(method)
+        }
+        NetErrorKind::Timeout | NetErrorKind::ConnectTimeout => RetryPolicy::is_idempotent(method),
+        NetErrorKind::Tls | NetErrorKind::Cancelled | NetErrorKind::Unsupported(_) => false,
+    }
 }

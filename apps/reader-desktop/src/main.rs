@@ -98,7 +98,7 @@ fn run() -> Result<(), String> {
         seed_sample_source: std::env::var("XINGYUE_DESKTOP_SEED_SAMPLE").ok().as_deref()
             == Some("1"),
     };
-    let (host, page_layout, font_provider, proxy_handle) =
+    let (host, page_layout, font_provider, proxy_handle, browser_assist) =
         composition::open_with_viewport_and_fixture_options(
             dir.join("reader-desktop.db"),
             &cache_dir,
@@ -118,7 +118,8 @@ fn run() -> Result<(), String> {
         Arc::new(xy_reader_net::MemoryCookieStore::new()),
         proxy_handle.clone(),
     )
-    .map_err(|error| format!("初始化封面网络客户端失败：{error}"))?;
+    .map_err(|error| format!("初始化封面网络客户端失败：{error}"))?
+    .with_challenge_solver(browser_assist.solver());
     let cover_http = Arc::new(
         xy_reader_net::NetHttpFetcher::new(cover_client)
             .map_err(|error| format!("初始化封面网络适配器失败：{error}"))?,
@@ -139,6 +140,7 @@ fn run() -> Result<(), String> {
         cover_cache_dir: cache_dir.clone(),
         cover_http,
         proxy: proxy_handle,
+        browser_assist,
         reader_search_text: None,
         shelf_ids: Vec::new(),
         shelf_pinned: Vec::new(),

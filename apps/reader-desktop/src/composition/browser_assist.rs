@@ -2,10 +2,14 @@
 
 use std::path::Path;
 
+use std::sync::Arc;
+
+use xy_reader_model::ports::ChallengePageSolver;
 use xy_reader_platform::browser::assist::{
     component_status, install_component, uninstall_component,
 };
 use xy_reader_platform::files::{pick_single_file, FileDialogOptions};
+use xy_reader_platform::BrowserAssistControl;
 
 pub(crate) fn status_text(app_data_dir: &Path) -> String {
     let status = component_status(app_data_dir);
@@ -43,4 +47,24 @@ pub(crate) fn install_from_picker(app_data_dir: &Path) -> Result<bool, String> {
 
 pub(crate) fn uninstall(app_data_dir: &Path) -> Result<(), String> {
     uninstall_component(app_data_dir).map_err(|_| "卸载失败，请关闭占用组件的程序后重试".into())
+}
+
+/// UI/壳层可持有的句柄（避免 AppState 直接引用平台 crate）：共享开关与 sidecar 求解器注入。
+#[derive(Clone)]
+pub(crate) struct BrowserAssistHandle {
+    control: BrowserAssistControl,
+}
+
+impl BrowserAssistHandle {
+    pub(crate) fn new(control: BrowserAssistControl) -> Self {
+        Self { control }
+    }
+
+    pub(crate) fn set_enabled(&self, enabled: bool) {
+        self.control.set_enabled(enabled);
+    }
+
+    pub(crate) fn solver(&self) -> Arc<dyn ChallengePageSolver> {
+        self.control.solver()
+    }
 }

@@ -5,6 +5,7 @@
 
 mod blocking;
 mod challenge;
+mod challenge_solve;
 mod client;
 mod cookies;
 mod encode;

@@ -17,3 +17,13 @@ pub(super) fn initial_proxy_handle(
         .unwrap_or_default();
     ProxyHandle::new(ProxyPolicy::from_settings(&initial_network))
 }
+
+pub(super) fn initial_browser_assist_enabled(
+    store: Arc<dyn ReaderSettingsStore>,
+    clock: Arc<dyn Clock>,
+) -> bool {
+    DefaultSettingsRepository::new(store, clock)
+        .load_network_settings()
+        .map(|settings| settings.browser_assist_enabled)
+        .unwrap_or(false)
+}

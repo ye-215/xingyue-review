@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use reqwest::header::{LOCATION, SET_COOKIE};
 use reqwest::{Method, StatusCode};
 use url::Url;
-use xy_reader_model::ports::CookieStore;
+use xy_reader_model::ports::{ChallengePageSolver, CookieStore};
 use xy_reader_model::SourceCancel;
 
 use crate::challenge::{classify_status, detect_html_challenge};
@@ -18,10 +18,10 @@ use crate::error::{NetError, NetErrorKind};
 use crate::proxy::{build_client, ProxyBuild, ProxyHandle, ProxyPolicy};
 use crate::request::{NetConfig, NetRequest, DEFAULT_UA};
 use crate::response::NetResponse;
-use crate::retry::{backoff_delay_ms, RetryPolicy};
+use crate::retry::{backoff_delay_ms, should_retry_error, RetryPolicy};
 use crate::transport::{
-    collect_headers, header_values, is_protocol_error, is_redirect, map_transport_error, origin,
-    parse_retry_after, read_capped, safe_url, CancelSignal,
+    collect_headers, header_values, is_redirect, map_transport_error, origin, parse_retry_after,
+    read_capped, safe_url, CancelSignal,
 };
 
 #[derive(Clone)]
@@ -37,6 +37,8 @@ struct ClientInner {
     config: NetConfig,
     cookies: Arc<MemoryCookieStore>,
     proxy: ProxyHandle,
+    /// 可选的浏览器验证求解器（默认无：挑战直接返回，不自动重试）。
+    challenge_solver: Option<Arc<dyn ChallengePageSolver>>,
 }
 
 struct ProxiedCache {
@@ -66,8 +68,17 @@ impl NetClient {
                 config,
                 cookies,
                 proxy,
+                challenge_solver: None,
             }),
         })
+    }
+
+    /// 注入可选浏览器验证求解器（XY-PLAN-023 Wave 5D）。未注入时挑战不重试。
+    pub fn with_challenge_solver(mut self, solver: Arc<dyn ChallengePageSolver>) -> Self {
+        if let Some(inner) = Arc::get_mut(&mut self.inner) {
+            inner.challenge_solver = Some(solver);
+        }
+        self
     }
 
     fn client_for(&self, request: &NetRequest) -> Result<reqwest::Client, NetError> {
@@ -158,7 +169,8 @@ impl NetClient {
         } else {
             request.timeout_ms
         };
-        let deadline = Instant::now() + Duration::from_millis(timeout_ms.max(1));
+        let mut deadline = Instant::now() + Duration::from_millis(timeout_ms.max(1));
+        let mut solved_challenge = false;
         let policy = request
             .options
             .retry
@@ -186,10 +198,32 @@ impl NetClient {
                 Ok(resp) => return Ok(resp),
                 Err(err) => err,
             };
+            if matches!(err.kind, NetErrorKind::Challenge(_)) && !solved_challenge {
+                if let Some(solver) = self.inner.challenge_solver.clone() {
+                    solved_challenge = true;
+                    match crate::challenge_solve::solve_and_merge(
+                        solver,
+                        &request.url,
+                        &self.inner.cookies,
+                        cancel,
+                    )
+                    .await
+                    {
+                        Ok(true) => {
+                            // 浏览器求解耗时不计入原 HTTP 截止时间；重放只允许一次。
+                            deadline = Instant::now() + Duration::from_millis(timeout_ms.max(1));
+                            attempt = attempt.saturating_sub(1);
+                            continue;
+                        }
+                        Ok(false) => {}
+                        Err(solve_err) => return Err(solve_err),
+                    }
+                }
+            }
             if matches!(err.kind, NetErrorKind::Cancelled) {
                 return Err(err);
             }
-            if !Self::should_retry(&err, &policy, attempt, &request.method) {
+            if !should_retry_error(&err, &policy, attempt, &request.method) {
                 return Err(err);
             }
             let delay_ms = backoff_delay_ms(&policy, u32::from(attempt - 1), err.retry_after_ms());
@@ -205,23 +239,6 @@ impl NetClient {
                     _ = tokio::time::sleep(delay) => {}
                 }
             }
-        }
-    }
-
-    fn should_retry(err: &NetError, policy: &RetryPolicy, attempt: u8, method: &str) -> bool {
-        if attempt >= policy.max_attempts {
-            return false;
-        }
-        match &err.kind {
-            NetErrorKind::Challenge(_) => false,
-            NetErrorKind::RateLimited { .. } => true,
-            NetErrorKind::Network | NetErrorKind::Dns | NetErrorKind::Proxy => {
-                !is_protocol_error(err) && RetryPolicy::is_idempotent(method)
-            }
-            NetErrorKind::Timeout | NetErrorKind::ConnectTimeout => {
-                RetryPolicy::is_idempotent(method)
-            }
-            NetErrorKind::Tls | NetErrorKind::Cancelled | NetErrorKind::Unsupported(_) => false,
         }
     }
 

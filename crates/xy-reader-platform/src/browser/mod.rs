@@ -1,9 +1,10 @@
 //! 浏览器能力接口与降级占位（XY-PLAN-014 M5-3）。
 //!
-//! 1.0 只提供 UI/平台无关接口：不引入 WebView2/Android WebView 依赖，不实现 L2 回注；
-//! 默认 `UnsupportedBrowserSolver` 返回结构化 `Unsupported`，调用方不得据此伪造页面结果。
+//! 提供 UI/平台无关接口；默认 `UnsupportedBrowserSolver` 返回结构化 `Unsupported`，调用方不得据此伪造页面结果。
+//! Wave 5D 起 `assist`/`assist_control` 支持用户安装的可选 sidecar 组件（默认关闭、用时临时启动、用完退出）。
 
 pub mod assist;
+pub mod assist_control;
 
 use std::fmt;
 use std::sync::Arc;

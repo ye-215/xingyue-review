@@ -12,6 +12,7 @@ pub mod lifecycle;
 mod local_date;
 pub mod system_theme;
 
+pub use browser::assist_control::BrowserAssistControl;
 pub use browser::{
     degraded_browser_solver, BrowserError, BrowserSolveRequest, BrowserSolveResponse,
     BrowserSolver, UnsupportedBrowserSolver,

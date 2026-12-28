@@ -109,6 +109,8 @@ pub struct AppState {
     pub cover_http: Arc<xy_reader_net::NetHttpFetcher>,
     /// XY-PLAN-023 Wave 4：全部生产网络 fetcher 共享的全局代理句柄。
     pub proxy: xy_reader_net::ProxyHandle,
+    /// XY-PLAN-023 Wave 5D：可选浏览器验证组件开关（默认关闭，仅挑战时临时启动 sidecar）。
+    pub browser_assist: crate::composition::browser_assist::BrowserAssistHandle,
     pub reader_search_text: Option<(String, String, usize, Arc<str>)>,
     pub shelf_ids: Vec<String>,
     pub shelf_pinned: Vec<bool>,

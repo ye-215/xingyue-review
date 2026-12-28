@@ -1,3 +1,5 @@
+> **Wave 5D 挑战自动回注（2026-12-29，`XY-IMPL-064`，索引 v5.56）**：挑战后可选浏览器求解器求解一次→合并 Cookie→重放一次，失败保留原挑战；桌面 Native/订阅/词典/封面已注入；Windows WebView2 组件本体与真机验证仍待后续；CHAIN-05 未启动。
+
 > **Wave 5D 可选组件首版（2026-12-29，`XY-IMPL-063`，索引 v5.55）**：新增默认关闭的浏览器验证辅助开关、组件安装/卸载与 sidecar JSON 求解协议；未引入 WebView2 依赖本体，Windows 真机与自动挑战回注待后续；CHAIN-05 未启动。
 
 > **Wave 5B/5C 实施（2026-12-29，`XY-IMPL-062`，索引 v5.54）**：已获批准启用 reqwest `zstd` 与 `socks` feature；zstd 响应解压并按 `max_bytes` 截断，socks5/socks5h 代理可用、socks4 显式 Unsupported 回退全局；`xy-reader-net` 全量测试通过。

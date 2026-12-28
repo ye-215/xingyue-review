@@ -155,6 +155,10 @@ pub(crate) fn install_network_settings_callbacks(
                 ui.set_browser_assist_error("".into());
                 match saved {
                     Ok(settings) => {
+                        state
+                            .borrow()
+                            .browser_assist
+                            .set_enabled(settings.browser_assist_enabled);
                         let installed = crate::composition::browser_assist::is_installed(
                             &app_data_dir(&state.borrow()),
                         );

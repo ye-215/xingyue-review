@@ -28,3 +28,12 @@
 - `BrowserError` 增 `Timeout`/`Failed`；`NetworkSettings.browser_assist_enabled`（默认 false，复用 `network.settings` 键，不需要 schema/迁移）。
 - `NetworkSettingsFeature::set_browser_assist` 保存开关；`NetworkSettingsCard.slint` 增开关/状态/安装/卸载；`composition/browser_assist.rs` 承接平台调用（bindings 不直接引用 platform）。
 - **待做**：Windows WebView2 sidecar 本体（建议后续独立 crate/ADR 记录依赖）、挑战失败→solver→Cookie 合并→重放一次的网络自动回注、Windows 真机 Spike 内存/CPU/退出验证。未接自动回注前，组件只提供管理/开启/安装/卸载与可复用的 sidecar solver，不宣称自动通过挑战。
+
+## 4. 网络挑战自动回注（2026-12-29 续）
+
+- 端口：`xy-reader-model::ports::ChallengePageSolver`（`ChallengePage`/`ChallengeSolveError`），网络层不依赖平台或 WebView。
+- 注入：`BrowserAssistControl`（`xy-reader-platform::browser::assist_control`）共享 `AtomicBool` 开关；桌面组合根在 `native_source`（搜索/发现/详情/目录/正文）、`subscription_ports`（feed/文章正文）、`dictionary_router`、远程封面客户端注入 `solver()`；默认关闭时返回 `Unsupported`，不启动进程。
+- 触发与次数：`NetClient::fetch` 仅在收到 `Challenge` 且已注入 solver 且未求解过时触发；在 `spawn_blocking` 调用（不阻塞 tokio worker），`wait_ms=30000`；成功后把返回 Cookie 合并进内存 CookieJar 并**只重放原请求一次**；若再次遇到挑战直接返回原挑战错误，不循环求解。求解耗时不占用原 HTTP deadline，重放前重置 deadline。
+- 失败语义：`Cancelled`→取消、`Timeout`→超时；`Unsupported`/`Failed`/任务失败→不重放，保留原挑战错误（不伪造成功页面）。
+- 安全：Cookie 名/值含 CR/LF/`;`/`=` 时忽略；Cookie 仅存内存，不落盘、不写日志；仅接受 http(s)。
+- 当前仍未完成：Windows WebView2 sidecar 可执行文件本体、Windows 真机验证（安装、开关、实际验证码/JS 挑战通过、内存/CPU、退出回收）仍待后续；自动回注目前仅由 mock SOLVER/本地 403 回环测试证明。
