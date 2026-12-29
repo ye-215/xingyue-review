@@ -298,3 +298,11 @@
 - **WIN-010（P1，字体下载）**：内置字体下载失败且原因未知。核查：`xy-reader-platform/src/fonts/spec.rs` 三款字体 `download_url` 为 `raw.githubusercontent.com` 或 `github.com/.../releases/download/...`，`license_url` 也全为 raw.githubusercontent，`mirrors` 均为空；`bindings/fonts.rs::fetch_and_install_builtin` 单独下载许可证，失败即整体失败；失败只写入 `FontStatus::Failed` 和 stderr，UI 只显示「下载失败：<message>」，无阶段/URL/HTTP 信息，`FONT_FETCH_TIMEOUT_MS=120s` 主地址卡住时体验差。
 - 修复方案：为三款字体配置实测可用镜像并默认主地址+镜像按序回退；落地 `XY-PLAN-015` 的应用内镜像源设置；将 OFL 许可证文本内置/失败回退，不把 raw 许可证下载作为必需网络步骤；`fetch`/安装流程记录结构化失败阶段（初始化/请求/HTTP/超时/上限/许可证/哈希/落盘）并在诊断页可查，UI 用中文安全原因并支持重试；保留 SHA-256 校验与原子落盘，镜像内容哈希不符自动换下一源；补超时/404/许可证不可达/哈希不匹配/镜像回退测试及 Windows 真机下载安装与重启保持验证；不新增依赖/不改 `Cargo.lock`、schema v11、不内置字体文件（许可证文本除外）。
 - 状态：**WIN-010 已登记·待统一修复**（具体报错待真机日志确认）；本轮不修改业务代码。
+
+
+## 20. P6 文档收口与最终状态（2026-12-29）
+
+- 本方案覆盖的十批修复已完成并合入 `main`；对应 `XY-PLAN-017` 的 GAP-001～084 与 OBS 项已逐项收口或按用户确认口径保留原型注记。
+- 最终汇总报告：`docs/engineering/XY-AUDIT-003_UI改造后端闭环与垂直切片复核最终报告_v1.0.md`；切片/缺口/证据最终状态见 `01_slice_audit_matrix.md §0`、`03_gap_register.md §0`、`04_evidence_index.md §55`。
+- 最终验证（2026-12-29）：fmt 0；`ui_gate` 0/0（759）；`engine_gate v1.6` 0/0；`xy-reader-app --lib` 35/0；`xy-reader-store --lib` 25/0；`h_rules` 4/0、`o_explore` 6/0、`q_cache_maintenance` 3/0、`d_subscription` 2/0。
+- 真实 UI/Windows 大内存验证清单见 `XY-AUDIT-003 §5`，不宣称真机通过；新问题从 GAP-085 / OBS-052 起登记。

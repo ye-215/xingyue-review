@@ -1,0 +1,25 @@
+=== -p xy-reader-store --lib
+test settings::settings_repository::tests::network_settings_roundtrip_is_isolated_and_corruption_is_rejected ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+=== -p xy-reader-app --test h_rules
+test three_rule_kinds_support_crud_order_and_enable ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+
+=== -p xy-reader-app --test o_explore
+test update_explore_source_keeps_url_and_enabled_and_reloads_entries ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.12s
+
+=== -p xy-reader-app --test q_cache_maintenance
+test clear_cache_failure_keeps_row_and_reports_readable_stage ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+
+=== -p xy-reader-app --test d_subscription
+test d_path_subscription_add_refresh_read_preserves_user_state_across_restart ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+

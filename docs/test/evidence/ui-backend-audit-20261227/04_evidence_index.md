@@ -616,3 +616,12 @@
 - 证据文件：`docs/test/evidence/ui-backend-fix-20261228/host-a/tenth_batch_fmt.txt`、`tenth_batch_tests.txt`、`tenth_batch_gates.txt`、`tenth_batch_desktop_check.txt`、`tenth_batch_source_checks.txt`。
 - 验证：根/桌面 fmt 0、`git diff --check` 0、`Cargo.lock` 无变更；`xy-reader-app` 全测试通过（36 test binary/doc-test ok）、`xy-reader-store --lib` 22/0、`xy-doctor` check/test 通过；`ui_gate`（app.slint=760，0 error/1 上限 warning）与 `engine_gate v1.6`（0/0）；桌面壳离线 `cargo check` EXIT=0。
 - 约束：schema v11、无新依赖/`Cargo.lock` 变更、G5 基线未抬高、新文件 ≤400 行、`app.slint=760` 冻结上限；原型注记项（GAP-040/052/063、OBS-044/045、GAP-028 等）因文档/ schema 边界未纳入本批，真实 UI/Windows 构建待后续复核。
+
+
+## 55. XY-PLAN-017 最终收口证据（2026-12-29，main @ 8fe3c23，文档收口）
+
+- 范围：汇总 `XY-PLAN-017` 阶段 0–5、VS-01～VS-21、UI 增量矩阵与 `XY-PLAN-021` 十批修复，形成 `XY-AUDIT-003`；更新切片矩阵/缺口登记/计划状态/总索引与 README。
+- 证据文件：`host-a/final_fmt.txt`、`final_ui_gate.txt`、`final_engine_gate.txt`、`final_app_lib_test.txt`、`final_targeted_tests.txt`。
+- 验证：根 fmt exit 0；`ui_gate` 0 error/0 warning（`app.slint=759`）；`engine_gate v1.6` 0/0（members=15、target_crates=11/11）；`xy-reader-app --lib` 35 passed/0 failed；`xy-reader-store --lib` 25/0；`h_rules` 4/0、`o_explore` 6/0、`q_cache_maintenance` 3/0、`d_subscription` 2/0；`git diff --check` 通过；schema v11、无新依赖/`Cargo.lock` 变更。
+- 边界：真实 Slint 点击/窄屏/滚动截图、桌面壳大 crate 构建测试、Windows Release 真机验证与 GitHub Actions 构建不在本机执行，统一登记于 `XY-AUDIT-003 §5`；不宣称真机通过。
+- 约束：遵守 `XY-ARCH-005/007/008/009/011`、`XY-DESIGN-004/006`、`XY-SPEC-001/003/004`、`XY-PLAN-016/017/021` 与最新整合原型；保留原型注记项，不改历史记录。
