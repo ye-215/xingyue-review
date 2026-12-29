@@ -86,13 +86,16 @@ fn finish_cover_probe(
                     }
                 }
                 if let Some(fingerprint) = result.fingerprint {
-                    let versioned = super::shelf_covers::cover_version_key(&result.key, fingerprint);
+                    let versioned =
+                        super::shelf_covers::cover_version_key(&result.key, fingerprint);
                     let mut borrowed = state.borrow_mut();
                     borrowed.cover_cache.remove(&result.key);
                     borrowed
                         .cover_versions
                         .insert(result.key.clone(), versioned.clone());
-                    borrowed.cover_cache.insert(versioned, CoverEntry::Loaded(image));
+                    borrowed
+                        .cover_cache
+                        .insert(versioned, CoverEntry::Loaded(image));
                     return refresh_current_cover_surface(state, window);
                 }
                 CoverEntry::Loaded(image)

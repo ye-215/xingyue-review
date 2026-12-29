@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use xy_reader_model::Clock;
 use xy_reader_model::ports::{MemorySourceCache, SourceCache};
+use xy_reader_model::Clock;
 use xy_reader_store::{BlobStore, CacheStore};
 
 /// 兼容旧装配入口的轻量包装：忽略 store/blobs/clock，只保留进程内有界内存缓存。

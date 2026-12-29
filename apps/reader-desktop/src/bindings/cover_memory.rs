@@ -150,10 +150,7 @@ mod tests {
             assert!(cache.used_bytes() <= cache.capacity_bytes());
         }
         assert_eq!(cache.take_pending(), vec!["a".to_string()]);
-        assert!(matches!(
-            cache.get("a"),
-            Some(CoverEntry::Loading)
-        ));
+        assert!(matches!(cache.get("a"), Some(CoverEntry::Loading)));
         cache.clear();
         assert_eq!(cache.len(), 0);
         assert_eq!(cache.used_bytes(), 0);

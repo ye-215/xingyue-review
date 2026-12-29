@@ -29,20 +29,23 @@ pub(crate) fn change_location(current: &Path, target: &Path) -> Result<(), Strin
     if !target.is_absolute() {
         return Err("请选择绝对路径的空目录".into());
     }
-    let meta = std::fs::metadata(target).map_err(|_| "所选数据目录无法访问，请重新选择".to_string())?;
+    let meta =
+        std::fs::metadata(target).map_err(|_| "所选数据目录无法访问，请重新选择".to_string())?;
     if !meta.is_dir() {
         return Err("所选路径不是目录，请选择空目录".into());
     }
-    let mut entries = std::fs::read_dir(target)
-        .map_err(|_| "无法读取所选目录，请检查访问权限".to_string())?;
+    let mut entries =
+        std::fs::read_dir(target).map_err(|_| "无法读取所选目录，请检查访问权限".to_string())?;
     if entries.next().is_some() {
         return Err("所选目录不是空目录；为避免覆盖已有数据，仅支持选择新的空目录".into());
     }
-    let pointer = platform_pointer_path().ok_or_else(|| "无法确定数据位置配置文件路径".to_string())?;
+    let pointer =
+        platform_pointer_path().ok_or_else(|| "无法确定数据位置配置文件路径".to_string())?;
     write_data_root_pointer_to(&pointer, target).map_err(|error| error.user_message())
 }
 
 pub(crate) fn reset_default_location() -> Result<(), String> {
-    let pointer = platform_pointer_path().ok_or_else(|| "无法确定数据位置配置文件路径".to_string())?;
+    let pointer =
+        platform_pointer_path().ok_or_else(|| "无法确定数据位置配置文件路径".to_string())?;
     clear_data_root_pointer(&pointer).map_err(|error| error.user_message())
 }

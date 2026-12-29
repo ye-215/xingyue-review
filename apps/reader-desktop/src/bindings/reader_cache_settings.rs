@@ -106,9 +106,7 @@ pub(crate) fn install_reader_cache_settings_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            apply_cache_settings_action(&state, &window, |feature| {
-                feature.set_wifi_only(enabled)
-            });
+            apply_cache_settings_action(&state, &window, |feature| feature.set_wifi_only(enabled));
         });
     }
     {
@@ -154,9 +152,7 @@ pub(crate) fn install_reader_cache_settings_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            apply_cache_settings_action(&state, &window, |feature| {
-                feature.set_quota_mib(value)
-            });
+            apply_cache_settings_action(&state, &window, |feature| feature.set_quota_mib(value));
         });
     }
     {

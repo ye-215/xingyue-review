@@ -2,15 +2,15 @@
 //! 范围选择仅存会话状态；章节/缓存计数由 Host 只读预览或 CacheTaskSnapshot 真实投影，
 //! 队列、配额、LRU 与后台执行均由 App/CacheService 负责，Slint 不估算计数。
 
+use super::reader_cache_task_projection::{mode_from_code, refresh_reader_cache_task_surface};
 use crate::form_state::PendingConfirm;
 use crate::shell::Overlay;
 use crate::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
-use xy_reader_app::{CacheTaskSnapshot, CacheTaskState};
 use xy_reader_app::safe_error_text as se;
-use super::reader_cache_task_projection::{mode_from_code, refresh_reader_cache_task_surface};
+use xy_reader_app::{CacheTaskSnapshot, CacheTaskState};
 
 fn apply_snapshot(
     state: &Rc<RefCell<AppState>>,

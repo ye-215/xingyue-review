@@ -67,10 +67,12 @@ pub(super) fn refresh_reader_cache_task_surface(
                 borrowed.reader_cache_end_index = None;
             }
         }
-        let whole = state
-            .borrow()
-            .host
-            .preview_chapter_cache_range(book_id, CacheRangeMode::WholeBook, 0, i64::MAX);
+        let whole = state.borrow().host.preview_chapter_cache_range(
+            book_id,
+            CacheRangeMode::WholeBook,
+            0,
+            i64::MAX,
+        );
         match whole {
             Ok(whole) => {
                 total = whole.total;
@@ -100,10 +102,12 @@ pub(super) fn refresh_reader_cache_task_surface(
                     start_index = start;
                     end_index = end;
                 }
-                let preview = state
-                    .borrow()
-                    .host
-                    .preview_chapter_cache_range(book_id, range_mode, start_index, end_index);
+                let preview = state.borrow().host.preview_chapter_cache_range(
+                    book_id,
+                    range_mode,
+                    start_index,
+                    end_index,
+                );
                 match preview {
                     Ok(range) => {
                         selected = range.total;
@@ -112,9 +116,8 @@ pub(super) fn refresh_reader_cache_task_surface(
                             || (start_index >= first_index
                                 && end_index <= last_index
                                 && start_index <= end_index);
-                        can_start = snapshot.state == CacheTaskState::Idle
-                            && in_bounds
-                            && range.total > 0;
+                        can_start =
+                            snapshot.state == CacheTaskState::Idle && in_bounds && range.total > 0;
                     }
                     Err(error) => preview_error = Some(se(&error, "读取缓存范围失败，请稍后重试")),
                 }
@@ -187,4 +190,3 @@ pub(super) fn refresh_reader_cache_task_surface(
     ui.set_reader_cache_can_retry(can_retry);
     ui.set_reader_cache_error(error.into());
 }
-

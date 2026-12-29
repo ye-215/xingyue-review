@@ -24,7 +24,10 @@ fn cache_breakdown_text(state: &AppState) -> (f64, String) {
             } else {
                 parts.join(" · ")
             };
-            (total as f64, format!("共 {}：{detail}", format_bytes(total)))
+            (
+                total as f64,
+                format!("共 {}：{detail}", format_bytes(total)),
+            )
         }
     }
 }
@@ -56,14 +59,8 @@ pub(crate) fn refresh_storage_settings_surface(
             reason.is_empty(),
             reason,
             borrowed.host.cache_settings().settings().quota_mib as i32,
-            borrowed
-                .storage_error
-                .clone()
-                .unwrap_or_default(),
-            borrowed
-                .storage_message
-                .clone()
-                .unwrap_or_default(),
+            borrowed.storage_error.clone().unwrap_or_default(),
+            borrowed.storage_message.clone().unwrap_or_default(),
             used,
             breakdown,
         )
@@ -102,15 +99,16 @@ pub(crate) fn install_storage_settings_callbacks(
             if !editable {
                 return;
             }
-            let outcome = composition::storage_location::pick_new_data_dir().and_then(|picked| {
-                match picked {
-                    None => Ok(None),
-                    Some(target) => {
-                        composition::storage_location::change_location(&current, &target)?;
-                        Ok(Some(target))
-                    }
-                }
-            });
+            let outcome =
+                composition::storage_location::pick_new_data_dir().and_then(
+                    |picked| match picked {
+                        None => Ok(None),
+                        Some(target) => {
+                            composition::storage_location::change_location(&current, &target)?;
+                            Ok(Some(target))
+                        }
+                    },
+                );
             {
                 let mut borrowed = state.borrow_mut();
                 match outcome {
@@ -140,7 +138,10 @@ pub(crate) fn install_storage_settings_callbacks(
             };
             let (editable, is_default) = {
                 let borrowed = state.borrow();
-                (lock_reason(&borrowed).is_empty(), borrowed.storage_is_default)
+                (
+                    lock_reason(&borrowed).is_empty(),
+                    borrowed.storage_is_default,
+                )
             };
             if !editable {
                 return;
@@ -183,10 +184,8 @@ pub(crate) fn install_storage_settings_callbacks(
                         borrowed.storage_message = Some(format!("正文缓存配额已设为 {value} MiB"));
                     }
                     Err(error) => {
-                        borrowed.storage_error = Some(safe_error_text(
-                            error,
-                            "保存缓存配额失败，请稍后重试",
-                        ));
+                        borrowed.storage_error =
+                            Some(safe_error_text(error, "保存缓存配额失败，请稍后重试"));
                         borrowed.storage_message = None;
                     }
                 }
@@ -215,7 +214,9 @@ pub(crate) fn install_storage_settings_callbacks(
                 return;
             };
             state.borrow_mut().maintenance_category = category.clamp(0, 1);
-            window.global::<crate::MaintenanceUi>().set_maintenance_category(category.clamp(0, 1));
+            window
+                .global::<crate::MaintenanceUi>()
+                .set_maintenance_category(category.clamp(0, 1));
             refresh_storage_settings_surface(&state, &window);
         });
     }
