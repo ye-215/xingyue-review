@@ -18,6 +18,19 @@ jobs:
         with:
           toolchain: 1.100.1
           components: rustfmt
+      - name: Install Linux desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libfontconfig1-dev libfreetype6-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev \
+            libx11-dev libx11-xcb-dev libxcb1-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxcb-randr0-dev libxcb-image0-dev libxcb-keysyms1-dev \
+            libxcb-icccm4-dev libxcb-xkb-dev libxcb-record0-dev \
+            libxrandr-dev libxi-dev libxcursor-dev \
+            libgl1-mesa-dev libegl1-mesa-dev
       - name: 根 workspace fmt + test（含 xy-doctor 成员）
         run: |
           cargo fmt --all -- --check
