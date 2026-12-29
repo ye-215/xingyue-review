@@ -7557,6 +7557,7 @@ name = "xy-reader-store"
 version = "0.0.1"
 dependencies = [
  "chrono",
+ "fancy-regex",
  "regex",
  "rusqlite",
  "serde",
