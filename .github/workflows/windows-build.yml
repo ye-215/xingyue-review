@@ -1,19 +1,19 @@
 name: windows-build
 
-# 星阅 Windows 桌面临时构建入口：手动触发或 task/* 分支推送时在 GitHub 托管 Windows runner 上构建 release exe 并上传 artifact。
-# 产物仅供下载测试，不代表真实 UI 验收通过；正式发布前由 Windows 真机完成点击/切章/换源/导入与视觉复核。
+# 星阅 Windows 桌面按需构建入口：仅在手动触发或 build-win-*/v* 标签推送时，在 GitHub 托管 Windows runner 上构建 release exe 并上传 artifact。
+# 普通 task/* 提交不自动构建（由 ci.yml 负责 fmt/单测/门禁）；产物仅供下载测试，不代表真实 UI 验收通过；正式发布前由 Windows 真机完成点击/切章/换源/导入与视觉复核。
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - 'task/**'
-    paths:
-      - 'apps/reader-desktop/**'
-      - 'crates/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - '.github/workflows/windows-build.yml'
+    tags:
+      - 'build-win-*'
+      - 'v*'
+
+# 同一分支连续手动触发时取消旧运行；不同标签 ref 不同，不互杀
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-windows:

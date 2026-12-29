@@ -1,0 +1,78 @@
+# XY-IMPL-076：构建工作流按需触发与并发取消改造记录 v1.0
+
+| 项目 | 内容 |
+|---|---|
+| 编号 | XY-IMPL-076 |
+| 日期 | 2026-12-30 |
+| 依据 | `XY-IMPL-075`、GitHub Actions 触发/并发约定、用户确认方案 |
+| 范围 | 仅调整 `.github/workflows/{windows-build,linux-build,ci}.yml` 触发方式与并发策略，更新构建/测试文档；不改业务代码/依赖/schema |
+| 状态 | 工作流与文档已修改；待推送验证（预计只触发 `ci`，不触发 Windows/Linux 构建） |
+
+## 1. 背景
+
+`XY-IMPL-075` 已给三类工作流加路径过滤，但仍存在两个资源浪费点：
+
+1. `windows-build`/`linux-build` 跟随 `task/**` 每次源码提交自动重建；纯 rustfmt 提交 `9c2ca98` 也触发 `windows-build #11` 与 `linux-build #5`。
+2. 连续提交同一分支会排队多次构建，旧运行不自动取消。
+
+## 2. 调整内容
+
+### 2.1 `windows-build.yml` / `linux-build.yml`
+
+- 触发方式改为**按需**：
+  - `workflow_dispatch`（GitHub 页面「运行工作流」或在有 `gh` 认证的机器上 `gh workflow run`）；
+  - `push.tags`：Windows 为 `build-win-*`、`v*`；Linux 为 `build-linux-*`、`v*`；
+  - 移除 `push.branches: ['task/**']`。
+- 新增顶层并发控制：
+  ```yaml
+  concurrency:
+    group: windows-build-${{ github.ref }}
+    cancel-in-progress: true
+  ```
+  Linux 使用 `linux-build-${{ github.ref }}`。同一分支重复 `workflow_dispatch` 会取消旧运行；不同标签 ref 不同，互不取消（发版构建不互杀）。
+- 保留 `ubuntu-22.04`（Linux）与 `windows-latest`（Windows）及既有构建/打包/发布逻辑。
+
+### 2.2 `ci.yml`
+
+- 保持自动触发（push + pull_request），作为唯一常规必需检查；仍只跑 fmt、测试、门禁等轻量项。
+- 路径过滤补充：`**/*.rs`、`**/build.rs`、`Cargo.toml`、`Cargo.lock`、`apps/reader-desktop/Cargo.toml`、`apps/reader-desktop/Cargo.lock`、`apps/reader-desktop/ui/**`、`tools/**`、`.github/workflows/ci.yml`；纯文档/其他 workflow 变更不触发。
+- `runs-on` 由 `ubuntu-latest` 改为 `ubuntu-22.04`，与 Linux 构建和本地验证环境一致，避免系统库差异；`ci #58` 在 `ubuntu-latest` 的「独立桌面壳 fmt/build/test」步骤失败原因尚待日志确认，切到 22.04 后复验。
+
+### 2.3 不使用 `workflow_run`
+
+按要求暂不引入 `workflow_run` 自动接 CI：当前仍在 `task/windows-build-plan026-20261230` 特性分支开发，`workflow_run` 依赖默认分支工作流定义且 head SHA/PR 解析易出错；`workflow_dispatch + tag` 最稳。
+
+### 2.4 分支保护
+
+因无仓库管理员认证，本轮无法核实 GitHub 分支保护规则。**需用户在 GitHub → Settings → Branches 确认**：必需检查只保留 `ci`，不要保留 `windows-build`/`linux-build` 为 PR 必需项，否则改按需后 PR 会被卡住。
+
+## 3. 使用约定
+
+本地 GitHub 远程名为 `github`（`git@github.com:ye-215/xingyue-review.git`；`origin` 为 Gitee）。
+
+```bash
+# 手动触发 Windows 构建（在指定分支最新提交）
+gh workflow run windows-build.yml --ref task/windows-build-plan026-20261230
+
+# 手动触发 Linux 构建
+gh workflow run linux-build.yml --ref task/windows-build-plan026-20261230
+
+# 标签触发（Windows）
+git tag build-win-001 && git push github build-win-001
+
+# 标签触发（Linux）
+git tag build-linux-001 && git push github build-linux-001
+
+# 正式版本标签（默认同时触发 Windows 与 Linux）
+git tag v1.0.0 && git push github v1.0.0
+```
+
+- 无 `gh` 认证时可在 GitHub 手机/网页：Actions → 选择工作流 →「运行工作流」→ 选择分支。
+- `v*` 同时触发两端；若发版只需要单端，可改用 `build-win-*`/`build-linux-*` 或后续拆分 tag 规则。
+
+## 4. 验证与边界
+
+- YAML 结构已人工核对；推送本次 workflow 提交后预期只触发 `ci`（因为只改 `.github/workflows/*.yml` 与文档；`windows-build`/`linux-build` 已无分支 push 触发）。
+- 未实际创建测试 tag 触发两端构建（避免额外 runner 消耗）；首次发版 tag 时需确认两端发布步骤成功。
+- `ci #58` 失败待复验：`ci.yml` 已切 `ubuntu-22.04`，结果待后续运行回填。
+- `ci` 路径新增 Slint UI 目录，保证界面改动至少跑门禁；纯文档仍不触发。

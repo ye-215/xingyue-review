@@ -1,19 +1,19 @@
 name: linux-build
 
-# 星阅 Linux 桌面测试构建入口：手动触发或 task/* 分支推送时在 GitHub Ubuntu runner 上构建 release 二进制并上传 artifact / 预发布资源。
-# 产物用于 Linux 虚拟显示（Xvfb/openbox）自动化与回归测试，不替代 Windows 真机验收。
+# 星阅 Linux 桌面按需构建入口：仅在手动触发或 build-linux-*/v* 标签推送时，在 GitHub Ubuntu runner 上构建 release 二进制并上传 artifact / 预发布资源。
+# 普通 task/* 提交不自动构建（由 ci.yml 负责 fmt/单测/门禁）；产物用于 Linux 虚拟显示（Xvfb/openbox）自动化与回归测试，不替代 Windows 真机验收。
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - 'task/**'
-    paths:
-      - 'apps/reader-desktop/**'
-      - 'crates/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - '.github/workflows/linux-build.yml'
+    tags:
+      - 'build-linux-*'
+      - 'v*'
+
+# 同一分支连续手动触发时取消旧运行；不同标签 ref 不同，不互杀
+concurrency:
+  group: linux-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-linux:

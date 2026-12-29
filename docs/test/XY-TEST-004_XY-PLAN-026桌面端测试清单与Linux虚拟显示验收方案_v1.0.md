@@ -6,7 +6,7 @@
 | 日期 | 2026-12-30 |
 | 依据 | `XY-PLAN-026 v1.0`、`XY-SPEC-004 §8`、`XY-IMPL-073`、`XY-IMPL-074`、`XY-TEST-001` |
 | 适用范围 | Windows 真机（最终验收）与 Linux 桌面构建（`Xvfb + openbox + xdotool + import` 自动化/半自动化验收） |
-| 状态 | 清单已建立；Linux 构建与测试执行中；Windows 真机待用户执行 |
+| 状态 | 清单已建立；Linux 构建成功并完成首轮虚拟显示实测（见 `XY-IMPL-075`）；Windows 真机与其余条目待执行 |
 
 > 说明：Linux 构建用于提前验证 UI、双页渲染、背景、设置/状态流转和交互回归；**不能替代** Windows 工作区/DPI/跨屏/PE 运行验收。所有测试须使用隔离数据目录（`XINGYUE_DATA_DIR=<临时目录>`），不得污染用户真实书库。
 
@@ -45,6 +45,8 @@ XINGYUE_DATA_DIR=/tmp/xy-test-data LIBGL_ALWAYS_SOFTWARE=1 \
 ```
 
 截图：`import -window root /tmp/xy-test/step-xx.png`；窗口几何：`xdotool search --name 星阅 getwindowgeometry --shell`。
+
+> GitHub 构建已改为按需触发（`XY-IMPL-076`）：普通 `task/**` 提交只跑 `ci`；需要产物时手动触发 `gh workflow run linux-build.yml --ref <分支>` / `gh workflow run windows-build.yml --ref <分支>`，或推送 `build-linux-*`/`build-win-*`/`v*` 标签。产物仍发布到 `linux-build-latest`/`windows-build-latest` 预发布资源。
 
 ### 1.4 证据与判定口径
 
