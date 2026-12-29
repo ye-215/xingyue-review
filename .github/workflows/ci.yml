@@ -57,8 +57,23 @@ jobs:
           fc-cache -f
       - name: 根 workspace fmt + test（含 xy-doctor 成员）
         run: |
-          cargo fmt --all -- --check
-          cargo test --workspace
+          set +e
+          cargo fmt --all -- --check > /tmp/root-fmt.log 2>&1
+          fmt_status=$?
+          cargo test --workspace 2>&1 | tee /tmp/root-test.log
+          test_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$fmt_status" -ne 0 ] || [ "$test_status" -ne 0 ]; then
+            {
+              echo "### 根 workspace fmt + test 失败摘录"
+              echo "fmt exit=$fmt_status, test exit=$test_status"
+              echo '```text'
+              if [ "$fmt_status" -ne 0 ]; then tail -40 /tmp/root-fmt.log; fi
+              if [ "$test_status" -ne 0 ]; then grep -E "FAILED|panicked|assertion|left:|right:|test result|error:" /tmp/root-test.log | tail -60 || true; fi
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - name: 独立桌面壳 apps/reader-desktop fmt/build/test
         run: |
           cd apps/reader-desktop
