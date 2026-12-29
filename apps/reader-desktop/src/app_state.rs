@@ -161,6 +161,8 @@ pub struct AppState {
     pub toc_reversed: bool,
     // VS-21 阅读选词/词典：当前页选区几何取自后端页场景（anchor/focus 为页内字符索引）
     pub reader_page_renderer: ReaderPageRenderer,
+    /// 分页缩略占位帧展示后，在下一事件循环轮次升级原图的单次定时器（弱引用闭包）。
+    pub reader_page_upgrade_timer: Option<slint::Timer>,
     pub reader_page_geometry: ReaderPageGeometry,
     pub reader_selection: Option<(usize, usize)>,
     pub reader_selection_anchor: usize,

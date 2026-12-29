@@ -5,7 +5,7 @@
 | 编号 | XY-IMPL-071 |
 | 日期 | 2026-12-29 |
 | 关联 | `XY-PLAN-025 v1.1` §7/§10 Phase 5、`XY-SPEC-002 §11.4`、`XY-SPEC-003 §2.9`、`XY-ARCH-011 §7` |
-| 状态 | **Phase 5 部分落地（共享层组件与部分壳层接线）**；多章几何预排接线、缩略图占位展示及 Windows/Android 性能实测未完成，**Phase 5 未关闭** |
+| 状态 | **Phase 5 部分落地（共享层组件与部分壳层接线）**；多章几何预排接线及 Windows/Android 性能实测未完成，**Phase 5 未关闭** |
 
 ## 改动
 
@@ -53,6 +53,14 @@
 - `finish_cover_probe` 解码成功后把 `CoverEntry::Loaded` 写入版本键，并在 `AppState.cover_versions` 登记基键→版本键映射，同时移除基键条目；`cover_image` 优先按版本键命中；版本键条目被 LRU 淘汰时退回基键重新探测，避免把版本键误当 URL/路径；失败/关闭显示封面/清图片缓存时同步清理映射。
 - UI 线程仍不做 `is_file()`/元数据读盘，元数据全部来自后台探测结果；新增 1 项 `cover_version_key` 单测（键含路径/长度/mtime 且随元数据变化）。
 
+### 第五批（分页缩略占位帧与异步升级，2026-12-29）
+
+- `RenderedPage` 增加 `placeholder: bool`；`ReaderPageRenderer` 新增 `render_page_with_placeholder` 与 `upgrade_page`：当前页原图缺失但位图窗口存在相邻页降采样缩略图时，先返回 0.5× 缩略占位帧（几何仍取完整页场景），不立即光栅化；原图升级完成后 `insert_full` 写回位图窗口并移除同页缩略图。既有 `render_page` 保留测试/基准路径的同步原图语义（`#[cfg(test)]`）。
+- 新增桌面模块 `reader_page_upgrade.rs`：占位帧展示后通过单次 `slint::Timer` 在下一事件循环轮次调用 `upgrade_page` 并回填页图与选区单元；定时器存放在 `AppState.reader_page_upgrade_timer`，重绘时先取消旧定时器，回调仅持有 `Weak` 并校验路由（`Route::Reader`）、非滚动模式、章节标题与页码，过期结果直接丢弃。
+- `rebuild_reader_page` 改走 `render_page_with_placeholder` 并在占位时调度升级；`apply_rendered_frame` 提为 crate 内可见供升级回调复用。
+- 新增 1 项 `reader_memory` 单测：翻到下一页再翻回上一页返回 0.5× 占位帧，`upgrade_page` 后恢复原图尺寸与缓冲长度，再次渲染不再返回占位。
+- **边界**：首访新页（窗口内尚无该页缩略图）仍同步渲染原图；当前占位覆盖“翻回已访问相邻页/缩略图命中”路径，不改变首次冷渲染耗时；无 GUI 环境未实际观测占位帧上屏时序。
+
 ## 验证（真实执行）
 
 - `cargo fmt --all -- --check`：通过。
@@ -69,6 +77,6 @@
 
 ## 未完成/边界
 
-- Phase 5 未关闭：几何缓存尚未接入多章布局与优先级预排；缩略图仅生成/留存，尚未作为新页占位优先展示；Windows/Android 真机内存、RSS、帧时、p95 未实测。已落地的位图 Arc 共享、桌面稳态 ≤2 份驻留、滚动视口缓冲复用及 TXT 流式按区间读取需真机复核；几何/位图无落盘（已满足）。
+- Phase 5 未关闭：几何缓存尚未接入多章布局与优先级预排；Windows/Android 真机内存、RSS、帧时、p95 未实测。已落地的位图 Arc 共享、桌面稳态 ≤2 份驻留、滚动视口缓冲复用及 TXT 流式按区间读取需真机复核；几何/位图无落盘（已满足）。
 - 未做 Windows/Android 内存/RSS/帧时/p95 实测，不能宣称性能验收达标；既有 `scroll_bench` 数据对应 48 MiB `StreamCache`，本轮未重跑。
 - Phase 6 UI 子页/浮层与 Phase 7 双端验收未开始。

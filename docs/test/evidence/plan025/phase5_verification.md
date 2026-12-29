@@ -37,6 +37,7 @@
   - 命中复用同一 `Arc<TxtBook>`，自定义规则不同或文件修改时间/长度变化会重开；
   - 重复打开返回共享 Arc，`clear` 清空。
 - `xy-reader-local::txt_range::tests`（2 项）：非流式解码文本区间边界与 BOM；UTF-8 流式大文件有/无 BOM 分段读取并与全文切片一致。
+- `apps/reader-desktop::reader_memory::tests::thumbnail_placeholder_then_upgrade_full_page`（1 项，源码已通过 `cargo check --tests` 编译检查，桌面测试二进制受 3.9 GiB 环境 OOM 未运行）：翻回已访问相邻页先返回 0.5× 缩略占位，`upgrade_page` 后恢复原图尺寸/缓冲且其后直接命中原图。
 - `apps/reader-desktop::bindings::shelf_covers::tests::version_key_includes_path_size_and_mtime`（1 项，源码已通过 `cargo check --tests` 编译检查，桌面测试二进制受 3.9 GiB 环境 OOM 未运行）：封面版本键包含基键/文件长度/mtime 且随元数据变化。
 - `apps/reader-desktop::bindings::cover_memory::tests`（2 项，源码已通过 check/tests 编译检查但运行环境 OOM 未执行）：预算按解码图尺寸计数、Pending 保留并可转 Loading、清空归零；Pending/Missing 不计字节。
 
@@ -47,7 +48,7 @@
 | `PageCache ≤32 MiB` | 默认值已改 32 MiB，断言同步 | 已落地 |
 | `StreamCache ≤16 MiB` | 默认值已改 16 MiB；滚动仍瓦片+预取 1 块 | 已落地（性能未重测） |
 | 几何 ≤16 MiB 软上限 / 3 章窗口 / 模式互斥 | `GeometryCache` 组件与单测已提供；桌面布局仍单 `TextChapterLayout`，未接入多章预排 | **部分落地，未接线** |
-| 分页位图窗口/缩略页/Arc 共享/generation | 共享组件与桌面分页原图窗口已接线；缩略图占位优先展示未接线；`RenderedPage.rgba` 仍为 Vec | **部分落地** |
+| 分页位图窗口/缩略页/Arc 共享/generation | 共享组件与桌面分页原图窗口已接线；缩略图命中时先返回占位帧并由单次 Slint 定时器异步升级原图；`RenderedPage.rgba` 为 `Arc<Vec<u8>>` | **已落地（首次冷页同步渲染，无 GUI 时序未实测）** |
 | 切章/切书/清缓存/切模式清理 | 桌面 `prepare_frame_memory` 按章节标题与模式清页/位图/滚动缓存；清缓存任务成功后清空；退出由对象释放 | 已落地 |
 | 页图驻留副本 ≤2 / Shell 双缓冲 / 滚动视口缓冲复用 | 已改为 `Arc<Vec<u8>>`：桌面分页不再经 `PageCache` 二次缓存，位图窗口原图直接共享给显示帧（无图页零复制，含图页叠加时临时一份）；滚动视口复用 `scroll_buffer`（旧帧未释放时 `Arc::make_mut` 换新）；Slint 显示帧 + 缓存稳态 2 份，双缓冲为壳层可写视口缓冲 + Slint 显示帧；无 GUI 未实测像素/RSS | **部分验证（编译/逻辑通过，真机待复核）** |
 | 封面 ≤8 MiB / 缩略图键含尺寸/mtime | 8 MiB LRU 组件已接入；后台探测返回文件长度/mtime，内存条目使用版本化键 `基键#cover:<len>:<mtime_ns>`，UI 线程仍不做读盘/stat | **已落地（桌面单测/真机待复核）** |

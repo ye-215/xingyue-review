@@ -229,6 +229,8 @@ pub(crate) fn rebuild_reader_page(
     snapshot: &ReaderState,
     settings: &ReaderSettings,
 ) {
+    // 取消上一页尚未触发的缩略占位升级，避免旧主题/旧页覆盖新帧。
+    state.borrow_mut().reader_page_upgrade_timer = None;
     let title = snapshot.chapter_title.clone().unwrap_or_default();
     let page = snapshot.page;
     let dpr = window.window().scale_factor().max(0.1) as f32;
@@ -244,7 +246,7 @@ pub(crate) fn rebuild_reader_page(
         borrowed.reader_page_renderer.prepare_book_scope(&book_scope);
         let rendered = borrowed
             .reader_page_renderer
-            .render_page(&title, page, dpr, &theme);
+            .render_page_with_placeholder(&title, page, dpr, &theme);
         match rendered {
             Ok(Some(page)) => {
                 borrowed.reader_page_geometry = page.geometry.clone();
@@ -256,8 +258,10 @@ pub(crate) fn rebuild_reader_page(
             }
         }
     };
+    let mut placeholder_pending = false;
     match result {
         Some(page) => {
+            placeholder_pending = page.placeholder;
             let cells = page.geometry.to_slint_cells();
             let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
                 &page.rgba,
@@ -281,6 +285,9 @@ pub(crate) fn rebuild_reader_page(
         borrowed.reader_selection_anchor = 0;
     }
     clear_selection_projection(window);
+    if placeholder_pending {
+        crate::reader_page_upgrade::schedule_page_upgrade(state, window, title, page, dpr, theme);
+    }
 }
 fn clear_selection_projection(window: &ReaderSliceWindow) {
     window.set_reader_selection_active(false);
@@ -325,7 +332,7 @@ fn selection_text_for_state(state: &AppState, start: usize, end: usize) -> Strin
     state.reader_page_geometry.selection_text(start, end)
 }
 
-fn apply_rendered_frame(
+pub(crate) fn apply_rendered_frame(
     window: &ReaderSliceWindow,
     rendered: Option<crate::reader_render::RenderedPage>,
 ) {

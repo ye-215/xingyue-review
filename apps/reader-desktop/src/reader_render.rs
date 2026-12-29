@@ -25,6 +25,8 @@ pub(crate) struct RenderedPage {
     /// 共享 RGBA 缓冲：分页页图直接复用位图窗口像素，滚动视口复用同一可写缓冲。
     pub rgba: Arc<Vec<u8>>,
     pub geometry: ReaderPageGeometry,
+    /// 分页缩略占位帧（尺寸为 0.5×）：需由事件循环异步升级为原图。
+    pub placeholder: bool,
 }
 
 /// 滚动模式固定瓦片逻辑高度；视口由 1–2 张瓦片拼接，滑出后由 LRU 回收。
@@ -283,6 +285,7 @@ impl ReaderPageRenderer {
             height: out_h as u32,
             rgba: self.scroll_buffer.clone(),
             geometry,
+            placeholder: false,
         }))
     }
 
