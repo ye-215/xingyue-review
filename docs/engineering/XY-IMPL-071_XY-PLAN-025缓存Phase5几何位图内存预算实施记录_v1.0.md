@@ -5,7 +5,7 @@
 | 编号 | XY-IMPL-071 |
 | 日期 | 2026-12-29 |
 | 关联 | `XY-PLAN-025 v1.1` §7/§10 Phase 5、`XY-SPEC-002 §11.4`、`XY-SPEC-003 §2.9`、`XY-ARCH-011 §7` |
-| 状态 | **Phase 5 部分落地（共享层组件与部分壳层接线）**；多章几何预排接线及 Windows/Android 性能实测未完成，**Phase 5 未关闭** |
+| 状态 | **Phase 5 部分落地（共享层组件与部分壳层接线）**；当前章几何已接入布局适配器与桌面渲染桥；相邻章后台预排及 Windows/Android 性能实测未完成，**Phase 5 未关闭** |
 
 ## 改动
 
@@ -61,6 +61,15 @@
 - 新增 1 项 `reader_memory` 单测：翻到下一页再翻回上一页返回 0.5× 占位帧，`upgrade_page` 后恢复原图尺寸与缓冲长度，再次渲染不再返回占位。
 - **边界**：首访新页（窗口内尚无该页缩略图）仍同步渲染原图；当前占位覆盖“翻回已访问相邻页/缩略图命中”路径，不改变首次冷渲染耗时；无 GUI 环境未实际观测占位帧上屏时序。
 
+### 第六批（当前章几何接入布局适配器与桌面渲染桥，2026-12-29）
+
+- 新增 `xy-reader-text/src/text_geometry.rs`（由 `text_layout.rs` 以 `#[path]` 引入，不改 `lib.rs` 行数）：`TextChapterLayout` 持有 `GeometryState { cache: GeometryCache, active: bool }`；新增 `sync_current_geometry(scope, mode, chapter_index, expected_title)`、`clear_geometry_cache()`、`clear_geometry_window()`、`reset_geometry()`、`geometry_summary()`。
+- `last_render_snapshot()` 在几何激活时统一从 `GeometryCache` 当前章读取；`sync_current_geometry` 按当前模式裁剪快照（分页丢 `ContinuousLayout`、滚动丢分页场景），切书/切模式触发 `set_scope` 清空窗口，仅迁移标题匹配的本次排版快照（取消/过期任务快照不会覆盖当前章）。
+- `update_viewport` 先保留当前帧并清空几何窗口；`clear_reader_memory()`（清缓存）同样清空几何窗口但保留当前页快照到 `last_render`；`prepare_book_scope` 切书时仅清空几何窗口不丢弃新书已排版快照。
+- 桌面 `ReaderPageRenderer` 新增 `sync_geometry`；`rebuild_reader_page`、`rebuild_scroll_reader_page`、`render_scroll_from_state` 在读取布局/渲染前按书身份、`ReaderState.chapter_index` 与分页/滚动模式同步当前章几何，确保 `scroll_metrics` 等也从几何窗口读取。
+- 新增 2 项 `text_layout` 单测：分页/滚动模式裁剪与切书重置；标题不匹配快照被拒绝、清几何缓存保留当前帧、`reset_geometry` 清空。
+- **边界**：当前仅写入当前章条目（窗口 3 章容量/淘汰/软上限已由 `GeometryCache` 单测覆盖）；**相邻章后台预排与切换命中复用尚未接入阅读流程**，因此不宣称“多章预排”完成。
+
 ## 验证（真实执行）
 
 - `cargo fmt --all -- --check`：通过。
@@ -70,13 +79,13 @@
 - `(cd apps/reader-desktop && CARGO_BUILD_JOBS=1 cargo check --offline)`：通过（仅既有未使用/dead_code 警告及新增缓存统计方法未在生产路径使用的 dead_code 警告）。
 - `(cd apps/reader-desktop && CARGO_BUILD_JOBS=1 cargo check --tests --offline)`：通过（验证测试代码可编译；未链接/运行测试二进制）。
 - `cargo check -p xy-doctor --offline`：通过。
-- `cargo test --workspace --offline`：全部通过；`-- --list` 共 **521 项**可执行测试（Phase 4 为 509 项，Phase 5 已新增共享层 12 项）。
+- `cargo test --workspace --offline`：全部通过；`-- --list` 共 **523 项**可执行测试（Phase 4 为 509 项，Phase 5 已新增共享层 14 项）。
 - `python3 tools/engine_gate.py`：errors=0 warnings=0。
 - `python3 tools/ui_gate.py`：errors=0 warnings=0（`app.slint=759`，未改 Slint）。
 - 桌面 `cover_memory` 2 项单测在 3.9 GiB 云主机编译测试二进制时 OOM 被系统终止，未运行；详见 `phase5_verification.md`。
 
 ## 未完成/边界
 
-- Phase 5 未关闭：几何缓存尚未接入多章布局与优先级预排；Windows/Android 真机内存、RSS、帧时、p95 未实测。已落地的位图 Arc 共享、桌面稳态 ≤2 份驻留、滚动视口缓冲复用及 TXT 流式按区间读取需真机复核；几何/位图无落盘（已满足）。
-- 未做 Windows/Android 内存/RSS/帧时/p95 实测，不能宣称性能验收达标；既有 `scroll_bench` 数据对应 48 MiB `StreamCache`，本轮未重跑。
+- Phase 5 未关闭：当前章几何已接入布局适配器/桌面渲染桥，但相邻章后台预排与切换复用尚未接入；Windows/Android 真机内存、RSS、帧时、p95 未实测（Linux headless `bench`/`scroll_bench` 实测见 `phase5_verification.md`，不替代双端验收）。已落地的位图 Arc 共享、桌面稳态 ≤2 份驻留、滚动视口缓冲复用及 TXT 流式按区间读取需真机复核；几何/位图无落盘（已满足）。
+- 未做 Windows/Android 内存/RSS/帧时/p95 实测，不能宣称性能验收达标；Linux headless `bench`/`scroll_bench` 已按 16 MiB `StreamCache` 重跑（见验证记录），仅作主机代理参考。
 - Phase 6 UI 子页/浮层与 Phase 7 双端验收未开始。

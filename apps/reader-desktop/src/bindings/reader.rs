@@ -244,6 +244,12 @@ pub(crate) fn rebuild_reader_page(
             .map(|book| format!("{}\u{1f}{}", book.source_key, book.book_url))
             .unwrap_or_default();
         borrowed.reader_page_renderer.prepare_book_scope(&book_scope);
+        borrowed.reader_page_renderer.sync_geometry(
+            &book_scope,
+            snapshot.chapter_index,
+            false,
+            &title,
+        );
         let rendered = borrowed
             .reader_page_renderer
             .render_page_with_placeholder(&title, page, dpr, &theme);
@@ -432,6 +438,8 @@ pub(crate) fn render_scroll_from_state(
             .map(|book| format!("{}\u{1f}{}", book.source_key, book.book_url))
             .unwrap_or_default();
         borrowed.reader_page_renderer.prepare_book_scope(&book_title);
+        let ci = borrowed.host.reader().current_chapter_index();
+        borrowed.reader_page_renderer.sync_geometry(&book_title, ci, true, &title);
         let rendered = borrowed
             .reader_page_renderer
             .render_scroll_viewport(&title, scroll_y, dpr, &theme);
@@ -496,6 +504,19 @@ pub(crate) fn rebuild_scroll_reader_page(
     let offset = snapshot.offset.max(0) as usize;
     let anchor = {
         let mut borrowed = state.borrow_mut();
+        let book_scope = borrowed
+            .host
+            .reader()
+            .book()
+            .map(|book| format!("{}\u{1f}{}", book.source_key, book.book_url))
+            .unwrap_or_default();
+        borrowed.reader_page_renderer.prepare_book_scope(&book_scope);
+        borrowed.reader_page_renderer.sync_geometry(
+            &book_scope,
+            snapshot.chapter_index,
+            true,
+            &title,
+        );
         let Some((total, viewport_height, max_scroll)) =
             borrowed.reader_page_renderer.scroll_metrics(&title)
         else {

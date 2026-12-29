@@ -1,5 +1,8 @@
 use super::*;
-use crate::{EdgeInsets, FontFace, FontSource, FontStack, LayoutOptions, SYSTEM_DEFAULT_FONT_ID};
+use crate::{
+    EdgeInsets, FontFace, FontSource, FontStack, GeometryMode, LayoutOptions,
+    SYSTEM_DEFAULT_FONT_ID,
+};
 use xy_reader_model::{FONT_FAMILY_SOURCE_HAN_SERIF_CN, FONT_FAMILY_SYSTEM_DEFAULT};
 
 const TEST_SANS: &[u8] = include_bytes!("../../../assets/fonts/XingYueTestSans.otf");
@@ -310,4 +313,55 @@ fn parley_mode_uses_directory_title_and_dedups_first_body_line() {
     for pair in with_body.pages.windows(2) {
         assert_eq!(pair[0].end_offset, pair[1].start_offset);
     }
+}
+
+#[test]
+fn geometry_window_trims_snapshot_by_mode_and_follows_scope() {
+    let layout = small_layout();
+    let text = "几何窗口接线测试：分页模式丢弃连续布局，滚动模式丢弃分页场景。";
+    layout
+        .layout_chapter("第一章", text, 0, &default_spec())
+        .unwrap();
+    layout.sync_current_geometry("book-a", GeometryMode::Paginated, 1, "第一章");
+    let paginated = layout.last_render_snapshot().expect("分页几何快照");
+    assert!(paginated.continuous.is_none(), "分页模式不保留连续布局");
+    assert!(!paginated.scene.scenes.is_empty());
+    assert_eq!(layout.geometry_summary(), (1, Some(1), true));
+
+    layout
+        .layout_chapter("第一章", text, 0, &default_spec())
+        .unwrap();
+    layout.sync_current_geometry("book-a", GeometryMode::Scroll, 1, "第一章");
+    let scroll = layout.last_render_snapshot().expect("滚动几何快照");
+    assert!(scroll.continuous.is_some(), "滚动模式保留连续布局");
+    assert!(scroll.scene.scenes.is_empty(), "滚动模式不保留分页场景");
+
+    layout
+        .layout_chapter("第二章", text, 0, &default_spec())
+        .unwrap();
+    layout.sync_current_geometry("book-b", GeometryMode::Paginated, 0, "第二章");
+    assert_eq!(layout.geometry_summary(), (1, Some(0), true));
+}
+
+#[test]
+fn geometry_sync_rejects_mismatched_title_and_clear_keeps_current_frame() {
+    let layout = small_layout();
+    let text = "过期任务快照不覆盖当前章；清几何缓存保留当前页渲染快照。";
+    layout
+        .layout_chapter("第一章", text, 0, &default_spec())
+        .unwrap();
+    layout.sync_current_geometry("book-a", GeometryMode::Paginated, 0, "第一章");
+    layout
+        .layout_chapter("误加载章", text, 0, &default_spec())
+        .unwrap();
+    layout.sync_current_geometry("book-a", GeometryMode::Paginated, 0, "第一章");
+    let still = layout.last_render_snapshot().expect("保留原当前章");
+    assert_eq!(still.chapter_title, "第一章");
+
+    layout.clear_geometry_cache();
+    assert_eq!(layout.geometry_summary(), (0, None, false));
+    let kept = layout.last_render_snapshot().expect("保留当前页快照");
+    assert_eq!(kept.chapter_title, "第一章");
+    layout.reset_geometry();
+    assert!(layout.last_render_snapshot().is_none());
 }

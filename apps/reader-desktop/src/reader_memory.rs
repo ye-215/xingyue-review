@@ -6,7 +6,7 @@ use std::sync::Arc;
 use xy_reader_render::{
     cache_key_with, PageItem, RenderContextKey, RenderTheme, SharedPageFrame,
 };
-use xy_reader_text::PageRenderSnapshot;
+use xy_reader_text::{GeometryMode, PageRenderSnapshot};
 
 use super::{hash_label, RenderedPage, ReaderPageRenderer, ReaderPageGeometry};
 
@@ -14,6 +14,7 @@ impl ReaderPageRenderer {
     /// 切换书籍作用域：书名变化立即清空全部阅读页内存缓存并重置章节跟踪。
     pub(crate) fn prepare_book_scope(&mut self, book_title: &str) {
         if self.last_book.as_deref() != Some(book_title) {
+            self.layout.clear_geometry_window();
             self.reset_reader_memory();
             self.last_book = Some(book_title.to_owned());
             self.last_chapter = None;
@@ -42,8 +43,28 @@ impl ReaderPageRenderer {
         }
     }
 
+    /// 把已排版快照按当前书/模式/章节同步进几何窗口（渲染前调用；标题不匹配的过期快照不覆盖）。
+    pub(crate) fn sync_geometry(
+        &self,
+        book_scope: &str,
+        chapter_index: Option<usize>,
+        scroll: bool,
+        expected_title: &str,
+    ) {
+        if let Some(index) = chapter_index {
+            let mode = if scroll {
+                GeometryMode::Scroll
+            } else {
+                GeometryMode::Paginated
+            };
+            self.layout
+                .sync_current_geometry(book_scope, mode, index, expected_title);
+        }
+    }
+
     /// 清空页缓存、滚动瓦片缓存与分页位图窗口（切章/切书/清缓存/切模式/退出）。
     pub(crate) fn clear_reader_memory(&mut self) {
+        self.layout.clear_geometry_cache();
         self.reset_reader_memory();
     }
 

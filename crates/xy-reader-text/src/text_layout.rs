@@ -7,6 +7,10 @@ use std::sync::{Arc, Mutex};
 
 use super::parley_adapter::{FontStackProvider, ParleyChapterAdapter};
 use crate::{ContinuousLayout, FontStack, LayoutOptions};
+
+#[path = "text_geometry.rs"]
+mod text_geometry;
+use text_geometry::GeometryState;
 use xy_reader_model::{
     ChapterImageRef, ChapterLayout, ChapterLayoutPort, LayoutSpec, ReadingError,
 };
@@ -97,6 +101,8 @@ impl PageRenderSnapshot {
 pub struct TextChapterLayout {
     parley: ParleyChapterAdapter,
     last_render: Mutex<Option<PageRenderSnapshot>>,
+    /// 几何窗口缓存（XY-PLAN-025 §7.1）：桌面壳按书/模式/章节同步后作为渲染快照来源。
+    geometry: Mutex<GeometryState>,
 }
 
 impl TextChapterLayout {
@@ -110,6 +116,7 @@ impl TextChapterLayout {
         Ok(Self {
             parley: ParleyChapterAdapter::new(options, provider, opencc_version),
             last_render: Mutex::new(None),
+            geometry: Mutex::new(GeometryState::default()),
         })
     }
 
@@ -128,6 +135,9 @@ impl TextChapterLayout {
 
     /// 取最近一次成功排版的页面场景/字体快照；供壳层组合根渲染当前页，不进入核心状态。
     pub fn last_render_snapshot(&self) -> Option<PageRenderSnapshot> {
+        if let Some(active) = self.active_geometry_snapshot() {
+            return active;
+        }
         self.last_render.lock().ok().and_then(|guard| guard.clone())
     }
 
@@ -144,6 +154,7 @@ impl TextChapterLayout {
 
 impl ChapterLayoutPort for TextChapterLayout {
     fn update_viewport(&self, width: f32, height: f32) -> Result<(), ReadingError> {
+        self.clear_geometry_cache();
         self.parley.update_viewport(width, height)
     }
 
