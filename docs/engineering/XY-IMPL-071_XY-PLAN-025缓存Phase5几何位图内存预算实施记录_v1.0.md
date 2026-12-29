@@ -5,7 +5,7 @@
 | 编号 | XY-IMPL-071 |
 | 日期 | 2026-12-29 |
 | 关联 | `XY-PLAN-025 v1.1` §7/§10 Phase 5、`XY-SPEC-002 §11.4`、`XY-SPEC-003 §2.9`、`XY-ARCH-011 §7` |
-| 状态 | **Phase 5 部分落地（共享层组件与部分壳层接线）**；多章几何预排接线、缩略图占位展示、封面元数据键接线及 Windows/Android 性能实测未完成，**Phase 5 未关闭** |
+| 状态 | **Phase 5 部分落地（共享层组件与部分壳层接线）**；多章几何预排接线、缩略图占位展示及 Windows/Android 性能实测未完成，**Phase 5 未关闭** |
 
 ## 改动
 
@@ -25,7 +25,7 @@
   - **边界**：已作为共享层组件提供并从 crate 导出，尚未替换 `LocalTxtFileSource::fetch_text` 的整文件读取路径。
 - **封面内存缓存（`apps/reader-desktop/src/bindings/cover_memory.rs`）**：
   - 新增 `CoverMemoryCache`（默认软上限 **8 MiB**）：按解码图尺寸估算 RGBA 字节，LRU 淘汰已加载/缺失条目，保留 Pending/Loading；`take_pending()` 供调度器批量提交；`clear()` 供图片缓存清理/失效复用；替换原 128 条上限 HashMap。
-  - **边界**：缓存键沿用当前 URL/本地路径，尚未接入尺寸与文件 mtime 元数据；远程封面仍受既有 2 MiB 单图上限约束。
+  - **边界**：首版缓存键沿用当前 URL/本地路径；后续补充批次已接入文件长度/mtime 元数据版本键（见下）；远程封面仍受既有 2 MiB 单图上限约束。
 - **桌面阅读壳接线（`reader_render.rs` + `reader_memory.rs`）**：
   - `ReaderPageRenderer` 增加 `PagedBitmapCache`、当前模式与最近章节跟踪；分页渲染迁入新子模块 `reader_memory.rs`（避免超过 `engine_gate` 行数棘轮），`reader_render.rs` 保持 652 行（基线 697）。
   - 分页页图优先命中位图窗口当前页原图，未命中经 `PageCache` 光栅化后写入位图窗口；切章/切书/分页↔滚动切换立即清空页缓存、位图窗口与滚动瓦片缓存；`ensure_renderer` 字体变化仍清滚动瓦片缓存。
@@ -47,6 +47,12 @@
 - `LocalTxtFileSource::fetch_text` 对 `TxtIndexCache` 打开的 `TxtBook` 统一走 `read_txt_book_range`，不再回退整文件读取+解码；取不到缓存时才回退既有整文件路径；读取为空且 `start < end` 报“本地章节区间越界”。
 - 新增 2 项单测（非流式 BOM/字符边界；大文件流式有/无 BOM 分段读取），`xy-reader-local` lib 7 passed、`txt_golden` 2 passed；全 workspace **521 项通过**。
 
+### 第四批（封面缓存元数据键，2026-12-29）
+
+- `CoverJobResult` 增加 `fingerprint: Option<(u64, u128)>`（文件长度 + 修改时间纳秒），后台任务校验封面文件/写盘后返回；`cover_version_key(base, fingerprint)` 生成 `基键#cover:<len>:<mtime_ns>` 版本化内存键。
+- `finish_cover_probe` 解码成功后把 `CoverEntry::Loaded` 写入版本键，并在 `AppState.cover_versions` 登记基键→版本键映射，同时移除基键条目；`cover_image` 优先按版本键命中；版本键条目被 LRU 淘汰时退回基键重新探测，避免把版本键误当 URL/路径；失败/关闭显示封面/清图片缓存时同步清理映射。
+- UI 线程仍不做 `is_file()`/元数据读盘，元数据全部来自后台探测结果；新增 1 项 `cover_version_key` 单测（键含路径/长度/mtime 且随元数据变化）。
+
 ## 验证（真实执行）
 
 - `cargo fmt --all -- --check`：通过。
@@ -63,6 +69,6 @@
 
 ## 未完成/边界
 
-- Phase 5 未关闭：几何缓存尚未接入多章布局与优先级预排；缩略图仅生成/留存，尚未作为新页占位优先展示；封面缓存键未含尺寸/mtime；Windows/Android 真机内存、RSS、帧时、p95 未实测。已落地的位图 Arc 共享、桌面稳态 ≤2 份驻留、滚动视口缓冲复用及 TXT 流式按区间读取需真机复核；几何/位图无落盘（已满足）。
+- Phase 5 未关闭：几何缓存尚未接入多章布局与优先级预排；缩略图仅生成/留存，尚未作为新页占位优先展示；Windows/Android 真机内存、RSS、帧时、p95 未实测。已落地的位图 Arc 共享、桌面稳态 ≤2 份驻留、滚动视口缓冲复用及 TXT 流式按区间读取需真机复核；几何/位图无落盘（已满足）。
 - 未做 Windows/Android 内存/RSS/帧时/p95 实测，不能宣称性能验收达标；既有 `scroll_bench` 数据对应 48 MiB `StreamCache`，本轮未重跑。
 - Phase 6 UI 子页/浮层与 Phase 7 双端验收未开始。

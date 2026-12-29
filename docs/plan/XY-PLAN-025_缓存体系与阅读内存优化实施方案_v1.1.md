@@ -4,7 +4,7 @@
 |---|---|
 | 文档编号 | XY-PLAN-025 |
 | 版本 | v1.1（2026-12-29，按现行架构/UI/规格/工程规范核对并修订；替代 v1.0） |
-| 状态 | 实施中：Phase 0–4 已完成（2026-12-29，见 `XY-IMPL-067`～`XY-IMPL-070`）；Phase 5 **部分落地**（共享层缓存组件与部分桌面接线见 `XY-IMPL-071`，多章几何接线/缩略图占位/双缓冲/性能实测未完成）；Phase 6–7 待实施 |
+| 状态 | 实施中：Phase 0–4 已完成（2026-12-29，见 `XY-IMPL-067`～`XY-IMPL-070`）；Phase 5 **部分落地**（共享层缓存组件与部分桌面接线见 `XY-IMPL-071`，多章几何接线/缩略图占位/性能实测未完成）；Phase 6–7 待实施 |
 | 适用范围 | Windows 桌面（`apps/reader-desktop`）、Android 新基线壳（归属 `XY-PLAN-010`）及后续平台；共享层为 `xy-reader-*` |
 | 适用基线 | 当前 main（2026-12-29 迁移后，含 `XY-PLAN-014 M5-4`～`M5-6`、Wave 5 与 CHAIN-05），schema v11，`apps/reader-desktop`，`app.slint=759`；Phase 0 基线见 `docs/test/evidence/plan025/phase0_baseline.md` |
 | 前置关系 | 前置的 `XY-PLAN-014 M5-4`～`M5-6` 已完成；Phase 1 已按当前路径落地（`XY-IMPL-067`），后续阶段直接基于当前 `xy-reader-*` 目标 crate 实施 |
@@ -283,7 +283,7 @@ chapter:v3:<source_key>:<book_id>:<logical_chapter_key>
 
 ### Phase 5：几何、位图与内存预算（部分落地，2026-12-29，`XY-IMPL-071`；未关闭）
 
-> **当前进展**：`PageCache` 32 MiB、`StreamCache` 16 MiB、分页位图窗口（原图+相邻 0.5× 缩略页/generation/预算）、几何窗口缓存组件（3 章/模式互斥/16 MiB 软上限）、本地 TXT 索引缓存（LRU 4 本，已接入 `LocalTxtFileSource`：小文件/非 UTF-8 复用解码文本，UTF-8 流式大文件按章节区间 seek 读取并处理 BOM 偏移）、封面内存 LRU（8 MiB）已实现并接入部分桌面路径；切章/切书/切模式/清缓存清理已接线；分页页图改为 `Arc<Vec<u8>>` 共享且桌面不再经 `PageCache` 二次缓存，滚动视口缓冲复用（稳态缓存+显示帧 2 份）。剩余：多章布局预排接入几何缓存、缩略图占位优先展示、封面元数据键，以及 Windows/Android 内存与性能实测。**退出条件尚未满足**。
+> **当前进展**：`PageCache` 32 MiB、`StreamCache` 16 MiB、分页位图窗口（原图+相邻 0.5× 缩略页/generation/预算）、几何窗口缓存组件（3 章/模式互斥/16 MiB 软上限）、本地 TXT 索引缓存（LRU 4 本，已接入 `LocalTxtFileSource`：小文件/非 UTF-8 复用解码文本，UTF-8 流式大文件按章节区间 seek 读取并处理 BOM 偏移）、封面内存 LRU（8 MiB，后台探测文件长度/mtime 后使用版本化内存键）已实现并接入桌面路径；切章/切书/切模式/清缓存清理已接线；分页页图改为 `Arc<Vec<u8>>` 共享且桌面不再经 `PageCache` 二次缓存，滚动视口缓冲复用（稳态缓存+显示帧 2 份）。剩余：多章布局预排接入几何缓存、缩略图占位优先展示，以及 Windows/Android 内存与性能实测。**退出条件尚未满足**。
 
 - 动作：几何 3 章窗口、当前模式布局互斥、16 MiB 软上限与优先级；分页位图窗口/缩略页/`Arc` 共享/双缓冲；滚动 `StreamCache ≤16 MiB` 与视口复用；切章/切书/退出/清缓存/切模式清理；本地 TXT 索引与封面缩略图。
 - 核查：`PageCache ≤32 MiB`、`StreamCache ≤16 MiB`、几何 ≤16 MiB 软上限、页图驻留副本 ≤2、封面 ≤8 MiB；p95 ≤ 基线 1.15×；主线程 ≤16 ms；无几何/位图落盘。

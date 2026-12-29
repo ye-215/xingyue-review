@@ -25,12 +25,21 @@ pub(crate) enum CoverEntry {
     Loaded(slint::Image),
 }
 
+/// 封面文件指纹（文件长度 + 修改时间纳秒）；参与内存缓存键，避免文件替换后命中旧图。
+pub(super) type CoverFingerprint = (u64, u128);
+
 pub(super) struct CoverJobResult {
     pub(super) key: String,
     pub(super) abs_path: Option<PathBuf>,
     pub(super) relative_path: Option<String>,
     pub(super) ok: bool,
     pub(super) category: &'static str,
+    pub(super) fingerprint: Option<CoverFingerprint>,
+}
+
+/// 为封面基键附加文件元数据版本，形成实际内存缓存键（仍以基键调度后台任务）。
+pub(super) fn cover_version_key(base: &str, fingerprint: CoverFingerprint) -> String {
+    format!("{base}#cover:{}:{}", fingerprint.0, fingerprint.1)
 }
 
 fn is_remote_url(url: &str) -> bool {
@@ -57,10 +66,18 @@ fn remote_cover_relative_path(url: &str) -> String {
     format!("covers/{hash}.img")
 }
 
-fn valid_cover_file(path: &Path) -> bool {
-    std::fs::metadata(path)
-        .map(|meta| meta.is_file() && meta.len() > 0 && meta.len() <= COVER_MAX_BYTES as u64)
-        .unwrap_or(false)
+fn valid_cover_file(path: &Path) -> Option<CoverFingerprint> {
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() || meta.len() == 0 || meta.len() > COVER_MAX_BYTES as u64 {
+        return None;
+    }
+    let mtime = meta
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|duration| duration.as_nanos())
+        .unwrap_or(0);
+    Some((meta.len(), mtime))
 }
 
 /// 快速魔数校验：只接受常见图片容器，过滤把 HTML/错误页保存成封面的情况。
@@ -94,21 +111,28 @@ pub(crate) fn cover_image(state: &mut AppState, url: &str, show_covers: bool) ->
     if !show_covers {
         return slint::Image::default();
     }
-    let key = if is_remote_url(url) {
+    let base = if is_remote_url(url) {
         url.trim().to_string()
     } else if let Some(path) = local_cover_path(url) {
         path
     } else {
         return slint::Image::default();
     };
-    match state.cover_cache.get(&key) {
+    let versioned = state.cover_versions.get(&base).cloned();
+    let lookup = versioned.as_deref().unwrap_or(base.as_str());
+    match state.cover_cache.get(lookup) {
         Some(CoverEntry::Loaded(image)) => image,
         Some(CoverEntry::Pending | CoverEntry::Loading | CoverEntry::Missing) => {
             slint::Image::default()
         }
         None => {
+            // 版本键条目已被 LRU 淘汰或不一致：退回基键重新探测，避免把版本键误当 URL/路径。
+            if let Some(versioned_key) = versioned {
+                state.cover_versions.remove(&base);
+                state.cover_cache.remove(&versioned_key);
+            }
             // 内存缓存按解码字节 ≤8 MiB 淘汰已结束条目，不丢 Pending/Loading。
-            state.cover_cache.insert(key, CoverEntry::Pending);
+            state.cover_cache.insert(base, CoverEntry::Pending);
             slint::Image::default()
         }
     }
@@ -180,13 +204,14 @@ pub(super) fn prepare_cover_job(
     if is_remote_url(key) {
         let relative = remote_cover_relative_path(key);
         let abs = cache_dir.join(&relative);
-        if valid_cover_file(&abs) {
+        if let Some(fingerprint) = valid_cover_file(&abs) {
             return CoverJobResult {
                 key: key.to_string(),
                 abs_path: Some(abs),
                 relative_path: Some(relative),
                 ok: true,
                 category: "",
+                fingerprint: Some(fingerprint),
             };
         }
         match fetch_remote_cover(http, key).and_then(|bytes| {
@@ -194,6 +219,7 @@ pub(super) fn prepare_cover_job(
             Ok(())
         }) {
             Ok(()) => CoverJobResult {
+                fingerprint: valid_cover_file(&abs),
                 key: key.to_string(),
                 abs_path: Some(abs),
                 relative_path: Some(relative),
@@ -206,17 +232,20 @@ pub(super) fn prepare_cover_job(
                 relative_path: None,
                 ok: false,
                 category,
+                fingerprint: None,
             },
         }
     } else {
         let abs = PathBuf::from(key);
-        let ok = valid_cover_file(&abs);
+        let fingerprint = valid_cover_file(&abs);
+        let ok = fingerprint.is_some();
         CoverJobResult {
             key: key.to_string(),
             abs_path: if ok { Some(abs) } else { None },
             relative_path: None,
             ok,
             category: if ok { "" } else { "local_missing" },
+            fingerprint,
         }
     }
 }
@@ -250,5 +279,16 @@ mod tests {
         ]));
         assert!(!looks_like_image(b"<html><body>not image</body></html>"));
         assert!(!looks_like_image(b"short"));
+    }
+
+    #[test]
+    fn version_key_includes_path_size_and_mtime() {
+        let a = cover_version_key("https://example.test/cover.jpg", (120, 1000));
+        let b = cover_version_key("https://example.test/cover.jpg", (120, 1001));
+        let c = cover_version_key("/tmp/book.png", (120, 1000));
+        assert_ne!(a, b);
+        assert_ne!(a, c);
+        assert!(a.starts_with("https://example.test/cover.jpg#cover:"));
+        assert!(a.contains(":120:1000"));
     }
 }

@@ -112,6 +112,7 @@ fn run() -> Result<(), String> {
         source_import_status: String::new(),
         source_import_selected_file: String::new(),
         cover_cache: Default::default(),
+        cover_versions: Default::default(),
         cover_cache_dir: cache_dir.clone(),
         cover_http,
         image_assets,

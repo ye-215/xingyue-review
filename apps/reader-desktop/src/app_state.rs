@@ -105,6 +105,8 @@ pub struct AppState {
     pub source_import_status: String,
     pub source_import_selected_file: String,
     pub cover_cache: crate::bindings::cover_memory::CoverMemoryCache,
+    /// 封面基键 → 含文件长度/mtime 的版本化内存缓存键（由后台探测结果登记）。
+    pub cover_versions: HashMap<String, String>,
     pub cover_cache_dir: PathBuf,
     pub cover_http: Arc<xy_reader_net::NetHttpFetcher>,
     pub image_assets: Arc<dyn xy_reader_app::ImageAssetPort>,

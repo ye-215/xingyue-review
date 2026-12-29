@@ -43,6 +43,7 @@ pub(crate) fn schedule_pending_covers(
                     relative_path: None,
                     ok: false,
                     category: "task_unavailable",
+                    fingerprint: None,
                 },
                 state,
                 window,
@@ -59,7 +60,11 @@ fn finish_cover_probe(
     // 关闭显示封面后不保留结果，下次开启重新探测；不产生无意义解码。
     let show_covers = state.borrow().host.appearance().show_covers();
     if !show_covers {
-        state.borrow_mut().cover_cache.remove(&result.key);
+        let mut borrowed = state.borrow_mut();
+        borrowed.cover_cache.remove(&result.key);
+        if let Some(versioned) = borrowed.cover_versions.remove(&result.key) {
+            borrowed.cover_cache.remove(&versioned);
+        }
         return;
     }
     let entry = if result.ok {
@@ -79,6 +84,16 @@ fn finish_cover_probe(
                     {
                         eprintln!("[cover] record cache metadata failed: {error}");
                     }
+                }
+                if let Some(fingerprint) = result.fingerprint {
+                    let versioned = super::shelf_covers::cover_version_key(&result.key, fingerprint);
+                    let mut borrowed = state.borrow_mut();
+                    borrowed.cover_cache.remove(&result.key);
+                    borrowed
+                        .cover_versions
+                        .insert(result.key.clone(), versioned.clone());
+                    borrowed.cover_cache.insert(versioned, CoverEntry::Loaded(image));
+                    return refresh_current_cover_surface(state, window);
                 }
                 CoverEntry::Loaded(image)
             }
@@ -106,7 +121,15 @@ fn finish_cover_probe(
         }
         CoverEntry::Missing
     };
-    state.borrow_mut().cover_cache.insert(result.key, entry);
+    {
+        let mut borrowed = state.borrow_mut();
+        if !matches!(entry, CoverEntry::Loaded(_)) {
+            if let Some(versioned) = borrowed.cover_versions.remove(&result.key) {
+                borrowed.cover_cache.remove(&versioned);
+            }
+        }
+        borrowed.cover_cache.insert(result.key, entry);
+    }
     refresh_current_cover_surface(state, window);
 }
 
@@ -150,6 +173,10 @@ pub(crate) fn invalidate_cover_memory(
     state: &Rc<std::cell::RefCell<AppState>>,
     window: &ReaderSliceWindow,
 ) {
-    state.borrow_mut().cover_cache.clear();
+    {
+        let mut borrowed = state.borrow_mut();
+        borrowed.cover_cache.clear();
+        borrowed.cover_versions.clear();
+    }
     refresh_current_cover_surface(state, window);
 }
