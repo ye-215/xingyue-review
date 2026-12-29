@@ -66,6 +66,18 @@ fn cache_path(key: &str) -> String {
     format!("images/{key}.b64")
 }
 
+/// 是否为已知但首期不支持的图片格式（JPEG/WebP/GIF/BMP/TIFF）。
+/// 用于区分“其他图片格式”（返回 UnsupportedFormat）与损坏/非图片字节（返回 Decode）。
+fn looks_like_other_image_format(bytes: &[u8]) -> bool {
+    bytes.starts_with(&[0xFF, 0xD8, 0xFF])
+        || (bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP")
+        || bytes.starts_with(b"GIF87a")
+        || bytes.starts_with(b"GIF89a")
+        || bytes.starts_with(b"BM")
+        || bytes.starts_with(b"II*\0")
+        || bytes.starts_with(b"MM\0*")
+}
+
 impl ImageAssetService {
     pub fn new(
         http: Arc<NetHttpFetcher>,
@@ -90,7 +102,7 @@ impl ImageAssetService {
             return Err(ImageAssetError::TooLarge);
         }
         let decoded = decode_png(bytes).map_err(|detail| {
-            if detail.contains("仅支持 PNG") {
+            if detail.contains("仅支持 PNG") && looks_like_other_image_format(bytes) {
                 ImageAssetError::UnsupportedFormat(String::new())
             } else {
                 ImageAssetError::Decode(detail)
@@ -271,39 +283,13 @@ mod tests {
     use super::*;
 
     fn tiny_png() -> Vec<u8> {
-        // 1x1 RGBA PNG（签名 + IHDR + IDAT + IEND），由标准最小结构手写。
-        let mut bytes = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
-        let mut ihdr = Vec::new();
-        ihdr.extend_from_slice(b"IHDR");
-        ihdr.extend_from_slice(&[0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]);
-        bytes.extend_from_slice(&(13u32).to_be_bytes());
-        bytes.extend_from_slice(&ihdr);
-        bytes.extend_from_slice(&crc32(b"IHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0").to_be_bytes());
-        let idat = [
-            0x08, 0x1d, 0x01, 0x04, 0x00, 0xfa, 0xff, 0x00, 0x00, 0x00, 0x00, 0x00,
-        ];
-        bytes.extend_from_slice(&(idat.len() as u32).to_be_bytes());
-        bytes.extend_from_slice(b"IDAT");
-        bytes.extend_from_slice(&idat);
-        let mut crc_input = b"IDAT".to_vec();
-        crc_input.extend_from_slice(&idat);
-        bytes.extend_from_slice(&crc32(&crc_input).to_be_bytes());
-        bytes.extend_from_slice(&0u32.to_be_bytes());
-        bytes.extend_from_slice(b"IEND");
-        bytes.extend_from_slice(&crc32(b"IEND").to_be_bytes());
-        bytes
-    }
-
-    fn crc32(data: &[u8]) -> u32 {
-        let mut crc = 0xffff_ffffu32;
-        for byte in data {
-            crc ^= *byte as u32;
-            for _ in 0..8 {
-                let mask = (crc & 1).wrapping_neg();
-                crc = (crc >> 1) ^ (0xedb8_8320 & mask);
-            }
-        }
-        !crc
+        // 1x1 RGBA PNG（红色像素），由标准 zlib 压缩生成，结构合法。
+        vec![
+            137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1,
+            8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248, 207,
+            192, 240, 31, 0, 5, 0, 1, 255, 137, 153, 61, 29, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66,
+            96, 130,
+        ]
     }
 
     #[test]
@@ -330,6 +316,10 @@ mod tests {
         assert!(matches!(
             ImageAssetService::load_from_bytes(b"not an image"),
             Err(ImageAssetError::Decode(_))
+        ));
+        assert!(matches!(
+            ImageAssetService::load_from_bytes(&[0xFF, 0xD8, 0xFF, 0xE0]),
+            Err(ImageAssetError::UnsupportedFormat(_))
         ));
     }
 
