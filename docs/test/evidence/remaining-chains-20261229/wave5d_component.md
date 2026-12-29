@@ -1,5 +1,6 @@
 # Wave 5D 可选浏览器验证组件首版验证（2026-12-29）
 
+> 历史证据注记（2026-12-29）：本文件记录当时验证范围；后续 `XY-IMPL-064/065/066` 已补齐挑战回注、WebView2 sidecar 本体与 CHAIN-05 阅读页内嵌图片（均待真机复核），“未实现/未启动”为当时状态。
 - 用户口径：按插件/可选组件讨论——默认不安装、不运行；需要时安装并开启，遇到验证临时启动，完成/超时/取消立即关闭，可卸载。
 - 已落地：
   - `xy-reader-platform::browser::assist`：组件状态/安装（本地文件 ≤50 MiB 原子复制）/卸载、`SidecarBrowserSolver`（stdin/stdout JSON、http(s) 校验、超时 30s 上限+10s、取消 kill、stdout 2 MiB 上限）、`webview2_runtime_available`（Windows 检查常见目录，非 Windows false）。

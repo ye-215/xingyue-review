@@ -5,7 +5,7 @@
 | 编号 | XY-IMPL-064 |
 | 日期 | 2026-12-29 |
 | 关联 | `XY-PLAN-023` Wave 5D；`XY-ARCH-013` §4 |
-| 状态 | 已实现并通过离线测试；Windows WebView2 sidecar 本体与真机验证待做 |
+| 状态 | 已实现并通过离线测试（历史记录）；Windows WebView2 sidecar 本体已由 `XY-IMPL-065` 补齐，真机验证待做 |
 
 ## 改动
 
@@ -33,4 +33,5 @@
 
 - Windows WebView2 sidecar 可执行文件本体（未引入 WebView2 crate、未实现 COM/WebView2 加载页面/提取 Cookie）；
 - Windows 真机验证（安装/开关/真实挑战/内存 CPU/退出回收/运行时缺失提示）；
-- CHAIN-05 尚未启动。
+- CHAIN-05 尚未启动（当时状态；后续已由 `XY-IMPL-066` 实现并接入阅读页）。
+- Windows WebView2 sidecar 本体（当时未完成；后续已由 `XY-IMPL-065` 实现，Windows target check 通过，真机待复核）。

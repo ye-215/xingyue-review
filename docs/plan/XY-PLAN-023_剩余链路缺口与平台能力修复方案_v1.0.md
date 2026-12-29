@@ -1,6 +1,6 @@
 # XY-PLAN-023：星阅剩余链路缺口与平台能力修复方案 v1.0
 
-> 状态：**Wave 1–4 已实现·待真机复核；Wave 5B/5C 已实现（zstd 解压 + socks5/5h 代理）；5A 不列为缺口；5D 可选组件管理/开关/协议首版 + 挑战自动回注（求解一次→Cookie→重放一次）+ Windows WebView2 sidecar 本体（独立 crate，Windows target check 通过）已实现；真机验证待做；CHAIN-05 方案已落库（XY-PLAN-024）、实现未启动**（2026-12-29 实施更新，见 §13/§14）
+> 状态：**Wave 1–4 已实现·待真机复核；Wave 5A 按 Step 0 结论不列为缺口（multipart）；Wave 5B/5C 已实现（zstd 解压 + socks5/5h 代理）；5D 可选组件管理/开关/协议 + 挑战自动回注（求解一次→Cookie→重放一次）+ Windows WebView2 sidecar 本体（独立 crate，Windows target check 通过）已实现，真机验证待做；CHAIN-05 阅读页内嵌图片已实现并接入阅读页（`XY-IMPL-066`/`XY-ADR-0018`，首期仅 PNG，差异与真机验证见该记录）**（2026-12-29 状态同步，见 §13/§14）
 >
 > 规划基线：`main @ 4f240f4 feat(chain): 完成详情规则编辑与CHAIN-01/02/04首轮修复`（工作树干净；Gitee / GitHub 同步）
 >
@@ -638,10 +638,10 @@ pub enum FileToolError {
 | Wave 5A | Step 0 完成（不实施） | 语料/API 清单无 FormData/multipart 命中，按方案分支不提供 FormData 构造器、不列为缺口。 |
 | Wave 5B | 已实现·待真机复核 | reqwest 启用 `zstd`；响应自动解压后仍受 `max_bytes` 流式上限；固定 zstd 帧回环测试 2/2。`Cargo.lock` 新增 zstd/zstd-safe/zstd-sys/jobserver。 |
 | Wave 5C | 已实现·待真机复核 | reqwest 启用 `socks`；模型/设置/请求级代理接受无凭据 socks5/socks5h，socks4 显式 Unsupported 并回退全局；mock SOCKS5 回环测试通过。 |
-| Wave 5D | WebView2 sidecar 已实现·待真机复核 | 平台 `assist.rs`/`assist_control.rs`（组件管理、sidecar、共享开关、Windows loader 同装）+ 模型 `ChallengePageSolver` + 网络 `with_challenge_solver`（挑战求解一次→Cookie→重放一次，失败保留原挑战）；桌面组合根注入 Native/订阅/词典/封面；独立 crate `apps/browser-assist` 实现 WebView2 隐藏宿主/提取/清理（`XY-ADR-0017`/`XY-IMPL-065`/`XY-ARCH-013`）；Windows target check 通过。待做：Windows 真机复核（Release 构建/链接、真实挑战、内存/CPU/退出回收）、签名组件包；CHAIN-05 未启动。 |
-| CHAIN-05 | 方案已落库·实现未启动 | `XY-PLAN-024` 独立阶段方案已落库，`XY-SPEC-002/003`/`XY-DESIGN-006` 已加计划目标态注记；未改代码/依赖/schema/排版渲染。 |
+| Wave 5D | WebView2 sidecar 已实现·待真机复核 | 平台 `assist.rs`/`assist_control.rs`（组件管理、sidecar、共享开关、Windows loader 同装）+ 模型 `ChallengePageSolver` + 网络 `with_challenge_solver`（挑战求解一次→Cookie→重放一次，失败保留原挑战）；桌面组合根注入 Native/订阅/词典/封面；独立 crate `apps/browser-assist` 实现 WebView2 隐藏宿主/提取/清理（`XY-ADR-0017`/`XY-IMPL-065`/`XY-ARCH-013`）；Windows target check 通过。待做：Windows 真机复核（Release 构建/链接、真实挑战、内存/CPU/退出回收）、官方签名/哈希组件包。 |
+| CHAIN-05 | 已实现并接入阅读页·部分限制待后续（`XY-IMPL-066`） | 按 `XY-PLAN-024` 完成正文图片引用提取/缓存信封/锚点排版注入/PNG 解码与资源指纹合成/桌面图片服务/阅读页异步接线、切章取消、失败中文提示与纸墨占位；`XY-ADR-0018` 记录复用已锁定 `png 0.18`、首期仅 PNG（JPEG/WebP 占位）、限额 1.5MiB/8192/16M 像素；`resourceRule`/`imageStyle` 首期仅诊断或读取基础宽高，过滤净化改文本时锚点仅 clamp；桌面 `image_assets` 单测受内存限制未运行，Windows 真机/真实站点待复核。 |
 
-**未完成/待用户确认**：Wave 5 依赖范围批准；备份/诊断“另存为”入口是否接入（可选）；Windows 真机复验与 release 构建。
+**未完成/待用户确认**：Windows 真机复验与 release 构建（含 Wave 5D 与 CHAIN-05 阅读页内嵌图片）；官方签名/哈希组件包；备份/诊断“另存为”入口是否接入（可选）；CHAIN-05 后续 JPEG/WebP 解码、`resourceRule`/`imageStyle` 完整执行与锚点精确重映射；桌面大内存测试补跑。
 
 
 ## 14. Wave 5 Step 0 核查记录（2026-12-29）
@@ -655,4 +655,4 @@ pub enum FileToolError {
 | 5C socks | 保持 `UrlOptionIssue` 显式 Unsupported + 回退全局代理策略，不静默直连；设置仅 http/https。 | 不改依赖 |
 | 5D WebView 挑战 | 维持 `UnsupportedBrowserSolver`/degraded 与 `webView:true` Unsupported；Challenge 用户文案改为“站点要求浏览器验证，当前版本不支持自动验证，请稍后重试或切换书源”。 | 仅文案/测试，不改依赖 |
 
-**用户已批准（2026-12-29）**：5B `zstd` feature、5C `socks` feature、5D 按可选组件方案、CHAIN-05；5B/5C/5D 协议与自动回注已实现，5D Windows WebView2 sidecar 本体已实现（Windows target check 通过，真机待做）；CHAIN-05 尚未启动。
+**用户已批准（2026-12-29）**：5B `zstd` feature、5C `socks` feature、5D 按可选组件方案、CHAIN-05；5B/5C/5D 协议与自动回注已实现，5D Windows WebView2 sidecar 本体已实现（Windows target check 通过，真机待做）；CHAIN-05 已于后续提交实现并接入阅读页（`XY-IMPL-066`/`XY-ADR-0018`，首期仅 PNG，差异与真机验证见记录）。

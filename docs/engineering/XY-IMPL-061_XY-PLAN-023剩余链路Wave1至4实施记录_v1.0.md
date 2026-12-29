@@ -5,7 +5,8 @@
 | 编号 | XY-IMPL-061 |
 | 日期 | 2026-12-29 |
 | 关联方案 | `XY-PLAN-023` §6.1–§6.4、§7–§10、§13 |
-| 状态 | Wave 1–4 已实现·待真机复核；Wave 5 与 CHAIN-05 未启动 |
+| 状态 | Wave 1–4 已实现·待真机复核（历史记录）；Wave 5 与 CHAIN-05 后续已实现，当前状态见 `XY-IMPL-062`～`066` |
+| 后续状态 | 本记录冻结于 Wave 1–4 完成时；“未实施”中的 Wave 5B/5C/5D 与 CHAIN-05 已由后续提交落地（`XY-IMPL-062/063/064/065/066`、`XY-ADR-0017/0018`），均标“已实现·待真机复核”；本记录历史结论保留不改写 |
 | 证据 | `docs/test/evidence/remaining-chains-20261229/verification.md`；`docs/plan/spike-reports/S-DnD-07.md`；`S-WV-01.md`；`docs/design/XY-ARCH-012_平台文件端口与Android_SAF契约_v1.0.md` |
 
 ## 1. 交付范围

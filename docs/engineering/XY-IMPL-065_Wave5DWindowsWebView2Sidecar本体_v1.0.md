@@ -37,4 +37,4 @@
 - 未在 Windows 真机构建/链接 Release exe（当前环境为 Linux，仅 `cargo check --target x86_64-pc-windows-gnu`，未产出可运行 exe，未做 Windows 链接）。
 - 未在 Windows 真机验证：组件安装、开关开启、真实 WebView2 页面加载、挑战通过/Cookie 回注、超时/取消退出、缺少 WebView2 Runtime 提示、内存/CPU 占用与进程回收。
 - 未产出带签名/哈希校验的官方组件包/分发入口；远程安装仍不启用。
-- CHAIN-05 未启动（`XY-PLAN-024` 方案已落库）。
+- CHAIN-05 未启动（当时状态；后续已由 `XY-IMPL-066` 实现并接入阅读页，见 `XY-ADR-0018` 的首期仅 PNG/限额口径）。
