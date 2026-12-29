@@ -190,11 +190,26 @@ pub struct AppState {
     pub reader_chrome_visible: bool,
     /// 阅读设置抽屉当前子页（0 首页 / 1 主题 / 2 字体 / 3 排版 / 4 简繁 / 5 翻页）；仅会话内状态。
     pub reader_settings_page: i32,
+
     /// Phase 6B：阅读搜索查询与命中结果（仅会话内；首版只匹配当前章正文）。
     pub reader_search_query: String,
     pub reader_search_results: Vec<ReaderSearchHit>,
     /// Phase 6B：阅读日志（会话内倒序，最多 30 条；不持久化）。
     pub reader_log_entries: Vec<ReaderLogEntry>,
+    // XY-PLAN-025 Phase 6B：离线缓存范围选择与任务错误（仅会话内；计数来自 Host 真实投影）。
+    pub reader_cache_book_id: Option<String>,
+    pub reader_cache_range_mode: i32,
+    pub reader_cache_start_index: Option<i64>,
+    pub reader_cache_end_index: Option<i64>,
+    pub reader_cache_task_error: Option<String>,
+    pub reader_cache_task_was_busy: bool,
+    // XY-PLAN-025 Phase 6C：设置「数据与存储」分类与数据位置会话状态。
+    pub maintenance_category: i32,
+    pub storage_location: std::path::PathBuf,
+    pub storage_env_locked: bool,
+    pub storage_is_default: bool,
+    pub storage_error: Option<String>,
+    pub storage_message: Option<String>,
     pub reader_exit_armed_until: Option<i64>,
     pub last_reader_book_id: Option<String>,
     // W1-R1 编辑/确认状态

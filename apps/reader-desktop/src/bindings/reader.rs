@@ -9,7 +9,6 @@ use xy_reader_app::{safe_error_text as se, DictionaryLookupTask};
 pub(crate) fn show_reader_notice(window: &ReaderSliceWindow, message: String) {
     window.set_error_text(message.into());
 }
-
 pub(crate) fn apply_snapshot(window: &ReaderSliceWindow, snapshot: &ReaderState) {
     window.set_book_title(snapshot.book_title.clone().unwrap_or_default().into());
     window.set_chapter_title(snapshot.chapter_title.clone().unwrap_or_default().into());
@@ -1626,9 +1625,9 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             };
             {
                 let mut borrowed = state.borrow_mut();
-                borrowed.reader_settings_page = 0;
-                borrowed.overlays.push(Overlay::ReaderSettings);
+                borrowed.reader_settings_page = 0; borrowed.overlays.push(Overlay::ReaderSettings);
             }
+            super::refresh_reader_cache_settings(&state, &window);
             sync_reader_overlays(&state, &window);
         });
     }
@@ -1639,7 +1638,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            state.borrow_mut().reader_settings_page = page.clamp(0, 5);
+            state.borrow_mut().reader_settings_page = page.clamp(0, 6);
             sync_reader_overlays(&state, &window);
         });
     }
@@ -1684,6 +1683,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 borrowed.overlays.push(Overlay::ReaderCache);
             }
             project_reader_cache(&state, &window);
+            super::reader_cache_task_projection::refresh_reader_cache_task_surface(&state, &window);
             sync_reader_overlays(&state, &window);
         });
     }

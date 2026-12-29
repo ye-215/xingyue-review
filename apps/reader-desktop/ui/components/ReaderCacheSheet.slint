@@ -1,5 +1,5 @@
-// 离线缓存浮层（XY-PLAN-016 Phase 6B；整合原型 #irCacheLayer）。
-// 使用真实缓存概览（章节汇总 + 当前章 cached 状态）；无逐章明细/全章缓存能力时明确说明。
+// 离线缓存底部浮层（XY-PLAN-025 Phase 6B / XY-DESIGN-006 §1.4 / XY-SPEC-003 §2.13.4）。
+// 所有计数、范围与任务状态来自共享层只读投影；Slint 不估算章节数、不伪造演示数据。
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PaperIcon } from "PaperIcon.slint";
@@ -7,58 +7,122 @@ import { PaperIcon } from "PaperIcon.slint";
 component SheetAction inherits FocusScope {
     in property <string> label;
     in property <bool> primary: false;
+    in property <bool> usable: true;
     in property <int> theme-index: 0;
     callback clicked();
     property <color> accent: Theme.reader-accent(root.theme-index);
     property <color> chip: Theme.reader-chip(root.theme-index);
     property <color> fg: Theme.reader-fg(root.theme-index);
     property <color> panel: Theme.reader-panel(root.theme-index);
-    height: 34px;
-    opacity: root.enabled ? 1 : 0.45;
+    height: 40px;
+    opacity: root.usable ? 1 : 0.45;
     focus-on-click: true;
     key-pressed(event) => {
-        if ((event.text == Key.Space || event.text == Key.Return) && root.enabled) {
-            root.clicked();
-            accept
-        } else { reject }
+        if ((event.text == Key.Space || event.text == Key.Return) && root.usable) { root.clicked(); accept } else { reject }
     }
     Rectangle {
         width: 100%; height: 100%;
-        border-radius: 10px;
-        background: !root.enabled ? Theme.reader-chip(root.theme-index)
+        border-radius: 11px;
+        background: !root.usable ? Theme.reader-chip(root.theme-index)
             : root.primary ? (action-hit.has-hover ? Theme.accent-strong : root.accent)
             : (action-hit.has-hover ? root.panel : root.chip);
         border-width: root.has-focus ? 2px : (root.primary ? 0px : 1px);
         border-color: root.has-focus ? root.fg : Theme.reader-border(root.theme-index);
         Text {
-            text: root.label;
-            font-family: Theme.font-ui;
-            font-size: Theme.font-caption;
-            font-weight: 600;
-            color: !root.enabled ? Theme.reader-muted(root.theme-index) : (root.primary ? root.panel : root.accent);
-            horizontal-alignment: center;
-            vertical-alignment: center;
+            text: root.label; font-family: Theme.font-ui; font-size: Theme.font-caption; font-weight: 600;
+            color: !root.usable ? Theme.reader-muted(root.theme-index) : (root.primary ? root.panel : root.accent);
+            horizontal-alignment: center; vertical-alignment: center; overflow: elide;
         }
     }
-    action-hit := TouchArea {
-        clicked => { if (root.enabled) { root.clicked(); } }
-        mouse-cursor: pointer;
+    action-hit := TouchArea { clicked => { if (root.usable) { root.clicked(); } } mouse-cursor: pointer; }
+}
+
+component RangeChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    in property <bool> usable: true;
+    in property <int> theme-index;
+    callback clicked();
+    height: 34px;
+    border-radius: 10px;
+    opacity: root.usable ? 1.0 : 0.55;
+    background: root.active ? Theme.reader-chip(root.theme-index) : transparent;
+    border-width: root.active ? 2px : 1px;
+    border-color: root.active ? Theme.reader-accent(root.theme-index) : Theme.reader-border(root.theme-index);
+    Text {
+        text: root.label; font-family: Theme.font-ui; font-size: Theme.font-micro; font-weight: root.active ? 700 : 500;
+        color: root.active ? Theme.reader-accent(root.theme-index) : Theme.reader-muted(root.theme-index);
+        horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+    }
+    TouchArea { clicked => { if (root.usable) { root.clicked(); } } mouse-cursor: pointer; }
+}
+
+component IndexStepper inherits Rectangle {
+    in property <string> caption;
+    in property <int> value: 0;
+    in property <bool> usable: true;
+    in property <int> theme-index;
+    callback dec();
+    callback inc();
+    height: 46px;
+    border-radius: 10px;
+    background: Theme.reader-bg(root.theme-index);
+    border-width: 1px; border-color: Theme.reader-border(root.theme-index);
+    opacity: root.usable ? 1.0 : 0.55;
+    HorizontalLayout {
+        padding-left: 10px; padding-right: 6px; spacing: 4px;
+        VerticalLayout {
+            horizontal-stretch: 1; alignment: center; spacing: 0px;
+            Text { height: 14px; text: root.caption; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.reader-muted(root.theme-index); }
+            Text { height: 18px; text: root.value; font-family: Theme.font-ui; font-size: Theme.font-caption; font-weight: 600; color: Theme.reader-fg(root.theme-index); }
+        }
+        Rectangle {
+            width: 28px; height: 28px; border-radius: 8px; background: Theme.reader-chip(root.theme-index);
+            opacity: root.usable && root.value > 0 ? 1.0 : 0.4;
+            Text { text: "−"; font-size: Theme.font-heading; color: Theme.reader-fg(root.theme-index); horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { clicked => { if (root.usable && root.value > 0) { root.dec(); } } }
+        }
+        Rectangle {
+            width: 28px; height: 28px; border-radius: 8px; background: Theme.reader-chip(root.theme-index);
+            opacity: root.usable ? 1.0 : 0.4;
+            Text { text: "+"; font-size: Theme.font-heading; color: Theme.reader-fg(root.theme-index); horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { clicked => { if (root.usable) { root.inc(); } } }
+        }
     }
 }
 
 export component ReaderCacheSheet inherits Rectangle {
     in property <bool> open: false;
-    in property <string> subtitle: "";
-    in property <string> pill: "";
-    in property <string> current-title: "";
-    in property <string> current-state: "";
-    in property <bool> current-cached: false;
-    in property <string> total-line: "";
+    in property <int> theme-index: 0;
+    in property <int> total-chapters: 0;
+    in property <int> cached-chapters: 0;
+    in property <float> progress-ratio: 0.0;
+    in property <int> range-mode: 0;
+    in property <int> start-index: 0;
+    in property <int> end-index: 0;
+    in property <int> selected-count: 0;
+    in property <int> missing-count: 0;
+    in property <int> waiting-count: 0;
+    in property <int> downloading-count: 0;
+    in property <int> paused-count: 0;
+    in property <int> failed-count: 0;
+    in property <string> task-state: "idle";
+    in property <bool> can-start: false;
+    in property <bool> can-pause: false;
+    in property <bool> can-retry: false;
     in property <string> error-text: "";
     in property <bool> can-clear: false;
-    in property <int> theme-index: 0;
+
     callback close-requested();
     callback clear-requested();
+    callback set-range(int);
+    callback set-start(int);
+    callback set-end(int);
+    callback start();
+    callback cancel();
+    callback pause();
+    callback resume();
+    callback retry();
 
     property <color> fg: Theme.reader-fg(root.theme-index);
     property <color> muted: Theme.reader-muted(root.theme-index);
@@ -68,85 +132,47 @@ export component ReaderCacheSheet inherits Rectangle {
     property <color> accent: Theme.reader-accent(root.theme-index);
     property <color> chip: Theme.reader-chip(root.theme-index);
     property <color> danger: Theme.reader-danger(root.theme-index);
-    property <length> panel-width: root.width <= 640px ? root.width - 20px : Math.min(420px, root.width - 32px);
-    // 窄高窗口（如 720×520）保留顶部 54px 给清理结果 toast，避免遮挡标题与关闭按钮。
-    property <length> panel-height: Math.min(root.height - 40px, 436px, root.height - 108px);
+    property <bool> task-active: root.task-state != "idle";
+    property <bool> task-paused: root.task-state == "paused" || root.task-state == "pausing";
+    property <bool> can-edit-range: !root.task-active;
+    property <length> sheet-width: root.width <= 640px ? root.width : Math.min(520px, root.width - 32px);
+    property <length> sheet-height: Math.min(root.height - 16px, 620px);
 
     if root.open : Rectangle {
         x: 0; y: 0; width: root.width; height: root.height;
         background: Theme.overlay-medium;
-        TouchArea { clicked => { root.close-requested(); } }
-
+        TouchArea { clicked => { if (!root.task-active) { root.close-requested(); } } }
         Rectangle {
-            x: (root.width - root.panel-width) / 2;
-            y: (root.height - root.panel-height) / 2;
-            width: root.panel-width;
-            height: root.panel-height;
+            x: (root.width - root.sheet-width) / 2;
+            y: root.height - root.sheet-height;
+            width: root.sheet-width;
+            height: root.sheet-height;
             border-radius: 20px;
             background: root.panel;
-            border-width: 1px;
-            border-color: root.border;
-            drop-shadow-blur: 28px;
-            drop-shadow-offset-y: 10px;
-            drop-shadow-color: Theme.shadow-strong;
+            border-width: 1px; border-color: root.border;
+            drop-shadow-blur: 28px; drop-shadow-offset-y: -6px; drop-shadow-color: Theme.shadow-strong;
             TouchArea { }
-            // 打开时把键盘焦点落在面板内，保证根壳的 Esc 关闭浮层始终可达（菜单项关闭后焦点会丢失）。
-            focus-anchor := FocusScope {
-                x: 0; y: 0; width: 1px; height: 1px;
-                init => { focus-anchor.focus(); }
-            }
-
+            focus-anchor := FocusScope { x: 0; y: 0; width: 1px; height: 1px; init => { focus-anchor.focus(); } }
             VerticalLayout {
-                // 头部
+                // 顶部拖动条 + 标题/关闭
+                Rectangle {
+                    height: 10px;
+                    Rectangle { x: (parent.width - 38px) / 2; y: 4px; width: 38px; height: 4px; border-radius: 2px; background: root.border; }
+                }
                 HorizontalLayout {
-                    height: 58px;
-                    padding-left: 18px;
-                    padding-right: 14px;
-                    spacing: 8px;
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        alignment: center;
-                        spacing: 1px;
-                        Text {
-                            height: 24px;
-                            text: "离线缓存";
-                            font-family: Theme.font-serif;
-                            font-size: Theme.font-section;
-                            font-weight: 700;
-                            color: root.fg;
-                            vertical-alignment: center;
-                        }
-                        Text {
-                            height: 16px;
-                            text: root.subtitle;
-                            font-family: Theme.font-ui;
-                            font-size: Theme.font-micro;
-                            color: root.muted;
-                            overflow: elide;
-                            vertical-alignment: center;
-                        }
-                    }
+                    height: 46px; padding-left: 18px; padding-right: 12px; spacing: 8px;
+                    Text { horizontal-stretch: 1; text: "离线缓存"; font-family: Theme.font-serif; font-size: Theme.font-section; font-weight: 700; color: root.fg; vertical-alignment: center; }
                     close-hit := FocusScope {
-                        width: 30px; height: 30px;
-                        focus-on-click: true;
+                        width: 30px; height: 30px; focus-on-click: true;
                         key-pressed(event) => {
-                            if (event.text == Key.Space || event.text == Key.Return) {
-                                root.close-requested(); accept
-                            } else { reject }
+                            if (event.text == Key.Space || event.text == Key.Return) { if (!root.task-active) { root.close-requested(); } accept } else { reject }
                         }
                         Rectangle {
-                            width: 100%; height: 100%;
-                            border-radius: 15px;
+                            width: 100%; height: 100%; border-radius: 15px;
                             background: close-touch.has-hover ? root.chip : transparent;
-                            border-width: close-hit.has-focus ? 2px : 0px;
-                            border-color: root.accent;
-                            PaperIcon {
-    glyph: "×";
-    icon-size: 18px;
-    tint: root.muted;
-}
+                            PaperIcon { glyph: "×"; icon-size: 18px; tint: root.muted; }
                         }
-                        close-touch := TouchArea { clicked => { root.close-requested(); } mouse-cursor: pointer; }
+                        close-touch := TouchArea { clicked => { if (!root.task-active) { root.close-requested(); } } mouse-cursor: pointer; }
                     }
                 }
                 Rectangle { height: 1px; background: root.border; }
@@ -154,185 +180,89 @@ export component ReaderCacheSheet inherits Rectangle {
                 ScrollView {
                     vertical-stretch: 1;
                     VerticalLayout {
-                        padding-left: 18px;
-                        padding-right: 18px;
-                        padding-top: 12px;
-                        padding-bottom: 8px;
-                        spacing: 8px;
-
-                        // 离线阅读说明卡
+                        padding-left: 18px; padding-right: 18px; padding-top: 12px; padding-bottom: 10px; spacing: 10px;
+                        // 进度区
+                        HorizontalLayout {
+                            height: 20px; spacing: 8px;
+                            Text { horizontal-stretch: 1; text: "已缓存 " + root.cached-chapters + " / " + root.total-chapters + " 章"; font-family: Theme.font-ui; font-size: Theme.font-caption; font-weight: 600; color: root.fg; vertical-alignment: center; }
+                            Text { text: Math.round(root.progress-ratio * 100) + "%"; font-family: Theme.font-ui; font-size: Theme.font-caption; font-weight: 600; color: root.accent; vertical-alignment: center; }
+                        }
                         Rectangle {
-                            height: 62px;
-                            border-radius: 12px;
-                            background: root.bg;
-                            border-width: 1px;
-                            border-color: root.border;
-                            HorizontalLayout {
-                                padding-left: 12px;
-                                padding-right: 12px;
-                                spacing: 8px;
-                                VerticalLayout {
-                                    horizontal-stretch: 1;
-                                    alignment: center;
-                                    spacing: 2px;
-                                    Text {
-                                        height: 18px;
-                                        text: "离线阅读";
-                                        font-family: Theme.font-ui;
-                                        font-size: Theme.font-caption;
-                                        font-weight: 700;
-                                        color: root.fg;
-                                        vertical-alignment: center;
-                                    }
-                                    Text {
-                                        height: 28px;
-                                        text: "仅缓存章节正文，清理缓存不会删除书架与阅读进度。";
-                                        font-family: Theme.font-ui;
-                                        font-size: Theme.font-tiny;
-                                        color: root.muted;
-                                        wrap: word-wrap;
-                                        overflow: elide;
-                                    }
-                                }
-                                Rectangle {
-                                    width: 62px; height: 24px;
-                                    border-radius: 12px;
-                                    background: root.chip;
-                                    Text {
-                                        text: root.pill;
-                                        font-family: Theme.font-ui;
-                                        font-size: Theme.font-tiny;
-                                        font-weight: 600;
-                                        color: root.accent;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                        overflow: elide;
-                                    }
-                                }
+                            height: 8px; border-radius: 4px; background: root.chip;
+                            Rectangle { x: 0; y: 0; width: Math.max(0px, Math.min(parent.width, parent.width * root.progress-ratio)); height: 8px; border-radius: 4px; background: root.accent; }
+                        }
+                        // 范围三选
+                        Text { height: 16px; text: "范围"; font-family: Theme.font-ui; font-size: Theme.font-micro; font-weight: 600; color: root.muted; }
+                        HorizontalLayout {
+                            height: 34px; spacing: 6px;
+                            RangeChip { horizontal-stretch: 1; label: "当前章之后"; active: root.range-mode == 0; usable: root.can-edit-range; theme-index: root.theme-index; clicked => { root.set-range(0); } }
+                            RangeChip { horizontal-stretch: 1; label: "从当前章起"; active: root.range-mode == 1; usable: root.can-edit-range; theme-index: root.theme-index; clicked => { root.set-range(1); } }
+                            RangeChip { horizontal-stretch: 1; label: "全书"; active: root.range-mode == 2; usable: root.can-edit-range; theme-index: root.theme-index; clicked => { root.set-range(2); } }
+                        }
+                        // 起始章 / 结束章
+                        HorizontalLayout {
+                            height: 46px; spacing: 8px;
+                            IndexStepper {
+                                horizontal-stretch: 1; caption: "起始章"; value: root.start-index; usable: root.can-edit-range && root.range-mode != 2; theme-index: root.theme-index;
+                                dec => { root.set-start(Math.max(0, root.start-index - 1)); }
+                                inc => { root.set-start(root.start-index + 1); }
+                            }
+                            IndexStepper {
+                                horizontal-stretch: 1; caption: "结束章"; value: root.end-index; usable: root.can-edit-range && root.range-mode != 2; theme-index: root.theme-index;
+                                dec => { root.set-end(Math.max(0, root.end-index - 1)); }
+                                inc => { root.set-end(root.end-index + 1); }
                             }
                         }
-
-                        // 当前章状态
-                        Rectangle {
-                            height: 44px;
-                            border-radius: 11px;
-                            background: root.panel;
-                            border-width: 1px;
-                            border-color: root.border;
-                            HorizontalLayout {
-                                padding-left: 12px;
-                                padding-right: 12px;
-                                spacing: 8px;
-                                VerticalLayout {
-                                    horizontal-stretch: 1;
-                                    alignment: center;
-                                    spacing: 1px;
-                                    Text {
-                                        height: 16px;
-                                        text: "当前章";
-                                        font-family: Theme.font-ui;
-                                        font-size: Theme.font-tiny;
-                                        color: root.muted;
-                                        vertical-alignment: center;
-                                    }
-                                    Text {
-                                        height: 18px;
-                                        text: root.current-title == "" ? "当前章信息暂不可用" : root.current-title;
-                                        font-family: Theme.font-ui;
-                                        font-size: Theme.font-caption;
-                                        font-weight: 600;
-                                        color: root.fg;
-                                        overflow: elide;
-                                        vertical-alignment: center;
-                                    }
-                                }
-                                Text {
-                                    text: root.current-state;
-                                    font-family: Theme.font-ui;
-                                    font-size: Theme.font-caption;
-                                    font-weight: 600;
-                                    color: root.current-cached ? root.accent : root.muted;
-                                    vertical-alignment: center;
-                                }
-                            }
-                        }
-
-                        // 真实缓存汇总
-                        Rectangle {
-                            height: 38px;
-                            border-radius: 11px;
-                            background: root.bg;
-                            border-width: 1px;
-                            border-color: root.border;
-                            HorizontalLayout {
-                                padding-left: 12px;
-                                padding-right: 12px;
-                                Text {
-                                    horizontal-stretch: 1;
-                                    text: root.total-line;
-                                    font-family: Theme.font-ui;
-                                    font-size: Theme.font-micro;
-                                    color: root.fg;
-                                    overflow: elide;
-                                    vertical-alignment: center;
-                                }
-                            }
-                        }
-
                         Text {
-                            height: 34px;
-                            text: "逐章缓存明细与「缓存全部章节」暂未接入；当前展示真实缓存汇总与当前章状态。";
-                            font-family: Theme.font-ui;
-                            font-size: Theme.font-tiny;
-                            color: root.muted;
-                            wrap: word-wrap;
-                            overflow: elide;
+                            height: 20px;
+                            text: "本次 " + root.selected-count + " 章，其中 " + root.missing-count + " 章还没有正文";
+                            font-family: Theme.font-ui; font-size: Theme.font-tiny; color: root.muted; overflow: elide;
                         }
-
+                        // 任务状态行
+                        Text {
+                            height: 20px;
+                            text: "等待 " + root.waiting-count + " · 下载中 " + root.downloading-count + " · 暂停 " + root.paused-count + " · 失败 " + root.failed-count;
+                            font-family: Theme.font-ui; font-size: Theme.font-tiny; color: root.fg; overflow: elide;
+                        }
                         if root.error-text != "" : Rectangle {
-                            height: 36px;
-                            border-radius: 10px;
-                            background: Theme.reader-danger-soft(root.theme-index);
+                            height: 36px; border-radius: 10px; background: Theme.reader-danger-soft(root.theme-index);
                             HorizontalLayout {
-                                padding-left: 10px;
-                                padding-right: 10px;
-                                Text {
-                                    horizontal-stretch: 1;
-                                    text: root.error-text;
-                                    font-family: Theme.font-ui;
-                                    font-size: Theme.font-micro;
-                                    color: root.danger;
-                                    wrap: word-wrap;
-                                    overflow: elide;
-                                    vertical-alignment: center;
-                                }
+                                padding-left: 10px; padding-right: 10px;
+                                Text { horizontal-stretch: 1; text: root.error-text; font-family: Theme.font-ui; font-size: Theme.font-micro; color: root.danger; wrap: word-wrap; overflow: elide; vertical-alignment: center; }
                             }
+                        }
+                        Rectangle {
+                            height: 36px; border-radius: 10px; background: root.bg; border-width: 1px; border-color: root.border;
+                            opacity: root.can-clear ? 1.0 : 0.5;
+                            Text { text: "清理章节缓存"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: root.fg; horizontal-alignment: center; vertical-alignment: center; }
+                            TouchArea { clicked => { if (root.can-clear) { root.clear-requested(); } } }
+                        }
+                        Text {
+                            height: 30px;
+                            text: "仅缓存章节正文；取消会保留已缓存章节，暂停允许在途章节完成入库。";
+                            font-family: Theme.font-ui; font-size: Theme.font-tiny; color: root.muted; wrap: word-wrap; overflow: elide;
                         }
                     }
                 }
 
                 Rectangle { height: 1px; background: root.border; }
-                // 底部操作
                 HorizontalLayout {
-                    height: 50px;
-                    padding-left: 18px;
-                    padding-right: 18px;
-                    spacing: 10px;
-                    SheetAction {
-                        horizontal-stretch: 1;
-                        label: "清理章节缓存";
-                        primary: false;
-                        enabled: root.can-clear;
-                        theme-index: root.theme-index;
-                        clicked => { root.clear-requested(); }
+                    height: 58px; padding-left: 18px; padding-right: 18px; spacing: 10px; alignment: center;
+                    if root.can-retry : SheetAction {
+                        horizontal-stretch: 1; label: "重试失败章节"; primary: false; usable: root.task-state != "cancelling"; theme-index: root.theme-index;
+                        clicked => { root.retry(); }
+                    }
+                    if root.task-active : SheetAction {
+                        horizontal-stretch: 1; label: root.task-paused ? "继续" : "暂停"; primary: false; usable: root.can-pause; theme-index: root.theme-index;
+                        clicked => { if (root.task-paused) { root.resume(); } else { root.pause(); } }
                     }
                     SheetAction {
-                        horizontal-stretch: 1;
-                        label: "关闭";
-                        primary: true;
-                        enabled: true;
-                        theme-index: root.theme-index;
-                        clicked => { root.close-requested(); }
+                        horizontal-stretch: 1; label: "取消"; primary: false; usable: root.task-state != "cancelling"; theme-index: root.theme-index;
+                        clicked => { if (root.task-active) { root.cancel(); } else { root.close-requested(); } }
+                    }
+                    if !root.task-active : SheetAction {
+                        horizontal-stretch: 1; label: "开始缓存"; primary: true; usable: root.can-start; theme-index: root.theme-index;
+                        clicked => { root.start(); }
                     }
                 }
             }

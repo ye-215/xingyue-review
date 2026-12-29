@@ -192,6 +192,15 @@ export component ReaderPage inherits Rectangle {
     // 繁简设置（Binder 投影自 ReaderSettings，排版前 OpenCC 转换）。
     in property <int> script-mode: 0;
     in property <bool> script-convert: false;
+    // 缓存设置（XY-PLAN-025 Phase 6A，projected by bindings/reader_cache_settings.rs）
+    in property <bool> cache-auto-enabled: true;
+    in property <int> cache-prefetch-next: 3;
+    in property <int> cache-prefetch-prev: 1;
+    in property <int> cache-threshold: 70;
+    in property <bool> cache-wifi-only: false;
+    in property <int> cache-quota-mib: 512;
+    in property <string> cache-used-text: "";
+    in property <string> cache-settings-error: "";
     // 字体与字距（Binder 投影自 ReaderSettings / 字体注册表）。
     in property <bool> font-open: false;
     in property <[ReaderFontItem]> reader-fonts;
@@ -257,6 +266,23 @@ export component ReaderPage inherits Rectangle {
     in property <string> cache-total-line: "";
     in property <string> cache-error: "";
     in property <bool> cache-can-clear: false;
+    // 离线缓存批量任务（XY-PLAN-025 Phase 6B，projected by bindings/reader_cache_task.rs）
+    in property <int> cache-total-chapters: 0;
+    in property <int> cache-cached-chapters: 0;
+    in property <float> cache-progress-ratio: 0.0;
+    in property <int> cache-range-mode: 0;
+    in property <int> cache-start-index: 0;
+    in property <int> cache-end-index: 0;
+    in property <int> cache-selected-count: 0;
+    in property <int> cache-missing-count: 0;
+    in property <int> cache-waiting-count: 0;
+    in property <int> cache-downloading-count: 0;
+    in property <int> cache-paused-count: 0;
+    in property <int> cache-failed-count: 0;
+    in property <string> cache-task-state: "idle";
+    in property <bool> cache-can-start: false;
+    in property <bool> cache-can-pause: false;
+    in property <bool> cache-can-retry: false;
     in property <bool> switch-menu-open: false;
 
     // VS-21 选词与词典浮层（projected by bindings/reader.rs）
@@ -404,6 +430,20 @@ export component ReaderPage inherits Rectangle {
     callback set-paragraph-spacing(int);
     callback set-script-mode(int);
     callback toggle-script-convert();
+    callback set-reader-cache-auto(bool);
+    callback set-reader-cache-prefetch-next(int);
+    callback set-reader-cache-prefetch-prev(int);
+    callback set-reader-cache-threshold(int);
+    callback set-reader-cache-wifi-only(bool);
+    callback set-reader-cache-quota(int);
+    callback set-reader-cache-range(int);
+    callback set-reader-cache-start-index(int);
+    callback set-reader-cache-end-index(int);
+    callback start-reader-cache-task();
+    callback cancel-reader-cache-task();
+    callback pause-reader-cache-task();
+    callback resume-reader-cache-task();
+    callback retry-reader-cache-failed();
     callback select-font(int);
     callback download-font(int);
     callback import-font();
@@ -1111,6 +1151,14 @@ export component ReaderPage inherits Rectangle {
         turn-mode-index: root.turn-mode-index;
         script-mode: root.script-mode;
         script-convert: root.script-convert;
+        cache-auto-enabled: root.cache-auto-enabled;
+        cache-prefetch-next: root.cache-prefetch-next;
+        cache-prefetch-prev: root.cache-prefetch-prev;
+        cache-threshold: root.cache-threshold;
+        cache-wifi-only: root.cache-wifi-only;
+        cache-quota-mib: root.cache-quota-mib;
+        cache-used-text: root.cache-used-text;
+        cache-settings-error: root.cache-settings-error;
         reader-fonts: root.reader-fonts;
         font-choice: root.font-choice;
         current-font-name: root.current-font-name;
@@ -1135,6 +1183,12 @@ export component ReaderPage inherits Rectangle {
         set-page-turn-mode(index) => { root.set-page-turn-mode(index); }
         set-script-mode(mode) => { root.set-script-mode(mode); }
         toggle-script-convert() => { root.toggle-script-convert(); }
+        set-reader-cache-auto(enabled) => { root.set-reader-cache-auto(enabled); }
+        set-reader-cache-prefetch-next(value) => { root.set-reader-cache-prefetch-next(value); }
+        set-reader-cache-prefetch-prev(value) => { root.set-reader-cache-prefetch-prev(value); }
+        set-reader-cache-threshold(value) => { root.set-reader-cache-threshold(value); }
+        set-reader-cache-wifi-only(enabled) => { root.set-reader-cache-wifi-only(enabled); }
+        set-reader-cache-quota(value) => { root.set-reader-cache-quota(value); }
         select-font(index) => { root.select-font(index); }
         download-font(index) => { root.download-font(index); }
         import-font() => { root.import-font(); }
@@ -1515,17 +1569,35 @@ export component ReaderPage inherits Rectangle {
     }
     ReaderCacheSheet {
         open: root.cache-open;
-        subtitle: root.cache-subtitle;
-        pill: root.cache-pill;
-        current-title: root.cache-current-title;
-        current-state: root.cache-current-state;
-        current-cached: root.cache-current-cached;
-        total-line: root.cache-total-line;
+        theme-index: root.theme-index;
+        total-chapters: root.cache-total-chapters;
+        cached-chapters: root.cache-cached-chapters;
+        progress-ratio: root.cache-progress-ratio;
+        range-mode: root.cache-range-mode;
+        start-index: root.cache-start-index;
+        end-index: root.cache-end-index;
+        selected-count: root.cache-selected-count;
+        missing-count: root.cache-missing-count;
+        waiting-count: root.cache-waiting-count;
+        downloading-count: root.cache-downloading-count;
+        paused-count: root.cache-paused-count;
+        failed-count: root.cache-failed-count;
+        task-state: root.cache-task-state;
+        can-start: root.cache-can-start;
+        can-pause: root.cache-can-pause;
+        can-retry: root.cache-can-retry;
         error-text: root.cache-error;
         can-clear: root.cache-can-clear;
-        theme-index: root.theme-index;
         close-requested() => { root.reader-dismiss-overlay(); }
         clear-requested() => { root.clear-chapter-cache(); }
+        set-range(mode) => { root.set-reader-cache-range(mode); }
+        set-start(value) => { root.set-reader-cache-start-index(value); }
+        set-end(value) => { root.set-reader-cache-end-index(value); }
+        start() => { root.start-reader-cache-task(); }
+        cancel() => { root.cancel-reader-cache-task(); }
+        pause() => { root.pause-reader-cache-task(); }
+        resume() => { root.resume-reader-cache-task(); }
+        retry() => { root.retry-reader-cache-failed(); }
     }
     ReaderLogSheet {
         open: root.log-open;

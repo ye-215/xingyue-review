@@ -195,6 +195,33 @@ export global ReaderUi {
     in-out property <string> reader-cache-total-line: "";
     in-out property <string> reader-cache-error: "";
     in-out property <bool> reader-cache-can-clear: false;
+    // 缓存设置子页（XY-PLAN-025 Phase 6A）
+    in-out property <bool> reader-cache-auto-enabled: true;
+    in-out property <int> reader-cache-prefetch-next: 3;
+    in-out property <int> reader-cache-prefetch-prev: 1;
+    in-out property <int> reader-cache-threshold: 70;
+    in-out property <bool> reader-cache-wifi-only: false;
+    in-out property <int> reader-cache-quota-mib: 512;
+    in-out property <float> reader-cache-used-bytes: 0.0;
+    in-out property <string> reader-cache-used-text: "";
+    in-out property <string> reader-cache-settings-error: "";
+    // 离线缓存浮层（XY-PLAN-025 Phase 6B）
+    in-out property <int> reader-cache-total-chapters: 0;
+    in-out property <int> reader-cache-cached-chapters: 0;
+    in-out property <float> reader-cache-progress-ratio: 0.0;
+    in-out property <int> reader-cache-range-mode: 0;
+    in-out property <int> reader-cache-start-index: 0;
+    in-out property <int> reader-cache-end-index: 0;
+    in-out property <int> reader-cache-selected-count: 0;
+    in-out property <int> reader-cache-missing-count: 0;
+    in-out property <int> reader-cache-waiting-count: 0;
+    in-out property <int> reader-cache-downloading-count: 0;
+    in-out property <int> reader-cache-paused-count: 0;
+    in-out property <int> reader-cache-failed-count: 0;
+    in-out property <string> reader-cache-task-state: "idle";
+    in-out property <bool> reader-cache-can-start: false;
+    in-out property <bool> reader-cache-can-pause: false;
+    in-out property <bool> reader-cache-can-retry: false;
     in-out property <bool> reader-search-open: false;
     in-out property <string> reader-search-query: "";
     in-out property <[ReaderSearchItem]> reader-search-results;
@@ -299,6 +326,21 @@ export global ReaderUi {
     callback open-reader-font();
     callback close-reader-font();
     callback open-reader-cache();
+    callback set-reader-cache-auto(bool);
+    callback set-reader-cache-prefetch-next(int);
+    callback set-reader-cache-prefetch-prev(int);
+    callback set-reader-cache-threshold(int);
+    callback set-reader-cache-wifi-only(bool);
+    callback set-reader-cache-quota(int);
+    callback clear-chapter-cache();
+    callback set-reader-cache-range(int);
+    callback set-reader-cache-start-index(int);
+    callback set-reader-cache-end-index(int);
+    callback start-reader-cache-task();
+    callback cancel-reader-cache-task();
+    callback pause-reader-cache-task();
+    callback resume-reader-cache-task();
+    callback retry-reader-cache-failed();
     callback open-reader-search();
     callback reader-search-requested(string);
     callback reader-search-jump(int);
@@ -548,6 +590,16 @@ export global MaintenanceUi {
     in-out property <string> browser-assist-status: "组件未安装";
     in-out property <string> browser-assist-message: "";
     in-out property <string> browser-assist-error: "";
+    // 数据与存储子页（XY-PLAN-025 Phase 6C）
+    in-out property <string> storage-location-label: "";
+    in-out property <bool> storage-location-editable: false;
+    in-out property <string> storage-lock-reason: "";
+    in-out property <int> storage-quota-mib: 512;
+    in-out property <float> storage-used-bytes: 0.0;
+    in-out property <string> storage-cache-breakdown: "";
+    in-out property <string> storage-error: "";
+    in-out property <string> storage-message: "";
+    in-out property <int> maintenance-category: 0;
 
     callback open-maintenance();
     callback close-maintenance();
@@ -555,6 +607,11 @@ export global MaintenanceUi {
     callback request-clear-cache(string);
     callback request-clear-all-cache();
     callback clear-chapter-cache();
+    callback change-storage-location();
+    callback reset-storage-location();
+    callback set-storage-quota(int);
+    callback refresh-storage-usage();
+    callback set-maintenance-category(int);
     callback export-backup();
     callback export-diagnostics();
     callback restore-backup();

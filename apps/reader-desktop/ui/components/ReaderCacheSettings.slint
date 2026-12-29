@@ -1,0 +1,162 @@
+// 阅读设置「缓存」子页（XY-PLAN-025 Phase 6A / XY-SPEC-003 §2.13.4）。
+// 所有数值均为 App/Host 只读投影；点击只发送目标值回调，不在 Slint 保存业务状态。
+import { Theme } from "../theme.slint";
+
+component CacheToggle inherits Rectangle {
+    in property <int> theme-index;
+    in property <string> title;
+    in property <string> subtitle;
+    in property <bool> active: false;
+    callback toggled();
+
+    height: 52px;
+    border-radius: 11px;
+    background: Theme.reader-chip(root.theme-index);
+    border-width: 1px; border-color: Theme.reader-border(root.theme-index);
+    accessible-role: switch; accessible-label: root.title; accessible-checked: root.active;
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 10px; spacing: 8px;
+        VerticalLayout {
+            horizontal-stretch: 1; alignment: center; spacing: 2px;
+            Text { text: root.title; font-family: Theme.font-ui; font-size: Theme.font-small; font-weight: 600; color: Theme.reader-fg(root.theme-index); }
+            Text { text: root.subtitle; font-family: Theme.font-ui; font-size: Theme.font-tiny; color: Theme.reader-muted(root.theme-index); }
+        }
+        Rectangle {
+            width: 40px; height: 24px; border-radius: 12px;
+            background: root.active ? Theme.reader-accent(root.theme-index) : Theme.reader-border(root.theme-index);
+            Rectangle { x: root.active ? 19px : 3px; y: 3px; width: 18px; height: 18px; border-radius: 9px; background: Theme.reader-bg(root.theme-index); }
+        }
+    }
+    TouchArea { clicked => { root.toggled(); } }
+}
+
+component CacheStepper inherits Rectangle {
+    in property <int> theme-index;
+    in property <string> title;
+    in property <string> value-text;
+    in property <bool> can-dec: true;
+    in property <bool> can-inc: true;
+    callback dec();
+    callback inc();
+
+    height: 48px;
+    border-radius: 11px;
+    background: Theme.reader-bg(root.theme-index);
+    border-width: 1px; border-color: Theme.reader-border(root.theme-index);
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 8px; spacing: 6px;
+        Text { horizontal-stretch: 1; text: root.title; font-family: Theme.font-ui; font-size: Theme.font-small; color: Theme.reader-fg(root.theme-index); vertical-alignment: center; }
+        Rectangle {
+            width: 30px; height: 30px; border-radius: 9px;
+            background: Theme.reader-chip(root.theme-index);
+            opacity: root.can-dec ? 1.0 : 0.45;
+            Text { text: "−"; font-size: Theme.font-heading; color: Theme.reader-fg(root.theme-index); horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { clicked => { if (root.can-dec) { root.dec(); } } }
+        }
+        Text { min-width: 74px; horizontal-alignment: center; text: root.value-text; font-family: Theme.font-ui; font-size: Theme.font-caption; font-weight: 600; color: Theme.reader-fg(root.theme-index); vertical-alignment: center; }
+        Rectangle {
+            width: 30px; height: 30px; border-radius: 9px;
+            background: Theme.reader-chip(root.theme-index);
+            opacity: root.can-inc ? 1.0 : 0.45;
+            Text { text: "+"; font-size: Theme.font-heading; color: Theme.reader-fg(root.theme-index); horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { clicked => { if (root.can-inc) { root.inc(); } } }
+        }
+    }
+}
+
+export component ReaderCacheSettings inherits VerticalLayout {
+    in property <int> theme-index: 0;
+    in property <bool> auto-enabled: true;
+    in property <int> prefetch-next: 3;
+    in property <int> prefetch-prev: 1;
+    in property <int> threshold: 70;
+    in property <bool> wifi-only: false;
+    in property <int> quota-mib: 512;
+    in property <string> used-text: "";
+    in property <string> settings-error: "";
+    callback set-auto(bool);
+    callback set-prefetch-next(int);
+    callback set-prefetch-prev(int);
+    callback set-threshold(int);
+    callback set-wifi-only(bool);
+    callback set-quota(int);
+    callback clear-cache();
+    spacing: 8px;
+    Text { height: 16px; text: "自动缓存"; font-family: Theme.font-ui; font-size: Theme.font-micro; font-weight: 600; color: Theme.reader-muted(root.theme-index); }
+    CacheToggle {
+        theme-index: root.theme-index;
+        title: "自动缓存";
+        subtitle: root.auto-enabled ? "阅读到阈值后自动预取相邻章节" : "已关闭，仅手动缓存";
+        active: root.auto-enabled;
+        toggled => { root.set-auto(!root.auto-enabled); }
+    }
+    CacheStepper {
+        theme-index: root.theme-index;
+        title: "后续预取章数";
+        value-text: root.prefetch-next + " 章";
+        can-dec: root.prefetch-next > 0;
+        can-inc: root.prefetch-next < 5;
+        dec => { root.set-prefetch-next(Math.max(0, root.prefetch-next - 1)); }
+        inc => { root.set-prefetch-next(Math.min(5, root.prefetch-next + 1)); }
+    }
+    CacheStepper {
+        theme-index: root.theme-index;
+        title: "前文预取章数";
+        value-text: root.prefetch-prev + " 章";
+        can-dec: root.prefetch-prev > 0;
+        can-inc: root.prefetch-prev < 5;
+        dec => { root.set-prefetch-prev(Math.max(0, root.prefetch-prev - 1)); }
+        inc => { root.set-prefetch-prev(Math.min(5, root.prefetch-prev + 1)); }
+    }
+    CacheStepper {
+        theme-index: root.theme-index;
+        title: "自动预取阈值";
+        value-text: root.threshold + "%";
+        can-dec: root.threshold > 50;
+        can-inc: root.threshold < 95;
+        dec => { root.set-threshold(Math.max(50, root.threshold - 5)); }
+        inc => { root.set-threshold(Math.min(95, root.threshold + 5)); }
+    }
+    CacheToggle {
+        theme-index: root.theme-index;
+        title: "仅 Wi-Fi 缓存";
+        subtitle: root.wifi-only ? "非 Wi-Fi 网络下不自动预取" : "不限制网络类型";
+        active: root.wifi-only;
+        toggled => { root.set-wifi-only(!root.wifi-only); }
+    }
+    Text { height: 16px; text: "存储配额"; font-family: Theme.font-ui; font-size: Theme.font-micro; font-weight: 600; color: Theme.reader-muted(root.theme-index); }
+    CacheStepper {
+        theme-index: root.theme-index;
+        title: "正文缓存配额";
+        value-text: root.quota-mib + " MiB";
+        can-dec: root.quota-mib > 256;
+        can-inc: root.quota-mib < 4096;
+        dec => { root.set-quota(Math.max(256, root.quota-mib - 64)); }
+        inc => { root.set-quota(Math.min(4096, root.quota-mib + 64)); }
+    }
+    Text {
+        height: 20px;
+        text: root.used-text;
+        font-family: Theme.font-ui; font-size: Theme.font-tiny; color: Theme.reader-muted(root.theme-index);
+        wrap: word-wrap;
+    }
+    if root.settings-error != "" : Text {
+        height: 24px;
+        text: root.settings-error;
+        font-family: Theme.font-ui; font-size: Theme.font-tiny; color: Theme.reader-danger(root.theme-index);
+        wrap: word-wrap;
+    }
+    Rectangle {
+        height: 36px; border-radius: 11px;
+        background: Theme.reader-bg(root.theme-index);
+        border-width: 1px; border-color: Theme.reader-border(root.theme-index);
+        Text { text: "清理章节缓存"; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.reader-fg(root.theme-index); horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { clicked => { root.clear-cache(); } }
+    }
+    Text {
+        height: 34px;
+        text: "自动缓存按阅读进度阈值触发，配额变更在下一次写入后按 80% 水位回收；清理章节缓存需二次确认。";
+        font-family: Theme.font-ui; font-size: Theme.font-tiny; color: Theme.reader-muted(root.theme-index);
+        wrap: word-wrap;
+    }
+}

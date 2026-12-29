@@ -131,6 +131,9 @@ pub(crate) fn clear_cache_async(
                 outcome
             };
             apply_maintenance_snapshot(window, &snapshot);
+            if outcome.is_ok() {
+                crate::bindings::refresh_reader_cache_settings(state, window);
+            }
             let cleared_ok = outcome.is_ok();
             finish_clear_cache_feedback(state, window, snapshot, outcome);
             if cleared_ok && matches!(clear_kind, None | Some(CacheKind::Image)) {

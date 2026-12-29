@@ -1,0 +1,114 @@
+// 设置「数据与存储」子页（XY-PLAN-025 Phase 6C / XY-DESIGN-005 / XY-SPEC-003 §2.13.4）。
+// 数据位置、锁定原因、配额与占用均由 App/Host 只读投影；窄屏由 MaintenancePage 入返回栈。
+import { Theme } from "../theme.slint";
+import { PaperButton } from "PaperControls.slint";
+import { MaintenanceUi } from "../page_ui.slint";
+
+export component StorageSettingsPanel inherits VerticalLayout {
+    spacing: Theme.space-md;
+
+    if MaintenanceUi.storage-error != "" : Rectangle {
+        height: 44px; border-radius: Theme.radius-sm; background: Theme.danger-soft;
+        Text {
+            x: 12px; width: parent.width - 24px; height: parent.height;
+            text: MaintenanceUi.storage-error; font-size: Theme.font-caption; color: Theme.danger;
+            vertical-alignment: center; wrap: word-wrap;
+        }
+    }
+    if MaintenanceUi.storage-message != "" : Rectangle {
+        height: 44px; border-radius: Theme.radius-sm; background: Theme.accent-soft;
+        Text {
+            x: 12px; width: parent.width - 24px; height: parent.height;
+            text: MaintenanceUi.storage-message; font-size: Theme.font-caption; color: Theme.accent;
+            vertical-alignment: center; wrap: word-wrap;
+        }
+    }
+
+    Rectangle {
+        height: 154px + (MaintenanceUi.storage-lock-reason != "" ? 34px : 0px);
+        border-radius: Theme.radius-md; background: Theme.surface;
+        border-width: 1px; border-color: Theme.border;
+        VerticalLayout {
+            padding: Theme.space-md; spacing: Theme.space-sm; alignment: start;
+            Text { height: 22px; text: "数据位置"; font-size: Theme.font-section; font-weight: 600; color: Theme.ink; vertical-alignment: center; }
+            Text {
+                height: 24px; text: "当前：" + MaintenanceUi.storage-location-label;
+                font-size: Theme.font-caption; color: Theme.ink-secondary; overflow: elide;
+            }
+            if MaintenanceUi.storage-lock-reason != "" : Text {
+                height: 30px; text: MaintenanceUi.storage-lock-reason;
+                font-size: Theme.font-micro; color: Theme.muted; wrap: word-wrap; vertical-alignment: center;
+            }
+            if MaintenanceUi.storage-location-editable : HorizontalLayout {
+                height: 40px; spacing: Theme.space-xs;
+                PaperButton {
+                    horizontal-stretch: 1; kind: 1; label: "更改位置（仅新空目录）";
+                    clicked => { MaintenanceUi.change-storage-location(); }
+                }
+                PaperButton {
+                    horizontal-stretch: 1; kind: 2; label: "恢复默认位置";
+                    clicked => { MaintenanceUi.reset-storage-location(); }
+                }
+            }
+            Text {
+                height: 30px; text: "更改位置仅支持选择新的空目录，写入后重启应用生效；不会迁移或覆盖已有数据。";
+                font-size: Theme.font-micro; color: Theme.muted; wrap: word-wrap; vertical-alignment: center;
+            }
+        }
+    }
+
+    Rectangle {
+        height: 132px;
+        border-radius: Theme.radius-md; background: Theme.surface;
+        border-width: 1px; border-color: Theme.border;
+        VerticalLayout {
+            padding: Theme.space-md; spacing: Theme.space-sm; alignment: start;
+            Text { height: 22px; text: "正文缓存配额"; font-size: Theme.font-section; font-weight: 600; color: Theme.ink; vertical-alignment: center; }
+            HorizontalLayout {
+                height: 40px; spacing: Theme.space-xs;
+                Text { horizontal-stretch: 1; text: MaintenanceUi.storage-quota-mib + " MiB（256 MiB–4 GiB）"; font-size: Theme.font-body; color: Theme.ink-secondary; vertical-alignment: center; }
+                PaperButton {
+                    width: 76px; kind: 2; label: "− 64";
+                    clicked => { MaintenanceUi.set-storage-quota(Math.max(256, MaintenanceUi.storage-quota-mib - 64)); }
+                }
+                PaperButton {
+                    width: 76px; kind: 2; label: "+ 64";
+                    clicked => { MaintenanceUi.set-storage-quota(Math.min(4096, MaintenanceUi.storage-quota-mib + 64)); }
+                }
+            }
+            Text {
+                height: 28px; text: "配额修改即时写入缓存设置；正文缓存写入后按 80% 水位 LRU 回收，不删除书架与阅读进度。";
+                font-size: Theme.font-micro; color: Theme.muted; wrap: word-wrap; vertical-alignment: center;
+            }
+        }
+    }
+
+    Rectangle {
+        height: 150px;
+        border-radius: Theme.radius-md; background: Theme.surface;
+        border-width: 1px; border-color: Theme.border;
+        VerticalLayout {
+            padding: Theme.space-md; spacing: Theme.space-sm; alignment: start;
+            Text { height: 22px; text: "占用明细与清理"; font-size: Theme.font-section; font-weight: 600; color: Theme.ink; vertical-alignment: center; }
+            Text {
+                height: 38px; text: MaintenanceUi.storage-cache-breakdown;
+                font-size: Theme.font-caption; color: Theme.ink-secondary; wrap: word-wrap; vertical-alignment: center;
+            }
+            HorizontalLayout {
+                height: 40px; spacing: Theme.space-xs;
+                PaperButton {
+                    horizontal-stretch: 1; kind: 2; label: "刷新占用";
+                    clicked => { MaintenanceUi.refresh-storage-usage(); }
+                }
+                PaperButton {
+                    horizontal-stretch: 1; kind: 2; label: "清理章节缓存";
+                    clicked => { MaintenanceUi.clear-chapter-cache(); }
+                }
+            }
+            Text {
+                height: 20px; text: "清理章节缓存会二次确认，不影响书架、书签与阅读进度。";
+                font-size: Theme.font-micro; color: Theme.muted; wrap: word-wrap; vertical-alignment: center;
+            }
+        }
+    }
+}

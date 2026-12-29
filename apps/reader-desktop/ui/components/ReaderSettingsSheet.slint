@@ -1,4 +1,4 @@
-// 阅读设置抽屉：首页 + 阅读主题 / 字体 / 排版 / 简繁设置 / 翻页模式 五个子页。
+// 阅读设置抽屉：首页 + 阅读主题 / 字体 / 排版 / 简繁设置 / 翻页模式 / 缓存 六个子页。
 // 依据：XY-PLAN-016 Phase 6A、XY-DESIGN-006、XY-PLAN-015 决策、整合原型阅读设置分类页。
 // 已接线的字号/主题/字体/简繁/翻页/字距/行距/段距/缩进真实生效；对齐、页边距、自动翻页为本地界面预览。
 import { ScrollView } from "std-widgets.slint";
@@ -8,6 +8,7 @@ import { ReaderFontItem } from "../font_catalog.slint";
 import { ReaderFontPage } from "ReaderFontSettings.slint";
 import { ReaderScriptSettings } from "ReaderScriptSettings.slint";
 import { ReaderLayoutSettings } from "ReaderLayoutSettings.slint";
+import { ReaderCacheSettings } from "ReaderCacheSettings.slint";
 
 component SettingsMenuRow inherits Rectangle {
     in property <string> glyph;
@@ -221,6 +222,14 @@ export component ReaderSettingsSheet inherits Rectangle {
     in property <int> turn-mode-index: 0;
     in property <int> script-mode: 0;
     in property <bool> script-convert: false;
+    in property <bool> cache-auto-enabled: true;
+    in property <int> cache-prefetch-next: 3;
+    in property <int> cache-prefetch-prev: 1;
+    in property <int> cache-threshold: 70;
+    in property <bool> cache-wifi-only: false;
+    in property <int> cache-quota-mib: 512;
+    in property <string> cache-used-text: "";
+    in property <string> cache-settings-error: "";
     in property <[ReaderFontItem]> reader-fonts;
     in property <int> font-choice: 0;
     in property <string> current-font-name: "";
@@ -263,6 +272,13 @@ export component ReaderSettingsSheet inherits Rectangle {
     callback set-page-turn-mode(int);
     callback set-script-mode(int);
     callback toggle-script-convert();
+    callback set-reader-cache-auto(bool);
+    callback set-reader-cache-prefetch-next(int);
+    callback set-reader-cache-prefetch-prev(int);
+    callback set-reader-cache-threshold(int);
+    callback set-reader-cache-wifi-only(bool);
+    callback set-reader-cache-quota(int);
+    callback clear-chapter-cache();
     callback select-font(int);
     callback download-font(int);
     callback import-font();
@@ -285,6 +301,7 @@ export component ReaderSettingsSheet inherits Rectangle {
         : root.page == 3 ? "排版"
         : root.page == 4 ? "简繁设置"
         : root.page == 5 ? "翻页模式"
+        : root.page == 6 ? "缓存"
         : "设置";
     property <string> theme-name: root.theme-index == 1 ? "护眼" : root.theme-index == 2 ? "墨夜" : root.theme-index == 3 ? "豆沙" : "米白";
     property <string> font-name: root.current-font-name != "" ? root.current-font-name : "系统默认";
@@ -422,6 +439,11 @@ export component ReaderSettingsSheet inherits Rectangle {
                                 glyph: "↕"; title: "翻页模式"; summary: root.turn-summary;
                                 fg: root.fg; muted: root.muted; bg: root.bg; panel: root.panel; border: root.border; accent: root.accent;
                                 clicked => { root.set-page(5); }
+                            }
+                            SettingsMenuRow {
+                                glyph: "存"; title: "缓存"; summary: "自动缓存 · 预取与配额";
+                                fg: root.fg; muted: root.muted; bg: root.bg; panel: root.panel; border: root.border; accent: root.accent;
+                                clicked => { root.set-page(6); }
                             }
                             Rectangle {
                                 height: 36px;
@@ -589,6 +611,27 @@ export component ReaderSettingsSheet inherits Rectangle {
                             convert-enabled: root.script-convert;
                             select-script(mode) => { root.set-script-mode(mode); }
                             toggle-convert() => { root.toggle-script-convert(); }
+                        }
+
+                        // 缓存子页（XY-PLAN-025 Phase 6A）
+                        if root.page == 6 : ReaderCacheSettings {
+                            vertical-stretch: 0;
+                            theme-index: root.theme-index;
+                            auto-enabled: root.cache-auto-enabled;
+                            prefetch-next: root.cache-prefetch-next;
+                            prefetch-prev: root.cache-prefetch-prev;
+                            threshold: root.cache-threshold;
+                            wifi-only: root.cache-wifi-only;
+                            quota-mib: root.cache-quota-mib;
+                            used-text: root.cache-used-text;
+                            settings-error: root.cache-settings-error;
+                            set-auto(enabled) => { root.set-reader-cache-auto(enabled); }
+                            set-prefetch-next(value) => { root.set-reader-cache-prefetch-next(value); }
+                            set-prefetch-prev(value) => { root.set-reader-cache-prefetch-prev(value); }
+                            set-threshold(value) => { root.set-reader-cache-threshold(value); }
+                            set-wifi-only(enabled) => { root.set-reader-cache-wifi-only(enabled); }
+                            set-quota(value) => { root.set-reader-cache-quota(value); }
+                            clear-cache() => { root.clear-chapter-cache(); }
                         }
 
                         // 翻页模式子页

@@ -41,9 +41,9 @@ pub use features::{
     BookDetailState, BookImportFeature, BookImportState, BookSearchFeature, BookSourceFeature,
     BookSourceState, BookSourceStatus, BookSourceUiItem, BookSwitchCandidatesTask,
     BookSwitchConfirmTask, BookSwitchFeature, BookSwitchState, BookmarkFeature, BookmarkState,
-    BookshelfFeature, BookshelfState, BookshelfUiSnapshot, CacheStatus, DetailCatalogTask,
-    DetailLoadTask, DictionaryFeature, DictionaryLookupTask, DictionaryState, DictionaryStatus,
-    ExploreBooksState, ExploreFeature, ExploreState, ExploreStatus, HomeFeature,
+    BookshelfFeature, BookshelfState, BookshelfUiSnapshot, CacheSettingsFeature, CacheStatus,
+    DetailCatalogTask, DetailLoadTask, DictionaryFeature, DictionaryLookupTask, DictionaryState,
+    DictionaryStatus, ExploreBooksState, ExploreFeature, ExploreState, ExploreStatus, HomeFeature,
     HomeRecommendationTask, HomeRefreshContext, HomeSourceOption, HomeState, MaintenanceEntry,
     MaintenanceFeature, MaintenanceState, NetworkSettingsFeature, NetworkSettingsState,
     NetworkSettingsStatus, ReaderChapterOutcome, ReaderChapterTask, ReaderFeature,
@@ -53,6 +53,7 @@ pub use features::{
     SubscriptionSourcesState,
 };
 pub use host::{HostFixtureOptions, ReaderSliceHost, SummaryMaintenance};
+pub use host_cache::ChapterCacheRangePreview;
 
 pub use xy_reader_model::{
     select_cache_chapters, CacheConnectivityPort, CacheJobPriority, CacheRangeMode,

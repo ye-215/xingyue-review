@@ -64,6 +64,8 @@ fn run() -> Result<(), String> {
     };
     let dir = runtime.data_dir.clone();
     let cache_dir = runtime.cache_dir.clone();
+    let storage_env_locked = runtime.env_locked;
+    let storage_is_default = runtime.is_default_location;
     let _runtime = runtime;
 
     let window_memory = shell::load_window_memory(&dir);
@@ -189,6 +191,18 @@ fn run() -> Result<(), String> {
         reader_search_query: String::new(),
         reader_search_results: Vec::new(),
         reader_log_entries: Vec::new(),
+        reader_cache_book_id: None,
+        reader_cache_range_mode: 0,
+        reader_cache_start_index: None,
+        reader_cache_end_index: None,
+        reader_cache_task_error: None,
+        reader_cache_task_was_busy: false,
+        maintenance_category: 0,
+        storage_location: dir.clone(),
+        storage_env_locked,
+        storage_is_default,
+        storage_error: None,
+        storage_message: None,
         reader_exit_armed_until: None,
         last_reader_book_id: None,
         source_baseline: None,
@@ -209,6 +223,9 @@ fn run() -> Result<(), String> {
     install_bookshelf_callbacks(&state, &window);
     install_reader_callbacks(&state, &window);
     install_settings_callbacks(&state, &window);
+    install_reader_cache_settings_callbacks(&state, &window);
+    install_reader_cache_task_callbacks(&state, &window);
+    install_storage_settings_callbacks(&state, &window);
     install_bookmark_callbacks(&state, &window);
     install_book_switch_callbacks(&state, &window);
     install_search_callbacks(&state, &window);
@@ -227,6 +244,7 @@ fn run() -> Result<(), String> {
     let _task_timer = async_tasks::install_task_polling(state.clone(), &window);
     // 字体下载/导入后台事件回到 UI 线程刷新目录与应用字体；定时器同样持有到窗口退出。
     let _font_event_timer = install_font_event_poll(state.clone(), &window);
+    let _reader_cache_timer = install_reader_cache_task_poll(state.clone(), &window);
 
     // 平台 Shell 接管关窗前的进度保存、窗口尺寸记忆、快捷键与尺寸观察。
     shell::install_shortcut_handlers(state.clone(), &window);

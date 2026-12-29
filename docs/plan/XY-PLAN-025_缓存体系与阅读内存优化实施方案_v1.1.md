@@ -4,7 +4,7 @@
 |---|---|
 | 文档编号 | XY-PLAN-025 |
 | 版本 | v1.1（2026-12-29，按现行架构/UI/规格/工程规范核对并修订；替代 v1.0） |
-| 状态 | 实施中：Phase 0–4 已完成（2026-12-29，见 `XY-IMPL-067`～`XY-IMPL-070`）；Phase 5 **部分落地**（共享层缓存组件、当前章几何、相邻章后台预排与切换命中复用已接入见 `XY-IMPL-071`，双端性能实测未完成）；Phase 6–7 待实施 |
+| 状态 | 实施中：Phase 0–4 已完成（2026-12-29，见 `XY-IMPL-067`～`XY-IMPL-070`）；Phase 5 **部分落地**（共享层缓存组件、当前章几何、相邻章后台预排与切换命中复用已接入见 `XY-IMPL-071`，双端性能实测未完成）；Phase 6 **代码/原型/文档已落地**（`XY-IMPL-072`，多断点真机实测未完成，未关闭）；Phase 7 待实施 |
 | 适用范围 | Windows 桌面（`apps/reader-desktop`）、Android 新基线壳（归属 `XY-PLAN-010`）及后续平台；共享层为 `xy-reader-*` |
 | 适用基线 | 当前 main（2026-12-29 迁移后，含 `XY-PLAN-014 M5-4`～`M5-6`、Wave 5 与 CHAIN-05），schema v11，`apps/reader-desktop`，`app.slint=759`；Phase 0 基线见 `docs/test/evidence/plan025/phase0_baseline.md` |
 | 前置关系 | 前置的 `XY-PLAN-014 M5-4`～`M5-6` 已完成；Phase 1 已按当前路径落地（`XY-IMPL-067`），后续阶段直接基于当前 `xy-reader-*` 目标 crate 实施 |
@@ -289,7 +289,7 @@ chapter:v3:<source_key>:<book_id>:<logical_chapter_key>
 - 核查：`PageCache ≤32 MiB`、`StreamCache ≤16 MiB`、几何 ≤16 MiB 软上限、页图驻留副本 ≤2、封面 ≤8 MiB；p95 ≤ 基线 1.15×；主线程 ≤16 ms；无几何/位图落盘。
 - 退出条件：内存/性能实测与回归通过；回退：恢复旧缓存上限/关闭缩略图预取，但不得恢复几何/位图落盘。
 
-### Phase 6：UI 页面、浮层与原型
+### Phase 6：UI 页面、浮层与原型（代码/原型/文档已落地，`XY-IMPL-072`；未关闭）
 
 - 动作：`ReaderSettings` 缓存子页、设置“数据与存储”子页、离线缓存浮层批次/范围/状态/重试；`ReaderUi`/`MaintenanceUi` 等投影与回调；组件拆分；Windows/Android 原型同步；多断点实测。
 - 核查：无新增主导航/Route/页面 ID/global；`app.slint ≤760`；`ui_gate.py` 通过；无伪造成熟状态；空/错/加载/运行/暂停/取消/失败状态齐全；原型与规范同步。
@@ -343,3 +343,4 @@ chapter:v3:<source_key>:<book_id>:<logical_chapter_key>
 | v1.1（Phase 3 补充） | 2026-12-29 | Phase 3 共享层实现：`CacheTaskState/CacheRangeMode/CacheJobPriority/CacheTaskSnapshot/select_cache_chapters`、`CacheConnectivityPort/UnknownConnectivity`、`ChapterContentPort::is_cached`；`ChapterCacheService` 队列/优先级/去重/重试上限/暂停取消恢复、阅读阈值自动预取、手动批次与 Host 门面；`xy-reader-platform::background` 平台路由与通知权限降级策略；6 项服务测试与平台/范围测试通过（全 workspace 502 项），`engine_gate`/`ui_gate` 0/0；Android 实际前台服务/通知归 `XY-PLAN-010` 未实现，UI 留 Phase 6；Phase 4–7 待实施 |
 | v1.1（Phase 4 补充） | 2026-12-29 | Phase 4 缓存语义落地：换源默认保留正文缓存、仅显式删除缓存选项清理；`ChapterCacheExists` 按逻辑章节键识别旧源回退；`UpdateCatalog` 仅清理当前源失效/变更章节缓存；手动刷新当前章强制绕过并覆盖缓存；删书清 v3 行/Blob 保留图片缓存；新增 2 项 store 缓存边界测试与 5 项 Phase 4 集成测试，全 workspace 509 项通过，`engine_gate`/`ui_gate` 0/0；Phase 5–7 未实施 |
 | v1.1（Phase 5 第七批） | 2026-12-29 | 相邻章后台预排与切换命中复用落地：`GeometryCache` 保存进度映射+输入签名；`TextChapterLayout` 预排/命中复用；`ChapterLayoutPort::prelayout_chapter_with_images` 默认兼容；`LoadChapter::prelayout_neighbor` 仅预排已缓存网络章/本地 TXT；`ReaderFeature::begin_neighbor_prelayout` 下一章>上一章；桌面 `reader_page_prelayout` 去重调度、退出/清缓存重置；新增 1 项 text geometry 测试，全 workspace 524 项通过，`engine_gate`/`ui_gate` 0/0；Phase 5 仍待双端实测未关闭 |
+| v1.1（Phase 6 实施） | 2026-12-29 | Phase 6A/6B/6C 落地：缓存设置子页（`CacheSettingsFeature` + `ReaderCacheSettings.slint`，`page=6`）、离线缓存底部浮层与批量任务投影/轮询（`ReaderCacheSheet.slint`、`reader_cache_task*.rs`、`preview_chapter_cache_range`）、设置数据与存储子页（`StorageSettingsPanel.slint`、`storage_settings.rs`、`storage_location.rs`，Windows 新空目录/恢复默认/配额/占用/锁因）；`app.slint=757`，`engine_gate`/`ui_gate` 0/0，全 workspace 测试与桌面 check/check --tests 通过；同步 Windows/Android 原型与 `XY-SPEC-003 §2.13.4`；无 GUI 环境多断点真机实测未完成，Phase 6 未关闭 |

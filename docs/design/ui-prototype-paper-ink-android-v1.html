@@ -2745,7 +2745,7 @@ function openMineInfo(type){
     settings:['设置','应用级选项：默认阅读方式、翻页方式、默认书源分组与启动页等（原型二级页面）。'],
     backup:['备份','通过版本化 manifest 备份书架、进度、书签、规则与书源配置；恢复前会二次确认，过程完全在本机完成。'],
     appearance:['外观','主题模式、主题色与导航显示设置；正文纸张主题在阅读设置中独立调整。'],
-    cache:['缓存','可清理章节缓存与封面缓存；书架、阅读进度、书签与规则不会被删除。'],
+    cache:['数据与存储','数据位置：应用私有目录（Android 固定，不提供更改位置入口）。正文缓存配额：512 MiB（256–4096，±64）。占用明细：章节缓存 — · 图片缓存 — · 音频/视频/文章 —。清理章节缓存前会二次确认，不影响书架、阅读进度与书签。'],
     diagnostics:['诊断','导出内容包含应用版本、数据 schema 版本、各表计数与最近备份摘要；不包含正文、书签内容与规则全文。'],
     about:['应用信息','星阅 · 纸墨 UI 原型 v8 · 本地优先。支持真实视口分页、阅读版式与边距设置。']
   };
@@ -3098,7 +3098,7 @@ function openSettings(page = 'home'){
 }
 function settingsBack(){ openSettings('home'); }
 function renderSettings(){
-  const titles = {home:'设置', theme:'阅读主题', font:'字体', layout:'排版', script:'简繁设置', turn:'翻页模式'};
+  const titles = {home:'设置', theme:'阅读主题', font:'字体', layout:'排版', script:'简繁设置', turn:'翻页模式', cache:'缓存'};
   $('#settingsTitle').textContent = titles[settingsPage] || '设置';
   $('#settingsBackBtn').style.display = settingsPage === 'home' ? 'none' : 'grid';
   const body = $('#settingsBody');
@@ -3113,6 +3113,7 @@ function renderSettings(){
       <button class="ir-set-menu-item" onclick="openSettings('layout')"><span class="ic-box"><svg class="ic"><use href="#i-lines"/></svg></span><span class="txt"><b>排版</b><span class="val">字号 ${readerState.fontSize} px · 行距 ${readerState.lineHeight.toFixed(2)} · 段距 ${readerState.para.toFixed(2)} em</span></span><span class="chev"><svg class="ic"><use href="#i-right"/></svg></span></button>
       <button class="ir-set-menu-item" onclick="openSettings('script')"><span class="ic-box"><svg class="ic"><use href="#i-book"/></svg></span><span class="txt"><b>简繁设置</b><span class="val">${readerState.script === 'simp' ? '简体' : '繁体'} · 转换${readerState.convert ? '开启' : '关闭'}</span></span><span class="chev"><svg class="ic"><use href="#i-right"/></svg></span></button>
       <button class="ir-set-menu-item" onclick="openSettings('turn')"><span class="ic-box"><svg class="ic"><use href="#i-chev-down"/></svg></span><span class="txt"><b>翻页模式</b><span class="val">${turnLabels[readerState.turn] || '覆盖翻页'}</span></span><span class="chev"><svg class="ic"><use href="#i-right"/></svg></span></button>
+      <button class="ir-set-menu-item" onclick="openSettings('cache')"><span class="ic-box"><svg class="ic"><use href="#i-database"/></svg></span><span class="txt"><b>缓存</b><span class="val">自动缓存 · 配额 512 MiB</span></span><span class="chev"><svg class="ic"><use href="#i-right"/></svg></span></button>
       <div class="ir-reset-row"><button class="ir-reset-btn" onclick="resetReaderSettings()">恢复默认设置</button></div>`;
     return;
   }
@@ -3161,6 +3162,18 @@ function renderSettings(){
         <div class="ir-margin-cell"><span>左</span><input type="number" min="0" max="120" value="${m.left}" oninput="updateMargin('left',this.value)" /><div class="ir-margin-unit">px</div></div>
       </div>
       <p class="ir-set-desc">分别设置正文、页眉、页脚的上、右、下、左四边边距，修改后按实际可用区域重新排版。</p>`;
+    return;
+  }
+  if(settingsPage === 'cache'){
+    body.innerHTML = `
+      <div class="ir-set-label">自动缓存</div>
+      <div class="ir-row" style="padding:9px 10px"><div style="flex:1"><b style="font-size:11.5px;font-weight:600">进入新章后自动缓存</b><div class="ir-row-val" style="margin-top:2px">后续预取 3 章 · 前文补齐 1 章 · 阈值 70%</div></div><span class="toggle on" onclick="this.classList.toggle('on');toast('自动缓存（原型演示）')"></span></div>
+      <div class="ir-row" style="padding:9px 10px"><div style="flex:1"><b style="font-size:11.5px;font-weight:600">仅 Wi-Fi 自动缓存</b><div class="ir-row-val" style="margin-top:2px">移动网络下不自动下载</div></div><span class="toggle" onclick="this.classList.toggle('on');toast('仅 Wi-Fi 自动缓存（原型演示）')"></span></div>
+      <div class="ir-set-label">存储配额</div>
+      <div class="ir-row"><span class="ir-row-label">正文缓存配额</span><button class="ir-step-btn" onclick="toast('配额 −64 MiB（原型演示）')">−</button><span class="ir-row-val">512 MiB</span><button class="ir-step-btn" onclick="toast('配额 +64 MiB（原型演示）')">+</button></div>
+      <div class="ir-row"><span class="ir-row-label">章节缓存占用</span><span class="ir-row-val">约 42 KB</span></div>
+      <button class="ir-import-btn" onclick="toast('已清理章节缓存（原型演示）')">清理章节缓存</button>
+      <p class="ir-set-desc">配额范围 256–4096 MiB；清理章节缓存会二次确认，不影响书架、书签与阅读进度。</p>`;
     return;
   }
   if(settingsPage === 'script'){

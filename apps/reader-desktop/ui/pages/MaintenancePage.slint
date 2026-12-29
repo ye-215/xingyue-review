@@ -4,6 +4,7 @@ import { PaperButton, PaperIconButton } from "../components/PaperControls.slint"
 import { NetworkSettingsCard } from "../components/NetworkSettingsCard.slint";
 import { MaintenanceUi } from "../page_ui.slint";
 import { CacheKindRow } from "../components/CacheKindRow.slint";
+import { StorageSettingsPanel } from "../components/StorageSettingsPanel.slint";
 
 export component MaintenancePage inherits Rectangle {
     in property <[CacheKindRow]> cache-rows;
@@ -28,6 +29,7 @@ export component MaintenancePage inherits Rectangle {
     in property <string> appearance-error: "";
     in property <string> appearance-effective-text: "";
     in property <int> layout-class: 0;
+    in-out property <int> category: 0;
 
     callback close-maintenance();
     callback refresh-cache();
@@ -42,6 +44,7 @@ export component MaintenancePage inherits Rectangle {
     callback set-appearance-font-scale(int);
     callback set-appearance-show-covers(bool);
     callback set-appearance-density(int);
+    callback set-category(int);
 
     property <length> pad: root.layout-class >= 2 ? Theme.space-xl : Theme.space-lg;
     property <length> content-width: Math.min(root.width - root.pad - root.pad, 820px);
@@ -63,10 +66,10 @@ export component MaintenancePage inherits Rectangle {
             HorizontalLayout {
                 height: 56px;
                 spacing: Theme.space-sm;
-                PaperIconButton { glyph: "←"; clicked => { root.close-maintenance(); } }
+                PaperIconButton { glyph: "←"; clicked => { if (root.category == 1 && root.layout-class < 2) { root.set-category(0); } else { root.close-maintenance(); } } }
                 Text {
                     width: parent.width - 90px;
-                    text: "设置与维护";
+                    text: root.category == 1 && root.layout-class < 2 ? "数据与存储" : "设置与维护";
                     font-family: Theme.font-serif;
                     font-size: Theme.font-display;
                     font-weight: 700;
@@ -100,9 +103,30 @@ export component MaintenancePage inherits Rectangle {
                 }
             }
 
-            ScrollView {
+            if root.layout-class < 2 : HorizontalLayout {
+                height: 36px; spacing: Theme.space-xs;
+                PaperButton { horizontal-stretch: 1; kind: root.category == 0 ? 1 : 2; label: "设置与维护"; clicked => { root.set-category(0); } }
+                PaperButton { horizontal-stretch: 1; kind: root.category == 1 ? 1 : 2; label: "数据与存储"; clicked => { root.set-category(1); } }
+            }
+
+            HorizontalLayout {
                 height: root.scroll-height;
-                VerticalLayout {
+                spacing: Theme.space-md;
+                if root.layout-class >= 2 : Rectangle {
+                    width: 190px; height: root.scroll-height;
+                    border-radius: Theme.radius-md; background: Theme.surface;
+                    border-width: 1px; border-color: Theme.border;
+                    VerticalLayout {
+                        padding: Theme.space-sm; spacing: Theme.space-sm; alignment: start;
+                        Text { height: 22px; text: "设置分类"; font-size: Theme.font-section; font-weight: 600; color: Theme.ink; vertical-alignment: center; }
+                        PaperButton { kind: root.category == 0 ? 1 : 2; label: "设置与维护"; clicked => { root.set-category(0); } }
+                        PaperButton { kind: root.category == 1 ? 1 : 2; label: "数据与存储"; clicked => { root.set-category(1); } }
+                    }
+                }
+            ScrollView {
+                horizontal-stretch: 1;
+                height: root.scroll-height;
+                if root.category == 0 : VerticalLayout {
                     alignment: start;
                     spacing: Theme.space-md;
 
@@ -554,6 +578,10 @@ export component MaintenancePage inherits Rectangle {
                         }
                     }
                 }
+                if root.category == 1 : VerticalLayout {
+                    StorageSettingsPanel { vertical-stretch: 1; }
+                }
+            }
             }
         }
     }

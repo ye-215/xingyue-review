@@ -31,12 +31,9 @@ export { ExploreUi, ExploreGroupItem, ExploreCategoryItem, ExploreEntryItem, Exp
 export { ShelfUi, SearchUi, ReaderUi, SubscriptionUi, HomeUi, BookmarkUi, RuleUi, MaintenanceUi, ConfirmUi }
 export { ShelfBookItem, GroupItem, ShelfGroupChipItem, ShelfMoveOptionItem, ShelfSwitchCandidateItem, ManageGroupItem, ReaderChapterItem, ReaderBookmarkItem, SwitchCandidateItem, SourceGroupFilterItem, SourceFilterSourceItem, ReaderCharCell, ReaderSearchItem, ReaderLogItem, SearchResultItem, SourceItem, SubscriptionSourceItem, SubscriptionCategoryItem, SubscriptionResourceItem, HomeRecommendItem, HomeRecentItem, HomeRecordItem, BookmarkItem, RuleItem }
 export component ReaderSliceWindow inherits Window {
-    title: "星阅";
-    preferred-width: 1280px;
-    preferred-height: 800px;
-    min-width: 720px;
-    min-height: 520px;
-    background: Theme.paper-bg;
+    title: "星阅"; preferred-width: 1280px;
+    preferred-height: 800px; min-width: 720px;
+    min-height: 520px; background: Theme.paper-bg;
     // 根主题入口：只由 bindings/appearance.rs 按 AppearanceFeature 投影写入。
     in-out property <bool> theme-dark: false;
     in-out property <float> font-scale: 1.0;
@@ -85,10 +82,8 @@ export component ReaderSliceWindow inherits Window {
     forward-focus: key-scope;
     // 根键盘作用域包住全部界面：任意子控件/空白处点击后 Esc、返回与阅读翻页键仍可达。
     key-scope := FocusScope {
-        x: 0px;
-        y: 0px;
-        width: root.width;
-        height: root.height;
+        x: 0px; y: 0px;
+        width: root.width; height: root.height;
         focus-on-click: true;
         KeyBinding { keys: @keys(Control + S); activated => { root.shell-save(); } }
         KeyBinding { keys: @keys(Control + W); activated => { root.close(); } }
@@ -142,12 +137,9 @@ export component ReaderSliceWindow inherits Window {
 
         // 桌面 Shell：主导航位于左侧/底部；阅读页沉浸式铺满并隐藏主导航。
         if root.current-route != 1 : AppNavigation {
-            x: 0px;
-            y: root.layout-class == 0 ? root.height - 64px : 0px;
-            width: root.layout-class == 0 ? root.width : root.nav-width;
-            height: root.layout-class == 0 ? 64px : root.height;
-            layout-class: root.layout-class;
-            active-destination: root.active-destination;
+            x: 0px; y: root.layout-class == 0 ? root.height - 64px : 0px;
+            width: root.layout-class == 0 ? root.width : root.nav-width; height: root.layout-class == 0 ? 64px : root.height;
+            layout-class: root.layout-class; active-destination: root.active-destination;
             theme-dark: root.theme-dark;
             toggle-theme() => { MaintenanceUi.set-maintenance-appearance-theme-mode(root.theme-dark ? 1 : 2); }
 
@@ -167,53 +159,36 @@ export component ReaderSliceWindow inherits Window {
         }
 
         if root.current-route != 1 : AppTopBar {
-            x: root.layout-class == 0 ? 0px : root.nav-width;
-            y: 0px;
-            width: root.width - (root.layout-class == 0 ? 0px : root.nav-width);
-            page-title: root.topbar-title;
-            layout-class: root.layout-class;
-            account-open: root.account-menu-open;
+            x: root.layout-class == 0 ? 0px : root.nav-width; y: 0px;
+            width: root.width - (root.layout-class == 0 ? 0px : root.nav-width); page-title: root.topbar-title;
+            layout-class: root.layout-class; account-open: root.account-menu-open;
             account-clicked() => { root.account-menu-open = !root.account-menu-open; }
         }
 
         // 页面承载区：Compact 底部导航让位；桌面侧栏让出左侧宽度；阅读页铺满。
         page-host := Rectangle {
-            x: root.current-route == 1 ? 0px : root.layout-class == 0 ? 0px : root.nav-width;
-            y: root.current-route == 1 ? 0px : 64px;
-            width: root.current-route == 1 ? root.width : root.width - (root.layout-class == 0 ? 0px : root.nav-width);
-            height: root.current-route == 1 ? root.height : root.height - 64px - (root.layout-class == 0 ? 64px : 0px);
+            x: root.current-route == 1 ? 0px : root.layout-class == 0 ? 0px : root.nav-width; y: root.current-route == 1 ? 0px : 64px;
+            width: root.current-route == 1 ? root.width : root.width - (root.layout-class == 0 ? 0px : root.nav-width); height: root.current-route == 1 ? root.height : root.height - 64px - (root.layout-class == 0 ? 64px : 0px);
             background: Theme.paper-bg;
 
                     if root.current-route == 0 : BookshelfPage {
                         make-transfer() => { return ShelfUi.shelf-drag-transfer(); }
-                        books: ShelfUi.books;
-                        show-covers: ShelfUi.shelf-show-covers;
-                        density: ShelfUi.shelf-density;
-                        groups: ShelfUi.groups;
-                        group-chips: ShelfUi.shelf-group-chips;
-                        active-group-label: ShelfUi.active-group-label;
-                        active-group-code: ShelfUi.shelf-active-code;
-                        shelf-message: ShelfUi.shelf-message;
+                        books: ShelfUi.books; show-covers: ShelfUi.shelf-show-covers;
+                        density: ShelfUi.shelf-density; groups: ShelfUi.groups;
+                        group-chips: ShelfUi.shelf-group-chips; active-group-label: ShelfUi.active-group-label;
+                        active-group-code: ShelfUi.shelf-active-code; shelf-message: ShelfUi.shelf-message;
                         shelf-error: ShelfUi.shelf-error;
                         confirm-delete-index <=> ShelfUi.shelf-confirm-delete-index;
-                        layout-class: root.layout-class;
-                        selection-mode: ShelfUi.shelf-selection-mode;
-                        selected-count: ShelfUi.shelf-selected-count;
-                        can-drag: ShelfUi.shelf-can-drag;
+                        layout-class: root.layout-class; selection-mode: ShelfUi.shelf-selection-mode;
+                        selected-count: ShelfUi.shelf-selected-count; can-drag: ShelfUi.shelf-can-drag;
                         move-options: ShelfUi.shelf-move-options;
                         more-open <=> ShelfUi.shelf-more-open;
-                        move-menu-open: ShelfUi.shelf-move-menu-open;
-                        info-visible: ShelfUi.shelf-info-visible;
-                        info-title: ShelfUi.shelf-info-title;
-                        info-author: ShelfUi.shelf-info-author;
-                        info-source: ShelfUi.shelf-info-source;
-                        info-chapters: ShelfUi.shelf-info-chapters;
-                        info-progress: ShelfUi.shelf-info-progress;
-                        info-added: ShelfUi.shelf-info-added;
-                        switch-open: ShelfUi.shelf-switch-open;
-                        switch-candidates: ShelfUi.shelf-switch-candidates;
-                        switch-message: ShelfUi.shelf-switch-message;
-                        switch-error: ShelfUi.shelf-switch-error;
+                        move-menu-open: ShelfUi.shelf-move-menu-open; info-visible: ShelfUi.shelf-info-visible;
+                        info-title: ShelfUi.shelf-info-title; info-author: ShelfUi.shelf-info-author;
+                        info-source: ShelfUi.shelf-info-source; info-chapters: ShelfUi.shelf-info-chapters;
+                        info-progress: ShelfUi.shelf-info-progress; info-added: ShelfUi.shelf-info-added;
+                        switch-open: ShelfUi.shelf-switch-open; switch-candidates: ShelfUi.shelf-switch-candidates;
+                        switch-message: ShelfUi.shelf-switch-message; switch-error: ShelfUi.shelf-switch-error;
 
                         open-book(index) => { ShelfUi.open-book(index); }
                         open-detail(index) => { ShelfUi.open-shelf-detail(index); }
@@ -246,8 +221,7 @@ export component ReaderSliceWindow inherits Window {
                     }
 
                     if root.current-route == 15 : BookGroupsPage {
-                        items: ShelfUi.book-group-items;
-                        message: ShelfUi.book-groups-message;
+                        items: ShelfUi.book-group-items; message: ShelfUi.book-groups-message;
                         error: ShelfUi.book-groups-error;
                         new-name <=> ShelfUi.book-groups-new-name;
                         renaming-id: ShelfUi.book-groups-renaming-id;
@@ -266,32 +240,24 @@ export component ReaderSliceWindow inherits Window {
             // 搜索工作区：Expanded 及以上为「搜索结果 + 详情」双栏；窄屏仍按路由进入详情页。
             if root.current-route == 2 : HorizontalLayout {
                 SearchPage {
-                    focus-tick: SearchUi.search-focus-tick;
-                    width: root.layout-class >= 2 ? Math.max(page-host.width * 0.42, 360px) : page-host.width;
+                    focus-tick: SearchUi.search-focus-tick; width: root.layout-class >= 2 ? Math.max(page-host.width * 0.42, 360px) : page-host.width;
             results: SearchUi.search-results;
             query <=> SearchUi.search-query;
-            message: SearchUi.search-message;
-            state: SearchUi.search-state;
+            message: SearchUi.search-message; state: SearchUi.search-state;
             layout-class: root.layout-class;
             close-search() => { SearchUi.close-search(); }
             run-search() => { SearchUi.run-search(); }
             select-result(index) => { SearchUi.select-search-result(index); }
                 }
                 if root.layout-class >= 2 : Rectangle {
-                    horizontal-stretch: 1;
-                    background: Theme.paper-bg;
+                    horizontal-stretch: 1; background: Theme.paper-bg;
 
                     if root.search-detail : BookDetailPage {
-            back-label: SearchUi.detail-back-label;
-            title: SearchUi.detail-title;
-            subtitle: SearchUi.detail-subtitle;
-            cover-url: SearchUi.detail-cover-url;
-            cover-image: SearchUi.detail-cover-image;
-            intro: SearchUi.detail-intro;
-            chapters: SearchUi.detail-chapters;
-            message: SearchUi.detail-message;
-            failed: SearchUi.detail-failed;
-            error-text: SearchUi.detail-error-text;
+            back-label: SearchUi.detail-back-label; title: SearchUi.detail-title;
+            subtitle: SearchUi.detail-subtitle; cover-url: SearchUi.detail-cover-url;
+            cover-image: SearchUi.detail-cover-image; intro: SearchUi.detail-intro;
+            chapters: SearchUi.detail-chapters; message: SearchUi.detail-message;
+            failed: SearchUi.detail-failed; error-text: SearchUi.detail-error-text;
             retry-detail() => { SearchUi.retry-detail(); }
             added: SearchUi.detail-added;
             group <=> SearchUi.detail-group;
@@ -302,23 +268,17 @@ export component ReaderSliceWindow inherits Window {
             read-detail-book() => { SearchUi.read-detail-book(); }
                     }
                     if !root.search-detail : EmptyPane {
-                        title: "从左侧搜索结果选择一本书";
-                        description: "选中后在这里查看简介、加入书架或开始阅读；列表与搜索条件会保留。";
+                        title: "从左侧搜索结果选择一本书"; description: "选中后在这里查看简介、加入书架或开始阅读；列表与搜索条件会保留。";
                     }
                 }
             }
 
             if root.current-route == 3 : BookDetailPage {
-            back-label: SearchUi.detail-back-label;
-            title: SearchUi.detail-title;
-            subtitle: SearchUi.detail-subtitle;
-            cover-url: SearchUi.detail-cover-url;
-            cover-image: SearchUi.detail-cover-image;
-            intro: SearchUi.detail-intro;
-            chapters: SearchUi.detail-chapters;
-            message: SearchUi.detail-message;
-            failed: SearchUi.detail-failed;
-            error-text: SearchUi.detail-error-text;
+            back-label: SearchUi.detail-back-label; title: SearchUi.detail-title;
+            subtitle: SearchUi.detail-subtitle; cover-url: SearchUi.detail-cover-url;
+            cover-image: SearchUi.detail-cover-image; intro: SearchUi.detail-intro;
+            chapters: SearchUi.detail-chapters; message: SearchUi.detail-message;
+            failed: SearchUi.detail-failed; error-text: SearchUi.detail-error-text;
             retry-detail() => { SearchUi.retry-detail(); }
             added: SearchUi.detail-added;
             group <=> SearchUi.detail-group;
@@ -330,8 +290,7 @@ export component ReaderSliceWindow inherits Window {
             }
 
             if root.current-route == 13 : DiscoverRoute {
-                layout-class: root.layout-class;
-                books-mode: false;
+                layout-class: root.layout-class; books-mode: false;
             }
 
             if root.current-route == 14 : DiscoverRoute {
@@ -485,6 +444,7 @@ export component ReaderSliceWindow inherits Window {
                         latest-backup: MaintenanceUi.maintenance-latest-backup;
                         entry-notice: MaintenanceUi.maintenance-entry-notice;
                         error: MaintenanceUi.maintenance-error;
+                        category <=> MaintenanceUi.maintenance-category;
                         restore-confirming <=> MaintenanceUi.maintenance-restore-confirming;
                         appearance-theme-mode: MaintenanceUi.maintenance-appearance-theme-mode;
                         appearance-font-scale: MaintenanceUi.maintenance-appearance-font-scale;
@@ -514,6 +474,14 @@ export component ReaderSliceWindow inherits Window {
                     toc-open: ReaderUi.reader-toc-open;
                     settings-open: ReaderUi.reader-settings-open;
                     settings-page: ReaderUi.reader-settings-page;
+                    cache-auto-enabled: ReaderUi.reader-cache-auto-enabled;
+                    cache-prefetch-next: ReaderUi.reader-cache-prefetch-next;
+                    cache-prefetch-prev: ReaderUi.reader-cache-prefetch-prev;
+                    cache-threshold: ReaderUi.reader-cache-threshold;
+                    cache-wifi-only: ReaderUi.reader-cache-wifi-only;
+                    cache-quota-mib: ReaderUi.reader-cache-quota-mib;
+                    cache-used-text: ReaderUi.reader-cache-used-text;
+                    cache-settings-error: ReaderUi.reader-cache-settings-error;
                     font-open: ReaderUi.reader-font-open;
                     reader-fonts: ReaderUi.reader-fonts;
                     source-pop-open <=> ReaderUi.reader-source-pop-open;
@@ -527,6 +495,22 @@ export component ReaderSliceWindow inherits Window {
                     cache-total-line: ReaderUi.reader-cache-total-line;
                     cache-error: ReaderUi.reader-cache-error;
                     cache-can-clear: ReaderUi.reader-cache-can-clear;
+                    cache-total-chapters: ReaderUi.reader-cache-total-chapters;
+                    cache-cached-chapters: ReaderUi.reader-cache-cached-chapters;
+                    cache-progress-ratio: ReaderUi.reader-cache-progress-ratio;
+                    cache-range-mode: ReaderUi.reader-cache-range-mode;
+                    cache-start-index: ReaderUi.reader-cache-start-index;
+                    cache-end-index: ReaderUi.reader-cache-end-index;
+                    cache-selected-count: ReaderUi.reader-cache-selected-count;
+                    cache-missing-count: ReaderUi.reader-cache-missing-count;
+                    cache-waiting-count: ReaderUi.reader-cache-waiting-count;
+                    cache-downloading-count: ReaderUi.reader-cache-downloading-count;
+                    cache-paused-count: ReaderUi.reader-cache-paused-count;
+                    cache-failed-count: ReaderUi.reader-cache-failed-count;
+                    cache-task-state: ReaderUi.reader-cache-task-state;
+                    cache-can-start: ReaderUi.reader-cache-can-start;
+                    cache-can-pause: ReaderUi.reader-cache-can-pause;
+                    cache-can-retry: ReaderUi.reader-cache-can-retry;
                     search-open: ReaderUi.reader-search-open;
                     search-query <=> ReaderUi.reader-search-query;
                     search-results: ReaderUi.reader-search-results;
@@ -661,6 +645,20 @@ export component ReaderSliceWindow inherits Window {
                     set-paragraph-spacing(step) => { ReaderUi.set-paragraph-spacing(step); }
                     set-script-mode(mode) => { ReaderUi.set-script-mode(mode); }
                     toggle-script-convert() => { ReaderUi.toggle-script-convert(); }
+                    set-reader-cache-auto(enabled) => { ReaderUi.set-reader-cache-auto(enabled); }
+                    set-reader-cache-prefetch-next(value) => { ReaderUi.set-reader-cache-prefetch-next(value); }
+                    set-reader-cache-prefetch-prev(value) => { ReaderUi.set-reader-cache-prefetch-prev(value); }
+                    set-reader-cache-threshold(value) => { ReaderUi.set-reader-cache-threshold(value); }
+                    set-reader-cache-wifi-only(enabled) => { ReaderUi.set-reader-cache-wifi-only(enabled); }
+                    set-reader-cache-quota(value) => { ReaderUi.set-reader-cache-quota(value); }
+                    set-reader-cache-range(mode) => { ReaderUi.set-reader-cache-range(mode); }
+                    set-reader-cache-start-index(value) => { ReaderUi.set-reader-cache-start-index(value); }
+                    set-reader-cache-end-index(value) => { ReaderUi.set-reader-cache-end-index(value); }
+                    start-reader-cache-task() => { ReaderUi.start-reader-cache-task(); }
+                    cancel-reader-cache-task() => { ReaderUi.cancel-reader-cache-task(); }
+                    pause-reader-cache-task() => { ReaderUi.pause-reader-cache-task(); }
+                    resume-reader-cache-task() => { ReaderUi.resume-reader-cache-task(); }
+                    retry-reader-cache-failed() => { ReaderUi.retry-reader-cache-failed(); }
                     select-font(index) => { ReaderUi.select-font(index); }
                     download-font(index) => { ReaderUi.download-font(index); }
                     import-font() => { ReaderUi.import-font(); }
@@ -674,7 +672,7 @@ export component ReaderSliceWindow inherits Window {
                     toggle-bookmark() => { BookmarkUi.toggle-bookmark(); }
                     refresh-current-chapter() => { ReaderUi.refresh-current-chapter(); }
                     purify-replace-rules() => { ReaderUi.purify-replace-rules(); }
-                    clear-chapter-cache() => { MaintenanceUi.clear-chapter-cache(); }
+                    clear-chapter-cache() => { ReaderUi.clear-chapter-cache(); }
                     reader-notice(message) => { ReaderUi.reader-notice(message); }
                     dismiss-reader-toast() => { ReaderUi.dismiss-reader-toast(); }
                     open-book-switch() => { ReaderUi.open-book-switch(); }

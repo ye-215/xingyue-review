@@ -1,4 +1,5 @@
 mod appearance;
+mod cache;
 mod maintenance;
 mod maintenance_tasks;
 mod network;
@@ -11,6 +12,7 @@ use crate::{
     MIN_LETTER_SPACING_EM, MIN_PARAGRAPH_SPACING_EM,
 };
 pub use appearance::{AppearanceFeature, AppearanceState, AppearanceStatus};
+pub use cache::CacheSettingsFeature;
 pub use maintenance::{CacheStatus, MaintenanceEntry, MaintenanceFeature, MaintenanceState};
 pub use network::{NetworkSettingsFeature, NetworkSettingsState, NetworkSettingsStatus};
 

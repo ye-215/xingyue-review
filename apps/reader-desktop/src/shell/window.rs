@@ -490,7 +490,7 @@ fn navigate_back(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
                 window.invoke_close_rules();
             }
         }
-        11 => window.invoke_close_maintenance(),
+        11 => if window.global::<crate::MaintenanceUi>().get_maintenance_category() != 0 { window.global::<crate::MaintenanceUi>().invoke_set_maintenance_category(0); } else { window.invoke_close_maintenance(); },
         12 => window.invoke_close_import(),
         13 => {
             if window.global::<ExploreUi>().get_edit_visible() {

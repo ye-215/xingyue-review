@@ -39,9 +39,9 @@ pub use reader::{
 pub use rule::{RuleFeature, RuleState};
 pub use search::{BookSearchFeature, SearchState, SearchTask};
 pub use settings::{
-    AppearanceFeature, AppearanceState, AppearanceStatus, CacheStatus, MaintenanceEntry,
-    MaintenanceFeature, MaintenanceState, NetworkSettingsFeature, NetworkSettingsState,
-    NetworkSettingsStatus, ReaderSettingsFeature,
+    AppearanceFeature, AppearanceState, AppearanceStatus, CacheSettingsFeature, CacheStatus,
+    MaintenanceEntry, MaintenanceFeature, MaintenanceState, NetworkSettingsFeature,
+    NetworkSettingsState, NetworkSettingsStatus, ReaderSettingsFeature,
 };
 pub use source::{BookSourceFeature, BookSourceState, BookSourceStatus, BookSourceUiItem};
 pub use subscription::{

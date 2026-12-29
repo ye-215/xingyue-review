@@ -2919,18 +2919,37 @@ body.impl-reader-open{overflow:hidden}
     </div>
   </div>
 
-  <!-- 离线缓存 -->
+  <!-- 离线缓存（XY-PLAN-025 Phase 6B：底部浮层，范围/起止章/进度/状态/重试/暂停） -->
   <div class="ir-layer" id="irCacheLayer" onclick="if(event.target===this)irCloseLayers()">
-    <div class="ir-sheet ir-center-sheet" aria-label="离线缓存">
+    <div class="ir-sheet ir-bottom-sheet" style="max-width:520px;max-height:620px" aria-label="离线缓存">
       <div class="ir-layer-head">
-        <div class="txt"><div class="ir-layer-title">离线缓存</div><div class="ir-layer-sub" id="irCacheSub">本章已缓存 1 章 · 约 42 KB</div></div>
+        <div class="txt"><div class="ir-layer-title">离线缓存</div><div class="ir-layer-sub" id="irCacheSub">已缓存 0 / 0 章</div></div>
         <button class="ir-layer-close" onclick="irCloseLayers()" aria-label="关闭离线缓存">×</button>
       </div>
-      <div class="ir-layer-body" id="irCacheBody"></div>
+      <div class="ir-layer-body" id="irCacheBody">
+        <div class="cache-count" id="irCacheCount">已缓存 0 / 0 章</div>
+        <div class="cache-progress"><i id="irCacheProgressFill" style="width:0%"></i></div>
+        <div class="cache-label">范围</div>
+        <div class="cache-range-row" id="irCacheRangeRow">
+          <button class="cache-range" data-range="after" onclick="toast('范围：当前章之后（原型演示）')">当前章之后</button>
+          <button class="cache-range" data-range="from" onclick="toast('范围：从当前章起（原型演示）')">从当前章起</button>
+          <button class="cache-range active" data-range="all" onclick="toast('范围：全书（原型演示）')">全书</button>
+        </div>
+        <div class="cache-bounds">
+          <label>起始章 <input type="number" min="1" value="1" /></label>
+          <label>结束章 <input type="number" min="1" value="0" /></label>
+        </div>
+        <div class="cache-meta" id="irCacheMeta">本次 0 章，其中 0 章还没有正文</div>
+        <div class="cache-status" id="irCacheStatus">等待 0 · 下载中 0 · 暂停 0 · 失败 0</div>
+        <div class="cache-label">说明</div>
+        <div class="info-card">离线缓存仅写入正文缓存，书架、阅读进度与书签不受影响；退出阅读页后任务继续在后台执行。</div>
+      </div>
       <div class="ir-layer-foot">
-        <button class="ir-btn" onclick="irClearAllCache()">清理全部缓存</button>
+        <button class="ir-btn" onclick="irOpenLayer('irConfirmClear')">清理章节缓存</button>
         <span class="grow"></span>
-        <button class="ir-btn primary" onclick="irCacheAllChapters()">缓存全部章节</button>
+        <button class="ir-btn" id="irCacheRetryBtn" disabled>重试失败章节</button>
+        <button class="ir-btn primary" id="irCacheStartBtn" onclick="irCacheAllChapters()">开始缓存</button>
+        <button class="ir-btn" onclick="irCloseLayers()">取消</button>
       </div>
     </div>
   </div>
@@ -3076,6 +3095,17 @@ body.impl-reader-open{overflow:hidden}
       <div class="reader-setting-row dim" id="readerBrightnessRow" style="display:block"><label style="margin-bottom:7px">自定义亮度 <span class="reader-range-val" id="readerBrightnessVal">100%</span></label><div class="range-row"><span>暗</span><input type="range" id="readerBrightnessRange" min="20" max="100" step="5" value="100" oninput="setReaderBrightness(this.value)" disabled /><span>亮</span></div></div>
       <div class="reader-switch-row"><div><b>保持屏幕常亮</b><small>阅读时避免设备自动息屏</small></div><button class="toggle-switch on" data-rswitch="readerKeepOn" onclick="toggleReaderSetting('readerKeepOn','保持屏幕常亮','已开启屏幕常亮','已关闭屏幕常亮')" role="switch" aria-checked="true" aria-label="保持屏幕常亮"></button></div>
       <div class="reader-switch-row"><div><b>音量键翻页</b><small>音量上键上一屏，音量下键下一屏</small></div><button class="toggle-switch" data-rswitch="readerVolume" onclick="toggleReaderSetting('readerVolume','音量键翻页','已开启音量键翻页','已关闭音量键翻页')" role="switch" aria-checked="false" aria-label="音量键翻页"></button></div>
+    </div>
+    <div class="drawer-group" id="irReaderCacheSettings">
+      <label>缓存</label>
+      <div class="reader-setting-row"><span>自动缓存</span><button class="toggle-switch on" role="switch" aria-checked="true" aria-label="自动缓存" onclick="this.classList.toggle('on');toast('自动缓存（原型演示）')"></button></div>
+      <div class="reader-setting-row"><span>仅 Wi-Fi 自动缓存</span><button class="toggle-switch" role="switch" aria-checked="false" aria-label="仅 Wi-Fi 自动缓存" onclick="this.classList.toggle('on');toast('仅 Wi-Fi 自动缓存（原型演示）')"></button></div>
+      <div class="reader-setting-row"><span>后续预取章节</span><span class="reader-range-val">3 章（0–5）</span></div>
+      <div class="reader-setting-row"><span>前文补齐章节</span><span class="reader-range-val">1 章（0–5）</span></div>
+      <div class="reader-setting-row"><span>触发缓存阈值</span><span class="reader-range-val">70%（±5）</span></div>
+      <div class="reader-setting-row"><span>存储配额</span><span class="reader-range-val">512 MiB（±64，256–4096）</span></div>
+      <div class="reader-setting-row"><span>章节缓存占用</span><span class="reader-range-val">约 42 KB</span></div>
+      <div class="reader-save-note" style="margin:0 0 8px">设置修改即时保存；清理章节缓存前会二次确认。原型演示数值，不作为真实统计。</div>
     </div>
     <div class="reader-save-note">阅读设置即时生效并保存在本机；阅读主题独立于应用界面深浅色。听书 / TTS 归入后续阶段。</div>
     <div class="reader-drawer-foot"><button class="btn btn-ghost" onclick="resetReaderSettings()">恢复默认</button><button class="btn btn-primary" onclick="toggleReaderDrawer(false)">完成</button></div>
@@ -3438,7 +3468,7 @@ function openMineInfo(type){
     settings:['设置','应用级选项：默认阅读方式、翻页方式、默认书源分组与启动页等（原型二级页面）。'],
     backup:['备份','通过版本化 manifest 备份书架、进度、书签、规则与书源配置；恢复前会二次确认，过程完全在本机完成。'],
     appearance:['外观','主题模式、主题色与导航显示设置；正文纸张主题在阅读设置中独立调整。'],
-    cache:['缓存','可清理章节缓存与封面缓存；书架、阅读进度、书签与规则不会被删除。缓存查看将在 VS-18 补齐。'],
+    cache:['数据与存储','数据位置：C:\\Users\\用户\\AppData\\Roaming\\Xingyue（仅 Windows 可更改位置，需选择新的空目录，重启后生效；XINGYUE_DATA_DIR 锁定时不可改）。正文缓存配额：512 MiB（256–4096，±64）。占用明细：章节缓存 — · 图片缓存 — · 音频/视频/文章 —。'],
     diagnostics:['诊断','导出内容包含应用版本、数据 schema 版本、各表计数与最近备份摘要；不包含正文、书签内容与规则全文。'],
     about:['应用信息','星阅 · 纸墨 UI 原型 v8 · 本地优先。支持真实视口分页、阅读版式与边距设置。']
   };
