@@ -272,11 +272,11 @@ svg.ic-sm{width:16px;height:16px}
 /* ========== 阅读页（按 impl-reader 适配 390px） ========== */
 .screen[data-screen="reader"]{
   padding:0;overflow:hidden;
-  --ir-bg:#EFE8DC;--ir-fg:#2B2620;--ir-muted:#8B8173;--ir-card:#FBF9F4;--ir-soft:#F0EBDF;--ir-line:rgba(43,38,32,.10);--ir-primary:#2F5D50;
+  --ir-bg:#F5EFE3;--ir-fg:#2B2620;--ir-muted:#8B8173;--ir-card:#FBF9F4;--ir-soft:#F0EBDF;--ir-line:rgba(43,38,32,.10);--ir-primary:#2F5D50;
   background:var(--ir-bg);color:var(--ir-fg);
 }
-.screen[data-screen="reader"][data-ir-theme="eye"]{--ir-bg:#E7E1CE;--ir-fg:#2B2C22;--ir-muted:#807F6D;--ir-card:#F8F4E8;--ir-soft:#ECE6D5;--ir-line:rgba(43,44,34,.10)}
-.screen[data-screen="reader"][data-ir-theme="night"]{--ir-bg:#151916;--ir-fg:#E7E4D8;--ir-muted:#8B9489;--ir-card:#20251F;--ir-soft:#2A3028;--ir-line:rgba(231,228,216,.10);--ir-primary:#8FBAA7}
+.screen[data-screen="reader"][data-ir-theme="eye"]{--ir-bg:#F2E8D5;--ir-fg:#2B2C22;--ir-muted:#807F6D;--ir-card:#F8F4E8;--ir-soft:#ECE6D5;--ir-line:rgba(43,44,34,.10)}
+.screen[data-screen="reader"][data-ir-theme="night"]{--ir-bg:#121417;--ir-fg:#E7E4D8;--ir-muted:#8B9489;--ir-card:#20251F;--ir-soft:#2A3028;--ir-line:rgba(231,228,216,.10);--ir-primary:#8FBAA7}
 .screen[data-screen="reader"][data-ir-theme="bean"]{--ir-bg:#F0E2DC;--ir-fg:#3B2B28;--ir-muted:#8F7771;--ir-card:#FBF3EF;--ir-soft:#F3E7E1;--ir-line:rgba(59,43,40,.10);--ir-primary:#8F554D}
 .ir-body{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--ir-bg);scrollbar-width:none;cursor:pointer}
 .ir-body::-webkit-scrollbar{display:none}
@@ -3119,8 +3119,8 @@ function renderSettings(){
   }
   if(settingsPage === 'theme'){
     const themes = [
-      ['paper','米白','#EFE8DC','#4B4438'], ['eye','护眼','#E7E1CE','#4C4A38'],
-      ['night','墨夜','#151916','#D8D5C8'], ['bean','豆沙','#F0E2DC','#5B403A']
+      ['paper','米白','#F5EFE3','#2B2620'], ['eye','护眼','#F2E8D5','#3B322A'],
+      ['night','墨夜','#121417','#E6E1D8'], ['bean','豆沙','#F0E2DC','#5B403A']
     ];
     body.innerHTML = `<div class="ir-set-label">阅读主题</div>
       <div class="ir-theme-grid">${themes.map(t => `<button class="ir-theme-card ${readerState.theme === t[0] ? 'active' : ''}" style="background:${t[2]};color:${t[3]}" onclick="setReaderTheme('${t[0]}')">${t[1]}<small>${t[2]}</small></button>`).join('')}</div>

@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use slint::{ComponentHandle, TimerMode};
-use xy_reader_model::PageTurnMode;
+use xy_reader_model::{PageTurnMode, ReaderViewMode};
 use xy_reader_render::RenderTheme;
 
 use crate::app_state::AppState;
@@ -27,43 +27,104 @@ pub(crate) fn schedule_page_upgrade(
     let state_weak = Rc::downgrade(state);
     let window_weak = window.as_weak();
     let timer = slint::Timer::default();
-    timer.start(
-        TimerMode::SingleShot,
-        Duration::from_millis(0),
-        move || {
-            let (Some(state), Some(window)) = (state_weak.upgrade(), window_weak.upgrade())
-            else {
+    timer.start(TimerMode::SingleShot, Duration::from_millis(0), move || {
+        let (Some(state), Some(window)) = (state_weak.upgrade(), window_weak.upgrade()) else {
+            return;
+        };
+        {
+            let borrowed = state.borrow();
+            if borrowed.routes.current() != Route::Reader || borrowed.reader_scroll_active {
                 return;
-            };
+            }
+            if borrowed.host.settings().current().page_turn_mode == PageTurnMode::Scroll {
+                return;
+            }
+            let snapshot = borrowed.host.reader().snapshot();
+            if snapshot.chapter_title.as_deref() != Some(title.as_str()) || snapshot.page != page {
+                return;
+            }
+        }
+        let rendered = {
+            let mut borrowed = state.borrow_mut();
+            borrowed
+                .reader_page_renderer
+                .upgrade_page(&title, page, dpr, &theme)
+        };
+        match rendered {
+            Ok(Some(frame)) => {
+                crate::bindings::reader::apply_rendered_frame(&window, Some(frame));
+            }
+            Ok(None) => {}
+            Err(error) => eprintln!("[reader] 页面原图升级失败：{error}"),
+        }
+    });
+    state.borrow_mut().reader_page_upgrade_timer = Some(timer);
+}
+
+/// 双页视图缩略占位升级：同一事件循环轮次内升级当前跨页左右两页，并校验路由/章节/跨页/视图；
+/// 旧跨页或已切回单页时丢弃结果，避免旧右页覆盖新跨页。
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn schedule_spread_upgrade(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    title: String,
+    left_page: usize,
+    right_page: Option<usize>,
+    dpr: f32,
+    theme: RenderTheme,
+) {
+    let state_weak = Rc::downgrade(state);
+    let window_weak = window.as_weak();
+    let timer = slint::Timer::default();
+    timer.start(TimerMode::SingleShot, Duration::from_millis(0), move || {
+        let (Some(state), Some(window)) = (state_weak.upgrade(), window_weak.upgrade()) else {
+            return;
+        };
+        {
+            let borrowed = state.borrow();
+            if borrowed.routes.current() != Route::Reader || borrowed.reader_scroll_active {
+                return;
+            }
+            let settings = borrowed.host.settings().current();
+            let physical = window.window().size();
+            let scale = window.window().scale_factor().max(0.1);
+            let width = physical.to_logical(scale).width;
+            let spread = settings.view_mode == ReaderViewMode::Double
+                && settings.page_turn_mode != PageTurnMode::Scroll
+                && width >= crate::layout::READER_DOUBLE_MIN_WINDOW_WIDTH;
+            if !spread {
+                return;
+            }
+            let snapshot = borrowed.host.reader().snapshot();
+            if snapshot.chapter_title.as_deref() != Some(title.as_str())
+                || snapshot.page - snapshot.page % 2 != left_page
             {
-                let borrowed = state.borrow();
-                if borrowed.routes.current() != Route::Reader || borrowed.reader_scroll_active {
-                    return;
+                return;
+            }
+        }
+        let rendered = {
+            let mut borrowed = state.borrow_mut();
+            borrowed
+                .reader_page_renderer
+                .upgrade_spread_page(&title, left_page, right_page, dpr, &theme)
+        };
+        match rendered {
+            Ok((left_frame, right_frame)) => {
+                if let Some(frame) = left_frame {
+                    crate::bindings::reader::apply_rendered_frame_side(&window, Some(frame), false);
                 }
-                if borrowed.host.settings().current().page_turn_mode == PageTurnMode::Scroll {
-                    return;
-                }
-                let snapshot = borrowed.host.reader().snapshot();
-                if snapshot.chapter_title.as_deref() != Some(title.as_str())
-                    || snapshot.page != page
-                {
-                    return;
+                if right_page.is_some() {
+                    if let Some(frame) = right_frame {
+                        crate::bindings::reader::apply_rendered_frame_side(
+                            &window,
+                            Some(frame),
+                            true,
+                        );
+                    }
                 }
             }
-            let rendered = {
-                let mut borrowed = state.borrow_mut();
-                borrowed
-                    .reader_page_renderer
-                    .upgrade_page(&title, page, dpr, &theme)
-            };
-            match rendered {
-                Ok(Some(frame)) => {
-                    crate::bindings::reader::apply_rendered_frame(&window, Some(frame));
-                }
-                Ok(None) => {}
-                Err(error) => eprintln!("[reader] 页面原图升级失败：{error}"),
-            }
-        },
-    );
+            Err(error) => eprintln!("[reader] 双页原图升级失败：{error}"),
+        }
+    });
     state.borrow_mut().reader_page_upgrade_timer = Some(timer);
 }

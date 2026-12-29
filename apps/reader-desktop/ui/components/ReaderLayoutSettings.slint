@@ -110,6 +110,7 @@ component LayoutSliderRow inherits Rectangle {
 component LayoutSegButton inherits Rectangle {
     in property <string> label;
     in property <bool> active: false;
+    in property <bool> enabled: true;
     in property <color> fg;
     in property <color> muted;
     in property <color> bg;
@@ -119,11 +120,12 @@ component LayoutSegButton inherits Rectangle {
 
     height: 30px;
     border-radius: 8px;
+    opacity: root.enabled ? 1.0 : 0.42;
     background: root.active ? root.bg : transparent;
     border-width: root.active || scope.has-focus ? 1px : 0px;
     border-color: scope.has-focus ? root.accent : root.active ? root.border : transparent;
     accessible-role: button;
-    accessible-label: root.label;
+    accessible-label: root.enabled ? root.label : root.label + "（不可用）";
     Text {
         x: 0; y: 0; width: parent.width; height: parent.height;
         text: root.label;
@@ -137,13 +139,14 @@ component LayoutSegButton inherits Rectangle {
     }
     scope := FocusScope {
         x: 0; y: 0; width: parent.width; height: parent.height;
+        enabled: root.enabled;
         focus-on-click: true;
         focus-on-tab-navigation: true;
         key-pressed(event) => {
-            if event.text == Key.Return || event.text == Key.Space { root.clicked(); accept } else { reject }
+            if root.enabled && (event.text == Key.Return || event.text == Key.Space) { root.clicked(); accept } else { reject }
         }
     }
-    TouchArea { clicked => { root.clicked(); } }
+    TouchArea { clicked => { if (root.enabled) { root.clicked(); } } }
 }
 
 component LayoutMarginCell inherits Rectangle {
@@ -222,6 +225,11 @@ component LayoutMarginCell inherits Rectangle {
 
 export component ReaderLayoutSettings inherits VerticalLayout {
     in property <int> theme-index: 0;
+    in property <int> turn-mode-index: 0;
+    in property <bool> view-double: false;
+    in property <bool> narrow-fallback: false;
+    in property <bool> hide-page-seam: false;
+    in property <bool> hide-page-border: false;
     in property <string> font-size-text: "17 px";
     in property <string> letter-spacing-text: "0.00 em";
     in property <int> letter-spacing-step: 0;
@@ -237,6 +245,9 @@ export component ReaderLayoutSettings inherits VerticalLayout {
     in property <int> margin-bottom: 24;
     in property <int> margin-left: 24;
 
+    callback set-view-mode(int);
+    callback set-hide-page-seam(bool);
+    callback set-hide-page-border(bool);
     callback decrease-font-size();
     callback increase-font-size();
     callback set-letter-spacing(int);
@@ -255,6 +266,60 @@ export component ReaderLayoutSettings inherits VerticalLayout {
     property <color> accent: Theme.reader-accent(root.theme-index);
 
     spacing: 7px;
+
+    property <bool> scroll-mode: root.turn-mode-index == 2;
+    property <bool> seam-disabled: root.scroll-mode || !root.view-double;
+    property <string> view-hint: root.scroll-mode
+        ? "上下滚动模式下视图模式、页缝与纸张边界不可用。"
+        : !root.view-double
+        ? "页缝与纸张边界仅双页视图可用。"
+        : root.narrow-fallback
+        ? "窗口较窄，双页已临时按单页显示；拉宽窗口后恢复双页。"
+        : "隐藏项仅影响双页外观，不改变分页结果与阅读位置。";
+
+    // 视图模式（XY-PLAN-026 §5.2）：顶部单页/双页分段 + 两个隐藏开关，激活态表示“已隐藏”。
+    Text { height: 16px; text: "视图模式"; font-family: Theme.font-ui; font-size: Theme.font-micro; font-weight: 600; color: root.muted; }
+    Rectangle {
+        height: 38px;
+        border-radius: 10px;
+        background: root.bg;
+        border-width: 1px;
+        border-color: root.border;
+        HorizontalLayout {
+            padding: 4px;
+            spacing: 4px;
+            LayoutSegButton { horizontal-stretch: 1; label: "单页"; active: !root.view-double; enabled: !root.scroll-mode; fg: root.fg; muted: root.muted; bg: root.panel; border: root.border; accent: root.accent; clicked => { root.set-view-mode(0); } }
+            LayoutSegButton { horizontal-stretch: 1; label: "双页"; active: root.view-double; enabled: !root.scroll-mode; fg: root.fg; muted: root.muted; bg: root.panel; border: root.border; accent: root.accent; clicked => { root.set-view-mode(1); } }
+        }
+    }
+    HorizontalLayout {
+        height: 34px;
+        spacing: 6px;
+        LayoutSegButton {
+            horizontal-stretch: 1;
+            label: "隐藏页缝";
+            active: root.hide-page-seam;
+            enabled: !root.seam-disabled;
+            fg: root.fg; muted: root.muted; bg: root.panel; border: root.border; accent: root.accent;
+            clicked => { root.set-hide-page-seam(!root.hide-page-seam); }
+        }
+        LayoutSegButton {
+            horizontal-stretch: 1;
+            label: "隐藏纸张边界";
+            active: root.hide-page-border;
+            enabled: !root.seam-disabled;
+            fg: root.fg; muted: root.muted; bg: root.panel; border: root.border; accent: root.accent;
+            clicked => { root.set-hide-page-border(!root.hide-page-border); }
+        }
+    }
+    Text {
+        height: 16px;
+        text: root.view-hint;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-tiny;
+        color: root.muted;
+        overflow: elide;
+    }
 
     Text { height: 16px; text: "字号与字间距"; font-family: Theme.font-ui; font-size: Theme.font-micro; font-weight: 600; color: root.muted; }
 

@@ -14,6 +14,7 @@ mod local_date;
 pub mod paths;
 pub mod single_instance;
 pub mod system_theme;
+pub mod window_work_area;
 
 pub use background::{
     resolve_auto_cache_route, resolve_manual_cache_route, BackgroundPlatform, CacheExecutionRoute,
@@ -46,3 +47,4 @@ pub use paths::{
 };
 pub use single_instance::{acquire_single_instance, SingleInstance, SingleInstanceGuard};
 pub use system_theme::DesktopSystemThemeSource;
+pub use window_work_area::{primary_work_area, work_areas, WorkArea};

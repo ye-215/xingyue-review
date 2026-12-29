@@ -31,8 +31,8 @@ export { ExploreUi, ExploreGroupItem, ExploreCategoryItem, ExploreEntryItem, Exp
 export { ShelfUi, SearchUi, ReaderUi, SubscriptionUi, HomeUi, BookmarkUi, RuleUi, MaintenanceUi, ConfirmUi }
 export { ShelfBookItem, GroupItem, ShelfGroupChipItem, ShelfMoveOptionItem, ShelfSwitchCandidateItem, ManageGroupItem, ReaderChapterItem, ReaderBookmarkItem, SwitchCandidateItem, SourceGroupFilterItem, SourceFilterSourceItem, ReaderCharCell, ReaderSearchItem, ReaderLogItem, SearchResultItem, SourceItem, SubscriptionSourceItem, SubscriptionCategoryItem, SubscriptionResourceItem, HomeRecommendItem, HomeRecentItem, HomeRecordItem, BookmarkItem, RuleItem }
 export component ReaderSliceWindow inherits Window {
-    title: "星阅"; preferred-width: 1280px;
-    preferred-height: 800px; min-width: 720px;
+    title: "星阅"; preferred-width: 1050px;
+    preferred-height: 660px; min-width: 720px;
     min-height: 520px; background: Theme.paper-bg;
     // 根主题入口：只由 bindings/appearance.rs 按 AppearanceFeature 投影写入。
     in-out property <bool> theme-dark: false;
@@ -528,7 +528,8 @@ export component ReaderSliceWindow inherits Window {
                     reader-page: ReaderUi.reader-page;
                     reader-page-count: ReaderUi.reader-page-count;
                     page-text: ReaderUi.page-text;
-                    page-image: ReaderUi.reader-page-image;
+                    page-image: ReaderUi.reader-page-image; page-image-right: ReaderUi.reader-page-image-right; reader-page-label: ReaderUi.reader-page-label;
+                    view-double: ReaderUi.reader-view-double; view-spread: ReaderUi.reader-view-spread; view-narrow: ReaderUi.reader-view-narrow; hide-page-seam: ReaderUi.reader-hide-page-seam; hide-page-border: ReaderUi.reader-hide-page-border;
                     reader-progress-text: ReaderUi.reader-progress-text;
                     reader-progress-ratio: ReaderUi.reader-progress-ratio;
                     reader-scroll-ratio: ReaderUi.reader-scroll-ratio;
@@ -588,7 +589,7 @@ export component ReaderSliceWindow inherits Window {
                     switch-verify-ok: ReaderUi.switch-verify-ok;
         
                     reader-toast: ReaderUi.reader-toast;
-                    reader-cells: ReaderUi.reader-cells;
+                    reader-cells: ReaderUi.reader-cells; reader-cells-right: ReaderUi.reader-cells-right; selection-side: ReaderUi.reader-selection-side;
                     selection-active: ReaderUi.reader-selection-active;
                     selection-start: ReaderUi.reader-selection-start;
                     selection-end: ReaderUi.reader-selection-end;
@@ -640,6 +641,7 @@ export component ReaderSliceWindow inherits Window {
                     toggle-first-line-indent() => { ReaderUi.toggle-first-line-indent(); }
                     set-reading-theme(index) => { ReaderUi.set-reading-theme(index); }
                     set-page-turn-mode(index) => { ReaderUi.set-page-turn-mode(index); }
+                    set-view-mode(index) => { ReaderUi.set-view-mode(index); } set-hide-page-seam(hidden) => { ReaderUi.set-hide-page-seam(hidden); } set-hide-page-border(hidden) => { ReaderUi.set-hide-page-border(hidden); }
                     set-letter-spacing(step) => { ReaderUi.set-letter-spacing(step); }
                     set-line-height(step) => { ReaderUi.set-line-height(step); }
                     set-paragraph-spacing(step) => { ReaderUi.set-paragraph-spacing(step); }
@@ -693,8 +695,8 @@ export component ReaderSliceWindow inherits Window {
                     filter-switch-groups(query) => { ReaderUi.filter-switch-groups(query); }
                     toggle-switch-verify() => { ReaderUi.toggle-switch-verify(); }
                     switch-verify-tick() => { ReaderUi.switch-verify-tick(); }
-                    reader-long-press(x, y) => { ReaderUi.reader-long-press(x, y); }
-                    reader-select-extend(x, y) => { ReaderUi.reader-select-extend(x, y); }
+                    reader-long-press(x, y) => { ReaderUi.reader-long-press(x, y); } reader-long-press-right(x, y) => { ReaderUi.reader-long-press-right(x, y); }
+                    reader-select-extend(x, y) => { ReaderUi.reader-select-extend(x, y); } reader-select-extend-right(x, y) => { ReaderUi.reader-select-extend-right(x, y); }
                     reader-clear-selection() => { ReaderUi.reader-clear-selection(); }
                     reader-copy-done() => { ReaderUi.reader-copy-done(); }
                     reader-lookup-selection() => { ReaderUi.reader-lookup-selection(); }

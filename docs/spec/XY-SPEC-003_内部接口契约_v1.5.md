@@ -761,3 +761,34 @@ pub enum XyError {
 | 2026-12-29 | v1.5（Phase 5 补充） | `XY-IMPL-071`（含继续推进批次：`Arc<Vec<u8>>` 共享/视口缓冲复用/TXT 缓存接线）：§2.9 `DEFAULT_PAGE_CACHE_BYTES` 40→32 MiB、默认页缓存口径更新；补充 `PagedBitmapCache`/`GeometryCache`/`TxtIndexCache`/`CoverMemoryCache` 接口与模式互斥、预算、不落盘约束；桌面多章几何接线、缩略图占位与双缓冲仍未完成，阶段未关闭；补记 `TxtIndexCache` 已接 `read_txt_book_range` 流式区间读取与 BOM 偏移处理；补记 `CoverMemoryCache` 版本化元数据键；补记分页缩略占位帧与 `upgrade_page` 异步升级接线；补记 `TextChapterLayout` 当前章几何窗口接线与 Linux headless 基准证据 |
 | 2026-12-29 | v1.5（Phase 5 第七批） | `XY-IMPL-071` 第七批：`GeometryCache` 保存 `ChapterLayout`+输入签名；`TextChapterLayout` 相邻章预排与切章签名命中复用；`ChapterLayoutPort::prelayout_chapter_with_images` 默认兼容；`LoadChapter::prelayout_neighbor` 仅预排已缓存网络章/本地 TXT；`ReaderFeature::begin_neighbor_prelayout`/`ReaderPrelayoutTask`（下一章>上一章）；桌面调度去重与退出/清缓存重置；524 项测试通过，Phase 5 仍待 Windows/Android 实测未关闭 |
 | 2026-12-29 | v1.5（补充） | XY-PLAN-025 Phase 6 实施同步（`XY-IMPL-072`）：§2.13.4 记录 `CacheSettingsFeature` 与 `preview_chapter_cache_range`、`ReaderCacheSettings.slint`/`ReaderCacheSheet.slint`/`StorageSettingsPanel.slint`、`MaintenanceUi.maintenance-category`/`set-maintenance-category`、补充投影 `storage-message`/`reader-cache-selected-count`；数据位置仅 Windows 且未解锁时可选新空目录并重启生效；`app.slint=757≤760`，无新 Route/Overlay/global；多断点真机实测未完成，Phase 6 未关闭 |
+| 2026-12-30 | v1.5（补充） | XY-PLAN-026 实施同步（`XY-IMPL-073`）：§2.13.4 将“方案目标态·未实施”改为实施中·未关闭，按实际代码修正 `ReaderUi` 属性/回调命名（`set-view-mode`/`set-hide-page-seam`/`set-hide-page-border`、`reader-view-double`/`reader-view-narrow`/`reader-selection-side`、右页选区回调；无 `reader-spread-gap`）；登记装饰开关仍触发完整重排（P-01）、跨屏 DPI 缩放未做、双页书签/搜索/目录未专项验证、Android 生产代码未同步；`app.slint=759`，无新 Route/Overlay/global/schema |
+| 2026-12-30 | v1.5（补充） | `XY-IMPL-074`：§2.13.4 双页装饰回调改为轻量路径，`set-hide-page-seam`/`set-hide-page-border` 仅持久化并更新两个 Slint 布尔属性，不再触发 `apply_settings` 重排/页图重建；`set-view-mode` 仍走完整设置提交；`app.slint=759`，桌面 `cargo check --tests`、`ui_gate`/`engine_gate`、`xy-reader-app --lib` 41 项通过，桌面运行态/Windows 真机待验 |
+
+---
+
+## 2.13.4 补充：视图模式与双页装饰平台投影（2026-12-29，`XY-PLAN-026 v1.0`；2026-12-30 按 `XY-IMPL-073` 同步为实施中·未关闭）
+
+> 术语：`视图模式`（`ReaderViewMode { Single, Double }`），不称“页面模式”；`PageTurnMode`（覆盖/左右滑动/上下滚动）保持不变。不新增 `Route`/页面 ID/global/Overlay/schema。
+> 状态：以下接口已按工作区代码核对并同步；验证边界与已知偏差（尤其装饰开关仍触发完整 `apply_settings` 重排、Android 生产代码未同步、桌面测试/真机未验收）以 `XY-IMPL-073` 为准，不宣称全部达标。
+
+- **共享模型**（`crates/xy-reader-model/src/reader/reader_settings.rs`）：`ReaderSettings` 新增 `view_mode: ReaderViewMode`（serde `single|double`，默认 `single`）、`hide_page_seam: bool`（默认 `false`）、`hide_page_border: bool`（默认 `false`）；`#[serde(default)]` 兼容旧 `reader.settings` JSON，未知枚举值回退 `single`。`ReaderSettings::sanitized()` 保持合法；`reset_defaults()` 恢复三项默认。
+- **应用设置能力**（`xy-reader-app::ReaderSettingsFeature`）：新增 `set_view_mode(ReaderViewMode) -> Result<ReaderSettings, ReadingError>`、`set_hide_page_seam(bool)`、`set_hide_page_border(bool)`；沿用 `SaveReaderSettings`/`ReaderSettingsRepository` 写入 `reader.settings`，保存失败保留旧值并返回既有安全错误；不新增端口/仓储/schema。
+- **排版与渲染**：`xy-reader-text` 继续单页分页；双页每页排版视口由桌面 Shell 通过既有 `update_reader_viewport(page_w, page_h)` 传入；不新增排版接口。桌面 Binder 负责按 `2k/2k+1` 获取左右页图/几何并映射到 Slint。**目标约束**为 `hide_page_*` 仅改 Slint 装饰、不触发重排/重渲染；**实际当前**已按 `XY-IMPL-074` 修复：`set-hide-page-seam`/`set-hide-page-border` 走 `run_decoration_action`，只调用 `ReaderSettingsFeature` 持久化并更新 `reader-hide-page-seam`/`reader-hide-page-border`，不调用 `commit_settings`/`sync_reader_settings`/`rebuild_reader_page`；保存失败回写旧值并提示错误。桌面运行态与 Windows 真机复验待补。
+- **`ReaderUi` 实际投影**（`page_ui.slint`/`ReaderPage.slint`）：
+  - `reader-view-double: bool`（用户保存的视图偏好，是否双页）；
+  - `reader-view-spread: bool`（当前有效是否双页显示；含 `<840` 窄宽回退）；
+  - `reader-view-narrow: bool`（双页偏好因窄宽临时回退单页的提示态）；
+  - `reader-page-image-right: image`（左页/单页继续用既有 `reader-page-image`）；
+  - `reader-cells-right: [ReaderCharCell]`（左页/单页继续用既有 `reader-cells`）；
+  - `reader-hide-page-seam: bool`、`reader-hide-page-border: bool`；**不实现** `reader-spread-gap` 属性，页缝/边界由 `ReaderPage.slint` 双页容器按布尔投影与固定 28px 视觉常量绘制；
+  - `reader-page-label: string`（如 `第 1–2 / 12 页`，末页单页 `第 12 / 12 页`）；既有进度比例/章节位置属性继续由 Binder 投影，单/双页切换按字符偏移重算；
+  - `reader-selection-side: int`（0=左页/单页，1=右页；首版同页选区隔离）。
+- **`ReaderUi` 实际回调**：
+  - `set-view-mode(int)`（0 单页 / 1 双页）→ `ReaderSettingsFeature::set_view_mode`；
+  - `set-hide-page-seam(bool)`、`set-hide-page-border(bool)` → 对应设置更新（当前走完整设置应用，见 P-01）；
+  - 右页选区/查词回调：`reader-long-press-right(length, length)`、`reader-select-extend-right(length, length)`；左页/单页继续用既有回调；
+  - 既有视图/翻页/重置/选区/词典/书签/搜索回调语义不变；`重置阅读设置` 同步重置三项。
+- **UI 组件与禁用态**：`ReaderLayoutSettings.slint` 在「排版」顶部新增「视图模式」分段按钮（单页/双页）与两个独立开关按钮（隐藏页缝/隐藏纸张边界），文案/禁用态/窄宽提示按 `XY-DESIGN-006 补充 9`。`page_turn_mode=Scroll` 时按钮禁用但保存值不变；单页时两个装饰按钮禁用；窗口宽 `<840` 且 `view_mode=double` 时有效显示回退单页，保存值不变。Slint 不保存业务状态；`app.slint=759 ≤760`。
+- **选择/查词/书签/搜索边界**：每页独立 `ReaderCharCell` 模型与页容器原点命中；首版仅同页选择/查词，右页使用独立 cells 与 `reader-selection-side` 隔离；跨出起始页边界的拖选钳制**未专项验证**。书签/目录/搜索实际沿用章节字符偏移锚点，页面配对在渲染层以 `page - page%2` 与 `floor(page/2)` 隐式体现；未做 `page_index -> floor(page_index/2)` 的显式映射测试或双页书签/搜索/目录专项验证（`XY-IMPL-073` P-04）。
+- **缓存/代次**：双页 `left/right` 页图纳入 `PagedBitmapCache` 当前原图集合（`pair_window_keeps_two_current_originals_and_adjacent_thumbnails` 测试通过），缩略占位升级（`reader_page_upgrade`）以书/章/视图/页码/代次校验，切视图/切章清几何窗口与分页位图，不允许旧页升级覆盖新跨页。
+- **背景真源**：`xy-reader-render::RenderTheme.background` 继续为唯一阅读底色真源；桌面 `theme.slint.reader-bg` 与其逐项一致（`XY-DESIGN-006 补充 9`），不在 `ReaderUi`/Binder 增加背景色字段。Windows 未做像素采样；Android 生产代码未同步（`XY-IMPL-073` P-05）。

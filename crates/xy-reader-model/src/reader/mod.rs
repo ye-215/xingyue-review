@@ -15,8 +15,8 @@ pub use ports::{
     ReadingSessionRepository,
 };
 pub use reader_settings::{
-    normalize_font_family_id, PageTurnMode, ReaderSettings, ReadingTheme, ScriptMode,
-    DEFAULT_FIRST_LINE_INDENT_EM, DEFAULT_FONT_SIZE_PX, DEFAULT_HEADING_GAP_EM,
+    normalize_font_family_id, PageTurnMode, ReaderSettings, ReaderViewMode, ReadingTheme,
+    ScriptMode, DEFAULT_FIRST_LINE_INDENT_EM, DEFAULT_FONT_SIZE_PX, DEFAULT_HEADING_GAP_EM,
     DEFAULT_LETTER_SPACING_EM, DEFAULT_LINE_HEIGHT, DEFAULT_PARAGRAPH_SPACING_EM,
     FONT_FAMILY_DEFAULT, FONT_FAMILY_LXGW_WENKAI_GB, FONT_FAMILY_LXGW_WENKAI_GB_SCREEN,
     FONT_FAMILY_SERIF, FONT_FAMILY_SOURCE_HAN_SERIF_CN, FONT_FAMILY_SYSTEM_DEFAULT,

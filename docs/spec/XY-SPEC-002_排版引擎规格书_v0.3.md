@@ -389,3 +389,17 @@ impl LayoutResult {
 - 分页：沿用图片整块挪页、超高图截断规则；首版不做浮动环绕/多栏。
 - 缓存键：渲染层 `ImageSceneLayer::decorate_scene` 将资源 `content_hash` 追加到 `PageItem::Image.id`，页图/页帧/滚动瓦片缓存键随资源指纹变化；不触发全章重排。
 - 已补 `parley_images` 锚点注入 2 项、`image_decode`/`image_layer` 各 1 项测试；分页 golden 全量回归通过。
+
+---
+
+## 13. 双页视图排版口径（2026-12-29，`XY-PLAN-026 v1.0`，方案目标态·未实施）
+
+> 术语统一为「**视图模式**」（`单页/双页`），不是“页面模式”。本节只定义双页视图与排版引擎的边界，不改现有单栏分页算法与 `columns=1` 约定。
+
+- **不引入多栏排版**：`xy-text` 继续按单栏分页，`LayoutOptions.viewport` 仍为单个页面视口（含边距）；`ChapterLayout.pages`、`PageSpan`、页图 `PageScene` 均为单页语义。双页是桌面壳把相邻两个 canonical 页（`2k`、`2k+1`）成对显示的呈现方式，不改变 `xy-reader-text` 排版输出结构。
+- **双页每页视口**：桌面 Shell 在 `view_mode=double` 且窗口宽 `≥840` 逻辑像素、`page_turn_mode≠scroll` 时，以 `page_w = clamp(floor((min(window_w - 48, 1268) - 28) / 2), 320, 620)`、`page_h = (window_h - 84).max(220)` 调用 `update_reader_viewport`；`READER_SPREAD_GAP=28`、`READER_SPREAD_SIDE_MARGIN=24`、单页视口上限 `620`。单页模式仍用 `clamp(window_w,320,768)`。
+- **页配对与空页**：跨页索引 `k=floor(page_index/2)`，左页 `2k`，右页 `2k+1`；右页越界时仅左侧显示，不复制正文、不新增空白 `PageSpan`。翻屏/上一屏/下一屏以跨页为单位步进 2 页；章首/章末切章沿用既有规则。
+- **重排与重锚**：切换单/双页导致 `viewport` 改变，必须按既有原文锚点/章节字符偏移重排后定位到包含该偏移的跨页；不得按旧页码恢复。几何/布局缓存键必须包含视口宽高，切换视图模式时清空当前章几何窗口与分页位图窗口（旧页宽结果不得复用）；相邻章预排在视口/视图变化后按新参数重算。
+- **装饰不参与排版**：`hide_page_seam` / `hide_page_border` 只影响桌面壳 Slint 对开容器间距（28→0）、中央 1px 线、1px 边框与阴影；不影响 `page_w/page_h`、`ChapterLayout`、页图缓存键或阅读位置；不得把页缝/纸张边界烘焙进页图。
+- **窄宽与滚动**：窗口宽 `<840` 时双页有效显示临时回退单页视口（保存偏好不变），`≥840` 恢复；`PageTurnMode::Scroll` 始终使用连续布局（§11），不进入双页分支。
+- **内存**：双页当前跨页两张原图作为当前窗口原图，仍受既有 `PagedBitmapCache` 预算/缩略占位升级约束；不新增第二套页图缓存。

@@ -1,3 +1,6 @@
+pub(crate) use super::reader_rebuild::{rebuild_reader_page, render_theme_for};
+pub(crate) use super::reader_spread::{apply_rendered_frame, apply_rendered_frame_side};
+use super::reader_spread::{clear_selection_projection, spread_active_for};
 use crate::app_state::ReaderLogEntry;
 use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
@@ -214,97 +217,6 @@ fn refresh_after_action_with(
     sync_reader_overlays(state, window);
     crate::reader_page_prelayout::schedule_neighbor_prelayout(state, window);
 }
-fn render_theme_for(theme: xy_reader_model::ReadingTheme) -> xy_reader_render::RenderTheme {
-    match theme {
-        xy_reader_model::ReadingTheme::Paper => xy_reader_render::RenderTheme::paper(),
-        xy_reader_model::ReadingTheme::EyeCare => xy_reader_render::RenderTheme::sepia(),
-        xy_reader_model::ReadingTheme::Dark => xy_reader_render::RenderTheme::dark(),
-        xy_reader_model::ReadingTheme::Bean => xy_reader_render::RenderTheme::bean(),
-    }
-}
-/// 从后端当前页 `PageScene` 取页图与选区几何；前端不再估算字宽或重排正文。
-pub(crate) fn rebuild_reader_page(
-    state: &Rc<RefCell<AppState>>,
-    window: &ReaderSliceWindow,
-    snapshot: &ReaderState,
-    settings: &ReaderSettings,
-) {
-    // 取消上一页尚未触发的缩略占位升级，避免旧主题/旧页覆盖新帧。
-    state.borrow_mut().reader_page_upgrade_timer = None;
-    let title = snapshot.chapter_title.clone().unwrap_or_default();
-    let page = snapshot.page;
-    let dpr = window.window().scale_factor().max(0.1) as f32;
-    let theme = render_theme_for(settings.reading_theme);
-    let result = {
-        let mut borrowed = state.borrow_mut();
-        let book_scope = borrowed
-            .host
-            .reader()
-            .book()
-            .map(|book| format!("{}\u{1f}{}", book.source_key, book.book_url))
-            .unwrap_or_default();
-        borrowed.reader_page_renderer.prepare_book_scope(&book_scope);
-        borrowed.reader_page_renderer.sync_geometry(
-            &book_scope,
-            snapshot.chapter_index,
-            false,
-            &title,
-        );
-        let rendered = borrowed
-            .reader_page_renderer
-            .render_page_with_placeholder(&title, page, dpr, &theme);
-        match rendered {
-            Ok(Some(page)) => {
-                borrowed.reader_page_geometry = page.geometry.clone();
-                Some(page)
-            }
-            _ => {
-                borrowed.reader_page_geometry = crate::reader_page::ReaderPageGeometry::default();
-                None
-            }
-        }
-    };
-    let mut placeholder_pending = false;
-    match result {
-        Some(page) => {
-            placeholder_pending = page.placeholder;
-            let cells = page.geometry.to_slint_cells();
-            let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
-                &page.rgba,
-                page.width,
-                page.height,
-            );
-            window.set_reader_page_image(slint::Image::from_rgba8(buffer));
-            window.set_reader_cells(slint::ModelRc::new(slint::VecModel::from(cells)));
-        }
-        None => {
-            window.set_reader_page_image(slint::Image::default());
-            window.set_reader_cells(slint::ModelRc::new(slint::VecModel::from(Vec::<
-                ReaderCharCell,
-            >::new(
-            ))));
-        }
-    }
-    {
-        let mut borrowed = state.borrow_mut();
-        borrowed.reader_selection = None;
-        borrowed.reader_selection_anchor = 0;
-    }
-    clear_selection_projection(window);
-    if placeholder_pending {
-        crate::reader_page_upgrade::schedule_page_upgrade(state, window, title, page, dpr, theme);
-    }
-}
-fn clear_selection_projection(window: &ReaderSliceWindow) {
-    window.set_reader_selection_active(false);
-    window.set_reader_selection_start(0);
-    window.set_reader_selection_end(0);
-    window.set_reader_selection_text("".into());
-    window.set_reader_selection_rect_x(0.0);
-    window.set_reader_selection_rect_y(0.0);
-    window.set_reader_selection_rect_w(0.0);
-    window.set_reader_selection_rect_h(0.0);
-}
 fn clear_dictionary_projection(window: &ReaderSliceWindow) {
     window.set_dictionary_query("".into());
     window.set_dictionary_status("idle".into());
@@ -335,31 +247,10 @@ fn selection_text_for_state(state: &AppState, start: usize, end: usize) -> Strin
             return text;
         }
     }
-    state.reader_page_geometry.selection_text(start, end)
-}
-
-pub(crate) fn apply_rendered_frame(
-    window: &ReaderSliceWindow,
-    rendered: Option<crate::reader_render::RenderedPage>,
-) {
-    match rendered {
-        Some(page) => {
-            let cells = page.geometry.to_slint_cells();
-            let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
-                &page.rgba,
-                page.width,
-                page.height,
-            );
-            window.set_reader_page_image(slint::Image::from_rgba8(buffer));
-            window.set_reader_cells(slint::ModelRc::new(slint::VecModel::from(cells)));
-        }
-        None => {
-            window.set_reader_page_image(slint::Image::default());
-            window.set_reader_cells(slint::ModelRc::new(slint::VecModel::from(Vec::<
-                ReaderCharCell,
-            >::new(
-            ))));
-        }
+    if state.reader_selection_side == 1 {
+        state.reader_page_geometry_right.selection_text(start, end)
+    } else {
+        state.reader_page_geometry.selection_text(start, end)
     }
 }
 
@@ -437,9 +328,13 @@ pub(crate) fn render_scroll_from_state(
             .book()
             .map(|book| format!("{}\u{1f}{}", book.source_key, book.book_url))
             .unwrap_or_default();
-        borrowed.reader_page_renderer.prepare_book_scope(&book_title);
+        borrowed
+            .reader_page_renderer
+            .prepare_book_scope(&book_title);
         let ci = borrowed.host.reader().current_chapter_index();
-        borrowed.reader_page_renderer.sync_geometry(&book_title, ci, true, &title);
+        borrowed
+            .reader_page_renderer
+            .sync_geometry(&book_title, ci, true, &title);
         let rendered = borrowed
             .reader_page_renderer
             .render_scroll_viewport(&title, scroll_y, dpr, &theme);
@@ -510,7 +405,9 @@ pub(crate) fn rebuild_scroll_reader_page(
             .book()
             .map(|book| format!("{}\u{1f}{}", book.source_key, book.book_url))
             .unwrap_or_default();
-        borrowed.reader_page_renderer.prepare_book_scope(&book_scope);
+        borrowed
+            .reader_page_renderer
+            .prepare_book_scope(&book_scope);
         borrowed.reader_page_renderer.sync_geometry(
             &book_scope,
             snapshot.chapter_index,
@@ -684,7 +581,13 @@ fn project_selection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) 
         match borrowed.reader_selection {
             Some((start, end)) => {
                 let text = selection_text_for_state(&borrowed, start, end);
-                let rect = borrowed.reader_page_geometry.selection_rect(start, end);
+                let rect = if borrowed.reader_selection_side == 1 {
+                    borrowed
+                        .reader_page_geometry_right
+                        .selection_rect(start, end)
+                } else {
+                    borrowed.reader_page_geometry.selection_rect(start, end)
+                };
                 Some((start, end, text, rect))
             }
             None => None,
@@ -693,6 +596,9 @@ fn project_selection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) 
     match projection {
         Some((start, end, text, rect)) => {
             window.set_reader_selection_active(!text.is_empty());
+            window
+                .global::<ReaderUi>()
+                .set_reader_selection_side(state.borrow().reader_selection_side as i32);
             window.set_reader_selection_start(start as i32);
             window.set_reader_selection_end(end as i32);
             window.set_reader_selection_text(text.into());
@@ -753,6 +659,7 @@ fn clear_reader_selection(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWin
         let mut borrowed = state.borrow_mut();
         borrowed.reader_selection = None;
         borrowed.reader_selection_anchor = 0;
+        borrowed.reader_selection_side = 0;
     }
     clear_selection_projection(window);
 }
@@ -1120,7 +1027,9 @@ pub(crate) fn leave_reader_session(state: &Rc<RefCell<AppState>>) -> Option<Stri
         borrowed.host.dictionary_mut().clear();
         borrowed.reader_selection = None;
         borrowed.reader_selection_anchor = 0;
-        borrowed.reader_chrome_visible = false; borrowed.prelayout_key = None; borrowed.reader_page_renderer.reset_geometry();
+        borrowed.reader_chrome_visible = false;
+        borrowed.prelayout_key = None;
+        borrowed.reader_page_renderer.reset_geometry();
         borrowed.reader_exit_armed_until = None;
     }
     if errors.is_empty() {
@@ -1418,7 +1327,7 @@ fn chapter_turn_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow,
 /// 登记阅读页全部回调（XY-IMPL-020 R-2b；W1-R1 统一浮层与返回）。
 pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     macro_rules! page_turn {
-        ($callback:ident, $method:ident, $scroll_down:expr) => {{
+        ($callback:ident, $method:ident, $spread_method:ident, $scroll_down:expr) => {{
             let state = state.clone();
             let ui_weak = window.as_weak();
             window.$callback(move || {
@@ -1427,15 +1336,20 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 };
                 // 滚动模式且滚动视口已激活：上一屏/下一屏改为滚动一屏，章末继续触发下一章；
                 // 若旧布局回退分页（reader_scroll_active=false），仍走普通分页。
-                if is_scroll_reading(state.borrow().host.settings().current())
-                    && state.borrow().reader_scroll_active
-                {
+                let settings = state.borrow().host.settings().current().clone();
+                if is_scroll_reading(&settings) && state.borrow().reader_scroll_active {
                     scroll_reader_page(&state, &window, $scroll_down);
                     return;
                 }
+                // 双页视图按跨页步进 2 页；窄宽/滚动回退单页时按单页步进 1 页。
+                let spread = spread_active_for(&settings, &window);
                 let (changed, save_error) = {
                     let mut borrowed = state.borrow_mut();
-                    let changed = borrowed.host.reader_mut().$method();
+                    let changed = if spread {
+                        borrowed.host.reader_mut().$spread_method()
+                    } else {
+                        borrowed.host.reader_mut().$method()
+                    };
                     let save_error = if changed {
                         let now = borrowed.host.now_ms();
                         borrowed.host.reader_mut().save_progress(now).err()
@@ -1448,8 +1362,8 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             });
         }};
     }
-    page_turn!(on_prev_page, previous_page, false);
-    page_turn!(on_next_page, next_page, true);
+    page_turn!(on_prev_page, previous_page, previous_spread, false);
+    page_turn!(on_next_page, next_page, next_spread, true);
 
     // XY-PLAN-015 Phase 7：滚轮/触控板/拖动滚动条/方向键滚动入口。
     {
@@ -1625,7 +1539,8 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             };
             {
                 let mut borrowed = state.borrow_mut();
-                borrowed.reader_settings_page = 0; borrowed.overlays.push(Overlay::ReaderSettings);
+                borrowed.reader_settings_page = 0;
+                borrowed.overlays.push(Overlay::ReaderSettings);
             }
             super::refresh_reader_cache_settings(&state, &window);
             sync_reader_overlays(&state, &window);
@@ -2025,7 +1940,62 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
         });
     }
 
-    // VS-21：长按选词、拖动扩选、取消/复制、查词浮层关闭与重试。
+    // VS-21：长按选词、拖动扩选、取消/复制、查词浮层关闭与重试（双页按页隔离，首版仅同页选择）。
+    fn start_selection(
+        state: &Rc<RefCell<AppState>>,
+        window: &ReaderSliceWindow,
+        x: f32,
+        y: f32,
+        side: u8,
+    ) {
+        {
+            let mut borrowed = state.borrow_mut();
+            let cell = if side == 1 {
+                borrowed.reader_page_geometry_right.cell_at(x, y).cloned()
+            } else {
+                borrowed.reader_page_geometry.cell_at(x, y).cloned()
+            };
+            let Some(cell) = cell else {
+                return;
+            };
+            borrowed.reader_selection_anchor = cell.index;
+            borrowed.reader_selection = Some((cell.index, cell.index + 1));
+            borrowed.reader_selection_side = side;
+            borrowed.reader_chrome_visible = false;
+        }
+        sync_reader_overlays(state, window);
+        project_selection(state, window);
+    }
+    fn extend_selection(
+        state: &Rc<RefCell<AppState>>,
+        window: &ReaderSliceWindow,
+        x: f32,
+        y: f32,
+        side: u8,
+    ) {
+        {
+            let mut borrowed = state.borrow_mut();
+            if borrowed.reader_selection.is_none() || borrowed.reader_selection_side != side {
+                return;
+            }
+            let cell = if side == 1 {
+                borrowed.reader_page_geometry_right.cell_at(x, y).cloned()
+            } else {
+                borrowed.reader_page_geometry.cell_at(x, y).cloned()
+            };
+            let Some(cell) = cell else {
+                return;
+            };
+            let anchor = borrowed.reader_selection_anchor;
+            let (start, end) = if anchor <= cell.index {
+                (anchor, cell.index + 1)
+            } else {
+                (cell.index, anchor + 1)
+            };
+            borrowed.reader_selection = Some((start, end));
+        }
+        project_selection(state, window);
+    }
     {
         let state = state.clone();
         let ui_weak = window.as_weak();
@@ -2033,46 +2003,42 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            {
-                let mut borrowed = state.borrow_mut();
-                let Some(cell) = borrowed.reader_page_geometry.cell_at(x, y).cloned() else {
-                    return;
-                };
-                borrowed.reader_selection_anchor = cell.index;
-                borrowed.reader_selection = Some((cell.index, cell.index + 1));
-                borrowed.reader_chrome_visible = false;
-            }
-            sync_reader_overlays(&state, &window);
-            project_selection(&state, &window);
+            start_selection(&state, &window, x, y, 0);
         });
     }
     {
         let state = state.clone();
         let ui_weak = window.as_weak();
+        window
+            .global::<ReaderUi>()
+            .on_reader_long_press_right(move |x, y| {
+                let Some(window) = ui_weak.upgrade() else {
+                    return;
+                };
+                start_selection(&state, &window, x, y, 1);
+            });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
         window.on_reader_select_extend(move |x, y| {
-            let Some(_window) = ui_weak.upgrade() else {
+            let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            {
-                let mut borrowed = state.borrow_mut();
-                if borrowed.reader_selection.is_none() {
-                    return;
-                }
-                let Some(cell) = borrowed.reader_page_geometry.cell_at(x, y).cloned() else {
-                    return;
-                };
-                let anchor = borrowed.reader_selection_anchor;
-                let (start, end) = if anchor <= cell.index {
-                    (anchor, cell.index + 1)
-                } else {
-                    (cell.index, anchor + 1)
-                };
-                borrowed.reader_selection = Some((start, end));
-            }
-            if let Some(window) = ui_weak.upgrade() {
-                project_selection(&state, &window);
-            }
+            extend_selection(&state, &window, x, y, 0);
         });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window
+            .global::<ReaderUi>()
+            .on_reader_select_extend_right(move |x, y| {
+                let Some(window) = ui_weak.upgrade() else {
+                    return;
+                };
+                extend_selection(&state, &window, x, y, 1);
+            });
     }
     {
         let state = state.clone();

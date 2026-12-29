@@ -100,7 +100,7 @@ pub use reader::{
     DailyReadingTotals, DiagnosticReport, DiagnosticSnapshot, DiagnosticsPort,
     ExportDiagnosticReport, FilteredChapterText, LatestBackup, LayoutSpec, LoadChapter,
     LoadChapterResult, LoadReaderSettings, LoadReadingHome, PageSpan, PageTurnMode, ReaderSettings,
-    ReaderSettingsRepository, ReadingBookTotal, ReadingHomeView, ReadingSession,
+    ReaderSettingsRepository, ReaderViewMode, ReadingBookTotal, ReadingHomeView, ReadingSession,
     ReadingSessionRepository, ReadingStart, ReadingStatsOverview, ReadingTheme, RecentReadingItem,
     RecordReadingSession, RestoreBackup, ResumeReading, SaveReaderSettings, SaveReadingProgress,
     ScriptMode, BACKUP_FORMAT_VERSION, DEFAULT_FIRST_LINE_INDENT_EM, DEFAULT_FONT_SIZE_PX,

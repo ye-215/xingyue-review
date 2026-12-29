@@ -77,6 +77,9 @@ pub struct PagedBitmapCache {
     generation: u64,
     current_key: Option<PageCacheKey>,
     current: Option<SharedPageFrame>,
+    /// 双页视图的第二张当前原图（右页）；单页窗口恒为 None。
+    secondary_key: Option<PageCacheKey>,
+    secondary: Option<SharedPageFrame>,
     thumbnails: HashMap<PageCacheKey, SharedPageFrame>,
 }
 
@@ -94,6 +97,8 @@ impl PagedBitmapCache {
             generation: 0,
             current_key: None,
             current: None,
+            secondary_key: None,
+            secondary: None,
             thumbnails: HashMap::new(),
         }
     }
@@ -107,11 +112,18 @@ impl PagedBitmapCache {
     }
 
     pub fn len(&self) -> usize {
-        usize::from(self.current.is_some()) + self.thumbnails.len()
+        usize::from(self.current.is_some())
+            + usize::from(self.secondary.is_some())
+            + self.thumbnails.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.current.is_none() && self.thumbnails.is_empty()
+        self.current.is_none() && self.secondary.is_none() && self.thumbnails.is_empty()
+    }
+
+    /// 双页窗口当前保留的页键（左页, 可选右页）。
+    pub fn window_keys(&self) -> (Option<PageCacheKey>, Option<PageCacheKey>) {
+        (self.current_key, self.secondary_key)
     }
 
     pub fn generation(&self) -> u64 {
@@ -125,29 +137,69 @@ impl PagedBitmapCache {
     /// 切换到当前页：窗口滑动立即淘汰非相邻缩略页；旧原图在相邻时降采样为缩略页后释放。
     /// 返回新的 generation；快速翻页的旧渲染结果因 generation 不一致会被 [`Self::insert_full`] 丢弃。
     pub fn set_window(&mut self, key: PageCacheKey) -> u64 {
-        if self.current_key == Some(key) {
+        self.set_window_pair(key, None)
+    }
+
+    /// 双页视图设置当前跨页窗口：左页 + 可选右页两张原图；generation 在跨页变化时递增。
+    ///
+    /// 旧原图任一与新窗口页距 ≤1 时降采样为缩略页（相邻跨页占位），其余立即释放；
+    /// 预算沿用既有上限，超预算先淘汰最远缩略页。
+    pub fn set_window_pair(&mut self, left: PageCacheKey, right: Option<PageCacheKey>) -> u64 {
+        if self.current_key == Some(left) && self.secondary_key == right {
             return self.generation;
         }
         self.generation = self.generation.wrapping_add(1);
-        if let (Some(old_key), Some(old_frame)) = (self.current_key, self.current.take()) {
-            self.used_bytes = self.used_bytes.saturating_sub(old_frame.byte_len());
-            if old_key.page.abs_diff(key.page) == 1 {
-                self.store_thumbnail(old_key, old_frame.downsample_half());
+        let new_pages: Vec<isize> = std::iter::once(left.page as isize)
+            .chain(right.map(|key| key.page as isize))
+            .collect();
+        let mut old = Vec::new();
+        if let (Some(key), Some(frame)) = (self.current_key.take(), self.current.take()) {
+            self.used_bytes = self.used_bytes.saturating_sub(frame.byte_len());
+            old.push((key, frame));
+        }
+        if let (Some(key), Some(frame)) = (self.secondary_key.take(), self.secondary.take()) {
+            self.used_bytes = self.used_bytes.saturating_sub(frame.byte_len());
+            old.push((key, frame));
+        }
+        let mut carry_left: Option<SharedPageFrame> = None;
+        let mut carry_right: Option<SharedPageFrame> = None;
+        for (key, frame) in old {
+            if key == left {
+                carry_left = Some(frame);
+            } else if right == Some(key) {
+                carry_right = Some(frame);
+            } else if new_pages
+                .iter()
+                .any(|page| key.page.abs_diff(*page as usize) == 1)
+            {
+                self.store_thumbnail(key, frame.downsample_half());
             }
         }
-        let page = key.page as isize;
         let stale: Vec<PageCacheKey> = self
             .thumbnails
             .keys()
             .copied()
-            .filter(|thumb| (thumb.page as isize - page).unsigned_abs() > 1)
+            .filter(|thumb| {
+                new_pages
+                    .iter()
+                    .all(|page| thumb.page.abs_diff(*page as usize) > 1)
+            })
             .collect();
         for thumb_key in stale {
             if let Some(frame) = self.thumbnails.remove(&thumb_key) {
                 self.used_bytes = self.used_bytes.saturating_sub(frame.byte_len());
             }
         }
-        self.current_key = Some(key);
+        self.current_key = Some(left);
+        self.secondary_key = right;
+        if let Some(frame) = carry_left {
+            self.used_bytes += frame.byte_len();
+            self.current = Some(frame);
+        }
+        if let Some(frame) = carry_right {
+            self.used_bytes += frame.byte_len();
+            self.secondary = Some(frame);
+        }
         self.evict_thumbnails_to_budget();
         self.generation
     }
@@ -156,6 +208,8 @@ impl PagedBitmapCache {
     pub fn full(&self, key: PageCacheKey) -> Option<SharedPageFrame> {
         if self.current_key == Some(key) {
             self.current.clone()
+        } else if self.secondary_key == Some(key) {
+            self.secondary.clone()
         } else {
             None
         }
@@ -173,15 +227,23 @@ impl PagedBitmapCache {
         generation: u64,
         frame: SharedPageFrame,
     ) -> bool {
-        if generation != self.generation || self.current_key != Some(key) {
+        if generation != self.generation {
             return false;
         }
         let size = frame.byte_len();
         if size > self.capacity_bytes {
             return false;
         }
-        if let Some(old) = self.current.replace(frame) {
-            self.used_bytes = self.used_bytes.saturating_sub(old.byte_len());
+        if self.current_key == Some(key) {
+            if let Some(old) = self.current.replace(frame) {
+                self.used_bytes = self.used_bytes.saturating_sub(old.byte_len());
+            }
+        } else if self.secondary_key == Some(key) {
+            if let Some(old) = self.secondary.replace(frame) {
+                self.used_bytes = self.used_bytes.saturating_sub(old.byte_len());
+            }
+        } else {
+            return false;
         }
         if let Some(old_thumb) = self.thumbnails.remove(&key) {
             self.used_bytes = self.used_bytes.saturating_sub(old_thumb.byte_len());
@@ -196,6 +258,8 @@ impl PagedBitmapCache {
         self.generation = self.generation.wrapping_add(1);
         self.current_key = None;
         self.current = None;
+        self.secondary_key = None;
+        self.secondary = None;
         self.thumbnails.clear();
         self.used_bytes = 0;
     }
@@ -211,13 +275,18 @@ impl PagedBitmapCache {
 
     fn evict_thumbnails_to_budget(&mut self) {
         while self.used_bytes > self.capacity_bytes {
-            let current_page = self.current_key.map(|key| key.page as isize).unwrap_or(0);
-            let Some(evict_key) = self
-                .thumbnails
-                .keys()
-                .copied()
-                .max_by_key(|key| (key.page as isize - current_page).unsigned_abs())
-            else {
+            let window_pages: Vec<isize> = [self.current_key, self.secondary_key]
+                .into_iter()
+                .flatten()
+                .map(|key| key.page as isize)
+                .collect();
+            let Some(evict_key) = self.thumbnails.keys().copied().max_by_key(|key| {
+                window_pages
+                    .iter()
+                    .map(|page| (key.page as isize - *page).unsigned_abs())
+                    .min()
+                    .unwrap_or(0)
+            }) else {
                 break;
             };
             if let Some(frame) = self.thumbnails.remove(&evict_key) {

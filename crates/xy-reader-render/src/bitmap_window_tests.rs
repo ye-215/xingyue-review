@@ -96,3 +96,34 @@ fn clear_invalidates_inflight_generation() {
     assert!(cache.is_empty());
     assert!(!cache.insert_full(key(0), g, frame(4, 4, 1)));
 }
+
+#[test]
+fn pair_window_keeps_two_current_originals_and_adjacent_thumbnails() {
+    let mut cache = PagedBitmapCache::new(1024 * 1024);
+    let g0 = cache.set_window_pair(key(0), Some(key(1)));
+    assert!(cache.insert_full(key(0), g0, frame(8, 8, 1)));
+    assert!(cache.insert_full(key(1), g0, frame(8, 8, 2)));
+    assert_eq!(cache.window_keys(), (Some(key(0)), Some(key(1))));
+    assert!(cache.full(key(0)).is_some() && cache.full(key(1)).is_some());
+    assert_eq!(cache.len(), 2);
+    // 翻到下一跨页 2+3：旧右页 1 与新左页 2 相邻保留缩略占位，旧左页 0 淘汰。
+    let g1 = cache.set_window_pair(key(2), Some(key(3)));
+    assert_ne!(g0, g1);
+    assert!(cache.full(key(0)).is_none() && cache.full(key(1)).is_none());
+    assert!(cache.thumbnail(key(0)).is_none());
+    assert!(cache.thumbnail(key(1)).is_some());
+    assert!(cache.thumbnail(key(2)).is_none());
+    // 同一跨页重复设置不递增 generation。
+    let g1_again = cache.set_window_pair(key(2), Some(key(3)));
+    assert_eq!(g1, g1_again);
+    assert!(cache.insert_full(key(2), g1, frame(8, 8, 3)));
+    assert!(cache.insert_full(key(3), g1, frame(8, 8, 4)));
+    assert_eq!(cache.len(), 3, "两页原图 + 上一跨页相邻缩略");
+    // 切回单页窗口释放第二原图并保留相邻缩略。
+    let g2 = cache.set_window(key(3));
+    assert_ne!(g1, g2);
+    assert_eq!(cache.window_keys(), (Some(key(3)), None));
+    assert!(cache.full(key(2)).is_none());
+    assert!(cache.full(key(3)).is_some());
+    assert!(cache.thumbnail(key(2)).is_some());
+}

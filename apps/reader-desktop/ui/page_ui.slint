@@ -297,7 +297,17 @@ export global ReaderUi {
     in-out property <int> reader-script-mode: 0;
     in-out property <bool> reader-script-convert: false;
     in-out property <image> reader-page-image;
+    in-out property <image> reader-page-image-right;
     in-out property <[ReaderCharCell]> reader-cells;
+    in-out property <[ReaderCharCell]> reader-cells-right;
+    // 视图模式（XY-PLAN-026）：保存偏好、当前实际双页、窄宽临时回退与两项双页装饰开关。
+    in-out property <bool> reader-view-double: false;
+    in-out property <bool> reader-view-spread: false;
+    in-out property <bool> reader-view-narrow: false;
+    in-out property <bool> reader-hide-page-seam: false;
+    in-out property <bool> reader-hide-page-border: false;
+    in-out property <string> reader-page-label: "";
+    in-out property <int> reader-selection-side: 0;
     in-out property <bool> reader-selection-active: false;
     in-out property <int> reader-selection-start: 0;
     in-out property <int> reader-selection-end: 0;
@@ -363,6 +373,9 @@ export global ReaderUi {
     callback toggle-first-line-indent();
     callback set-reading-theme(int);
     callback set-page-turn-mode(int);
+    callback set-view-mode(int);
+    callback set-hide-page-seam(bool);
+    callback set-hide-page-border(bool);
     callback set-letter-spacing(int);
     callback set-line-height(int);
     callback set-paragraph-spacing(int);
@@ -401,7 +414,9 @@ export global ReaderUi {
     callback toggle-switch-verify();
     callback switch-verify-tick();
     callback reader-long-press(length, length);
+    callback reader-long-press-right(length, length);
     callback reader-select-extend(length, length);
+    callback reader-select-extend-right(length, length);
     callback reader-clear-selection();
     callback reader-copy-done();
     callback reader-lookup-selection();

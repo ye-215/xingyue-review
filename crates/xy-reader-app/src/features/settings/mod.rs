@@ -6,7 +6,7 @@ mod network;
 #[cfg(test)]
 mod rollback_tests;
 use crate::{
-    LoadReaderSettings, PageTurnMode, ReaderSettings, ReadingError, ReadingTheme,
+    LoadReaderSettings, PageTurnMode, ReaderSettings, ReaderViewMode, ReadingError, ReadingTheme,
     SaveReaderSettings, ScriptMode, FONT_FAMILY_DEFAULT, FONT_FAMILY_SERIF, MAX_FONT_SIZE_PX,
     MAX_LETTER_SPACING_EM, MAX_PARAGRAPH_SPACING_EM, MIN_FIRST_LINE_INDENT_EM, MIN_FONT_SIZE_PX,
     MIN_LETTER_SPACING_EM, MIN_PARAGRAPH_SPACING_EM,
@@ -220,6 +220,27 @@ impl ReaderSettingsFeature {
     ) -> Result<ReaderSettings, ReadingError> {
         self.update(|mut settings| {
             settings.page_turn_mode = mode;
+            settings
+        })
+    }
+
+    pub fn set_view_mode(&mut self, mode: ReaderViewMode) -> Result<ReaderSettings, ReadingError> {
+        self.update(|mut settings| {
+            settings.view_mode = mode;
+            settings
+        })
+    }
+
+    pub fn set_hide_page_seam(&mut self, hidden: bool) -> Result<ReaderSettings, ReadingError> {
+        self.update(|mut settings| {
+            settings.hide_page_seam = hidden;
+            settings
+        })
+    }
+
+    pub fn set_hide_page_border(&mut self, hidden: bool) -> Result<ReaderSettings, ReadingError> {
+        self.update(|mut settings| {
+            settings.hide_page_border = hidden;
             settings
         })
     }

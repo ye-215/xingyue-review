@@ -220,6 +220,10 @@ export component ReaderSettingsSheet inherits Rectangle {
     in property <int> page: 0;
     in property <int> theme-index: 0;
     in property <int> turn-mode-index: 0;
+    in property <bool> view-double: false;
+    in property <bool> narrow-fallback: false;
+    in property <bool> hide-page-seam: false;
+    in property <bool> hide-page-border: false;
     in property <int> script-mode: 0;
     in property <bool> script-convert: false;
     in property <bool> cache-auto-enabled: true;
@@ -270,6 +274,9 @@ export component ReaderSettingsSheet inherits Rectangle {
     callback toggle-first-line-indent();
     callback set-reading-theme(int);
     callback set-page-turn-mode(int);
+    callback set-view-mode(int);
+    callback set-hide-page-seam(bool);
+    callback set-hide-page-border(bool);
     callback set-script-mode(int);
     callback toggle-script-convert();
     callback set-reader-cache-auto(bool);
@@ -558,6 +565,11 @@ export component ReaderSettingsSheet inherits Rectangle {
                         if root.page == 3 : ReaderLayoutSettings {
                             vertical-stretch: 0;
                             theme-index: root.theme-index;
+                            turn-mode-index: root.turn-mode-index;
+                            view-double: root.view-double;
+                            narrow-fallback: root.narrow-fallback;
+                            hide-page-seam: root.hide-page-seam;
+                            hide-page-border: root.hide-page-border;
                             font-size-text: root.font-size-text;
                             letter-spacing-text: root.letter-spacing-text;
                             letter-spacing-step: root.letter-spacing-step;
@@ -572,6 +584,9 @@ export component ReaderSettingsSheet inherits Rectangle {
                             margin-right: root.margin-right;
                             margin-bottom: root.margin-bottom;
                             margin-left: root.margin-left;
+                            set-view-mode(index) => { root.set-view-mode(index); }
+                            set-hide-page-seam(hidden) => { root.set-hide-page-seam(hidden); }
+                            set-hide-page-border(hidden) => { root.set-hide-page-border(hidden); }
                             decrease-font-size() => { root.decrease-font-size(); }
                             increase-font-size() => { root.increase-font-size(); }
                             set-letter-spacing(step) => { root.set-letter-spacing(step); }

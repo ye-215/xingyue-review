@@ -6,15 +6,17 @@
 use std::sync::Arc;
 
 use xy_reader_render::{
-    stream_cache_key, PageRenderer, PagedBitmapCache, RenderContextKey, RenderTheme,
-    StreamCache, DEFAULT_STREAM_CACHE_BYTES,
+    stream_cache_key, PageRenderer, PagedBitmapCache, RenderContextKey, RenderTheme, StreamCache,
+    DEFAULT_STREAM_CACHE_BYTES,
 };
 use xy_reader_text::{PageRenderSnapshot, TextChapterLayout};
 
-#[path = "reader_scroll_blit.rs"]
-mod reader_scroll_blit;
 #[path = "reader_memory.rs"]
 mod reader_memory;
+#[path = "reader_memory_spread.rs"]
+mod reader_memory_spread;
+#[path = "reader_scroll_blit.rs"]
+mod reader_scroll_blit;
 use crate::reader_page::ReaderPageGeometry;
 use reader_scroll_blit::blit_tile_into_viewport;
 

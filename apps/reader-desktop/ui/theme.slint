@@ -110,8 +110,16 @@ export global Theme {
     // 纸墨阅读主题映射（theme-index：0 米白 / 1 护眼 / 2 墨夜 / 3 豆沙；XY-DESIGN-006 §1 / 整合原型）。
     // 默认主题为米白（暖白纸感）；对比度核验：正文 >=9.8:1，弱化文字 >=4.7:1，强调色 >=5.7:1。
     // 顶栏/底栏用比正文略亮一点的同色系浅层 + 描边 + 投影分层，避免大色块突兀。
+    // 阅读底色必须与 xy-reader-render::RenderTheme.background 逐项相等（XY-PLAN-026 §4）。
     public pure function reader-bg(theme: int) -> color {
-        return theme == 1 ? #EADFC7 : theme == 2 ? #1B1A17 : theme == 3 ? #F0E2DC : #F7F3EA;
+        return theme == 1 ? #F2E8D5 : theme == 2 ? #121417 : theme == 3 ? #F0E2DC : #F5EFE3;
+    }
+    // 双页视图纸张边界/页缝装饰（只由 Slint 层绘制，不进入页图与排版）。
+    public pure function reader-page-border(theme: int) -> color {
+        return theme == 1 ? #DDCDB6 : theme == 2 ? #2A2E34 : theme == 3 ? #E0CDD5 : #E2D6C3;
+    }
+    public pure function reader-seam(theme: int) -> color {
+        return theme == 1 ? #D2C0A5 : theme == 2 ? #252A30 : theme == 3 ? #D9C2CB : #D8CCB8;
     }
     public pure function reader-fg(theme: int) -> color {
         return theme == 1 ? #3A2F21 : theme == 2 ? #D9D4C8 : theme == 3 ? #5B403A : #2B2620;
@@ -156,9 +164,9 @@ export global Theme {
         return theme == 1 ? #D8C5A2 : theme == 2 ? #3A352D : theme == 3 ? #DFC5BC : #E2D8C4;
     }
     // 阅读主题预设色块（阅读设置 → 阅读主题子页使用；豆沙为现行四主题之一）。
-    out property <color> reader-swatch-paper: #F7F3EA;
-    out property <color> reader-swatch-sepia: #EADFC7;
-    out property <color> reader-swatch-dark: #1B1A17;
+    out property <color> reader-swatch-paper: #F5EFE3;
+    out property <color> reader-swatch-sepia: #F2E8D5;
+    out property <color> reader-swatch-dark: #121417;
     out property <color> reader-swatch-green: #DEE7D6;
     out property <color> reader-swatch-bean: #F0E2DC;
     out property <color> reader-swatch-ink: #2B2620;

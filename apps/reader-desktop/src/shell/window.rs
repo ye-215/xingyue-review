@@ -3,256 +3,26 @@
 //! 尺寸类别由 Shell 依据窗口有效宽度计算；窗口状态写入数据目录，业务 Feature 不感知窗口。
 
 use std::cell::RefCell;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
 use slint::ComponentHandle;
 
-use crate::layout::{
-    reader_viewport_size, LayoutClass, DESKTOP_DEFAULT_HEIGHT, DESKTOP_DEFAULT_WIDTH,
-    DESKTOP_MAX_HEIGHT, DESKTOP_MAX_WIDTH, DESKTOP_MIN_HEIGHT, DESKTOP_MIN_WIDTH,
-};
-use crate::navigation::{DetailOrigin, Route};
+use crate::layout::{reader_viewport_for_settings, LayoutClass};
+use crate::navigation::Route;
 use crate::ui_model::WindowUiExt;
 use crate::{AppState, ExploreUi, ReaderSliceWindow};
 
-const WINDOW_STATE_FILE: &str = "window-state.conf";
+#[path = "window_state.rs"]
+mod window_state;
+
+pub(crate) use window_state::{
+    create_window, load_window_memory, logical_window_size, SavedNavigation,
+};
+use window_state::{persist_window_memory, WindowMemory};
 const OBSERVER_INTERVAL_MS: u64 = 100;
 const STABLE_TICKS_BEFORE_REFLOW: u32 = 3;
-
-/// 关闭时持久化、启动时恢复的最小导航描述（XY-DESIGN-005 §3.3；W1-P0-07）。
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct SavedNavigation {
-    pub route: i32,
-    pub book_id: Option<String>,
-    pub detail_key: Option<String>,
-    pub detail_book_id: Option<String>,
-    pub detail_origin: Option<DetailOrigin>,
-    pub sub_source_id: Option<String>,
-    pub sub_article_id: Option<String>,
-    pub explore_source_id: Option<String>,
-    pub explore_category_key: Option<String>,
-    pub shelf_group_code: Option<String>,
-}
-
-#[derive(Debug, Clone)]
-struct WindowMemoryState {
-    width: f32,
-    height: f32,
-    maximized: bool,
-    last_normal_width: f32,
-    last_normal_height: f32,
-    applied_viewport: (f32, f32),
-    saved_navigation: SavedNavigation,
-}
-
-/// 窗口尺寸/最大化状态的可共享句柄；只由 Shell 读写。
-#[derive(Debug, Clone)]
-pub(crate) struct WindowMemory {
-    inner: Rc<RefCell<WindowMemoryState>>,
-}
-
-impl WindowMemory {
-    pub(crate) fn width(&self) -> f32 {
-        self.inner.borrow().width
-    }
-
-    pub(crate) fn height(&self) -> f32 {
-        self.inner.borrow().height
-    }
-
-    pub(crate) fn is_maximized(&self) -> bool {
-        self.inner.borrow().maximized
-    }
-
-    pub(crate) fn saved_navigation(&self) -> SavedNavigation {
-        self.inner.borrow().saved_navigation.clone()
-    }
-}
-
-pub(crate) fn load_window_memory(data_dir: &Path) -> WindowMemory {
-    let mut width = DESKTOP_DEFAULT_WIDTH;
-    let mut height = DESKTOP_DEFAULT_HEIGHT;
-    let mut maximized = false;
-    let mut saved_navigation = SavedNavigation {
-        route: Route::Shelf.code(),
-        ..Default::default()
-    };
-    let path = data_dir.join(WINDOW_STATE_FILE);
-    if let Ok(content) = std::fs::read_to_string(&path) {
-        for line in content.lines() {
-            let Some((key, value)) = line.split_once('=') else {
-                continue;
-            };
-            let value = value.trim();
-            match key.trim() {
-                "width" => {
-                    if let Ok(parsed) = value.parse::<f32>() {
-                        width = parsed;
-                    }
-                }
-                "height" => {
-                    if let Ok(parsed) = value.parse::<f32>() {
-                        height = parsed;
-                    }
-                }
-                "maximized" => maximized = value == "true",
-                "route" => {
-                    if let Ok(code) = value.parse::<i32>() {
-                        if Route::from_code(code).is_some() {
-                            saved_navigation.route = code;
-                        }
-                    }
-                }
-                "book_id" if !value.is_empty() => {
-                    saved_navigation.book_id = Some(value.to_string());
-                }
-                "detail_key" if !value.is_empty() => {
-                    saved_navigation.detail_key = Some(value.to_string());
-                }
-                "detail_book_id" if !value.is_empty() => {
-                    saved_navigation.detail_book_id = Some(value.to_string());
-                }
-                "detail_origin" => {
-                    saved_navigation.detail_origin = match value {
-                        "0" => Some(DetailOrigin::Search),
-                        "1" => Some(DetailOrigin::Home),
-                        "2" => Some(DetailOrigin::Other),
-                        "3" => Some(DetailOrigin::Bookshelf),
-                        "4" => Some(DetailOrigin::Discover),
-                        _ => None,
-                    };
-                }
-                "sub_source_id" if !value.is_empty() => {
-                    saved_navigation.sub_source_id = Some(value.to_string());
-                }
-                "sub_article_id" if !value.is_empty() => {
-                    saved_navigation.sub_article_id = Some(value.to_string());
-                }
-                "explore_source_id" if !value.is_empty() => {
-                    saved_navigation.explore_source_id = Some(value.to_string());
-                }
-                "explore_category_key" if !value.is_empty() => {
-                    saved_navigation.explore_category_key = Some(value.to_string());
-                }
-                "shelf_group_code" if !value.is_empty() => {
-                    saved_navigation.shelf_group_code = Some(value.to_string());
-                }
-                _ => {}
-            }
-        }
-    }
-    let (width, height) = clamp_window_size(width, height);
-    WindowMemory {
-        inner: Rc::new(RefCell::new(WindowMemoryState {
-            width,
-            height,
-            maximized,
-            last_normal_width: width,
-            last_normal_height: height,
-            applied_viewport: (0.0, 0.0),
-            saved_navigation,
-        })),
-    }
-}
-
-fn clamp_window_size(width: f32, height: f32) -> (f32, f32) {
-    (
-        width.clamp(DESKTOP_MIN_WIDTH, DESKTOP_MAX_WIDTH),
-        height.clamp(DESKTOP_MIN_HEIGHT, DESKTOP_MAX_HEIGHT),
-    )
-}
-
-fn logical_window_size(window: &ReaderSliceWindow) -> (f32, f32) {
-    let physical = window.window().size();
-    let scale_factor = window.window().scale_factor().max(0.1);
-    let logical = physical.to_logical(scale_factor);
-    clamp_window_size(logical.width, logical.height)
-}
-
-fn window_state_path(data_dir: &Path) -> PathBuf {
-    data_dir.join(WINDOW_STATE_FILE)
-}
-
-fn persist_window_memory(
-    window: &ReaderSliceWindow,
-    memory: &WindowMemory,
-    data_dir: &Path,
-    navigation: Option<&SavedNavigation>,
-) {
-    let maximized = window.window().is_maximized();
-    let (width, height) = logical_window_size(window);
-    let (saved_width, saved_height) = {
-        let mut state = memory.inner.borrow_mut();
-        state.maximized = maximized;
-        if maximized {
-            (state.last_normal_width, state.last_normal_height)
-        } else {
-            state.width = width;
-            state.height = height;
-            state.last_normal_width = width;
-            state.last_normal_height = height;
-            (width, height)
-        }
-    };
-    let mut content =
-        format!("width={saved_width:.0}\nheight={saved_height:.0}\nmaximized={maximized}\n");
-    if let Some(navigation) = navigation {
-        content.push_str(&format!("route={}\n", navigation.route));
-        if let Some(book_id) = navigation.book_id.as_deref() {
-            content.push_str(&format!("book_id={book_id}\n"));
-        }
-        if let Some(detail_key) = navigation.detail_key.as_deref() {
-            content.push_str(&format!("detail_key={detail_key}\n"));
-        }
-        if let Some(detail_book_id) = navigation.detail_book_id.as_deref() {
-            content.push_str(&format!("detail_book_id={detail_book_id}\n"));
-        }
-        if let Some(origin) = navigation.detail_origin {
-            let code = match origin {
-                DetailOrigin::Search => 0,
-                DetailOrigin::Home => 1,
-                DetailOrigin::Other => 2,
-                DetailOrigin::Bookshelf => 3,
-                DetailOrigin::Discover => 4,
-            };
-            content.push_str(&format!("detail_origin={code}\n"));
-        }
-        if let Some(source_id) = navigation.sub_source_id.as_deref() {
-            content.push_str(&format!("sub_source_id={source_id}\n"));
-        }
-        if let Some(article_id) = navigation.sub_article_id.as_deref() {
-            content.push_str(&format!("sub_article_id={article_id}\n"));
-        }
-        if let Some(source_id) = navigation.explore_source_id.as_deref() {
-            content.push_str(&format!("explore_source_id={source_id}\n"));
-        }
-        if let Some(category_key) = navigation.explore_category_key.as_deref() {
-            content.push_str(&format!("explore_category_key={category_key}\n"));
-        }
-        if let Some(group_code) = navigation.shelf_group_code.as_deref() {
-            content.push_str(&format!("shelf_group_code={group_code}\n"));
-        }
-        memory.inner.borrow_mut().saved_navigation = navigation.clone();
-    }
-    if let Err(error) = std::fs::write(window_state_path(data_dir), content) {
-        eprintln!("保存窗口状态失败：{error}");
-    }
-}
-
-pub(crate) fn create_window(
-    layout_class: LayoutClass,
-    memory: &WindowMemory,
-) -> Result<ReaderSliceWindow, String> {
-    let window = ReaderSliceWindow::new().map_err(|error| error.to_string())?;
-    window.set_layout_class(layout_class.code());
-    let (width, height) = clamp_window_size(memory.width(), memory.height());
-    window
-        .window()
-        .set_size(slint::LogicalSize::new(width, height));
-    Ok(window)
-}
 
 /// 观察窗口尺寸：更新 LayoutClass、尺寸/最大化记忆，并在尺寸稳定后重排阅读视口。
 pub(crate) fn install_window_observer(
@@ -293,10 +63,13 @@ pub(crate) fn install_window_observer(
                 let mut inner = memory.inner.borrow_mut();
                 inner.maximized = maximized;
                 if !maximized {
+                    let position = window.window().position();
                     inner.width = width;
                     inner.height = height;
                     inner.last_normal_width = width;
                     inner.last_normal_height = height;
+                    inner.position = Some((position.x, position.y));
+                    inner.scale_factor = window.window().scale_factor().max(0.1);
                 }
             }
 
@@ -310,11 +83,18 @@ pub(crate) fn install_window_observer(
             if stable_ticks < STABLE_TICKS_BEFORE_REFLOW {
                 return;
             }
-            let viewport = reader_viewport_size(width, height);
+            // 视口由当前 ReaderSettings（视图模式/翻页模式）+ 窗口逻辑尺寸共同决定；
+            // 双页在窗口宽 <840 或上下滚动模式下自动回退单页（不改保存偏好）。
+            let settings = state.borrow().host.settings().current().clone();
+            let (viewport, _double_active) = reader_viewport_for_settings(
+                width,
+                height,
+                settings.view_mode,
+                settings.page_turn_mode,
+            );
             let should_reflow = {
-                let inner = memory.inner.borrow();
-                (inner.applied_viewport.0 - viewport.0).abs() > 1.0
-                    || (inner.applied_viewport.1 - viewport.1).abs() > 1.0
+                let applied = state.borrow().reader_layout_viewport;
+                (applied.0 - viewport.0).abs() > 1.0 || (applied.1 - viewport.1).abs() > 1.0
             };
             if !should_reflow {
                 return;
@@ -323,7 +103,7 @@ pub(crate) fn install_window_observer(
                 .borrow_mut()
                 .host
                 .update_reader_viewport(viewport.0, viewport.1);
-            memory.inner.borrow_mut().applied_viewport = viewport;
+            state.borrow_mut().reader_layout_viewport = viewport;
             if updated && window.get_current_route() == Route::Reader.code() {
                 crate::bindings::refresh_after_action_reanchor(&state, &window);
             }
@@ -490,7 +270,19 @@ fn navigate_back(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
                 window.invoke_close_rules();
             }
         }
-        11 => if window.global::<crate::MaintenanceUi>().get_maintenance_category() != 0 { window.global::<crate::MaintenanceUi>().invoke_set_maintenance_category(0); } else { window.invoke_close_maintenance(); },
+        11 => {
+            if window
+                .global::<crate::MaintenanceUi>()
+                .get_maintenance_category()
+                != 0
+            {
+                window
+                    .global::<crate::MaintenanceUi>()
+                    .invoke_set_maintenance_category(0);
+            } else {
+                window.invoke_close_maintenance();
+            }
+        }
         12 => window.invoke_close_import(),
         13 => {
             if window.global::<ExploreUi>().get_edit_visible() {
@@ -753,3 +545,7 @@ pub(crate) fn install_shortcut_handlers(state: Rc<RefCell<AppState>>, window: &R
         });
     }
 }
+
+#[cfg(test)]
+#[path = "window_tests.rs"]
+mod tests;

@@ -59,6 +59,9 @@ fn default_script_mode() -> ScriptMode {
 fn default_page_turn_mode() -> PageTurnMode {
     PageTurnMode::Cover
 }
+fn default_view_mode() -> ReaderViewMode {
+    ReaderViewMode::Single
+}
 fn default_reading_theme() -> ReadingTheme {
     ReadingTheme::Paper
 }
@@ -69,6 +72,30 @@ pub enum PageTurnMode {
     Cover,
     Slide,
     Scroll,
+}
+
+/// 阅读页视图模式：单页 / 双页并排（XY-PLAN-026）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReaderViewMode {
+    #[default]
+    Single,
+    Double,
+}
+
+impl<'de> Deserialize<'de> for ReaderViewMode {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.trim().to_ascii_lowercase().as_str() {
+            "double" => ReaderViewMode::Double,
+            "single" => ReaderViewMode::Single,
+            // 旧配置/未来值不拖垮整份 ReaderSettings；未知视图模式按默认单页处理。
+            _ => ReaderViewMode::Single,
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -127,6 +154,15 @@ pub struct ReaderSettings {
     pub script_convert: bool,
     pub page_turn_mode: PageTurnMode,
     pub reading_theme: ReadingTheme,
+    /// 视图模式（单页/双页）；上下滚动模式始终单页显示，但保存值保持。
+    #[serde(default = "default_view_mode")]
+    pub view_mode: ReaderViewMode,
+    /// 仅双页视图生效：隐藏页缝（装饰层，不改分页）。
+    #[serde(default)]
+    pub hide_page_seam: bool,
+    /// 仅双页视图生效：隐藏纸张边界（装饰层，不改分页）。
+    #[serde(default)]
+    pub hide_page_border: bool,
 }
 
 impl Default for ReaderSettings {
@@ -142,6 +178,9 @@ impl Default for ReaderSettings {
             script_convert: false,
             page_turn_mode: default_page_turn_mode(),
             reading_theme: default_reading_theme(),
+            view_mode: default_view_mode(),
+            hide_page_seam: false,
+            hide_page_border: false,
         }
     }
 }
@@ -248,8 +287,14 @@ mod tests {
         assert_eq!(settings.letter_spacing_em, 0.0);
         assert_eq!(settings.script_mode, ScriptMode::Simplified);
         assert!(!settings.script_convert);
+        assert_eq!(settings.view_mode, ReaderViewMode::Single);
+        assert!(!settings.hide_page_seam);
+        assert!(!settings.hide_page_border);
         assert_eq!(settings.page_turn_mode, PageTurnMode::Cover);
         assert_eq!(settings.reading_theme, ReadingTheme::Paper);
+        assert_eq!(settings.view_mode, ReaderViewMode::Single);
+        assert!(!settings.hide_page_seam);
+        assert!(!settings.hide_page_border);
     }
 
     #[test]
@@ -265,6 +310,9 @@ mod tests {
             script_convert: true,
             page_turn_mode: PageTurnMode::Cover,
             reading_theme: ReadingTheme::Dark,
+            view_mode: ReaderViewMode::Double,
+            hide_page_seam: true,
+            hide_page_border: true,
         }
         .sanitized();
         assert_eq!(settings.font_size_px, MAX_FONT_SIZE_PX);
@@ -275,6 +323,9 @@ mod tests {
         assert_eq!(settings.letter_spacing_em, MAX_LETTER_SPACING_EM);
         assert_eq!(settings.script_mode, ScriptMode::Traditional);
         assert!(settings.script_convert);
+        assert_eq!(settings.view_mode, ReaderViewMode::Double);
+        assert!(settings.hide_page_seam);
+        assert!(settings.hide_page_border);
     }
 
     #[test]
@@ -313,6 +364,9 @@ mod tests {
         assert_eq!(settings.letter_spacing_em, 0.0);
         assert_eq!(settings.script_mode, ScriptMode::Simplified);
         assert!(!settings.script_convert);
+        assert_eq!(settings.view_mode, ReaderViewMode::Single);
+        assert!(!settings.hide_page_seam);
+        assert!(!settings.hide_page_border);
 
         let legacy_serif =
             r#"{"font_family":"serif","script_mode":"future_mode","script_convert":true}"#;
@@ -321,6 +375,11 @@ mod tests {
         assert_eq!(settings.font_family, FONT_FAMILY_SOURCE_HAN_SERIF_CN);
         assert_eq!(settings.script_mode, ScriptMode::Simplified);
         assert!(settings.script_convert);
+        let future_view = r#"{"view_mode":"triple","hide_page_seam":true,"hide_page_border":true}"#;
+        let settings: ReaderSettings = serde_json::from_str(future_view).unwrap();
+        assert_eq!(settings.view_mode, ReaderViewMode::Single);
+        assert!(settings.hide_page_seam);
+        assert!(settings.hide_page_border);
     }
 
     #[test]

@@ -1,6 +1,8 @@
 use super::anchor_support::{merge_warnings, new_chapter_task};
 pub use super::anchor_support::{ReaderChapterOutcome, ReaderChapterTask};
 use super::state::{ReaderState, ReaderStatus};
+#[path = "feature_spread.rs"]
+mod feature_spread;
 use crate::cache::ChapterCacheService;
 use crate::{
     new_entity_id, safe_error_text as se, Book, Chapter, ChapterContent, ChapterLayout,
@@ -9,14 +11,12 @@ use crate::{
     SaveProgressOutcome, SaveReadingProgress,
 };
 use std::sync::Arc;
-/// 打开书籍/指定章节的同步完成或后台加载分支。
 pub enum ReaderOpenAction {
     Completed(ReaderStatus),
     Load(ReaderChapterTask),
 }
 #[path = "cache_hook.rs"]
 mod cache_hook;
-
 #[derive(Debug, Clone)]
 struct SessionStart {
     started_at: i64,

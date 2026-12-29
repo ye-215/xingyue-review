@@ -1,5 +1,6 @@
 use super::*;
 use crate::*;
+use xy_reader_app::ReaderViewMode;
 use xy_reader_app::ScriptMode;
 
 /// 把 ReaderSettings 投影到阅读设置 UI（XY-DESIGN-006 补充 3 整合原型控件范围）。
@@ -43,6 +44,42 @@ pub(crate) fn apply_settings_to_window(window: &ReaderSliceWindow, settings: &Re
         PageTurnMode::Slide => 1,
         PageTurnMode::Scroll => 2,
     });
+    let (window_width, _) = crate::shell::logical_window_size(window);
+    let double_active =
+        layout::reader_double_active(window_width, settings.view_mode, settings.page_turn_mode);
+    let narrow_fallback = settings.view_mode == ReaderViewMode::Double
+        && settings.page_turn_mode != PageTurnMode::Scroll
+        && !double_active;
+    ui.set_reader_view_double(settings.view_mode == ReaderViewMode::Double);
+    ui.set_reader_view_spread(double_active);
+    ui.set_reader_view_narrow(narrow_fallback);
+    ui.set_reader_hide_page_seam(settings.hide_page_seam);
+    ui.set_reader_hide_page_border(settings.hide_page_border);
+}
+
+/// 视图模式/窗口宽度变化时更新排版视口；返回 Host 是否接受该视口重排。
+fn apply_viewport_for_settings(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    settings: &ReaderSettings,
+) -> bool {
+    let (window_width, window_height) = crate::shell::logical_window_size(window);
+    let (viewport, _double_active) = layout::reader_viewport_for_settings(
+        window_width,
+        window_height,
+        settings.view_mode,
+        settings.page_turn_mode,
+    );
+    let applied = state.borrow().reader_layout_viewport;
+    if (applied.0 - viewport.0).abs() <= 1.0 && (applied.1 - viewport.1).abs() <= 1.0 {
+        return true;
+    }
+    let updated = state
+        .borrow_mut()
+        .host
+        .update_reader_viewport(viewport.0, viewport.1);
+    state.borrow_mut().reader_layout_viewport = viewport;
+    updated
 }
 
 /// 把 Host 的同步结果映射为用户文案：成功时保留可展示错误；失败时区分“已回滚”
@@ -66,6 +103,10 @@ fn settings_sync_error(
 
 /// 提交设置并重排当前页面；返回 `true` 仅当设置已被 Reader 接受且页面已按该设置重建。
 pub(crate) fn commit_settings(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) -> bool {
+    // 视图模式可能改变每页排版视口宽：先按新设置同步视口，再由 sync_reader_settings 以新设置重排；
+    // 若设置重排失败并回滚，则把视口恢复为回滚后配置对应的值，避免排版设置与视口不一致。
+    let pending = state.borrow().host.settings().current().clone();
+    apply_viewport_for_settings(state, window, &pending);
     let (snapshot, settings, error, applied) = {
         let mut state = state.borrow_mut();
         let applied = state.host.sync_reader_settings();
@@ -82,6 +123,9 @@ pub(crate) fn commit_settings(state: &Rc<RefCell<AppState>>, window: &ReaderSlic
             applied,
         )
     };
+    if !applied {
+        apply_viewport_for_settings(state, window, &settings);
+    }
     apply_settings_to_window(window, &settings);
     apply_snapshot(window, &snapshot);
     if settings.page_turn_mode == PageTurnMode::Scroll {
@@ -105,7 +149,7 @@ pub(crate) fn commit_settings(state: &Rc<RefCell<AppState>>, window: &ReaderSlic
 }
 
 /// 执行一次设置动作并提交重排；返回是否成功（供字体切换失败回滚判断）。
-pub(crate) fn run_settings_action<F>(
+pub(super) fn run_settings_action<F>(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
     action: F,
@@ -290,6 +334,7 @@ pub(crate) fn install_settings_callbacks(
     simple_action!(on_reset_settings, |settings: &mut ReaderSettingsFeature| {
         settings.reset_defaults()
     });
+    super::reader_view_settings::install_reader_view_callbacks(state, window);
 }
 
 #[cfg(test)]

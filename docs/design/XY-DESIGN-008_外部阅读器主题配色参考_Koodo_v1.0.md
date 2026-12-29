@@ -367,3 +367,12 @@ sed -n '115,140p' src/containers/settings/appearanceSetting/component.tsx
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1.0 | 2026-12-28 | 首版：建立于会话内对 Koodo Reader 源码的只读核实，登记 20 套预设、4 套基础色对、强调色、高亮线色、背景图采样机制，并补入星阅现行 4 套主题对照与对比度实测 |
+
+## 补充（2026-12-29）：窗口默认与阅读设置对照（仅参考）
+
+> 本轮因用户提供 Koodo 1920×1080 截图核对窗口尺寸，只读检索 Koodo Reader 上游 `master` 源码（`src/main.js`、`src/pages/reader/component.tsx`、`src/containers/settings`、`src/components/readerSettings/modeControl`、`src/constants/dropdownList.tsx`、`src/constants/settingList.tsx`）所得；仍属参考资料，不作为星阅独立实现依据，落地口径以 `XY-PLAN-026` / `XY-DESIGN-005/006` 为准。
+
+- **窗口默认值**：Koodo 主窗口与阅读窗口默认宽高均为 `1050 × 660` 逻辑像素（`main.js` 中 `mainWinWidth/mainWinHeight` 与 `windowWidth/windowHeight` 缺省回退 `1050/660` 并除以显示缩放比）；默认无系统边框（仅开启系统标题栏时用系统框）。125% 缩放截图实测外框约 `1330×840`，与 `1050×1.25≈1312` 加边缘/阴影一致。
+- **窗口状态**：Koodo 以 electron-store 持久化窗口宽高、位置与相对主屏的显示缩放；启动时用 `screen.getAllDisplays().workArea` 检查窗口是否可见，不在任何屏幕内则丢弃旧坐标；主窗口/阅读窗口提供自动最大化/全屏选项，不默认最大化。
+- **阅读设置**：排版页顶部 `View mode`（中文「视图模式」）含 `single / double / scroll` 三按钮；排版页提供 `Page gap`（中文「页间距」，双页时显示）滑杆与 `Show page border`（中文「显示版框」）开关，版框包含外框、内框、页眉/页脚分割线与双页中央分割线。
+- **星阅取舍**：星阅采用默认 `1050×660` + 工作区/位置可见性校验；「视图模式」仅保留单页/双页（滚动归既有独立「翻页模式」）；页缝与纸张边界按用户要求做成「隐藏页缝」「隐藏纸张边界」两个独立按钮，不照搬 Koodo 的页间距滑杆与“显示版框”总开关。

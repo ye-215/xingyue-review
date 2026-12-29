@@ -168,6 +168,13 @@ export component ReaderPage inherits Rectangle {
     in property <int> reader-page-count: 0;
     in property <string> page-text;
     in property <image> page-image;
+    in property <image> page-image-right;
+    in property <string> reader-page-label: "";
+    in property <bool> view-double: false;
+    in property <bool> view-spread: false;
+    in property <bool> view-narrow: false;
+    in property <bool> hide-page-seam: false;
+    in property <bool> hide-page-border: false;
     in property <string> reader-progress-text: "准备中";
     in property <float> reader-progress-ratio: 0.0;
     in property <float> reader-scroll-ratio: 0.0;
@@ -287,6 +294,8 @@ export component ReaderPage inherits Rectangle {
 
     // VS-21 选词与词典浮层（projected by bindings/reader.rs）
     in property <[ReaderCharCell]> reader-cells;
+    in property <[ReaderCharCell]> reader-cells-right;
+    in property <int> selection-side: 0;
     in property <bool> selection-active: false;
     in property <int> selection-start: 0;
     in property <int> selection-end: 0;
@@ -330,6 +339,15 @@ export component ReaderPage inherits Rectangle {
     property <length> reader-content-width: Math.min(root.width - 48px, 720px);
     // 页图视口 = 正文内容列宽 + 左右各 24px 页边距，与后端 LayoutOptions.viewport 一致。
     property <length> page-viewport-width: root.reader-content-width + 48px;
+    // 双页视图：每页排版宽与后端 reader_spread_viewport_size 同一公式；隐藏页缝只收拢间距不改页宽。
+    property <float> spread-page-w: Math.max(320.0, Math.min(620.0, Math.floor((Math.min(root.width / 1px - 48.0, 1268.0) - 28.0) / 2.0)));
+    property <length> spread-page-width: root.spread-page-w * 1px;
+    property <length> spread-gap: root.hide-page-seam ? 0px : 28px;
+    property <length> spread-total-width: root.spread-page-width * 2 + root.spread-gap;
+    property <length> spread-left-x: (root.width - root.spread-total-width) / 2 + root.page-slide-offset;
+    property <length> spread-right-x: root.spread-left-x + root.spread-page-width + root.spread-gap;
+    property <length> page-area-y: root.chrome-visible ? 60px : 44px;
+    property <length> page-area-height: root.height - 84px;
     property <length> drawer-min-width: 280px;
     property <length> drawer-max-width: Math.min(480px, root.width * 0.6);
     property <length> drawer-default-width: Math.min(340px, root.width * 0.86);
@@ -425,6 +443,9 @@ export component ReaderPage inherits Rectangle {
     callback toggle-first-line-indent();
     callback set-reading-theme(int);
     callback set-page-turn-mode(int);
+    callback set-view-mode(int);
+    callback set-hide-page-seam(bool);
+    callback set-hide-page-border(bool);
     callback set-letter-spacing(int);
     callback set-line-height(int);
     callback set-paragraph-spacing(int);
@@ -468,7 +489,9 @@ export component ReaderPage inherits Rectangle {
     callback filter-switch-candidates(string);
     callback open-sources();
     callback reader-long-press(length, length);
+    callback reader-long-press-right(length, length);
     callback reader-select-extend(length, length);
+    callback reader-select-extend-right(length, length);
     callback reader-clear-selection();
     callback reader-copy-done();
     callback reader-lookup-selection();
@@ -499,12 +522,13 @@ export component ReaderPage inherits Rectangle {
     }
 
     // ---------- 1. 正文页：后端页场景光栅页图 + 选区覆盖层（XY-PLAN-015 Phase 5） ----------
-    ReaderText {
+    // 单页：现有最大 720 内容列居中，无纸张边界；双页：左右页容器 + 页缝 + 纸张边界/轻阴影（XY-PLAN-026）。
+    if !root.view-spread : ReaderText {
         x: (root.width - root.page-viewport-width) / 2 + root.page-slide-offset;
         // 展开悬浮顶栏时正文下移 16px；页图尺寸保持排版视口，不重排、不缩放。
-        y: root.chrome-visible ? 60px : 44px;
+        y: root.page-area-y;
         width: root.page-viewport-width;
-        height: parent.height - 84px;
+        height: root.page-area-height;
         page-image: root.page-image;
         theme-index: root.theme-index;
         cells: root.reader-cells;
@@ -535,6 +559,108 @@ export component ReaderPage inherits Rectangle {
                 if (root.can-next-page) { root.next-page(); }
             } else {
                 root.toggle-reader-chrome();
+            }
+        }
+    }
+
+    if root.view-spread : Rectangle {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        background: transparent;
+        clip: false;
+
+        // 左页容器：页图 + 左页 cells；纸张边界/阴影由 hide-page-border 控制（不触发重排）。
+        Rectangle {
+            x: root.spread-left-x;
+            y: root.page-area-y;
+            width: root.spread-page-width;
+            height: root.page-area-height;
+            background: root.reader-bg;
+            border-width: root.hide-page-border ? 0px : 1px;
+            border-color: Theme.reader-page-border(root.theme-index);
+            drop-shadow-blur: root.hide-page-border ? 0px : 10px;
+            drop-shadow-offset-y: root.hide-page-border ? 0px : 2px;
+            drop-shadow-color: Theme.shadow;
+            clip: true;
+            ReaderText {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                page-image: root.page-image;
+                theme-index: root.theme-index;
+                cells: root.reader-cells;
+                selection-active: root.selection-active && root.selection-side == 0;
+                selection-start: root.selection-start;
+                selection-end: root.selection-end;
+                selection-text: root.selection-text;
+                selection-rect-x: root.selection-rect-x;
+                selection-rect-y: root.selection-rect-y;
+                selection-rect-w: root.selection-rect-w;
+                selection-rect-h: root.selection-rect-h;
+                dictionary-open: root.dictionary-open;
+                scroll-mode: false;
+                long-press(x, y) => { root.reader-long-press(x, y); }
+                drag-extend(x, y) => { root.reader-select-extend(x, y); }
+                clear-selection() => { root.reader-clear-selection(); }
+                copy-done() => { root.reader-copy-done(); }
+                lookup-requested() => { root.reader-lookup-selection(); }
+                zone-clicked(zone) => {
+                    if (zone < 0) {
+                        if (root.can-prev-page) { root.prev-page(); }
+                    } else {
+                        root.toggle-reader-chrome();
+                    }
+                }
+            }
+        }
+
+        // 页缝：居中 1px reader-seam，隐藏时不占布局宽度也不重排。
+        Rectangle {
+            visible: !root.hide-page-seam;
+            x: root.spread-left-x + root.spread-page-width + root.spread-gap / 2 - 0.5px;
+            y: root.page-area-y;
+            width: 1px;
+            height: root.page-area-height;
+            background: Theme.reader-seam(root.theme-index);
+        }
+
+        // 右页容器：末页右页为空时仍显示空白纸张；右页有独立 cells/选区侧。
+        Rectangle {
+            x: root.spread-right-x;
+            y: root.page-area-y;
+            width: root.spread-page-width;
+            height: root.page-area-height;
+            background: root.reader-bg;
+            border-width: root.hide-page-border ? 0px : 1px;
+            border-color: Theme.reader-page-border(root.theme-index);
+            drop-shadow-blur: root.hide-page-border ? 0px : 10px;
+            drop-shadow-offset-y: root.hide-page-border ? 0px : 2px;
+            drop-shadow-color: Theme.shadow;
+            clip: true;
+            ReaderText {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                page-image: root.page-image-right;
+                theme-index: root.theme-index;
+                cells: root.reader-cells-right;
+                selection-active: root.selection-active && root.selection-side == 1;
+                selection-start: root.selection-start;
+                selection-end: root.selection-end;
+                selection-text: root.selection-text;
+                selection-rect-x: root.selection-rect-x;
+                selection-rect-y: root.selection-rect-y;
+                selection-rect-w: root.selection-rect-w;
+                selection-rect-h: root.selection-rect-h;
+                dictionary-open: root.dictionary-open;
+                scroll-mode: false;
+                long-press(x, y) => { root.reader-long-press-right(x, y); }
+                drag-extend(x, y) => { root.reader-select-extend-right(x, y); }
+                clear-selection() => { root.reader-clear-selection(); }
+                copy-done() => { root.reader-copy-done(); }
+                lookup-requested() => { root.reader-lookup-selection(); }
+                zone-clicked(zone) => {
+                    if (zone > 0) {
+                        if (root.can-next-page) { root.next-page(); }
+                    } else {
+                        root.toggle-reader-chrome();
+                    }
+                }
             }
         }
     }
@@ -1149,6 +1275,10 @@ export component ReaderPage inherits Rectangle {
         page: root.settings-page;
         theme-index: root.theme-index;
         turn-mode-index: root.turn-mode-index;
+        view-double: root.view-double;
+        narrow-fallback: root.view-narrow;
+        hide-page-seam: root.hide-page-seam;
+        hide-page-border: root.hide-page-border;
         script-mode: root.script-mode;
         script-convert: root.script-convert;
         cache-auto-enabled: root.cache-auto-enabled;
@@ -1181,6 +1311,9 @@ export component ReaderPage inherits Rectangle {
         toggle-first-line-indent() => { root.toggle-first-line-indent(); }
         set-reading-theme(index) => { root.set-reading-theme(index); }
         set-page-turn-mode(index) => { root.set-page-turn-mode(index); }
+        set-view-mode(index) => { root.set-view-mode(index); }
+        set-hide-page-seam(hidden) => { root.set-hide-page-seam(hidden); }
+        set-hide-page-border(hidden) => { root.set-hide-page-border(hidden); }
         set-script-mode(mode) => { root.set-script-mode(mode); }
         toggle-script-convert() => { root.toggle-script-convert(); }
         set-reader-cache-auto(enabled) => { root.set-reader-cache-auto(enabled); }

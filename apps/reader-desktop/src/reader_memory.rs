@@ -3,12 +3,18 @@
 
 use std::sync::Arc;
 
-use xy_reader_render::{
-    cache_key_with, PageItem, RenderContextKey, RenderTheme, SharedPageFrame,
-};
+use xy_reader_render::{cache_key_with, PageItem, RenderContextKey, RenderTheme, SharedPageFrame};
 use xy_reader_text::{GeometryMode, PageRenderSnapshot};
 
-use super::{hash_label, RenderedPage, ReaderPageRenderer, ReaderPageGeometry};
+use super::{hash_label, ReaderPageGeometry, ReaderPageRenderer, RenderedPage};
+
+pub(super) struct PreparedPage {
+    scene: xy_reader_render::PageScene,
+    pub(super) key: xy_reader_render::PageCacheKey,
+    geometry: ReaderPageGeometry,
+    has_images: bool,
+    dpr_value: f32,
+}
 
 impl ReaderPageRenderer {
     /// 切换书籍作用域：书名变化立即清空全部阅读页内存缓存并重置章节跟踪。
@@ -106,6 +112,56 @@ impl ReaderPageRenderer {
         self.render_page_impl(expected_chapter_title, page, dpr, theme, true)
     }
 
+    pub(super) fn finish_prepared_page(
+        &mut self,
+        _expected_chapter_title: &str,
+        prepared: PreparedPage,
+        theme: &RenderTheme,
+        generation: u64,
+        allow_placeholder: bool,
+    ) -> Result<Option<RenderedPage>, String> {
+        if self.bitmap.full(prepared.key).is_none() && allow_placeholder {
+            if let Some(thumb) = self.bitmap.thumbnail(prepared.key) {
+                return Ok(Some(RenderedPage {
+                    width: thumb.width,
+                    height: thumb.height,
+                    rgba: thumb.rgba,
+                    geometry: prepared.geometry,
+                    placeholder: true,
+                }));
+            }
+        }
+        let shared = if let Some(shared) = self.bitmap.full(prepared.key) {
+            shared
+        } else {
+            let shared = self.render_shared_page(&prepared.scene, theme, prepared.dpr_value)?;
+            if self
+                .bitmap
+                .insert_full(prepared.key, generation, shared.clone())
+            {
+                shared
+            } else if generation == self.bitmap.generation()
+                && matches!(
+                    self.bitmap.window_keys(),
+                    (Some(left), right)
+                        if left == prepared.key || right == Some(prepared.key)
+                )
+            {
+                // 单页超预算等场景不缓存原图，但当前帧仍需如实显示。
+                shared
+            } else {
+                return Ok(None);
+            }
+        };
+        Ok(Some(self.page_from_shared(
+            &prepared.scene,
+            shared,
+            prepared.geometry,
+            prepared.has_images,
+            prepared.dpr_value,
+        )))
+    }
+
     fn render_page_impl(
         &mut self,
         expected_chapter_title: &str,
@@ -187,6 +243,28 @@ impl ReaderPageRenderer {
         )>,
         String,
     > {
+        let Some(prepared) = self.prepare_page_scene(expected_chapter_title, page, dpr, theme)?
+        else {
+            return Ok(None);
+        };
+        let generation = self.bitmap.set_window(prepared.key);
+        Ok(Some((
+            prepared.scene,
+            prepared.key,
+            prepared.geometry,
+            prepared.has_images,
+            prepared.dpr_value,
+            generation,
+        )))
+    }
+
+    pub(super) fn prepare_page_scene(
+        &mut self,
+        expected_chapter_title: &str,
+        page: usize,
+        dpr: f32,
+        theme: &RenderTheme,
+    ) -> Result<Option<PreparedPage>, String> {
         let Some(snapshot) = self.layout.last_render_snapshot() else {
             return Ok(None);
         };
@@ -214,8 +292,13 @@ impl ReaderPageRenderer {
             .items
             .iter()
             .any(|item| matches!(item, PageItem::Image(_)));
-        let generation = self.bitmap.set_window(key);
-        Ok(Some((scene, key, geometry, has_images, dpr_value, generation)))
+        Ok(Some(PreparedPage {
+            scene,
+            key,
+            geometry,
+            has_images,
+            dpr_value,
+        }))
     }
 
     fn page_from_shared(
@@ -264,75 +347,5 @@ impl ReaderPageRenderer {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use xy_reader_model::{ChapterLayoutPort, LayoutSpec};
-    use xy_reader_text::{FontFace, FontSource, FontStack, LayoutOptions, TextChapterLayout};
-
-    fn load_font() -> Vec<u8> {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../assets/fonts/XingYueTestSans.otf"
-        );
-        std::fs::read(path).expect("read test font")
-    }
-
-    #[test]
-    fn thumbnail_placeholder_then_upgrade_full_page() {
-        let stack = FontStack::new(
-            FontFace::new(
-                xy_reader_text::SYSTEM_DEFAULT_FONT_ID,
-                "",
-                FontSource::System,
-                load_font(),
-                0,
-            )
-            .unwrap(),
-            None,
-        );
-        let layout = Arc::new(
-            TextChapterLayout::with_font_stack(LayoutOptions::default(), stack, "test-opencc")
-                .unwrap(),
-        );
-        let base = "星阅缩略占位与异步升级测试：翻回旧页时先用相邻缩略页占位，再升级为原图。";
-        let mut text = String::new();
-        for i in 0..160 {
-            text.push_str(&format!("{}{}\n", i % 97, base.repeat(3)));
-        }
-        let chapter = layout
-            .layout_chapter("缩略占位", &text, 0, &LayoutSpec::default())
-            .unwrap();
-        assert!(chapter.pages.len() >= 2);
-        let mut bridge = ReaderPageRenderer::new(layout);
-        let theme = RenderTheme::paper();
-        let first = bridge
-            .render_page_with_placeholder("缩略占位", 0, 1.0, &theme)
-            .unwrap()
-            .unwrap();
-        assert!(!first.placeholder);
-        let second = bridge
-            .render_page_with_placeholder("缩略占位", 1, 1.0, &theme)
-            .unwrap()
-            .unwrap();
-        assert!(!second.placeholder);
-        // 翻回第 0 页：原图已在翻到第 1 页时降采样为缩略页，本帧直接返回 0.5× 占位。
-        let back = bridge
-            .render_page_with_placeholder("缩略占位", 0, 1.0, &theme)
-            .unwrap()
-            .unwrap();
-        assert!(back.placeholder);
-        assert_eq!(back.width, (first.width / 2).max(1));
-        let upgraded = bridge
-            .upgrade_page("缩略占位", 0, 1.0, &theme)
-            .unwrap()
-            .unwrap();
-        assert!(!upgraded.placeholder);
-        assert_eq!(upgraded.width, first.width);
-        assert_eq!(upgraded.rgba.len(), first.rgba.len());
-        let again = bridge
-            .render_page_with_placeholder("缩略占位", 0, 1.0, &theme)
-            .unwrap()
-            .unwrap();
-        assert!(!again.placeholder);
-    }
-}
+#[path = "reader_memory_tests.rs"]
+mod tests;

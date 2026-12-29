@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-ARCH-008 |
-| 版本 | v1.0（补充：XY-PLAN-016 Phase 6A 阅读设置子页，2026-12-26；M5-6 壳改名与 `xy-doctor` 同步，2026-12-27；补充：XY-PLAN-025 缓存子页/数据与存储子页无新 Route，2026-12-29） |
+| 版本 | v1.0（补充：XY-PLAN-016 Phase 6A 阅读设置子页，2026-12-26；M5-6 壳改名与 `xy-doctor` 同步，2026-12-27；补充：XY-PLAN-025 缓存子页/数据与存储子页无新 Route，2026-12-29；补充：XY-PLAN-026 窗口工作区能力、阅读背景与双页装饰边界，2026-12-29） |
 | 日期 | 2026-12-24（2026-12-29 缓存体系 UI 边界补充） |
 | 状态 | 现行；新基线 UI 架构依据 |
 | 适用范围 | 新基线 `apps/reader-desktop` 及后续 `apps/<platform>` UI 壳；不涉及旧 `apps/android`、旧 `xy-*` |
@@ -414,3 +414,14 @@ apps/reader-desktop/
 | v1.0（补充） | 2026-12-29 | `XY-PLAN-025 v1.1` / `XY-ADR-0019` 缓存体系 UI 边界补充：① “阅读设置 → 缓存”仍是 `Reader` 页内既有 `Overlay::ReaderSettings` 的第 6 子页（`page=6`，不新增 Route/Overlay/global）；② “设置 → 数据与存储”是既有 Maintenance/设置分类内的子页，桌面沿用 P5 分类+内容双栏，窄屏作为独立子页并入返回栈，不新增主导航/Route/页面 ID；③ 离线缓存沿用 `Overlay::ReaderCache`，不新增 Overlay；Shell 只负责开关与命令转发，任务进度/队列/配额等业务状态归 App/Feature，Binder 提供只读投影；④ 新增投影与回调先写入 `XY-SPEC-003 §2.13.4`；⑤ 新组件拆出，`app.slint` 保持 ≤760 行，不得把业务状态塞入 Slint；⑥ Windows/Android 原型同步列入 Phase 6，原型不得冒充独立设计依据 |
 
 > **M5-6 同步（2026-12-27，`XY-IMPL-057`，`task/m5-6-8fe4252`）**：新基线唯一现行桌面 UI 壳为 `apps/reader-desktop`（M5-6 由旧切片壳改名；包名/二进制名 `xingyue-reader-desktop`），UI 49 文件哈希一致、`diff -r` 为空、`app.slint=741`、`ui_gate` 0/0。只读诊断命令是独立壳 `apps/xy-doctor`（根 workspace 成员，无 UI 页面、不改路由/浮层/AsyncTasks）；其命令为 `env`/`schema`/`migrations`/`cache`/`sources`/`diagnostics`，只读优先，不写业务库。`cfg(target_os)` 仅允许在 `xy-reader-platform`（桌面壳字体选择器已迁入 `xy-reader-platform::fonts`）。
+
+---
+
+## 14. 补充（2026-12-29，`XY-PLAN-026 v1.0`，方案目标态·未实施）
+
+- **窗口工作区能力归 `xy-reader-platform`**：Slint 1.19 无显示器工作区 API，Windows `GetMonitorInfoW` 等平台代码只能放在 `xy-reader-platform`（维持 §1/§2 `cfg(target_os)` 仅限平台层约束）；桌面壳 `apps/reader-desktop/src/shell/` 只调用平台无关的工作区查询结果和纯计算函数，接收 `WorkArea` 数据并调用 Slint `set_size`/`set_position`，不在 Shell 写 `cfg(windows)`。窗口尺寸策略与 `window-state.conf` v2 属于 Shell 表现层，不进入共享 Feature。
+- **视图模式设置归共享模型 + 应用设置能力**：`ReaderViewMode { Single, Double }` 与 `hide_page_seam/hide_page_border` 属于 `ReaderSettings`（`xy-reader-model`），读写走 `xy-reader-app` `ReaderSettingsFeature` 及既有 `ReaderSettingsRepository`；Slint 只读投影并发回调，不保存偏好/不判断持久化。`页面模式` 不作为术语，统一「视图模式」。
+- **双页显示几何与装饰归桌面 Shell/Slint**：`xy-reader-text` 继续单页栏宽分页，不新增多栏排版契约；桌面 Binder 负责把连续单页成对投影为左右页图/cells，`ReaderPage.slint` 负责页缝/纸张边界/阴影装饰；`hide_page_seam`/`hide_page_border` 不得触发排版/页图重渲染。双页页图缓存继续走既有 `PagedBitmapCache` 窗口，不新增第二套缓存。
+- **阅读背景单一真源**：页图底色归 `xy-reader-render::RenderTheme`；桌面壳 `theme.slint` 的 `reader-bg`、Android 阅读容器/占位色和原型主题色板只能镜像该真源，不得在页面组件硬编码阅读底色；不改变 `Theme` 全局浅/深壳 token 与书架页面。
+- **不新增 Route/Overlay/global/页面 ID/schema**：阅读设置继续是 `Route::Reader` 内 `Overlay::ReaderSettings` 的排版子页；`app.slint ≤760`；平台交互差异（Android 无双页入口）继续归平台壳。
+- 本轮仅同步方案/规范/原型，不改生产代码/依赖/schema；详细投影字段、回调与验收见 `XY-PLAN-026`、`XY-SPEC-003 §2.13.4`、`XY-SPEC-004 §8`。

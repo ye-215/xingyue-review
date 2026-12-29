@@ -89,6 +89,18 @@ fn run() -> Result<(), String> {
         )
         .map_err(|error| format!("打开阅读切片存储失败：{error}"))?;
     let mut host = host.with_app_version(env!("CARGO_PKG_VERSION"));
+    // 视图模式来自已加载设置：启动即按实际视图（含双页/窄宽回退/滚动）同步排版视口。
+    let (viewport_width, viewport_height) = {
+        let settings = host.settings().current();
+        layout::reader_viewport_for_settings(
+            window_memory.width(),
+            window_memory.height(),
+            settings.view_mode,
+            settings.page_turn_mode,
+        )
+        .0
+    };
+    host.update_reader_viewport(viewport_width, viewport_height);
     host.ensure_sample_book()
         .map_err(|error| format!("初始化示例书失败：{error}"))?;
     // CHAIN-02：远程封面下载共用一个网络适配器，实际请求在 AsyncTasks 后台线程执行。
@@ -170,8 +182,11 @@ fn run() -> Result<(), String> {
         reader_page_upgrade_timer: None,
         prelayout_key: None,
         reader_page_geometry: ReaderPageGeometry::default(),
+        reader_page_geometry_right: ReaderPageGeometry::default(),
         reader_selection: None,
         reader_selection_anchor: 0,
+        reader_selection_side: 0,
+        reader_layout_viewport: (viewport_width, viewport_height),
         reader_scroll_y: 0.0,
         reader_scroll_max: 0.0,
         reader_scroll_total_height: 0.0,

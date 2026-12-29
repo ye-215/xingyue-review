@@ -1670,15 +1670,32 @@ html[data-theme="dark"][data-accent="rose"]{--primary:#DDA3AC;--primary-2:#EAC0C
 
 /* ========== 整合原型：阅读页（以当前已实现 UI 为准） ========== */
 body.impl-reader-open{overflow:hidden}
-.impl-reader{position:fixed;inset:0;z-index:210;display:none;background:#EFE8DC;color:#2B2620;overflow:hidden;--ir-bg:#EFE8DC;--ir-fg:#2B2620;--ir-muted:#8B8173;--ir-card:#FBF9F4;--ir-line:rgba(43,38,32,.10);--ir-soft:#F0EBDF;--ir-primary:#2F5D50}
+.impl-reader{position:fixed;inset:0;z-index:210;display:none;background:#F5EFE3;color:#2B2620;overflow:hidden;--ir-bg:#F5EFE3;--ir-fg:#2B2620;--ir-muted:#8B8173;--ir-card:#FBF9F4;--ir-line:rgba(43,38,32,.10);--ir-soft:#F0EBDF;--ir-primary:#2F5D50;--ir-page-border:#E2D6C3;--ir-seam:#D8CCB8}
 .impl-reader.open{display:block}
-.impl-reader[data-theme="eye"]{--ir-bg:#E7E1CE;--ir-fg:#2B2C22;--ir-muted:#807F6D;--ir-card:#F8F4E8;--ir-soft:#ECE6D5;--ir-line:rgba(43,44,34,.10)}
-.impl-reader[data-theme="night"]{--ir-bg:#151916;--ir-fg:#E7E4D8;--ir-muted:#8B9489;--ir-card:#20251F;--ir-soft:#2A3028;--ir-line:rgba(231,228,216,.10);--ir-primary:#8FBAA7}
+.impl-reader[data-theme="eye"]{--ir-bg:#F2E8D5;--ir-fg:#2B2C22;--ir-muted:#807F6D;--ir-card:#F8F4E8;--ir-soft:#ECE6D5;--ir-line:rgba(43,44,34,.10)}
+.impl-reader[data-theme="night"]{--ir-bg:#121417;--ir-fg:#E7E4D8;--ir-muted:#8B9489;--ir-card:#20251F;--ir-soft:#2A3028;--ir-line:rgba(231,228,216,.10);--ir-primary:#8FBAA7}
 .impl-reader[data-theme="bean"]{--ir-bg:#F0E2DC;--ir-fg:#3B2B28;--ir-muted:#8F7771;--ir-card:#FBF3EF;--ir-soft:#F3E7E1;--ir-line:rgba(59,43,40,.10);--ir-primary:#8F554D}
 .impl-reader .ir-body{position:absolute;inset:0;background:var(--ir-bg);display:flex;justify-content:center;overflow:hidden;cursor:pointer}
 .impl-reader .ir-content{width:min(720px,calc(100% - 48px));padding:42px 0 64px;overflow:hidden;font-family:var(--font-ui)}
 .impl-reader .ir-content h1{font-family:var(--font-serif);font-size:21px;line-height:1.35;font-weight:700;letter-spacing:.01em;margin:0 0 8px;color:var(--ir-fg)}
 .impl-reader .ir-content p{font-size:16px;line-height:1.62;color:var(--ir-fg);margin:0 0 1px;text-indent:0;letter-spacing:0}
+.impl-reader.spread-mode .ir-body{align-items:flex-start}
+.impl-reader.spread-mode .ir-content{width:min(1268px,calc(100% - 48px));max-width:none;height:100%;padding:42px 0 64px;box-sizing:border-box;overflow:hidden}
+.impl-reader .ir-spread{position:relative;display:flex;justify-content:center;gap:28px;width:100%;height:100%;box-sizing:border-box}
+.impl-reader .ir-page{flex:0 1 620px;width:calc((100% - 28px)/2);min-width:0;height:100%;overflow:hidden;box-sizing:border-box;padding:0 24px;background:var(--ir-bg);border:1px solid var(--ir-page-border);box-shadow:0 2px 10px rgba(32,38,31,.06)}
+.impl-reader .ir-page h1{font-family:var(--font-serif);font-size:21px;line-height:1.35;font-weight:700;letter-spacing:.01em;margin:0 0 8px;color:var(--ir-fg)}
+.impl-reader .ir-page p{font-size:16px;line-height:1.62;color:var(--ir-fg);margin:0 0 1px;text-indent:0;letter-spacing:0}
+.impl-reader .ir-seam{position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--ir-seam);opacity:.9;pointer-events:none}
+.impl-reader.hide-seam .ir-spread{gap:0}
+.impl-reader.hide-seam .ir-seam{display:none}
+.impl-reader.hide-border .ir-page{border-color:transparent;box-shadow:none}
+.impl-reader .ir-view-note{margin-top:-2px}
+.impl-reader .ir-sub-toggle-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.impl-reader .ir-sub-toggle{height:34px;border-radius:10px;border:1px solid var(--ir-line);background:var(--ir-soft);color:var(--ir-fg);font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.impl-reader .ir-sub-toggle::before{content:"";width:12px;height:12px;border-radius:3px;border:1.5px solid var(--ir-muted);flex:0 0 auto}
+.impl-reader .ir-sub-toggle.active{background:var(--ir-primary);border-color:var(--ir-primary);color:#fff}
+.impl-reader .ir-sub-toggle.active::before{background:#fff;border-color:#fff}
+.impl-reader .ir-sub-toggle:disabled,.impl-reader .ir-seg button:disabled{opacity:.42;cursor:not-allowed}
 .impl-reader.scroll-mode .ir-body{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;align-items:flex-start}
 .impl-reader.scroll-mode .ir-content{padding-bottom:188px;overflow:visible}
 .impl-reader .ir-content .ir-blank{height:10px}
@@ -2756,9 +2773,9 @@ body.impl-reader-open{overflow:hidden}
     <div class="ir-set-page" id="irSet-theme">
       <div class="ir-set-label">阅读主题</div>
       <div class="ir-theme-grid" id="irThemeGrid">
-        <button class="ir-theme-card active" data-ir-theme="paper" onclick="irSetTheme('paper')" style="background:#EFE8DC;color:#4B4438">米白</button>
-        <button class="ir-theme-card" data-ir-theme="eye" onclick="irSetTheme('eye')" style="background:#E7E1CE;color:#4C4A38">护眼</button>
-        <button class="ir-theme-card" data-ir-theme="night" onclick="irSetTheme('night')" style="background:#151916;color:#D8D5C8">墨夜</button>
+        <button class="ir-theme-card active" data-ir-theme="paper" onclick="irSetTheme('paper')" style="background:#F5EFE3;color:#2B2620">米白</button>
+        <button class="ir-theme-card" data-ir-theme="eye" onclick="irSetTheme('eye')" style="background:#F2E8D5;color:#3B322A">护眼</button>
+        <button class="ir-theme-card" data-ir-theme="night" onclick="irSetTheme('night')" style="background:#121417;color:#E6E1D8">墨夜</button>
         <button class="ir-theme-card" data-ir-theme="bean" onclick="irSetTheme('bean')" style="background:#F0E2DC;color:#5B403A">豆沙</button>
       </div>
       <p class="ir-set-desc">阅读主题仅改变阅读页的背景与文字颜色，不影响书架的其它页面。</p>
@@ -2774,6 +2791,16 @@ body.impl-reader-open{overflow:hidden}
     </div>
 
     <div class="ir-set-page" id="irSet-layout">
+      <div class="ir-set-label">视图模式</div>
+      <div class="ir-seg" id="irViewSeg" role="group" aria-label="视图模式">
+        <button data-view="single" class="active" aria-pressed="true" onclick="irSetViewMode('single')">单页</button>
+        <button data-view="double" aria-pressed="false" onclick="irSetViewMode('double')">双页</button>
+      </div>
+      <div class="ir-sub-toggle-row" id="irPageDecorRow">
+        <button class="ir-sub-toggle" id="irHideSeamBtn" aria-pressed="false" onclick="irToggleHideSeam()">隐藏页缝</button>
+        <button class="ir-sub-toggle" id="irHideBorderBtn" aria-pressed="false" onclick="irToggleHideBorder()">隐藏纸张边界</button>
+      </div>
+      <p class="ir-set-note ir-view-note" id="irViewModeNote">页缝与纸张边界仅双页视图可用。</p>
       <div class="ir-set-label">字号与字间距</div>
       <div class="ir-row">
         <span class="ir-row-label">字号</span>
@@ -6732,6 +6759,7 @@ const IR_PAGES = [
 let irReturnView='shelf', irPage=0, irBookTitle='星阅示例书', irSettingsOpen=false, irMoreOpen=false, irBookmarked=false;
 let irFontSize=17, irLetter=0, irLineHeight=1.6, irParaSpace=0.5, irIndent=0, irAlign='left';
 let irSettingsPage='home', irTheme='paper', irScript='simp', irConvert=false, irFontId='system';
+let irViewMode='single', irHideSeam=false, irHideBorder=false;
 let irMarginTab='body';
 let irMargins={
   body:{top:24,right:24,bottom:24,left:24},
@@ -6787,17 +6815,20 @@ window.closeReader = function(){
   showView(back,{noHistory:true});
 };
 function irRenderReaderPage(){
+  const r=$('#implReader'); if(!r) return;
   const page=IR_PAGES[irPage]||IR_PAGES[0];
   const content=$('#irContent');
   const chapterTitle=irChapterTitle||page.chapter;
   const scrollMode=irTurnMode==='scroll';
+  const narrow=window.innerWidth<840;
+  const spreadMode=!scrollMode && irViewMode==='double' && !narrow;
+  r.classList.toggle('spread-mode', spreadMode);
+  r.classList.toggle('hide-seam', irHideSeam);
+  r.classList.toggle('hide-border', irHideBorder);
   const body=$('#irBody');
   const prevMax=body?Math.max(0,body.scrollHeight-body.clientHeight):0;
   const prevRatio=scrollMode&&body&&prevMax>0?Math.max(0,Math.min(1,body.scrollTop/prevMax)):0;
-  const paras=scrollMode?IR_PAGES.flatMap(p=>p.paras):page.paras;
-  content.innerHTML=`<h1>${chapterTitle}</h1>`+paras.map(t=>`<p>${t}</p>`).join('');
-  content.style.fontFamily=irCurrentFont().css;
-  content.querySelectorAll('p').forEach(p=>{
+  const styleParas=()=>content.querySelectorAll('p').forEach(p=>{
     p.style.fontSize=(irFontSize*16/17)+'px';
     p.style.letterSpacing=irLetter+'em';
     p.style.lineHeight=irLineHeight;
@@ -6805,20 +6836,40 @@ function irRenderReaderPage(){
     p.style.textIndent=(irIndent?irIndent+'em':'0');
     p.style.textAlign=irAlign;
   });
-  $('#irChapterLabel').textContent=chapterTitle;
-  const sub=$('#irMoreSub'); if(sub) sub.textContent='本地示例 · '+chapterTitle;
+  content.style.fontFamily=irCurrentFont().css;
   if(scrollMode){
+    const paras=IR_PAGES.flatMap(p=>p.paras);
+    content.innerHTML=`<h1>${chapterTitle}</h1>`+paras.map(t=>`<p>${t}</p>`).join('');
+    styleParas();
     if(body){
       const max=Math.max(0,body.scrollHeight-body.clientHeight);
       body.scrollTop=prevRatio*max;
     }
     irUpdateScrollChrome();
-  }else{
+  }else if(spreadMode){
+    const right=IR_PAGES[irPage+1];
+    const leftHtml=page ? `<h1>${chapterTitle}</h1>`+page.paras.map(t=>`<p>${t}</p>`).join('') : '';
+    const rightHtml=right ? right.paras.map(t=>`<p>${t}</p>`).join('') : '';
+    content.innerHTML=`<div class="ir-spread"><span class="ir-seam" aria-hidden="true"></span><div class="ir-page" data-page="left">${leftHtml}</div><div class="ir-page" data-page="right">${rightHtml}</div></div>`;
+    styleParas();
     if(body) body.scrollTop=0;
-    $('#irPageLabel').textContent=`第 ${irPage+1} / ${IR_PAGES.length} 屏`;
-    $('#irFootPos').textContent=`第 ${irPage+1} / ${IR_PAGES.length} 屏 · ${irPage===0?'50.0%':'100.0%'}`;
+    const total=IR_PAGES.length, l=irPage+1, rr=Math.min(irPage+2,total);
+    const label=rr>l?`第 ${l}–${rr} / ${total} 页`:`第 ${l} / ${total} 页`;
+    $('#irPageLabel').textContent=label;
+    $('#irFootPos').textContent=label+' · '+(rr>=total?'100.0%':'50.0%');
+    $('#irProgressFill').style.width=(rr>=total?'100%':'50%');
+  }else{
+    content.innerHTML=`<h1>${chapterTitle}</h1>`+page.paras.map(t=>`<p>${t}</p>`).join('');
+    styleParas();
+    if(body) body.scrollTop=0;
+    const total=IR_PAGES.length;
+    const label=`第 ${irPage+1} / ${total} 页`;
+    $('#irPageLabel').textContent=label;
+    $('#irFootPos').textContent=label+` · ${irPage===0?'50.0%':'100.0%'}`;
     $('#irProgressFill').style.width=(irPage===0?'50%':'100%');
   }
+  $('#irChapterLabel').textContent=chapterTitle;
+  const sub=$('#irMoreSub'); if(sub) sub.textContent='本地示例 · '+chapterTitle;
   irSyncBookmarkFromCurrent();
 }
 function irUpdateScrollChrome(){
@@ -6839,7 +6890,10 @@ function irStepPage(delta){
     body.scrollBy({top:delta*body.clientHeight*0.85,behavior:'auto'});
     return;
   }
-  const next=Math.max(0,Math.min(IR_PAGES.length-1,irPage+delta));
+  const spread=document.getElementById('implReader')?.classList.contains('spread-mode');
+  const step=spread?2:1;
+  const maxStart=spread?Math.max(0,Math.floor((IR_PAGES.length-1)/2)*2):IR_PAGES.length-1;
+  const next=Math.max(0,Math.min(maxStart,irPage+delta*step));
   if(next===irPage) return;
   irPage=next;
   irRenderReaderPage();
@@ -6990,7 +7044,50 @@ function irImportFont(input){
   irUpdateSettingsHome();
   irToast(`已导入「${label}」并设为当前字体`);
 }
+function irViewModeDisabled(){
+  return irTurnMode==='scroll';
+}
+function irSetViewMode(mode){
+  if(irViewModeDisabled()){ irToast('上下滚动模式下不支持双页视图'); return; }
+  irViewMode=mode==='double'?'double':'single';
+  irSyncLayoutUi();
+  irRenderReaderPage();
+  irUpdateSettingsHome();
+  irToast(irViewMode==='double'?'视图模式：双页':'视图模式：单页');
+}
+function irToggleHideSeam(){
+  if(irViewModeDisabled()||irViewMode!=='double') return;
+  irHideSeam=!irHideSeam;
+  irSyncLayoutUi();
+  irRenderReaderPage();
+  irToast(irHideSeam?'已隐藏页缝':'已显示页缝');
+}
+function irToggleHideBorder(){
+  if(irViewModeDisabled()||irViewMode!=='double') return;
+  irHideBorder=!irHideBorder;
+  irSyncLayoutUi();
+  irRenderReaderPage();
+  irToast(irHideBorder?'已隐藏纸张边界':'已显示纸张边界');
+}
 function irSyncLayoutUi(){
+  const viewDisabled=irViewModeDisabled();
+  $$('#irViewSeg button').forEach(b=>{
+    const on=b.dataset.view===irViewMode;
+    b.classList.toggle('active',on);
+    b.setAttribute('aria-pressed',on?'true':'false');
+    b.disabled=viewDisabled;
+  });
+  const decorDisabled=viewDisabled||irViewMode!=='double';
+  const seamBtn=$('#irHideSeamBtn'), borderBtn=$('#irHideBorderBtn');
+  if(seamBtn){ seamBtn.classList.toggle('active',irHideSeam); seamBtn.setAttribute('aria-pressed',irHideSeam?'true':'false'); seamBtn.disabled=decorDisabled; }
+  if(borderBtn){ borderBtn.classList.toggle('active',irHideBorder); borderBtn.setAttribute('aria-pressed',irHideBorder?'true':'false'); borderBtn.disabled=decorDisabled; }
+  const note=$('#irViewModeNote');
+  if(note){
+    if(viewDisabled) note.textContent='上下滚动模式下视图模式、页缝与纸张边界不可用。';
+    else if(irViewMode==='single') note.textContent='页缝与纸张边界仅双页视图可用。';
+    else if(window.innerWidth<840) note.textContent='窗口较窄，双页已临时按单页显示；拉宽窗口后恢复双页。';
+    else note.textContent='隐藏项仅影响双页外观，不改变分页结果与阅读位置。';
+  }
   const fs=$('#irFontSizeVal'); if(fs) fs.textContent=irFontSize+' px';
   const lr=$('#irLetterRange'); if(lr) lr.value=Math.round(irLetter*100);
   const lv=$('#irLetterVal'); if(lv) lv.textContent=(irLetter===0?'0 em':irLetter.toFixed(2).replace(/0$/,'')+' em');
@@ -7073,7 +7170,7 @@ function irToggleConvert(){
   irSyncScriptUi();
 }
 function irResetReaderSettings(){
-  irFontId='system'; irFontSize=17; irLetter=0; irLineHeight=1.6; irParaSpace=0.5; irIndent=0; irAlign='left'; irTurnMode='cover'; irAutoTurn=false;
+  irFontId='system'; irFontSize=17; irLetter=0; irLineHeight=1.6; irParaSpace=0.5; irIndent=0; irAlign='left'; irTurnMode='cover'; irAutoTurn=false; irViewMode='single'; irHideSeam=false; irHideBorder=false;
   irTheme='paper'; irScript='simp'; irConvert=false; irMarginTab='body';
   irMargins={body:{top:24,right:24,bottom:24,left:24},header:{top:16,right:24,bottom:8,left:24},footer:{top:8,right:24,bottom:16,left:24}};
   const content=$('#irContent'); if(content){ content.style.paddingLeft=''; content.style.paddingRight=''; }
@@ -7639,6 +7736,7 @@ function irDeleteImportedFont(id){
 function irSyncTurnUi(){
   $$('#irTurnGrid .ir-turn-card').forEach(b=>b.classList.toggle('active',b.dataset.turn===irTurnMode));
   const reader=$('#implReader'); if(reader) reader.classList.toggle('scroll-mode',irTurnMode==='scroll');
+  irSyncLayoutUi();
   const tg=$('#irAutoTurnToggle'); if(tg) tg.classList.toggle('on',irAutoTurn);
   const av=$('#irAutoTurnVal'); if(av) av.textContent=irAutoTurn?'已开启 · 每 30 秒翻一屏':'已关闭 · 离线';
   const hv=$('#irHomeTurnVal'); if(hv){

@@ -166,8 +166,14 @@ pub struct AppState {
     /// 最近一次已提交的相邻章预排去重键（XY-PLAN-025 §7.1）；清缓存/退出阅读页时清空。
     pub prelayout_key: Option<String>,
     pub reader_page_geometry: ReaderPageGeometry,
+    /// 双页视图右页选区几何（单页/无右页时为默认空几何）；坐标均为各自页内坐标。
+    pub reader_page_geometry_right: ReaderPageGeometry,
     pub reader_selection: Option<(usize, usize)>,
     pub reader_selection_anchor: usize,
+    /// 当前选区所在页：0=左页/单页，1=右页；首版仅允许同页选择。
+    pub reader_selection_side: u8,
+    /// 最近一次送入排版器的视口（逻辑宽高），用于窗口/设置变化时避免无效重排。
+    pub reader_layout_viewport: (f32, f32),
     // XY-PLAN-015 Phase 7 滚动模式：视口偏移与锚点同步（仅会话内；持久化仍走章节字符偏移）。
     pub reader_scroll_y: f32,
     pub reader_scroll_max: f32,

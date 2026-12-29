@@ -13,6 +13,7 @@ mod seed;
 mod seed_subscription;
 mod startup;
 pub(crate) mod storage_location;
+mod work_area;
 pub(crate) use font_provider::{
     builtin_license_text, official_builtin_specs, BuiltinFontSpec, FontEntry, FontStatus,
     RegistryFontProvider,
@@ -24,3 +25,4 @@ mod subscription_ports;
 
 pub use bootstrap::open_with_viewport_and_fixture_options;
 pub(crate) use startup::{prepare_process, ProcessRuntime};
+pub(crate) use work_area::{primary_work_area, work_areas};
