@@ -122,7 +122,7 @@
 | `build-linux-007`（#7，run `52595941821`） | `1af1843` | ✅ 8 分 50 秒成功 | 下载 `linux-build-latest`：tar SHA-256 `ab4eec78243623fabd366525a578d595fee88e21879780946c6f24278bdb353a`；二进制 SHA-256 `4e12c457efdb457e436ceb186a4b4ca43f133f23522cfd28824d0ec8c49fcdda`（与 `SHA256.txt` 一致，需忽略其中 `dist-linux/` 路径前缀）；`VERSION.txt` 记录 commit `1af1843`、built_at `2026-12-29T19:33:07Z`；`ldd` 无缺失 |
 | `build-linux-008`（#8，run `52601712775`） | `31cf5b2` | ✅ 成功 | 修复替换框单行问题后的重编：tar SHA-256 `9c455a484a25b4a8620d3b10ea35edfaede3dc9ea683e3007a120c8a0ba9cee7`；二进制 SHA-256 `54869120d265a87cee1efd2449f7c4e96ea82cfcc383c0efaba4f83346307d9f`；`VERSION.txt` commit `31cf5b2`、built_at `2026-12-29T20:05:50Z` |
 
-- `ci #66`（`1af1843`）全流程成功。`ci #68`（被 `build-linux-008` 标签推送触发，run `52601712799`）在「根 workspace fmt + test」exit 101 失败，后续步骤跳过；未登录无法取步骤日志，且 `1af1843..31cf5b2` 仅改 `RulePage.slint`，与 `#66` 根 workspace 代码相同，原因暂**未确认**（不臆测），待后续 `ci` 运行复验。
+- `ci #66`（`1af1843`）全流程成功。`ci #68`（被 `build-linux-008` 标签推送触发，run `52601712799`）在「根 workspace fmt + test」exit 101 失败，后续步骤跳过；未登录无法取步骤日志，且 `1af1843..31cf5b2` 仅改 `RulePage.slint`，与 `#66` 根 workspace 代码相同，原因当时未确认。随后给根 workspace 步骤补失败摘要（`5533250`）并触发 `ci #69`（run `52603821307`）：根 workspace、桌面壳 fmt/build/test、门禁全流程**成功**，同一代码树根步骤通过，判断 `#68` 为一次性/瞬态失败，具体根因未取得日志、留待再观察。
 
 ### 6.2 build #7：`XY-PLAN-026` 与替换净化 GUI 实测
 

@@ -6,7 +6,7 @@
 | 日期 | 2026-12-30 |
 | 依据 | `XY-IMPL-075`、GitHub Actions 触发/并发约定、用户确认方案 |
 | 范围 | 仅调整 `.github/workflows/{windows-build,linux-build,ci}.yml` 触发方式与并发策略，更新构建/测试文档；不改业务代码/依赖/schema |
-| 状态 | 已推送并验证：`3c3ad2e` 后仅新增 `ci`；`ci #63`（`49c49fc`）、`ci #66`（`1af1843`）全流程通过；标签按需构建 `linux-build-007/008` 成功 |
+| 状态 | 已推送并验证：`3c3ad2e` 后仅新增 `ci`；`ci #63/#66/#69` 全流程通过；标签按需构建 `linux-build-007/008` 成功 |
 
 ## 1. 背景
 
@@ -82,5 +82,5 @@ git tag v1.0.0 && git push github v1.0.0
 ## 5. 续：标签构建实测与 `--locked` 锁文件注意
 
 - `build-linux-006`（`b6afec0`）：标签触发生效，但 `cargo build --release --locked` 失败，原因是根 `Cargo.lock` 与独立桌面壳 `apps/reader-desktop/Cargo.lock` 不同步——`fancy-regex` 已加入根锁并已存在桌面锁的 package 条目，但桌面锁中 `xy-reader-store` 的 `dependencies` 列表漏了 `"fancy-regex"`；`1af1843` 补 1 行后 `build-linux-007` 成功。
-- `build-linux-008`（`31cf5b2`）：成功并发布 `linux-build-latest`；该标签推送也触发了 `ci #68`，其根 workspace 步骤失败（原因未确认，待后续 `ci` 复验）。纯文档提交仍不触发 `ci`。
+- `build-linux-008`（`31cf5b2`）：成功并发布 `linux-build-latest`；该标签推送也触发了 `ci #68`，其根 workspace 步骤失败（原因未确认）；为根 workspace 步骤增加失败摘要后，`5533250` 触发的 `ci #69`（run `52603821307`）全流程成功，同一代码树根步骤通过。纯文档提交仍不触发 `ci`。
 - 操作约定：凡改动根 workspace 依赖并生成根 `Cargo.lock` 后，需同步检查并提交 `apps/reader-desktop/Cargo.lock`；标签构建保留 `--locked`，避免构建时漂移。

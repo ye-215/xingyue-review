@@ -87,7 +87,7 @@ git tag v1.0.0 && git push github v1.0.0
 | `linux-build #6`（`b6afec0`） | 标签按需触发成功；`--locked` 因桌面壳 `Cargo.lock` 缺 `xy-reader-store` 的 `fancy-regex` 依赖失败 |
 | `linux-build #7`（`1af1843`） | 成功并发布 `linux-build-latest`，Xvfb 实测 `XY-PLAN-026` 与替换净化通过 |
 | `linux-build #8`（`31cf5b2`） | 成功；复验多行替换输入保存 `$0\n` 与实际分段通过 |
-| `ci #63` / `ci #66` | 全流程成功；`ci #68` 根 workspace 步骤失败原因未确认，待后续复验 |
+| `ci #63` / `ci #66` / `ci #69` | 全流程成功；`ci #68` 根 workspace 步骤失败原因未确认，`ci #69`（`5533250`）同代码树通过；根 workspace 步骤已补失败摘要便于后续排查 |
 
 ## 6. 排障速查
 
