@@ -293,6 +293,7 @@ mod tests {
         assert_eq!(total, 3);
         assert_eq!(hits.len(), 2);
         assert_eq!(hits[0].0, 0);
-        assert_eq!(hits[1].0, 17);
+        // 第二处命中为大小写不敏感的 "ALPHA"（字符偏移 11），而非末尾小写 "alpha"（17）。
+        assert_eq!(hits[1].0, 11);
     }
 }
