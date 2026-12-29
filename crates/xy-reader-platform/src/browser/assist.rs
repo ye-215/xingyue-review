@@ -17,6 +17,8 @@ use xy_reader_model::SourceCancel;
 
 const COMPONENT_DIR: &str = "browser-assist";
 const MAX_COMPONENT_BYTES: u64 = 50 * 1024 * 1024;
+const LOADER_NAME: &str = "WebView2Loader.dll";
+const MAX_LOADER_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_STDOUT_BYTES: usize = 2 * 1024 * 1024;
 const MAX_TIMEOUT_MS: u64 = 30_000;
 
@@ -76,8 +78,11 @@ pub fn webview2_runtime_available() -> bool {
 
 pub fn component_status(app_data_dir: &Path) -> BrowserAssistComponentStatus {
     let binary = component_binary(app_data_dir);
+    let loader_ok = binary
+        .parent()
+        .is_some_and(|d| d.join(LOADER_NAME).is_file());
     BrowserAssistComponentStatus {
-        installed: binary.is_file(),
+        installed: binary.is_file() && (!cfg!(windows) || loader_ok),
         binary,
         runtime_available: webview2_runtime_available(),
     }
@@ -113,7 +118,32 @@ pub fn install_component(app_data_dir: &Path, source: &Path) -> Result<PathBuf, 
     }
     std::fs::rename(&tmp, &dest)
         .map_err(|_| BrowserError::Unsupported("browser_assist_component_install_failed".into()))?;
+    copy_loader_if_present(source, parent)?;
     Ok(dest)
+}
+
+fn copy_loader_if_present(source: &Path, dest_dir: &Path) -> Result<(), BrowserError> {
+    let Some(src_dir) = source.parent() else {
+        return Ok(());
+    };
+    let loader = src_dir.join(LOADER_NAME);
+    if !loader.is_file() {
+        if cfg!(windows) {
+            return Err(BrowserError::Unsupported(
+                "browser_assist_loader_missing".into(),
+            ));
+        }
+        return Ok(());
+    }
+    let size = std::fs::metadata(&loader).map(|m| m.len()).unwrap_or(0);
+    if size == 0 || size > MAX_LOADER_BYTES {
+        return Err(BrowserError::Unsupported(
+            "browser_assist_loader_size_invalid".into(),
+        ));
+    }
+    std::fs::copy(&loader, dest_dir.join(LOADER_NAME))
+        .map_err(|_| BrowserError::Unsupported("browser_assist_loader_install_failed".into()))?;
+    Ok(())
 }
 
 /// 卸载组件：删除应用私有组件目录；不触碰用户书源/设置与系统 WebView2。
@@ -267,9 +297,11 @@ mod tests {
         let root = temp_dir("life");
         let source = root.join("src.bin");
         std::fs::write(&source, b"mock-component").unwrap();
+        std::fs::write(root.join(LOADER_NAME), b"mock-loader").unwrap();
         assert!(!component_status(&root).installed);
         let installed = install_component(&root, &source).unwrap();
         assert!(installed.is_file());
+        assert!(installed.parent().unwrap().join(LOADER_NAME).is_file());
         assert!(component_status(&root).installed);
         uninstall_component(&root).unwrap();
         assert!(!component_status(&root).installed);

@@ -32,7 +32,7 @@ pub(crate) fn is_installed(app_data_dir: &Path) -> bool {
 /// 弹出本地文件选择器并安装组件；返回安全中文错误，不暴露平台细节。
 pub(crate) fn install_from_picker(app_data_dir: &Path) -> Result<bool, String> {
     let options = FileDialogOptions {
-        title: "选择浏览器验证组件（browser-assist.exe）".into(),
+        title: "选择浏览器验证组件（browser-assist.exe，同目录需含 WebView2Loader.dll）".into(),
         filters: Vec::new(),
         start_dir: None,
     };
@@ -41,7 +41,10 @@ pub(crate) fn install_from_picker(app_data_dir: &Path) -> Result<bool, String> {
         Err(_) => Err("无法打开文件选择器，请稍后重试".into()),
         Ok(Some(path)) => install_component(app_data_dir, &path)
             .map(|_| true)
-            .map_err(|_| "安装失败：请选择有效的组件文件（不超过 50 MB）".into()),
+            .map_err(|_| {
+                "安装失败：请选择有效的组件包（browser-assist.exe 与同目录 WebView2Loader.dll）"
+                    .into()
+            }),
     }
 }
 
