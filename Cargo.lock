@@ -3577,6 +3577,7 @@ dependencies = [
  "tempfile",
  "xy-reader-app",
  "xy-reader-model",
+ "xy-reader-platform",
  "xy-reader-store",
 ]
 

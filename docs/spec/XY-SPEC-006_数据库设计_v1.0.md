@@ -639,7 +639,7 @@ MD3 `readRecordDetail` 的聚合表；由 sessions 按本地日期汇总，可�
 - 密码、Token、Cookie 加密值不存此表；
 - key 必须有命名空间前缀，禁止无主 key；
 - 读取由 Data 的 Settings Repository 封装，禁止 Feature 直接拼 SQL；
-- VS-19 起实际 key：`"reader.settings"`（阅读设置）、`"appearance.settings"`（应用外观 JSON `version=1`）；VS-20 起：`"reading.goal"`（`ReadingGoal` JSON `version=1`，清除写 JSON `"null"`）与 `"stats.local_date_offset_min"`（整数分钟 JSON，重算标记）；**`XY-PLAN-025 v1.1` 起（待实施）**：`"cache.settings"`（缓存设置 JSON `version=1`，含 `quota_mib` 默认 512/范围 256–4096、`prefetch_next` 默认 3/范围 0–5、`prefetch_prev` 默认 1/范围 0–5、`threshold_percent` 默认 70/范围 50–95、`auto_enabled`、`wifi_only` 默认 false）；各 key 独立读写互不覆盖，`app_settings` 整表随备份恢复。
+- VS-19 起实际 key：`"reader.settings"`（阅读设置）、`"appearance.settings"`（应用外观 JSON `version=1`）；VS-20 起：`"reading.goal"`（`ReadingGoal` JSON `version=1`，清除写 JSON `"null"`）与 `"stats.local_date_offset_min"`（整数分钟 JSON，重算标记）；**`XY-PLAN-025 v1.1` 起（待实施）**：`"cache.settings"`（缓存设置 JSON `version=1`，含 `quota_mib` 默认 512/范围 256–4096、`prefetch_next` 默认 3/范围 0–5、`prefetch_prev` 默认 1/范围 0–5、`threshold_percent` 默认 70/范围 50–95、`auto_enabled` 默认 true、`wifi_only` 默认 false（已实施见 `XY-IMPL-067`））；各 key 独立读写互不覆盖，`app_settings` 整表随备份恢复。
 
 #### `cache_entries`
 
@@ -1034,4 +1034,4 @@ CREATE INDEX idx_bookmarks_book_chapter ON bookmarks (book_id, chapter_index);
 | v1.0（补充） | 2026-12-25 | E1 文档闸门（缺3）：§2.2 `book_sources.concurrent_rate` 加注实际迁移 `0001` 为 `INTEGER`（模型 `Option<i64>`）、逻辑稿保留 `TEXT` 目标、1.0 不改 schema 且类型定论 1.0 后；§2.4 `subscriptions.concurrent_rate` 加注实际迁移 `0005` 为 TEXT 一致与解析口径；schema 仍 v11 |
 | v1.0（M5-0） | 2026-12-25 | M5 基线冻结（`concurrent_rate` 类型收口）：`book_sources` 保留 `INTEGER`/`Option<i64>`/`int_field` 现状，`subscriptions` 保留 `TEXT`；逻辑稿 `TEXT` 仅为目标记录；1.0 全程 schema v11、无 `0012+` 迁移，若未来统一类型另立 ADR/计划；证据 `docs/test/evidence/engine-slice/e6-m5/m5_baseline_snapshot_20261225.md` |
 | v1.0（M5-3） | 2026-12-26 | 存储层收口现状登记（`XY-IMPL-039`，`618605f`）：迁移目录/`SqliteReaderStore`/备份/诊断迁至 `xy-reader-store`，原 `xy-reader-platform` 数据库实现退出；迁移 `0001`～`0011` 字节不变，schema 仍 v11、无 `0012+`；无表/列/约束变更 |
-| v1.0（补充） | 2026-12-29 | `XY-PLAN-025 v1.1` / `XY-ADR-0019` 缓存与设置补充（待实施，不改 schema v11）：§2.5 `app_settings` 登记 `"cache.settings"`（`version=1`，配额 512/256–4096、预取 3/0–5 与 1/0–5、阈值 70/50–95、自动/仅 Wi-Fi）；§2.6 `content_cache_entries` 补章节 v3 键、单层持久化、原子写/完整性自愈、80% 水位 LRU、当前书保护、删书按 `book_id` 清理、旧键幂等清理；`books.source_key` 复用既有迁移 `0001`，不新增表/列/迁移 |
+| v1.0（补充） | 2026-12-29 | `XY-PLAN-025 v1.1` / `XY-ADR-0019` 缓存与设置补充（待实施，不改 schema v11）：§2.5 `app_settings` 登记 `"cache.settings"`（`version=1`，配额 512/256–4096、预取 3/0–5 与 1/0–5、阈值 70/50–95、自动缓存默认开启/仅 Wi-Fi 默认关闭；Phase 1 已落地，见 `XY-IMPL-067`）；§2.6 `content_cache_entries` 补章节 v3 键、单层持久化、原子写/完整性自愈、80% 水位 LRU、当前书保护、删书按 `book_id` 清理、旧键幂等清理；`books.source_key` 复用既有迁移 `0001`，不新增表/列/迁移 |

@@ -126,7 +126,7 @@ $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs target
 | 桌面壳 | `apps/reader-desktop`（M5-6 由旧切片壳改名；独立 workspace；包名/二进制名 `xingyue-reader-desktop`） |
 | 只读诊断壳 | `apps/xy-doctor`（根 workspace 成员；包名/二进制名 `xy-doctor`） |
 | 新基线核心 | 11 个 `xy-reader-*` crate（`model/rule/js/net/source/store/text/local/render/platform/app`） |
-| 数据目录 | 默认系统应用数据目录，可用 `XINGYUE_DESKTOP_DATA_DIR` 覆盖（仅开发/诊断用）；数据库默认 `reader-desktop.db`，缓存目录 `cache/` |
+| 数据目录 | 优先级 `XINGYUE_DATA_DIR` > 平台指针（Windows `%APPDATA%\XingYueReader\storage.json`）> 默认目录；`XINGYUE_SLICE_DATA_DIR`/`XINGYUE_DESKTOP_DATA_DIR` 仅 debug 开发测试；数据库默认 `reader-desktop.db`，缓存目录 `cache/`，目录锁 `.xingyue.lock` |
 | schema | v11（无 `0012+` 迁移；`xy-doctor` 只读不迁移） |
 
 ### 9.2 桌面壳构建与测试
@@ -162,7 +162,7 @@ cargo test -p xy-doctor
 # 查看帮助
 cargo run -p xy-doctor -- --help
 
-# 指定数据目录执行（默认读 XINGYUE_DESKTOP_DATA_DIR / XDG_DATA_HOME / HOME 同桌面壳规则）
+# 指定数据目录执行（未指定时同桌面壳只读解析：XINGYUE_DATA_DIR / 平台指针 / 默认目录，不建目录）
 cargo run -p xy-doctor -- --data-dir /path/to/data env
 cargo run -p xy-doctor -- --data-dir /path/to/data schema
 cargo run -p xy-doctor -- --data-dir /path/to/data migrations

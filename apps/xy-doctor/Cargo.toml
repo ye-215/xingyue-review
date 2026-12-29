@@ -14,6 +14,7 @@ path = "src/main.rs"
 xy-reader-model = { path = "../../crates/xy-reader-model" }
 xy-reader-app = { path = "../../crates/xy-reader-app" }
 xy-reader-store = { path = "../../crates/xy-reader-store" }
+xy-reader-platform = { path = "../../crates/xy-reader-platform" }
 
 [dev-dependencies]
 tempfile = "3"

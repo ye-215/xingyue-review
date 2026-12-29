@@ -116,11 +116,15 @@ pub use search::{
     MAX_SOURCE_SNIPPET_CHARS,
 };
 pub use settings::{
-    resolve_dark_mode, AppearanceSettings, FontScale, GoalProgress, LoadAppearanceSettings,
-    LoadNetworkSettings, LoadReadingGoal, NetworkSettings, ProxyMode, ReadingGoal,
-    SaveAppearanceSettings, SaveNetworkSettings, SaveReadingGoal, SettingsRepository, ShelfDensity,
-    SystemTheme, SystemThemeSource, ThemeMode, APPEARANCE_SETTINGS_VERSION, FONT_SCALE_LARGE,
-    FONT_SCALE_NORMAL, FONT_SCALE_SMALL, MAX_DAILY_MINUTES, MAX_DAILY_WORDS, MIN_DAILY_MINUTES,
+    resolve_dark_mode, AppearanceSettings, CacheSettings, FontScale, GoalProgress,
+    LoadAppearanceSettings, LoadCacheSettings, LoadNetworkSettings, LoadReadingGoal,
+    NetworkSettings, ProxyMode, ReadingGoal, SaveAppearanceSettings, SaveCacheSettings,
+    SaveNetworkSettings, SaveReadingGoal, SettingsRepository, ShelfDensity, SystemTheme,
+    SystemThemeSource, ThemeMode, APPEARANCE_SETTINGS_VERSION, CACHE_SETTINGS_VERSION,
+    DEFAULT_CACHE_QUOTA_MIB, DEFAULT_CACHE_THRESHOLD_PERCENT, DEFAULT_PREFETCH_NEXT,
+    DEFAULT_PREFETCH_PREV, FONT_SCALE_LARGE, FONT_SCALE_NORMAL, FONT_SCALE_SMALL,
+    MAX_CACHE_QUOTA_MIB, MAX_CACHE_THRESHOLD_PERCENT, MAX_DAILY_MINUTES, MAX_DAILY_WORDS,
+    MAX_PREFETCH_CHAPTERS, MIN_CACHE_QUOTA_MIB, MIN_CACHE_THRESHOLD_PERCENT, MIN_DAILY_MINUTES,
     MIN_DAILY_WORDS, NETWORK_SETTINGS_VERSION, READING_GOAL_VERSION,
 };
 pub use shared::{new_entity_id, safe_error_text, BookId, ChapterId, Clock};

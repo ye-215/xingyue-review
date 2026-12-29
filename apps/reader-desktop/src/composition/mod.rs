@@ -11,6 +11,7 @@ mod image_base64;
 mod network_bootstrap;
 mod seed;
 mod seed_subscription;
+mod startup;
 pub(crate) use font_provider::{
     builtin_license_text, official_builtin_specs, BuiltinFontSpec, FontEntry, FontStatus,
     RegistryFontProvider,
@@ -21,3 +22,4 @@ mod native_source;
 mod subscription_ports;
 
 pub use bootstrap::open_with_viewport_and_fixture_options;
+pub(crate) use startup::{prepare_process, ProcessRuntime};

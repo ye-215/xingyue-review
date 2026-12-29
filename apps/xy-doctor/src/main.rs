@@ -77,7 +77,13 @@ fn main() -> ExitCode {
         );
         return ExitCode::from(2);
     }
-    let paths = DoctorPaths::resolve(parsed.data_dir.as_deref());
+    let paths = match DoctorPaths::resolve(parsed.data_dir.as_deref()) {
+        Ok(paths) => paths,
+        Err(error) => {
+            eprintln!("xy-doctor: {error}");
+            return ExitCode::from(1);
+        }
+    };
     let text = match render(command, &paths) {
         Ok(text) => text,
         Err(error) => {

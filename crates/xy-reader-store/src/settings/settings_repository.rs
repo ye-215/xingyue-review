@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use xy_reader_model::{
-    AppearanceSettings, Clock, NetworkSettings, ReadingError, ReadingGoal, SettingsRepository,
+    AppearanceSettings, CacheSettings, Clock, NetworkSettings, ReadingError, ReadingGoal,
+    SettingsRepository,
 };
 
 use crate::reader::source::ReaderSettingsStore;
@@ -13,6 +14,8 @@ pub const APPEARANCE_SETTINGS_KEY: &str = "appearance.settings";
 pub const READING_GOAL_KEY: &str = "reading.goal";
 /// 网络代理设置（XY-PLAN-023 Wave 4）；独立命名空间，不新增 schema。
 pub const NETWORK_SETTINGS_KEY: &str = "network.settings";
+/// 缓存设置（XY-PLAN-025 Phase 1）；独立命名空间，不新增 schema。
+pub const CACHE_SETTINGS_KEY: &str = "cache.settings";
 /// 日汇总按本地日期归属时使用的时区偏移标记（分钟）；缺失或不一致时全量重算。
 pub const STATS_LOCAL_DATE_OFFSET_MIN_KEY: &str = "stats.local_date_offset_min";
 
@@ -73,6 +76,24 @@ impl SettingsRepository for DefaultSettingsRepository {
             .map_err(map_err)
     }
 
+    fn load_cache_settings(&self) -> Result<CacheSettings, ReadingError> {
+        let raw = self
+            .store
+            .get_setting(CACHE_SETTINGS_KEY)
+            .map_err(map_err)?;
+        match raw {
+            None => Ok(CacheSettings::default()),
+            Some(json) => CacheSettings::from_json(&json),
+        }
+    }
+
+    fn save_cache_settings(&self, settings: &CacheSettings) -> Result<(), ReadingError> {
+        let json = settings.to_json()?;
+        self.store
+            .set_setting(CACHE_SETTINGS_KEY, &json, self.now_ms())
+            .map_err(map_err)
+    }
+
     fn load_reading_goal(&self) -> Result<Option<ReadingGoal>, ReadingError> {
         let raw = self.store.get_setting(READING_GOAL_KEY).map_err(map_err)?;
         match raw {
@@ -128,7 +149,7 @@ impl SettingsRepository for DefaultSettingsRepository {
 mod tests {
     use super::*;
     use crate::SqliteReaderStore;
-    use xy_reader_model::{NetworkSettings, ProxyMode};
+    use xy_reader_model::{CacheSettings, NetworkSettings, ProxyMode};
 
     struct FixedClock(i64);
     impl Clock for FixedClock {
@@ -163,6 +184,48 @@ mod tests {
             .unwrap();
         assert!(repo.load_network_settings().is_err());
         // 网络设置损坏不得影响外观命名空间。
+        assert_eq!(
+            repo.load_appearance().unwrap(),
+            AppearanceSettings::default()
+        );
+    }
+
+    #[test]
+    fn cache_settings_roundtrip_is_isolated_and_invalid_values_are_rejected() {
+        let store = Arc::new(SqliteReaderStore::open_in_memory().unwrap());
+        let repo =
+            DefaultSettingsRepository::new(store.clone(), Arc::new(FixedClock(1_700_000_000)));
+        assert_eq!(
+            repo.load_cache_settings().unwrap(),
+            CacheSettings::default()
+        );
+        let custom = CacheSettings {
+            quota_mib: 1024,
+            prefetch_next: 5,
+            prefetch_prev: 0,
+            threshold_percent: 80,
+            auto_enabled: false,
+            wifi_only: true,
+            ..CacheSettings::default()
+        };
+        repo.save_cache_settings(&custom).unwrap();
+        assert_eq!(repo.load_cache_settings().unwrap(), custom);
+        assert_eq!(
+            repo.load_network_settings().unwrap(),
+            NetworkSettings::default()
+        );
+
+        let invalid = CacheSettings {
+            quota_mib: 100,
+            ..CacheSettings::default()
+        };
+        assert!(repo.save_cache_settings(&invalid).is_err());
+        assert_eq!(repo.load_cache_settings().unwrap(), custom);
+
+        store
+            .set_setting(CACHE_SETTINGS_KEY, "{broken", 1_700_000_001)
+            .unwrap();
+        assert!(repo.load_cache_settings().is_err());
         assert_eq!(
             repo.load_appearance().unwrap(),
             AppearanceSettings::default()

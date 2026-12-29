@@ -18,9 +18,11 @@ cd apps/reader-desktop
 cargo run
 ```
 
-数据目录默认使用系统应用数据目录，可用环境变量覆盖：
+数据目录优先级：`XINGYUE_DATA_DIR` > 平台指针 > 默认目录（目录锁 `.xingyue.lock`，全局单实例）。开发/测试可用 debug 专用变量：
 
 ```bash
+XINGYUE_DATA_DIR=/tmp/xingyue-reader-desktop cargo run
+# 或 debug 构建：
 XINGYUE_DESKTOP_DATA_DIR=/tmp/xingyue-reader-desktop cargo run
 ```
 

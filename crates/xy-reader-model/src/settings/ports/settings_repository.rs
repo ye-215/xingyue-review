@@ -1,4 +1,4 @@
-use crate::settings::{AppearanceSettings, NetworkSettings, ReadingGoal};
+use crate::settings::{AppearanceSettings, CacheSettings, NetworkSettings, ReadingGoal};
 use crate::ReadingError;
 
 /// 应用设置端口：外观设置（`appearance.settings`）、阅读目标（`reading.goal`）
@@ -22,6 +22,17 @@ pub trait SettingsRepository: Send + Sync {
     fn save_network_settings(&self, _settings: &NetworkSettings) -> Result<(), ReadingError> {
         Err(ReadingError::Storage(
             "当前设置仓储不支持保存网络设置".into(),
+        ))
+    }
+
+    /// 读取 `app_settings["cache.settings"]`；缺失返回默认，损坏/越界返回错误，不静默覆盖。
+    fn load_cache_settings(&self) -> Result<CacheSettings, ReadingError> {
+        Ok(CacheSettings::default())
+    }
+    /// 写入 `app_settings["cache.settings"]`；非法值由调用方或实现拒绝。
+    fn save_cache_settings(&self, _settings: &CacheSettings) -> Result<(), ReadingError> {
+        Err(ReadingError::Storage(
+            "当前设置仓储不支持保存缓存设置".into(),
         ))
     }
 

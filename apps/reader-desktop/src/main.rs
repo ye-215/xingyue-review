@@ -6,7 +6,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::cell::RefCell;
-use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -48,36 +47,6 @@ use reader_render::ReaderPageRenderer;
 use app_state::AppState;
 use ui_model::WindowUiExt;
 
-fn data_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("XINGYUE_DESKTOP_DATA_DIR") {
-        if !dir.trim().is_empty() {
-            return PathBuf::from(dir);
-        }
-    }
-    if let Ok(appdata) = std::env::var("APPDATA") {
-        if !appdata.trim().is_empty() {
-            return PathBuf::from(appdata).join("XingYueReaderDesktop");
-        }
-    }
-    if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
-        if !xdg.trim().is_empty() {
-            return PathBuf::from(xdg).join("xingyue-reader-desktop");
-        }
-    }
-    if let Ok(home) = std::env::var("HOME") {
-        if !home.trim().is_empty() {
-            return PathBuf::from(home).join(".local/share/xingyue-reader-desktop");
-        }
-    }
-    std::env::current_exe()
-        .ok()
-        .and_then(|path| {
-            path.parent()
-                .map(|parent| parent.join("xingyue-reader-desktop-data"))
-        })
-        .unwrap_or_else(|| PathBuf::from("xingyue-reader-desktop-data"))
-}
-
 const SUB_KINDS: [SubscriptionKind; 4] = [
     SubscriptionKind::Article,
     SubscriptionKind::Audio,
@@ -86,9 +55,14 @@ const SUB_KINDS: [SubscriptionKind; 4] = [
 ];
 
 fn run() -> Result<(), String> {
-    let dir = data_dir();
-    let cache_dir = dir.join("cache");
-    std::fs::create_dir_all(&dir).map_err(|error| format!("创建数据目录失败：{error}"))?;
+    // 全局单实例 + 数据根解析 + 目录锁由组合根统一处理；guard 持有到进程退出。
+    let Some(runtime) = composition::prepare_process()? else {
+        eprintln!("星阅已在运行，已切换到现有窗口");
+        return Ok(());
+    };
+    let dir = runtime.data_dir.clone();
+    let cache_dir = runtime.cache_dir.clone();
+    let _runtime = runtime;
 
     let window_memory = shell::load_window_memory(&dir);
     let (viewport_width, viewport_height) =

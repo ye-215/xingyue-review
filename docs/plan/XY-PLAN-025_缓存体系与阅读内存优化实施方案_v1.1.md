@@ -4,10 +4,10 @@
 |---|---|
 | 文档编号 | XY-PLAN-025 |
 | 版本 | v1.1（2026-12-29，按现行架构/UI/规格/工程规范核对并修订；替代 v1.0） |
-| 状态 | 方案稿·口径已确认并完成规范核对（未实施，未改代码） |
-| 适用范围 | Windows 桌面（`apps/reader-slice`，M5-6 后为 `apps/reader-desktop`）、Android 新基线壳（`apps/reader-android` 归属 `XY-PLAN-010`）及后续平台；共享层为 `xy-reader-*` |
-| 适用基线 | 当前 HEAD `8d03301`，schema v11；`XY-PLAN-014 M5-4` 尚未执行，当前路径为 `xy-text`/`xy-local`/`xy-render`、`xy-reader-store::compat`、`apps/reader-slice`；M5-4 后路径按目标 crate 名同步 |
-| 前置关系 | 优先排在 `XY-PLAN-014 M5-4` 之后；若提前实施，须按 M5-4 前后路径分别登记测试与迁移项，不在 `compat` 增加将被删除的长期实现 |
+| 状态 | 实施中：Phase 0/1 已完成（2026-12-29，见 `XY-IMPL-067`）；Phase 2–7 待实施 |
+| 适用范围 | Windows 桌面（`apps/reader-desktop`）、Android 新基线壳（归属 `XY-PLAN-010`）及后续平台；共享层为 `xy-reader-*` |
+| 适用基线 | 当前 main（2026-12-29 迁移后，含 `XY-PLAN-014 M5-4`～`M5-6`、Wave 5 与 CHAIN-05），schema v11，`apps/reader-desktop`，`app.slint=759`；Phase 0 基线见 `docs/test/evidence/plan025/phase0_baseline.md` |
+| 前置关系 | 前置的 `XY-PLAN-014 M5-4`～`M5-6` 已完成；Phase 1 已按当前路径落地（`XY-IMPL-067`），后续阶段直接基于当前 `xy-reader-*` 目标 crate 实施 |
 | 上位/同步依据 | `XY-ARCH-005/007/008/009/010/011`、`XY-DESIGN-005/006`、`XY-SPEC-002/003/006/007`、`XY-ENG-002`、`XY-ADR-0019` |
 | 合并来源 | 原 `XY-PLAN-025 v1.0`（原编号 XY-PLAN-017，因与 UI 后端闭环排查方案编号冲突，迁移时重编号） + 13 项待定决策确认 + 2026-12-29 规范核对修订 |
 
@@ -21,7 +21,7 @@
 
 | 事实 | 依据 | 对本方案的影响 |
 |---|---|---|
-| 现有在线章节有源引擎 `source_raw/` 与阅读层 `chapters/` 两层写盘，缓存键分别为 `source_content:<book_url>:<chapter_url>` 与 `chapter:<book_id>:<chapter_id>` | `apps/reader-slice/src/composition/native_source/cache.rs`、`crates/xy-reader-store/src/reader/chapter_content.rs` | 同一章可能落盘两份；本方案改为单层持久化 |
+| 现有在线章节有源引擎 `source_raw/` 与阅读层 `chapters/` 两层写盘，缓存键分别为 `source_content:<book_url>:<chapter_url>` 与 `chapter:<book_id>:<chapter_id>` | `apps/reader-desktop/src/composition/native_source/cache.rs`、`crates/xy-reader-store/src/reader/chapter_content.rs` | 同一章可能落盘两份；本方案改为单层持久化 |
 | `content_cache_entries` 已有 `cache_key/kind/book_id/chapter_id/source_id/article_id/relative_path/content_hash/etag/byte_size/fetched_at/last_accessed_at/expires_at`，schema v11 | `XY-SPEC-006 §2.6`、迁移 `0001`～`0011` | 不新增表/列，不改迁移；复用已有列 |
 | `books.source_key` 与唯一约束 `(source_key, book_url)` 已在迁移 `0001_reader_slice_baseline.sql` 存在 | `XY-SPEC-006 §1.4/§2.2`、`XY-SPEC-007 §4.2` | “新增 `source_key`”改为**复用既有字段**；同一书名在不同书源下可作为不同 `book_id` 共存，不新增 schema |
 | 现有换源用例保留 `book_id`、删除并重建 `chapters`，因此旧 `chapter_id` 会变化 | `crates/xy-reader-app/src/library/usecases/switch_book_source.rs`、`crates/xy-reader-store/src/database/stores/book_store.rs` | 章节缓存键必须改为 `book_id + 逻辑章节键 + source_key` 组合，不能只依赖 `chapter_id` |
@@ -35,8 +35,8 @@
 |---|---|---|
 | 分页 `PageCache` 默认 40 MiB，滚动 `StreamCache` 默认 48 MiB | `xy-render`、`XY-SPEC-003 §2.9`、`XY-DESIGN-006 §1.3` | 统一降为 `PageCache ≤32 MiB`、`StreamCache ≤16 MiB`，并按模式互斥释放 |
 | `PageRenderSnapshot` 同时保存分页 `scene: Arc<LayoutResult>` 与 `continuous: Option<Arc<ContinuousLayout>>` | `crates/xy-reader-store/src/compat/text_layout.rs`、`parley_adapter.rs` | 几何缓存窗口按阅读模式只保留当前模式布局，避免同一章长期保留双产物 |
-| `PageFrame.rgba` 存在 `PageCache`/`RenderedPage`/Slint 多份副本；滚动视口每次新分配 `Vec<u8>`；切章/清缓存未显式释放 | `apps/reader-slice/src/reader_render.rs`、`bindings/reader.rs` | 页帧 `Arc` 共享、Shell 双缓冲复用、切章/切模式/清缓存显式释放；页图驻留副本 ≤2 |
-| `app.slint` 当前 741 行（上限 760）；阅读页已有 `Overlay::ReaderCache` 与 `ReaderSettings` 抽屉；维护页已有缓存概览/清理 | `XY-ARCH-008 §11.1`、`XY-DESIGN-006 §1.1/§1.4`、`XY-SPEC-003 §2.13.4` | 新 UI 必须走子页/既有浮层并拆组件，不把业务状态放进 Slint |
+| `PageFrame.rgba` 存在 `PageCache`/`RenderedPage`/Slint 多份副本；滚动视口每次新分配 `Vec<u8>`；切章/清缓存未显式释放 | `apps/reader-desktop/src/reader_render.rs`、`bindings/reader.rs` | 页帧 `Arc` 共享、Shell 双缓冲复用、切章/切模式/清缓存显式释放；页图驻留副本 ≤2 |
+| `app.slint` 当前 759 行（上限 760）；阅读页已有 `Overlay::ReaderCache` 与 `ReaderSettings` 抽屉；维护页已有缓存概览/清理 | `XY-ARCH-008 §11.1`、`XY-DESIGN-006 §1.1/§1.4`、`XY-SPEC-003 §2.13.4` | 新 UI 必须走子页/既有浮层并拆组件，不把业务状态放进 Slint |
 
 ### 1.3 现行规范对 v1.0 的修正点
 
@@ -337,4 +337,4 @@ chapter:v3:<source_key>:<book_id>:<logical_chapter_key>
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v1.0 | 2026-12-29 | 初稿：合并 Win 缓存治理与阅读内存优化；待用户确认（已归档） |
-| v1.1 | 2026-12-29 | 合并 13 项确认口径并按现行规范核对修订：单层正文缓存与 512 MiB 可调配额、自动/手动缓存、3 章几何/前后缩略位图窗口、换源保留旧缓存与 v3 逻辑键、既有 `source_key` 复用、数据目录/单实例/锁、Android 前台服务与 SAF 降级、两个设置子页与离线缓存浮层、双端验收；补充 Phase 0–7 核查项与回退；`XINGYUE_DATA_DIR` 替代生产环境变量；同步相关规范与 `XY-ADR-0019` |
+| v1.1 | 2026-12-29 | Phase 0/1 实施后更新状态/适用基线与当前路径（`XY-IMPL-067`）；合并 13 项确认口径并按现行规范核对修订：单层正文缓存与 512 MiB 可调配额、自动/手动缓存、3 章几何/前后缩略位图窗口、换源保留旧缓存与 v3 逻辑键、既有 `source_key` 复用、数据目录/单实例/锁、Android 前台服务与 SAF 降级、两个设置子页与离线缓存浮层、双端验收；补充 Phase 0–7 核查项与回退；`XINGYUE_DATA_DIR` 替代生产环境变量；同步相关规范与 `XY-ADR-0019` |

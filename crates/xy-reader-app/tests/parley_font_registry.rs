@@ -81,6 +81,8 @@ fn imported_font_from_registry_drives_converted_parley_pagination() {
         chapter_id: chapter.id.clone(),
         title: chapter.title.clone(),
         text: source.clone(),
+        resources: Vec::new(),
+        resource_diagnostics: Vec::new(),
         cached: false,
     };
     let mut spec = LayoutSpec::default();
@@ -144,6 +146,8 @@ fn script_switch_and_font_change_keep_progress_on_original_offsets() {
         chapter_id: chapter.id.clone(),
         title: chapter.title.clone(),
         text: source.clone(),
+        resources: Vec::new(),
+        resource_diagnostics: Vec::new(),
         cached: false,
     };
     let offset = source.chars().count() / 2;

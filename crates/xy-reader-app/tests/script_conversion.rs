@@ -154,6 +154,8 @@ fn load_result(source: &str, spec: &LayoutSpec) -> (LoadChapterResult, Vec<Strin
         chapter_id: chapter.id.clone(),
         title: chapter.title.clone(),
         text: source.to_string(),
+        resources: Vec::new(),
+        resource_diagnostics: Vec::new(),
         cached: false,
     };
     let result = loader.reflow(&chapter, &content, 0, spec).unwrap();

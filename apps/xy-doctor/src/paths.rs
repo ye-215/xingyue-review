@@ -1,8 +1,9 @@
-//! 数据目录解析：与桌面壳 `apps/reader-desktop` 保持同一默认位置与环境变量（`XINGYUE_DESKTOP_DATA_DIR`）。
+//! 数据目录解析：与桌面壳共用 `xy-reader-platform` 的优先级（`XINGYUE_DATA_DIR` > 平台指针 > 默认目录），
+//! 但只读计算路径，不创建目录或空库。
 
 use std::path::{Path, PathBuf};
 
-pub const DATA_DIR_ENV: &str = "XINGYUE_DESKTOP_DATA_DIR";
+pub const DATA_DIR_ENV: &str = xy_reader_platform::DATA_DIR_ENV;
 pub const DB_FILE_NAME: &str = "reader-desktop.db";
 pub const CACHE_DIR_NAME: &str = "cache";
 
@@ -18,39 +19,14 @@ impl DoctorPaths {
         }
     }
 
-    /// 按壳层同一规则解析数据目录：显式参数 > 环境变量 > APPDATA > XDG_DATA_HOME > HOME > 可执行文件旁。
-    pub fn resolve(explicit: Option<&str>) -> Self {
+    /// 显式参数 > 平台数据目录解析（与桌面壳同优先级）；只读，不创建目录。
+    pub fn resolve(explicit: Option<&str>) -> Result<Self, String> {
         if let Some(dir) = explicit.map(str::trim).filter(|dir| !dir.is_empty()) {
-            return Self::new(dir);
+            return Ok(Self::new(dir));
         }
-        if let Ok(dir) = std::env::var(DATA_DIR_ENV) {
-            if !dir.trim().is_empty() {
-                return Self::new(dir);
-            }
-        }
-        if let Ok(appdata) = std::env::var("APPDATA") {
-            if !appdata.trim().is_empty() {
-                return Self::new(PathBuf::from(appdata).join("XingYueReaderDesktop"));
-            }
-        }
-        if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
-            if !xdg.trim().is_empty() {
-                return Self::new(PathBuf::from(xdg).join("xingyue-reader-desktop"));
-            }
-        }
-        if let Ok(home) = std::env::var("HOME") {
-            if !home.trim().is_empty() {
-                return Self::new(PathBuf::from(home).join(".local/share/xingyue-reader-desktop"));
-            }
-        }
-        let fallback = std::env::current_exe()
-            .ok()
-            .and_then(|path| {
-                path.parent()
-                    .map(|parent| parent.join("xingyue-reader-desktop-data"))
-            })
-            .unwrap_or_else(|| PathBuf::from("xingyue-reader-desktop-data"));
-        Self::new(fallback)
+        xy_reader_platform::resolve_data_root_read_only()
+            .map(|root| Self::new(root.path().to_path_buf()))
+            .map_err(|error| error.user_message())
     }
 
     pub fn data_dir(&self) -> &Path {
