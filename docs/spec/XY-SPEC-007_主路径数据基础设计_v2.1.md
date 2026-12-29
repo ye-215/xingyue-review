@@ -336,7 +336,7 @@ App Host
 
 #### `app_settings`
 
-`key TEXT PK`（命名空间前缀，如 `reader.font_size`）、`value_json TEXT NOT NULL`、`updated_at INTEGER NOT NULL`。只存非敏感配置。VS-19 起实际命名空间 key：`"reader.settings"`（`ReaderSettings`，阅读设置）与 `"appearance.settings"`（`AppearanceSettings`，JSON `version=1`，应用外观基础设置）；VS-20 起：`"reading.goal"`（`ReadingGoal`，JSON `version=1`，两项 `null`/清除写 `"null"`）与 `"stats.local_date_offset_min"`（本地偏移分钟 JSON，重算标记）；各 key 独立读写、互不覆盖，缺失/清除按默认、外观损坏/非法返回错误不静默覆盖；`app_settings` 整表进入备份/恢复；无 schema 变更（仍 v11）。
+`key TEXT PK`（命名空间前缀，如 `reader.font_size`）、`value_json TEXT NOT NULL`、`updated_at INTEGER NOT NULL`。只存非敏感配置。VS-19 起实际命名空间 key：`"reader.settings"`（`ReaderSettings`，阅读设置）与 `"appearance.settings"`（`AppearanceSettings`，JSON `version=1`，应用外观基础设置）；VS-20 起：`"reading.goal"`（`ReadingGoal`，JSON `version=1`，两项 `null`/清除写 `"null"`）与 `"stats.local_date_offset_min"`（本地偏移分钟 JSON，重算标记）；`XY-PLAN-025 v1.1` 起（待实施）：`"cache.settings"`（缓存设置 JSON `version=1`：配额 512 MiB/256–4096、后续预取 3/0–5、前文预取 1/0–5、阈值 70/50–95、自动缓存开、仅 Wi-Fi 默认关）；各 key 独立读写、互不覆盖，缺失/清除按默认、损坏/非法返回错误不静默覆盖；数据目录指针属于启动配置，存平台配置（Windows `%APPDATA%\XingYueReader\storage.json`、Android 应用私有配置），不存本表、不进业务备份；`app_settings` 整表进入备份/恢复；无 schema 变更（仍 v11）。
 
 #### `cache_entries`
 
@@ -382,7 +382,7 @@ App Host
 - `read_progress` 只保存当前状态，幂等覆盖；写失败保留上次有效值；
 - 进度坐标是章节锚点（章节身份 + 字符偏移），不是页码；
 - 恢复顺序：`chapter_id` → `chapter_url` → `chapter_index` → clamp offset；
-- 正文缓存是派生数据：清理 `content_cache_entries` 和文件缓存后，进度、书签、目录仍在；
+- 正文缓存是派生数据：清理 `content_cache_entries` 和文件缓存后，进度、书签、目录仍在；`XY-PLAN-025 v1.1` 起（待实施）章节正文缓存单层由 `ChapterContentService` 持久化，键为 `chapter:v3:<source_key>:<book_id>:<logical_chapter_key>`（首版逻辑键为章节序号）；删书清该书正文缓存；换源保留正文缓存，允许同 `book_id` 按逻辑章节键只读回退旧源缓存并标明来源，手动刷新/重新下载覆盖；目录刷新只清当前源失效章节；不新增表/列/迁移；
 - 保存进度和写缓存分离事务；保存进度不依赖网络。
 
 ### D 订阅阅读
@@ -429,7 +429,7 @@ App Host
 | `FeedFetchPort` | Subscription | 网络抓取与 XML 解析能力端口 |
 | `ArticleContentPort` | Subscription | 条目正文加载/缓存策略 |
 | `ReadingSessionRepository` | Statistics | 阅读会话写入、汇总重建；VS-20 增 `load_daily_totals(device_id, stat_date)`（无记录全 0，`book_count=COUNT(DISTINCT book_key)`）与 `list_existing_book_totals(device_id, limit)`（先过滤已删书再截断） |
-| `SettingsRepository` | Settings | 非敏感设置读写；VS-19 起含 `load_appearance/save_appearance`（`"appearance.settings"`，与 `"reader.settings"` 隔离；缺省默认、损坏/非法拒绝）；VS-20 起含 `load_reading_goal/save_reading_goal`（`"reading.goal"`）与 `load_stats_local_date_offset_min/save_stats_local_date_offset_min`（`"stats.local_date_offset_min"`，缺失/损坏/越界返回 `None` 触发重算） |
+| `SettingsRepository` | Settings | 非敏感设置读写；VS-19 起含 `load_appearance/save_appearance`（`"appearance.settings"`，与 `"reader.settings"` 隔离；缺省默认、损坏/非法拒绝）；VS-20 起含 `load_reading_goal/save_reading_goal`（`"reading.goal"`）与 `load_stats_local_date_offset_min/save_stats_local_date_offset_min`（`"stats.local_date_offset_min"`，缺失/损坏/越界返回 `None` 触发重算）；`XY-PLAN-025 v1.1` 起（待实施）增 `load_cache_settings/save_cache_settings`（`"cache.settings"`，缺省默认、损坏/越界拒绝，不波及其它 key） |
 | `SystemThemeSource` | Settings/Platform | 系统主题检测（`Light/Dark/Unknown`，`Unknown` 按浅色；Desktop 非 Windows 返回 `Unknown`，VS-19） |
 | `LocalDateProvider` | Shared/Platform | VS-20：`local_date(at_ms)` 与 `current_offset_minutes()`；用于日汇总重建、今日查询与偏移标记比较；由 `SqliteReaderStore`/Host 注入，测试用固定偏移实现 |
 | `CacheRepository` | Platform/Data | 缓存范围统计/清理（统计能力 VS-18 落地） |
@@ -542,3 +542,4 @@ App Host
 | v2.1（补充） | 2026-12-25 | E1 文档闸门（缺3）：§4.1 `book_sources.concurrent_rate` 加注实际迁移 `0001` 为 `INTEGER`、逻辑稿保留 `TEXT` 目标、1.0 不改 schema；§4.4 `subscriptions.concurrent_rate` 加注实际 `0005` 为 TEXT；类型定论 1.0 后（G0 不涉及） |
 | v2.1（M5-0） | 2026-12-25 | M5 基线冻结（`concurrent_rate` 类型收口）：`book_sources` 保留 `INTEGER`/`Option<i64>`/`int_field`，`subscriptions` 保留 `TEXT`；1.0 全程 schema v11、无 `0012+` 迁移；未来统一另立 ADR/计划；证据 `docs/test/evidence/engine-slice/e6-m5/m5_baseline_snapshot_20261225.md` |
 | v2.1（M5-3） | 2026-12-26 | 存储层收口现状登记（`XY-IMPL-039`，`618605f`）：迁移目录与 DB/备份/诊断实现迁至 `xy-reader-store`，schema 仍 v11、无 `0012+`；无新增/变更表与数据语义，旧 `xy-reader-data` 归档 tag `archive-e6-m5-3-reader-data-and-platform` |
+| v2.1（补充） | 2026-12-29 | `XY-PLAN-025 v1.1` / `XY-ADR-0019` 数据基础补充（待实施，schema v11 不变）：§4.2 `app_settings` 登记 `"cache.settings"`，数据目录指针放平台配置且不进业务备份；§5 C 说明单层正文缓存 v3 键、删书清理、换源同 `book_id` 旧源回退与刷新覆盖；§6 `SettingsRepository` 增 `load_cache_settings/save_cache_settings`；§8 备份边界保持排除正文/发现缓存 |

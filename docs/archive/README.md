@@ -59,3 +59,5 @@
 | `compat/XY-COMPAT-001_Legado兼容性契约_v0.4.md` | `docs/compat/` | 由 `XY-COMPAT-001 v0.5` 替代：三套 JS 占比口径、L1/L2/L3 覆盖矩阵、C 档 1.0 边界、Rhino 范围收窄、边界用例 B-1～B-10 | 2026-12-25 |
 | `adr/XY-ADR-0000_ADR模板与决策索引_v1.4.md` | `docs/adr/` | 由 `XY-ADR-0000 v1.5` 替代：补登 ADR-0015，ADR-0012 标为部分条款被 ADR-0015 修订 | 2026-12-25 |
 | `design/XY-ARCH-007_目录组织与模块划分规范_v1.3.md` | `docs/design/` | 由 `XY-ARCH-007 v2.0` 替代：crate 白名单改为 1.0 目标 11 crate + 2 壳，新增 §2.8 目标落位与 §5 P4 E6-M5 迁移路线 | 2026-12-25 |
+
+- 2026-12-29：从缓存方案仓库迁移的 `plan/XY-PLAN-025_缓存体系与阅读内存优化实施方案_v1.0.md`（原缓存仓库 `XY-PLAN-017 v1.0`，编号冲突重编号）归档于此，现行版本为 `docs/plan/XY-PLAN-025_缓存体系与阅读内存优化实施方案_v1.1.md`。

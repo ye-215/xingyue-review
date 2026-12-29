@@ -3,7 +3,8 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-003 |
-| 版本 | v1.5（§2.12 含 VS-16～VS-21、真实源端口、引擎切片错误契约与 M5-2/M5-3 载体注记；§2.13 新基线 UI 契约，含 Phase 6A 阅读设置子页补充；Phase 1a 旧基线保留） |
+| 版本 | v1.5（§2.12 含 VS-16～VS-21、真实源端口、引擎切片错误契约与 M5-2/M5-3 载体注记；§2.13 新基线 UI 契约，含 Phase 6A 阅读设置子页补充；2026-12-29 补充缓存键/内存窗口/缓存 UI 投影，待实施；Phase 1a 旧基线保留） |
+| 日期 | 2026-12-26（2026-12-29 缓存契约补充） |
 | 状态 | 评审中（§1–§2.11 为 Phase 1a 旧基线；§2.12 起为新基线契约；§2.13 为新基线 UI 契约） |
 | 关联 | XY-ARCH-005 v1.2、XY-ARCH-007 v1.3、XY-ARCH-008 v1.0、XY-ARCH-010 v1.1、XY-ARCH-011 v1.1、XY-DESIGN-003 v0.4、XY-DESIGN-004 v1.2、XY-DESIGN-005 v1.0、XY-SPEC-005 v0.2、XY-SPEC-007 v2.1、XY-ADR-0012、XY-ADR-0013、XY-PLAN-006 v1.1、XY-PLAN-008 v1.0、XY-PLAN-013 v1.0（补充 2）、XY-PLAN-014 v1.0；保留 Phase 1a 关联 |
 
@@ -100,7 +101,13 @@ pub trait TtsEngine: Send + Sync {
 ### 2.5 `ContentCache` 与 `SourceEngine::content`（xy-source，T13）
 
 ```rust
-pub fn content_cache_key(book_url: &str, chapter_url: &str) -> String;
+// 旧接口仅保留为过渡/清理对照，禁止新实现调用：
+pub fn content_cache_key_legacy(book_url: &str, chapter_url: &str) -> String;
+
+// XY-PLAN-025 v1.1 章节正文缓存键（v3）：
+// `chapter:v3:<source_key>:<book_id>:<logical_chapter_key>`
+// 首版 logical_chapter_key = 章节序号（chapter_index，十进制字符串）
+pub fn content_cache_key(book_id: &str, source_key: &str, logical_chapter_key: &str) -> String;
 
 pub trait ContentCache: Send + Sync {
     fn get(&self, key: &str) -> Result<Option<String>, XyError>;
@@ -115,8 +122,9 @@ pub struct ContentOutcome {
 }
 ```
 
-- 缓存键为 `book_url + "\n" + chapter_url`（规范化后的章节 URL）；只缓存成功清洗并通过 50 字阈值的正文。命中时 `from_cache=true`、`pages=0`，不发起网络请求。缓存读写属尽力而为：存储层异常不阻断在线正文获取。
-- `MemoryContentCache` 为进程内实现（测试/CLI 冒烟）；持久化由上层在 `xy-storage` 按 `chapter_cache(book_id, idx, content)` 适配，`xy-source` 不反向依赖存储。
+- **缓存键（2026-12-29 补充，XY-PLAN-025 v1.1）**：新键为 `chapter:v3:<source_key>:<book_id>:<logical_chapter_key>`，首版逻辑章节键为章节序号；旧的 `book_url + "\n" + chapter_url` / `source_content:*` / `chapter:<book_id>:<chapter_id>` 仅作过渡与幂等清理对照，不再作为新读路径。只缓存成功清洗并通过 50 字阈值的正文。命中时 `from_cache=true`、`pages=0`，不发起网络请求。缓存读写属尽力而为：存储层异常不阻断在线正文获取。
+- `MemoryContentCache` 为进程内实现（测试/CLI 冒烟）；**生产持久化唯一落点归阅读层 `ChapterContentService`**（`xy-reader-store`，单层 `chapters/`），源引擎生产改用进程内 `MemorySourceCache`，不再写 `source_raw/`，`xy-source` 不反向依赖存储。
+- **换源读取补充**：同一 `book_id` 换源后当前 `source_key` 未命中时，可由 `ChapterContentService` 按逻辑章节键只读回退旧 `source_key` 条目并标明正文来源；手动刷新/重新下载走强制刷新绕过读取缓存并覆盖；禁止跨 `book_id` 或错章复用。旧源条目与 `chapter_id` 保留作溯源，删书按 `book_id` 清理行与 Blob（详见 `XY-PLAN-025 v1.1 §4.3/§5`）。
 - `SourceEngine::content(source, book_url, chapter_url, chapter_title, chapter_options, cancel)` 支持 `ruleContent.title/content/nextContentUrl`、章节 `,{options}`（headers/charset 等）透传、多页正文拼接（上限 `CONTENT_MAX_PAGES = 10`）、去脚本/样式/注释/标签与块级换行、实体解码、有效正文 ≥50 字校验；错误统一带 `stage=content`、`field`、`rule` 与 2KB `response_snippet`。
 - 正文下一页沿用前页请求头与非显式覆盖时的 charset；循环 URL 去重（记录每页最终重定向 URL）；`chapter_options` 中的 headers 优先于书源默认 header。
 - T14 正文净化顺序：提取规则结果 → HTML 规范化（去脚本/样式/注释/标签、块级换行、实体解码，保留原始空白）→ 书源 `ruleContent.replaceRegex`（`##` 或 `@js:`/`<js>`）→ 段落清理 → 全局替换规则 → 50 字阈值校验并写入缓存。
@@ -278,7 +286,7 @@ pub fn theme_fingerprint(theme: &RenderTheme) -> u64;
 
 pub struct PageCache;
 impl PageCache {
-    pub fn new(capacity_bytes: usize) -> Self; // Default = 40 MiB
+    pub fn new(capacity_bytes: usize) -> Self; // XY-PLAN-025 v1.1 目标 Default = 32 MiB（当前 40 MiB，实施后验收）
     pub fn get(&mut self, key: PageCacheKey) -> Option<&PageFrame>; // 命中即刷新 LRU
     pub fn insert(&mut self, key: PageCacheKey, frame: PageFrame) -> bool; // 超容量淘汰 LRU；单页过大不缓存
     pub fn get_or_render<F>(&mut self, key: PageCacheKey, render: F) -> Result<CachedFrame<'_>, RenderError>
@@ -585,6 +593,8 @@ pub enum RouteOrigin {
 
 **阅读搜索/离线缓存/阅读日志浮层平台投影补充（XY-PLAN-016 Phase 6B）**：不新增平台 `Route`/页面 ID/global，仍为 `Route::Reader`（code 1，`S4`）；平台 `OverlayStack` 新增 `Overlay::ReaderSearch`（`dismiss_priority=1`，与既有 `ReaderCache`/`ReaderLog` 同层，按 `Confirm(0) → ReaderSearch/ReaderCache/ReaderLog(1) → …` 顺序关闭），原有 `ReaderCache`/`ReaderLog` 由占位/未挂载升级为独立浮层组件。新增组件 `ui/components/ReaderSearchSheet.slint`（底部搜索浮层，标题按整合原型「搜索本书」）、`ReaderCacheSheet.slint`（居中离线缓存）、`ReaderLogSheet.slint`（居中阅读日志）；`ReaderPage.slint` 挂载三浮层并转发回调，`app.slint` 仅增装配接线且保持 ≤760 行。`ReaderUi` 新增/沿用投影：搜索 `reader-search-open`、`reader-search-query`（in-out）、`reader-search-results`（`ReaderSearchItem { index, chapter_title, page_label, snippet }`）、`reader-search-count-text`；缓存 `reader-cache-open`（既有）、`reader-cache-subtitle`/`reader-cache-pill`/`reader-cache-current-title`/`reader-cache-current-state`/`reader-cache-current-cached`/`reader-cache-total-line`/`reader-cache-error`/`reader-cache-can-clear`；日志 `reader-log-open`、`reader-log-items`（`ReaderLogItem { index, time, tag, message }`）、`reader-log-meta-text`。新增/沿用回调：`open-reader-search`、`reader-search-requested(string)`、`reader-search-jump(int)`、`open-reader-cache`、`open-reader-log`、`clear-reader-log`、`reader-dismiss-overlay`（统一关闭最上层浮层）；缓存清理沿用 `MaintenanceUi.clear-chapter-cache` → `PendingConfirm::ClearCache{kind: Some(CacheKind::Chapter)}` 二次确认。`AppState` 增会话级 `reader_search_query`、`reader_search_results`、`reader_log_entries`（不落库）；搜索首版仅对 `ReaderFeature::content().text` 当前章正文做真实本地匹配，结果页码取 `ChapterLayout::page_for_offset`，UI 明示「当前仅检索当前章」，点击结果走 `ReaderOpenTarget::Anchor` 跳转并写日志；缓存统计取 `MaintenanceFeature::snapshot().cache_overview` 的 `CacheKind::Chapter` 汇总与 `ChapterContent.cached`，无逐章明细/全章缓存能力时以说明呈现，不伪造；日志记录本次会话真实加载/刷新/书签/缓存清理/换源/搜索跳转事件，不持久化、不伪造演示条目；无 Core/Data/Feature 新共享接口与 schema 变更（仅 `ReaderFeature` 既有只读查询与 `MaintenanceFeature` 既有缓存清理/概览复用）。
 
+**缓存设置子页/数据与存储子页/批量离线缓存投影补充（XY-PLAN-025 v1.1，2026-12-29，待实施）**：不新增平台 `Route`/页面 ID/global；`ReaderSettings` 仍归 `Route::Reader`（code 1，`S4`）内 `Overlay::ReaderSettings`，`page` 枚举增 `6=缓存`；数据与存储为既有 Maintenance/设置分类内的子页；离线缓存沿用 `Overlay::ReaderCache`。`ReaderUi` 增缓存子页投影：`reader-cache-auto-enabled`、`reader-cache-prefetch-next`（0–5）、`reader-cache-prefetch-prev`（0–5）、`reader-cache-threshold`（50–95）、`reader-cache-wifi-only`、`reader-cache-quota-mib`（256–4096）、`reader-cache-used-bytes`、`reader-cache-settings-error`，回调 `set-reader-cache-auto(bool)`、`set-reader-cache-prefetch-next(int)`、`set-reader-cache-prefetch-prev(int)`、`set-reader-cache-threshold(int)`、`set-reader-cache-wifi-only(bool)`、`set-reader-cache-quota(int)`、`clear-chapter-cache()`。离线缓存浮层增投影：`reader-cache-total-chapters`、`reader-cache-cached-chapters`、`reader-cache-progress-ratio`、`reader-cache-range-mode`（0 当前章之后/1 从当前章起/2 全书）、`reader-cache-start-index`、`reader-cache-end-index`、`reader-cache-missing-count`、`reader-cache-waiting-count`、`reader-cache-downloading-count`、`reader-cache-paused-count`、`reader-cache-failed-count`、`reader-cache-task-state`（idle/running/pausing/paused/cancelling）、`reader-cache-can-start`、`reader-cache-can-pause`、`reader-cache-can-retry`；回调 `set-reader-cache-range(int)`、`set-reader-cache-start-index(int)`、`set-reader-cache-end-index(int)`、`start-reader-cache-task()`、`cancel-reader-cache-task()`、`pause-reader-cache-task()`、`resume-reader-cache-task()`、`retry-reader-cache-failed()`。`MaintenanceUi` 增数据与存储页投影：`storage-location-label`、`storage-location-editable`、`storage-lock-reason`、`storage-quota-mib`、`storage-used-bytes`、`storage-cache-breakdown`、`storage-error`，回调 `change-storage-location()`、`reset-storage-location()`、`set-storage-quota(int)`、`refresh-storage-usage()`、`clear-chapter-cache()`；Windows 打开新空目录选择器，Android 不提供更改位置入口，环境变量 `XINGYUE_DATA_DIR` 存在时 `storage-location-editable=false`。所有字段由 App/Feature 只读投影，Slint 不保存业务状态、不估算计数；新组件拆分后 `app.slint` 保持 ≤760 行；任务调度/配额/LRU/SAF/后台细节不由 UI 层实现；无新 schema/迁移/共享路由。
+
 #### 2.13.5 审核门禁
 
 新增或修改 UI 契约时检查：
@@ -694,6 +704,7 @@ pub enum XyError {
 | 2026-12-26 | v1.5（补充） | XY-PLAN-016 Phase 6B 阅读搜索/离线缓存/阅读日志浮层契约同步：§2.13.4 登记 `Overlay::ReaderSearch`（新增 priority 1，与既有 `ReaderCache`/`ReaderLog` 同层）及三浮层组件 `ReaderSearchSheet`/`ReaderCacheSheet`/`ReaderLogSheet`；`ReaderUi` 新增搜索/缓存/日志只读投影与回调，`ReaderSearchItem`/`ReaderLogItem` 模型；搜索仅真实匹配当前章并标注范围、点击结果走 Anchor 跳转；缓存复用 `CacheOverview` 与 `PendingConfirm::ClearCache(Chapter)`；日志仅会话内记录真实操作、不持久化；无新 Route/global/共享接口/schema |
 | 2026-12-27 | v1.5（补充） | XY-PLAN-015 Phase 7 滚动模式契约同步：§2.13.4 登记 `ReaderUi` 4 个滚动投影（`reader-progress-ratio`/`reader-scroll-ratio`/`reader-scroll-thumb-ratio`/`reader-scrollable`）与 4 个回调（`scroll-reader-by/to/line/end`）、`ReaderText` 滚动输入属性；底栏字符进度、章节偏移保存、章末/章首切章与失败回退口径；无新 Route/Overlay/共享接口/schema |
 | 2026-12-27 | v1.5（补充） | VS-03 书源就绪 GAP-005/006/007 修复后契约同步（`XY-IMPL-059`）：§2.13.4 补书源稳定 `source_id` 重定位与 toast 捕获名、Store/Feature 动作级安全中文错误映射与统一清错、`SourcePage.slint` toast 避让与移除点击拦截（`dismiss-source-message` 回调保留但不由 toast 点击触发）、`source_selection.rs`/`source_projection.rs` 拆分与文件行数；`app.slint=741`/`SourcePage.slint=276`/schema v11/依赖未变；OBS-003/OBS-004②/GAP-004 暂停 |
+| 2026-12-29 | v1.5（补充） | `XY-PLAN-025 v1.1` / `XY-ADR-0019` 缓存契约补充：§2.5 定义 v3 章节缓存键 `chapter:v3:<source_key>:<book_id>:<logical_chapter_key>`（首版逻辑键为章节序号），旧键仅过渡/清理；明确 `ChapterContentService` 唯一持久化、源引擎仅内存缓存、同 `book_id` 换源只读回退旧源缓存及手动刷新覆盖/禁跨书错章；§2.9 `PageCache` 目标默认 32 MiB（当前 40 MiB）；§2.13.4 新增缓存设置子页、批量离线缓存与数据与存储投影/回调（`page=6`、无新 Route/Overlay/global，`app.slint ≤760`）；未实施前不宣称达标 |
 | 2026-12-28 | v1.5（补充） | UI 后端缺口第三批（GAP-033 等）契约同步：`FilteredChapterText` 增 `warning: Option<String>`（规则读取失败/无效规则跳过时返回降级原因，正文仍可读且不改 raw cache）；`LoadChapterResult` 增 `filter_warning: Option<String>`，`ReaderState`/`ReaderUi` 透传到 `ReaderPage` 顶部警告条；`ReaderUi` 增 `filter-warning`，根壳增 `app-toast`，无新 Route/schema/依赖 |
 | 2026-12-28 | v1.5（补充） | UI 后端缺口第四批（GAP-068 等）契约同步：`CacheRepository` 增只读 `chapter_cached(book_id, chapter_id) -> Result<bool, ReadingError>`（按章节缓存键真实存在性，不修改缓存）；Store 新增 `chapter_cache_key_for`，App 新增 `ChapterCacheExists` 用例与 `ReaderSliceHost::chapter_cached`；阅读搜索增 `reader-search-empty-kind`/`empty-kind`（idle/results/empty/no-content），书架增 `active-group-code`；无新 Route/schema/依赖 |
 

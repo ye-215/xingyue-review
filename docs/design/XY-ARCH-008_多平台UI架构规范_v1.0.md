@@ -3,8 +3,8 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-ARCH-008 |
-| 版本 | v1.0（补充：XY-PLAN-016 Phase 6A 阅读设置子页，2026-12-26；M5-6 壳改名与 `xy-doctor` 同步，2026-12-27） |
-| 日期 | 2026-12-24 |
+| 版本 | v1.0（补充：XY-PLAN-016 Phase 6A 阅读设置子页，2026-12-26；M5-6 壳改名与 `xy-doctor` 同步，2026-12-27；补充：XY-PLAN-025 缓存子页/数据与存储子页无新 Route，2026-12-29） |
+| 日期 | 2026-12-24（2026-12-29 缓存体系 UI 边界补充） |
 | 状态 | 现行；新基线 UI 架构依据 |
 | 适用范围 | 新基线 `apps/reader-desktop` 及后续 `apps/<platform>` UI 壳；不涉及旧 `apps/android`、旧 `xy-*` |
 | 上位依据 | `XY-ARCH-004 v1.0`（多平台分档）、`XY-ARCH-005 v1.2`（边界）、`XY-ARCH-007 v1.2`（目录）、`XY-DESIGN-003 v0.4`（MD3 界面）、`XY-DESIGN-004 v1.2`（主路径） |
@@ -411,5 +411,6 @@ apps/reader-desktop/
 | v1.0（补充） | 2026-12-26 | XY-PLAN-016 Phase 5 书源管理补充：§11.1 注记 `Source`(4) 由 `SourceRoute.slint` 装配、`SourcePanels.slint` 拆分列表/详情/导入弹窗，`layout-class >= 2` 双栏、Medium/Compact 单列 + 详情模态，导入为页内模态弹窗不新增 Route/Overlay，本地筛选与配置校验不发网络；`app.slint` 703 行；详见 `XY-IMPL-049` |
 | v1.0（补充） | 2026-12-26 | XY-PLAN-016 Phase 6B 阅读浮层补充（`XY-IMPL-051`）：§11.1 登记阅读页内 `Overlay::ReaderSearch`（新增，priority 1，与 `ReaderCache`/`ReaderLog` 同层）、`ReaderCache`/`ReaderLog` 独立浮层组件（`ReaderSearchSheet`/`ReaderCacheSheet`/`ReaderLogSheet`）；浮层开关归 Shell、页面只发回调；搜索首版真实匹配当前章并标注范围，缓存取真实 `CacheOverview` 章节汇总 + 当前章状态并沿用二次确认清理，日志记录会话内真实操作不持久化；无新 Route/global，详见 `XY-IMPL-051` |
 | v1.0（补充） | 2026-12-26 | XY-PLAN-016 Phase 6A 阅读设置子页补充（`XY-IMPL-050`）：§11.1 登记 `Reader` 页内 `Overlay::ReaderSettings` 抽屉拆为 `ReaderSettingsSheet.slint`（首页+五子页框架）+ `ReaderLayoutSettings.slint`（三滑杆/字号/缩进/对齐/页边距预览）、`ReaderFontPage` 复用与 `show-title`；`ReaderUi` 增 `reader-settings-page`/`set-reader-settings-page`，会话状态 `reader_settings_page` 与只读 `top_dismiss_target()` 支持 Esc 子页回首页；`ReaderPage` 1686→1389 行、`app.slint=705`；`theme.slint` 豆沙主题 + `ReadingTheme::Bean`/`RenderTheme::bean()`；无新 Route/Overlay/global，对齐/页边距/自动翻页仅本地预览；详见 `XY-IMPL-050` |
+| v1.0（补充） | 2026-12-29 | `XY-PLAN-025 v1.1` / `XY-ADR-0019` 缓存体系 UI 边界补充：① “阅读设置 → 缓存”仍是 `Reader` 页内既有 `Overlay::ReaderSettings` 的第 6 子页（`page=6`，不新增 Route/Overlay/global）；② “设置 → 数据与存储”是既有 Maintenance/设置分类内的子页，桌面沿用 P5 分类+内容双栏，窄屏作为独立子页并入返回栈，不新增主导航/Route/页面 ID；③ 离线缓存沿用 `Overlay::ReaderCache`，不新增 Overlay；Shell 只负责开关与命令转发，任务进度/队列/配额等业务状态归 App/Feature，Binder 提供只读投影；④ 新增投影与回调先写入 `XY-SPEC-003 §2.13.4`；⑤ 新组件拆出，`app.slint` 保持 ≤760 行，不得把业务状态塞入 Slint；⑥ Windows/Android 原型同步列入 Phase 6，原型不得冒充独立设计依据 |
 
 > **M5-6 同步（2026-12-27，`XY-IMPL-057`，`task/m5-6-8fe4252`）**：新基线唯一现行桌面 UI 壳为 `apps/reader-desktop`（M5-6 由旧切片壳改名；包名/二进制名 `xingyue-reader-desktop`），UI 49 文件哈希一致、`diff -r` 为空、`app.slint=741`、`ui_gate` 0/0。只读诊断命令是独立壳 `apps/xy-doctor`（根 workspace 成员，无 UI 页面、不改路由/浮层/AsyncTasks）；其命令为 `env`/`schema`/`migrations`/`cache`/`sources`/`diagnostics`，只读优先，不写业务库。`cfg(target_os)` 仅允许在 `xy-reader-platform`（桌面壳字体选择器已迁入 `xy-reader-platform::fonts`）。

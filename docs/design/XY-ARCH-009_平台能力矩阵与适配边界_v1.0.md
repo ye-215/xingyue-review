@@ -1,11 +1,11 @@
-# XY-ARCH-009：平台能力矩阵与适配边界 v1.3
+# XY-ARCH-009：平台能力矩阵与适配边界 v1.4
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-ARCH-009 |
-| 版本 | v1.3（文件名沿用 v1.0 以保持既有链接稳定；2026-12-29 增补文件端口/代理矩阵） |
-| 日期 | 2026-12-27（2026-12-29 增补文件端口/代理矩阵） |
-| 状态 | 现行；平台能力声明、适配边界与降级依据（M5-6 壳改名/`xy-doctor`/门禁 v1.6 后现状） |
+| 版本 | v1.4（文件名沿用 v1.0 以保持既有链接稳定；2026-12-29 增补文件端口/代理矩阵、缓存后台/数据目录/SAF 能力） |
+| 日期 | 2026-12-29（增补文件端口/代理矩阵、缓存体系平台能力） |
+| 状态 | 现行；平台能力声明、适配边界与降级依据（M5-6 壳改名/`xy-doctor`/门禁 v1.6 后现状；`XY-PLAN-025 v1.1` 新增能力均未验证，保持 ⬜/🟡） |
 | 适用范围 | 新基线 `crates/xy-reader-*`、`apps/reader-desktop` 及后续 `apps/<platform>`；旧 `apps/android`、旧 `xy-*` 仅作迁移来源 |
 | 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-004 v1.0` §10.5、`XY-ARCH-005 v1.2`、`XY-ARCH-007 v2.0`、`XY-ARCH-008 v1.0` |
 | 同步依据 | `XY-DESIGN-005 v1.0`（W1）、`XY-SPEC-003 v1.5`（UI 契约）、`XY-PLAN-006 v1.0`（切片）、`XY-PLAN-014 v1.0（补充 2）` §5 M5-4、`XY-IMPL-055` |
@@ -60,14 +60,16 @@
 | 书源规则与 JS 引擎 | 🟡 生产组合根只装配 Native：`xy-reader-source` 调度与五段管线 + `xy-reader-rule` XY-IR 执行 + `xy-reader-js` 线程池（`JsPool`，每任务隔离、超时/内存上限）+ `xy-reader-net` 网络；旧 `LegacySourceDiscovery`/`LegacyChapterSource` 已移出 platform，仅留在 `xy-reader-app/test-support` 回退对照（M5-5 删除）；词典真实执行器 `xy-reader-rule::RealDictionaryExecutor`（URL `{{key}}/{{q}}/{q}`、`@js:` 显示规则、固定可读错误不泄露 snippet），`fixture://dict` 仍走夹具；M5-1 真实外网 R-1 已通过并支撑 G0-A Go，UI 在线路径已异步化；**真实外网站点脚本完整覆盖/词典完整方言/HTTPS/自签证书/跨平台 Runtime 未验证** | ⬜ | ⬜ | — | `xy-reader-source`/`xy-reader-rule`/`xy-reader-js` + 壳层组合根 | JS 异常/超时/取消返回结构化失败且不泄漏 snippet/规则/请求；无真实源时夹具行为保持；词典显示规则失败压成可读短句、不伪造释义；`platform` 不再含 `source_bridge/` |
 | 订阅抓取（RSS/Atom/媒体） | 🟡 `xy-reader-net::feed::RealFeedFetch`（M5-3 自 platform `source_bridge` 迁入新网络层）使用 `NetHttpFetcher::fetch_net` + 新解析器 `RSS 2.0/Atom 1.0/RDF/OPML`，20s/8MB/2 attempts/Accept 头；Host `CompositeFeedFetch` 对 `fixture://` 走夹具、其余走真实（失败不回落）；`feed_fetch` 本地回环测试覆盖成功解析/相对链接/标题兜底/Image→Article、4xx 不重试、坏 XML 安全错误、非 http(s) 拒绝；UI 在线路径已异步化（`XY-IMPL-031`）；**真实外网/HTTPS/自签证书与 Windows/Android 未验证；`enclosure`/`media:*` 未映射（`cover_url`/`media_url=None`）** | ⬜ | ⬜ | — | `xy-reader-net` 实现 `FeedFetchPort` + 壳层组合根 | 真实抓取失败映射 `SourceFailed` 并保留旧条目/已读/进度，界面显示友好更新状态、不回落夹具；媒体扩展未映射前媒体条目仅展示文字说明，播放降级为占位/外部打开 |
 | 媒体播放/TTS/朗读 | ⬜ | ⬜ | ⬜ | — | 平台岛 | 能力缺失时不显示播放按钮；保留内容模型与阅读进度 |
-| 后台任务/通知/下载 | ⬜ | ⬜ | ⬜ | — | Platform / Shell | 无后台能力时前台执行并提示；关闭即停止，不承诺离线抓取；`lifecycle.rs` 已提供前后台/停止状态与 `AppScope` 取消驱动，但系统后台任务/通知/下载尚未接入 |
+| 后台任务/通知/下载 | ⬜ | ⬜ | ⬜ | — | Platform / Shell | 无后台能力时前台执行并提示；关闭即停止，不承诺离线抓取；`lifecycle.rs` 已提供前后台/停止状态与 `AppScope` 取消驱动，但系统后台任务/通知/下载尚未接入。`XY-PLAN-025 v1.1` 目标：自动预取仅应用前台活跃（后台暂停、回前台恢复，不引入 WorkManager 常驻）；Android 手动批量缓存使用前台服务+持续通知（进度/暂停/取消），通知权限被拒降级仅前台；进程被杀保留已缓存章节、不恢复队列；Windows 用进程内工作池、退出停未完成任务并保留已缓存正文。实施前该能力仍为 ⬜ |
 | 应用内安全存储（登录态 Token/凭据） | ⬜ | ⬜ | ⬜ | — | Platform | 未实现前不存敏感凭证；P2 登录态能力不得开放。**按源会话 CookieJar**（`enabledCookieJar`，新引擎内存 `CookieStore`，含挑战 clearance）1.0 仅存内存、不落盘、不入备份/诊断（`XY-ARCH-010 v1.1 §7`、`XY-ARCH-011 v1.1 §8`）；登录态凭证仍归 P-01 安全存储、1.0 不开放 |
 | 系统分享/外部浏览器/剪贴板 | ⬜ | ⬜ | ⬜ | — | Platform / Shell | 缺失时隐藏入口或复制文本提示 |
 | 深链/文件关联 | ⬜ | ⬜ | ⬜ | — | App Shell | 缺失时仅内部路由 |
 | 系统主题检测 | 🟡 `DesktopSystemThemeSource` 非 Windows 返回 `Unknown`→浅色（映射/降级单测） | 🟡 已写注册表 `AppsUseLightTheme` 读取（`windows-sys`），本环境未在 Windows target 实编/实机验证 | ⬜ 未接，按 `Unknown`→浅色 | — | Platform 实现 `SystemThemeSource` | 跟随系统仅在系统明确 `Dark` 时深色，`Light/Unknown` 浅色；不监听系统主题事件，启动/打开维护页/恢复备份时刷新 |
 | 本地日期/时区偏移 | 🟡 `DefaultLocalDateProvider`（`chrono::Local`）；测试用固定偏移实现 | 🟡 同一 `chrono::Local` 代码路径，本环境未在 Windows 实机验证时区切换/跨午夜 | ⬜ 未接 | — | Platform 实现 `LocalDateProvider` | 只提供 `local_date(at_ms)` 与 `current_offset_minutes()`；读取失败/时区未知时由 Host 标记校验与重建策略处理；不监听系统时区/午夜事件，启动/恢复备份/进入或刷新首页为检查点 |
 | 应用生命周期与根取消作用域 | ✅ `xy-reader-platform::Lifecycle`（`Running/Background/Stopped`、`start/enter_background/enter_foreground/set_offline/shutdown`）驱动 `xy-reader-model::AppScope`；2 项单测覆盖前台/后台/离线/停止幂等与取消传播；壳层组合根创建 `Lifecycle` 并将 `scope()` 注入 Native 引擎 | 🟡 同代码路径，窗口事件接线随 W1 验收 | ⬜ 未接 | — | Platform 实现生命周期控制；`AppScope` 归 model | 前台才接收新任务，后台保留在途任务且失败不计源健康度，停止取消根作用域并为不可复活终态；不承诺系统后台任务；壳层当前未把窗口前后台/关闭事件接到 `Lifecycle`（留给 W1/壳层后续） |
-| 浏览器挑战回注（L2）/WebView | ❌ 1.0 仅接口与降级占位：`xy-reader-platform::browser::{BrowserSolveRequest, BrowserSolveResponse, BrowserError, BrowserSolver, UnsupportedBrowserSolver, degraded_browser_solver}`，2 项单测；不引入 WebView 依赖、不实现 L2 回注 | ⬜ 未接 | ⬜ 未接 | — | Platform `browser/` 占位 | 需要浏览器解挑战时返回 `Unsupported`/`Cancelled` 明确失败与提示，不伪装成功、不引入 WebView；L2 实现另立任务 |
+| 浏览器挑战回注（L2）/WebView | 🟡 默认关闭的可选 Windows WebView2 sidecar：`apps/browser-assist`（独立 workspace，不在根 workspace，不改根 `Cargo.lock`）实现隐藏宿主加载/URL/HTML/Cookie 提取与挑战等待；`xy-reader-platform::browser` 组件管理/开关/JSON 协议，`NetClient` 挑战时调用求解器一次、合并 Cookie 后只重放一次，失败保留原挑战（`XY-IMPL-064/065`、`XY-ADR-0017`、`XY-ARCH-013`）；未启用/缺失返回 Unsupported 降级 | 🟡 已接组件管理与自动回注·待 Windows 真机 Release 构建/链接与真实挑战/退出回收复核 | ⬜ 不提供（非 Windows 不启用） | — | Platform `browser/` + 独立 sidecar | 默认关闭，仅维护页显式开启；无组件时明确失败降级，不伪装成功；官方签名/哈希组件包未做；sidecar 仅负责挑战验证，不成为 UI 基础、不引入根 workspace 依赖 |
+| 数据目录选择/指针/目录锁/单实例 | ⬜ 规划：`XY-PLAN-025 v1.1` 数据根路径优先级 `XINGYUE_DATA_DIR` > 平台指针 > 默认；`.xingyue.lock` 文件锁；自定义目录不可用/指针损坏不静默建空库；`XINGYUE_SLICE_DATA_DIR` 仅开发/测试 | ⬜ 规划：`%APPDATA%\XingYueReader\storage.json` 指针、全局单实例（第二次启动唤醒已有窗口并退出）、更改前检查新目录锁 | ⬜ 规划：应用私有固定目录、主进程/前台服务/Worker 共用 `AppScope` 与目录锁；未来导出/备份入口 | — | Platform + App Shell；`xy-reader-store` 接收已解析的数据根 | 当前未实现，不从 UI 暴露死入口；环境变量存在时禁用 UI 修改数据位置；锁冲突/目录不可用时明确报错；实验阶段不支持多数据目录多实例同时运行 |
+| Android SAF/持久 URI/本地 TXT 降级 | —（开发主机走路径读取） | —（Windows 走系统文件选择器，见文件选择行） | ⬜ 规划：TXT 可随机读则原地索引，否则复制到私有 `books/` 或导入目录建索引，复制失败流式读取；持久化 URI 权限；权限失效不删已缓存正文且已有正文缓存仍可读；TXT 索引 LRU ≤4 本；封面键 `uri + size + mtime + 目标尺寸`（mtime 不可靠时降级并清理） | — | Platform 提供 SAF/URI 能力；`xy-reader-local`/Data 实现索引与缓存 | 随机读探测失败/复制失败/URI 权限失效分别降级并提示；不得伪造成功；新壳能力待 `XY-PLAN-010` 与真机验证 |
 
 ### 1.1 平台结论
 
@@ -190,6 +192,7 @@ pub enum CapabilitySupport {
 
 - 窗口、尺寸记忆、断点、双栏、键鼠交互按 `XY-DESIGN-005 v1.0`；
 - 系统文件选择器、路径编码、DPI 缩放、字体回退、SQLite 文件锁需单独验收；
+- `XY-PLAN-025 v1.1` 补充：数据目录指针 `%APPDATA%\XingYueReader\storage.json`、全局单实例、数据根 `.xingyue.lock`、选新空目录前检查锁与可用性、环境变量 `XINGYUE_DATA_DIR` 优先并锁定 UI 修改；进程内缓存工作池退出即停未完成任务但保留已缓存正文。未实机验证前保持 ⬜；
 - W1 验收至少覆盖：启动/关闭、库打开失败、窗口缩放跨断点、文件导入、阅读续读、备份恢复、最小窗口布局；
 - 不引入 WebView2 作为 UI 基础。
 
@@ -197,6 +200,7 @@ pub enum CapabilitySupport {
 
 - 新壳立项前先做平台决策 ADR；不得因旧 `apps/android` 存在而跳过；
 - 必须明确：UI 技术栈、数据库驱动、JS 引擎、SAF/权限、后台限制、进程被杀后的恢复；
+- `XY-PLAN-025 v1.1` 已给出共享层/平台层待验收口径：自动预取仅前台活跃；手动批量用前台服务+通知，通知权限被拒降级仅前台；进程被杀保留已缓存章节、不恢复队列；SAF 随机读探测/复制/流式降级与持久 URI 权限；主进程/前台服务/Worker 共用 `AppScope` 与目录锁；**Android UI 技术栈与真机验证仍是前置条件，未验证前不得标 ✅**；
 - 旧壳已有的书源/阅读能力只能作为功能参考，不能直接标为新基线 ✅；
 - 移动端手势、软键盘、分页/翻页与桌面共用业务模型但不共用页面代码。
 
@@ -254,3 +258,4 @@ pub enum CapabilitySupport {
 | 2026-12-27 | v1.2（补充 2） | 文档一致性复核：§1「网络 HTTP」「书源规则与 JS 引擎」「订阅抓取」三行清除“UI 主线程同步调用未改”旧口径，同步 UI 异步化完成、M5-1 真实外网 R-1 已通过并支撑 G0-A Go、M5-3 删除 `source_bridge`，保留自签证书/完整外网覆盖/M5-7 复跑与 Windows/Android 未验证边界 |
 | 2026-12-27 | v1.2（补充 3） | M5-5 旧引擎与 Legacy 退场当前状态同步（`XY-IMPL-056`，`f98d456`，`remote-m5-5.md`）：§2.2「过渡例外只剩 app `test-support` 旧引擎依赖」已随 `legacy_bridge` 删除而清零，11 个旧 crate 与 `EngineBackend::Legacy` 退场，`xy-reader-platform` 仅系统能力 + `lifecycle.rs` + `browser/` 占位；`engine_gate` v1.5 旧 `xy-*` 边 0、Android NDK check 因无 NDK 未执行，历史矩阵数字不改写 |
 | 2026-12-27 | v1.2（补充 4） | M5-6 壳改名与 `xy-doctor` 同步（`XY-IMPL-057`，`task/m5-6-8fe4252`）：矩阵/组合根路径统一为 `apps/reader-desktop`（M5-6 由旧切片壳改名，UI 49 文件哈希一致、`app.slint=741`）；新增根 workspace 成员 `apps/xy-doctor`（只读 env/schema/migrations/cache/sources/diagnostics，不改业务库，7 项冒烟）；`cfg(target_os)` 字体选择器迁入 `xy-reader-platform::fonts`，平台外平台判断归零；`engine_gate` v1.6（11 crate + 2 壳，members=15，0/0）、`ui_gate` 741 0/0；根 88 目标 403 passed / 0 failed（root 1 项 `nobody` 复验） |
+| 2026-12-29 | v1.4 | `XY-PLAN-025 v1.1` / `XY-ADR-0019` 缓存体系平台能力补充：后台任务/通知行补自动预取仅前台、Android 手动批量前台服务+通知及权限拒绝降级、进程被杀不恢复队列、Windows 工作池；新增「数据目录选择/指针/目录锁/单实例」「Android SAF/持久 URI/本地 TXT 降级」两行（均保持 ⬜ 待实施/验证）；§4.1/§4.2 补 Windows 指针/单实例/锁与 Android 前置条件；未验证能力不得标 ✅；同时将浏览器挑战回注/WebView 行从旧“仅占位/不引入 WebView”口径同步为 Wave 5D 可选 sidecar 已实现、真机待复核现状（`XY-IMPL-064/065`、`XY-ADR-0017`、`XY-ARCH-013`） |
