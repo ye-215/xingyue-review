@@ -514,7 +514,7 @@ impl ReaderFeature {
     pub fn begin_retry_current(&mut self) -> Option<ReaderChapterTask> {
         let chapter = self.current_catalog_chapter()?;
         let book = self.book.clone()?;
-        Some(self.make_chapter_task(book, chapter, self.offset))
+        Some(self.make_chapter_task_force(book, chapter, self.offset))
     }
 
     pub fn retry_current(&mut self) -> bool {

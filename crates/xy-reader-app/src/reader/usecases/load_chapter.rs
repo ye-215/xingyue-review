@@ -151,7 +151,43 @@ impl LoadChapter {
         excerpt: Option<&str>,
         spec: &LayoutSpec,
     ) -> Result<LoadChapterResult, ReadingError> {
-        let content = self.content.load_content(book, chapter)?;
+        self.execute_inner(book, chapter, requested_offset, excerpt, spec, false)
+    }
+
+    /// 手动刷新/重下：强制绕过读取缓存并覆盖当前源缓存；失败保留旧缓存。
+    pub fn execute_with_anchor_force(
+        &self,
+        book: &Book,
+        chapter: &Chapter,
+        requested_offset: i64,
+        excerpt: Option<&str>,
+        spec: &LayoutSpec,
+        force_refresh: bool,
+    ) -> Result<LoadChapterResult, ReadingError> {
+        self.execute_inner(
+            book,
+            chapter,
+            requested_offset,
+            excerpt,
+            spec,
+            force_refresh,
+        )
+    }
+
+    fn execute_inner(
+        &self,
+        book: &Book,
+        chapter: &Chapter,
+        requested_offset: i64,
+        excerpt: Option<&str>,
+        spec: &LayoutSpec,
+        force_refresh: bool,
+    ) -> Result<LoadChapterResult, ReadingError> {
+        let content = if force_refresh {
+            self.content.load_content_force(book, chapter)?
+        } else {
+            self.content.load_content(book, chapter)?
+        };
         let filtered = match &self.text_filter {
             Some(filter) => filter.filter_chapter(book, chapter, &content.title, &content.text),
             None => FilteredChapterText {

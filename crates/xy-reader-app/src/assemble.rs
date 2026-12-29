@@ -161,7 +161,7 @@ fn build_host(
     if network.load().is_err() {
         // 网络设置损坏时保留默认 System 并展示错误，不静默写回覆盖原值。
     }
-    let chapter_cache_exists = ChapterCacheExists::new(p.cache.clone());
+    let chapter_cache_exists = ChapterCacheExists::new(p.cache.clone(), p.chapters.clone());
     let mut maintenance = MaintenanceFeature::new(
         LoadCacheOverview::new(p.cache.clone()),
         ClearCache::new(p.cache.clone()),
@@ -224,7 +224,12 @@ fn build_host(
             p.progress.clone(),
             p.bookmarks.clone(),
         ),
-        UpdateCatalog::new(p.books.clone(), p.chapters.clone(), discovery.clone()),
+        UpdateCatalog::new(
+            p.books.clone(),
+            p.chapters.clone(),
+            p.cache.clone(),
+            discovery.clone(),
+        ),
     );
     let import = BookImportFeature::new(
         ImportLocalTxtBook::new(

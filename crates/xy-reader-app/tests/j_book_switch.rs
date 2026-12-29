@@ -69,9 +69,14 @@ fn switch_source_keeps_book_id_and_progress_and_reloads_new_catalog() {
     assert_eq!(state.candidates[0].chapter_count, 5);
     let detail_key = state.candidates[0].detail_key.clone();
 
+    // 本用例验证显式“删除已下载章节”后的新源正文加载；默认保留缓存见 x_cache_phase4。
     let result = host
         .book_switch_mut()
-        .switch_to(&detail_key, 3_000)
+        .switch_to_with_options(
+            &detail_key,
+            xy_reader_app::DEFAULT_SWITCH_OPTIONS | xy_reader_app::SWITCH_OPTION_DELETE_CACHE,
+            3_000,
+        )
         .unwrap();
     assert!(matches!(result, SwitchBookSourceResult { .. }));
     assert_eq!(result.book_id, book_id);

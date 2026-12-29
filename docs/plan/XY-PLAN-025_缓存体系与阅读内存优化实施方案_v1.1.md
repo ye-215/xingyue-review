@@ -4,7 +4,7 @@
 |---|---|
 | 文档编号 | XY-PLAN-025 |
 | 版本 | v1.1（2026-12-29，按现行架构/UI/规格/工程规范核对并修订；替代 v1.0） |
-| 状态 | 实施中：Phase 0–3 已完成（2026-12-29，见 `XY-IMPL-067`～`XY-IMPL-069`）；Phase 4–7 待实施 |
+| 状态 | 实施中：Phase 0–4 已完成（2026-12-29，见 `XY-IMPL-067`～`XY-IMPL-070`）；Phase 5–7 待实施 |
 | 适用范围 | Windows 桌面（`apps/reader-desktop`）、Android 新基线壳（归属 `XY-PLAN-010`）及后续平台；共享层为 `xy-reader-*` |
 | 适用基线 | 当前 main（2026-12-29 迁移后，含 `XY-PLAN-014 M5-4`～`M5-6`、Wave 5 与 CHAIN-05），schema v11，`apps/reader-desktop`，`app.slint=759`；Phase 0 基线见 `docs/test/evidence/plan025/phase0_baseline.md` |
 | 前置关系 | 前置的 `XY-PLAN-014 M5-4`～`M5-6` 已完成；Phase 1 已按当前路径落地（`XY-IMPL-067`），后续阶段直接基于当前 `xy-reader-*` 目标 crate 实施 |
@@ -275,7 +275,7 @@ chapter:v3:<source_key>:<book_id>:<logical_chapter_key>
 - 核查：任务优先级、同键去重、暂停完成在途、取消不影响自动开关、重试上限、通知拒绝降级、进程被杀保留已缓存；主线程无阻塞。
 - 退出条件：排队/并发/失败注入测试通过；回退：关闭手动批量前台服务入口，保留已缓存正文与自动缓存开关。
 
-### Phase 4：换源、删书、目录刷新与书架身份
+### Phase 4：换源、删书、目录刷新与书架身份（已实施共享层语义与集成测试，2026-12-29，`XY-IMPL-070`）
 
 - 动作：`SwitchBookSource` 保留 `book_id`/缓存；跨源章节顺序映射读取；手动刷新/重下覆盖；目录刷新按当前源清理；删书清缓存；书架同书名多源共存验证。
 - 核查：`XY-DESIGN-006 §4.2` 选项行为默认保留；旧源缓存只读回退且标明来源；手动刷新绕过缓存；删书后无缓存孤儿；`(source_key, book_url)` 唯一不误合并。
@@ -339,3 +339,4 @@ chapter:v3:<source_key>:<book_id>:<logical_chapter_key>
 | v1.0 | 2026-12-29 | 初稿：合并 Win 缓存治理与阅读内存优化；待用户确认（已归档） |
 | v1.1 | 2026-12-29 | Phase 0/1 实施后更新状态/适用基线与当前路径（`XY-IMPL-067`）；Phase 2 完成单层正文缓存与一致性（`XY-IMPL-068`，Phase 0–2 已完成、Phase 3–7 待实施）；合并 13 项确认口径并按现行规范核对修订：单层正文缓存与 512 MiB 可调配额、自动/手动缓存、3 章几何/前后缩略位图窗口、换源保留旧缓存与 v3 逻辑键、既有 `source_key` 复用、数据目录/单实例/锁、Android 前台服务与 SAF 降级、两个设置子页与离线缓存浮层、双端验收；补充 Phase 0–7 核查项与回退；`XINGYUE_DATA_DIR` 替代生产环境变量；同步相关规范与 `XY-ADR-0019` |
 | v1.1（Phase 3 补充） | 2026-12-29 | Phase 3 共享层实现：`CacheTaskState/CacheRangeMode/CacheJobPriority/CacheTaskSnapshot/select_cache_chapters`、`CacheConnectivityPort/UnknownConnectivity`、`ChapterContentPort::is_cached`；`ChapterCacheService` 队列/优先级/去重/重试上限/暂停取消恢复、阅读阈值自动预取、手动批次与 Host 门面；`xy-reader-platform::background` 平台路由与通知权限降级策略；6 项服务测试与平台/范围测试通过（全 workspace 502 项），`engine_gate`/`ui_gate` 0/0；Android 实际前台服务/通知归 `XY-PLAN-010` 未实现，UI 留 Phase 6；Phase 4–7 待实施 |
+| v1.1（Phase 4 补充） | 2026-12-29 | Phase 4 缓存语义落地：换源默认保留正文缓存、仅显式删除缓存选项清理；`ChapterCacheExists` 按逻辑章节键识别旧源回退；`UpdateCatalog` 仅清理当前源失效/变更章节缓存；手动刷新当前章强制绕过并覆盖缓存；删书清 v3 行/Blob 保留图片缓存；新增 2 项 store 缓存边界测试与 5 项 Phase 4 集成测试，全 workspace 509 项通过，`engine_gate`/`ui_gate` 0/0；Phase 5–7 未实施 |

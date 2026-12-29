@@ -38,7 +38,7 @@ impl SwitchBookSource {
         }
     }
 
-    /// 兼容入口：使用四项目前可用的默认口径（进度/分组排序/作者/删除已下载章节）。
+    /// 兼容入口：使用默认口径（进度/分组排序/作者；默认保留正文缓存，不勾选删除已下载章节）。
     pub fn execute(
         &self,
         book_id: &str,
@@ -158,8 +158,11 @@ impl SwitchBookSource {
             None,
             now_ms,
         )?;
-        // GAP-039：旧源章节缓存已失效（chapter_id 变化），换源成功后清理，避免孤儿缓存命中/膨胀。
-        self.cache.clear_book(book_id)?;
+        // XY-PLAN-025 Phase 4：默认保留正文缓存以便新源按逻辑章节序号回退旧源；
+        // 仅显式勾选「删除已下载章节」时才清理当前书全部正文缓存。
+        if (options & SWITCH_OPTION_DELETE_CACHE) != 0 {
+            self.cache.clear_book(book_id)?;
+        }
 
         Ok(SwitchBookSourceResult {
             book_id: book.id,
@@ -173,7 +176,7 @@ impl SwitchBookSource {
 
 /// 换源选项位（对齐 ReaderSourceOptionSheet/GAP-035 口径 B）。
 pub const SUPPORTED_SWITCH_OPTIONS: i32 = 1 | 2 | 32 | 128;
-pub const DEFAULT_SWITCH_OPTIONS: i32 = 1 | 2 | 32 | 128;
+pub const DEFAULT_SWITCH_OPTIONS: i32 = 1 | 2 | 32;
 pub const SWITCH_OPTION_PROGRESS: i32 = 1;
 pub const SWITCH_OPTION_GROUP_ORDER: i32 = 2;
 pub const SWITCH_OPTION_AUTHOR: i32 = 32;

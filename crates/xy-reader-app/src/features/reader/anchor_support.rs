@@ -11,6 +11,7 @@ pub struct ReaderChapterTask {
     requested_offset: i64,
     anchor_excerpt: Option<String>,
     spec: crate::LayoutSpec,
+    force_refresh: bool,
 }
 
 /// 章节任务产物：保留目标任务与请求偏移，供失败时恢复打开错误态/保留原章节语义。
@@ -24,12 +25,13 @@ impl ReaderChapterTask {
     pub fn run(self) -> ReaderChapterOutcome {
         let chapter = self.chapter.clone();
         let requested_offset = self.requested_offset;
-        let result = self.load_chapter.execute_with_anchor(
+        let result = self.load_chapter.execute_with_anchor_force(
             &self.book,
             &self.chapter,
             requested_offset,
             self.anchor_excerpt.as_deref(),
             &self.spec,
+            self.force_refresh,
         );
         ReaderChapterOutcome {
             chapter,
@@ -61,6 +63,31 @@ pub(super) fn new_chapter_task(
         requested_offset,
         anchor_excerpt,
         spec: feature.settings.layout_spec(),
+        force_refresh: false,
+    }
+}
+
+/// 手动刷新当前章：强制绕过读取缓存，成功后覆盖当前书源缓存。
+pub(super) fn new_force_chapter_task(
+    feature: &ReaderFeature,
+    book: Book,
+    chapter: Chapter,
+    requested_offset: i64,
+) -> ReaderChapterTask {
+    ReaderChapterTask {
+        force_refresh: true,
+        ..new_chapter_task(feature, book, chapter, requested_offset, None)
+    }
+}
+
+impl ReaderFeature {
+    pub(super) fn make_chapter_task_force(
+        &self,
+        book: Book,
+        chapter: Chapter,
+        requested_offset: i64,
+    ) -> ReaderChapterTask {
+        new_force_chapter_task(self, book, chapter, requested_offset)
     }
 }
 

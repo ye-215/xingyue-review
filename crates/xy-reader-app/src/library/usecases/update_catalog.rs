@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use xy_reader_model::CacheRepository;
+
 use crate::library::usecases::add_book_to_shelf::build_chapters;
 use crate::library::{BookRepository, ChapterRepository};
 use crate::search::{BookDiscoveryPort, SourceRequestContext};
@@ -18,6 +20,7 @@ pub struct UpdateCatalogResult {
 pub struct UpdateCatalog {
     books: Arc<dyn BookRepository>,
     chapters: Arc<dyn ChapterRepository>,
+    cache: Arc<dyn CacheRepository>,
     discovery: Arc<dyn BookDiscoveryPort>,
 }
 
@@ -25,11 +28,13 @@ impl UpdateCatalog {
     pub fn new(
         books: Arc<dyn BookRepository>,
         chapters: Arc<dyn ChapterRepository>,
+        cache: Arc<dyn CacheRepository>,
         discovery: Arc<dyn BookDiscoveryPort>,
     ) -> Self {
         Self {
             books,
             chapters,
+            cache,
             discovery,
         }
     }
@@ -53,8 +58,25 @@ impl UpdateCatalog {
                 "目录为空，已保留现有目录".into(),
             ));
         }
+        let old_chapters = self.chapters.list_chapters(&book.id)?;
         let chapters = build_chapters(&book.id, &drafts);
+        // 目录刷新只保留「同一逻辑序号且标题、URL、卷标识未变化」的章节缓存；
+        // 其他书源的原缓存不在此清理范围内。
+        let keep_chapter_indices: Vec<i64> = chapters
+            .iter()
+            .filter(|new| {
+                old_chapters.iter().any(|old| {
+                    old.chapter_index == new.chapter_index
+                        && old.title == new.title
+                        && old.url == new.url
+                        && old.is_volume == new.is_volume
+                })
+            })
+            .map(|chapter| chapter.chapter_index)
+            .collect();
         self.chapters.replace_chapters(&book.id, &chapters)?;
+        self.cache
+            .clear_book_source_stale(&book.id, &book.source_key, &keep_chapter_indices)?;
         let latest = chapters
             .iter()
             .rev()

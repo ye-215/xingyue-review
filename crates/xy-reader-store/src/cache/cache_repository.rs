@@ -210,6 +210,29 @@ impl CacheRepository for DefaultCacheRepository {
         }
         Ok(cleared)
     }
+
+    fn chapter_cached_by_index(
+        &self,
+        book_id: &str,
+        chapter_index: i64,
+    ) -> Result<bool, ReadingError> {
+        super::cache_scope::chapter_cached_by_index(self.store.as_ref(), book_id, chapter_index)
+    }
+
+    fn clear_book_source_stale(
+        &self,
+        book_id: &str,
+        source_key: &str,
+        keep_chapter_indices: &[i64],
+    ) -> Result<u64, ReadingError> {
+        super::cache_scope::clear_book_source_stale(
+            self.store.as_ref(),
+            self.blobs.as_ref(),
+            book_id,
+            source_key,
+            keep_chapter_indices,
+        )
+    }
 }
 
 #[cfg(test)]
