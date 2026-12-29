@@ -24,6 +24,7 @@ mod error;
 mod features;
 mod feed_router;
 mod host;
+mod host_cache;
 
 #[cfg(feature = "test-support")]
 pub mod test_support;
@@ -54,13 +55,15 @@ pub use features::{
 pub use host::{HostFixtureOptions, ReaderSliceHost, SummaryMaintenance};
 
 pub use xy_reader_model::{
-    ChapterImageRef, ChapterSourceAdapter, DataError, DecodedImage, FetchedChapterContent,
-    ImageAssetError, ImageAssetPort, ImageAssetRequest, ReadingError,
+    select_cache_chapters, CacheConnectivityPort, CacheJobPriority, CacheRangeMode,
+    CacheTaskSnapshot, CacheTaskState, ChapterImageRef, ChapterSourceAdapter, DataError,
+    DecodedImage, FetchedChapterContent, ImageAssetError, ImageAssetPort, ImageAssetRequest,
+    ReadingError, UnknownConnectivity,
 };
 
 pub use cache::{
     CacheClearResult, CacheKind, CacheKindSummary, CacheOverview, CacheRepository,
-    ChapterCacheExists, ClearCache, LoadCacheOverview,
+    ChapterCacheExists, ChapterCacheOptions, ChapterCacheService, ClearCache, LoadCacheOverview,
 };
 pub use dictionary::{
     DictionaryLookupResult, DictionaryMatch, DictionaryQuery, DictionaryRepository,

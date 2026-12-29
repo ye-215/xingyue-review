@@ -12,4 +12,9 @@ pub trait ChapterContentPort: Send + Sync {
     ) -> Result<ChapterContent, ReadingError> {
         self.load_content(book, chapter)
     }
+
+    /// 只读查询是否已有可用缓存（当前源或同书旧源回退）；不发起网络请求。
+    fn is_cached(&self, _book: &Book, _chapter: &Chapter) -> Result<bool, ReadingError> {
+        Ok(false)
+    }
 }

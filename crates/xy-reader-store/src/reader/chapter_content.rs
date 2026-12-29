@@ -249,6 +249,38 @@ impl ChapterContentService {
         })
     }
 
+    /// 只读查询当前源或同书旧源是否已有可用缓存；不发起网络请求。
+    pub fn has_cached_content(&self, book: &Book, chapter: &Chapter) -> Result<bool, ReadingError> {
+        let primary = chapter_cache_key_v3_for(&book.source_key, chapter);
+        if let Some(entry) = self
+            .store
+            .get_cache_entry(&primary)
+            .map_err(storage_error)?
+        {
+            if self.read_entry_valid(&entry, false).is_some() {
+                return Ok(true);
+            }
+        }
+        let logical = chapter.chapter_index.to_string();
+        let entries = self
+            .store
+            .list_cache_entries_by_book(&chapter.book_id)
+            .map_err(storage_error)?;
+        for entry in entries {
+            if entry.cache_key == primary || entry.kind != "chapter" {
+                continue;
+            }
+            let matches = matches!(
+                parse_chapter_cache_key_v3(&entry.cache_key),
+                Some((_, book_id, index)) if book_id == chapter.book_id && index == logical
+            );
+            if matches && self.read_entry_valid(&entry, false).is_some() {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// 配额保护：当正文缓存总量超过配额 80% 时，按 LRU 淘汰 v3 章节缓存（保护当前书/当前章）。
     pub fn enforce_quota(
         &self,
@@ -325,6 +357,10 @@ impl ChapterContentPort for ChapterContentService {
         chapter: &Chapter,
     ) -> Result<ChapterContent, ReadingError> {
         self.load(book, chapter, true)
+    }
+
+    fn is_cached(&self, book: &Book, chapter: &Chapter) -> Result<bool, ReadingError> {
+        self.has_cached_content(book, chapter)
     }
 }
 

@@ -2,6 +2,10 @@
 
 pub use xy_reader_model::cache::*;
 
+mod chapter_cache_queue;
+mod chapter_cache_service;
+mod chapter_cache_worker;
 pub mod usecases;
 
+pub use chapter_cache_service::{ChapterCacheOptions, ChapterCacheService};
 pub use usecases::*;

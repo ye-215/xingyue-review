@@ -3,6 +3,7 @@
 //! 目录：clock / local_date / system_theme / lifecycle / browser；
 //! DB/备份/诊断/缓存存储已迁入 `xy-reader-store`，旧 `source_bridge` 已移除。
 
+pub mod background;
 pub mod browser;
 mod clock;
 pub mod files;
@@ -14,6 +15,10 @@ pub mod paths;
 pub mod single_instance;
 pub mod system_theme;
 
+pub use background::{
+    resolve_auto_cache_route, resolve_manual_cache_route, BackgroundPlatform, CacheExecutionRoute,
+    NotificationPermission,
+};
 pub use browser::assist_control::BrowserAssistControl;
 pub use browser::{
     degraded_browser_solver, BrowserError, BrowserSolveRequest, BrowserSolveResponse,

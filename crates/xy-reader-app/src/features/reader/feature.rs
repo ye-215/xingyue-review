@@ -1,6 +1,7 @@
 use super::anchor_support::{merge_warnings, new_chapter_task};
 pub use super::anchor_support::{ReaderChapterOutcome, ReaderChapterTask};
 use super::state::{ReaderState, ReaderStatus};
+use crate::cache::ChapterCacheService;
 use crate::{
     new_entity_id, safe_error_text as se, Book, Chapter, ChapterContent, ChapterLayout,
     ContentCacheRepository, LoadChapter, ReaderSettings, ReadingAnchor, ReadingError,
@@ -13,6 +14,9 @@ pub enum ReaderOpenAction {
     Completed(ReaderStatus),
     Load(ReaderChapterTask),
 }
+#[path = "cache_hook.rs"]
+mod cache_hook;
+
 #[derive(Debug, Clone)]
 struct SessionStart {
     started_at: i64,
@@ -47,6 +51,7 @@ pub struct ReaderFeature {
     last_save_error: Option<String>,
     filter_warning: Option<String>,
     session_recorder: Option<RecordReadingSession>,
+    cache_service: Option<Arc<ChapterCacheService>>,
     session_start: Option<SessionStart>,
 }
 
@@ -79,12 +84,19 @@ impl ReaderFeature {
             filter_warning: None,
             session_recorder: None,
             session_start: None,
+            cache_service: None,
         }
     }
 
     /// 注入 P1 会话记录用例；未注入时阅读主链路不产生统计副作用。
     pub fn with_session_recorder(mut self, recorder: RecordReadingSession) -> Self {
         self.session_recorder = Some(recorder);
+        self
+    }
+
+    /// 注入自动缓存调度服务；未注入时不触发后台预取。
+    pub fn with_cache_scheduler(mut self, service: Arc<ChapterCacheService>) -> Self {
+        self.cache_service = Some(service);
         self
     }
 
@@ -456,6 +468,7 @@ impl ReaderFeature {
                 self.filter_warning = warning;
                 self.last_error = None;
                 self.status = ReaderStatus::Ready;
+                self.trigger_auto_cache();
             }
             Err(error) => {
                 self.chapter = Some(outcome.chapter);
@@ -528,6 +541,7 @@ impl ReaderFeature {
                 self.filter_warning = warning;
                 self.last_error = None;
                 self.status = ReaderStatus::Ready;
+                self.trigger_auto_cache();
                 true
             }
             Err(error) => {
@@ -550,6 +564,7 @@ impl ReaderFeature {
             .as_ref()
             .map(|layout| layout.page_for_offset(self.offset))
             .unwrap_or(0);
+        self.trigger_auto_cache();
     }
 
     /// 翻到下一页；页码只存在于运行时，持久化仍只保存字符偏移。
@@ -563,6 +578,7 @@ impl ReaderFeature {
         };
         self.page = next;
         self.offset = span.start_offset;
+        self.trigger_auto_cache();
         true
     }
 
@@ -579,6 +595,7 @@ impl ReaderFeature {
         };
         self.page = previous;
         self.offset = span.start_offset;
+        self.trigger_auto_cache();
         true
     }
 

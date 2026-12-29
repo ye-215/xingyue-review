@@ -9,7 +9,7 @@ use xy_reader_model::{
     ContentCacheRepository, DiagnosticsPort, DictionaryRepository, ExploreRepository,
     FeedFetchPort, LocalDateProvider, LocalTxtParserPort, ReaderSettingsRepository,
     ReadingProgressRepository, ReadingSessionRepository, RuleRepository, SettingsRepository,
-    SubscriptionRepository, SystemThemeSource,
+    SubscriptionRepository, SystemThemeSource, UnknownConnectivity,
 };
 
 use crate::composite_discovery::CompositeBookDiscovery;
@@ -114,6 +114,14 @@ fn build_host(
         ),
         VerifyBookSourceCandidate::new(discovery.clone()),
     );
+    let cache_service = Arc::new(crate::cache::ChapterCacheService::new(
+        p.content.clone(),
+        p.books.clone(),
+        p.chapters.clone(),
+        p.app_settings.clone(),
+        p.clock.clone(),
+        Arc::new(UnknownConnectivity),
+    ));
     let load_chapter =
         LoadChapter::new(p.content, p.layout.clone()).with_text_filter(p.text_filter);
     let save_progress = SaveReadingProgress::new(p.progress.clone());
@@ -171,7 +179,8 @@ fn build_host(
         p.content_cache,
         p.device_id.clone(),
     )
-    .with_session_recorder(reader_session_recorder);
+    .with_session_recorder(reader_session_recorder)
+    .with_cache_scheduler(cache_service.clone());
     reader.apply_settings(initial_settings);
     let home = HomeFeature::new(
         LoadReadingHome::new(
@@ -265,6 +274,7 @@ fn build_host(
         network,
         maintenance,
         chapter_cache_exists,
+        cache_service,
         sources,
         rules,
         search,
