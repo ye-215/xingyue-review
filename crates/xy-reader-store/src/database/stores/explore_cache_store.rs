@@ -62,4 +62,15 @@ impl ExploreCacheStore for SqliteReaderStore {
             .map_err(db_err)?;
         Ok(())
     }
+
+    fn purge_expired_explore_cache(&self, now_ms: i64) -> Result<u64, DataError> {
+        let conn = self.lock()?;
+        let removed = conn
+            .execute(
+                "DELETE FROM cache_entries WHERE expires_at > 0 AND expires_at <= ?1",
+                params![now_ms],
+            )
+            .map_err(db_err)?;
+        Ok(removed as u64)
+    }
 }

@@ -44,6 +44,9 @@ pub struct ChapterContent {
     pub resource_diagnostics: Vec<String>,
     /// 本次读取是否命中章节正文缓存。
     pub cached: bool,
+    /// 命中缓存时记录写入该正文的 `source_key`；新抓取为 `None`。换源回退时据此标明旧源来源。
+    #[serde(default)]
+    pub cache_source_key: Option<String>,
 }
 
 impl ChapterContent {

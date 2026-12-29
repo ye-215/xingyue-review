@@ -231,19 +231,29 @@ fn assemble(
         Arc::new(DefaultReadingProgressRepository::new(progress_store));
     let groups = Arc::new(DefaultBookGroupRepository::new(group_store));
     let local_parser: Arc<dyn LocalTxtParserPort> = Arc::new(LocalTxtParser);
-    let content = Arc::new(ChapterContentService::new(
-        cache_store.clone(),
-        blob_port.clone(),
-        source_router,
+    let app_settings: Arc<dyn SettingsRepository> = Arc::new(DefaultSettingsRepository::new(
+        settings_store.clone(),
         clock.clone(),
     ));
+    let content = Arc::new(
+        ChapterContentService::new(
+            cache_store.clone(),
+            blob_port.clone(),
+            source_router,
+            clock.clone(),
+        )
+        .with_settings(app_settings.clone()),
+    );
+    // 启动后台轻量对账 + 配额降到 80% 水位；不阻塞 UI 主线程。
+    let background_content = content.clone();
+    std::thread::spawn(move || {
+        if let Err(error) = background_content.maintain_background() {
+            eprintln!("章节缓存后台维护失败：{error}");
+        }
+    });
     let reader_settings: Arc<dyn ReaderSettingsRepository> = Arc::new(
         DefaultReaderSettingsRepository::new(settings_store.clone(), clock.clone()),
     );
-    let app_settings: Arc<dyn SettingsRepository> = Arc::new(DefaultSettingsRepository::new(
-        settings_store,
-        clock.clone(),
-    ));
     let system_theme: Arc<dyn SystemThemeSource> = Arc::new(DesktopSystemThemeSource::new());
     let explore: Arc<dyn xy_reader_app::ExploreRepository> =
         Arc::new(DefaultExploreRepository::new(

@@ -340,27 +340,28 @@ fn assemble(
     )
     .map_err(|error| HostError::Layout(error.to_string()))?;
     let layout_port: Arc<dyn ChapterLayoutPort> = Arc::new(layout);
-
     let books: Arc<dyn BookRepository> = Arc::new(DefaultBookRepository::new(book_store));
     let chapters: Arc<dyn ChapterRepository> =
         Arc::new(DefaultChapterRepository::new(chapter_store));
     let progress: Arc<dyn ReadingProgressRepository> =
         Arc::new(DefaultReadingProgressRepository::new(progress_store));
     let groups = Arc::new(DefaultBookGroupRepository::new(group_store));
-    let local_parser: Arc<dyn LocalTxtParserPort> = Arc::new(LocalTxtParser);
-    let content = Arc::new(ChapterContentService::new(
-        cache_store.clone(),
-        blob_port.clone(),
-        source_router,
+    let app_settings: Arc<dyn SettingsRepository> = Arc::new(DefaultSettingsRepository::new(
+        settings_store.clone(),
         clock.clone(),
     ));
+    let content = Arc::new(
+        ChapterContentService::new(
+            cache_store.clone(),
+            blob_port.clone(),
+            source_router,
+            clock.clone(),
+        )
+        .with_settings(app_settings.clone()),
+    );
     let reader_settings: Arc<dyn ReaderSettingsRepository> = Arc::new(
         DefaultReaderSettingsRepository::new(settings_store.clone(), clock.clone()),
     );
-    let app_settings: Arc<dyn SettingsRepository> = Arc::new(DefaultSettingsRepository::new(
-        settings_store,
-        clock.clone(),
-    ));
     let system_theme: Arc<dyn SystemThemeSource> = Arc::new(DesktopSystemThemeSource::new());
     let explore: Arc<dyn crate::ExploreRepository> = Arc::new(DefaultExploreRepository::new(
         source_store,
@@ -404,7 +405,6 @@ fn assemble(
     let summary: Arc<dyn SummaryMaintenance> = Arc::new(StoreSummary {
         store: store.clone(),
     });
-
     let parts = ReaderAppParts {
         clock,
         local_date,
@@ -427,7 +427,7 @@ fn assemble(
         backup,
         diagnostics,
         dictionary,
-        local_parser,
+        local_parser: Arc::new(LocalTxtParser),
         content,
         layout: layout_port,
         text_filter,

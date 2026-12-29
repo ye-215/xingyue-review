@@ -22,4 +22,18 @@ pub trait CacheStore: Send + Sync {
     fn list_cache_entries_by_kind(&self, kind: &str) -> Result<Vec<CacheEntry>, DataError>;
     fn list_all_cache_entries(&self) -> Result<Vec<CacheEntry>, DataError>;
     fn delete_cache_entry(&self, cache_key: &str) -> Result<(), DataError>;
+
+    /// 更新最近访问时间供 LRU 选 victim；默认无操作，SQLite 实现更新 `last_accessed_at`。
+    fn touch_cache_entry(&self, _cache_key: &str, _now_ms: i64) -> Result<(), DataError> {
+        Ok(())
+    }
+
+    /// 按 `book_id` 列出缓存条目（删书/配额当前书保护/旧源回退使用）；默认在全量列表上过滤。
+    fn list_cache_entries_by_book(&self, book_id: &str) -> Result<Vec<CacheEntry>, DataError> {
+        Ok(self
+            .list_all_cache_entries()?
+            .into_iter()
+            .filter(|entry| entry.book_id.as_deref() == Some(book_id))
+            .collect())
+    }
 }

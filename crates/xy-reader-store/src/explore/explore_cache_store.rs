@@ -16,4 +16,9 @@ pub trait ExploreCacheStore: Send + Sync {
     fn put_explore_cache(&self, entry: &ExploreCacheEntry) -> Result<(), DataError>;
     fn touch_explore_cache(&self, key: &str, now_ms: i64) -> Result<(), DataError>;
     fn delete_explore_cache(&self, key: &str) -> Result<(), DataError>;
+
+    /// 机会式清理已过期条目：仅处理 `expires_at > 0 && expires_at <= now_ms`，不触碰正文缓存。
+    fn purge_expired_explore_cache(&self, _now_ms: i64) -> Result<u64, DataError> {
+        Ok(0)
+    }
 }

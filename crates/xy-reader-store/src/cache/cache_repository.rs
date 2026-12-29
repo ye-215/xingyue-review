@@ -150,10 +150,18 @@ impl CacheRepository for DefaultCacheRepository {
     }
 
     fn chapter_cached(&self, book_id: &str, chapter_id: &str) -> Result<bool, ReadingError> {
-        let cache_key = crate::reader::chapter_cache_key_for(book_id, chapter_id);
+        // v3 键按 source_key + chapter_index 组织，不依赖 chapter_id；按行字段查询同书同章的 v3 缓存。
         self.store
-            .get_cache_entry(&cache_key)
-            .map(|entry| entry.is_some())
+            .list_cache_entries_by_book(book_id)
+            .map(|entries| {
+                entries.iter().any(|entry| {
+                    entry.kind == "chapter"
+                        && entry.chapter_id.as_deref() == Some(chapter_id)
+                        && entry
+                            .cache_key
+                            .starts_with(crate::reader::CHAPTER_CACHE_PREFIX)
+                })
+            })
             .map_err(|error| ReadingError::Storage(format!("读取章节缓存状态失败：{error}")))
     }
 
@@ -317,17 +325,14 @@ mod tests {
 
     #[test]
     fn chapter_cached_queries_book_and_chapter_key_and_survives_failed_clear() {
-        let key = crate::reader::chapter_cache_key_for("book-1", "ch-1");
+        let mut first = entry("chapter:v3:src:book-1:0", "chapter", 10, 10);
+        first.book_id = Some("book-1".into());
+        first.chapter_id = Some("ch-1".into());
+        let mut second = entry("chapter:v3:src:book-1:1", "chapter", 10, 10);
+        second.book_id = Some("book-1".into());
+        second.chapter_id = Some("ch-2".into());
         let store = Arc::new(FakeStore {
-            entries: Mutex::new(vec![
-                entry(&key, "chapter", 10, 10),
-                entry(
-                    &crate::reader::chapter_cache_key_for("book-1", "ch-2"),
-                    "chapter",
-                    10,
-                    10,
-                ),
-            ]),
+            entries: Mutex::new(vec![first, second]),
         });
         let repo = DefaultCacheRepository::new(store.clone(), Arc::new(FailingBlobs));
         assert!(repo.chapter_cached("book-1", "ch-1").unwrap());

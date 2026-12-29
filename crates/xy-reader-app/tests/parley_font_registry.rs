@@ -84,6 +84,7 @@ fn imported_font_from_registry_drives_converted_parley_pagination() {
         resources: Vec::new(),
         resource_diagnostics: Vec::new(),
         cached: false,
+        cache_source_key: None,
     };
     let mut spec = LayoutSpec::default();
     spec.font_family = font_id;
@@ -149,6 +150,7 @@ fn script_switch_and_font_change_keep_progress_on_original_offsets() {
         resources: Vec::new(),
         resource_diagnostics: Vec::new(),
         cached: false,
+        cache_source_key: None,
     };
     let offset = source.chars().count() / 2;
     let mut spec = LayoutSpec::default();

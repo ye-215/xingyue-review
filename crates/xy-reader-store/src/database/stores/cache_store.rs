@@ -79,4 +79,26 @@ impl CacheStore for SqliteReaderStore {
         .map_err(db_err)?;
         Ok(())
     }
+
+    fn touch_cache_entry(&self, cache_key: &str, now_ms: i64) -> Result<(), DataError> {
+        let conn = self.lock()?;
+        conn.execute(
+            "UPDATE content_cache_entries SET last_accessed_at = ?1 WHERE cache_key = ?2",
+            params![now_ms, cache_key],
+        )
+        .map_err(db_err)?;
+        Ok(())
+    }
+
+    fn list_cache_entries_by_book(&self, book_id: &str) -> Result<Vec<CacheEntry>, DataError> {
+        let conn = self.lock()?;
+        let sql = format!(
+            "SELECT {CACHE_COLUMNS} FROM content_cache_entries WHERE book_id = ?1 ORDER BY last_accessed_at ASC, fetched_at ASC"
+        );
+        let mut statement = conn.prepare(&sql).map_err(db_err)?;
+        let rows = statement
+            .query_map(params![book_id], map_cache_entry)
+            .map_err(db_err)?;
+        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_err)
+    }
 }

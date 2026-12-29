@@ -177,6 +177,7 @@ impl LoadChapter {
             resources,
             resource_diagnostics: content.resource_diagnostics,
             cached: content.cached,
+            cache_source_key: content.cache_source_key,
         };
         let (offset, anchor_warning) =
             resolve_anchor_offset(&content.text, requested_offset, excerpt);
