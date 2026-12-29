@@ -4,6 +4,7 @@ pub mod content;
 pub mod detail;
 pub mod eval;
 pub mod fetch;
+pub mod image_extract;
 pub mod list;
 pub mod request;
 pub mod search;

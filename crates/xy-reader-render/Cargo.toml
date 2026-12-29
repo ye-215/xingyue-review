@@ -9,6 +9,7 @@ description = "星阅页面光栅与阅读画面输出：vello_cpu / 页面缓�
 xy-reader-model = { path = "../xy-reader-model" }
 xy-reader-text = { path = "../xy-reader-text" }
 vello_cpu = { version = "0.5.0", features = ["text"] }
+png = "0.18"
 thiserror = "2"
 
 [dev-dependencies]

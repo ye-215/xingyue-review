@@ -1,4 +1,5 @@
 mod chapter_content;
+mod chapter_resource_cache;
 mod replace_filter;
 
 pub mod repository;

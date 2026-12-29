@@ -6,25 +6,67 @@ use std::sync::Arc;
 
 use serde_json::json;
 use xy_reader_model::failure::RuleStage;
-use xy_reader_model::{SourceCancel, SourceErrorKind, SourceFailure};
+use xy_reader_model::{ChapterImageRef, SourceCancel, SourceErrorKind, SourceFailure};
 
 use super::first_url_candidate;
 use crate::cache::CompiledSourceEntry;
-use crate::clean::{apply_replace_regex, clean_content, effective_char_count, MIN_CONTENT_CHARS};
+use crate::clean::{apply_replace_regex, effective_char_count, MIN_CONTENT_CHARS};
 use crate::engine::SourceEngine;
 use crate::failure::cancelled_failure;
 use crate::pipeline::eval::StageEnv;
 use crate::pipeline::request::{
     append_raw_options, resolve, spec_from_options, spec_from_raw_options, split_raw_options,
 };
-use crate::source_map::{content_replace_regex, source_headers};
+use crate::source_map::{content_image_rules, content_replace_regex, source_headers};
 
 #[derive(Debug, Clone)]
 pub struct ContentOutcome {
     pub title: String,
     pub content: String,
+    pub images: Vec<ChapterImageRef>,
+    pub diagnostics: Vec<String>,
     pub from_cache: bool,
     pub pages: usize,
+}
+
+const SOURCE_CACHE_HEADER: &str = "XYSRC1\n";
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct CachedSourceContent {
+    content: String,
+    #[serde(default)]
+    images: Vec<ChapterImageRef>,
+    #[serde(default)]
+    diagnostics: Vec<String>,
+}
+
+fn decode_source_cache(raw: &str) -> Option<CachedSourceContent> {
+    if let Some(json) = raw.strip_prefix(SOURCE_CACHE_HEADER) {
+        serde_json::from_str(json).ok()
+    } else {
+        Some(CachedSourceContent {
+            content: raw.to_string(),
+            images: Vec::new(),
+            diagnostics: Vec::new(),
+        })
+    }
+}
+
+fn encode_source_cache(
+    content: &str,
+    images: &[ChapterImageRef],
+    diagnostics: &[String],
+) -> String {
+    if images.is_empty() && diagnostics.is_empty() {
+        return content.to_string();
+    }
+    serde_json::to_string(&CachedSourceContent {
+        content: content.to_string(),
+        images: images.to_vec(),
+        diagnostics: diagnostics.to_vec(),
+    })
+    .map(|json| format!("{SOURCE_CACHE_HEADER}{json}"))
+    .unwrap_or_else(|_| content.to_string())
 }
 
 fn cache_key(book_url: &str, chapter_url: &str) -> String {
@@ -54,11 +96,13 @@ impl SourceEngine {
         );
         let key = cache_key(book_url, chapter_url);
         if let Some(cache) = &self.cache {
-            if let Some(hit) = cache.get(&key) {
-                if effective_char_count(&hit) >= MIN_CONTENT_CHARS {
+            if let Some(hit) = cache.get(&key).and_then(|raw| decode_source_cache(&raw)) {
+                if effective_char_count(&hit.content) >= MIN_CONTENT_CHARS {
                     return Ok(ContentOutcome {
                         title: chapter_title.to_string(),
-                        content: hit,
+                        content: hit.content,
+                        images: hit.images,
+                        diagnostics: hit.diagnostics,
                         from_cache: true,
                         pages: 0,
                     });
@@ -78,12 +122,21 @@ impl SourceEngine {
         };
         let headers = source_headers(&entry.source);
         let replace_raw = content_replace_regex(&entry.source);
+        let (_, image_decode, resource_rule) = content_image_rules(&entry.source);
+        let mut diagnostics: Vec<String> = Vec::new();
+        if !resource_rule.is_empty() {
+            diagnostics.push("resourceRule 首期仅记录诊断，未执行自定义资源规则".into());
+        }
+        if !image_decode.is_empty() && !image_decode.eq_ignore_ascii_case("base64") {
+            diagnostics.push("imageDecode 仅支持显式 base64 data URL".into());
+        }
         let max_pages = self.config.max_content_pages.max(1);
         let mut current_full = resolved_chapter.clone();
         let mut seen: HashSet<String> = HashSet::new();
         seen.insert(current_full.clone());
         let mut title = String::new();
         let mut pages: Vec<String> = Vec::new();
+        let mut images: Vec<ChapterImageRef> = Vec::new();
 
         for _page in 0..max_pages {
             if cancel.is_cancelled() {
@@ -152,9 +205,29 @@ impl SourceEngine {
                 }
             }
             let replaced = apply_replace_regex(&raw, &replace_raw);
-            let cleaned = clean_content(&replaced);
-            if !cleaned.is_empty() {
-                pages.push(cleaned);
+            let cleaned =
+                crate::pipeline::image_extract::clean_with_images(&replaced, &response.final_url);
+            diagnostics.extend(cleaned.diagnostics);
+            if !cleaned.text.is_empty() {
+                let offset = if pages.is_empty() {
+                    0
+                } else {
+                    pages.join("\n").chars().count() + 1
+                };
+                for mut image in cleaned.images {
+                    if images.len() >= crate::pipeline::image_extract::MAX_IMAGES_PER_CHAPTER {
+                        if diagnostics.len() < 16 {
+                            diagnostics.push("章节图片超过 100 张，超出部分已忽略".into());
+                        }
+                        break;
+                    }
+                    if images.iter().any(|existing| existing.url == image.url) {
+                        continue;
+                    }
+                    image.anchor_char = image.anchor_char.saturating_add(offset);
+                    images.push(image);
+                }
+                pages.push(cleaned.text);
             }
             let next_raw = self
                 .eval_field(
@@ -191,7 +264,7 @@ impl SourceEngine {
             .with_field(Some("content".to_string())));
         }
         if let Some(cache) = &self.cache {
-            cache.put(&key, &joined);
+            cache.put(&key, &encode_source_cache(&joined, &images, &diagnostics));
         }
         Ok(ContentOutcome {
             title: if title.is_empty() {
@@ -200,6 +273,8 @@ impl SourceEngine {
                 title
             },
             content: joined,
+            images,
+            diagnostics,
             from_cache: false,
             pages: pages.len(),
         })

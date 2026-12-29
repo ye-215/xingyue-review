@@ -11,7 +11,10 @@ use xy_reader_render::{
 };
 use xy_reader_text::{PageRenderSnapshot, TextChapterLayout};
 
+#[path = "reader_scroll_blit.rs"]
+mod reader_scroll_blit;
 use crate::reader_page::ReaderPageGeometry;
+use reader_scroll_blit::blit_tile_into_viewport;
 
 /// 已光栅化的当前页（RGBA8 整页 + 同坐标系选区几何）。
 pub(crate) struct RenderedPage {
@@ -26,6 +29,7 @@ pub(crate) const SCROLL_TILE_HEIGHT: f32 = 512.0;
 
 pub(crate) struct ReaderPageRenderer {
     layout: Arc<TextChapterLayout>,
+    pub(crate) images: xy_reader_render::ImageSceneLayer,
     renderer: Option<PageRenderer>,
     renderer_key: String,
     cache: PageCache,
@@ -36,6 +40,7 @@ impl ReaderPageRenderer {
     pub(crate) fn new(layout: Arc<TextChapterLayout>) -> Self {
         Self {
             layout,
+            images: xy_reader_render::ImageSceneLayer::default(),
             renderer: None,
             renderer_key: String::new(),
             cache: PageCache::new(DEFAULT_PAGE_CACHE_BYTES),
@@ -63,6 +68,7 @@ impl ReaderPageRenderer {
         let Some(scene) = snapshot.page_scene(page) else {
             return Ok(None);
         };
+        let scene = &self.images.decorate_scene(scene);
         self.ensure_renderer(&snapshot)?;
         let context = RenderContextKey::new(
             dpr,
@@ -85,12 +91,22 @@ impl ReaderPageRenderer {
             (cached.width, cached.height, cached.rgba.clone())
         };
         let geometry = ReaderPageGeometry::from_scene(scene);
+        let (width, height, mut rgba) = frame;
+        self.images
+            .composite_into(scene, &mut rgba, width, height, 0.0, dpr_value);
         Ok(Some(RenderedPage {
-            width: frame.0,
-            height: frame.1,
-            rgba: frame.2,
+            width,
+            height,
+            rgba,
             geometry,
         }))
+    }
+
+    pub(crate) fn set_image_assets(
+        &mut self,
+        assets: std::collections::HashMap<String, xy_reader_render::RgbaImageAsset>,
+    ) {
+        self.images.set_assets(assets);
     }
 
     /// 滚动模式总高度 / 视口高度 / 可滚动上限（仅 Parley 快照可用）。
@@ -228,13 +244,15 @@ impl ReaderPageRenderer {
             let Self {
                 renderer,
                 stream_cache,
+                images,
                 ..
             } = self;
             let renderer = renderer
                 .as_mut()
                 .ok_or_else(|| "页面渲染器未初始化".to_string())?;
             for tile_index in first_tile..=last_tile {
-                let tile_scene = continuous.tile_scene(tile_index, SCROLL_TILE_HEIGHT);
+                let tile_scene =
+                    images.decorate_scene(&continuous.tile_scene(tile_index, SCROLL_TILE_HEIGHT));
                 let (block_first, block_last) = tile_block_range(&tile_scene);
                 let key = stream_cache_key(
                     &tile_scene,
@@ -253,21 +271,31 @@ impl ReaderPageRenderer {
                     })
                     .map_err(|error| error.to_string())?;
                 let frame: &xy_reader_render::PageFrame = frame.as_frame();
+                let tile_y = tile_index as f32 * SCROLL_TILE_HEIGHT;
                 blit_tile_into_viewport(
                     frame,
                     &mut rgba,
                     out_w,
                     out_h,
-                    tile_index as f32 * SCROLL_TILE_HEIGHT,
+                    tile_y,
                     scroll_y,
                     viewport_height,
+                    dpr_value,
+                );
+                images.composite_into(
+                    &tile_scene,
+                    &mut rgba,
+                    out_w as u32,
+                    out_h as u32,
+                    tile_y - scroll_y,
                     dpr_value,
                 );
             }
             // 可预取下一块：滚轮继续向下时减少首帧冷启动；不进入当前合成帧。
             let prefetch = last_tile + 1;
             if prefetch < total_tiles {
-                let tile_scene = continuous.tile_scene(prefetch, SCROLL_TILE_HEIGHT);
+                let tile_scene =
+                    images.decorate_scene(&continuous.tile_scene(prefetch, SCROLL_TILE_HEIGHT));
                 let (block_first, block_last) = tile_block_range(&tile_scene);
                 let key = stream_cache_key(
                     &tile_scene,
@@ -346,37 +374,6 @@ fn tile_block_range(scene: &xy_reader_render::PageScene) -> (usize, usize) {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn blit_tile_into_viewport(
-    tile: &xy_reader_render::PageFrame,
-    viewport: &mut [u8],
-    out_w: usize,
-    out_h: usize,
-    tile_top: f32,
-    scroll_y: f32,
-    viewport_height: f32,
-    dpr: f32,
-) {
-    let visible_top = tile_top.max(scroll_y);
-    let visible_bottom = (tile_top + SCROLL_TILE_HEIGHT).min(scroll_y + viewport_height);
-    if visible_bottom <= visible_top {
-        return;
-    }
-    let src_row_start = ((visible_top - tile_top) * dpr).round().max(0.0) as usize;
-    // 目标行按“相对视口的绝对像素边界”取整，保证相邻瓦片在小数 DPR 下也无缝衔接。
-    let dst_row_start = ((visible_top - scroll_y) * dpr).round().max(0.0) as usize;
-    let dst_row_end = (((visible_bottom - scroll_y) * dpr).round().max(0.0) as usize).min(out_h);
-    let rows = dst_row_end
-        .saturating_sub(dst_row_start)
-        .min((tile.height as usize).saturating_sub(src_row_start));
-    let cols = (tile.width as usize).min(out_w);
-    let row_bytes = cols * 4;
-    for row in 0..rows {
-        let src = (src_row_start + row) * tile.width as usize * 4;
-        let dst = (dst_row_start + row) * out_w * 4;
-        viewport[dst..dst + row_bytes].copy_from_slice(&tile.rgba[src..src + row_bytes]);
-    }
-}
-
 fn hash_label(label: &str) -> u64 {
     let mut hash = 0xcbf2_9ce4_8422_2325u64;
     for byte in label.bytes() {

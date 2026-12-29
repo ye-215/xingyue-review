@@ -56,6 +56,7 @@ type OpenSliceResult = (
     Arc<crate::composition::font_provider::RegistryFontProvider>,
     ProxyHandle,
     BrowserAssistHandle,
+    Arc<dyn xy_reader_app::ImageAssetPort>,
 );
 
 fn assemble_from_path_with_fixture_options(
@@ -162,6 +163,13 @@ fn assemble(
     let source_repo = Arc::new(DefaultSourceRepository::new(source_store.clone()));
     let source_repo_port: Arc<dyn BookSourceRepository> = source_repo.clone();
     let blob_port: Arc<dyn BlobStore> = blobs;
+    let image_assets = super::image_assets::build_image_asset_service(
+        &proxy_handle,
+        &browser_assist,
+        blob_port.clone(),
+        cache_store.clone(),
+        clock.clone(),
+    )?;
     // 在线书源后端：M5-5 起仅装配 Native（新源引擎）；Legacy 回退已在 pre-e6-m5 tag 归档。
     let explore_source;
     let (real_discovery, online_source): (
@@ -320,6 +328,7 @@ fn assemble(
         font_provider,
         proxy_handle,
         BrowserAssistHandle::new(browser_assist),
+        image_assets,
     ))
 }
 

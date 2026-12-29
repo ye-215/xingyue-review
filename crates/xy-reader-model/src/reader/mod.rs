@@ -10,8 +10,9 @@ pub use backup::{BackupInfo, BackupManifest, BackupRestoreOutcome, BACKUP_FORMAT
 pub use layout::{ChapterLayout, LayoutSpec, PageSpan};
 pub use ports::{
     BackupPort, ChapterContentPort, ChapterLayoutPort, ChapterSourceAdapter, ChapterTextFilterPort,
-    ContentCacheRepository, DiagnosticSnapshot, DiagnosticsPort, FilteredChapterText,
-    ReaderSettingsRepository, ReadingSessionRepository,
+    ContentCacheRepository, DecodedImage, DiagnosticSnapshot, DiagnosticsPort, FilteredChapterText,
+    ImageAssetError, ImageAssetPort, ImageAssetRequest, ReaderSettingsRepository,
+    ReadingSessionRepository,
 };
 pub use reader_settings::{
     normalize_font_family_id, PageTurnMode, ReaderSettings, ReadingTheme, ScriptMode,

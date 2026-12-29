@@ -89,6 +89,21 @@ pub fn content_replace_regex(source: &BookSource) -> String {
         .unwrap_or_default()
 }
 
+/// 正文图片规则提示：`imageStyle` / `imageDecode` / `resourceRule`（CHAIN-05 首期只读取后两项中的显式 base64 提示）。
+pub fn content_image_rules(source: &BookSource) -> (String, String, String) {
+    let Some(v) = parse_json_field(&source.rule_content_json) else {
+        return (String::new(), String::new(), String::new());
+    };
+    let get = |key: &str| {
+        v.get(key)
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string()
+    };
+    (get("imageStyle"), get("imageDecode"), get("resourceRule"))
+}
+
 /// 书源请求头 JSON（对象或字符串 JSON）；非法值忽略为空对象。
 pub fn source_headers(source: &BookSource) -> Value {
     parse_json_field(&source.header_json).unwrap_or(Value::Object(Map::new()))

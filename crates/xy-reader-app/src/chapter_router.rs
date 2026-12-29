@@ -41,4 +41,12 @@ impl ChapterSourceAdapter for HostChapterSourceRouter {
     fn fetch_text(&self, book: &Book, chapter: &Chapter) -> Result<String, DataError> {
         self.route(&book.source_key).fetch_text(book, chapter)
     }
+
+    fn fetch_content(
+        &self,
+        book: &Book,
+        chapter: &Chapter,
+    ) -> Result<crate::FetchedChapterContent, DataError> {
+        self.route(&book.source_key).fetch_content(book, chapter)
+    }
 }

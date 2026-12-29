@@ -33,11 +33,15 @@ impl Chapter {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ChapterContent {
     pub chapter_id: ChapterId,
     pub title: String,
     pub text: String,
+    #[serde(default)]
+    pub resources: Vec<super::ChapterImageRef>,
+    #[serde(default)]
+    pub resource_diagnostics: Vec<String>,
     /// 本次读取是否命中章节正文缓存。
     pub cached: bool,
 }

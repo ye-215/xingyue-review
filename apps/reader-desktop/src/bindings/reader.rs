@@ -6,6 +6,10 @@ use crate::*;
 use chrono::Local;
 use slint::ComponentHandle;
 use xy_reader_app::{safe_error_text as se, DictionaryLookupTask};
+pub(crate) fn show_reader_notice(window: &ReaderSliceWindow, message: String) {
+    window.set_error_text(message.into());
+}
+
 pub(crate) fn apply_snapshot(window: &ReaderSliceWindow, snapshot: &ReaderState) {
     window.set_book_title(snapshot.book_title.clone().unwrap_or_default().into());
     window.set_chapter_title(snapshot.chapter_title.clone().unwrap_or_default().into());
@@ -191,6 +195,7 @@ fn refresh_after_action_with(
             state.host.settings().last_error().map(str::to_string),
         )
     };
+    crate::reader_images::ensure_reader_images(state, window);
     apply_settings_to_window(window, &settings);
     apply_snapshot(window, &snapshot);
     if settings.page_turn_mode == PageTurnMode::Scroll {
@@ -379,7 +384,7 @@ fn apply_scroll_chrome(
 }
 
 /// 从当前 `reader_scroll_y` 渲染滚动视口帧、更新选区几何与底栏进度；不清空核心字符偏移。
-fn render_scroll_from_state(
+pub(crate) fn render_scroll_from_state(
     state: &Rc<RefCell<AppState>>,
     window: &ReaderSliceWindow,
     clear_selection: bool,

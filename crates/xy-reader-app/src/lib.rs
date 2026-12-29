@@ -53,7 +53,10 @@ pub use features::{
 };
 pub use host::{HostFixtureOptions, ReaderSliceHost, SummaryMaintenance};
 
-pub use xy_reader_model::{ChapterSourceAdapter, DataError, ReadingError};
+pub use xy_reader_model::{
+    ChapterImageRef, ChapterSourceAdapter, DataError, DecodedImage, FetchedChapterContent,
+    ImageAssetError, ImageAssetPort, ImageAssetRequest, ReadingError,
+};
 
 pub use cache::{
     CacheClearResult, CacheKind, CacheKindSummary, CacheOverview, CacheRepository,

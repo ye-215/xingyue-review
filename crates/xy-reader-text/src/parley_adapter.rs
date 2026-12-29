@@ -11,8 +11,9 @@ use crate::{
     ParleyLayoutEngine, RichText, ScriptIdentity,
 };
 use xy_reader_model::{
-    ChapterLayout, LayoutSpec, PageSpan, ReadingError, ScriptMode, FONT_FAMILY_SOURCE_HAN_SERIF_CN,
-    FONT_FAMILY_SYSTEM_DEFAULT, LEGACY_FONT_FAMILY_DEFAULT, LEGACY_FONT_FAMILY_SERIF,
+    ChapterImageRef, ChapterLayout, LayoutSpec, PageSpan, ReadingError, ScriptMode,
+    FONT_FAMILY_SOURCE_HAN_SERIF_CN, FONT_FAMILY_SYSTEM_DEFAULT, LEGACY_FONT_FAMILY_DEFAULT,
+    LEGACY_FONT_FAMILY_SERIF,
 };
 
 /// 逻辑字体 ID → 受限字体栈的解析端口（由平台字体注册表实现）。
@@ -155,7 +156,7 @@ impl ParleyChapterAdapter {
         spec: &LayoutSpec,
     ) -> Result<ChapterLayout, ReadingError> {
         Ok(self
-            .layout_chapter_with_scene(chapter_title, text, requested_offset, spec)?
+            .layout_chapter_with_scene(chapter_title, text, &[], requested_offset, spec)?
             .chapter)
     }
 
@@ -164,6 +165,7 @@ impl ParleyChapterAdapter {
         &self,
         chapter_title: &str,
         text: &str,
+        images: &[ChapterImageRef],
         _requested_offset: i64,
         spec: &LayoutSpec,
     ) -> Result<ParleyChapterOutput, ReadingError> {
@@ -173,7 +175,7 @@ impl ParleyChapterAdapter {
             .font_stack_for(&options.font_family)
             .map_err(ReadingError::LayoutFailed)?;
         let fingerprint = stack.fingerprint_sha256();
-        let (doc, line_starts) = build_doc(text);
+        let (doc, line_starts) = crate::parley_images::build_doc_with_images(text, images);
         let (result, continuous) = self.layout_with_stack(
             stack.clone(),
             fingerprint,
@@ -241,12 +243,20 @@ fn doc_plain_text(doc: &ChapterDoc) -> String {
         .iter()
         .map(|block| match block {
             Block::Paragraph(rich) => rich.text(),
+            Block::Image {
+                id,
+                width_ratio,
+                height_over_width,
+            } => {
+                format!("IMG:{id}:{width_ratio}:{height_over_width}")
+            }
             _ => String::new(),
         })
         .collect::<Vec<_>>()
         .join("\n")
 }
 
+#[allow(dead_code)]
 fn build_doc(text: &str) -> (ChapterDoc, Vec<usize>) {
     let mut blocks = Vec::new();
     let mut line_starts = Vec::new();

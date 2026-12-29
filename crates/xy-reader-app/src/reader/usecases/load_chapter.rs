@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use crate::library::{Book, Chapter, ChapterContent};
+use crate::library::{Book, Chapter, ChapterContent, ChapterImageRef};
 use crate::reader::rules::clamp_offset;
 use crate::reader::{
     ChapterContentPort, ChapterLayout, ChapterLayoutPort, ChapterTextFilterPort,
@@ -77,13 +77,23 @@ impl LoadChapter {
         &self,
         chapter_title: &str,
         source_text: &str,
+        images: &[ChapterImageRef],
         requested_offset: i64,
         spec: &LayoutSpec,
     ) -> Result<(ChapterLayout, Arc<ConvertedText>), ReadingError> {
         let converted = self.convert_for_layout(source_text, spec)?;
-        let display_layout = self.layout.layout_chapter(
+        let display_images: Vec<ChapterImageRef> = images
+            .iter()
+            .map(|image| {
+                let mut mapped = image.clone();
+                mapped.anchor_char = converted.map_source_to_display(image.anchor_char);
+                mapped
+            })
+            .collect();
+        let display_layout = self.layout.layout_chapter_with_images(
             chapter_title,
             &converted.display_text,
+            &display_images,
             requested_offset,
             spec,
         )?;
@@ -101,8 +111,13 @@ impl LoadChapter {
         spec: &LayoutSpec,
     ) -> Result<LoadChapterResult, ReadingError> {
         let offset = clamp_offset(requested_offset, content.char_len());
-        let (layout, converted) =
-            self.layout_with_script(&chapter.title, &content.text, offset, spec)?;
+        let (layout, converted) = self.layout_with_script(
+            &chapter.title,
+            &content.text,
+            &content.resources,
+            offset,
+            spec,
+        )?;
         let page = layout.page_for_offset(offset);
         Ok(LoadChapterResult {
             chapter: chapter.clone(),
@@ -148,16 +163,30 @@ impl LoadChapter {
         let filter_warning = filtered.warning;
         let mut display_chapter = chapter.clone();
         display_chapter.title = filtered.title.clone();
+        let mut resources = content.resources;
+        if filtered.text != content.text {
+            let limit = filtered.text.chars().count();
+            for image in &mut resources {
+                image.anchor_char = image.anchor_char.min(limit);
+            }
+        }
         let content = ChapterContent {
             chapter_id: content.chapter_id,
             title: filtered.title,
             text: filtered.text,
+            resources,
+            resource_diagnostics: content.resource_diagnostics,
             cached: content.cached,
         };
         let (offset, anchor_warning) =
             resolve_anchor_offset(&content.text, requested_offset, excerpt);
-        let (layout, converted) =
-            self.layout_with_script(&display_chapter.title, &content.text, offset, spec)?;
+        let (layout, converted) = self.layout_with_script(
+            &display_chapter.title,
+            &content.text,
+            &content.resources,
+            offset,
+            spec,
+        )?;
         let page = layout.page_for_offset(offset);
         Ok(LoadChapterResult {
             chapter: display_chapter,

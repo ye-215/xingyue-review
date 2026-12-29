@@ -7519,6 +7519,7 @@ dependencies = [
 name = "xy-reader-render"
 version = "0.0.1"
 dependencies = [
+ "png",
  "thiserror 2.0.24",
  "vello_cpu",
  "xy-reader-model",

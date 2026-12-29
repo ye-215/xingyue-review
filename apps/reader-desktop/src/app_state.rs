@@ -107,6 +107,12 @@ pub struct AppState {
     pub cover_cache: HashMap<String, crate::bindings::shelf_covers::CoverEntry>,
     pub cover_cache_dir: PathBuf,
     pub cover_http: Arc<xy_reader_net::NetHttpFetcher>,
+    pub image_assets: Arc<dyn xy_reader_app::ImageAssetPort>,
+    pub reader_images: HashMap<String, xy_reader_render::RgbaImageAsset>,
+    pub reader_image_chapter: Option<String>,
+    pub reader_image_cancel: xy_reader_app::SourceCancel,
+    pub reader_image_generation: u64,
+    pub reader_image_errors: Vec<String>,
     /// XY-PLAN-023 Wave 4：全部生产网络 fetcher 共享的全局代理句柄。
     pub proxy: xy_reader_net::ProxyHandle,
     /// XY-PLAN-023 Wave 5D：可选浏览器验证组件开关（默认关闭，仅挑战时临时启动 sidecar）。

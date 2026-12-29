@@ -1,6 +1,5 @@
 //! 星阅 `xy-reader-text` 文本与排版层（原 `xy-text`，XY-PLAN-014 M5-4）：Block 模型 → Parley 整形与断行 → 分页/`PageScene`，并承接 `TextChapterLayout` 与字体栈端口。
 //! 坐标单位为逻辑像素（CSS px），基线 y 向下；页图交由 `xy-reader-render` 光栅化。
-
 use std::borrow::Cow;
 use std::sync::Arc;
 
@@ -15,6 +14,7 @@ mod layout_cache;
 mod parley_adapter;
 mod parley_continuous;
 mod parley_contract;
+mod parley_images;
 mod parley_layout;
 mod parley_line;
 mod parley_pages;

@@ -3695,6 +3695,7 @@ dependencies = [
 name = "xy-reader-render"
 version = "0.0.1"
 dependencies = [
+ "png 0.18.1",
  "serde_json",
  "sha2",
  "thiserror",

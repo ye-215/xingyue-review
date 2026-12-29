@@ -29,6 +29,7 @@ mod fixtures;
 mod form_state;
 mod layout;
 mod navigation;
+mod reader_images;
 mod reader_page;
 mod reader_render;
 mod shell;
@@ -98,7 +99,7 @@ fn run() -> Result<(), String> {
         seed_sample_source: std::env::var("XINGYUE_DESKTOP_SEED_SAMPLE").ok().as_deref()
             == Some("1"),
     };
-    let (host, page_layout, font_provider, proxy_handle, browser_assist) =
+    let (host, page_layout, font_provider, proxy_handle, browser_assist, image_assets) =
         composition::open_with_viewport_and_fixture_options(
             dir.join("reader-desktop.db"),
             &cache_dir,
@@ -139,6 +140,12 @@ fn run() -> Result<(), String> {
         cover_cache: std::collections::HashMap::new(),
         cover_cache_dir: cache_dir.clone(),
         cover_http,
+        image_assets,
+        reader_images: Default::default(),
+        reader_image_chapter: None,
+        reader_image_cancel: xy_reader_app::SourceCancel::new(),
+        reader_image_generation: 0,
+        reader_image_errors: Vec::new(),
         proxy: proxy_handle,
         browser_assist,
         reader_search_text: None,

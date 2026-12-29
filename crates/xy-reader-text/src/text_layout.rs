@@ -7,7 +7,9 @@ use std::sync::{Arc, Mutex};
 
 use super::parley_adapter::{FontStackProvider, ParleyChapterAdapter};
 use crate::{ContinuousLayout, FontStack, LayoutOptions};
-use xy_reader_model::{ChapterLayout, ChapterLayoutPort, LayoutSpec, ReadingError};
+use xy_reader_model::{
+    ChapterImageRef, ChapterLayout, ChapterLayoutPort, LayoutSpec, ReadingError,
+};
 
 /// 最近一次成功章节排版的渲染快照（Phase 5 渲染桥）。
 ///
@@ -152,9 +154,24 @@ impl ChapterLayoutPort for TextChapterLayout {
         requested_offset: i64,
         spec: &LayoutSpec,
     ) -> Result<ChapterLayout, ReadingError> {
-        let output =
-            self.parley
-                .layout_chapter_with_scene(chapter_title, text, requested_offset, spec)?;
+        self.layout_chapter_with_images(chapter_title, text, &[], requested_offset, spec)
+    }
+
+    fn layout_chapter_with_images(
+        &self,
+        chapter_title: &str,
+        text: &str,
+        images: &[ChapterImageRef],
+        requested_offset: i64,
+        spec: &LayoutSpec,
+    ) -> Result<ChapterLayout, ReadingError> {
+        let output = self.parley.layout_chapter_with_scene(
+            chapter_title,
+            text,
+            images,
+            requested_offset,
+            spec,
+        )?;
         let snapshot = PageRenderSnapshot {
             chapter_title: chapter_title.to_string(),
             scene: output.scene.clone(),

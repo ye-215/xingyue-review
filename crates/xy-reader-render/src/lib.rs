@@ -1,16 +1,12 @@
 //! 星阅页面光栅与阅读画面输出（Phase 1a T17）
 //!
-//! 输入是 `xy-reader-text` 产出的与设备无关的 [`xy_reader_text::PageScene`]（绝对坐标字形、图片块、
-//! 分隔线），本 crate 用 `vello_cpu` 将其光栅化为 RGBA8 页图，并提供：
-//!
+//! 输入 `xy_reader_text::PageScene`，用 `vello_cpu` 光栅化为 RGBA8 页图，并提供：
 //! - [`PageRenderer`]：主字体 + 系统默认回退字体的多字体页光栅器；
 //! - [`PageCache`]：按字节容量淘汰的 LRU 页面缓存（默认 40 MiB）；
-//! - [`CpuReaderSurface`]：实现 `xy-domain` 的 [`ReaderSurface`]，保存最近一帧页图与视口；
 //! - [`RenderTheme`]：背景/文字/分隔线/图片占位色（纸张、护眼、深色）。
 //!
 //! 不依赖 Slint，也不依赖 `spikes/s3-render`。字形按 `PositionedGlyph.font_slot` 选择主字体
 //! 或唯一回退字体；页图按 DPR 缩放输出，缓存键覆盖场景/主题/DPR/字体与繁简身份。
-//! 图片块按占位框绘制（真实图片解码留待后续任务）。
 
 use std::collections::HashMap;
 use std::ops::Deref;
@@ -24,6 +20,10 @@ use xy_reader_model::ReaderSurface;
 
 mod stream;
 pub use stream::{stream_cache_key, StreamCache, StreamCacheKey, DEFAULT_STREAM_CACHE_BYTES};
+mod image_decode;
+mod image_layer;
+pub use image_decode::{decode_png, RgbaImageAsset};
+pub use image_layer::ImageSceneLayer;
 pub use xy_reader_model::PageFrame;
 pub use xy_reader_text::{PageItem, PageScene, PositionedGlyph, TextLine};
 

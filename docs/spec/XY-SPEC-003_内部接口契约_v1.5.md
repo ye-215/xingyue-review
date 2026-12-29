@@ -731,11 +731,11 @@ pub enum XyError {
 
 ---
 
-## 3. CHAIN-05 计划接口注记（2026-12-29，尚未实现）
+## 3. CHAIN-05 实现接口（2026-12-29，已实现；差异见 `XY-IMPL-066`）
 
-> 依据 `XY-PLAN-024`；以下为计划目标，当前接口未变更。
+> 依据 `XY-PLAN-024`/`XY-IMPL-066`；模型/端口/桌面实现已落代码。
 
-- `ChapterContent` 计划增加可选图片引用列表（`anchor_char`、规范化 URL、宽高比、可选 `alt`），文本 `text` 与字符偏移语义不变；旧章节缓存无该字段时按空列表读取。
-- 计划新增图片获取端口（模型层 trait，由桌面组合根用现有 `NetHttpFetcher` + 共享 `ProxyHandle` + 内存 `CookieJar` + 挑战求解器实现），负责限额下载、解码校验与 `CacheKind::Image` 缓存；排版/渲染层不直接访问网络。
-- 排版输入组装由 App 层完成：`ChapterDoc` 文本块 + 按 `anchor_char` 插入的 `Block::Image`；不改变 `xy-reader-text`/`xy-reader-render` 的依赖方向。
-- 实施 Wave 1 前需将本节升级为正式契约并补对应测试；未获批前不引入新 crate/依赖。
+- `ChapterContent` 已增加 `resources: Vec<ChapterImageRef>`（`anchor_char`、规范化 URL、宽高比、`alt`、`referer`/`headers`、`decode_kind`）与 `resource_diagnostics`，文本 `text` 与字符偏移语义不变；旧缓存/旧 JSON 缺字段按空读取（`XYSRC1`/`XYCH1` 信封）。
+- 已新增 `ImageAssetPort`/`ImageAssetRequest`/`DecodedImage`/`ImageAssetError`；桌面 `ImageAssetService` 用现有 `NetHttpFetcher` + 共享 `ProxyHandle` + 内存 `CookieJar` + 挑战求解器实现，限额下载/PNG 解码校验/内存 LRU + `CacheKind::Image` 磁盘缓存；排版/渲染层不直接访问网络。
+- 排版输入组装由 `xy-reader-text::build_doc_with_images` 完成，`LoadChapter` 经 `layout_chapter_with_images` 调用并把源锚点映射到显示文本；不改变 `xy-reader-text`/`xy-reader-render` 的依赖方向。
+- 实施口径：`xy-reader-render` 直接依赖已锁定 `png 0.18`（无新包，`XY-ADR-0018`）；首期仅 PNG 解码，JPEG/WebP 返回中文占位提示；`resourceRule` 首期仅诊断。

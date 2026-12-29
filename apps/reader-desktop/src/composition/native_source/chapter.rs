@@ -2,7 +2,9 @@
 
 use std::sync::Arc;
 
-use xy_reader_app::{Book, BookSourceRepository, Chapter, SourceRequestContext};
+use xy_reader_app::{
+    Book, BookSourceRepository, Chapter, FetchedChapterContent, SourceRequestContext,
+};
 use xy_reader_source::{ensure_text_source, SourceEngine, SyncSource};
 use xy_reader_store::{ChapterSourceAdapter, DataError};
 
@@ -42,8 +44,12 @@ impl NativeChapterSource {
     }
 }
 
-impl ChapterSourceAdapter for NativeChapterSource {
-    fn fetch_text(&self, book: &Book, chapter: &Chapter) -> Result<String, DataError> {
+impl NativeChapterSource {
+    fn load(
+        &self,
+        book: &Book,
+        chapter: &Chapter,
+    ) -> Result<xy_reader_source::ContentOutcome, DataError> {
         if book.source_key.trim().starts_with(FIXTURE_PREFIX) {
             return Err(DataError::Invalid("夹具书源不应交由在线适配器处理".into()));
         }
@@ -51,10 +57,27 @@ impl ChapterSourceAdapter for NativeChapterSource {
         ensure_text_source(&source, "content").map_err(DataError::SourceFailure)?;
         let entry = self.engine.compiled_for(&source);
         let ctx = SourceRequestContext::default();
-        let outcome = self
-            .sync
+        self.sync
             .load_content(entry, &book.book_url, &chapter.title, &chapter.url, &ctx)
-            .map_err(DataError::SourceFailure)?;
-        Ok(outcome.content)
+            .map_err(DataError::SourceFailure)
+    }
+}
+
+impl ChapterSourceAdapter for NativeChapterSource {
+    fn fetch_content(
+        &self,
+        book: &Book,
+        chapter: &Chapter,
+    ) -> Result<FetchedChapterContent, DataError> {
+        let outcome = self.load(book, chapter)?;
+        Ok(FetchedChapterContent {
+            text: outcome.content,
+            images: outcome.images,
+            diagnostics: outcome.diagnostics,
+        })
+    }
+
+    fn fetch_text(&self, book: &Book, chapter: &Chapter) -> Result<String, DataError> {
+        Ok(self.load(book, chapter)?.content)
     }
 }

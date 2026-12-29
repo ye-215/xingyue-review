@@ -1,3 +1,5 @@
+> **CHAIN-05 阅读页内嵌图片与资源规则（2026-12-29，`XY-IMPL-066`、`XY-ADR-0018`、`XY-PLAN-024`，索引 v5.59）**：实现正文图片提取/缓存信封/锚点排版/PNG 解码与资源指纹合成/桌面图片服务/阅读页异步加载与切章取消、失败占位中文提示；`png 0.18` 已锁定无新包，首期仅 PNG；库测试与两门禁通过；桌面单测内存不足未运行，真机待复核。
+>
 > **Wave 5D Windows WebView2 sidecar 本体（2026-12-29，`XY-IMPL-065`、`XY-ADR-0017`，索引 v5.58）**：新增独立 workspace crate `apps/browser-assist`，实现 WebView2 隐藏宿主加载页面、提取 URL/HTML 与 Cookie、挑战页等待与临时目录清理；平台安装同步同目录 `WebView2Loader.dll`；Windows target check、协议测试 2/2、平台 browser 7/7、桌面 check 与两门禁通过；Windows 真机 Release 构建/链接与真实挑战待复核，CHAIN-05 未启动。
 
 > **CHAIN-05 方案落库（2026-12-29，`XY-PLAN-024`，索引 v5.57）**：独立阶段方案与规格/设计目标态注记已落库；实现未启动，未改代码/依赖/schema。

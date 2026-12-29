@@ -6,6 +6,8 @@ pub(crate) mod browser_assist;
 mod dictionary_router;
 mod engine_adapters;
 mod font_provider;
+mod image_assets;
+mod image_base64;
 mod network_bootstrap;
 mod seed;
 mod seed_subscription;

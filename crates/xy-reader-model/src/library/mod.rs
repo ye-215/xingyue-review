@@ -3,6 +3,7 @@ mod book_group;
 mod book_group_summary;
 mod bookmark;
 mod chapter;
+mod chapter_resource;
 mod group_name;
 mod local_txt;
 mod reading_progress;
@@ -16,6 +17,7 @@ pub use book_group::BookGroup;
 pub use book_group_summary::BookGroupSummary;
 pub use bookmark::{AddBookmarkCommand, Bookmark, BookmarkToggleOutcome};
 pub use chapter::{Chapter, ChapterContent};
+pub use chapter_resource::{ChapterImageRef, FetchedChapterContent};
 pub use group_name::{
     validate_book_group_name, MAX_BOOK_GROUP_NAME_CHARS, RESERVED_BOOK_GROUP_NAMES,
 };

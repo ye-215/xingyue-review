@@ -2,6 +2,9 @@ use std::sync::Arc;
 
 use xy_reader_model::{Book, Chapter, ChapterContent, ChapterContentPort, Clock, ReadingError};
 
+use super::chapter_resource_cache::{
+    decode_cached_chapter, encode_cached_chapter, normalize_with_resources, StoredChapterContent,
+};
 use crate::reader::source::{BlobStore, CacheEntry, CacheStore, ChapterSourceAdapter};
 
 /// 章节正文缓存的逻辑键；与目录/正文分离，清缓存不会影响书架和进度。
@@ -81,18 +84,24 @@ impl ChapterContentService {
         }
     }
 
-    fn read_cached(&self, cache_key: &str) -> Option<String> {
+    fn read_cached(&self, cache_key: &str) -> Option<StoredChapterContent> {
         let entry = self.store.get_cache_entry(cache_key).ok()??;
-        match self.blobs.read(&entry.relative_path) {
-            Ok(Some(text)) => Some(text),
-            _ => None,
-        }
+        let raw = self.blobs.read(&entry.relative_path).ok()??;
+        decode_cached_chapter(&raw)
     }
 
     /// 缓存写入失败不影响本次正文展示，也不会改写阅读进度。
-    fn try_cache(&self, chapter: &Chapter, cache_key: &str, text: &str) {
+    fn try_cache(
+        &self,
+        chapter: &Chapter,
+        cache_key: &str,
+        text: &str,
+        resources: &[xy_reader_model::ChapterImageRef],
+        diagnostics: &[String],
+    ) {
         let relative_path = cache_relative_path(cache_key);
-        if self.blobs.write(&relative_path, text).is_err() {
+        let payload = encode_cached_chapter(text, resources, diagnostics);
+        if self.blobs.write(&relative_path, &payload).is_err() {
             return;
         }
         let now = self.clock.now_ms();
@@ -124,30 +133,34 @@ impl ChapterContentPort for ChapterContentService {
     ) -> Result<ChapterContent, ReadingError> {
         let cache_key = chapter_cache_key(chapter);
 
-        if let Some(text) = self.read_cached(&cache_key) {
+        if let Some(cached) = self.read_cached(&cache_key) {
             return Ok(ChapterContent {
                 chapter_id: chapter.id.clone(),
                 title: chapter.title.clone(),
-                text,
+                text: cached.text,
+                resources: cached.resources,
+                resource_diagnostics: cached.resource_diagnostics,
                 cached: true,
             });
         }
 
         let fetched = self
             .source
-            .fetch_text(_book, chapter)
+            .fetch_content(_book, chapter)
             .map_err(|error| match error {
                 crate::DataError::SourceFailure(failure) => ReadingError::SourceFailed { failure },
                 crate::DataError::Storage(message) => ReadingError::Storage(message),
                 other => ReadingError::ContentUnavailable(other.to_string()),
             })?;
-        let text = normalize_chapter_text(&chapter.title, &fetched);
-        self.try_cache(chapter, &cache_key, &text);
+        let (text, resources, diagnostics) = normalize_with_resources(&chapter.title, fetched);
+        self.try_cache(chapter, &cache_key, &text, &resources, &diagnostics);
 
         Ok(ChapterContent {
             chapter_id: chapter.id.clone(),
             title: chapter.title.clone(),
             text,
+            resources,
+            resource_diagnostics: diagnostics,
             cached: false,
         })
     }

@@ -41,7 +41,7 @@ mod maintenance_tasks;
 mod network_settings;
 pub(crate) use maintenance::*;
 pub(crate) use network_settings::*;
-mod reader;
+pub(crate) mod reader;
 mod reader_purify;
 mod reader_search;
 pub(crate) use reader::*;
