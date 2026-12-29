@@ -6,9 +6,8 @@
 use std::sync::Arc;
 
 use xy_reader_render::{
-    stream_cache_key, PageCache, PageRenderer, PagedBitmapCache,
-    RenderContextKey, RenderTheme, StreamCache, DEFAULT_PAGE_CACHE_BYTES,
-    DEFAULT_STREAM_CACHE_BYTES,
+    stream_cache_key, PageRenderer, PagedBitmapCache, RenderContextKey, RenderTheme,
+    StreamCache, DEFAULT_STREAM_CACHE_BYTES,
 };
 use xy_reader_text::{PageRenderSnapshot, TextChapterLayout};
 
@@ -23,7 +22,8 @@ use reader_scroll_blit::blit_tile_into_viewport;
 pub(crate) struct RenderedPage {
     pub width: u32,
     pub height: u32,
-    pub rgba: Vec<u8>,
+    /// 共享 RGBA 缓冲：分页页图直接复用位图窗口像素，滚动视口复用同一可写缓冲。
+    pub rgba: Arc<Vec<u8>>,
     pub geometry: ReaderPageGeometry,
 }
 
@@ -35,9 +35,9 @@ pub(crate) struct ReaderPageRenderer {
     pub(crate) images: xy_reader_render::ImageSceneLayer,
     renderer: Option<PageRenderer>,
     renderer_key: String,
-    cache: PageCache,
     stream_cache: StreamCache,
     bitmap: PagedBitmapCache,
+    scroll_buffer: Arc<Vec<u8>>,
     scroll_mode: bool,
     last_book: Option<String>,
     last_chapter: Option<String>,
@@ -50,9 +50,9 @@ impl ReaderPageRenderer {
             images: xy_reader_render::ImageSceneLayer::default(),
             renderer: None,
             renderer_key: String::new(),
-            cache: PageCache::new(DEFAULT_PAGE_CACHE_BYTES),
             stream_cache: StreamCache::new(DEFAULT_STREAM_CACHE_BYTES),
             bitmap: PagedBitmapCache::default(),
+            scroll_buffer: Arc::new(Vec::new()),
             scroll_mode: false,
             last_book: None,
             last_chapter: None,
@@ -178,18 +178,11 @@ impl ReaderPageRenderer {
         );
         let dpr_value = context.dpr();
 
-        // 输出视口帧；先铺主题背景，瓦片只覆盖与视口相交的像素行。
+        // 输出视口帧：从上一帧归还的可写缓冲复用内存；若旧帧仍被共享则 make_mut 自动换新缓冲。
         let out_w = (continuous.width * dpr_value).round().max(1.0) as usize;
         let out_h = (viewport_height * dpr_value).round().max(1.0) as usize;
-        let mut rgba = vec![0u8; out_w * out_h * 4];
-        let [br, bg, bb] = theme.background;
-        for pixel in rgba.chunks_exact_mut(4) {
-            pixel[0] = br;
-            pixel[1] = bg;
-            pixel[2] = bb;
-            pixel[3] = 255;
-        }
-
+        let out_bytes = out_w * out_h * 4;
+        let mut buffer = std::mem::replace(&mut self.scroll_buffer, Arc::new(Vec::new()));
         let first_tile = (scroll_y / SCROLL_TILE_HEIGHT).floor().max(0.0) as usize;
         let total_tiles = (continuous.height / SCROLL_TILE_HEIGHT).ceil().max(1.0) as usize;
         // 视口底边恰好落在瓦片边界时，下半瓦片不参与当前视口，避免多渲染/多预取空瓦片。
@@ -205,6 +198,15 @@ impl ReaderPageRenderer {
                 images,
                 ..
             } = self;
+            let rgba = Arc::make_mut(&mut buffer);
+            rgba.resize(out_bytes, 0);
+            let [br, bg, bb] = theme.background;
+            for pixel in rgba.chunks_exact_mut(4) {
+                pixel[0] = br;
+                pixel[1] = bg;
+                pixel[2] = bb;
+                pixel[3] = 255;
+            }
             let renderer = renderer
                 .as_mut()
                 .ok_or_else(|| "页面渲染器未初始化".to_string())?;
@@ -232,7 +234,7 @@ impl ReaderPageRenderer {
                 let tile_y = tile_index as f32 * SCROLL_TILE_HEIGHT;
                 blit_tile_into_viewport(
                     frame,
-                    &mut rgba,
+                    rgba,
                     out_w,
                     out_h,
                     tile_y,
@@ -242,7 +244,7 @@ impl ReaderPageRenderer {
                 );
                 images.composite_into(
                     &tile_scene,
-                    &mut rgba,
+                    rgba,
                     out_w as u32,
                     out_h as u32,
                     tile_y - scroll_y,
@@ -272,13 +274,14 @@ impl ReaderPageRenderer {
             }
         }
 
+        self.scroll_buffer = buffer;
         let viewport_scene = continuous.viewport_scene(scroll_y, viewport_height, 0);
         let geometry =
             ReaderPageGeometry::from_scene_with_block_bases(&viewport_scene, &snapshot.line_starts);
         Ok(Some(RenderedPage {
             width: out_w as u32,
             height: out_h as u32,
-            rgba,
+            rgba: self.scroll_buffer.clone(),
             geometry,
         }))
     }

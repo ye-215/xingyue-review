@@ -34,6 +34,13 @@
   - **边界**：布局层仍只有单个 `TextChapterLayout`，几何缓存组件尚未接入多章预排/切章复用；缩略图仅生成与留存，尚未作为新页占位优先显示；`RenderedPage.rgba` 仍为 `Vec<u8>`，Slint 显示前仍有一份拷贝，Shell 双缓冲与滚动视口缓冲复用未实现。
 - **文档**：新增本记录与 `docs/test/evidence/plan025/phase5_verification.md`；更新 `XY-PLAN-025` 状态与 Phase 5 注记、`XY-SPEC-003 §2.9`、`XY-SPEC-002 §11.4`、总索引 v5.67。
 
+### 补充批次（继续推进，2026-12-29）
+
+- **分页页图零复制共享与驻留副本**：将 `RenderedPage.rgba` 与 `SharedPageFrame.rgba` 统一为 `Arc<Vec<u8>>`，`SharedPageFrame::from_page_frame` 直接转移 `PageFrame` 缓冲（`Arc::new(vec)` 不复制像素）；桌面分页渲染不再经过 `PageCache` 二次缓存，统一由 `PagedBitmapCache`（默认 32 MiB）承载当前页原图与相邻缩略页，命中或冷渲染后直接把共享 Arc 交给显示桥；无图片页零像素复制，含图片页仅在共享原图之上复制一份用于叠加解码图片（缓存仍保留未叠图原图）。稳态为位图窗口 1 份 + Slint 显示帧 1 份，共 2 份。
+- **滚动视口缓冲复用**：`ReaderPageRenderer` 持有 `scroll_buffer: Arc<Vec<u8>>`；每次滚动渲染取回上一帧缓冲并 `resize`/重铺背景，仅在旧帧仍被共享时由 `Arc::make_mut` 换新缓冲，避免每帧 `vec![0; out_bytes]` 分配；配合 Slint 显示帧构成双缓冲，稳态驻留 2 份。
+- **本地 TXT 缓存接线**：`LocalTxtFileSource` 新增 `TxtIndexCache` 实例（`new` 默认创建，另提供 `with_txt_cache`/`txt_cache` 访问）；小文件与非 UTF-8 文本通过缓存复用已解码文本，不再每次 `fetch_text` 整文件读取+解码；UTF-8 大文件流式索引仍只缓存目录，正文读取维持原整文件解码切片路径，避免 BOM/区间偏移语义变化。
+- **测试/检查**：`cargo check --tests --offline` 验证桌面测试代码（含 `RenderedPage.rgba` 类型变化后的渲染单测）可编译；桌面测试二进制仍未在当前 3.9 GiB 环境运行；共享层全 workspace 测试 519 项通过（新增未改变测试数量）。
+
 ## 验证（真实执行）
 
 - `cargo fmt --all -- --check`：通过。
@@ -41,6 +48,7 @@
 - `cargo test -p xy-reader-render --offline --lib`：9 passed（含新增 4 项位图窗口测试）。
 - `cargo test -p xy-reader-local --offline txt_index_cache`：3 passed。
 - `(cd apps/reader-desktop && CARGO_BUILD_JOBS=1 cargo check --offline)`：通过（仅既有未使用/dead_code 警告及新增缓存统计方法未在生产路径使用的 dead_code 警告）。
+- `(cd apps/reader-desktop && CARGO_BUILD_JOBS=1 cargo check --tests --offline)`：通过（验证测试代码可编译；未链接/运行测试二进制）。
 - `cargo check -p xy-doctor --offline`：通过。
 - `cargo test --workspace --offline`：全部通过；`-- --list` 共 519 项可执行测试（Phase 4 为 509 项，新增共享层 10 项）。
 - `python3 tools/engine_gate.py`：errors=0 warnings=0。
@@ -49,6 +57,6 @@
 
 ## 未完成/边界
 
-- Phase 5 未关闭：几何缓存尚未接入多章布局与优先级预排；缩略图占位优先展示未接线；页图驻留副本 ≤2、Shell 双缓冲、滚动视口缓冲复用未完成；TXT 区间索引缓存未接入本地章节读取；封面缓存键未含尺寸/mtime；几何/位图无落盘（已满足）。
+- Phase 5 未关闭：几何缓存尚未接入多章布局与优先级预排；缩略图仅生成/留存，尚未作为新页占位优先展示；封面缓存键未含尺寸/mtime；UTF-8 大文件流式 TXT 正文仍整文件解码；Windows/Android 真机内存、RSS、帧时、p95 未实测。已落地的位图 Arc 共享、桌面稳态 ≤2 份驻留与滚动视口缓冲复用需真机复核；几何/位图无落盘（已满足）。
 - 未做 Windows/Android 内存/RSS/帧时/p95 实测，不能宣称性能验收达标；既有 `scroll_bench` 数据对应 48 MiB `StreamCache`，本轮未重跑。
 - Phase 6 UI 子页/浮层与 Phase 7 双端验收未开始。

@@ -9,12 +9,13 @@ use std::sync::Arc;
 
 use crate::{PageCacheKey, PageFrame, DEFAULT_PAGE_CACHE_BYTES};
 
-/// 以 `Arc` 共享像素缓冲的页图；缓存、壳层投影共享同一份 RGBA 字节。
+/// 以 `Arc` 共享像素缓冲的页图；缓存、壳层投影共享同一份 RGBA 字节，不重复复制。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SharedPageFrame {
     pub width: u32,
     pub height: u32,
-    pub rgba: Arc<[u8]>,
+    /// 共享像素缓冲；从 `PageFrame` 转移时 `Arc::new(vec)` 不复制像素。
+    pub rgba: Arc<Vec<u8>>,
 }
 
 impl SharedPageFrame {
@@ -22,7 +23,7 @@ impl SharedPageFrame {
         Self {
             width: frame.width,
             height: frame.height,
-            rgba: Arc::from(frame.rgba),
+            rgba: Arc::new(frame.rgba),
         }
     }
 
@@ -39,7 +40,7 @@ impl SharedPageFrame {
             return Self {
                 width,
                 height,
-                rgba: Arc::from(rgba),
+                rgba: Arc::new(rgba),
             };
         }
         let src_w = self.width as usize;
@@ -64,7 +65,7 @@ impl SharedPageFrame {
         Self {
             width,
             height,
-            rgba: Arc::from(rgba),
+            rgba: Arc::new(rgba),
         }
     }
 }

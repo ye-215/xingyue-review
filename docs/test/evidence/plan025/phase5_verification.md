@@ -14,6 +14,7 @@
 | `cargo test -p xy-reader-render --offline --lib` | 9 passed |
 | `cargo test -p xy-reader-local --offline txt_index_cache` | 3 passed |
 | `(cd apps/reader-desktop && CARGO_BUILD_JOBS=1 cargo check --offline)` | 通过（既有未使用/dead_code 警告 + 新缓存统计方法 dead_code 警告） |
+| `(cd apps/reader-desktop && CARGO_BUILD_JOBS=1 cargo check --tests --offline)` | 通过（测试代码可编译，未链接/运行桌面测试二进制） |
 | `python3 tools/engine_gate.py` | errors=0 warnings=0 |
 | `python3 tools/ui_gate.py` | errors=0 warnings=0（`app.slint=759`，未改 Slint） |
 | `cargo test --workspace --offline` | 全部通过；`-- --list` 共 519 项可执行测试（Phase 4 为 509 项，新增共享层 10 项） |
@@ -46,9 +47,9 @@
 | 几何 ≤16 MiB 软上限 / 3 章窗口 / 模式互斥 | `GeometryCache` 组件与单测已提供；桌面布局仍单 `TextChapterLayout`，未接入多章预排 | **部分落地，未接线** |
 | 分页位图窗口/缩略页/Arc 共享/generation | 共享组件与桌面分页原图窗口已接线；缩略图占位优先展示未接线；`RenderedPage.rgba` 仍为 Vec | **部分落地** |
 | 切章/切书/清缓存/切模式清理 | 桌面 `prepare_frame_memory` 按章节标题与模式清页/位图/滚动缓存；清缓存任务成功后清空；退出由对象释放 | 已落地 |
-| 页图驻留副本 ≤2 / Shell 双缓冲 / 滚动视口缓冲复用 | 未实现：`PageCache`、位图窗口、Slint 显示帧仍可能同时各持一份；滚动每帧新建视口 Vec | **未完成** |
+| 页图驻留副本 ≤2 / Shell 双缓冲 / 滚动视口缓冲复用 | 已改为 `Arc<Vec<u8>>`：桌面分页不再经 `PageCache` 二次缓存，位图窗口原图直接共享给显示帧（无图页零复制，含图页叠加时临时一份）；滚动视口复用 `scroll_buffer`（旧帧未释放时 `Arc::make_mut` 换新）；Slint 显示帧 + 缓存稳态 2 份，双缓冲为壳层可写视口缓冲 + Slint 显示帧；无 GUI 未实测像素/RSS | **部分验证（编译/逻辑通过，真机待复核）** |
 | 封面 ≤8 MiB / 缩略图键含尺寸/mtime | 8 MiB LRU 组件已接入封面缓存；键仍为 URL/路径，未含尺寸/mtime | **部分落地** |
-| 本地 TXT 区间索引 LRU ≤4 本 | `TxtIndexCache` 组件与单测已提供；未接入 `LocalTxtFileSource` | **部分落地** |
+| 本地 TXT 区间索引 LRU ≤4 本 | `TxtIndexCache` 已接入 `LocalTxtFileSource`：小文件/非 UTF-8 复用缓存解码文本；UTF-8 大文件流式索引仅缓存目录、正文仍整文件解码 | **部分落地（大文件正文待优化）** |
 | 无几何/位图落盘 | 几何、位图、TXT 索引、封面内存缓存均不写盘 | 已满足 |
 | p95 ≤ 基线 1.15× / 主线程 ≤16 ms | 无 GUI/大内存环境未实测；旧证据对应 48 MiB StreamCache | **未验证** |
 

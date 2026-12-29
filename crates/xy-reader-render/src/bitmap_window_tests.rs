@@ -18,7 +18,7 @@ fn frame(width: u32, height: u32, fill: u8) -> SharedPageFrame {
     SharedPageFrame {
         width,
         height,
-        rgba: Arc::from(vec![fill; width as usize * height as usize * 4]),
+        rgba: Arc::new(vec![fill; width as usize * height as usize * 4]),
     }
 }
 

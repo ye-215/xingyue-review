@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use xy_reader_render::{
-    cache_key_with, PageCacheKey, RenderContextKey, RenderTheme, SharedPageFrame,
+    cache_key_with, PageItem, RenderContextKey, RenderTheme, SharedPageFrame,
 };
 use xy_reader_text::PageRenderSnapshot;
 
@@ -48,9 +48,9 @@ impl ReaderPageRenderer {
     }
 
     pub(super) fn reset_reader_memory(&mut self) {
-        self.cache.clear();
         self.stream_cache.clear();
         self.bitmap.clear();
+        self.scroll_buffer = Arc::new(Vec::new());
     }
 
     /// 渲染当前章节的指定页；命中当前页原图或窗口缩略页时避免重新光栅化。
@@ -84,21 +84,29 @@ impl ReaderPageRenderer {
         let key = cache_key_with(scene, theme, context);
         let dpr_value = context.dpr();
         let geometry = ReaderPageGeometry::from_scene(scene);
+        let has_images = scene
+            .items
+            .iter()
+            .any(|item| matches!(item, PageItem::Image(_)));
         let generation = self.bitmap.set_window(key);
-        let (width, height, mut rgba) = if let Some(shared) = self.bitmap.full(key) {
-            (shared.width, shared.height, shared.rgba.to_vec())
+        let shared = if let Some(shared) = self.bitmap.full(key) {
+            shared
         } else {
-            let rendered = self.render_into_page_cache(scene, theme, key, dpr_value)?;
-            let shared = SharedPageFrame {
-                width: rendered.0,
-                height: rendered.1,
-                rgba: Arc::from(rendered.2.clone()),
-            };
-            self.bitmap.insert_full(key, generation, shared);
-            rendered
+            let shared = self.render_shared_page(scene, theme, dpr_value)?;
+            self.bitmap.insert_full(key, generation, shared.clone());
+            shared
         };
-        self.images
-            .composite_into(scene, &mut rgba, width, height, 0.0, dpr_value);
+        let width = shared.width;
+        let height = shared.height;
+        let rgba = if has_images {
+            // 图片页需在共享原图之上叠加解码图片；复制一份到显示帧，缓存仍保留未叠图的共享原图。
+            let mut display = shared.rgba.as_ref().clone();
+            self.images
+                .composite_into(scene, &mut display, width, height, 0.0, dpr_value);
+            Arc::new(display)
+        } else {
+            shared.rgba
+        };
         Ok(Some(RenderedPage {
             width,
             height,
@@ -107,23 +115,19 @@ impl ReaderPageRenderer {
         }))
     }
 
-    fn render_into_page_cache(
+    fn render_shared_page(
         &mut self,
         scene: &xy_reader_render::PageScene,
         theme: &RenderTheme,
-        key: PageCacheKey,
         dpr_value: f32,
-    ) -> Result<(u32, u32, Vec<u8>), String> {
+    ) -> Result<SharedPageFrame, String> {
         let renderer = self
             .renderer
             .as_mut()
             .ok_or_else(|| "页面渲染器未初始化".to_string())?;
-        let cached = self
-            .cache
-            .get_or_render(key, || {
-                renderer.render_scene_with_dpr(scene, theme, dpr_value)
-            })
+        let frame = renderer
+            .render_scene_with_dpr(scene, theme, dpr_value)
             .map_err(|error| error.to_string())?;
-        Ok((cached.width, cached.height, cached.rgba.clone()))
+        Ok(SharedPageFrame::from_page_frame(frame))
     }
 }

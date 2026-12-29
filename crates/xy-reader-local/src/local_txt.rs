@@ -2,6 +2,7 @@ use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use crate::decode_text;
+use crate::txt_index_cache::TxtIndexCache;
 use regex::Regex;
 use xy_reader_model::LocalTxtImportParse;
 use xy_reader_model::{
@@ -202,13 +203,28 @@ impl LocalTxtParserPort for LocalTxtParser {
 }
 
 /// 本地 TXT 正文适配器：按章节 URL 中的字节区间读取并解码原文件。
+///
+/// 小文件/非 UTF-8 文本优先走进程内 [`TxtIndexCache`]（LRU 最多 4 本）复用已解码文本；
+/// UTF-8 大文件的流式索引只存章节目录，读取正文仍按原路径整文件解码后切片，行为保持不变。
 pub struct LocalTxtFileSource {
     store: Arc<dyn LocalBookStore>,
+    txt_cache: Arc<TxtIndexCache>,
 }
 
 impl LocalTxtFileSource {
     pub fn new(store: Arc<dyn LocalBookStore>) -> Self {
-        Self { store }
+        Self {
+            store,
+            txt_cache: Arc::new(TxtIndexCache::default()),
+        }
+    }
+
+    pub fn with_txt_cache(store: Arc<dyn LocalBookStore>, txt_cache: Arc<TxtIndexCache>) -> Self {
+        Self { store, txt_cache }
+    }
+
+    pub fn txt_cache(&self) -> &Arc<TxtIndexCache> {
+        &self.txt_cache
     }
 }
 
@@ -221,6 +237,19 @@ impl ChapterSourceAdapter for LocalTxtFileSource {
             .ok_or_else(|| DataError::Source("本地书文件记录不存在".into()))?;
         let (start, end) = parse_local_txt_chapter_url(&chapter.url)
             .ok_or_else(|| DataError::Source("本地章节区间无效".into()))?;
+        let text = self
+            .txt_cache
+            .open(Path::new(&record.file_path), None)
+            .ok()
+            .and_then(|book| book.decoded_text().map(str::to_owned));
+        if let Some(text) = text {
+            let start = start as usize;
+            let end = (end as usize).min(text.len());
+            if start >= end || !text.is_char_boundary(start) || !text.is_char_boundary(end) {
+                return Err(DataError::Source("本地章节区间越界".into()));
+            }
+            return Ok(text[start..end].to_string());
+        }
         let bytes = std::fs::read(&record.file_path)
             .map_err(|error| DataError::Source(format!("无法读取本地 TXT 文件：{error}")))?;
         let (text, _) = decode_text(&bytes)
