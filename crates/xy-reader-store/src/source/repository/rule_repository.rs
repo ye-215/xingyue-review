@@ -70,8 +70,7 @@ impl RuleRepository for DefaultRuleRepository {
 
 fn validate_replace_patterns(input: &ReplaceRuleInput) -> Result<(), ReadingError> {
     if input.is_regex {
-        Regex::new(&input.pattern)
-            .map_err(|error| ReadingError::InvalidInput(format!("正则表达式无法编译: {error}")))?;
+        validate_replace_regex("正则表达式", &input.pattern)?;
     }
     for (label, expression) in [
         ("包含范围", input.scope.trim()),
@@ -80,10 +79,30 @@ fn validate_replace_patterns(input: &ReplaceRuleInput) -> Result<(), ReadingErro
         if expression.is_empty() {
             continue;
         }
-        Regex::new(expression)
-            .map_err(|error| ReadingError::InvalidInput(format!("{label}正则无法编译: {error}")))?;
+        validate_replace_regex(&format!("{label}正则"), expression)?;
     }
     Ok(())
+}
+
+/// 替换净化正则先走线性 `regex`，失败后回退到 `fancy_regex`（固定 lookbehind/回溯类）。
+fn validate_replace_regex(label: &str, pattern: &str) -> Result<(), ReadingError> {
+    if Regex::new(pattern).is_ok() {
+        return Ok(());
+    }
+    if fancy_regex::RegexBuilder::new(pattern)
+        .backtrack_limit(1_000_000)
+        .build()
+        .is_ok()
+    {
+        return Ok(());
+    }
+    let detail = Regex::new(pattern)
+        .err()
+        .map(|error| error.to_string())
+        .unwrap_or_else(|| "语法或后行断言不受当前引擎支持".to_string());
+    Err(ReadingError::InvalidInput(format!(
+        "{label}无法编译: {detail}"
+    )))
 }
 
 /// OBS-023：TXT 目录规则保存前静态校验章节/卷名正则，避免坏规则入库后静默回退。

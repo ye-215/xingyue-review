@@ -1,5 +1,6 @@
 use std::sync::{Arc, Mutex};
 
+use fancy_regex::Regex as FancyRegex;
 use regex::Regex;
 use xy_reader_model::{
     Book, Chapter, ChapterTextFilterPort, FilteredChapterText, ReplaceRule, Rule, RuleKind,
@@ -14,10 +15,57 @@ pub struct ReplaceRuleTextFilter {
     cache: Mutex<Option<CompiledRulesCache>>,
 }
 
+/// 替换净化回溯预算：与 `xy-reader-rule` 的 fancy 档一致，防止复杂 rules 拖垮章节加载。
+const FANCY_BACKTRACK_LIMIT: usize = 1_000_000;
+
+#[derive(Clone)]
+struct CompiledPattern {
+    linear: Option<Regex>,
+    fancy: Option<FancyRegex>,
+}
+
+impl CompiledPattern {
+    fn compile(pattern: &str) -> Option<Self> {
+        if let Ok(re) = Regex::new(pattern) {
+            return Some(Self {
+                linear: Some(re),
+                fancy: None,
+            });
+        }
+        fancy_regex::RegexBuilder::new(pattern)
+            .backtrack_limit(FANCY_BACKTRACK_LIMIT)
+            .build()
+            .ok()
+            .map(|re| Self {
+                linear: None,
+                fancy: Some(re),
+            })
+    }
+
+    fn is_match(&self, text: &str) -> bool {
+        match (&self.linear, &self.fancy) {
+            (Some(re), _) => re.is_match(text),
+            (_, Some(re)) => re.is_match(text).unwrap_or(false),
+            _ => false,
+        }
+    }
+
+    fn replace_all(&self, text: &str, replacement: &str) -> Result<String, ()> {
+        match (&self.linear, &self.fancy) {
+            (Some(re), _) => Ok(re.replace_all(text, replacement).into_owned()),
+            (_, Some(re)) => re
+                .try_replacen(text, 0, replacement)
+                .map(|cow| cow.into_owned())
+                .map_err(|_| ()),
+            _ => Ok(text.to_string()),
+        }
+    }
+}
+
 struct CompiledRule {
-    pattern: Option<Regex>,
-    scope: Option<Regex>,
-    exclude: Option<Regex>,
+    pattern: Option<CompiledPattern>,
+    scope: Option<CompiledPattern>,
+    exclude: Option<CompiledPattern>,
 }
 
 struct CompiledRulesCache {
@@ -65,19 +113,19 @@ impl ReplaceRuleTextFilter {
     }
 }
 
-fn compile_non_empty(is_regex: bool, pattern: &str) -> Option<Regex> {
+fn compile_non_empty(is_regex: bool, pattern: &str) -> Option<CompiledPattern> {
     if !is_regex || pattern.is_empty() {
         return None;
     }
-    Regex::new(pattern).ok()
+    CompiledPattern::compile(pattern)
 }
 
-fn compile_scope(scope: &str) -> Option<Regex> {
+fn compile_scope(scope: &str) -> Option<CompiledPattern> {
     let trimmed = scope.trim();
     if trimmed.is_empty() {
         return None;
     }
-    Regex::new(trimmed).ok()
+    CompiledPattern::compile(trimmed)
 }
 
 impl Clone for CompiledRule {
@@ -154,15 +202,25 @@ fn apply_replace_rules(
                 invalid_rules += 1;
                 continue;
             };
-            if rule.scope_title {
-                output_title = pattern
-                    .replace_all(&output_title, rule.replacement.as_str())
-                    .into_owned();
-            }
-            if rule.scope_content {
-                output_text = pattern
-                    .replace_all(&output_text, rule.replacement.as_str())
-                    .into_owned();
+            let next_title = if rule.scope_title {
+                pattern.replace_all(&output_title, rule.replacement.as_str())
+            } else {
+                Ok(output_title.clone())
+            };
+            let next_text = if rule.scope_content {
+                pattern.replace_all(&output_text, rule.replacement.as_str())
+            } else {
+                Ok(output_text.clone())
+            };
+            match (next_title, next_text) {
+                (Ok(title), Ok(text)) => {
+                    output_title = title;
+                    output_text = text;
+                }
+                _ => {
+                    // fancy 回溯预算超限或引擎错误：整条规则跳过，保留本次应用前文本。
+                    invalid_rules += 1;
+                }
             }
         } else {
             if rule.scope_title {
