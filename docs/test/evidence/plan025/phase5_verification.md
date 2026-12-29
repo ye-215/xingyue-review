@@ -17,7 +17,7 @@
 | `(cd apps/reader-desktop && CARGO_BUILD_JOBS=1 cargo check --tests --offline)` | 通过（测试代码可编译，未链接/运行桌面测试二进制） |
 | `python3 tools/engine_gate.py` | errors=0 warnings=0 |
 | `python3 tools/ui_gate.py` | errors=0 warnings=0（`app.slint=759`，未改 Slint） |
-| `cargo test --workspace --offline` | 全部通过；`-- --list` 共 519 项可执行测试（Phase 4 为 509 项，新增共享层 10 项） |
+| `cargo test --workspace --offline` | 全部通过；`-- --list` 共 **521 项**可执行测试（Phase 4 为 509 项，Phase 5 新增共享层 12 项） |
 | `cargo check -p xy-doctor --offline` | 通过 |
 | 桌面测试 `(cd apps/reader-desktop && cargo test --offline cover_memory)` | 3.9 GiB 云主机编译测试二进制时被系统 OOM SIGKILL，**未执行到测试**；已通过 `cargo check --offline` 检查生产代码，桌面单测未验证 |
 
@@ -36,6 +36,7 @@
   - 最多缓存 4 本并 LRU 淘汰最久未用；
   - 命中复用同一 `Arc<TxtBook>`，自定义规则不同或文件修改时间/长度变化会重开；
   - 重复打开返回共享 Arc，`clear` 清空。
+- `xy-reader-local::txt_range::tests`（2 项）：非流式解码文本区间边界与 BOM；UTF-8 流式大文件有/无 BOM 分段读取并与全文切片一致。
 - `apps/reader-desktop::bindings::cover_memory::tests`（2 项，源码已通过 check/tests 编译检查但运行环境 OOM 未执行）：预算按解码图尺寸计数、Pending 保留并可转 Loading、清空归零；Pending/Missing 不计字节。
 
 ## 与 Phase 5 核查项的对照（未通过项不宣称达标）
@@ -49,7 +50,7 @@
 | 切章/切书/清缓存/切模式清理 | 桌面 `prepare_frame_memory` 按章节标题与模式清页/位图/滚动缓存；清缓存任务成功后清空；退出由对象释放 | 已落地 |
 | 页图驻留副本 ≤2 / Shell 双缓冲 / 滚动视口缓冲复用 | 已改为 `Arc<Vec<u8>>`：桌面分页不再经 `PageCache` 二次缓存，位图窗口原图直接共享给显示帧（无图页零复制，含图页叠加时临时一份）；滚动视口复用 `scroll_buffer`（旧帧未释放时 `Arc::make_mut` 换新）；Slint 显示帧 + 缓存稳态 2 份，双缓冲为壳层可写视口缓冲 + Slint 显示帧；无 GUI 未实测像素/RSS | **部分验证（编译/逻辑通过，真机待复核）** |
 | 封面 ≤8 MiB / 缩略图键含尺寸/mtime | 8 MiB LRU 组件已接入封面缓存；键仍为 URL/路径，未含尺寸/mtime | **部分落地** |
-| 本地 TXT 区间索引 LRU ≤4 本 | `TxtIndexCache` 已接入 `LocalTxtFileSource`：小文件/非 UTF-8 复用缓存解码文本；UTF-8 大文件流式索引仅缓存目录、正文仍整文件解码 | **部分落地（大文件正文待优化）** |
+| 本地 TXT 区间索引 LRU ≤4 本 | `TxtIndexCache` 已接入 `LocalTxtFileSource`：小文件/非 UTF-8 复用缓存解码文本；UTF-8 流式大文件按章节区间 seek 读取（含 BOM 偏移），不再整文件解码 | **已落地（真机/性能待复核）** |
 | 无几何/位图落盘 | 几何、位图、TXT 索引、封面内存缓存均不写盘 | 已满足 |
 | p95 ≤ 基线 1.15× / 主线程 ≤16 ms | 无 GUI/大内存环境未实测；旧证据对应 48 MiB StreamCache | **未验证** |
 

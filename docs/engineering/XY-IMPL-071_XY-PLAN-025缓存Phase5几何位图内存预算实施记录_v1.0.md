@@ -5,7 +5,7 @@
 | 编号 | XY-IMPL-071 |
 | 日期 | 2026-12-29 |
 | 关联 | `XY-PLAN-025 v1.1` §7/§10 Phase 5、`XY-SPEC-002 §11.4`、`XY-SPEC-003 §2.9`、`XY-ARCH-011 §7` |
-| 状态 | **Phase 5 部分落地（共享层组件与部分壳层接线）**；多章几何预排接线、缩略图占位展示、Shell 双缓冲、TXT 缓存/封面元数据键接线及 Windows/Android 性能实测未完成，**Phase 5 未关闭** |
+| 状态 | **Phase 5 部分落地（共享层组件与部分壳层接线）**；多章几何预排接线、缩略图占位展示、封面元数据键接线及 Windows/Android 性能实测未完成，**Phase 5 未关闭** |
 
 ## 改动
 
@@ -41,6 +41,12 @@
 - **本地 TXT 缓存接线**：`LocalTxtFileSource` 新增 `TxtIndexCache` 实例（`new` 默认创建，另提供 `with_txt_cache`/`txt_cache` 访问）；小文件与非 UTF-8 文本通过缓存复用已解码文本，不再每次 `fetch_text` 整文件读取+解码；UTF-8 大文件流式索引仍只缓存目录，正文读取维持原整文件解码切片路径，避免 BOM/区间偏移语义变化。
 - **测试/检查**：`cargo check --tests --offline` 验证桌面测试代码（含 `RenderedPage.rgba` 类型变化后的渲染单测）可编译；桌面测试二进制仍未在当前 3.9 GiB 环境运行；共享层全 workspace 测试 519 项通过（新增未改变测试数量）。
 
+### 第三批（TXT 流式区间读取，2026-12-29）
+
+- 新增 `xy-reader-local/src/txt_range.rs`：`read_txt_book_range(&TxtBook, start, end)`。非流式从已解码文本按字节区间切片并校验边界（越界或落在多字节字符中间报错）；UTF-8 流式读取文件头 3 字节检测 BOM，若存在则把解码文本偏移整体 +3 后调用既有 `read_txt_range` 按原始文件区间读取，保留原始换行；非 UTF-8 流式报错。
+- `LocalTxtFileSource::fetch_text` 对 `TxtIndexCache` 打开的 `TxtBook` 统一走 `read_txt_book_range`，不再回退整文件读取+解码；取不到缓存时才回退既有整文件路径；读取为空且 `start < end` 报“本地章节区间越界”。
+- 新增 2 项单测（非流式 BOM/字符边界；大文件流式有/无 BOM 分段读取），`xy-reader-local` lib 7 passed、`txt_golden` 2 passed；全 workspace **521 项通过**。
+
 ## 验证（真实执行）
 
 - `cargo fmt --all -- --check`：通过。
@@ -50,13 +56,13 @@
 - `(cd apps/reader-desktop && CARGO_BUILD_JOBS=1 cargo check --offline)`：通过（仅既有未使用/dead_code 警告及新增缓存统计方法未在生产路径使用的 dead_code 警告）。
 - `(cd apps/reader-desktop && CARGO_BUILD_JOBS=1 cargo check --tests --offline)`：通过（验证测试代码可编译；未链接/运行测试二进制）。
 - `cargo check -p xy-doctor --offline`：通过。
-- `cargo test --workspace --offline`：全部通过；`-- --list` 共 519 项可执行测试（Phase 4 为 509 项，新增共享层 10 项）。
+- `cargo test --workspace --offline`：全部通过；`-- --list` 共 **521 项**可执行测试（Phase 4 为 509 项，Phase 5 已新增共享层 12 项）。
 - `python3 tools/engine_gate.py`：errors=0 warnings=0。
 - `python3 tools/ui_gate.py`：errors=0 warnings=0（`app.slint=759`，未改 Slint）。
 - 桌面 `cover_memory` 2 项单测在 3.9 GiB 云主机编译测试二进制时 OOM 被系统终止，未运行；详见 `phase5_verification.md`。
 
 ## 未完成/边界
 
-- Phase 5 未关闭：几何缓存尚未接入多章布局与优先级预排；缩略图仅生成/留存，尚未作为新页占位优先展示；封面缓存键未含尺寸/mtime；UTF-8 大文件流式 TXT 正文仍整文件解码；Windows/Android 真机内存、RSS、帧时、p95 未实测。已落地的位图 Arc 共享、桌面稳态 ≤2 份驻留与滚动视口缓冲复用需真机复核；几何/位图无落盘（已满足）。
+- Phase 5 未关闭：几何缓存尚未接入多章布局与优先级预排；缩略图仅生成/留存，尚未作为新页占位优先展示；封面缓存键未含尺寸/mtime；Windows/Android 真机内存、RSS、帧时、p95 未实测。已落地的位图 Arc 共享、桌面稳态 ≤2 份驻留、滚动视口缓冲复用及 TXT 流式按区间读取需真机复核；几何/位图无落盘（已满足）。
 - 未做 Windows/Android 内存/RSS/帧时/p95 实测，不能宣称性能验收达标；既有 `scroll_bench` 数据对应 48 MiB `StreamCache`，本轮未重跑。
 - Phase 6 UI 子页/浮层与 Phase 7 双端验收未开始。

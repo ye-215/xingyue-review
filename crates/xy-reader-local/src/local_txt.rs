@@ -3,6 +3,7 @@ use std::sync::{Arc, OnceLock};
 
 use crate::decode_text;
 use crate::txt_index_cache::TxtIndexCache;
+use crate::txt_range::read_txt_book_range;
 use regex::Regex;
 use xy_reader_model::LocalTxtImportParse;
 use xy_reader_model::{
@@ -237,18 +238,13 @@ impl ChapterSourceAdapter for LocalTxtFileSource {
             .ok_or_else(|| DataError::Source("本地书文件记录不存在".into()))?;
         let (start, end) = parse_local_txt_chapter_url(&chapter.url)
             .ok_or_else(|| DataError::Source("本地章节区间无效".into()))?;
-        let text = self
-            .txt_cache
-            .open(Path::new(&record.file_path), None)
-            .ok()
-            .and_then(|book| book.decoded_text().map(str::to_owned));
-        if let Some(text) = text {
-            let start = start as usize;
-            let end = (end as usize).min(text.len());
-            if start >= end || !text.is_char_boundary(start) || !text.is_char_boundary(end) {
+        if let Ok(book) = self.txt_cache.open(Path::new(&record.file_path), None) {
+            let text = read_txt_book_range(&book, start, end)
+                .map_err(|error| DataError::Source(format!("本地章节读取失败：{error}")))?;
+            if text.is_empty() && start < end {
                 return Err(DataError::Source("本地章节区间越界".into()));
             }
-            return Ok(text[start..end].to_string());
+            return Ok(text);
         }
         let bytes = std::fs::read(&record.file_path)
             .map_err(|error| DataError::Source(format!("无法读取本地 TXT 文件：{error}")))?;

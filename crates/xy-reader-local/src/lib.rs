@@ -12,6 +12,7 @@ pub mod error;
 pub mod local_txt;
 pub mod txt;
 pub mod txt_index_cache;
+pub mod txt_range;
 
 use std::path::Path;
 
@@ -24,6 +25,7 @@ pub use txt::{
     STREAM_BUF_BYTES, UTF8_BOM,
 };
 pub use txt_index_cache::{TxtIndexCache, DEFAULT_TXT_INDEX_CACHE_ENTRIES};
+pub use txt_range::read_txt_book_range;
 
 /// 支持的本地书格式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
