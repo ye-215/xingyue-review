@@ -1,0 +1,71 @@
+name: linux-build
+
+# 星阅 Linux 桌面测试构建入口：手动触发或 task/* 分支推送时在 GitHub Ubuntu runner 上构建 release 二进制并上传 artifact / 预发布资源。
+# 产物用于 Linux 虚拟显示（Xvfb/openbox）自动化与回归测试，不替代 Windows 真机验收。
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'task/**'
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+      - name: Install Linux desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libfontconfig1-dev libfreetype6-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev \
+            libx11-dev libx11-xcb-dev libxcb1-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxcb-randr0-dev libxcb-image0-dev libxcb-keysyms1-dev \
+            libxcb-icccm4-dev libxcb-xkb-dev libxcb-record0-dev \
+            libxrandr-dev libxi-dev libxcursor-dev \
+            libgl1-mesa-dev libegl1-mesa-dev mesa-utils
+      - name: Build Linux desktop release
+        working-directory: apps/reader-desktop
+        run: cargo build --release --locked
+      - name: Package artifact, SHA-256 and version info
+        run: |
+          mkdir -p dist-linux
+          cp apps/reader-desktop/target/release/xingyue-reader-desktop dist-linux/
+          strip dist-linux/xingyue-reader-desktop || true
+          sha256sum dist-linux/xingyue-reader-desktop > dist-linux/SHA256.txt
+          {
+            echo "commit: $(git rev-parse HEAD)"
+            echo "ref: $(git describe --always --dirty)"
+            echo "built_at_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            file dist-linux/xingyue-reader-desktop
+          } > dist-linux/VERSION.txt
+          tar -czf dist-linux/xingyue-reader-desktop-linux-x86_64.tar.gz -C dist-linux xingyue-reader-desktop
+      - name: Upload Linux executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xingyue-reader-desktop-linux
+          path: dist-linux/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Publish prerelease asset for direct download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="linux-build-latest"
+          title="Linux desktop rolling build"
+          notes="自动构建的 Linux 桌面测试版，仅供虚拟显示/回归测试；提交 ${{ github.sha }}。"
+          files=("dist-linux/xingyue-reader-desktop-linux-x86_64.tar.gz" "dist-linux/SHA256.txt" "dist-linux/VERSION.txt")
+          if ! gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "$tag" "${files[@]}" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "$title" --notes "$notes" --prerelease
+          else
+            gh release upload "$tag" "${files[@]}" --repo "${{ github.repository }}" --clobber
+          fi
