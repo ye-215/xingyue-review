@@ -68,11 +68,12 @@ git tag v1.0.0 && git push github v1.0.0
 ```
 
 - 无 `gh` 认证时可在 GitHub 手机/网页：Actions → 选择工作流 →「运行工作流」→ 选择分支。
+- 完整操作/排障速查见 [`XY-RUNBOOK-002`](../runbook/XY-RUNBOOK-002_GitHub桌面构建按需触发与发布操作手册_v1.0.md)。
 - `v*` 同时触发两端；若发版只需要单端，可改用 `build-win-*`/`build-linux-*` 或后续拆分 tag 规则。
 
 ## 4. 验证与边界
 
-- YAML 结构已人工核对；推送本次 workflow 提交后预期只触发 `ci`（因为只改 `.github/workflows/*.yml` 与文档；`windows-build`/`linux-build` 已无分支 push 触发）。
+- YAML 结构已人工核对；`3c3ad2e` 推送后 Actions 列表核实**只新增 `ci #59`**，`windows-build`/`linux-build` 无新运行，证明按需触发生效（旧 `windows-build #11` 已取消、`linux-build #5` 成功）。
 - 未实际创建测试 tag 触发两端构建（避免额外 runner 消耗）；首次发版 tag 时需确认两端发布步骤成功。
 - `ci #58` 失败待复验：`ci.yml` 已切 `ubuntu-22.04`，结果待后续运行回填。
 - `ci` 路径新增 Slint UI 目录，保证界面改动至少跑门禁；纯文档仍不触发。
