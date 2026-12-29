@@ -52,7 +52,8 @@ jobs:
             libxcb-icccm4-dev libxcb-xkb-dev libxcb-record0-dev \
             libxrandr-dev libxi-dev libxcursor-dev \
             libgl1-mesa-dev libegl1-mesa-dev \
-            fonts-noto-cjk
+            fonts-noto-cjk \
+            python3-tomli
           fc-cache -f
       - name: 根 workspace fmt + test（含 xy-doctor 成员）
         run: |
