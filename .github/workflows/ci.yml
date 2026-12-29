@@ -63,7 +63,21 @@ jobs:
           cd apps/reader-desktop
           cargo fmt -- --check
           cargo build
-          cargo test
+          set +e
+          cargo test --no-fail-fast 2>&1 | tee /tmp/desktop-test.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            grep -E "FAILED|panicked|assertion|left:|right:|test result|error:" /tmp/desktop-test.log | tail -40 > /tmp/desktop-test-summary.txt || true
+            {
+              echo "### 桌面壳测试失败摘录"
+              echo '```text'
+              cat /tmp/desktop-test-summary.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            python3 -c "from pathlib import Path; t=Path('/tmp/desktop-test-summary.txt').read_text(errors='replace'); print('::error::'+t.replace('%','%25').replace(chr(13),'').replace(chr(10),'%0A'))"
+            exit "$status"
+          fi
       - name: xy-doctor fmt/build/test（根 workspace 成员 apps/xy-doctor）
         run: |
           cargo fmt -p xy-doctor -- --check
