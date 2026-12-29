@@ -81,7 +81,8 @@ pub(crate) fn work_area_from_rect(
 #[cfg(windows)]
 mod windows_impl {
     use super::{work_area_from_rect, WorkArea};
-    use windows_sys::Win32::Foundation::{BOOL, LPARAM, POINT, RECT};
+    use windows_sys::core::BOOL;
+    use windows_sys::Win32::Foundation::{LPARAM, POINT, RECT};
     use windows_sys::Win32::Graphics::Gdi::{
         EnumDisplayMonitors, GetMonitorInfoW, MonitorFromPoint, HDC, HMONITOR, MONITORINFO,
         MONITOR_DEFAULTTOPRIMARY,
