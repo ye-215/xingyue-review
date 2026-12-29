@@ -9,6 +9,8 @@ tools/out/
 
 # 本地语料与快照（只提交 manifest 与统计副本，不提交书源正文；见 docs/plan/XY-PLAN-002）
 /corpus/
+# 真实书源清单只保留在本地 corpus/private，禁止随验收证据入库
+/docs/test/evidence/**/r1_real_sources_*.json
 
 # 工具临时输出与日志
 .tmp-tool-results/

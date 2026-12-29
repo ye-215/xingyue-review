@@ -35,13 +35,13 @@
       ],
       "evidence": [
         "docs/test/evidence/engine-slice/e6-m5/r1_real_native_passed_20261226.json",
-        "docs/test/evidence/engine-slice/e6-m5/r1_real_sources_20261226.json",
         "docs/test/evidence/engine-slice/e6-m5/r1_real_source_driver_20261225.rs"
       ],
       "notes": [
         "fix commit 91f7596 closed P0-1 and P1-1/P1-2 blockers on fixed verification set",
         "attempts=1 下未再出现 detail/content 请求已取消；无重试依赖",
         "真实外网固定验收集全链路 10/10 步 OK；fixture_fetches=0",
+        "真实书源清单仅本地保存（corpus/private/remote-evidence/e6-m5/r1_real_sources_20261226.json），不入库",
         "残余 墨坛 B 详情缺口属 P2，不在固定验收集内"
       ]
     },

@@ -9,7 +9,7 @@
 | 项 | 结果 | 证据 |
 |---|---|---|
 | `pre-e6-m5` tag | 已打，指向 `7b52ecd`（M5-0 后）；M5-5 前可回退 `EngineBackend::Legacy` | 主仓库 git tag |
-| 真实外网 R-1（Native，固定验收集） | **全链路通过**：`🎃潇湘书院🎃#2` + `墨坛文学`（A 版 `http://www.22mt.net/`），查询《凡人修仙传》作者忘语；`passed=true`、`fixture_fetches=0`、总耗时 120120ms、10/10 步 OK（详见 §2） | `r1_real_native_passed_20261226.json`；驱动 `r1_real_source_driver_20261225.rs`；源 `r1_real_sources_20261226.json` |
+| 真实外网 R-1（Native，固定验收集） | **全链路通过**：`🎃潇湘书院🎃#2` + `墨坛文学`（A 版 `http://www.22mt.net/`），查询《凡人修仙传》作者忘语；`passed=true`、`fixture_fetches=0`、总耗时 120120ms、10/10 步 OK（详见 §2） | `r1_real_native_passed_20261226.json`；驱动 `r1_real_source_driver_20261225.rs`；源清单仅本地保存（`corpus/private/remote-evidence/e6-m5/r1_real_sources_20261226.json`，不入库） |
 | 真实外网 R-1（Legacy 对照） | **未通过，已如实记录**：同一验收集，import 2 源成功；墨坛返回 7 条；主源 `m.xxsy.net` 连续 4 次尝试均报“网络连接失败”，driver 在 search 处中止，未进入后续步骤；`fixture_fetches=0` | `r1_real_legacy_attempts4_20261226.json`（另 `attempts1` 同结果） |
 | Native-only S-7（`91f7596` 重跑） | 通过：20 源含 `java.ajax`、3 流式批次、0 失败；P50=50ms、P95=82ms、max=88ms、wall=93ms；CPU 池 1w wall=190ms / 4w wall=169ms；取消 wall=30ms、取消后响应 0ms；VmRSS 3840→9856→13964KB；相对 12-25 基线无劣化 | `s7_source_bench_native_only_20261226.json` |
 | Host 主线程耗时（debug 回环，3 次） | Native：search 23–26ms / detail 10–13ms / reader_open 18–19ms；Legacy：search 23–26ms / detail 22–25ms / reader_open 19–25ms；同为短调用，无主线程长阻塞 | `m5_1_host_timing_20261226.log` |
