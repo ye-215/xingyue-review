@@ -8,6 +8,12 @@ on:
   push:
     branches:
       - 'task/**'
+    paths:
+      - 'apps/reader-desktop/**'
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/windows-build.yml'
 
 jobs:
   build-windows:
