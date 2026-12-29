@@ -112,3 +112,28 @@
 - 桌面壳单元测试已由 `ci #63` 运行通过；本地 3.9GiB 环境链接测试二进制仍 OOM，完整测试截图/录屏证据未补；
 - Windows 构建 exe 下载核验；
 - `XY-IMPL-073` 遗留：跨屏 DPI 缩放未实现、Android 生产代码背景未同步。
+## 6. Linux 标签构建（`build-linux-006`~`008`）与桌面端替换净化实测（续）
+
+### 6.1 标签构建与锁文件修复
+
+| 标签/运行 | 提交 | 结果 | 说明 |
+|---|---|---|---|
+| `build-linux-006`（#6） | `b6afec0` | ❌ 39 秒失败 | `cargo build --release --locked` 报 `apps/reader-desktop/Cargo.lock` 需更新：根 `Cargo.lock` 已随 `c5388d6` 记录 `fancy-regex`，独立桌面壳锁文件中 `xy-reader-store` 的依赖列表漏了 `"fancy-regex"`（包条目本身已存在）。提交 `1af1843` 仅补该 1 行，并推分支+标签 `build-linux-007` |
+| `build-linux-007`（#7，run `52595941821`） | `1af1843` | ✅ 8 分 50 秒成功 | 下载 `linux-build-latest`：tar SHA-256 `ab4eec78243623fabd366525a578d595fee88e21879780946c6f24278bdb353a`；二进制 SHA-256 `4e12c457efdb457e436ceb186a4b4ca43f133f23522cfd28824d0ec8c49fcdda`（与 `SHA256.txt` 一致，需忽略其中 `dist-linux/` 路径前缀）；`VERSION.txt` 记录 commit `1af1843`、built_at `2026-12-29T19:33:07Z`；`ldd` 无缺失 |
+| `build-linux-008`（#8，run `52601712775`） | `31cf5b2` | ✅ 成功 | 修复替换框单行问题后的重编：tar SHA-256 `9c455a484a25b4a8620d3b10ea35edfaede3dc9ea683e3007a120c8a0ba9cee7`；二进制 SHA-256 `54869120d265a87cee1efd2449f7c4e96ea82cfcc383c0efaba4f83346307d9f`；`VERSION.txt` commit `31cf5b2`、built_at `2026-12-29T20:05:50Z` |
+
+- `ci #66`（`1af1843`）全流程成功。`ci #68`（被 `build-linux-008` 标签推送触发，run `52601712799`）在「根 workspace fmt + test」exit 101 失败，后续步骤跳过；未登录无法取步骤日志，且 `1af1843..31cf5b2` 仅改 `RulePage.slint`，与 `#66` 根 workspace 代码相同，原因暂**未确认**（不臆测），待后续 `ci` 运行复验。
+
+### 6.2 build #7：`XY-PLAN-026` 与替换净化 GUI 实测
+
+- 环境：全新数据目录 `/tmp/xy_data_build7`、`DISPLAY=:99`、`LIBGL_ALWAYS_SOFTWARE=1`。
+- `XY-PLAN-026` 复测通过：窗口 `1050×660`、位置 `(2,40)`；单页 `第 1/3 屏` → 双页 `第 1/4 屏`；隐藏页缝/隐藏纸张边界即时生效不重排；背景采样 `RGB(245,239,227)`；缩至 `760×600` 自动单页、恢复双页与隐藏状态；重启保持双页+隐藏。截图：`/tmp/xy_shots_build7/01_start.png`、`06_double.png`、`07_hide.png`、`08_narrow.png`、`09_restore_wide.png`、`20_restart.png`（本机临时证据，未入库）。
+- **发现桌面端缺陷**：规则中心新建替换净化规则，粘贴 12,342 字符适配版正则保存成功（说明 fancy 回溯校验在 release 桌面端可用），但替换输入框为单行 `LineEdit`，粘贴 `$0\n` 后数据库实际存成 `$0 `（hex `243020`），换行被空格化；手动改为 `$0\n`（hex `24300A`）后点阅读菜单「替换净化」，toast「已应用 1 条替换净化规则，正文已重新净化」，正文拆成独立段落（“第 1 段：…恢复。”后另起段“进度只保存章节定位和字符偏移，不保存页码。”）。截图 `18_rule_saved.png`、`19_reader_with_space_rule.png`、`22_purify_applied.png`。
+- **修复**：`apps/reader-desktop/ui/pages/RulePage.slint` 引入 `TextEdit`，替换输入改为多行 `TextEdit { height: 64px; wrap: word-wrap; }`，标签注明“支持多行，换行按真实换行保存”；提交 `31cf5b2`。本地 `python3 tools/ui_gate.py` 通过（`app.slint=759 行 errors=0 warnings=0`）；本地完整 `cargo check` 因 4 GiB 内存下 Slint 编译过慢未完成，改以 `build-linux-008` 验证。
+
+### 6.3 build #8：多行输入修复复验
+
+- 全新数据目录 `/tmp/xy_data_build8` 启动 `build-linux-008` 二进制；规则中心新建 `拆分段落_多行输入实测`，名称通过剪贴板输入，查找内容粘贴 12,342 字符适配版，替换内容粘贴 `$0` + 真实换行，保存成功。
+- 读取 `/tmp/xy_data_build8/reader-desktop.db` 表 `replace_rules`：`length(pattern)=12342`、`hex(replacement)=24300A`（即 `$0\n`）、`is_regex=1`、`is_enabled=1`、`scope_content=1` —— 多行输入保存真实换行已验证。
+- 打开「星阅示例书」第一章，正文直接呈现：`第 1 段：…恢复。` 后另起缩进段 `进度只保存章节定位和字符偏移，不保存页码。`，后续第 2 段起同样拆分，页码 `第 1/4 屏 · 25.0%`。截图 `/tmp/xy_shots_build8/06_filled.png`（填表）、`07_scrolled.png`（保存区）、`08_saved.png`、`09_reader_before.png`（分段正文）。截图为本机临时证据，未入库。
+- 说明：规则改动后若当前章节已缓存，需点阅读菜单「替换净化」重载缓存章节；全新打开书籍时首次加载即生效。

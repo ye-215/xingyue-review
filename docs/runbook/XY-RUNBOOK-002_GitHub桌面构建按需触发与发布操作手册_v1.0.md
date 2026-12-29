@@ -6,7 +6,7 @@
 | 日期 | 2026-12-30 |
 | 依据 | `XY-IMPL-076`、`.github/workflows/{ci,windows-build,linux-build}.yml` |
 | 适用仓库 | `github` 远程：`git@github.com:ye-215/xingyue-review.git`（`origin` 为 Gitee，勿混用） |
-| 状态 | 生效；`ci #59` 复验中 |
+| 状态 | 生效；`ci #63/#66` 通过；`linux-build #7/#8` 标签构建成功 |
 
 ## 1. 三类工作流触发规则
 
@@ -83,7 +83,11 @@ git tag v1.0.0 && git push github v1.0.0
 | `windows-build #11`（commit `9c2ca98`） | 旧规则下最后一次源码提交触发；运行中已被取消，未完成 |
 | `linux-build #5`（commit `9c2ca98`） | 旧规则下最后一次源码提交触发；全部步骤成功，更新 `linux-build-latest` |
 | `ci #58`（commit `9c2ca98`） | 根 workspace 成功；桌面壳步骤失败，切 `ubuntu-22.04` 后由 `ci #59` 复验（`XY-IMPL-076`） |
-| `ci #59`（commit `3c3ad2e`） | 按需规则推送后**仅触发 ci**，证明 windows/linux 不再随分支 push 自动运行；结果待回填 |
+| `ci #59`（commit `3c3ad2e`） | 按需规则推送后**仅触发 ci**，证明 windows/linux 不再随分支 push 自动运行 |
+| `linux-build #6`（`b6afec0`） | 标签按需触发成功；`--locked` 因桌面壳 `Cargo.lock` 缺 `xy-reader-store` 的 `fancy-regex` 依赖失败 |
+| `linux-build #7`（`1af1843`） | 成功并发布 `linux-build-latest`，Xvfb 实测 `XY-PLAN-026` 与替换净化通过 |
+| `linux-build #8`（`31cf5b2`） | 成功；复验多行替换输入保存 `$0\n` 与实际分段通过 |
+| `ci #63` / `ci #66` | 全流程成功；`ci #68` 根 workspace 步骤失败原因未确认，待后续复验 |
 
 ## 6. 排障速查
 
@@ -94,4 +98,6 @@ git tag v1.0.0 && git push github v1.0.0
 | `linux-build` 产物无法运行 `GLIBC_2.43 not found` | 确认 workflow `runs-on: ubuntu-22.04`，不要改回 `ubuntu-latest` |
 | `ci` 缺 fontconfig / Noto CJK | `ci.yml` 必须保留 `libfontconfig1-dev`、`fonts-noto-cjk` 安装步骤 |
 | 同一分支连续触发只看到最新运行 | `concurrency` 取消了旧运行，属预期 |
+| `cargo build --release --locked` 报 `Cargo.lock` 需更新 | 根 workspace 改依赖后根 `Cargo.lock` 会更新，但独立桌面壳 `apps/reader-desktop/Cargo.lock` 需同步（含成员 `dependencies` 列表）；`cargo metadata --offline` 可定位一致性差异，修正后提交并重新打 `build-linux-*` 标签 |
+| 标签推送后 `ci` 也在运行 | 当前 `ci.yml` 无 tags 过滤；标签提交含代码路径改动时会同时触发 `ci`，属现状 |
 | 不同 tag 构建同时存在 | 不同 `github.ref`，标签构建不互杀，属预期 |
