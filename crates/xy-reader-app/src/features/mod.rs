@@ -33,8 +33,8 @@ pub use home::{
 };
 pub use import_book::{BookImportFeature, BookImportState};
 pub use reader::{
-    ReaderChapterOutcome, ReaderChapterTask, ReaderFeature, ReaderOpenAction, ReaderState,
-    ReaderStatus,
+    ReaderChapterOutcome, ReaderChapterTask, ReaderFeature, ReaderOpenAction, ReaderPrelayoutTask,
+    ReaderState, ReaderStatus,
 };
 pub use rule::{RuleFeature, RuleState};
 pub use search::{BookSearchFeature, SearchState, SearchTask};

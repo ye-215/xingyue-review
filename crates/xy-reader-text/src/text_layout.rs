@@ -5,7 +5,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use super::parley_adapter::{FontStackProvider, ParleyChapterAdapter};
+use super::parley_adapter::{FontStackProvider, ParleyChapterAdapter, ParleyChapterOutput};
 use crate::{ContinuousLayout, FontStack, LayoutOptions};
 
 #[path = "text_geometry.rs"]
@@ -105,6 +105,20 @@ pub struct TextChapterLayout {
     geometry: Mutex<GeometryState>,
 }
 
+fn snapshot_from_output(chapter_title: &str, output: &ParleyChapterOutput) -> PageRenderSnapshot {
+    PageRenderSnapshot {
+        chapter_title: chapter_title.to_string(),
+        scene: output.scene.clone(),
+        continuous: Some(Arc::new(output.continuous.clone())),
+        line_starts: output.line_starts.clone(),
+        chapter_text: output.chapter_text.clone(),
+        primary_font: output.stack.primary().bytes.clone(),
+        fallback_font: output.stack.system_default().map(|face| face.bytes.clone()),
+        font_fingerprint: output.stack.fingerprint_sha256(),
+        script_fingerprint: output.script_fingerprint,
+    }
+}
+
 impl TextChapterLayout {
     /// Parley 主链路模式：字体逻辑 ID 经 `FontStackProvider`（平台字体注册表）解析为
     /// 受限字体栈（选中字体 + 系统默认回退）；每次按字体指纹复用引擎。
@@ -176,6 +190,13 @@ impl ChapterLayoutPort for TextChapterLayout {
         requested_offset: i64,
         spec: &LayoutSpec,
     ) -> Result<ChapterLayout, ReadingError> {
+        if let Some((layout, snapshot)) =
+            self.cached_geometry_layout(chapter_title, text, images, spec)
+        {
+            // 命中预排布局时同时带上同次快照，切章同步可迁移到新章节索引，避免窗口外被淘汰后空页。
+            self.remember_render(snapshot);
+            return Ok(layout);
+        }
         let output = self.parley.layout_chapter_with_scene(
             chapter_title,
             text,
@@ -183,22 +204,28 @@ impl ChapterLayoutPort for TextChapterLayout {
             requested_offset,
             spec,
         )?;
-        let snapshot = PageRenderSnapshot {
-            chapter_title: chapter_title.to_string(),
-            scene: output.scene.clone(),
-            continuous: Some(Arc::new(output.continuous)),
-            line_starts: output.line_starts.clone(),
-            chapter_text: output.chapter_text.clone(),
-            primary_font: output.stack.primary().bytes.clone(),
-            fallback_font: output.stack.system_default().map(|face| face.bytes.clone()),
-            font_fingerprint: output.stack.fingerprint_sha256(),
-            script_fingerprint: output.script_fingerprint,
-        };
+        let snapshot = snapshot_from_output(chapter_title, &output);
         self.remember_render(snapshot);
         Ok(output.chapter)
+    }
+
+    fn prelayout_chapter_with_images(
+        &self,
+        scope: &str,
+        chapter_index: usize,
+        title: &str,
+        text: &str,
+        images: &[ChapterImageRef],
+        spec: &LayoutSpec,
+    ) -> Result<(), ReadingError> {
+        self.prelayout_geometry_chapter(scope, chapter_index, title, text, images, spec)
     }
 }
 
 #[cfg(test)]
 #[path = "text_layout_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "text_geometry_tests.rs"]
+mod geometry_tests;

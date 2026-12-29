@@ -7,6 +7,8 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
+use xy_reader_model::ChapterLayout;
+
 use crate::{
     ContinuousLayout, LayoutResult, PageIndex, PageItem, PageRenderSnapshot, PageScene, TextLine,
 };
@@ -26,6 +28,10 @@ pub enum GeometryMode {
 struct GeometryEntry {
     chapter_index: usize,
     snapshot: PageRenderSnapshot,
+    /// 与快照同次排版的进度映射；相邻章预排命中时直接复用，避免重复排版。
+    layout: Option<ChapterLayout>,
+    /// 排版输入签名（标题/显示文本/图片/规格/视口）；0 表示旧路径写入、不可复用。
+    signature: u64,
     bytes: usize,
 }
 
@@ -75,6 +81,10 @@ impl GeometryCache {
         self.mode
     }
 
+    pub fn scope(&self) -> Option<&str> {
+        self.scope.as_deref()
+    }
+
     pub fn current_chapter(&self) -> Option<usize> {
         self.current
     }
@@ -97,7 +107,7 @@ impl GeometryCache {
 
     /// 写入当前章几何；按当前模式裁剪互斥布局并执行 3 章窗口与 16 MiB 软上限。
     pub fn insert(&mut self, chapter_index: usize, snapshot: PageRenderSnapshot) {
-        self.store(chapter_index, snapshot, true);
+        self.store(chapter_index, snapshot, None, 0, true);
     }
 
     /// 预排相邻章（current±1），不改变当前章；窗口外请求直接丢弃。
@@ -107,17 +117,82 @@ impl GeometryCache {
             .map(|current| chapter_index.abs_diff(current) <= GEOMETRY_WINDOW_RADIUS)
             .unwrap_or(true);
         if within {
-            self.store(chapter_index, snapshot, self.current.is_none());
+            self.store(chapter_index, snapshot, None, 0, self.current.is_none());
         }
     }
 
-    fn store(&mut self, chapter_index: usize, snapshot: PageRenderSnapshot, set_current: bool) {
+    /// 写入相邻章预排结果（快照 + 可复用进度映射 + 输入签名）；窗口外直接丢弃。
+    pub fn insert_neighbor_with_layout(
+        &mut self,
+        chapter_index: usize,
+        snapshot: PageRenderSnapshot,
+        layout: ChapterLayout,
+        signature: u64,
+    ) {
+        let within = self
+            .current
+            .map(|current| chapter_index.abs_diff(current) <= GEOMETRY_WINDOW_RADIUS)
+            .unwrap_or(true);
+        if within {
+            self.store(
+                chapter_index,
+                snapshot,
+                Some(layout),
+                signature,
+                self.current.is_none(),
+            );
+        }
+    }
+
+    /// 指定章节是否已有同签名可复用布局。
+    pub fn has_layout(&self, chapter_index: usize, signature: u64) -> bool {
+        self.entries.iter().any(|entry| {
+            entry.chapter_index == chapter_index
+                && entry.signature == signature
+                && entry.layout.is_some()
+        })
+    }
+
+    /// 在窗口内按输入签名查找可复用布局与同次排版快照（相邻章预排命中）。
+    pub fn find_by_signature(&self, signature: u64) -> Option<(PageRenderSnapshot, ChapterLayout)> {
+        self.entries
+            .iter()
+            .find(|entry| entry.signature == signature && entry.layout.is_some())
+            .and_then(|entry| {
+                entry
+                    .layout
+                    .clone()
+                    .map(|layout| (entry.snapshot.clone(), layout))
+            })
+    }
+
+    /// 窗口内是否允许预排该章（仅 current±1，且不是当前章本身）。
+    pub fn allows_prelayout(&self, chapter_index: usize) -> bool {
+        self.current
+            .map(|current| {
+                chapter_index != current
+                    && chapter_index.abs_diff(current) <= GEOMETRY_WINDOW_RADIUS
+            })
+            .unwrap_or(false)
+    }
+
+    fn store(
+        &mut self,
+        chapter_index: usize,
+        snapshot: PageRenderSnapshot,
+        layout: Option<ChapterLayout>,
+        signature: u64,
+        set_current: bool,
+    ) {
         let trimmed = trim_snapshot(snapshot, self.mode);
-        let bytes = estimate_snapshot_bytes(&trimmed);
+        let layout_bytes = layout.as_ref().map(estimate_layout_bytes).unwrap_or(0);
+        let bytes = estimate_snapshot_bytes(&trimmed) + layout_bytes;
         self.remove(chapter_index);
         self.entries.push_front(GeometryEntry {
             chapter_index,
             snapshot: trimmed,
+            layout,
+            signature,
             bytes,
         });
         if set_current {
@@ -201,6 +276,11 @@ fn trim_snapshot(mut snapshot: PageRenderSnapshot, mode: GeometryMode) -> PageRe
         }
     }
     snapshot
+}
+
+fn estimate_layout_bytes(layout: &ChapterLayout) -> usize {
+    std::mem::size_of::<ChapterLayout>()
+        + layout.pages.len() * std::mem::size_of::<xy_reader_model::PageSpan>()
 }
 
 /// 几何占用估算：原文/行起点/场景与连续布局条目/字形；字体缓冲用 Arc 共享，不重复计。

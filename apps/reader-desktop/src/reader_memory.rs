@@ -68,6 +68,14 @@ impl ReaderPageRenderer {
         self.reset_reader_memory();
     }
 
+    /// 离开阅读页时彻底释放几何窗口、位图/滚动缓存与章节跟踪。
+    pub(crate) fn reset_geometry(&mut self) {
+        self.layout.reset_geometry();
+        self.reset_reader_memory();
+        self.last_book = None;
+        self.last_chapter = None;
+    }
+
     pub(super) fn reset_reader_memory(&mut self) {
         self.stream_cache.clear();
         self.bitmap.clear();

@@ -30,6 +30,7 @@ mod layout;
 mod navigation;
 mod reader_images;
 mod reader_page;
+mod reader_page_prelayout;
 mod reader_page_upgrade;
 mod reader_render;
 mod shell;
@@ -165,6 +166,7 @@ fn run() -> Result<(), String> {
         toc_reversed: false,
         reader_page_renderer: ReaderPageRenderer::new(page_layout),
         reader_page_upgrade_timer: None,
+        prelayout_key: None,
         reader_page_geometry: ReaderPageGeometry::default(),
         reader_selection: None,
         reader_selection_anchor: 0,

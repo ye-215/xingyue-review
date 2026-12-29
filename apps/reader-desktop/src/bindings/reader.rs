@@ -213,6 +213,7 @@ fn refresh_after_action_with(
     }
     refresh_reader_meta(state, window);
     sync_reader_overlays(state, window);
+    crate::reader_page_prelayout::schedule_neighbor_prelayout(state, window);
 }
 fn render_theme_for(theme: xy_reader_model::ReadingTheme) -> xy_reader_render::RenderTheme {
     match theme {
@@ -1120,7 +1121,7 @@ pub(crate) fn leave_reader_session(state: &Rc<RefCell<AppState>>) -> Option<Stri
         borrowed.host.dictionary_mut().clear();
         borrowed.reader_selection = None;
         borrowed.reader_selection_anchor = 0;
-        borrowed.reader_chrome_visible = false;
+        borrowed.reader_chrome_visible = false; borrowed.prelayout_key = None; borrowed.reader_page_renderer.reset_geometry();
         borrowed.reader_exit_armed_until = None;
     }
     if errors.is_empty() {

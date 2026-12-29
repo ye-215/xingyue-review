@@ -25,6 +25,9 @@ pub struct LoadChapterResult {
     pub anchor_warning: Option<String>,
 }
 
+#[path = "load_chapter_prelayout.rs"]
+mod prelayout;
+
 #[derive(Clone)]
 pub struct LoadChapter {
     content: Arc<dyn ChapterContentPort>,

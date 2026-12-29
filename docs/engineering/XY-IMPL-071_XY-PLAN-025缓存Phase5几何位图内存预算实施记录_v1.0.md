@@ -5,7 +5,7 @@
 | 编号 | XY-IMPL-071 |
 | 日期 | 2026-12-29 |
 | 关联 | `XY-PLAN-025 v1.1` §7/§10 Phase 5、`XY-SPEC-002 §11.4`、`XY-SPEC-003 §2.9`、`XY-ARCH-011 §7` |
-| 状态 | **Phase 5 部分落地（共享层组件与部分壳层接线）**；当前章几何已接入布局适配器与桌面渲染桥；相邻章后台预排及 Windows/Android 性能实测未完成，**Phase 5 未关闭** |
+| 状态 | **Phase 5 部分落地（共享层组件与部分壳层接线）**；当前章几何、相邻章后台预排与切换命中复用已接入布局适配器与桌面渲染桥；Windows/Android 性能实测未完成，**Phase 5 未关闭** |
 
 ## 改动
 
@@ -70,22 +70,32 @@
 - 新增 2 项 `text_layout` 单测：分页/滚动模式裁剪与切书重置；标题不匹配快照被拒绝、清几何缓存保留当前帧、`reset_geometry` 清空。
 - **边界**：当前仅写入当前章条目（窗口 3 章容量/淘汰/软上限已由 `GeometryCache` 单测覆盖）；**相邻章后台预排与切换命中复用尚未接入阅读流程**，因此不宣称“多章预排”完成。
 
+### 第七批（相邻章后台预排与切换命中复用，2026-12-29）
+
+- **几何窗口复用结构**：`GeometryEntry` 增加 `layout: Option<ChapterLayout>` 与输入签名 `signature`，估算字节计入进度映射；`GeometryCache` 新增 `insert_neighbor_with_layout`、`has_layout`、`find_layout_by_signature`、`allows_prelayout`、`scope`。仍只保留 current±1，窗口外/预算淘汰/模式裁剪规则不变。
+- **布局输入签名与命中**：`text_geometry.rs` 对 `LayoutOptions + LayoutSpec + 章节标题 + 显示文本 + 图片引用（含锚点/尺寸/头/解码提示）` 计算进程内签名；`TextChapterLayout::layout_chapter_with_images` 命中窗口内同签名布局时直接复用 `ChapterLayout` 并带回同次排版快照（经 `last_render` 迁移到新章索引，避免同内容跨索引命中后旧条目被窗口淘汰造成空页），不重复 Parley 排版。`prelayout_geometry_chapter` 在锁内校验激活/作用域/窗口/同签名去重，Parley 排版在锁外执行，写入前复核作用域，过期或窗口外结果丢弃。
+- **模型/App 任务链**：`ChapterLayoutPort::prelayout_chapter_with_images` 增加默认空实现保持旧适配器兼容；`LoadChapter::prelayout_neighbor`（`load_chapter_prelayout.rs`）复用当前章的净化/繁简/图片锚点链路；**仅预排已有正文缓存的网络相邻章或本地 TXT**，不隐式触发网络请求。`ReaderFeature::begin_neighbor_prelayout` 生成 `ReaderPrelayoutTask` 与去重键（书作用域 + 当前章 + 排版规格 + 翻页模式），可读相邻章优先级 `下一章 > 上一章`，后台顺序执行、失败静默。
+- **桌面调度与清理**：新增 `apps/reader-desktop/src/reader_page_prelayout.rs`，在 `refresh_after_action_with` 完成后且处于 `Route::Reader`/`Ready` 时提交后台任务；`AppState.prelayout_key` 去重，提交失败回滚键；清缓存成功与离开阅读页时清空该键，离开阅读页经 `ReaderPageRenderer::reset_geometry()` 彻底释放几何窗口与位图/滚动缓存。`bindings/reader.rs` 保持 2170 行棘轮上限。
+- **测试**：新增 `crates/xy-reader-text/src/text_geometry_tests.rs`（独立测试模块，避免 `text_layout_tests.rs` 超过 400 行门禁）1 项：预排相邻章写入窗口并可按签名复用、切章后保留预排快照、窗口外预排被拒绝；`text_layout_tests.rs` 保持 367 行。
+- **边界**：未缓存网络相邻章不会被预排（由自动缓存/按需加载负责，避免后台隐式联网）；本地 TXT 直接区间读取后预排。签名使用进程内 `DefaultHasher`，不落盘、不跨版本复用。首访未预排章节仍走正常同步排版；无 GUI/真机环境未实测切章命中后的主线程耗时与上屏时序，Windows/Android 真机未验收。
+
 ## 验证（真实执行）
 
 - `cargo fmt --all -- --check`：通过。
 - `cargo test -p xy-reader-text --offline --lib geometry_cache`：3 passed。
+- `cargo test -p xy-reader-text --offline --lib geometry_tests`：1 passed（相邻章预排与命中复用）。
 - `cargo test -p xy-reader-render --offline --lib`：9 passed（含新增 4 项位图窗口测试）。
 - `cargo test -p xy-reader-local --offline txt_index_cache`：3 passed。
 - `(cd apps/reader-desktop && CARGO_BUILD_JOBS=1 cargo check --offline)`：通过（仅既有未使用/dead_code 警告及新增缓存统计方法未在生产路径使用的 dead_code 警告）。
 - `(cd apps/reader-desktop && CARGO_BUILD_JOBS=1 cargo check --tests --offline)`：通过（验证测试代码可编译；未链接/运行测试二进制）。
 - `cargo check -p xy-doctor --offline`：通过。
-- `cargo test --workspace --offline`：全部通过；`-- --list` 共 **523 项**可执行测试（Phase 4 为 509 项，Phase 5 已新增共享层 14 项）。
+- `cargo test --workspace --offline`：全部通过；`-- --list` 共 **524 项**可执行测试（Phase 4 为 509 项，Phase 5 已新增共享层 15 项）。
 - `python3 tools/engine_gate.py`：errors=0 warnings=0。
 - `python3 tools/ui_gate.py`：errors=0 warnings=0（`app.slint=759`，未改 Slint）。
 - 桌面 `cover_memory` 2 项单测在 3.9 GiB 云主机编译测试二进制时 OOM 被系统终止，未运行；详见 `phase5_verification.md`。
 
 ## 未完成/边界
 
-- Phase 5 未关闭：当前章几何已接入布局适配器/桌面渲染桥，但相邻章后台预排与切换复用尚未接入；Windows/Android 真机内存、RSS、帧时、p95 未实测（Linux headless `bench`/`scroll_bench` 实测见 `phase5_verification.md`，不替代双端验收）。已落地的位图 Arc 共享、桌面稳态 ≤2 份驻留、滚动视口缓冲复用及 TXT 流式按区间读取需真机复核；几何/位图无落盘（已满足）。
+- Phase 5 未关闭：当前章几何、相邻章后台预排（仅已缓存网络章/本地 TXT，current±1）与切换签名命中复用已接入布局适配器/桌面渲染桥；Windows/Android 真机内存、RSS、帧时、p95 未实测（Linux headless `bench`/`scroll_bench` 实测见 `phase5_verification.md`，不替代双端验收）。已落地的位图 Arc 共享、桌面稳态 ≤2 份驻留、滚动视口缓冲复用、TXT 流式按区间读取与预排命中需真机复核；几何/位图无落盘（已满足）。
 - 未做 Windows/Android 内存/RSS/帧时/p95 实测，不能宣称性能验收达标；Linux headless `bench`/`scroll_bench` 已按 16 MiB `StreamCache` 重跑（见验证记录），仅作主机代理参考。
 - Phase 6 UI 子页/浮层与 Phase 7 双端验收未开始。

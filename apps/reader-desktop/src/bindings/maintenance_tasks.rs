@@ -126,6 +126,7 @@ pub(crate) fn clear_cache_async(
                     .apply_clear_cache_result(label, result, reload);
                 if outcome.1.is_ok() {
                     borrowed.reader_page_renderer.clear_reader_memory();
+                    borrowed.prelayout_key = None;
                 }
                 outcome
             };

@@ -163,6 +163,8 @@ pub struct AppState {
     pub reader_page_renderer: ReaderPageRenderer,
     /// 分页缩略占位帧展示后，在下一事件循环轮次升级原图的单次定时器（弱引用闭包）。
     pub reader_page_upgrade_timer: Option<slint::Timer>,
+    /// 最近一次已提交的相邻章预排去重键（XY-PLAN-025 §7.1）；清缓存/退出阅读页时清空。
+    pub prelayout_key: Option<String>,
     pub reader_page_geometry: ReaderPageGeometry,
     pub reader_selection: Option<(usize, usize)>,
     pub reader_selection_anchor: usize,
