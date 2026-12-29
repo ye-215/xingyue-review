@@ -20,13 +20,7 @@ pub(crate) fn schedule_pending_covers(
             return;
         }
         RequestGenerations::next(&mut borrowed.generations.cover);
-        let mut pending = Vec::new();
-        for (key, entry) in borrowed.cover_cache.iter_mut() {
-            if matches!(entry, CoverEntry::Pending) {
-                *entry = CoverEntry::Loading;
-                pending.push(key.clone());
-            }
-        }
+        let pending = borrowed.cover_cache.take_pending();
         (
             pending,
             borrowed.cover_http.clone(),

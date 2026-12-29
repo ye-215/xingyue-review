@@ -1,0 +1,59 @@
+# XY-PLAN-025 Phase 5 验证记录
+
+- 日期：2026-12-29
+- 环境：Linux x86_64 云主机，3.9 GiB RAM，离线模式，无 GUI 显示
+- 对应记录：`XY-IMPL-071`（基于 Phase 4 提交 `1f31023` 之后的工作区改动）
+- 阶段状态：**部分落地，Phase 5 未关闭**（详见 `XY-IMPL-071 §未完成/边界`）
+
+## 实际执行
+
+| 命令 | 结果 |
+|---|---|
+| `cargo fmt --all -- --check` | 通过 |
+| `cargo test -p xy-reader-text --offline --lib geometry_cache` | 3 passed |
+| `cargo test -p xy-reader-render --offline --lib` | 9 passed |
+| `cargo test -p xy-reader-local --offline txt_index_cache` | 3 passed |
+| `(cd apps/reader-desktop && CARGO_BUILD_JOBS=1 cargo check --offline)` | 通过（既有未使用/dead_code 警告 + 新缓存统计方法 dead_code 警告） |
+| `python3 tools/engine_gate.py` | errors=0 warnings=0 |
+| `python3 tools/ui_gate.py` | errors=0 warnings=0（`app.slint=759`，未改 Slint） |
+| `cargo test --workspace --offline` | 全部通过；`-- --list` 共 519 项可执行测试（Phase 4 为 509 项，新增共享层 10 项） |
+| `cargo check -p xy-doctor --offline` | 通过 |
+| 桌面测试 `(cd apps/reader-desktop && cargo test --offline cover_memory)` | 3.9 GiB 云主机编译测试二进制时被系统 OOM SIGKILL，**未执行到测试**；已通过 `cargo check --offline` 检查生产代码，桌面单测未验证 |
+
+## 新增测试覆盖
+
+- `xy-reader-render::bitmap_window::tests`（4 项）：
+  - 窗口仅保留当前页原图与相邻 0.5× 缩略图、翻页释放旧原图、窗口外缩略图淘汰、过期 generation 丢弃；
+  - 返回旧页时缩略图可作占位、原图补齐后移除同页缩略图；
+  - 32 MiB/自定义预算下先淘汰缩略图而不淘汰当前原图，单页超容量不缓存，key/generation 不符拒绝；
+  - `clear` 清空并递增 generation 使在途结果失效。
+- `xy-reader-text::geometry_cache::tests`（3 项）：
+  - 分页/滚动模式裁剪互斥，字体缓冲不重复计入估算；
+  - current±1 三章窗口、相邻预排不改变当前章、切到新章淘汰窗口外、切书/切模式清空；
+  - 16 MiB 软预算淘汰非当前章、当前章不因预算被淘汰。
+- `xy-reader-local::txt_index_cache::tests`（3 项）：
+  - 最多缓存 4 本并 LRU 淘汰最久未用；
+  - 命中复用同一 `Arc<TxtBook>`，自定义规则不同或文件修改时间/长度变化会重开；
+  - 重复打开返回共享 Arc，`clear` 清空。
+- `apps/reader-desktop::bindings::cover_memory::tests`（2 项，源码已通过 check/tests 编译检查但运行环境 OOM 未执行）：预算按解码图尺寸计数、Pending 保留并可转 Loading、清空归零；Pending/Missing 不计字节。
+
+## 与 Phase 5 核查项的对照（未通过项不宣称达标）
+
+| 核查项 | 现状 | 结论 |
+|---|---|---|
+| `PageCache ≤32 MiB` | 默认值已改 32 MiB，断言同步 | 已落地 |
+| `StreamCache ≤16 MiB` | 默认值已改 16 MiB；滚动仍瓦片+预取 1 块 | 已落地（性能未重测） |
+| 几何 ≤16 MiB 软上限 / 3 章窗口 / 模式互斥 | `GeometryCache` 组件与单测已提供；桌面布局仍单 `TextChapterLayout`，未接入多章预排 | **部分落地，未接线** |
+| 分页位图窗口/缩略页/Arc 共享/generation | 共享组件与桌面分页原图窗口已接线；缩略图占位优先展示未接线；`RenderedPage.rgba` 仍为 Vec | **部分落地** |
+| 切章/切书/清缓存/切模式清理 | 桌面 `prepare_frame_memory` 按章节标题与模式清页/位图/滚动缓存；清缓存任务成功后清空；退出由对象释放 | 已落地 |
+| 页图驻留副本 ≤2 / Shell 双缓冲 / 滚动视口缓冲复用 | 未实现：`PageCache`、位图窗口、Slint 显示帧仍可能同时各持一份；滚动每帧新建视口 Vec | **未完成** |
+| 封面 ≤8 MiB / 缩略图键含尺寸/mtime | 8 MiB LRU 组件已接入封面缓存；键仍为 URL/路径，未含尺寸/mtime | **部分落地** |
+| 本地 TXT 区间索引 LRU ≤4 本 | `TxtIndexCache` 组件与单测已提供；未接入 `LocalTxtFileSource` | **部分落地** |
+| 无几何/位图落盘 | 几何、位图、TXT 索引、封面内存缓存均不写盘 | 已满足 |
+| p95 ≤ 基线 1.15× / 主线程 ≤16 ms | 无 GUI/大内存环境未实测；旧证据对应 48 MiB StreamCache | **未验证** |
+
+## 未覆盖/边界
+
+- 3.9 GiB 云主机尝试编译桌面测试二进制时 `rustc` 被 SIGKILL（OOM），因此桌面 `cover_memory` 单测未运行；生产路径仅验证 `cargo check --offline`。
+- 未做 Windows/Android 真机内存/RSS/帧时/主线程耗时实测；未重跑 `xy-reader-render` `bench`/`scroll_bench`。
+- Phase 5 尚未满足退出条件，不关闭阶段；Phase 6/7 仍未开始。

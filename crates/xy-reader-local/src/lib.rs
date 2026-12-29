@@ -11,6 +11,7 @@ pub mod epub;
 pub mod error;
 pub mod local_txt;
 pub mod txt;
+pub mod txt_index_cache;
 
 use std::path::Path;
 
@@ -22,6 +23,7 @@ pub use txt::{
     TxtBook, TxtChapter, TxtIndex, COMMON_CHARS, DEFAULT_STREAM_THRESHOLD, MAX_READ_RANGE_BYTES,
     STREAM_BUF_BYTES, UTF8_BOM,
 };
+pub use txt_index_cache::{TxtIndexCache, DEFAULT_TXT_INDEX_CACHE_ENTRIES};
 
 /// 支持的本地书格式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

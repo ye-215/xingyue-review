@@ -14,8 +14,8 @@ use crate::{
     RenderTheme,
 };
 
-/// 默认滚动瓦片缓存容量：48 MiB（约可容纳 30 张 768×512 RGBA 瓦片）。
-pub const DEFAULT_STREAM_CACHE_BYTES: usize = 48 * 1024 * 1024;
+/// 默认滚动瓦片缓存容量：16 MiB（XY-PLAN-025 v1.1 验收口径）。
+pub const DEFAULT_STREAM_CACHE_BYTES: usize = 16 * 1024 * 1024;
 
 /// 滚动视口瓦片缓存键。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

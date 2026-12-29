@@ -1,5 +1,4 @@
-//! 星阅 `xy-reader-text` 文本与排版层（原 `xy-text`，XY-PLAN-014 M5-4）：Block 模型 → Parley 整形与断行 → 分页/`PageScene`，并承接 `TextChapterLayout` 与字体栈端口。
-//! 坐标单位为逻辑像素（CSS px），基线 y 向下；页图交由 `xy-reader-render` 光栅化。
+//! 星阅 `xy-reader-text` 文本与排版层：Block → Parley 整形/断行 → 分页/`PageScene`/连续布局，坐标单位为逻辑像素（CSS px），基线 y 向下。
 use std::borrow::Cow;
 use std::sync::Arc;
 
@@ -10,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 mod fonts;
+mod geometry_cache;
 mod layout_cache;
 mod parley_adapter;
 mod parley_continuous;
@@ -27,6 +27,7 @@ pub use fonts::{
     FontSource, FontStack, BUILTIN_LXGW_WENKAI_GB, BUILTIN_LXGW_WENKAI_GB_SCREEN,
     BUILTIN_SOURCE_HAN_SERIF_CN, PRIMARY_FAMILY_ALIAS, SYSTEM_DEFAULT_FONT_ID,
 };
+pub use geometry_cache::*;
 pub use layout_cache::{layout_cache_key, layout_cache_key_sha256, LayoutCacheKey};
 pub use parley_adapter::{FixedFontStackProvider, FontStackProvider, ParleyChapterAdapter};
 pub use parley_continuous::{ContinuousLayout, ContinuousLineRef};
@@ -36,9 +37,8 @@ pub use text_layout::{PageRenderSnapshot, TextChapterLayout};
 
 pub const DEFAULT_FONT_FAMILY: &str = "Noto Sans CJK SC";
 
-/// 行首禁则：不能出现在行首的闭合/停顿标点
+/// 行首/行尾禁则（闭合/开启标点）。
 pub const NO_LINE_START: &str = "，。、；：？！）】》」』〉…—～·,.;:?!)]}%％”’";
-/// 行尾禁则：不能出现在行尾的开启标点
 pub const NO_LINE_END: &str = "（【《「『〈([{“‘";
 const STOP_PUNCT: &str = "。，、；：？！";
 const CLOSE_PUNCT: &str = "」』）》】”’";

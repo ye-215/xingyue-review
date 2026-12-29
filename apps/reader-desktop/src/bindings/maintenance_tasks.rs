@@ -120,10 +120,14 @@ pub(crate) fn clear_cache_async(
                 if borrowed.generations.cache_clear != token {
                     return;
                 }
-                borrowed
+                let outcome = borrowed
                     .host
                     .maintenance_mut()
-                    .apply_clear_cache_result(label, result, reload)
+                    .apply_clear_cache_result(label, result, reload);
+                if outcome.1.is_ok() {
+                    borrowed.reader_page_renderer.clear_reader_memory();
+                }
+                outcome
             };
             apply_maintenance_snapshot(window, &snapshot);
             let cleared_ok = outcome.is_ok();

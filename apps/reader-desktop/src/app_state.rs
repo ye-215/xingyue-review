@@ -104,7 +104,7 @@ pub struct AppState {
     pub source_import_busy: bool,
     pub source_import_status: String,
     pub source_import_selected_file: String,
-    pub cover_cache: HashMap<String, crate::bindings::shelf_covers::CoverEntry>,
+    pub cover_cache: crate::bindings::cover_memory::CoverMemoryCache,
     pub cover_cache_dir: PathBuf,
     pub cover_http: Arc<xy_reader_net::NetHttpFetcher>,
     pub image_assets: Arc<dyn xy_reader_app::ImageAssetPort>,

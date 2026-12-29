@@ -341,7 +341,7 @@ fn page_cache_is_lru_by_bytes() {
     let mut cache = PageCache::new(8);
     assert!(cache.is_empty());
     assert_eq!(cache.capacity_bytes(), 8);
-    assert_eq!(DEFAULT_PAGE_CACHE_BYTES, 40 * 1024 * 1024);
+    assert_eq!(DEFAULT_PAGE_CACHE_BYTES, 32 * 1024 * 1024);
     assert_eq!(
         PageCache::default().capacity_bytes(),
         DEFAULT_PAGE_CACHE_BYTES

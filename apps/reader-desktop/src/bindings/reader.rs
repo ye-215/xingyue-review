@@ -235,6 +235,13 @@ pub(crate) fn rebuild_reader_page(
     let theme = render_theme_for(settings.reading_theme);
     let result = {
         let mut borrowed = state.borrow_mut();
+        let book_scope = borrowed
+            .host
+            .reader()
+            .book()
+            .map(|book| format!("{}\u{1f}{}", book.source_key, book.book_url))
+            .unwrap_or_default();
+        borrowed.reader_page_renderer.prepare_book_scope(&book_scope);
         let rendered = borrowed
             .reader_page_renderer
             .render_page(&title, page, dpr, &theme);
@@ -411,6 +418,13 @@ pub(crate) fn render_scroll_from_state(
     };
     let rendered = {
         let mut borrowed = state.borrow_mut();
+        let book_title = borrowed
+            .host
+            .reader()
+            .book()
+            .map(|book| format!("{}\u{1f}{}", book.source_key, book.book_url))
+            .unwrap_or_default();
+        borrowed.reader_page_renderer.prepare_book_scope(&book_title);
         let rendered = borrowed
             .reader_page_renderer
             .render_scroll_viewport(&title, scroll_y, dpr, &theme);

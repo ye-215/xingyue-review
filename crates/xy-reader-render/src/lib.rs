@@ -1,12 +1,10 @@
 //! 星阅页面光栅与阅读画面输出（Phase 1a T17）
 //!
-//! 输入 `xy_reader_text::PageScene`，用 `vello_cpu` 光栅化为 RGBA8 页图，并提供：
-//! - [`PageRenderer`]：主字体 + 系统默认回退字体的多字体页光栅器；
-//! - [`PageCache`]：按字节容量淘汰的 LRU 页面缓存（默认 40 MiB）；
-//! - [`RenderTheme`]：背景/文字/分隔线/图片占位色（纸张、护眼、深色）。
+//! 输入 `xy_reader_text::PageScene`，用 `vello_cpu` 光栅化为 RGBA8 页图，并提供
+//! [`PageRenderer`]、[`PageCache`]（32 MiB）、[`PagedBitmapCache`]（当前页原图 + 前后
+//! 0.5× 缩略页）与 [`RenderTheme`]；不依赖 Slint 或旧 spike。
 //!
-//! 不依赖 Slint，也不依赖 `spikes/s3-render`。字形按 `PositionedGlyph.font_slot` 选择主字体
-//! 或唯一回退字体；页图按 DPR 缩放输出，缓存键覆盖场景/主题/DPR/字体与繁简身份。
+//! 字形按 `PositionedGlyph.font_slot` 选主/回退字体，页图按 DPR 输出，缓存键含场景/主题/DPR/字体身份。
 
 use std::collections::HashMap;
 use std::ops::Deref;
@@ -18,6 +16,8 @@ use vello_cpu::peniko::{Blob, Color as VelloColor, FontData};
 use vello_cpu::{Glyph as VelloGlyph, Pixmap as VelloPixmap, RenderContext, Resources};
 use xy_reader_model::ReaderSurface;
 
+mod bitmap_window;
+pub use bitmap_window::{PagedBitmapCache, SharedPageFrame};
 mod stream;
 pub use stream::{stream_cache_key, StreamCache, StreamCacheKey, DEFAULT_STREAM_CACHE_BYTES};
 mod image_decode;
@@ -27,8 +27,8 @@ pub use image_layer::ImageSceneLayer;
 pub use xy_reader_model::PageFrame;
 pub use xy_reader_text::{PageItem, PageScene, PositionedGlyph, TextLine};
 
-/// 默认页缓存容量：40 MiB（约可容纳 4 张 1080×2400 RGBA 页图）。
-pub const DEFAULT_PAGE_CACHE_BYTES: usize = 40 * 1024 * 1024;
+/// 默认页缓存容量：32 MiB（XY-PLAN-025 v1.1 验收口径）。
+pub const DEFAULT_PAGE_CACHE_BYTES: usize = 32 * 1024 * 1024;
 
 /// 渲染错误。
 #[derive(Debug, Clone, Error, PartialEq)]
@@ -485,7 +485,7 @@ struct CacheEntry {
 
 /// 按字节容量淘汰的页面 LRU 缓存。
 ///
-/// 默认容量 [`DEFAULT_PAGE_CACHE_BYTES`]（40 MiB，约 4 张 1080×2400 RGBA 页图）。
+/// 默认容量 [`DEFAULT_PAGE_CACHE_BYTES`]（32 MiB）。
 /// 单页超过容量时不缓存，但仍可通过 [`PageCache::get_or_render`] 返回本次渲染结果。
 pub struct PageCache {
     capacity_bytes: usize,

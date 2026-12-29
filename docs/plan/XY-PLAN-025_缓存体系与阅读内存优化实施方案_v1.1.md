@@ -4,7 +4,7 @@
 |---|---|
 | 文档编号 | XY-PLAN-025 |
 | 版本 | v1.1（2026-12-29，按现行架构/UI/规格/工程规范核对并修订；替代 v1.0） |
-| 状态 | 实施中：Phase 0–4 已完成（2026-12-29，见 `XY-IMPL-067`～`XY-IMPL-070`）；Phase 5–7 待实施 |
+| 状态 | 实施中：Phase 0–4 已完成（2026-12-29，见 `XY-IMPL-067`～`XY-IMPL-070`）；Phase 5 **部分落地**（共享层缓存组件与部分桌面接线见 `XY-IMPL-071`，多章几何接线/缩略图占位/双缓冲/性能实测未完成）；Phase 6–7 待实施 |
 | 适用范围 | Windows 桌面（`apps/reader-desktop`）、Android 新基线壳（归属 `XY-PLAN-010`）及后续平台；共享层为 `xy-reader-*` |
 | 适用基线 | 当前 main（2026-12-29 迁移后，含 `XY-PLAN-014 M5-4`～`M5-6`、Wave 5 与 CHAIN-05），schema v11，`apps/reader-desktop`，`app.slint=759`；Phase 0 基线见 `docs/test/evidence/plan025/phase0_baseline.md` |
 | 前置关系 | 前置的 `XY-PLAN-014 M5-4`～`M5-6` 已完成；Phase 1 已按当前路径落地（`XY-IMPL-067`），后续阶段直接基于当前 `xy-reader-*` 目标 crate 实施 |
@@ -281,7 +281,9 @@ chapter:v3:<source_key>:<book_id>:<logical_chapter_key>
 - 核查：`XY-DESIGN-006 §4.2` 选项行为默认保留；旧源缓存只读回退且标明来源；手动刷新绕过缓存；删书后无缓存孤儿；`(source_key, book_url)` 唯一不误合并。
 - 退出条件：换源/删书/目录刷新集成测试和 UI 验证通过；回退：停止旧源回退读取，仅清当前源缓存（不删除用户数据）。
 
-### Phase 5：几何、位图与内存预算
+### Phase 5：几何、位图与内存预算（部分落地，2026-12-29，`XY-IMPL-071`；未关闭）
+
+> **当前进展**：`PageCache` 32 MiB、`StreamCache` 16 MiB、分页位图窗口（原图+相邻 0.5× 缩略页/generation/预算）、几何窗口缓存组件（3 章/模式互斥/16 MiB 软上限）、本地 TXT 索引缓存组件（LRU 4 本）、封面内存 LRU（8 MiB）已实现并接入部分桌面路径；切章/切书/切模式/清缓存清理已接线。剩余：多章布局预排接入几何缓存、缩略图占位优先展示、页图驻留副本 ≤2/Shell 双缓冲/滚动视口缓冲复用、TXT 缓存与封面元数据键接线，以及 Windows/Android 内存与性能实测。**退出条件尚未满足**。
 
 - 动作：几何 3 章窗口、当前模式布局互斥、16 MiB 软上限与优先级；分页位图窗口/缩略页/`Arc` 共享/双缓冲；滚动 `StreamCache ≤16 MiB` 与视口复用；切章/切书/退出/清缓存/切模式清理；本地 TXT 索引与封面缩略图。
 - 核查：`PageCache ≤32 MiB`、`StreamCache ≤16 MiB`、几何 ≤16 MiB 软上限、页图驻留副本 ≤2、封面 ≤8 MiB；p95 ≤ 基线 1.15×；主线程 ≤16 ms；无几何/位图落盘。
@@ -337,6 +339,6 @@ chapter:v3:<source_key>:<book_id>:<logical_chapter_key>
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v1.0 | 2026-12-29 | 初稿：合并 Win 缓存治理与阅读内存优化；待用户确认（已归档） |
-| v1.1 | 2026-12-29 | Phase 0/1 实施后更新状态/适用基线与当前路径（`XY-IMPL-067`）；Phase 2 完成单层正文缓存与一致性（`XY-IMPL-068`，Phase 0–2 已完成、Phase 3–7 待实施）；合并 13 项确认口径并按现行规范核对修订：单层正文缓存与 512 MiB 可调配额、自动/手动缓存、3 章几何/前后缩略位图窗口、换源保留旧缓存与 v3 逻辑键、既有 `source_key` 复用、数据目录/单实例/锁、Android 前台服务与 SAF 降级、两个设置子页与离线缓存浮层、双端验收；补充 Phase 0–7 核查项与回退；`XINGYUE_DATA_DIR` 替代生产环境变量；同步相关规范与 `XY-ADR-0019` |
+| v1.1 | 2026-12-29 | Phase 0/1 实施后更新状态/适用基线与当前路径（`XY-IMPL-067`）；Phase 5 部分落地注记（`XY-IMPL-071`，缓存默认上限/位图窗口/几何与本地 TXT/封面内存组件及部分壳层接线，阶段未关闭）；Phase 2 完成单层正文缓存与一致性（`XY-IMPL-068`，Phase 0–2 已完成、Phase 3–7 待实施）；合并 13 项确认口径并按现行规范核对修订：单层正文缓存与 512 MiB 可调配额、自动/手动缓存、3 章几何/前后缩略位图窗口、换源保留旧缓存与 v3 逻辑键、既有 `source_key` 复用、数据目录/单实例/锁、Android 前台服务与 SAF 降级、两个设置子页与离线缓存浮层、双端验收；补充 Phase 0–7 核查项与回退；`XINGYUE_DATA_DIR` 替代生产环境变量；同步相关规范与 `XY-ADR-0019` |
 | v1.1（Phase 3 补充） | 2026-12-29 | Phase 3 共享层实现：`CacheTaskState/CacheRangeMode/CacheJobPriority/CacheTaskSnapshot/select_cache_chapters`、`CacheConnectivityPort/UnknownConnectivity`、`ChapterContentPort::is_cached`；`ChapterCacheService` 队列/优先级/去重/重试上限/暂停取消恢复、阅读阈值自动预取、手动批次与 Host 门面；`xy-reader-platform::background` 平台路由与通知权限降级策略；6 项服务测试与平台/范围测试通过（全 workspace 502 项），`engine_gate`/`ui_gate` 0/0；Android 实际前台服务/通知归 `XY-PLAN-010` 未实现，UI 留 Phase 6；Phase 4–7 待实施 |
 | v1.1（Phase 4 补充） | 2026-12-29 | Phase 4 缓存语义落地：换源默认保留正文缓存、仅显式删除缓存选项清理；`ChapterCacheExists` 按逻辑章节键识别旧源回退；`UpdateCatalog` 仅清理当前源失效/变更章节缓存；手动刷新当前章强制绕过并覆盖缓存；删书清 v3 行/Blob 保留图片缓存；新增 2 项 store 缓存边界测试与 5 项 Phase 4 集成测试，全 workspace 509 项通过，`engine_gate`/`ui_gate` 0/0；Phase 5–7 未实施 |

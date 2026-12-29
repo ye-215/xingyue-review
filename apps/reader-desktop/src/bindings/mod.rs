@@ -21,6 +21,7 @@ pub(crate) mod shelf_covers;
 mod spawn_fallbacks;
 pub(crate) use book_switch::*;
 mod confirm;
+pub(crate) mod cover_memory;
 mod cover_surface;
 pub(crate) use confirm::*;
 mod explore;

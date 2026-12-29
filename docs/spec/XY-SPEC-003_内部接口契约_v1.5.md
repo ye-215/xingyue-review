@@ -261,7 +261,7 @@ pub fn normalize_newlines(s: &str) -> String;
 ### 2.9 页面光栅与缓存（`xy-render`，T17）
 
 ```rust
-pub const DEFAULT_PAGE_CACHE_BYTES: usize = 40 * 1024 * 1024; // 约 4 张 1080×2400 RGBA
+pub const DEFAULT_PAGE_CACHE_BYTES: usize = 32 * 1024 * 1024; // XY-PLAN-025 Phase 5 已调整
 
 pub enum RenderError { EmptyFont, InvalidDimensions { width: f32, height: f32 },
                        GlyphRun(String), InvalidFrame { expected: usize, actual: usize } }
@@ -289,7 +289,7 @@ pub fn theme_fingerprint(theme: &RenderTheme) -> u64;
 
 pub struct PageCache;
 impl PageCache {
-    pub fn new(capacity_bytes: usize) -> Self; // XY-PLAN-025 v1.1 目标 Default = 32 MiB（当前 40 MiB，实施后验收）
+    pub fn new(capacity_bytes: usize) -> Self; // Default = 32 MiB（Phase 5 已落地）
     pub fn get(&mut self, key: PageCacheKey) -> Option<&PageFrame>; // 命中即刷新 LRU
     pub fn insert(&mut self, key: PageCacheKey, frame: PageFrame) -> bool; // 超容量淘汰 LRU；单页过大不缓存
     pub fn get_or_render<F>(&mut self, key: PageCacheKey, render: F) -> Result<CachedFrame<'_>, RenderError>
@@ -311,7 +311,12 @@ impl CpuReaderSurface {
 - **光栅**：`vello_cpu 0.5`（`features=["text"]`）直接消费 `xy-text::PageScene`；`PageRenderer` 复用 `RenderContext`/`Resources`/像素缓冲，页面尺寸变化（四舍五入到 `u16`，要求 1..=65535）时重建缓冲。输出 RGBA8、背景整页重绘，重复渲染逐字节一致。
 - **主题**：颜色在光栅阶段烘焙；默认 `paper()` 与 S3 / Phase 0 参考配色一致（背景 `#F5EFE3`、正文 `#2B2B2B`、分隔线 `#888888`、图片占位 `#C9D7E6` / `#8AA4C0`）；同时提供 `sepia()` 与 `dark()`。
 - **内容限制**：当前单字体（与 `xy-text` 一致）；图片块只画占位框与描边，真实图片解码/裁剪留待后续任务；未实现 GPU 纹理句柄（Phase 3）。
-- **页面缓存**：键 = 场景视觉指纹（含几何、字形 id/位置、字号、文本、图片 id、分隔线）+ 主题指纹 + 页码；按字节容量 LRU 淘汰，默认 40 MiB（可容纳 4 张 1080×2400 页图）；单页超过总容量时 `insert` 返回 `false`，`get_or_render` 返回 `CachedFrame::Rendered` 且不缓存。
+- **页面缓存**：键 = 场景视觉指纹（含几何、字形 id/位置、字号、文本、图片 id、分隔线）+ 主题指纹 + 页码/DPR/字体/繁简；按字节容量 LRU 淘汰，默认 **32 MiB**；单页超过总容量时 `insert` 返回 `false`，`get_or_render` 返回 `CachedFrame::Rendered` 且不缓存。
+- **Phase 5 内存窗口接口（2026-12-29，`XY-IMPL-071`）**：
+  - `xy-reader-render`：`DEFAULT_STREAM_CACHE_BYTES = 16 MiB`；`SharedPageFrame { width: u32, height: u32, rgba: Arc<[u8]> }` 提供 `from_page_frame`/`downsample_half`；`PagedBitmapCache` 提供 `set_window(key) -> generation`、`full(key)`、`thumbnail(key)`、`insert_full(key, generation, frame) -> bool`、`clear()`、`used_bytes()`/`len()`，窗口为当前原图 + 相邻两页 0.5× 缩略图、默认 ≤32 MiB、不落盘。
+  - `xy-reader-text`：`GeometryMode { Paginated, Scroll }`、`GeometryCache`（`set_scope(scope, mode)`、`focus_chapter`、`insert`、`insert_neighbor`、`get`、`clear`）、`DEFAULT_GEOMETRY_CACHE_BYTES = 16 MiB`、`estimate_snapshot_bytes`；窗口 current±1、按模式裁剪互斥布局、当前章不因软上限淘汰、不落盘。
+  - `xy-reader-local`：`TxtIndexCache`（默认 `DEFAULT_TXT_INDEX_CACHE_ENTRIES = 4`，`open(path, rule) -> Arc<TxtBook>`、`clear()`）；键含路径/规则/文件长度/修改时间，仅内存。
+  - 壳层：`CoverMemoryCache` 默认 ≤8 MiB（Pending/Loading 不计字节且不被淘汰）；`ReaderPageRenderer::clear_reader_memory()` 在切章/切书/切模式/清缓存时释放内存。
 - **T17 验证**：
   - `crates/xy-render/tests/render.rs` 10 项通过：Phase 0 布局指纹 `e7b294a6d938d4de5d72a540d7cd3b0fc125cc9412214ce0a005b3c4fa829d1c` 与 S3 参考一致；Phase 0 样本第 1/2 页渲染像素 SHA-256 与 S3 `vello_cpu` 参考逐字节一致（`7a4e29e8…f75c` / `163c51a4…7a86`）；主题/图片/分隔线、输入校验、`CpuReaderSurface` 生命周期、LRU 淘汰与 `get_or_render`、缓存键变化、尺寸切换复现。
   - Linux release 1080×2400 单页 30 次：P50 **3.74 ms**、P90 **3.79 ms**、max 4.04 ms（门槛 P90 ≤30ms；`cargo run --release -p xy-render --example bench`）。
@@ -753,3 +758,4 @@ pub enum XyError {
 - 已新增 `ImageAssetPort`/`ImageAssetRequest`/`DecodedImage`/`ImageAssetError`；桌面 `ImageAssetService` 用现有 `NetHttpFetcher` + 共享 `ProxyHandle` + 内存 `CookieJar` + 挑战求解器实现，限额下载/PNG 解码校验/内存 LRU + `CacheKind::Image` 磁盘缓存；排版/渲染层不直接访问网络。
 - 排版输入组装由 `xy-reader-text::build_doc_with_images` 完成，`LoadChapter` 经 `layout_chapter_with_images` 调用并把源锚点映射到显示文本；不改变 `xy-reader-text`/`xy-reader-render` 的依赖方向。
 - 实施口径：`xy-reader-render` 直接依赖已锁定 `png 0.18`（无新包，`XY-ADR-0018`）；首期仅 PNG 解码，JPEG/WebP 返回中文占位提示；`resourceRule` 首期仅诊断。
+| 2026-12-29 | v1.5（Phase 5 补充） | `XY-IMPL-071`：§2.9 `DEFAULT_PAGE_CACHE_BYTES` 40→32 MiB、默认页缓存口径更新；补充 `PagedBitmapCache`/`GeometryCache`/`TxtIndexCache`/`CoverMemoryCache` 接口与模式互斥、预算、不落盘约束；桌面多章几何接线、缩略图占位与双缓冲仍未完成，阶段未关闭 |

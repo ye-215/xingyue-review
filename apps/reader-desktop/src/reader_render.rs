@@ -6,13 +6,16 @@
 use std::sync::Arc;
 
 use xy_reader_render::{
-    cache_key_with, stream_cache_key, PageCache, PageRenderer, RenderContextKey, RenderTheme,
-    StreamCache, DEFAULT_PAGE_CACHE_BYTES, DEFAULT_STREAM_CACHE_BYTES,
+    stream_cache_key, PageCache, PageRenderer, PagedBitmapCache,
+    RenderContextKey, RenderTheme, StreamCache, DEFAULT_PAGE_CACHE_BYTES,
+    DEFAULT_STREAM_CACHE_BYTES,
 };
 use xy_reader_text::{PageRenderSnapshot, TextChapterLayout};
 
 #[path = "reader_scroll_blit.rs"]
 mod reader_scroll_blit;
+#[path = "reader_memory.rs"]
+mod reader_memory;
 use crate::reader_page::ReaderPageGeometry;
 use reader_scroll_blit::blit_tile_into_viewport;
 
@@ -34,6 +37,10 @@ pub(crate) struct ReaderPageRenderer {
     renderer_key: String,
     cache: PageCache,
     stream_cache: StreamCache,
+    bitmap: PagedBitmapCache,
+    scroll_mode: bool,
+    last_book: Option<String>,
+    last_chapter: Option<String>,
 }
 
 impl ReaderPageRenderer {
@@ -45,61 +52,11 @@ impl ReaderPageRenderer {
             renderer_key: String::new(),
             cache: PageCache::new(DEFAULT_PAGE_CACHE_BYTES),
             stream_cache: StreamCache::new(DEFAULT_STREAM_CACHE_BYTES),
+            bitmap: PagedBitmapCache::default(),
+            scroll_mode: false,
+            last_book: None,
+            last_chapter: None,
         }
-    }
-
-    /// 渲染当前章节的指定页；无快照/章节不匹配/页不存在时返回 `None`，不猜测内容。
-    pub(crate) fn render_page(
-        &mut self,
-        expected_chapter_title: &str,
-        page: usize,
-        dpr: f32,
-        theme: &RenderTheme,
-    ) -> Result<Option<RenderedPage>, String> {
-        let Some(snapshot) = self.layout.last_render_snapshot() else {
-            return Ok(None);
-        };
-        if !expected_chapter_title.is_empty()
-            && !snapshot.chapter_title.is_empty()
-            && snapshot.chapter_title != expected_chapter_title
-        {
-            return Ok(None);
-        }
-        let Some(scene) = snapshot.page_scene(page) else {
-            return Ok(None);
-        };
-        let scene = &self.images.decorate_scene(scene);
-        self.ensure_renderer(&snapshot)?;
-        let context = RenderContextKey::new(
-            dpr,
-            hash_label(&snapshot.font_fingerprint),
-            snapshot.script_fingerprint,
-        );
-        let key = cache_key_with(scene, theme, context);
-        let dpr_value = context.dpr();
-        let frame = {
-            let renderer = self
-                .renderer
-                .as_mut()
-                .ok_or_else(|| "页面渲染器未初始化".to_string())?;
-            let cached = self
-                .cache
-                .get_or_render(key, || {
-                    renderer.render_scene_with_dpr(scene, theme, dpr_value)
-                })
-                .map_err(|error| error.to_string())?;
-            (cached.width, cached.height, cached.rgba.clone())
-        };
-        let geometry = ReaderPageGeometry::from_scene(scene);
-        let (width, height, mut rgba) = frame;
-        self.images
-            .composite_into(scene, &mut rgba, width, height, 0.0, dpr_value);
-        Ok(Some(RenderedPage {
-            width,
-            height,
-            rgba,
-            geometry,
-        }))
     }
 
     pub(crate) fn set_image_assets(
@@ -209,6 +166,7 @@ impl ReaderPageRenderer {
         let Some(continuous) = snapshot.continuous.clone() else {
             return Ok(None);
         };
+        self.prepare_frame_memory(expected_chapter_title, &snapshot, true);
         let options = self.layout.options().map_err(|error| error.to_string())?;
         let viewport_height = options.viewport.1.max(1.0);
         let scroll_y = scroll_y.clamp(0.0, continuous.max_scroll(viewport_height));
@@ -374,7 +332,7 @@ fn tile_block_range(scene: &xy_reader_render::PageScene) -> (usize, usize) {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn hash_label(label: &str) -> u64 {
+pub(super) fn hash_label(label: &str) -> u64 {
     let mut hash = 0xcbf2_9ce4_8422_2325u64;
     for byte in label.bytes() {
         hash ^= byte as u64;

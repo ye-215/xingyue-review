@@ -17,6 +17,7 @@ const COVER_TIMEOUT_MS: u64 = 15_000;
 const COVER_MAX_BYTES: usize = 2 * 1024 * 1024;
 const COVER_ACCEPT: &str = "image/avif,image/webp,image/apng,image/*,*/*;q=0.8";
 
+#[derive(Clone)]
 pub(crate) enum CoverEntry {
     Pending,
     Loading,
@@ -101,23 +102,12 @@ pub(crate) fn cover_image(state: &mut AppState, url: &str, show_covers: bool) ->
         return slint::Image::default();
     };
     match state.cover_cache.get(&key) {
-        Some(CoverEntry::Loaded(image)) => image.clone(),
+        Some(CoverEntry::Loaded(image)) => image,
         Some(CoverEntry::Pending | CoverEntry::Loading | CoverEntry::Missing) => {
             slint::Image::default()
         }
         None => {
-            // 长会话内存上限 128 条：只淘汰已结束的 Loaded/Missing，不丢 Pending/Loading；
-            // 磁盘缓存保留，必要时下次重新解码。
-            if state.cover_cache.len() >= 128 {
-                if let Some(evict_key) = state
-                    .cover_cache
-                    .iter()
-                    .find(|(_, entry)| matches!(entry, CoverEntry::Loaded(_) | CoverEntry::Missing))
-                    .map(|(key, _)| key.clone())
-                {
-                    state.cover_cache.remove(&evict_key);
-                }
-            }
+            // 内存缓存按解码字节 ≤8 MiB 淘汰已结束条目，不丢 Pending/Loading。
             state.cover_cache.insert(key, CoverEntry::Pending);
             slint::Image::default()
         }
