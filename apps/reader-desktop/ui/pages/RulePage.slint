@@ -1,4 +1,4 @@
-import { LineEdit, ScrollView } from "std-widgets.slint";
+import { LineEdit, ScrollView, TextEdit } from "std-widgets.slint";
 // 当前口径注记（GAP-028/029）：原型下拉控件与“重置”按钮保留为后续完善；当前用分类按钮/开关按钮/取消重开承载，真实字段全部保留并配持久可见中文标签。
 import { Theme } from "../theme.slint";
 import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
@@ -210,8 +210,12 @@ component RuleEditorPanel inherits Rectangle {
                 if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.rule-group; placeholder-text: "分组（可选）"; }
                 if root.kind-index == 0 : Text { text: "查找内容（字面量或正则表达式）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
                 if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.rule-pattern; placeholder-text: "查找内容（字面量或正则表达式）"; }
-                if root.kind-index == 0 : Text { text: "替换为（留空表示删除匹配内容）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
-                if root.kind-index == 0 : LineEdit { height: 32px; text <=> root.rule-replacement; placeholder-text: "替换为（留空表示删除）"; }
+                if root.kind-index == 0 : Text { text: "替换为（留空表示删除匹配内容；支持多行，换行按真实换行保存）"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
+                if root.kind-index == 0 : TextEdit {
+                    height: 64px;
+                    text <=> root.rule-replacement;
+                    wrap: word-wrap;
+                }
                 if root.kind-index == 0 : Text { text: "匹配方式与作用范围"; font-size: Theme.font-caption; color: Theme.muted; height: 16px; }
                 if root.kind-index == 0 : HorizontalLayout {
                     height: 32px;
