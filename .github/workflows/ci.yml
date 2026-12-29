@@ -42,7 +42,9 @@ jobs:
             libxcb-randr0-dev libxcb-image0-dev libxcb-keysyms1-dev \
             libxcb-icccm4-dev libxcb-xkb-dev libxcb-record0-dev \
             libxrandr-dev libxi-dev libxcursor-dev \
-            libgl1-mesa-dev libegl1-mesa-dev
+            libgl1-mesa-dev libegl1-mesa-dev \
+            fonts-noto-cjk
+          fc-cache -f
       - name: 根 workspace fmt + test（含 xy-doctor 成员）
         run: |
           cargo fmt --all -- --check
