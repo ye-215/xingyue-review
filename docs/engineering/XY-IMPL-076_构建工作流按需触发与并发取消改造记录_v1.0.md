@@ -6,7 +6,7 @@
 | 日期 | 2026-12-30 |
 | 依据 | `XY-IMPL-075`、GitHub Actions 触发/并发约定、用户确认方案 |
 | 范围 | 仅调整 `.github/workflows/{windows-build,linux-build,ci}.yml` 触发方式与并发策略，更新构建/测试文档；不改业务代码/依赖/schema |
-| 状态 | 工作流与文档已修改；待推送验证（预计只触发 `ci`，不触发 Windows/Linux 构建） |
+| 状态 | 已推送并验证：`3c3ad2e` 后仅新增 `ci`；`ci #63`（`49c49fc`）全流程通过 |
 
 ## 1. 背景
 
@@ -36,7 +36,7 @@
 
 - 保持自动触发（push + pull_request），作为唯一常规必需检查；仍只跑 fmt、测试、门禁等轻量项。
 - 路径过滤补充：`**/*.rs`、`**/build.rs`、`Cargo.toml`、`Cargo.lock`、`apps/reader-desktop/Cargo.toml`、`apps/reader-desktop/Cargo.lock`、`apps/reader-desktop/ui/**`、`tools/**`、`.github/workflows/ci.yml`；纯文档/其他 workflow 变更不触发。
-- `runs-on` 由 `ubuntu-latest` 改为 `ubuntu-22.04`，与 Linux 构建和本地验证环境一致，避免系统库差异；`ci #58` 在 `ubuntu-latest` 的「独立桌面壳 fmt/build/test」步骤失败原因尚待日志确认，切到 22.04 后复验。
+- `runs-on` 由 `ubuntu-latest` 改为 `ubuntu-22.04`，与 Linux 构建和本地验证环境一致，避免系统库差异。`ci #58` 的桌面壳失败并非系统库差异，后续定位为桌面壳单元测试断言/夹具问题（图片资产 2 项 + 搜索 1 项），已分别在 `5cd8149`、`593ccce` 修复；切换 22.04 也暴露了 `engine_gate.py` 在 Python 3.10 下缺少 `tomllib`，已由 `49c49fc` 回退 `tomli` 修复。最终 `ci #63`（`49c49fc`）全流程通过。
 
 ### 2.3 不使用 `workflow_run`
 
@@ -75,5 +75,6 @@ git tag v1.0.0 && git push github v1.0.0
 
 - YAML 结构已人工核对；`3c3ad2e` 推送后 Actions 列表核实**只新增 `ci #59`**，`windows-build`/`linux-build` 无新运行，证明按需触发生效（旧 `windows-build #11` 已取消、`linux-build #5` 成功）。
 - 未实际创建测试 tag 触发两端构建（避免额外 runner 消耗）；首次发版 tag 时需确认两端发布步骤成功。
-- `ci #58` 失败待复验：`ci.yml` 已切 `ubuntu-22.04`，结果待后续运行回填。
+- `ci #59`~`#62` 连续暴露并修复桌面测试与门禁兼容问题（`5cd8149`、`593ccce`、`49c49fc`）；`ci #63`（run `52591946789`，`ubuntu-22.04`，commit `49c49fc`）全流程成功，作为本改造最终验证结果。
+- 注意：`ci.yml` 已为桌面测试失败增加 step summary 与错误注解摘录（`dc6bfab`），未登录 GitHub 也可在 Checks 页看到失败测试/断言摘要。
 - `ci` 路径新增 Slint UI 目录，保证界面改动至少跑门禁；纯文档仍不触发。

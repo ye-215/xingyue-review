@@ -6,7 +6,7 @@
 | 日期 | 2026-12-30 |
 | 依据 | `XY-PLAN-026 v1.0`、`XY-TEST-004`、`XY-IMPL-073/074`、`XY-SPEC-004 §8` |
 | 范围 | GitHub Windows/Linux 构建产物核验、CI 工作流修复、Linux 虚拟显示下运行与界面实测、文档同步 |
-| 状态 | Linux 产物与部分界面实测通过；CI 根 workspace 测试已通过；`ci #58` 桌面壳步骤仍失败（见 `XY-IMPL-076` 已切换 `ubuntu-22.04` 复验）；Windows 真机与其余测试项仍待执行 |
+| 状态 | Linux 产物与部分界面实测通过；GitHub `ci #63`（commit `49c49fc`，run `52591946789`）全流程通过；Windows 真机与其余测试项仍待执行 |
 
 ## 1. 本轮任务与提交
 
@@ -20,6 +20,11 @@
 | `6cecd2c` | 三个工作流增加按路径触发过滤：Windows/Linux 构建仅在 `apps/reader-desktop/**`、`crates/**`、`Cargo.toml`、`Cargo.lock` 及自身 workflow 变更时触发；`ci` 仅在 Rust/Cargo/tools/自身 workflow 变更时触发；均保留 `workflow_dispatch` |
 | `18a5866` | `ci.yml` 安装 `fonts-noto-cjk` 并 `fc-cache -f`（修复 Linux 默认字体解析测试无 Noto CJK 失败） |
 | `9c2ca98` | 将桌面壳 8 个既有未提交改动应用 rustfmt（纯格式/导入排序）以通过 CI 桌面壳 `cargo fmt -- --check` 门禁 |
+| `3c3ad2e` | 构建工作流改按需触发 + `concurrency` 取消旧运行；`ci.yml` 切 `ubuntu-22.04`（详见 `XY-IMPL-076`） |
+| `5cd8149` | 修复图片资产测试：非图片字节返回 `Decode`、真实其他图片格式返回 `UnsupportedFormat`；替换为合法 1×1 PNG 夹具 |
+| `dc6bfab` | `ci.yml` 桌面测试失败时把失败摘录写入 step summary 与错误注解，便于未登录查看 |
+| `593ccce` | 修正搜索命中测试第二处期望偏移（`ALPHA` 字符偏移 11，非末尾 `alpha` 的 17） |
+| `49c49fc` | 兼容 Ubuntu 22.04 的 Python 3.10：`engine_gate.py` 回退 `tomli`，CI 安装 `python3-tomli` |
 | （文档提交） | 新增本记录并同步索引、计划、验收清单 |
 
 > 说明：`18a5866` 仅修改 `ci.yml`，推送后只触发 `ci #57`，未再触发 windows-build/linux-build，验证了路径过滤生效。
@@ -50,6 +55,11 @@
 | `ci #54/#55/#56` | `fmt-test-gates` 在「根 workspace fmt + test」以 exit 101 失败 | 安装依赖后仍失败；本地 `cargo test --workspace` 全通过，最可能为 `xy-reader-platform` 的 `system_default_font_resolves_on_this_platform` 在 runner 上缺少 Noto CJK（`resolve_system_default_font().expect("Linux host should resolve Noto CJK SC")`）；日志需登录态未能直接读取，**待 `ci #57` 验证** | `18a5866` 增加 `fonts-noto-cjk` |
 | `ci #58` | commit `9c2ca98`，run `52578240461`，job `162688018487` | 根 workspace 成功；「独立桌面壳 fmt/build/test」约 4 分 35 秒后失败（已排除 fmt，属构建或桌面测试失败，日志需登录态未取得） | `XY-IMPL-076` 将 `ci.yml` 的 `runs-on` 改为 `ubuntu-22.04` 后复验 |
 | `ci #57` | commit `18a5866`，run `52576919649`，job `162683432469` | 「根 workspace fmt + test」**成功**（17:39:31→17:42:33，总约 5 分钟），确认 Noto CJK 修复有效；随后「独立桌面壳 fmt/build/test」1 秒失败，定位为桌面壳既有 8 个未提交文件未格式化，CI checkout 的 HEAD 运行 `cargo fmt -- --check` 失败（本地因工作区已含格式化改动而通过） | `9c2ca98` 提交这批纯 rustfmt 改动；推送后触发 `ci #58` 及 Windows/Linux 构建复验 |
+| `ci #59` | commit `3c3ad2e`，run `52580100468`，job `162694491086`，`ubuntu-22.04` | 根 workspace 成功；桌面壳测试失败，定位到图片资产 2 项（非图片字节期望 `Decode` vs 实际 `UnsupportedFormat`；手写 `tiny_png()` 的 IDAT 压缩流非法导致合法 PNG 无法解码）与搜索命中 1 项（第二处命中期望 17，实际 11） | `5cd8149` 修复图片测试与夹具；`593ccce` 修正搜索期望 |
+| `ci #60` | commit `5cd8149`，run `52585028012`，job `162711558129` | 两个图片资产测试已通过；桌面壳 `64` 项测试结果为 `61 passed; 1 failed; 2 ignored`，仅剩 `find_text_hits_is_case_insensitive_and_limits_results` 断言 `left: 11, right: 17` 失败 | `593ccce` 将第二处命中期望改为 11 |
+| `ci #61` | commit `dc6bfab`，run `52588572120` | 带诊断提交仍含旧搜索断言，同一测试失败；其 step summary/注解机制验证可用 | 无需单独修复，以 `593ccce` 结果为准 |
+| `ci #62` | commit `593ccce`，run `52589840990` | 桌面壳 fmt/build/test **通过**；随后「引擎切片架构门禁」失败：`ModuleNotFoundError: No module named 'tomllib'`（`ubuntu-22.04` 默认 Python 3.10） | `49c49fc` 让 `engine_gate.py` 回退 `tomli`，CI 安装 `python3-tomli` |
+| `ci #63` | commit `49c49fc`，run `52591946789`，`ubuntu-22.04` | **全流程成功**：根 workspace、桌面壳 fmt/build/test、xy-doctor、UI 边界门禁、引擎切片架构门禁、200 源夹具（无私有语料跳过）、bench 冒烟（跳过/按配置）均未阻断 | 无需处理；本地 `python3 tools/engine_gate.py` 复核 `errors=0 warnings=0` |
 
 - 本地验证（当前 Ubuntu 22.04，`cargo test --workspace --no-fail-fast`）：**全部通过，exit 0**；日志保存于 `/tmp/ws_test2.log`（未入库）。
 - 本地 `cargo fmt --all -- --check`、`ui_gate`、`engine_gate` 此前提交已通过（`XY-IMPL-074`）。
@@ -89,13 +99,16 @@
 2. **已修复**：CI 缺少 fontconfig 开发包 → 安装构建依赖。
 3. **已修复**：工作流触发范围过宽导致改文档/CI 也重复构建 Windows/Linux → 三类工作流加 `paths` 过滤。
 4. **已定位并修复**：CI 根 workspace 测试缺少 Noto CJK 失败 → 已加 `fonts-noto-cjk`，`ci #57` 根 workspace 步骤成功确认。
-5. **已定位并修复**：桌面壳 `cargo fmt -- --check` 失败 → `9c2ca98` 提交既有 rustfmt 改动，待 `ci #58` 复验。
-6. **体验观察（P3）**：Linux 下窗口默认出现在 `(2,40)` 未居中，属计划明确的不新增非 Windows 行为；Windows 真机仍须验收居中/工作区收缩。
-7. **文档口径修正**：`XY-TEST-004` 实际编号为 7 组 71 项（T-BUILD 6 + T-WIN 13 + T-BG 6 + T-SET 12 + T-SPREAD 14 + T-INT 10 + T-REG 10），索引旧条目「10 组 78 项」为误计，本轮同步修正。
+5. **已定位并修复**：桌面壳 `cargo fmt -- --check` 失败 → `9c2ca98` 提交既有 rustfmt 改动。
+6. **已定位并修复**：桌面壳图片资产测试 2 项失败 → 区分真实其他图片格式与非图片字节的错误映射，替换为合法 PNG 夹具（`5cd8149`）。
+7. **已定位并修复**：桌面壳搜索命中测试第二处偏移期望错误 → 改为 11（`593ccce`）。
+8. **已定位并修复**：`ubuntu-22.04` 的 Python 3.10 无 `tomllib` 导致 `engine_gate.py` 失败 → 回退 `tomli` 并安装 `python3-tomli`（`49c49fc`）；`ci #63` 全流程通过。
+9. **体验观察（P3）**：Linux 下窗口默认出现在 `(2,40)` 未居中，属计划明确的不新增非 Windows 行为；Windows 真机仍须验收居中/工作区收缩。
+10. **文档口径修正**：`XY-TEST-004` 实际编号为 7 组 71 项（T-BUILD 6 + T-WIN 13 + T-BG 6 + T-SET 12 + T-SPREAD 14 + T-INT 10 + T-REG 10），索引旧条目「10 组 78 项」为误计，本轮同步修正。
 
 ## 5. 未完成项
 
 - `XY-TEST-004` 中 Windows 真机全部项（T-WIN）、Windows PE 静态检查、长书跨章/书签/搜索/目录/选区、滚动模式、四主题、字号行距、缓存/换源回归；
-- 桌面完整测试二进制（此前 3.9GiB 环境 OOM 未运行）与全量测试截图/录屏证据；
+- 桌面壳单元测试已由 `ci #63` 运行通过；本地 3.9GiB 环境链接测试二进制仍 OOM，完整测试截图/录屏证据未补；
 - Windows 构建 exe 下载核验；
 - `XY-IMPL-073` 遗留：跨屏 DPI 缩放未实现、Android 生产代码背景未同步。
