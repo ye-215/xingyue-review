@@ -237,6 +237,7 @@ pub fn run_search(
         fallback_keys: Vec::new(),
         explore_fallback: false,
         timeout_ms: Some(timeout_ms),
+        overall_timeout_ms: None,
     };
     let started = Instant::now();
     let result = sync.search_batch(sources, "测试", opts, &ctx);

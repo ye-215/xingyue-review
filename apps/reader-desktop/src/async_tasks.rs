@@ -179,6 +179,8 @@ pub(crate) struct RequestGenerations {
     pub(crate) import: u64,
     pub(crate) source_import: u64,
     pub(crate) cover: u64,
+    pub(crate) explore_categories: u64,
+    pub(crate) explore_books: u64,
 }
 
 impl RequestGenerations {

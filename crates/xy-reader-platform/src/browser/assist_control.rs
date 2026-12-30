@@ -77,6 +77,7 @@ impl ChallengePageSolver for BrowserAssistControl {
                 final_url: page.final_url,
                 body: page.body,
                 cookies: page.cookies,
+                user_agent: page.user_agent,
             })
     }
 }

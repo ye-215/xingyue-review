@@ -50,7 +50,7 @@ export component ReaderSliceWindow inherits Window {
     property <length> nav-width: root.layout-class >= 3 ? 248px : 80px;
     // WIN-013：书架/订阅/发现页操作行上移进顶栏区域（读头像正下方），首页无操作行保持原偏移。
     property <bool> header-action-lift: root.current-route == 0 || root.current-route == 5 || root.current-route == 13;
-    property <length> page-top: root.current-route == 1 ? 0px : root.header-action-lift ? 48px : 64px;
+    property <length> page-top: root.current-route == 1 || root.current-route == 2 ? 0px : root.header-action-lift ? 48px : 64px;
     property <string> topbar-title: root.current-route == 0 ? "书架"
         : root.current-route == 1 ? "阅读"
         : root.current-route == 2 ? "搜索"
@@ -689,7 +689,7 @@ export component ReaderSliceWindow inherits Window {
         }
 
         // 顶栏在页面承载区之后绘制：主模式透明底仅叠标题与「读」头像，避免页面右上操作行被顶栏背景遮挡。
-        if root.current-route != 1 : AppTopBar {
+        if root.current-route != 1 && root.current-route != 2 : AppTopBar {
             x: root.layout-class == 0 ? 0px : root.nav-width; y: 0px;
             width: root.width - (root.layout-class == 0 ? 0px : root.nav-width); page-title: root.topbar-title;
             main-mode: root.current-route == 0 || root.current-route == 5 || root.current-route == 8 || root.current-route == 13;

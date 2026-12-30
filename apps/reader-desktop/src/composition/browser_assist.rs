@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use xy_reader_model::ports::ChallengePageSolver;
 use xy_reader_platform::browser::assist::{
-    component_status, install_component, uninstall_component,
+    component_status, install_component_bundle, uninstall_component,
 };
-use xy_reader_platform::files::{pick_single_file, FileDialogOptions};
+use xy_reader_platform::files::{pick_single_file, FileDialogFilter, FileDialogOptions};
 use xy_reader_platform::BrowserAssistControl;
 
 pub(crate) fn status_text(app_data_dir: &Path) -> String {
@@ -32,17 +32,27 @@ pub(crate) fn is_installed(app_data_dir: &Path) -> bool {
 /// 弹出本地文件选择器并安装组件；返回安全中文错误，不暴露平台细节。
 pub(crate) fn install_from_picker(app_data_dir: &Path) -> Result<bool, String> {
     let options = FileDialogOptions {
-        title: "选择浏览器验证组件（browser-assist.exe，同目录需含 WebView2Loader.dll）".into(),
-        filters: Vec::new(),
+        title: "选择浏览器验证组件包（xingyue-browser-assist-windows.zip 或 browser-assist.exe）"
+            .into(),
+        filters: vec![
+            FileDialogFilter {
+                name: "浏览器验证组件包".into(),
+                extensions: vec!["zip".into(), "exe".into()],
+            },
+            FileDialogFilter {
+                name: "全部文件".into(),
+                extensions: vec!["*".into()],
+            },
+        ],
         start_dir: None,
     };
     match pick_single_file(&options) {
         Ok(None) => Ok(false),
         Err(_) => Err("无法打开文件选择器，请稍后重试".into()),
-        Ok(Some(path)) => install_component(app_data_dir, &path)
+        Ok(Some(path)) => install_component_bundle(app_data_dir, &path)
             .map(|_| true)
             .map_err(|_| {
-                "安装失败：请选择有效的组件包（browser-assist.exe 与同目录 WebView2Loader.dll）"
+                "安装失败：请选择有效的组件包（xingyue-browser-assist-windows.zip，或与 WebView2Loader.dll 同目录的 browser-assist.exe）"
                     .into()
             }),
     }

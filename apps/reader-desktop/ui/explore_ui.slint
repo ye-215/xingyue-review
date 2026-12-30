@@ -40,6 +40,7 @@ export global ExploreUi {
     in-out property <string> discover-search-query: "";
     in-out property <string> discover-search-error: "";
     in-out property <[ExploreEntryItem]> entries;
+    in-out property <int> entries-total: 0;
     in-out property <[ExploreGroupItem]> groups;
     in-out property <string> entries-status: "idle";
     in-out property <string> entries-error: "";
@@ -70,6 +71,7 @@ export global ExploreUi {
     callback navigate-discover();
     callback close-discover();
     callback retry-entries();
+    callback load-more-entries();
     callback search-submit();
     callback select-group(string);
     callback toggle-source(string);

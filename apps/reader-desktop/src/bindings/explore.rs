@@ -1,3 +1,4 @@
+use crate::async_tasks::RequestGenerations;
 use xy_reader_app::{safe_error_text, ExploreSourceEdit, ReadingError};
 use xy_reader_app::{ExploreBooksState, ExploreState, ExploreStatus};
 
@@ -5,6 +6,10 @@ use super::explore_projection::{category_message, status_code};
 use crate::form_state::{ExploreExitAction, ExploreFormBaseline, PendingConfirm};
 use crate::navigation::{is_wide_layout, DetailOrigin, Route};
 use crate::*;
+use xy_reader_app::ExploreBookPage;
+use xy_reader_app::ExploreCategory;
+
+const EXPLORE_PAGE_SIZE: u32 = 20;
 
 fn apply_models_to_ui(
     window: &ReaderSliceWindow,
@@ -83,6 +88,7 @@ fn apply_models_to_ui(
     ui.set_entries_error(snapshot.error.clone().unwrap_or_default().into());
     ui.set_entries_message(snapshot.message.clone().unwrap_or_default().into());
     ui.set_entries_stale(snapshot.stale);
+    ui.set_entries_total(feature_state.entries_total.min(i32::MAX as usize) as i32);
     ui.set_selected_source_id(selected_source.into());
 
     let selected_entry = snapshot
@@ -188,6 +194,7 @@ struct ExploreFeatureView {
     layout_class: i32,
     group_options: Vec<String>,
     visible_entries: Vec<xy_reader_app::ExploreEntry>,
+    entries_total: usize,
     selected_books: Option<ExploreBooksState>,
 }
 
@@ -201,12 +208,152 @@ pub(crate) fn apply_explore_state(state: &Rc<RefCell<AppState>>, window: &Reader
             layout_class: borrowed.layout_class.code(),
             group_options: feature.group_options(),
             visible_entries: feature.visible_entries(),
+            entries_total: feature.visible_entry_total(),
             selected_books: feature.selected_books().cloned(),
         };
         (snapshot, view)
     };
     apply_models_to_ui(window, state, &snapshot, &view);
     super::explore_cover::schedule_if_visible(state, window);
+}
+
+fn spawn_categories_load(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    source_id: String,
+    force_refresh: bool,
+) {
+    let repo = state.borrow().host.explore().repository();
+    let token = {
+        let mut borrowed = state.borrow_mut();
+        RequestGenerations::next(&mut borrowed.generations.explore_categories)
+    };
+    let src_job = source_id.clone();
+    let source_error = source_id.clone();
+    let job_repo = repo.clone();
+    let spawned = state.borrow().tasks.spawn(
+        move || job_repo.load_categories(&src_job, force_refresh),
+        move |result: Result<Vec<ExploreCategory>, ReadingError>,
+              state: &Rc<RefCell<AppState>>,
+              window: &ReaderSliceWindow| {
+            if state.borrow().generations.explore_categories != token {
+                return;
+            }
+            let auto = {
+                let mut borrowed = state.borrow_mut();
+                borrowed
+                    .host
+                    .explore_mut()
+                    .finish_categories(&source_id, result)
+            };
+            if let Some(category_key) = auto {
+                spawn_books_load(
+                    state,
+                    window,
+                    source_id.clone(),
+                    category_key,
+                    1,
+                    false,
+                    false,
+                );
+            }
+            apply_explore_state(state, window);
+        },
+    );
+    if !spawned {
+        let mut borrowed = state.borrow_mut();
+        borrowed.host.explore_mut().finish_categories(
+            &source_error,
+            Err(ReadingError::InvalidInput(
+                "后台任务繁忙，请稍后重试".into(),
+            )),
+        );
+        drop(borrowed);
+        apply_explore_state(state, window);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn spawn_books_load(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    source_id: String,
+    category_key: String,
+    page: u32,
+    append: bool,
+    force_refresh: bool,
+) {
+    let repo = state.borrow().host.explore().repository();
+    let token = {
+        let mut borrowed = state.borrow_mut();
+        RequestGenerations::next(&mut borrowed.generations.explore_books)
+    };
+    let src_job = source_id.clone();
+    let cat_job = category_key.clone();
+    let source_error = source_id.clone();
+    let category_error = category_key.clone();
+    let spawned = state.borrow().tasks.spawn(
+        move || repo.load_books(&src_job, &cat_job, page, EXPLORE_PAGE_SIZE, force_refresh),
+        move |result: Result<ExploreBookPage, ReadingError>,
+              state: &Rc<RefCell<AppState>>,
+              window: &ReaderSliceWindow| {
+            if state.borrow().generations.explore_books != token {
+                return;
+            }
+            {
+                let mut borrowed = state.borrow_mut();
+                borrowed.host.explore_mut().finish_books(
+                    &source_id,
+                    &category_key,
+                    page,
+                    append,
+                    result,
+                );
+            }
+            apply_explore_state(state, window);
+        },
+    );
+    if !spawned {
+        let mut borrowed = state.borrow_mut();
+        borrowed.host.explore_mut().finish_books(
+            &source_error,
+            &category_error,
+            page,
+            append,
+            Err(ReadingError::InvalidInput(
+                "后台任务繁忙，请稍后重试".into(),
+            )),
+        );
+        drop(borrowed);
+        apply_explore_state(state, window);
+    }
+}
+
+fn begin_source_selection(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    source_id: &str,
+) {
+    let (need_categories, cached_first) = {
+        let mut borrowed = state.borrow_mut();
+        // 换源时作废旧书单加载结果。
+        RequestGenerations::next(&mut borrowed.generations.explore_books);
+        borrowed.host.explore_mut().begin_select_source(source_id)
+    };
+    if need_categories {
+        spawn_categories_load(state, window, source_id.to_string(), false);
+    } else if let Some(category_key) = cached_first {
+        spawn_books_load(
+            state,
+            window,
+            source_id.to_string(),
+            category_key,
+            1,
+            false,
+            false,
+        );
+    }
+    apply_explore_state(state, window);
 }
 
 /// Discover 根页返回：编辑未保存时走确认框，否则清栈回书架。
@@ -255,12 +402,14 @@ pub(crate) fn open_explore_books(
     source_id: &str,
     category_key: &str,
 ) {
+    let need_books;
     {
         let mut borrowed = state.borrow_mut();
-        borrowed
+        need_books = borrowed
             .host
             .explore_mut()
-            .select_category(source_id, category_key, false);
+            .begin_select_category(source_id, category_key, false)
+            .is_some();
         if is_wide_layout(borrowed.layout_class.code()) {
             // Expanded+：分类书单在当前 Discover 右栏加载，不推入独立书单页（Phase 3）。
             if borrowed.routes.current() == Route::ExploreBooks {
@@ -281,6 +430,17 @@ pub(crate) fn open_explore_books(
         }
         borrowed.search_detail = false;
         borrowed.detail_origin = None;
+    }
+    if need_books {
+        spawn_books_load(
+            state,
+            window,
+            source_id.to_string(),
+            category_key.to_string(),
+            1,
+            false,
+            false,
+        );
     }
     apply_explore_state(state, window);
     sync_route_projection(state, window);
@@ -580,11 +740,32 @@ pub(crate) fn install_explore_callbacks(state: &Rc<RefCell<AppState>>, window: &
                 let Some(window) = ui_weak.upgrade() else {
                     return;
                 };
-                state
-                    .borrow_mut()
-                    .host
-                    .explore_mut()
-                    .toggle_source(source_id.as_str());
+                let next = {
+                    let mut borrowed = state.borrow_mut();
+                    let result = borrowed
+                        .host
+                        .explore_mut()
+                        .begin_toggle_source(source_id.as_str());
+                    if result.is_none() {
+                        RequestGenerations::next(&mut borrowed.generations.explore_books);
+                    }
+                    result
+                };
+                if let Some((need_categories, cached_first)) = next {
+                    if need_categories {
+                        spawn_categories_load(&state, &window, source_id.to_string(), false);
+                    } else if let Some(category_key) = cached_first {
+                        spawn_books_load(
+                            &state,
+                            &window,
+                            source_id.to_string(),
+                            category_key,
+                            1,
+                            false,
+                            false,
+                        );
+                    }
+                }
                 apply_explore_state(&state, &window);
             });
     }
@@ -597,12 +778,7 @@ pub(crate) fn install_explore_callbacks(state: &Rc<RefCell<AppState>>, window: &
                 let Some(window) = ui_weak.upgrade() else {
                     return;
                 };
-                state
-                    .borrow_mut()
-                    .host
-                    .explore_mut()
-                    .select_source(source_id.as_str());
-                apply_explore_state(&state, &window);
+                begin_source_selection(&state, &window, source_id.as_str());
             });
     }
     {
@@ -614,11 +790,35 @@ pub(crate) fn install_explore_callbacks(state: &Rc<RefCell<AppState>>, window: &
                 let Some(window) = ui_weak.upgrade() else {
                     return;
                 };
-                state
-                    .borrow_mut()
-                    .host
-                    .explore_mut()
-                    .refresh_source(source_id.as_str());
+                let (books_refresh, category_key) = {
+                    let mut borrowed = state.borrow_mut();
+                    let books_refresh = borrowed
+                        .host
+                        .explore_mut()
+                        .begin_refresh_source(source_id.as_str())
+                        .unwrap_or(false);
+                    let category_key = borrowed
+                        .host
+                        .explore()
+                        .snapshot()
+                        .selected_category_key
+                        .clone();
+                    (books_refresh, category_key)
+                };
+                spawn_categories_load(&state, &window, source_id.to_string(), true);
+                if books_refresh {
+                    if let Some(category_key) = category_key {
+                        spawn_books_load(
+                            &state,
+                            &window,
+                            source_id.to_string(),
+                            category_key,
+                            1,
+                            false,
+                            true,
+                        );
+                    }
+                }
                 apply_explore_state(&state, &window);
             });
     }
@@ -689,7 +889,13 @@ pub(crate) fn install_explore_callbacks(state: &Rc<RefCell<AppState>>, window: &
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            state.borrow_mut().host.explore_mut().refresh_books();
+            let target = {
+                let mut borrowed = state.borrow_mut();
+                borrowed.host.explore_mut().begin_refresh_books()
+            };
+            if let Some((source_id, category_key)) = target {
+                spawn_books_load(&state, &window, source_id, category_key, 1, false, true);
+            }
             apply_explore_state(&state, &window);
         });
     }
@@ -700,7 +906,13 @@ pub(crate) fn install_explore_callbacks(state: &Rc<RefCell<AppState>>, window: &
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            state.borrow_mut().host.explore_mut().load_more_books();
+            let target = {
+                let mut borrowed = state.borrow_mut();
+                borrowed.host.explore_mut().begin_load_more_books()
+            };
+            if let Some((source_id, category_key, page)) = target {
+                spawn_books_load(&state, &window, source_id, category_key, page, true, false);
+            }
             apply_explore_state(&state, &window);
         });
     }
@@ -711,7 +923,24 @@ pub(crate) fn install_explore_callbacks(state: &Rc<RefCell<AppState>>, window: &
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
-            state.borrow_mut().host.explore_mut().retry_books();
+            let target = {
+                let mut borrowed = state.borrow_mut();
+                borrowed.host.explore_mut().begin_refresh_books()
+            };
+            if let Some((source_id, category_key)) = target {
+                spawn_books_load(&state, &window, source_id, category_key, 1, false, true);
+            }
+            apply_explore_state(&state, &window);
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.global::<ExploreUi>().on_load_more_entries(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            state.borrow_mut().host.explore_mut().load_more_entries();
             apply_explore_state(&state, &window);
         });
     }

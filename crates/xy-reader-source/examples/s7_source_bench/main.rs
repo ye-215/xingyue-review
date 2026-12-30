@@ -106,6 +106,7 @@ fn scenario_cancel_response() -> Value {
                 fallback_keys: Vec::new(),
                 explore_fallback: false,
                 timeout_ms: Some(5_000),
+                overall_timeout_ms: None,
             },
             &SourceRequestContext::with_cancel(cancel, 5_000),
         )

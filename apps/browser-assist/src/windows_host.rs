@@ -178,11 +178,13 @@ unsafe fn run_webview(
         }
     })?;
     let cookies = extract_cookies(&webview, &extracted.final_url);
+    let user_agent = eval_json_string(&webview, "navigator.userAgent").unwrap_or_default();
     let _ = controller.Close();
     Ok(SidecarOutput {
         final_url: extracted.final_url,
         body: extracted.html,
         cookies,
+        user_agent,
     })
 }
 

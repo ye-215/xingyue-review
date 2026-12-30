@@ -152,6 +152,7 @@ export component SourceCompactRow inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
+            horizontal-stretch: 1;
             spacing: 2px;
             Text {
                 text: root.entry.name;
@@ -303,11 +304,13 @@ export component DiscoverSourcesPanel inherits Rectangle {
     in property <string> entries-error: "";
     in property <string> entries-message: "";
     in property <bool> entries-stale: false;
+    in property <int> entries-total: 0;
     in property <string> selected-source-id: "";
 
     callback open-sources();
     callback search-submit();
     callback retry-entries();
+    callback load-more-entries();
     callback toggle-source(string);
     callback select-source(string);
     callback open-category(string, string);
@@ -430,6 +433,17 @@ export component DiscoverSourcesPanel inherits Rectangle {
                         refresh-source(id) => { root.refresh-source(id); }
                     }
                 }
+                if root.entries.length < root.entries-total : HorizontalLayout {
+                    height: 36px;
+                    alignment: center;
+                    PaperButton {
+                        label: "加载更多发现源（" + (root.entries-total - root.entries.length) + "）";
+                        kind: 2;
+                        compact: true;
+                        button-width: 190px;
+                        clicked => { root.load-more-entries(); }
+                    }
+                }
             }
         }
     }
@@ -535,24 +549,33 @@ export component DiscoverDetailPane inherits Rectangle {
             }
         }
         if root.selected-categories.length > 0 : Rectangle {
-            height: 36px;
+            height: 40px;
             border-radius: 10px;
             background: Theme.surface-soft;
             border-width: 1px;
             border-color: root.category-menu-open ? Theme.accent : Theme.border;
+            clip: true;
+            // 分类区固定单行：横向排布尽量多的分类，超出部分裁切，由右侧 ▾ 打开完整面板。
             HorizontalLayout {
-                padding-left: Theme.space-md;
+                x: 8px; y: 5px;
+                width: parent.width - 46px;
+                height: 30px;
+                spacing: 6px;
                 padding-right: 4px;
-                spacing: Theme.space-sm;
-                Text {
-                    text: root.current-category-label;
-                    font-family: Theme.font-ui; font-size: Theme.font-small; font-weight: 600;
-                    color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; overflow: elide;
+                for category in root.selected-categories : DiscoverChip {
+                    compact: true;
+                    label: category.title;
+                    active: category.is-selected;
+                    clicked => {
+                        root.category-menu-open = false;
+                        root.open-category(category.source-id, category.category-key);
+                    }
                 }
-                PaperIconButton {
-                    glyph: "▾"; description: "展开分类"; size: 30; active: root.category-menu-open;
-                    clicked => { root.category-menu-open = !root.category-menu-open; }
-                }
+            }
+            PaperIconButton {
+                x: parent.width - 40px; y: 4px;
+                glyph: "⌄"; description: "全部分类"; size: 32; active: root.category-menu-open;
+                clicked => { root.category-menu-open = !root.category-menu-open; }
             }
         }
 
@@ -673,11 +696,18 @@ export component DiscoverDetailPane inherits Rectangle {
         }
     }
 
+    /// 分类悬浮面板：按可用宽度估算列数，随分类行数向下生长，最多 5 行，超出后内部滚动。
+    property <length> category-panel-width: Math.max(180px, root.width - 40px);
+    property <int> category-panel-columns: Math.max(1, Math.floor((root.category-panel-width - 28px) / 104px));
+    property <int> category-panel-rows: Math.ceil(root.selected-categories.length / root.category-panel-columns);
+    property <int> category-visible-rows: Math.min(5, Math.max(1, root.category-panel-rows));
+    property <length> category-panel-height: root.category-visible-rows * 38px + 12px;
+
     if root.has-source && root.category-menu-open && root.selected-categories.length > 0 : Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.category-menu-open = false; } }
         Rectangle {
-            x: 20px; y: 88px; width: Math.max(180px, parent.width - 40px); height: 134px;
+            x: 20px; y: 90px; width: root.category-panel-width; height: root.category-panel-height;
             border-radius: Theme.radius-sm;
             background: Theme.surface;
             border-width: 1px; border-color: Theme.border;
@@ -690,18 +720,20 @@ export component DiscoverDetailPane inherits Rectangle {
                     if event.text == Key.Escape { root.category-menu-open = false; accept } else { reject }
                 }
                 ScrollView {
-                    x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
-                    VerticalLayout {
+                    x: 8px; y: 6px; width: parent.width - 16px; height: parent.height - 12px;
+                    FlexboxLayout {
                         spacing: 6px;
-                        for category in root.selected-categories : HorizontalLayout {
-                            height: 34px;
-                            DiscoverChip {
-                                label: category.title; active: category.is-selected;
-                                clicked => { root.category-menu-open = false; root.open-category(category.source-id, category.category-key); }
+                        padding-bottom: 6px;
+                        flex-wrap: wrap;
+                        for category in root.selected-categories : DiscoverChip {
+                            compact: true;
+                            label: category.title;
+                            active: category.is-selected;
+                            clicked => {
+                                root.category-menu-open = false;
+                                root.open-category(category.source-id, category.category-key);
                             }
                         }
-                        // 保证流式分类在不同宽度下自然换行排布。
-                        if false : Rectangle { height: 0px; }
                     }
                 }
             }

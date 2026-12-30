@@ -242,9 +242,55 @@ fn extract_pseudo(css: &str, marker: &str) -> (String, Option<String>) {
 }
 
 pub fn extract_contains_pseudo(css: &str) -> (String, Option<String>) {
-    extract_pseudo(css, ":contains(")
+    let (css, value) = extract_pseudo(css, ":contains(");
+    if value.is_some() {
+        return (css, value);
+    }
+    let (css, value) = extract_pseudo(&css, ":containsOwn(");
+    if value.is_some() {
+        return (css, value);
+    }
+    extract_pseudo(&css, ":matchesWholeOwnText(")
 }
 
 pub fn extract_matches_pseudo(css: &str) -> (String, Option<String>) {
     extract_pseudo(css, ":matches(")
+}
+
+/// Jsoup 索引伪类：`:eq(n)`、`:gt(n)`、`:lt(n)`、`:first`、`:last`。
+/// `gt(n)` 降为排除 `0..=n`，`lt(n)` 降为 `0..=n-1`，避免扩展 IR 的 IndexSpec 枚举。
+pub fn extract_index_pseudo(css: &str) -> (String, Option<IndexSpec>) {
+    static RE: OnceLock<regex::Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| regex::Regex::new(r":(eq|gt|lt)\(\s*(-?\d+)\s*\)").unwrap());
+    if let Some(caps) = re.captures(css) {
+        let whole = caps.get(0).unwrap();
+        let kind = &caps[1];
+        let n: i64 = caps[2].parse().unwrap_or(0);
+        let spec = match kind {
+            "eq" => IndexSpec::Single(n),
+            "gt" => {
+                if n < 0 {
+                    IndexSpec::ExcludeMany(Vec::new())
+                } else {
+                    IndexSpec::ExcludeMany((0..=n).collect())
+                }
+            }
+            _ => IndexSpec::Range(0, if n > 0 { n - 1 } else { -1 }),
+        };
+        let mut out = String::with_capacity(css.len());
+        out.push_str(&css[..whole.start()]);
+        out.push_str(&css[whole.end()..]);
+        return (out.trim().to_string(), Some(spec));
+    }
+    if let Some(idx) = css.find(":first") {
+        let mut out = css.to_string();
+        out.replace_range(idx..idx + 6, "");
+        return (out, Some(IndexSpec::Single(0)));
+    }
+    if let Some(idx) = css.find(":last") {
+        let mut out = css.to_string();
+        out.replace_range(idx..idx + 5, "");
+        return (out, Some(IndexSpec::Single(-1)));
+    }
+    (css.to_string(), None)
 }

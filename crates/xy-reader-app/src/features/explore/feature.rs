@@ -2,18 +2,24 @@ use super::error_text::err_text;
 use super::paging::append_unique_books;
 use super::state::{ExploreBooksState, ExploreState, ExploreStatus};
 use crate::{
-    ExploreBookPage, ExploreEntry, ExploreSourceEdit, LoadExploreBooks, LoadExploreCategories,
-    LoadExploreEntries, ReadingError, SetExploreSourcePinned, UpdateExploreSource,
+    ExploreBookPage, ExploreCategory, ExploreEntry, ExploreRepository, ExploreSourceEdit,
+    LoadExploreBooks, LoadExploreCategories, LoadExploreEntries, ReadingError,
+    SetExploreSourcePinned, UpdateExploreSource,
 };
 use std::collections::BTreeSet;
-// 与 VS-16 夹具验收口径对齐：3 本书按 page_size=2 切两页，UI 可实际触发「加载更多」。
-const BOOK_PAGE_SIZE: u32 = 2;
+use std::sync::Arc;
+/// 发现书单每页固定 20 本（WIN-021）。
+pub const BOOK_PAGE_SIZE: u32 = 20;
+/// 宽屏发现源列表首屏渲染上限，滚到底部可继续加载，避免一次构建数百个 Slint 行导致卡顿。
+const ENTRY_PAGE_SIZE: usize = 36;
 mod refresh;
 fn book_key(source_id: &str, category_key: &str) -> String {
     format!("{source_id}::{category_key}")
 }
 /// 发现页状态机：只读发现仓储，写操作走 Core 用例；失败保留旧快照。
 pub struct ExploreFeature {
+    repository: Arc<dyn ExploreRepository>,
+    entry_limit: usize,
     load_entries: LoadExploreEntries,
     load_categories: LoadExploreCategories,
     load_books: LoadExploreBooks,
@@ -23,6 +29,7 @@ pub struct ExploreFeature {
 }
 impl ExploreFeature {
     pub fn new(
+        repository: Arc<dyn ExploreRepository>,
         load_entries: LoadExploreEntries,
         load_categories: LoadExploreCategories,
         load_books: LoadExploreBooks,
@@ -30,6 +37,8 @@ impl ExploreFeature {
         update_source: UpdateExploreSource,
     ) -> Self {
         Self {
+            repository,
+            entry_limit: ENTRY_PAGE_SIZE,
             load_entries,
             load_categories,
             load_books,
@@ -50,6 +59,7 @@ impl ExploreFeature {
         self.state.entries_status = ExploreStatus::Loading;
         match self.load_entries.execute() {
             Ok(entries) => {
+                self.entry_limit = ENTRY_PAGE_SIZE;
                 self.apply_entries(entries);
                 self.state.error = None;
                 self.state.stale = false;
@@ -236,8 +246,25 @@ impl ExploreFeature {
         }
     }
 
-    pub fn visible_entries(&self) -> Vec<ExploreEntry> {
+    pub fn repository(&self) -> Arc<dyn ExploreRepository> {
+        self.repository.clone()
+    }
+
+    /// 分组过滤后的完整入口数（含尚未渲染的后续页）。
+    pub fn visible_entry_total(&self) -> usize {
         match self.state.group_filter.as_deref() {
+            Some(group) => self
+                .state
+                .entries
+                .iter()
+                .filter(|entry| entry.group_names.iter().any(|name| name == group))
+                .count(),
+            None => self.state.entries.len(),
+        }
+    }
+
+    pub fn visible_entries(&self) -> Vec<ExploreEntry> {
+        let all = match self.state.group_filter.as_deref() {
             Some(group) => self
                 .state
                 .entries
@@ -246,6 +273,263 @@ impl ExploreFeature {
                 .cloned()
                 .collect(),
             None => self.state.entries.clone(),
+        };
+        all.into_iter().take(self.entry_limit).collect()
+    }
+
+    /// 发现源列表加载更多（每次追加一页 36 个），用于避免一次性构建全部行造成卡顿。
+    pub fn load_more_entries(&mut self) -> ExploreState {
+        let total = self.visible_entry_total();
+        if self.entry_limit < total {
+            self.entry_limit = (self.entry_limit + ENTRY_PAGE_SIZE).min(total);
+        }
+        self.snapshot()
+    }
+
+    /// 重载/切换分组后恢复首屏渲染上限。
+    pub fn reset_entry_limit(&mut self) {
+        self.entry_limit = ENTRY_PAGE_SIZE;
+    }
+
+    /// 异步选源第一步：更新选中态并把未缓存分类标记为 Loading，不在 UI 线程触网。
+    /// 返回 `(是否需要加载分类, 已缓存时自动选中的首个分类 key)`。
+    pub fn begin_select_source(&mut self, source_id: &str) -> (bool, Option<String>) {
+        self.state.message = None;
+        if self
+            .visible_entries()
+            .iter()
+            .all(|entry| entry.source_id != source_id)
+        {
+            return (false, None);
+        }
+        let changed = self.state.selected_source_id.as_deref() != Some(source_id);
+        self.state.selected_source_id = Some(source_id.to_string());
+        if changed {
+            self.state.error = None;
+            self.state.stale = false;
+            self.clear_selected_category();
+        }
+        if !self.state.expanded_source_ids.contains(source_id) {
+            self.state.expanded_source_ids.insert(source_id.to_string());
+        }
+        let missing = !self.state.categories_by_source.contains_key(source_id);
+        if missing {
+            self.state
+                .categories_status_by_source
+                .insert(source_id.to_string(), ExploreStatus::Loading);
+            return (true, None);
+        }
+        if self.state.selected_category_key.is_none() {
+            if let Some(first) = self
+                .state
+                .categories_by_source
+                .get(source_id)
+                .and_then(|items| items.first())
+                .map(|item| item.category_key.clone())
+            {
+                self.state.selected_category_key = Some(first.clone());
+                self.state.books_status = ExploreStatus::Loading;
+                return (false, Some(first));
+            }
+        }
+        (false, None)
+    }
+
+    /// 窄屏手风琴展开/收起（异步版）：收起不触网，展开等价于 begin_select_source。
+    pub fn begin_toggle_source(&mut self, source_id: &str) -> Option<(bool, Option<String>)> {
+        self.state.message = None;
+        if self.state.expanded_source_ids.contains(source_id) {
+            self.state.expanded_source_ids.remove(source_id);
+            return None;
+        }
+        self.state.expanded_source_ids.insert(source_id.to_string());
+        Some(self.begin_select_source(source_id))
+    }
+
+    /// 异步分类加载完成：写入状态；若当前选中源尚无分类则自动选中第一项并返回其 key。
+    pub fn finish_categories(
+        &mut self,
+        source_id: &str,
+        result: Result<Vec<ExploreCategory>, ReadingError>,
+    ) -> Option<String> {
+        match result {
+            Ok(categories) => {
+                let status = if categories.is_empty() {
+                    ExploreStatus::Empty
+                } else {
+                    ExploreStatus::Ready
+                };
+                self.state
+                    .categories_by_source
+                    .insert(source_id.to_string(), categories);
+                self.state
+                    .categories_status_by_source
+                    .insert(source_id.to_string(), status);
+                if self.state.selected_source_id.as_deref() == Some(source_id) {
+                    let invalid =
+                        self.state
+                            .selected_category_key
+                            .as_deref()
+                            .is_some_and(|key| {
+                                !self.state.categories_by_source.get(source_id).is_some_and(
+                                    |items| items.iter().any(|item| item.category_key == key),
+                                )
+                            });
+                    if invalid {
+                        self.clear_selected_category();
+                    }
+                }
+                if self.state.selected_source_id.as_deref() == Some(source_id)
+                    && self.state.selected_category_key.is_none()
+                {
+                    if let Some(first) = self
+                        .state
+                        .categories_by_source
+                        .get(source_id)
+                        .and_then(|items| items.first())
+                        .map(|item| item.category_key.clone())
+                    {
+                        self.state.selected_category_key = Some(first.clone());
+                        self.state.books_status = ExploreStatus::Loading;
+                        return Some(first);
+                    }
+                }
+                self.state.error = None;
+                None
+            }
+            Err(error) => {
+                self.state.error = Some(err_text(&error, "请稍后重试"));
+                self.state.stale = true;
+                self.state.categories_status_by_source.insert(
+                    source_id.to_string(),
+                    if self.state.categories_by_source.contains_key(source_id) {
+                        ExploreStatus::Ready
+                    } else {
+                        ExploreStatus::Error
+                    },
+                );
+                None
+            }
+        }
+    }
+
+    /// 异步选分类第一步：更新选中态并标记 Loading；返回需要请求的页码/是否追加。
+    pub fn begin_select_category(
+        &mut self,
+        source_id: &str,
+        category_key: &str,
+        force_refresh: bool,
+    ) -> Option<u32> {
+        self.state.message = None;
+        if self.state.selected_source_id.as_deref() != Some(source_id) {
+            self.state.selected_source_id = Some(source_id.to_string());
+        }
+        if self.state.selected_category_key.as_deref() == Some(category_key)
+            && !force_refresh
+            && self
+                .state
+                .books_by_category
+                .contains_key(&book_key(source_id, category_key))
+        {
+            self.sync_selected_books_status();
+            return None;
+        }
+        self.state.error = None;
+        self.state.stale = false;
+        self.state.selected_category_key = Some(category_key.to_string());
+        self.state.books_status = ExploreStatus::Loading;
+        Some(1)
+    }
+
+    /// 异步刷新当前书单第一步。
+    pub fn begin_refresh_books(&mut self) -> Option<(String, String)> {
+        self.state.message = None;
+        let Some(source_id) = self.state.selected_source_id.clone() else {
+            self.state.error = Some("请先选择发现分类".into());
+            return None;
+        };
+        let Some(category_key) = self.state.selected_category_key.clone() else {
+            self.state.error = Some("请先选择发现分类".into());
+            return None;
+        };
+        self.state.books_status = ExploreStatus::Loading;
+        Some((source_id, category_key))
+    }
+
+    /// 异步加载更多第一步：返回下一页页码。
+    pub fn begin_load_more_books(&mut self) -> Option<(String, String, u32)> {
+        self.state.message = None;
+        let source_id = self.state.selected_source_id.clone()?;
+        let category_key = self.state.selected_category_key.clone()?;
+        let current = self
+            .state
+            .books_by_category
+            .get(&book_key(&source_id, &category_key))?;
+        if !current.has_more {
+            return None;
+        }
+        let page = current.loaded_page.saturating_add(1).max(1);
+        self.state.books_status = ExploreStatus::Loading;
+        Some((source_id, category_key, page))
+    }
+
+    /// 异步刷新发现源第一步：分类与当前书单同时进入 Loading。
+    pub fn begin_refresh_source(&mut self, source_id: &str) -> Option<bool> {
+        self.state.message = None;
+        if self
+            .visible_entries()
+            .iter()
+            .all(|entry| entry.source_id != source_id)
+        {
+            self.state.error = Some("发现源不存在或未启用".into());
+            return None;
+        }
+        self.state
+            .categories_status_by_source
+            .insert(source_id.to_string(), ExploreStatus::Loading);
+        let books_refresh = self.state.selected_source_id.as_deref() == Some(source_id)
+            && self.state.selected_category_key.is_some();
+        if books_refresh {
+            self.state.books_status = ExploreStatus::Loading;
+        }
+        Some(books_refresh)
+    }
+
+    /// 异步书单加载完成（首页/追加）。
+    pub fn finish_books(
+        &mut self,
+        source_id: &str,
+        category_key: &str,
+        page: u32,
+        append: bool,
+        result: Result<ExploreBookPage, ReadingError>,
+    ) {
+        let key = book_key(source_id, category_key);
+        match result {
+            Ok(page_data) => {
+                self.apply_books_page(&key, page_data, append);
+                self.state.error = None;
+                self.state.stale = false;
+            }
+            Err(error) => {
+                self.state.error = Some(err_text(&error, "加载书单失败，请稍后重试"));
+                self.state.stale = true;
+                self.state.books_status = if self.state.books_by_category.contains_key(&key) {
+                    ExploreStatus::Ready
+                } else {
+                    ExploreStatus::Error
+                };
+            }
+        }
+        let _ = page;
+    }
+
+    /// 异步刷新完成后的成功提示。
+    pub fn finish_refresh_message(&mut self, success: bool) {
+        if success {
+            self.state.message = Some("已刷新发现源".into());
+            self.state.error = None;
+            self.state.stale = false;
         }
     }
 
@@ -311,6 +595,10 @@ impl ExploreFeature {
                 self.clear_selection();
             }
         }
+        self.entry_limit = self.entry_limit.clamp(
+            ENTRY_PAGE_SIZE,
+            self.state.entries.len().max(ENTRY_PAGE_SIZE),
+        );
         self.state.entries_status = if self.state.entries.is_empty() {
             ExploreStatus::Empty
         } else {

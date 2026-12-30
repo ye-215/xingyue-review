@@ -97,6 +97,32 @@ pub(crate) fn check_connector(
     field: &str,
     whole: &str,
 ) -> Result<(), Vec<RuleDiagnostic>> {
+    // `||` 常见真实源写法：先非 JS 规则，再 JS 兜底（或反之）。Alt 执行按序求值，
+    // 允许此类回退链；`&&`/`%%` 仍禁止混用 JS，正则仍禁止参与连接。
+    if kind == "||" {
+        let has_regex = branches
+            .iter()
+            .any(|b| matches!(b, MainExpr::Plain(PlainExpr::RegexList { .. })));
+        let has_js = branches.iter().any(|b| {
+            matches!(
+                b,
+                MainExpr::Js { .. } | MainExpr::JsWithTail { .. } | MainExpr::SelectorJs { .. }
+            )
+        });
+        let has_non_js = branches.iter().any(|b| {
+            !matches!(
+                b,
+                MainExpr::Empty
+                    | MainExpr::Js { .. }
+                    | MainExpr::JsWithTail { .. }
+                    | MainExpr::SelectorJs { .. }
+                    | MainExpr::Plain(PlainExpr::RegexList { .. })
+            )
+        });
+        if !has_regex && has_js && has_non_js {
+            return Ok(());
+        }
+    }
     match connector_family(branches, kind) {
         Ok(_) => Ok(()),
         Err(e) => Err(vec![diag(

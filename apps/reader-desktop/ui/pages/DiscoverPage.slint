@@ -1,7 +1,7 @@
 import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { ExploreEntryItem, ExploreGroupItem, ExploreCategoryItem, ExploreBookItem } from "../explore_ui.slint";
-import { PaperButton } from "../components/PaperControls.slint";
+import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
 import { DiscoverSourcesPanel, DiscoverDetailPane } from "../components/DiscoverPanels.slint";
 import { ExploreBooksPage } from "ExploreBooksPage.slint";
 
@@ -100,6 +100,7 @@ export component DiscoverPage inherits Rectangle {
     in property <string> entries-error: "";
     in property <string> entries-message: "";
     in property <bool> entries-stale: false;
+    in property <int> entries-total: 0;
     in property <string> selected-source-id: "";
     in property <string> selected-source-name: "";
     in property <string> selected-category-title: "";
@@ -124,6 +125,7 @@ export component DiscoverPage inherits Rectangle {
     callback open-sources();
     callback search-submit();
     callback retry-entries();
+    callback load-more-entries();
     callback select-group(string);
     callback toggle-source(string);
     callback select-source(string);
@@ -161,11 +163,11 @@ export component DiscoverPage inherits Rectangle {
             height: 36px;
             spacing: Theme.space-sm;
             Rectangle { horizontal-stretch: 1; background: transparent; }
-            PaperButton {
-                label: "管理书源 ▾";
-                kind: 1;
-                compact: true;
-                button-width: 94px;
+            PaperIconButton {
+                glyph: "⋯";
+                description: "更多";
+                size: 34;
+                active: root.source-menu-open;
                 clicked => { root.source-menu-open = !root.source-menu-open; }
             }
         }
@@ -192,10 +194,12 @@ export component DiscoverPage inherits Rectangle {
                     entries-error: root.entries-error;
                     entries-message: root.entries-message;
                     entries-stale: root.entries-stale;
+                    entries-total: root.entries-total;
                     selected-source-id: root.selected-source-id;
                     open-sources() => { root.open-sources(); }
                     search-submit() => { root.search-submit(); }
                     retry-entries() => { root.retry-entries(); }
+                    load-more-entries() => { root.load-more-entries(); }
                     toggle-source(id) => { root.toggle-source(id); }
                     select-source(id) => {
                         root.grid-view = false;
@@ -239,10 +243,12 @@ export component DiscoverPage inherits Rectangle {
             entries-error: root.entries-error;
             entries-message: root.entries-message;
             entries-stale: root.entries-stale;
+            entries-total: root.entries-total;
             selected-source-id: root.selected-source-id;
             open-sources() => { root.open-sources(); }
             search-submit() => { root.search-submit(); }
             retry-entries() => { root.retry-entries(); }
+            load-more-entries() => { root.load-more-entries(); }
             toggle-source(id) => { root.toggle-source(id); }
             select-source(id) => { root.select-source(id); }
             open-category(id, key) => { root.open-category(id, key); }

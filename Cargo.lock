@@ -3690,6 +3690,7 @@ dependencies = [
  "windows-sys 0.61.2",
  "xy-reader-model",
  "xy-reader-text",
+ "zip",
 ]
 
 [[package]]

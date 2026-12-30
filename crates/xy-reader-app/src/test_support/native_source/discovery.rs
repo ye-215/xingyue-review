@@ -164,6 +164,7 @@ impl BookDiscoveryPort for NativeBookDiscovery {
             fallback_keys: Vec::new(),
             explore_fallback: true,
             timeout_ms: Some(self.effective_timeout(ctx)),
+            overall_timeout_ms: None,
         };
         let outcome = self
             .sync

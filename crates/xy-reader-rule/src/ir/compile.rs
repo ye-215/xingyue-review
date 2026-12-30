@@ -20,8 +20,8 @@ mod url_rule;
 use url_rule::{compile_url_field, is_url_field};
 mod source;
 use crate::exec::css::{
-    css_of, extract_contains_pseudo, extract_matches_pseudo, is_prop, parse_index_suffix,
-    split_dom_tokens,
+    css_of, extract_contains_pseudo, extract_index_pseudo, extract_matches_pseudo, is_prop,
+    parse_index_suffix, split_dom_tokens,
 };
 use crate::exec::fastpath::validate_css;
 use crate::exec::regex::{CompiledRegex, RegexBudget};

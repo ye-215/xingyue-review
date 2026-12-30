@@ -39,19 +39,19 @@ pub(crate) async fn solve(
     }
 }
 
-/// 求解并合并 Cookie；`true` 表示调用方应重放一次原请求。
+/// 求解并合并 Cookie；返回浏览器实际 User-Agent（非空表示调用方应重放一次原请求）。
 pub(crate) async fn solve_and_merge(
     solver: Arc<dyn ChallengePageSolver>,
     url: &str,
     store: &MemoryCookieStore,
     cancel: &SourceCancel,
-) -> Result<bool, NetError> {
+) -> Result<Option<String>, NetError> {
     match solve(solver, url.to_string(), cancel).await? {
         Some(page) => {
             merge_cookies(store, url, &page);
-            Ok(true)
+            Ok(Some(page.user_agent))
         }
-        None => Ok(false),
+        None => Ok(None),
     }
 }
 

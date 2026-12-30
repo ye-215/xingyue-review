@@ -9,6 +9,8 @@ pub struct ChallengePage {
     pub final_url: String,
     pub body: String,
     pub cookies: Vec<(String, String)>,
+    /// 求解浏览器实际使用的 User-Agent；重放挑战与同域后续请求需保持一致。
+    pub user_agent: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

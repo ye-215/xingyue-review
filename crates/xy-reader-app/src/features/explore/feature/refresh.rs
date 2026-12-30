@@ -63,6 +63,7 @@ impl ExploreFeature {
             }
         }
         self.state.group_filter = filter;
+        self.reset_entry_limit();
         if let Some(selected) = self.state.selected_source_id.clone() {
             if !self
                 .visible_entries()

@@ -196,7 +196,7 @@ export component SearchPage inherits Rectangle {
                 }
             }
         }
-        if root.results.length == 0 : PaperPanel {
+        if root.results.length == 0 && (root.state == "empty" || root.state == "error" || root.busy) : PaperPanel {
             vertical-stretch: 1;
             VerticalLayout {
                 alignment: center; spacing: 10px; padding: Theme.space-xl;
@@ -215,11 +215,6 @@ export component SearchPage inherits Rectangle {
                     alignment: center; spacing: 8px;
                     Text { text: "正在从各书源获取结果…"; font-family: Theme.font-serif; font-size: Theme.font-section; font-weight: 700; color: Theme.ink; horizontal-alignment: center; }
                     Text { text: "结果会边搜边显示，不必等待全部书源完成。"; font-family: Theme.font-ui; font-size: Theme.font-small; color: Theme.muted; horizontal-alignment: center; }
-                }
-                if root.state == "idle" || root.state == "prompt" || root.state == "ready" : VerticalLayout {
-                    alignment: center; spacing: 8px;
-                    Rectangle { width: 56px; height: 56px; border-radius: 16px; background: Theme.accent-soft; PaperIcon { x: (parent.width - 28px) / 2; y: (parent.height - 28px) / 2; glyph: "⌕"; icon-size: 28px; tint: Theme.accent; } }
-                    Text { text: "输入关键词开始搜索"; font-family: Theme.font-serif; font-size: Theme.font-section; font-weight: 700; color: Theme.ink; horizontal-alignment: center; }
                 }
             }
         }

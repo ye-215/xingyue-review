@@ -111,8 +111,9 @@ fn explore_empty_by_default_and_fixture_seed_is_paging_ready() {
         .books_by_category
         .get(&format!("{}::{category_key}", entry.source_id))
         .unwrap();
-    assert_eq!(books.items.len(), 2);
-    assert!(books.has_more);
+    // WIN-017：发现书单每页 20 本，夹具分类只有 3 本，首屏一次取完。
+    assert_eq!(books.items.len(), 3);
+    assert!(!books.has_more);
     assert_eq!(books.loaded_page, 1);
 
     let state = seeded.explore_mut().load_more_books();
@@ -122,7 +123,7 @@ fn explore_empty_by_default_and_fixture_seed_is_paging_ready() {
         .unwrap();
     assert_eq!(books.items.len(), 3);
     assert!(!books.has_more);
-    assert_eq!(books.loaded_page, 2);
+    assert_eq!(books.loaded_page, 1);
     let sources = seeded.store().list_book_sources().unwrap();
     let source = &sources[0];
     let cache_key = format!(
@@ -333,14 +334,16 @@ fn explore_error_paths_preserve_existing_data() {
     let good = add_source(&host, draft("夹具源", "fixture://x", true, true, &["测试"]));
     host.explore_mut().load();
 
-    let state = host.explore_mut().select_source(&bad.id);
-    assert_eq!(
-        state.categories_status_by_source.get(&bad.id),
-        Some(&ExploreStatus::Error)
-    );
-    let error = state.error.clone().unwrap();
-    assert!(error.contains("未配置发现入口"), "{error}");
-    assert_eq!(state.entries.len(), 3);
+    // WIN-017：没有 exploreUrl 的源不再进入发现列表。
+    let state = host.explore_mut().load();
+    assert_eq!(state.entries.len(), 2);
+    assert!(state.entries.iter().all(|entry| entry.source_id != bad.id));
+    assert!(host
+        .explore_mut()
+        .select_source(&bad.id)
+        .categories_status_by_source
+        .get(&bad.id)
+        .is_none());
 
     let state = host.explore_mut().select_source(&http.id);
     let error = state.error.clone().unwrap();
@@ -358,7 +361,7 @@ fn explore_error_paths_preserve_existing_data() {
     assert!(state.error.as_deref().unwrap().contains("分类不存在"));
 
     let state = host.explore_mut().select_category(&good.id, "hot", false);
-    assert_eq!(host.explore().selected_books().unwrap().items.len(), 2);
+    assert_eq!(host.explore().selected_books().unwrap().items.len(), 3);
     let _ = state;
 
     // 源被禁用后刷新书单失败：保留已有书单，标记 stale 与错误。
@@ -377,7 +380,7 @@ fn explore_error_paths_preserve_existing_data() {
         host.explore()
             .selected_books()
             .map(|books| books.items.len()),
-        Some(2)
+        Some(3)
     );
     assert!(state.stale);
     assert_eq!(state.books_status, ExploreStatus::Ready);

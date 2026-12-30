@@ -208,6 +208,7 @@ fn build_host(
         UpdateBookSource::new(p.sources.clone()),
     );
     let explore = ExploreFeature::new(
+        p.explore.clone(),
         LoadExploreEntries::new(p.explore.clone()),
         LoadExploreCategories::new(p.explore.clone()),
         LoadExploreBooks::new(p.explore.clone()),

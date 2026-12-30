@@ -27,15 +27,7 @@ export component SubscriptionWorkspace inherits Rectangle {
         HorizontalLayout {
             height: 44px;
             spacing: 10px;
-            Text {
-                text: "订阅";
-                font-family: Theme.font-serif;
-                font-size: Theme.font-display;
-                font-weight: 700;
-                color: Theme.ink;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
             PaperButton {
                 label: "添加订阅";
                 kind: 0;

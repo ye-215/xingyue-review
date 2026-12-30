@@ -21,6 +21,7 @@ export component DiscoverRoute inherits Rectangle {
         entries-error: ExploreUi.entries-error;
         entries-message: ExploreUi.entries-message;
         entries-stale: ExploreUi.entries-stale;
+        entries-total: ExploreUi.entries-total;
         selected-source-id: ExploreUi.selected-source-id;
         selected-source-name: ExploreUi.selected-source-name;
         selected-category-title: ExploreUi.selected-category-title;
@@ -44,6 +45,7 @@ export component DiscoverRoute inherits Rectangle {
         open-sources() => { ExploreUi.open-sources(); }
         search-submit() => { ExploreUi.search-submit(); }
         retry-entries() => { ExploreUi.retry-entries(); }
+        load-more-entries() => { ExploreUi.load-more-entries(); }
         select-group(name) => { ExploreUi.select-group(name); }
         toggle-source(id) => { ExploreUi.toggle-source(id); }
         select-source(id) => { ExploreUi.select-source(id); }

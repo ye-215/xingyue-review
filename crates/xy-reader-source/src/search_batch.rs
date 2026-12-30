@@ -26,6 +26,8 @@ pub struct SearchBatchOptions {
     pub explore_fallback: bool,
     /// `None` 用 `EngineConfig::default_timeout_ms`。
     pub timeout_ms: Option<u64>,
+    /// 整次多源搜索总时限（毫秒）；到点取消未完成源并返回已收集结果与流式最终批。
+    pub overall_timeout_ms: Option<u64>,
 }
 
 impl Default for SearchBatchOptions {
@@ -35,6 +37,7 @@ impl Default for SearchBatchOptions {
             fallback_keys: Vec::new(),
             explore_fallback: true,
             timeout_ms: None,
+            overall_timeout_ms: None,
         }
     }
 }
@@ -100,6 +103,10 @@ impl SourceEngine {
             .filter(|ms| *ms > 0)
             .unwrap_or(self.config.default_timeout_ms)
             .max(1);
+        let overall_deadline = options
+            .overall_timeout_ms
+            .filter(|ms| *ms > 0)
+            .map(|ms| tokio::time::Instant::now() + Duration::from_millis(ms));
 
         let mut eligible: Vec<BookSource> = Vec::new();
         let mut immediate_failures: Vec<(usize, SourceFailure)> = Vec::new();
@@ -215,6 +222,38 @@ impl SourceEngine {
                 biased;
                 _ = crate::scheduler::wait_cancelled(&derived) => {
                     return Err(cancelled_failure("search_batch", "", ""));
+                }
+                _ = async {
+                    match overall_deadline {
+                        Some(at) => tokio::time::sleep_until(at).await,
+                        None => std::future::pending::<()>().await,
+                    }
+                }, if overall_deadline.is_some() => {
+                    // 总时限到：取消仍在途源，保留已收集结果并立即刷新尾批，避免全量等待拖慢 UI。
+                    derived.cancel();
+                    let fresh = flush_pending(&mut pending, &mut seen_flush);
+                    if !fresh.is_empty() || completed > 0 {
+                        batches += 1;
+                        if let Some(sender) = &updates {
+                            let _ = sender.send(SearchBatchUpdate {
+                                batch_index: batches,
+                                items: fresh,
+                                completed_sources: completed,
+                                total_sources: total,
+                                final_batch: true,
+                            });
+                        }
+                    } else if let Some(sender) = &updates {
+                        batches += 1;
+                        let _ = sender.send(SearchBatchUpdate {
+                            batch_index: batches,
+                            items: fresh,
+                            completed_sources: completed,
+                            total_sources: total,
+                            final_batch: true,
+                        });
+                    }
+                    break;
                 }
                 maybe = recv => {
                     match maybe {

@@ -34,7 +34,13 @@ pub fn build_native_engine_with_scope(
     proxy: ProxyHandle,
     browser_assist: BrowserAssistControl,
 ) -> Result<(Arc<SourceEngine>, Arc<SyncSource>), String> {
-    let config = EngineConfig::default();
+    // 桌面端书源数量可达数百～上千：提高在途并发、编译缓存容量并收紧默认单请求超时，
+    // 避免 4 个在途源排队导致搜索/发现长时间无结果或反复重编译。
+    let mut config = EngineConfig::default();
+    config.max_inflight_sources = 32;
+    config.max_requests_per_host = 32;
+    config.default_timeout_ms = 15_000;
+    config.compiled_source_capacity = 1024;
     let scheduler = SourceScheduler::new(SchedulerConfig::from_engine(&config));
     let cookies = Arc::new(SharedCookieStore::new());
     let client = NetClient::new_with_proxy(NetConfig::source_compat(), cookies.clone(), proxy)

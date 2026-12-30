@@ -39,6 +39,8 @@ struct ClientInner {
     proxy: ProxyHandle,
     /// 可选的浏览器验证求解器（默认无：挑战直接返回，不自动重试）。
     challenge_solver: Option<Arc<dyn ChallengePageSolver>>,
+    /// 浏览器验证成功后的来源站 User-Agent（cf_clearance 等 Cookie 与 UA 绑定）。
+    challenge_ua: Mutex<HashMap<String, String>>,
 }
 
 struct ProxiedCache {
@@ -69,6 +71,7 @@ impl NetClient {
                 cookies,
                 proxy,
                 challenge_solver: None,
+                challenge_ua: Mutex::new(HashMap::new()),
             }),
         })
     }
@@ -209,13 +212,23 @@ impl NetClient {
                     )
                     .await
                     {
-                        Ok(true) => {
+                        Ok(Some(user_agent)) => {
+                            if let Ok(mut guard) = self.inner.challenge_ua.lock() {
+                                if let Ok(parsed) = Url::parse(&request.url) {
+                                    if let Some(host) = parsed.host_str() {
+                                        guard.insert(
+                                            format!("{}://{}", parsed.scheme(), host),
+                                            user_agent,
+                                        );
+                                    }
+                                }
+                            }
                             // 浏览器求解耗时不计入原 HTTP 截止时间；重放只允许一次。
                             deadline = Instant::now() + Duration::from_millis(timeout_ms.max(1));
                             attempt = attempt.saturating_sub(1);
                             continue;
                         }
-                        Ok(false) => {}
+                        Ok(None) => {}
                         Err(solve_err) => return Err(solve_err),
                     }
                 }
@@ -261,15 +274,29 @@ impl NetClient {
             .iter()
             .any(|(k, _)| k.eq_ignore_ascii_case("cookie"));
         let max_redirects = usize::from(self.inner.config.max_redirects);
+        let solved_ua = Url::parse(&request.url).ok().and_then(|parsed| {
+            let host = parsed.host_str()?;
+            let key = format!("{}://{}", parsed.scheme(), host);
+            self.inner
+                .challenge_ua
+                .lock()
+                .ok()
+                .and_then(|guard| guard.get(&key).cloned())
+        });
+        let solved_ua = solved_ua.filter(|ua| !ua.trim().is_empty());
         for _hop in 0..=max_redirects {
             let mut hop_headers = headers.clone();
-            if request.enabled_cookie_jar && !explicit_cookie {
+            // 浏览器求解得到的 Cookie 即使在书源未开启 cookieJar 时也必须随重放/同站请求发送。
+            if (request.enabled_cookie_jar || solved_ua.is_some()) && !explicit_cookie {
                 let cookie = self.inner.cookies.cookie_for(url.as_str());
                 if !cookie.is_empty() {
                     hop_headers.push(("Cookie".into(), cookie));
                 }
             }
-            if !hop_headers
+            if let Some(ua) = &solved_ua {
+                hop_headers.retain(|(k, _)| !k.eq_ignore_ascii_case("user-agent"));
+                hop_headers.push(("User-Agent".into(), ua.clone()));
+            } else if !hop_headers
                 .iter()
                 .any(|(k, _)| k.eq_ignore_ascii_case("user-agent"))
             {

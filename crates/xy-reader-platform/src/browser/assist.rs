@@ -42,6 +42,8 @@ struct SidecarOutput {
     body: String,
     #[serde(default)]
     cookies: Vec<(String, String)>,
+    #[serde(default)]
+    user_agent: String,
 }
 
 pub fn component_binary(app_data_dir: &Path) -> PathBuf {
@@ -119,6 +121,93 @@ pub fn install_component(app_data_dir: &Path, source: &Path) -> Result<PathBuf, 
     std::fs::rename(&tmp, &dest)
         .map_err(|_| BrowserError::Unsupported("browser_assist_component_install_failed".into()))?;
     copy_loader_if_present(source, parent)?;
+    Ok(dest)
+}
+
+/// 从官方分发的 zip 组件包安装（`browser-assist.exe` + `WebView2Loader.dll`）。
+/// 允许用户直接选择 `xingyue-browser-assist-windows.zip`，避免 Windows 资源管理器临时解压目录缺 DLL。
+pub fn install_component_bundle(
+    app_data_dir: &Path,
+    source: &Path,
+) -> Result<PathBuf, BrowserError> {
+    let is_zip = source
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"));
+    if !is_zip {
+        return install_component(app_data_dir, source);
+    }
+    let meta = std::fs::metadata(source)
+        .map_err(|_| BrowserError::Unsupported("browser_assist_component_missing".into()))?;
+    if meta.len() == 0 || meta.len() > MAX_COMPONENT_BYTES {
+        return Err(BrowserError::Unsupported(
+            "browser_assist_component_size_invalid".into(),
+        ));
+    }
+    let file = std::fs::File::open(source)
+        .map_err(|_| BrowserError::Unsupported("browser_assist_component_missing".into()))?;
+    let mut archive = zip::ZipArchive::new(file)
+        .map_err(|_| BrowserError::Unsupported("browser_assist_zip_invalid".into()))?;
+    let dest = component_binary(app_data_dir);
+    let parent = dest
+        .parent()
+        .ok_or_else(|| BrowserError::Unsupported("browser_assist_path_invalid".into()))?;
+    std::fs::create_dir_all(parent)
+        .map_err(|_| BrowserError::Unsupported("browser_assist_component_install_failed".into()))?;
+    let exe_tmp = parent.join("browser-assist.tmp");
+    let dll_tmp = parent.join("WebView2Loader.dll.tmp");
+    let mut got_exe = false;
+    let mut got_dll = false;
+    for idx in 0..archive.len() {
+        let mut entry = archive
+            .by_index(idx)
+            .map_err(|_| BrowserError::Unsupported("browser_assist_zip_invalid".into()))?;
+        if !entry.is_file() {
+            continue;
+        }
+        let name = entry
+            .name()
+            .rsplit(['/', '\\'])
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let (target, limit, flag) = if name == "browser-assist.exe" {
+            (&exe_tmp, MAX_COMPONENT_BYTES, &mut got_exe)
+        } else if name == "webview2loader.dll" {
+            (&dll_tmp, MAX_LOADER_BYTES, &mut got_dll)
+        } else {
+            continue;
+        };
+        if entry.size() == 0 || entry.size() > limit {
+            return Err(BrowserError::Unsupported(
+                "browser_assist_component_size_invalid".into(),
+            ));
+        }
+        let mut out = std::fs::File::create(target).map_err(|_| {
+            BrowserError::Unsupported("browser_assist_component_install_failed".into())
+        })?;
+        std::io::copy(&mut entry, &mut out).map_err(|_| {
+            BrowserError::Unsupported("browser_assist_component_install_failed".into())
+        })?;
+        *flag = true;
+    }
+    if !got_exe {
+        let _ = std::fs::remove_file(&exe_tmp);
+        let _ = std::fs::remove_file(&dll_tmp);
+        return Err(BrowserError::Unsupported(
+            "browser_assist_component_missing".into(),
+        ));
+    }
+    if !got_dll {
+        let _ = std::fs::remove_file(&exe_tmp);
+        return Err(BrowserError::Unsupported(
+            "browser_assist_loader_missing".into(),
+        ));
+    }
+    std::fs::rename(&exe_tmp, &dest)
+        .map_err(|_| BrowserError::Unsupported("browser_assist_component_install_failed".into()))?;
+    std::fs::rename(&dll_tmp, parent.join(LOADER_NAME))
+        .map_err(|_| BrowserError::Unsupported("browser_assist_loader_install_failed".into()))?;
     Ok(dest)
 }
 
@@ -261,6 +350,7 @@ impl BrowserSolver for SidecarBrowserSolver {
             final_url: output.final_url,
             body: output.body,
             cookies: output.cookies,
+            user_agent: output.user_agent,
         })
     }
 }

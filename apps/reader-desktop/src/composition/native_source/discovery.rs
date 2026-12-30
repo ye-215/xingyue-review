@@ -163,7 +163,8 @@ impl BookDiscoveryPort for NativeBookDiscovery {
             page: 1,
             fallback_keys: Vec::new(),
             explore_fallback: true,
-            timeout_ms: Some(self.effective_timeout(ctx)),
+            timeout_ms: Some(self.effective_timeout(ctx).min(8_000)),
+            overall_timeout_ms: Some(15_000),
         };
         let outcome = self
             .sync
@@ -209,7 +210,8 @@ impl BookDiscoveryPort for NativeBookDiscovery {
             page: 1,
             fallback_keys: Vec::new(),
             explore_fallback: true,
-            timeout_ms: Some(self.effective_timeout(ctx)),
+            timeout_ms: Some(self.effective_timeout(ctx).min(8_000)),
+            overall_timeout_ms: Some(15_000),
         };
         let fill_name = |items: &mut Vec<BookSearchResult>| {
             for item in items.iter_mut() {

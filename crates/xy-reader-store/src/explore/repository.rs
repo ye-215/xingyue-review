@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use xy_reader_model::{
-    BookSource, Clock, ExploreBookPage, ExploreCategory, ExploreEntry, ExploreRepository,
-    ReadingError, SOURCE_PIN_BASE,
+    BookSource, BookSourceType, Clock, ExploreBookPage, ExploreCategory, ExploreEntry,
+    ExploreRepository, ReadingError, SOURCE_PIN_BASE,
 };
 
 use crate::explore::explore_source_port::ExploreSourcePort;
@@ -102,7 +102,11 @@ impl ExploreRepository for DefaultExploreRepository {
             .map_err(map_err)?;
         let mut entries = Vec::new();
         for source in sources {
-            if !source.is_enabled || !source.is_explore_enabled {
+            if !source.is_enabled
+                || !source.is_explore_enabled
+                || source.source_type != BookSourceType::Text
+                || source.explore_url.trim().is_empty()
+            {
                 continue;
             }
             let group_names = group_map.remove(&source.id).unwrap_or_default();

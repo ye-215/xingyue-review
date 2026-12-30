@@ -59,7 +59,13 @@ pub(super) fn compile_dom_steps(
             steps.push(DomStep::Prop(tok.to_lowercase()));
             continue;
         }
-        let (head, index) = parse_index_suffix(tok);
+        let (mut head, mut index) = parse_index_suffix(tok);
+        // Jsoup 索引伪类：`:eq(n)` / `:gt(n)` / `:lt(n)` / `:first` / `:last` 统一降为 IndexSpec。
+        let (h0, pseudo_index) = extract_index_pseudo(&head);
+        head = h0;
+        if index.is_none() {
+            index = pseudo_index;
+        }
         let (h1, matches) = extract_matches_pseudo(&head);
         let (h2, contains) = extract_contains_pseudo(&h1);
         let (css, prefix_contains) = css_of(&h2);
@@ -161,6 +167,14 @@ pub(super) fn compile_plain(
             whole.len(),
         )]);
     }
+    // 多数 Legado 源把 JS 直接写在字段中（未加 @js: 前缀）：识别常见语句形态并按 JS 执行。
+    if looks_like_js(css_rule) {
+        return Ok(MainExpr::Js {
+            kind: ScriptKind::JsPrefix,
+            script: css_rule.to_string(),
+            template: true,
+        });
+    }
     // 裸路径（JSON 常用 name / data.chapterInfo.content）：kind=Json 时走 JSONPath
     let dotted = css_rule
         .chars()
@@ -174,4 +188,34 @@ pub(super) fn compile_plain(
         raw: t.to_string(),
         steps,
     }))
+}
+
+/// 识别未带 `@js:` 前缀的裸 JS 片段（Legado 书源中常见）。
+fn looks_like_js(text: &str) -> bool {
+    let t = text.trim_start();
+    if t.is_empty() || t.starts_with("http://") || t.starts_with("https://") || t.starts_with("//")
+    {
+        return false;
+    }
+    let first = t.lines().next().unwrap_or("").trim_start();
+    let keyword = [
+        "let ",
+        "var ",
+        "const ",
+        "function ",
+        "return ",
+        "if(",
+        "if (",
+        "for(",
+        "for (",
+        "while(",
+        "while (",
+        "try{",
+        "try {",
+    ];
+    if keyword.iter().any(|k| first.starts_with(k)) {
+        return true;
+    }
+    // 多行且包含赋值/分号/调用语句，通常为未加前缀的 JS 规则。
+    t.contains('\n') && (t.contains(';') || t.contains("result")) && !t.contains('<')
 }

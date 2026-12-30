@@ -34,7 +34,7 @@ fn main() {
     let Ok(page) = result else {
         std::process::exit(3);
     };
-    let json = protocol::encode_output(&page.final_url, &page.body, page.cookies);
+    let json = protocol::encode_output(&page.final_url, &page.body, page.cookies, &page.user_agent);
     if std::io::stdout().write_all(json.as_bytes()).is_err() {
         std::process::exit(4);
     }

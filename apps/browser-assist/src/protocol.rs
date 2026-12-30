@@ -20,6 +20,9 @@ pub struct SidecarOutput {
     pub final_url: String,
     pub body: String,
     pub cookies: Vec<(String, String)>,
+    /// WebView 实际 User-Agent；旧版组件不返回时为空，父进程回退默认 UA。
+    #[serde(default)]
+    pub user_agent: String,
 }
 
 /// 校验并规范化输入：仅 http(s)、URL ≤2048、wait_ms 钳制到 [500, 30000]。
@@ -70,11 +73,17 @@ pub fn sanitize_cookies(cookies: Vec<(String, String)>) -> Vec<(String, String)>
         .collect()
 }
 
-pub fn encode_output(final_url: &str, body: &str, cookies: Vec<(String, String)>) -> String {
+pub fn encode_output(
+    final_url: &str,
+    body: &str,
+    cookies: Vec<(String, String)>,
+    user_agent: &str,
+) -> String {
     let output = SidecarOutput {
         final_url: final_url.to_string(),
         body: truncate_body(body),
         cookies: sanitize_cookies(cookies),
+        user_agent: user_agent.to_string(),
     };
     serde_json::to_string(&output).unwrap_or_else(|_| "{}".into())
 }
@@ -107,7 +116,7 @@ mod tests {
             ("k".into(), "v; Path=/".into()),
         ]);
         assert_eq!(cookies, vec![("sid".to_string(), "1".to_string())]);
-        let json = encode_output("https://example.test/", "ok", cookies);
+        let json = encode_output("https://example.test/", "ok", cookies, "TestUA/1.0");
         let parsed: SidecarOutput = serde_json::from_str(&json).unwrap();
         assert_eq!(parsed.final_url, "https://example.test/");
         assert_eq!(parsed.body, "ok");

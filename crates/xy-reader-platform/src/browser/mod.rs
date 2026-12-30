@@ -22,6 +22,7 @@ pub struct BrowserSolveResponse {
     pub final_url: String,
     pub body: String,
     pub cookies: Vec<(String, String)>,
+    pub user_agent: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
