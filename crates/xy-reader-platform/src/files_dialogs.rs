@@ -5,6 +5,16 @@ use std::process::Command;
 
 use crate::files::{FileDialogOptions, FileToolError};
 
+/// Windows GUI 子系统启动 PowerShell 对话框时必须显式隐藏控制台窗口，避免弹出 powershell.exe 黑色窗口。
+#[cfg(target_os = "windows")]
+pub(crate) fn windows_command(program: &str) -> Command {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let mut command = Command::new(program);
+    command.creation_flags(CREATE_NO_WINDOW);
+    command
+}
+
 #[cfg(target_os = "windows")]
 fn escape_ps(value: &str) -> String {
     value.replace('\'', "''")
@@ -61,7 +71,7 @@ pub(crate) fn pick_files(
          $d.Title = '{title}'; $d.Filter = '{filter}'; $d.Multiselect = ${multiple}; {initial}\
          if ($d.ShowDialog() -eq 'OK') {{ $d.FileNames | ForEach-Object {{ Write-Output $_ }} }}"
     );
-    let output = Command::new("powershell")
+    let output = windows_command("powershell")
         .args(["-NoProfile", "-STA", "-Command", &script])
         .output()
         .map_err(|_| FileToolError::Unavailable)?;
@@ -98,7 +108,7 @@ pub(crate) fn pick_save_path(
          $d.Title = '{title}'; $d.Filter = '{filter}'; $d.OverwritePrompt = $true; {initial}\
          if ($d.ShowDialog() -eq 'OK') {{ Write-Output $d.FileName }}"
     );
-    let output = Command::new("powershell")
+    let output = windows_command("powershell")
         .args(["-NoProfile", "-STA", "-Command", &script])
         .output()
         .map_err(|_| FileToolError::Unavailable)?;
@@ -128,7 +138,7 @@ pub(crate) fn pick_directory(
          $d.Description = '{title}'; {initial}\
          if ($d.ShowDialog() -eq 'OK') {{ Write-Output $d.SelectedPath }}"
     );
-    let output = Command::new("powershell")
+    let output = windows_command("powershell")
         .args(["-NoProfile", "-STA", "-Command", &script])
         .output()
         .map_err(|_| FileToolError::Unavailable)?;

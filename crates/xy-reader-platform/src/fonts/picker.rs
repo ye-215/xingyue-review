@@ -35,7 +35,7 @@ if ($d.ShowDialog() -eq 'OK') { \
   [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; \
   Write-Output $d.FileName \
 }";
-    let output = Command::new("powershell")
+    let output = crate::files_dialogs::windows_command("powershell")
         .args(["-NoProfile", "-STA", "-Command", script])
         .output()
         .map_err(|error| format!("无法打开系统文件选择器：{error}"))?;

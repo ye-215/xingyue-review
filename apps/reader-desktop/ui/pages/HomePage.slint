@@ -270,7 +270,7 @@ export component HomePage inherits Rectangle {
     callback open-home-discover();
 
     property <length> pad-x: root.layout-class >= 2 ? 30px : 18px;
-    property <length> pad-y: root.layout-class >= 2 ? 24px : 16px;
+    property <length> pad-y: root.layout-class >= 2 ? 14px : 10px;
     // 纸墨原型在约 1020px 以下收成单列；这里按页面可用宽度判断，避免右栏被压窄。
     property <bool> two-col: root.width >= 900px;
     property <length> content-width: Math.min(root.width - root.pad-x * 2, 1440px);
@@ -288,31 +288,6 @@ export component HomePage inherits Rectangle {
         padding-top: root.pad-y;
         padding-bottom: root.pad-y;
         spacing: Theme.space-md;
-
-        HorizontalLayout {
-            height: 52px;
-            spacing: Theme.space-sm;
-            Text { text: "首页"; font-family: Theme.font-serif; font-size: Theme.font-display; font-weight: 700; color: Theme.ink; vertical-alignment: center; }
-            Rectangle { horizontal-stretch: 1; background: transparent; }
-        }
-
-        if root.error != "" : Rectangle {
-            min-height: 38px;
-            border-radius: Theme.radius-sm;
-            background: Theme.danger-soft;
-            HorizontalLayout {
-                padding-left: Theme.space-md;
-                padding-right: Theme.space-md;
-                Text {
-                    text: root.error + (root.stale ? "（显示的是上次成功内容）" : "");
-                    font-family: Theme.font-ui;
-                    font-size: Theme.font-caption;
-                    color: Theme.danger;
-                    vertical-alignment: center;
-                    wrap: word-wrap;
-                }
-            }
-        }
 
         ScrollView {
             vertical-stretch: 1;

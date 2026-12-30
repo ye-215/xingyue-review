@@ -5,6 +5,7 @@ import { PaperIcon } from "PaperIcon.slint";
 /// 头像不切换独立业务路由，只由根壳展开「我的」菜单；阅读页沉浸铺满时不显示本组件。
 export component AppTopBar inherits Rectangle {
     in property <string> page-title: "书架";
+    in property <bool> main-mode: false;
     in property <int> layout-class: 0;
     in property <bool> account-open: false;
     callback account-clicked();
@@ -13,25 +14,34 @@ export component AppTopBar inherits Rectangle {
     background: Theme.paper-bg;
 
     HorizontalLayout {
-        padding-left: root.layout-class == 0 ? Theme.space-lg : 28px;
-        padding-right: root.layout-class == 0 ? Theme.space-lg : 28px;
+        padding-left: root.layout-class == 0 ? 16px : 30px;
+        padding-right: root.layout-class == 0 ? Theme.space-lg : 30px;
         spacing: 7px;
 
-        Text {
+        if !root.main-mode : Text {
             text: "星阅";
             font-family: Theme.font-ui;
             font-size: Theme.font-caption;
             color: Theme.muted;
             vertical-alignment: center;
         }
-        Text {
+        if !root.main-mode : Text {
             text: "/";
             font-family: Theme.font-ui;
             font-size: Theme.font-caption;
             color: Theme.muted;
             vertical-alignment: center;
         }
-        Text {
+        if root.main-mode : Text {
+            text: root.page-title;
+            font-family: Theme.font-serif;
+            font-size: Theme.font-display;
+            font-weight: 700;
+            color: Theme.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if !root.main-mode : Text {
             text: root.page-title;
             font-family: Theme.font-ui;
             font-size: Theme.font-caption;

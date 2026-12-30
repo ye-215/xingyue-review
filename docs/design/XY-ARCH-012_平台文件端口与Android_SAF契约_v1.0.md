@@ -20,7 +20,7 @@
 | 兼容入口 | `pick_text_file / read_text_limited / decode_text / MAX_TEXT_FILE_BYTES`（≤10 MiB，UTF-8/BOM、UTF-16 LE/BE BOM） |
 
 ## 2. 桌面适配
-- Windows：PowerShell STA 调用 WinForms 对话框，`-STA` 多选/打开/保存/目录；仅返回路径，读取仍走受限 IO。
+- Windows：PowerShell STA 调用 WinForms 对话框，`-STA` 多选/打开/保存/目录；仅返回路径，读取仍走受限 IO。**2026-12-30（WIN-011）补充**：所有 PowerShell 文件/目录/字体选择子进程必须经 `xy-reader-platform` 统一辅助以 `CREATE_NO_WINDOW`（`0x0800_0000`，`CommandExt::creation_flags`）启动，防止 Windows GUI 壳弹出控制台窗口；对话框参数、UTF-8 输出与取消/错误语义不变。
 - macOS：`osascript` 调用原生选择面板。
 - Linux：`zenity`；不可用时返回 `Unsupported`。
 - 拖拽：本轮不实现，见 `S-DnD-07`；UI 仅注记“拖拽文件暂未支持”。

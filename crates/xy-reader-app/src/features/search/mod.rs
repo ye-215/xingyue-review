@@ -1,5 +1,6 @@
 use crate::{
-    safe_error_text, BookSearchResult, ReadingError, SearchBooks, SearchBooksResult, SourceFailure,
+    safe_error_text, BookSearchResult, ReadingError, SearchBooks, SearchBooksResult,
+    SearchProgressBatch, SourceCancel, SourceFailure, SourceRequestContext,
 };
 
 /// 后台搜索任务：只持有 Core 用例与输入，不触碰 UI/Feature 状态。
@@ -12,12 +13,31 @@ impl SearchTask {
     pub fn run(self) -> Result<SearchBooksResult, ReadingError> {
         self.search_books.execute(&self.query)
     }
+
+    pub fn run_streaming(
+        self,
+        cancel: SourceCancel,
+        on_batch: &(dyn Fn(SearchProgressBatch) + Send + Sync),
+    ) -> Result<SearchBooksResult, ReadingError> {
+        let ctx = SourceRequestContext {
+            cancel,
+            timeout_ms: 0,
+        };
+        self.search_books
+            .execute_streaming(&self.query, &ctx, on_batch)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SearchState {
     Idle,
     Loading,
+    /// 流式搜索已返回首批结果：UI 可边搜边展示，最终批后收敛为 Ready/Partial/Empty/Error。
+    Streaming {
+        items: Vec<BookSearchResult>,
+        completed_sources: usize,
+        total_sources: usize,
+    },
     Ready(Vec<BookSearchResult>),
     /// 部分源失败：保留成功结果与结构化失败列表，UI 据此显示「部分源失败」并可重试。
     Partial {
@@ -52,6 +72,36 @@ impl BookSearchFeature {
             search_books: self.search_books.clone(),
             query: query.to_string(),
         }
+    }
+
+    /// 流式搜索启动：与 `prepare_search` 相同进入 Loading；增量批次由 `apply_search_progress` 合并。
+    pub fn prepare_search_streaming(&mut self, query: &str) -> SearchTask {
+        self.prepare_search(query)
+    }
+
+    /// 合并一批流式结果（按 `detail_key` 去重）；末批由 `apply_search_result` 收敛最终状态。
+    pub fn apply_search_progress(&mut self, batch: SearchProgressBatch) -> &SearchState {
+        if batch.final_batch {
+            return &self.state;
+        }
+        let mut items = match &self.state {
+            SearchState::Streaming { items, .. } => items.clone(),
+            _ => Vec::new(),
+        };
+        for item in batch.items {
+            if !items
+                .iter()
+                .any(|existing| existing.detail_key == item.detail_key)
+            {
+                items.push(item);
+            }
+        }
+        self.state = SearchState::Streaming {
+            items,
+            completed_sources: batch.completed_sources,
+            total_sources: batch.total_sources,
+        };
+        &self.state
     }
 
     pub fn apply_search_result(
@@ -194,6 +244,61 @@ mod tests {
             SearchState::Error(message) => assert_eq!(message, "搜索失败：关键词不能为空"),
             other => panic!("expected Error, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn streaming_progress_dedupes_items_and_keeps_streaming_until_final() {
+        let mut feature = feature(Ok(SearchBooksResult {
+            items: Vec::new(),
+            failures: Vec::new(),
+        }));
+        let _task = feature.prepare_search_streaming("剑");
+        let item = |key: &str| crate::BookSearchResult {
+            detail_key: key.into(),
+            source_key: "https://example.test".into(),
+            name: "剑录".into(),
+            author: "作者".into(),
+            source_name: "示例源".into(),
+            book_type: "text".into(),
+            cover_url: None,
+            intro: None,
+        };
+        feature.apply_search_progress(crate::SearchProgressBatch {
+            items: vec![item("a"), item("b")],
+            completed_sources: 1,
+            total_sources: 3,
+            final_batch: false,
+        });
+        match feature.state() {
+            SearchState::Streaming {
+                items,
+                completed_sources,
+                total_sources,
+            } => {
+                assert_eq!(items.len(), 2);
+                assert_eq!((*completed_sources, *total_sources), (1, 3));
+            }
+            other => panic!("expected Streaming, got {other:?}"),
+        }
+        feature.apply_search_progress(crate::SearchProgressBatch {
+            items: vec![item("b"), item("c")],
+            completed_sources: 2,
+            total_sources: 3,
+            final_batch: false,
+        });
+        match feature.state() {
+            SearchState::Streaming { items, .. } => {
+                assert_eq!(items.len(), 3);
+                assert_eq!(items[0].detail_key, "a");
+                assert_eq!(items[2].detail_key, "c");
+            }
+            other => panic!("expected Streaming, got {other:?}"),
+        }
+        feature.apply_search_result(Ok(SearchBooksResult {
+            items: vec![item("a"), item("b"), item("c")],
+            failures: Vec::new(),
+        }));
+        assert!(matches!(feature.state(), SearchState::Ready(items) if items.len() == 3));
     }
 
     #[test]

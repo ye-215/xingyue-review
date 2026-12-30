@@ -1,7 +1,9 @@
 name: windows-build
 
-# 星阅 Windows 桌面按需构建入口：仅在手动触发或 build-win-*/v* 标签推送时，在 GitHub 托管 Windows runner 上构建 release exe 并上传 artifact。
-# 普通 task/* 提交不自动构建（由 ci.yml 负责 fmt/单测/门禁）；产物仅供下载测试，不代表真实 UI 验收通过；正式发布前由 Windows 真机完成点击/切章/换源/导入与视觉复核。
+# 星阅 Windows 桌面与可选 WebView2 组件按需构建入口：仅在手动触发或 build-win-*/v* 标签推送时，
+# 在 GitHub 托管 Windows runner 上构建 release 产物、生成版本清单并上传 artifact。
+# 普通 task/* 提交不自动构建（由 ci.yml 负责 fmt/单测/门禁）；产物仅供下载测试，不代表真实 UI 验收通过；
+# 正式发布前由 Windows 真机完成点击/切章/换源/导入、组件安装/验证码挑战与视觉复核。
 
 on:
   workflow_dispatch:
@@ -18,7 +20,7 @@ concurrency:
 jobs:
   build-windows:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
@@ -26,21 +28,85 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.100.1
+      - name: Read component versions
+        id: versions
+        shell: pwsh
+        run: |
+          $desktop = (Select-String -Path apps/reader-desktop/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          $assist = (Select-String -Path apps/browser-assist/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          "desktop=$desktop" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "assist=$assist" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       - name: Build Windows desktop release
         working-directory: apps/reader-desktop
         run: cargo build --release --locked
-      - name: Compute SHA-256 and prepare artifact
+      - name: Build Windows WebView2 browser-assist release
+        working-directory: apps/browser-assist
+        run: cargo build --release --locked
+      - name: Verify built versions
         shell: pwsh
         run: |
+          $desktopVersion = "${{ steps.versions.outputs.desktop }}"
+          $assistVersion = "${{ steps.versions.outputs.assist }}"
+          $assist = & apps/browser-assist/target/release/browser-assist.exe --version
+          if ($assist.Trim() -ne "browser-assist $assistVersion") {
+            throw "browser-assist version mismatch: $assist"
+          }
+          if (-not $desktopVersion.StartsWith("0.1")) {
+            throw "desktop initial version must be 0.1.x, got $desktopVersion"
+          }
+      - name: Compute SHA-256 and prepare artifacts
+        shell: pwsh
+        run: |
+          $desktopVersion = "${{ steps.versions.outputs.desktop }}"
+          $assistVersion = "${{ steps.versions.outputs.assist }}"
           New-Item -ItemType Directory -Force -Path dist-win | Out-Null
+          New-Item -ItemType Directory -Force -Path dist-win/browser-assist | Out-Null
           Copy-Item apps/reader-desktop/target/release/xingyue-reader-desktop.exe dist-win/xingyue-reader-desktop.exe
-          Get-FileHash dist-win/xingyue-reader-desktop.exe -Algorithm SHA256 | Out-File -Encoding utf8 dist-win/SHA256.txt
-          (Get-Item dist-win/xingyue-reader-desktop.exe).VersionInfo | Out-File -Encoding utf8 dist-win/VERSION.txt
-      - name: Upload Windows executable artifact
+          Copy-Item apps/browser-assist/target/release/browser-assist.exe dist-win/browser-assist/browser-assist.exe
+          $loader = Get-ChildItem -Path apps/browser-assist/target/release/build -Recurse -Filter WebView2Loader.dll |
+            Where-Object { $_.FullName -match '[\\/]x64[\\/]WebView2Loader\.dll$' } |
+            Select-Object -First 1
+          if (-not $loader) {
+            throw "WebView2Loader.dll (x64) not found under apps/browser-assist/target/release/build"
+          }
+          Copy-Item $loader.FullName dist-win/browser-assist/WebView2Loader.dll
+          Compress-Archive -Path dist-win/browser-assist/* -DestinationPath dist-win/xingyue-browser-assist-windows.zip -Force
+          @(
+            "xingyue-reader-desktop $desktopVersion"
+            "browser-assist $assistVersion"
+            "commit ${{ github.sha }}"
+            "tag ${{ github.ref_name }}"
+          ) | Set-Content -Encoding utf8 dist-win/VERSION.txt
+          @(
+            "xingyue-reader-desktop $desktopVersion"
+            "browser-assist $assistVersion"
+            "commit ${{ github.sha }}"
+            "tag ${{ github.ref_name }}"
+          ) | Set-Content -Encoding utf8 dist-win/browser-assist/VERSION.txt
+          $hashes = @()
+          foreach ($file in @(
+            "dist-win/xingyue-reader-desktop.exe",
+            "dist-win/browser-assist/browser-assist.exe",
+            "dist-win/browser-assist/WebView2Loader.dll",
+            "dist-win/xingyue-browser-assist-windows.zip"
+          )) {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash
+            $hashes += "$hash  $file"
+          }
+          $hashes | Set-Content -Encoding utf8 dist-win/SHA256.txt
+          Copy-Item dist-win/SHA256.txt dist-win/browser-assist/SHA256.txt
+      - name: Upload Windows desktop artifact
         uses: actions/upload-artifact@v4
         with:
           name: xingyue-reader-desktop-windows
           path: dist-win/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Upload Windows WebView2 component artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xingyue-browser-assist-windows
+          path: dist-win/browser-assist/
           retention-days: 14
           if-no-files-found: error
       - name: Publish prerelease asset for direct download
@@ -50,8 +116,13 @@ jobs:
         run: |
           $tag = "windows-build-latest"
           $title = "Windows desktop rolling build"
-          $notes = "自动构建的 Windows 测试版，仅供真机验证；提交 ${{ github.sha }}。"
-          $files = @("dist-win/xingyue-reader-desktop.exe", "dist-win/SHA256.txt", "dist-win/VERSION.txt")
+          $notes = "自动构建的 Windows 测试版与可选 WebView2 组件，仅供真机验证；提交 ${{ github.sha }}。"
+          $files = @(
+            "dist-win/xingyue-reader-desktop.exe",
+            "dist-win/xingyue-browser-assist-windows.zip",
+            "dist-win/VERSION.txt",
+            "dist-win/SHA256.txt"
+          )
           gh release view $tag --repo "${{ github.repository }}" *> $null
           if ($LASTEXITCODE -ne 0) {
             gh release create $tag $files --repo "${{ github.repository }}" --target "${{ github.sha }}" --title $title --notes $notes --prerelease

@@ -68,6 +68,24 @@ component SourceEditorOverlay inherits Rectangle {
     }
 }
 
+component DiscoverGroupMenuRow inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+    height: 36px;
+    width: 100%;
+    border-radius: 10px;
+    background: root.active ? Theme.accent-soft : (row-touch.has-hover ? Theme.surface-soft : transparent);
+    Text {
+        x: 12px; y: 0; width: parent.width - 24px; height: parent.height;
+        text: root.label; font-family: Theme.font-ui; font-size: Theme.font-small;
+        font-weight: root.active ? 700 : 500;
+        color: root.active ? Theme.accent-strong : Theme.ink;
+        vertical-alignment: center; overflow: elide;
+    }
+    row-touch := TouchArea { clicked => { root.clicked(); } mouse-cursor: pointer; }
+}
+
 /// 发现页（纯视图）：只渲染注入属性并发出用户意图，不直接访问 ExploreUi。
 export component DiscoverPage inherits Rectangle {
     in property <int> layout-class: 0;
@@ -84,6 +102,7 @@ export component DiscoverPage inherits Rectangle {
     in property <bool> entries-stale: false;
     in property <string> selected-source-id: "";
     in property <string> selected-source-name: "";
+    in property <string> selected-category-title: "";
     in property <[ExploreCategoryItem]> selected-categories;
     in property <string> selected-categories-status: "idle";
     in property <string> selected-categories-message: "";
@@ -121,10 +140,11 @@ export component DiscoverPage inherits Rectangle {
     callback cancel-source-edit();
     callback toggle-edit-explore();
 
+    in-out property <bool> source-menu-open: false;
     // 窄屏 route 14 由 ExploreBooksPage 自己接管整页（含页头与内边距），不再叠加发现页头。
     property <bool> full-page-books: root.layout-class < 2 && root.books-mode;
     property <length> pad-x: root.full-page-books ? 0px : (root.layout-class >= 2 ? 30px : 16px);
-    property <length> pad-top: root.full-page-books ? 0px : (root.layout-class >= 2 ? 14px : 12px);
+    property <length> pad-top: root.full-page-books ? 0px : (root.layout-class >= 2 ? 8px : 6px);
     property <length> pad-bottom: root.full-page-books ? 0px : (root.layout-class >= 2 ? 20px : 24px);
     property <length> left-width: Math.min(300px, Math.max(260px, root.width * 0.30));
 
@@ -140,21 +160,13 @@ export component DiscoverPage inherits Rectangle {
         if !root.full-page-books : HorizontalLayout {
             height: 36px;
             spacing: Theme.space-sm;
-            Text {
-                text: "发现";
-                font-family: Theme.font-serif;
-                font-size: Theme.font-display;
-                font-weight: 700;
-                color: Theme.ink;
-                vertical-alignment: center;
-            }
             Rectangle { horizontal-stretch: 1; background: transparent; }
             PaperButton {
-                label: "管理书源";
+                label: "管理书源 ▾";
                 kind: 1;
                 compact: true;
-                button-width: 68px;
-                clicked => { root.open-sources(); }
+                button-width: 94px;
+                clicked => { root.source-menu-open = !root.source-menu-open; }
             }
         }
 
@@ -176,7 +188,6 @@ export component DiscoverPage inherits Rectangle {
                     search-query <=> root.search-query;
                     search-error: root.search-error;
                     entries: root.entries;
-                    groups: root.groups;
                     entries-status: root.entries-status;
                     entries-error: root.entries-error;
                     entries-message: root.entries-message;
@@ -185,7 +196,6 @@ export component DiscoverPage inherits Rectangle {
                     open-sources() => { root.open-sources(); }
                     search-submit() => { root.search-submit(); }
                     retry-entries() => { root.retry-entries(); }
-                    select-group(name) => { root.select-group(name); }
                     toggle-source(id) => { root.toggle-source(id); }
                     select-source(id) => {
                         root.grid-view = false;
@@ -201,6 +211,7 @@ export component DiscoverPage inherits Rectangle {
                 horizontal-stretch: 1;
                 selected-source-id: root.selected-source-id;
                 selected-source-name: root.selected-source-name;
+                selected-category-title: root.selected-category-title;
                 selected-categories: root.selected-categories;
                 selected-categories-status: root.selected-categories-status;
                 selected-categories-message: root.selected-categories-message;
@@ -224,7 +235,6 @@ export component DiscoverPage inherits Rectangle {
             search-query <=> root.search-query;
             search-error: root.search-error;
             entries: root.entries;
-            groups: root.groups;
             entries-status: root.entries-status;
             entries-error: root.entries-error;
             entries-message: root.entries-message;
@@ -233,7 +243,6 @@ export component DiscoverPage inherits Rectangle {
             open-sources() => { root.open-sources(); }
             search-submit() => { root.search-submit(); }
             retry-entries() => { root.retry-entries(); }
-            select-group(name) => { root.select-group(name); }
             toggle-source(id) => { root.toggle-source(id); }
             select-source(id) => { root.select-source(id); }
             open-category(id, key) => { root.open-category(id, key); }
@@ -257,6 +266,46 @@ export component DiscoverPage inherits Rectangle {
             retry-books() => { root.retry-books(); }
             load-more() => { root.load-more(); }
             open-book(key) => { root.open-book(key); }
+        }
+    }
+
+    if root.source-menu-open && !root.full-page-books : Rectangle {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        background: Theme.overlay-soft;
+        TouchArea { x: 0; y: 0; width: parent.width; height: parent.height; clicked => { root.source-menu-open = false; } }
+        source-menu-scope := FocusScope {
+            x: 0; y: 0; width: parent.width; height: parent.height;
+            key-pressed(event) => {
+                if event.text == Key.Escape { root.source-menu-open = false; accept } else { reject }
+            }
+            Rectangle {
+                x: Math.max(8px, root.width - root.pad-x - 240px); y: root.pad-top + 42px; width: 240px;
+                height: 278px;
+                border-radius: Theme.radius-md;
+                background: Theme.surface; border-width: 1px; border-color: Theme.border;
+                drop-shadow-blur: 24px; drop-shadow-offset-y: 10px; drop-shadow-color: Theme.shadow-strong;
+                TouchArea { }
+                VerticalLayout {
+                    padding: Theme.space-sm; spacing: 2px;
+                    DiscoverGroupMenuRow {
+                        label: "管理书源…"; active: false;
+                        clicked => { root.source-menu-open = false; root.open-sources(); }
+                    }
+                    Rectangle { height: 1px; background: Theme.border; }
+                    Text { height: 24px; text: "书源分组"; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; vertical-alignment: center; }
+                    ScrollView {
+                        height: 182px;
+                        VerticalLayout {
+                            spacing: 2px;
+                            for group in root.groups : DiscoverGroupMenuRow {
+                                label: group.name; active: group.is-selected;
+                                clicked => { root.source-menu-open = false; root.select-group(group.name); }
+                            }
+                        }
+                    }
+                }
+            }
+            Timer { interval: 30ms; running: true; triggered => { source-menu-scope.focus(); } }
         }
     }
 

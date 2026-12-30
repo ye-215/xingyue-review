@@ -168,6 +168,15 @@ impl fmt::Display for SourceFailure {
     }
 }
 
+/// 流式搜索批次进度：源引擎增量批次经应用层映射为面向 UI/Feature 的通用契约。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SearchProgressBatch {
+    pub items: Vec<BookSearchResult>,
+    pub completed_sources: usize,
+    pub total_sources: usize,
+    pub final_batch: bool,
+}
+
 /// 搜索聚合结果：允许部分源成功；`items` 为空且 `failures` 非空表示全部源失败。
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct SearchBooksResult {

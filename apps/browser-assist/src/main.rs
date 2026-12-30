@@ -9,6 +9,10 @@ use std::io::{Read, Write};
 mod windows_host;
 
 fn main() {
+    if std::env::args().any(|arg| arg == "--version") {
+        println!("browser-assist {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
     let mut input = Vec::new();
     if std::io::stdin()
         .take((protocol::MAX_INPUT_BYTES + 1) as u64)

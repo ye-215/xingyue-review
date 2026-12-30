@@ -161,6 +161,7 @@ export component ReaderSliceWindow inherits Window {
         if root.current-route != 1 : AppTopBar {
             x: root.layout-class == 0 ? 0px : root.nav-width; y: 0px;
             width: root.width - (root.layout-class == 0 ? 0px : root.nav-width); page-title: root.topbar-title;
+            main-mode: root.current-route == 0 || root.current-route == 5 || root.current-route == 8 || root.current-route == 13;
             layout-class: root.layout-class; account-open: root.account-menu-open;
             account-clicked() => { root.account-menu-open = !root.account-menu-open; }
         }
@@ -237,40 +238,26 @@ export component ReaderSliceWindow inherits Window {
                         open-group(code) => { ShelfUi.open-book-group-from-manage(code); }
                     }
 
-            // 搜索工作区：Expanded 及以上为「搜索结果 + 详情」双栏；窄屏仍按路由进入详情页。
-            if root.current-route == 2 : HorizontalLayout {
-                SearchPage {
-                    focus-tick: SearchUi.search-focus-tick; width: root.layout-class >= 2 ? Math.max(page-host.width * 0.42, 360px) : page-host.width;
-            results: SearchUi.search-results;
-            query <=> SearchUi.search-query;
-            message: SearchUi.search-message; state: SearchUi.search-state;
-            layout-class: root.layout-class;
-            close-search() => { SearchUi.close-search(); }
-            run-search() => { SearchUi.run-search(); }
-            select-result(index) => { SearchUi.select-search-result(index); }
-                }
-                if root.layout-class >= 2 : Rectangle {
-                    horizontal-stretch: 1; background: Theme.paper-bg;
-
-                    if root.search-detail : BookDetailPage {
-            back-label: SearchUi.detail-back-label; title: SearchUi.detail-title;
-            subtitle: SearchUi.detail-subtitle; cover-url: SearchUi.detail-cover-url;
-            cover-image: SearchUi.detail-cover-image; intro: SearchUi.detail-intro;
-            chapters: SearchUi.detail-chapters; message: SearchUi.detail-message;
-            failed: SearchUi.detail-failed; error-text: SearchUi.detail-error-text;
-            retry-detail() => { SearchUi.retry-detail(); }
-            added: SearchUi.detail-added;
-            group <=> SearchUi.detail-group;
-            layout-class: root.layout-class;
-            close-detail() => { SearchUi.close-detail(); }
-            add-to-shelf() => { SearchUi.add-to-shelf(); }
-            update-catalog() => { SearchUi.update-catalog(); }
-            read-detail-book() => { SearchUi.read-detail-book(); }
-                    }
-                    if !root.search-detail : EmptyPane {
-                        title: "从左侧搜索结果选择一本书"; description: "选中后在这里查看简介、加入书架或开始阅读；列表与搜索条件会保留。";
-                    }
-                }
+            // 搜索页按整合原型单栏展示；点击结果进入详情页由路由栈处理。
+            if root.current-route == 2 : SearchPage {
+                width: page-host.width; height: page-host.height;
+                focus-tick: SearchUi.search-focus-tick;
+                results: SearchUi.search-results;
+                query <=> SearchUi.search-query;
+                message: SearchUi.search-message; state: SearchUi.search-state;
+                layout-class: root.layout-class;
+                search-history: SearchUi.search-history;
+                exact-search: SearchUi.search-exact;
+                search-group: SearchUi.search-group;
+                search-groups: SearchUi.search-groups;
+                close-search() => { SearchUi.close-search(); }
+                run-search() => { SearchUi.run-search(); }
+                select-result(index) => { SearchUi.select-search-result(index); }
+                toggle-exact-search() => { SearchUi.toggle-exact-search(); }
+                select-search-group(group) => { SearchUi.select-search-group(group); }
+                use-search-history(entry) => { SearchUi.use-search-history(entry); }
+                clear-search-history() => { SearchUi.clear-search-history(); }
+                clear-search() => { SearchUi.clear-search(); }
             }
 
             if root.current-route == 3 : BookDetailPage {

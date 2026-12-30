@@ -5,7 +5,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PaperIcon } from "PaperIcon.slint";
 import { ExploreEntryItem, ExploreGroupItem, ExploreCategoryItem, ExploreBookItem } from "../explore_ui.slint";
-import { PaperButton } from "PaperControls.slint";
+import { PaperButton, PaperIconButton } from "PaperControls.slint";
 import { ContentBookRow, ContentBookGridCard, ContentEmptyTip, ContentViewToggle } from "ContentCards.slint";
 
 /// 自适应宽度的筛选/分类胶囊，选中态为浅主色底 + 主色描边，无固定宽度。
@@ -299,7 +299,6 @@ export component DiscoverSourcesPanel inherits Rectangle {
     in-out property <string> search-query: "";
     in property <string> search-error: "";
     in property <[ExploreEntryItem]> entries;
-    in property <[ExploreGroupItem]> groups;
     in property <string> entries-status: "idle";
     in property <string> entries-error: "";
     in property <string> entries-message: "";
@@ -309,7 +308,6 @@ export component DiscoverSourcesPanel inherits Rectangle {
     callback open-sources();
     callback search-submit();
     callback retry-entries();
-    callback select-group(string);
     callback toggle-source(string);
     callback select-source(string);
     callback open-category(string, string);
@@ -338,18 +336,6 @@ export component DiscoverSourcesPanel inherits Rectangle {
             font-size: Theme.font-caption;
             color: Theme.danger;
             vertical-stretch: 0;
-        }
-
-        if root.groups.length > 0 : FlexboxLayout {
-            spacing: 6px;
-            flex-wrap: wrap;
-            vertical-stretch: 0;
-            for group in root.groups : DiscoverChip {
-                label: group.name;
-                active: group.is-selected;
-                compact: true;
-                clicked => { root.select-group(group.name); }
-            }
         }
 
         if root.entries-message != "" && root.entries-error == "" : Rectangle {
@@ -453,6 +439,7 @@ export component DiscoverSourcesPanel inherits Rectangle {
 export component DiscoverDetailPane inherits Rectangle {
     in property <string> selected-source-id: "";
     in property <string> selected-source-name: "";
+    in property <string> selected-category-title: "";
     in property <[ExploreCategoryItem]> selected-categories;
     in property <string> selected-categories-status: "idle";
     in property <string> selected-categories-message: "";
@@ -488,12 +475,12 @@ export component DiscoverDetailPane inherits Rectangle {
         : root.books-width >= 420px ? 3
         : root.books-width >= 276px ? 2 : 1;
     property <length> grid-card-width: Math.max(0px, (root.books-width - (root.grid-columns - 1) * 12px) / root.grid-columns);
-    property <int> category-cols: Math.max(1, Math.floor((root.inner-width + 8px) / 120px));
-    property <int> category-rows: Math.max(1, Math.ceil(root.selected-categories.length / root.category-cols));
-    property <length> categories-height: root.category-rows * 34px + (root.category-rows - 1) * 8px;
     property <length> grid-card-height: Math.max(0px, (root.grid-card-width - 16px) * 4 / 3) + 60px;
     property <int> grid-rows: Math.max(1, Math.ceil(root.books.length / root.grid-columns));
     property <length> grid-height: root.grid-rows * root.grid-card-height + (root.grid-rows - 1) * 12px;
+    in-out property <bool> category-menu-open: false;
+    property <string> current-category-label: root.selected-category-title != "" ? root.selected-category-title : "选择分类";
+    changed selected-source-id => { root.category-menu-open = false; }
 
     if !root.has-source : VerticalLayout {
         vertical-stretch: 1;
@@ -547,14 +534,25 @@ export component DiscoverDetailPane inherits Rectangle {
                 wrap: word-wrap;
             }
         }
-        if root.selected-categories.length > 0 : FlexboxLayout {
-            height: root.categories-height;
-            spacing: 8px;
-            flex-wrap: wrap;
-            for category in root.selected-categories : DiscoverChip {
-                label: category.title;
-                active: category.is-selected;
-                clicked => { root.open-category(category.source-id, category.category-key); }
+        if root.selected-categories.length > 0 : Rectangle {
+            height: 36px;
+            border-radius: 10px;
+            background: Theme.surface-soft;
+            border-width: 1px;
+            border-color: root.category-menu-open ? Theme.accent : Theme.border;
+            HorizontalLayout {
+                padding-left: Theme.space-md;
+                padding-right: 4px;
+                spacing: Theme.space-sm;
+                Text {
+                    text: root.current-category-label;
+                    font-family: Theme.font-ui; font-size: Theme.font-small; font-weight: 600;
+                    color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; overflow: elide;
+                }
+                PaperIconButton {
+                    glyph: "▾"; description: "展开分类"; size: 30; active: root.category-menu-open;
+                    clicked => { root.category-menu-open = !root.category-menu-open; }
+                }
             }
         }
 
@@ -672,6 +670,42 @@ export component DiscoverDetailPane inherits Rectangle {
                     }
                 }
             }
+        }
+    }
+
+    if root.has-source && root.category-menu-open && root.selected-categories.length > 0 : Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.category-menu-open = false; } }
+        Rectangle {
+            x: 20px; y: 88px; width: Math.max(180px, parent.width - 40px); height: 134px;
+            border-radius: Theme.radius-sm;
+            background: Theme.surface;
+            border-width: 1px; border-color: Theme.border;
+            drop-shadow-blur: 24px; drop-shadow-offset-y: 8px; drop-shadow-color: Theme.shadow-strong;
+            TouchArea { }
+            category-panel-scope := FocusScope {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                focus-on-click: true; focus-on-tab-navigation: true;
+                key-pressed(event) => {
+                    if event.text == Key.Escape { root.category-menu-open = false; accept } else { reject }
+                }
+                ScrollView {
+                    x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
+                    VerticalLayout {
+                        spacing: 6px;
+                        for category in root.selected-categories : HorizontalLayout {
+                            height: 34px;
+                            DiscoverChip {
+                                label: category.title; active: category.is-selected;
+                                clicked => { root.category-menu-open = false; root.open-category(category.source-id, category.category-key); }
+                            }
+                        }
+                        // 保证流式分类在不同宽度下自然换行排布。
+                        if false : Rectangle { height: 0px; }
+                    }
+                }
+            }
+            Timer { interval: 30ms; running: root.category-menu-open; triggered => { if root.category-menu-open { category-panel-scope.focus(); } } }
         }
     }
 }

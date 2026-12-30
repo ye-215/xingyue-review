@@ -114,8 +114,8 @@ pub use reader::{
 pub use search::{
     truncate_snippet, AddBookByUrl, AddBookByUrlResult, BookDetail, BookDiscoveryPort,
     BookSearchResult, ChapterDraft, LoadBookDetail, LoadBookDetailForBook, SearchBooks,
-    SearchBooksResult, SourceCancel, SourceErrorKind, SourceFailure, SourceRequestContext,
-    MAX_SOURCE_SNIPPET_CHARS,
+    SearchBooksResult, SearchProgressBatch, SourceCancel, SourceErrorKind, SourceFailure,
+    SourceRequestContext, MAX_SOURCE_SNIPPET_CHARS,
 };
 pub use settings::{
     resolve_dark_mode, AppearanceSettings, CacheSettings, FontScale, GoalProgress,

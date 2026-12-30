@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use xy_reader_app::{
     BookDetail, BookDiscoveryPort, BookSearchResult, BookSource, BookSourceRepository,
-    BookSourceType, ChapterDraft, ReadingError, SearchBooksResult, SourceErrorKind, SourceFailure,
-    SourceRequestContext,
+    BookSourceType, ChapterDraft, ReadingError, SearchBooksResult, SearchProgressBatch,
+    SourceErrorKind, SourceFailure, SourceRequestContext,
 };
 use xy_reader_source::{
     decode_detail_key, ensure_text_source, SearchBatchOptions, SourceEngine, SyncSource,
@@ -181,6 +181,63 @@ impl BookDiscoveryPort for NativeBookDiscovery {
                     .unwrap_or_default();
             }
         }
+        Ok(SearchBooksResult { items, failures })
+    }
+
+    fn search_books_streaming(
+        &self,
+        query: &str,
+        ctx: &SourceRequestContext,
+        on_batch: &(dyn Fn(SearchProgressBatch) + Send + Sync),
+    ) -> Result<SearchBooksResult, ReadingError> {
+        let sources = self.list_enabled_text_sources()?;
+        let mut eligible: Vec<BookSource> = Vec::new();
+        let mut failures: Vec<SourceFailure> = Vec::new();
+        for source in sources {
+            match Self::validate_source(&source, "search") {
+                Ok(()) => eligible.push(source),
+                Err(failure) => failures.push(failure),
+            }
+        }
+        if eligible.is_empty() {
+            return Ok(SearchBooksResult {
+                items: Vec::new(),
+                failures,
+            });
+        }
+        let options = SearchBatchOptions {
+            page: 1,
+            fallback_keys: Vec::new(),
+            explore_fallback: true,
+            timeout_ms: Some(self.effective_timeout(ctx)),
+        };
+        let fill_name = |items: &mut Vec<BookSearchResult>| {
+            for item in items.iter_mut() {
+                if item.source_name.trim().is_empty() {
+                    item.source_name = eligible
+                        .iter()
+                        .find(|s| s.source_url == item.source_key)
+                        .map(|s| s.name.clone())
+                        .unwrap_or_default();
+                }
+            }
+        };
+        let outcome = self
+            .sync
+            .search_batch_streaming(&eligible, query, options, ctx, &|update| {
+                let mut items = update.items;
+                fill_name(&mut items);
+                on_batch(SearchProgressBatch {
+                    items,
+                    completed_sources: update.completed_sources,
+                    total_sources: update.total_sources,
+                    final_batch: update.final_batch,
+                });
+            })
+            .map_err(|failure| ReadingError::SourceFailed { failure })?;
+        let mut items = outcome.items;
+        fill_name(&mut items);
+        failures.extend(outcome.failures);
         Ok(SearchBooksResult { items, failures })
     }
 

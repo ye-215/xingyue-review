@@ -1,6 +1,6 @@
 [package]
 name = "browser-assist"
-version = "0.0.1"
+version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "星阅可选浏览器验证组件 sidecar（XY-ARCH-013 / XY-ADR-0017）"

@@ -606,3 +606,11 @@
 - 整合原型 `ui-prototype-paper-ink-integrated-v1.html`：`.impl-reader` 四主题背景与主题卡改 canonical；「设置 → 排版」顶部加「视图模式（单页/双页）」+ 下方「隐藏页缝」「隐藏纸张边界」按钮；双页演示渲染两页纸面/页缝/边界、页码与空页；单页/滚动禁用态、窄宽提示与重置默认已接入。
 - Android 原型 `ui-prototype-paper-ink-android-v1.html`：仅同步四主题阅读背景与主题卡色板，不加双页控件。
 - 详细常量、投影字段、缓存与实施切片见 `XY-PLAN-026`。
+
+
+---
+
+## 10. 补充（2026-12-30，`XY-PLAN-028` 菜单/浮层/搜索页纸墨实现注记）
+
+- 发现页书源管理菜单、分类下拉悬浮面板、搜索页分组筛选浮层、书架右键菜单统一使用纸墨表面 `Theme.surface` + `Theme.border` + 圆角 `Theme.radius-md` + 阴影 token；不硬编码 hex/px 字号，菜单项沿用既有 `ShelfMenuItem`/`DiscoverGroupMenuRow` 等纸墨行样式，选中态用 `Theme.accent-soft`/`Theme.accent`，Esc/点击外部关闭。
+- 分类悬浮面板可视高度约 134px（约 3 行分类，内部 `ScrollView` 滚动）；管理书源菜单 240×278px（分组列表滚动区 182px）；书架右键菜单 204×236px；搜索页严格按最新整合原型单栏，不再保留宽屏右侧占位/详情双栏。

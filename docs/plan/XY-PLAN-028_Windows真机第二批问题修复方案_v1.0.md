@@ -6,8 +6,8 @@
 | 日期 | 2026-12-30 |
 | 基线 | 分支 `task/remove-legacy-text-engine-20261230`，提交 `845d2fd` |
 | 输入 | Windows 真机问题登记 [`01_issue_register.md`](../test/evidence/windows-real-machine-20261228/01_issue_register.md) WIN-011～WIN-016 及现场截图 |
-| 范围 | WIN-011 文件对话框 PowerShell 控制台；WIN-012 发现页分组菜单/分类下拉；WIN-013 四主页面顶部栏与首页错误块；WIN-014 搜索页原型对齐；WIN-015 流式搜索；WIN-016 书架右键菜单/双击打开/菜单「打开」项 |
-| 状态 | 方案已落库·待确认启动（本轮仅文档，不改业务代码/UI/依赖/schema） |
+| 范围 | WIN-011 文件对话框 PowerShell 控制台；WIN-012 发现页分组菜单/分类下拉；WIN-013 四主页面顶部栏与首页错误块；WIN-014 搜索页原型对齐（单栏）；WIN-015 流式搜索；WIN-016 书架右键菜单/双击打开/菜单「打开」项；追加：WebView2 sidecar 组件构建与版本构建（初始版本 0.1） |
+| 状态 | 已实施（WIN-011～WIN-016 + WebView2 组件构建/版本 0.1）·待 Windows 构建与真机复核（2026-12-30） |
 
 ## 1. 目标与约束
 
@@ -202,7 +202,7 @@
    - 状态条按原型：spinner + 状态文本 + 右侧搜索范围/结果数提示，加载时只在此处显示「正在搜索…」（WIN-015 接入后显示源进度），不在结果面板重复大字加载态；
    - 结果/空态在结果面板内：`empty` 显示原型文案「没有找到相关书籍 / 换个关键词，或调整分组筛选 / 精确搜索。」；`error` 显示安全错误与重试按钮；`idle`/`prompt` 显示轻量引导（不出现示例书源硬编码）；
    - 结果行继续展示封面/书名/作者/来源与书型，沿用现有事件 `select-result(index)`，右侧详情投影逻辑不变。
-4. **宽屏双栏**：保留 `XY-ARCH-008 §6.2` / `XY-DESIGN-005 §2.3` 允许的「左侧搜索+右侧详情」双栏；右侧未选中时保持现有 `EmptyPane` 引导（「从左侧搜索结果选择一本书」），选中后展示 `BookDetailPage`；窄屏（layout-class < 2）保持原路由详情页。该双栏作为桌面适配在 `XY-DESIGN-005`/实施记录中登记，不删除。
+4. **宽屏双栏（已按用户 2026-12-30 否定修订）**：用户明确否定“保留宽屏右侧详情双栏”，搜索页严格按最新整合原型单栏落地：`app.slint` 删除宽屏右侧 `BookDetailPage`/`EmptyPane` 双栏，`SearchPage` 全宽；点击结果始终进入 `Route::BookDetail` 详情页（返回回到搜索结果）。不再保留「从左侧搜索结果选择一本书」占位面板。
 5. **精确/分组过滤口径**：不新增后端搜索参数。Binder 保留本次搜索完整结果 `Vec<BookSearchResult>` 与原始 `search_result_items`；根据 `exact_search` 对书名/作者做精确匹配过滤（大小写无关、trim 后相等，原型语义）；根据 `search_group` 按 `source_key` 对应的书源分组过滤（从现有书源分组/`SourceUi` 或 Host 快照读取，若某结果来源无法映射分组则仅在「全部」显示）；过滤仅影响投影列表与结果计数，不改变重新搜索的后端查询。若当前宿主没有书源分组映射，先只支持「全部」并用现有数据，不伪造分组。
 6. 不改搜索后端调度、书源规则、详情加载；不改 `Cargo.lock`/schema；不抬高 `app.slint` 行数门禁（需要时拆 `SearchTopActions`/`SearchHistory` 等组件到 `ui/components/`）。
 
@@ -222,7 +222,7 @@
    - 增加搜索会话字段：`search_history: Vec<String>`（trim 去重、最多 10、新搜索成功/提交后插入，清空清空）、`search_all_results: Vec<BookSearchResult>`（当前查询完整结果）、`search_exact: bool`、`search_group: String`、`search_groups: Vec<String>`（来自现有源分组）；
    - 保留 `apply_search_state` 主链路，但将 `search_message`/state 投影与新 UI 状态对齐：加载状态只给 stream-bar 文案；最终结果做过滤后投影到 `search_results`；`search_message` 存简短状态/错误，不再把长说明/示例源文案硬编码在 UI；
    - `clear-search` 回调清空输入、清空结果、重置详情/代次；`use-history` 回填查询并调用 `execute_search`；`clear-history` 清空内存历史；切换精确/分组后对 `search_all_results` 立即重新过滤并更新结果/空态/计数，不重新发网络搜索；分组选项从现有源分组数据读取（不新增 DB schema）。
-4. `apps/reader-desktop/ui/app.slint` 宽屏双栏：保留现状，如 `SearchPage` 宽度/最小宽度与新增顶栏按钮/筛选浮层冲突，只调整右栏比例常量（保持正文可读、窄屏不受影响），同步记录在 `XY-DESIGN-005 §2.3` 补充注记。
+4. `apps/reader-desktop/ui/app.slint` 宽屏双栏（已按用户否定修订）：删除宽屏右侧详情双栏，搜索页单栏全宽；点击结果进入 `Route::BookDetail` 详情页。
 5. 文档同步（实施时）：更新 `XY-DESIGN-005`/`ui-prototype-paper-ink-integrated-v1.html` 的对应说明（搜索历史仅会话内存、宽屏双栏为桌面适配）；实现记录中说明与原型一致项/桌面适配项。
 
 **测试与验收**
@@ -377,7 +377,7 @@
 2. 门禁：`python3 tools/engine_gate.py`、`python3 tools/ui_gate.py` 均 0 errors / 0 warnings；不抬高既有行数门禁。
 3. 编译/测试：`cargo check --workspace --all-targets --offline`、`cargo test --workspace --offline`；桌面独立 workspace `cargo check --tests --offline`；受内存限制未跑的桌面完整 `cargo test` 在实施记录中明确标注原因。
 4. Windows 交叉/目标检查：`cargo check -p xy-reader-platform --target x86_64-pc-windows-gnu --offline`（若目标工具链可用）；WIN-011/016 涉及 Windows 条件编译必须验证 Windows target 编译通过。
-5. `git diff --check`；确认无新增依赖、无 `Cargo.lock` 变化、无 schema 迁移。
+5. `git diff --check`；确认无新增依赖、无 schema 迁移；`Cargo.lock` 仅允许因用户追加的初始版本 0.1.0 需求更新内部 crate / browser-assist / desktop 版本条目。
 
 ## 5. GitHub Windows 构建与真机复验
 
@@ -386,7 +386,7 @@
    - **WIN-011**：导入书源文件选择、保存路径、目录选择、字体选择四入口均无 PowerShell 控制台窗口；对话框功能正常。
    - **WIN-012**：发现页左栏无分组标签；管理书源菜单可展开/选择分组/过滤/关闭；右栏分类单行 + 三行滚动悬浮面板；点分类关闭并展示书籍；窄屏正常。
    - **WIN-013**：四主页无面包屑，标题与「读」头像对齐，操作行在头像下一行；首页无大块「规则未匹配」错误文本，首屏正常；二级页面面包屑仍正常。
-   - **WIN-014**：搜索页按原型展示标题/精确搜索/分组筛选/大搜索框+清空/搜索历史/状态条/空态；宽屏右侧双栏与窄屏详情正常。
+   - **WIN-014**：搜索页按原型单栏展示标题/精确搜索/分组筛选/大搜索框+清空/搜索历史/状态条/空态；无宽屏右侧占位/详情双栏；点击结果进入详情页并可返回。
    - **WIN-015**：输入「遮天」首批结果及时出现、进度更新、慢源不阻塞、切换关键词无旧结果；空/失败/部分失败正确。
    - **WIN-016**：书架右击弹出菜单，首项「打开」进阅读；单击仅聚焦、双击进阅读；详情/信息/置顶/删除确认正常；选择模式与拖拽不回归。
 3. 每项留存截图/日志/必要时录屏；将结果回写 `01_issue_register.md` 对应 WIN-011～016 状态与证据路径。
@@ -413,13 +413,13 @@
 
 1. **WIN-012 浮层层级**：`DiscoverDetailPane` 外层 `clip: true` 与窄屏溢出是高风险点；实现优先在 `DiscoverPage` 根层放菜单/分类浮层，若 Slint 命中/裁剪难以满足则拆分独立 overlay 组件，保持回调与数据不变。
 2. **WIN-013 顶部高度**：四主页面删除页内标题后，滚动区高度与 `pad-y` 需要逐页验证；`full-page-books` 等窄屏子路由不能叠加主页面标题行。
-3. **WIN-014 双栏**：保留宽屏右侧详情为 `XY-ARCH-008/XY-DESIGN-005` 允许的桌面双栏，若用户坚持严格单栏原型，则先修改本方案并删去右栏，再实施；搜索历史不落库、不新增 schema。
+3. **WIN-014 单栏**：用户已否定保留宽屏右侧详情双栏，已按单栏原型实施并删除右栏；搜索历史不落库、不新增 schema。
 4. **WIN-015 流式队列/取消**：`AsyncTasks` 有界结果队列与流式批次高频可能造成拥塞，实施时必须限制批频率并确保最终事件必达；若不修改 `BookDiscoveryPort` 默认实现兼容性，旧桩会编译失败，必须保留默认方法。
 5. **WIN-016 Slint 事件**：`ContextMenuArea` 与 `DragArea/TouchArea` 的命中冲突已确定用自定义根层菜单兜底；双击与单击的时序、菜单坐标 clamp 需真机确认，不能破坏拖拽/选择模式。
 6. **待用户确认项（如无异议按本方案执行）**：
    - WIN-012 管理书源菜单保留「管理书源…」跳转项，分组选中过滤左侧列表，含「全部」；
    - WIN-013 首页错误大块直接删除、不新增摘要，诊断入口仍走维护页；
-   - WIN-014 保留宽屏右侧详情双栏、搜索框不保留独立「搜索」按钮、搜索历史仅会话内存；
+   - WIN-014（用户已否定“保留宽屏右侧详情双栏”，已改单栏）：搜索框不保留独立「搜索」按钮、搜索历史仅会话内存；
    - WIN-016 单击聚焦、双击打开、右键菜单首项「打开」；如用户要求额外菜单项（移动分组/换源等）另行追加，不在本轮擅自扩张。
 
 ## 8. 实施完成判定（DoD）
@@ -427,4 +427,23 @@
 - 代码符合 `XY-ARCH-005/007/008/009/011/012`、`XY-DESIGN-005/006`、`XY-SPEC-003/004/006` 与最新原型/补充注记；
 - §4 全部门禁/检查通过或有环境限制的如实记录；§5 Windows 真机复验矩阵逐项有截图/日志证据；
 - `WIN-011`～`WIN-016` 问题登记状态、总索引、XY-IMPL-085～087 实施记录与相关设计/原型文档同步完成；
-- 未新增依赖、未改根/桌面 `Cargo.lock`、未改 schema v11、未引入旧引擎/旧架构残留。
+- 未新增依赖、未改 schema v11、未引入旧引擎/旧架构残留；`Cargo.lock` 仅因用户追加的版本 0.1.0 需求更新版本条目。
+- 追加交付：WebView2 sidecar 组件（`apps/browser-assist`）纳入 Windows 构建工作流，初始版本 0.1.0；`WebView2Loader.dll` 与 `browser-assist.exe` 同目录打包上传并附 `VERSION.txt`/`SHA256.txt`。
+
+
+## 9. 用户确认与追加需求落地记录（2026-12-30）
+
+### 9.1 对 §7 待确认项的确认结果
+
+- 确认①：WIN-012 管理书源菜单保留「管理书源…」跳转项与分组列表（含「全部」）。
+- 确认②：WIN-013 首页大块错误文本直接删除、不新增摘要，诊断仍走维护页。
+- **否定③**：否定“保留搜索页宽屏右侧详情双栏”。已按最新整合原型改为严格单栏，删除 `app.slint` 搜索路由的右侧 `BookDetailPage`/`EmptyPane` 双栏；点击搜索结果进入 `Route::BookDetail` 详情页。保留与原型一致的“搜索框无独立搜索按钮（Enter 触发）”与“搜索历史仅会话内存、不落库”。
+- 确认④：WIN-016 书架单击聚焦、双击打开阅读、右键菜单首项「打开」，其余查看详情/书籍信息/置顶取消置顶/删除保留，删除走确认。
+
+### 9.2 追加范围：WebView2 组件构建与版本构建（初始版本 0.1）
+
+1. **版本号**：根 workspace 内部 crate 与 `apps/reader-desktop`、`apps/browser-assist` 初始产品版本统一为 `0.1.0`（显示为 `0.1`）；桌面继续由 `env!("CARGO_PKG_VERSION")` 注入 `with_app_version`，组件支持 `browser-assist.exe --version` 输出 `browser-assist 0.1.0` 供构建校验。
+2. **组件构建**：`.github/workflows/windows-build.yml` 在桌面 release 构建后执行 `apps/browser-assist` `cargo build --release --locked`，收集 `webview2-com-sys` 构建产物中的 `x64/WebView2Loader.dll` 与 `browser-assist.exe` 同目录放入 `dist-win/browser-assist/`，并打包 `xingyue-browser-assist-windows.zip`；上传独立 artifact `xingyue-browser-assist-windows`，同时随桌面 artifact 与 `windows-build-latest` 预发布提供。
+3. **版本清单**：`dist-win/VERSION.txt` 写入 `xingyue-reader-desktop 0.1.0`、`browser-assist 0.1.0`、commit 与 tag；`dist-win/browser-assist/VERSION.txt` 同步组件版本；`SHA256.txt` 覆盖桌面 exe、组件 exe、loader dll 与组件 zip。
+4. **组件安装口径**：遵循 `XY-ARCH-013 §1`：安装目录为 `browser-assist/browser-assist.exe` 且同目录必须有 `WebView2Loader.dll`（≤16 MiB）；组件仍只由用户本地选择导入，不自动下载执行。
+5. **未做/不宣称**：本轮在 Linux 环境执行，不宣称 Windows release 链接成功、不宣称已生成 Windows 产物或 PE VERSIONINFO 已嵌入；需推送 `build-win-*` 标签由 GitHub Windows runner 实际构建，并在真机验证组件安装/挑战/退出回收后再更新状态。`Cargo.lock` 仅更新内部 crate/组件/桌面版本条目，不新增第三方依赖。

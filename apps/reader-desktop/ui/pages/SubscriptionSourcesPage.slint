@@ -25,22 +25,14 @@ export component SubscriptionSourcesPage inherits Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         padding-left: root.page-pad;
         padding-right: root.page-pad;
-        padding-top: 14px;
+        padding-top: 8px;
         padding-bottom: 20px;
         spacing: 12px;
 
         HorizontalLayout {
-            height: 44px;
+            height: 36px;
             spacing: 10px;
-            Text {
-                text: "订阅";
-                font-family: Theme.font-serif;
-                font-size: Theme.font-display;
-                font-weight: 700;
-                color: Theme.ink;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
             PaperButton {
                 label: "添加订阅";
                 kind: 0;

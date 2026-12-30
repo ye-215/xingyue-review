@@ -1,12 +1,10 @@
-use xy_reader_app::SearchState;
+use xy_reader_app::{BookSearchResult, SearchState, SourceCancel};
 
 use crate::async_tasks::RequestGenerations;
-use crate::navigation::{DetailOrigin, Route};
+use crate::navigation::Route;
 use crate::*;
 
-pub(crate) fn search_result_items(
-    results: &[xy_reader_app::BookSearchResult],
-) -> Vec<SearchResultItem> {
+pub(crate) fn search_result_items(results: &[BookSearchResult]) -> Vec<SearchResultItem> {
     results
         .iter()
         .enumerate()
@@ -37,11 +35,11 @@ fn normalize_search_query(raw: &str) -> Option<String> {
     }
 }
 
-/// 搜索页状态码投影：供 SearchPage 区分 prompt/loading/empty/error 等占位与重试按钮。
 fn search_state_code(state: &SearchState) -> &'static str {
     match state {
         SearchState::Idle => "idle",
         SearchState::Loading => "loading",
+        SearchState::Streaming { .. } => "streaming",
         SearchState::Ready(_) => "ready",
         SearchState::Partial { .. } => "partial",
         SearchState::Empty => "empty",
@@ -49,32 +47,139 @@ fn search_state_code(state: &SearchState) -> &'static str {
     }
 }
 
-pub(crate) fn apply_search_state(window: &ReaderSliceWindow, state: &BookSearchFeature) {
-    match state.state() {
-        SearchState::Ready(results) => {
-            let items = search_result_items(results);
-            window.set_search_results(slint::ModelRc::new(slint::VecModel::from(items)));
-            window.set_search_message(format!("找到 {} 条结果", results.len()).into());
-        }
-        SearchState::Partial { items, failures } => {
-            window.set_search_results(slint::ModelRc::new(slint::VecModel::from(
-                search_result_items(items),
-            )));
-            window.set_search_message(format!("部分源失败：{}", failures_summary(failures)).into());
-        }
-        SearchState::Empty => {
-            window.set_search_results(slint::ModelRc::new(slint::VecModel::from(Vec::new())));
-            window.set_search_message("没有找到匹配的书籍".into());
-        }
-        SearchState::Error(error) => {
-            window.set_search_results(slint::ModelRc::new(slint::VecModel::from(Vec::new())));
-            window.set_search_message(error.clone().into());
-        }
-        SearchState::Idle | SearchState::Loading => {}
+fn state_items(state: &SearchState) -> Vec<BookSearchResult> {
+    match state {
+        SearchState::Streaming { items, .. } => items.clone(),
+        SearchState::Ready(items) => items.clone(),
+        SearchState::Partial { items, .. } => items.clone(),
+        _ => Vec::new(),
     }
-    window
-        .global::<SearchUi>()
-        .set_search_state(search_state_code(state.state()).into());
+}
+
+pub(super) fn search_group_options(state: &AppState) -> Vec<String> {
+    let mut options = state.host.explore().group_options();
+    if !options.iter().any(|group| group == "全部") {
+        options.insert(0, "全部".to_string());
+    }
+    options
+}
+
+/// 已知书源分组：`source_key` → 书源所属分组。仅使用当前已加载书源，不伪造分组。
+fn source_group_map(state: &AppState) -> std::collections::HashMap<String, Vec<String>> {
+    let mut map = std::collections::HashMap::new();
+    for item in state.host.sources().items() {
+        map.insert(item.source.source_url.clone(), item.group_names.clone());
+    }
+    map
+}
+
+fn filter_search_items(
+    state: &AppState,
+    query: &str,
+    items: &[BookSearchResult],
+) -> Vec<BookSearchResult> {
+    let exact = query.trim().to_lowercase();
+    let group_map = if state.search_group == "全部" {
+        None
+    } else {
+        Some(source_group_map(state))
+    };
+    items
+        .iter()
+        .filter(|item| {
+            if state.search_exact {
+                let name = item.name.trim().to_lowercase();
+                let author = item.author.trim().to_lowercase();
+                if name != exact && author != exact {
+                    return false;
+                }
+            }
+            match &group_map {
+                Some(map) => map
+                    .get(&item.source_key)
+                    .is_some_and(|groups| groups.iter().any(|group| group == &state.search_group)),
+                None => true,
+            }
+        })
+        .cloned()
+        .collect()
+}
+
+/// 搜索页完整状态投影：同时刷新结果模型、详情键、状态条与筛选/历史 UI 状态。
+pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSliceWindow) {
+    let feature_state = state.host.search().state().clone();
+    let query = window.get_search_query().to_string();
+    let raw_items = state_items(&feature_state);
+    let filtered = filter_search_items(state, &query, &raw_items);
+    state.search_all_results = raw_items;
+
+    let ui = window.global::<SearchUi>();
+    ui.set_search_history(slint::ModelRc::new(slint::VecModel::from(
+        state
+            .search_history
+            .iter()
+            .map(|item| item.clone().into())
+            .collect::<Vec<slint::SharedString>>(),
+    )));
+    ui.set_search_exact(state.search_exact);
+    ui.set_search_group(state.search_group.clone().into());
+    ui.set_search_groups(slint::ModelRc::new(slint::VecModel::from(
+        search_group_options(state)
+            .into_iter()
+            .map(Into::into)
+            .collect::<Vec<slint::SharedString>>(),
+    )));
+
+    let (code, message) = match &feature_state {
+        SearchState::Idle => ("idle", String::new()),
+        SearchState::Loading => ("loading", "正在搜索…".to_string()),
+        SearchState::Streaming {
+            completed_sources,
+            total_sources,
+            ..
+        } => (
+            "streaming",
+            format!(
+                "正在搜索… 已完成 {completed_sources}/{total_sources} 源 · 已找到 {} 条",
+                filtered.len()
+            ),
+        ),
+        SearchState::Ready(_) => {
+            if filtered.is_empty() {
+                ("empty", "没有找到匹配的书籍".to_string())
+            } else {
+                ("ready", format!("找到 {} 条结果", filtered.len()))
+            }
+        }
+        SearchState::Partial { failures, .. } => {
+            if filtered.is_empty() {
+                (
+                    "error",
+                    format!("部分源失败：{}", failures_summary(failures)),
+                )
+            } else {
+                (
+                    "partial",
+                    format!(
+                        "找到 {} 条结果 · 部分源失败：{}",
+                        filtered.len(),
+                        failures_summary(failures)
+                    ),
+                )
+            }
+        }
+        SearchState::Empty => ("empty", "没有找到匹配的书籍".to_string()),
+        SearchState::Error(error) => ("error", error.clone()),
+    };
+    state.search_detail_keys = filtered
+        .iter()
+        .map(|item| item.detail_key.clone())
+        .collect();
+    window.set_search_results(slint::ModelRc::new(slint::VecModel::from(
+        search_result_items(&filtered),
+    )));
+    window.set_search_message(message.into());
+    ui.set_search_state(code.into());
 }
 
 /// 新搜索/重置搜索时清空右侧详情选择，避免旧详情残留（W1-P1-05）。
@@ -89,6 +194,14 @@ pub(crate) fn clear_search_detail(state: &mut AppState, window: &ReaderSliceWind
     window.set_search_detail(false);
 }
 
+fn remember_search_history(state: &mut AppState, query: &str) {
+    if let Some(index) = state.search_history.iter().position(|item| item == query) {
+        state.search_history.remove(index);
+    }
+    state.search_history.insert(0, query.to_string());
+    state.search_history.truncate(10);
+}
+
 /// 在当前路由栈顶打开搜索并执行查询；供发现页搜索与搜索页重搜共用。
 pub(crate) fn execute_search(
     state: &Rc<RefCell<AppState>>,
@@ -100,66 +213,75 @@ pub(crate) fn execute_search(
         {
             let mut borrowed = state.borrow_mut();
             RequestGenerations::next(&mut borrowed.generations.search);
-            clear_search_detail(&mut borrowed, &window);
+            borrowed.search_cancel.cancel();
+            borrowed.search_cancel = SourceCancel::new();
+            clear_search_detail(&mut borrowed, window);
             borrowed.search_detail_keys.clear();
+            borrowed.search_all_results.clear();
             borrowed.host.search_mut().reset();
         }
-        window.set_search_results(slint::ModelRc::new(slint::VecModel::from(Vec::new())));
-        window.set_search_message("请输入搜索关键词".into());
-        // GAP-010 / N3：空白关键词归一化为空串，同时清空输入框，保留就地提示且不发起搜索。
         window.set_search_query("".into());
+        refresh_search_projection(&mut state.borrow_mut(), window);
+        window.set_search_message("请输入搜索关键词".into());
         window
             .global::<SearchUi>()
             .set_search_state("prompt".into());
         sync_route_projection(state, window);
         return;
     };
-    let (token, task) = {
+    let (token, task, cancel) = {
         let mut borrowed = state.borrow_mut();
-        // 同步搜索页输入框：从发现页进入搜索页或点击「重试」时都保留归一化后的关键词。
         window.set_search_query(query.clone().into());
-        // 新关键词/新搜索：先清掉旧右侧详情，再发起后台搜索。
-        clear_search_detail(&mut borrowed, &window);
+        clear_search_detail(&mut borrowed, window);
+        remember_search_history(&mut borrowed, &query);
+        borrowed.search_cancel.cancel();
+        borrowed.search_cancel = SourceCancel::new();
+        let cancel = borrowed.search_cancel.clone();
         let token = RequestGenerations::next(&mut borrowed.generations.search);
-        let task = borrowed.host.search_mut().prepare_search(&query);
+        let task = borrowed.host.search_mut().prepare_search_streaming(&query);
         borrowed.search_detail_keys.clear();
-        (token, task)
+        borrowed.search_all_results.clear();
+        (token, task, cancel)
     };
-    window.set_search_results(slint::ModelRc::new(slint::VecModel::from(Vec::new())));
+    refresh_search_projection(&mut state.borrow_mut(), window);
     window.set_search_message("正在搜索…".into());
     window
         .global::<SearchUi>()
         .set_search_state("loading".into());
-    let spawned = state.borrow().tasks.spawn(
-        move || task.run(),
-        move |result, state, window| {
+    let spawned = state.borrow().tasks.spawn_emitting(move |post| {
+        let result = task.run_streaming(cancel, &|batch| {
+            let batch_token = token;
+            let batch = batch.clone();
+            post(Box::new(move |state, window| {
+                let mut borrowed = state.borrow_mut();
+                if borrowed.generations.search != batch_token {
+                    return;
+                }
+                borrowed.host.search_mut().apply_search_progress(batch);
+                refresh_search_projection(&mut borrowed, window);
+                drop(borrowed);
+                sync_route_projection(state, window);
+            }));
+        });
+        let final_token = token;
+        post(Box::new(move |state, window| {
             let mut borrowed = state.borrow_mut();
-            if borrowed.generations.search != token {
+            if borrowed.generations.search != final_token {
                 return;
             }
             borrowed.host.search_mut().apply_search_result(result);
-            borrowed.search_detail_keys = match borrowed.host.search().state() {
-                SearchState::Ready(results) => results
-                    .iter()
-                    .map(|item| item.detail_key.clone())
-                    .collect::<Vec<_>>(),
-                SearchState::Partial { items, .. } => {
-                    items.iter().map(|item| item.detail_key.clone()).collect()
-                }
-                _ => Vec::new(),
-            };
-            apply_search_state(window, borrowed.host.search());
+            refresh_search_projection(&mut borrowed, window);
             drop(borrowed);
             sync_route_projection(state, window);
-        },
-    );
+        }));
+    });
     if !spawned {
         let mut borrowed = state.borrow_mut();
         if borrowed.generations.search == token {
             borrowed.host.search_mut().apply_search_result(Err(
                 xy_reader_app::ReadingError::InvalidInput("搜索服务暂时不可用，请稍后重试".into()),
             ));
-            apply_search_state(window, borrowed.host.search());
+            refresh_search_projection(&mut borrowed, window);
             drop(borrowed);
             sync_route_projection(state, window);
         }
@@ -172,111 +294,21 @@ pub(crate) fn open_search_view(state: &Rc<RefCell<AppState>>, window: &ReaderSli
     {
         let mut borrowed = state.borrow_mut();
         RequestGenerations::next(&mut borrowed.generations.search);
+        borrowed.search_cancel.cancel();
+        borrowed.search_cancel = SourceCancel::new();
         borrowed.host.search_mut().reset();
         borrowed.search_detail_keys.clear();
+        borrowed.search_all_results.clear();
         borrowed.routes.clear_to(Route::Shelf);
         borrowed.routes.push(Route::Search);
         clear_search_detail(&mut borrowed, window);
+        window.set_search_query("".into());
+        refresh_search_projection(&mut borrowed, window);
     }
-    window.set_search_results(slint::ModelRc::new(slint::VecModel::from(Vec::new())));
-    window.set_search_message("".into());
-    window.set_search_query("".into());
-    window.global::<SearchUi>().set_search_state("idle".into());
     sync_route_projection(state, window);
     // 书架搜索入口/快捷键进入全局搜索时聚焦输入框（SearchPage 监听 focus-tick）。
     let next = window.get_search_focus_tick().saturating_add(1);
     window.set_search_focus_tick(next);
-}
-
-/// 登记搜索页回调（XY-IMPL-020 R-2c）：open/close/run/select。
-pub(crate) fn install_search_callbacks(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
-    {
-        let state = state.clone();
-        let ui_weak = window.as_weak();
-        window.on_open_search(move || {
-            let Some(window) = ui_weak.upgrade() else {
-                return;
-            };
-            open_search_view(&state, &window);
-        });
-    }
-
-    {
-        let state = state.clone();
-        let ui_weak = window.as_weak();
-        window.on_close_search(move || {
-            let Some(window) = ui_weak.upgrade() else {
-                return;
-            };
-            let query = window.get_shelf_query().to_string();
-            {
-                let mut borrowed = state.borrow_mut();
-                borrowed.search_detail = false;
-                borrowed.detail_origin = None;
-                if borrowed.routes.current() == Route::Search {
-                    borrowed.routes.back();
-                } else {
-                    borrowed.routes.clear_to(Route::Shelf);
-                }
-            }
-            let route = state.borrow().routes.current();
-            if matches!(route, Route::Discover | Route::ExploreBooks) {
-                apply_explore_state(&state, &window);
-            }
-            sync_route_projection(&state, &window);
-            if route == Route::Shelf {
-                refresh_shelf_view(&state, &window, &query);
-            }
-        });
-    }
-
-    {
-        let state = state.clone();
-        let ui_weak = window.as_weak();
-        window.on_run_search(move || {
-            let Some(window) = ui_weak.upgrade() else {
-                return;
-            };
-            let query = window.get_search_query().to_string();
-            execute_search(&state, &window, &query);
-        });
-    }
-
-    {
-        let state = state.clone();
-        let ui_weak = window.as_weak();
-        window.on_select_search_result(move |index| {
-            let Some(window) = ui_weak.upgrade() else {
-                return;
-            };
-            let detail_key = {
-                let borrowed = state.borrow();
-                borrowed
-                    .search_detail_keys
-                    .get(index.max(0) as usize)
-                    .cloned()
-            };
-            let Some(detail_key) = detail_key else {
-                return;
-            };
-            let wide = state.borrow().layout_class.code() >= 2;
-            {
-                let mut borrowed = state.borrow_mut();
-                borrowed.search_detail = wide;
-                if !wide {
-                    if borrowed.routes.current() == Route::Search {
-                        borrowed.routes.push(Route::BookDetail);
-                    } else {
-                        borrowed.routes.replace(Route::BookDetail);
-                    }
-                }
-            }
-            // 进入详情骨架立即展示加载态；在线详情完成后按代次回填，失败只改详情页错误。
-            load_detail_key(&state, &window, &detail_key, DetailOrigin::Search);
-            window.set_detail_back_label("← 搜索".into());
-            sync_route_projection(&state, &window);
-        });
-    }
 }
 
 #[cfg(test)]
@@ -294,6 +326,14 @@ mod tests {
     fn search_state_code_maps_all_search_states() {
         assert_eq!(search_state_code(&SearchState::Idle), "idle");
         assert_eq!(search_state_code(&SearchState::Loading), "loading");
+        assert_eq!(
+            search_state_code(&SearchState::Streaming {
+                items: Vec::new(),
+                completed_sources: 0,
+                total_sources: 2,
+            }),
+            "streaming"
+        );
         assert_eq!(search_state_code(&SearchState::Ready(Vec::new())), "ready");
         assert_eq!(
             search_state_code(&SearchState::Partial {

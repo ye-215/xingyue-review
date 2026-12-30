@@ -38,3 +38,11 @@
 - 失败语义：`Cancelled`→取消、`Timeout`→超时；`Unsupported`/`Failed`/任务失败→不重放，保留原挑战错误（不伪造成功页面）。
 - 安全：Cookie 名/值含 CR/LF/`;`/`=` 时忽略；Cookie 仅存内存，不落盘、不写日志；仅接受 http(s)。
 - 当前状态：自动回注已由 mock SOLVER/本地 403 回环测试证明；Windows WebView2 sidecar 可执行文件本体已实现并通过 Windows target check（`XY-IMPL-065`），但 Windows 真机验证（安装、开关、实际验证码/JS 挑战通过、内存/CPU、退出回收）仍待真机复核。
+
+
+## 5. 组件构建与版本（2026-12-30 追加，初始版本 0.1）
+
+- 初始产品版本统一为 `0.1.0`（对外显示 `0.1`）：根 workspace 内部 crate、`apps/reader-desktop`、`apps/browser-assist` 的 `Cargo.toml`/`Cargo.lock` 版本条目同步；桌面通过 `env!("CARGO_PKG_VERSION")` 注入 `with_app_version`，组件支持 `browser-assist.exe --version` 输出 `browser-assist 0.1.0`。
+- `.github/workflows/windows-build.yml` 在桌面 release 之外构建 `apps/browser-assist` release（`--locked`），从 `webview2-com-sys` 构建产物定位 `x64/WebView2Loader.dll`，与 `browser-assist.exe` 一同放入 `dist-win/browser-assist/`，打包 `xingyue-browser-assist-windows.zip`，并生成包含桌面/组件版本、commit、tag 的 `VERSION.txt` 与覆盖四类文件的 `SHA256.txt`。
+- 产物：桌面 artifact `xingyue-reader-desktop-windows` 包含 `dist-win/`（含 `browser-assist/` 子目录）；组件独立 artifact `xingyue-browser-assist-windows`；`windows-build-latest` 预发布提供桌面 exe、组件 zip、`VERSION.txt`、`SHA256.txt`。
+- 约束不变：组件仍仅由用户本地选择导入，不自动下载执行；安装后必须 `browser-assist.exe` 与同目录 `WebView2Loader.dll` 并存才视为已安装（§1）。Windows 真机 release 构建、组件安装/挑战/退出回收与版本校验待 GitHub runner + 真机复核后回写状态；不宣称 PE VERSIONINFO 已嵌入。

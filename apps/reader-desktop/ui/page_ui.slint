@@ -105,6 +105,10 @@ export global SearchUi {
     in-out property <string> search-query: "";
     in-out property <string> search-message: "";
     in-out property <string> search-state: "idle";
+    in-out property <[string]> search-history;
+    in-out property <bool> search-exact: false;
+    in-out property <string> search-group: "全部";
+    in-out property <[string]> search-groups;
     in-out property <string> detail-back-label: "← 搜索";
     in-out property <string> detail-title: "";
     in-out property <string> detail-subtitle: "";
@@ -154,6 +158,11 @@ export global SearchUi {
     callback close-search();
     callback run-search();
     callback select-search-result(int);
+    callback toggle-exact-search();
+    callback select-search-group(string);
+    callback use-search-history(string);
+    callback clear-search-history();
+    callback clear-search();
     callback close-detail();
     callback retry-detail();
     callback add-to-shelf();

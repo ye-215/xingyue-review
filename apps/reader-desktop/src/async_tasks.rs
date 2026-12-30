@@ -113,6 +113,45 @@ impl AsyncTasks {
         }
     }
 
+    /// 提交流式后台作业：作业可在不同阶段多次向 UI 线程投递回调（如搜索增量批次），
+    /// 所有回调仍经既有结果队列由 UI 事件循环在 Slint 主线程执行。
+    pub(crate) fn spawn_emitting<F>(&self, job: F) -> bool
+    where
+        F: FnOnce(Box<dyn Fn(AppCallback) + Send + Sync + 'static>) + Send + 'static,
+    {
+        let results = Arc::new(Mutex::new(self.results_tx.clone()));
+        let job = Box::new(move || {
+            let emit = Box::new(move |callback: AppCallback| {
+                let sender = match results.lock() {
+                    Ok(guard) => guard,
+                    Err(poisoned) => poisoned.into_inner(),
+                };
+                let _ = sender.send(callback);
+            });
+            job(emit);
+        });
+        if self.workers == 0 {
+            return thread::Builder::new()
+                .name("xy-ui-task-overflow".into())
+                .spawn(job)
+                .is_ok();
+        }
+        match self.jobs.try_send(job) {
+            Ok(()) => true,
+            Err(TrySendError::Full(job)) => {
+                eprintln!("UI 后台任务队列已满，流式任务临时溢出到一次性工作线程");
+                thread::Builder::new()
+                    .name("xy-ui-task-overflow".into())
+                    .spawn(job)
+                    .is_ok()
+            }
+            Err(TrySendError::Disconnected(_)) => {
+                eprintln!("UI 后台任务线程池已关闭，本次流式请求提交失败");
+                false
+            }
+        }
+    }
+
     /// 由 UI 事件循环定时调用：取走已完成任务并依次在 UI 线程执行回填。
     pub(crate) fn drain(&self) -> Vec<AppCallback> {
         self.results_rx.try_iter().collect()

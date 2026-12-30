@@ -1,4 +1,6 @@
-use crate::search::{BookDetail, ChapterDraft, SearchBooksResult, SourceRequestContext};
+use crate::search::{
+    BookDetail, ChapterDraft, SearchBooksResult, SearchProgressBatch, SourceRequestContext,
+};
 use crate::ReadingError;
 
 /// 发现端口（外部网络/切片夹具）：搜索、详情、目录、URL 解析都只走这里。
@@ -14,6 +16,29 @@ pub trait BookDiscoveryPort: Send + Sync {
         query: &str,
         ctx: &SourceRequestContext,
     ) -> Result<SearchBooksResult, ReadingError>;
+
+    /// 流式多源搜索：默认退化为同步结果单批上报，旧实现无需改动即可兼容。
+    fn search_books_streaming(
+        &self,
+        query: &str,
+        ctx: &SourceRequestContext,
+        on_batch: &(dyn Fn(SearchProgressBatch) + Send + Sync),
+    ) -> Result<SearchBooksResult, ReadingError> {
+        let result = self.search_books(query, ctx)?;
+        let total_sources = if result.items.is_empty() && result.failures.is_empty() {
+            0
+        } else {
+            1
+        };
+        on_batch(SearchProgressBatch {
+            items: result.items.clone(),
+            completed_sources: total_sources,
+            total_sources,
+            final_batch: true,
+        });
+        Ok(result)
+    }
+
     fn load_book_detail(
         &self,
         detail_key: &str,

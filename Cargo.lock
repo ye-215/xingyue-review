@@ -3572,7 +3572,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xy-doctor"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "tempfile",
  "xy-reader-app",
@@ -3583,7 +3583,7 @@ dependencies = [
 
 [[package]]
 name = "xy-reader-app"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "ferrous-opencc",
  "regex",
@@ -3609,7 +3609,7 @@ dependencies = [
 
 [[package]]
 name = "xy-reader-js"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -3635,7 +3635,7 @@ dependencies = [
 
 [[package]]
 name = "xy-reader-local"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "encoding_rs",
  "regex",
@@ -3647,7 +3647,7 @@ dependencies = [
 
 [[package]]
 name = "xy-reader-model"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3657,7 +3657,7 @@ dependencies = [
 
 [[package]]
 name = "xy-reader-net"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "brotli",
  "bytes",
@@ -3678,7 +3678,7 @@ dependencies = [
 
 [[package]]
 name = "xy-reader-platform"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "chrono",
  "parley",
@@ -3694,7 +3694,7 @@ dependencies = [
 
 [[package]]
 name = "xy-reader-render"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "png 0.18.1",
  "serde_json",
@@ -3707,7 +3707,7 @@ dependencies = [
 
 [[package]]
 name = "xy-reader-rule"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "encoding_rs",
  "fancy-regex",
@@ -3735,7 +3735,7 @@ dependencies = [
 
 [[package]]
 name = "xy-reader-store"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "chrono",
  "fancy-regex",
@@ -3750,7 +3750,7 @@ dependencies = [
 
 [[package]]
 name = "xy-reader-text"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "parley",
  "serde",

@@ -15,9 +15,9 @@ use xy_reader_app::{
     ReadingTheme, SubscriptionKind, SubscriptionSourceDraft,
 };
 use xy_reader_app::{
-    BookDetailActionState, BookDetailState, BookSearchFeature, BookSourceState, BookmarkState,
-    DictionaryState, DictionaryStatus, HomeState, MaintenanceState, ReaderSettingsFeature,
-    ReaderState, SubscriptionArticlesState, SubscriptionReaderState, SubscriptionSourcesState,
+    BookDetailActionState, BookDetailState, BookSourceState, BookmarkState, DictionaryState,
+    DictionaryStatus, HomeState, MaintenanceState, ReaderSettingsFeature, ReaderState,
+    SubscriptionArticlesState, SubscriptionReaderState, SubscriptionSourcesState,
 };
 
 mod app_state;
@@ -143,6 +143,11 @@ fn run() -> Result<(), String> {
         shelf_ids: Vec::new(),
         shelf_pinned: Vec::new(),
         search_detail_keys: Vec::new(),
+        search_all_results: Vec::new(),
+        search_history: Vec::new(),
+        search_exact: false,
+        search_group: "全部".to_string(),
+        search_cancel: xy_reader_app::SourceCancel::new(),
         layout_class,
         detail_key: None,
         detail_book_id: None,

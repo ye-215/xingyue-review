@@ -11,7 +11,7 @@ use xy_reader_model::{BookDetail, BookSource, ChapterDraft, SourceRequestContext
 use crate::cache::CompiledSourceEntry;
 use crate::engine::SourceEngine;
 use crate::pipeline::content::ContentOutcome;
-use crate::search_batch::{SearchBatchOptions, SearchBatchOutcome};
+use crate::search_batch::{SearchBatchOptions, SearchBatchOutcome, SearchBatchUpdate};
 
 pub struct SyncSource {
     rt: tokio::runtime::Runtime,
@@ -58,6 +58,58 @@ impl SyncSource {
         };
         self.rt
             .block_on(self.engine.search_batch(sources, query, opts, &ctx.cancel))
+    }
+
+    /// 流式多源搜索：复用 `search_batch_with_updates`，每个批次通过同步回调上报；返回最终聚合结果。
+    pub fn search_batch_streaming(
+        &self,
+        sources: &[BookSource],
+        query: &str,
+        options: SearchBatchOptions,
+        ctx: &SourceRequestContext,
+        on_update: &(dyn Fn(SearchBatchUpdate) + Send + Sync),
+    ) -> Result<SearchBatchOutcome, xy_reader_model::SourceFailure> {
+        let timeout = Self::timeout_ms(&self.engine, ctx);
+        let opts = SearchBatchOptions {
+            timeout_ms: Some(timeout),
+            ..options
+        };
+        let engine = self.engine.clone();
+        let sources_owned = sources.to_vec();
+        let query_owned = query.to_string();
+        let cancel = ctx.cancel.clone();
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<SearchBatchUpdate>();
+        let (done_tx, mut done_rx) = tokio::sync::oneshot::channel();
+        self.rt.spawn(async move {
+            let result = engine
+                .search_batch_with_updates(&sources_owned, &query_owned, opts, &cancel, Some(tx))
+                .await;
+            let _ = done_tx.send(result);
+        });
+        self.rt.block_on(async move {
+            let mut rx_open = true;
+            let mut result = None;
+            while result.is_none() {
+                tokio::select! {
+                    maybe = rx.recv(), if rx_open => {
+                        match maybe {
+                            Some(update) => on_update(update),
+                            None => rx_open = false,
+                        }
+                    }
+                    done = &mut done_rx => {
+                        result = Some(done);
+                    }
+                }
+            }
+            while let Ok(update) = rx.try_recv() {
+                on_update(update);
+            }
+            match result {
+                Some(Ok(inner)) => inner,
+                _ => Err(crate::failure::cancelled_failure("search_batch", "", "")),
+            }
+        })
     }
 
     pub fn load_detail(
