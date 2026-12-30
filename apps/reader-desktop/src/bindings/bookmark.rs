@@ -188,12 +188,13 @@ pub(crate) fn install_bookmark_callbacks(
                 let Some(chapter) = reader.chapter() else {
                     return;
                 };
-                let excerpt: String = reader
-                    .snapshot()
-                    .page_text
-                    .chars()
-                    .take(60)
-                    .collect::<String>();
+                let fallback_page_text = reader.snapshot().page_text;
+                let excerpt = bookmark_excerpt_at(
+                    reader.content().map(|content| content.text.as_str()),
+                    reader.offset(),
+                    &fallback_page_text,
+                    60,
+                );
                 (
                     book.id.clone(),
                     book.name.clone(),
@@ -271,5 +272,49 @@ pub(crate) fn back_bookmarks_view(state: &Rc<RefCell<AppState>>, window: &Reader
     if previous == Route::Shelf {
         let query = window.get_shelf_query().to_string();
         refresh_shelf_view(state, window, &query);
+    }
+}
+
+/// 书签摘录从当前章节字符偏移起取，而不是从分页页首起取：滚动模式下偏移可能落在分页
+/// 页内部，若仍取 `snapshot().page_text`，摘录会落到页首，恢复锚点时偏移与摘录距离可能
+/// 超过 ±200 字窗口而退回章首。
+fn bookmark_excerpt_at(
+    content_text: Option<&str>,
+    offset: i64,
+    fallback_page_text: &str,
+    limit: usize,
+) -> String {
+    if let Some(text) = content_text {
+        let excerpt: String = text
+            .chars()
+            .skip(offset.max(0) as usize)
+            .take(limit)
+            .collect();
+        if !excerpt.is_empty() {
+            return excerpt;
+        }
+    }
+    fallback_page_text.chars().take(limit).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::bookmark_excerpt_at;
+
+    #[test]
+    fn bookmark_excerpt_starts_at_offset_not_page_start() {
+        let chapter = "第 1 段：页首内容。第 2 段：滚动位置内容。";
+        let offset = chapter[..chapter.find("第 2 段").unwrap()].chars().count() as i64;
+        let excerpt = bookmark_excerpt_at(Some(chapter), offset, "第 1 段：页首内容。", 60);
+        assert!(excerpt.starts_with("第 2 段：滚动位置内容"));
+        assert!(!excerpt.starts_with("第 1 段"));
+    }
+
+    #[test]
+    fn bookmark_excerpt_falls_back_to_page_text_without_content() {
+        assert_eq!(
+            bookmark_excerpt_at(None, 120, "第 1 段：回退页文本", 60),
+            "第 1 段：回退页文本"
+        );
     }
 }
