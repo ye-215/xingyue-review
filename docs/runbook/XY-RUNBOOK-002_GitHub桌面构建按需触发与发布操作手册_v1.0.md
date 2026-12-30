@@ -101,3 +101,9 @@ git tag v1.0.0 && git push github v1.0.0
 | `cargo build --release --locked` 报 `Cargo.lock` 需更新 | 根 workspace 改依赖后根 `Cargo.lock` 会更新，但独立桌面壳 `apps/reader-desktop/Cargo.lock` 需同步（含成员 `dependencies` 列表）；`cargo metadata --offline` 可定位一致性差异，修正后提交并重新打 `build-linux-*` 标签 |
 | 标签推送后 `ci` 也在运行 | 当前 `ci.yml` 无 tags 过滤；标签提交含代码路径改动时会同时触发 `ci`，属现状 |
 | 不同 tag 构建同时存在 | 不同 `github.ref`，标签构建不互杀，属预期 |
+
+## 2026-12-30 修正：ci 不再因构建标签重复触发
+
+- 现象：推送 `build-win-002` 标签后，同一提交同时出现 `ci #90`（分支 push）与 `ci #91`（tag push），两次运行内容完全相同。
+- 原因：`ci.yml` 的 `on.push` 未声明 `branches` 过滤；GitHub Actions 对 tag push 不使用 `paths` 过滤，导致构建标签也触发完整 CI。
+- 修正：`ci.yml` 的 `on.push` 增加 `branches: ['**']`，仅分支推送按路径过滤触发 CI；`build-win-*`/`build-linux-*`/`v*` 标签只触发对应的 `windows-build.yml`/`linux-build.yml`。

@@ -7,6 +7,10 @@ name: ci
 
 on:
   push:
+    # 仅分支推送触发；不设置 branches 过滤时 tag 推送（如 build-win-*）也会触发 ci，且路径过滤对 tag 不生效，
+    # 导致同一提交在分支推送和打构建标签时重复跑一遍完全相同的 CI。
+    branches:
+      - '**'
     paths:
       - '**/*.rs'
       - '**/build.rs'
