@@ -7,7 +7,7 @@
 | 基线 | `linux-build-008`（run `52601712775`，commit `31cf5b2`） |
 | 输入 | [`XY-TEST-005`](../test/XY-TEST-005_GitHub_Linux构建桌面GUI实测记录_v1.0.md)、[`问题登记`](../test/evidence/linux-gui-20261230/01_issue_register.md) |
 | 范围 | `LINUX-001`～`LINUX-005`（005 拆为 005a～005d） |
-| 状态 | 已实施：LINUX-001～004、LINUX-005a/b/c 与 LINUX-005d Phase 1 已修复并通过 Linux GUI 复验；LINUX-005d Phase 2 图片渲染待后续（详见 `XY-IMPL-078`） |
+| 状态 | 已实施·已关闭：LINUX-001～004、LINUX-005a/b/c 与 LINUX-005d Phase 1/2 均已修复并通过 Linux GUI 复验（详见 `XY-IMPL-078`、`XY-IMPL-079`） |
 
 ## 1. 目标与约束
 
@@ -197,5 +197,5 @@
 - 实施记录：[`XY-IMPL-078`](../engineering/XY-IMPL-078_Linux桌面GUI实测问题修复与复验记录_v1.0.md)；问题状态同步至 [`01_issue_register.md`](../test/evidence/linux-gui-20261230/01_issue_register.md)。
 - `LINUX-001/002/003/005a/005b/005c/005d Phase 1`：提交 `181dd02`，`build-linux-009`（run `52653595324`）GUI 复验通过。
 - `LINUX-004`：`181dd02` 首轮按 §3.4 改 stretch 后 GUI 滚轮仍不动；追加提交 `8622b62`，在 `ScrollView` 内增加无条件内容栈承载条件分类布局，`build-linux-010`（run `52659285331`）在 1280×950 与 760 窄屏下复验通过。
-- `LINUX-005d`：Phase 1 实际实现为纯文本 `[图片]`/`[图片：alt]` 占位，未实施计划中的块级模型与图片 URL 规范化；Phase 2 图片下载/解码/缓存/舞台渲染保持待后续独立阶段。
-- 本次实施未新增依赖、未修改 `Cargo.lock` 与数据库 schema；自动化验证与未运行项见 `XY-IMPL-078 §3`。
+- `LINUX-005d`：Phase 1 实际实现为纯文本 `[图片]`/`[图片：alt]` 占位，未实施计划中的块级模型与图片 URL 规范化；Phase 2 已由 [`XY-IMPL-079`](../engineering/XY-IMPL-079_Linux订阅正文图片渲染与缓存复验记录_v1.0.md) 完成：提交 `fce5c6c`（格式修正 `96c6e67`），新增正文块级内容模型与图片元数据、`<img>` 提取/相对 URL 解析/去重、复用 `ImageAssetPort` 的后台 PNG 下载解码与缓存、订阅舞台文本/图片块渲染、JPEG/404 中文占位、切文/关闭舞台取消与过期结果丢弃；`build-linux-011`（run `52668752597`）GUI 复验通过。
+- 本次实施未新增依赖、未修改 `Cargo.lock` 与数据库 schema；自动化验证与未运行项见 `XY-IMPL-078 §3`、`XY-IMPL-079 §3`。计划内问题全部关闭，环境受限项仍按 `XY-TEST-005 §4.1` 管理。
