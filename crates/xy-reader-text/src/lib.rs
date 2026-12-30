@@ -12,6 +12,7 @@ mod parley_images;
 mod parley_layout;
 mod parley_line;
 mod parley_pages;
+mod parley_punct;
 mod parley_scene;
 mod parley_title;
 mod text_layout;

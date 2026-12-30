@@ -133,3 +133,37 @@ fn image_and_divider_blocks_move_without_splitting() {
     assert_ne!(divider.0, image_pages[0]);
     assert!((divider.1.y - (20.0 + 12.0)).abs() < 0.05);
 }
+
+#[test]
+fn oversized_image_scales_into_content_area() {
+    let mut o = opts();
+    o.viewport = (300.0, 200.0);
+    o.margins = EdgeInsets::all(20.0); // content 260 x 160
+    let d = ChapterDoc {
+        blocks: vec![
+            Block::Paragraph(RichText::plain("一行正文")),
+            Block::Image {
+                id: "tall".into(),
+                width_ratio: 1.0,
+                height_over_width: 2.0,
+            },
+        ],
+    };
+    let res = engine().try_layout(&d, &o).unwrap();
+    let (page, img) = res
+        .scenes
+        .iter()
+        .find_map(|s| {
+            s.items.iter().find_map(|i| match i {
+                PageItem::Image(im) => Some((s.page, im)),
+                _ => None,
+            })
+        })
+        .expect("图片块应存在");
+    assert_eq!(page, 1, "超高图应整块挪到第二页");
+    assert!((img.height - 160.0).abs() < 0.01);
+    assert!((img.width - 80.0).abs() < 0.01);
+    assert!((img.x - 110.0).abs() < 0.01);
+    assert!((img.y - 20.0).abs() < 0.01);
+    assert!(img.y + img.height <= 20.0 + 160.0 + 0.01);
+}

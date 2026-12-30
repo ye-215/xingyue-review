@@ -141,3 +141,24 @@ fn indent_paragraph_spacing_and_page_top_suppression() {
         .unwrap();
     assert!((next_first.y - 20.0).abs() < 0.05);
 }
+
+#[test]
+fn punctuation_compression_does_not_leak_across_line_break() {
+    let mut o = opts();
+    o.viewport = (50.0, 320.0);
+    o.margins = EdgeInsets::all(0.0);
+    o.font_size_px = 24.0;
+    o.first_line_indent_em = 0.0;
+    o.letter_spacing_em = 0.0;
+    o.kinsoku = false;
+    let res = engine().try_layout(&doc(&["甲。。乙"]), &o).unwrap();
+    let ls = lines(&res);
+    assert_eq!(ls.len(), 2, "expected break between the two stops");
+    assert_eq!(ls[0].text, "甲。");
+    assert_eq!(ls[1].text, "。乙");
+    assert!(
+        (ls[1].width - 48.0).abs() < 0.6,
+        "leading punctuation keeps cross-line compression: {}",
+        ls[1].width
+    );
+}

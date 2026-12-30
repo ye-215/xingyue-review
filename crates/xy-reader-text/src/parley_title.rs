@@ -60,8 +60,8 @@ pub(crate) fn next_block_min_height(doc: &ChapterDoc, idx: usize, opts: &LayoutO
             height_over_width,
             ..
         }) => {
-            let (_, _, w, _) = opts.content_rect();
-            (w * width_ratio.clamp(0.05, 1.0)) * height_over_width.max(0.05)
+            let (_, _, w, h) = opts.content_rect();
+            crate::parley_pages::fit_image_size(w, h, *width_ratio, *height_over_width).1
         }
         Some(Block::Divider) => 24.0,
         None => 0.0,

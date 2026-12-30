@@ -87,8 +87,7 @@ pub(crate) fn layout_document(
                 width_ratio,
                 height_over_width,
             } => {
-                let w = (content_w * width_ratio.clamp(0.05, 1.0)).min(content_w);
-                let h = w * height_over_width.max(0.05);
+                let (w, h) = fit_image_size(content_w, content_h, *width_ratio, *height_over_width);
                 pages.place_image(block_idx, id, w, h, opts);
             }
             Block::Divider => pages.place_divider(block_idx, opts),
@@ -105,6 +104,22 @@ pub(crate) fn layout_document(
         fallback_chain,
         missing_glyphs,
     ))
+}
+
+/// P6 图片尺寸：常规按宽高比计算；若高于内容区，则等比缩放至 `content_h`，避免溢出。
+pub(crate) fn fit_image_size(
+    content_w: f32,
+    content_h: f32,
+    width_ratio: f32,
+    height_over_width: f32,
+) -> (f32, f32) {
+    let w = (content_w * width_ratio.clamp(0.05, 1.0)).min(content_w);
+    let h = w * height_over_width.max(0.05);
+    if h > content_h && h > 0.0 {
+        (w * content_h / h, content_h)
+    } else {
+        (w, h)
+    }
 }
 
 fn collect_diagnostics(

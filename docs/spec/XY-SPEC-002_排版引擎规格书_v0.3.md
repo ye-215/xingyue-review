@@ -129,14 +129,14 @@
 
 ### 5.1 标点挤压（先于测宽）
 
-若 `punctuation_compression = true`，对 `i ≥ 1`，令 `p = C[i−1].last_char`、`c = C[i].first_char`：
+若 `punctuation_compression = true`，对**同一行内** `i ≥ 1`，令 `p = C[i−1].last_char`、`c = C[i].first_char`：
 
 | `p` 类别 | `c` 类别 | 处理 |
 |---|---|---|
 | 停顿标点 `。，、；：？！` | 停顿标点 或 闭合标点 `」』）》】”’` | `advance[i] −= 0.5 × font_size`（不小于 0） |
 | 闭合标点 `」』）》】”’` | 停顿标点 | 同上 |
 
-其他组合（包括 `“。` 这类开启标点 + 停顿）不挤压。
+其他组合（包括 `“。` 这类开启标点 + 停顿）不挤压。调整后 `advance[i]` 必须钳制为不小于 0；被换行分隔的成对标点不视为同一行，不压缩行首标点（实现见 `parley_punct` 行内纠偏）。
 
 ### 5.2 断点合法性 `can_break_between(prev, next)`
 
@@ -199,7 +199,7 @@ gaps = m - 1,\quad extra = \frac{avail - \sum_{i=start}^{line\_end-1} advance\_e
 | P3 | 段末不孤行（`widow_control`） | 段落行数 `n ≥ 2` 且当前页已有内容时，若“整段放不下（`y + spacing + n×line_h > content_bottom`）”但“除末行外都放得下（`y + spacing + (n−1)×line_h ≤ content_bottom`）”，则整段先换页（段首距归零） |
 | P4 | 行级换页 | 逐行放置；若 `y + line_h > content_bottom + 0.01`，先结束当前页（`y = y0`）再放该行 |
 | P5 | 块间距 | 段落/标题/图片/分隔线之间由 P1 统一加段距；标题与下一段同样按 P1 |
-| P6 | 图片 | 宽 = `content_w × clamp(width_ratio, 0.05, 1.0)`，高 = 宽 × `max(height_over_width, 0.05)`；水平居中；若当前页已有内容且 `y + spacing + h > content_bottom`，整块换页，**绝不在中间截断** |
+| P6 | 图片 | 宽 = `content_w × clamp(width_ratio, 0.05, 1.0)`，高 = 宽 × `max(height_over_width, 0.05)`；若 `h > content_h`（超高图），按 `s = content_h / h` 等比缩放为 `w × s`、高 = `content_h`；水平居中；若当前页已有内容且 `y + spacing + h > content_bottom`，整块换页，**绝不在中间截断** |
 | P7 | 分隔线 | 占位高 24px；线宽 = `content_w`，粗细 1px，`y = 块顶 + 12`；放不下则整块换页 |
 | P8 | 收尾 | 循环结束或文档为空时，若当前页有内容或尚无任何页，则封存当前页；空文档产出 1 个空页 |
 
@@ -381,6 +381,13 @@ impl LayoutResult {
 - 测试与示例迁移：`golden.rs` 25 条与 `anchors.rs` 5 条改由 `ParleyLayoutEngine`/`layout_chapter_parley` 驱动；`anchors.rs` 字体/选项错误入口改为 `FontError::EmptyFont`/`MissingSystemDefault`/`LayoutError::InvalidOptions`；`xy-reader-render` 的样式基准指纹与样张像素参考更新为 Parley 输出；`typography_bench`/`typography_probe`/`s3-render`/`p015-typography`/渲染 bench 全部移除旧引擎分支。
 - 门禁：`crates/xy-reader-text/src/lib.rs` 行数从 1588 降至 872（`engine_gate.py` G5 棘轮只降不升）；`xy-reader-text` 测试 75 passed（18 unit + 5 anchors + 25 golden + 9 block + 3 paging + 4 thin + 4 continuous + 7 pipeline）。
 
+### 11.7 排版生产缺口修复（2026-12-30，用户确认）
+
+- **超高图截断（P6）**：`parley_pages::fit_image_size` 统一计算图片尺寸；`h > content_h` 时按 `content_h / h` 等比缩放 `w/h`，保证单图不溢出内容区；`next_block_min_height` 对图片使用缩放后的高度，P2 标题保留判断与实际排版一致；连续滚动模式仍按自然高度排布，不做分页截断。
+- **标点挤压行内纠偏（§5.1）**：新增 `parley_punct`。预排版 `LetterSpacing` 仍让 Parley 在测宽/断行前计入 `-0.5em`；行提取时按真实行范围重算，跨行对恢复 `+0.5em`，行内对保证簇 `advance ≥ 0`（通过校正字形位置与行自然宽度，保持两端对齐计算一致）。
+- **静默降级清理**：`parley_line::extract_layout` 对 `text.get(byte_range)` 改为返回 `LayoutError::Internal`，不再 `unwrap_or("")` 吞掉非法 UTF-8 边界；同步移除 `parley_line` 的未使用 `_unused` 包装。
+- **测试**：新增 `parley_phase4_thin::punctuation_compression_does_not_leak_across_line_break`、`parley_phase4_paging::oversized_image_scales_into_content_area` 与 `parley_punct` 2 条单元测试；`xy-reader-text` 79 passed（原 75 + 2 集成 + 2 单元）。
+
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v0.1 | 2026-12-22 | 初稿：基于 S3 最小实现与 25 条黄金用例固化规则 |
@@ -389,6 +396,7 @@ impl LayoutResult {
 | v0.3（补充） | 2026-12-29 | `XY-PLAN-025 v1.1` / `XY-ADR-0019`：§11.4 目标将 `StreamCache` 48→16 MiB、仅滚动模式与当前视口+预取 1 块、与分页位图互斥；补充几何当前章±1/当前模式布局/16 MiB 软上限/不落盘；`XY-IMPL-071` 起 `StreamCache` 默认 16 MiB 已落地、几何缓存组件已提供但多章预排未接线，旧性能/测试证据对应 48 MiB 实现，未重测前不宣称达标 |
 | v0.3（补充） | 2026-12-29 | `XY-IMPL-071` 第七批：§11.4 更新为当前章几何、相邻章后台预排（仅已缓存网络章/本地 TXT）与切章输入签名命中复用已接入，窗口外/过期结果丢弃；Linux headless 16 MiB `StreamCache` 基准已重测（主 P90 4.63ms、scroll p90 0.020ms、>16.7ms=0），Windows/Android 真机未验收 |
 | v0.3（补充） | 2026-12-30 | 删除 `xy-reader-text::LayoutEngine` 旧自研引擎与 `layout_chapter`，新增 §11.6；黄金/锚点/渲染参考/示例/spike 全部迁移到 Parley 单一链路；历史 §7.3 标注为 T16 历史接口 |
+| v0.3（补充） | 2026-12-30 | 修复 P6 超高图溢出（`fit_image_size` 等比缩放至 `content_h`，P2 同步）与 §5.1 标点挤压跨行/负 advance（`parley_punct` 行内纠偏），新增 §11.7；清除 `extract_layout` 的 `unwrap_or("")` 静默降级 |
 
 ---
 
@@ -397,7 +405,7 @@ impl LayoutResult {
 > 依据 `XY-PLAN-024`/`XY-IMPL-066`；已实现 `build_doc_with_images` 按锚点注入 `Block::Image`、分页沿用既有整块挪页，图片块不占正文字符；过滤净化改变文本长度时锚点仅 clamp 近似映射。
 
 - 已实现：`Block::Image` 由章节内容资源引用在排版前按正文 `anchor_char` 注入（行首前/行末后/章末追加）；图片块不占正文字符偏移，书签/进度锚点仍按文本偏移计算。
-- 分页：沿用图片整块挪页、超高图截断规则；首版不做浮动环绕/多栏。
+- 分页：沿用图片整块挪页；**超高图按 P6 等比缩放至 `content_h` 不溢出内容区**（2026-12-30 修复）；首版不做浮动环绕/多栏。
 - 缓存键：渲染层 `ImageSceneLayer::decorate_scene` 将资源 `content_hash` 追加到 `PageItem::Image.id`，页图/页帧/滚动瓦片缓存键随资源指纹变化；不触发全章重排。
 - 已补 `parley_images` 锚点注入 2 项、`image_decode`/`image_layer` 各 1 项测试；分页 golden 全量回归通过。
 

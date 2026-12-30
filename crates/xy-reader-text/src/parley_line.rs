@@ -12,7 +12,6 @@
 
 use std::borrow::Cow;
 
-use parley::fontique::{FontStyle as FiqueStyle, FontWeight as FiqueWeight};
 use parley::style::{FontFamily, FontFamilyName, FontWeight, LineHeight};
 use parley::{
     Alignment, AlignmentOptions, BreakReason, FontContext, IndentOptions, Layout, LayoutContext,
@@ -21,6 +20,7 @@ use parley::{
 };
 
 use crate::fonts::{sha256_hex, EngineFontIds, FontFingerprint, FontStack};
+use crate::parley_punct::{compresses_punctuation, correct_line_compression};
 use crate::{LayoutError, LayoutOptions, PositionedGlyph, TextAlign};
 
 #[derive(Debug, Clone)]
@@ -66,13 +66,6 @@ fn suppress_punctuation_break(cx: LineBreakContext) -> Option<bool> {
 
 static PAIR_BREAK_OVERRIDE: &LineBreakOverrideFn =
     &(suppress_punctuation_break as fn(LineBreakContext) -> Option<bool>);
-
-/// 标点挤压：仅规格表列出的停顿/闭合标点组合对后一个标点生效。
-fn compresses_punctuation(prev: char, cur: char) -> bool {
-    let stop = |c: char| crate::STOP_PUNCT.contains(c);
-    let close = |c: char| crate::CLOSE_PUNCT.contains(c);
-    (stop(prev) && (stop(cur) || close(cur))) || (close(prev) && stop(cur))
-}
 
 /// 按 `LayoutOptions` 构建并断行一个段落/标题；返回行数据与实际字体列表。
 pub(crate) fn shape_paragraph(
@@ -205,7 +198,7 @@ fn shape_once(
     );
     layout.break_all_lines(Some(available_width.max(1.0)));
     let mut unexpected_cache = std::collections::HashMap::new();
-    Ok(extract_layout(
+    extract_layout(
         layout,
         text,
         stack,
@@ -213,7 +206,9 @@ fn shape_once(
         &mut unexpected_cache,
         justify,
         available_width,
-    ))
+        font_size,
+        opts.punctuation_compression,
+    )
 }
 
 fn extract_layout(
@@ -224,7 +219,9 @@ fn extract_layout(
     unexpected_cache: &mut std::collections::HashMap<u64, FontFingerprint>,
     justify: bool,
     available_width: f32,
-) -> ShapedParagraph {
+    font_size: f32,
+    punctuation_compression: bool,
+) -> Result<ShapedParagraph, LayoutError> {
     let mut lines = Vec::new();
     let mut resolved: Vec<FontFingerprint> = Vec::new();
     let mut missing_glyphs = 0usize;
@@ -236,17 +233,16 @@ fn extract_layout(
     for line in layout.lines() {
         let m = line.metrics();
         let byte_range = line.text_range();
-        let line_text = text.get(byte_range.clone()).unwrap_or("").to_string();
-        let start_char = text
-            .get(..byte_range.start)
-            .map(|s| s.chars().count())
-            .unwrap_or(0);
-        let end_char = text
-            .get(..byte_range.end)
-            .map(|s| s.chars().count())
-            .unwrap_or(start_char);
+        let line_text = text
+            .get(byte_range.clone())
+            .ok_or_else(|| {
+                LayoutError::Internal(format!("行字节范围 {:?} 非 UTF-8 边界", byte_range))
+            })?
+            .to_string();
+        let start_char = text[..byte_range.start].chars().count();
+        let end_char = text[..byte_range.end].chars().count();
         let mut glyphs = Vec::new();
-        let mut clusters: Vec<(usize, usize)> = Vec::new();
+        let mut clusters: Vec<(usize, usize, usize)> = Vec::new();
         for item in line.items() {
             if let PositionedLayoutItem::GlyphRun(run) = item {
                 let font_slot = identify_run_font(
@@ -275,7 +271,7 @@ fn extract_layout(
                         }
                     }
                     if glyphs.len() > start {
-                        clusters.push((start, glyphs.len()));
+                        clusters.push((start, glyphs.len(), cluster.text_range().start));
                     }
                 }
                 for g in positioned {
@@ -290,21 +286,29 @@ fn extract_layout(
                         advance: g.advance,
                         font_slot,
                     });
-                    clusters.push((start, glyphs.len()));
+                    clusters.push((start, glyphs.len(), usize::MAX));
                 }
             }
         }
+        let width_delta = correct_line_compression(
+            text,
+            byte_range.clone(),
+            &clusters,
+            &mut glyphs,
+            font_size,
+            punctuation_compression,
+        );
         let can_justify = justify
             && matches!(
                 line.break_reason(),
                 BreakReason::Regular | BreakReason::Emergency
             );
         if can_justify && clusters.len() >= 2 {
-            let natural = (m.advance - m.hanging_advance).max(0.0);
+            let natural = (m.advance - m.hanging_advance).max(0.0) + width_delta;
             let free = available_width - m.offset - natural;
             if free > 0.01 {
                 let extra = free / (clusters.len() - 1) as f32;
-                for (ci, (start, end)) in clusters.iter().enumerate() {
+                for (ci, (start, end, _)) in clusters.iter().enumerate() {
                     let shift = extra * ci as f32;
                     for glyph in &mut glyphs[*start..*end] {
                         glyph.x += shift;
@@ -344,11 +348,11 @@ fn extract_layout(
         });
     }
 
-    ShapedParagraph {
+    Ok(ShapedParagraph {
         lines,
         resolved_fonts: resolved,
         missing_glyphs,
-    }
+    })
 }
 
 fn identify_run_font(
@@ -410,10 +414,4 @@ fn push_unexpected_font(
     if !resolved.contains(fp) {
         resolved.push(fp.clone());
     }
-}
-
-#[allow(dead_code)]
-fn _unused(style: FiqueStyle, weight: FiqueWeight) -> f32 {
-    let _ = style;
-    weight.value()
 }
