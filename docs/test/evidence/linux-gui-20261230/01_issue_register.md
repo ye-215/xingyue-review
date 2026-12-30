@@ -20,7 +20,7 @@
 | LINUX-005b | P2 | CHAIN-01 / XY-PLAN-016 | 文章舞台眉题硬编码「文章阅读占位」 | `SubscriptionStagePage.slint:462` 写死占位文案 | `XY-PLAN-027 §3.5.2` | 已修复·已复验（`181dd02` / `XY-IMPL-078`） |
 | LINUX-005c | P2 | CHAIN-01 / XY-PLAN-016 | 订阅卡片/详情副标题显示 feed URL（如 `http://127.0.0.1:8765/feed.xml`） | 卡片元信息按设计展示「来源名 · 时间/分类」，但添加订阅未填名称时 `AddSubscriptionSource` 以 URL 充作 `name`，且 `FeedFetchPort` 丢弃 `parse_feed` 已解析的 feed `title`，刷新不回填 | `XY-PLAN-027 §3.5.3` | 已修复·已复验（`181dd02` / `XY-IMPL-078`） |
 | LINUX-005d | P2 | CHAIN-01 / CHAIN-05 | 订阅正文内嵌 `<img>` 被纯文本抽取静默剥离，无图片或占位 | `ArticleContentPort`/`extract_article_text` 只返回纯文本，订阅舞台无富内容块与图片资源渲染 | `XY-PLAN-027 §3.5.4` | Phase 1 已实施·已复验（`181dd02` / `XY-IMPL-078`）；Phase 2 已实施·已复验（`fce5c6c`、`96c6e67` / `XY-IMPL-079` / `build-linux-011`） |
-| LINUX-006 | P1 | XY-TEST-004 T-INT-05 | 滚动模式滚到章中（如偏移 262）添加书签，书签摘录错误记录为页首「第 1 段」；切章后从书签跳转提示「未找到书签摘录，已定位到章节开头」并回到 0.0% | `apps/reader-desktop/src/bindings/bookmark.rs::on_toggle_bookmark` 偏移取 `reader.offset()`（章内字符偏移），摘录却取 `reader.snapshot().page_text`（分页页首文本）；恢复锚点在偏移 ±200 字窗口匹配失败后按契约退回章首 | 补充修复 `1da89e6`（`XY-IMPL-079 §6.3`） | 已修复·待下次 Linux 构建 GUI 复验（本地 `cargo check --tests` / `fmt` 通过，CI 验证中） |
+| LINUX-006 | P1 | XY-TEST-004 T-INT-05 | 滚动模式滚到章中（如偏移 262）添加书签，书签摘录错误记录为页首「第 1 段」；切章后从书签跳转提示「未找到书签摘录，已定位到章节开头」并回到 0.0% | `apps/reader-desktop/src/bindings/bookmark.rs::on_toggle_bookmark` 偏移取 `reader.offset()`（章内字符偏移），摘录却取 `reader.snapshot().page_text`（分页页首文本）；恢复锚点在偏移 ±200 字窗口匹配失败后按契约退回章首 | 补充修复 `1da89e6`（`XY-IMPL-079 §6.3`） | 已修复·待下次 Linux 构建 GUI 复验（本地 `cargo check --tests` / `fmt` 通过；`ci #78` 成功） |
 
 ## 口径修正说明
 
