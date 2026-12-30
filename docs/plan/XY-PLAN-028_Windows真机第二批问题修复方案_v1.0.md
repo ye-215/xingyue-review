@@ -447,3 +447,10 @@
 3. **版本清单**：`dist-win/VERSION.txt` 写入 `xingyue-reader-desktop 0.1.0`、`browser-assist 0.1.0`、commit 与 tag；`dist-win/browser-assist/VERSION.txt` 同步组件版本；`SHA256.txt` 覆盖桌面 exe、组件 exe、loader dll 与组件 zip。
 4. **组件安装口径**：遵循 `XY-ARCH-013 §1`：安装目录为 `browser-assist/browser-assist.exe` 且同目录必须有 `WebView2Loader.dll`（≤16 MiB）；组件仍只由用户本地选择导入，不自动下载执行。
 5. **未做/不宣称**：本轮在 Linux 环境执行，不宣称 Windows release 链接成功、不宣称已生成 Windows 产物或 PE VERSIONINFO 已嵌入；需推送 `build-win-*` 标签由 GitHub Windows runner 实际构建，并在真机验证组件安装/挑战/退出回收后再更新状态。`Cargo.lock` 仅更新内部 crate/组件/桌面版本条目，不新增第三方依赖。
+
+
+### 9.3 WIN-013 布局微调（2026-12-30 用户复核反馈）
+
+- 页面操作行由独立下一行改为上移进入顶栏区域：书架/订阅/发现页 `page-host` 顶部偏移 64px→48px，页面首行操作控件落在「读」头像正下方并保持右对齐（右侧边距与顶栏一致：宽屏 30px、紧凑 16px）；首页无操作行保持 64px。
+- 「读」头像在顶栏内下移 5px（34px 圆头像置于 44px 容器内偏移 10px，绝对顶 y=20..54），与操作行顶部（约 y=56）留 2px 间距。
+- `AppTopBar` 在 `app.slint` 中改为页面承载区之后绘制，主模式使用透明底，仅叠加标题与头像，避免顶栏背景遮挡上移后的操作控件；非主模式仍保持不透明底与原位置。

@@ -81,3 +81,10 @@
 - 不宣称 Windows release 链接成功、不宣称 PE VERSIONINFO 已嵌入（版本由 Cargo package version、`--version`、`VERSION.txt` 体现；未新增 `winresource` 等离线不可用依赖）。
 - 不宣称 WebView2 组件真机挑战提取、安装/卸载、退出回收已复核；待 Windows 构建产物下载后按 `XY-PLAN-028 §5` 验证并回写问题登记状态。
 - 搜索分组映射依赖当前已加载书源列表；未加载/无分组映射的源仅在「全部」显示，后续若需要可再评估源列表预热。
+
+
+## 5. 用户复核后的 WIN-013 顶栏微调（2026-12-30）
+
+- 页面操作行上移至顶栏区域（`page-host` 顶部 64px→48px，覆盖书架/订阅/发现），位于「读」头像正下方且右对齐；订阅页操作行补右侧内边距以与头像右边距（宽屏 30px/紧凑 16px）对齐。
+- 「读」头像下移 5px；`AppTopBar` 移至 `page-host` 之后绘制且主模式透明底，防止遮挡操作行；`app.slint` 750 行（仍有 `ui_gate` 上限余量）。
+- 复验：`cargo fmt --manifest-path apps/reader-desktop/Cargo.toml`、桌面 `cargo check --tests --offline` 0 warning / 0 error、`ui_gate`（`app.slint=750`）0/0、`engine_gate` v1.6 0/0。

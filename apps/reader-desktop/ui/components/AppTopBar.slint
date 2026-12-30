@@ -11,7 +11,8 @@ export component AppTopBar inherits Rectangle {
     callback account-clicked();
 
     height: 64px;
-    background: Theme.paper-bg;
+    // 主模式由 app 壳层置于页面之后绘制，透明底避免遮挡页面右上操作行。
+    background: root.main-mode ? transparent : Theme.paper-bg;
 
     HorizontalLayout {
         padding-left: root.layout-class == 0 ? 16px : 30px;
@@ -51,36 +52,43 @@ export component AppTopBar inherits Rectangle {
             overflow: elide;
         }
         Rectangle { horizontal-stretch: 1; background: transparent; }
+        // 读头像相对顶栏中线略下移 5px，与下方页面操作行形成紧凑的右侧竖排。
         Rectangle {
             width: 34px;
-            height: 34px;
-            border-radius: 17px;
-            background: Theme.accent;
-            border-width: 2px;
-            border-color: root.account-open || account-scope.has-focus ? Theme.accent-soft : Theme.surface;
-            drop-shadow-blur: 4px;
-            drop-shadow-offset-y: 1px;
-            drop-shadow-color: Theme.shadow;
-            accessible-role: button;
-            accessible-label: "我的菜单";
-            Text {
-                text: "读";
-                font-family: Theme.font-serif;
-                font-size: Theme.font-item;
-                font-weight: 700;
-                color: Theme.surface;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-            account-scope := FocusScope {
-                x: 0; y: 0; width: parent.width; height: parent.height;
-                focus-on-click: true; focus-on-tab-navigation: true;
-                key-pressed(event) => {
-                    if event.text == Key.Return || event.text == Key.Space { root.account-clicked(); accept } else { reject }
+            height: 44px;
+            background: transparent;
+            Rectangle {
+                y: 10px;
+                width: 34px;
+                height: 34px;
+                border-radius: 17px;
+                background: Theme.accent;
+                border-width: 2px;
+                border-color: root.account-open || account-scope.has-focus ? Theme.accent-soft : Theme.surface;
+                drop-shadow-blur: 4px;
+                drop-shadow-offset-y: 1px;
+                drop-shadow-color: Theme.shadow;
+                accessible-role: button;
+                accessible-label: "我的菜单";
+                Text {
+                    text: "读";
+                    font-family: Theme.font-serif;
+                    font-size: Theme.font-item;
+                    font-weight: 700;
+                    color: Theme.surface;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
                 }
+                account-scope := FocusScope {
+                    x: 0; y: 0; width: parent.width; height: parent.height;
+                    focus-on-click: true; focus-on-tab-navigation: true;
+                    key-pressed(event) => {
+                        if event.text == Key.Return || event.text == Key.Space { root.account-clicked(); accept } else { reject }
+                    }
+                }
+                TouchArea { clicked => { root.account-clicked(); } mouse-cursor: pointer; }
+                if account-scope.has-focus : Rectangle { border-width: 2px; border-radius: 17px; border-color: Theme.accent; background: transparent; }
             }
-            TouchArea { clicked => { root.account-clicked(); } mouse-cursor: pointer; }
-            if account-scope.has-focus : Rectangle { border-width: 2px; border-radius: 17px; border-color: Theme.accent; background: transparent; }
         }
     }
 }

@@ -31,6 +31,7 @@ export component SubscriptionSourcesPage inherits Rectangle {
 
         HorizontalLayout {
             height: 36px;
+            padding-right: root.layout-class == 0 ? 2px : 10px;
             spacing: 10px;
             Rectangle { horizontal-stretch: 1; background: transparent; }
             PaperButton {
