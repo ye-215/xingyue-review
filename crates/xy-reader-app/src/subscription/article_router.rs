@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::subscription::ArticleContentPort;
+use crate::subscription::{ArticleContent, ArticleContentPort};
 use crate::{ReadingError, SubscriptionArticle, SubscriptionSource};
 
 pub struct CompositeArticleContent {
@@ -27,6 +27,20 @@ impl ArticleContentPort for CompositeArticleContent {
             self.fixture.load_article_content(source, article)
         } else {
             self.real.load_article_content(source, article)
+        }
+    }
+
+    fn load_article_content_with_images(
+        &self,
+        source: &SubscriptionSource,
+        article: &SubscriptionArticle,
+    ) -> Result<ArticleContent, ReadingError> {
+        let trimmed = source.source_url.trim();
+        if trimmed.starts_with("fixture://") {
+            self.fixture
+                .load_article_content_with_images(source, article)
+        } else {
+            self.real.load_article_content_with_images(source, article)
         }
     }
 }

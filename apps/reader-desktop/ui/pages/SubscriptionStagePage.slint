@@ -7,6 +7,14 @@ import { CoverArt } from "../components/CoverArt.slint";
 import { PaperIcon } from "../components/PaperIcon.slint";
 import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
 
+export struct ArticleStageBlock {
+    kind: string,
+    text: string,
+    has-image: bool,
+    image: image,
+    aspect: float,
+}
+
 component StageActions inherits HorizontalLayout {
     in property <bool> page-mode: true;
     callback prev();
@@ -69,6 +77,7 @@ export component SubscriptionStagePage inherits Rectangle {
     in property <string> subtitle: "";
     in property <string> status: "";
     in property <string> text: "";
+    in property <[ArticleStageBlock]> blocks;
     in property <string> meta: "";
     in property <int> progress-percent: 0;
     in property <string> progress-label: "";
@@ -481,7 +490,48 @@ export component SubscriptionStagePage inherits Rectangle {
                                 overflow: elide;
                             }
                             Rectangle { height: 1px; background: Theme.border; }
-                            Text {
+                            if root.blocks.length > 0 : VerticalLayout {
+                                spacing: 12px;
+                                for block in root.blocks : VerticalLayout {
+                                    spacing: 0px;
+                                    if block.kind == "image" : Rectangle {
+                                        width: parent.width;
+                                        height: block.has-image ? Math.max(120px, Math.min(360px, self.width * block.aspect)) : 72px;
+                                        border-radius: Theme.radius-sm;
+                                        background: Theme.surface-soft;
+                                        border-width: block.has-image ? 0px : 1px;
+                                        border-color: Theme.border;
+                                        clip: true;
+                                        if block.has-image : Image {
+                                            width: parent.width;
+                                            height: parent.height;
+                                            source: block.image;
+                                            image-fit: contain;
+                                        }
+                                        if !block.has-image : Text {
+                                            x: 12px;
+                                            width: parent.width - 24px;
+                                            height: parent.height;
+                                            text: block.text;
+                                            font-family: Theme.font-ui;
+                                            font-size: Theme.font-caption;
+                                            color: Theme.muted;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                            wrap: word-wrap;
+                                            overflow: elide;
+                                        }
+                                    }
+                                    if block.kind == "text" : Text {
+                                        text: block.text;
+                                        font-family: Theme.font-serif;
+                                        font-size: Theme.font-body;
+                                        color: Theme.ink;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                            }
+                            if root.blocks.length == 0 : Text {
                                 text: root.text;
                                 font-family: Theme.font-serif;
                                 font-size: Theme.font-body;

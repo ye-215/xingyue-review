@@ -9,7 +9,8 @@ use xy_reader_model::{
     ArticleContentPort, ReadingError, SubscriptionArticle, SubscriptionKind, SubscriptionSource,
 };
 use xy_reader_net::feed::{
-    extract_article_text, RealArticleContent, ARTICLE_EXTRACT_FAILED_MESSAGE,
+    extract_article_content, extract_article_text, RealArticleContent,
+    ARTICLE_EXTRACT_FAILED_MESSAGE,
 };
 use xy_reader_net::{MemoryCookieStore, NetClient, NetConfig};
 
@@ -97,6 +98,67 @@ fn extraction_keeps_explicit_image_placeholders_in_order() {
     let second = text.find("[图片]").expect("plain placeholder");
     assert!(before < first && first < after && after < second, "{text}");
     assert!(!text.contains("/img/test.png"), "{text}");
+}
+
+#[test]
+fn extraction_collects_resolved_image_refs_with_char_offsets() {
+    let html = r#"<html><body><article>
+        <p>前文。</p>
+        <img src="/img/a.png" alt="示意图 &amp; 说明">
+        <p>中段。</p>
+        <img data-src="b.png">
+        <img src="/img/a.png" alt="重复图">
+        <img src="javascript:alert(1)" alt="坏图">
+    </article></body></html>"#;
+    let base = "https://example.test/posts/1";
+    let content = extract_article_content(html, base);
+    assert_eq!(content.images.len(), 3);
+    let first = &content.images[0];
+    assert_eq!(first.url, "https://example.test/img/a.png");
+    let chars: Vec<char> = content.text.chars().collect();
+    let snippet: String = chars[first.char_offset..first.char_offset + first.placeholder_chars]
+        .iter()
+        .collect();
+    assert_eq!(snippet, "[图片：示意图 & 说明]");
+    let second = &content.images[1];
+    assert_eq!(second.url, "https://example.test/posts/b.png");
+    let second_snippet: String = chars
+        [second.char_offset..second.char_offset + second.placeholder_chars]
+        .iter()
+        .collect();
+    assert_eq!(second_snippet, "[图片]");
+    let third = &content.images[2];
+    assert_eq!(third.url, "https://example.test/img/a.png");
+    assert_eq!(third.id, first.id);
+    assert!(content.text.contains("[图片：重复图]"));
+    assert!(content.text.contains("[图片：坏图]"));
+    assert!(!content.text.to_ascii_lowercase().contains("javascript:"));
+}
+
+#[test]
+fn fetches_article_page_with_image_metadata() {
+    let body = r#"<html><body><main><p>配有插图的正文。</p><img src="/img/x.png" alt="插图"></main></body></html>"#;
+    let server = TestServer::spawn(1, move |_i, _req| {
+        (
+            Duration::ZERO,
+            response(
+                200,
+                &[("Content-Type", "text/html; charset=utf-8")],
+                body.as_bytes(),
+            ),
+        )
+    });
+    let link = server.url("/post/2");
+    let content = content_port()
+        .load_article_content_with_images(
+            &source(),
+            &article(&link, None, SubscriptionKind::Article),
+        )
+        .expect("article fetch should succeed");
+    assert!(content.text.contains("[图片：插图]"), "{}", content.text);
+    assert_eq!(content.images.len(), 1);
+    assert_eq!(content.images[0].url, server.url("/img/x.png"));
+    assert_eq!(content.images[0].alt, "插图");
 }
 
 #[test]

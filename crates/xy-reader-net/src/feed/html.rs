@@ -130,21 +130,12 @@ fn replace_images_with_placeholders(html: &str) -> String {
             .unwrap_or(name_part.len());
         let name = &name_part[..name_end];
         if !closing && name.eq_ignore_ascii_case("img") {
-            let alt = extract_attr(inner, "alt")
-                .or_else(|| extract_attr(inner, "title"))
-                .unwrap_or_default();
-            let alt: String = alt
-                .split_whitespace()
-                .collect::<Vec<_>>()
-                .join(" ")
-                .replace(['<', '>'], " ");
-            let alt: String = alt.chars().take(80).collect();
-            out.push_str("\n[图片");
-            if !alt.is_empty() {
-                out.push('：');
-                out.push_str(&alt);
-            }
-            out.push_str("]\n");
+            let alt = sanitize_image_alt(
+                extract_attr(inner, "alt").or_else(|| extract_attr(inner, "title")),
+            );
+            out.push('\n');
+            out.push_str(&image_placeholder_text(&alt));
+            out.push('\n');
         } else {
             out.push_str(&html[lt..=gt]);
         }
@@ -154,8 +145,28 @@ fn replace_images_with_placeholders(html: &str) -> String {
     out
 }
 
+/// 规范化图片 alt/title：压空白、清理尖括号、限制 80 字符。
+pub(super) fn sanitize_image_alt(raw: Option<String>) -> String {
+    let alt = raw.unwrap_or_default();
+    let alt: String = alt
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .replace(['<', '>'], " ");
+    alt.chars().take(80).collect()
+}
+
+/// 统一图片占位文本（不暴露图片地址）。
+pub(super) fn image_placeholder_text(alt: &str) -> String {
+    if alt.is_empty() {
+        "[图片]".to_string()
+    } else {
+        format!("[图片：{alt}]")
+    }
+}
+
 /// 查找标签结束 `>`，跳过引号内内容，避免 alt 含 `>` 时截断错误。
-fn find_tag_end(lower: &str, start: usize) -> Option<usize> {
+pub(super) fn find_tag_end(lower: &str, start: usize) -> Option<usize> {
     let bytes = lower.as_bytes();
     let mut quote = 0u8;
     let mut index = start + 1;
@@ -176,7 +187,7 @@ fn find_tag_end(lower: &str, start: usize) -> Option<usize> {
 }
 
 /// 从标签属性中读取指定属性值（大小写不敏感，支持双引号/单引号/无引号）。
-fn extract_attr(tag: &str, wanted: &str) -> Option<String> {
+pub(super) fn extract_attr(tag: &str, wanted: &str) -> Option<String> {
     let bytes = tag.as_bytes();
     let mut index = 0usize;
     while index < bytes.len() {

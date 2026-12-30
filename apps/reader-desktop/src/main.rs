@@ -168,6 +168,7 @@ fn run() -> Result<(), String> {
         sub_article_ids: Vec::new(),
         sub_active_source_name: String::new(),
         sub_active_article_id: None,
+        sub_images: Default::default(),
         sub_source_filter: 0,
         sub_active_category: "全部".to_string(),
         sub_grid_view: false,

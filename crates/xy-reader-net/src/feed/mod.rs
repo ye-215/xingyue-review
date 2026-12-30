@@ -5,6 +5,7 @@
 //! `SourceErrorKind::Parse`，不包含响应摘要与敏感内容。
 
 mod article;
+mod article_images;
 mod fetch;
 mod html;
 mod opml;
@@ -12,7 +13,10 @@ mod opml;
 use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use roxmltree::{Document, Node};
 
-pub use article::{extract_article_text, RealArticleContent, ARTICLE_EXTRACT_FAILED_MESSAGE};
+pub use article::{
+    extract_article_content, extract_article_text, RealArticleContent,
+    ARTICLE_EXTRACT_FAILED_MESSAGE,
+};
 pub use fetch::RealFeedFetch;
 pub use html::html_to_text;
 pub use html::html_to_text as feed_html_to_text;

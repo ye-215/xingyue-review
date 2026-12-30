@@ -18,6 +18,7 @@ import { CacheKindRow } from "components/CacheKindRow.slint";
 import { ReaderFontItem } from "font_catalog.slint";
 import { ReaderSearchItem } from "components/ReaderSearchSheet.slint";
 import { ReaderLogItem } from "components/ReaderLogSheet.slint";
+import { ArticleStageBlock } from "pages/SubscriptionStagePage.slint";
 
 export global ShelfUi {
     in-out property <[ShelfBookItem]> books;
@@ -456,6 +457,7 @@ export global SubscriptionUi {
     in-out property <string> sub-reader-title: "";
     in-out property <string> sub-reader-subtitle: "";
     in-out property <string> sub-reader-text: "";
+    in-out property <[ArticleStageBlock]> sub-reader-blocks;
     in-out property <string> sub-reader-status: "";
     in-out property <bool> sub-reader-is-media: false;
     in-out property <int> sub-reader-step: 1;

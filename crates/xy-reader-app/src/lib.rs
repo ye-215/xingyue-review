@@ -141,11 +141,11 @@ pub use source::{
     RuleSaveRequest, SaveRule, SetRuleEnabled, TxtTocRule, TxtTocRuleInput, UpdateBookSource,
 };
 pub use subscription::{
-    AddSubscriptionSource, ArticleContentPort, ArticleReadingView, CompositeArticleContent,
-    FeedArticleDraft, FeedFetchPort, FetchedFeed, ListSubscriptionArticles,
-    ListSubscriptionSources, LoadSubscriptionArticle, RefreshSubscription, SaveArticleProgress,
-    SaveArticleProgressCommand, SubscriptionArticle, SubscriptionKind, SubscriptionRefreshOutcome,
-    SubscriptionRepository, SubscriptionSource, SubscriptionSourceDraft,
-    SubscriptionSourceWriteOutcome,
+    AddSubscriptionSource, ArticleContent, ArticleContentPort, ArticleImageRef, ArticleReadingView,
+    CompositeArticleContent, FeedArticleDraft, FeedFetchPort, FetchedFeed,
+    ListSubscriptionArticles, ListSubscriptionSources, LoadSubscriptionArticle,
+    RefreshSubscription, SaveArticleProgress, SaveArticleProgressCommand, SubscriptionArticle,
+    SubscriptionKind, SubscriptionRefreshOutcome, SubscriptionRepository, SubscriptionSource,
+    SubscriptionSourceDraft, SubscriptionSourceWriteOutcome,
 };
 pub use time::{FixedOffsetLocalDateProvider, LocalDateProvider};

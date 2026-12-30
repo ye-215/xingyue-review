@@ -1,7 +1,9 @@
 use std::sync::Arc;
 
 use crate::reader::{ChapterLayout, ChapterLayoutPort, LayoutSpec};
-use crate::subscription::{ArticleContentPort, SubscriptionArticle, SubscriptionRepository};
+use crate::subscription::{
+    ArticleContentPort, ArticleImageRef, SubscriptionArticle, SubscriptionRepository,
+};
 use crate::ReadingError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -9,6 +11,7 @@ pub struct ArticleReadingView {
     pub article: SubscriptionArticle,
     pub source_name: String,
     pub content_text: String,
+    pub content_images: Vec<ArticleImageRef>,
     pub offset: i64,
     pub layout: ChapterLayout,
     pub page: usize,
@@ -48,7 +51,11 @@ impl LoadSubscriptionArticle {
             .subscriptions
             .get_source(&article.source_id)?
             .ok_or_else(|| ReadingError::SubscriptionSourceNotFound(article.source_id.clone()))?;
-        let content_text = self.content.load_article_content(&source, &article)?;
+        let content = self
+            .content
+            .load_article_content_with_images(&source, &article)?;
+        let content_text = content.text;
+        let content_images = content.images;
         let char_count = content_text.chars().count() as i64;
         let requested = requested_progress.unwrap_or(article.read_progress);
         let offset = requested.clamp(0, char_count);
@@ -60,6 +67,7 @@ impl LoadSubscriptionArticle {
             article,
             source_name: source.name,
             content_text,
+            content_images,
             offset,
             layout,
             page,

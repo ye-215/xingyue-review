@@ -4,10 +4,11 @@
 use std::sync::Arc;
 
 use xy_reader_model::{
-    ArticleContentPort, ReadingError, SourceRequestContext, SubscriptionArticle, SubscriptionKind,
-    SubscriptionSource,
+    ArticleContent, ArticleContentPort, ReadingError, SourceRequestContext, SubscriptionArticle,
+    SubscriptionKind, SubscriptionSource,
 };
 
+use super::article_images::extract_article_content as extract_article_content_impl;
 use super::html::html_to_text_with_image_placeholders;
 use crate::{
     MemoryCookieStore, NetClient, NetConfig, NetError, NetHttpFetcher, NetRequest, RetryPolicy,
@@ -16,7 +17,7 @@ use crate::{
 const TIMEOUT_MS: u64 = 20_000;
 const MAX_ATTEMPTS: u8 = 2;
 const MAX_BYTES: usize = 8 * 1024 * 1024;
-const MAX_TEXT_CHARS: usize = 200_000;
+pub(super) const MAX_TEXT_CHARS: usize = 200_000;
 const ACCEPT: &str = "text/html, application/xhtml+xml, application/xml;q=0.9, */*;q=0.1";
 const EXTRACT_FAILED: &str = "无法提取正文，请打开原文";
 
@@ -67,6 +68,58 @@ impl RealArticleContent {
         }
         Ok(response.text)
     }
+
+    fn load_content(
+        &self,
+        source: &SubscriptionSource,
+        article: &SubscriptionArticle,
+    ) -> Result<ArticleContent, ReadingError> {
+        // feed 自带全文（content:encoded / Atom content）优先，不再触网。
+        if let Some(content) = article
+            .content
+            .as_deref()
+            .filter(|value| !value.trim().is_empty())
+        {
+            return Ok(ArticleContent::text_only(content.to_string()));
+        }
+        match article.content_type {
+            SubscriptionKind::Article => {
+                let html = self.fetch_page_text(&article.link)?;
+                let content = extract_article_content_impl(&html, &article.link);
+                if content.text.trim().is_empty() {
+                    return Err(extract_failed());
+                }
+                Ok(content)
+            }
+            // 媒体类保持诚实占位，不伪造正文；说明文案只引用条目真实字段。
+            SubscriptionKind::Audio => Ok(ArticleContent::text_only(format!(
+                "音频条目：{}\n\n来源：{}\n媒体地址：{}\n\n音频播放暂为占位，未抓取音频文件。",
+                article.title,
+                source.name,
+                article.media_url.as_deref().unwrap_or("无")
+            ))),
+            SubscriptionKind::Video => Ok(ArticleContent::text_only(format!(
+                "视频条目：{}\n\n来源：{}\n封面：{}\n媒体地址：{}\n\n视频播放暂为占位，未抓取视频文件。",
+                article.title,
+                source.name,
+                article.cover_url.as_deref().unwrap_or("无"),
+                article.media_url.as_deref().unwrap_or("无")
+            ))),
+            SubscriptionKind::Comic => Ok(ArticleContent::text_only(format!(
+                "漫画条目：{}\n\n来源：{}\n封面：{}\n图片地址：{}\n\n漫画查看暂为占位，未抓取图片。",
+                article.title,
+                source.name,
+                article.cover_url.as_deref().unwrap_or("无"),
+                article.media_url.as_deref().unwrap_or("无")
+            ))),
+            SubscriptionKind::Image => Ok(ArticleContent::text_only(format!(
+                "图集条目：{}\n\n来源：{}\n图片地址：{}\n\n图集查看暂为占位，未抓取图片。",
+                article.title,
+                source.name,
+                article.media_url.as_deref().unwrap_or("无")
+            ))),
+        }
+    }
 }
 
 impl ArticleContentPort for RealArticleContent {
@@ -75,51 +128,16 @@ impl ArticleContentPort for RealArticleContent {
         source: &SubscriptionSource,
         article: &SubscriptionArticle,
     ) -> Result<String, ReadingError> {
-        // feed 自带全文（content:encoded / Atom content）优先，不再触网。
-        if let Some(content) = article
-            .content
-            .as_deref()
-            .filter(|value| !value.trim().is_empty())
-        {
-            return Ok(content.to_string());
-        }
-        match article.content_type {
-            SubscriptionKind::Article => {
-                let html = self.fetch_page_text(&article.link)?;
-                let text = extract_article_text(&html);
-                if text.trim().is_empty() {
-                    return Err(extract_failed());
-                }
-                Ok(text)
-            }
-            // 媒体类保持诚实占位，不伪造正文；说明文案只引用条目真实字段。
-            SubscriptionKind::Audio => Ok(format!(
-                "音频条目：{}\n\n来源：{}\n媒体地址：{}\n\n音频播放暂为占位，未抓取音频文件。",
-                article.title,
-                source.name,
-                article.media_url.as_deref().unwrap_or("无")
-            )),
-            SubscriptionKind::Video => Ok(format!(
-                "视频条目：{}\n\n来源：{}\n封面：{}\n媒体地址：{}\n\n视频播放暂为占位，未抓取视频文件。",
-                article.title,
-                source.name,
-                article.cover_url.as_deref().unwrap_or("无"),
-                article.media_url.as_deref().unwrap_or("无")
-            )),
-            SubscriptionKind::Comic => Ok(format!(
-                "漫画条目：{}\n\n来源：{}\n封面：{}\n图片地址：{}\n\n漫画查看暂为占位，未抓取图片。",
-                article.title,
-                source.name,
-                article.cover_url.as_deref().unwrap_or("无"),
-                article.media_url.as_deref().unwrap_or("无")
-            )),
-            SubscriptionKind::Image => Ok(format!(
-                "图集条目：{}\n\n来源：{}\n图片地址：{}\n\n图集查看暂为占位，未抓取图片。",
-                article.title,
-                source.name,
-                article.media_url.as_deref().unwrap_or("无")
-            )),
-        }
+        self.load_content(source, article)
+            .map(|content| content.text)
+    }
+
+    fn load_article_content_with_images(
+        &self,
+        source: &SubscriptionSource,
+        article: &SubscriptionArticle,
+    ) -> Result<ArticleContent, ReadingError> {
+        self.load_content(source, article)
     }
 }
 
@@ -160,11 +178,16 @@ pub fn extract_article_text(html: &str) -> String {
     truncate_chars(text.trim(), MAX_TEXT_CHARS)
 }
 
-fn has_meaningful_content(html: &str) -> bool {
+/// LINUX-005d Phase 2：在保序图片占位基础上输出图片 URL 与字符锚点。
+pub fn extract_article_content(html: &str, base_url: &str) -> ArticleContent {
+    extract_article_content_impl(html, base_url)
+}
+
+pub(super) fn has_meaningful_content(html: &str) -> bool {
     !html_to_text_with_image_placeholders(html).trim().is_empty()
 }
 
-fn truncate_chars(input: &str, max: usize) -> String {
+pub(super) fn truncate_chars(input: &str, max: usize) -> String {
     if input.chars().count() <= max {
         return input.to_string();
     }
@@ -210,7 +233,7 @@ fn is_block(name: &str) -> bool {
 }
 
 /// 去掉脚本/样式/导航/页眉页脚/表单等噪声块，保留原文其余标签给 `html_to_text` 处理。
-fn strip_noise_blocks(html: &str) -> String {
+pub(super) fn strip_noise_blocks(html: &str) -> String {
     let lower = html.to_ascii_lowercase();
     let mut out = String::with_capacity(html.len());
     let mut i = 0usize;
@@ -302,7 +325,7 @@ fn is_tag_boundary(byte: u8) -> bool {
 }
 
 /// 提取第一个指定标签的内部 HTML（支持同名嵌套）；找不到返回 None。
-fn tag_inner<'a>(html: &'a str, tag: &str) -> Option<&'a str> {
+pub(super) fn tag_inner<'a>(html: &'a str, tag: &str) -> Option<&'a str> {
     let lower = html.to_ascii_lowercase();
     let open_prefix = format!("<{tag}");
     let close_prefix = format!("</{tag}");

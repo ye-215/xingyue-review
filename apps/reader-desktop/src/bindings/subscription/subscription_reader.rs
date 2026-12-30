@@ -1,5 +1,6 @@
 //! 订阅阅读页投影与后台打开任务（CHAIN-01）：从 subscription.rs 拆出以控制存量文件行数。
 
+use super::subscription_images;
 use super::{article_time_text, kind_stage_label, sub_ui};
 use crate::async_tasks::RequestGenerations;
 use crate::*;
@@ -10,19 +11,20 @@ pub(crate) fn apply_subscription_reader(state: &Rc<RefCell<AppState>>, window: &
     let ui = sub_ui(window);
     match reader_snapshot {
         SubscriptionReaderState::ArticleReady(view) => {
-            let text = view
-                .layout
-                .page_span(view.page)
-                .map(|span| {
+            let span = view.layout.page_span(view.page);
+            let (page_start, page_end, text) = match span {
+                Some(span) => {
                     let chars: Vec<char> = view.content_text.chars().collect();
                     let start = span.start_offset.max(0) as usize;
                     let end = (span.end_offset.max(0) as usize).min(chars.len());
-                    chars
+                    let page_text = chars
                         .get(start..end)
                         .map(|slice| slice.iter().collect::<String>())
-                        .unwrap_or_default()
-                })
-                .unwrap_or_default();
+                        .unwrap_or_default();
+                    (start.min(end), end, page_text)
+                }
+                None => (0, 0, String::new()),
+            };
             let page_count = view.layout.page_count();
             let progress_percent = if page_count > 0 {
                 ((view.page + 1) * 100 / page_count) as i32
@@ -58,10 +60,22 @@ pub(crate) fn apply_subscription_reader(state: &Rc<RefCell<AppState>>, window: &
                 )
                 .into(),
             );
-            ui.set_sub_reader_text(text.into());
+            ui.set_sub_reader_text(text.clone().into());
+            let blocks = {
+                let borrowed = state.borrow();
+                subscription_images::build_stage_blocks(
+                    &borrowed.sub_images,
+                    &text,
+                    page_start,
+                    page_end,
+                    &view.content_images,
+                )
+            };
+            ui.set_sub_reader_blocks(blocks);
             ui.set_sub_reader_is_media(false);
             ui.set_sub_reader_step(1);
             ui.set_sub_message("".into());
+            subscription_images::ensure_subscription_images(state, window);
         }
         SubscriptionReaderState::MediaReady {
             source_name,
@@ -123,6 +137,7 @@ pub(crate) fn apply_subscription_reader(state: &Rc<RefCell<AppState>>, window: &
             ui.set_sub_reader_subtitle(format!("{} · {}", source_name, kind.label()).into());
             ui.set_sub_reader_status(status.into());
             ui.set_sub_reader_text(content_text.into());
+            ui.set_sub_reader_blocks(subscription_images::empty_blocks());
             ui.set_sub_reader_is_media(true);
             ui.set_sub_reader_step(if kind == SubscriptionKind::Comic {
                 1
@@ -134,11 +149,13 @@ pub(crate) fn apply_subscription_reader(state: &Rc<RefCell<AppState>>, window: &
         SubscriptionReaderState::Error(error) => {
             // 抓取/抽取失败不展示假正文：清空正文并给出明确的原文提示。
             ui.set_sub_reader_text("".into());
+            ui.set_sub_reader_blocks(subscription_images::empty_blocks());
             ui.set_sub_reader_status("".into());
             ui.set_sub_message(error.into());
         }
         SubscriptionReaderState::Loading => {
             ui.set_sub_reader_text("".into());
+            ui.set_sub_reader_blocks(subscription_images::empty_blocks());
             ui.set_sub_reader_status("加载正文中…".into());
         }
         SubscriptionReaderState::Idle => {}
@@ -151,6 +168,7 @@ pub(super) fn begin_open_subscription_article(
     window: &ReaderSliceWindow,
     article_id: String,
 ) {
+    subscription_images::reset_subscription_images(state, window);
     let (task, token) = {
         let mut borrowed = state.borrow_mut();
         let token = RequestGenerations::next(&mut borrowed.generations.subscription_open);

@@ -6,6 +6,8 @@ use crate::navigation::Route;
 use crate::*;
 
 mod subscription_reader;
+mod subscription_images;
+pub(crate) use subscription_images::SubscriptionImageState;
 pub(crate) use subscription_reader::apply_subscription_reader;
 use subscription_reader::begin_open_subscription_article;
 
@@ -921,6 +923,7 @@ pub(crate) fn install_subscription_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
+            subscription_images::reset_subscription_images(&state, &window);
             let (wide, current) = {
                 let borrowed = state.borrow();
                 (borrowed.layout_class.code() >= 2, borrowed.routes.current())
@@ -1133,6 +1136,7 @@ pub(crate) fn install_subscription_callbacks(
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
+            subscription_images::reset_subscription_images(&state, &window);
             if state.borrow().routes.current() == Route::SubscriptionStage {
                 state.borrow_mut().routes.back();
             }
