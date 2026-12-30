@@ -172,13 +172,31 @@ fn status_fields(
             true,
             "已下载 · 点击使用".into(),
         ),
-        (FontStatus::Active, _) => (
+        // 走不到 active 分支的 Active 属于注册表残留状态：按“已就绪但非当前”展示，
+        // 不再把第二个字体标成使用中；可删除性也与当前字体一致。
+        (FontStatus::Active, "system") => (
             true,
-            "使用中".into(),
-            "使用中".into(),
+            "无需下载".into(),
+            "使用".into(),
             1.0,
             false,
-            "使用中".into(),
+            "默认正文字体，无需下载".into(),
+        ),
+        (FontStatus::Active, "imported") => (
+            true,
+            "本地".into(),
+            "使用".into(),
+            1.0,
+            true,
+            "本地字体 · 点击使用".into(),
+        ),
+        (FontStatus::Active, _) => (
+            true,
+            "已下载".into(),
+            "使用".into(),
+            1.0,
+            true,
+            "已下载 · 点击使用".into(),
         ),
     }
 }
