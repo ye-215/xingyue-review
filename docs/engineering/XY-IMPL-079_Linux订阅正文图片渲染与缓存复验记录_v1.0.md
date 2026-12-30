@@ -6,6 +6,8 @@
 - 代码提交：
   - `fce5c6c feat(subscription): 实现订阅正文图片下载解码缓存与舞台块渲染`
   - `96c6e67 style(desktop): 补齐独立桌面壳 rustfmt 格式`（仅格式修正：`apps/reader-desktop` 内 `cargo fmt`，不改功能）
+  - `47dd15b test(desktop): 修正订阅图片块与发现路由单测`（修正 `ci #76` 暴露的 3 个桌面单测期望）
+  - `1da89e6 fix(desktop): 滚动模式书签摘录从当前偏移起取`（补充 Linux 实测发现的 `LINUX-006` 修复）
 - 构建产物：
   - `build-linux-011`：run `52668752597`，commit `fce5c6c`，`built_at_utc: 2026-12-30T03:18:18Z`；tar 包 SHA-256 `470e87ef3aba5f70d828a4131b61ffffb8b0281b5e11611590c63f856ef2d3f8`，可执行文件 SHA-256 `02b0a62b0e8b28f3482d811e93d2fbcf3a021478897a53bf857ca7eef12697be`（BuildID `fc6cb3da20cb3d6fa4e56b1932ee589face86af5`）
 - 状态：已实施并通过 Linux GUI 复验；`LINUX-005d` Phase 2 完成，`XY-PLAN-027` 范围内问题全部关闭
@@ -78,7 +80,7 @@
 | `cargo test --offline -p xy-reader-net --test feed_article` | 7 passed（含新增 2 项） |
 | `cd apps/reader-desktop && cargo check --tests --offline` | 通过（Slint 编译通过，仅既有 warnings） |
 
-未运行项：桌面二进制完整 `cargo test` 与本地 debug 链接受 4 GiB 内存限制未执行；`subscription_images.rs` 的 2 个桌面单测已通过 `cargo check --tests` 编译检查，实际运行由 GitHub release 构建与 Linux GUI 实测覆盖，不宣称桌面单测全量运行。
+本地执行限制：桌面二进制完整 `cargo test` 与本地 debug 链接仍受 4 GiB 内存限制无法执行；本地只跑 `cd apps/reader-desktop && cargo check --tests --offline`（通过，仅既有 warnings）。GitHub Actions 侧：`ci #76`（run `52669880674`，commit `96c6e67`）失败 3 个桌面单测，修正提交 `47dd15b` 推送后的 `ci #77`（run `52674365684`）状态为 success，桌面壳单测步骤通过；`1da89e6` 的回归验证见 §6。
 
 ## 4. GitHub Linux 构建与 GUI 复验
 
@@ -112,5 +114,49 @@
 - 图片格式仍按 ADR-0018/`XY-PLAN-027 §6` 首期仅支持 PNG；JPEG/WebP 等不支持格式按验收要求显示中文占位，不伪造图片，后续扩展格式需另行评估解码依赖与限额。
 - 桌面二进制完整单测与本地 debug 链接仍受 4 GiB 内存限制未执行；桌面 2 个块拆分单测仅做编译检查，跨页行为由单测代码与 GUI 实测共同覆盖，后续可在高内存主机补跑 `cargo test`。
 - GUI 夹具以本地 HTTP（127.0.0.1，3208 bytes PNG 与约 3 KB 图片缓存）验证了下载/缓存/占位/切换/重启主路径；超大图限额、协议相对/`data:` URL 解码与真实公网源表现仅由提取单测和 `ImageAssetService` 既有测试覆盖，未单独做 GUI 压测。
-- `96c6e67` 仅为独立桌面壳 `cargo fmt` 格式修正，`build-linux-011` 产物基于 `fce5c6c`；两者功能一致。该格式提交推送后的 `ci` 运行结果未在本机再次核验。
+- `96c6e67` 仅为独立桌面壳 `cargo fmt` 格式修正，`build-linux-011` 产物基于 `fce5c6c`；两者功能一致。其推送后触发的 `ci #76` 因 3 个桌面单测期望值错误失败（`subscription_images` 2 项、`explore` 1 项），已由 `47dd15b` 修正，`ci #77` 通过。
 - 本次改动未新增依赖、未修改 `Cargo.lock` 与数据库 schema。
+
+## 6. 2026-12-30 补充：CI 修正与 XY-TEST-004 剩余项 Linux 实测
+
+### 6.1 CI 失败修正与结果
+
+- `ci #76`（run `52669880674`，commit `96c6e67`）失败摘录：独立桌面壳 `62 passed; 3 failed; 2 ignored`：
+  1. `subscription_images::tests::page_blocks_split_text_and_keep_image_order`：测试文本无尾随文本且第二张图片 offset 写成 12（正确应为 11），输出仅 4 块而非 5 块；修正为 `"前文[图片：图0]后文[图片：图1]尾文"`、offset `11`，并断言第 5 块文本「尾文」。
+  2. `subscription_images::tests::cross_page_placeholder_is_removed_without_showing_image`：`page_start=9` 落在正文索引 9（`]`）而非「第二页」起点，`page_text` 与章节切片不一致；改为 `page_start=6`（占位符内部）并直接从 `full` 取 `page_text`，断言仅输出一个文本块「第二页」。
+  3. `explore::tests::route_target_accepts_legado_explore_formats_and_isolates_fixture`：`DataError::Source` 的 Display 自带 `content source error: ` 前缀；改为模式匹配 `Err(DataError::Source(message)) if message == "该源未配置发现入口"`。
+- 修正提交 `47dd15b test(desktop): 修正订阅图片块与发现路由单测` 推送后，`ci #77`（run `52674365684`，commit `47dd15b`）状态 success（耗时 10m 52s）；本地因 4 GiB 内存仍只做 `cargo check --tests --offline` 与 `cargo fmt --check`，未宣称本地运行桌面单测。
+- 按用户要求本轮不重新构建 Linux 版本；后续 GUI 复验继续使用现有 `build-linux-011` 产物。
+
+### 6.2 其他待测项（XY-TEST-004 剩余项）Linux 实测
+
+使用 `build-linux-011`（`/tmp/xy11build/xingyue-reader-desktop`）、隔离数据目录 `/tmp/xy13test/data`、Xvfb `:101` + openbox 运行，证据目录 `docs/test/evidence/linux-gui-20261230/xy-test-004/`：
+
+| 测试项 | 操作 | 结果 |
+|---|---|---|
+| T-BG-01 四主题 | 阅读设置→阅读主题，依次切换米白/护眼/墨夜/豆沙 | 通过：四卡可选、选中态明确，背景即时变色并出现「已切换阅读主题：xxx」提示（`03_theme_eye.png`、`04_theme_night.png`、`05_theme_bean.png`） |
+| T-BG-06 重启保留 | 切护眼后关闭重启，打开同书 | 通过：护眼背景保持（`23_theme_eye_saved.png`、`24_restart_persist_theme_spread.png`） |
+| T-SET-01/02/03 视图模式 | 排版面板查看单页/双页与装饰按钮状态 | 通过：单页时隐藏页缝/边界禁用；切双页后启用并立即重排为双栏（`06_typography_single.png`、`07_spread_mode.png`） |
+| T-SET-06 滚动模式 | 翻页模式→上下滚动 | 通过：进入连续滚动，底栏显示「本章 x% · 字符 a / b」，右侧滚动条出现（`09_scroll_mode.png`） |
+| T-SET-09 双页重启持久化 | 双页状态重启应用 | 通过：重启打开同书仍双页，进度恢复为上次页码（`24_restart_persist_theme_spread.png`） |
+| T-SPREAD-11 字号重排 | 双页下字号 17→19px 再还原 | 通过：19px 时正文重排为 1/5 屏（原 1/4 屏），还原 17px 后恢复（`08_spread_font19_reflow.png`） |
+| T-SPREAD-06 翻页步进 | 双页点击右页翻到下一跨页 | 通过：1-2 页→3-4 页，底栏「第 3-4 / 4 页」 |
+| T-INT-06 目录跳转 | 打开目录抽屉查看 3 章并跳回第 1 章 | 通过：目录显示「共 3 章」、正序/倒序与当前章高亮，点击第 1 章回章首（`11_toc_drawer.png`、`12_toc_jump_ch1.png`） |
+| T-INT-07 搜索定位 | 搜索当前章关键词「5」 | 通过：跳转到「第一章 初见星阅 · 第 1 屏」，提示「已跳转到搜索结果」（`13_search_panel.png`、`14_search_jump_result.png`） |
+| T-INT-10 菜单/浮层 | 打开三点阅读菜单、设置/主题/排版/翻页面板 | 通过：换源/刷新/替换净化/离线缓存/添加书签/重新分段(未提供)/日志均展示；浮层可开合（`02_settings.png`、`15_reader_menu.png`） |
+| 滚动模式增量 | 第 1 章滚动 3 格 | 通过：正文前移，底栏「本章 23.0% · 字符 301 / 1310」，滚动条滑块随动（`10_scroll_partial_23pct.png`） |
+| 选区与查词（滚动模式） | 长按正文 450ms 选中单字→查词 | 通过：选区高亮并出现「复制｜查词」操作条；查词浮层显示选中字「移」与「未配置启用的词典规则」引导，不改页码/进度/书签/缓存（`19_selection_bar.png`、`20_dictionary_popup.png`） |
+| T-INT-05 书签（分页模式） | 双页第 3-4 页添加书签→切第 2 章→从书签跳回 | 通过：书签摘录为「偏移 742 · 第 13 段…」，跳回第一章第 3-4/4 页（`21_bookmark_page_mode.png`、`22_bookmark_page_jump_ok.png`） |
+| T-INT-05 书签（滚动模式） | 滚动到 20.0%（偏移 262）添加书签→切章后从书签跳回 | **失败（LINUX-006）**：书签摘录错误记录为「偏移 262 · 第 1 段…」，点击提示「未找到书签摘录，已定位到章节开头」并回到 0.0%（`16_bookmark_added_scroll.png`、`17_bookmark_scroll_mismatch.png`、`18_bookmark_scroll_jump_failed.png`） |
+
+### 6.3 新增缺陷 LINUX-006 与修复
+
+- 编号/级别：`LINUX-006`，P1（滚动模式书签功能失效）。
+- 根因：`apps/reader-desktop/src/bindings/bookmark.rs::on_toggle_bookmark` 的书签偏移取 `reader.offset()`（滚动模式为章内任意字符偏移，如 262），但摘录取 `reader.snapshot().page_text`（分页页起点文本，如第 1 段起点 0）；恢复时 `resolve_anchor_offset` 在偏移 ±200 字窗口匹配摘录，偏移 0 与 262 相差超过 200，匹配失败后按契约退回章首。
+- 修复：`1da89e6 fix(desktop): 滚动模式书签摘录从当前偏移起取`，改为从 `reader.content().text` 按 `reader.offset()` 起取 60 字（无内容时回退 `page_text`），并新增 `bookmark_excerpt_starts_at_offset_not_page_start`、`bookmark_excerpt_falls_back_to_page_text_without_content` 两个桌面单测；`apps/reader-desktop` `cargo fmt --check`、`cargo check --tests --offline` 与根 `cargo fmt --all -- --check` 通过。
+- 复验状态：**已修复·待下次 Linux 构建 GUI 复验**（本轮按用户要求不重建 Linux 版本，现有 `build-linux-011` 不含该提交）；`ci` 将验证编译与桌面单测。分页模式书签添加/跳转在同一构建上已验证通过，说明问题仅限滚动模式摘录起点。
+
+### 6.4 本轮未覆盖 / 仍待测试
+
+- `XY-TEST-004` 的 Windows 真机项（T-WIN 工作区/DPI/多显示器/任务栏/PE/WebView2）、T-BG-02 像素取色、T-SET-04/05/07/08/11/12、T-SPREAD-01/02/04/05/07/09/10/12/13/14、T-INT-01～04/08/09、T-REG-01～10 本轮未逐项执行；其中 T-SET-07/T-SPREAD-13 窄宽回退在 `XY-IMPL-075` 已有通过记录，不重复宣称。
+- `LINUX-006` 的 GUI 复验需下一次 Linux 构建（或 Windows 真机）确认；本记录不宣称其 GUI 已通过。

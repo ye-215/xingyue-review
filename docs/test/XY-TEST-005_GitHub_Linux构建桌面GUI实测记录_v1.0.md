@@ -8,7 +8,7 @@
 | 源码提交 | `31cf5b2b21c6f55470b34982c4b65ef1f82303e9`（`31cf5b2`，分支 `task/windows-build-plan026-20261230`） |
 | 仓库基线 | 文档基线 `36821ba`；本记录新增前工作区干净 |
 | 修复方案 | [`XY-PLAN-027`](../plan/XY-PLAN-027_Linux桌面GUI实测问题修复方案_v1.0.md)、[`问题登记`](evidence/linux-gui-20261230/01_issue_register.md) |
-| 结论 | 初始轮确认 **1 个 P0 崩溃**、**2 个维护页交互缺陷**、**WIN-005 发现路由缺陷**、**订阅文章 4 项缺陷**；后续修复已通过 `build-linux-009/010/011` GUI 复验（`LINUX-001`～`005d` 全部关闭，见 §4.2 与 `XY-IMPL-079`）；Windows 专属项与系统文件选择器项仍受平台/环境限制未完成真机复验 |
+| 结论 | 初始轮确认 **1 个 P0 崩溃**、**2 个维护页交互缺陷**、**WIN-005 发现路由缺陷**、**订阅文章 4 项缺陷**；后续修复已通过 `build-linux-009/010/011` GUI 复验（`LINUX-001`～`005d` 全部关闭，见 §4.2 与 `XY-IMPL-079`）；2026-12-30 补充实测 `XY-TEST-004` 剩余 Linux 可测项，新增 **LINUX-006（滚动模式书签摘录起点错误）**，已由 `1da89e6` 修复、待下次构建复验（见 §5）；Windows 专属项与系统文件选择器项仍受平台/环境限制未完成真机复验 |
 
 ## 1. 环境与产物
 
@@ -240,3 +240,37 @@
   - 订阅 Phase 2 图片渲染（`xy-impl-079/`）：`001_subscription_list.png`、`002_article1_png_rendered.png`、`003_article1_placeholders.png`、`004_article2_switch_render.png`、`005_close_stage_during_slow_load.png`、`006_reopen_article1_no_stale.png`、`007_restart_disk_cache_render.png`
   - 维护页导出/恢复/WebView2：`101_export_backup_click2.png`、`102_restore_click.png`、`103_restore_done.png`、`104_webview_install.png`、`105_webview_uninstall.png`、`diagnostic_report.txt`
   - 替换净化：`108_rule_filled2.png`、`111_reader_after_replace.png`
+
+## 5. 2026-12-30 补充：CI 修正与 XY-TEST-004 剩余项 Linux 实测
+
+### 5.1 CI 修复结果
+
+- `ci #76`（run `52669880674`，commit `96c6e67`）失败：独立桌面壳 `62 passed; 3 failed; 2 ignored`，为 3 个桌面单测期望值写错（`subscription_images` 2 项、`explore` 1 项），不是产品功能回归。
+- 修正提交 `47dd15b test(desktop): 修正订阅图片块与发现路由单测` 已推送；`ci #77`（run `52674365684`，commit `47dd15b`）状态 success（耗时 10m 52s）。详见 `XY-IMPL-079 §6.1`。
+- 按用户要求本轮不重新构建 Linux 版本，补测继续使用现有 `build-linux-011`（`fce5c6c`）产物。
+
+### 5.2 XY-TEST-004 剩余项补测
+
+环境：`build-linux-011` 二进制 `/tmp/xy11build/xingyue-reader-desktop`，隔离数据目录 `/tmp/xy13test/data`，Xvfb `:101` + openbox，软件渲染；证据目录 `docs/test/evidence/linux-gui-20261230/xy-test-004/`（24 张截图）。完整操作表见 `XY-IMPL-079 §6.2`，摘要：
+
+| 类别 | 通过项 | 结果 |
+|---|---|---|
+| 主题（T-BG-01/06） | 米白/护眼/墨夜/豆沙四主题切换、护眼重启保留 | ✅ |
+| 视图/排版（T-SET-01/02/03/06/09） | 单页↔双页重排与装饰按钮启用、滚动模式入口、双页重启保留 | ✅ |
+| 双页（T-SPREAD-06/11） | 右页翻到下一跨页（第 3-4/4 页）、字号 17→19px 重排为 1/5 屏再还原 | ✅ |
+| 目录/搜索/浮层（T-INT-06/07/10） | 3 章目录跳转第 1 章、搜索「5」跳转并提示、三点菜单与设置/主题/排版/翻页面板 | ✅ |
+| 滚动/选区/查词 | 滚动 3 格到 23.0%（字符 301/1310）、长按选区出现复制｜查词、查词浮层显示「未配置启用的词典规则」引导 | ✅ |
+| 书签（T-INT-05） | 分页模式第 3-4 页添加书签→切第 2 章→书签跳回成功 | ✅ |
+| 书签（T-INT-05，滚动模式） | 滚动到 20.0%（偏移 262）添加书签→切章→书签跳回 | ❌ `LINUX-006`：摘录错误取成页首「第 1 段」，跳转提示「未找到书签摘录，已定位到章节开头」并回 0.0% |
+
+### 5.3 新增缺陷 LINUX-006（已修复待构建复验）
+
+- 级别/关联：P1，`XY-TEST-004 T-INT-05`。
+- 根因：`apps/reader-desktop/src/bindings/bookmark.rs::on_toggle_bookmark` 书签偏移取 `reader.offset()`（滚动模式为章内任意偏移），摘录却取 `reader.snapshot().page_text`（分页页起点文本）；恢复锚点在偏移 ±200 字窗口匹配不到页首摘录，按契约退回章首。
+- 修复提交：`1da89e6 fix(desktop): 滚动模式书签摘录从当前偏移起取`，改为从 `reader.content().text` 按 `reader.offset()` 起取 60 字，并补充 2 个桌面单测；本地 `cargo fmt --check`、`cargo check --tests --offline` 通过。
+- 状态：**已修复·待下次 Linux 构建 GUI 复验**；现有 `build-linux-011` 不含该提交，不宣称 GUI 已通过。分页模式书签在同一构建上已验证通过。
+
+### 5.4 仍未覆盖
+
+- `XY-TEST-004` 的 Windows 真机项（T-WIN 工作区/DPI/多显示器/任务栏/PE/WebView2）、T-BG-02 像素取色、T-SET-04/05/07/08/11/12、T-SPREAD-01/02/04/05/07/09/10/12/13/14、T-INT-01～04/08/09、T-REG-01～10 本轮未逐项执行（T-SET-07/T-SPREAD-13 窄宽回退沿用 `XY-IMPL-075` 已通过记录）。
+- `XY-TEST-005 §4.1` 环境受限项不变：Linux 无 portal 系统文件选择器、Windows WebView2/控制台隐藏等仍待对应平台复验。

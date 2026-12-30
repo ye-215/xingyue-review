@@ -6,7 +6,7 @@
 | 测试记录 | [`XY-TEST-005`](../../../test/XY-TEST-005_GitHub_Linux构建桌面GUI实测记录_v1.0.md) |
 | 修复方案 | [`XY-PLAN-027`](../../../plan/XY-PLAN-027_Linux桌面GUI实测问题修复方案_v1.0.md) |
 | 证据目录 | `docs/test/evidence/linux-gui-20261230/` |
-| 状态 | 已实施并通过 Linux GUI 复验（`LINUX-005d` Phase 1/2 均已完成；详见 `XY-IMPL-078`、`XY-IMPL-079`） |
+| 状态 | 已实施并通过 Linux GUI 复验（`LINUX-001`～`005d`；详见 `XY-IMPL-078`、`XY-IMPL-079`）；补充实测新增 `LINUX-006` 已修复、待下次 Linux 构建 GUI 复验（`1da89e6`） |
 
 ## 问题清单
 
@@ -20,6 +20,7 @@
 | LINUX-005b | P2 | CHAIN-01 / XY-PLAN-016 | 文章舞台眉题硬编码「文章阅读占位」 | `SubscriptionStagePage.slint:462` 写死占位文案 | `XY-PLAN-027 §3.5.2` | 已修复·已复验（`181dd02` / `XY-IMPL-078`） |
 | LINUX-005c | P2 | CHAIN-01 / XY-PLAN-016 | 订阅卡片/详情副标题显示 feed URL（如 `http://127.0.0.1:8765/feed.xml`） | 卡片元信息按设计展示「来源名 · 时间/分类」，但添加订阅未填名称时 `AddSubscriptionSource` 以 URL 充作 `name`，且 `FeedFetchPort` 丢弃 `parse_feed` 已解析的 feed `title`，刷新不回填 | `XY-PLAN-027 §3.5.3` | 已修复·已复验（`181dd02` / `XY-IMPL-078`） |
 | LINUX-005d | P2 | CHAIN-01 / CHAIN-05 | 订阅正文内嵌 `<img>` 被纯文本抽取静默剥离，无图片或占位 | `ArticleContentPort`/`extract_article_text` 只返回纯文本，订阅舞台无富内容块与图片资源渲染 | `XY-PLAN-027 §3.5.4` | Phase 1 已实施·已复验（`181dd02` / `XY-IMPL-078`）；Phase 2 已实施·已复验（`fce5c6c`、`96c6e67` / `XY-IMPL-079` / `build-linux-011`） |
+| LINUX-006 | P1 | XY-TEST-004 T-INT-05 | 滚动模式滚到章中（如偏移 262）添加书签，书签摘录错误记录为页首「第 1 段」；切章后从书签跳转提示「未找到书签摘录，已定位到章节开头」并回到 0.0% | `apps/reader-desktop/src/bindings/bookmark.rs::on_toggle_bookmark` 偏移取 `reader.offset()`（章内字符偏移），摘录却取 `reader.snapshot().page_text`（分页页首文本）；恢复锚点在偏移 ±200 字窗口匹配失败后按契约退回章首 | 补充修复 `1da89e6`（`XY-IMPL-079 §6.3`） | 已修复·待下次 Linux 构建 GUI 复验（本地 `cargo check --tests` / `fmt` 通过，CI 验证中） |
 
 ## 口径修正说明
 
@@ -34,3 +35,8 @@
 - 证据截图归档：`docs/test/evidence/linux-gui-20261230/xy-impl-078/`、`docs/test/evidence/linux-gui-20261230/xy-impl-079/`。
 - 实施记录：[`XY-IMPL-079`](../../../engineering/XY-IMPL-079_Linux订阅正文图片渲染与缓存复验记录_v1.0.md)。
 - `build-linux-011`（commit `fce5c6c`，run `52668752597`）复验：`LINUX-005d Phase 2` PNG 按正文位置渲染、JPEG/404 中文占位、切换文章图片隔离、关闭舞台期间慢图无回填、重开/重启命中图片磁盘缓存且不回源。`XY-PLAN-027` 范围内问题全部关闭。
+
+## 补充实测与修复（2026-12-30 12:12）
+
+- `XY-TEST-005 §5`：使用现有 `build-linux-011` 对 `XY-TEST-004` 剩余 Linux 可测项补充实测（四主题、双页/滚动模式、字号重排、目录/搜索/书签、选区/查词、重启持久化），证据见 `docs/test/evidence/linux-gui-20261230/xy-test-004/`；除滚动模式书签外均通过。
+- 新增 `LINUX-006`：滚动模式书签摘录取页首而非当前偏移，导致书签跳转退回章首。修复提交 `1da89e6` 按 `reader.content().text` 从 `reader.offset()` 起取 60 字，并新增 2 个桌面单测；本轮按用户要求不重新构建 Linux 版本，待下次构建或 Windows 真机做 GUI 复验。

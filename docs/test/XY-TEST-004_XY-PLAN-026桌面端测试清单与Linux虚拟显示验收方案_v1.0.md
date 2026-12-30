@@ -210,3 +210,11 @@ XINGYUE_DATA_DIR=/tmp/xy-test-data LIBGL_ALWAYS_SOFTWARE=1 \
 
 - 只有完成对应证据收集并回写 `XY-IMPL-075` 后，才可将 `XY-SPEC-004 §8` 对应项勾选。
 - Linux 测试可关闭“代码在 Linux 桌面渲染/交互层是否正常”的风险，但不会替代 Windows 真机；最终 `XY-PLAN-026` 关闭仍需 Windows 真机结果。
+
+## 12. 2026-12-30 Linux 补充实测回填
+
+- 构建/环境：`build-linux-011`（commit `fce5c6c`）、`/tmp/xy11build/xingyue-reader-desktop`、隔离数据目录 `/tmp/xy13test/data`、Xvfb `:101` + openbox；证据 `docs/test/evidence/linux-gui-20261230/xy-test-004/`（24 张截图），过程见 `XY-IMPL-079 §6`、`XY-TEST-005 §5`。
+- 本轮通过：T-BG-01（四主题切换）、T-BG-06（护眼重启保留）、T-SET-01/02/03（单页/双页与装饰按钮状态）、T-SET-06（滚动模式入口与进度显示）、T-SET-09（双页重启保留）、T-SPREAD-06（双页翻页步进 1-2→3-4/4）、T-SPREAD-11（字号 17→19px 重排为 1/5 屏再还原）、T-INT-06（目录跳转第 1 章）、T-INT-07（搜索当前章关键词跳转）、T-INT-10（阅读菜单与设置/主题/排版/翻页浮层）、滚动模式增量（23.0%/字符 301/1310）、滚动模式选区与查词浮层、T-INT-05（分页模式书签添加与跳回）。
+- 本轮失败：T-INT-05 滚动模式书签——滚到偏移 262 添加书签后摘录错误取成页首「第 1 段」，切章后跳转提示「未找到书签摘录，已定位到章节开头」并回 0.0%；登记为 `LINUX-006`（P1），已由 `1da89e6` 修复并补桌面单测，待下次 Linux 构建或 Windows 真机 GUI 复验。
+- 未逐项执行：T-BG-02/03/04/05、T-SET-04/05/07/08/10/11/12、T-SPREAD-01/02/04/05/07/09/10/12/13/14、T-INT-01～04/08/09、T-REG-01～10 及全部 Windows 真机项（T-WIN、PE、WebView2）；T-SET-07/T-SPREAD-13 窄宽回退沿用 `XY-IMPL-075` 通过记录，不重复宣称。
+- 结论口径不变：Linux 补充实测通过项不替代 Windows 真机验收；`XY-PLAN-026` 最终关闭仍以 Windows 真机结果为准。
