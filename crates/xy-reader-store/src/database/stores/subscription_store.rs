@@ -241,6 +241,29 @@ impl SubscriptionStore for SqliteReaderStore {
         })
     }
 
+    fn backfill_subscription_source_name_if_default(
+        &self,
+        source_id: &str,
+        name: &str,
+        now_ms: i64,
+    ) -> Result<bool, DataError> {
+        let name = name.trim();
+        if name.is_empty() {
+            return Ok(false);
+        }
+        let conn = self.lock()?;
+        let changed = conn
+            .execute(
+                "UPDATE subscription_sources
+                 SET name = ?2, updated_at = ?3
+                 WHERE id = ?1
+                   AND (TRIM(name) = '' OR TRIM(name) = TRIM(source_url))",
+                params![source_id, name, now_ms],
+            )
+            .map_err(db_err)?;
+        Ok(changed > 0)
+    }
+
     fn record_subscription_refresh_failure(
         &self,
         source_id: &str,

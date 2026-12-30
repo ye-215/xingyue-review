@@ -34,6 +34,12 @@ pub trait SubscriptionStore: Send + Sync {
         drafts: &[FeedArticleDraft],
         now_ms: i64,
     ) -> Result<SubscriptionRefreshOutcome, DataError>;
+    fn backfill_subscription_source_name_if_default(
+        &self,
+        source_id: &str,
+        name: &str,
+        now_ms: i64,
+    ) -> Result<bool, DataError>;
     fn record_subscription_refresh_failure(
         &self,
         source_id: &str,

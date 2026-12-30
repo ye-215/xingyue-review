@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use crate::subscription::{
-    FeedArticleDraft, FeedFetchPort, SubscriptionRefreshOutcome, SubscriptionRepository,
+    FeedArticleDraft, FeedFetchPort, FetchedFeed, SubscriptionRefreshOutcome,
+    SubscriptionRepository,
 };
 use crate::ReadingError;
 
@@ -33,8 +34,11 @@ impl RefreshSubscription {
             .ok_or_else(|| ReadingError::SubscriptionSourceNotFound(source_id.to_string()))?;
 
         // 抓取在事务外完成；失败只写失败状态，保留上次有效条目与已读/进度。
-        let drafts: Vec<FeedArticleDraft> = match self.feed.fetch_articles(&source) {
-            Ok(drafts) => drafts,
+        let FetchedFeed {
+            title: feed_title,
+            articles: drafts,
+        } = match self.feed.fetch_feed(&source) {
+            Ok(fetched) => fetched,
             Err(error) => {
                 if let Err(record_error) = self.subscriptions.record_refresh_failure(
                     source_id,
@@ -54,6 +58,19 @@ impl RefreshSubscription {
             .into_iter()
             .filter(|draft| seen.insert(draft.article_key.clone()))
             .collect();
-        self.subscriptions.apply_refresh(source_id, &unique, now_ms)
+        let outcome = self
+            .subscriptions
+            .apply_refresh(source_id, &unique, now_ms)?;
+        // feed 标题只用于回填默认名（空名或 URL 占位），用户手工命名不被覆盖；回填失败不影响刷新结果。
+        let feed_title: String = feed_title.trim().chars().take(120).collect();
+        if !feed_title.is_empty() {
+            if let Err(error) =
+                self.subscriptions
+                    .backfill_source_name_if_default(source_id, &feed_title, now_ms)
+            {
+                eprintln!("[subscription] backfill source name failed: {error}");
+            }
+        }
+        Ok(outcome)
     }
 }

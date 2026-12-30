@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use crate::{FeedArticleDraft, FeedFetchPort, ReadingError, SubscriptionSource};
+use crate::{FeedArticleDraft, FeedFetchPort, FetchedFeed, ReadingError, SubscriptionSource};
 
 pub(crate) struct CompositeFeedFetch {
     real: Arc<dyn FeedFetchPort>,
@@ -22,10 +22,14 @@ impl FeedFetchPort for CompositeFeedFetch {
         &self,
         source: &SubscriptionSource,
     ) -> Result<Vec<FeedArticleDraft>, ReadingError> {
+        self.fetch_feed(source).map(|feed| feed.articles)
+    }
+
+    fn fetch_feed(&self, source: &SubscriptionSource) -> Result<FetchedFeed, ReadingError> {
         if source.source_url.trim().starts_with("fixture://") {
-            self.fixture.fetch_articles(source)
+            self.fixture.fetch_feed(source)
         } else {
-            self.real.fetch_articles(source)
+            self.real.fetch_feed(source)
         }
     }
 }

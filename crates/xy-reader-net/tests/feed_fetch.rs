@@ -84,6 +84,27 @@ fn fetches_parses_and_resolves_relative_links() {
 }
 
 #[test]
+fn fetch_feed_returns_channel_title_for_source_name_backfill() {
+    let server = TestServer::spawn(1, move |_i, _req| {
+        (
+            Duration::ZERO,
+            response(
+                200,
+                &[("Content-Type", "application/rss+xml; charset=utf-8")],
+                RSS.as_bytes(),
+            ),
+        )
+    });
+    let url = server.url("/feed.xml");
+    let feed = fetch_for()
+        .fetch_feed(&source(&url, SubscriptionKind::Article))
+        .expect("feed fetch should succeed");
+    assert_eq!(feed.title, "本地订阅");
+    assert_eq!(feed.articles.len(), 2);
+    assert_eq!(server.requests().len(), 1);
+}
+
+#[test]
 fn http_failure_is_safe_and_4xx_not_retried() {
     let server = TestServer::spawn(1, |_i, _req| {
         (Duration::ZERO, response(404, &[], b"not found"))

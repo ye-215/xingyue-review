@@ -8,7 +8,7 @@ use xy_reader_model::{
     SubscriptionSource,
 };
 
-use super::html::html_to_text;
+use super::html::html_to_text_with_image_placeholders;
 use crate::{
     MemoryCookieStore, NetClient, NetConfig, NetError, NetHttpFetcher, NetRequest, RetryPolicy,
 };
@@ -148,19 +148,20 @@ fn log_net_failure(error: &NetError, url: &str) {
 }
 
 /// 保守正文抽取：去噪声块，优先 `<article>` → `<main>` → `<body>`，必要时回退整页清洗文本。
+/// LINUX-005d（Phase 1）：`<img>` 不再被静默丢弃，按出现位置保留 `[图片]` / `[图片：alt]` 占位。
 pub fn extract_article_text(html: &str) -> String {
     let cleaned = strip_noise_blocks(html);
     let candidate = tag_inner(&cleaned, "article")
-        .filter(|inner| !html_to_text(inner).trim().is_empty())
-        .or_else(|| {
-            tag_inner(&cleaned, "main").filter(|inner| !html_to_text(inner).trim().is_empty())
-        })
-        .or_else(|| {
-            tag_inner(&cleaned, "body").filter(|inner| !html_to_text(inner).trim().is_empty())
-        })
+        .filter(|inner| has_meaningful_content(inner))
+        .or_else(|| tag_inner(&cleaned, "main").filter(|inner| has_meaningful_content(inner)))
+        .or_else(|| tag_inner(&cleaned, "body").filter(|inner| has_meaningful_content(inner)))
         .unwrap_or(cleaned.as_str());
-    let text = html_to_text(candidate);
+    let text = html_to_text_with_image_placeholders(candidate);
     truncate_chars(text.trim(), MAX_TEXT_CHARS)
+}
+
+fn has_meaningful_content(html: &str) -> bool {
+    !html_to_text_with_image_placeholders(html).trim().is_empty()
 }
 
 fn truncate_chars(input: &str, max: usize) -> String {
@@ -285,7 +286,12 @@ fn strip_noise_blocks(html: &str) -> String {
             i = gt + 1;
             continue;
         }
-        out.push(if is_block(name) { '\n' } else { ' ' });
+        if !closing && name.eq_ignore_ascii_case("img") {
+            // 保留正文图片标签给后续占位转换；噪声块内的 img 已在上面被丢弃。
+            out.push_str(&html[lt..=gt]);
+        } else {
+            out.push(if is_block(name) { '\n' } else { ' ' });
+        }
         i = gt + 1;
     }
     out

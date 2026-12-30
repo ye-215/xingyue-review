@@ -156,6 +156,14 @@ pub(crate) fn refresh_subscription_sources(
                 .subscription()
                 .active_source_id()
                 .map(str::to_string);
+            if let Some(active) = sources
+                .iter()
+                .find(|source| active_id.as_deref() == Some(source.id.as_str()))
+            {
+                // 刷新后 feed 标题可能回填了默认来源名，同步当前活动源投影。
+                borrowed.sub_active_source_name = active.name.clone();
+                ui.set_sub_active_source(active.name.clone().into());
+            }
             let active_unread = match borrowed.host.subscription().articles_state() {
                 SubscriptionArticlesState::Ready {
                     source_id,
@@ -832,8 +840,8 @@ pub(crate) fn install_subscription_callbacks(
                             .subscription_mut()
                             .load_articles(&refreshed_source);
                     }
-                    refresh_subscription_articles(state, window);
                     refresh_subscription_sources(state, window);
+                    refresh_subscription_articles(state, window);
                     window.set_sub_message(message.into());
                 },
             );

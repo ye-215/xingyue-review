@@ -24,6 +24,13 @@ pub trait SubscriptionRepository: Send + Sync {
         drafts: &[FeedArticleDraft],
         now_ms: i64,
     ) -> Result<SubscriptionRefreshOutcome, ReadingError>;
+    /// 仅在来源名仍为空或仍是订阅地址默认值时回填 feed 标题，不覆盖用户手工命名。
+    fn backfill_source_name_if_default(
+        &self,
+        source_id: &str,
+        name: &str,
+        now_ms: i64,
+    ) -> Result<bool, ReadingError>;
     fn record_refresh_failure(
         &self,
         source_id: &str,

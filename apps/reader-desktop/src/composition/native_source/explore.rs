@@ -1,5 +1,6 @@
 //! `NativeExploreSource` / `CompositeExploreSource`（WIN-005）：发现页真实书源适配器。
-//! `fixture://` 走夹具；`http(s)` 走新源引擎 `explore_categories`/`explore_books`；
+//! `fixture://` 走夹具；其余非空 `exploreUrl` 交由新源引擎按 Legado 口径解析
+//! （分类 JSON / `名称::url` / `@js:` / `<js>` / http(s) 等）；
 //! 真实源失败绝不回落夹具，错误保留结构化 `SourceFailure` 中文文案。
 
 use std::sync::Arc;
@@ -129,7 +130,8 @@ impl ExploreSourcePort for NativeExploreSource {
     }
 }
 
-/// 按 `explore_url` 前缀路由；夹具与真实源严格隔离，未知 scheme 明确报错。
+/// 按 `explore_url` 路由：仅夹具地址走夹具，其余非空配置交给源引擎按 Legado 规则解析；
+/// 夹具与真实源严格隔离，未配置发现入口时明确报错。
 pub struct CompositeExploreSource {
     fixture: FixtureExploreSource,
     native: Arc<NativeExploreSource>,
@@ -140,17 +142,41 @@ impl CompositeExploreSource {
         Self { fixture, native }
     }
 
-    fn route<'a>(source: &'a BookSource) -> Result<&'a str, DataError> {
-        let url = source.explore_url.trim();
-        if url.is_empty() {
-            return Err(DataError::Source("该源未配置发现入口".into()));
-        }
-        if url.starts_with("fixture://") {
-            Ok("fixture")
-        } else if url.starts_with("http://") || url.starts_with("https://") {
-            Ok("http")
-        } else {
-            Err(DataError::Source("不支持的发现地址".into()))
+    fn route(source: &BookSource) -> Result<&'static str, DataError> {
+        route_target(&source.explore_url)
+    }
+}
+
+fn route_target(explore_url: &str) -> Result<&'static str, DataError> {
+    let url = explore_url.trim();
+    if url.is_empty() {
+        return Err(DataError::Source("该源未配置发现入口".into()));
+    }
+    if url.starts_with("fixture://") {
+        Ok("fixture")
+    } else {
+        // 分类 JSON / `名称::url` / `@js:` / `<js>` / http(s) 均交给源引擎按 Legado 口径解析。
+        Ok("native")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn route_target_accepts_legado_explore_formats_and_isolates_fixture() {
+        assert_eq!(route_target("  ").unwrap_err().to_string(), "该源未配置发现入口");
+        assert_eq!(route_target("fixture://explore").unwrap(), "fixture");
+        for value in [
+            "https://example.test/explore",
+            "http://example.test/explore",
+            r#"[{"title":"玄幻","url":"/xuanhuan"}]"#,
+            "玄幻::/xuanhuan",
+            "@js:result",
+            "<js>result</js>",
+        ] {
+            assert_eq!(route_target(value).unwrap(), "native", "value={value}");
         }
     }
 }

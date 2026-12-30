@@ -142,9 +142,10 @@ pub use source::{
 };
 pub use subscription::{
     AddSubscriptionSource, ArticleContentPort, ArticleReadingView, CompositeArticleContent,
-    FeedArticleDraft, FeedFetchPort, ListSubscriptionArticles, ListSubscriptionSources,
-    LoadSubscriptionArticle, RefreshSubscription, SaveArticleProgress, SaveArticleProgressCommand,
-    SubscriptionArticle, SubscriptionKind, SubscriptionRefreshOutcome, SubscriptionRepository,
-    SubscriptionSource, SubscriptionSourceDraft, SubscriptionSourceWriteOutcome,
+    FeedArticleDraft, FeedFetchPort, FetchedFeed, ListSubscriptionArticles,
+    ListSubscriptionSources, LoadSubscriptionArticle, RefreshSubscription, SaveArticleProgress,
+    SaveArticleProgressCommand, SubscriptionArticle, SubscriptionKind, SubscriptionRefreshOutcome,
+    SubscriptionRepository, SubscriptionSource, SubscriptionSourceDraft,
+    SubscriptionSourceWriteOutcome,
 };
 pub use time::{FixedOffsetLocalDateProvider, LocalDateProvider};

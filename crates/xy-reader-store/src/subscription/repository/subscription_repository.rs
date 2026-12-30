@@ -76,6 +76,17 @@ impl SubscriptionRepository for DefaultSubscriptionRepository {
             .map_err(map_err)
     }
 
+    fn backfill_source_name_if_default(
+        &self,
+        source_id: &str,
+        name: &str,
+        now_ms: i64,
+    ) -> Result<bool, ReadingError> {
+        self.store
+            .backfill_subscription_source_name_if_default(source_id, name, now_ms)
+            .map_err(map_err)
+    }
+
     fn record_refresh_failure(
         &self,
         source_id: &str,

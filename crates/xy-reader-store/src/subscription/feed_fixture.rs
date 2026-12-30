@@ -1,5 +1,6 @@
 use xy_reader_model::{
-    FeedArticleDraft, FeedFetchPort, ReadingError, SubscriptionKind, SubscriptionSource,
+    FeedArticleDraft, FeedFetchPort, FetchedFeed, ReadingError, SubscriptionKind,
+    SubscriptionSource,
 };
 
 /// D 切片的订阅抓取夹具：不访问网络，按源地址与类型生成稳定的条目集合。
@@ -91,5 +92,12 @@ impl FeedFetchPort for FixtureFeedFetch {
             });
         }
         Ok(articles)
+    }
+
+    fn fetch_feed(&self, source: &SubscriptionSource) -> Result<FetchedFeed, ReadingError> {
+        Ok(FetchedFeed {
+            title: "星阅夹具订阅".to_string(),
+            articles: self.fetch_articles(source)?,
+        })
     }
 }

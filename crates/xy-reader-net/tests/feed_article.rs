@@ -83,6 +83,23 @@ fn extraction_removes_noise_and_prefers_article_body() {
 }
 
 #[test]
+fn extraction_keeps_explicit_image_placeholders_in_order() {
+    let html = r#"<html><body><article>
+        <p>图片之前。</p>
+        <img src="/img/test.png" alt="示意图 &amp; 说明" />
+        <p>图片之后。</p>
+        <img src="/img/no-alt.png">
+    </article></body></html>"#;
+    let text = extract_article_text(html);
+    let before = text.find("图片之前。").expect("before paragraph");
+    let first = text.find("[图片：示意图 & 说明]").expect("alt placeholder");
+    let after = text.find("图片之后。").expect("after paragraph");
+    let second = text.find("[图片]").expect("plain placeholder");
+    assert!(before < first && first < after && after < second, "{text}");
+    assert!(!text.contains("/img/test.png"), "{text}");
+}
+
+#[test]
 fn fetches_article_page_when_feed_has_no_full_content() {
     let body = r#"<html><body><nav>导航</nav><main><p>这是抓取到的真实正文第一段。</p><p>第二段。</p></main></body></html>"#;
     let server = TestServer::spawn(1, move |_i, _req| {

@@ -103,3 +103,138 @@ pub fn html_to_text(html: &str) -> String {
     }
     lines.join("\n")
 }
+
+/// 正文转文本并保留 `<img>` 占位（供订阅文章正文抽取使用）。
+pub(super) fn html_to_text_with_image_placeholders(html: &str) -> String {
+    html_to_text(&replace_images_with_placeholders(html))
+}
+
+/// 将正文 HTML 中的 `<img>` 替换为可读占位文本，保留前后文顺序且不暴露图片地址。
+fn replace_images_with_placeholders(html: &str) -> String {
+    let lower = html.to_ascii_lowercase();
+    let mut out = String::with_capacity(html.len() + 32);
+    let mut cursor = 0usize;
+    while let Some(rel) = lower[cursor..].find('<') {
+        let lt = cursor + rel;
+        out.push_str(&html[cursor..lt]);
+        let Some(gt) = find_tag_end(&lower, lt) else {
+            out.push_str(&html[lt..]);
+            return out;
+        };
+        let inner = &html[lt + 1..gt];
+        let trimmed = inner.trim_start();
+        let closing = trimmed.starts_with('/');
+        let name_part = trimmed.trim_start_matches('/').trim_start();
+        let name_end = name_part
+            .find(|c: char| c.is_whitespace() || c == '/')
+            .unwrap_or(name_part.len());
+        let name = &name_part[..name_end];
+        if !closing && name.eq_ignore_ascii_case("img") {
+            let alt = extract_attr(inner, "alt")
+                .or_else(|| extract_attr(inner, "title"))
+                .unwrap_or_default();
+            let alt: String = alt
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .replace(['<', '>'], " ");
+            let alt: String = alt.chars().take(80).collect();
+            out.push_str("\n[图片");
+            if !alt.is_empty() {
+                out.push('：');
+                out.push_str(&alt);
+            }
+            out.push_str("]\n");
+        } else {
+            out.push_str(&html[lt..=gt]);
+        }
+        cursor = gt + 1;
+    }
+    out.push_str(&html[cursor..]);
+    out
+}
+
+/// 查找标签结束 `>`，跳过引号内内容，避免 alt 含 `>` 时截断错误。
+fn find_tag_end(lower: &str, start: usize) -> Option<usize> {
+    let bytes = lower.as_bytes();
+    let mut quote = 0u8;
+    let mut index = start + 1;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if quote != 0 {
+            if byte == quote {
+                quote = 0;
+            }
+        } else if byte == b'"' || byte == b'\'' {
+            quote = byte;
+        } else if byte == b'>' {
+            return Some(index);
+        }
+        index += 1;
+    }
+    None
+}
+
+/// 从标签属性中读取指定属性值（大小写不敏感，支持双引号/单引号/无引号）。
+fn extract_attr(tag: &str, wanted: &str) -> Option<String> {
+    let bytes = tag.as_bytes();
+    let mut index = 0usize;
+    while index < bytes.len() {
+        while index < bytes.len() && (bytes[index].is_ascii_whitespace() || bytes[index] == b'/') {
+            index += 1;
+        }
+        if index >= bytes.len() {
+            break;
+        }
+        let name_start = index;
+        while index < bytes.len()
+            && !bytes[index].is_ascii_whitespace()
+            && bytes[index] != b'='
+            && bytes[index] != b'/'
+        {
+            index += 1;
+        }
+        if name_start == index {
+            index += 1;
+            continue;
+        }
+        let name = &tag[name_start..index];
+        while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+            index += 1;
+        }
+        if index >= bytes.len() || bytes[index] != b'=' {
+            continue;
+        }
+        index += 1;
+        while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+            index += 1;
+        }
+        if index >= bytes.len() {
+            break;
+        }
+        let value = if bytes[index] == b'"' || bytes[index] == b'\'' {
+            let quote = bytes[index];
+            index += 1;
+            let start = index;
+            while index < bytes.len() && bytes[index] != quote {
+                index += 1;
+            }
+            let raw = &tag[start..index];
+            if index < bytes.len() {
+                index += 1;
+            }
+            raw
+        } else {
+            let start = index;
+            while index < bytes.len() && !bytes[index].is_ascii_whitespace() && bytes[index] != b'>'
+            {
+                index += 1;
+            }
+            &tag[start..index]
+        };
+        if name.eq_ignore_ascii_case(wanted) {
+            return Some(value.to_string());
+        }
+    }
+    None
+}

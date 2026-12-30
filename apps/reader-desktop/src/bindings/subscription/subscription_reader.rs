@@ -61,6 +61,7 @@ pub(crate) fn apply_subscription_reader(state: &Rc<RefCell<AppState>>, window: &
             ui.set_sub_reader_text(text.into());
             ui.set_sub_reader_is_media(false);
             ui.set_sub_reader_step(1);
+            ui.set_sub_message("".into());
         }
         SubscriptionReaderState::MediaReady {
             source_name,
@@ -128,6 +129,7 @@ pub(crate) fn apply_subscription_reader(state: &Rc<RefCell<AppState>>, window: &
             } else {
                 25
             });
+            ui.set_sub_message("".into());
         }
         SubscriptionReaderState::Error(error) => {
             // 抓取/抽取失败不展示假正文：清空正文并给出明确的原文提示。

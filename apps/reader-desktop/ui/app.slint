@@ -428,7 +428,6 @@ export component ReaderSliceWindow inherits Window {
                         toggle-rule-scope-content() => { RuleUi.toggle-rule-scope-content(); }
                         toggle-rule-enabled() => { RuleUi.toggle-rule-enabled(); }
                     }
-
                     if root.current-route == 11 : MaintenancePage {
                         cache-rows: MaintenanceUi.maintenance-cache-rows;
                         cache-summary: MaintenanceUi.maintenance-cache-summary;
@@ -453,6 +452,7 @@ export component ReaderSliceWindow inherits Window {
                         appearance-error: MaintenanceUi.maintenance-appearance-error;
                         appearance-effective-text: MaintenanceUi.maintenance-appearance-effective-text;
                         layout-class: root.layout-class;
+                        set-category(index) => { MaintenanceUi.set-maintenance-category(index); }
                         close-maintenance() => { MaintenanceUi.close-maintenance(); }
                         refresh-cache() => { MaintenanceUi.refresh-cache(); }
                         request-clear-cache(kind) => { MaintenanceUi.request-clear-cache(kind); }

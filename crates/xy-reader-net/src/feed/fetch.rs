@@ -6,7 +6,7 @@ use std::sync::Arc;
 use chrono::{DateTime, Utc};
 
 use xy_reader_model::{
-    FeedArticleDraft, FeedFetchPort, ReadingError, SourceErrorKind, SourceFailure,
+    FeedArticleDraft, FeedFetchPort, FetchedFeed, ReadingError, SourceErrorKind, SourceFailure,
     SourceRequestContext, SubscriptionKind, SubscriptionSource,
 };
 
@@ -49,6 +49,10 @@ impl FeedFetchPort for RealFeedFetch {
         &self,
         source: &SubscriptionSource,
     ) -> Result<Vec<FeedArticleDraft>, ReadingError> {
+        self.fetch_feed(source).map(|feed| feed.articles)
+    }
+
+    fn fetch_feed(&self, source: &SubscriptionSource) -> Result<FetchedFeed, ReadingError> {
         let url = source.source_url.trim();
         if !(url.starts_with("http://") || url.starts_with("https://")) {
             return Err(source_error(
@@ -86,7 +90,9 @@ impl FeedFetchPort for RealFeedFetch {
                 false,
             )
         })?;
-        Ok(map_articles(source, &response.final_url, parsed.articles))
+        let title = parsed.title.trim().to_string();
+        let articles = map_articles(source, &response.final_url, parsed.articles);
+        Ok(FetchedFeed { title, articles })
     }
 }
 
