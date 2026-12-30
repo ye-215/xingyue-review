@@ -481,6 +481,48 @@ Windows 真机发现页左栏书源数量较多时，超出左栏卡片高度的
 
 **状态**：已登记·待统一修复（2026-12-30）。
 
+## WIN-015（P1，搜索体验/流式结果）：搜索「遮天」长时间停留在「正在搜索…」，应边搜索边逐步显示结果
+
+**现象（2026-12-30 Windows 真机，用户反馈）**
+
+在搜索页输入「遮天」发起搜索后，页面一直停留在「正在搜索…」状态和加载空态面板，迟迟不出现任何结果；见截图 `win015_search_streaming_results.png`（左侧搜索框、绿色「正在搜索...」状态条和下方大块加载空态）。用户期望多源搜索应一边搜索一边显示已返回的结果，而不是等所有源都结束后一次性展示。
+
+**根因（代码核查）**
+
+1. 底层引擎已实现流式批次能力：`crates/xy-reader-source/src/search_batch.rs::search_batch_with_updates` 通过 `mpsc::UnboundedSender<SearchBatchUpdate>` 在源完成或达到 `batch_window_ms`（100–200ms）/`batch_max_items` 时持续发出增量批次，最后一源完成时发 `final_batch`；`SearchBatchUpdate` 已包含新增 `items`、`completed_sources`、`total_sources`。
+2. 但同步包装 `crates/xy-reader-source/src/sync.rs::search_batch` 调用的是无更新通道的 `self.engine.search_batch(...)`，只返回最终 `SearchBatchOutcome`；没有暴露 `search_batch_with_updates` 的流式回调/接收端。
+3. 应用层 `crates/xy-reader-app/src/search/usecases/search_books.rs::SearchBooks::execute` 调用 `BookDiscoveryPort::search_books` 同步阻塞等待全部源结果；桌面 `apps/reader-desktop/src/composition/native_source/discovery.rs` 的 `search_books` 走 `SyncSource::search_batch`；`apps/reader-desktop/src/bindings/search.rs::run_search` 只在后台任务返回最终 `Ok(SearchBooksResult)` 后才调用 `apply_search_result` 并更新 `search_results`。
+4. 因此搜索期间 UI 只有 `SearchState::Loading`；在启用大量书源且部分源超时/慢响应时，必须等待最慢源到达单源/批次超时才能结束，用户看到长时间「正在搜索…」，首个成功源的结果也无法及时展示。
+
+**修复方案（待统一实现）**
+
+1. 打通流式搜索链路：
+   - 在 `xy-reader-source` 的同步端口/引擎适配层暴露流式搜索接口（如 `search_batch_streaming`，返回接收 `SearchBatchUpdate` 的通道或提供回调），内部调用 `search_batch_with_updates`；保留现有同步 `search_batch` 供 CLI/测试等不需要流式的调用方。
+   - 在 `BookDiscoveryPort` / 原生书源适配器（`NativeBookDiscovery`）增加流式搜索入口，将每批 `SearchBatchUpdate`（新增结果、已完成源数/总源数、是否最后一批）上报给应用层；不改变既有书源编译、调度、去重与健康记录口径。
+2. 应用层搜索状态增量合并：
+   - `SearchBooks`/`BookSearchFeature` 增加增量结果合并接口：按当前 `query`/代次累积批次 items，按既有 `book_url` 去重（与引擎去重口径一致），记录总源数/已完成源数；每批到达时更新 `SearchState` 的可见结果（建议新增 `Streaming { items, completed, total, failures }` 或复用 `Partial` 并保留阶段信息）。
+   - 首批结果到达时立即从 `Loading` 切为可展示结果；后续批次持续追加；全部完成后按既有聚合规则收敛为 `Ready` / `Partial { items, failures }` / `Empty` / `Error`，失败源不阻塞其他源结果展示。
+3. 桌面绑定与 UI：
+   - `apps/reader-desktop/src/bindings/search.rs::run_search` 发起后台搜索后接收流式批次，后台线程通过 UI 事件/通道把批次投递回主线程，按代次 token 丢弃过期搜索结果；结果列表实时追加（可加短暂 UI 合并/节流，如 100ms，避免每源一次重绑导致闪烁）。
+   - 搜索状态区显示进度（如「搜索中 3/12 源」+ 已有结果数）；结果列表在搜索过程中即可浏览/选择（若详情加载依赖最终结果列表，至少先展示标题/作者/来源，完成后再更新完整性），新搜索/关闭页面时取消旧搜索并清理旧批次。
+   - 搜索结束前已返回的结果不得被最终批次清空；最终批次同样按去重后一次合并，失败摘要沿用现有中文安全文案。
+4. 超时与取消：
+   - 保留单源超时与全局调度上限；新关键词/关闭搜索时通过取消令牌或代次丢弃后续批次，后台任务不得继续向新结果追加。
+   - 若某源长时间无返回，其他源已返回的结果仍应及时可见，不等待最慢源。
+5. 验证：
+   - 单元/集成：多源夹具中源 A 立即成功、源 B 延迟 2s、源 C 失败时，UI 在源 A 完成后先看到其结果，源 B 完成后再追加，最终状态 `Partial` 保留 A/B 结果与 C 失败；新搜索触发后旧批次被丢弃；同 `book_url` 跨源只保留一条；全部失败/空结果/取消路径正确。
+   - 桌面 `cargo check --tests --offline`、根 `cargo test --workspace --offline`；Windows 真机输入「遮天」：短时间内先出现已返回源的结果，状态显示进度，随后持续补齐；慢源或失败源不阻塞已返回结果；切换关键词无旧结果串入。
+   - `engine_gate.py`/`ui_gate.py` 0/0；不新增依赖、不改 `Cargo.lock`/schema。
+
+**约束与边界**
+
+- 遵守 `XY-ARCH-005/007/008/011`、`XY-DESIGN-005/006`、`XY-SPEC-001/003/004`、`XY-PLAN-016/017/021` 与 `XY-PLAN-023` 既有五段管线/调度/超时语义。
+- 不改书源规则解析、HTTP 客户端、数据库 schema 与根/桌面 `Cargo.lock`；保留现有同步搜索 API 兼容测试与 CLI 使用。
+- 与 WIN-014（搜索页原型对齐）联动实施：流式结果展示布局按最新整合原型/届时确认的搜索页方案落地。
+- 本轮仅登记，不改业务代码/UI/依赖/schema。
+
+**状态**：已登记·待统一修复（2026-12-30）。
+
 ## 修复进展（2026-12-28 第一批）
 
 按 `XY-PLAN-022` 已实现 WIN-001、WIN-002、WIN-003、WIN-004、WIN-005、WIN-006、WIN-007、WIN-008、WIN-009、WIN-010（首版），均标“已实现·待 Windows 真机复核”，尚未关闭。WIN-009 已实现右栏六页签规则表单、规则 JSON 合并保留未知键、非法 JSON 页签只读保留原文、基础字段+规则字段单事务保存、草稿纳入未保存确认；详情页签全部字段可编辑并保存，含「允许修改作者名」（`canReName`）。
