@@ -218,3 +218,46 @@ XINGYUE_DATA_DIR=/tmp/xy-test-data LIBGL_ALWAYS_SOFTWARE=1 \
 - 本轮失败：T-INT-05 滚动模式书签——滚到偏移 262 添加书签后摘录错误取成页首「第 1 段」，切章后跳转提示「未找到书签摘录，已定位到章节开头」并回 0.0%；登记为 `LINUX-006`（P1），已由 `1da89e6` 修复并补桌面单测，待下次 Linux 构建或 Windows 真机 GUI 复验。
 - 未逐项执行：T-BG-02/03/04/05、T-SET-04/05/07/08/10/11/12、T-SPREAD-01/02/04/05/07/09/10/12/13/14、T-INT-01～04/08/09、T-REG-01～10 及全部 Windows 真机项（T-WIN、PE、WebView2）；T-SET-07/T-SPREAD-13 窄宽回退沿用 `XY-IMPL-075` 通过记录，不重复宣称。
 - 结论口径不变：Linux 补充实测通过项不替代 Windows 真机验收；`XY-PLAN-026` 最终关闭仍以 Windows 真机结果为准。
+
+## 13. 2026-12-30 第二轮 Linux 补充实测（双页视觉 / 选区 / 回归）
+
+- 构建/环境：仍使用 `build-linux-011`（commit `fce5c6c`），二进制 `/tmp/xy11build/xingyue-reader-desktop`，隔离数据目录 `/tmp/xy13test/data`，Xvfb `:101` + openbox；本轮按用户要求不重新构建 Linux 版本。新增证据 `docs/test/evidence/linux-gui-20261230/xy-test-004/25_*.png`～`49_*.png`（25 张）。
+- 承接：本节点补测 §12 中未逐项执行的 `T-BG-02/03/04/05`、`T-SET-04/05/08`、`T-SPREAD-01/02/04/05/07/09/10/12`、`T-INT-01～04/08/09`、`T-REG-01～06/09/10` 中可在现有 Linux 构建上验证的部分；T-SET-07/T-SPREAD-13 窄宽回退沿用 `XY-IMPL-075` 通过记录，不重复宣称。
+
+| 编号 | 本轮实测 | 结果 | 证据 |
+|---|---|---|---|
+| T-BG-02 | 四主题页内/壳底像素采样 | ✅ 米白 `#F5EFE3 (245,239,227)`、护眼 `#F2E8D5 (242,232,213)`、墨夜 `#121417 (18,20,23)`、豆沙 `#F0E2DC (240,226,220)` 均与 canonical 精确一致 | `06_theme_eye.png`～`08_theme_bean.png`、`29_spread_theme_ivory_hidden.png` |
+| T-BG-03 | 单页页图与两侧壳底比较 | ✅ 四主题单页页内/侧边/壳底主色一致，无拼接色条 | `06_theme_eye.png`～`08_theme_bean.png`、`49_after_restart_open.png` |
+| T-BG-04 | 双页隐藏页缝、隐藏边界及组合 | ✅ 单隐页缝无 1px 中线；两项均隐后页间区域纯 shell 底色（护眼 `(242,232,213)`、米白 `(245,239,227)`），无旧底色异色条 | `26_hide_seam.png`、`27_hide_both.png`、`29_spread_theme_ivory_hidden.png` |
+| T-BG-05 | 主题卡色块与设置页 token | ✅ 四卡色块分别命中 canonical；设置面板保持 UI token `#F4EBDA`，未污染阅读页背景 | `28_theme_cards_canonical.png` |
+| T-SET-04 | 双页分别隐藏页缝/边界/组合与恢复 | ✅ 各自独立生效、可叠加、再次点击恢复；按钮激活态正确 | `26_hide_seam.png`、`27_hide_both.png` |
+| T-SET-05 | 装饰开关即时无重排 | ✅ 切换页缝/边界时页数、文字坐标、页码不变，无闪白/滚动跳动 | `55_spread_first.png`、`59_hide_seam.png`、`61_hide_both.png` |
+| T-SET-08 | 重置阅读设置 | ✅ 恢复单页、隐藏页缝/边界关闭且禁用，字号 17px、字距 0、行距 1.60、段距 0.50em、首行缩进 2 字、左对齐；重启后保持单页默认 | `30_reset_defaults.png`、`49_after_restart_open.png` |
+| T-SPREAD-01 | 1050×660 双页页宽量测 | ✅ 左右页容器各约 486px、页间距约 28px，符合方案约 487 逻辑像素口径 | `25_spread_page_width_seam.png` |
+| T-SPREAD-02 | 页缝/纸张边界视觉 | ✅ 28px 页缝居中 1px 中线（护眼 `(210,192,165)`），每页 1px 边界 + 轻阴影，不压文字 | `25_spread_page_width_seam.png` |
+| T-SPREAD-03 | 配对规则 | ✅ 正常按 2k/2k+1 成对（1–2、3–4）；7 页章为 1–2、3–4、5–6、7，无错配 | `25_spread_page_width_seam.png`、`37_last_spread_odd_page.png` |
+| T-SPREAD-04 | 奇数总页末页单页 | ✅ 7 页章最后一跨页仅左页显示第 7 页，右页留空白纸张；底栏「第 7 / 7 页 · 100.0%」 | `37_last_spread_odd_page.png`、`38_last_spread_footer_7of7.png` |
+| T-SPREAD-05 | 页码格式 | ✅ `第 1–2 / 4 页 · 50.0%`、`第 3–4 / 4 页 · 100.0%`、`第 7 / 7 页 · 100.0%`，无重复/跳号 | `25_spread_page_width_seam.png`、`38_last_spread_footer_7of7.png` |
+| T-SPREAD-07 | 单↔双切换锚点 | ✅ 单页第 2/3 屏（第 9～15 段）切双页落在包含该页的 1–2 跨页；再切回单页回到第 2/3 屏同一段附近 | `31_spread_anchor_from_single_p2.png`、`32_back_single_anchor_p2.png` |
+| T-SPREAD-09 | 右页原图/缓存切换 | ✅ 双页右页（第 7～11 段）→切单页第 2 屏→再切双页，右页正常显示，无空白/缩略图卡死 | `32_back_single_anchor_p2.png`、`33_spread_after_single_cache.png` |
+| T-SPREAD-10 | 快速连续翻页占位升级 | ✅ 连续 10 次下一页 + 5 次上一页，最终稳定在 1–2 跨页，无空白页/旧右页串帧 | `34_rapid_10_forward_stable.png`、`35_rapid_5_back_stable.png` |
+| T-SPREAD-11 | 行距调整重排（部分） | ✅（部分）字号前轮已测 17→19px；本轮行距 1.60→2.75 后页数 4→7，双页仍按 1–2/3–4/…成对；重置恢复默认 1.60；字距/段距/缩进未逐项 | `36_line_spacing_2_75.png`、`30_reset_defaults.png` |
+| T-SPREAD-12 | 双页下切换主题（部分） | ✅（部分）护眼→米白，双页布局/文字位置不变，壳底与页内 `#F5EFE3`；双页下切换字体本轮未测 | `29_spread_theme_ivory_hidden.png` |
+| T-INT-01 | 左页选词/查词 | ✅ 长按左页文字出现「复制｜查词」，词典浮层命中选中字「翻」；选区坐标在左页 | `39_left_lookup.png` |
+| T-INT-02 | 右页选词/查词 | ✅ 长按右页文字出现操作条，词典浮层命中选中字「定」；选区未偏移到左页 | `40_right_lookup.png` |
+| T-INT-03 | 跨页拖选边界 | ✅ 左页拖到右页只选中左页至页末；右页拖到左页只选中右页范围，双向均钳制在起始页 | `41_cross_drag_left_to_right.png`、`42_cross_drag_right_to_left.png` |
+| T-INT-04 | 选区清理 | ✅ 选区外单击清除；翻页后新页无旧选区残留 | `43_flip_clears_selection.png` |
+| T-INT-08 | 双页进度比例 | ✅ 1–2/4 为 50.0%，3–4/4 为 100.0%，7 页末页为 100.0%，随页码递增且合理 | `25_spread_page_width_seam.png`、`38_last_spread_footer_7of7.png` |
+| T-INT-09 | 上下章边界 | ✅ 章末点下一页不跨章也不卡死（与单页语义一致），下一章按钮正常切至第 2 章；末章末页下一页按钮禁用；未出现跳 4 页 | `44_after_50_reg_stress.png` |
+| T-REG-01 | 快速翻页/切章稳定性 | ✅ 25 轮“下一页 + 下一章”共 50 次动作，进程存活无 panic，日志仅既有 `xdg desktop settings` 缺失提示，最终停在第 3 章第 3/3 屏 | `44_after_50_reg_stress.png` |
+| T-REG-02 | 内存占用 | ✅ 快速翻页前 RSS 179,780 KB → 后 180,036 KB（+256 KB）；另一轮双页快翻前/后均 179,012 KB，无持续上涨 | `ps` 采样（见 `XY-IMPL-079 §7`） |
+| T-REG-03 | CPU/帧时观感 | ✅ 双页翻页、装饰开关、快速 50 次操作无明显卡顿；装饰开关即时刷新 | 交互观察 |
+| T-REG-04 | 冷启动耗时 | ✅ 截图轮询测得首帧绘制 589ms（窗口创建约 472ms）；`xdotool --onlyvisible` 判定约 14.7s 属窗口管理器可见状态检测延迟，非实际绘制耗时 | `48_restart_paint.png` |
+| T-REG-05 | 书架回归 | ✅ 书架卡片/计数/进入阅读正常，无错位 | `45_shelf_regression.png` |
+| T-REG-06 | 发现/订阅回归 | ✅ 发现页空态与订阅源列表/文章列表正常显示，无空白/崩溃 | `46_discover_regression.png`、`47_subscription_regression.png` |
+| T-REG-09 | 日志隐私/错误文案 | ✅（部分）运行日志无 panic/英文栈/敏感路径，仅有既有 xdg 警告；界面查词空态为中文引导 | `/tmp/xy13test/run5.log`、`39_left_lookup.png` |
+| T-REG-10 | 退出清理/重启 | ✅ 关闭进程后重启正常进入书架，锁/数据恢复，无残留窗口；打开同书回到上次第 3 章第 3/3 屏 | `48_restart_paint.png`、`49_after_restart_open.png` |
+
+- **本轮无新增产品缺陷**；未发现需要修改业务代码的问题。
+- **本轮未覆盖/部分覆盖**：`T-SPREAD-14`（内置 3 章示例书无图片/特殊字符，需带图片书或另造夹具）；`T-REG-07`（本轮未重跑 TXT 导入与离线缓存浮层）；`T-REG-08`（未重新进入维护页数据与存储区）；`T-SET-10/11/12`；`T-SPREAD-11` 的字距/段距/缩进、`T-SPREAD-12` 的双页切换字体；以及全部 Windows 真机项。
+- 结论口径不变：Linux 补充实测通过项不替代 Windows 真机验收；`XY-PLAN-026` 最终关闭仍以 Windows 真机结果为准。

@@ -40,3 +40,10 @@
 
 - `XY-TEST-005 §5`：使用现有 `build-linux-011` 对 `XY-TEST-004` 剩余 Linux 可测项补充实测（四主题、双页/滚动模式、字号重排、目录/搜索/书签、选区/查词、重启持久化），证据见 `docs/test/evidence/linux-gui-20261230/xy-test-004/`；除滚动模式书签外均通过。
 - 新增 `LINUX-006`：滚动模式书签摘录取页首而非当前偏移，导致书签跳转退回章首。修复提交 `1da89e6` 按 `reader.content().text` 从 `reader.offset()` 起取 60 字，并新增 2 个桌面单测；本轮按用户要求不重新构建 Linux 版本，待下次构建或 Windows 真机做 GUI 复验。
+
+## 第二轮 Linux 补测（2026-12-30 12:35）
+
+- `XY-TEST-004 §13`、`XY-TEST-005 §6`、`XY-IMPL-079 §7`：使用现有 `build-linux-011` 补测双页视觉/主题取色/装饰开关/重置/单双锚点/末页单页/左右页查词/跨页拖选/选区清理/进度边界/快速翻页与回归；**本轮无新增缺陷，无业务代码修改**。
+- 新证据：`docs/test/evidence/linux-gui-20261230/xy-test-004/25_*.png`～`49_*.png`（25 张）。
+- `LINUX-006` 状态不变：已修复（`1da89e6`）·待下次 Linux 构建或 Windows 真机 GUI 复验。
+- 仍未覆盖：`T-SPREAD-14`（示例书无图片/特殊字符）、`T-REG-07/08`、`T-SET-10/11/12`、全部 Windows 真机/PE/WebView2/系统文件选择器项。
