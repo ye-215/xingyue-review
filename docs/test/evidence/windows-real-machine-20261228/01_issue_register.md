@@ -327,6 +327,33 @@ Windows 真机发现页左栏书源数量较多时，超出左栏卡片高度的
 
 **状态**：已登记·待统一修复（2026-12-28；具体报错待真机日志确认）。
 
+## WIN-011（P2，Windows 平台/文件对话框）：导入书源等文件选择操作时弹出 PowerShell 控制台窗口
+
+**现象（2026-12-30 Windows 真机）**
+
+在书架页点击「导入书源」并打开本地文件选择对话框时，屏幕先出现一个标题为 `...\v1.0\powershell.exe` 的控制台窗口（深蓝底），文件对话框叠在其上；见截图 `win011_import_source_powershell.png`。关闭对话框后控制台窗口才退出。
+
+**根因（代码核查）**
+
+- Windows 文件对话框当前通过外部启动 PowerShell 脚本调用 `System.Windows.Forms.OpenFileDialog` 实现：`crates/xy-reader-platform/src/files_dialogs.rs` 的 `pick_files`、`pick_save_path`、`pick_directory` 三处均为 `Command::new("powershell").args(...).output()`。
+- 字体选择器 `crates/xy-reader-platform/src/fonts/picker.rs::windows_pick` 同样通过 `powershell` 调用 `OpenFileDialog`。
+- 主程序是 Windows GUI 子系统（`windows_subsystem = "windows"`），但创建子进程时未设置 `CREATE_NO_WINDOW` 创建标志，Windows 会为 `powershell.exe` 分配新的控制台窗口，导致所有走 PowerShell 的文件/目录/字体选择入口都会闪现控制台窗口；导入书源只是用户当前触发到的入口。
+
+**修复方案**
+
+1. 在 `xy-reader-platform` 增加 Windows 专用隐藏控制台命令构造辅助（例如 `windows_command(program)`），对 `create_flags` 设置 `CREATE_NO_WINDOW`（`0x0800_0000`，使用 `std::os::windows::process::CommandExt::creation_flags`），统一用于 `files_dialogs.rs` 的 `pick_files`/`pick_save_path`/`pick_directory` 与 `fonts/picker.rs` 的 `windows_pick`。
+2. 不改 PowerShell 对话框的参数、STA 模式、UTF-8 输出与取消语义；保持现有返回路径、过滤器和错误映射不变。
+3. 验证：Windows 真机触发导入书源文件选择、保存路径、目录选择、字体选择四个入口时均不再出现 `powershell.exe` 控制台窗口，文件对话框正常置前并可选择/取消；其余平台（Linux zenity/kdialog、macOS osascript）路径不受影响。
+4. 自动化：Windows 代码路径需保证 `cfg(target_os = "windows")` 编译通过，并对隐藏命令构造的创建标志做单元测试（非 Windows 平台可只在条件编译下校验常量/封装函数，Linux/macOS 测试保持通过）。
+5. 后续可选优化：若后续 Windows 真机发现 PowerShell 对话框启动慢/窗口样式不统一，再评估迁移到原生 `IFileOpenDialog`，本轮先做最小隐藏控制台修复。
+
+**约束与边界**
+
+- 遵守 `XY-ARCH-005/007/008/011`、`XY-PLAN-016/017`；复用现有 `windows`/`windows-sys` 依赖，不新增依赖、不改根 `Cargo.lock`/桌面 `Cargo.lock`（字体选择器与文件对话框均不引新 crate）。
+- 不改业务逻辑、schema、UI 组件与打包配置；本轮仅登记，待用户确认后统一修复。
+
+**状态**：已登记·待统一修复（2026-12-30）。
+
 ## 修复进展（2026-12-28 第一批）
 
 按 `XY-PLAN-022` 已实现 WIN-001、WIN-002、WIN-003、WIN-004、WIN-005、WIN-006、WIN-007、WIN-008、WIN-009、WIN-010（首版），均标“已实现·待 Windows 真机复核”，尚未关闭。WIN-009 已实现右栏六页签规则表单、规则 JSON 合并保留未知键、非法 JSON 页签只读保留原文、基础字段+规则字段单事务保存、草稿纳入未保存确认；详情页签全部字段可编辑并保存，含「允许修改作者名」（`canReName`）。
