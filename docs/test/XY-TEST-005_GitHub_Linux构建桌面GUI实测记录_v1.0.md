@@ -291,3 +291,22 @@
 - 新增证据：`docs/test/evidence/linux-gui-20261230/xy-test-004/50_*.png`～`69_*.png`（20 张）。**本轮无新增缺陷、无业务代码修改。**
 - `LINUX-006`（滚动模式书签摘录取当前偏移修复 `1da89e6`）仍待新 Linux 构建整体复测；现有 `build-linux-011` 不含该提交。
 
+## 8. 2026-12-30 第四轮补充：build-linux-012 新构建整体复测与 LINUX-006 复验
+
+- 构建：`linux-build #12`（tag `build-linux-012`，commit `0fedbf3a6390b8137b4c7a749bb545a8c77750cb`）状态 success（8m 59s）；`ci #79`（push `0fedbf3`）状态 success（10m 27s）。
+- 产物核验：从 `linux-build-latest` 预发布资源下载，`VERSION.txt` 记录 commit `0fedbf3a6390b8137b4c7a749bb545a8c77750cb`、built_at_utc `2026-12-30T05:16:53Z`、BuildID `0212fb9b51630ee8e75a6d1bab25d220b4e6578c`；tar.gz SHA-256 `885864897b9b76b0b05f85d80d568f9badf9a80b7ebfb84398f2c3f4b3181dc3`，二进制 SHA-256 `379e2bcbaa2bccf1aa1024df38d3dc3e96c06150838f301ea4e93c5cee06c6d2`，与包内 `SHA256.txt` 一致；解压至 `/tmp/xy12build/xingyue-reader-desktop`。
+- 环境：Xvfb `:101` + openbox；隔离数据目录 `/tmp/xy16test/data`（复制第三轮夹具，保留星阅示例书 / special / 本地图片书 / 本地图片源 / 双页与滚动设置），本地图片源 `http://127.0.0.1:8765`；新增证据 `docs/test/evidence/linux-gui-20261230/xy-test-004/70_*.png`～`78_*.png`（9 张）。
+
+| 复测项 | 结果 | 证据 |
+|---|---|---|
+| 启动、书架与数据迁移 | ✅ 新构建启动进入书架，显示「全部 3 / 默认 3」及本地图片书、special、星阅示例书；退出后重启窗口约 537ms 出现（`xwininfo` 轮询），数据与设置保留 | `70_build012_cold_boot_shelf.png`、`78_build012_restart_resume_455.png` |
+| T-SPREAD-14 内嵌图片回归 | ✅ 《本地图片书》双页第 1–2/2 页：480×270 PNG 居中显示于段落间，不裁切；右页从「图片之后的段落」续排，无跨页错位/panic | `71_build012_local_image_double.png` |
+| T-SPREAD-14 缺字/特殊字符回归 | ✅ `special` 第一章双页第 1/2 屏：Emoji/组合字符/多语种/生僻字扩展区缺字以方框占位，左页末续到右页首无错位/裁切，无 panic | `72_build012_special_double.png` |
+| 滚动模式进入与偏移显示 | ✅ 翻页模式切「上下滚动」；星阅示例书第三章显示「本章 34.7% · 字符 455 / 1310」，视口顶部为第 8 段，右侧滚动条正常 | `73_build012_scroll_offset455.png` |
+| `LINUX-006` 书签摘录 | ✅ 偏移 455 添加书签，toast「已添加书签」；DB `bookmarks` 摘录为「第 8 段：星阅阅读切片用于验证书架打开…」（从当前偏移起取，非页首第 1 段）；书签列表显示「第 3 章 · 第三章 回到书架 · 当前位置」「偏移 455 · 第 8 段…」 | `74_build012_bookmark_added.png`、`75_build012_bookmark_list.png` |
+| `LINUX-006` 书签跨章跳转与返回 | ✅ 点击旧书签（第一章偏移 742）跳到「本章 56.6% · 字符 742 / 1310」；再点当前书签（第三章偏移 455）返回「本章 34.7% · 字符 455 / 1310」、视口顶部第 8 段，无「未找到书签摘录」提示、未退回章首 | `76_build012_jump_ch1_742.png`、`77_build012_jump_back_455.png` |
+| 退出重启恢复 | ✅ Alt+F4 退出后重启，直接恢复阅读并保持滚动模式与偏移 455/1310（34.7%，顶部第 8 段），窗口出现约 537ms | `78_build012_restart_resume_455.png` |
+
+- **`LINUX-006` 已通过 `build-linux-012` GUI 复验并关闭**；本轮无新增缺陷、无业务代码修改。
+- 仍未覆盖：`T-SET-11`（可选故障注入）、外部字体导入（Linux 环境无系统文件选择器）、全部 Windows 真机/平台专属项；Linux 补充实测不替代 Windows 真机验收。
+

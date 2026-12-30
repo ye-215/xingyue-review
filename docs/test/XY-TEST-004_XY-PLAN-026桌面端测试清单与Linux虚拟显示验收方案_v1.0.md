@@ -282,3 +282,18 @@ XINGYUE_DATA_DIR=/tmp/xy-test-data LIBGL_ALWAYS_SOFTWARE=1 \
 - **本轮无新增缺陷，无业务代码修改**；T-SPREAD-11/12 的剩余项、T-REG-07/08、T-SET-10/12 与 T-SPREAD-14（缺字 + 章节内嵌图片）均已补齐 Linux 可测覆盖。
 - **仍未覆盖**：`T-SET-11`（可选故障注入）、外部字体导入（无系统文件选择器）、全部 Windows 真机项与平台专属项；结论口径不变，Linux 补充实测不替代 Windows 真机验收。
 
+## 15. 2026-12-30 第四轮 Linux 复测：build-linux-012 整体复测与 LINUX-006 关闭
+
+- 构建：`linux-build #12`（tag `build-linux-012`，commit `0fedbf3`）success（8m 59s）；`ci #79` success（10m 27s）。产物 tar.gz SHA-256 `885864897b9b76b0b05f85d80d568f9badf9a80b7ebfb84398f2c3f4b3181dc3`，二进制 SHA-256 `379e2bcbaa2bccf1aa1024df38d3dc3e96c06150838f301ea4e93c5cee06c6d2`；built_at `2026-12-30T05:16:53Z`。
+- 环境：Xvfb `:101` + openbox；数据目录 `/tmp/xy16test/data`（沿用第三轮夹具）；新增证据 `docs/test/evidence/linux-gui-20261230/xy-test-004/70_*.png`～`78_*.png`（9 张）。完整记录见 `XY-TEST-005 §8`。
+
+| 项目 | 结果 | 证据 |
+|---|---|---|
+| 启动/书架/重启恢复（T-REG-04/10） | ✅ 新构建进入书架「全部 3 / 默认 3」；退出重启窗口约 537ms 出现，直接恢复滚动阅读与偏移 455/1310 | `70_build012_cold_boot_shelf.png`、`78_build012_restart_resume_455.png` |
+| T-SPREAD-14 章节内嵌图片回归 | ✅ 《本地图片书》双页第 1–2/2 页内嵌 480×270 PNG 居中不裁切，右页续排后续段落，无错位/panic | `71_build012_local_image_double.png` |
+| T-SPREAD-14 特殊字符/缺字回归 | ✅ `special` 第一章双页缺字方框占位、左右页续排正确，无裁切/panic | `72_build012_special_double.png` |
+| T-INT-05 滚动模式书签（`LINUX-006`） | ✅ 偏移 455 添加书签摘录从「第 8 段…」起取（不再取页首）；书签列表显示「偏移 455 · 第 8 段…」；跨章点击旧书签回偏移 742、再点当前书签回偏移 455（34.7%，顶部第 8 段），未退回章首 | `73_build012_scroll_offset455.png`～`78_build012_restart_resume_455.png` |
+
+- **`LINUX-006` 复验通过并关闭**；本轮无新增缺陷、无业务代码修改。
+- 仍未覆盖：`T-SET-11`（可选故障注入）、外部字体导入、全部 Windows 真机项与平台专属项；结论口径不变。
+

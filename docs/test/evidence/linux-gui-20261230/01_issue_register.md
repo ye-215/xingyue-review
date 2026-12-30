@@ -6,7 +6,7 @@
 | 测试记录 | [`XY-TEST-005`](../../../test/XY-TEST-005_GitHub_Linux构建桌面GUI实测记录_v1.0.md) |
 | 修复方案 | [`XY-PLAN-027`](../../../plan/XY-PLAN-027_Linux桌面GUI实测问题修复方案_v1.0.md) |
 | 证据目录 | `docs/test/evidence/linux-gui-20261230/` |
-| 状态 | 已实施并通过 Linux GUI 复验（`LINUX-001`～`005d`；详见 `XY-IMPL-078`、`XY-IMPL-079`）；补充实测新增 `LINUX-006` 已修复、待下次 Linux 构建 GUI 复验（`1da89e6`） |
+| 状态 | 已实施并通过 Linux GUI 复验（`LINUX-001`～`005d`；详见 `XY-IMPL-078`、`XY-IMPL-079`）；`LINUX-006` 已修复并于 `build-linux-012` GUI 复验通过（`1da89e6` / `0fedbf3`），全部登记问题关闭 |
 
 ## 问题清单
 
@@ -20,7 +20,7 @@
 | LINUX-005b | P2 | CHAIN-01 / XY-PLAN-016 | 文章舞台眉题硬编码「文章阅读占位」 | `SubscriptionStagePage.slint:462` 写死占位文案 | `XY-PLAN-027 §3.5.2` | 已修复·已复验（`181dd02` / `XY-IMPL-078`） |
 | LINUX-005c | P2 | CHAIN-01 / XY-PLAN-016 | 订阅卡片/详情副标题显示 feed URL（如 `http://127.0.0.1:8765/feed.xml`） | 卡片元信息按设计展示「来源名 · 时间/分类」，但添加订阅未填名称时 `AddSubscriptionSource` 以 URL 充作 `name`，且 `FeedFetchPort` 丢弃 `parse_feed` 已解析的 feed `title`，刷新不回填 | `XY-PLAN-027 §3.5.3` | 已修复·已复验（`181dd02` / `XY-IMPL-078`） |
 | LINUX-005d | P2 | CHAIN-01 / CHAIN-05 | 订阅正文内嵌 `<img>` 被纯文本抽取静默剥离，无图片或占位 | `ArticleContentPort`/`extract_article_text` 只返回纯文本，订阅舞台无富内容块与图片资源渲染 | `XY-PLAN-027 §3.5.4` | Phase 1 已实施·已复验（`181dd02` / `XY-IMPL-078`）；Phase 2 已实施·已复验（`fce5c6c`、`96c6e67` / `XY-IMPL-079` / `build-linux-011`） |
-| LINUX-006 | P1 | XY-TEST-004 T-INT-05 | 滚动模式滚到章中（如偏移 262）添加书签，书签摘录错误记录为页首「第 1 段」；切章后从书签跳转提示「未找到书签摘录，已定位到章节开头」并回到 0.0% | `apps/reader-desktop/src/bindings/bookmark.rs::on_toggle_bookmark` 偏移取 `reader.offset()`（章内字符偏移），摘录却取 `reader.snapshot().page_text`（分页页首文本）；恢复锚点在偏移 ±200 字窗口匹配失败后按契约退回章首 | 补充修复 `1da89e6`（`XY-IMPL-079 §6.3`） | 已修复·待下次 Linux 构建 GUI 复验（本地 `cargo check --tests` / `fmt` 通过；`ci #78` 成功） |
+| LINUX-006 | P1 | XY-TEST-004 T-INT-05 | 滚动模式滚到章中（如偏移 262）添加书签，书签摘录错误记录为页首「第 1 段」；切章后从书签跳转提示「未找到书签摘录，已定位到章节开头」并回到 0.0% | `apps/reader-desktop/src/bindings/bookmark.rs::on_toggle_bookmark` 偏移取 `reader.offset()`（章内字符偏移），摘录却取 `reader.snapshot().page_text`（分页页首文本）；恢复锚点在偏移 ±200 字窗口匹配失败后按契约退回章首 | 补充修复 `1da89e6`（`XY-IMPL-079 §6.3`） | 已修复·已复验（`1da89e6` / `build-linux-012` `0fedbf3` / `XY-TEST-005 §8`） |
 
 ## 口径修正说明
 
@@ -53,4 +53,11 @@
 - `XY-TEST-004 §14`、`XY-TEST-005 §7`：使用现有 `build-linux-011`（`fce5c6c`）补齐 `T-SPREAD-11/12` 剩余项、`T-REG-07/08`、`T-SET-10/12` 与 `T-SPREAD-14`（缺字特殊字符 + 章节内嵌图片）；**本轮无新增缺陷，无业务代码修改**。
 - 新证据：`docs/test/evidence/linux-gui-20261230/xy-test-004/50_*.png`～`69_*.png`（20 张）。
 - `T-SET-11`（可选故障注入）、外部字体导入、全部 Windows 真机项仍未覆盖；`LINUX-006` 待 `build-linux-012` 整体复测。
+
+## 第四轮：build-linux-012 整体复测（2026-12-30 13:28）
+
+- `XY-TEST-004 §15`、`XY-TEST-005 §8`、`XY-IMPL-079 §8`：`linux-build #12`（tag `build-linux-012`，commit `0fedbf3`）success（8m 59s），`ci #79` success（10m 27s）；产物 tar.gz SHA-256 `88586489…1dc3`、二进制 SHA-256 `379e2bcb…06c6d2`、built_at `2026-12-30T05:16:53Z`。
+- 新构建整体复测通过：启动书架与数据迁移、`special` 缺字/特殊字符双页回归、`本地图片书` 章节内嵌图片双页回归、滚动模式与退出重启恢复（窗口约 537ms，偏移 455/1310 保持）；**`LINUX-006` 复验通过**：偏移 455 添加书签摘录从「第 8 段…」起取，书签列表「偏移 455 · 第 8 段…」，跨章跳转 742→455 正常回原偏移，无退回章首。
+- 新证据：`docs/test/evidence/linux-gui-20261230/xy-test-004/70_*.png`～`78_*.png`（9 张）。
+- **本轮无新增缺陷、无业务代码修改，已登记问题全部关闭**；`T-SET-11`、外部字体导入与全部 Windows 真机/平台专属项仍未覆盖。
 
