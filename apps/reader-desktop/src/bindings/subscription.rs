@@ -5,8 +5,8 @@ use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
 use crate::*;
 
-mod subscription_reader;
 mod subscription_images;
+mod subscription_reader;
 pub(crate) use subscription_images::SubscriptionImageState;
 pub(crate) use subscription_reader::apply_subscription_reader;
 use subscription_reader::begin_open_subscription_article;

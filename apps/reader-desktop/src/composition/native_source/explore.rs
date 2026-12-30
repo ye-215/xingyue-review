@@ -166,7 +166,10 @@ mod tests {
 
     #[test]
     fn route_target_accepts_legado_explore_formats_and_isolates_fixture() {
-        assert_eq!(route_target("  ").unwrap_err().to_string(), "该源未配置发现入口");
+        assert_eq!(
+            route_target("  ").unwrap_err().to_string(),
+            "该源未配置发现入口"
+        );
         assert_eq!(route_target("fixture://explore").unwrap(), "fixture");
         for value in [
             "https://example.test/explore",

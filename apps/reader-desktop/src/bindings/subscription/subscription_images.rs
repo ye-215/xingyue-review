@@ -43,10 +43,7 @@ pub(crate) fn empty_blocks() -> ModelRc<ArticleStageBlock> {
     ModelRc::new(VecModel::from(Vec::<ArticleStageBlock>::new()))
 }
 
-pub(crate) fn reset_subscription_images(
-    state: &Rc<RefCell<AppState>>,
-    window: &ReaderSliceWindow,
-) {
+pub(crate) fn reset_subscription_images(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     {
         let mut borrowed = state.borrow_mut();
         cancel_and_clear(&mut borrowed.sub_images);
@@ -286,7 +283,10 @@ fn text_block(text: &str) -> ArticleStageBlock {
     }
 }
 
-fn image_block(images_state: &SubscriptionImageState, image: &ArticleImageRef) -> ArticleStageBlock {
+fn image_block(
+    images_state: &SubscriptionImageState,
+    image: &ArticleImageRef,
+) -> ArticleStageBlock {
     let label = if image.alt.trim().is_empty() {
         "[图片]".to_string()
     } else {
@@ -335,7 +335,10 @@ mod tests {
     fn page_blocks_split_text_and_keep_image_order() {
         let state = SubscriptionImageState::default();
         let text = "前文[图片：图0]后文[图片：图1]";
-        let images = vec![image_ref(0, 2, "[图片：图0]".chars().count()), image_ref(1, 12, "[图片：图1]".chars().count())];
+        let images = vec![
+            image_ref(0, 2, "[图片：图0]".chars().count()),
+            image_ref(1, 12, "[图片：图1]".chars().count()),
+        ];
         let blocks = build_stage_blocks(&state, text, 0, text.chars().count(), &images);
         let items: Vec<ArticleStageBlock> = blocks.iter().collect();
         assert_eq!(items.len(), 5);
