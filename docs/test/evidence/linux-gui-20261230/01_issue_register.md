@@ -6,7 +6,7 @@
 | 测试记录 | [`XY-TEST-005`](../../../test/XY-TEST-005_GitHub_Linux构建桌面GUI实测记录_v1.0.md) |
 | 修复方案 | [`XY-PLAN-027`](../../../plan/XY-PLAN-027_Linux桌面GUI实测问题修复方案_v1.0.md) |
 | 证据目录 | `docs/test/evidence/linux-gui-20261230/` |
-| 状态 | 已实施并通过 Linux GUI 复验（`LINUX-001`～`005d`；详见 `XY-IMPL-078`、`XY-IMPL-079`）；`LINUX-006` 已修复并于 `build-linux-012` GUI 复验通过（`1da89e6` / `0fedbf3`），全部登记问题关闭 |
+| 状态 | 已实施并通过 Linux GUI 复验（`LINUX-001`～`005d`；详见 `XY-IMPL-078`、`XY-IMPL-079`）；`LINUX-006` 已修复并于 `build-linux-012` GUI 复验通过（`1da89e6` / `0fedbf3`）；`LINUX-007/008/009` 已修复并通过 Linux GUI 复验（`862ec2f`、`0b25589` / `XY-IMPL-080`），全部登记问题关闭 |
 
 ## 问题清单
 
@@ -21,6 +21,9 @@
 | LINUX-005c | P2 | CHAIN-01 / XY-PLAN-016 | 订阅卡片/详情副标题显示 feed URL（如 `http://127.0.0.1:8765/feed.xml`） | 卡片元信息按设计展示「来源名 · 时间/分类」，但添加订阅未填名称时 `AddSubscriptionSource` 以 URL 充作 `name`，且 `FeedFetchPort` 丢弃 `parse_feed` 已解析的 feed `title`，刷新不回填 | `XY-PLAN-027 §3.5.3` | 已修复·已复验（`181dd02` / `XY-IMPL-078`） |
 | LINUX-005d | P2 | CHAIN-01 / CHAIN-05 | 订阅正文内嵌 `<img>` 被纯文本抽取静默剥离，无图片或占位 | `ArticleContentPort`/`extract_article_text` 只返回纯文本，订阅舞台无富内容块与图片资源渲染 | `XY-PLAN-027 §3.5.4` | Phase 1 已实施·已复验（`181dd02` / `XY-IMPL-078`）；Phase 2 已实施·已复验（`fce5c6c`、`96c6e67` / `XY-IMPL-079` / `build-linux-011`） |
 | LINUX-006 | P1 | XY-TEST-004 T-INT-05 | 滚动模式滚到章中（如偏移 262）添加书签，书签摘录错误记录为页首「第 1 段」；切章后从书签跳转提示「未找到书签摘录，已定位到章节开头」并回到 0.0% | `apps/reader-desktop/src/bindings/bookmark.rs::on_toggle_bookmark` 偏移取 `reader.offset()`（章内字符偏移），摘录却取 `reader.snapshot().page_text`（分页页首文本）；恢复锚点在偏移 ±200 字窗口匹配失败后按契约退回章首 | 补充修复 `1da89e6`（`XY-IMPL-079 §6.3`） | 已修复·已复验（`1da89e6` / `build-linux-012` `0fedbf3` / `XY-TEST-005 §8`） |
+| LINUX-007 | P1 | XY-TEST-004 T-SET-08 / T-SPREAD-12 | 选择已下载思源宋体后恢复默认设置，DB `reader.settings.font_family=system-default`，但字体页「系统默认」与「思源宋体」同时显示「使用中」，且 `fonts.json.active_font` 仍为思源宋体 | 设置 `font_family` 为唯一事实源，但恢复默认未收敛字体注册表 `active_font`；`font_catalog.rs::status_fields` 又把注册表 `FontStatus::Active` 及残留 Active 分支投影为「使用中」 | `XY-IMPL-080 §2.1`（`862ec2f`、`0b25589`） | 已修复·已复验（`build-linux-013` / `build-linux-014` / `XY-IMPL-080`） |
+| LINUX-008 | P1 | XY-PLAN-025 手动清理 | 阅读设置→缓存→「清理章节缓存」按钮点击无响应，无确认框/无 toast | `ReaderSettingsSheet.slint` 声明并触发 `clear-chapter-cache`，但 `ReaderPage.slint` 的实例化漏接该回调转发（底部 `ReaderCacheSheet` 已有转发） | `XY-IMPL-080 §2.2`（`862ec2f`） | 已修复·已复验（`build-linux-013` / `build-linux-014` / `XY-IMPL-080`） |
+| LINUX-009 | P1 | XY-TEST-004 T-REG-07 / XY-PLAN-025 | 离线缓存浮层全书缓存 3/3 后清理确认，toast 与非数据库条目归零，但浮层仍显示「已缓存 3/3 章·100%」「0 章还没有正文」，关闭重开才变 0/3 | `maintenance_tasks.rs::finish_clear_cache_feedback` 成功分支调用 `project_reader_cache_from_snapshot` 刷新配额/按钮，但未调用 `reader_cache_task_projection::refresh_reader_cache_task_surface` 刷新 `cached_chapters`/`progress_ratio`/`missing_count` | `XY-IMPL-080 §2.3`（`862ec2f`） | 已修复·已复验（`build-linux-013` / `build-linux-014` / `XY-IMPL-080`） |
 
 ## 口径修正说明
 
@@ -72,3 +75,11 @@
 - `XY-TEST-004 §17`、`XY-TEST-005 §10`、`XY-IMPL-079 §10`：在 `build-linux-012`（`0fedbf3`）上补测并新增 `T-REG-12` 发现分类书单全链路（发现→书源→分类→小说→详情→加入书架→阅读→目录跳转→下一章）、`T-REG-13` 搜索小说全链路（搜索→结果→详情→加入书架→阅读→下一章）、`T-REG-14` 阅读换源（候选→切换→来源/目录/正文更新、进度保留、不产生重复旧书），全部通过。
 - 新证据：`docs/test/evidence/linux-gui-20261230/xy-test-004/88_*.png`～`104_*.png`（17 张）。
 - **本轮无新增缺陷、无业务代码修改**；清单口径更新为 7 组 75 项；`T-SET-11`（可选故障注入）、外部字体导入与全部 Windows 真机/平台专属项仍未覆盖。
+
+
+## 第五轮：阅读设置与缓存成套复测及三缺陷修复（2026-12-30 15:15）
+
+- `XY-TEST-004 §18`、`XY-TEST-005 §11`、`XY-IMPL-080`：在 `build-linux-012`（`0fedbf3`）隔离数据目录完成阅读设置与缓存成套复测（主题四色、字号/字距/行距/段距/缩进、对齐/页边距/自动翻页预览、字体下载、简繁、翻页模式、双页/装饰、重置、缓存设置、离线缓存），发现 `LINUX-007/008/009` 三项缺陷。
+- 修复提交 `862ec2f`（字体注册表 active 收敛 + 字体目录 active 判定、阅读设置清缓存回调转发、离线缓存清理后刷新任务投影）与 `0b25589`（残留 Active 投影分支 + 字体目录单测），经 `build-linux-013` GUI 复验与最终 `build-linux-014` 回归验证；证据 `docs/test/evidence/linux-gui-20261230/xy-test-004/105_*.png`～`138_*.png`（34 张）。
+- `ci #81` 首次失败仅因新增字体目录单测暴露残留 Active 分支仍投影「使用中」，由 `0b25589` 修复；不是产品功能回归。
+- 仍未覆盖：`T-SET-11`（可选故障注入）、外部字体导入与全部 Windows 真机/平台专属项。

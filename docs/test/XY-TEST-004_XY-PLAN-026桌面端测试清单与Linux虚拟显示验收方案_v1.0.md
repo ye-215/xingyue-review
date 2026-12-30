@@ -344,3 +344,29 @@ XINGYUE_DATA_DIR=/tmp/xy-test-data LIBGL_ALWAYS_SOFTWARE=1 \
 
 - **`T-REG-12/13/14` 全部通过**；本轮无新增缺陷、无业务代码修改。
 - 结论口径不变：Linux 补测通过不替代 Windows 真机验收；`T-SET-11`（可选故障注入）、外部字体导入与全部 Windows 真机/平台专属项仍未覆盖。
+
+## 18. 2026-12-30 第五轮补充：阅读设置与缓存成套复测及三缺陷修复（build-linux-012 → build-linux-014）
+
+- 背景：按用户列出的阅读设置与缓存项成套复测：换背景（阅读主题）、字距、行距、段距、缩进、字号大小、边距、字体下载，并补测排版面板其余控件（对齐方式、视图模式、隐藏页缝、隐藏纸张边界、翻页模式、自动翻页）、简繁设置、重置默认、缓存设置与离线缓存。
+- 发现缺陷并修复：`LINUX-007`（恢复默认后字体页双「使用中」且注册表 active 未回落）、`LINUX-008`（设置→缓存→清理章节缓存按钮无响应）、`LINUX-009`（离线缓存清理成功后浮层章数/进度/缺失计数不刷新）；修复记录见 `XY-IMPL-080`。
+- 测试构建：先在 `build-linux-012`（`0fedbf3`）隔离数据目录 `/tmp/xy19test/data` + Xvfb `:103` 完成成套复测并复现三项缺陷；修复提交 `862ec2f`、`0b25589` 后在 `build-linux-013`（`862ec2f`）完成三项修复 GUI 复验，并对最终 `build-linux-014`（`0b25589`）做构建与修复回归。新增证据 `docs/test/evidence/linux-gui-20261230/xy-test-004/105_*.png`～`138_*.png`（34 张）。
+
+| 项目 | 结果 | 证据 |
+|---|---|---|
+| 阅读主题（T-BG-01/02/03/04） | ✅ 米白→护眼→墨夜→豆沙→米白逐一切换；页内取色 `#F5EFE3`/`#F2E8D5`/`#121417`/`#F0E2DC` 与 canonical 一致，页图与壳底无异常色差 | `106_build012_theme_page.png`、`107_build012_theme_sepia.png`、`108_build012_theme_dark.png`、`109_build012_theme_bean.png` |
+| 字号/字距/行距/段距/缩进（T-SPREAD-11） | ✅ 字号 17→19 px；字距 0→0.31 em；行距 1.60→2.50；段距 0.50→2.80em；缩进 2 字/1 字/不缩进切换生效，正文即时重排（第 1/3→1/7 屏），DB `reader.settings` 同步 | `110_build012_layout_page.png`、`111_build012_layout_font19_letter.png`、`112_build012_layout_para.png` |
+| 对齐方式与页边距 | ✅ 预览态：对齐选「居中」设置首页摘要同步；页边距正文/页眉/页脚可切换并调整上边距；界面与源码均声明为界面预览、不改实际排版，不判缺陷 | `110_build012_layout_page.png`、`113_build012_layout_align_center.png` |
+| 字体下载（T-SPREAD-12） | ✅ 思源宋体下载完成（OTF 11,626,108 B + OFL 4,463 B），自动成为当前字体，DB `font_family="builtin:source-han-serif-cn"`、`fonts.json.active_font` 同步 | `114_build012_font_page.png`、`115_build012_font_downloaded.png` |
+| 简繁设置 | ✅ 繁体 + 繁简转换即时生效（「閱讀/驗證/恢復」），DB `script_mode=traditional, script_convert=true` | `116_build012_script_traditional.png` |
+| 翻页模式与自动翻页 | ✅ 覆盖翻页→左右滑动→上下滚动均生效；上下滚动显示本章进度与滚动条并禁用双页相关按钮；自动翻页为界面预览，开关弹提示不改排版，不判缺陷 | `117_build012_turn_page.png`、`118_build012_turn_scroll.png`、`119_build012_autoturn_preview.png` |
+| 视图模式/双页装饰（T-SET-03/04） | ✅ 切双页成对显示，隐藏页缝与隐藏纸张边界分别生效，DB `view_mode=double, hide_page_seam=true, hide_page_border=true` | `120_build012_double_page.png`、`121_build012_hide_seam_border.png` |
+| 重置默认（T-SET-08） | ✅ 恢复默认 toast 并回到单页/米白/系统字体/17px/1.60/0.50em/2 字/0/简体/覆盖翻页，DB 同步；字体页状态冲突缺陷见 `LINUX-007` | `122_build012_font_after_reset_defect.png` |
+| 缓存设置（配额/预取/阈值/自动/仅 Wi-Fi） | ✅ 配额 512→576 MiB、后续预取 3→4、前文预取 1→2、阈值 70→65%、自动缓存开、仅 Wi-Fi 开→关，DB `cache.settings` 同步 | `123_build012_cache_settings.png`、`125_build012_cache_changed.png` |
+| 仅 Wi-Fi 手动缓存 | ✅ 开启仅 Wi-Fi 点开始缓存提示「仅 Wi-Fi 缓存已开启，当前网络不可用于批量缓存」，按 `XY-IMPL-069` 既有口径保守拒绝，不判缺陷 | `126_build012_cache_wifi_error.png` |
+| 离线缓存全书与清理 | ✅ 全书缓存 3/3 章 100%，DB 3 条；确认清理后条目归零。清缓存按钮无响应/浮层不刷新分别登记 `LINUX-008`/`LINUX-009` | `127_build012_cache_done.png`、`128_build012_cache_clear_confirm.png`、`129_build012_cache_cleared_stale_defect.png`、`130_build012_cache_reopened.png` |
+| `LINUX-007` 修复复验 | ✅ 残留 `fonts.json.active_font=思源宋体` + 设置 `system-default` 启动即收敛；选择思源宋体后恢复默认，DB 与 `fonts.json` 均回 `system-default`，字体页仅系统默认显示使用中，思源宋体显示「已下载 · 点击使用」 | `131_build013_font_reconciled.png`、`132_build013_font_reset_fixed.png` |
+| `LINUX-008` 修复复验 | ✅ 设置→缓存→清理章节缓存点击后弹出「确认清理缓存？」确认框，确认后执行清理并 toast | `133_build013_cache_clear_confirm_fixed.png` |
+| `LINUX-009` 修复复验 | ✅ 全书缓存 3/3 100% 后清理确认，浮层立即刷新为「已缓存 0/3 章 · 0%」「3 章还没有正文」、清理按钮禁用、toast，DB 0 条 | `134_build013_cache_done.png`、`135_build013_cache_cleared_refreshed_fixed.png` |
+
+- **`LINUX-007/008/009` 已修复并经 `build-linux-013` GUI 复验通过；最终构建 `build-linux-014`（`0b25589`，built_at `2026-12-30T07:20:20Z`）回归复核同样通过：`136_build014_font_reconciled.png`、`137_build014_cache_clear_confirm.png`、`138_build014_cache_cleared_refreshed.png`（详见 `XY-TEST-005 §11` 与 `XY-IMPL-080`）。**
+- 仍未覆盖：`T-SET-11`（可选故障注入）、外部字体导入（无系统文件选择器）、全部 Windows 真机/平台专属项；结论口径不变。
