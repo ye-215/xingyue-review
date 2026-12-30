@@ -7,7 +7,7 @@
 | 基线 | `linux-build-008`（run `52601712775`，commit `31cf5b2`） |
 | 输入 | [`XY-TEST-005`](../test/XY-TEST-005_GitHub_Linux构建桌面GUI实测记录_v1.0.md)、[`问题登记`](../test/evidence/linux-gui-20261230/01_issue_register.md) |
 | 范围 | `LINUX-001`～`LINUX-005`（005 拆为 005a～005d） |
-| 状态 | 方案已落文档，待实施与复验；本轮不改业务代码/依赖/schema |
+| 状态 | 已实施：LINUX-001～004、LINUX-005a/b/c 与 LINUX-005d Phase 1 已修复并通过 Linux GUI 复验；LINUX-005d Phase 2 图片渲染待后续（详见 `XY-IMPL-078`） |
 
 ## 1. 目标与约束
 
@@ -191,3 +191,11 @@
 - **LINUX-005c**：扩展 `FeedFetchPort` 会触及多个测试假件，但属于模型层契约变更且不改 schema/依赖；若实施评估影响过大，可先落“刷新后通过单独轻量元数据抓取”方案，但必须保证不重复拉取正文、不阻塞 UI、仍只补默认名。
 - **LINUX-005d**：Phase 2 修复深度受 CHAIN-05 当前仅 PNG 与订阅舞台非排版页限制；禁止用伪造文本/假图片/静默降级冒充完成，未覆盖格式明确显示占位与限制说明。
 - 本方案不改变 `XY-TEST-005 §4.1` 环境受限项的结论，不用 Linux 无 portal 结果判产品文件选择缺陷。
+
+## 7. 实施与复验结论
+
+- 实施记录：[`XY-IMPL-078`](../engineering/XY-IMPL-078_Linux桌面GUI实测问题修复与复验记录_v1.0.md)；问题状态同步至 [`01_issue_register.md`](../test/evidence/linux-gui-20261230/01_issue_register.md)。
+- `LINUX-001/002/003/005a/005b/005c/005d Phase 1`：提交 `181dd02`，`build-linux-009`（run `52653595324`）GUI 复验通过。
+- `LINUX-004`：`181dd02` 首轮按 §3.4 改 stretch 后 GUI 滚轮仍不动；追加提交 `8622b62`，在 `ScrollView` 内增加无条件内容栈承载条件分类布局，`build-linux-010`（run `52659285331`）在 1280×950 与 760 窄屏下复验通过。
+- `LINUX-005d`：Phase 1 实际实现为纯文本 `[图片]`/`[图片：alt]` 占位，未实施计划中的块级模型与图片 URL 规范化；Phase 2 图片下载/解码/缓存/舞台渲染保持待后续独立阶段。
+- 本次实施未新增依赖、未修改 `Cargo.lock` 与数据库 schema；自动化验证与未运行项见 `XY-IMPL-078 §3`。

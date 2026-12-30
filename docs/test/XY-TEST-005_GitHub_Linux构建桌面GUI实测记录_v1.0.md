@@ -35,7 +35,7 @@
 
 1. 本 VM 为无桌面会话的 Xvfb，缺少 `xdg-desktop-portal` / D-Bus 文件选择器，`rfd` 系统文件对话框打不开：书源导入「选择文件」提示「无法打开系统文件选择器，请检查系统组件或手动输入路径」；WebView2 辅助「安装组件…」提示「无法打开文件选择器，请稍后重试」。因此所有依赖系统文件选择器的路径本轮只能记录为**环境受限·未验证**，不据此判产品失败（见 `121_crop.png`、`104_webview_install.png`）。
 2. Linux GUI 不能覆盖 Windows 专属行为（如 `#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]` 的控制台隐藏效果、Windows WebView2 运行时安装/启动）。
-3. 本轮只做实测，不修改代码、不修复缺陷；缺陷状态均为“已实测确认·待修复”。
+3. 初始实测轮只做实测，不修改代码；当时缺陷状态均为“已实测确认·待修复”。后续修复与复验见 `XY-IMPL-078` 与本记录 §4.2。
 
 ## 2. 自 2026-12-28 Windows 真机测试以来的任务清单与实测总览
 
@@ -196,15 +196,23 @@
    即 lookbehind/lookahead 生效（`AB` 被替换且换行保留，`ABC` 未被匹配），同时章节图片正常显示（`111_reader_after_replace.png`）。
 5. 结论：通过（补充验证了 fancy 回溯与多行替换输入；原先 12,342 字符规则由 `XY-IMPL-077` 记录）。
 
-## 4. 缺陷清单（本轮实测确认，均待修复；修复方案见 `XY-PLAN-027`）
+## 4. 缺陷清单（初始实测确认；修复与复验结果见 §4.2 与 `XY-IMPL-078`）
 
 | 编号 | 级别 | 来源 | 现象与复现 | 根因/定位 | 证据 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
-| LINUX-001 | P0 崩溃 | CHAIN-02 | 书籍 `cover_url` 指向有效远程 PNG，返回书架触发下载缓存成功后应用 panic 退出；带缓存重启立即再崩。清空 `cover_url` 与 `covers` 缓存可恢复 | `apps/reader-desktop/src/bindings/cover_surface.rs::finish_cover_probe` 持有 `borrow_mut()` 期间调用 `refresh_current_cover_surface`，后者 `state.borrow()` 二次借用 → `RefCell already mutably borrowed`（145 行） | `cover_panic_run3.log`、`87_restart_after_clear_cover.png` | 已确认·待修 |
-| LINUX-002 | P1 功能失效 | WIN-005 | 带标准 Legado `exploreUrl`（分类文本/JS，而非 URL）的源无法进入真实发现分类，报「不支持的发现地址」 | `explore.rs::CompositeExploreSource::route` 要求 `explore_url` 为 `fixture://` 或 `http(s)://`；而 `pipeline/search.rs::explore_categories` 将 `exploreUrl` 按分类 JSON/`名称::url`/`@js:` 解析，两端口径冲突 | `15_win005_explore_categories.png` | 已确认·待修 |
-| LINUX-003 | P1 UI 失效 | XY-PLAN-025 Phase6 | 维护页左栏「数据与存储」点击无反应，右栏不切换 | `apps/reader-desktop/ui/app.slint` MaintenancePage 绑定漏接 `set-category(index) => MaintenanceUi.set-maintenance-category(index)`，`page_ui.slint:629` 的 `set-maintenance-category` 无回调接线 | `42_data_storage.png` | 已确认·待修 |
-| LINUX-004 | P1 UI 失效 | XY-PLAN-025 Phase6 | 1280×950 下维护页 ScrollView 滚轮/焦点遍历均不滚动，底部缓存/诊断/备份/功能入口被裁切不可达；放大窗口可绕过 | `MaintenancePage.slint` ScrollView 高度绑定 `root.scroll-height` 与内容总高/视口关系异常，导致 ScrollView 未形成可用滚动范围 | `45_maintenance_scrolled.png`、`93_tall_maintenance.png` | 已确认·待修 |
-| LINUX-005 | P2 文案/数据展示 | CHAIN-01 | 订阅文章正文加载完成后左上残留「正在加载正文…」；舞台眉题「文章阅读占位」；副标题显示 feed URL（来源名未回填，非卡片取错链接）；正文内嵌 `<img>` 被静默剥离 | `subscription_reader.rs:161` 设置 `sub_message` 后 Ready 分支未清空；`SubscriptionStagePage.slint:462` 硬编码占位标题；副标题按设计取 `source.name`，但 `AddSubscriptionSource` 空名回落 URL 且 `FeedFetchPort` 丢弃 feed title、刷新未回填；正文抽取仅文本 | `57_sub_article_loaded.png` | 已确认·待修（拆为 005a～005d，见 `XY-PLAN-027 §3.5`） |
+| LINUX-001 | P0 崩溃 | CHAIN-02 | 书籍 `cover_url` 指向有效远程 PNG，返回书架触发下载缓存成功后应用 panic 退出；带缓存重启立即再崩。清空 `cover_url` 与 `covers` 缓存可恢复 | `apps/reader-desktop/src/bindings/cover_surface.rs::finish_cover_probe` 持有 `borrow_mut()` 期间调用 `refresh_current_cover_surface`，后者 `state.borrow()` 二次借用 → `RefCell already mutably borrowed`（145 行） | `cover_panic_run3.log`、`87_restart_after_clear_cover.png` | 已修复·已复验（`XY-IMPL-078`） |
+| LINUX-002 | P1 功能失效 | WIN-005 | 带标准 Legado `exploreUrl`（分类文本/JS，而非 URL）的源无法进入真实发现分类，报「不支持的发现地址」 | `explore.rs::CompositeExploreSource::route` 要求 `explore_url` 为 `fixture://` 或 `http(s)://`；而 `pipeline/search.rs::explore_categories` 将 `exploreUrl` 按分类 JSON/`名称::url`/`@js:` 解析，两端口径冲突 | `15_win005_explore_categories.png` | 已修复·已复验（`XY-IMPL-078`） |
+| LINUX-003 | P1 UI 失效 | XY-PLAN-025 Phase6 | 维护页左栏「数据与存储」点击无反应，右栏不切换 | `apps/reader-desktop/ui/app.slint` MaintenancePage 绑定漏接 `set-category(index) => MaintenanceUi.set-maintenance-category(index)`，`page_ui.slint:629` 的 `set-maintenance-category` 无回调接线 | `42_data_storage.png` | 已修复·已复验（`XY-IMPL-078`） |
+| LINUX-004 | P1 UI 失效 | XY-PLAN-025 Phase6 | 1280×950 下维护页 ScrollView 滚轮/焦点遍历均不滚动，底部缓存/诊断/备份/功能入口被裁切不可达；放大窗口可绕过 | `MaintenancePage.slint` ScrollView 高度绑定 `root.scroll-height` 与内容总高/视口关系异常，导致 ScrollView 未形成可用滚动范围 | `45_maintenance_scrolled.png`、`93_tall_maintenance.png` | 已修复·已复验（`XY-IMPL-078`） |
+| LINUX-005 | P2 文案/数据展示 | CHAIN-01 | 订阅文章正文加载完成后左上残留「正在加载正文…」；舞台眉题「文章阅读占位」；副标题显示 feed URL（来源名未回填，非卡片取错链接）；正文内嵌 `<img>` 被静默剥离 | `subscription_reader.rs:161` 设置 `sub_message` 后 Ready 分支未清空；`SubscriptionStagePage.slint:462` 硬编码占位标题；副标题按设计取 `source.name`，但 `AddSubscriptionSource` 空名回落 URL 且 `FeedFetchPort` 丢弃 feed title、刷新未回填；正文抽取仅文本 | `57_sub_article_loaded.png` | 005a/b/c 与 005d Phase 1 已修复·已复验；005d Phase 2 待后续（`XY-IMPL-078`） |
+
+
+### 4.2 修复复验（`XY-IMPL-078`）
+
+- `build-linux-009`（commit `181dd02`，run `52653595324`）：`LINUX-001` 远程封面首次加载/返回书架/带缓存重启均无 panic；`LINUX-002` 标准 `exploreUrl` 源显示「玄幻/都市」分类并可进书单，空值仍提示未配置；`LINUX-003` 宽屏切换「数据与存储」正常；`LINUX-005a/b/c/d（Phase 1）` 加载提示清除、眉题「文章阅读」、来源名回填「星阅测试订阅源」、正文出现 `[图片：测试图片]` 占位；`LINUX-004` 首轮修复滚轮仍不可用。
+- `build-linux-010`（commit `8622b62`，run `52659285331`）：`LINUX-004` 1280×950 滚轮可到达底部「功能入口」，760 宽窄屏切换与滚动正常；`LINUX-003` 窄屏切换通过。
+- 截图证据：`docs/test/evidence/linux-gui-20261230/xy-impl-078/`；完整过程、命令与产物 SHA-256 见 `XY-IMPL-078`。
+- 仍未实施：`LINUX-005d` Phase 2（订阅正文图片下载/解码/缓存/舞台渲染）。
 
 ### 4.1 环境受限项（不判缺陷）
 
@@ -218,7 +226,7 @@
 1. **可交付结论**：`build-linux-008`（`31cf5b2`）在 Linux Xvfb 下能启动并完成书架、阅读、发现、订阅、书源、缓存、字体、双页视图、替换净化等主路径；WIN-002/003/004/006/007（JSON/URL）/008/009/010、CHAIN-04、CHAIN-05、XY-PLAN-026、fancy+多行替换通过。
 2. **阻断项**：先修 LINUX-001（远程封面返回书架 P0 panic，代码属面板并发借用错误），否则任何带远程封面的书籍每次返回书架都可能崩溃，且崩溃后缓存残留会导致重启循环崩溃。
 3. **高优 UI/功能项**：修维护页分类按钮未接线与 ScrollView 滚动失效（否则默认窗用户无法到达缓存/备份/诊断区）；修 WIN-005 的 `exploreUrl` 路由口径；修 CHAIN-01 的加载提示清理、舞台眉题、来源名回填与内嵌图片。修复方案与验收口径统一见 `XY-PLAN-027` 与 `01_issue_register.md`。
-4. **复验建议**：修复上述缺陷后重新触发 `linux-build`，在带 portal 的 Linux 桌面或 Windows 真机补测文件选择/备份/WebView2 与 WIN-001；本轮测试数据目录 `/tmp/xy8test/data` 与夹具 `/tmp/xy8test/www` 可用于回归（含 `cover.png`、RSS、图片书与未知键源）。
+4. **复验建议（已执行）**：`LINUX-001`～`004` 与 `LINUX-005a/b/c`、`LINUX-005d Phase 1` 已通过 `build-linux-009/010` GUI 复验（见 §4.2、`XY-IMPL-078`）；`LINUX-005d Phase 2` 待后续。系统文件选择器、Windows 专属项与 WIN-001 仍需在带 portal 的 Linux 桌面或 Windows 真机补测；测试夹具 `/tmp/xy8test/www`（含 `cover.png`、RSS、图片文章与标准 `exploreUrl` 源）可继续复用。
 
 ## 6. 证据索引
 
