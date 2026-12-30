@@ -47,3 +47,10 @@
 - 新证据：`docs/test/evidence/linux-gui-20261230/xy-test-004/25_*.png`～`49_*.png`（25 张）。
 - `LINUX-006` 状态不变：已修复（`1da89e6`）·待下次 Linux 构建或 Windows 真机 GUI 复验。
 - 仍未覆盖：`T-SPREAD-14`（示例书无图片/特殊字符）、`T-REG-07/08`、`T-SET-10/11/12`、全部 Windows 真机/PE/WebView2/系统文件选择器项。
+
+## 第三轮 Linux 补测（2026-12-30 13:05）
+
+- `XY-TEST-004 §14`、`XY-TEST-005 §7`：使用现有 `build-linux-011`（`fce5c6c`）补齐 `T-SPREAD-11/12` 剩余项、`T-REG-07/08`、`T-SET-10/12` 与 `T-SPREAD-14`（缺字特殊字符 + 章节内嵌图片）；**本轮无新增缺陷，无业务代码修改**。
+- 新证据：`docs/test/evidence/linux-gui-20261230/xy-test-004/50_*.png`～`69_*.png`（20 张）。
+- `T-SET-11`（可选故障注入）、外部字体导入、全部 Windows 真机项仍未覆盖；`LINUX-006` 待 `build-linux-012` 整体复测。
+

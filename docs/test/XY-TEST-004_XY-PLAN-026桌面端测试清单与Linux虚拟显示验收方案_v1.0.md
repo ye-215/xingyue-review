@@ -261,3 +261,24 @@ XINGYUE_DATA_DIR=/tmp/xy-test-data LIBGL_ALWAYS_SOFTWARE=1 \
 - **本轮无新增产品缺陷**；未发现需要修改业务代码的问题。
 - **本轮未覆盖/部分覆盖**：`T-SPREAD-14`（内置 3 章示例书无图片/特殊字符，需带图片书或另造夹具）；`T-REG-07`（本轮未重跑 TXT 导入与离线缓存浮层）；`T-REG-08`（未重新进入维护页数据与存储区）；`T-SET-10/11/12`；`T-SPREAD-11` 的字距/段距/缩进、`T-SPREAD-12` 的双页切换字体；以及全部 Windows 真机项。
 - 结论口径不变：Linux 补充实测通过项不替代 Windows 真机验收；`XY-PLAN-026` 最终关闭仍以 Windows 真机结果为准。
+
+## 14. 2026-12-30 第三轮 Linux 补充实测（排版剩余项 / 字体 / TXT 导入 / 维护页存储 / 设置兼容 / 窄屏 / 图片与缺字）
+
+- 环境：沿用 `build-linux-011`（`fce5c6c`）、Xvfb `:101` + openbox；主数据目录 `/tmp/xy13test/data`；设置兼容夹具 `/tmp/xy15old/data`（由主数据复制后把 `reader.settings` 替换为不含新三字段的旧 JSON）；本地图片源夹具 `http://127.0.0.1:8765`（`source2.json` + `/search.html`、`/book/1/index.html`、`/toc/1/index.html`、`/chapters/1.html`、`/chapters/2.html`、`/img/test.png`）。
+- 新增证据：`docs/test/evidence/linux-gui-20261230/xy-test-004/50_*.png`～`69_*.png`（20 张）。
+
+| 项目 | 结果 | 证据 |
+|---|---|---|
+| T-SPREAD-11 剩余项（字距 / 段距 / 缩进） | ✅ 双页内字距 0→`0.22 em`、段距 `0.50em`→`2.00em`、缩进「首行缩进 2 字」→「不缩进」逐项生效；页数 4→5 屏，双页仍成对、无重叠/裁切 | `50_typo_letter_para_indent.png` |
+| T-SPREAD-12（双页切换字体） | ✅ 设置→字体→下载并启用「思源宋体」（11.1 MiB）；下载完成后自动成为当前正文字体（卡片显示「使用中 / 当前正文字体」，系统默认卡变为「已下载 · 点击使用」）；双页保持两栏、文字按新字体重排为 5 屏、无溢出/错位。外部导入字体因无系统文件选择器未测（环境受限） | `51_font_panel.png`、`52_font_downloaded_current.png`、`53_spread_font_serif.png` |
+| T-REG-07（TXT 导入 / 离线缓存浮层） | ✅ ① 书架右上菜单→添加书籍→本地 TXT 路径输入 `/tmp/xy15old/special.txt`→导入成功：toast「已导入《special》：2 章 · UTF-8 · 内置目录规则」，书架「全部 2 / 默认 2」，新书 2 章 · 本地 TXT。② 阅读页三点菜单→离线缓存：浮层显示「已缓存 3 / 3 章 · 100%」、范围「当前章之后 / 从当前章起 / 全书」、起止章加减、占用/状态、清理章节缓存、取消/开始缓存，打开与关闭正常 | `54_reader_more_menu.png`、`55_offline_cache_sheet.png`、`64_txt_import_result.png` |
+| T-REG-08（维护页 / 存储） | ✅ 账户菜单→缓存进入设置与维护→数据与存储：数据位置 `/tmp/xy13test/data` 与 `XINGYUE_DATA_DIR` 固定说明；正文缓存配额默认 512 MiB（256 MiB–4 GiB），`+64` 后显示 576 MiB 且 DB `cache.settings.quota_mib=576`，`-64` 回到 512 MiB 且 DB 同步；占用明细「共 11.0 KB：章节 11.0 KB」；页面可滚动触达「刷新占用 / 清理章节缓存」与说明文案，无重叠/报错 | `56_maintenance_storage.png`、`57_cache_quota_576.png` |
+| T-SET-10（旧设置兼容） | ✅ 旧 `reader.settings`（缺少 `view_mode` / `hide_page_seam` / `hide_page_border`）启动无报错；排版子页显示默认「单页」、隐藏页缝/纸张边界禁用并提示「页缝与纸张边界仅双页视图可用。」；行距 1.50、段距 0.80em、缩进「首行缩进 2 字」、字距 0.00em。点击「双页」保存后 DB 含 `view_mode:"double"`、`hide_page_seam:false`、`hide_page_border:false`（旧 `font_family:"system"` 归一化为 `system-default`），界面切双页正常 | `61_oldsettings_reader_defaults.png`、`62_oldsettings_typo_defaults.png`、`63_oldsettings_saved_double.png` |
+| T-SET-12（设置页滚动 / 裁切） | ✅ 窗口缩至 760×680 后：阅读页按窄宽规则临时单页显示；排版子页提示「窗口较窄，双页已临时按单页显示；拉宽窗口后恢复双页。」；顶部视图模式/字号/行距/段距/缩进/对齐完整，滚轮可滚动到底部「页边距 上/右/下/左（28 px）」与「部分排版参数为界面预览…」完整脚注，无按钮重叠、文字截断；维护页数据与存储同样在窄宽下正常排布与滚动。重启后窗口恢复 1050×660 | `58_narrow_maintenance.png`、`59_narrow_typography_top.png`、`60_narrow_typography_scrolled.png` |
+| T-SPREAD-14（缺字 / 特殊字符，双页） | ✅ 导入含 Emoji、ZWJ 组合字符、日/韩/阿拉伯/印地/希腊/西里尔文、数学符号、生僻字扩展区（𠀀𠮷𪚥等）、超长 URL 与不换行长串下划线的 TXT，双页共 2 页：缺字统一显示占位方框，文本流从左页续到右页正确（左页末「…版心边」→右页首「界：」），无跨页错位、无裁切、无重叠；切到第 2 章为奇数末页单页（左页显示、右页空白），无 panic/崩溃 | `64_txt_import_result.png`、`65_special_chars_double.png`、`66_special_chapter2.png` |
+| T-SPREAD-14（章节内嵌图片，双页） | ✅ 通过书源导入路径放入本地图片源 `source2.json`（导入 toast「导入完成：新增 1，更新 0，失败 0」），发现搜索 `test` 得《本地图片书》→加入书架（「已加入书架 · 已写入 2 章」）→开始阅读；HTTP 日志 `GET /chapters/1.html 200`、`GET /img/test.png 200`。双页第 1–2/2 页：左页首段后内嵌 480×270 PNG 居中显示、宽度不超版心、不裁切，右页从「图片之后的段落」继续，图片与段落不跨页错位；无 panic | `67_custom_source_import.png`、`68_local_image_book_detail.png`、`69_embedded_image_double.png` |
+| T-SET-11（保存失败回退，可选） | ⚠️ 未执行：需对设置存储做只读/故障注入，当前 Linux 虚拟显示环境未注入故障，不宣称通过；保留为可选/Windows 真机复核项 | — |
+
+- **本轮无新增缺陷，无业务代码修改**；T-SPREAD-11/12 的剩余项、T-REG-07/08、T-SET-10/12 与 T-SPREAD-14（缺字 + 章节内嵌图片）均已补齐 Linux 可测覆盖。
+- **仍未覆盖**：`T-SET-11`（可选故障注入）、外部字体导入（无系统文件选择器）、全部 Windows 真机项与平台专属项；结论口径不变，Linux 补充实测不替代 Windows 真机验收。
+
