@@ -29,6 +29,7 @@ impl ChallengePageSolver for CookieSolver {
             final_url: url.to_string(),
             body: "<html>solved</html>".into(),
             cookies: vec![("cf_clearance".into(), "token123".into())],
+            user_agent: "TestWebView/1.0".into(),
         })
     }
 }

@@ -38,4 +38,16 @@
 
 ## 4. Windows 构建与真机复验
 
-- 待提交并同步 Gitee/GitHub，打标签 `build-win-003` 触发 `windows-build`，下载桌面 exe 与 `browser-assist` 组件 zip 真机复验后在本文回填 run id、commit、SHA-256 与逐项结论。
+### 4.1 构建成功（2026-12-31）
+
+- 提交 `a7cf872`（fix(windows): WIN-017~025 书源规则/WebView/发现分类与后台加载/搜索性能修复），标签 `build-win-003`。
+- GitHub `windows-build` run `52791474112`：**Success**，产物已同步至预发布 `windows-build-latest`：
+  - `xingyue-reader-desktop.exe`：51,140,096 B，SHA-256 `d3cf07d08cb89cc22e87f908c07ba3f3cd4bd0b67a6cc886f0fa1bc1747aca39`；
+  - `xingyue-browser-assist-windows.zip`：304,369 B，SHA-256 `72ddd61a80006b6657f67c09d17ed5915969eb29153374b6d25fdcbbb1c2e737`，内含 `browser-assist.exe`（481,792 B）与 `WebView2Loader.dll`（160,880 B）；
+  - `VERSION.txt`：`xingyue-reader-desktop 0.1.0`、`browser-assist 0.1.0`、`commit a7cf872d2b749d6a8b7a59923780de26323d2113`、`tag build-win-003`。
+- 本地下载目录：`/home/user/Doubao/chats/38462004644105474/win-build/build-win-003/`，已用 `sha256sum` 与 `SHA256.txt` 逐项核对一致并核对 zip 内含两个文件。
+- CI `#93`（run `52791460590`）首次失败：`xy-reader-net/tests/challenge_assist.rs` 构造 `ChallengePage` 缺少新增 `user_agent` 字段；已补 `user_agent: "TestWebView/1.0"` 并本地 `cargo test -p xy-reader-net --test challenge_assist` 3 passed、`cargo check --workspace --all-targets` EXIT 0，提交后重新由 CI 验证。
+
+### 4.2 真机复验（待用户执行）
+
+按 `XY-PLAN-029 §4` 清单在 Windows 真机复验：711 条书源解析/搜索、WebView 组件 zip 安装与挑战重试、发现分类单行+悬浮面板/默认第一分类、书单每页 20 本、源卡文字、订阅单标题、搜索边搜边显与 15s 收敛、发现页右上三点图标；结果回填本节与 `01_issue_register.md`。
