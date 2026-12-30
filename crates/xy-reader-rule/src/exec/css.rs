@@ -283,14 +283,25 @@ pub fn extract_index_pseudo(css: &str) -> (String, Option<IndexSpec>) {
         return (out.trim().to_string(), Some(spec));
     }
     if let Some(idx) = css.find(":first") {
-        let mut out = css.to_string();
-        out.replace_range(idx..idx + 6, "");
-        return (out, Some(IndexSpec::Single(0)));
+        // `:first-child` 等标准结构伪类保持原样，仅识别独立的 Jsoup `:first`。
+        let next = css[idx + 6..].chars().next();
+        let boundary =
+            !matches!(next, Some(ch) if ch.is_ascii_alphanumeric() || ch == '-' || ch == '_');
+        if boundary {
+            let mut out = css.to_string();
+            out.replace_range(idx..idx + 6, "");
+            return (out, Some(IndexSpec::Single(0)));
+        }
     }
     if let Some(idx) = css.find(":last") {
-        let mut out = css.to_string();
-        out.replace_range(idx..idx + 5, "");
-        return (out, Some(IndexSpec::Single(-1)));
+        let next = css[idx + 5..].chars().next();
+        let boundary =
+            !matches!(next, Some(ch) if ch.is_ascii_alphanumeric() || ch == '-' || ch == '_');
+        if boundary {
+            let mut out = css.to_string();
+            out.replace_range(idx..idx + 5, "");
+            return (out, Some(IndexSpec::Single(-1)));
+        }
     }
     (css.to_string(), None)
 }

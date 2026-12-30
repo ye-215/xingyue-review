@@ -46,7 +46,8 @@
   - `xingyue-browser-assist-windows.zip`：304,369 B，SHA-256 `72ddd61a80006b6657f67c09d17ed5915969eb29153374b6d25fdcbbb1c2e737`，内含 `browser-assist.exe`（481,792 B）与 `WebView2Loader.dll`（160,880 B）；
   - `VERSION.txt`：`xingyue-reader-desktop 0.1.0`、`browser-assist 0.1.0`、`commit a7cf872d2b749d6a8b7a59923780de26323d2113`、`tag build-win-003`。
 - 本地下载目录：`/home/user/Doubao/chats/38462004644105474/win-build/build-win-003/`，已用 `sha256sum` 与 `SHA256.txt` 逐项核对一致并核对 zip 内含两个文件。
-- CI `#93`（run `52791460590`）首次失败：`xy-reader-net/tests/challenge_assist.rs` 构造 `ChallengePage` 缺少新增 `user_agent` 字段；已补 `user_agent: "TestWebView/1.0"` 并本地 `cargo test -p xy-reader-net --test challenge_assist` 3 passed、`cargo check --workspace --all-targets` EXIT 0，提交后重新由 CI 验证。
+- CI `#93`（run `52791460590`）首次失败：`xy-reader-net/tests/challenge_assist.rs` 构造 `ChallengePage` 缺少新增 `user_agent` 字段；已补 `user_agent: "TestWebView/1.0"` 并本地 `cargo test -p xy-reader-net --test challenge_assist` 3 passed、`cargo check --workspace --all-targets` EXIT 0。
+- CI `#94`（run `52794100850`，提交 `f61d223`）仍失败：本地逐 crate 复跑定位到 `xy-reader-app/tests/e3_js_compat.rs::s2_selftest_19_cases_equivalent_new_js` 的 `css_selector` 用例（`@css:.item:first-child a` 期望「剑来」实际空串）；根因新增 Jsoup `:first` 识别把标准 CSS `:first-child` 前缀误剥离成 `-child`。已为 `:first`/`:last` 增加词边界判断（后接字母/数字/`-`/`_` 时不剥离），本地 `cargo test -p xy-reader-app --test e3_js_compat` 1 passed；其余目标测试均通过（仅该 1 项失败）。
 
 ### 4.2 真机复验（待用户执行）
 
