@@ -161,6 +161,7 @@ XINGYUE_DATA_DIR=/tmp/xy-test-data LIBGL_ALWAYS_SOFTWARE=1 \
 | T-REG-08 | 维护页/存储 | 打开维护页数据与存储 | 显示正常，无回归 | Linux/Windows |
 | T-REG-09 | 日志隐私/错误文案 | 检查 `/tmp/xy-run.log` 与界面错误提示 | 不泄露路径敏感信息/不出现英文栈；错误文案可读中文 | Linux/Windows |
 | T-REG-10 | 退出清理 | 关闭窗口，检查进程/锁文件/窗口状态文件 | 进程正常退出；状态文件完整；单实例锁释放 | Linux/Windows |
+| T-REG-11 | 网络书源导入 | 书源管理→导入书源输入 http(s) 地址（支持粘贴 JSON、本地文件或网络地址）导入网络书源→列表/DB 校验→发现页搜索→书籍详情→加入书架→阅读章节正文与内嵌图片 | 导入成功且列表/DB 出现该源；搜索、详情、目录、正文、图片均经网络抓取成功（HTTP 200），阅读页文字与图片正常显示，无崩溃/空白 | Linux/Windows |
 
 ## 9. 自动化执行与覆盖映射
 
@@ -172,7 +173,7 @@ XINGYUE_DATA_DIR=/tmp/xy-test-data LIBGL_ALWAYS_SOFTWARE=1 \
 - `T-SET-01~09/12`：排版 UI 点击、禁用态、窄宽、持久化、重置（通过 `xdotool` + 截图 + `reader.settings` 文件）。
 - `T-SPREAD-01~14`：双页视觉、页码、翻页、切换、占位、resize（通过截图/模拟点击/按键与日志）。
 - `T-INT-01~10`：尽量用鼠标/键盘驱动；受 UI 元素坐标影响的项目标注“可手动复核”。
-- `T-REG-01~10`：回归与稳定性，记录日志、RSS、启动耗时。
+- `T-REG-01~11`：回归与稳定性，记录日志、RSS、启动耗时；`T-REG-11` 网络书源导入需本地 HTTP 夹具。
 
 ### 9.2 仅 Windows 真机可闭环
 
@@ -297,3 +298,22 @@ XINGYUE_DATA_DIR=/tmp/xy-test-data LIBGL_ALWAYS_SOFTWARE=1 \
 - **`LINUX-006` 复验通过并关闭**；本轮无新增缺陷、无业务代码修改。
 - 仍未覆盖：`T-SET-11`（可选故障注入）、外部字体导入、全部 Windows 真机项与平台专属项；结论口径不变。
 
+## 16. 2026-12-30 第四轮补测：T-REG-11 网络书源导入（build-linux-012）
+
+- 构建/环境：沿用 `build-linux-012`（commit `0fedbf3`）；Xvfb `:101` + openbox；全新隔离数据目录 `/tmp/xy17test/data`；本地 HTTP 夹具 `http://127.0.0.1:8765`（Python `ThreadingHTTPServer`，日志 `/tmp/xy17test/http.log`）；新增证据 `docs/test/evidence/linux-gui-20261230/xy-test-004/79_*.png`～`87_*.png`（9 张）。
+- 说明：原清单 `T-REG` 仅覆盖 TXT 导入/离线缓存回归，缺少独立网络书源导入项；本轮补充 `T-REG-11` 并完成实测（清单由 7 组 71 项扩为 7 组 72 项）。
+
+| 步骤 | 结果 | 证据 |
+|---|---|---|
+| 导入弹窗与输入方式 | ✅ 书源管理→导入书源弹窗：文本区占位「粘贴书源 JSON 文本，或输入书源文件 / 网络地址」，说明「支持粘贴 JSON、本地文件路径或 http(s) 地址；拖拽文件暂未支持。」 | `79_build012_net_source_dialog.png` |
+| HTTP URL 导入 | ✅ 输入 `http://127.0.0.1:8765/source_net.json`→开始导入；HTTP 日志 `GET /source_net.json 200`；列表出现「网络验收书源 · 网络测试 · 文本」，toast「导入完成：新增 1，更新 0，失败 0」；DB `book_sources` 1 条（`http://127.0.0.1:8765`，启用=1） | `80_build012_net_source_imported.png` |
+| 书源详情校验 | ✅ 源详情显示源 URL `http://127.0.0.1:8765`、源名「网络验收书源」、分组「网络测试」、注释「T-REG-11 网络书源导入验收」，并含搜索/发现/详情/目录/正文规则页签 | `81_build012_net_source_detail.png` |
+| 发现页搜索 | ✅ 发现页搜索框输入关键词回车→进入搜索页：HTTP 日志 `GET /s?q=...&page=1 200`；「找到 1 条结果」《网络验收书》/链上作者/网络验收书源 · text | `82_build012_net_source_search.png` |
+| 书籍详情/目录 | ✅ 点结果加载详情：HTTP `GET /book/1 200`、`GET /toc/1 200`；显示书名、作者、来源、简介「用于验证网络书源导入与在线抓取。」及「共 2 章 · 首章：第一章 网络抓取」 | `83_build012_net_source_book_detail.png` |
+| 加入书架 | ✅ 点「加入书架」显示「已加入书架 · 已写入 2 章」；DB `books` 写入《网络验收书》，`chapters` 写入 2 章 | `84_build012_net_source_added.png` |
+| 章节正文抓取 | ✅ 点「开始阅读」进入第一章第 1/2 屏：HTTP `GET /c/1 200`，正文首段正常排版显示，页脚「网络验收书 · 第 1 / 2 屏 · 50.0%」 | `85_build012_net_source_ch1_p1.png` |
+| 正文内嵌图片 | ✅ 翻到第 2/2 屏：HTTP `GET /img/test.png 200`，480×270 PNG（图上 `NET SOURCE TEST`）居中显示、不裁切，图片下方「图片之后的段落：网络书源正文抓取完成，阅读页应正常显示文字与图片。」完整可见；无 panic | `86_build012_net_source_ch1_p2_image.png` |
+| 下一章切换 | ✅ 底栏「下一章」切至第二章：HTTP `GET /c/2 200`，工具栏章节名与正文更新为「第二章 网络续读」，页脚第 1/1 屏，无空白章节/错误提示 | `87_build012_net_source_ch2.png` |
+
+- **`T-REG-11` 通过**；本轮无新增缺陷、无业务代码修改。
+- 结论口径不变：Linux 补测通过不替代 Windows 真机验收；`T-SET-11`（可选故障注入）、外部字体导入与全部 Windows 真机/平台专属项仍未覆盖。

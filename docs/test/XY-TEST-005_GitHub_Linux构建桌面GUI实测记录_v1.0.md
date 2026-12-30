@@ -310,3 +310,19 @@
 - **`LINUX-006` 已通过 `build-linux-012` GUI 复验并关闭**；本轮无新增缺陷、无业务代码修改。
 - 仍未覆盖：`T-SET-11`（可选故障注入）、外部字体导入（Linux 环境无系统文件选择器）、全部 Windows 真机/平台专属项；Linux 补充实测不替代 Windows 真机验收。
 
+## 9. 2026-12-30 第四轮补充：T-REG-11 网络书源导入（build-linux-012）
+
+- 背景：核对 `XY-TEST-004` 清单发现原 `T-REG` 仅覆盖 TXT 导入/离线缓存，缺独立“网络书源导入”项；本轮在 `build-linux-012`（`0fedbf3`）上补充 `T-REG-11` 并实测通过，清单口径更新为 7 组 72 项。
+- 环境：Xvfb `:101` + openbox；全新隔离数据目录 `/tmp/xy17test/data`；本地 HTTP 夹具 `http://127.0.0.1:8765`（Python `ThreadingHTTPServer`，日志 `/tmp/xy17test/http.log`）；新增证据 `docs/test/evidence/linux-gui-20261230/xy-test-004/79_*.png`～`87_*.png`（9 张）。
+
+| 步骤 | 结果 | 证据 |
+|---|---|---|
+| 导入弹窗 | ✅ 书源管理→导入书源：文本区支持粘贴 JSON 或输入文件/网络地址，说明「支持粘贴 JSON、本地文件路径或 http(s) 地址；拖拽文件暂未支持。」 | `79_build012_net_source_dialog.png` |
+| HTTP 源导入 | ✅ 输入 `http://127.0.0.1:8765/source_net.json`→HTTP `GET /source_net.json 200`；列表出现「网络验收书源 · 网络测试 · 文本」，toast「导入完成：新增 1，更新 0，失败 0」；DB `book_sources` 1 条且启用 | `80_build012_net_source_imported.png` |
+| 源详情 | ✅ 显示源 URL、源名、分组「网络测试」、注释「T-REG-11 网络书源导入验收」及搜索/发现/详情/目录/正文规则页签 | `81_build012_net_source_detail.png` |
+| 搜索与详情 | ✅ 发现搜索 `GET /s?q=...&page=1 200` 得 1 条《网络验收书》/链上作者；详情加载 `GET /book/1 200`、`GET /toc/1 200`，显示简介与「共 2 章 · 首章：第一章 网络抓取」 | `82_build012_net_source_search.png`、`83_build012_net_source_book_detail.png` |
+| 加书架与正文 | ✅ 加入书架显示「已加入书架 · 已写入 2 章」；开始阅读 `GET /c/1 200`，第一章第 1/2 屏正常排版；第 2/2 屏 `GET /img/test.png 200`，480×270 PNG（`NET SOURCE TEST`）居中不裁切，图片下方段落完整 | `84_build012_net_source_added.png`、`85_build012_net_source_ch1_p1.png`、`86_build012_net_source_ch1_p2_image.png` |
+| 下一章 | ✅ 底栏「下一章」切至「第二章 网络续读」（`GET /c/2 200`），正文正常显示，无空白章节/错误提示 | `87_build012_net_source_ch2.png` |
+
+- **`T-REG-11` 通过；本轮无新增缺陷、无业务代码修改。**
+- 仍未覆盖：`T-SET-11`（可选故障注入）、外部字体导入（环境无系统文件选择器）、全部 Windows 真机/平台专属项。
