@@ -7,6 +7,7 @@
 | 被测产物 | `linux-build` run `52601712775`（`build-linux-008`） |
 | 源码提交 | `31cf5b2b21c6f55470b34982c4b65ef1f82303e9`（`31cf5b2`，分支 `task/windows-build-plan026-20261230`） |
 | 仓库基线 | 文档基线 `36821ba`；本记录新增前工作区干净 |
+| 修复方案 | [`XY-PLAN-027`](../plan/XY-PLAN-027_Linux桌面GUI实测问题修复方案_v1.0.md)、[`问题登记`](evidence/linux-gui-20261230/01_issue_register.md) |
 | 结论 | 大部分任务通过 Linux GUI 复验；新确认 **1 个 P0 崩溃**、**2 个维护页交互缺陷**、**WIN-005 发现路由缺陷**、**订阅文章 4 项缺陷**；Windows 专属项与系统文件选择器项受平台/环境限制未完成真机复验 |
 
 ## 1. 环境与产物
@@ -128,7 +129,7 @@
 3. 实测缺陷：
    - 打开文章时设置 `sub_message("正在加载正文…")`，Ready 分支未清空，页面左上长期残留「正在加载正文…」；
    - 文章卡片仍显示「文章阅读占位」占位文案；
-   - 资源详情/文章卡片副标题显示 `http://127.0.0.1:8765/feed.xml`，而不是 DB 中正确的文章链接 `/articles/1.html`；
+   - 资源详情/文章卡片副标题显示 `http://127.0.0.1:8765/feed.xml`。按 `XY-PLAN-016` 口径，副标题应展示来源名（如「星阅测试订阅源 · 时间」）而非文章链接；实际问题是添加订阅未填名称时 `subscription_sources.name` 以 feed URL 充作默认名，且 `FeedFetchPort` 丢弃了已解析的 feed title、刷新未回填（详见 `XY-PLAN-027 §3.5.3`）；
    - 订阅正文 HTML 的 `<img src="/img/test.png">` 被文本抽取剥离，无图片占位（CHAIN-05 的阅读页图片能力未套用到订阅文章）。
 4. 代码定位：`apps/reader-desktop/src/bindings/subscription/subscription_reader.rs:161` 设置加载提示、Ready 分支未清空；`apps/reader-desktop/ui/pages/SubscriptionStagePage.slint:462` 仍写死「文章阅读占位」。
 5. 结论：CHAIN-01 主链路可用，判 🟡（4 项缺陷待修）。
@@ -195,7 +196,7 @@
    即 lookbehind/lookahead 生效（`AB` 被替换且换行保留，`ABC` 未被匹配），同时章节图片正常显示（`111_reader_after_replace.png`）。
 5. 结论：通过（补充验证了 fancy 回溯与多行替换输入；原先 12,342 字符规则由 `XY-IMPL-077` 记录）。
 
-## 4. 缺陷清单（本轮实测确认，均未修复）
+## 4. 缺陷清单（本轮实测确认，均待修复；修复方案见 `XY-PLAN-027`）
 
 | 编号 | 级别 | 来源 | 现象与复现 | 根因/定位 | 证据 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -203,7 +204,7 @@
 | LINUX-002 | P1 功能失效 | WIN-005 | 带标准 Legado `exploreUrl`（分类文本/JS，而非 URL）的源无法进入真实发现分类，报「不支持的发现地址」 | `explore.rs::CompositeExploreSource::route` 要求 `explore_url` 为 `fixture://` 或 `http(s)://`；而 `pipeline/search.rs::explore_categories` 将 `exploreUrl` 按分类 JSON/`名称::url`/`@js:` 解析，两端口径冲突 | `15_win005_explore_categories.png` | 已确认·待修 |
 | LINUX-003 | P1 UI 失效 | XY-PLAN-025 Phase6 | 维护页左栏「数据与存储」点击无反应，右栏不切换 | `apps/reader-desktop/ui/app.slint` MaintenancePage 绑定漏接 `set-category(index) => MaintenanceUi.set-maintenance-category(index)`，`page_ui.slint:629` 的 `set-maintenance-category` 无回调接线 | `42_data_storage.png` | 已确认·待修 |
 | LINUX-004 | P1 UI 失效 | XY-PLAN-025 Phase6 | 1280×950 下维护页 ScrollView 滚轮/焦点遍历均不滚动，底部缓存/诊断/备份/功能入口被裁切不可达；放大窗口可绕过 | `MaintenancePage.slint` ScrollView 高度绑定 `root.scroll-height` 与内容总高/视口关系异常，导致 ScrollView 未形成可用滚动范围 | `45_maintenance_scrolled.png`、`93_tall_maintenance.png` | 已确认·待修 |
-| LINUX-005 | P2 文案/数据展示 | CHAIN-01 | 订阅文章正文加载完成后左上残留「正在加载正文…」；卡片副标题「文章阅读占位」；副标题显示 feed URL 而非文章链接；正文内嵌 `<img>` 被剥离 | `subscription_reader.rs:161` 设置 `sub_message` 后 Ready 分支未清空；`SubscriptionStagePage.slint:462` 占位标题；卡片标题取源 URL 而非 `subscription_articles.link`；正文抽取仅文本 | `57_sub_article_loaded.png` | 已确认·待修 |
+| LINUX-005 | P2 文案/数据展示 | CHAIN-01 | 订阅文章正文加载完成后左上残留「正在加载正文…」；舞台眉题「文章阅读占位」；副标题显示 feed URL（来源名未回填，非卡片取错链接）；正文内嵌 `<img>` 被静默剥离 | `subscription_reader.rs:161` 设置 `sub_message` 后 Ready 分支未清空；`SubscriptionStagePage.slint:462` 硬编码占位标题；副标题按设计取 `source.name`，但 `AddSubscriptionSource` 空名回落 URL 且 `FeedFetchPort` 丢弃 feed title、刷新未回填；正文抽取仅文本 | `57_sub_article_loaded.png` | 已确认·待修（拆为 005a～005d，见 `XY-PLAN-027 §3.5`） |
 
 ### 4.1 环境受限项（不判缺陷）
 
@@ -216,7 +217,7 @@
 
 1. **可交付结论**：`build-linux-008`（`31cf5b2`）在 Linux Xvfb 下能启动并完成书架、阅读、发现、订阅、书源、缓存、字体、双页视图、替换净化等主路径；WIN-002/003/004/006/007（JSON/URL）/008/009/010、CHAIN-04、CHAIN-05、XY-PLAN-026、fancy+多行替换通过。
 2. **阻断项**：先修 LINUX-001（远程封面返回书架 P0 panic，代码属面板并发借用错误），否则任何带远程封面的书籍每次返回书架都可能崩溃，且崩溃后缓存残留会导致重启循环崩溃。
-3. **高优 UI/功能项**：修维护页分类按钮未接线与 ScrollView 滚动失效（否则默认窗用户无法到达缓存/备份/诊断区）；修 WIN-005 的 `exploreUrl` 路由口径；修 CHAIN-01 的加载提示清理、副标题链接、文章卡片文案与内嵌图片。
+3. **高优 UI/功能项**：修维护页分类按钮未接线与 ScrollView 滚动失效（否则默认窗用户无法到达缓存/备份/诊断区）；修 WIN-005 的 `exploreUrl` 路由口径；修 CHAIN-01 的加载提示清理、舞台眉题、来源名回填与内嵌图片。修复方案与验收口径统一见 `XY-PLAN-027` 与 `01_issue_register.md`。
 4. **复验建议**：修复上述缺陷后重新触发 `linux-build`，在带 portal 的 Linux 桌面或 Windows 真机补测文件选择/备份/WebView2 与 WIN-001；本轮测试数据目录 `/tmp/xy8test/data` 与夹具 `/tmp/xy8test/www` 可用于回归（含 `cover.png`、RSS、图片书与未知键源）。
 
 ## 6. 证据索引
