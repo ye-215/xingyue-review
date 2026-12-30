@@ -7,8 +7,8 @@
 | 日期 | 2026-12-27（2026-12-29 缓存窗口补充） |
 | 状态 | 生效（v0.2 规则保留为历史基线；v0.3 由 XY-PLAN-015 Phase 0–7 实现并同步） |
 | 关联文档 | XY-DESIGN-001 v2.1 §4.3 / §4.4 / §4.6；XY-PLAN-015 v1.0（补充 10）；XY-SPEC-001 v0.5 §3；XY-ADR-0005；XY-ADR-0016；XY-DESIGN-006 v1.0（补充 7）；XY-SPIKE-S3 |
-| 参考实现 | `crates/xy-text`（排版） + `spikes/s3-render`（CPU 光栅对比） |
-| 黄金用例 | `crates/xy-text/tests/golden.rs`（G01–G25，25 条）+ `crates/xy-text/tests/anchors.rs`（T16 锚点/公共 API 5 条） |
+| 参考实现 | `crates/xy-reader-text`（排版） + `spikes/s3-render`（CPU 光栅对比） |
+| 黄金用例 | `crates/xy-reader-text/tests/golden.rs`（G01–G25，25 条）+ `crates/xy-reader-text/tests/anchors.rs`（T16 锚点/公共 API 5 条） |
 
 ---
 
@@ -252,18 +252,20 @@ impl LayoutResult {
 
 ### 7.3 版面设置与公共入口（T16）
 
+> **v0.3 现状注记（2026-12-30）**：本节 `LayoutEngine`/`layout_chapter` 为 T16 历史接口；旧自研引擎已删除，当前公共入口为 `ParleyLayoutEngine` + `FontStack`（`try_layout`/`try_layout_with_title`/`try_layout_continuous*`）与一次性 `layout_chapter_parley`，见 §11.6。
+
 - `LayoutOptions` 基本设置构造器（链式）：`with_viewport(w,h)`、`with_margins(EdgeInsets)`、`with_font_size(px)`、`with_line_height(multiplier)`、`with_font_family(name)`、`with_alignment(TextAlign)`；字段保持公开以兼容既有调用。
 - `LayoutOptions::validate() -> Result<(), LayoutError>`：校验 viewport 正有限、边距非负有限且内容区 >0、`font_size_px > 0`、`line_height > 0`、`paragraph_spacing_em`/`first_line_indent_em` 非负有限、`letter_spacing_em`/`heading_scale` 合法、`columns == 1`；非法返回 `LayoutError::InvalidOptions(reason)`。
 - `LayoutEngine`：`new(font_data)`（默认族 `DEFAULT_FONT_FAMILY`）、`with_family(font_data, family)`（空族名返回 `InvalidOptions`，空字体返回 `EmptyFont`）、`font_family()`；`try_layout(doc, opts) -> Result<LayoutResult, LayoutError>` 为可失败公共入口；`layout(doc, opts) -> LayoutResult` 保留 S3/黄金用例便捷签名（内部调用 `try_layout`，失败 panic，服务层/FFI 不得直接使用 panic 路径）。
 - `layout_chapter(font_data, doc, opts) -> Result<LayoutResult, LayoutError>`：一次性入口；按 `opts.font_family`（为空则默认族）注册字体并完成校验与布局；结果与复用引擎在相同选项下确定性一致。
 - `LayoutError`：`EmptyFont`、`InvalidOptions(String)`、`Internal(String)`。
-- T16 实测：`crates/xy-text/tests/golden.rs` 25/25 通过；`crates/xy-text/tests/anchors.rs` 5/5 通过（全偏移锚点往返、逐行/行内 offset 定位、块末/章末/空文档边界、换字号与行距恢复、`LayoutOptions` 校验与字体族/一次性入口）；`aarch64-linux-android` check 通过。
+- T16 实测：`crates/xy-reader-text/tests/golden.rs` 25/25 通过；`crates/xy-reader-text/tests/anchors.rs` 5/5 通过（全偏移锚点往返、逐行/行内 offset 定位、块末/章末/空文档边界、换字号与行距恢复、`LayoutOptions` 校验与字体族/一次性入口）；`aarch64-linux-android` check 通过。
 
 ---
 
 ## 8. 黄金用例（S3-A，25 条全部通过；T16 追加 5 条锚点/API 测试）
 
-实现：`crates/xy-text/tests/golden.rs`；命令：`cargo test -p xy-text --test golden`。
+实现：`crates/xy-reader-text/tests/golden.rs`；命令：`cargo test -p xy-reader-text --test golden`。
 
 | 编号 | 规则 | 输入/条件 | 期望 | 测试 |
 |---|---|---|---|---|
@@ -293,7 +295,7 @@ impl LayoutResult {
 | G24 | 压缩开关反向 | 关闭压缩 + 左对齐 | 行宽 = 字形 advance 之和 | `g24_compression_switch` |
 | G25 | 场景/索引一致 | 示例章节 | `PageIndex.line_count` = 场景文本行数 | `g25_scene_index_consistent` |
 
-### 8.1 T16 锚点与公共 API 测试（`crates/xy-text/tests/anchors.rs`，5 条）
+### 8.1 T16 锚点与公共 API 测试（`crates/xy-reader-text/tests/anchors.rs`，5 条）
 
 | 用例 | 覆盖 |
 |---|---|
@@ -369,7 +371,15 @@ impl LayoutResult {
 
 - 自动化：`xy-text` 黄金 25 + 锚点 5 + Phase 4/7 单测；`xy-render` stream 3 单测；`apps/reader-slice` 24 passed / 2 ignored；根 workspace 106 目标 **484 passed**；`xy-local` 通过；`ui_gate` 741 行 0 error/0 warning；`engine_gate` members=22 0/0；10 个核心 crate Android aarch64 check rc=0；39 个触碰 Rust 文件 rustfmt 通过。
 - 性能（release，`scroll_bench`）：5k 字连续布局 p50 2.096ms、10k 字 4.143ms；512px 瓦片冷渲染 p50 6.397ms；10k 字滚动模拟 >16.7ms 帧 0、缓存 21 瓦片/46.1MiB、RSS 102.3MiB。
-- 边界：无显示环境未做人工视觉/手感验收与 Android 真机帧率；自动翻页真实定时器、全书跨章搜索、超长章分段布局、对齐方式与页边距真实排版未纳入本版；**2026-12-27 Phase 8 已删除旧兼容排版生产回退路径与 `XY_LEGACY_LAYOUT` 开关**：系统默认字体不可用时返回明确布局错误，生产/测试装配均只走 Parley 单一链路；`xy-text::LayoutEngine` 仅保留于黄金/对比测试与 `spikes/s3-render`。
+- 边界：无显示环境未做人工视觉/手感验收与 Android 真机帧率；自动翻页真实定时器、全书跨章搜索、超长章分段布局、对齐方式与页边距真实排版未纳入本版；**2026-12-27 Phase 8 已删除旧兼容排版生产回退路径与 `XY_LEGACY_LAYOUT` 开关**：系统默认字体不可用时返回明确布局错误，生产/测试装配均只走 Parley 单一链路；**2026-12-30 已按用户确认删除 `xy-reader-text::LayoutEngine` 旧自研引擎及配套 `layout_chapter`**（见 §11.6），旧引擎仅保留在删除前的旧分支 `task/windows-build-plan026-20261230`（HEAD `149552b`）中。
+
+### 11.6 旧自研排版引擎删除（2026-12-30，用户确认）
+
+- 删除对象：`crates/xy-reader-text/src/lib.rs` 中的 `LayoutEngine`（构造/`font_family`/`try_layout`/`layout`/旧字体集合/`next_block_min_height`/`Page`/`finish_page`/`ShapedCluster`/`break_paragraph`/`place_paragraph`）与一次性 `layout_chapter(font_data, doc, opts)`，以及不再需要的 `parley::fontique/style` 导入。
+- 保留共享模型与夹具：`LayoutError`、`LayoutOptions`、`Block`、`ChapterDoc`、`Anchor`、`PageItem`、`PageScene`、`LayoutResult`、`PageIndex`、锚点/指纹函数（`phase0_sample_doc`、`long_doc`、`layout_fingerprint_sha256`）与 `TextChapterLayout`/`PageRenderSnapshot` 导出。
+- 当前唯一排版权威入口：`ParleyLayoutEngine::new(FontStack)`，`try_layout`/`try_layout_with_title`/`try_layout_continuous`/`try_layout_continuous_with_title`；一次性入口 `layout_chapter_parley(stack, doc, opts)`。生产链路 `TextChapterLayout → ParleyChapterAdapter → parley_pages/parley_line/parley_continuous/parley_title` 不变。
+- 测试与示例迁移：`golden.rs` 25 条与 `anchors.rs` 5 条改由 `ParleyLayoutEngine`/`layout_chapter_parley` 驱动；`anchors.rs` 字体/选项错误入口改为 `FontError::EmptyFont`/`MissingSystemDefault`/`LayoutError::InvalidOptions`；`xy-reader-render` 的样式基准指纹与样张像素参考更新为 Parley 输出；`typography_bench`/`typography_probe`/`s3-render`/`p015-typography`/渲染 bench 全部移除旧引擎分支。
+- 门禁：`crates/xy-reader-text/src/lib.rs` 行数从 1588 降至 872（`engine_gate.py` G5 棘轮只降不升）；`xy-reader-text` 测试 75 passed（18 unit + 5 anchors + 25 golden + 9 block + 3 paging + 4 thin + 4 continuous + 7 pipeline）。
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
@@ -378,6 +388,7 @@ impl LayoutResult {
 | v0.3 | 2026-12-27 | XY-PLAN-015 新基线：内置优先/薄自研/单一真源；系统默认+按需字体+导入字体与唯一回退；章首标题/字距/繁简/连续滚动/瓦片缓存/坐标口径；测试与性能证据同步；`XY-ADR-0016` 补充修订 ADR-0005 决策 1 |
 | v0.3（补充） | 2026-12-29 | `XY-PLAN-025 v1.1` / `XY-ADR-0019`：§11.4 目标将 `StreamCache` 48→16 MiB、仅滚动模式与当前视口+预取 1 块、与分页位图互斥；补充几何当前章±1/当前模式布局/16 MiB 软上限/不落盘；`XY-IMPL-071` 起 `StreamCache` 默认 16 MiB 已落地、几何缓存组件已提供但多章预排未接线，旧性能/测试证据对应 48 MiB 实现，未重测前不宣称达标 |
 | v0.3（补充） | 2026-12-29 | `XY-IMPL-071` 第七批：§11.4 更新为当前章几何、相邻章后台预排（仅已缓存网络章/本地 TXT）与切章输入签名命中复用已接入，窗口外/过期结果丢弃；Linux headless 16 MiB `StreamCache` 基准已重测（主 P90 4.63ms、scroll p90 0.020ms、>16.7ms=0），Windows/Android 真机未验收 |
+| v0.3（补充） | 2026-12-30 | 删除 `xy-reader-text::LayoutEngine` 旧自研引擎与 `layout_chapter`，新增 §11.6；黄金/锚点/渲染参考/示例/spike 全部迁移到 Parley 单一链路；历史 §7.3 标注为 T16 历史接口 |
 
 ---
 

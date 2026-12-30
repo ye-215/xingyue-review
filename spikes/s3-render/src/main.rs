@@ -1,6 +1,6 @@
 //! S3 渲染后端对比：tiny-skia + swash vs vello_cpu
 //!
-//! 输入是 `xy-text` 产出的 `PageScene`（绝对坐标、字形 id、字号、基线），
+//! 输入是 `xy-reader-text` 产出的 `PageScene`（绝对坐标、字形 id、字号、基线），
 //! 本 spike 只负责把场景光栅化为 RGBA8/PNG，并对比单页 1080×2400 耗时。
 
 use std::path::PathBuf;
@@ -15,7 +15,8 @@ use vello_cpu::kurbo::{Affine, Rect as VelloRect};
 use vello_cpu::peniko::{Blob, Color as VelloColor, FontData};
 use vello_cpu::{Glyph as VelloGlyph, Pixmap as VelloPixmap, RenderContext, Resources};
 use xy_reader_text::{
-    Block, ChapterDoc, LayoutEngine, LayoutOptions, PageItem, PageScene, RichText,
+    ChapterDoc, FontFace, FontSource, FontStack, LayoutOptions, PageItem, PageScene,
+    ParleyLayoutEngine, SYSTEM_DEFAULT_FONT_ID,
 };
 
 const BG: (u8, u8, u8) = (0xF5, 0xEF, 0xE3);
@@ -34,12 +35,21 @@ fn main() {
         std::env::var("XY_FONT").unwrap_or_else(|_| "assets/fonts/XingYueTestSans.otf".into());
     let font_path = font_path.as_str();
     let font = std::fs::read(font_path).unwrap();
-    let mut engine = LayoutEngine::new(&font).unwrap();
+    let face = FontFace::new(
+        SYSTEM_DEFAULT_FONT_ID,
+        "",
+        FontSource::System,
+        font.clone(),
+        0,
+    )
+    .unwrap();
+    let mut engine =
+        ParleyLayoutEngine::new(FontStack::system_default_only(face).unwrap()).unwrap();
 
     // 1) 示例章节 → 双后端 PNG
     let doc = sample_doc();
     let opts = LayoutOptions::default();
-    let res = engine.layout(&doc, &opts);
+    let res = engine.try_layout(&doc, &opts).unwrap();
     println!("sample: {} pages", res.page_count());
     let vello_font = FontData::new(Blob::new(Arc::new(font.clone())), 0);
     for scene in res.scenes.iter().take(3) {
@@ -71,7 +81,7 @@ fn main() {
     let mut res3000 = None;
     for _ in 0..7 {
         let t = Instant::now();
-        let r = engine.layout(&long, &opts);
+        let r = engine.try_layout(&long, &opts).unwrap();
         layout_ms.push(t.elapsed().as_secs_f64() * 1000.0);
         res3000 = Some(r);
     }
@@ -95,7 +105,7 @@ fn main() {
     let huge = long_doc(200_000);
     let rss_before = rss_mb();
     let t_huge = Instant::now();
-    let res_huge = engine.layout(&huge, &opts);
+    let res_huge = engine.try_layout(&huge, &opts).unwrap();
     let layout_200k_ms = t_huge.elapsed().as_secs_f64() * 1000.0;
     let rss_after = rss_mb();
     let page_index_bytes = res_huge.page_index_json().len();

@@ -23,7 +23,10 @@ use parley::{
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use xy_reader_text::{Block, ChapterDoc, LayoutEngine, LayoutOptions, PageScene, RichText};
+use xy_reader_text::{
+    Block, ChapterDoc, FontFace, FontSource, FontStack, LayoutOptions, PageScene,
+    ParleyLayoutEngine, RichText, SYSTEM_DEFAULT_FONT_ID,
+};
 
 const FONT_SIZE: f32 = 20.0;
 const LINE_HEIGHT: f32 = 1.8;
@@ -1174,7 +1177,16 @@ fn selection_probe(fcx: &mut FontContext, lcx: &mut LayoutContext<[u8; 4]>, fami
 
 fn render_probe() -> Value {
     let font = asset("assets/fonts/XingYueTestSans.otf");
-    let mut engine = LayoutEngine::new(&font).expect("layout engine");
+    let face = FontFace::new(
+        SYSTEM_DEFAULT_FONT_ID,
+        "",
+        FontSource::System,
+        font.clone(),
+        0,
+    )
+    .expect("font face");
+    let stack = FontStack::system_default_only(face).expect("font stack");
+    let mut engine = ParleyLayoutEngine::new(stack).expect("layout engine");
     let doc = ChapterDoc {
         blocks: vec![
             Block::Heading {

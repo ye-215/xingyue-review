@@ -1,8 +1,7 @@
-//! 排版旧/新模式对比探针（`XY-PLAN-015` Phase 0 脚手架）。
+//! 排版探针（Parley 主链路，`XY-PLAN-015`）。
 //!
-//! 默认使用当前旧排版模式输出固定样例指标；`--mode new` 使用 Phase 3 的
-//! Parley 主链路（显式对比模式，不改变默认排版行为），供 `tools/typography_compare.py`
-//! 与新模式的 probe 结果做结构化对比。
+//! 旧自研引擎已删除，探针仅输出当前 Parley 主链路的固定样例指标；
+//! 仍接受历史上的 `--mode new` 参数以便 `tools/typography_compare.py` 与归档基线对比。
 
 use std::time::Instant;
 
@@ -170,43 +169,29 @@ fn sample_docs() -> Vec<(&'static str, ChapterDoc)> {
     out
 }
 
-fn measure(name: &'static str, doc: &ChapterDoc, opts: &LayoutOptions, mode: &str) -> SampleMetric {
+fn measure(name: &'static str, doc: &ChapterDoc, opts: &LayoutOptions) -> SampleMetric {
     let mut best_us = u128::MAX;
     let mut result: Option<LayoutResult> = None;
-    if mode == "new" {
-        let face = FontFace::new(
-            SYSTEM_DEFAULT_FONT_ID,
-            "",
-            FontSource::System,
-            FONT.to_vec(),
-            0,
-        )
-        .expect("probe new-mode system face");
-        let stack = FontStack::system_default_only(face).expect("system-only stack");
-        let mut engine = ParleyLayoutEngine::new(stack).expect("probe parley engine");
-        let _ = engine.try_layout(doc, opts).expect("probe new layout");
-        for _ in 0..3 {
-            let started = Instant::now();
-            let res = engine.try_layout(doc, opts).expect("probe new layout");
-            let elapsed = started.elapsed().as_micros();
-            if elapsed < best_us {
-                best_us = elapsed;
-            }
-            result = Some(res);
+    let face = FontFace::new(
+        SYSTEM_DEFAULT_FONT_ID,
+        "",
+        FontSource::System,
+        FONT.to_vec(),
+        0,
+    )
+    .expect("probe system face");
+    let stack = FontStack::system_default_only(face).expect("system-only stack");
+    let mut engine = ParleyLayoutEngine::new(stack).expect("probe parley engine");
+    // 第一次布局预热字体/整形缓存，随后取三次中最快耗时作为稳定参考。
+    let _ = engine.try_layout(doc, opts).expect("probe layout");
+    for _ in 0..3 {
+        let started = Instant::now();
+        let res = engine.try_layout(doc, opts).expect("probe layout");
+        let elapsed = started.elapsed().as_micros();
+        if elapsed < best_us {
+            best_us = elapsed;
         }
-    } else {
-        let mut engine = LayoutEngine::new(FONT).expect("probe test font must load");
-        // 第一次布局预热字体/整形缓存，随后取三次中最快耗时作为稳定参考。
-        let _ = engine.try_layout(doc, opts).expect("probe layout");
-        for _ in 0..3 {
-            let started = Instant::now();
-            let res = engine.try_layout(doc, opts).expect("probe layout");
-            let elapsed = started.elapsed().as_micros();
-            if elapsed < best_us {
-                best_us = elapsed;
-            }
-            result = Some(res);
-        }
+        result = Some(res);
     }
     let res = result.expect("layout result");
     let mut page_text = String::new();
@@ -264,30 +249,30 @@ fn measure(name: &'static str, doc: &ChapterDoc, opts: &LayoutOptions, mode: &st
 }
 
 fn main() {
-    let mut mode = "old".to_string();
+    let mut mode = "new".to_string();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--mode" {
             mode = args.next().unwrap_or_else(|| {
-                eprintln!("--mode requires a value (old|new)");
+                eprintln!("--mode requires a value (new)");
                 std::process::exit(2);
             });
         } else if arg == "--help" || arg == "-h" {
-            println!("usage: typography_probe [--mode old|new]");
+            println!("usage: typography_probe [--mode new]");
             return;
         } else {
             eprintln!("unknown argument: {arg}");
             std::process::exit(2);
         }
     }
-    if mode != "old" && mode != "new" {
-        eprintln!("layout mode `{mode}` must be `old` or `new`");
+    if mode != "new" {
+        eprintln!("layout mode `{mode}` is retired; only `new` (Parley) is available");
         std::process::exit(2);
     }
     let opts = standard_options();
     let samples = sample_docs()
         .into_iter()
-        .map(|(name, doc)| measure(name, &doc, &opts, &mode))
+        .map(|(name, doc)| measure(name, &doc, &opts))
         .collect();
     let output = ProbeOutput {
         schema_version: 1,

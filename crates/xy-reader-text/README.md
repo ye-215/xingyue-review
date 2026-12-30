@@ -1,19 +1,24 @@
 # xy-reader-text
 
-星阅自研中文排版引擎最小纵向切片（Phase 0 / S3）。规则规格见
-`docs/spec/XY-SPEC-002_排版引擎规格书_v0.1.md`。
+星阅文本与排版层：`Block → Parley 整形/断行 → 分页/PageScene/连续布局`。
+规则规格见 `docs/spec/XY-SPEC-002_排版引擎规格书_v0.3.md`。
 
 ## 用法
 
 ```rust
-use xy_reader_text::{Block, ChapterDoc, LayoutEngine, LayoutOptions, RichText};
+use xy_reader_text::{
+    Block, ChapterDoc, FontFace, FontSource, FontStack, LayoutOptions, ParleyLayoutEngine,
+    RichText, SYSTEM_DEFAULT_FONT_ID,
+};
 
 let font = std::fs::read("assets/fonts/XingYueTestSans.otf")?;
-let mut engine = LayoutEngine::new(&font)?;
+let face = FontFace::new(SYSTEM_DEFAULT_FONT_ID, "", FontSource::System, font, 0)?;
+let stack = FontStack::system_default_only(face)?;
+let mut engine = ParleyLayoutEngine::new(stack)?;
 let doc = ChapterDoc {
     blocks: vec![Block::Paragraph(RichText::plain("星阅排版测试。"))],
 };
-let result = engine.layout(&doc, &LayoutOptions::default());
+let result = engine.try_layout(&doc, &LayoutOptions::default())?;
 println!("{}", result.page_index_json());
 ```
 

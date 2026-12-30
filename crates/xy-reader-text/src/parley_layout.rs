@@ -3,7 +3,7 @@
 //! 本文件保留引擎入口、缓存键与整形桥接；块叠放、章首标题块与 P1–P8 分页在
 //! `parley_pages`/`parley_title`/`parley_scene`。正文由 Parley 负责整形、断行、
 //! 缩进、对齐，薄规则（成对标点不拆、标点挤压）在 `parley_line` 通过 Parley
-//! 公开能力实现；旧引擎仍为默认，本引擎通过 [`ParleyLayoutEngine`] 显式启用。
+//! 公开能力实现；本引擎是唯一排版引擎，旧自研引擎已删除。
 
 use crate::fonts::{build_engine_fonts, EngineFontIds, FontFingerprint, FontStack};
 use crate::parley_continuous::ContinuousLayout;

@@ -1,13 +1,10 @@
 //! S3 黄金用例（S3-A：≥20 条）
 //! 全部用例共享同一测试字体：assets/fonts/XingYueTestSans.otf（Noto Sans CJK SC 子集，OFL）。
 
+mod parley_support;
+
+use parley_support::{engine, layout};
 use xy_reader_text::*;
-
-const FONT: &[u8] = include_bytes!("../../../assets/fonts/XingYueTestSans.otf");
-
-fn engine() -> LayoutEngine {
-    LayoutEngine::new(FONT).unwrap()
-}
 
 fn lines(res: &LayoutResult) -> Vec<(usize, &TextLine)> {
     let mut out = Vec::new();
@@ -58,7 +55,7 @@ fn g01_first_line_indent() {
     let doc = ChapterDoc {
         blocks: vec![Block::Paragraph(RichText::plain(long_cn(40)))],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let ls = lines(&r);
     assert!(ls.len() >= 2);
     let content_x = o.margins.left;
@@ -77,7 +74,7 @@ fn g02_line_height() {
     let doc = ChapterDoc {
         blocks: vec![Block::Paragraph(RichText::plain(long_cn(40)))],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let ls = lines(&r);
     let expect = o.font_size_px * o.line_height;
     assert!(ls.len() >= 2);
@@ -94,7 +91,7 @@ fn g03_justify_non_last_line() {
     let doc = ChapterDoc {
         blocks: vec![Block::Paragraph(RichText::plain(long_cn(60)))],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let ls = lines(&r);
     assert!(ls.len() >= 3);
     let right = o.viewport.0 - o.margins.right;
@@ -117,7 +114,7 @@ fn g04_justify_last_line_not_stretched() {
     let doc = ChapterDoc {
         blocks: vec![Block::Paragraph(RichText::plain(long_cn(47)))],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let ls = lines(&r);
     let last = ls.last().unwrap().1;
     let right = o.viewport.0 - o.margins.right;
@@ -134,7 +131,7 @@ fn g05_no_line_start_punctuation() {
     let doc = ChapterDoc {
         blocks: vec![Block::Paragraph(RichText::plain(text))],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     for (i, (_, l)) in lines(&r).iter().enumerate() {
         let first = l.text.chars().next().unwrap();
         assert!(
@@ -159,7 +156,7 @@ fn g06_no_line_end_opening_punctuation() {
     let doc = ChapterDoc {
         blocks: vec![Block::Paragraph(RichText::plain(text))],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     for (i, (_, l)) in lines(&r).iter().enumerate() {
         let last = l.text.chars().last().unwrap();
         assert!(
@@ -187,8 +184,8 @@ fn g07_punctuation_compression() {
     on.punctuation_compression = true;
     let mut off = o.clone();
     off.punctuation_compression = false;
-    let r_on = e.layout(&doc, &on);
-    let r_off = e.layout(&doc, &off);
+    let r_on = layout(&mut e, &doc, &on);
+    let r_off = layout(&mut e, &doc, &off);
     let l_on = lines(&r_on)[0].1;
     let l_off = lines(&r_off)[0].1;
     let diff = l_off.width - l_on.width;
@@ -210,7 +207,7 @@ fn g08_latin_words_not_split() {
     let doc = ChapterDoc {
         blocks: vec![Block::Paragraph(RichText::plain(text))],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     for (_, l) in lines(&r) {
         let t = l.text.trim();
         for word in ["XingYue", "Reader", "Legado"] {
@@ -242,7 +239,7 @@ fn g09_numbers_not_split() {
     let doc = ChapterDoc {
         blocks: vec![Block::Paragraph(RichText::plain(text))],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let all: String = lines(&r).iter().map(|(_, l)| l.text.clone()).collect();
     assert!(
         all.contains("3.14159"),
@@ -263,7 +260,7 @@ fn g10_paragraph_spacing() {
             Block::Paragraph(RichText::plain("第二段。")),
         ],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let ls = lines(&r);
     assert_eq!(ls.len(), 2);
     let gap = ls[1].1.y - (ls[0].1.y + ls[0].1.height);
@@ -293,7 +290,7 @@ fn g11_heading_not_orphaned_at_page_bottom() {
             Block::Paragraph(RichText::plain("标题之后的第一段正文。")),
         ],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let heading_page = page_of_line(&r, 1, 0).expect("标题应被排版");
     let next_page = page_of_line(&r, 2, 0).expect("下一段首行应被排版");
     assert_eq!(heading_page, next_page, "标题与下一段首行必须同页");
@@ -314,7 +311,8 @@ fn g12_widow_control() {
             Block::Paragraph(RichText::plain(para2.clone())),
         ],
     };
-    let r_tall = e.layout(
+    let r_tall = layout(
+        &mut e,
         &tall,
         &LayoutOptions {
             viewport: (600.0, 5000.0),
@@ -337,7 +335,7 @@ fn g12_widow_control() {
             Block::Paragraph(RichText::plain(para2)),
         ],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let p2: Vec<usize> = lines(&r)
         .iter()
         .filter(|(_, l)| l.block_idx == 1)
@@ -366,7 +364,7 @@ fn g13_image_moves_as_whole_block() {
             },
         ],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let mut imgs = Vec::new();
     for scene in &r.scenes {
         for item in &scene.items {
@@ -394,7 +392,7 @@ fn g14_divider_geometry() {
             Block::Paragraph(RichText::plain("下")),
         ],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let mut found = false;
     for item in &r.scenes[0].items {
         if let PageItem::Divider(d) = item {
@@ -419,7 +417,7 @@ fn g15_anchor_to_page_roundtrip() {
         blocks.push(Block::Paragraph(RichText::plain(long_cn(80))));
     }
     let doc = ChapterDoc { blocks };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     for (page, l) in lines(&r) {
         let anchor = Anchor {
             block_idx: l.block_idx,
@@ -450,7 +448,7 @@ fn g16_page_index_monotonic() {
             .map(|_| Block::Paragraph(RichText::plain(long_cn(70))))
             .collect(),
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     assert!(r.pages.len() > 1);
     let mut prev_last: Option<Anchor> = None;
     for p in &r.pages {
@@ -468,7 +466,7 @@ fn g17_page_index_json_export() {
     let mut e = engine();
     let o = opts_small();
     let doc = sample_chapter();
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let js = r.page_index_json();
     let v: serde_json::Value = serde_json::from_str(&js).unwrap();
     let arr = v.as_array().unwrap();
@@ -487,8 +485,8 @@ fn g18_layout_deterministic() {
     let doc = sample_chapter();
     let mut e1 = engine();
     let mut e2 = engine();
-    let r1 = e1.layout(&doc, &o);
-    let r2 = e2.layout(&doc, &o);
+    let r1 = layout(&mut e1, &doc, &o);
+    let r2 = layout(&mut e2, &doc, &o);
     assert_eq!(r1.page_index_json(), r2.page_index_json());
     let s1 = serde_json::to_string(&r1.scenes).unwrap();
     let s2 = serde_json::to_string(&r2.scenes).unwrap();
@@ -506,8 +504,8 @@ fn g19_letter_spacing() {
     };
     let mut o1 = o0.clone();
     o1.letter_spacing_em = 0.25;
-    let r0 = e.layout(&doc, &o0);
-    let r1 = e.layout(&doc, &o1);
+    let r0 = layout(&mut e, &doc, &o0);
+    let r1 = layout(&mut e, &doc, &o1);
     let l0 = lines(&r0)[0].1;
     let l1 = lines(&r1)[0].1;
     assert!(
@@ -523,7 +521,7 @@ fn g20_content_within_margins() {
     let mut e = engine();
     let o = opts_small();
     let doc = sample_chapter();
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let content_right = o.viewport.0 - o.margins.right;
     let content_bottom = o.viewport.1 - o.margins.bottom;
     for scene in &r.scenes {
@@ -556,7 +554,7 @@ fn g21_page_text_integrity() {
     let mut e = engine();
     let o = opts_small();
     let doc = sample_chapter();
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     let mut page_text = String::new();
     for p in 0..r.page_count() {
         page_text.push_str(&r.page_text(p).unwrap());
@@ -591,7 +589,7 @@ fn g22_long_document_char_ranges() {
         ))));
     }
     let doc = ChapterDoc { blocks };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     assert!(r.page_count() >= 2);
     for (bi, block) in doc.blocks.iter().enumerate() {
         let Block::Paragraph(rt) = block else {
@@ -619,7 +617,7 @@ fn g22_long_document_char_ranges() {
 fn g23_empty_and_non_text_document() {
     let mut e = engine();
     let o = opts_small();
-    let r = e.layout(&ChapterDoc::default(), &o);
+    let r = layout(&mut e, &ChapterDoc::default(), &o);
     assert_eq!(r.page_count(), 1);
     let doc = ChapterDoc {
         blocks: vec![
@@ -631,7 +629,7 @@ fn g23_empty_and_non_text_document() {
             },
         ],
     };
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     assert!(r.page_count() >= 1);
 }
 
@@ -647,7 +645,7 @@ fn g24_compression_switch() {
     };
     let mut off = o.clone();
     off.punctuation_compression = false;
-    let r = e.layout(&doc, &off);
+    let r = layout(&mut e, &doc, &off);
     let l = lines(&r)[0].1;
     let natural: f32 = l.glyphs.iter().map(|g| g.advance).sum();
     assert!(
@@ -662,7 +660,7 @@ fn g25_scene_index_consistent() {
     let mut e = engine();
     let o = opts_small();
     let doc = sample_chapter();
-    let r = e.layout(&doc, &o);
+    let r = layout(&mut e, &doc, &o);
     assert_eq!(r.pages.len(), r.scenes.len());
     for (i, (p, s)) in r.pages.iter().zip(r.scenes.iter()).enumerate() {
         assert_eq!(p.page, i);

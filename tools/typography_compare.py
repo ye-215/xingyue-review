@@ -2,7 +2,7 @@
 """XY-PLAN-015 排版旧/新模式对比脚手架。
 
 对比 `crates/xy-reader-text/examples/typography_probe.rs` 输出的两份 JSON：
-- 基线（`--mode old`，旧模式）与候选（后续 Phase 3 的新 Parley 模式）。
+- 基线（历史 `--mode old` 归档 JSON）与候选（当前 Parley 模式，探针仅支持 `--mode new`）。
 - 输出每样例的分类差异；任何丢字/重复字/文本完整性破坏返回非零。
 
 用法：

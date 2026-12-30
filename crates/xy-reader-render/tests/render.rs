@@ -5,16 +5,18 @@ use xy_reader_render::{
     PageRenderer, RenderContextKey, RenderError, RenderTheme, DEFAULT_PAGE_CACHE_BYTES,
 };
 use xy_reader_text::{
-    layout_fingerprint_sha256, phase0_sample_doc, DividerBox, ImageBox, LayoutEngine,
-    LayoutOptions, PageItem, PageScene,
+    layout_fingerprint_sha256, phase0_sample_doc, DividerBox, ImageBox, LayoutOptions, PageItem,
+    PageScene,
 };
 
-const PHASE0_LAYOUT_FINGERPRINT: &str =
-    "e7b294a6d938d4de5d72a540d7cd3b0fc125cc9412214ce0a005b3c4fa829d1c";
-const S3_PAGE1_PIXEL_SHA256: &str =
-    "7a4e29e8421431f365f151b65f4b597ff4eec1f122851aeb8014b2fe6da7f75c";
+mod support;
+
+const SAMPLE_LAYOUT_FINGERPRINT: &str =
+    "e9deedd8e11fe57a76c9ff9c9ed35a5030b8986519cbee92eb20437e55a05b52";
+const SAMPLE_PAGE1_PIXEL_SHA256: &str =
+    "266db45942688a6858710ba9c623f404ebfc4b2495b94012b1353f1d03a2fddd";
 const S3_PAGE2_PIXEL_SHA256: &str =
-    "163c51a407b78e4efb4117208751bf55303bb8e191cc148fa7da55ef82c17a86";
+    "f626d9045e8e1108bdf83423fa8318a2339d50d97bce9ed8dc1e26adf8865963";
 
 fn test_font() -> Vec<u8> {
     let path = concat!(
@@ -31,8 +33,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 
 fn sample_scenes() -> Vec<PageScene> {
     let font = test_font();
-    let mut engine = LayoutEngine::new(&font).unwrap();
-    let layout = engine.layout(&phase0_sample_doc(), &LayoutOptions::default());
+    let layout = support::sample_layout(&font);
     assert!(
         layout.page_count() >= 2,
         "Phase 0 sample should have at least 2 pages"
@@ -138,18 +139,16 @@ fn dpr_scales_canvas_and_cache_isolation_tracks_font_and_script() {
 }
 
 #[test]
-fn layout_fingerprint_matches_phase0_reference() {
-    let font = test_font();
-    let mut engine = LayoutEngine::new(&font).unwrap();
-    let layout = engine.layout(&phase0_sample_doc(), &LayoutOptions::default());
+fn layout_fingerprint_matches_parley_sample_reference() {
+    let layout = support::sample_layout(&test_font());
     assert_eq!(
         layout_fingerprint_sha256(&layout),
-        PHASE0_LAYOUT_FINGERPRINT
+        SAMPLE_LAYOUT_FINGERPRINT
     );
 }
 
 #[test]
-fn rendered_pixels_match_s3_vello_reference() {
+fn rendered_pixels_match_parley_sample_reference() {
     let font = test_font();
     let scenes = sample_scenes();
     let mut renderer = PageRenderer::new(&font).unwrap();
@@ -163,7 +162,7 @@ fn rendered_pixels_match_s3_vello_reference() {
     assert_eq!((page1.width, page1.height), (1080, 2400));
     assert_eq!(page1.rgba.len(), 1080 * 2400 * 4);
     assert_eq!((page2.width, page2.height), (1080, 2400));
-    assert_eq!(sha256_hex(&page1.rgba), S3_PAGE1_PIXEL_SHA256);
+    assert_eq!(sha256_hex(&page1.rgba), SAMPLE_PAGE1_PIXEL_SHA256);
     assert_eq!(sha256_hex(&page2.rgba), S3_PAGE2_PIXEL_SHA256);
 
     // 同一输入重复渲染必须逐字节一致。

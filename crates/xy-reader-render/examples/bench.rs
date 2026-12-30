@@ -6,7 +6,10 @@
 use std::time::Instant;
 
 use xy_reader_render::{PageRenderer, RenderTheme};
-use xy_reader_text::{long_doc, LayoutEngine, LayoutOptions};
+use xy_reader_text::{
+    long_doc, FontFace, FontSource, FontStack, LayoutOptions, ParleyLayoutEngine,
+    SYSTEM_DEFAULT_FONT_ID,
+};
 
 fn main() {
     let font_path = concat!(
@@ -14,9 +17,20 @@ fn main() {
         "/../../assets/fonts/XingYueTestSans.otf"
     );
     let font = std::fs::read(font_path).expect("read test font");
-    let mut engine = LayoutEngine::new(&font).expect("layout engine");
+    let face = FontFace::new(
+        SYSTEM_DEFAULT_FONT_ID,
+        "",
+        FontSource::System,
+        font.clone(),
+        0,
+    )
+    .expect("font face");
+    let stack = FontStack::system_default_only(face).expect("font stack");
+    let mut engine = ParleyLayoutEngine::new(stack).expect("layout engine");
     let doc = long_doc(3000);
-    let layout = engine.layout(&doc, &LayoutOptions::default());
+    let layout = engine
+        .try_layout(&doc, &LayoutOptions::default())
+        .expect("layout");
     let scene = &layout.scenes[0];
     assert_eq!((scene.width, scene.height), (1080.0, 2400.0));
 

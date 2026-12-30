@@ -1,13 +1,12 @@
-//! XY-PLAN-015 Phase 6：章节排版 release 性能基准（旧自研断行 vs Parley 新主链路）。
+//! XY-PLAN-015：章节排版 release 性能基准（Parley 主链路）。
 //!
 //! 运行：`cargo run --release -p xy-reader-text --example typography_bench -- --chars 3000 --runs 21`
-//! 对照口径：同一字体、同一 `ChapterDoc`、同一 `LayoutOptions`；旧链路为 Phase 0 基线实现，
-//! 新链路为 Phase 3–5 的 Parley 主链路。P50 劣化超过 15% 时退出码为 1。
+//! 旧自研引擎已删除，本基准仅测量当前 Parley 主链路。
 
 use std::time::Instant;
 
 use xy_reader_text::{
-    long_doc, FontFace, FontSource, FontStack, LayoutEngine, LayoutOptions, ParleyLayoutEngine,
+    long_doc, FontFace, FontSource, FontStack, LayoutOptions, ParleyLayoutEngine,
     SYSTEM_DEFAULT_FONT_ID,
 };
 
@@ -57,66 +56,36 @@ fn main() {
     let font = std::fs::read(font_path).expect("read test font");
     let doc = long_doc(chars);
     let options = LayoutOptions::default();
-
-    let mut old_engine = LayoutEngine::new(&font).expect("old layout engine");
-    let face = FontFace::new(
-        SYSTEM_DEFAULT_FONT_ID,
-        "",
-        FontSource::System,
-        font.clone(),
-        0,
-    )
-    .expect("font face");
+    let face =
+        FontFace::new(SYSTEM_DEFAULT_FONT_ID, "", FontSource::System, font, 0).expect("font face");
     let stack = FontStack::system_default_only(face).expect("font stack");
-    let mut new_engine = ParleyLayoutEngine::new(stack).expect("parley layout engine");
+    let mut engine = ParleyLayoutEngine::new(stack).expect("parley layout engine");
 
     for _ in 0..3 {
-        old_engine.layout(&doc, &options);
-        new_engine
+        engine
             .try_layout(&doc, &options)
-            .expect("warmup parley");
+            .expect("warmup parley layout");
     }
-    let old_pages = old_engine.layout(&doc, &options).page_count();
-    let new_result = new_engine
+    let pages = engine
         .try_layout(&doc, &options)
-        .expect("parley layout");
-    let new_pages = new_result.page_count();
+        .expect("parley layout")
+        .page_count();
 
-    let mut old_ms = Vec::with_capacity(runs);
-    let mut new_ms = Vec::with_capacity(runs);
+    let mut ms = Vec::with_capacity(runs);
     for _ in 0..runs {
         let start = Instant::now();
-        let old = old_engine.layout(&doc, &options);
-        std::hint::black_box(old);
-        old_ms.push(start.elapsed().as_secs_f64() * 1000.0);
-
-        let start = Instant::now();
-        let new = new_engine
-            .try_layout(&doc, &options)
-            .expect("parley layout");
-        std::hint::black_box(new);
-        new_ms.push(start.elapsed().as_secs_f64() * 1000.0);
+        let layout = engine.try_layout(&doc, &options).expect("parley layout");
+        std::hint::black_box(layout);
+        ms.push(start.elapsed().as_secs_f64() * 1000.0);
     }
-    let (old_min, old_p50, old_p90, old_max) = summarize(old_ms);
-    let (new_min, new_p50, new_p90, new_max) = summarize(new_ms);
-    let ratio = new_p50 / old_p50;
-    let rss = read_rss_kib();
-    println!(
-        "typography_bench chars={chars} runs={runs} old_pages={old_pages} new_pages={new_pages}"
-    );
-    println!("OLD ms min={old_min:.3} p50={old_p50:.3} p90={old_p90:.3} max={old_max:.3}");
-    println!("NEW ms min={new_min:.3} p50={new_p50:.3} p90={new_p90:.3} max={new_max:.3}");
-    println!("RATIO new_p50/old_p50={ratio:.3} (threshold 1.150)");
-    if let Some((rss_kib, hwm_kib)) = rss {
+    let (min, p50, p90, max) = summarize(ms);
+    println!("typography_bench chars={chars} runs={runs} pages={pages}");
+    println!("PARLEY ms min={min:.3} p50={p50:.3} p90={p90:.3} max={max:.3}");
+    if let Some((rss_kib, hwm_kib)) = read_rss_kib() {
         println!(
             "MEM rss_mib={:.1} peak_rss_mib={:.1}",
             rss_kib as f64 / 1024.0,
             hwm_kib as f64 / 1024.0
         );
     }
-    if ratio > 1.15 {
-        eprintln!("FAIL: Parley chapter layout P50 degraded more than 15% vs old baseline");
-        std::process::exit(1);
-    }
-    println!("PASS");
 }

@@ -2,59 +2,12 @@
 
 use xy_reader_text::*;
 
-const FONT: &[u8] = include_bytes!("../../../assets/fonts/XingYueTestSans.otf");
+mod parley_support;
 
-fn long_cn(n: usize) -> String {
-    "星阅排版引擎需要正确处理中文断行避头尾标点挤压两端对齐与分页锚点映射这是一段用于黄金用例的测试文本"
-        .chars()
-        .cycle()
-        .take(n)
-        .collect()
-}
-
-fn opts_small() -> LayoutOptions {
-    LayoutOptions {
-        viewport: (600.0, 800.0),
-        margins: EdgeInsets {
-            top: 50.0,
-            right: 50.0,
-            bottom: 50.0,
-            left: 50.0,
-        },
-        font_size_px: 32.0,
-        line_height: 1.5,
-        paragraph_spacing_em: 1.0,
-        first_line_indent_em: 2.0,
-        alignment: TextAlign::Left,
-        ..LayoutOptions::default()
-    }
-}
-
-fn all_lines(res: &LayoutResult) -> Vec<(usize, LineLocation)> {
-    let mut out = Vec::new();
-    for scene in &res.scenes {
-        for item in &scene.items {
-            if let PageItem::Line(l) = item {
-                out.push((
-                    scene.page,
-                    LineLocation {
-                        page: scene.page,
-                        block_idx: l.block_idx,
-                        line_idx: l.line_idx,
-                        start_char: l.start_char,
-                        end_char: l.end_char,
-                        x: l.x,
-                        y: l.y,
-                        width: l.width,
-                        height: l.height,
-                        baseline: l.baseline,
-                    },
-                ));
-            }
-        }
-    }
-    out
-}
+use parley_support::{
+    anchors_opts as opts_small, engine, face as test_face, font_bytes, located_lines as all_lines,
+    long_cn,
+};
 
 fn mixed_doc() -> ChapterDoc {
     ChapterDoc {
@@ -132,7 +85,7 @@ fn chapter_anchor_roundtrip_covers_all_offsets() {
 
 #[test]
 fn locate_char_offset_hits_expected_line_and_page_for_line_starts_and_interior() {
-    let mut engine = LayoutEngine::new(FONT).unwrap();
+    let mut engine = engine();
     let opts = opts_small();
     let doc = mixed_doc();
     let res = engine.try_layout(&doc, &opts).unwrap();
@@ -177,7 +130,7 @@ fn locate_char_offset_hits_expected_line_and_page_for_line_starts_and_interior()
 
 #[test]
 fn locate_anchor_normalizes_block_end_chapter_end_and_empty_docs() {
-    let mut engine = LayoutEngine::new(FONT).unwrap();
+    let mut engine = engine();
     let opts = opts_small();
     let doc = mixed_doc();
     let res = engine.try_layout(&doc, &opts).unwrap();
@@ -230,7 +183,7 @@ fn locate_anchor_normalizes_block_end_chapter_end_and_empty_docs() {
 
 #[test]
 fn anchor_survives_font_size_and_line_height_change_and_roundtrips_same_layout() {
-    let mut engine = LayoutEngine::new(FONT).unwrap();
+    let mut engine = engine();
     let opts_small = opts_small();
     let doc = mixed_doc();
     let r1 = engine.try_layout(&doc, &opts_small).unwrap();
@@ -270,7 +223,12 @@ fn anchor_survives_font_size_and_line_height_change_and_roundtrips_same_layout()
     assert!(
         line2.start_char <= loc2.anchor.char_offset && loc2.anchor.char_offset < line2.end_char
     );
-    assert!((line2.height - 44.0 * 1.9).abs() < 0.01);
+    // Parley 行盒会对非整数像素的行高做整像素取整，允许 0.5px 舍入误差。
+    assert!(
+        (line2.height - 44.0 * 1.9).abs() < 0.5,
+        "line2.height={}",
+        line2.height
+    );
     let (_, content_y, _, content_h) = opts_big.content_rect();
     assert!(line2.y >= content_y - 0.01 && line2.y + line2.height <= content_y + content_h + 0.01);
     // 定位到的字符内容与保存 offset 对应的章节字符一致。
@@ -359,15 +317,19 @@ fn layout_options_builders_validation_and_single_shot_layout_api() {
         ],
     };
 
-    // 一次性入口：用 opts.font_family 覆盖注册字体族并完成布局。
-    let r = layout_chapter(FONT, &doc, &opts).unwrap();
+    // 一次性入口：用扩展后的选项与测试字体栈完成布局。
+    let stack = FontStack::system_default_only(test_face("")).unwrap();
+    let r = layout_chapter_parley(stack, &doc, &opts).unwrap();
     assert!(!r.scenes.is_empty());
     assert!(!all_lines(&r).is_empty());
     assert!(all_lines(&r).iter().all(|(_, l)| l.end_char > l.start_char));
 
-    // 引擎字体族：with_family 覆盖注册；默认选项也使用引擎注册的字体族。
-    let mut engine = LayoutEngine::with_family(FONT, "XingYueEngineFont").unwrap();
-    assert_eq!(engine.font_family(), "XingYueEngineFont");
+    // 引擎字体栈：注册自定义族；默认选项也使用引擎绑定的字体栈。
+    let mut engine = parley_support::engine_with_family("XingYueEngineFont");
+    assert_eq!(
+        engine.font_stack().primary().family_name,
+        "XingYueEngineFont"
+    );
     let er = engine.try_layout(&doc, &LayoutOptions::default()).unwrap();
     assert!(!all_lines(&er).is_empty());
     let er2 = engine
@@ -378,21 +340,29 @@ fn layout_options_builders_validation_and_single_shot_layout_api() {
         .unwrap();
     assert_eq!(er.pages.len(), er2.pages.len());
 
-    // 错误入口：空字体与非法选项走 Result，不 panic。
+    // 错误入口：空字库、非系统默认字体栈与非法选项走 Result，不 panic。
     assert!(matches!(
-        LayoutEngine::new(&[]),
-        Err(LayoutError::EmptyFont)
+        FontFace::new(
+            SYSTEM_DEFAULT_FONT_ID,
+            "",
+            FontSource::System,
+            Vec::new(),
+            0
+        ),
+        Err(FontError::EmptyFont)
+    ));
+    let wrong_stack_face =
+        FontFace::new("custom-font", "", FontSource::Imported, font_bytes(), 0).unwrap();
+    assert!(matches!(
+        FontStack::system_default_only(wrong_stack_face),
+        Err(FontError::MissingSystemDefault)
     ));
     assert!(matches!(
-        LayoutEngine::with_family(FONT, "   "),
+        layout_chapter_parley(
+            FontStack::system_default_only(test_face("")).unwrap(),
+            &doc,
+            &bad_size
+        ),
         Err(LayoutError::InvalidOptions(_))
-    ));
-    assert!(matches!(
-        layout_chapter(FONT, &doc, &bad_size),
-        Err(LayoutError::InvalidOptions(_))
-    ));
-    assert!(matches!(
-        layout_chapter(&[], &doc, &LayoutOptions::default()),
-        Err(LayoutError::EmptyFont)
     ));
 }
