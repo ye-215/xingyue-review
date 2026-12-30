@@ -181,6 +181,9 @@ fn finish_clear_cache_feedback(
                 crate::bindings::reader::project_reader_cache_from_snapshot(
                     state, window, &snapshot,
                 );
+                super::reader_cache_task_projection::refresh_reader_cache_task_surface(
+                    state, window,
+                );
             }
         }
         Err(_) => {

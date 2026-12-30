@@ -50,6 +50,11 @@ pub(crate) fn sync_font_catalog(state: &Rc<RefCell<AppState>>, window: &ReaderSl
             borrowed.font_progress.clone(),
         )
     };
+    // 设置中的 font_family 是唯一事实源：恢复默认/恢复备份后，把注册表 active 收敛到同一字体，
+    // 避免下载字体在目录里残留 Active 状态导致“双重使用中”，也保证删除保护与当前字体一致。
+    if let Err(error) = provider.sync_active(&active_id) {
+        eprintln!("同步字体 active 状态失败：{error}");
+    }
     let items = build_reader_font_catalog(FontCatalogView {
         provider: Some(provider.as_ref()),
         active_id: &active_id,

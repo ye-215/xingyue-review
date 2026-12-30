@@ -80,8 +80,9 @@ fn status_fields(
         && !matches!(entry.status, FontStatus::Failed { .. }));
     let system_failed =
         entry.source == "system" && matches!(entry.status, FontStatus::Failed { .. });
-    let active = !system_failed
-        && (entry.logical_id == active_id || matches!(entry.status, FontStatus::Active));
+    // 使用中只由设置里的 font_family（active_id）决定；注册表的 Active 状态仅作兼容输入，
+    // 不允许它覆盖设置事实源，否则恢复默认后系统默认与已下载字体可能同时显示“使用中”。
+    let active = !system_failed && entry.logical_id == active_id;
     if active {
         return (
             true,
@@ -334,5 +335,37 @@ mod tests {
         assert_eq!(items[1].status, "下载中 50%");
         assert!((items[1].progress - 0.5).abs() < f32::EPSILON);
         assert_eq!(format_font_size(11_626_108), "11.1 MiB（11,626,108 B）");
+    }
+
+    #[test]
+    fn active_display_is_owned_by_settings_font_family_not_stale_registry_status() {
+        let progress = HashMap::new();
+        let downloaded_but_inactive = FontEntry {
+            logical_id: "builtin:source-han-serif-cn".into(),
+            display_name: "思源宋体".into(),
+            family_name: "Source Han Serif CN".into(),
+            source: "builtin".into(),
+            size_bytes: 11_626_108,
+            style: "宋体".into(),
+            coverage: "中文".into(),
+            license_name: "OFL-1.1".into(),
+            status: FontStatus::Active,
+        };
+        let (_, status, label, _, can_delete, _) = status_fields(
+            &downloaded_but_inactive,
+            FONT_FAMILY_SYSTEM_DEFAULT,
+            &progress,
+        );
+        assert_eq!(status, "已下载");
+        assert_eq!(label, "使用");
+        assert!(can_delete);
+
+        let (_, status, label, _, _, _) = status_fields(
+            &downloaded_but_inactive,
+            &downloaded_but_inactive.logical_id,
+            &progress,
+        );
+        assert_eq!(status, "使用中");
+        assert_eq!(label, "使用中");
     }
 }

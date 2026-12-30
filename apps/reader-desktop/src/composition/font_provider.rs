@@ -101,6 +101,18 @@ impl RegistryFontProvider {
             .map_err(|error| error.to_string())
     }
 
+    /// 仅当注册表 active 与设置事实源不一致时才落盘，返回是否发生了收敛。
+    pub(crate) fn sync_active(&self, logical_id: &str) -> Result<bool, String> {
+        let mut manager = self.lock()?;
+        if manager.active_font() == logical_id {
+            return Ok(false);
+        }
+        manager
+            .set_active(logical_id)
+            .map_err(|error| error.to_string())?;
+        Ok(true)
+    }
+
     fn lock(&self) -> Result<std::sync::MutexGuard<'_, FontManager>, String> {
         self.manager
             .lock()
