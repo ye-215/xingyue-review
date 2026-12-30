@@ -326,3 +326,22 @@
 
 - **`T-REG-11` 通过；本轮无新增缺陷、无业务代码修改。**
 - 仍未覆盖：`T-SET-11`（可选故障注入）、外部字体导入（环境无系统文件选择器）、全部 Windows 真机/平台专属项。
+
+## 10. 2026-12-30 第四轮补充（二）：在线书源全链路（发现分类 / 搜索小说 / 换源）
+
+- 背景：按用户列出的在线书源链路补齐清单缺口，新增 `T-REG-12` 发现分类书单全链路、`T-REG-13` 搜索小说全链路、`T-REG-14` 阅读换源；清单口径更新为 7 组 75 项，`T-REG-11~14` 共同覆盖网络书源导入、发现分类、搜索、阅读、目录/下一章与换源。
+- 环境：`build-linux-012`（`0fedbf3`）；Xvfb `:102` + openbox；全新隔离数据目录 `/tmp/xy18test/data`；本地 HTTP 夹具 `http://127.0.0.1:8766`（日志 `/tmp/xy18test/http.log`）；通过 `http://127.0.0.1:8766/sources.json` 导入「网络发现源」（`/a`）与「备用发现源」（`/b`）2 个启用书源；新增证据 `xy-test-004/88_*.png`～`104_*.png`（17 张）。
+
+| 链路 | 结果 | 证据 |
+|---|---|---|
+| 发现→书源→分类 | ✅ 发现页列出两源（分组「发现测试」）；点击「网络发现源」右侧出现「玄幻」「言情」分类 | `88_build012_discover_source_list.png`、`89_build012_discover_categories.png` |
+| 分类→小说→详情 | ✅ 点「玄幻」`GET /a/explore/xuanhuan/1 200`，书单出现《网络验收书》《玄幻同源书》；点《网络验收书》`GET /a/book/1 200`、`GET /a/toc/1 200`，详情显示作者/来源/简介/共 2 章 | `90_build012_discover_category_books.png`、`91_build012_discover_book_detail.png` |
+| 详情→加入书架→阅读 | ✅ 「已加入书架 · 已写入 2 章」；开始阅读 `GET /a/c/1 200`，第一章正文正常 | `92_build012_discover_added_shelf.png`、`93_build012_discover_reader_ch1.png` |
+| 目录→跳转→下一章 | ✅ 目录抽屉显示「共 2 章 · 网络发现源」与两章列表；点第二章 `GET /a/c/2 200` 跳转成功；回第一章点「下一章」切到「第二章 网络续读」，无空白/报错 | `94_build012_toc_drawer.png`、`95_build012_toc_jump_ch2.png`、`96_build012_next_chapter_ch2.png` |
+| 换源候选 | ✅ 阅读菜单→换源：候选「备用发现源 / 链上作者·网络验收书 / 分组：发现测试」；两源搜索与详情/目录校验均 200 | `97_build012_reader_menu.png`、`98_build012_switch_candidates.png` |
+| 换源成功 | ✅ `GET /b/book/1`、`/b/toc/1`、`/b/c/2` 200；toast「已换源至『备用发现源』，共 2 章，进度已保留」；仍停在第 2 章并显示「换源后的新正文：来自备用发现源的第二章…」；DB `books` 同名书仅 1 条、来源/URL 已更新为 `/b`，`chapters` 两章 URL 为 `/b/c/*`，`read_progress` 保留 chapter_index=1 | `99_build012_switch_success.png` |
+| 搜索→结果→详情→加入书架 | ✅ 发现搜索「搜索」：`/a/s?...200`、`/b/s?...200`，「找到 3 条结果」（两源《网络验收书》+《搜索验收书》）；点《搜索验收书》`/a/book/9`、`/a/toc/9` 200，详情显示搜索作者·网络发现源/共 2 章；加入书架显示「已加入书架 · 已写入 2 章」 | `100_build012_search_results.png`、`101_build012_search_book_detail.png`、`102_build012_search_added_shelf.png` |
+| 搜索进入阅读→下一章 | ✅ 开始阅读 `/a/c/91 200` 显示「第一章 搜索起点」；下一章 `/a/c/92 200` 切到「第二章 搜索续读」正常 | `103_build012_search_reader_ch1.png`、`104_build012_search_next_chapter.png` |
+
+- **`T-REG-12/13/14` 全部通过；本轮无新增缺陷、无业务代码修改。**
+- 仍未覆盖：`T-SET-11`（可选故障注入）、外部字体导入（环境无系统文件选择器）、全部 Windows 真机/平台专属项。
