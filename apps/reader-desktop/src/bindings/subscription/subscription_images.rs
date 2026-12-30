@@ -334,10 +334,10 @@ mod tests {
     #[test]
     fn page_blocks_split_text_and_keep_image_order() {
         let state = SubscriptionImageState::default();
-        let text = "前文[图片：图0]后文[图片：图1]";
+        let text = "前文[图片：图0]后文[图片：图1]尾文";
         let images = vec![
             image_ref(0, 2, "[图片：图0]".chars().count()),
-            image_ref(1, 12, "[图片：图1]".chars().count()),
+            image_ref(1, 11, "[图片：图1]".chars().count()),
         ];
         let blocks = build_stage_blocks(&state, text, 0, text.chars().count(), &images);
         let items: Vec<ArticleStageBlock> = blocks.iter().collect();
@@ -349,6 +349,7 @@ mod tests {
         assert_eq!(items[2].text, "后文");
         assert_eq!(items[3].kind, "image");
         assert_eq!(items[4].kind, "text");
+        assert_eq!(items[4].text, "尾文");
     }
 
     #[test]
@@ -356,8 +357,18 @@ mod tests {
         let state = SubscriptionImageState::default();
         let full = "第一页[图片：图0]第二页";
         let images = vec![image_ref(0, 3, "[图片：图0]".chars().count())];
-        let blocks = build_stage_blocks(&state, "第二页", 9, full.chars().count(), &images);
-        let texts: Vec<String> = blocks.iter().map(|block| block.text.to_string()).collect();
-        assert!(texts.iter().any(|text| text.contains("第二页")));
+        let page_start = 6;
+        let page_text: String = full.chars().skip(page_start).collect();
+        let blocks = build_stage_blocks(
+            &state,
+            &page_text,
+            page_start,
+            full.chars().count(),
+            &images,
+        );
+        let items: Vec<ArticleStageBlock> = blocks.iter().collect();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].kind, "text");
+        assert_eq!(items[0].text, "第二页");
     }
 }
