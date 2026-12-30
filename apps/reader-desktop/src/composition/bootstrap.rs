@@ -8,15 +8,13 @@ use crate::composition::native_source::{
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use xy_reader_app::EngineBackend;
 use xy_reader_app::{
-    BackupPort, BookDiscoveryPort, BookRepository, BookSourceDraft, BookSourceImportPort,
+    BackupPort, BookDiscoveryPort, BookRepository, BookSourceImportPort,
     BookSourceRepository, BookSourceType, ChapterLayoutPort, ChapterRepository,
-    ChapterSourceAdapter, ChapterTextFilterPort, Clock, ContentCacheRepository, FeedArticleDraft,
+    ChapterSourceAdapter, ChapterTextFilterPort, Clock, ContentCacheRepository,
     HostChapterSourceRouter, HostError, HostFixtureOptions, LocalDateProvider, LocalTxtParserPort,
     ReaderAppParts, ReaderSettingsRepository, ReaderSliceHost, ReadingProgressRepository,
-    RuleRepository, SettingsRepository, SubscriptionKind, SubscriptionSourceDraft,
-    SummaryMaintenance, SystemThemeSource,
+    RuleRepository, SettingsRepository, SummaryMaintenance, SystemThemeSource,
 };
 use xy_reader_local::{LocalTxtFileSource, LocalTxtParser};
 use xy_reader_net::ProxyHandle;
@@ -67,27 +65,6 @@ fn assemble_from_path_with_fixture_options(
     layout_options: Option<LayoutOptions>,
     fixture_options: HostFixtureOptions,
 ) -> Result<OpenSliceResult, HostError> {
-    assemble_from_path_with_backend(
-        db_path,
-        cache_dir,
-        source,
-        device_id,
-        layout_options,
-        fixture_options,
-        EngineBackend::Native,
-    )
-}
-
-#[allow(clippy::too_many_arguments)]
-fn assemble_from_path_with_backend(
-    db_path: &Path,
-    cache_dir: &Path,
-    source: Arc<dyn ChapterSourceAdapter>,
-    device_id: String,
-    layout_options: Option<LayoutOptions>,
-    fixture_options: HostFixtureOptions,
-    backend: EngineBackend,
-) -> Result<OpenSliceResult, HostError> {
     let local_date: Arc<dyn LocalDateProvider> = Arc::new(DefaultLocalDateProvider::new());
     let store = Arc::new(SqliteReaderStore::open_with_local_date_provider(
         db_path,
@@ -114,7 +91,6 @@ fn assemble_from_path_with_backend(
         fixture_options,
         clock,
         local_date,
-        backend,
     )
 }
 
@@ -131,7 +107,6 @@ fn assemble(
     fixture_options: HostFixtureOptions,
     clock: Arc<dyn Clock>,
     local_date: Arc<dyn LocalDateProvider>,
-    _backend: EngineBackend,
 ) -> Result<OpenSliceResult, HostError> {
     super::seed::seed_sample_source_if_enabled(&store, &clock, fixture_options)?;
     super::seed::seed_source_demo_if_enabled(&store, &clock)?;

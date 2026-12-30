@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, OnceLock, Weak};
 
 use xy_reader_model::ports::{
-    JsEvalRequest, JsEvaluator, RuleBridge, RuleContentKind, RuleEvalRequest, RuleItem,
+    JsEvaluator, RuleBridge, RuleContentKind, RuleEvalRequest, RuleItem,
 };
 use xy_reader_model::RuleError;
 use xy_reader_model::RuleErrorCause;
@@ -113,6 +113,3 @@ impl RuleBridge for HostRuleBridge {
             .collect())
     }
 }
-
-#[allow(dead_code)]
-fn _js_request_marker(_: JsEvalRequest) {}

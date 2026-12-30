@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use serde_json::Value;
 use xy_reader_model::ports::{CookieStore, HttpFetcher, JsEvalRequest, JsEvalResponse, RuleBridge};
-use xy_reader_model::{RuleError, RuleErrorCause, RuleStage};
+use xy_reader_model::{RuleError, RuleErrorCause};
 
 use crate::job::deadline_after;
 use crate::pool::JsPoolConfig;
@@ -183,6 +183,3 @@ fn normalize_result(
 fn script_snippet(request: &JsEvalRequest) -> String {
     request.script.chars().take(512).collect()
 }
-
-#[allow(dead_code)]
-pub fn _stage_marker(_: RuleStage) {}

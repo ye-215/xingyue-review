@@ -1,6 +1,5 @@
 //! 搜索/发现 pipeline：URL 模板 → HTTP → 列表字段抽取 ↔ 关键词/发现回退。
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -373,6 +372,3 @@ pub fn parse_categories(text: &str) -> Vec<ExploreCategory> {
     }
     out
 }
-
-#[allow(dead_code)]
-fn _hashmap_marker(_: HashMap<String, String>) {}

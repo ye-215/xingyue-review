@@ -120,7 +120,6 @@ fn build_host(
         p.books.clone(),
         p.chapters.clone(),
         p.app_settings.clone(),
-        p.clock.clone(),
         Arc::new(UnknownConnectivity),
     ));
     let load_chapter =

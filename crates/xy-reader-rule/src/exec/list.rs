@@ -35,20 +35,6 @@ impl RuleExecutor {
         }
     }
 
-    #[allow(dead_code)]
-    fn base_items(&self, content: &str, kind: ContentKind) -> Vec<Item> {
-        if kind == ContentKind::Json {
-            if let Ok(v) = serde_json::from_str::<Value>(content) {
-                return match v {
-                    Value::Array(a) => a.into_iter().map(Item::Json).collect(),
-                    Value::Null => vec![],
-                    other => vec![Item::Json(other)],
-                };
-            }
-        }
-        html_items(content)
-    }
-
     fn eval_list_expr(
         &mut self,
         expr: &MainExpr,
@@ -302,16 +288,6 @@ impl RuleExecutor {
             }
         }
     }
-}
-
-pub(crate) fn html_items(content: &str) -> Vec<Item> {
-    use scraper::Html;
-    let doc = Html::parse_document(content);
-    doc.root_element()
-        .children()
-        .filter_map(|n| scraper::ElementRef::wrap(n))
-        .map(|el| Item::Html(el.html()))
-        .collect()
 }
 
 fn items_to_value(items: &[Item]) -> Value {

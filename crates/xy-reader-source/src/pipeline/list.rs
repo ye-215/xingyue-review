@@ -175,6 +175,3 @@ pub(crate) async fn parse_book_list(
         warnings,
     })
 }
-
-#[allow(dead_code)]
-fn _item_marker(_: Item) {}

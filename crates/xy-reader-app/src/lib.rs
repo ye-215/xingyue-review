@@ -19,7 +19,6 @@ pub mod time;
 mod assemble;
 mod chapter_router;
 mod composite_discovery;
-mod engine_backend;
 mod error;
 mod features;
 mod feed_router;
@@ -34,7 +33,6 @@ pub use test_support::engine_adapters;
 
 pub use assemble::ReaderAppParts;
 pub use chapter_router::HostChapterSourceRouter;
-pub use engine_backend::EngineBackend;
 pub use error::HostError;
 pub use features::{
     AppearanceFeature, AppearanceState, AppearanceStatus, BookDetailActionState, BookDetailFeature,

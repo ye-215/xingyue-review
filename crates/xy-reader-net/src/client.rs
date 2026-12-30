@@ -18,7 +18,7 @@ use crate::error::{NetError, NetErrorKind};
 use crate::proxy::{build_client, ProxyBuild, ProxyHandle, ProxyPolicy};
 use crate::request::{NetConfig, NetRequest, DEFAULT_UA};
 use crate::response::NetResponse;
-use crate::retry::{backoff_delay_ms, should_retry_error, RetryPolicy};
+use crate::retry::{backoff_delay_ms, should_retry_error};
 use crate::transport::{
     collect_headers, header_values, is_redirect, map_transport_error, origin, parse_retry_after,
     read_capped, safe_url, CancelSignal,

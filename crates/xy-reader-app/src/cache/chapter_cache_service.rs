@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use xy_reader_model::{
     select_cache_chapters, Book, BookRepository, CacheConnectivityPort, CacheJobPriority,
-    CacheRangeMode, CacheTaskSnapshot, Chapter, ChapterContentPort, ChapterRepository, Clock,
+    CacheRangeMode, CacheTaskSnapshot, Chapter, ChapterContentPort, ChapterRepository,
     ReadingError, SettingsRepository,
 };
 
@@ -64,7 +64,6 @@ impl ChapterCacheService {
         books: Arc<dyn BookRepository>,
         chapters: Arc<dyn ChapterRepository>,
         settings: Arc<dyn SettingsRepository>,
-        clock: Arc<dyn Clock>,
         connectivity: Arc<dyn CacheConnectivityPort>,
     ) -> Self {
         Self::with_options(
@@ -72,7 +71,6 @@ impl ChapterCacheService {
             books,
             chapters,
             settings,
-            clock,
             connectivity,
             ChapterCacheOptions::default(),
         )
@@ -83,7 +81,6 @@ impl ChapterCacheService {
         books: Arc<dyn BookRepository>,
         chapters: Arc<dyn ChapterRepository>,
         settings: Arc<dyn SettingsRepository>,
-        clock: Arc<dyn Clock>,
         connectivity: Arc<dyn CacheConnectivityPort>,
         options: ChapterCacheOptions,
     ) -> Self {
@@ -94,7 +91,6 @@ impl ChapterCacheService {
             books,
             chapters,
             settings,
-            clock,
             connectivity,
             retry_backoff_ms: options.retry_backoff_ms,
         });

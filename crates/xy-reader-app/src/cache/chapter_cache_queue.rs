@@ -7,7 +7,7 @@ pub(super) const MAX_RETRIES: u8 = 2;
 
 use xy_reader_model::{
     Book, BookRepository, CacheConnectivityPort, CacheJobPriority, CacheRangeMode,
-    CacheTaskSnapshot, CacheTaskState, Chapter, ChapterContentPort, ChapterRepository, Clock,
+    CacheTaskSnapshot, CacheTaskState, Chapter, ChapterContentPort, ChapterRepository,
     ReadingError, SettingsRepository,
 };
 
@@ -16,8 +16,6 @@ pub(super) struct Deps {
     pub books: Arc<dyn BookRepository>,
     pub chapters: Arc<dyn ChapterRepository>,
     pub settings: Arc<dyn SettingsRepository>,
-    #[allow(dead_code)]
-    pub clock: Arc<dyn Clock>,
     pub connectivity: Arc<dyn CacheConnectivityPort>,
     pub retry_backoff_ms: u64,
 }

@@ -2,7 +2,7 @@
 
 use xy_reader_model::ChapterImageRef;
 
-use crate::{Block, ChapterDoc, ImageBox, RichText};
+use crate::{Block, ChapterDoc, RichText};
 
 /// 未知宽高比时的固定占位比例（宽:高 = 1:0.6）；排版不产生 0 高度图片。
 pub const DEFAULT_IMAGE_RATIO: f32 = 0.6;
@@ -65,9 +65,6 @@ pub fn build_doc_with_images(text: &str, images: &[ChapterImageRef]) -> (Chapter
     }
     (ChapterDoc { blocks }, line_starts)
 }
-
-#[allow(dead_code)]
-fn _keep_image_box_reference(_: ImageBox) {}
 
 #[cfg(test)]
 mod tests {

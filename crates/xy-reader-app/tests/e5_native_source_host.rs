@@ -1,5 +1,5 @@
 //! E5 Host 切换回归（M5-5 起仅 Native）：
-//! - `EngineBackend::Native` 通过完整在线流程（搜索→详情→加书架→更新目录→正文）；
+//! - Native 通过完整在线流程（搜索→详情→加书架→更新目录→正文）；
 //! - `Legacy` 回退演练已随旧引擎在 `pre-e6-m5` tag 归档，运行时不再保留；
 //! - Native 下 Reader 各异步任务入口（XY-IMPL-032：open/open_at/jump/retry/next/previous）回归；
 //! - 缓存清理后重新打开仍可经 Native 重新抓取（SourceCache/章节缓存清除路径）。
@@ -15,8 +15,8 @@ mod support;
 
 use support::*;
 use tempfile::tempdir;
+use xy_reader_app::ReaderSliceHost;
 use xy_reader_app::*;
-use xy_reader_app::{EngineBackend, ReaderSliceHost};
 
 struct Site {
     port: u16,
@@ -136,16 +136,12 @@ fn serve(mut stream: TcpStream, _port: u16) -> std::io::Result<()> {
     stream.flush()
 }
 
-fn run_online_flow(backend: EngineBackend, site: &Site) -> (i64, i64, i64) {
+fn run_online_flow(site: &Site) -> (i64, i64, i64) {
     let dir = tempdir().unwrap();
     let fixture = Arc::new(FixtureSource::new());
-    let mut host = ReaderSliceHost::open_in_memory_with_engine_backend(
-        dir.path().join("cache"),
-        fixture.clone(),
-        format!("e5-device-{}", backend.label()),
-        backend,
-    )
-    .unwrap();
+    let mut host =
+        ReaderSliceHost::open_in_memory(dir.path().join("cache"), fixture.clone(), "e5-device")
+            .unwrap();
     host.sources_mut()
         .import_json(&site.source_json(), 1_000)
         .unwrap();
@@ -153,18 +149,18 @@ fn run_online_flow(backend: EngineBackend, site: &Site) -> (i64, i64, i64) {
     let t0 = Instant::now();
     let results = match host.search_mut().search("山海") {
         SearchState::Ready(results) => results.clone(),
-        other => panic!("{backend:?}: expected search Ready, got {other:?}"),
+        other => panic!("expected search Ready, got {other:?}"),
     };
     let search_ms = t0.elapsed().as_millis() as i64;
     assert_eq!(results.len(), 1);
-    assert_eq!(results[0].name, "山海夜行JS", "{backend:?}");
+    assert_eq!(results[0].name, "山海夜行JS");
     assert_eq!(results[0].source_key, site.base());
     let detail_key = results[0].detail_key.clone();
 
     let t1 = Instant::now();
     let detail = match host.detail_mut().load(&detail_key) {
         BookDetailState::Ready(detail) => detail.clone(),
-        other => panic!("{backend:?}: expected detail Ready, got {other:?}"),
+        other => panic!("expected detail Ready, got {other:?}"),
     };
     let detail_ms = t1.elapsed().as_millis() as i64;
     assert_eq!(detail.name, "山海夜行");
@@ -172,48 +168,34 @@ fn run_online_flow(backend: EngineBackend, site: &Site) -> (i64, i64, i64) {
 
     let added = match host.detail_mut().add_to_shelf(2_000) {
         BookDetailActionState::Added(added) => added.clone(),
-        other => panic!("{backend:?}: expected added, got {other:?}"),
+        other => panic!("expected added, got {other:?}"),
     };
     let book_id = added.book_id.clone();
     let updated = match host.detail_mut().update_catalog(&book_id, 2_500) {
         BookDetailActionState::Updated(updated) => updated.clone(),
-        other => panic!("{backend:?}: expected updated, got {other:?}"),
+        other => panic!("expected updated, got {other:?}"),
     };
     assert_eq!(updated.chapter_count, 2);
 
     let t2 = Instant::now();
-    assert_eq!(
-        host.reader_mut().open(&book_id),
-        ReaderStatus::Ready,
-        "{backend:?}"
-    );
+    assert_eq!(host.reader_mut().open(&book_id), ReaderStatus::Ready);
     let open_ms = t2.elapsed().as_millis() as i64;
     let snapshot = host.reader().snapshot();
-    assert!(
-        snapshot.page_text.contains("第一章 启程"),
-        "{backend:?}: {snapshot:?}"
-    );
-    assert_eq!(fixture.fetches(), 0, "{backend:?}: 真实源不应落到夹具");
+    assert!(snapshot.page_text.contains("第一章 启程"), "{snapshot:?}");
+    assert_eq!(fixture.fetches(), 0, "真实源不应落到夹具");
 
     // 缓存清理后重新打开：Native 应经 SourceCache/章节缓存清理路径重新抓取。
     let cleared = host.maintenance_mut().clear_cache(None);
-    assert!(cleared.is_ok(), "{backend:?}: clear cache should succeed");
-    assert_eq!(
-        host.reader_mut().open(&book_id),
-        ReaderStatus::Ready,
-        "{backend:?}"
-    );
-    assert!(
-        host.reader().snapshot().page_text.contains("第一章 启程"),
-        "{backend:?}"
-    );
+    assert!(cleared.is_ok(), "clear cache should succeed");
+    assert_eq!(host.reader_mut().open(&book_id), ReaderStatus::Ready);
+    assert!(host.reader().snapshot().page_text.contains("第一章 启程"));
     (search_ms, detail_ms, open_ms)
 }
 
 #[test]
 fn default_native_backend_full_online_flow() {
     let site = Site::start();
-    let (search_ms, detail_ms, open_ms) = run_online_flow(EngineBackend::Native, &site);
+    let (search_ms, detail_ms, open_ms) = run_online_flow(&site);
     // Native 主线程耗时记录（毫秒）；不断言绝对阈值，避免 CI 抖动造成假失败。
     eprintln!(
         "E5 host timing native: search={search_ms}ms detail={detail_ms}ms reader_open={open_ms}ms"
@@ -225,13 +207,9 @@ fn native_reader_async_entrypoints_regression() {
     let site = Site::start();
     let dir = tempdir().unwrap();
     let fixture = Arc::new(FixtureSource::new());
-    let mut host = ReaderSliceHost::open_in_memory_with_engine_backend(
-        dir.path().join("cache"),
-        fixture,
-        "e5-reader-device",
-        EngineBackend::Native,
-    )
-    .unwrap();
+    let mut host =
+        ReaderSliceHost::open_in_memory(dir.path().join("cache"), fixture, "e5-reader-device")
+            .unwrap();
     host.sources_mut()
         .import_json(&site.source_json(), 1_000)
         .unwrap();

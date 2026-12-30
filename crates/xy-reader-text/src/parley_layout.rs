@@ -5,7 +5,7 @@
 //! 缩进、对齐，薄规则（成对标点不拆、标点挤压）在 `parley_line` 通过 Parley
 //! 公开能力实现；本引擎是唯一排版引擎，旧自研引擎已删除。
 
-use crate::fonts::{build_engine_fonts, EngineFontIds, FontFingerprint, FontStack};
+use crate::fonts::{build_engine_fonts, EngineFontIds, FontStack};
 use crate::parley_continuous::ContinuousLayout;
 use crate::parley_contract::{ScriptIdentity, PARLEY_PIPELINE_VERSION};
 use crate::parley_line::{shape_paragraph, LineRole, ShapedParagraph};
@@ -134,6 +134,3 @@ impl ParleyLayoutEngine {
         )
     }
 }
-
-#[allow(dead_code)]
-fn _assert_fingerprint_type(_: &FontFingerprint) {}

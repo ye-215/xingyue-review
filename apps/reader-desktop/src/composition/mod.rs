@@ -24,5 +24,5 @@ mod native_source;
 mod subscription_ports;
 
 pub use bootstrap::open_with_viewport_and_fixture_options;
-pub(crate) use startup::{prepare_process, ProcessRuntime};
+pub(crate) use startup::prepare_process;
 pub(crate) use work_area::{primary_work_area, work_areas};

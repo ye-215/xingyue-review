@@ -6,7 +6,6 @@ use std::io;
 use std::sync::Arc;
 use std::time::Duration;
 
-use xy_reader_model::ports::JsHttpResponse;
 use xy_reader_model::{BookDetail, BookSource, ChapterDraft, SourceRequestContext};
 
 use crate::cache::CompiledSourceEntry;
@@ -138,10 +137,6 @@ impl SyncSource {
         self.engine.invalidate_compilation();
     }
 }
-
-// 保留未直接使用的端口类型引用（JS/HTTP 调试导出）。
-#[allow(dead_code)]
-fn _response_marker(_: &JsHttpResponse) {}
 
 impl Drop for SyncSource {
     fn drop(&mut self) {

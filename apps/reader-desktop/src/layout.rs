@@ -18,12 +18,6 @@ pub(crate) const WINDOW_VISIBLE_MIN_HEIGHT: i32 = 48;
 /// `window-state.conf` 版本；v1 无版本字段。
 pub(crate) const WINDOW_STATE_VERSION: i32 = 2;
 
-#[allow(dead_code)]
-pub(crate) const RAIL_WIDTH: f32 = 80.0;
-#[allow(dead_code)]
-pub(crate) const SIDEBAR_WIDTH: f32 = 248.0;
-#[allow(dead_code)]
-pub(crate) const BOTTOM_NAV_HEIGHT: f32 = 64.0;
 pub(crate) const READER_MAX_WIDTH: f32 = 720.0;
 /// 双页每页视口宽上限（含排版边距）。
 pub(crate) const READER_DOUBLE_PAGE_MAX_WIDTH: f32 = 620.0;

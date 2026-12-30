@@ -143,8 +143,3 @@ fn apply_image_result(
         crate::bindings::reader::rebuild_reader_page(state, window, &snapshot, &settings);
     }
 }
-
-/// 仅供测试/诊断：当前会话已加载的图片数量与最近失败提示。
-pub(crate) fn image_state_summary(state: &AppState) -> (usize, Vec<String>) {
-    (state.reader_images.len(), state.reader_image_errors.clone())
-}

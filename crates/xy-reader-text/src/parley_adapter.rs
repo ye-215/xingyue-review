@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::{
     Anchor, Block, ChapterDoc, ContinuousLayout, FontStack, LayoutOptions, LayoutResult,
-    ParleyLayoutEngine, RichText, ScriptIdentity,
+    ParleyLayoutEngine, ScriptIdentity,
 };
 use xy_reader_model::{
     ChapterImageRef, ChapterLayout, LayoutSpec, PageSpan, ReadingError, ScriptMode,
@@ -256,19 +256,6 @@ fn doc_plain_text(doc: &ChapterDoc) -> String {
         .join("\n")
 }
 
-#[allow(dead_code)]
-fn build_doc(text: &str) -> (ChapterDoc, Vec<usize>) {
-    let mut blocks = Vec::new();
-    let mut line_starts = Vec::new();
-    let mut offset = 0usize;
-    for line in text.lines() {
-        line_starts.push(offset);
-        offset += line.chars().count() + 1;
-        blocks.push(Block::Paragraph(RichText::plain(line)));
-    }
-    (ChapterDoc { blocks }, line_starts)
-}
-
 fn anchor_to_text_offset(anchor: Anchor, line_starts: &[usize], char_count: usize) -> usize {
     let line_start = line_starts
         .get(anchor.block_idx)
@@ -324,6 +311,3 @@ fn map_result_to_chapter(
         .collect();
     ChapterLayout { pages, char_count }
 }
-
-#[allow(dead_code)]
-fn _assert_object_safe(_: Arc<dyn FontStackProvider>) {}

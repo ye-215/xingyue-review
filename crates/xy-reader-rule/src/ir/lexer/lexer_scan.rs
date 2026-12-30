@@ -24,10 +24,6 @@ impl ScanState {
             && self.curly == 0
             && self.template == 0
     }
-    #[allow(dead_code)]
-    fn in_js(&self) -> bool {
-        self.in_tag_js || self.in_js_tail
-    }
 }
 
 pub(super) fn next_char(input: &str, i: usize) -> Option<(char, usize)> {

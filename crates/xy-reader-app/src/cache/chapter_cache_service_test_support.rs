@@ -4,17 +4,10 @@ use std::time::{Duration, Instant};
 
 use xy_reader_model::{
     CacheConnectivityPort, CacheSettings, Chapter, ChapterContent, ChapterContentPort,
-    ChapterRepository, Clock, ReadingError, SettingsRepository, SourceErrorKind, SourceFailure,
+    ChapterRepository, ReadingError, SettingsRepository, SourceErrorKind, SourceFailure,
 };
 
 use super::{ChapterCacheOptions, ChapterCacheService};
-
-struct FixedClock;
-impl Clock for FixedClock {
-    fn now_ms(&self) -> i64 {
-        1_000
-    }
-}
 
 #[derive(Clone)]
 struct FakeBook {
@@ -319,7 +312,6 @@ pub(super) fn fixture(
         books.clone(),
         Arc::new(FakeChapters { books }),
         Arc::new(FakeSettings::new(settings)),
-        Arc::new(FixedClock),
         Arc::new(FakeConnectivity(connectivity)),
         ChapterCacheOptions {
             worker_count: workers,
@@ -367,7 +359,6 @@ pub(super) fn fixture_failing(
         books.clone(),
         Arc::new(FakeChapters { books }),
         Arc::new(FakeSettings::new(CacheSettings::default())),
-        Arc::new(FixedClock),
         Arc::new(FakeConnectivity(Some(true))),
         ChapterCacheOptions {
             worker_count: 1,

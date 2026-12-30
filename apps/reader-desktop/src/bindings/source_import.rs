@@ -19,10 +19,6 @@ pub(super) enum ImportJobOutcome {
 }
 
 /// 解析书源导入输入：本地文件只读取文本；网络抓取走 15s/10MiB/http(s) 并注入共享代理。
-pub(super) fn resolve_import_input(raw: &str) -> Result<String, String> {
-    resolve_import_input_with_proxy(raw, &ProxyHandle::default())
-}
-
 fn resolve_import_input_with_proxy(raw: &str, proxy: &ProxyHandle) -> Result<String, String> {
     let text = raw.trim();
     if text.is_empty() {

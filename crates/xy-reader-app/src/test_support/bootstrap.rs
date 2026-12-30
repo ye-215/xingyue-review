@@ -8,9 +8,8 @@ use crate::{
     BookSourceImportPort, BookSourceRepository, BookSourceType, ChapterLayoutPort,
     ChapterRepository, ChapterSourceAdapter, ChapterTextFilterPort, Clock, ContentCacheRepository,
     FeedFetchPort, HostChapterSourceRouter, HostError, HostFixtureOptions, LocalDateProvider,
-    LocalTxtParserPort, ReaderAppParts, ReaderSettingsRepository, ReaderSliceHost,
-    ReadingProgressRepository, RuleRepository, SettingsRepository, SummaryMaintenance,
-    SystemThemeSource,
+    ReaderAppParts, ReaderSettingsRepository, ReaderSliceHost, ReadingProgressRepository,
+    RuleRepository, SettingsRepository, SummaryMaintenance, SystemThemeSource,
 };
 use xy_reader_local::{LocalTxtFileSource, LocalTxtParser};
 use xy_reader_model::{FONT_FAMILY_SOURCE_HAN_SERIF_CN, FONT_FAMILY_SYSTEM_DEFAULT};
@@ -41,7 +40,6 @@ use crate::test_support::dictionary_router::{
 use crate::test_support::native_source::{
     build_native_engine_with_cache, NativeBookDiscovery, NativeChapterSource,
 };
-use crate::EngineBackend;
 
 const TEST_SANS: &[u8] = include_bytes!("../../../../assets/fonts/XingYueTestSans.otf");
 const TEST_SERIF: &[u8] = include_bytes!("../../../../assets/fonts/XingYueSerif.otf");
@@ -110,14 +108,13 @@ fn assemble_from_path(
     device_id: String,
     layout_options: Option<LayoutOptions>,
 ) -> Result<ReaderSliceHost, HostError> {
-    assemble_from_path_with_backend(
+    assemble_from_path_with_fixture_options(
         db_path,
         cache_dir,
         source,
         device_id,
         layout_options,
         HostFixtureOptions::default(),
-        EngineBackend::Native,
     )
 }
 
@@ -128,27 +125,6 @@ fn assemble_from_path_with_fixture_options(
     device_id: String,
     layout_options: Option<LayoutOptions>,
     fixture_options: HostFixtureOptions,
-) -> Result<ReaderSliceHost, HostError> {
-    assemble_from_path_with_backend(
-        db_path,
-        cache_dir,
-        source,
-        device_id,
-        layout_options,
-        fixture_options,
-        EngineBackend::Native,
-    )
-}
-
-#[allow(clippy::too_many_arguments)]
-fn assemble_from_path_with_backend(
-    db_path: &Path,
-    cache_dir: &Path,
-    source: Arc<dyn ChapterSourceAdapter>,
-    device_id: String,
-    layout_options: Option<LayoutOptions>,
-    fixture_options: HostFixtureOptions,
-    backend: EngineBackend,
 ) -> Result<ReaderSliceHost, HostError> {
     let local_date: Arc<dyn LocalDateProvider> = Arc::new(DefaultLocalDateProvider::new());
     let store = Arc::new(SqliteReaderStore::open_with_local_date_provider(
@@ -174,7 +150,6 @@ fn assemble_from_path_with_backend(
         fixture_options,
         clock,
         local_date,
-        backend,
     )
 }
 
@@ -183,25 +158,15 @@ fn assemble_in_memory(
     source: Arc<dyn ChapterSourceAdapter>,
     device_id: String,
 ) -> Result<ReaderSliceHost, HostError> {
-    assemble_in_memory_with_backend(cache_dir, source, device_id, EngineBackend::Native)
-}
-
-fn assemble_in_memory_with_backend(
-    cache_dir: &Path,
-    source: Arc<dyn ChapterSourceAdapter>,
-    device_id: String,
-    backend: EngineBackend,
-) -> Result<ReaderSliceHost, HostError> {
     let clock: Arc<dyn Clock> = Arc::new(SystemClock::new());
     let local_date: Arc<dyn LocalDateProvider> = Arc::new(DefaultLocalDateProvider::new());
-    assemble_in_memory_with_time_and_backend(
+    assemble_in_memory_with_time(
         cache_dir,
         source,
         device_id,
         HostFixtureOptions::default(),
         clock,
         local_date,
-        backend,
     )
 }
 
@@ -232,27 +197,6 @@ fn assemble_in_memory_with_time(
     clock: Arc<dyn Clock>,
     local_date: Arc<dyn LocalDateProvider>,
 ) -> Result<ReaderSliceHost, HostError> {
-    assemble_in_memory_with_time_and_backend(
-        cache_dir,
-        source,
-        device_id,
-        fixture_options,
-        clock,
-        local_date,
-        EngineBackend::Native,
-    )
-}
-
-#[allow(clippy::too_many_arguments)]
-fn assemble_in_memory_with_time_and_backend(
-    cache_dir: &Path,
-    source: Arc<dyn ChapterSourceAdapter>,
-    device_id: String,
-    fixture_options: HostFixtureOptions,
-    clock: Arc<dyn Clock>,
-    local_date: Arc<dyn LocalDateProvider>,
-    backend: EngineBackend,
-) -> Result<ReaderSliceHost, HostError> {
     let store = Arc::new(SqliteReaderStore::open_in_memory_with_local_date_provider(
         local_date.clone(),
     )?);
@@ -270,7 +214,6 @@ fn assemble_in_memory_with_time_and_backend(
         fixture_options,
         clock,
         local_date,
-        backend,
     )
 }
 
@@ -286,7 +229,6 @@ fn assemble(
     fixture_options: HostFixtureOptions,
     clock: Arc<dyn Clock>,
     local_date: Arc<dyn LocalDateProvider>,
-    _backend: EngineBackend,
 ) -> Result<ReaderSliceHost, HostError> {
     seed_sample_source_if_enabled(&store, &clock, fixture_options)?;
     let book_store: Arc<dyn BookStore> = store.clone();
@@ -559,35 +501,6 @@ impl ReaderSliceHost {
         device_id: impl Into<String>,
     ) -> Result<Self, HostError> {
         assemble_in_memory(cache_dir.as_ref(), source, device_id.into())
-    }
-
-    /// 以显式在线引擎后端打开文件 Host：M5-5 起仅支持 `Native`（Legacy 已在 pre-e6-m5 归档）。
-    pub fn open_with_engine_backend(
-        db_path: impl AsRef<Path>,
-        cache_dir: impl AsRef<Path>,
-        source: Arc<dyn ChapterSourceAdapter>,
-        device_id: impl Into<String>,
-        backend: EngineBackend,
-    ) -> Result<Self, HostError> {
-        assemble_from_path_with_backend(
-            db_path.as_ref(),
-            cache_dir.as_ref(),
-            source,
-            device_id.into(),
-            None,
-            HostFixtureOptions::default(),
-            backend,
-        )
-    }
-
-    /// 以显式在线引擎后端打开内存 Host（M5-5 起仅 `Native`）。
-    pub fn open_in_memory_with_engine_backend(
-        cache_dir: impl AsRef<Path>,
-        source: Arc<dyn ChapterSourceAdapter>,
-        device_id: impl Into<String>,
-        backend: EngineBackend,
-    ) -> Result<Self, HostError> {
-        assemble_in_memory_with_backend(cache_dir.as_ref(), source, device_id.into(), backend)
     }
 
     /// 带显式夹具选项打开内存 Host；仅供测试/开发验收，默认选项不写示例数据。
