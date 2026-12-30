@@ -7,7 +7,7 @@
 | 关联方案 | [`XY-PLAN-028`](../plan/XY-PLAN-028_Windows真机第二批问题修复方案_v1.0.md) |
 | 分支 | `task/remove-legacy-text-engine-20261230` |
 | 基线提交 | `b45f56a docs: 新增 WIN-011～016 修复方案 XY-PLAN-028` |
-| 状态 | 已实现·本地自动化验证通过·待 Windows GitHub 构建与真机复核 |
+| 状态 | 已实现·本地自动化验证通过·Windows GitHub 构建 #13（build-win-002）成功·待 Windows 真机复核 |
 
 ## 1. 用户口径确认与追加需求
 
@@ -88,3 +88,14 @@
 - 页面操作行上移至顶栏区域（`page-host` 顶部 64px→48px，覆盖书架/订阅/发现），位于「读」头像正下方且右对齐；订阅页操作行补右侧内边距以与头像右边距（宽屏 30px/紧凑 16px）对齐。
 - 「读」头像下移 5px；`AppTopBar` 移至 `page-host` 之后绘制且主模式透明底，防止遮挡操作行；`app.slint` 750 行（仍有 `ui_gate` 上限余量）。
 - 复验：`cargo fmt --manifest-path apps/reader-desktop/Cargo.toml`、桌面 `cargo check --tests --offline` 0 warning / 0 error、`ui_gate`（`app.slint=750`）0/0、`engine_gate` v1.6 0/0。
+
+
+## 6. GitHub 构建结果（2026-12-30）
+
+- `windows-build #13`（run `52773233371`，tag `build-win-002`，commit `303c9c3`）：**success**。`windows-build-latest` 预发布资产已核验可下载：
+  - `VERSION.txt`：`xingyue-reader-desktop 0.1.0` / `browser-assist 0.1.0` / commit `303c9c3` / tag `build-win-002`；
+  - `xingyue-reader-desktop.exe`：51,032,576 B，SHA-256 `9173aa02ad69955759ae7ea981d80ab3cf46fccf11f491c7bfe92089fc2915c3`（与 `SHA256.txt` 一致）；
+  - `xingyue-browser-assist-windows.zip`：303,599 B，SHA-256 `118164d5169a44b7e8db1733372ca674c16642d51f6f8822b8ea31bdbc5436e3`，压缩包内含 `browser-assist.exe` 与 `WebView2Loader.dll` 两文件；
+  - `SHA256.txt` 同时登记 `browser-assist.exe` 与 `WebView2Loader.dll` 哈希；artifact 名 `xingyue-reader-desktop-windows` 与 `xingyue-browser-assist-windows`。
+- `ci #92`（run `52773781444`，commit `f5c5e0c`）：**success**；此前重复的 `ci #90/#91` 已由 `ci.yml` 增加 `branches: ['**']` 修正（标签 push 不再触发 ci）。
+- Windows 真机复验（WIN-011～016 交互、WebView2 组件安装/挑战/退出回收）仍待执行，本轮仅确认 GitHub 构建与产物/版本清单成功。
