@@ -1,0 +1,232 @@
+# XY-TEST-005：GitHub Linux 构建桌面 GUI 实测记录（WIN / CHAIN / XY-PLAN-025 / 026 / 替换净化）v1.0
+
+| 项 | 内容 |
+| --- | --- |
+| 日期 | 2026-12-30 |
+| 目的 | 对 2026-12-28 Windows 真机测试（`WIN-001`～`WIN-010`）之后完成的修复任务，用 GitHub Actions 编译的 Linux 桌面版逐项做 GUI 实测，并把操作过程、结果与证据记入文档 |
+| 被测产物 | `linux-build` run `52601712775`（`build-linux-008`） |
+| 源码提交 | `31cf5b2b21c6f55470b34982c4b65ef1f82303e9`（`31cf5b2`，分支 `task/windows-build-plan026-20261230`） |
+| 仓库基线 | 文档基线 `36821ba`；本记录新增前工作区干净 |
+| 结论 | 大部分任务通过 Linux GUI 复验；新确认 **1 个 P0 崩溃**、**2 个维护页交互缺陷**、**WIN-005 发现路由缺陷**、**订阅文章 4 项缺陷**；Windows 专属项与系统文件选择器项受平台/环境限制未完成真机复验 |
+
+## 1. 环境与产物
+
+### 1.1 构建产物
+
+| 文件 | 取值 |
+| --- | --- |
+| 下载基址 | `https://github.com/ye-215/xingyue-review/releases/download/linux-build-latest/xingyue-reader-desktop-linux-x86_64.tar.gz` |
+| tar 包 SHA-256 | `9c455a484a25b4a8620d3b10ea35edfaede3dc9ea683e3007a120c8a0ba9cee7` |
+| 二进制 SHA-256 | `54869120d265a87cee1efd2449f7c4e96ea82cfcc383c0efaba4f83346307d9f` |
+| VERSION | `commit: 31cf5b2b21c6f55470b34982c4b65ef1f82303e9`，`built_at_utc: 2026-12-29T20:05:50Z` |
+| 二进制形态 | ELF 64-bit x86-64，BuildID `043c50114700edd5de211e412a3f9659fac2242a`，stripped |
+
+### 1.2 运行环境与测试夹具
+
+- 云主机 Linux（Debian/Ubuntu 用户目录 `user`），Xvfb 虚拟显示。
+- 主测试显示 `DISPLAY=:99`，软件渲染 `LIBGL_ALWAYS_SOFTWARE=1`，主窗口 `1280×950`；为了验证常规窗口首屏以下的维护页控件，另开 `DISPLAY=:100`（`1400×2400`）并把窗口缩放至 `1300×2200`。
+- 独立测试数据目录：`XINGYUE_DATA_DIR=/tmp/xy8test/data`，数据库 `/tmp/xy8test/data/reader-desktop.db`。
+- 本地 HTTP 夹具服务：`python3 -m http.server 8765 --bind 127.0.0.1`，根目录 `/tmp/xy8test/www`；日志 `/tmp/xy8test/http.log`。
+- 夹具包含：RSS `feed.xml`、文章页 `articles/1.html`（含 `<img>`）、`articles/2.html`、图片 `img/test.png`（480×270）、封面 `img/cover.png`（240×360）、本地图片书源 `source2.json`、搜索/详情/目录/章节页（`chapters/1.html` 带正文与图片）、未知键源 `source_unknown.json`。
+- 证据目录：`docs/test/evidence/linux-gui-20261230/`（从 `/tmp/xy8test/shots/` 复制关键截图、崩溃日志 `cover_panic_run3.log`、诊断导出 `diagnostic_report.txt`）。
+
+### 1.3 环境限制（影响结论口径）
+
+1. 本 VM 为无桌面会话的 Xvfb，缺少 `xdg-desktop-portal` / D-Bus 文件选择器，`rfd` 系统文件对话框打不开：书源导入「选择文件」提示「无法打开系统文件选择器，请检查系统组件或手动输入路径」；WebView2 辅助「安装组件…」提示「无法打开文件选择器，请稍后重试」。因此所有依赖系统文件选择器的路径本轮只能记录为**环境受限·未验证**，不据此判产品失败（见 `121_crop.png`、`104_webview_install.png`）。
+2. Linux GUI 不能覆盖 Windows 专属行为（如 `#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]` 的控制台隐藏效果、Windows WebView2 运行时安装/启动）。
+3. 本轮只做实测，不修改代码、不修复缺陷；缺陷状态均为“已实测确认·待修复”。
+
+## 2. 自 2026-12-28 Windows 真机测试以来的任务清单与实测总览
+
+任务清单依据仓库 `2026-12-28 20:00` 之后提交与 `XY-PLAN-022/023/025/026`、`XY-IMPL-075/076/077` 整理。状态说明：✅通过；❌实测失败/缺陷；🟡部分通过或环境受限；⚪不适用/未独立验证。
+
+| 任务 | 内容 | 本轮 Linux GUI 实测 | 状态 |
+| --- | --- | --- | --- |
+| WIN-001 | Windows release 隐藏控制台（GUI subsystem） | 源码静态确认 `main.rs:6` 已含 `windows_subsystem` 属性；Linux 下不适用 | ⚪不适用（Linux） |
+| WIN-002 | 全应用矢量图标替代缺字图标 | 书架侧栏、书架头部、账户菜单、阅读页工具栏图标均为矢量图形，无方框 | ✅ |
+| WIN-003 | 阅读页返回按钮回到书架 | 阅读页左上返回一次即回书架，不残留在中间页 | ✅ |
+| WIN-004 | 发现页左栏书源列表滚动 | 30 个源左栏滚轮滚动到底，可见最后一个源 | ✅ |
+| WIN-005 | 发现页真实书源适配器 | 入口仍受 `exploreUrl` 路由限制：非 `http(s)://`/`fixture://` 的标准 Legado `exploreUrl` 报「不支持的发现地址」 | ❌缺陷（未修） |
+| WIN-006 | 书架搜索进入独立搜索页 | 书架搜索提交后进入独立搜索页并显示关键字/结果区 | ✅ |
+| WIN-007 | 书源导入支持粘贴 JSON/URL/文件 | 粘贴 30 源 JSON 导入成功；URL 导入成功；未知嵌套键源导入成功；文件选择受环境限制 | 🟡（文件选择环境受限） |
+| WIN-008 | 书源详情右栏校验区下移 | 右栏正文规则/校验区排布正常，保存按钮在表单内可点击 | ✅ |
+| WIN-009 | 书源管理六页签规则表单/保存/校验 | 基本/搜索/发现/详情/目录/正文六页签均渲染并回填规则；规则保存成功；分类与规则校验提示正常 | ✅ |
+| WIN-010 | 内置字体下载与应用 | 阅读设置→字体，下载「思源宋体」成功并即时应用到正文，`fonts.json`/DB 持久化 | ✅ |
+| CHAIN-01 | 订阅文章真实正文抽取 | RSS 刷新 2 条、进入文章页真实请求 `/articles/1.html 200` 并渲染正文；存在 4 项 UI/解析缺陷 | 🟡有缺陷 |
+| CHAIN-02 | 远程封面下载/缓存/显示 | 下载并写入封面磁盘缓存后应用直接崩溃（P0） | ❌崩溃 |
+| CHAIN-03 | 文件工具端口（选择文本文件/保存/目录/备份对话框） | 书源导入文件选择器因无 portal 打不开；备份/诊断采用自动落盘路径可验证；系统对话框路径未验证 | 🟡环境受限 |
+| CHAIN-04 | 网络代理设置与诊断 | 跟随系统→手动代理保存成功并写 DB；切回系统保存并重启后仍为系统；诊断报告可导出 | ✅ |
+| CHAIN-05 | 阅读页内嵌图片与资源规则 | 本地书源章节中 `<img>` 正常下载、缓存并居中显示在正文段落之间 | ✅ |
+| XY-PLAN-025 Phase 0–4 | 数据根、单层正文缓存、自动/手动缓存、换源/删书/目录刷新语义 | 自动测试已覆盖；本轮 GUI 验证离线缓存浮层 3/3 100%、缓存清理后重开章节回源、维护页缓存概览/清理 | 🟡GUI 部分覆盖 |
+| XY-PLAN-025 Phase 5 | 位图/几何/内存预算、TXT 流式与 BOM、相邻章预排、页图复用 | 仅自动化测试/实现记录覆盖，本轮无 GUI 可观测指标，未做性能独立复验 | ⚪未独立 GUI 复验 |
+| XY-PLAN-025 Phase 6 | 缓存 UI 子页、离线浮层、数据与存储 | 离线浮层与缓存概览/清理通过；维护页分类切换与常规窗滚动失败（见缺陷） | 🟡有缺陷 |
+| XY-PLAN-026 | 桌面窗口尺寸/阅读背景/双页视图 | 1280×950 双页、隐藏页缝/边框；缩至 780×800 回退单栏且 DB 仍保存双页设置；拉回后自动恢复双页 | ✅ |
+| 替换净化 fancy/多行 | fancy 回溯规则与多行替换输入、换行保存 | 新建 lookbehind/lookahead 规则，替换框输入两行；DB 保存真实 `\n`；阅读页按替换后换行展示，`ABC` 不误匹配 | ✅ |
+| 书源规则未知嵌套键保留 | 规则对象中未知嵌套键保存不丢 | URL 导入含 `ruleBookInfo.customMeta` 的源成功，DB `rule_book_info_json` 保留 `customMeta` | ✅ |
+| CI/构建链路 | Linux 构建依赖、固定 Ubuntu 22.04、路径过滤、按需触发、并发取消、Noto CJK 字体、fmt/test 摘要、Cargo.lock 同步、多行替换修复 | 本轮使用 `linux-build-008` 成功产物完成实测；`ci #69` 等在构建记录中已通过 | ✅（使用结果验证） |
+
+## 3. 详细实测过程与结果
+
+> 截图均位于 `docs/test/evidence/linux-gui-20261230/`，文档内以文件名引用。
+
+### 3.1 启动与书架（WIN-002 / WIN-006）
+
+1. 以 `LIBGL_ALWAYS_SOFTWARE=1 XINGYUE_DATA_DIR=/tmp/xy8test/data DISPLAY=:99 /tmp/xy8build/xingyue-reader-desktop` 启动 release 二进制，窗口正常打开至书架。
+2. 书架侧栏「书架/发现/订阅/首页」、顶部搜索/更多、头像图标均为矢量绘制，无缺字方框（`01_shelf.png`、`03_account_menu.png`）。
+3. 点击书架搜索图标进入独立搜索页，输入并提交后显示搜索页（`02_win006_search_enter.png`）。
+4. 结论：WIN-002、WIN-006 通过。
+
+### 3.2 发现页与书源管理（WIN-004 / WIN-005 / WIN-007 / WIN-008 / WIN-009）
+
+1. 进入发现页，左栏显示 30 个本地导入源；在左栏使用滚轮向下滚动到底，末条可见（`13_win004_discover_scrolled.png`）。WIN-004 通过。
+2. 发现页选择带真实 `exploreUrl` 的 Legado 源触发发现分类时，未进入真实发现列表；代码核对：
+   - `apps/reader-desktop/src/composition/native_source/explore.rs` 的 `CompositeExploreSource::route` 要求 `source.explore_url` 以 `fixture://` 或 `http(s)://` 开头，否则报「不支持的发现地址」；
+   - `crates/xy-reader-source/src/pipeline/search.rs::explore_categories` 实际把 `exploreUrl` 当作分类 JSON/`名称::url`/`@js:` 文本解析。真实 Legado 源的 `exploreUrl` 通常不是 URL。
+   - 证据 `15_win005_explore_categories.png`。结论：WIN-005 ❌缺陷，未修复。
+3. 账户菜单→书源管理：粘贴 30 源 JSON 导入成功，列表 30 源（`07_win007_imported30.png`、`09_win009_search_tab.png`、`11_win009_saved.png`）；URL 导入也成功。
+4. 通过 URL 导入新增夹具 `source_unknown.json`（含顶层字段 `customFlag`、`ruleBookInfo.customMeta`）：HTTP 日志出现 `GET /source_unknown.json 200`，界面 toast「导入完成：新增1，更新0，失败0」，源总数 31→32（`120_unknown_imported.png`）。DB 检查 `rule_book_info_json` 为 `{"customMeta":{"x":1},"name":"class.title@text"}`，未知嵌套键 `customMeta` 保留；顶层非模型字段 `customFlag` 按导入适配器口径不保留（只解析显式字段与 `extra`）。
+5. 书源导入弹窗点击「选择文件」：出现红色提示「无法打开系统文件选择器，请检查系统组件或手动输入路径」（`121_crop.png`），为 VM 缺 portal 导致，文件选择路径未验证。
+6. 打开「本地图片源」详情：
+   - 右栏六页签「基本/搜索/发现/详情/目录/正文」均能切换；
+   - 详情页预填 `class.title@text` 等规则，目录页预填 `class.chapter`/`tag.a@text`/`tag.a@href`，正文页预填 `class.content@html`；发现页为空规则字段并显示校验标签「搜索✓ 详情✓ 目录✓ 正文✓ 发现部分」（`115_detail_crop.png`、`115_discover_crop.png`、`115_toc_crop.png`、`115_content_crop.png`）；
+   - WIN-008 右栏校验区布局正常；WIN-009 六页签与保存、校验通过。
+7. 结论：WIN-004、WIN-008、WIN-009 通过；WIN-007 主路径（JSON/URL）通过、文件选择环境受限；WIN-005 失败。
+
+### 3.3 阅读页、字体与双页视图（WIN-003 / WIN-010 / XY-PLAN-026）
+
+1. 从书架打开示例书进入阅读页，顶栏返回箭头点击一次即回到书架（`18_win003_back_to_shelf.png`）。WIN-003 通过。
+2. 阅读设置中切到字体页，点击「思源宋体」下载：数秒后 toast「已下载并应用字体『思源宋体』」，列表显示「使用中/已下载·当前正文字体」，正文立即切换为衬线宋体；`/tmp/xy8test/data/fonts.json` 记录 `active_font="builtin:source-han-serif-cn"`、sha256 `3754ea66…`、大小 11,626,108、文件 `SourceHanSerifCN-Regular.otf`；DB `reader.settings.font_family="builtin:source-han-serif-cn"`（`62_font_downloading.png`）。WIN-010 通过。
+3. XY-PLAN-026：
+   - `1280×950` 下阅读页为双页两栏，隐藏页缝/边框生效（`22_plan026_double.png`、`23_plan026_hidden_decor.png`）；
+   - 窗口缩到 `780×800` 后自动变单栏，DB 仍为 `view_mode:"double"`、`hide_page_seam:true`、`hide_page_border:true`（`63_plan026_narrow780.png`、`64_plan026_narrow_reader.png`）；
+   - 再拉回 `1280×950` 自动恢复双页（`65_plan026_widen_restore.png`）。结论：通过。
+
+### 3.4 缓存 UI 与离线浮层（XY-PLAN-025 Phase 6 相关）
+
+1. 阅读页打开离线缓存浮层，选择范围/起止章并启动缓存（`26_cache_overlay.png`）；状态显示 3/3 100%（前序截图 26–27；本轮记录）。
+2. 缓存页显示缓存任务与条目状态（`28_cache_page.png`）。
+3. 随后维护页实测缓存概览与清理（见 3.9）：清理章节缓存 4 条释放 12.1 KB；清理全部缓存 2 条释放 5.8 KB；再次打开本地图片书时重新请求 `/chapters/1.html` 与 `/img/test.png`（HTTP 日志 08:24:24），说明缓存清空后回源正常。
+
+### 3.5 CHAIN-04 代理设置与持久化
+
+1. 维护页网络代理：当前「跟随系统」；切到「手动代理」，输入 `http://127.0.0.1:7890`，点击保存（错误提示出现时保存按钮位置下移，坐标以界面为准），界面提示「网络代理设置已保存」「当前：手动代理 http://127.0.0.1:7890」（`40_chain04_saved_ok.png`）。
+2. DB `app_settings` 的 `network.settings`：
+   `{"version":1,"proxy_mode":"manual","manual_proxy_url":"http://127.0.0.1:7890","browser_assist_enabled":false}`。
+3. 切回「跟随系统」保存，DB 为 `proxy_mode:"system"`（`41_restore_system.png`）；重启应用后仍显示跟随系统代理（`93_tall_maintenance.png`）。结论：通过。
+
+### 3.6 CHAIN-05 阅读页内嵌图片
+
+1. 构造本地图片源（`source_url=http://127.0.0.1:8765`，`ruleContent={"content":"class.content@html","title":"class.ctitle@text"}`，`searchUrl=/search.html?kw={{key}}`），搜索「图片」得到《本地图片书》，加入书架并打开。
+2. 章节 `/chapters/1.html` 含正文与 `<img src="/img/test.png"/>`；HTTP 日志出现 `GET /chapters/1.html 200` 与 `GET /img/test.png 200`；阅读页正文中真实显示 PNG（480×270 居中、不超内容区），缓存写入 `/tmp/xy8test/data/cache/images/b835e196…6ae0f.b64`（4068 B），章节缓存 `chapters/5cf09bce…1493.txt`（1180 B）（`83_reader_img_ch1.png`）。
+3. 注意：初次夹具正文不足 50 字阈值时书架提示「打开书籍失败：本地图片源：页面解析失败」，补足正文后正常，非图片链路问题。
+4. 清理全部缓存后再次打开该书，正文与图片重新请求并正常显示（`111_reader_after_replace.png` 中图片仍在）。结论：通过。
+
+### 3.7 CHAIN-01 订阅文章正文（真实抓取通过，但有多项缺陷）
+
+1. 订阅页添加本地 RSS `http://127.0.0.1:8765/feed.xml`（类型文章），点击刷新：toast「刷新完成：拉取 2 条，新增 2，更新 0」，列表出现两篇文章（`57_sub_article_loaded.png`）。
+2. 点第一篇进入资源详情，点「阅读文章」：HTTP 日志出现 `GET /articles/1.html 200`，页面渲染出正文段落（含「图片之后的段落」），说明真实正文抽取链路已工作。
+3. 实测缺陷：
+   - 打开文章时设置 `sub_message("正在加载正文…")`，Ready 分支未清空，页面左上长期残留「正在加载正文…」；
+   - 文章卡片仍显示「文章阅读占位」占位文案；
+   - 资源详情/文章卡片副标题显示 `http://127.0.0.1:8765/feed.xml`，而不是 DB 中正确的文章链接 `/articles/1.html`；
+   - 订阅正文 HTML 的 `<img src="/img/test.png">` 被文本抽取剥离，无图片占位（CHAIN-05 的阅读页图片能力未套用到订阅文章）。
+4. 代码定位：`apps/reader-desktop/src/bindings/subscription/subscription_reader.rs:161` 设置加载提示、Ready 分支未清空；`apps/reader-desktop/ui/pages/SubscriptionStagePage.slint:462` 仍写死「文章阅读占位」。
+5. 结论：CHAIN-01 主链路可用，判 🟡（4 项缺陷待修）。
+
+### 3.8 CHAIN-02 远程封面（P0 崩溃）
+
+1. 准备 240×360 PNG 封面 `/tmp/xy8test/www/img/cover.png`。
+2. 将《本地图片书》的 `books.cover_url` 设为 `http://127.0.0.1:8765/img/cover.png`。
+3. 在阅读页点击左上返回箭头回书架：HTTP 日志出现 `GET /img/cover.png 200`，封面磁盘缓存生成 `/tmp/xy8test/data/cache/covers/268e1fa1…3817.img`（2886 B），随后应用崩溃退出，只剩浏览器窗口（`84_shelf_before_restart.png` 记录崩溃前书架状态；崩溃后无星阅窗口）。
+4. 带正确 `XINGYUE_DATA_DIR` 重启立即崩溃，`run3.log`（证据 `cover_panic_run3.log`）：
+   ```
+   thread 'main' (5073) panicked at src/bindings/cover_surface.rs:145:23:
+   RefCell already mutably borrowed
+   ```
+5. 代码定位：`apps/reader-desktop/src/bindings/cover_surface.rs` 的 `finish_cover_probe` 持有 `let mut borrowed = state.borrow_mut()` 未释放就 `return refresh_current_cover_surface(state, window);`，后者第 145 行 `state.borrow()` 二次借用触发 panic。
+6. 规避与恢复验证：清空 DB `books.cover_url=NULL` 并删除 `cache/covers` 目录后重启正常（`87_restart_after_clear_cover.png`）。缺陷未修，仅记录。
+7. 结论：CHAIN-02 ❌ P0 崩溃。
+
+### 3.9 维护页专项（分类/滚动/缓存/诊断/备份/WebView2）
+
+#### 3.9.1 常规 1280×950 窗口发现的两个交互缺陷
+
+1. **「数据与存储」分类按钮点击无效**：点击左栏「数据与存储」多次，仅 hover 背景变化，右栏始终显示「设置与维护」；代码 `apps/reader-desktop/ui/pages/MaintenancePage.slint` 按钮发出 `clicked => { root.set-category(...) }`，但 `apps/reader-desktop/ui/app.slint` 的 MaintenancePage 绑定约 436–468 行只绑 `category <=> MaintenanceUi.maintenance-category`，**未接 `set-category(index) => MaintenanceUi.set-maintenance-category(index)`**（`42_data_storage.png`）。
+2. **维护页 ScrollView 滚动失效**：1280×950 下右侧内容底部在「浏览器验证辅助」处被视口裁切；鼠标在内容区多个位置滚轮向下（button5）多轮均不动；点击内容后 Tab 遍历焦点可到屏幕外控件但视图不跟随滚动（`45_maintenance_scrolled.png`；Tab 后焦点在视口外）。导致缓存概览/清理、诊断、备份/恢复、功能入口在默认窗口不可达。
+3. 处理：另开 `DISPLAY=:100`（1400×2400）将窗口放大到 1300×2200 后，整页卡片一屏可见（`93_tall_maintenance.png`），据此继续完成以下功能验证；缺陷本身未修。
+
+#### 3.9.2 缓存概览与清理（高窗口下）
+
+1. 高窗口维护页显示：缓存共 6 条、占用 17.9 KB，最近访问 2026-12-30 08:16；分类列表章节 4 条 12.1 KB、图片 2 条 5.8 KB，音频/视频/文章/其他 0 条。
+2. 点击「章节」行右侧「清理」→ 弹出确认框「确认清理缓存？将清理该类型缓存文件与缓存记录，不影响书架、进度、书源、订阅与设置，操作不可恢复」→「确认清理」（`95_clear_chapter_click.png`）。
+3. 结果：toast「已清理章节缓存：4 条，释放 12.1 KB；书架、进度、书源、订阅与设置均未受影响」；缓存概览变为 2 条 5.8 KB；`cache/chapters` 目录清空；DB `books=2, book_sources=31, subscription_sources=1, subscription_articles=2, app_settings=3` 保持不变（`96_after_clear_chapters.png`）。
+4. 点击「清理全部缓存」→ 确认清理：toast「已清理全部缓存：2 条，释放 5.8 KB…」，概览变为 0 条 0 B，`cache/` 下无文件（`98_after_clear_all.png`）。
+5. 结论：缓存统计/分类清理/全量清理与保护语义通过；入口在默认窗口不可达与分类切换失效属缺陷。
+
+#### 3.9.3 诊断导出
+
+点击「导出诊断」：toast「诊断报告已导出」，自动写入 `/tmp/xy8test/data/cache/diagnostics/xingyue-diagnostic-1798590022260.txt`（无需文件选择器）。报告含应用版本 0.1.0、schema 11、22 表数据量（书籍 2、章节 5、书源 31、订阅源 1、订阅条目 2）、平台能力矩阵、最近错误/网络失败为空、最近备份无（`diagnostic_report.txt`）。结论：通过。
+
+#### 3.9.4 备份与恢复
+
+1. 点击「导出备份」：toast/行内提示「本地备份已导出（仅用户权威数据，不含缓存与正文）」，生成 `/tmp/xy8test/data/backups/backup-1798590073010.json`（44,832 B）。JSON 含 `manifest`（format_version 1、schema_version 11、18 个数据集、exported_at）与 `payload`（18 个数据集）（`101_export_backup_click2.png`）。
+2. 点击「从备份恢复」：卡片出现「最近备份 backup-1798590073010 · schema v11 · 18 个数据集」「将用最近备份覆盖当前数据，请再次点击确认恢复」红色警示及「确认恢复/取消」按钮（`102_restore_click.png`）。
+3. 点击「确认恢复」：提示「已恢复备份 backup-1798590073010（18 个数据集）」（`103_restore_done.png`）；DB 检查书籍 2、书源 31、订阅源 1、订阅条目 2 正常。结论：通过。
+
+#### 3.9.5 浏览器验证辅助（WebView2）
+
+1. 点击「安装组件…」：提示「无法打开文件选择器，请稍后重试」（`104_webview_install.png`）——本 VM 无 portal，无法选择安装包，未完成安装验证。
+2. 点击「卸载组件」：提示「组件已卸载：不会驻留任何浏览器进程」（`105_webview_uninstall.png`）。`browser_assist_enabled` 仍为 false。
+3. 结论：仅验证 UI 反馈与未安装状态；WebView2 实际安装/启动/挑战回注在 Linux 无 portal 环境与 Windows 专属运行时上均未验证。
+
+### 3.10 替换净化 fancy + 多行输入（提交 `31cf5b2` 修复复验）
+
+1. 入口：维护页「功能入口→替换净化」进入规则页，点击「新建规则」。
+2. 填写名称 `linux-fancy-multiline`；查找内容 `(?<=A)B(?!C)`；替换为在**多行 TextEdit** 中输入两行 `LINE1`、回车、`LINE2`；保持「正则：开、标题范围：关、正文范围：开、启用：开」，点击「保存规则」（`108_rule_filled2.png`）。
+3. DB `replace_rules` 保存结果：
+   - `pattern = (?<=A)B(?!C)`
+   - `replacement` 的字节值为 `LINE1\nLINE2`（真实换行，非字面 `\n` 字符）
+   - `is_regex=1, scope_content=1, is_enabled=1, timeout_ms=3000`。
+4. 夹具章节加入 `REPLACE-AB-END and ABC-KEEP`；清空缓存后打开《本地图片书》第一章，阅读页显示：
+   ```
+   REPLACE-ALINE1
+   LINE2-END and ABC-KEEP
+   ```
+   即 lookbehind/lookahead 生效（`AB` 被替换且换行保留，`ABC` 未被匹配），同时章节图片正常显示（`111_reader_after_replace.png`）。
+5. 结论：通过（补充验证了 fancy 回溯与多行替换输入；原先 12,342 字符规则由 `XY-IMPL-077` 记录）。
+
+## 4. 缺陷清单（本轮实测确认，均未修复）
+
+| 编号 | 级别 | 来源 | 现象与复现 | 根因/定位 | 证据 | 状态 |
+| --- | --- | --- | --- | --- | --- | --- |
+| LINUX-001 | P0 崩溃 | CHAIN-02 | 书籍 `cover_url` 指向有效远程 PNG，返回书架触发下载缓存成功后应用 panic 退出；带缓存重启立即再崩。清空 `cover_url` 与 `covers` 缓存可恢复 | `apps/reader-desktop/src/bindings/cover_surface.rs::finish_cover_probe` 持有 `borrow_mut()` 期间调用 `refresh_current_cover_surface`，后者 `state.borrow()` 二次借用 → `RefCell already mutably borrowed`（145 行） | `cover_panic_run3.log`、`87_restart_after_clear_cover.png` | 已确认·待修 |
+| LINUX-002 | P1 功能失效 | WIN-005 | 带标准 Legado `exploreUrl`（分类文本/JS，而非 URL）的源无法进入真实发现分类，报「不支持的发现地址」 | `explore.rs::CompositeExploreSource::route` 要求 `explore_url` 为 `fixture://` 或 `http(s)://`；而 `pipeline/search.rs::explore_categories` 将 `exploreUrl` 按分类 JSON/`名称::url`/`@js:` 解析，两端口径冲突 | `15_win005_explore_categories.png` | 已确认·待修 |
+| LINUX-003 | P1 UI 失效 | XY-PLAN-025 Phase6 | 维护页左栏「数据与存储」点击无反应，右栏不切换 | `apps/reader-desktop/ui/app.slint` MaintenancePage 绑定漏接 `set-category(index) => MaintenanceUi.set-maintenance-category(index)`，`page_ui.slint:629` 的 `set-maintenance-category` 无回调接线 | `42_data_storage.png` | 已确认·待修 |
+| LINUX-004 | P1 UI 失效 | XY-PLAN-025 Phase6 | 1280×950 下维护页 ScrollView 滚轮/焦点遍历均不滚动，底部缓存/诊断/备份/功能入口被裁切不可达；放大窗口可绕过 | `MaintenancePage.slint` ScrollView 高度绑定 `root.scroll-height` 与内容总高/视口关系异常，导致 ScrollView 未形成可用滚动范围 | `45_maintenance_scrolled.png`、`93_tall_maintenance.png` | 已确认·待修 |
+| LINUX-005 | P2 文案/数据展示 | CHAIN-01 | 订阅文章正文加载完成后左上残留「正在加载正文…」；卡片副标题「文章阅读占位」；副标题显示 feed URL 而非文章链接；正文内嵌 `<img>` 被剥离 | `subscription_reader.rs:161` 设置 `sub_message` 后 Ready 分支未清空；`SubscriptionStagePage.slint:462` 占位标题；卡片标题取源 URL 而非 `subscription_articles.link`；正文抽取仅文本 | `57_sub_article_loaded.png` | 已确认·待修 |
+
+### 4.1 环境受限项（不判缺陷）
+
+- 系统文件选择器不可用：书源导入「选择文件」与 WebView2「安装组件…」均因无 `xdg-desktop-portal`/D-Bus 报错（`121_crop.png`、`104_webview_install.png`）。需要在 Windows 真机或带桌面会话（已启动 portal 的 Linux 桌面）复核。
+- Windows 专属：WIN-001 的 `windows_subsystem` 控制台隐藏仅能做源码静态确认（`main.rs:6`）；Windows WebView2 运行时安装/卸载/挑战回注无法在 Linux 验证。
+- XY-PLAN-025 Phase 5 的内存/几何/位图预算与 TXT 流式性能无 GUI 可观测断言，本轮未做独立基准，只引用既有自动化测试结果。
+- CHAIN-04 的代理设置与诊断已验证；zstd/socks/multipart/WebView 挑战等剩余网络兼容项未做本轮 GUI 复验。
+
+## 5. 总结与建议
+
+1. **可交付结论**：`build-linux-008`（`31cf5b2`）在 Linux Xvfb 下能启动并完成书架、阅读、发现、订阅、书源、缓存、字体、双页视图、替换净化等主路径；WIN-002/003/004/006/007（JSON/URL）/008/009/010、CHAIN-04、CHAIN-05、XY-PLAN-026、fancy+多行替换通过。
+2. **阻断项**：先修 LINUX-001（远程封面返回书架 P0 panic，代码属面板并发借用错误），否则任何带远程封面的书籍每次返回书架都可能崩溃，且崩溃后缓存残留会导致重启循环崩溃。
+3. **高优 UI/功能项**：修维护页分类按钮未接线与 ScrollView 滚动失效（否则默认窗用户无法到达缓存/备份/诊断区）；修 WIN-005 的 `exploreUrl` 路由口径；修 CHAIN-01 的加载提示清理、副标题链接、文章卡片文案与内嵌图片。
+4. **复验建议**：修复上述缺陷后重新触发 `linux-build`，在带 portal 的 Linux 桌面或 Windows 真机补测文件选择/备份/WebView2 与 WIN-001；本轮测试数据目录 `/tmp/xy8test/data` 与夹具 `/tmp/xy8test/www` 可用于回归（含 `cover.png`、RSS、图片书与未知键源）。
+
+## 6. 证据索引
+
+- 截图与文本证据：`docs/test/evidence/linux-gui-20261230/`
+  - 构建与常规界面：`01_shelf.png`、`03_account_menu.png`、`02_win006_search_enter.png`、`13_win004_discover_scrolled.png`、`15_win005_explore_categories.png`、`18_win003_back_to_shelf.png`
+  - 书源：`07_win007_imported30.png`、`09_win009_search_tab.png`、`11_win009_saved.png`、`115_discover_crop.png`、`115_detail_crop.png`、`115_toc_crop.png`、`115_content_crop.png`、`120_unknown_imported.png`、`121_crop.png`
+  - 阅读/字体/双页：`22_plan026_double.png`、`23_plan026_hidden_decor.png`、`62_font_downloading.png`、`63_plan026_narrow780.png`、`64_plan026_narrow_reader.png`、`65_plan026_widen_restore.png`
+  - 缓存/离线：`26_cache_overlay.png`、`28_cache_page.png`、`93_tall_maintenance.png`、`95_clear_chapter_click.png`、`96_after_clear_chapters.png`、`98_after_clear_all.png`
+  - 代理：`40_chain04_saved_ok.png`、`41_restore_system.png`
+  - 订阅/图片/封面：`57_sub_article_loaded.png`、`83_reader_img_ch1.png`、`87_restart_after_clear_cover.png`、`cover_panic_run3.log`
+  - 维护页导出/恢复/WebView2：`101_export_backup_click2.png`、`102_restore_click.png`、`103_restore_done.png`、`104_webview_install.png`、`105_webview_uninstall.png`、`diagnostic_report.txt`
+  - 替换净化：`108_rule_filled2.png`、`111_reader_after_replace.png`
