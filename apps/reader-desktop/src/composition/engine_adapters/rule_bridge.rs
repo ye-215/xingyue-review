@@ -4,9 +4,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock, Weak};
 
-use xy_reader_model::ports::{
-    JsEvaluator, RuleBridge, RuleContentKind, RuleEvalRequest, RuleItem,
-};
+use xy_reader_model::ports::{JsEvaluator, RuleBridge, RuleContentKind, RuleEvalRequest, RuleItem};
 use xy_reader_model::RuleError;
 use xy_reader_model::RuleErrorCause;
 use xy_reader_rule::{compile_rule, ContentKind, Item, RuleContext, RuleExecutor};

@@ -53,7 +53,7 @@ impl OverlayStack {
         self.stack.push(overlay);
     }
 
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub(crate) fn pop(&mut self) -> Option<Overlay> {
         self.stack.pop()
     }
@@ -86,7 +86,7 @@ impl OverlayStack {
         Some(top)
     }
 
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub(crate) fn current(&self) -> Option<Overlay> {
         self.stack.last().copied()
     }
@@ -125,7 +125,7 @@ impl OverlayStack {
         self.stack.is_empty()
     }
 
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub(crate) fn snapshot(&self) -> Vec<Overlay> {
         self.stack.clone()
     }

@@ -5,7 +5,6 @@ use std::sync::Arc;
 use support::*;
 use tempfile::tempdir;
 use xy_reader_app::ReaderSliceHost;
-use xy_reader_app::*;
 
 #[test]
 fn book_source_import_update_and_preserve_user_state() {

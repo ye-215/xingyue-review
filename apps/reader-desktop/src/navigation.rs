@@ -29,7 +29,7 @@ pub(crate) enum Route {
 
 impl Route {
     /// 对应 `XY-ARCH-008` 附表登记的页面 ID（合并/临时页在字符串中注明）。
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub(crate) fn page_id(self) -> &'static str {
         match self {
             Self::Shelf => "P1",
@@ -321,7 +321,7 @@ impl RouteStack {
     }
 
     /// 前进；把目标重新压入页面栈。无前进项时 no-op。
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub(crate) fn forward(&mut self) -> Route {
         if let Some(next) = self.forward.pop() {
             if self.current() != next {
@@ -333,7 +333,7 @@ impl RouteStack {
         }
     }
 
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub(crate) fn has_forward(&self) -> bool {
         !self.forward.is_empty()
     }
@@ -365,11 +365,6 @@ impl RouteStack {
             routes
         };
         self.forward.clear();
-    }
-
-    #[allow(dead_code)]
-    pub(crate) fn snapshot(&self) -> Vec<Route> {
-        self.stack.clone()
     }
 
     /// 由页面栈/来源栈计算唯一高亮的主导航项目的地。

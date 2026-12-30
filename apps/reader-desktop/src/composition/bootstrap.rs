@@ -9,12 +9,12 @@ use crate::composition::native_source::{
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use xy_reader_app::{
-    BackupPort, BookDiscoveryPort, BookRepository, BookSourceImportPort,
-    BookSourceRepository, BookSourceType, ChapterLayoutPort, ChapterRepository,
-    ChapterSourceAdapter, ChapterTextFilterPort, Clock, ContentCacheRepository,
-    HostChapterSourceRouter, HostError, HostFixtureOptions, LocalDateProvider, LocalTxtParserPort,
-    ReaderAppParts, ReaderSettingsRepository, ReaderSliceHost, ReadingProgressRepository,
-    RuleRepository, SettingsRepository, SummaryMaintenance, SystemThemeSource,
+    BackupPort, BookDiscoveryPort, BookRepository, BookSourceImportPort, BookSourceRepository,
+    ChapterLayoutPort, ChapterRepository, ChapterSourceAdapter, ChapterTextFilterPort, Clock,
+    ContentCacheRepository, HostChapterSourceRouter, HostError, HostFixtureOptions,
+    LocalDateProvider, LocalTxtParserPort, ReaderAppParts, ReaderSettingsRepository,
+    ReaderSliceHost, ReadingProgressRepository, RuleRepository, SettingsRepository,
+    SummaryMaintenance, SystemThemeSource,
 };
 use xy_reader_local::{LocalTxtFileSource, LocalTxtParser};
 use xy_reader_net::ProxyHandle;

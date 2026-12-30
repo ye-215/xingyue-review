@@ -1,6 +1,4 @@
 use super::*;
-
-use super::*;
 use std::sync::mpsc;
 
 /// 真实联网核验（Phase 6）：通过生产 `NetHttpFetcher` 抓取思源宋体与许可证 → SHA-256/大小

@@ -110,13 +110,6 @@ mod tests {
     }
 
     impl MemoryRules {
-        fn with_dicts(dicts: Vec<DictRule>) -> Self {
-            Self {
-                dicts: Mutex::new(dicts),
-                next: Mutex::new(1),
-            }
-        }
-
         fn push(&self, name: &str, url_rule: &str, sort_order: i64, is_enabled: bool) {
             let mut next = self.next.lock().unwrap();
             let id = format!("d{next}");

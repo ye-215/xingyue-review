@@ -47,8 +47,6 @@ pub(super) fn refresh_reader_cache_task_surface(
     let snapshot = state.borrow().host.chapter_cache_task_snapshot();
     let mut total = 0usize;
     let mut cached = 0usize;
-    let mut first_index = 0i64;
-    let mut last_index = 0i64;
     let mut selected = 0usize;
     let mut missing = 0usize;
     let mut range_mode = CacheRangeMode::AfterCurrent;
@@ -77,8 +75,8 @@ pub(super) fn refresh_reader_cache_task_surface(
             Ok(whole) => {
                 total = whole.total;
                 cached = whole.cached;
-                first_index = whole.first_index;
-                last_index = whole.last_index;
+                let first_index = whole.first_index;
+                let last_index = whole.last_index;
                 let (code, start, end) = {
                     let mut borrowed = state.borrow_mut();
                     if borrowed.reader_cache_start_index.is_none() {

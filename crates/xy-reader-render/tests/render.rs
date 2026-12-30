@@ -4,10 +4,7 @@ use xy_reader_render::{
     cache_key, cache_key_with, render_single_page, CachedFrame, CpuReaderSurface, PageCache,
     PageRenderer, RenderContextKey, RenderError, RenderTheme, DEFAULT_PAGE_CACHE_BYTES,
 };
-use xy_reader_text::{
-    layout_fingerprint_sha256, phase0_sample_doc, DividerBox, ImageBox, LayoutOptions, PageItem,
-    PageScene,
-};
+use xy_reader_text::{layout_fingerprint_sha256, DividerBox, ImageBox, PageItem, PageScene};
 
 mod support;
 

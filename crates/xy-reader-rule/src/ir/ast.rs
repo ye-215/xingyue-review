@@ -120,7 +120,6 @@ pub enum ScriptKind {
 pub enum SelectKind {
     Css,
     CssWithContains,
-    LegacyDom,
     XPathSubset,
     JsonPath,
     RegexList,

@@ -112,7 +112,7 @@ pub(crate) fn load_detail_for_book(
     let mut added = true;
     let mut detail_book_id = Some(book_id.to_string());
     {
-        let mut borrowed = state.borrow_mut();
+        let borrowed = state.borrow();
         apply_detail_state(
             window,
             borrowed.host.detail(),

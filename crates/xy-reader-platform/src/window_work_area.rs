@@ -55,7 +55,7 @@ pub fn work_areas() -> Vec<WorkArea> {
 }
 
 /// 由 `GetMonitorInfoW` 得到的物理矩形与 DPI 构造工作区；便于在非 Windows 单测验证换算规则。
-#[allow(dead_code)]
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) fn work_area_from_rect(
     left: i32,
     top: i32,

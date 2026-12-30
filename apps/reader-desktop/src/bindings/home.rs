@@ -347,7 +347,7 @@ pub(crate) fn install_home_callbacks(state: &Rc<RefCell<AppState>>, window: &Rea
                 (true, Some(book_id))
             };
             {
-                let mut borrowed = state.borrow_mut();
+                let borrowed = state.borrow();
                 apply_detail_state(
                     &window,
                     borrowed.host.detail(),
