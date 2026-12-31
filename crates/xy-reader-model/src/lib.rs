@@ -25,7 +25,7 @@ pub use failure::*;
 pub use library::*;
 pub use ports::*;
 pub use reader::*;
-pub use scope::{derive_cancel, AppScope};
+pub use scope::{derive_cancel, AppScope, ScopedCancel};
 pub use search::*;
 pub use settings::*;
 pub use shared::*;

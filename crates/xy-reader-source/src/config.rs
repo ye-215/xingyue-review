@@ -13,6 +13,8 @@ pub struct EngineConfig {
     pub max_toc_pages: usize,
     pub max_content_pages: usize,
     pub compiled_source_capacity: usize,
+    /// 低配档位标记：搜索并发按 `policy::low_memory_concurrency` 取值。
+    pub low_memory: bool,
 }
 
 impl Default for EngineConfig {
@@ -31,6 +33,7 @@ impl Default for EngineConfig {
             max_toc_pages: 5,
             max_content_pages: 10,
             compiled_source_capacity: 64,
+            low_memory: false,
         }
     }
 }
@@ -43,6 +46,7 @@ impl EngineConfig {
             cpu_workers: 1,
             max_jobs_per_source: 1,
             max_requests_per_host: 4,
+            low_memory: true,
             ..Self::default()
         }
     }

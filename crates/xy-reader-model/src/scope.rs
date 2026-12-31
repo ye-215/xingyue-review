@@ -3,7 +3,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use crate::SourceCancel;
+use crate::{CancelListenerHandle, SourceCancel};
 
 #[derive(Debug)]
 pub struct AppScope {
@@ -73,6 +73,37 @@ impl AppScope {
 }
 
 /// 为子任务派生取消令牌（继承根作用域）；供调用方构造请求作用域。
+/// 兼容旧接口：返回令牌但不提供注销句柄；会话生命周期请用 `ScopedCancel`。
 pub fn derive_cancel(scope: &Arc<AppScope>, user: &SourceCancel) -> SourceCancel {
     scope.request_cancel(user)
+}
+
+/// 带自动注销监听句柄的会话取消链：根作用域或用户取消任一触发即取消本会话令牌；
+/// `ScopedCancel` Drop 时从根令牌/用户令牌移除监听器，避免会话替换或停止后泄漏。
+pub struct ScopedCancel {
+    cancel: SourceCancel,
+    _guards: Vec<CancelListenerHandle>,
+}
+
+impl ScopedCancel {
+    pub fn new(scope: &AppScope, user: &SourceCancel) -> Self {
+        let cancel = SourceCancel::new();
+        let mut guards = Vec::new();
+        let from_root = cancel.clone();
+        guards.push(
+            scope
+                .root_cancel()
+                .on_cancel_handle(Box::new(move || from_root.cancel())),
+        );
+        let from_user = cancel.clone();
+        guards.push(user.on_cancel_handle(Box::new(move || from_user.cancel())));
+        Self {
+            cancel,
+            _guards: guards,
+        }
+    }
+
+    pub fn token(&self) -> SourceCancel {
+        self.cancel.clone()
+    }
 }

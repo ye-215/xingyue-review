@@ -17,4 +17,4 @@ pub use source_failure::{
     truncate_snippet, SearchBooksResult, SearchProgressBatch, SourceErrorKind, SourceFailure,
     MAX_SOURCE_SNIPPET_CHARS,
 };
-pub use source_request::{SourceCancel, SourceRequestContext};
+pub use source_request::{CancelListenerHandle, SourceCancel, SourceRequestContext};

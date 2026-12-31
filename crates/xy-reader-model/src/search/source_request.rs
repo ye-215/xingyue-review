@@ -1,5 +1,5 @@
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, Weak};
 
 /// 跨线程取消句柄：克隆共享同一标记；`cancel()` 会同步通知所有通过 `on_cancel` 注册的回调。
 ///
@@ -12,7 +12,43 @@ pub struct SourceCancel {
 #[derive(Default)]
 struct CancelInner {
     cancelled: AtomicBool,
-    listeners: Mutex<Vec<Box<dyn Fn() + Send + Sync>>>,
+    next_id: AtomicU64,
+    listeners: Mutex<Vec<ListenerEntry>>,
+}
+
+struct ListenerEntry {
+    id: u64,
+    listener: Box<dyn Fn() + Send + Sync>,
+}
+
+/// 可注销的取消监听句柄：Drop 时从令牌移除对应监听器，避免会话替换/停止后长期挂在根作用域。
+pub struct CancelListenerHandle {
+    inner: Weak<CancelInner>,
+    id: u64,
+}
+
+impl std::fmt::Debug for CancelListenerHandle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CancelListenerHandle")
+            .field("id", &self.id)
+            .field("active", &self.inner.strong_count())
+            .finish()
+    }
+}
+
+impl Drop for CancelListenerHandle {
+    fn drop(&mut self) {
+        if self.id == 0 {
+            return;
+        }
+        if let Some(inner) = self.inner.upgrade() {
+            let mut guard = inner
+                .listeners
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            guard.retain(|entry| entry.id != self.id);
+        }
+    }
 }
 
 impl Default for SourceCancel {
@@ -49,8 +85,8 @@ impl SourceCancel {
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
             std::mem::take(&mut *guard)
         };
-        for listener in listeners {
-            listener();
+        for entry in listeners {
+            (entry.listener)();
         }
     }
 
@@ -59,11 +95,31 @@ impl SourceCancel {
     }
 
     /// 注册取消回调：若已取消则立即调用一次；否则在下次 `cancel()` 时调用。
+    /// 兼容旧接口：监听器随令牌一直存活；需要会话级注销请使用 `on_cancel_handle`。
     pub fn on_cancel(&self, listener: Box<dyn Fn() + Send + Sync>) {
+        if let Some(handle) = self.register(listener) {
+            // 兼容接口无句柄可返回：监听器随令牌存活到 cancel()/令牌 Drop。
+            std::mem::forget(handle);
+        }
+    }
+
+    /// 注册可注销监听器：返回句柄 Drop 时移除；若已取消则立即调用并返回空句柄。
+    pub fn on_cancel_handle(&self, listener: Box<dyn Fn() + Send + Sync>) -> CancelListenerHandle {
+        match self.register(listener) {
+            Some(handle) => handle,
+            None => CancelListenerHandle {
+                inner: Weak::new(),
+                id: 0,
+            },
+        }
+    }
+
+    fn register(&self, listener: Box<dyn Fn() + Send + Sync>) -> Option<CancelListenerHandle> {
         if self.is_cancelled() {
             listener();
-            return;
+            return None;
         }
+        let id = self.inner.next_id.fetch_add(1, Ordering::SeqCst).max(1);
         let mut guard = self
             .inner
             .listeners
@@ -72,17 +128,30 @@ impl SourceCancel {
         if self.is_cancelled() {
             drop(guard);
             listener();
-            return;
+            return None;
         }
-        guard.push(listener);
+        guard.push(ListenerEntry { id, listener });
+        Some(CancelListenerHandle {
+            inner: Arc::downgrade(&self.inner),
+            id,
+        })
     }
 
     /// 子句柄：父取消会传播到子；子取消不影响父。
+    /// 兼容旧接口：父令牌会保留一个转发监听器；会话生命周期请用 `child_handle` 在结束时注销。
     pub fn child(&self) -> Self {
         let child = Self::new();
         let child_for_parent = child.clone();
         self.on_cancel(Box::new(move || child_for_parent.cancel()));
         child
+    }
+
+    /// 带注销句柄的子令牌：父取消传播到子；Drop 返回句柄即可从父令牌移除转发监听器。
+    pub fn child_handle(&self) -> (Self, CancelListenerHandle) {
+        let child = Self::new();
+        let child_for_parent = child.clone();
+        let handle = self.on_cancel_handle(Box::new(move || child_for_parent.cancel()));
+        (child, handle)
     }
 }
 
@@ -152,6 +221,36 @@ mod tests {
             counter.fetch_add(1, Ordering::SeqCst);
         }));
         assert_eq!(fired.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn listener_handle_unregisters_before_cancel_and_stays_safe_after_cancel() {
+        let parent = SourceCancel::new();
+        let fired = Arc::new(AtomicUsize::new(0));
+        let counter = fired.clone();
+        let handle = parent.on_cancel_handle(Box::new(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        }));
+        drop(handle);
+        parent.cancel();
+        assert_eq!(fired.load(Ordering::SeqCst), 0);
+
+        let late_fired = Arc::new(AtomicUsize::new(0));
+        let late_counter = late_fired.clone();
+        let late = parent.on_cancel_handle(Box::new(move || {
+            late_counter.fetch_add(1, Ordering::SeqCst);
+        }));
+        assert_eq!(late_fired.load(Ordering::SeqCst), 1);
+        drop(late);
+    }
+
+    #[test]
+    fn child_handle_removes_parent_forwarding_listener() {
+        let parent = SourceCancel::new();
+        let (child, guard) = parent.child_handle();
+        drop(guard);
+        parent.cancel();
+        assert!(!child.is_cancelled());
     }
 
     #[test]

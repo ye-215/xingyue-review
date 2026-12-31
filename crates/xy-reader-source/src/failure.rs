@@ -2,7 +2,7 @@
 
 use xy_reader_model::ports::{HttpFailure, HttpFailureKind};
 use xy_reader_model::{
-    truncate_snippet, RuleError, RuleErrorCause, SourceErrorKind, SourceFailure,
+    truncate_snippet, RuleError, RuleErrorCause, SearchTimeoutStage, SourceErrorKind, SourceFailure,
 };
 
 const MAX_RULE_CHARS: usize = 512;
@@ -99,6 +99,16 @@ pub fn map_http_failure(
         SourceFailure::new(kind, stage, source_key, source_name, error.message.clone())
             .with_retryable(retryable)
             .with_timed_out(kind == SourceErrorKind::Timeout);
+    if kind == SourceErrorKind::Timeout {
+        let lower = error.message.to_ascii_lowercase();
+        let timeout_stage =
+            if lower.contains("connect_timeout") || lower.contains("connect timeout") {
+                SearchTimeoutStage::Connect
+            } else {
+                SearchTimeoutStage::Call
+            };
+        failure = failure.with_timeout_stage(Some(timeout_stage));
+    }
     if let Some(status) = error.status {
         failure = failure.with_field(Some(format!("http:{status}")));
     }
@@ -121,7 +131,8 @@ pub fn map_rule_error(
         }
         RuleErrorCause::Rule | RuleErrorCause::BudgetExceeded => (SourceErrorKind::Rule, false),
     };
-    let failure = SourceFailure::new(
+    let fragment = opt_text(&error.rule_fragment, MAX_RULE_CHARS);
+    let mut failure = SourceFailure::new(
         kind,
         stage,
         source_key,
@@ -129,15 +140,22 @@ pub fn map_rule_error(
         truncate_snippet(&error.message),
     )
     .with_field(opt_text(&error.field, MAX_RULE_CHARS))
-    .with_rule(opt_text(&error.rule_fragment, MAX_RULE_CHARS))
+    .with_rule(fragment.clone())
+    .with_rule_fragment(fragment)
     .with_response_snippet(opt_text(&error.response_snippet, 2048))
     .with_retryable(retryable)
     .with_timed_out(kind == SourceErrorKind::Timeout);
-    if matches!(
-        error.cause,
-        RuleErrorCause::Script | RuleErrorCause::Timeout
-    ) {
-        // 保留错误类别在 field 的上层诊断由调用方 stage 决定；不额外覆盖 rule/field。
+    if error.cause == RuleErrorCause::Timeout {
+        let lower = error.message.to_ascii_lowercase();
+        let timeout_stage = if lower.contains("webview")
+            || lower.contains("browser")
+            || error.message.contains("浏览器")
+        {
+            SearchTimeoutStage::Webview
+        } else {
+            SearchTimeoutStage::Js
+        };
+        failure = failure.with_timeout_stage(Some(timeout_stage));
     }
     failure
 }

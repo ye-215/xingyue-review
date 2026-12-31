@@ -6,7 +6,7 @@ use std::time::Duration;
 use serde_json::Value;
 use xy_reader_model::failure::RuleStage;
 use xy_reader_model::ports::{HttpFailure, HttpFailureKind, JsHttpResponse};
-use xy_reader_model::{SourceCancel, SourceErrorKind, SourceFailure};
+use xy_reader_model::{SearchTimeoutStage, SourceCancel, SourceErrorKind, SourceFailure};
 
 use crate::cache::CompiledSourceEntry;
 use crate::engine::SourceEngine;
@@ -51,7 +51,8 @@ impl SourceEngine {
                     &entry.source.source_url,
                     &entry.source.name,
                     timeout_ms,
-                ))
+                )
+                .with_timeout_stage(Some(SearchTimeoutStage::Call)))
             }
         };
         let response = match response {

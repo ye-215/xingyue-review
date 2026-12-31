@@ -6,12 +6,16 @@ use std::io;
 use std::sync::Arc;
 use std::time::Duration;
 
-use xy_reader_model::{BookDetail, BookSource, ChapterDraft, SourceRequestContext};
+use xy_reader_model::{
+    BookDetail, BookSource, ChapterDraft, SearchEvent, SearchResumeState, SearchSessionOutcome,
+    SourceRequestContext,
+};
 
 use crate::cache::CompiledSourceEntry;
 use crate::engine::SourceEngine;
 use crate::pipeline::content::ContentOutcome;
 use crate::search_batch::{SearchBatchOptions, SearchBatchOutcome, SearchBatchUpdate};
+use crate::search_session::SearchSessionOptions;
 
 pub struct SyncSource {
     rt: tokio::runtime::Runtime,
@@ -110,6 +114,31 @@ impl SyncSource {
                 _ => Err(crate::failure::cancelled_failure("search_batch", "", "")),
             }
         })
+    }
+
+    /// 新会话入口（Phase 1）：由同步桥线程 `block_on` 会话执行器；事件在调用线程同步回调。
+    pub fn search_session(
+        &self,
+        sources: &[BookSource],
+        query: &str,
+        options: SearchSessionOptions,
+        ctx: &SourceRequestContext,
+        resume: Option<&SearchResumeState>,
+        on_event: &(dyn Fn(SearchEvent) + Send + Sync),
+    ) -> SearchSessionOutcome {
+        let timeout = Self::timeout_ms(&self.engine, ctx);
+        let opts = SearchSessionOptions {
+            timeout_ms: Some(timeout),
+            ..options
+        };
+        self.rt.block_on(self.engine.search_session(
+            sources,
+            query,
+            &opts,
+            resume,
+            &ctx.cancel,
+            on_event,
+        ))
     }
 
     pub fn load_detail(

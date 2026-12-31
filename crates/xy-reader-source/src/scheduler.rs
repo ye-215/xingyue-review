@@ -4,14 +4,15 @@
 //! - 优先级用现有 `manual_order`/`weight`/`respond_time_ms` 字段，不新造权重体系。
 
 use std::collections::HashMap;
-use std::sync::{Arc, Condvar, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
-use xy_reader_model::ports::{HttpFailure, HttpFetcher, JsHttpRequest, JsHttpResponse};
+use xy_reader_model::ports::HttpFetcher;
 use xy_reader_model::{BookSource, SourceCancel};
 
 use crate::config::EngineConfig;
+use crate::policy;
 
 #[derive(Debug, Clone)]
 pub struct SchedulerConfig {
@@ -35,9 +36,25 @@ impl SchedulerConfig {
         Self {
             max_inflight_sources: config.max_inflight_sources.max(1),
             max_jobs_per_source: config.max_jobs_per_source.max(1),
+            // 旧字段保留兼容：搜索 host gate 映射到 ADR-0020 的 5（显式更小值如测试 limit=1 保持）。
             max_requests_per_host: config.max_requests_per_host.max(1),
         }
     }
+
+    pub fn search_host_gate(&self) -> usize {
+        self.max_requests_per_host
+            .max(1)
+            .min(policy::SEARCH_HOST_GATE)
+    }
+}
+
+/// 请求类别配额（`XY-ADR-0020 §3.9`）：搜索/换源共用 host 5，校验独立 host 2，下载 host 1。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RequestClass {
+    Search,
+    Check,
+    Download,
+    Interactive,
 }
 
 pub async fn wait_cancelled(cancel: &SourceCancel) {
@@ -57,19 +74,30 @@ pub struct SourceScheduler {
     config: SchedulerConfig,
     inflight: Arc<Semaphore>,
     source_jobs: Mutex<HashMap<String, Arc<Semaphore>>>,
-    host_gates: Mutex<HashMap<String, Arc<RequestGate>>>,
+    host_gates: Mutex<HashMap<(RequestClass, String), Arc<RequestGate>>>,
     request_events: Mutex<HashMap<String, u64>>,
+    /// 非交互请求全局门：48 = 64 - 16，为交互类保留 16 个总在途配额。
+    background_requests: Arc<RequestGate>,
+    /// 交互请求全局门：64 硬上限。
+    interactive_requests: Arc<RequestGate>,
 }
 
 impl SourceScheduler {
     pub fn new(config: SchedulerConfig) -> Arc<Self> {
         let inflight = Arc::new(Semaphore::new(config.max_inflight_sources.max(1)));
+        let background_limit = policy::GLOBAL_NETWORK_MAX_IN_FLIGHT
+            .saturating_sub(policy::INTERACTIVE_NETWORK_RESERVED)
+            .max(1);
         Arc::new(Self {
             config,
             inflight,
             source_jobs: Mutex::new(HashMap::new()),
             host_gates: Mutex::new(HashMap::new()),
             request_events: Mutex::new(HashMap::new()),
+            background_requests: Arc::new(RequestGate::new(background_limit)),
+            interactive_requests: Arc::new(RequestGate::new(
+                policy::GLOBAL_NETWORK_MAX_IN_FLIGHT.max(1),
+            )),
         })
     }
 
@@ -107,10 +135,27 @@ impl SourceScheduler {
     }
 
     pub fn host_gate(&self, host: &str) -> Arc<RequestGate> {
+        self.host_gate_for(RequestClass::Search, host)
+    }
+
+    pub fn host_gate_for(&self, class: RequestClass, host: &str) -> Arc<RequestGate> {
+        let limit = match class {
+            RequestClass::Search => self.config.search_host_gate(),
+            RequestClass::Check => policy::CHECK_HOST_GATE,
+            RequestClass::Download => policy::DOWNLOAD_HOST_GATE,
+            RequestClass::Interactive => self.config.max_requests_per_host.max(1),
+        };
         let mut g = self.host_gates.lock().unwrap_or_else(|e| e.into_inner());
-        g.entry(host.to_string())
-            .or_insert_with(|| Arc::new(RequestGate::new(self.config.max_requests_per_host.max(1))))
+        g.entry((class, host.to_string()))
+            .or_insert_with(|| Arc::new(RequestGate::new(limit)))
             .clone()
+    }
+
+    pub(crate) fn global_request_gate(&self, class: RequestClass) -> &Arc<RequestGate> {
+        match class {
+            RequestClass::Interactive => &self.interactive_requests,
+            _ => &self.background_requests,
+        }
     }
 
     /// 累计进入 host gate 的请求次数（用于并发/许可测试的轻量观测）。
@@ -131,109 +176,25 @@ impl SourceScheduler {
         *g.entry(host.to_string()).or_insert(0) += 1;
     }
 
-    /// 为任意 `HttpFetcher` 套上每 host 请求许可；同步 JS 线程 `java.ajax` 也走同一门。
+    /// 为任意 `HttpFetcher` 套上全局/每 host 请求许可；同步 JS 线程 `java.ajax` 也走同一门。
     pub fn scheduled_fetcher(
         self: &Arc<Self>,
         inner: Arc<dyn HttpFetcher>,
     ) -> Arc<dyn HttpFetcher> {
-        Arc::new(ScheduledFetcher {
-            inner,
-            scheduler: self.clone(),
-        })
+        self.scheduled_fetcher_for(RequestClass::Search, inner)
+    }
+
+    pub fn scheduled_fetcher_for(
+        self: &Arc<Self>,
+        class: RequestClass,
+        inner: Arc<dyn HttpFetcher>,
+    ) -> Arc<dyn HttpFetcher> {
+        Arc::new(ScheduledFetcher::new(inner, self.clone(), class))
     }
 }
 
-struct GateState {
-    active: usize,
-}
-
-/// 可阻塞等待的每 host 请求门（std Condvar）：同步 JS 线程与 CPU 线程均可使用。
-/// permit 只在单次 HTTP 请求期间存在，返回/取消时立即 Drop。
-pub struct RequestGate {
-    limit: usize,
-    state: Mutex<GateState>,
-    cv: Condvar,
-}
-
-pub struct GatePermit {
-    gate: Arc<RequestGate>,
-}
-
-impl RequestGate {
-    pub fn new(limit: usize) -> Self {
-        Self {
-            limit: limit.max(1),
-            state: Mutex::new(GateState { active: 0 }),
-            cv: Condvar::new(),
-        }
-    }
-
-    pub fn enter(self: &Arc<Self>, cancel: Option<&SourceCancel>) -> Result<GatePermit, ()> {
-        let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        loop {
-            if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
-                return Err(());
-            }
-            if g.active < self.limit {
-                g.active += 1;
-                return Ok(GatePermit { gate: self.clone() });
-            }
-            let (next, _) = self
-                .cv
-                .wait_timeout(g, Duration::from_millis(5))
-                .unwrap_or_else(|e| e.into_inner());
-            g = next;
-        }
-    }
-
-    pub fn active(&self) -> usize {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).active
-    }
-}
-
-impl Drop for GatePermit {
-    fn drop(&mut self) {
-        let mut g = self.gate.state.lock().unwrap_or_else(|e| e.into_inner());
-        g.active = g.active.saturating_sub(1);
-        self.gate.cv.notify_one();
-    }
-}
-
-pub struct ScheduledFetcher {
-    inner: Arc<dyn HttpFetcher>,
-    scheduler: Arc<SourceScheduler>,
-}
-
-impl HttpFetcher for ScheduledFetcher {
-    fn fetch(
-        &self,
-        request: &JsHttpRequest,
-        cancel: &SourceCancel,
-    ) -> Result<JsHttpResponse, HttpFailure> {
-        let host = host_of(&request.url);
-        let gate = self.scheduler.host_gate(&host);
-        let _permit = gate.enter(Some(cancel)).map_err(|_| {
-            HttpFailure::new(
-                xy_reader_model::ports::HttpFailureKind::Cancelled,
-                "cancelled",
-            )
-        })?;
-        self.scheduler.note_request(&host);
-        self.inner.fetch(request, cancel)
-    }
-}
-
-/// 轻量 host 提取：scheme://authority/...；解析失败用原始串（仍能限流）。
-pub fn host_of(url: &str) -> String {
-    let trimmed = url.trim();
-    let rest = trimmed
-        .split_once("://")
-        .map(|(_, tail)| tail)
-        .unwrap_or(trimmed);
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or(rest);
-    let host = authority.rsplit('@').next().unwrap_or(authority);
-    host.to_ascii_lowercase()
-}
+mod gate;
+pub use gate::{host_of, GatePermit, RequestGate, ScheduledFetcher};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JobKind {

@@ -1,23 +1,21 @@
-//! 多源搜索合批：
-//! - 调度：按 `priority_order` 启动；全局在途源许可 → 每源作业许可；
-//! - 单源完成结果经 mpsc 进入收集器，窗口 100–200ms（`batch_window_ms`）或满 `batch_max_items` 刷新；
-//! - 最终按输入源顺序聚合、按 `book_url` 去重；单源失败进 `failures`，全部失败仍返回 `Ok`（父取消除外）。
+//! 多源搜索兼容层（`XY-PLAN-030` Phase 1 shim）：
+//! 旧 `search_batch`/`search_batch_with_updates` 签名与聚合结果保持不变，内部由新会话执行器
+//! （固定 worker + 有界事件队列 + 独立计数）驱动；末批按旧 `batch_max_items` 与输入序汇总。
+//! 新代码应直接使用 `SourceEngine::search_session` 与会话事件。
 
-use std::collections::HashSet;
-use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::collections::{HashSet, VecDeque};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use tokio::sync::mpsc;
 use xy_reader_model::{
-    BookSearchResult, BookSource, BookSourceType, SourceCancel, SourceErrorKind, SourceFailure,
+    BookSearchResult, BookSource, SearchEvent, SourceCancel, SourceErrorKind, SourceFailure,
 };
 
 use crate::engine::SourceEngine;
 use crate::failure::cancelled_failure;
-use crate::health::HealthInput;
-use crate::scheduler::priority_order;
-use crate::scheduler::JobKind;
-use crate::search_batch_runner::{dedupe_key, flush_pending, run_one, TaskResult};
+use crate::search_batch_runner::flush_pending;
+use crate::search_session::{SearchSessionOptions, StopReason};
 
 #[derive(Debug, Clone)]
 pub struct SearchBatchOptions {
@@ -71,6 +69,80 @@ pub struct SearchBatchOutcome {
     pub elapsed_ms: u64,
 }
 
+struct BatchCollector {
+    pending: VecDeque<BookSearchResult>,
+    seen: HashSet<String>,
+    total_sources: usize,
+    completed_sources: usize,
+    batches: usize,
+    max_items: usize,
+    final_sent: bool,
+    updates: Option<mpsc::UnboundedSender<SearchBatchUpdate>>,
+}
+
+impl BatchCollector {
+    fn on_event(&mut self, event: SearchEvent) {
+        match event {
+            SearchEvent::Progress { snapshot } => {
+                self.total_sources = snapshot.total_sources;
+                self.completed_sources = self.completed_sources.max(snapshot.scanned);
+            }
+            SearchEvent::Result { item } => {
+                self.pending.push_back(item);
+                if self.pending.len() >= self.max_items {
+                    self.flush(false);
+                }
+            }
+            SearchEvent::SourceFinished {
+                failure, succeeded, ..
+            } => {
+                let cancelled = failure
+                    .as_ref()
+                    .map(|f| f.kind == SourceErrorKind::Cancelled)
+                    .unwrap_or(false);
+                if !cancelled && !succeeded {
+                    // 失败/超时源也计入旧 `completed_sources`，与旧 TaskResult 完成口径一致。
+                }
+                if cancelled {
+                    return;
+                }
+                self.completed_sources = self.completed_sources.saturating_add(1);
+                if self.total_sources > 0 && self.completed_sources >= self.total_sources {
+                    self.flush(true);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn flush(&mut self, final_batch: bool) {
+        if final_batch && self.final_sent {
+            return;
+        }
+        let mut pending: Vec<BookSearchResult> = self.pending.drain(..).collect();
+        let fresh = flush_pending(&mut pending, &mut self.seen);
+        self.batches += 1;
+        if let Some(sender) = &self.updates {
+            let _ = sender.send(SearchBatchUpdate {
+                batch_index: self.batches,
+                items: fresh,
+                completed_sources: self.completed_sources,
+                total_sources: self.total_sources,
+                final_batch,
+            });
+        }
+        if final_batch {
+            self.final_sent = true;
+        }
+    }
+
+    fn finish(&mut self) {
+        if !self.final_sent {
+            self.flush(true);
+        }
+    }
+}
+
 impl SourceEngine {
     /// 多源搜索（无更新通道）。返回 `Err` 仅当父/应用级取消。
     pub async fn search_batch(
@@ -84,7 +156,7 @@ impl SourceEngine {
             .await
     }
 
-    /// 多源搜索 + 可选流式批次更新（`mpsc::UnboundedSender<SearchBatchUpdate>`）。
+    /// 多源搜索 + 可选流式批次更新（兼容 shim；旧字段 `overall_timeout_ms` 映射为内部硬停）。
     pub async fn search_batch_with_updates(
         self: &Arc<Self>,
         sources: &[BookSource],
@@ -94,255 +166,80 @@ impl SourceEngine {
         updates: Option<mpsc::UnboundedSender<SearchBatchUpdate>>,
     ) -> Result<SearchBatchOutcome, SourceFailure> {
         let started = Instant::now();
-        let derived = crate::scope::derive_cancel(&self.scope, cancel);
-        if derived.is_cancelled() {
-            return Err(cancelled_failure("search_batch", "", ""));
-        }
         let timeout_ms = options
             .timeout_ms
             .filter(|ms| *ms > 0)
             .unwrap_or(self.config.default_timeout_ms)
             .max(1);
-        let overall_deadline = options
-            .overall_timeout_ms
-            .filter(|ms| *ms > 0)
-            .map(|ms| tokio::time::Instant::now() + Duration::from_millis(ms));
+        let session_options = SearchSessionOptions {
+            page: options.page.max(1),
+            fallback_keys: options.fallback_keys.clone(),
+            explore_fallback: options.explore_fallback,
+            timeout_ms: Some(timeout_ms),
+            soft_deadline_ms: None,
+            // 旧字段 max_inflight_sources 作为兼容并发映射（桌面 32 会被上限 24 截断）。
+            max_concurrency: Some(self.config.max_inflight_sources.max(1)),
+            result_queue_capacity: None,
+            round: Default::default(),
+            deferred_source_keys: Vec::new(),
+            round2_scanned: 0,
+            round2_total: 0,
+        };
+        let collector = Arc::new(Mutex::new(BatchCollector {
+            pending: VecDeque::new(),
+            seen: HashSet::new(),
+            total_sources: sources.iter().filter(|s| s.is_enabled).count(),
+            completed_sources: 0,
+            batches: 0,
+            max_items: self.config.batch_max_items.max(1),
+            final_sent: false,
+            updates,
+        }));
+        let sink = collector.clone();
+        let on_event = move |event: SearchEvent| {
+            sink.lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .on_event(event);
+        };
+        let output = self
+            .search_session_internal(
+                sources,
+                query,
+                &session_options,
+                None,
+                cancel,
+                &on_event,
+                options.overall_timeout_ms.filter(|ms| *ms > 0),
+            )
+            .await;
+        let mut collector = collector
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        collector.finish();
+        let batches = collector.batches;
+        drop(collector);
+        drop(on_event);
 
-        let mut eligible: Vec<BookSource> = Vec::new();
-        let mut immediate_failures: Vec<(usize, SourceFailure)> = Vec::new();
-        let mut input_positions: Vec<usize> = Vec::new();
-        for (input_idx, source) in sources.iter().enumerate() {
-            if !source.is_enabled {
-                continue;
-            }
-            if source.source_type != BookSourceType::Text {
-                let failure = SourceFailure::new(
-                    SourceErrorKind::Unsupported,
-                    "search",
-                    &source.source_url,
-                    &source.name,
-                    "仅支持文本源",
-                )
-                .with_field(Some("sourceType".to_string()));
-                immediate_failures.push((input_idx, failure));
-                continue;
-            }
-            if source.source_url.starts_with("fixture://") {
-                continue;
-            }
-            input_positions.push(input_idx);
-            eligible.push(source.clone());
+        if output.stop_reason == StopReason::ParentCancel {
+            return Err(cancelled_failure("search_batch", "", ""));
         }
-        let total = eligible.len();
-        let order = priority_order(&eligible, JobKind::Search);
-        let (tx, mut rx) = mpsc::unbounded_channel::<TaskResult>();
-
-        for slot in order {
-            let source = eligible[slot].clone();
-            let input_index = input_positions[slot];
-            let engine = self.clone();
-            let tx = tx.clone();
-            let derived_task = derived.clone();
-            let query = query.to_string();
-            let opts = options.clone();
-            tokio::spawn(async move {
-                let t0 = Instant::now();
-                let key = source.source_url.clone();
-                let name = source.name.clone();
-                let run = run_one(
-                    engine.clone(),
-                    source,
-                    input_index,
-                    &query,
-                    &opts,
-                    timeout_ms,
-                    &derived_task,
-                )
-                .await;
-                let elapsed_ms = t0.elapsed().as_millis() as u64;
-                let result_for_health: Result<(), &SourceFailure> = match &run.failure {
-                    Some(f) => Err(f),
-                    None => Ok(()),
-                };
-                let input = {
-                    let kind = run.failure.as_ref().map(|f| f.kind);
-                    HealthInput::exempt(
-                        derived_task.is_cancelled() || kind == Some(SourceErrorKind::Cancelled),
-                        engine.scope.is_offline(),
-                        engine.scope.is_background(),
-                    )
-                };
-                engine
-                    .health
-                    .record(&key, result_for_health, elapsed_ms, input);
-                let _ = tx.send(TaskResult {
-                    input_index,
-                    run: SourceRunResult {
-                        source_key: key,
-                        source_name: name,
-                        items: run.items,
-                        failure: run.failure,
-                        elapsed_ms,
-                        timed_out: run.timed_out,
-                    },
-                });
-            });
-        }
-        drop(tx);
-
-        let mut runs_by_input: Vec<Option<SourceRunResult>> =
-            (0..sources.len()).map(|_| None).collect();
-        let mut pending: Vec<BookSearchResult> = Vec::new();
-        let mut seen_flush: HashSet<String> = HashSet::new();
-        let mut completed = 0usize;
-        let mut batches = 0usize;
-        let window = Duration::from_millis(self.config.batch_window_ms.max(1));
-        let max_items = self.config.batch_max_items.max(1);
-        let mut deadline: Option<tokio::time::Instant> = None;
-
-        loop {
-            if completed >= total && pending.is_empty() {
-                break;
-            }
-            let tick = async {
-                match deadline {
-                    Some(at) => tokio::time::sleep_until(at).await,
-                    None => std::future::pending::<()>().await,
-                }
-            };
-            let recv_disabled = completed >= total;
-            let recv = async {
-                if recv_disabled {
-                    std::future::pending::<Option<TaskResult>>().await
-                } else {
-                    rx.recv().await
-                }
-            };
-            tokio::select! {
-                biased;
-                _ = crate::scheduler::wait_cancelled(&derived) => {
-                    return Err(cancelled_failure("search_batch", "", ""));
-                }
-                _ = async {
-                    match overall_deadline {
-                        Some(at) => tokio::time::sleep_until(at).await,
-                        None => std::future::pending::<()>().await,
-                    }
-                }, if overall_deadline.is_some() => {
-                    // 总时限到：取消仍在途源，保留已收集结果并立即刷新尾批，避免全量等待拖慢 UI。
-                    derived.cancel();
-                    let fresh = flush_pending(&mut pending, &mut seen_flush);
-                    if !fresh.is_empty() || completed > 0 {
-                        batches += 1;
-                        if let Some(sender) = &updates {
-                            let _ = sender.send(SearchBatchUpdate {
-                                batch_index: batches,
-                                items: fresh,
-                                completed_sources: completed,
-                                total_sources: total,
-                                final_batch: true,
-                            });
-                        }
-                    } else if let Some(sender) = &updates {
-                        batches += 1;
-                        let _ = sender.send(SearchBatchUpdate {
-                            batch_index: batches,
-                            items: fresh,
-                            completed_sources: completed,
-                            total_sources: total,
-                            final_batch: true,
-                        });
-                    }
-                    break;
-                }
-                maybe = recv => {
-                    match maybe {
-                        Some(task) => {
-                            completed += 1;
-                            for item in &task.run.items {
-                                pending.push(item.clone());
-                            }
-                            runs_by_input[task.input_index] = Some(task.run);
-                            if !pending.is_empty() && deadline.is_none() {
-                                deadline = Some(tokio::time::Instant::now() + window);
-                            }
-                            let is_last = completed >= total;
-                            // 最后一个源完成时立即刷新尾批，不再等窗口；
-                            // 非尾批在满 `batch_max_items` 或窗口到期时刷新。
-                            if is_last || pending.len() >= max_items {
-                                let fresh = flush_pending(&mut pending, &mut seen_flush);
-                                batches += 1;
-                                if let Some(sender) = &updates {
-                                    let _ = sender.send(SearchBatchUpdate {
-                                        batch_index: batches,
-                                        items: fresh,
-                                        completed_sources: completed,
-                                        total_sources: total,
-                                        final_batch: is_last,
-                                    });
-                                }
-                                deadline = None;
-                            }
-                        }
-                        None => {
-                            completed = total;
-                        }
-                    }
-                }
-                _ = tick, if deadline.is_some() => {
-                    let fresh = flush_pending(&mut pending, &mut seen_flush);
-                    batches += 1;
-                    if let Some(sender) = &updates {
-                        let _ = sender.send(SearchBatchUpdate {
-                            batch_index: batches,
-                            items: fresh,
-                            completed_sources: completed,
-                            total_sources: total,
-                            final_batch: completed >= total,
-                        });
-                    }
-                    deadline = None;
-                }
-            }
-        }
-        if batches == 0 {
-            // 无书源（或全部在调度前被过滤）时也给出一次空最终批，便于 UI 收尾。
-            batches = 1;
-            if let Some(sender) = &updates {
-                let _ = sender.send(SearchBatchUpdate {
-                    batch_index: 1,
-                    items: Vec::new(),
-                    completed_sources: total,
-                    total_sources: total,
-                    final_batch: true,
-                });
-            }
-        }
-
-        let mut items: Vec<BookSearchResult> = Vec::new();
-        let mut seen: HashSet<String> = HashSet::new();
-        let mut failures: Vec<SourceFailure> = Vec::new();
-        let mut runs: Vec<SourceRunResult> = Vec::new();
-        let mut failures_with_pos: Vec<(usize, SourceFailure)> = immediate_failures;
-        for (input_idx, slot) in runs_by_input.into_iter().enumerate() {
-            let Some(run) = slot else { continue };
-            match &run.failure {
-                Some(f) => failures_with_pos.push((input_idx, f.clone())),
-                None => {
-                    for item in &run.items {
-                        if seen.insert(dedupe_key(item)) {
-                            items.push(item.clone());
-                        }
-                    }
-                }
-            }
-            runs.push(run);
-        }
-        failures_with_pos.sort_by_key(|(pos, _)| *pos);
-        failures.extend(failures_with_pos.into_iter().map(|(_, f)| f));
+        let runs: Vec<SourceRunResult> = output
+            .runs
+            .into_iter()
+            .filter(|record| {
+                !(output.stop_reason == StopReason::HardTimeout
+                    && record
+                        .run
+                        .failure
+                        .as_ref()
+                        .map(|f| f.kind == SourceErrorKind::Cancelled)
+                        .unwrap_or(false))
+            })
+            .map(|record| record.run)
+            .collect();
         Ok(SearchBatchOutcome {
-            items,
-            failures,
+            items: output.outcome.result.items,
+            failures: output.outcome.result.failures,
             runs,
             batches,
             elapsed_ms: started.elapsed().as_millis() as u64,

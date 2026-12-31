@@ -4,9 +4,9 @@
 |---|---|
 | 编号 | XY-PLAN-030 |
 | 日期 | 2026-12-31 |
-| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 前置阻塞已解除（[`XY-PLAN-031`](XY-PLAN-031_engine_gate超线文件治理方案_v1.0.md) / `XY-IMPL-088` 已将 `engine_gate` 转绿，CI run `52892511489` success）；Phase 1～6 待实施 |
-| 基线 | 分支 `task/remove-legacy-text-engine-20261230`，提交 `fb7aadc`（工作区仅含 ADR-0020 文档变更） |
-| 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v1.6`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
+| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现（`XY-IMPL-090`，本地轻量验证通过，GitHub CI 结果见实现记录 §4）；Phase 2～6 待实施 |
+| 基线 | 分支 `task/remove-legacy-text-engine-20261230`，提交 `fb7aadc`（实现分支累计见 `XY-IMPL-087/090`） |
+| 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v1.7`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
 | 协同依据 | `XY-PLAN-029`（WIN-024 的 15s 流式现状）、`XY-RUNBOOK-002`（GitHub 构建按需触发）、`XY-IMPL-086`（当前 711 源背景） |
 | 范围 | 搜索引擎调度与超时/取消/软截止、应用层会话状态与计数、桌面搜索/换源/书源校验投影、共享线程与网络配额、测试/压测/文档收口 |
 | 不包含 | 新页面/新路由/新浮层、视觉改版、数据库 schema 变更、新增依赖或改 `Cargo.lock`、Android 新壳实现、旧引擎回退、真实外网书源语料入库 |
@@ -121,6 +121,7 @@
   5. 旧 `search_batch_with_updates` 保留为兼容 shim（由新会话驱动，末批汇总），生产路径不再等待 120ms 定时器。
   6. 补 `SourceCancel` 子令牌/监听器可注销句柄（`xy-reader-model`），为会话替换/停止时的 `SourceCancel` 泄漏收口提供 API；旧 `on_cancel` 保持兼容。
 - 退出：新增引擎单测通过；旧引擎 API 兼容测试全绿；`search_batch.rs` 拆分后单文件 ≤400 行。
+- 实施结果（2026-12-31）：已完成引擎侧会话调度/软截止/暂停/停止/事件队列/超时诊断映射与旧 shim（`XY-IMPL-090`、`XY-SPEC-003 v1.7 §2.14.7`）。实际文件为 `xy-reader-model/src/{scope,search/source_request,search/mod,lib}.rs` 与 `xy-reader-source/src/{scheduler.rs,scheduler/gate.rs,search_session.rs,search_session/{options,plan,worker}.rs,event_queue.rs,event_queue/tests.rs,search_batch.rs,search_batch_runner.rs,sync.rs,config.rs,failure.rs,pipeline/fetch.rs,lib.rs}` + 集成测试 `tests/search_session_phase1.rs`；`deadline.rs` 已在 Phase 0 落盘、本 Phase 直接接线，未新改 HTTP/JS 网络层超时常量，只完成阶段归因与源预算耗尽标注。`SyncSource::search_session` 仍由实例 runtime `block_on`；换源两轮/deferred 自动切换、候选补齐、书源校验、`NativeBookDiscovery`/App/桌面 UI 与共享 runtime 仍归后续 Phase。本地验证：`xy-reader-model --lib` 41 passed、`xy-reader-source` 全量 39 passed（lib 17、phase1 7、content 5、core 6、failures 4）、`engine_gate` 0/0、`ui_gate` `app.slint=750` 0/0；GitHub CI 结果待 `XY-IMPL-090 §4` 回填。软截止 120s/队列 256 等仍为待压测冻结候选，未写成达标。
 
 ### Phase 2：应用层搜索会话与桌面搜索 UI
 
@@ -163,12 +164,12 @@
 
 ### Phase 6：观测、测试矩阵、压测与文档收口
 
-- 文件：`xy-reader-source` 指标/诊断、桌面诊断投影、`docs/engineering/XY-IMPL-087_..._v1.0.md`（拟）、`docs/test/evidence/adr0020/`、相关 ARCH/ADR 现状节与总索引。
+- 文件：`xy-reader-source` 指标/诊断、桌面诊断投影、各 Phase 实施记录（已落 `XY-IMPL-087` Phase 0、`XY-IMPL-090` Phase 1）、`docs/test/evidence/adr0020/`、相关 ARCH/ADR 现状节与总索引。
 - 工作：
   1. 诊断/日志字段与原子计数快照落地；不记录正文/完整规则/凭证；`rule_fragment` 截断。
   2. 建立测试矩阵（见 §5），补齐 711 源脱敏夹具/合成 200～711 源用例；压测记录真实环境、命令、结果、未测项。
   3. 实测冻结项：软截止 120/60+30/600s、补齐 8/30s、队列 256/512、阈值 1000、低配单源；依据实测回写 ADR/ARCH/计划与实现记录，不得只在代码里改常量。
-  4. 同步 `XY-ARCH-010 v1.2 §10`、`XY-ARCH-011 v1.2 §10` 现状差距、`XY-ADR-0020` 实施状态/后果、`XY-ADR-0000` 与总索引；新增 `XY-IMPL-087` 记录每阶段验证与未验项。
+  4. 同步 `XY-ARCH-010 v1.2 §10`、`XY-ARCH-011 v1.2 §10` 现状差距、`XY-ADR-0020` 实施状态/后果、`XY-ADR-0000` 与总索引；按 Phase 新增 `XY-IMPL-*` 记录每阶段验证与未验项。
 
 ---
 

@@ -11,7 +11,7 @@
 //! - 有界 CPU 池：`CpuPool`（`EngineConfig::low_memory` 为 Android 降档配置）；
 //! - `AppScope`：应用级取消/离线/后台（健康度豁免）；
 //! - 健康度 `HealthTracker` 与失败归一化 `failure`；
-//! - 搜索合批 `search_batch`（窗口 100–200ms 或按条数）；
+//! - 搜索会话 `search_session`（固定 worker + 有界事件队列 + 原子计数 + 软截止）与旧 `search_batch` 兼容 shim；
 //! - 缓存走 `SourceCache` 端口（不建新 store、不改 schema）。
 
 pub mod blocking;
@@ -21,6 +21,7 @@ pub mod config;
 pub mod cpu;
 pub mod deadline;
 pub mod engine;
+pub mod event_queue;
 pub mod failure;
 pub mod health;
 pub mod pipeline;
@@ -29,6 +30,7 @@ pub mod scheduler;
 pub mod scope;
 pub mod search_batch;
 mod search_batch_runner;
+pub mod search_session;
 pub mod source_map;
 pub mod sync;
 
@@ -47,11 +49,12 @@ pub use pipeline::detail::chapter_url_with_options;
 pub use pipeline::list::{decode_detail_key, detail_key_for};
 pub use pipeline::search::{parse_categories, ExploreCategory, SearchOutcome};
 pub use scheduler::{
-    host_of, priority_order, JobKind, RequestGate, SchedulerConfig, SourceScheduler,
+    host_of, priority_order, JobKind, RequestClass, RequestGate, SchedulerConfig, SourceScheduler,
 };
 pub use scope::{derive_cancel, AppScope};
 pub use search_batch::{
     SearchBatchOptions, SearchBatchOutcome, SearchBatchUpdate, SourceRunResult,
 };
+pub use search_session::SearchSessionOptions;
 pub use source_map::{content_replace_regex, ensure_text_source, source_headers, to_legado_json};
 pub use sync::SyncSource;
