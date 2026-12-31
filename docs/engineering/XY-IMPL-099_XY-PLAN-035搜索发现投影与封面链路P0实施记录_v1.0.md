@@ -7,7 +7,7 @@
 | 日期 | 2027-01-01 |
 | 关联方案 | `XY-PLAN-035 v1.0`（§4 P0-1/P0-2/P0-3、§6 分阶段、§7 约束） |
 | 上位规范 | `XY-ARCH-008 v1.0 §5.2/§5.3`、`XY-ARCH-011 v1.2 §6`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-SPEC-003 v2.2（补充 1）`、`XY-DESIGN-005 v1.0` |
-| 状态 | P0-1/P0-2/P0-3 已实现并通过本地编译/门禁；P1 部分完成；P1-2/P2 未实施；性能实测、Linux GUI 与 Windows 真机待验 |
+| 状态 | P0-1/P0-2/P0-3 已实现并通过本地编译/门禁与 GitHub CI；P1 部分完成；P1-2/P2 未实施；性能实测、Linux GUI 与 Windows 真机待验 |
 
 ## 1. 实施范围与约束
 
@@ -28,8 +28,8 @@
 ## 3. 验证与未验项
 
 - 本地：`cargo fmt --all` 通过；`cargo check --offline --manifest-path apps/reader-desktop/Cargo.toml` 通过；`cargo check --offline --tests --manifest-path apps/reader-desktop/Cargo.toml` 通过；新增 `search_projection_util` 2 项单测（精确/分组筛选与结果内容哈希/前缀稳定性）；`python3 tools/engine_gate.py` 0 errors 0 warnings；`python3 tools/ui_gate.py` errors=0 warnings=0（`app.slint=757`）。
-- 未运行桌面二进制单测链接与 GUI：按既有约束完整构建/测试/GUI 走 GitHub Actions（`ci.yml`、`build-linux-*`/`build-win-*`）与 Xvfb；本轮提交后 CI 结果待补记。
-- 未验（不得写成达标）：搜索 800+ 条/发现 20 张封面/多页加载的真实帧耗时与阈值；发现旧数据先行与分类缓存；书架封面行级更新；缩略图；列表虚拟化；Linux GUI 与 Windows 真机复验；`XY-PLAN-032 §4` 按钮/状态机、`XY-ADR-0021` WebView 边界回归需 GUI/CI 复核。
+- GitHub CI：`ci.yml` #118（commit `27162a9`）在“独立桌面壳 fmt/build/test”步骤失败（原因是 `apps/reader-desktop` 独立 workspace 未执行 `cargo fmt --manifest-path apps/reader-desktop/Cargo.toml --all`，fmt 检查 0 秒失败）；补格式化提交 `b749b85` 后 `ci.yml` #119（run `53011666137`，9m 54s）**success**（根 workspace fmt+test、独立桌面 fmt/build/test、xy-doctor、UI 门禁、引擎门禁、基准骨架、711 源合成冒烟全部通过）。完整桌面二进制单测、Linux GUI 与 Windows 真机仍未验。
+- 未验（不得写成达标）：搜索 800+ 条/发现 20 张封面/多页加载的真实帧耗时与阈值；发现旧数据先行与分类缓存；书架封面行级更新；缩略图；列表虚拟化；Linux GUI 与 Windows 真机复验；`XY-PLAN-032 §4` 按钮/状态机、`XY-ADR-0021` WebView 边界回归需 Linux GUI 与 Windows 真机复核（CI 已覆盖编译/门禁/既有测试）。
 - 已知行为说明：`CoverMemoryCache::take_pending` 与旧 `explore_cover::book_items` 保留为兼容/测试辅助但当前投影主路径不再调用，后续可清理；书架路由封面完成仍整表 `set_books`，滚动可能仍受书架重建影响，列入 P1 收尾。
 
 ## 4. 后续建议
