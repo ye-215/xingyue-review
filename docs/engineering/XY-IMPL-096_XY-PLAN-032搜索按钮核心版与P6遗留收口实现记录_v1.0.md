@@ -49,3 +49,11 @@
 - **新增测试门禁处理**：手动暂停引擎测试初加入 `search_session_phase1.rs` 致该文件 433 行超过 400 行门禁（G5），已拆分到独立 `crates/xy-reader-source/tests/manual_pause.rs`，`engine_gate` 恢复 0/0、`ui_gate` 0/0（`app.slint=757`）。
 - **观察项（未改）**：停止后空态历史区垂直留白较大；暂停后继续的进度按本轮剩余重算（如 `0/20` 而非累计 `12/32`），最终结果数正确，是否改累计口径待确认。
 - **产物**：`build-linux-017` 二进制 SHA-256 `f0655a5a8f1799d7285ff57f38c21bfc33da2b76d2cf2638f304aca6c1fceda4`；`build-win-005` exe SHA-256 `fe258de41bc48f888779f614fdbcbccb69d8466e6e0674a3e1c06a7c3a59577c`（均与清单一致），Windows 版已交付用户、待真机复测。
+
+## 6. 真实 711 源搜索实测与 challenge 截断修复（2026-12-31）
+
+- **测试夹具**：用户提供的 `reader-book-sources-20261230-195109.json`（711 条，类型分布：文本 686、视频 12、图片 7、其他 5、音频 1）灌入隔离数据库后，在 `build-linux-017` 上搜索“斗罗大陆”；非文本类 25 条不参与文本搜索，故状态行总数为 686。
+- **实测现象（修复前）**：搜索可正常流式出结果并展示进度，但约 1 分钟内 `xy-reader-net-io` 线程出现两次 panic：`crates/xy-reader-net/src/challenge.rs:67:21: end byte index 65536 is not a char boundary`（命中中文字符“者”“此”）。进度行可见“成功 49 · 失败 101 · 取消 2”（扫描 153/686 时）。
+- **根因**：`detect_html_challenge` 检测 HTML 挑战页时直接 `&body[..min(len, 64KB)]` 做字节切片，中文页面在 64KB 边界落在多字节字符内部即 panic；panic 使请求任务异常中止，对应书源失败/被取消。该缺陷与“WebView 组件是否支持 webView 书源”相互独立，属真实外网语料触发的稳定性缺陷。
+- **修复**：先向前回退到最近 UTF-8 字符边界再截取前 64KB，保持“仅前 64KB 匹配”口径不变；新增回归测试 `detect_html_challenge_handles_multibyte_boundary_at_64k`（中文跨 65536 边界不 panic、标记位置语义不变），本地 `cargo test -p xy-reader-net --lib` 通过。
+- **未完成/边界**：本修复仅消除该 panic；真实 711 源中仍存在因站点反爬（403/503/Cloudflare 等）、依赖 WebView 页面、登录态/Cookie、缺失 JS 宿主 API 等导致的失败，尚未逐源分类统计；WebView 组件当前仅作挑战 clearance，不是通用渲染器，`webView:true` 源仍按 `XY-COMPAT-001` 1.0 边界不生效。新镜像构建与复测待 CI 通过后进行。

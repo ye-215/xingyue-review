@@ -64,7 +64,12 @@ pub fn detect_html_challenge(body: &str, content_type: &str) -> Option<Challenge
     if !html_like || body.is_empty() {
         return None;
     }
-    let head = &body[..body.len().min(64 * 1024)];
+    // 中文页面在 64KB 边界常落在多字节字符中间，必须按字符边界截断，禁止直接字节切片。
+    let mut end = body.len().min(64 * 1024);
+    while end > 0 && !body.is_char_boundary(end) {
+        end -= 1;
+    }
+    let head = body.get(..end).unwrap_or(body);
     let lower = head.to_ascii_lowercase();
     if HTML_CHALLENGE_MARKERS
         .iter()
@@ -131,4 +136,29 @@ pub fn classify_transport(
         return TransportFailure::Tls;
     }
     TransportFailure::Network
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detect_html_challenge_handles_multibyte_boundary_at_64k() {
+        // 65534/65535 为 3 字节中文的前两字节，65536 落在字符内部。
+        let mut body = "a".repeat(65_534);
+        body.push('者');
+        body.push_str("<html>普通页面</html>");
+        assert_eq!(detect_html_challenge(&body, "text/html"), None);
+        let mut challenge = body;
+        challenge.push_str(" just a moment...");
+        // 标记在 64KB 之后则不匹配（维持只看前 64KB 口径），不得 panic。
+        assert_eq!(detect_html_challenge(&challenge, "text/html"), None);
+        let mut near = "a".repeat(65_000);
+        near.push_str("Just a moment...");
+        near.push('者');
+        assert_eq!(
+            detect_html_challenge(&near, "text/html"),
+            Some(ChallengeKind::HtmlMarker)
+        );
+    }
 }
