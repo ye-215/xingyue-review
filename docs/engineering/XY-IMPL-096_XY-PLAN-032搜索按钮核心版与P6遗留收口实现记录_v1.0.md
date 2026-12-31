@@ -57,3 +57,29 @@
 - **根因**：`detect_html_challenge` 检测 HTML 挑战页时直接 `&body[..min(len, 64KB)]` 做字节切片，中文页面在 64KB 边界落在多字节字符内部即 panic；panic 使请求任务异常中止，对应书源失败/被取消。该缺陷与“WebView 组件是否支持 webView 书源”相互独立，属真实外网语料触发的稳定性缺陷。
 - **修复**：先向前回退到最近 UTF-8 字符边界再截取前 64KB，保持“仅前 64KB 匹配”口径不变；新增回归测试 `detect_html_challenge_handles_multibyte_boundary_at_64k`（中文跨 65536 边界不 panic、标记位置语义不变），本地 `cargo test -p xy-reader-net --lib` 通过。
 - **未完成/边界**：本修复仅消除该 panic；真实 711 源中仍存在因站点反爬（403/503/Cloudflare 等）、依赖 WebView 页面、登录态/Cookie、缺失 JS 宿主 API 等导致的失败，尚未逐源分类统计；WebView 组件当前仅作挑战 clearance，不是通用渲染器，`webView:true` 源仍按 `XY-COMPAT-001` 1.0 边界不生效。新镜像构建与复测待 CI 通过后进行。
+
+## 7. 附件 711 源规则解析缺口扫描（2026-12-31，仅记录未实施）
+
+- **方法**：用 `xy-reader-rule::compile_source` 对附件 711 条书源逐字段静态编译（临时扫描程序未入库）。
+- **结果**：136 条书源至少有一个字段产生 Error 诊断（单字段失败不阻塞整源，只丢弃该字段）；另 18 条仅有告警。
+- **缺口分类**：
+  - CSS（75 源、151 处）：数字/负数/多值索引 `[0]`、`[-1]`、`p.2`、`td[0,-1,-2]`；无 `@css:` 的 `class.`/`tag.`/`id.` 默认语法；`:contains`/`:eq`/`:not(:contains)`/`[href~/regex/]` 等 Jsoup 扩展；`@JSon:`/`@XPath:` 前缀仅认小写；`+@js:`/`-@js:` 拼接；常量 URL/字面量误入 CSS；`/a/@href` 等 XPath 写法混入。
+  - XPath（19 源、27 处）：不支持 `text()` 文本节点、`/@attr` 属性结尾，以及 `contains()`、`text()='…'`、`starts-with()`、`not()`、`position()`/`and`、`class="alt"` 等谓词。
+  - URL options（26 源）：20 源 options 为单引号/JS 对象字面量等非严格 JSON；6 源含 `webView:true`。
+  - 连接器（21 源）：`&&`/`||` 不允许 CSS 与 JS/正则分支混连（14 源），不允许 JSON 与 CSS 等不同规则家族混连（7 源）。
+  - 其他：`@get/@put` 与 JS 组合 3 源；`\h`/`\H`/`\V` 正则 2 源；括号/引号词法 3 源。
+  - 明确不支持字段（告警）：`ruleBookInfo.canReName` 18 源、`ruleContent.webJs` 3 源、`ruleContent.sourceRegex` 2 源。
+- **说明**：以上为“规则解析”缺口；另有可解析但运行时依赖缺失 JS 宿主 API、登录态或 WebView 页面的失败，未逐源统计。
+
+## 8. 搜索流畅度优化候选与影响评估（2026-12-31，仅记录未实施）
+
+- **现状定位**：`apps/reader-desktop/src/async_tasks.rs` 每 16ms 轮询搜索事件；`bindings/switch_lane.rs` 只要本批有任一事件就调用 `refresh_search_projection`；`bindings/search.rs` 每次重新过滤并用 `slint::VecModel::from(...)` 整体替换 `search_results`。711 源接近千条结果时，仅进度变化也会重建整表，增加 UI 线程开销并可能导致闪烁、滚动位置跳动。
+- **候选改动与影响**：
+  1. 进度更新与结果更新拆开：进度事件只更新状态栏/计数，仅新结果到达才更新列表模型。收益高、风险低，改 `switch_lane.rs`、`bindings/search.rs`。
+  2. 结果列表增量更新（按 `detail_key` 维护行索引，`push`/`set_row_data`）：收益高、风险中，需处理去重合并、排序插入、删除后的索引同步，避免错位或重复。
+  3. UI 刷新节流到 100～200ms：收益中高、风险低；暂停/停止/完成/报错必须立即刷新，并在结束时强制 flush 最后进度。
+  4. 过滤/分组缓存：收益中、风险中低；关键词、分组、模糊开关变化时须正确失效，避免展示旧过滤结果。
+  5. 首屏只渲染前 200～300 条：收益中、风险中；Slint `ListView` 已按可见项实例化，主要成本仍是整表模型替换；交互改为“加载更多”需另行确认，优先级可降低。
+  6. 同源候选只更新单行：收益中、风险中低，需保证行身份稳定，避免更新后滚动跳顶。
+- **调度侧候选（需单独评估）**：对同 host 连续超时做“本轮降权/提前判失败”可缩短 711 源首轮耗时；不得持久化健康分或误伤恢复中的源；不建议靠提高并发或放宽 host gate 换取速度。与纯 UI 流畅度改动分批实施，不与 1～4 混在同一批。
+- **建议顺序与验证**：先做 1+3，再做 2，按需做 4/6；需补行为断言：进度事件不重置结果模型、增量合并结果不丢不重、暂停/停止/完成时最终状态立即刷新；Linux Xvfb 711 源复测滚动/点击，Windows 真机最终验收。
