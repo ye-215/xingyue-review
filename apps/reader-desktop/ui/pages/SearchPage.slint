@@ -1,4 +1,4 @@
-import { LineEdit, ScrollView } from "std-widgets.slint";
+import { LineEdit, ListView, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PaperIcon } from "../components/PaperIcon.slint";
 import { PaperButton, PaperIconButton, PaperPanel } from "../components/PaperControls.slint";
@@ -163,45 +163,43 @@ export component SearchPage inherits Rectangle {
         if root.results.length > 0 : PaperPanel {
             vertical-stretch: 1;
             clip: true;
-            ScrollView {
+            // XY-PLAN-035 P2：结果列表改用 ListView，仅实例化可见行；行高固定 78px，视觉与回调不变。
+            ListView {
                 x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
-                VerticalLayout {
-                    spacing: 2px;
-                    for item in root.results : Rectangle {
-                        height: 78px;
-                        border-radius: 14px;
-                        background: row-ta.has-hover ? Theme.surface-soft : transparent;
-                        accessible-role: button;
-                        accessible-label: item.title + " " + item.author + "。" + item.subtitle;
-                        item-scope := FocusScope {
-                            x: 0; y: 0; width: parent.width; height: parent.height;
-                            focus-on-click: true; focus-on-tab-navigation: true;
-                            key-pressed(event) => {
-                                if event.text == Key.Space || event.text == Key.Return { root.select-result(item.index); accept } else { reject }
-                            }
-                            if self.has-focus : Rectangle { border-radius: 14px; border-width: 2px; border-color: Theme.accent; background: transparent; }
+                for item in root.results : Rectangle {
+                    height: 78px;
+                    border-radius: 14px;
+                    background: row-ta.has-hover ? Theme.surface-soft : transparent;
+                    accessible-role: button;
+                    accessible-label: item.title + " " + item.author + "。" + item.subtitle;
+                    item-scope := FocusScope {
+                        x: 0; y: 0; width: parent.width; height: parent.height;
+                        focus-on-click: true; focus-on-tab-navigation: true;
+                        key-pressed(event) => {
+                            if event.text == Key.Space || event.text == Key.Return { root.select-result(item.index); accept } else { reject }
                         }
-                        row-ta := TouchArea { x: 0; y: 0; width: parent.width; height: parent.height; clicked => { root.select-result(item.index); } }
-                        HorizontalLayout {
-                            padding-left: 12px; padding-right: 14px;
-                            spacing: 12px;
-                            Rectangle {
-                                width: 38px; height: 50px; border-radius: 8px;
-                                background: Theme.cover-color(item.index);
-                                border-width: 1px; border-color: Theme.cover-border;
-                                clip: true;
-                                Rectangle { x: 0; y: 0; width: 4px; height: parent.height; background: Theme.cover-spine-color(item.index); }
-                                Text { x: 4px; width: parent.width - 4px; height: parent.height; text: "阅"; font-family: Theme.font-serif; font-size: Theme.font-small; color: Theme.cover-ink; horizontal-alignment: center; vertical-alignment: center; }
-                            }
-                            VerticalLayout {
-                                alignment: center; spacing: 3px;
-                                Text { text: item.title; font-family: Theme.font-serif; font-size: Theme.font-subtitle; font-weight: 700; color: Theme.ink; overflow: elide; }
-                                Text { text: item.author; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; overflow: elide; }
-                                Text { text: item.subtitle; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; overflow: elide; }
-                            }
-                            Rectangle { horizontal-stretch: 1; background: transparent; }
-                            PaperIcon { glyph: "›"; icon-size: 18px; tint: Theme.muted; }
+                        if self.has-focus : Rectangle { border-radius: 14px; border-width: 2px; border-color: Theme.accent; background: transparent; }
+                    }
+                    row-ta := TouchArea { x: 0; y: 0; width: parent.width; height: parent.height; clicked => { root.select-result(item.index); } }
+                    HorizontalLayout {
+                        padding-left: 12px; padding-right: 14px;
+                        spacing: 12px;
+                        Rectangle {
+                            width: 38px; height: 50px; border-radius: 8px;
+                            background: Theme.cover-color(item.index);
+                            border-width: 1px; border-color: Theme.cover-border;
+                            clip: true;
+                            Rectangle { x: 0; y: 0; width: 4px; height: parent.height; background: Theme.cover-spine-color(item.index); }
+                            Text { x: 4px; width: parent.width - 4px; height: parent.height; text: "阅"; font-family: Theme.font-serif; font-size: Theme.font-small; color: Theme.cover-ink; horizontal-alignment: center; vertical-alignment: center; }
                         }
+                        VerticalLayout {
+                            alignment: center; spacing: 3px;
+                            Text { text: item.title; font-family: Theme.font-serif; font-size: Theme.font-subtitle; font-weight: 700; color: Theme.ink; overflow: elide; }
+                            Text { text: item.author; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; overflow: elide; }
+                            Text { text: item.subtitle; font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.muted; overflow: elide; }
+                        }
+                        Rectangle { horizontal-stretch: 1; background: transparent; }
+                        PaperIcon { glyph: "›"; icon-size: 18px; tint: Theme.muted; }
                     }
                 }
             }
