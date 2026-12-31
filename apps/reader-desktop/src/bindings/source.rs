@@ -277,7 +277,7 @@ fn apply_source_toggle_enabled(
             }
         }
         Err(error) => {
-            eprintln!("更新书源状态失败（技术细节）：{error}");
+            crate::log_warn!("更新书源状态失败（技术细节）：{error}");
             apply_source_snapshot(window, state, &snapshot);
             if snapshot.error.is_none() {
                 window.set_source_error("更新书源状态失败，请稍后重试".into());
@@ -692,7 +692,7 @@ pub(crate) fn install_source_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 }
                 Err(error) => {
                     // 失败不清空表单、不改下标；snapshot.error 已是安全中文文案，技术细节仅写日志。
-                    eprintln!("保存书源失败（技术细节）：{error}");
+                    crate::log_warn!("保存书源失败（技术细节）：{error}");
                     apply_source_snapshot(&window, &state, &snapshot);
                     if snapshot.error.is_none() {
                         window.set_source_error("保存书源失败，请稍后重试".into());

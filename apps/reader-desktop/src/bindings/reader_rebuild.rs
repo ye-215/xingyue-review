@@ -76,7 +76,7 @@ pub(crate) fn rebuild_reader_page(
     let (mut left, mut right) = match result {
         Ok((left, right)) => (left, right),
         Err(error) => {
-            eprintln!("[reader] 页图渲染失败：{error}");
+            crate::log_warn!("[reader] 页图渲染失败：{error}");
             (None, None)
         }
     };

@@ -29,7 +29,7 @@ impl LocalBookStore for SqliteReaderStore {
     }
 
     fn get_local_book_file(&self, book_id: &str) -> Result<Option<LocalBookFile>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         conn.query_row(
             "SELECT book_id, file_path, encoding, file_len
              FROM local_book_files WHERE book_id = ?1",

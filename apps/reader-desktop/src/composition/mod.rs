@@ -4,15 +4,18 @@
 mod bootstrap;
 pub(crate) mod browser_assist;
 mod dictionary_router;
+pub(crate) mod downloads;
 mod engine_adapters;
 mod font_provider;
 mod image_assets;
 mod image_base64;
+pub(crate) mod logging;
 mod network_bootstrap;
 mod seed;
 mod seed_subscription;
 mod startup;
 pub(crate) mod storage_location;
+pub(crate) mod tier;
 mod work_area;
 pub(crate) use font_provider::{
     builtin_license_text, official_builtin_specs, BuiltinFontSpec, FontEntry, FontStatus,

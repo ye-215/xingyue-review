@@ -4,9 +4,10 @@
 //! 回调由 UI 事件循环定时取走，携带请求代次判断过期结果，不跨线程触碰 Slint 对象。
 
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::rc::Rc;
-use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
-use std::sync::{Arc, Mutex};
+use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 
 use slint::ComponentHandle;
@@ -18,13 +19,31 @@ type Job = Box<dyn FnOnce() + Send + 'static>;
 pub(crate) type AppCallback =
     Box<dyn FnOnce(&Rc<RefCell<AppState>>, &ReaderSliceWindow) + Send + 'static>;
 
-const JOB_QUEUE_CAPACITY: usize = 256;
-const RESULT_QUEUE_CAPACITY: usize = 256;
-const DEFAULT_WORKERS: usize = 4;
+/// UI 异步任务池队列口径（`XY-ARCH-011 §1.1`）：总 128 = 交互 32 + 后台 96。
+pub(crate) const INTERACTIVE_QUEUE_CAPACITY: usize = 32;
+pub(crate) const BACKGROUND_QUEUE_CAPACITY: usize = 96;
+pub(crate) const TOTAL_QUEUE_CAPACITY: usize =
+    INTERACTIVE_QUEUE_CAPACITY + BACKGROUND_QUEUE_CAPACITY;
+pub(crate) const RESULT_QUEUE_CAPACITY: usize = 256;
+pub(crate) const DEFAULT_WORKERS: usize = 4;
+pub(crate) const LOW_MEMORY_WORKERS: usize = 2;
 
-/// 固定工作池 + 结果队列：线程与队列生命周期只属于 App Shell。
+#[derive(Default)]
+struct JobQueues {
+    interactive: VecDeque<Job>,
+    background: VecDeque<Job>,
+    closed: bool,
+}
+
+/// UI 任务池低配档位：`XINGYUE_LOW_MEMORY=1/true` 时桌面 4 → 低配 2。
+pub(crate) fn low_memory_tier_enabled() -> bool {
+    crate::composition::tier::low_memory_tier()
+}
+
+/// 固定工作池 + 有界双优先级队列 + 结果队列：线程与队列生命周期只属于 App Shell。
+/// 池满直接拒绝，不创建一次性溢出线程（`XY-ARCH-011 §1.2`）。
 pub(crate) struct AsyncTasks {
-    jobs: SyncSender<Job>,
+    queues: Arc<(Mutex<JobQueues>, Condvar)>,
     results_tx: SyncSender<AppCallback>,
     results_rx: Receiver<AppCallback>,
     workers: usize,
@@ -32,31 +51,51 @@ pub(crate) struct AsyncTasks {
 
 impl AsyncTasks {
     pub(crate) fn new() -> Self {
-        Self::with_workers(DEFAULT_WORKERS)
+        let workers = if low_memory_tier_enabled() {
+            LOW_MEMORY_WORKERS
+        } else {
+            DEFAULT_WORKERS
+        };
+        Self::with_workers(workers)
     }
 
     fn with_workers(worker_count: usize) -> Self {
-        let (jobs_tx, jobs_rx) = sync_channel::<Job>(JOB_QUEUE_CAPACITY);
-        let jobs_rx = Arc::new(Mutex::new(jobs_rx));
+        let queues = Arc::new((Mutex::new(JobQueues::default()), Condvar::new()));
+        let worker_count = worker_count.max(1);
         let mut workers = 0usize;
-        for index in 0..worker_count.max(1) {
-            let receiver = jobs_rx.clone();
+        for index in 0..worker_count {
+            let shared = queues.clone();
             if thread::Builder::new()
                 .name(format!("xy-ui-task-{index}"))
                 .spawn(move || loop {
                     let job = {
-                        let guard = match receiver.lock() {
+                        let (lock, cvar) = &*shared;
+                        let mut queues = match lock.lock() {
                             Ok(guard) => guard,
                             Err(poisoned) => poisoned.into_inner(),
                         };
-                        guard.recv()
+                        loop {
+                            if let Some(job) = queues.interactive.pop_front() {
+                                break Some(job);
+                            }
+                            if let Some(job) = queues.background.pop_front() {
+                                break Some(job);
+                            }
+                            if queues.closed {
+                                break None;
+                            }
+                            queues = match cvar.wait(queues) {
+                                Ok(guard) => guard,
+                                Err(poisoned) => poisoned.into_inner(),
+                            };
+                        }
                     };
                     match job {
-                        Ok(job) => {
+                        Some(job) => {
                             // 工作线程内 panic 不让整条消费线程退出，避免后续任务永久卡住。
                             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
                         }
-                        Err(_) => break,
+                        None => break,
                     }
                 })
                 .is_ok()
@@ -66,15 +105,14 @@ impl AsyncTasks {
         }
         let (results_tx, results_rx) = sync_channel::<AppCallback>(RESULT_QUEUE_CAPACITY);
         Self {
-            jobs: jobs_tx,
+            queues,
             results_tx,
             results_rx,
             workers,
         }
     }
 
-    /// 提交后台作业；作业输出 `T` 后，把携带 `T` 的 UI 回调投回主线程。
-    /// 队列满或已关闭时返回 `false`，不阻塞 UI 线程。
+    /// 提交后台作业；队列满或池已关闭时返回 `false`（不阻塞、不新建线程）。
     pub(crate) fn spawn<F, T>(
         &self,
         job: F,
@@ -84,38 +122,91 @@ impl AsyncTasks {
         F: FnOnce() -> T + Send + 'static,
         T: Send + 'static,
     {
+        self.submit(job, apply, false)
+    }
+
+    /// 提交交互优先作业（进入 32 容量交互队列，worker 优先消费）。
+    pub(crate) fn spawn_interactive<F, T>(
+        &self,
+        job: F,
+        apply: impl FnOnce(T, &Rc<RefCell<AppState>>, &ReaderSliceWindow) + Send + 'static,
+    ) -> bool
+    where
+        F: FnOnce() -> T + Send + 'static,
+        T: Send + 'static,
+    {
+        self.submit(job, apply, true)
+    }
+
+    fn submit<F, T>(
+        &self,
+        job: F,
+        apply: impl FnOnce(T, &Rc<RefCell<AppState>>, &ReaderSliceWindow) + Send + 'static,
+        interactive: bool,
+    ) -> bool
+    where
+        F: FnOnce() -> T + Send + 'static,
+        T: Send + 'static,
+    {
+        if self.workers == 0 {
+            return false;
+        }
         let results = self.results_tx.clone();
-        let job = Box::new(move || {
+        let job: Job = Box::new(move || {
             let output = job();
             let callback: AppCallback = Box::new(move |state, window| apply(output, state, window));
-            let _ = results.send(callback);
+            let _ = results.try_send(callback);
         });
-        // 工作线程全部创建失败时不入无人消费的队列，直接走一次性线程尝试。
-        if self.workers == 0 {
-            return thread::Builder::new()
-                .name("xy-ui-task-overflow".into())
-                .spawn(job)
-                .is_ok();
+        let (lock, cvar) = &*self.queues;
+        let mut queues = match lock.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        if queues.closed {
+            return false;
         }
-        match self.jobs.try_send(job) {
-            Ok(()) => true,
-            Err(TrySendError::Full(job)) => {
-                eprintln!("UI 后台任务队列已满，临时溢出到一次性工作线程");
-                thread::Builder::new()
-                    .name("xy-ui-task-overflow".into())
-                    .spawn(job)
-                    .is_ok()
-            }
-            Err(TrySendError::Disconnected(_)) => {
-                eprintln!("UI 后台任务线程池已关闭，本次请求提交失败");
+        let accepted = if interactive {
+            if queues.interactive.len() >= INTERACTIVE_QUEUE_CAPACITY {
                 false
+            } else {
+                queues.interactive.push_back(job);
+                true
             }
+        } else if queues.background.len() >= BACKGROUND_QUEUE_CAPACITY {
+            false
+        } else {
+            queues.background.push_back(job);
+            true
+        };
+        if accepted {
+            drop(queues);
+            cvar.notify_one();
         }
+        accepted
     }
 
     /// 由 UI 事件循环定时调用：取走已完成任务并依次在 UI 线程执行回填。
     pub(crate) fn drain(&self) -> Vec<AppCallback> {
         self.results_rx.try_iter().collect()
+    }
+
+    #[cfg(test)]
+    fn queued_len(&self) -> (usize, usize) {
+        let (lock, _) = &*self.queues;
+        let queues = lock.lock().expect("queues");
+        (queues.interactive.len(), queues.background.len())
+    }
+}
+
+impl Drop for AsyncTasks {
+    fn drop(&mut self) {
+        let (lock, cvar) = &*self.queues;
+        if let Ok(mut queues) = lock.lock() {
+            queues.closed = true;
+            queues.interactive.clear();
+            queues.background.clear();
+        }
+        cvar.notify_all();
     }
 }
 
@@ -224,5 +315,70 @@ mod tests {
         assert_eq!(RequestGenerations::next(&mut generations.reader_load), 2);
         assert_eq!(generations.search, 0);
         assert_eq!(RequestGenerations::next(&mut generations.search), 1);
+    }
+
+    #[test]
+    fn ui_queue_caps_are_32_plus_96_and_reject_without_overflow_thread() {
+        assert_eq!(INTERACTIVE_QUEUE_CAPACITY, 32);
+        assert_eq!(BACKGROUND_QUEUE_CAPACITY, 96);
+        assert_eq!(TOTAL_QUEUE_CAPACITY, 128);
+        assert_eq!(DEFAULT_WORKERS, 4);
+        assert_eq!(LOW_MEMORY_WORKERS, 2);
+        // 0 workers simulates a closed/unavailable pool: spawn must reject synchronously.
+        let tasks = AsyncTasks::with_workers(0);
+        assert_eq!(tasks.workers, 0);
+        assert!(!tasks.spawn(|| 1_i32, |_, _, _| {}));
+    }
+
+    #[test]
+    fn interactive_jobs_are_served_before_background_jobs() {
+        use std::sync::mpsc;
+        let tasks = AsyncTasks::with_workers(1);
+        let order = Arc::new(Mutex::new(Vec::new()));
+        let block = Arc::new((Mutex::new(false), Condvar::new()));
+        // Occupy the single worker until both queued jobs are enqueued.
+        let block_worker = block.clone();
+        assert!(tasks.spawn(
+            move || {
+                let (lock, cvar) = &*block_worker;
+                let mut started = lock.lock().expect("started");
+                while !*started {
+                    started = cvar.wait(started).expect("wait");
+                }
+            },
+            |(), _, _| {}
+        ));
+        let (gate_tx, gate_rx) = mpsc::channel::<()>();
+        let gate_rx = Arc::new(Mutex::new(gate_rx));
+        let bg = order.clone();
+        let bg_rx = gate_rx.clone();
+        assert!(tasks.spawn(
+            move || {
+                let _ = bg_rx.lock().expect("rx").recv();
+                bg.lock().expect("order").push("bg");
+            },
+            |(), _, _| {}
+        ));
+        let fg = order.clone();
+        let fg_rx = gate_rx.clone();
+        assert!(tasks.spawn_interactive(
+            move || {
+                let _ = fg_rx.lock().expect("rx").recv();
+                fg.lock().expect("order").push("fg");
+            },
+            |(), _, _| {}
+        ));
+        {
+            let (lock, cvar) = &*block;
+            *lock.lock().expect("unblock") = true;
+            cvar.notify_all();
+        }
+        // Release queued jobs one by one; whichever is served first executes first.
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while Instant::now() < deadline && order.lock().expect("order").len() < 2 {
+            let _ = gate_tx.send(());
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(order.lock().expect("order").as_slice(), ["fg", "bg"]);
     }
 }

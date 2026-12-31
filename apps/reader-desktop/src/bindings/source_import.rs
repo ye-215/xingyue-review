@@ -341,7 +341,7 @@ pub(super) fn start_source_import(state: &Rc<RefCell<AppState>>, window: &Reader
                         }
                     }
                     if let Some(error) = reload_error {
-                        eprintln!("书源导入后刷新列表失败：{error}");
+                        crate::log_warn!("书源导入后刷新列表失败：{error}");
                     }
                     if snapshot.error.is_none() {
                         window.set_source_message(summary_message.into());
@@ -358,14 +358,14 @@ pub(super) fn start_source_import(state: &Rc<RefCell<AppState>>, window: &Reader
                     sync_source_import_ui(state, window);
                 }
                 ImportJobOutcome::ImportError(error) => {
-                    eprintln!("导入书源失败（技术细节）：{error}");
+                    crate::log_warn!("导入书源失败（技术细节）：{error}");
                     let snapshot = {
                         let mut borrowed = state.borrow_mut();
                         borrowed.source_import_busy = false;
                         borrowed.source_import_status.clear();
                         let outcome = borrowed.host.sources_mut().apply_import_result(Err(error));
                         if outcome.is_ok() {
-                            eprintln!("导入书源失败但未记录错误状态");
+                            crate::log_warn!("导入书源失败但未记录错误状态");
                         }
                         borrowed.host.sources().snapshot()
                     };

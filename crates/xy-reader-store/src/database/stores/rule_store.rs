@@ -78,7 +78,7 @@ fn select_dict(conn: &rusqlite::Connection, id: &str) -> Result<DictRule, DataEr
 
 impl RuleStore for SqliteReaderStore {
     fn list_rules(&self, kind: RuleKind) -> Result<Vec<Rule>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         match kind {
             RuleKind::Replace => {
                 let sql = format!(

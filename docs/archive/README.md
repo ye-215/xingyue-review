@@ -74,3 +74,4 @@
 | `spec/XY-SPEC-003_内部接口契约_v1.7.md` | `docs/spec/` | 由 `XY-SPEC-003 v1.8` 替代：新增 §2.14.8 Phase 2 App `SearchSession`/Native 真会话/桌面搜索 lane 与投影，更新 §2.14.2/2.14.5/2.14.6（`XY-IMPL-091`） | 2026-12-31 |
 | `spec/XY-SPEC-003_内部接口契约_v1.8.md` | `docs/spec/` | 由 `XY-SPEC-003 v1.9` 替代：新增 §2.14.9 Phase 3 换源两轮/deferred、候选择优补齐/共用许可池与换源会话投影（`XY-IMPL-092`） | 2026-12-31 |
 | `spec/XY-SPEC-003_内部接口契约_v1.9.md` | `docs/spec/` | 由 `XY-SPEC-003 v2.0` 替代：新增 §2.14.10 Phase 4 书源批量校验契约、§2.14.11 验收边界（`XY-IMPL-093`） | 2026-12-31 |
+| `spec/XY-SPEC-003_内部接口契约_v2.0.md` | `docs/spec/` | 由 `XY-SPEC-003 v2.1` 替代：新增 §2.15 Phase 5 线程/队列/DB/日志/下载/sidecar 基线、§2.16 验收边界（`XY-IMPL-094`） | 2026-12-31 |

@@ -27,6 +27,7 @@ mod composition;
 mod fixtures;
 mod form_state;
 mod layout;
+mod log_macro;
 mod navigation;
 mod reader_images;
 mod reader_page;
@@ -62,10 +63,11 @@ const SUB_KINDS: [SubscriptionKind; 4] = [
 fn run() -> Result<(), String> {
     // 全局单实例 + 数据根解析 + 目录锁由组合根统一处理；guard 持有到进程退出。
     let Some(runtime) = composition::prepare_process()? else {
-        eprintln!("星阅已在运行，已切换到现有窗口");
+        crate::log_warn!("星阅已在运行，已切换到现有窗口");
         return Ok(());
     };
     let dir = runtime.data_dir.clone();
+    composition::logging::install(dir.clone());
     let cache_dir = runtime.cache_dir.clone();
     let storage_env_locked = runtime.env_locked;
     let storage_is_default = runtime.is_default_location;
@@ -122,12 +124,17 @@ fn run() -> Result<(), String> {
     let layout_class = LayoutClass::from_width(window_memory.width());
     let window = shell::create_window(layout_class, &window_memory)?;
     let (font_event_tx, font_event_rx) = std::sync::mpsc::channel();
+    let downloads = Arc::new(
+        composition::downloads::DownloadCoordinator::new(composition::tier::low_memory_tier())
+            .map_err(|error| format!("初始化下载协调线程失败：{error}"))?,
+    );
     let (search_lane, search_events) = search_lane::SearchLane::new()?;
     let (source_check_lane, source_check_events) = source_check_lane::SourceCheckLane::new()?;
     let (switch_enrich_pool, switch_enrich_events) = switch_enrich::SwitchEnrichPool::new()?;
     let state = Rc::new(RefCell::new(AppState {
         host,
         tasks: async_tasks::AsyncTasks::new(),
+        downloads,
         generations: Default::default(),
         import_busy: false,
         source_import_busy: false,
@@ -309,6 +316,6 @@ fn run() -> Result<(), String> {
 
 fn main() {
     if let Err(error) = run() {
-        eprintln!("星阅阅读切片启动失败：{error}");
+        crate::log_warn!("星阅阅读切片启动失败：{error}");
     }
 }

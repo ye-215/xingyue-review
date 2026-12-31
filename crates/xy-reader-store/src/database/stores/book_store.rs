@@ -8,7 +8,7 @@ use rusqlite::Transaction;
 
 impl BookStore for SqliteReaderStore {
     fn list_books(&self) -> Result<Vec<Book>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!("SELECT {BOOK_COLUMNS} FROM books ORDER BY manual_order DESC, updated_at DESC, name ASC, id ASC");
         let mut statement = conn.prepare(&sql).map_err(db_err)?;
         let rows = statement.query_map([], map_book).map_err(db_err)?;
@@ -16,7 +16,7 @@ impl BookStore for SqliteReaderStore {
     }
 
     fn get_book(&self, book_id: &str) -> Result<Option<Book>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!("SELECT {BOOK_COLUMNS} FROM books WHERE id = ?1");
         conn.query_row(&sql, params![book_id], map_book)
             .optional()
@@ -28,7 +28,7 @@ impl BookStore for SqliteReaderStore {
         source_key: &str,
         book_url: &str,
     ) -> Result<Option<Book>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql =
             format!("SELECT {BOOK_COLUMNS} FROM books WHERE source_key = ?1 AND book_url = ?2");
         conn.query_row(&sql, params![source_key, book_url], map_book)

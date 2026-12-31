@@ -7,7 +7,7 @@ use crate::database::mappers::*;
 
 impl ReadingProgressStore for SqliteReaderStore {
     fn get_progress(&self, book_id: &str) -> Result<Option<ReadingProgress>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!("SELECT {PROGRESS_COLUMNS} FROM read_progress WHERE book_id = ?1");
         conn.query_row(&sql, params![book_id], map_progress)
             .optional()

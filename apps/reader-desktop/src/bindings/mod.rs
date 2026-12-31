@@ -31,6 +31,7 @@ mod explore_cover;
 mod explore_projection;
 pub(crate) use explore::*;
 mod font_catalog;
+mod font_tasks;
 mod fonts;
 pub(crate) use fonts::*;
 mod home;

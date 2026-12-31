@@ -5,7 +5,7 @@ use crate::database::connection::{db_err, SqliteReaderStore};
 
 impl ReaderSettingsStore for SqliteReaderStore {
     fn get_setting(&self, key: &str) -> Result<Option<String>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         conn.query_row(
             "SELECT value_json FROM app_settings WHERE key = ?1",
             params![key],

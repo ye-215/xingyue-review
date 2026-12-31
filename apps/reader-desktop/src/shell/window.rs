@@ -193,7 +193,7 @@ pub(crate) fn install_close_handler(
             }
         };
         if let Err(error) = result {
-            eprintln!("关闭前保存阅读状态失败：{error}");
+            crate::log_warn!("关闭前保存阅读状态失败：{error}");
         }
         slint::CloseRequestResponse::HideWindow
     });

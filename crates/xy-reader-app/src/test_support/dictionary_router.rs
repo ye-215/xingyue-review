@@ -56,7 +56,10 @@ pub(crate) fn build_real_dictionary_executor() -> Result<Arc<dyn DictionaryRuleE
     );
     let bridge = Arc::new(HostRuleBridge::new());
     let js_pool = JsPool::new(
-        JsPoolConfig::default(),
+        JsPoolConfig {
+            workers: 2,
+            ..JsPoolConfig::default()
+        },
         EnginePorts {
             http: Some(http.clone()),
             cookies: None,

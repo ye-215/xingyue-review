@@ -4,31 +4,17 @@
 //! 刷新字体目录、应用字体选择并触发重排，不跨线程触碰 Slint 对象。
 
 use std::cell::RefCell;
-use std::fs;
-use std::path::Path;
 use std::rc::Rc;
 use std::sync::mpsc::Sender;
-use std::sync::Arc;
-use std::thread;
 use std::time::Duration;
 
-use crate::composition::{builtin_license_text, BuiltinFontSpec, FontStatus};
+use crate::composition::FontStatus;
 use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
-use xy_reader_model::SourceCancel;
-use xy_reader_net::{
-    MemoryCookieStore, NetClient, NetConfig, NetHttpFetcher, NetRequest, ProxyHandle,
-};
 
 use super::font_catalog::{build_reader_font_catalog, FontCatalogView};
 use super::settings::run_settings_action;
-use crate::composition::{pick_font_file, RegistryFontProvider};
+use crate::composition::RegistryFontProvider;
 use crate::{AppState, ReaderSliceWindow, ReaderUi};
-
-/// 单文件导入上限（与平台 `MAX_IMPORT_FONT_BYTES` 一致；读文件前先按元数据拦截）。
-const MAX_IMPORT_FONT_BYTES: u64 = 50 * 1024 * 1024;
-/// 字体/许可证下载总大小上限（最大内置字体约 25 MiB，留足校验与重定向余量）。
-const MAX_FONT_FETCH_BYTES: usize = 64 * 1024 * 1024;
-const FONT_FETCH_TIMEOUT_MS: u64 = 60_000;
 
 /// 后台字体任务回到 UI 线程的事件。
 #[derive(Debug)]
@@ -53,7 +39,7 @@ pub(crate) fn sync_font_catalog(state: &Rc<RefCell<AppState>>, window: &ReaderSl
     // 设置中的 font_family 是唯一事实源：恢复默认/恢复备份后，把注册表 active 收敛到同一字体，
     // 避免下载字体在目录里残留 Active 状态导致“双重使用中”，也保证删除保护与当前字体一致。
     if let Err(error) = provider.sync_active(&active_id) {
-        eprintln!("同步字体 active 状态失败：{error}");
+        crate::log_warn!("同步字体 active 状态失败：{error}");
     }
     let items = build_reader_font_catalog(FontCatalogView {
         provider: Some(provider.as_ref()),
@@ -78,9 +64,9 @@ fn registry_id_at(state: &Rc<RefCell<AppState>>, index: i32) -> Option<String> {
         .map(|entry| entry.logical_id)
 }
 
-fn send_event(tx: &Sender<FontEvent>, event: FontEvent) {
+pub(crate) fn send_event(tx: &Sender<FontEvent>, event: FontEvent) {
     if tx.send(event).is_err() {
-        eprintln!("字体后台任务通知 UI 失败：主线程事件轮询已退出");
+        crate::log_warn!("字体后台任务通知 UI 失败：主线程事件轮询已退出");
     }
 }
 
@@ -118,7 +104,7 @@ fn apply_font_by_id(
         })
     {
         if let Err(error) = provider.set_active(&previous) {
-            eprintln!("回滚字体 active 状态失败：{error}");
+            crate::log_warn!("回滚字体 active 状态失败：{error}");
         }
         sync_font_catalog(state, window);
         return false;
@@ -152,12 +138,13 @@ fn request_download_at(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow
     let Some(id) = registry_id_at(state, index) else {
         return;
     };
-    let (provider, tx, proxy) = {
+    let (provider, tx, proxy, downloads) = {
         let borrowed = state.borrow();
         (
             borrowed.font_provider.clone(),
             borrowed.font_event_tx.clone(),
             borrowed.proxy.clone(),
+            borrowed.downloads.clone(),
         )
     };
     if state.borrow().font_progress.contains_key(&id) {
@@ -177,23 +164,23 @@ fn request_download_at(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow
     sync_font_catalog(state, window);
     let worker_tx = tx.clone();
     let worker_id = id.clone();
-    let spawned = thread::Builder::new()
-        .name("xy-font-download".into())
-        .spawn(move || download_font_worker(provider, spec, worker_id, worker_tx, proxy));
-    if let Err(error) = spawned {
+    let accepted = downloads.submit(move |gate| {
+        super::font_tasks::download_font_worker(provider, spec, worker_id, worker_tx, proxy, gate)
+    });
+    if !accepted {
         state.borrow_mut().font_progress.remove(&id);
         if let Err(record_error) = state
             .borrow()
             .font_provider
-            .record_failure(&id, error.to_string())
+            .record_failure(&id, "download_queue_full".into())
         {
-            eprintln!("记录字体下载失败状态失败：{record_error}");
+            crate::log_warn!("记录字体下载失败状态失败：{record_error}");
         }
         send_event(
             &tx,
             FontEvent::DownloadFailed {
                 id,
-                message: format!("无法启动下载线程：{error}"),
+                message: "下载队列已满，请稍后重试".to_string(),
             },
         );
     }
@@ -207,11 +194,9 @@ fn request_import(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
             borrowed.font_event_tx.clone(),
         )
     };
-    if let Err(error) = thread::Builder::new()
-        .name("xy-font-import".into())
-        .spawn(move || import_font_worker(provider, tx))
-    {
-        show_toast(window, format!("无法启动导入线程：{error}"));
+    let downloads = state.borrow().downloads.clone();
+    if !downloads.submit(move |_gate| super::font_tasks::import_font_worker(provider, tx)) {
+        show_toast(window, "后台任务繁忙，请稍后重试".to_string());
     }
 }
 
@@ -229,7 +214,7 @@ fn request_delete_at(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow, 
                 if !run_settings_action(state, window, |settings| {
                     settings.set_font_family(&new_active)
                 }) {
-                    eprintln!("删除字体后提交回退设置失败");
+                    crate::log_warn!("删除字体后提交回退设置失败");
                 }
             }
             sync_font_catalog(state, window);
@@ -341,181 +326,6 @@ fn handle_font_event(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow, 
     }
 }
 
-struct FontTransport {
-    fetcher: NetHttpFetcher,
-}
-
-impl FontTransport {
-    fn new(proxy: ProxyHandle) -> Result<Self, String> {
-        let config = NetConfig {
-            max_bytes: MAX_FONT_FETCH_BYTES,
-            default_timeout_ms: FONT_FETCH_TIMEOUT_MS,
-            ..NetConfig::default()
-        };
-        let client = NetClient::new_with_proxy(config, Arc::new(MemoryCookieStore::new()), proxy)
-            .map_err(|error| format!("初始化字体下载网络客户端失败：{error}"))?;
-        let fetcher = NetHttpFetcher::new(client)
-            .map_err(|error| format!("初始化字体下载线程失败：{error}"))?;
-        Ok(Self { fetcher })
-    }
-
-    fn fetch(&self, url: &str) -> Result<Vec<u8>, String> {
-        let mut request = NetRequest::get(url)
-            .with_timeout_ms(FONT_FETCH_TIMEOUT_MS)
-            .with_cookie_jar(false);
-        request.max_bytes = MAX_FONT_FETCH_BYTES;
-        let response = self
-            .fetcher
-            .fetch_net(&request, &SourceCancel::new())
-            .map_err(|error| error.to_string())?;
-        if !response.is_success() {
-            return Err(format!("HTTP {}", response.status));
-        }
-        if response.truncated {
-            return Err("响应超出字体下载大小上限".into());
-        }
-        Ok(response.raw_bytes)
-    }
-}
-
-fn download_font_worker(
-    provider: Arc<RegistryFontProvider>,
-    spec: BuiltinFontSpec,
-    id: String,
-    tx: Sender<FontEvent>,
-    proxy: ProxyHandle,
-) {
-    send_event(
-        &tx,
-        FontEvent::Progress {
-            id: id.clone(),
-            done: 0,
-            total: spec.size_bytes,
-        },
-    );
-    let result = fetch_and_install_builtin(&provider, &spec, &tx, proxy);
-    match result {
-        Ok(()) => {
-            send_event(&tx, FontEvent::Downloaded { id });
-        }
-        Err(message) => {
-            if let Err(error) = provider.record_failure(&id, message.clone()) {
-                eprintln!("记录字体下载失败状态失败：{error}");
-            }
-            send_event(&tx, FontEvent::DownloadFailed { id, message });
-        }
-    }
-}
-
-fn fetch_and_install_builtin(
-    provider: &RegistryFontProvider,
-    spec: &BuiltinFontSpec,
-    tx: &Sender<FontEvent>,
-    proxy: ProxyHandle,
-) -> Result<(), String> {
-    let transport = FontTransport::new(proxy)?;
-    let mut urls = vec![spec.download_url.clone()];
-    urls.extend(spec.mirrors.iter().cloned());
-    let mut font_bytes = None;
-    let mut last_error = String::new();
-    for (index, url) in urls.iter().enumerate() {
-        match transport.fetch(url) {
-            Ok(bytes) => {
-                font_bytes = Some(bytes);
-                break;
-            }
-            Err(error) => {
-                // 技术细节只写日志，UI 仅展示中文安全原因（XY-ARCH-011）。
-                eprintln!(
-                    "字体 {} 第 {} 个下载源失败：{error}",
-                    spec.logical_id,
-                    index + 1
-                );
-                last_error = format!("第 {} 个下载源：{error}", index + 1);
-            }
-        }
-    }
-    let font_bytes = font_bytes.ok_or_else(|| {
-        if last_error.is_empty() {
-            "字体下载失败：下载地址为空".to_string()
-        } else {
-            format!("字体下载失败：网络连接失败或下载源不可用，请检查网络后重试（{last_error}）")
-        }
-    })?;
-    send_event(
-        tx,
-        FontEvent::Progress {
-            id: spec.logical_id.clone(),
-            done: font_bytes.len() as u64,
-            total: spec.size_bytes,
-        },
-    );
-    // 许可证在线抓取失败不阻断安装：使用内置 OFL 文本兜底（XY-PLAN-022 WIN-010）。
-    let license_text = match transport.fetch(&spec.license_url) {
-        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
-        Err(error) => {
-            eprintln!(
-                "字体 {} 在线许可证获取失败，使用内置许可证文本：{error}",
-                spec.logical_id
-            );
-            builtin_license_text().to_string()
-        }
-    };
-    provider.install_builtin(&spec.logical_id, font_bytes, license_text)
-}
-
-fn import_font_worker(provider: Arc<RegistryFontProvider>, tx: Sender<FontEvent>) {
-    let path = match pick_font_file() {
-        Ok(Some(path)) => path,
-        Ok(None) => return,
-        Err(error) => {
-            send_event(
-                &tx,
-                FontEvent::Failed {
-                    message: format!("导入字体失败：{error}"),
-                },
-            );
-            return;
-        }
-    };
-    match import_font_path(&provider, &path) {
-        Ok(logical_id) => {
-            send_event(&tx, FontEvent::Imported { id: logical_id });
-        }
-        Err(error) => {
-            send_event(
-                &tx,
-                FontEvent::Failed {
-                    message: format!("导入字体失败：{error}"),
-                },
-            );
-        }
-    }
-}
-
-fn import_font_path(provider: &RegistryFontProvider, path: &Path) -> Result<String, String> {
-    let filename = path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .filter(|name| !name.trim().is_empty())
-        .ok_or_else(|| "无效的字体文件名".to_string())?;
-    let ext = path
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .map(|ext| ext.to_ascii_lowercase())
-        .unwrap_or_default();
-    if ext != "ttf" && ext != "otf" {
-        return Err("仅支持 .ttf / .otf 字体文件".into());
-    }
-    let metadata = fs::metadata(path).map_err(|error| format!("读取字体文件信息失败：{error}"))?;
-    if metadata.len() > MAX_IMPORT_FONT_BYTES {
-        return Err("字体文件超过 50 MB 上限".into());
-    }
-    let bytes = fs::read(path).map_err(|error| format!("读取字体文件失败：{error}"))?;
-    provider
-        .import_font(filename, &bytes)
-        .map(|imported| imported.logical_id)
-}
 #[cfg(test)]
 #[path = "fonts_live_tests.rs"]
 mod live_network_tests;

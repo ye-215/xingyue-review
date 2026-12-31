@@ -7,7 +7,7 @@ use crate::database::mappers::*;
 
 impl ChapterStore for SqliteReaderStore {
     fn list_chapters(&self, book_id: &str) -> Result<Vec<Chapter>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!(
             "SELECT {CHAPTER_COLUMNS} FROM chapters WHERE book_id = ?1 ORDER BY chapter_index ASC"
         );
@@ -19,7 +19,7 @@ impl ChapterStore for SqliteReaderStore {
     }
 
     fn get_chapter(&self, chapter_id: &str) -> Result<Option<Chapter>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!("SELECT {CHAPTER_COLUMNS} FROM chapters WHERE id = ?1");
         conn.query_row(&sql, params![chapter_id], map_chapter)
             .optional()

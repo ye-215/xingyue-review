@@ -333,7 +333,7 @@ pub(super) fn persist_window_memory(
         memory.inner.borrow_mut().saved_navigation = navigation.clone();
     }
     if let Err(error) = std::fs::write(window_state_path(data_dir), content) {
-        eprintln!("保存窗口状态失败：{error}");
+        crate::log_warn!("保存窗口状态失败：{error}");
     }
 }
 

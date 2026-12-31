@@ -64,7 +64,7 @@ pub(crate) fn load_detail_key(
     clear_detail_view(window);
     window.set_detail_message("正在加载详情…".into());
     let requested_key = detail_key.to_string();
-    let spawned = state.borrow().tasks.spawn(
+    let spawned = state.borrow().tasks.spawn_interactive(
         move || task.run(),
         move |result, state, window| {
             let mut borrowed = state.borrow_mut();

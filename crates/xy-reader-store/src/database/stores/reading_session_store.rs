@@ -238,7 +238,7 @@ impl ReadingSessionStore for SqliteReaderStore {
     }
 
     fn load_stats_overview(&self, device_id: &str) -> Result<ReadingStatsOverview, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let (total_books, total_read_ms): (i64, i64) = conn
             .query_row(
                 "SELECT COUNT(*), COALESCE(SUM(total_read_ms), 0)
@@ -267,7 +267,7 @@ impl ReadingSessionStore for SqliteReaderStore {
         device_id: &str,
         limit: i64,
     ) -> Result<Vec<ReadingBookTotal>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let mut stmt = conn
             .prepare(
                 "SELECT book_id, book_key, book_name, book_author, total_read_ms, last_read_at
@@ -301,7 +301,7 @@ impl ReadingSessionStore for SqliteReaderStore {
         device_id: &str,
         limit: i64,
     ) -> Result<Vec<ReadingBookTotal>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let mut stmt = conn
             .prepare(
                 "SELECT t.book_id, t.book_key, t.book_name, t.book_author,
@@ -337,7 +337,7 @@ impl ReadingSessionStore for SqliteReaderStore {
         device_id: &str,
         limit: i64,
     ) -> Result<Vec<ReadingSession>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let mut stmt = conn
             .prepare(
                 "SELECT id, device_id, book_id, book_key, book_name, book_author,
@@ -363,7 +363,7 @@ impl ReadingSessionStore for SqliteReaderStore {
         device_id: &str,
         stat_date: &str,
     ) -> Result<DailyReadingTotals, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let (read_ms, read_words, book_count): (i64, i64, i64) = conn
             .query_row(
                 "SELECT COALESCE(SUM(read_ms), 0), COALESCE(SUM(read_words), 0),

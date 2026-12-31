@@ -28,6 +28,7 @@ pub mod failure;
 pub mod health;
 pub mod pipeline;
 pub mod policy;
+mod runtime;
 pub mod scheduler;
 pub mod scope;
 pub mod search_batch;
@@ -50,6 +51,7 @@ pub use pipeline::content::ContentOutcome;
 pub use pipeline::detail::chapter_url_with_options;
 pub use pipeline::list::{decode_detail_key, detail_key_for};
 pub use pipeline::search::{parse_categories, ExploreCategory, SearchOutcome};
+pub use runtime::*;
 pub use scheduler::{
     host_of, priority_order, JobKind, RequestClass, RequestGate, SchedulerConfig, SourceScheduler,
 };

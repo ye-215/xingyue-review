@@ -3,7 +3,8 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
 
 use xy_reader_model::ports::{ChallengePage, ChallengePageSolver, ChallengeSolveError};
 use xy_reader_model::SourceCancel;
@@ -12,26 +13,105 @@ use super::assist::{component_binary, webview2_runtime_available, SidecarBrowser
 use super::{BrowserError, BrowserSolveRequest, BrowserSolver};
 
 /// 共享控制句柄：桌面壳在开关/安装/卸载时更新；网络层只读取，不启动任何驻留进程。
+/// sidecar 并发上限：桌面 2 / 低配 1（`XY-ARCH-011 §3`），超限排队并响应取消。
+pub const SIDECAR_CONCURRENCY_DESKTOP: usize = 2;
+pub const SIDECAR_CONCURRENCY_LOW_MEMORY: usize = 1;
+
+struct AssistGate {
+    active: Mutex<usize>,
+    ready: Condvar,
+}
+
+struct AssistState {
+    enabled: AtomicBool,
+    limit: usize,
+    gate: AssistGate,
+}
+
 #[derive(Clone)]
 pub struct BrowserAssistControl {
     app_data_dir: PathBuf,
-    enabled: Arc<AtomicBool>,
+    state: Arc<AssistState>,
+}
+
+struct AssistPermit {
+    state: Arc<AssistState>,
+}
+
+impl Drop for AssistPermit {
+    fn drop(&mut self) {
+        if let Ok(mut active) = self.state.gate.active.lock() {
+            *active = active.saturating_sub(1);
+        }
+        self.state.gate.ready.notify_one();
+    }
 }
 
 impl BrowserAssistControl {
     pub fn new(app_data_dir: impl Into<PathBuf>, enabled: bool) -> Self {
+        Self::new_with_limit(app_data_dir, enabled, SIDECAR_CONCURRENCY_DESKTOP)
+    }
+
+    pub fn new_with_limit(app_data_dir: impl Into<PathBuf>, enabled: bool, limit: usize) -> Self {
         Self {
             app_data_dir: app_data_dir.into(),
-            enabled: Arc::new(AtomicBool::new(enabled)),
+            state: Arc::new(AssistState {
+                enabled: AtomicBool::new(enabled),
+                limit: limit.max(1),
+                gate: AssistGate {
+                    active: Mutex::new(0),
+                    ready: Condvar::new(),
+                },
+            }),
         }
     }
 
+    pub fn concurrency_limit(&self) -> usize {
+        self.state.limit
+    }
+
     pub fn set_enabled(&self, enabled: bool) {
-        self.enabled.store(enabled, Ordering::SeqCst);
+        self.state.enabled.store(enabled, Ordering::SeqCst);
     }
 
     pub fn is_enabled(&self) -> bool {
-        self.enabled.load(Ordering::SeqCst)
+        self.state.enabled.load(Ordering::SeqCst)
+    }
+
+    fn try_acquire(&self) -> Option<AssistPermit> {
+        let mut active = self.state.gate.active.lock().ok()?;
+        if *active >= self.state.limit {
+            return None;
+        }
+        *active += 1;
+        Some(AssistPermit {
+            state: self.state.clone(),
+        })
+    }
+
+    fn acquire_cancellable(
+        &self,
+        cancel: &SourceCancel,
+    ) -> Result<AssistPermit, ChallengeSolveError> {
+        loop {
+            if cancel.is_cancelled() {
+                return Err(ChallengeSolveError::Cancelled);
+            }
+            if let Some(permit) = self.try_acquire() {
+                return Ok(permit);
+            }
+            let active = self
+                .state
+                .gate
+                .active
+                .lock()
+                .map_err(|_| ChallengeSolveError::Failed("sidecar_gate".into()))?;
+            let _ = self
+                .state
+                .gate
+                .ready
+                .wait_timeout(active, Duration::from_millis(25));
+        }
     }
 
     pub fn app_data_dir(&self) -> &Path {
@@ -54,7 +134,7 @@ impl ChallengePageSolver for BrowserAssistControl {
         if cancel.is_cancelled() {
             return Err(ChallengeSolveError::Cancelled);
         }
-        if !self.enabled.load(Ordering::SeqCst) {
+        if !self.state.enabled.load(Ordering::SeqCst) {
             return Err(ChallengeSolveError::Unsupported(
                 "browser_assist_disabled".into(),
             ));
@@ -64,6 +144,7 @@ impl ChallengePageSolver for BrowserAssistControl {
                 "webview2_runtime_missing".into(),
             ));
         }
+        let _permit = self.acquire_cancellable(cancel)?;
         let binary = component_binary(&self.app_data_dir);
         let solver = SidecarBrowserSolver::new(binary);
         let request = BrowserSolveRequest {
@@ -142,5 +223,27 @@ mod tests {
             .unwrap();
         assert_eq!(page.body, "ok");
         assert_eq!(page.cookies, vec![("sid".to_string(), "1".to_string())]);
+    }
+
+    #[test]
+    fn sidecar_gate_limits_desktop_2_and_low_memory_1() {
+        let dir = temp_dir("gate");
+        let control = BrowserAssistControl::new(&dir, true);
+        assert_eq!(control.concurrency_limit(), SIDECAR_CONCURRENCY_DESKTOP);
+        let first = control.try_acquire().expect("slot 1");
+        let second = control.try_acquire().expect("slot 2");
+        assert!(control.try_acquire().is_none());
+        drop(second);
+        drop(first);
+        let low = BrowserAssistControl::new_with_limit(&dir, true, SIDECAR_CONCURRENCY_LOW_MEMORY);
+        let only = low.try_acquire().expect("slot 1");
+        assert!(low.try_acquire().is_none());
+        drop(only);
+        let cancel = SourceCancel::new();
+        cancel.cancel();
+        assert!(matches!(
+            low.acquire_cancellable(&cancel),
+            Err(ChallengeSolveError::Cancelled)
+        ));
     }
 }

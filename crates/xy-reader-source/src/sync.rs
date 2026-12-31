@@ -4,7 +4,6 @@
 use std::future::Future;
 use std::io;
 use std::sync::Arc;
-use std::time::Duration;
 
 use xy_reader_model::{
     BookDetail, BookSource, ChapterDraft, SearchEvent, SearchResumeState, SearchSessionOutcome,
@@ -15,21 +14,21 @@ use xy_reader_model::{
 use crate::cache::CompiledSourceEntry;
 use crate::engine::SourceEngine;
 use crate::pipeline::content::ContentOutcome;
+use crate::runtime::EngineRuntime;
 use crate::search_batch::{SearchBatchOptions, SearchBatchOutcome, SearchBatchUpdate};
 use crate::search_session::SearchSessionOptions;
 
 pub struct SyncSource {
-    rt: tokio::runtime::Runtime,
+    /// 与同一 `SourceEngine` 的其他同步桥/异步任务共享的 runtime，不再自建线程。
+    rt: std::sync::Arc<EngineRuntime>,
     engine: Arc<SourceEngine>,
 }
 
 impl SyncSource {
     pub fn new(engine: Arc<SourceEngine>) -> io::Result<Self> {
-        let rt = tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(1)
-            .enable_all()
-            .thread_name("xy-source-sync")
-            .build()?;
+        let rt = engine
+            .shared_runtime()
+            .map_err(|message| io::Error::other(message))?;
         Ok(Self { rt, engine })
     }
 
@@ -240,19 +239,5 @@ impl SyncSource {
 
     pub fn invalidate_compilation(&self) {
         self.engine.invalidate_compilation();
-    }
-}
-
-impl Drop for SyncSource {
-    fn drop(&mut self) {
-        // 先停调度/阻塞任务，再等 runtime 收尾，避免 Drop 时仍有任务引用端口。
-        self.engine.scheduler().request_count("");
-        let rt = std::mem::replace(
-            &mut self.rt,
-            tokio::runtime::Builder::new_current_thread()
-                .build()
-                .expect("dummy runtime"),
-        );
-        rt.shutdown_timeout(Duration::from_millis(500));
     }
 }

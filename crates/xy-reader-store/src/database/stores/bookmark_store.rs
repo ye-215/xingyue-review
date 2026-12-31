@@ -32,7 +32,7 @@ impl BookmarkStore for SqliteReaderStore {
         chapter_index: i64,
         chapter_offset: i64,
     ) -> Result<Option<Bookmark>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!(
             "SELECT {SELECT_COLUMNS} FROM bookmarks
              WHERE book_id = ?1 AND chapter_index = ?2 AND chapter_offset = ?3
@@ -86,7 +86,7 @@ impl BookmarkStore for SqliteReaderStore {
     }
 
     fn list_bookmarks(&self, book_id: Option<&str>) -> Result<Vec<Bookmark>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let mut bookmarks = Vec::new();
         if let Some(book_id) = book_id {
             let sql = format!(

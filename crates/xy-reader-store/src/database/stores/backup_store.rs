@@ -178,7 +178,7 @@ impl BackupStore for SqliteReaderStore {
     }
 
     fn export_snapshot(&self) -> Result<BackupSnapshot, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let schema_version: i64 = conn
             .query_row(
                 "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",

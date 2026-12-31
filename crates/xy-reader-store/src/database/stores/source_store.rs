@@ -7,7 +7,7 @@ use crate::database::mappers::*;
 
 impl SourceStore for SqliteReaderStore {
     fn list_book_sources(&self) -> Result<Vec<BookSource>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!(
             "SELECT {BOOK_SOURCE_COLUMNS} FROM book_sources
              ORDER BY manual_order ASC, updated_at DESC, name ASC"
@@ -18,7 +18,7 @@ impl SourceStore for SqliteReaderStore {
     }
 
     fn get_book_source(&self, source_id: &str) -> Result<Option<BookSource>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!("SELECT {BOOK_SOURCE_COLUMNS} FROM book_sources WHERE id = ?1");
         conn.query_row(&sql, params![source_id], map_book_source)
             .optional()
@@ -259,7 +259,7 @@ impl SourceStore for SqliteReaderStore {
     }
 
     fn list_book_source_group_names(&self, source_id: &str) -> Result<Vec<String>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let mut statement = conn
             .prepare(
                 "SELECT g.name FROM book_source_groups g
@@ -279,7 +279,7 @@ impl SourceStore for SqliteReaderStore {
     fn list_book_source_group_names_all(
         &self,
     ) -> Result<std::collections::HashMap<String, Vec<String>>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let mut statement = conn
             .prepare(
                 "SELECT m.source_id, g.name FROM book_source_groups g

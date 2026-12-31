@@ -21,6 +21,7 @@ use xy_reader_source::{
 use xy_reader_store::{BlobStore, CacheStore};
 
 use crate::composition::engine_adapters::{HostRuleBridge, SharedCookieStore};
+use crate::composition::tier::low_memory_tier;
 
 pub use cache::HostSourceCache;
 pub use chapter::NativeChapterSource;
@@ -38,7 +39,10 @@ pub fn build_native_engine_with_scope(
 ) -> Result<(Arc<SourceEngine>, Arc<SyncSource>), String> {
     // 桌面端书源数量可达数百～上千：提高在途并发、编译缓存容量并收紧默认单请求超时，
     // 避免 4 个在途源排队导致搜索/发现长时间无结果或反复重编译。
+    let low_memory = low_memory_tier();
     let mut config = EngineConfig::default();
+    config.low_memory = low_memory;
+    config.cpu_workers = if low_memory { 2 } else { 4 };
     config.max_inflight_sources = 32;
     config.max_requests_per_host = 32;
     config.default_timeout_ms = 15_000;
@@ -54,7 +58,7 @@ pub fn build_native_engine_with_scope(
     let gated = scheduler.scheduled_fetcher(raw_http.clone());
     let bridge = Arc::new(HostRuleBridge::new());
     let js_pool = JsPool::new(
-        JsPoolConfig::default(),
+        JsPoolConfig::for_low_memory(low_memory),
         EnginePorts {
             http: Some(gated.clone()),
             cookies: Some(cookies),

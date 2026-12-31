@@ -251,4 +251,27 @@ mod tests {
             Some("null")
         );
     }
+
+    #[test]
+    fn file_database_opens_read_pool_and_reads_see_committed_writes() {
+        let path = std::env::temp_dir().join(format!(
+            "xingyue-read-pool-{}-{}.slite",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let store = SqliteReaderStore::open(&path).unwrap();
+        assert_eq!(store.read_pool_size(), 2);
+        let book = test_book();
+        store.upsert_book(&book).unwrap();
+        let loaded = store.list_books().unwrap();
+        assert_eq!(loaded.len(), 1);
+        assert_eq!(loaded[0].id, book.id);
+        drop(store);
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(path.with_extension("slite-wal"));
+        let _ = std::fs::remove_file(path.with_extension("slite-shm"));
+    }
 }

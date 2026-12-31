@@ -1,7 +1,7 @@
 //! `SourceEngine`：源引擎组合根（配置、调度器、请求门 HTTP、JS 端口、SourceCache、编译缓存、健康度、CPU 池）。
 //! 不持有 tokio Runtime；async 方法供 Host 同步桥与测试调用。
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use xy_reader_model::ports::{HttpFetcher, JsEvaluator, SourceCache};
 use xy_reader_model::BookSource;
@@ -11,6 +11,7 @@ use crate::cache::{CompiledCacheStats, CompiledSourceCache, CompiledSourceEntry}
 use crate::config::EngineConfig;
 use crate::cpu::CpuPool;
 use crate::health::{HealthTracker, SourceHealth};
+use crate::runtime::EngineRuntime;
 use crate::scheduler::{RequestClass, SchedulerConfig, SourceScheduler};
 use crate::scope::AppScope;
 
@@ -26,6 +27,8 @@ pub struct SourceEngine {
     pub(crate) cpu: Arc<CpuPool>,
     pub(crate) health: HealthTracker,
     pub(crate) scope: Arc<AppScope>,
+    /// 共享引擎 runtime（`XY-PLAN-030` Phase 5）：首次需要时按档位创建，所有 SyncSource 共享。
+    runtime: OnceLock<Result<Arc<EngineRuntime>, String>>,
 }
 
 impl SourceEngine {
@@ -104,6 +107,7 @@ impl SourceEngine {
             cpu,
             health: HealthTracker::new(),
             scope,
+            runtime: OnceLock::new(),
         })
     }
 
@@ -128,6 +132,17 @@ impl SourceEngine {
 
     pub fn scope(&self) -> &Arc<AppScope> {
         &self.scope
+    }
+
+    /// 共享引擎 runtime：桌面 2 worker / 低配 1 worker，全部同步桥与异步源任务共用同一实例。
+    pub fn shared_runtime(&self) -> Result<Arc<EngineRuntime>, String> {
+        self.runtime
+            .get_or_init(|| {
+                EngineRuntime::for_engine(&self.config)
+                    .map(Arc::new)
+                    .map_err(|error| format!("初始化共享引擎 runtime 失败：{error}"))
+            })
+            .clone()
     }
 
     pub fn compiled_for(&self, source: &BookSource) -> Arc<CompiledSourceEntry> {

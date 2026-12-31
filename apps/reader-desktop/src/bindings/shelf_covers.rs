@@ -191,7 +191,7 @@ fn write_cover_atomic(abs: &Path, bytes: &[u8]) -> Result<(), &'static str> {
 pub(super) fn remove_cover_file(path: &Path) {
     if let Err(error) = std::fs::remove_file(path) {
         if error.kind() != std::io::ErrorKind::NotFound {
-            eprintln!("[cover] remove cache file failed: {error}");
+            crate::log_warn!("[cover] remove cache file failed: {error}");
         }
     }
 }

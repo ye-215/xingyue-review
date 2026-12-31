@@ -11,6 +11,18 @@ use xy_reader_platform::browser::assist::{
 use xy_reader_platform::files::{pick_single_file, FileDialogFilter, FileDialogOptions};
 use xy_reader_platform::BrowserAssistControl;
 
+pub(crate) fn sidecar_control(
+    app_data_dir: std::path::PathBuf,
+    enabled: bool,
+) -> BrowserAssistControl {
+    let limit = if crate::composition::tier::low_memory_tier() {
+        1
+    } else {
+        2
+    };
+    BrowserAssistControl::new_with_limit(app_data_dir, enabled, limit)
+}
+
 pub(crate) fn status_text(app_data_dir: &Path) -> String {
     let status = component_status(app_data_dir);
     if !status.installed {

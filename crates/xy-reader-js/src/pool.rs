@@ -21,6 +21,23 @@ pub struct JsPoolConfig {
     pub memory_limit_bytes: usize,
 }
 
+/// 桌面档 4 / 低配档 2（`XY-ARCH-011 §1.1`，保留 `XY-ADR-0013` 每线程 Runtime/每 job Context）。
+pub const JS_POOL_DESKTOP_WORKERS: usize = 4;
+pub const JS_POOL_LOW_MEMORY_WORKERS: usize = 2;
+
+impl JsPoolConfig {
+    pub fn for_low_memory(low_memory: bool) -> Self {
+        Self {
+            workers: if low_memory {
+                JS_POOL_LOW_MEMORY_WORKERS
+            } else {
+                JS_POOL_DESKTOP_WORKERS
+            },
+            ..Self::default()
+        }
+    }
+}
+
 impl Default for JsPoolConfig {
     fn default() -> Self {
         Self {
@@ -225,5 +242,19 @@ impl EnginePorts {
             cookies: self.cookies,
             rule: self.rule,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn js_pool_tier_workers_are_4_desktop_and_2_low_memory() {
+        assert_eq!(JsPoolConfig::for_low_memory(false).workers, 4);
+        assert_eq!(JsPoolConfig::for_low_memory(true).workers, 2);
+        assert_eq!(JsPoolConfig::default().workers, 4);
+        assert_eq!(JsPoolConfig::default().timeout_ms, 3000);
+        assert_eq!(JsPoolConfig::default().memory_limit_bytes, 64 * 1024 * 1024);
     }
 }

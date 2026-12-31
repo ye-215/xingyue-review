@@ -180,7 +180,7 @@ pub(crate) fn install_maintenance_callbacks(
             let Some(kind) =
                 CacheKind::from_code(kind_code.as_str()).filter(|kind| kind.is_clearable())
             else {
-                eprintln!("未知或不可单独清理的缓存类型：{kind_code}");
+                crate::log_warn!("未知或不可单独清理的缓存类型：{kind_code}");
                 return;
             };
             open_confirm(
@@ -336,7 +336,7 @@ pub(crate) fn install_maintenance_callbacks(
             let snapshot = {
                 let mut borrowed = state.borrow_mut();
                 if borrowed.host.maintenance_mut().open_entry(index).is_none() {
-                    eprintln!("未知维护入口：{index}");
+                    crate::log_warn!("未知维护入口：{index}");
                 }
                 borrowed.host.maintenance().snapshot()
             };

@@ -55,7 +55,7 @@ pub(crate) fn schedule_page_upgrade(
                 crate::bindings::reader::apply_rendered_frame(&window, Some(frame));
             }
             Ok(None) => {}
-            Err(error) => eprintln!("[reader] 页面原图升级失败：{error}"),
+            Err(error) => crate::log_warn!("[reader] 页面原图升级失败：{error}"),
         }
     });
     state.borrow_mut().reader_page_upgrade_timer = Some(timer);
@@ -123,7 +123,7 @@ pub(crate) fn schedule_spread_upgrade(
                     }
                 }
             }
-            Err(error) => eprintln!("[reader] 双页原图升级失败：{error}"),
+            Err(error) => crate::log_warn!("[reader] 双页原图升级失败：{error}"),
         }
     });
     state.borrow_mut().reader_page_upgrade_timer = Some(timer);

@@ -93,7 +93,7 @@ fn settings_sync_error(
         return layout_error.map(str::to_string);
     }
     if let Some(detail) = layout_error {
-        eprintln!("阅读设置重排失败：{detail}");
+        crate::log_warn!("阅读设置重排失败：{detail}");
     }
     match rollback_error {
         Some(detail) => Some(format!("排版失败，回滚阅读设置失败：{detail}")),

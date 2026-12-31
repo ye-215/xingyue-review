@@ -11,7 +11,7 @@ use super::book_group_rules::{normalize_legacy_builtin_groups, validate_group_na
 
 impl BookGroupStore for SqliteReaderStore {
     fn list_book_groups(&self) -> Result<Vec<BookGroup>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         normalize_legacy_builtin_groups(&conn)?;
         let sql = format!(
             "SELECT {BOOK_GROUP_COLUMNS} FROM book_groups ORDER BY sort_order ASC, created_at ASC, id ASC"
@@ -22,7 +22,7 @@ impl BookGroupStore for SqliteReaderStore {
     }
 
     fn list_group_summaries(&self) -> Result<Vec<BookGroupSummary>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         normalize_legacy_builtin_groups(&conn)?;
         let all_count: i64 = conn
             .query_row("SELECT COUNT(*) FROM books", [], |row| row.get(0))
@@ -397,7 +397,7 @@ impl BookGroupStore for SqliteReaderStore {
     }
 
     fn list_books_in_group(&self, group_id: &str) -> Result<Vec<Book>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = "SELECT b.id, b.source_id, b.source_key, b.source_name, b.book_url, b.toc_url,
                     b.name, b.author, b.book_type, b.cover_url, b.intro,
                     b.total_chapter_count, b.latest_chapter_title, b.manual_order,
@@ -414,7 +414,7 @@ impl BookGroupStore for SqliteReaderStore {
     }
 
     fn list_default_group_books(&self) -> Result<Vec<Book>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = "SELECT b.id, b.source_id, b.source_key, b.source_name, b.book_url, b.toc_url,
                     b.name, b.author, b.book_type, b.cover_url, b.intro,
                     b.total_chapter_count, b.latest_chapter_title, b.manual_order,

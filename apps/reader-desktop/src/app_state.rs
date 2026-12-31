@@ -102,6 +102,8 @@ impl NetworkFailureEntry {
 pub struct AppState {
     pub host: ReaderSliceHost,
     pub tasks: AsyncTasks,
+    /// 下载/更新协调线程池（桌面 2 / 低配 1，per-host 1 + 400ms 令牌桶）。
+    pub downloads: Arc<crate::composition::downloads::DownloadCoordinator>,
     pub generations: RequestGenerations,
     pub layout_class: LayoutClass,
     pub import_busy: bool,

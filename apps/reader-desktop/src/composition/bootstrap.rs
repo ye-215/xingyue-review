@@ -20,8 +20,7 @@ use xy_reader_app::{
 use xy_reader_local::{LocalTxtFileSource, LocalTxtParser};
 use xy_reader_net::ProxyHandle;
 use xy_reader_platform::{
-    BrowserAssistControl, DefaultLocalDateProvider, DesktopSystemThemeSource, Lifecycle,
-    SystemClock,
+    DefaultLocalDateProvider, DesktopSystemThemeSource, Lifecycle, SystemClock,
 };
 use xy_reader_store::{
     BackupStore, BlobStore, BookGroupStore, BookStore, BookmarkStore, CacheStore,
@@ -117,7 +116,7 @@ fn assemble(
     let settings_store: Arc<dyn ReaderSettingsStore> = store.clone();
     let proxy_handle =
         super::network_bootstrap::initial_proxy_handle(settings_store.clone(), clock.clone());
-    let browser_assist = BrowserAssistControl::new(
+    let browser_assist = super::browser_assist::sidecar_control(
         data_dir.clone(),
         super::network_bootstrap::initial_browser_assist_enabled(
             settings_store.clone(),
@@ -222,7 +221,7 @@ fn assemble(
     let background_content = content.clone();
     std::thread::spawn(move || {
         if let Err(error) = background_content.maintain_background() {
-            eprintln!("章节缓存后台维护失败：{error}");
+            crate::log_warn!("章节缓存后台维护失败：{error}");
         }
     });
     let reader_settings: Arc<dyn ReaderSettingsRepository> = Arc::new(

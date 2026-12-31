@@ -82,7 +82,7 @@ fn finish_cover_probe(
                     // 元数据登记失败不阻塞封面显示；清理阶段仍会兜底删除缓存文件。
                     if let Err(error) = borrowed.host.record_image_cache(&cache_key, relative, size)
                     {
-                        eprintln!("[cover] record cache metadata failed: {error}");
+                        crate::log_warn!("[cover] record cache metadata failed: {error}");
                     }
                 }
                 if let Some(fingerprint) = result.fingerprint {

@@ -6,7 +6,7 @@ use crate::database::mappers::*;
 
 impl CacheStore for SqliteReaderStore {
     fn get_cache_entry(&self, cache_key: &str) -> Result<Option<CacheEntry>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!("SELECT {CACHE_COLUMNS} FROM content_cache_entries WHERE cache_key = ?1");
         conn.query_row(&sql, params![cache_key], map_cache_entry)
             .optional()
@@ -50,7 +50,7 @@ impl CacheStore for SqliteReaderStore {
     }
 
     fn list_cache_entries_by_kind(&self, kind: &str) -> Result<Vec<CacheEntry>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!(
             "SELECT {CACHE_COLUMNS} FROM content_cache_entries WHERE kind = ?1 ORDER BY fetched_at DESC"
         );
@@ -91,7 +91,7 @@ impl CacheStore for SqliteReaderStore {
     }
 
     fn list_cache_entries_by_book(&self, book_id: &str) -> Result<Vec<CacheEntry>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!(
             "SELECT {CACHE_COLUMNS} FROM content_cache_entries WHERE book_id = ?1 ORDER BY last_accessed_at ASC, fetched_at ASC"
         );

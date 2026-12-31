@@ -84,7 +84,7 @@ fn run_appearance_action(
     let toast = match outcome {
         Ok(_) => String::new(),
         Err(error) => {
-            eprintln!("外观设置保存失败：{error}");
+            crate::log_warn!("外观设置保存失败：{error}");
             state
                 .borrow()
                 .host

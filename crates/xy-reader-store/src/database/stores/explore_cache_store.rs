@@ -5,7 +5,7 @@ use crate::database::connection::{db_err, SqliteReaderStore};
 
 impl ExploreCacheStore for SqliteReaderStore {
     fn get_explore_cache(&self, key: &str) -> Result<Option<ExploreCacheEntry>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         conn.query_row(
             "SELECT key, value, expires_at, created_at, last_accessed_at
              FROM cache_entries WHERE key = ?1",

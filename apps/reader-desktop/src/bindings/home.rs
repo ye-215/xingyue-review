@@ -145,7 +145,7 @@ fn refresh_home_async(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow)
     let (token, context, task, immediate) = {
         let mut borrowed = state.borrow_mut();
         if let Err(error) = borrowed.host.ensure_local_date_summaries() {
-            eprintln!("刷新首页时校验本地日期汇总失败：{error}");
+            crate::log_warn!("刷新首页时校验本地日期汇总失败：{error}");
             borrowed
                 .host
                 .home_mut()

@@ -7,7 +7,7 @@ use crate::database::mappers::*;
 
 impl SubscriptionStore for SqliteReaderStore {
     fn list_subscription_sources(&self) -> Result<Vec<SubscriptionSource>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!(
             "SELECT {SUBSCRIPTION_SOURCE_COLUMNS} FROM subscription_sources
              ORDER BY manual_order ASC, created_at ASC"
@@ -23,7 +23,7 @@ impl SubscriptionStore for SqliteReaderStore {
         &self,
         source_id: &str,
     ) -> Result<Option<SubscriptionSource>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql =
             format!("SELECT {SUBSCRIPTION_SOURCE_COLUMNS} FROM subscription_sources WHERE id = ?1");
         conn.query_row(&sql, params![source_id], map_subscription_source)
@@ -35,7 +35,7 @@ impl SubscriptionStore for SqliteReaderStore {
         &self,
         source_url: &str,
     ) -> Result<Option<SubscriptionSource>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!(
             "SELECT {SUBSCRIPTION_SOURCE_COLUMNS} FROM subscription_sources WHERE source_url = ?1"
         );
@@ -103,7 +103,7 @@ impl SubscriptionStore for SqliteReaderStore {
         &self,
         source_id: &str,
     ) -> Result<Vec<SubscriptionArticle>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!(
             "SELECT {SUBSCRIPTION_ARTICLE_COLUMNS} FROM subscription_articles
              WHERE source_id = ?1
@@ -120,7 +120,7 @@ impl SubscriptionStore for SqliteReaderStore {
         &self,
         article_id: &str,
     ) -> Result<Option<SubscriptionArticle>, DataError> {
-        let conn = self.lock()?;
+        let conn = self.lock_read()?;
         let sql = format!(
             "SELECT {SUBSCRIPTION_ARTICLE_COLUMNS} FROM subscription_articles WHERE id = ?1"
         );

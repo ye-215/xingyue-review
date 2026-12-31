@@ -237,7 +237,7 @@ pub(crate) fn run_reader_search(
     let expect_book = job.book_id.clone();
     let expect_chapter = job.chapter_id.clone();
     let expect_query = job.query.clone();
-    let spawned = state.borrow().tasks.spawn(
+    let spawned = state.borrow().tasks.spawn_interactive(
         {
             let text = Arc::clone(&job.text);
             let query = job.query.clone();
