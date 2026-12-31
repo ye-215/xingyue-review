@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-PLAN-030 |
 | 日期 | 2026-12-31 |
-| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1～6 待实施 |
+| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 前置阻塞已解除（[`XY-PLAN-031`](XY-PLAN-031_engine_gate超线文件治理方案_v1.0.md) / `XY-IMPL-088` 已将 `engine_gate` 转绿，CI run `52892511489` success）；Phase 1～6 待实施 |
 | 基线 | 分支 `task/remove-legacy-text-engine-20261230`，提交 `fb7aadc`（工作区仅含 ADR-0020 文档变更） |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v1.6`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
 | 协同依据 | `XY-PLAN-029`（WIN-024 的 15s 流式现状）、`XY-RUNBOOK-002`（GitHub 构建按需触发）、`XY-IMPL-086`（当前 711 源背景） |

@@ -24,7 +24,7 @@
 
 ## 3. 当前首版落位
 
-- `crates/xy-reader-platform/src/browser/assist.rs`：`component_status/install_component/uninstall_component/SidecarBrowserSolver/component_browser_solver/webview2_runtime_available` 与 3 项测试（安装/卸载生命周期、mock sidecar JSON/取消、缺失/非法 scheme 拒绝）。
+- `crates/xy-reader-platform/src/browser/assist.rs`：`component_status/install_component/uninstall_component/SidecarBrowserSolver/component_browser_solver/webview2_runtime_available` 与 3 项测试（安装/卸载生命周期、mock sidecar JSON/取消、缺失/非法 scheme 拒绝）；**当前落位注记（2026-12-31，`XY-IMPL-088`）**：为满足 `XY-ARCH-007` 单文件 ≤400 行，3 项测试迁至 `browser/assist/tests.rs`，生产函数、公开 API 与 `browser::assist::*` 路径保持不变。
 - `BrowserError` 增 `Timeout`/`Failed`；`NetworkSettings.browser_assist_enabled`（默认 false，复用 `network.settings` 键，不需要 schema/迁移）。
 - `NetworkSettingsFeature::set_browser_assist` 保存开关；`NetworkSettingsCard.slint` 增开关/状态/安装/卸载；`composition/browser_assist.rs` 承接平台调用（bindings 不直接引用 platform）。
 - **已补齐（2026-12-29，`XY-ADR-0017`/`XY-IMPL-065`）**：独立 workspace crate `apps/browser-assist` 实现 sidecar 本体——协议校验/截断、Windows 隐藏窗口 + WebView2 环境/控制器、导航轮询、`ExecuteScript` 提取 URL/HTML、`CookieManager.GetCookies`、挑战标记等待至 `wait_ms` 截止、临时用户目录清理重试；`webview2-com 0.39`/`windows 0.62` 仅 Windows target 依赖，根 `Cargo.lock` 不改。
