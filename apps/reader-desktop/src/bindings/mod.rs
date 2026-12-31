@@ -19,6 +19,8 @@ pub(crate) use bookshelf::*;
 mod book_switch;
 pub(crate) mod shelf_covers;
 mod spawn_fallbacks;
+mod switch_lane;
+mod switch_ui;
 pub(crate) use book_switch::*;
 mod confirm;
 pub(crate) mod cover_memory;

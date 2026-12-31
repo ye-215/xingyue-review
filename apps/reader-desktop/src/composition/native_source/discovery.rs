@@ -7,7 +7,8 @@ use std::sync::Arc;
 use xy_reader_app::{
     BookDetail, BookDiscoveryPort, BookSearchResult, BookSource, BookSourceRepository,
     BookSourceType, ChapterDraft, ReadingError, SearchBooksResult, SearchEvent, SearchResumeState,
-    SearchSessionOutcome, SourceErrorKind, SourceFailure, SourceRequestContext,
+    SearchSessionLimits, SearchSessionOutcome, SourceErrorKind, SourceFailure,
+    SourceRequestContext,
 };
 use xy_reader_source::{
     decode_detail_key, ensure_text_source, SearchBatchOptions, SourceEngine, SyncSource,
@@ -130,6 +131,58 @@ impl NativeBookDiscovery {
     }
 }
 
+impl NativeBookDiscovery {
+    fn search_session_with_options(
+        &self,
+        query: &str,
+        ctx: &SourceRequestContext,
+        resume: Option<&SearchResumeState>,
+        options: xy_reader_source::SearchSessionOptions,
+        on_event: &(dyn Fn(SearchEvent) + Send + Sync),
+    ) -> Result<SearchSessionOutcome, ReadingError> {
+        let sources = self.list_enabled_text_sources()?;
+        let fill_name = |items: &mut [BookSearchResult]| {
+            for item in items.iter_mut() {
+                if item.source_name.trim().is_empty() {
+                    item.source_name = sources
+                        .iter()
+                        .find(|s| s.source_url == item.source_key)
+                        .map(|s| s.name.clone())
+                        .unwrap_or_default();
+                }
+            }
+        };
+        let mut outcome = self.sync.search_session(
+            &sources,
+            query,
+            options,
+            ctx,
+            resume,
+            &|event| match event {
+                SearchEvent::Result { mut item } => {
+                    fill_name(std::slice::from_mut(&mut item));
+                    on_event(SearchEvent::Result { item });
+                }
+                SearchEvent::Final {
+                    mut result,
+                    snapshot,
+                    resume,
+                } => {
+                    fill_name(&mut result.items);
+                    on_event(SearchEvent::Final {
+                        result,
+                        snapshot,
+                        resume,
+                    });
+                }
+                other => on_event(other),
+            },
+        );
+        fill_name(&mut outcome.result.items);
+        Ok(outcome)
+    }
+}
+
 impl BookDiscoveryPort for NativeBookDiscovery {
     fn search_books(
         &self,
@@ -188,50 +241,34 @@ impl BookDiscoveryPort for NativeBookDiscovery {
         resume: Option<&SearchResumeState>,
         on_event: &(dyn Fn(SearchEvent) + Send + Sync),
     ) -> Result<SearchSessionOutcome, ReadingError> {
-        let sources = self.list_enabled_text_sources()?;
         let options = xy_reader_source::SearchSessionOptions {
             timeout_ms: (ctx.timeout_ms > 0).then_some(ctx.timeout_ms),
             ..Default::default()
         };
-        let fill_name = |items: &mut [BookSearchResult]| {
-            for item in items.iter_mut() {
-                if item.source_name.trim().is_empty() {
-                    item.source_name = sources
-                        .iter()
-                        .find(|s| s.source_url == item.source_key)
-                        .map(|s| s.name.clone())
-                        .unwrap_or_default();
-                }
-            }
+        self.search_session_with_options(query, ctx, resume, options, on_event)
+    }
+
+    fn search_books_session_with_limits(
+        &self,
+        query: &str,
+        ctx: &SourceRequestContext,
+        resume: Option<&SearchResumeState>,
+        limits: &SearchSessionLimits,
+        on_event: &(dyn Fn(SearchEvent) + Send + Sync),
+    ) -> Result<SearchSessionOutcome, ReadingError> {
+        let options = xy_reader_source::SearchSessionOptions {
+            timeout_ms: limits
+                .timeout_ms
+                .filter(|ms| *ms > 0)
+                .or((ctx.timeout_ms > 0).then_some(ctx.timeout_ms)),
+            soft_deadline_ms: limits.soft_deadline_ms.filter(|ms| *ms > 0),
+            round: limits.round,
+            deferred_source_keys: limits.deferred_source_keys.clone(),
+            round2_scanned: limits.round2_scanned,
+            round2_total: limits.round2_total,
+            ..Default::default()
         };
-        let mut outcome = self.sync.search_session(
-            &sources,
-            query,
-            options,
-            ctx,
-            resume,
-            &|event| match event {
-                SearchEvent::Result { mut item } => {
-                    fill_name(std::slice::from_mut(&mut item));
-                    on_event(SearchEvent::Result { item });
-                }
-                SearchEvent::Final {
-                    mut result,
-                    snapshot,
-                    resume,
-                } => {
-                    fill_name(&mut result.items);
-                    on_event(SearchEvent::Final {
-                        result,
-                        snapshot,
-                        resume,
-                    });
-                }
-                other => on_event(other),
-            },
-        );
-        fill_name(&mut outcome.result.items);
-        Ok(outcome)
+        self.search_session_with_options(query, ctx, resume, options, on_event)
     }
 
     fn load_book_detail(

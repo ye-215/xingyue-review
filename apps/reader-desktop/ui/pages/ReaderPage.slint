@@ -246,6 +246,8 @@ export component ReaderPage inherits Rectangle {
     in-out property <string> switch-group-query: "";
     in property <bool> switch-group-active: false;
     in property <bool> switch-verify-running: false;
+    in property <bool> switch-session-running: false;
+    in property <bool> switch-session-paused: false;
     in property <int> switch-verify-done: 0;
     in property <int> switch-verify-total: 0;
     in property <int> switch-verify-ok: 0;
@@ -484,6 +486,8 @@ export component ReaderPage inherits Rectangle {
     callback dismiss-reader-toast();
 
     callback open-book-switch();
+    callback continue-switch-search();
+    callback stop-switch-search();
     callback close-book-switch();
     callback select-switch-candidate(int);
     callback filter-switch-candidates(string);
@@ -1422,12 +1426,26 @@ export component ReaderPage inherits Rectangle {
                         border-radius: 10px;
                         background: root.switch-error != "" ? root.reader-danger-soft : root.reader-chip;
                         Text {
-                            x: 8px; width: parent.width - 16px; height: parent.height;
+                            x: 8px; width: parent.width - (root.switch-session-paused || root.switch-session-running ? 112px : 16px); height: parent.height;
                             text: root.switch-error != "" ? root.switch-error : root.switch-message;
                             font-size: Theme.font-micro;
                             color: root.switch-error != "" ? root.reader-danger : root.reader-accent;
                             vertical-alignment: center;
                             overflow: elide;
+                        }
+                        if root.switch-session-paused : Rectangle {
+                            x: parent.width - 108px; y: 4px; width: 48px; height: parent.height - 8px;
+                            border-radius: 8px;
+                            background: root.reader-accent;
+                            Text { text: "继续"; font-size: Theme.font-micro; color: root.reader-bg; horizontal-alignment: center; vertical-alignment: center; }
+                            TouchArea { clicked => { root.continue-switch-search(); } }
+                        }
+                        if root.switch-session-running || root.switch-session-paused : Rectangle {
+                            x: parent.width - 54px; y: 4px; width: 48px; height: parent.height - 8px;
+                            border-radius: 8px;
+                            background: root.reader-chip;
+                            Text { text: "停止"; font-size: Theme.font-micro; color: root.reader-fg; horizontal-alignment: center; vertical-alignment: center; }
+                            TouchArea { clicked => { root.stop-switch-search(); } }
                         }
                     }
                 }

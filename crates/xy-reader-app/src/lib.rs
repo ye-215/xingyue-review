@@ -38,10 +38,12 @@ pub use features::{
     AppearanceFeature, AppearanceState, AppearanceStatus, BookDetailActionState, BookDetailFeature,
     BookDetailState, BookImportFeature, BookImportState, BookSearchFeature, BookSourceFeature,
     BookSourceState, BookSourceStatus, BookSourceUiItem, BookSwitchCandidatesTask,
-    BookSwitchConfirmTask, BookSwitchFeature, BookSwitchState, BookmarkFeature, BookmarkState,
-    BookshelfFeature, BookshelfState, BookshelfUiSnapshot, CacheSettingsFeature, CacheStatus,
-    DetailCatalogTask, DetailLoadTask, DictionaryFeature, DictionaryLookupTask, DictionaryState,
-    DictionaryStatus, ExploreBooksState, ExploreFeature, ExploreState, ExploreStatus, HomeFeature,
+    BookSwitchConfirmTask, BookSwitchEnrichTask, BookSwitchEvent, BookSwitchFeature,
+    BookSwitchProgress, BookSwitchRunLimits, BookSwitchSearchTask, BookSwitchSession,
+    BookSwitchState, BookSwitchVerifyTask, BookmarkFeature, BookmarkState, BookshelfFeature,
+    BookshelfState, BookshelfUiSnapshot, CacheSettingsFeature, CacheStatus, DetailCatalogTask,
+    DetailLoadTask, DictionaryFeature, DictionaryLookupTask, DictionaryState, DictionaryStatus,
+    ExploreBooksState, ExploreFeature, ExploreState, ExploreStatus, HomeFeature,
     HomeRecommendationTask, HomeRefreshContext, HomeSourceOption, HomeState, MaintenanceEntry,
     MaintenanceFeature, MaintenanceState, NetworkSettingsFeature, NetworkSettingsState,
     NetworkSettingsStatus, ReaderChapterOutcome, ReaderChapterTask, ReaderFeature,
@@ -49,6 +51,7 @@ pub use features::{
     RuleFeature, RuleState, SearchSession, SearchSessionTask, SearchState, SearchTask,
     ShelfGroupFilter, SubscriptionArticlesState, SubscriptionFeature, SubscriptionOpenTask,
     SubscriptionReaderState, SubscriptionRefreshTask, SubscriptionSourcesState,
+    SwitchCandidateEnrichment,
 };
 pub use host::{HostFixtureOptions, ReaderSliceHost, SummaryMaintenance};
 pub use host_cache::ChapterCacheRangePreview;
@@ -115,8 +118,8 @@ pub use search::{
     truncate_snippet, AddBookByUrl, AddBookByUrlResult, BookDetail, BookDiscoveryPort,
     BookSearchResult, ChapterDraft, LoadBookDetail, LoadBookDetailForBook, SearchBooks,
     SearchBooksResult, SearchEvent, SearchProgressBatch, SearchProgressSnapshot, SearchResumeState,
-    SearchRound, SearchSessionOutcome, SearchSessionPhase, SourceCancel, SourceErrorKind,
-    SourceFailure, SourceRequestContext, MAX_SOURCE_SNIPPET_CHARS,
+    SearchRound, SearchSessionLimits, SearchSessionOutcome, SearchSessionPhase, SourceCancel,
+    SourceErrorKind, SourceFailure, SourceRequestContext, MAX_SOURCE_SNIPPET_CHARS,
 };
 pub use settings::{
     resolve_dark_mode, AppearanceSettings, CacheSettings, FontScale, GoalProgress,

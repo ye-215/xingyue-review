@@ -55,6 +55,7 @@ impl FindBookSourceCandidates {
                 name: detail.name,
                 author: detail.author,
                 chapter_count,
+                detail_pending: false,
             });
         }
         Ok(candidates)

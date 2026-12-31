@@ -114,6 +114,9 @@ fn build_host(
             discovery.clone(),
         ),
         VerifyBookSourceCandidate::new(discovery.clone()),
+        SearchBooks::new(discovery.clone()),
+        discovery.clone(),
+        p.books.clone(),
     );
     let cache_service = Arc::new(crate::cache::ChapterCacheService::new(
         p.content.clone(),

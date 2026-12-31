@@ -4,6 +4,7 @@ use xy_reader_app::{
 };
 
 use super::spawn_fallbacks as fb;
+use super::switch_ui::SwitchSessionUiExt;
 use crate::async_tasks::RequestGenerations;
 use crate::shell::Overlay;
 use crate::*;
@@ -12,8 +13,13 @@ const MENU_LOAD_DETAIL: i32 = 2;
 const MENU_LOAD_CATALOG: i32 = 4;
 const MENU_SHOW_MORE: i32 = 8;
 mod projection;
+mod session;
 mod verify_runner;
 pub(crate) use projection::apply_book_switch_snapshot;
+pub(crate) use session::{
+    apply_switch_enrich_events, continue_switch_search, fill_switch_enrichment,
+    refresh_switch_projection, stop_switch_search, switch_run_limits,
+};
 fn current_source_name(state: &Rc<RefCell<AppState>>) -> String {
     state
         .borrow()
@@ -54,18 +60,19 @@ fn visible_candidates(
     state: &Rc<RefCell<AppState>>,
     query: &str,
 ) -> Vec<(SourceSwitchCandidate, Vec<String>)> {
-    let (candidates, filter, done) = {
+    let (candidates, filter, done, has_session) = {
         let borrowed = state.borrow();
         (
             borrowed.host.book_switch().candidates().to_vec(),
             borrowed.book_switch_group_filter.clone(),
             borrowed.book_switch_verify_done,
+            borrowed.host.book_switch().has_session_candidates(),
         )
     };
     let needle = query.trim().to_lowercase();
     let filtering = !needle.is_empty() || !filter.all;
     let total = candidates.len();
-    let visible_limit = if filtering {
+    let visible_limit = if filtering || has_session {
         total
     } else if done > 0 {
         std::cmp::min(total, 3 + done)
@@ -132,12 +139,15 @@ fn close_overlay(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     {
         let mut borrowed = state.borrow_mut();
         borrowed.overlays.remove_book_switch_family();
+        borrowed.host.book_switch_mut().cancel_switch_session();
+        RequestGenerations::next(&mut borrowed.generations.switch_candidates);
         borrowed.book_switch_verify_running = false;
         borrowed.book_switch_verify_inflight = false;
         RequestGenerations::next(&mut borrowed.generations.switch_verify);
         borrowed.book_switch_group_draft = None;
     }
     project_verify_state(state, window);
+    refresh_switch_projection(state, window);
     sync_reader_overlays(state, window);
 }
 
@@ -262,6 +272,9 @@ pub(crate) fn install_book_switch_callbacks(
             };
             let (token, task, snapshot) = {
                 let mut borrowed = state.borrow_mut();
+                RequestGenerations::next(&mut borrowed.generations.search);
+                borrowed.host.search_mut().cancel_search_session();
+                borrowed.search_started_at = None;
                 let token = RequestGenerations::next(&mut borrowed.generations.switch_candidates);
                 RequestGenerations::next(&mut borrowed.generations.switch_confirm);
                 borrowed.book_switch_verify_running = false;
@@ -272,12 +285,23 @@ pub(crate) fn install_book_switch_callbacks(
                 borrowed.book_switch_verify_status.clear();
                 borrowed.book_switch_group_draft = None;
                 borrowed.book_switch_group_filter = Default::default();
-                let task = borrowed
+                match borrowed
                     .host
                     .book_switch_mut()
-                    .prepare_load_candidates(&book_id);
-                let snapshot = borrowed.host.book_switch().snapshot();
-                (token, task, snapshot)
+                    .prepare_load_candidates_session(&book_id, switch_run_limits())
+                {
+                    Ok(task) => {
+                        let snapshot = borrowed.host.book_switch().snapshot();
+                        (token, Some(task), snapshot)
+                    }
+                    Err(error) => {
+                        let snapshot = borrowed
+                            .host
+                            .book_switch_mut()
+                            .apply_switch_search_error(error);
+                        (token, None, snapshot)
+                    }
+                }
             };
             window.set_switch_book_title(book_title.into());
             window.set_switch_query("".into());
@@ -285,27 +309,20 @@ pub(crate) fn install_book_switch_callbacks(
             apply_book_switch_snapshot(&state, &window, &snapshot, "");
             open_switch_overlay(&state);
             sync_reader_overlays(&state, &window);
-            let requested_book = book_id.clone();
-            let requested_job = requested_book.clone();
-            let spawned = state.borrow().tasks.spawn(
-                move || task.run(),
-                move |result, state, window| {
-                    let snapshot = {
-                        let mut borrowed = state.borrow_mut();
-                        if borrowed.generations.switch_candidates != token {
-                            return;
-                        }
-                        borrowed
-                            .host
-                            .book_switch_mut()
-                            .apply_load_candidates_result(&requested_job, result)
-                    };
-                    let query = window.get_switch_query().to_string();
-                    apply_book_switch_snapshot(state, window, &snapshot, &query);
-                },
-            );
-            if !spawned {
-                fb::candidates_failed(&state, &window, token, &requested_book);
+            if let Some(task) = task {
+                let submitted = state.borrow().search_lane.submit_switch(token, task);
+                if submitted {
+                    fill_switch_enrichment(&state);
+                } else {
+                    let mut borrowed = state.borrow_mut();
+                    if borrowed.generations.switch_candidates == token {
+                        borrowed.host.book_switch_mut().apply_switch_search_error(
+                            ReadingError::InvalidInput("换源搜索服务暂时不可用，请稍后重试".into()),
+                        );
+                    }
+                    drop(borrowed);
+                    refresh_switch_projection(&state, &window);
+                }
             }
         });
     }
@@ -839,7 +856,26 @@ pub(crate) fn install_book_switch_callbacks(
             }
         });
     }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_continue_switch_search(move || {
+            if let Some(window) = ui_weak.upgrade() {
+                continue_switch_search(&state, &window);
+            }
+        });
+    }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.on_stop_switch_search(move || {
+            if let Some(window) = ui_weak.upgrade() {
+                stop_switch_search(&state, &window);
+            }
+        });
+    }
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;

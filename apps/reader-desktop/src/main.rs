@@ -35,6 +35,7 @@ mod reader_page_upgrade;
 mod reader_render;
 mod search_lane;
 mod shell;
+mod switch_enrich;
 mod ui_model;
 
 use bindings::*;
@@ -121,6 +122,7 @@ fn run() -> Result<(), String> {
     let window = shell::create_window(layout_class, &window_memory)?;
     let (font_event_tx, font_event_rx) = std::sync::mpsc::channel();
     let (search_lane, search_events) = search_lane::SearchLane::new()?;
+    let (switch_enrich_pool, switch_enrich_events) = switch_enrich::SwitchEnrichPool::new()?;
     let state = Rc::new(RefCell::new(AppState {
         host,
         tasks: async_tasks::AsyncTasks::new(),
@@ -151,6 +153,8 @@ fn run() -> Result<(), String> {
         search_group: "全部".to_string(),
         search_lane,
         search_events,
+        switch_enrich_pool,
+        switch_enrich_events,
         search_started_at: None,
         layout_class,
         detail_key: None,
@@ -165,6 +169,7 @@ fn run() -> Result<(), String> {
         shelf_info_book_id: None,
         shelf_switch_keys: Vec::new(),
         book_switch_menu_options: 11,
+        switch_candidate_model: None,
         book_switch_options: 163,
         book_switch_verify_running: false,
         book_switch_verify_inflight: false,

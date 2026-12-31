@@ -59,6 +59,25 @@ impl std::fmt::Display for SearchTimeoutStage {
     }
 }
 
+/// 单次会话运行的调度限制（普通搜索/换源分轮使用）；旧端口实现可忽略。
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct SearchSessionLimits {
+    /// 单源预算毫秒；`None` 使用端口策略默认。
+    #[serde(default)]
+    pub timeout_ms: Option<u64>,
+    /// 软截止毫秒；`None` 表示不设软截止（仅有旧默认路径由端口填充）。
+    #[serde(default)]
+    pub soft_deadline_ms: Option<u64>,
+    #[serde(default)]
+    pub round: SearchRound,
+    #[serde(default)]
+    pub deferred_source_keys: Vec<String>,
+    #[serde(default)]
+    pub round2_scanned: usize,
+    #[serde(default)]
+    pub round2_total: usize,
+}
+
 /// 会话进度快照：由独立原子计数生成，不依赖结果队列是否已满。
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct SearchProgressSnapshot {

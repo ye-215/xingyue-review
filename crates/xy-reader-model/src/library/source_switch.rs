@@ -8,6 +8,8 @@ pub struct SourceSwitchCandidate {
     pub name: String,
     pub author: String,
     pub chapter_count: usize,
+    /// 详情/目录仍在后台补齐（UI 标注“详情待补齐”）。
+    pub detail_pending: bool,
 }
 
 /// 换源结果：book_id 保持不变，目录与来源已原子替换，进度已按标题/索引重定位。

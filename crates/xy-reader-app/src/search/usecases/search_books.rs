@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::search::{
     BookDiscoveryPort, SearchBooksResult, SearchEvent, SearchProgressBatch, SearchResumeState,
-    SearchSessionOutcome, SourceRequestContext,
+    SearchSessionLimits, SearchSessionOutcome, SourceRequestContext,
 };
 use crate::ReadingError;
 
@@ -42,5 +42,18 @@ impl SearchBooks {
     ) -> Result<SearchSessionOutcome, ReadingError> {
         self.discovery
             .search_books_session(query, ctx, resume, on_event)
+    }
+
+    /// 带分轮预算/软截止的会话搜索（换源 Phase 3 使用）。
+    pub fn execute_session_with_limits(
+        &self,
+        query: &str,
+        ctx: &SourceRequestContext,
+        resume: Option<&SearchResumeState>,
+        limits: &SearchSessionLimits,
+        on_event: &(dyn Fn(SearchEvent) + Send + Sync),
+    ) -> Result<SearchSessionOutcome, ReadingError> {
+        self.discovery
+            .search_books_session_with_limits(query, ctx, resume, limits, on_event)
     }
 }

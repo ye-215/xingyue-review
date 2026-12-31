@@ -1,10 +1,15 @@
+use std::sync::Arc;
+
 use crate::{
-    FindBookSourceCandidates, ReadingError, SourceSwitchCandidate, SwitchBookSource,
-    SwitchBookSourceResult, VerifiedSourceCandidate, VerifyBookSourceCandidate,
-    DEFAULT_SWITCH_OPTIONS,
+    BookDiscoveryPort, BookRepository, FindBookSourceCandidates, ReadingError, SearchBooks,
+    SearchSessionPhase, SourceSwitchCandidate, SwitchBookSource, SwitchBookSourceResult,
+    VerifiedSourceCandidate, VerifyBookSourceCandidate, DEFAULT_SWITCH_OPTIONS,
 };
 
+use super::enrich::{BookSwitchEnrichTask, SwitchCandidateEnrichment};
+use super::session::BookSwitchSession;
 use super::state::BookSwitchState;
+use super::task::{BookSwitchEvent, BookSwitchRunLimits, BookSwitchSearchTask};
 
 /// 后台换源候选任务：搜索并补齐候选目录信息。
 pub struct BookSwitchCandidatesTask {
@@ -29,6 +34,10 @@ pub struct BookSwitchVerifyTask {
 }
 
 impl BookSwitchVerifyTask {
+    pub fn detail_key(&self) -> &str {
+        &self.detail_key
+    }
+
     pub fn run(self) -> Result<VerifiedSourceCandidate, ReadingError> {
         self.verify.execute(&self.detail_key)
     }
@@ -59,6 +68,10 @@ pub struct BookSwitchFeature {
     find_candidates: FindBookSourceCandidates,
     switch_source: SwitchBookSource,
     verify_candidate: VerifyBookSourceCandidate,
+    search_books: SearchBooks,
+    discovery: Arc<dyn BookDiscoveryPort>,
+    books: Arc<dyn BookRepository>,
+    session: Option<BookSwitchSession>,
     book_id: Option<String>,
     candidates: Vec<SourceSwitchCandidate>,
     message: Option<String>,
@@ -70,11 +83,18 @@ impl BookSwitchFeature {
         find_candidates: FindBookSourceCandidates,
         switch_source: SwitchBookSource,
         verify_candidate: VerifyBookSourceCandidate,
+        search_books: SearchBooks,
+        discovery: Arc<dyn BookDiscoveryPort>,
+        books: Arc<dyn BookRepository>,
     ) -> Self {
         Self {
             find_candidates,
             switch_source,
             verify_candidate,
+            search_books,
+            discovery,
+            books,
+            session: None,
             book_id: None,
             candidates: Vec::new(),
             message: None,
@@ -90,7 +110,114 @@ impl BookSwitchFeature {
         &self.candidates
     }
 
+    /// 会话式换源候选：立即返回搜索任务；候选即时进入列表，详情由独立补齐任务合并。
+    pub fn prepare_load_candidates_session(
+        &mut self,
+        book_id: &str,
+        limits: BookSwitchRunLimits,
+    ) -> Result<BookSwitchSearchTask, ReadingError> {
+        let book = self
+            .books
+            .get_book(book_id)?
+            .ok_or_else(|| ReadingError::BookNotFound(book_id.to_string()))?;
+        self.cancel_session_inner();
+        self.book_id = Some(book_id.to_string());
+        self.candidates.clear();
+        self.message = Some("正在搜索候选书源…".into());
+        self.last_error = None;
+        let session =
+            BookSwitchSession::new(book.name.trim(), &book.source_key, &book.book_url, limits);
+        let task = session.start_task(self.search_books.clone());
+        self.session = Some(session);
+        Ok(task)
+    }
+
+    /// 仅 Paused 换源会话可继续；重复点击返回 `None`，继续顺序由任务固定为“首轮剩余 → 第二轮 deferred”。
+    pub fn continue_load_candidates(&mut self) -> Option<BookSwitchSearchTask> {
+        let session = self.session.as_mut()?;
+        let task = session.begin_continue(self.search_books.clone())?;
+        self.sync_session();
+        Some(task)
+    }
+
+    pub fn stop_load_candidates(&mut self) -> bool {
+        let Some(session) = self.session.as_mut() else {
+            return false;
+        };
+        if !session.stop() {
+            return false;
+        }
+        self.sync_session();
+        true
+    }
+
+    pub fn apply_switch_search_event(&mut self, event: BookSwitchEvent) -> BookSwitchState {
+        if let Some(session) = self.session.as_mut() {
+            session.apply_event(event);
+            self.sync_session();
+        }
+        self.snapshot()
+    }
+
+    pub fn apply_switch_search_error(&mut self, error: ReadingError) -> BookSwitchState {
+        self.cancel_session_inner();
+        self.message = None;
+        self.last_error = Some(format!(
+            "换源搜索失败：{}",
+            crate::safe_error_text(&error, "请稍后重试")
+        ));
+        self.snapshot()
+    }
+
+    pub fn cancel_switch_session(&mut self) {
+        self.cancel_session_inner();
+    }
+
+    pub fn has_session_candidates(&self) -> bool {
+        self.session.is_some()
+    }
+
+    pub fn peek_enrichment_task(&mut self) -> Option<BookSwitchEnrichTask> {
+        let discovery = self.discovery.clone();
+        self.session.as_ref()?.peek_enrichment_task(discovery)
+    }
+
+    pub fn mark_enrichment_dispatched(&mut self, detail_key: &str) {
+        if let Some(session) = self.session.as_mut() {
+            session.mark_enrichment_dispatched(detail_key);
+        }
+    }
+
+    pub fn apply_enrichment_result(
+        &mut self,
+        detail_key: &str,
+        result: Result<SwitchCandidateEnrichment, ReadingError>,
+    ) -> BookSwitchState {
+        if let Some(session) = self.session.as_mut() {
+            session.apply_enrichment(detail_key, result);
+            self.sync_session();
+        }
+        self.snapshot()
+    }
+
+    fn cancel_session_inner(&mut self) {
+        if let Some(mut session) = self.session.take() {
+            session.cancel_for_replace();
+        }
+    }
+
+    fn sync_session(&mut self) {
+        if let Some(session) = &self.session {
+            self.candidates = session.candidates().to_vec();
+            if session.phase() == SearchSessionPhase::Completed {
+                self.message = None;
+                self.last_error = None;
+            }
+        }
+    }
+
     pub fn prepare_load_candidates(&mut self, book_id: &str) -> BookSwitchCandidatesTask {
+        self.cancel_session_inner();
         self.book_id = Some(book_id.to_string());
         self.candidates.clear();
         self.message = Some("正在加载候选书源…".into());
@@ -182,6 +309,7 @@ impl BookSwitchFeature {
                     result.source_name, result.chapter_count
                 ));
                 self.last_error = None;
+                self.cancel_session_inner();
             }
             Err(error) => {
                 self.last_error = Some(crate::safe_error_text(&error, "切换书源失败，请稍后重试"));
@@ -218,6 +346,7 @@ impl BookSwitchFeature {
             candidates: self.candidates.clone(),
             message: self.message.clone(),
             error: self.last_error.clone(),
+            progress: self.session.as_ref().map(BookSwitchSession::progress),
         }
     }
 }

@@ -568,6 +568,8 @@ export component ReaderSliceWindow inherits Window {
                     switch-group-query <=> ReaderUi.switch-group-query;
                     switch-group-active: ReaderUi.switch-group-active;
                     switch-verify-running: ReaderUi.switch-verify-running;
+                    switch-session-running: ReaderUi.switch-session-running;
+                    switch-session-paused: ReaderUi.switch-session-paused;
                     switch-verify-done: ReaderUi.switch-verify-done;
                     switch-verify-total: ReaderUi.switch-verify-total;
                     switch-verify-ok: ReaderUi.switch-verify-ok;
@@ -679,6 +681,8 @@ export component ReaderSliceWindow inherits Window {
                     filter-switch-groups(query) => { ReaderUi.filter-switch-groups(query); }
                     toggle-switch-verify() => { ReaderUi.toggle-switch-verify(); }
                     switch-verify-tick() => { ReaderUi.switch-verify-tick(); }
+                    continue-switch-search() => { ReaderUi.continue-switch-search(); }
+                    stop-switch-search() => { ReaderUi.stop-switch-search(); }
                     reader-long-press(x, y) => { ReaderUi.reader-long-press(x, y); } reader-long-press-right(x, y) => { ReaderUi.reader-long-press-right(x, y); }
                     reader-select-extend(x, y) => { ReaderUi.reader-select-extend(x, y); } reader-select-extend-right(x, y) => { ReaderUi.reader-select-extend-right(x, y); }
                     reader-clear-selection() => { ReaderUi.reader-clear-selection(); }

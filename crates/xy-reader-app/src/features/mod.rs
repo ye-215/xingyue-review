@@ -22,7 +22,9 @@ pub use book_detail::{
     BookDetailActionState, BookDetailFeature, BookDetailState, DetailCatalogTask, DetailLoadTask,
 };
 pub use book_switch::{
-    BookSwitchCandidatesTask, BookSwitchConfirmTask, BookSwitchFeature, BookSwitchState,
+    BookSwitchCandidatesTask, BookSwitchConfirmTask, BookSwitchEnrichTask, BookSwitchEvent,
+    BookSwitchFeature, BookSwitchProgress, BookSwitchRunLimits, BookSwitchSearchTask,
+    BookSwitchSession, BookSwitchState, BookSwitchVerifyTask, SwitchCandidateEnrichment,
 };
 pub use bookmark::{BookmarkFeature, BookmarkState};
 pub use bookshelf::{BookshelfFeature, BookshelfState, BookshelfUiSnapshot, ShelfGroupFilter};

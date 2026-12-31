@@ -173,6 +173,10 @@ pub(crate) fn install_task_polling(
             if !search_events.is_empty() {
                 crate::bindings::apply_search_lane_events(&state, &window, search_events);
             }
+            let switch_enrich = { state.borrow().switch_enrich_events.drain() };
+            if !switch_enrich.is_empty() {
+                crate::bindings::apply_switch_enrich_events(&state, &window, switch_enrich);
+            }
         },
     );
     timer

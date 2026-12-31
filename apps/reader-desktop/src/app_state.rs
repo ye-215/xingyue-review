@@ -19,6 +19,7 @@ use crate::reader_page::ReaderPageGeometry;
 use crate::reader_render::ReaderPageRenderer;
 use crate::search_lane::{SearchEventInbox, SearchLane};
 use crate::shell::OverlayStack;
+use crate::switch_enrich::{SwitchEnrichInbox, SwitchEnrichPool};
 
 /// 换源「选择书源分组」草稿（打开二级弹层时复制，取消丢弃、确定写回）。
 #[derive(Debug, Clone)]
@@ -133,6 +134,9 @@ pub struct AppState {
     pub search_lane: SearchLane,
     pub search_events: SearchEventInbox,
     pub search_started_at: Option<Instant>,
+    /// 换源候选详情补齐许可池（并发 8，不占搜索 lane）。
+    pub switch_enrich_pool: SwitchEnrichPool,
+    pub switch_enrich_events: SwitchEnrichInbox,
     pub detail_key: Option<String>,
     pub detail_book_id: Option<String>,
     pub detail_from_home: bool,
@@ -150,6 +154,8 @@ pub struct AppState {
     pub book_switch_verify_running: bool,
     pub book_switch_verify_inflight: bool,
     pub book_switch_verify_done: usize,
+    /// 换源候选持久行模型：键顺序不变时按行合并（set_row_data），不整表重建。
+    pub switch_candidate_model: Option<(Vec<String>, slint::ModelRc<crate::SwitchCandidateItem>)>,
     pub book_switch_verify_ok: usize,
     pub book_switch_verify_status: HashMap<String, u8>,
     pub book_switch_group_draft: Option<BookSwitchGroupDraft>,

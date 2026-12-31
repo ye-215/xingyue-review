@@ -2,8 +2,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::search::{
     BookDetail, ChapterDraft, SearchBooksResult, SearchEvent, SearchProgressBatch,
-    SearchProgressSnapshot, SearchResumeState, SearchSessionOutcome, SearchSessionPhase,
-    SourceRequestContext,
+    SearchProgressSnapshot, SearchResumeState, SearchSessionLimits, SearchSessionOutcome,
+    SearchSessionPhase, SourceRequestContext,
 };
 use crate::ReadingError;
 
@@ -94,6 +94,19 @@ pub trait BookDiscoveryPort: Send + Sync {
             resume: None,
         });
         Ok(outcome)
+    }
+
+    /// 带运行限制的会话入口（`XY-PLAN-030` Phase 3）：换源分轮传单源预算/软截止/轮次；
+    /// 默认实现忽略限制并退化为 `search_books_session`，旧实现无需改动。
+    fn search_books_session_with_limits(
+        &self,
+        query: &str,
+        ctx: &SourceRequestContext,
+        resume: Option<&SearchResumeState>,
+        _limits: &SearchSessionLimits,
+        on_event: &(dyn Fn(SearchEvent) + Send + Sync),
+    ) -> Result<SearchSessionOutcome, ReadingError> {
+        self.search_books_session(query, ctx, resume, on_event)
     }
 
     fn load_book_detail(

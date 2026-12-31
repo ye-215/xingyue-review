@@ -280,6 +280,8 @@ export global ReaderUi {
     in-out property <string> switch-group-query: "";
     in-out property <bool> switch-group-active: false;
     in-out property <bool> switch-verify-running: false;
+    in-out property <bool> switch-session-running: false;
+    in-out property <bool> switch-session-paused: false;
     in-out property <int> switch-verify-done: 0;
     in-out property <int> switch-verify-total: 0;
     in-out property <int> switch-verify-ok: 0;
@@ -425,6 +427,8 @@ export global ReaderUi {
     callback filter-switch-groups(string);
     callback toggle-switch-verify();
     callback switch-verify-tick();
+    callback continue-switch-search();
+    callback stop-switch-search();
     callback reader-long-press(length, length);
     callback reader-long-press-right(length, length);
     callback reader-select-extend(length, length);

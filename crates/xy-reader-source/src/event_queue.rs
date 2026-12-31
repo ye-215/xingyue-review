@@ -4,7 +4,7 @@
 //! - 失败明细使用独立环形缓冲，容量满时丢弃最旧诊断，不影响失败计数。
 
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use xy_reader_model::{
@@ -224,6 +224,7 @@ pub struct SessionCounters {
     deferred: AtomicUsize,
     round2_scanned: AtomicUsize,
     round2_total: AtomicUsize,
+    round2_enabled: AtomicBool,
     total_sources: AtomicUsize,
 }
 
@@ -241,6 +242,7 @@ impl SessionCounters {
             deferred: AtomicUsize::new(deferred),
             round2_scanned: AtomicUsize::new(0),
             round2_total: AtomicUsize::new(0),
+            round2_enabled: AtomicBool::new(false),
             total_sources: AtomicUsize::new(total_sources),
         }
     }
@@ -252,6 +254,9 @@ impl SessionCounters {
 
     pub fn mark_finished(&self, kind: FinishKind) {
         decrement_saturating(&self.active);
+        if self.round2_enabled.load(Ordering::SeqCst) && kind != FinishKind::Cancelled {
+            self.round2_scanned.fetch_add(1, Ordering::SeqCst);
+        }
         match kind {
             FinishKind::Success => {
                 self.scanned.fetch_add(1, Ordering::SeqCst);
@@ -290,6 +295,8 @@ impl SessionCounters {
     pub fn set_round2(&self, scanned: usize, total: usize) {
         self.round2_scanned.store(scanned, Ordering::SeqCst);
         self.round2_total.store(total, Ordering::SeqCst);
+        self.round2_enabled
+            .store(scanned > 0 || total > 0, Ordering::SeqCst);
     }
 
     pub fn snapshot(&self) -> SearchProgressSnapshot {

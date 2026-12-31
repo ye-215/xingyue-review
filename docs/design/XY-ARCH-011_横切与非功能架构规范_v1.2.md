@@ -5,7 +5,7 @@
 | 编号 | XY-ARCH-011 |
 | 版本 | v1.2（补充：搜索/换源/书源校验线程、并发、超时与软截止模型，2026-12-31；同日补充 Phase 1 引擎现状） |
 | 日期 | 2026-12-25（2026-12-29 补充缓存约束；2026-12-31 补充搜索调度模型与 Phase 1 现状） |
-| 状态 | 现行目标规范；现有实现按切片逐步收敛（`XY-ADR-0020` Phase 0/1 已落引擎层，Phase 2～6 待实施），未实现项不得写成已完成 |
+| 状态 | 现行目标规范；现有实现按切片逐步收敛（`XY-ADR-0020` Phase 0/1 已落引擎层，Phase 2 已落 App 会话与桌面搜索投影，Phase 3 已落换源两轮/补齐与共用许可池，Phase 4～6 待实施），未实现项不得写成已完成 |
 | 适用范围 | 新基线 `xy-reader-*`、`apps/reader-slice` 及后续平台壳 |
 | 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-004 v1.0`、`XY-ARCH-005 v1.2`、`XY-ARCH-007 v2.0`、`XY-ARCH-008 v1.0`、`XY-ARCH-009 v1.2`、`XY-ARCH-010 v1.2`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ADR-0020` |
 | 同步依据 | `XY-SPEC-003 v1.7`、`XY-SPEC-006 v1.0`、`XY-SPEC-007 v2.1`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-PLAN-015 v1.0（补充 12）`、`XY-ADR-0020`、`XY-PLAN-030` |
@@ -292,7 +292,7 @@ Running ──到达软截止──> Draining ──在途全部结束──> Pa
 4. **建立启动/内存/搜索/切章基准**，再冻结性能阈值；当前尚未实测 UI 主线程耗时，不宣称性能阈值达标；
 5. **CI 门禁**（`XY-ENG-002`）与性能回归纳入发布流程；
 6. **1.0 前引擎切片**（`XY-PLAN-014` 已启动，E1 进行中）：按 E1–E5 落 `xy-reader-model/rule/js/net/source`，在 E5 验证 `XY-IMPL-031/032` 异步边界回归与主线程耗时/并发证据（`XY-PLAN-009` R-2 跟踪连接级取消与压测）。
-7. **搜索/换源/书源校验模型（`XY-ADR-0020`，Phase 0/1/2 已实现，Phase 3～6 待实施）**：`XY-IMPL-087`（Phase 0）落会话契约/策略/超时预算纯函数；`XY-IMPL-090`（Phase 1）落 `SourceEngine::search_session` 固定 `C_eff` 异步 worker 队列、软截止 `Running→Draining→Paused` 与父取消 `Stopped`、首结果即时事件、有界结果队列+独立原子计数、`RequestClass` host gate（Search 5/Check 2/Download 1，非交互全局门 48/交互 64）、超时诊断映射与旧 `search_batch` 兼容 shim；`XY-IMPL-091`（Phase 2）落 App `SearchSession`/`SearchSessionTask`（Paused 可继续且防连点、Stopped 终态不可继续、替换取消旧令牌）、`SearchState` Draining/Paused/Stopped 投影、`NativeBookDiscovery`/`CompositeBookDiscovery` 真会话接线（旧入口单源 60s、无 15s 总硬超时）、`SyncSource::search_session` 仅显式 `ctx.timeout_ms` 覆盖选项超时、桌面单专用线程 `xy-search-lane`（任务队列 2/事件队列 256）与 16ms drain 合并刷新、`SearchUi` 继续/停止回调及 15s 进度提示；`app.slint=752 ≤760`。**仍未实现/待验**：换源候选仍串行详情/目录补齐、两轮/deferred 自动切换（Phase 3）；校验 `verify_runner` 仍逐条串行（Phase 4）；共享 engine runtime 与 UI 任务池 overflow 线程、DB/JS/日志/下载基线（Phase 5）；压测冻结与最终收口（Phase 6）；桌面搜索 lane 尚未完成 Xvfb/Windows 真机 GUI 验证。目标参数与待压测项（软截止 120s、换源 60/30s、队列 256/512 等）不得写成已实现或达标。
+7. **搜索/换源/书源校验模型（`XY-ADR-0020`，Phase 0/1/2/3 已实现，Phase 4～6 待实施）**：`XY-IMPL-087`（Phase 0）落会话契约/策略/超时预算纯函数；`XY-IMPL-090`（Phase 1）落 `SourceEngine::search_session` 固定 `C_eff` 异步 worker 队列、软截止 `Running→Draining→Paused` 与父取消 `Stopped`、首结果即时事件、有界结果队列+独立原子计数、`RequestClass` host gate（Search 5/Check 2/Download 1，非交互全局门 48/交互 64）、超时诊断映射与旧 `search_batch` 兼容 shim；`XY-IMPL-091`（Phase 2）落 App `SearchSession`/`SearchSessionTask`（Paused 可继续且防连点、Stopped 终态不可继续、替换取消旧令牌）、`SearchState` Draining/Paused/Stopped 投影、`NativeBookDiscovery`/`CompositeBookDiscovery` 真会话接线（旧入口单源 60s、无 15s 总硬超时）、`SyncSource::search_session` 仅显式 `ctx.timeout_ms` 覆盖选项超时、桌面单专用线程 `xy-search-lane`（任务队列 2/事件队列 256）与 16ms drain 合并刷新、`SearchUi` 继续/停止回调及 15s 进度提示；`app.slint=752 ≤760`。Phase 3（`XY-IMPL-092`）落 `BookSwitchSession/BookSwitchSearchTask/BookSwitchEnrichTask` 首轮 15s/60s、deferred 自动第二轮 25s/30s、暂停继续防连点/停止终态不可继续、候选即时显示与按 `detail_key` 合并/剔除当前书/失败不重试/随会话取消；桌面 `switch_enrich.rs` 固定 8 线程共享许可池（补齐与 `verify_runner` 共用，队列 32/结果 256）、搜索/换源共用单 lane、候选行 `set_row_data` 合并、`ReaderUi/ReaderPage` 继续/停止与“详情待补齐”标注，`app.slint=756 ≤760`。**仍未实现/待验**：书源批量校验并发（Phase 4）；共享 engine runtime 与 UI 任务池 overflow 线程、DB/JS/日志/下载基线（Phase 5）；压测冻结与最终收口（Phase 6）；桌面搜索 lane 尚未完成 Xvfb/Windows 真机 GUI 验证。目标参数与待压测项（软截止 120s、换源 60/30s、队列 256/512 等）不得写成已实现或达标。
 
 当前未完成项应继续在 `XY-PLAN-006` 的横切整改/后续切片中跟踪，不在本文写成已完成。
 
@@ -313,6 +313,7 @@ Running ──到达软截止──> Draining ──在途全部结束──> Pa
 | 2026-12-31 | v1.2 | 按 `XY-ADR-0020` 补充搜索/换源/书源校验模型：§1 线程归属表与执行器（固定线程、搜索 lane、共享引擎 runtime、按源数许可、UI/CPU/JS/词典/DB/下载/日志/sidecar 基线）、§2 三层超时、软截止状态机、即时上前端、原子计数、并发分档与 host gate；§4/§5/§6/§7/§9/§10 同步状态边界、诊断字段、性能参考、配置冻结项、验收与现状差距；v1.1 移入归档区 |
 | 2026-12-31 | v1.2（补充） | `XY-PLAN-030` Phase 1 现状同步（`XY-IMPL-090`，`XY-SPEC-003 v1.7`）：§10 第 7 项改为引擎会话/软截止/有界队列/诊断/host gate 已实现，列出 Phase 2～6 未实现项；同步依据升级到 `XY-SPEC-003 v1.7`，规范条文不变 |
 | 2026-12-31 | v1.2（补充） | `XY-PLAN-030` Phase 2 现状同步（`XY-IMPL-091`，`XY-SPEC-003 v1.8`）：§10 第 7 项改为 Phase 2 App `SearchSession`/Native 真会话/桌面搜索 lane 与投影已实现（未做真机/Xvfb 验证项保留），列出 Phase 3～6 未实现项；同步依据升级到 `XY-SPEC-003 v1.8`，规范条文不变 |
+| 2026-12-31 | v1.2（补充） | `XY-PLAN-030` Phase 3 现状同步（`XY-IMPL-092`，`XY-SPEC-003 v1.9`）：§10 第 7 项补充换源两轮/deferred/候选择优补齐/共用许可池/换源会话投影已实现，Phase 4～6 与真机/压测未验项保留；规范条文不变 |
 
 ## 变更记录补充（2026-12-28，P5-C，`XY-PLAN-021 §13`）
 

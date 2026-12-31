@@ -8,8 +8,8 @@ use std::sync::Arc;
 
 use crate::{
     BookDetail, BookDiscoveryPort, BookSourceRepository, BookSourceType, ChapterDraft,
-    ReadingError, SearchBooksResult, SearchEvent, SearchResumeState, SearchSessionOutcome,
-    SourceRequestContext,
+    ReadingError, SearchBooksResult, SearchEvent, SearchResumeState, SearchSessionLimits,
+    SearchSessionOutcome, SourceRequestContext,
 };
 
 pub(crate) struct CompositeBookDiscovery {
@@ -66,6 +66,18 @@ impl BookDiscoveryPort for CompositeBookDiscovery {
     ) -> Result<SearchSessionOutcome, ReadingError> {
         self.active()?
             .search_books_session(query, ctx, resume, on_event)
+    }
+
+    fn search_books_session_with_limits(
+        &self,
+        query: &str,
+        ctx: &SourceRequestContext,
+        resume: Option<&SearchResumeState>,
+        limits: &SearchSessionLimits,
+        on_event: &(dyn Fn(SearchEvent) + Send + Sync),
+    ) -> Result<SearchSessionOutcome, ReadingError> {
+        self.active()?
+            .search_books_session_with_limits(query, ctx, resume, limits, on_event)
     }
 
     fn load_book_detail(

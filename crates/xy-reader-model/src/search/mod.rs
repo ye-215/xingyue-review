@@ -10,8 +10,8 @@ pub use book_detail::{BookDetail, ChapterDraft};
 pub use book_search_result::BookSearchResult;
 pub use ports::BookDiscoveryPort;
 pub use session::{
-    SearchEvent, SearchProgressSnapshot, SearchResumeState, SearchRound, SearchSessionOutcome,
-    SearchSessionPhase, SearchTimeoutStage,
+    SearchEvent, SearchProgressSnapshot, SearchResumeState, SearchRound, SearchSessionLimits,
+    SearchSessionOutcome, SearchSessionPhase, SearchTimeoutStage,
 };
 pub use source_failure::{
     truncate_snippet, SearchBooksResult, SearchProgressBatch, SourceErrorKind, SourceFailure,

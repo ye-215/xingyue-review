@@ -4,9 +4,9 @@
 |---|---|
 | 编号 | XY-PLAN-030 |
 | 日期 | 2026-12-31 |
-| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI run `52915562478` success）；Phase 3～6 待实施 |
+| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI run `52915562478` success）；Phase 3 已实现（`XY-IMPL-092`，本地轻量验证通过，GitHub CI 待验证）；Phase 4～6 待实施 |
 | 基线 | 分支 `task/remove-legacy-text-engine-20261230`，提交 `fb7aadc`（实现分支累计见 `XY-IMPL-087/090`） |
-| 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v1.8`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
+| 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v1.9`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
 | 协同依据 | `XY-PLAN-029`（WIN-024 的 15s 流式现状）、`XY-RUNBOOK-002`（GitHub 构建按需触发）、`XY-IMPL-086`（当前 711 源背景） |
 | 范围 | 搜索引擎调度与超时/取消/软截止、应用层会话状态与计数、桌面搜索/换源/书源校验投影、共享线程与网络配额、测试/压测/文档收口 |
 | 不包含 | 新页面/新路由/新浮层、视觉改版、数据库 schema 变更、新增依赖或改 `Cargo.lock`、Android 新壳实现、旧引擎回退、真实外网书源语料入库 |
@@ -145,6 +145,11 @@
   2. 每个成功候选立即发事件并进入列表；候选详情/目录/字数补齐与候选校验共用独立许可池（并发 8、单源 30s、复用搜索 host 5、失败不重试），结果按 `source_key` 合并更新，优先可见/前部候选，随会话取消。
   3. UI 分轮显示“首轮已扫描 X/N、在途 Z、待搜索 Y、deferred D”“第二轮已重试 W/D”；deferred 不混入首轮计数；未补齐行标“详情待补齐”。
 - 退出：换源测试覆盖 deferred、第二轮、继续顺序、补齐并发/超时/取消；旧串行 `verify_runner` 移除或仅保留兼容单测。
+
+#### Phase 3 实施结果（2026-12-31）
+
+- `XY-IMPL-092`：App `BookSwitchSession/BookSwitchSearchTask/BookSwitchEnrichTask` 落首轮 15s/60s、deferred 自动第二轮 25s/30s 且最多重试一次、暂停继续防连点/停止终态不可继续、候选即时显示与补齐按 `detail_key` 合并/剔除当前书/失败不重试/随会话取消；桌面 `switch_enrich.rs` 固定 8 线程共享许可池（补齐与 `verify_runner` 共用，队列 32/结果 256），搜索/换源共用单 lane，候选行按 `set_row_data` 合并，`ReaderUi/ReaderPage` 增加继续/停止与“详情待补齐”标注；`app.slint=756`。
+- 验证：本地 `xy-reader-app --lib` 53 passed（新增 6 项）、`xy-reader-source` 全量通过、桌面 `cargo check` 通过、`engine_gate` 0/0、`ui_gate` 756/0/0；GitHub CI 与 Xvfb/Windows 真机未验项见 `XY-IMPL-092` 与 `docs/test/evidence/adr0020/phase3_verification.md`。未新增依赖/`Cargo.lock`/schema/迁移/Route/Overlay/页面 ID/global；换源 60/30s、补齐 8/30s、队列 256/512 仍为待压测冻结候选。
 
 ### Phase 4：书源批量校验
 

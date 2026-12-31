@@ -4,7 +4,6 @@ use xy_reader_app::{BookSearchResult, ReadingError, SearchState};
 
 use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
-use crate::search_lane::SearchLaneEvent;
 use crate::*;
 
 pub(crate) fn search_result_items(results: &[BookSearchResult]) -> Vec<SearchResultItem> {
@@ -275,6 +274,10 @@ pub(crate) fn execute_search(
         window.set_search_query(query.clone().into());
         clear_search_detail(&mut borrowed, window);
         remember_search_history(&mut borrowed, &query);
+        if borrowed.host.book_switch().has_session_candidates() {
+            borrowed.host.book_switch_mut().cancel_switch_session();
+            RequestGenerations::next(&mut borrowed.generations.switch_candidates);
+        }
         let token = RequestGenerations::next(&mut borrowed.generations.search);
         let task = borrowed.host.search_mut().prepare_search_session(&query);
         borrowed.search_detail_keys.clear();
@@ -341,37 +344,7 @@ fn search_lane_failed(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow,
 }
 
 /// 16ms drain：同一帧内的多个源事件先全部应用，再一次性刷新结果模型与状态条。
-pub(crate) fn apply_search_lane_events(
-    state: &Rc<RefCell<AppState>>,
-    window: &ReaderSliceWindow,
-    batch: Vec<(u64, SearchLaneEvent)>,
-) {
-    let mut borrowed = state.borrow_mut();
-    let current = borrowed.generations.search;
-    let mut changed = false;
-    for (generation, event) in batch {
-        if generation != current {
-            continue;
-        }
-        match event {
-            SearchLaneEvent::Event(event) => {
-                borrowed.host.search_mut().apply_search_event(event);
-                changed = true;
-            }
-            SearchLaneEvent::Failed(error) => {
-                borrowed.host.search_mut().apply_search_error(error);
-                borrowed.search_started_at = None;
-                changed = true;
-            }
-        }
-    }
-    if !changed {
-        return;
-    }
-    refresh_search_projection(&mut borrowed, window);
-    drop(borrowed);
-    sync_route_projection(state, window);
-}
+pub(crate) use super::switch_lane::apply_search_lane_events;
 
 pub(crate) fn open_search_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     {
