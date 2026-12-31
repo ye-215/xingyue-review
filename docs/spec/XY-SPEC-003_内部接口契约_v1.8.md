@@ -850,7 +850,7 @@ fn search_books_session(
 
 - Phase 0 验证：`xy-reader-model --lib` 单元测试（含旧 JSON 兼容、快照默认值、serde 命名）与 `xy-reader-source --lib` 的 `policy`/`deadline` 单测；命令与数量见 `XY-IMPL-087`；完整工作区/桌面/门禁由 GitHub Actions `ci.yml` 负责，不把本地轻量测试写成全量通过。
 - Phase 1 验证：`xy-reader-model --lib` 41 passed、`xy-reader-source --lib` 17 passed、集成测试 `tests/search_session_phase1.rs` 7 passed（首结果即时性与输入序、软截止 Draining/Paused/继续、用户停止快速返回且不记健康失败、超时诊断与队列容量为 1 时计数守恒、旧 shim 硬超时部分结果、JS 超时映射、Search 5/Check 2/Download 1 host gate）；命令、GitHub Actions 结果与未验项见 `XY-IMPL-090` 与 `docs/test/evidence/adr0020/phase1_verification.md`。
-- Phase 2 验证：`xy-reader-app --lib` 47 passed（含新增会话测试 5 项：暂停继续单次防连点、停止终态拒绝继续与取消令牌、新搜索替换取消旧会话、Draining 投影、令牌可用性）；`xy-reader-source` 全量 40 passed 回归；本地 `cargo check -p xy-reader-app --lib` 0 warning、桌面 `cargo check` 通过（仅保留既有 `cover_memory` 死代码 warning）、`engine_gate` 0/0、`ui_gate` 752/0/0；桌面 GUI 真机/Xvfb 验证尚未执行，GitHub Actions 结果见 `XY-IMPL-091` 与 `docs/test/evidence/adr0020/phase2_verification.md`。
+- Phase 2 验证：`xy-reader-app --lib` 47 passed（含新增会话测试 5 项：暂停继续单次防连点、停止终态拒绝继续与取消令牌、新搜索替换取消旧会话、Draining 投影、令牌可用性）；`xy-reader-source` 全量 40 passed 回归；本地 `cargo check -p xy-reader-app --lib` 0 warning、桌面 `cargo check` 通过（仅保留既有 `cover_memory` 死代码 warning）、`engine_gate` 0/0、`ui_gate` 752/0/0；桌面 GUI 真机/Xvfb 验证尚未执行；GitHub Actions run `52915562478`（`ci.yml` #104，commit `d7e7d84`）：success（8m 2s，`fmt-test-gates` 7m 57s）。详见 `XY-IMPL-091` 与 `docs/test/evidence/adr0020/phase2_verification.md`。
 
 ### 2.14.7 Phase 1 引擎会话入口与状态机（`xy-reader-source`，2026-12-31 实现）
 

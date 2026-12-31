@@ -7,7 +7,7 @@
 | 对应方案 | [`XY-PLAN-030`](../plan/XY-PLAN-030_搜索换源与书源校验超时并发及线程模型实施方案_v1.0.md) Phase 2 |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-007/008/010/011`、`XY-SPEC-003 v1.8`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1` |
 | 实现分支 | `task/adr0020-search-session-20261231`（基线 `ecfd1e3`） |
-| 状态 | Phase 2 已实现；本地轻量验证通过；GitHub Actions 结果待回填；Phase 3～6 未实施 |
+| 状态 | Phase 2 已实现；本地轻量验证通过；GitHub Actions run `52915562478` success；Phase 3～6 未实施 |
 
 ## 1. 实施摘要
 
@@ -30,11 +30,12 @@
 
 | 命令 | 结果 |
 |---|---|
-| `cargo fmt --all` | 已执行 |
+| `cargo fmt --all` / `cd apps/reader-desktop && cargo fmt -- --check` | 通过（独立桌面壳需单独格式化，见 §4） |
 | `cargo check -p xy-reader-app --lib --offline` | 通过、0 warning |
 | `cargo test -p xy-reader-app --lib --offline` | 47 passed / 0 failed（含搜索会话新增 5 项） |
 | `cargo test -p xy-reader-source --offline` | 全量通过：lib 18、phase1 7、content 5、core 6、failures 4，共 40 passed / 0 failed（`SyncSource::search_session` 改动回归） |
-| `cargo check --manifest-path apps/reader-desktop/Cargo.toml --offline` | 通过（仅既有 `cover_memory` 未使用方法 warning；新代码无 warning） |
+| `cargo check --manifest-path apps/reader-desktop/Cargo.toml --offline` | 通过 |
+| `cargo check --manifest-path apps/reader-desktop/Cargo.toml --tests --offline` | 通过、0 warning（删除 `bindings/search/tests.rs` 重复 `use super::*` 后） |
 | `python3 tools/engine_gate.py` | `v1.6 errors=0 warnings=0` |
 | `python3 tools/ui_gate.py` | `app.slint=752`，errors=0 / warnings=0 |
 | `git diff --check` | 通过 |
@@ -43,7 +44,8 @@
 
 ## 4. GitHub Actions
 
-- 待本轮提交推送后回填（`task/adr0020-search-session-20261231`）。
+- 最终通过：run `52915562478`（`ci.yml` #104，job `fmt-test-gates`，commit `d7e7d84`，分支 `task/adr0020-search-session-20261231`）：**success**（总时长 8m 2s，`fmt-test-gates` 7m 57s）。根 workspace fmt + test（含 `xy-doctor`）、独立桌面壳 fmt/build/test、`xy-doctor`、UI 边界门禁、引擎切片架构门禁均通过。
+- 首次迭代 run `52914661473`（#103，commit `aa5acee`）失败：独立桌面壳步骤 `cargo fmt -- --check` 不通过（根 workspace `cargo fmt --all` 不覆盖被排除的 `apps/reader-desktop`，4 个桌面改动文件未按桌面壳 rustfmt 排序/换行）；已在桌面目录单独 `cargo fmt` 并核对双 fmt check，提交 `d7e7d84` 后 #104 转绿。
 
 ## 5. 问题与边界
 
@@ -52,6 +54,7 @@
 - 软截止 120s、结果队列 256、换源 60/30s、校验 600s、补齐 8/30s 等仍为待压测冻结候选，未写成达标。
 - `SearchSessionTask` 运行中若被替换，新搜索任务会排在 lane 队列中等待旧任务取消返回；取消令牌已即时触发，UI 代次过滤旧事件。
 - 桌面 `SearchPage` 的 Paused/Stopped 仅通过既有状态条与结果区展示，未做 GUI 像素级验证；`app.slint` 752 行仍低于 760 冻结上限。
+- 独立桌面壳是被根 workspace 排除的 crate：`cargo fmt --all` 不会格式化其源码，Phase 2 首轮 CI 因此失败；后续改动桌面壳必须在 `apps/reader-desktop` 内单独执行 `cargo fmt -- --check`。
 
 ## 6. 约束符合性
 
