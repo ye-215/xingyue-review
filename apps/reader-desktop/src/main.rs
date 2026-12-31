@@ -21,6 +21,7 @@ use xy_reader_app::{
 };
 
 mod app_state;
+use app_state::{ExploreProjectionCache, SearchProjectionCache};
 mod async_tasks;
 mod bindings;
 mod composition;
@@ -143,6 +144,7 @@ fn run() -> Result<(), String> {
         cover_cache: Default::default(),
         cover_versions: Default::default(),
         cover_cache_dir: cache_dir.clone(),
+        cover_inflight: 0,
         cover_http,
         image_assets,
         reader_images: Default::default(),
@@ -157,6 +159,11 @@ fn run() -> Result<(), String> {
         shelf_pinned: Vec::new(),
         search_detail_keys: Vec::new(),
         search_all_results: Vec::new(),
+        explore_projection: ExploreProjectionCache::new(),
+        search_projection: None,
+        search_group_map_cache: None,
+        search_history_sig: None,
+        search_groups_sig: None,
         search_history: Vec::new(),
         search_exact: false,
         search_group: "全部".to_string(),

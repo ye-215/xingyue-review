@@ -1,16 +1,17 @@
 use crate::async_tasks::RequestGenerations;
 use xy_reader_app::{safe_error_text, ExploreSourceEdit, ReadingError};
-use xy_reader_app::{ExploreBooksState, ExploreState, ExploreStatus};
+use xy_reader_app::ExploreStatus;
 
-use super::explore_projection::{category_message, status_code};
 use crate::form_state::{ExploreExitAction, ExploreFormBaseline, PendingConfirm};
 use crate::navigation::{is_wide_layout, DetailOrigin, Route};
 use crate::*;
 use xy_reader_app::ExploreBookPage;
 use xy_reader_app::ExploreCategory;
 
+mod book_models;
 mod callbacks;
 mod editor;
+mod entry_models;
 mod models;
 mod spawn;
 
@@ -19,27 +20,15 @@ use editor::{
     close_explore_editor, is_explore_form_dirty, open_explore_editor,
     refresh_source_after_pin_error, save_explore_editor,
 };
-use models::{apply_models_to_ui, ExploreFeatureView};
+use models::apply_models_to_ui;
 use spawn::{begin_source_selection, spawn_books_load, spawn_categories_load};
 
 const EXPLORE_PAGE_SIZE: u32 = 20;
 
-/// 把 ExploreFeature 快照投影到 ExploreUi；只读 Host，不改业务状态。
+/// 把 ExploreFeature 状态投影到 ExploreUi；按签名增量更新 Slint 模型，不改业务状态。
 pub(crate) fn apply_explore_state(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
-    let (snapshot, view) = {
-        let borrowed = state.borrow();
-        let feature = borrowed.host.explore();
-        let snapshot = feature.snapshot();
-        let view = ExploreFeatureView {
-            layout_class: borrowed.layout_class.code(),
-            group_options: feature.group_options(),
-            visible_entries: feature.visible_entries(),
-            entries_total: feature.visible_entry_total(),
-            selected_books: feature.selected_books().cloned(),
-        };
-        (snapshot, view)
-    };
-    apply_models_to_ui(window, state, &snapshot, &view);
+    let layout_class = state.borrow().layout_class.code();
+    apply_models_to_ui(window, state, layout_class);
     super::explore_cover::schedule_if_visible(state, window);
 }
 

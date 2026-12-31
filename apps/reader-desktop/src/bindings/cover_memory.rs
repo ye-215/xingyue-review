@@ -88,6 +88,36 @@ impl CoverMemoryCache {
         pending
     }
 
+    /// 取出至多 `limit` 个 Pending 并置为 Loading（P1 封面并发限额，避免一次占满后台池）。
+    pub(crate) fn take_pending_limited(&mut self, limit: usize) -> Vec<String> {
+        if limit == 0 {
+            return Vec::new();
+        }
+        let mut pending = Vec::new();
+        for (key, entry) in self.entries.iter_mut() {
+            if pending.len() >= limit {
+                break;
+            }
+            if matches!(entry, CoverEntry::Pending) {
+                *entry = CoverEntry::Loading;
+                pending.push(key.clone());
+            }
+        }
+        pending
+    }
+
+    /// 只读状态标签（不提升 LRU）：用于发现/书架封面行级投影签名判断。
+    /// Loaded 按内存键区分版本，其余状态使用固定标签。
+    pub(crate) fn state_token(&self, key: &str) -> u64 {
+        match self.entries.get(key) {
+            Some(CoverEntry::Loaded(_)) => 2,
+            Some(CoverEntry::Missing) => 3,
+            Some(CoverEntry::Pending) => 4,
+            Some(CoverEntry::Loading) => 5,
+            None => 6,
+        }
+    }
+
     fn touch(&mut self, key: &str) {
         self.order.retain(|item| item != key);
         self.order.push_front(key.to_owned());

@@ -99,6 +99,45 @@ impl NetworkFailureEntry {
     }
 }
 
+/// 搜索结果投影缓存（XY-PLAN-035 P0）：仅记录上次结果模型/筛选签名，业务结果仍以 SearchFeature 为准。
+pub struct SearchProjectionCache {
+    pub query: String,
+    pub exact: bool,
+    pub group: String,
+    /// 原始结果列表签名（长度 + detail_key 哈希）：未变化时复用筛选结果与 Slint 模型。
+    pub raw_len: usize,
+    pub raw_hash: u64,
+    pub keys: Vec<String>,
+    pub model: slint::ModelRc<crate::SearchResultItem>,
+}
+
+/// 发现页投影缓存（XY-PLAN-035 P0）：按分组/行签名增量更新 Slint 模型，封面完成只刷新对应书行。
+pub struct ExploreProjectionCache {
+    pub groups_sig: Option<u64>,
+    pub entries_keys: Vec<String>,
+    pub entries_row_sigs: Vec<u64>,
+    pub entries_model: Option<slint::ModelRc<crate::ExploreEntryItem>>,
+    pub selected_categories_sig: Option<u64>,
+    pub books_keys: Vec<String>,
+    pub books_row_sigs: Vec<u64>,
+    pub books_model: Option<slint::ModelRc<crate::ExploreBookItem>>,
+}
+
+impl ExploreProjectionCache {
+    pub fn new() -> Self {
+        Self {
+            groups_sig: None,
+            entries_keys: Vec::new(),
+            entries_row_sigs: Vec::new(),
+            entries_model: None,
+            selected_categories_sig: None,
+            books_keys: Vec::new(),
+            books_row_sigs: Vec::new(),
+            books_model: None,
+        }
+    }
+}
+
 pub struct AppState {
     pub host: ReaderSliceHost,
     pub tasks: AsyncTasks,
@@ -114,6 +153,8 @@ pub struct AppState {
     /// 封面基键 → 含文件长度/mtime 的版本化内存缓存键（由后台探测结果登记）。
     pub cover_versions: HashMap<String, String>,
     pub cover_cache_dir: PathBuf,
+    /// 当前在后台排队/执行中的封面任务数（P1 并发限额，桌面 4 / 低配 2）。
+    pub cover_inflight: usize,
     pub cover_http: Arc<xy_reader_net::NetHttpFetcher>,
     pub image_assets: Arc<dyn xy_reader_app::ImageAssetPort>,
     pub reader_images: HashMap<String, xy_reader_render::RgbaImageAsset>,
@@ -130,6 +171,15 @@ pub struct AppState {
     pub shelf_pinned: Vec<bool>,
     pub search_detail_keys: Vec<String>,
     pub search_all_results: Vec<xy_reader_app::BookSearchResult>,
+    /// 发现页增量投影缓存（XY-PLAN-035 P0）；首次投影时创建。
+    pub explore_projection: ExploreProjectionCache,
+    /// 搜索结果增量投影缓存（XY-PLAN-035 P0）；为空时首次投影重建模型。
+    pub search_projection: Option<SearchProjectionCache>,
+    /// 书源分组映射缓存（书源列表签名 → source_url→group_names），避免每次筛选重建。
+    pub search_group_map_cache: Option<(u64, HashMap<String, Vec<String>>)>,
+    /// 搜索历史/分组选项模型签名：相同则跳过 Slint 模型重设。
+    pub search_history_sig: Option<u64>,
+    pub search_groups_sig: Option<u64>,
     pub search_history: Vec<String>,
     pub search_exact: bool,
     pub search_group: String,

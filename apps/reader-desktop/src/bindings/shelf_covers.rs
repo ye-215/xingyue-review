@@ -28,6 +28,10 @@ pub(crate) enum CoverEntry {
 /// 封面文件指纹（文件长度 + 修改时间纳秒）；参与内存缓存键，避免文件替换后命中旧图。
 pub(super) type CoverFingerprint = (u64, u128);
 
+/// 封面解码产物：后台线程解码为 RGBA 像素缓冲（可由 `SharedVector` 安全跨线程传递），
+/// UI 线程只做 `Image::from_rgba8` 的轻量包装，不在事件循环内做图片解码（XY-PLAN-035 P0）。
+pub(super) type CoverPixels = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
+
 pub(super) struct CoverJobResult {
     pub(super) key: String,
     pub(super) abs_path: Option<PathBuf>,
@@ -35,6 +39,7 @@ pub(super) struct CoverJobResult {
     pub(super) ok: bool,
     pub(super) category: &'static str,
     pub(super) fingerprint: Option<CoverFingerprint>,
+    pub(super) decoded: Option<CoverPixels>,
 }
 
 /// 为封面基键附加文件元数据版本，形成实际内存缓存键（仍以基键调度后台任务）。
@@ -108,6 +113,21 @@ fn looks_like_image(bytes: &[u8]) -> bool {
 
 /// 从缓存取封面：未缓存时只登记 Pending 并返回占位，不在这里读盘/解码/下载。
 pub(crate) fn cover_image(state: &mut AppState, url: &str, show_covers: bool) -> slint::Image {
+    cover_image_parts(
+        &mut state.cover_cache,
+        &mut state.cover_versions,
+        url,
+        show_covers,
+    )
+}
+
+/// 封面投影的分字段入口：发现页投影持有 `host` 只读借用的同时只可变借用封面缓存字段。
+pub(crate) fn cover_image_parts(
+    cache: &mut crate::bindings::cover_memory::CoverMemoryCache,
+    versions: &mut std::collections::HashMap<String, String>,
+    url: &str,
+    show_covers: bool,
+) -> slint::Image {
     if !show_covers {
         return slint::Image::default();
     }
@@ -118,9 +138,9 @@ pub(crate) fn cover_image(state: &mut AppState, url: &str, show_covers: bool) ->
     } else {
         return slint::Image::default();
     };
-    let versioned = state.cover_versions.get(&base).cloned();
+    let versioned = versions.get(&base).cloned();
     let lookup = versioned.as_deref().unwrap_or(base.as_str());
-    match state.cover_cache.get(lookup) {
+    match cache.get(lookup) {
         Some(CoverEntry::Loaded(image)) => image,
         Some(CoverEntry::Pending | CoverEntry::Loading | CoverEntry::Missing) => {
             slint::Image::default()
@@ -128,14 +148,43 @@ pub(crate) fn cover_image(state: &mut AppState, url: &str, show_covers: bool) ->
         None => {
             // 版本键条目已被 LRU 淘汰或不一致：退回基键重新探测，避免把版本键误当 URL/路径。
             if let Some(versioned_key) = versioned {
-                state.cover_versions.remove(&base);
-                state.cover_cache.remove(&versioned_key);
+                versions.remove(&base);
+                cache.remove(&versioned_key);
             }
             // 内存缓存按解码字节 ≤8 MiB 淘汰已结束条目，不丢 Pending/Loading。
-            state.cover_cache.insert(base, CoverEntry::Pending);
+            cache.insert(base, CoverEntry::Pending);
             slint::Image::default()
         }
     }
+}
+
+/// 封面当前缓存状态签名（只读）：供发现书单行级投影判断某行封面是否变化。
+pub(crate) fn cover_token_parts(
+    cache: &crate::bindings::cover_memory::CoverMemoryCache,
+    versions: &std::collections::HashMap<String, String>,
+    url: &str,
+    show_covers: bool,
+) -> u64 {
+    use std::hash::{Hash, Hasher};
+    if !show_covers {
+        return 0;
+    }
+    let base = if is_remote_url(url) {
+        url.trim().to_string()
+    } else if let Some(path) = local_cover_path(url) {
+        path
+    } else {
+        return 1;
+    };
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    base.hash(&mut hasher);
+    if let Some(versioned) = versions.get(&base) {
+        versioned.hash(&mut hasher);
+        cache.state_token(versioned).hash(&mut hasher);
+    } else {
+        cache.state_token(&base).hash(&mut hasher);
+    }
+    hasher.finish()
 }
 
 fn fetch_remote_cover(http: &NetHttpFetcher, url: &str) -> Result<Vec<u8>, &'static str> {
@@ -200,53 +249,101 @@ pub(super) fn prepare_cover_job(
     http: &NetHttpFetcher,
     cache_dir: &Path,
     key: &str,
+    cache_registry: std::sync::Arc<dyn xy_reader_app::CacheRepository>,
+    now_ms: i64,
 ) -> CoverJobResult {
     if is_remote_url(key) {
         let relative = remote_cover_relative_path(key);
         let abs = cache_dir.join(&relative);
         if let Some(fingerprint) = valid_cover_file(&abs) {
-            return CoverJobResult {
-                key: key.to_string(),
-                abs_path: Some(abs),
-                relative_path: Some(relative),
-                ok: true,
-                category: "",
-                fingerprint: Some(fingerprint),
-            };
+            if let Some(decoded) = decode_cover_pixels(&abs) {
+                record_remote_cover(&cache_registry, &relative, &abs, now_ms);
+                return ok_cover_job(key, abs, Some(relative), fingerprint, decoded);
+            }
+            // 缓存文件损坏：删除后重新下载一次。
+            remove_cover_file(&abs);
         }
         match fetch_remote_cover(http, key).and_then(|bytes| {
             write_cover_atomic(&abs, &bytes)?;
             Ok(())
         }) {
-            Ok(()) => CoverJobResult {
-                fingerprint: valid_cover_file(&abs),
-                key: key.to_string(),
-                abs_path: Some(abs),
-                relative_path: Some(relative),
-                ok: true,
-                category: "",
-            },
-            Err(category) => CoverJobResult {
-                key: key.to_string(),
-                abs_path: None,
-                relative_path: None,
-                ok: false,
-                category,
-                fingerprint: None,
-            },
+            Ok(()) => {
+                let Some(fingerprint) = valid_cover_file(&abs) else {
+                    remove_cover_file(&abs);
+                    return failed_cover_job(key, "decode_failed", None, None);
+                };
+                let Some(decoded) = decode_cover_pixels(&abs) else {
+                    remove_cover_file(&abs);
+                    return failed_cover_job(key, "decode_failed", None, None);
+                };
+                record_remote_cover(&cache_registry, &relative, &abs, now_ms);
+                ok_cover_job(key, abs, Some(relative), fingerprint, decoded)
+            }
+            Err(category) => failed_cover_job(key, category, None, None),
         }
     } else {
         let abs = PathBuf::from(key);
-        let fingerprint = valid_cover_file(&abs);
-        let ok = fingerprint.is_some();
-        CoverJobResult {
-            key: key.to_string(),
-            abs_path: if ok { Some(abs) } else { None },
-            relative_path: None,
-            ok,
-            category: if ok { "" } else { "local_missing" },
-            fingerprint,
-        }
+        let Some(fingerprint) = valid_cover_file(&abs) else {
+            return failed_cover_job(key, "local_missing", None, None);
+        };
+        let Some(decoded) = decode_cover_pixels(&abs) else {
+            return failed_cover_job(key, "decode_failed", None, None);
+        };
+        ok_cover_job(key, abs, None, fingerprint, decoded)
+    }
+}
+
+/// 后台线程解码封面并转成 RGBA 像素缓冲；读取/解码均不在 UI 线程执行。
+fn decode_cover_pixels(path: &Path) -> Option<CoverPixels> {
+    slint::Image::load_from_path(path).ok()?.to_rgba8()
+}
+
+fn ok_cover_job(
+    key: &str,
+    abs: PathBuf,
+    relative: Option<String>,
+    fingerprint: CoverFingerprint,
+    decoded: CoverPixels,
+) -> CoverJobResult {
+    CoverJobResult {
+        key: key.to_string(),
+        abs_path: Some(abs),
+        relative_path: relative,
+        ok: true,
+        category: "",
+        fingerprint: Some(fingerprint),
+        decoded: Some(decoded),
+    }
+}
+
+fn failed_cover_job(
+    key: &str,
+    category: &'static str,
+    relative: Option<String>,
+    abs_path: Option<PathBuf>,
+) -> CoverJobResult {
+    CoverJobResult {
+        key: key.to_string(),
+        abs_path,
+        relative_path: relative,
+        ok: false,
+        category,
+        fingerprint: None,
+        decoded: None,
+    }
+}
+
+/// 在后台任务登记远程封面缓存元数据（XY-PLAN-035 P0：不在 UI 线程同步写库）。
+fn record_remote_cover(
+    cache_registry: &std::sync::Arc<dyn xy_reader_app::CacheRepository>,
+    relative: &str,
+    abs: &Path,
+    now_ms: i64,
+) {
+    let size = std::fs::metadata(abs).map(|meta| meta.len()).unwrap_or(0);
+    let cache_key = format!("cover:{relative}");
+    if let Err(error) = cache_registry.record_image_cache(&cache_key, relative, size, now_ms) {
+        crate::log_warn!("[cover] record cache metadata failed: {error}");
     }
 }
 

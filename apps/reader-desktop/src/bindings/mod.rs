@@ -66,6 +66,8 @@ mod rule;
 pub(crate) use rule::*;
 mod search;
 mod search_callbacks;
+mod search_projection;
+mod search_projection_util;
 pub(crate) use search::*;
 pub(crate) use search_callbacks::*;
 mod settings;

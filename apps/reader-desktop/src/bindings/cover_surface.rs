@@ -3,36 +3,55 @@
 
 use std::rc::Rc;
 
-use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
 use crate::*;
 
-use super::shelf_covers::{prepare_cover_job, remove_cover_file, CoverEntry, CoverJobResult};
+use super::shelf_covers::{prepare_cover_job, CoverEntry, CoverJobResult};
 
-/// 把 Pending 封面提交到后台探测/下载；失败回填 Missing，避免永久占位与重复请求。
+/// 封面后台并发上限（桌面 4 / 低配 2，与 UI 后台工作线程数一致），避免一屏 Pending 一次占满后台池。
+fn cover_concurrency_limit() -> usize {
+    if crate::async_tasks::low_memory_tier_enabled() {
+        2
+    } else {
+        4
+    }
+}
+
+/// 把 Pending 封面提交到后台探测/下载；受 cover_inflight 限额控制，完成后回填并继续调度下一批。
 pub(crate) fn schedule_pending_covers(
     state: &Rc<std::cell::RefCell<AppState>>,
     window: &ReaderSliceWindow,
 ) {
-    let (keys, http, cache_dir) = {
+    let (keys, http, cache_dir, registry, now_ms) = {
         let mut borrowed = state.borrow_mut();
         if !borrowed.host.appearance().show_covers() {
             return;
         }
-        RequestGenerations::next(&mut borrowed.generations.cover);
-        let pending = borrowed.cover_cache.take_pending();
+        let limit = cover_concurrency_limit();
+        let available = limit.saturating_sub(borrowed.cover_inflight);
+        if available == 0 {
+            return;
+        }
+        let pending = borrowed.cover_cache.take_pending_limited(available);
+        if pending.is_empty() {
+            return;
+        }
+        borrowed.cover_inflight += pending.len();
         (
             pending,
             borrowed.cover_http.clone(),
             borrowed.cover_cache_dir.clone(),
+            borrowed.host.image_cache_registry(),
+            borrowed.host.now_ms(),
         )
     };
     for key in keys {
         let job_key = key.clone();
         let job_http = http.clone();
         let job_dir = cache_dir.clone();
+        let job_registry = registry.clone();
         let spawned = state.borrow().tasks.spawn(
-            move || prepare_cover_job(&job_http, &job_dir, &job_key),
+            move || prepare_cover_job(&job_http, &job_dir, &job_key, job_registry, now_ms),
             |result, state, window| finish_cover_probe(result, state, window),
         );
         if !spawned {
@@ -44,6 +63,7 @@ pub(crate) fn schedule_pending_covers(
                     ok: false,
                     category: "task_unavailable",
                     fingerprint: None,
+                    decoded: None,
                 },
                 state,
                 window,
@@ -57,7 +77,11 @@ fn finish_cover_probe(
     state: &Rc<std::cell::RefCell<AppState>>,
     window: &ReaderSliceWindow,
 ) {
-    // 关闭显示封面后不保留结果，下次开启重新探测；不产生无意义解码。
+    {
+        let mut borrowed = state.borrow_mut();
+        borrowed.cover_inflight = borrowed.cover_inflight.saturating_sub(1);
+    }
+    // 关闭显示封面后不保留结果，下次开启重新探测；不产生无意义解码/缓存。
     let show_covers = state.borrow().host.appearance().show_covers();
     if !show_covers {
         let mut borrowed = state.borrow_mut();
@@ -65,26 +89,12 @@ fn finish_cover_probe(
         if let Some(versioned) = borrowed.cover_versions.remove(&result.key) {
             borrowed.cover_cache.remove(&versioned);
         }
+        schedule_pending_covers(state, window);
         return;
     }
     let entry = if result.ok {
-        match result.abs_path.as_deref().map(slint::Image::load_from_path) {
-            Some(Ok(image)) => {
-                if let Some(relative) = result.relative_path.as_deref() {
-                    let size = result
-                        .abs_path
-                        .as_deref()
-                        .and_then(|path| std::fs::metadata(path).ok())
-                        .map(|meta| meta.len())
-                        .unwrap_or(0);
-                    let cache_key = format!("cover:{}", relative);
-                    let borrowed = state.borrow();
-                    // 元数据登记失败不阻塞封面显示；清理阶段仍会兜底删除缓存文件。
-                    if let Err(error) = borrowed.host.record_image_cache(&cache_key, relative, size)
-                    {
-                        crate::log_warn!("[cover] record cache metadata failed: {error}");
-                    }
-                }
+        match result.decoded.map(slint::Image::from_rgba8) {
+            Some(image) => {
                 if let Some(fingerprint) = result.fingerprint {
                     let versioned =
                         super::shelf_covers::cover_version_key(&result.key, fingerprint);
@@ -100,16 +110,12 @@ fn finish_cover_probe(
                     }
                     // 先释放 RefCell 可变借用，再刷新展示面；避免返回表达式期间守卫仍存活导致二次借用 panic。
                     refresh_current_cover_surface(state, window);
+                    schedule_pending_covers(state, window);
                     return;
                 }
                 CoverEntry::Loaded(image)
             }
-            _ => {
-                if let Some(path) = result.abs_path.as_deref() {
-                    remove_cover_file(path);
-                }
-                CoverEntry::Missing
-            }
+            None => CoverEntry::Missing,
         }
     } else {
         if result.category.starts_with("network")
@@ -138,6 +144,7 @@ fn finish_cover_probe(
         borrowed.cover_cache.insert(result.key, entry);
     }
     refresh_current_cover_surface(state, window);
+    schedule_pending_covers(state, window);
 }
 
 /// 按当前路由刷新可见封面展示面：只重投影内存模型，不重新联网；

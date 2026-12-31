@@ -1,4 +1,5 @@
 use super::*;
+use xy_reader_app::SearchState;
 
 fn search_state_code(state: &SearchState) -> &'static str {
     match state {

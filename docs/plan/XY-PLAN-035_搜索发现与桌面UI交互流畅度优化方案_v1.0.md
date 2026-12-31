@@ -5,7 +5,7 @@
 | 编号 | XY-PLAN-035 |
 | 版本 | v1.0 |
 | 日期 | 2027-01-01 |
-| 状态 | 已梳理 · 待确认实施（仅方案入档，未改代码/规范条文/Slint；需用户确认范围后启动） |
+| 状态 | P0-1/P0-2/P0-3 已实施（2027-01-01，`XY-IMPL-099`）；P1 部分完成（封面限额 4/2、后台解码与元数据落库、发现加载更多增量追加）；P1-2 缩略图与 P2 虚拟化未实施；性能实测/GUI/Windows 待验 |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，提交 `93c906f`（`build-linux-018` 对应功能提交 `26f48a3`） |
 | 上位依据 | `XY-ARCH-005 v1.2`（主路径边界）、`XY-ARCH-008 v1.0 §5.2/§5.3`（Slint 只做属性/回调/纯展示、列表避免无意义全量重建）、`XY-ARCH-011 v1.2 §6`（UI 单次事件 ≤16ms、列表分页/增量、封面缓存与大小限制、先测再定阈值）、`XY-ARCH-010 v1.2`（搜索/发现数据链路）、`XY-DESIGN-005 v1.0`（桌面视觉与交互基线）、`XY-ENG-001 v1.1`/`XY-ENG-002 v1.1`（代码与门禁）、`XY-SPEC-003 v2.2（补充 1）`（UI 契约） |
 | 关联记录 | `XY-IMPL-089`（阅读页 UI 卡顿修复）、`XY-PLAN-030`/`XY-PLAN-032`（搜索会话与遗留收口）、`XY-PLAN-034`（页面改版整合方案，未实施）、`XY-ADR-0020`/`XY-ADR-0021` |
@@ -234,3 +234,12 @@
 | `apps/reader-desktop/ui/pages/SearchPage.slint` | 269 | `ScrollView + for` 全量结果行 |
 | `apps/reader-desktop/ui/components/DiscoverPanels.slint` | 753 | 发现条目与书单均 `ScrollView + for`；文件已 753 行，改动前需按既有组件拆分、不继续膨胀 |
 | `apps/reader-desktop/ui/app.slint` | 757 | 距上限 760 仅 3 行，本方案不增加其行数 |
+
+---
+
+## 10. 实施记录（2027-01-01，`XY-IMPL-099`）
+
+- **P0-1 搜索投影**：新增 `bindings/search_projection.rs`/`search_projection_util.rs`，引入 `SearchProjectionCache`；原始结果内容签名未变时复用筛选键与 `ModelRc<SearchResultItem>`，追加结果原位 `push`，筛选/排序变化才整表重建；结果切片改为借用 `SearchState`，分组映射按书源签名缓存，历史/分组模型按签名跳过重设。
+- **P0-2 发现投影**：新增 `ExploreFeature::visible_entry_refs()` 借用接口与 `ExploreProjectionCache`；`groups` 按签名、`entries`/`books` 按行签名增量更新（变化行 `set_row_data`、追加行 `push`、结构变化才重建）；`selected_categories` 按签名跳过；封面状态 token 纳入书单行签名，封面到达只刷新对应书行；去掉 `snapshot()`/`visible_entries()`/`selected_books()` 深拷贝主路径。
+- **P0-3 封面链路**：`CoverJobResult` 携带后台解码的 `SharedPixelBuffer<Rgba8Pixel>`，`prepare_cover_job` 在后台完成解码与远程封面 `record_image_cache` 元数据登记；UI 线程只 `Image::from_rgba8`；新增 `AppState.cover_inflight` 并发限额（桌面 4/低配 2）与完成后续排；`ReaderSliceHost::image_cache_registry()` 提供元数据登记端口。
+- **未实施/未验**：负缓存 TTL、可见区优先、发现旧数据先行（SWR）、分类/书单独立会话缓存、书架封面行级 `set_books` 改造、P1-2 缩略图（依赖待确认）、P2 列表虚拟化与性能埋点阈值均未做；本地 `cargo check`（含 `--tests`）、`engine_gate` 0/0、`ui_gate` 757/0/0、新增 2 项投影辅助单测编译通过；性能实测、GitHub CI、Linux GUI 与 Windows 真机待验，不得写成达标。详见 [`XY-IMPL-099`](../engineering/XY-IMPL-099_XY-PLAN-035搜索发现投影与封面链路P0实施记录_v1.0.md)。

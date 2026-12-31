@@ -14,6 +14,19 @@ impl ExploreFeature {
         }
     }
 
+    /// 借用版可见入口（XY-PLAN-035 P0）：投影层签名计算/构建行时避免整表深克隆。
+    pub fn visible_entry_refs(&self) -> Vec<&ExploreEntry> {
+        self.state
+            .entries
+            .iter()
+            .filter(|entry| match self.state.group_filter.as_deref() {
+                Some(group) => entry.group_names.iter().any(|name| name == group),
+                None => true,
+            })
+            .take(self.entry_limit)
+            .collect()
+    }
+
     pub fn visible_entries(&self) -> Vec<ExploreEntry> {
         let all = match self.state.group_filter.as_deref() {
             Some(group) => self

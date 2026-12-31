@@ -1,0 +1,39 @@
+# XY-IMPL-099：XY-PLAN-035 搜索、发现与桌面 UI 交互流畅度优化 P0 实施记录 v1.0
+
+| 字段 | 内容 |
+|---|---|
+| 文档编号 | XY-IMPL-099 |
+| 版本 | v1.0 |
+| 日期 | 2027-01-01 |
+| 关联方案 | `XY-PLAN-035 v1.0`（§4 P0-1/P0-2/P0-3、§6 分阶段、§7 约束） |
+| 上位规范 | `XY-ARCH-008 v1.0 §5.2/§5.3`、`XY-ARCH-011 v1.2 §6`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-SPEC-003 v2.2（补充 1）`、`XY-DESIGN-005 v1.0` |
+| 状态 | P0-1/P0-2/P0-3 已实现并通过本地编译/门禁；P1 部分完成；P1-2/P2 未实施；性能实测、Linux GUI 与 Windows 真机待验 |
+
+## 1. 实施范围与约束
+
+- 仅改桌面 Binder/投影、封面调度与 `xy-reader-app` 的只读借用/端口访问器；不改搜索会话状态机、发现状态语义、`XY-ADR-0020/0021` 冻结边界、schema v11/迁移、Route/Overlay/页面 ID/global、依赖与 `Cargo.lock`。
+- 未改 Slint 文件：`app.slint=757` 行、`ui_gate` 0/0；所有新增文件 ≤400 行并通过 `engine_gate` v1.6 0/0。
+- 封面后台解码仅在后台任务调用 `slint::Image::load_from_path(...).to_rgba8()`，跨线程返回 `SharedPixelBuffer<Rgba8Pixel>`；UI 线程只做 `slint::Image::from_rgba8` 包装，不再在事件循环内读盘解码或同步写库。
+
+## 2. 实现明细
+
+| 阶段 | 文件 | 改动 |
+|---|---|---|
+| P0-1 搜索投影 | `bindings/search_projection.rs`（新，286 行）、`bindings/search_projection_util.rs`（新，182 行）、`bindings/search.rs`、`bindings/search/progress.rs`、`app_state.rs`、`main.rs` | 新增 `SearchProjectionCache`（query/exact/group、原始结果长度与内容哈希、筛选键、`ModelRc<SearchResultItem>`）；原始结果内容签名不变时复用筛选结果与 Slint 模型，不重建结果/历史/分组模型；追加结果时校验旧前缀哈希一致后原位 `VecModel::push` 新行；筛选/排序或内容变化才整表重建；去掉每次投影的 `state_items()` 整表克隆，改为借用 `SearchState` 结果切片；`source_group_map` 按书源列表签名缓存；`search_history`/`search_groups` 模型按字符串签名跳过重设。 |
+| P0-2 发现投影 | `bindings/explore.rs`、`bindings/explore/models.rs`、`bindings/explore/entry_models.rs`（新）、`bindings/explore/book_models.rs`（新）、`crates/xy-reader-app/src/features/explore/feature/entries.rs`、`app_state.rs` | 移除 `apply_explore_state` 的 `snapshot()`/`visible_entries()`/`selected_books()` 深拷贝；新增 `ExploreFeature::visible_entry_refs()` 借用读取；新增 `ExploreProjectionCache`，`groups` 按签名跳过、`entries`/`books` 按行签名增量更新（旧键前缀 + 前缀行签名不变时仅 `set_row_data` 变化行、追加行 `push`，结构变化才整表重建）；`selected_categories` 按签名跳过；封面 token 纳入书单行签名，封面到达只刷新对应书行。 |
+| P0-3 封面链路 | `bindings/cover_memory.rs`、`bindings/shelf_covers.rs`、`bindings/cover_surface.rs`、`crates/xy-reader-app/src/host.rs` | `CoverJobResult` 增加 `decoded` 像素缓冲，后台 `prepare_cover_job` 完成解码与远程封面 `record_image_cache` 元数据登记（经 `ReaderSliceHost::image_cache_registry()`），UI 线程只封装图像；`CoverMemoryCache` 增加 `take_pending_limited`/`state_token`；封面后台并发限额桌面 4/低配 2（`AppState.cover_inflight`），完成一个补排下一个；发现页 `cover_image_parts`/`cover_token_parts` 支持行级封面更新。 |
+| P1 部分 | 同上 | 已落地：封面并发上限（4/2）与完成后续排；发现入口/书单“加载更多”增量 push（走行模型前缀追加分支）；封面元数据落库移出 UI 线程。未落地：负缓存 TTL、可见区优先级、发现旧数据先行（SWR）、分类/书单独立会话缓存、书架封面行级 `set_row_data`（`cover_surface.rs` 书架路由仍走 `set_books` 整表）。 |
+| P1-2 / P2 | — | 未实施：缩略图降采样未新增图像依赖（待用户确认）；搜索/发现/书架 Slint `ListView`/窗口切片虚拟化与性能埋点阈值未实施。 |
+
+## 3. 验证与未验项
+
+- 本地：`cargo fmt --all` 通过；`cargo check --offline --manifest-path apps/reader-desktop/Cargo.toml` 通过；`cargo check --offline --tests --manifest-path apps/reader-desktop/Cargo.toml` 通过；新增 `search_projection_util` 2 项单测（精确/分组筛选与结果内容哈希/前缀稳定性）；`python3 tools/engine_gate.py` 0 errors 0 warnings；`python3 tools/ui_gate.py` errors=0 warnings=0（`app.slint=757`）。
+- 未运行桌面二进制单测链接与 GUI：按既有约束完整构建/测试/GUI 走 GitHub Actions（`ci.yml`、`build-linux-*`/`build-win-*`）与 Xvfb；本轮提交后 CI 结果待补记。
+- 未验（不得写成达标）：搜索 800+ 条/发现 20 张封面/多页加载的真实帧耗时与阈值；发现旧数据先行与分类缓存；书架封面行级更新；缩略图；列表虚拟化；Linux GUI 与 Windows 真机复验；`XY-PLAN-032 §4` 按钮/状态机、`XY-ADR-0021` WebView 边界回归需 GUI/CI 复核。
+- 已知行为说明：`CoverMemoryCache::take_pending` 与旧 `explore_cover::book_items` 保留为兼容/测试辅助但当前投影主路径不再调用，后续可清理；书架路由封面完成仍整表 `set_books`，滚动可能仍受书架重建影响，列入 P1 收尾。
+
+## 4. 后续建议
+
+1. 先触发 GitHub CI 与 `build-linux-*`，在 Xvfb 以 711/2569 源夹具复测搜索/发现/封面流程并归档证据。
+2. P1 收尾优先补书架封面行级更新、失败负缓存 TTL 与发现旧数据先行；P1-2 缩略图需用户确认是否允许新增图像依赖。
+3. P2 虚拟化改 Slint 前先拆 `DiscoverPanels.slint`（753 行）并升版 `XY-SPEC-003`（若动契约字段）。

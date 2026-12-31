@@ -1,31 +1,15 @@
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-use xy_reader_app::{BookSearchResult, ReadingError, SearchState};
+
+use xy_reader_app::ReadingError;
 
 use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
 use crate::*;
 
-pub(crate) fn search_result_items(results: &[BookSearchResult]) -> Vec<SearchResultItem> {
-    results
-        .iter()
-        .enumerate()
-        .map(|(index, result)| SearchResultItem {
-            index: index as i32,
-            title: result.name.clone().into(),
-            author: result.author.clone().into(),
-            subtitle: format!("{} · {}", result.source_name, result.book_type).into(),
-        })
-        .collect()
-}
+pub(crate) use super::search_projection::refresh_search_projection;
+pub(crate) use super::search_projection_util::search_group_options;
 
-pub(crate) fn failures_summary(failures: &[xy_reader_app::SourceFailure]) -> String {
-    failures
-        .iter()
-        .map(xy_reader_app::SourceFailure::user_message)
-        .collect::<Vec<_>>()
-        .join("；")
-}
 
 /// GAP-010：搜索输入先 trim，空关键词不进入用例、不发起后台任务。
 fn normalize_search_query(raw: &str) -> Option<String> {
@@ -35,201 +19,6 @@ fn normalize_search_query(raw: &str) -> Option<String> {
     } else {
         Some(trimmed.to_string())
     }
-}
-
-fn state_items(state: &SearchState) -> Vec<BookSearchResult> {
-    match state {
-        SearchState::Streaming { items, .. } => items.clone(),
-        SearchState::Draining { items, .. } => items.clone(),
-        SearchState::Paused { items, .. } => items.clone(),
-        SearchState::Stopped { items, .. } => items.clone(),
-        SearchState::Ready(items) => items.clone(),
-        SearchState::Partial { items, .. } => items.clone(),
-        _ => Vec::new(),
-    }
-}
-
-pub(super) fn search_group_options(state: &AppState) -> Vec<String> {
-    let mut options = state.host.explore().group_options();
-    if !options.iter().any(|group| group == "全部") {
-        options.insert(0, "全部".to_string());
-    }
-    options
-}
-
-/// 已知书源分组：`source_key` → 书源所属分组。仅使用当前已加载书源，不伪造分组。
-fn source_group_map(state: &AppState) -> std::collections::HashMap<String, Vec<String>> {
-    let mut map = std::collections::HashMap::new();
-    for item in state.host.sources().items() {
-        map.insert(item.source.source_url.clone(), item.group_names.clone());
-    }
-    map
-}
-
-fn filter_search_items(
-    state: &AppState,
-    query: &str,
-    items: &[BookSearchResult],
-) -> Vec<BookSearchResult> {
-    let exact = query.trim().to_lowercase();
-    let group_map = if state.search_group == "全部" {
-        None
-    } else {
-        Some(source_group_map(state))
-    };
-    items
-        .iter()
-        .filter(|item| {
-            if state.search_exact {
-                let name = item.name.trim().to_lowercase();
-                let author = item.author.trim().to_lowercase();
-                if name != exact && author != exact {
-                    return false;
-                }
-            }
-            match &group_map {
-                Some(map) => map
-                    .get(&item.source_key)
-                    .is_some_and(|groups| groups.iter().any(|group| group == &state.search_group)),
-                None => true,
-            }
-        })
-        .cloned()
-        .collect()
-}
-
-use progress::progress_text;
-
-fn search_hint_suffix(started_at: Option<Instant>) -> String {
-    if started_at.is_some_and(|started| started.elapsed() >= Duration::from_secs(15)) {
-        " · 已搜索 15 秒，仍在进行，可继续等待或停止".to_string()
-    } else {
-        String::new()
-    }
-}
-
-/// 搜索页完整状态投影：同时刷新结果模型、详情键、状态条与筛选/历史 UI 状态。
-pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSliceWindow) {
-    let feature_state = state.host.search().state().clone();
-    let progress_snapshot = state.host.search().session().map(|s| s.snapshot().clone());
-    let paused_by_user = state.host.search().paused_by_user();
-    let query = window.get_search_query().to_string();
-    let raw_items = state_items(&feature_state);
-    let filtered = filter_search_items(state, &query, &raw_items);
-    state.search_all_results = raw_items;
-
-    let ui = window.global::<SearchUi>();
-    ui.set_search_history(slint::ModelRc::new(slint::VecModel::from(
-        state
-            .search_history
-            .iter()
-            .map(|item| item.clone().into())
-            .collect::<Vec<slint::SharedString>>(),
-    )));
-    ui.set_search_exact(state.search_exact);
-    ui.set_search_group(state.search_group.clone().into());
-    ui.set_search_groups(slint::ModelRc::new(slint::VecModel::from(
-        search_group_options(state)
-            .into_iter()
-            .map(Into::into)
-            .collect::<Vec<slint::SharedString>>(),
-    )));
-
-    let (code, message) = match &feature_state {
-        SearchState::Idle => ("idle", "输入关键词开始搜索".to_string()),
-        SearchState::Loading => ("loading", "正在启动搜索…".to_string()),
-        SearchState::Streaming {
-            completed_sources,
-            total_sources,
-            ..
-        } => {
-            let progress = progress_snapshot
-                .as_ref()
-                .map(progress_text)
-                .unwrap_or_else(|| {
-                    format!(
-                        "已扫描 {completed_sources}/{total_sources} · 待搜索 {}",
-                        total_sources.saturating_sub(*completed_sources)
-                    )
-                });
-            (
-                "streaming",
-                format!(
-                    "正在搜索… {progress} · 已找到 {} 条{}",
-                    filtered.len(),
-                    search_hint_suffix(state.search_started_at)
-                ),
-            )
-        }
-        SearchState::Draining { snapshot, .. } => (
-            "draining",
-            format!(
-                "暂停中… 等待在途收尾：{} · 已找到 {} 条",
-                progress_text(snapshot),
-                filtered.len()
-            ),
-        ),
-        SearchState::Paused { snapshot, .. } => {
-            // §4：区分用户主动暂停与软截止自动暂停，继续仅对已暂停状态有效。
-            let prefix = if paused_by_user {
-                "已暂停"
-            } else {
-                "已到本轮时间上限，可继续"
-            };
-            (
-                "paused",
-                format!(
-                    "{prefix}：{} · 已找到 {} 条",
-                    progress_text(snapshot),
-                    filtered.len()
-                ),
-            )
-        }
-        SearchState::Stopped { snapshot, .. } => (
-            "stopped",
-            format!(
-                "已停止：已扫描 {}/{} · 保留 {} 条结果",
-                snapshot.scanned,
-                snapshot.total_sources,
-                filtered.len()
-            ),
-        ),
-        SearchState::Ready(_) => {
-            if filtered.is_empty() {
-                ("empty", "没有找到匹配的书籍".to_string())
-            } else {
-                ("ready", format!("找到 {} 条结果", filtered.len()))
-            }
-        }
-        SearchState::Partial { failures, .. } => {
-            if filtered.is_empty() {
-                (
-                    "error",
-                    format!("部分源失败：{}", failures_summary(failures)),
-                )
-            } else {
-                (
-                    "partial",
-                    format!(
-                        "找到 {} 条结果 · 部分源失败：{}",
-                        filtered.len(),
-                        failures_summary(failures)
-                    ),
-                )
-            }
-        }
-        SearchState::Empty => ("empty", "没有找到匹配的书籍".to_string()),
-        SearchState::Error(error) => ("error", error.clone()),
-    };
-    state.search_detail_keys = filtered
-        .iter()
-        .map(|item| item.detail_key.clone())
-        .collect();
-    window.set_search_results(slint::ModelRc::new(slint::VecModel::from(
-        search_result_items(&filtered),
-    )));
-    window.set_search_message(message.into());
-    ui.set_search_state(code.into());
 }
 
 /// 新搜索/重置搜索时清空右侧详情选择，避免旧详情残留（W1-P1-05）。
@@ -384,7 +173,7 @@ pub(crate) fn open_search_view(state: &Rc<RefCell<AppState>>, window: &ReaderSli
     window.set_search_focus_tick(next);
 }
 
-mod progress;
+pub(super) mod progress;
 
 #[cfg(test)]
 mod tests;

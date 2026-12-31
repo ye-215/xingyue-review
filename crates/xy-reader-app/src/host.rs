@@ -72,8 +72,10 @@ impl ReaderSliceHost {
     pub fn from_parts(parts: ReaderAppParts) -> Self {
         crate::assemble::assemble(parts)
     }
+    pub fn image_cache_registry(&self) -> Arc<dyn crate::CacheRepository> {
+        self.cache_registry.clone()
+    }
 
-    /// 登记图片缓存元数据（CHAIN-02）：封面文件由壳层原子落盘后调用，纳入缓存统计与清理。
     pub fn record_image_cache(
         &self,
         cache_key: &str,
