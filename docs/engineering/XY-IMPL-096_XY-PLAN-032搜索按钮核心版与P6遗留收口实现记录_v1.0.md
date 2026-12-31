@@ -7,7 +7,7 @@
 | 对应方案 | [`XY-PLAN-032`](../plan/XY-PLAN-032_XY-PLAN-030遗留问题清单与收口方案_v1.0.md) §4 与 §6 |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-007/008/010/011`、`XY-SPEC-003 v2.2`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1` |
 | 实现分支 | `task/adr0020-search-session-20261231` |
-| 状态 | §4 核心交互、P6-01 方案 B、P6-05 代码落地并本地轻量验证通过；Linux Xvfb GUI 初测已执行并修复两项缺陷（§5），待重构建复测；P6-02/03/04/06 部分完成或未验，详见 §4 |
+| 状态 | §4 核心交互、P6-01 方案 B、P6-05 代码落地并本地轻量验证通过；Linux Xvfb GUI 初测两项缺陷已修复并在 `build-linux-017` 复测通过（§5）；P6-02/03/04/06 部分完成或未验，详见 §4 |
 
 ## 1. 实施摘要
 
@@ -32,11 +32,11 @@
 ## 4. 未完成/未验项（不写成达标）
 
 - **P6-02**：真实外网 711 源、低配真机、120/60+30/600s 长窗口与队列 256/512 外网复核未跑；`phase6_bench` 仍为合成加速。
-- **P6-03**：Slint 新组件与按钮状态映射已通过桌面 `cargo check`（编译）；Linux Xvfb GUI 初测已执行并发现、修复两项缺陷（见 §5），重构建复测结果见 §5；Windows 真机点击验收未执行，需用户按验收清单复测。
+- **P6-03**：Slint 新组件与按钮状态映射已通过桌面 `cargo check`（编译）；Linux Xvfb GUI 已实测：初测发现并修复两项缺陷，`build-linux-017` 复测通过（见 §5）；Windows 真机点击验收未执行，`build-win-005`（同一 commit）供用户复测。
 - **P6-04**：书源校验 lane 1、换源补齐 8 仍为同步桥固定 OS 线程；应用层 DB 同步端口未全面 `spawn_blocking`；章节缓存启动维护 1 个一次性线程仍在（按 `XY-ARCH-011 §1.1/§10` 登记受控例外，不在本轮强改）。
 - **P6-05 验收缺口**：代码与生产装配已完成，但“两校验源同 host `java.ajax` 峰值 ≤2”专项测试未新增，仅由既有 host gate 单测与编译验证覆盖；真实 JS 校验链路待用户复测/后续补测。
 - **P6-06**：基准尚未扩展 P50/P95、分场景 RSS 与重复 key 合并指标；本轮只复跑了现有基准结构。
-- GitHub Actions：`c4e0ba8` 后 CI #112 成功；`c433046` 构建 `build-linux-016`（run 52970475277）与 `build-win-004`（run 52970475083）均成功；`1350a56` 修复后重构建 `build-linux-017`/`build-win-005` 见 §5。
+- GitHub Actions：`c4e0ba8` 后 CI #112（run 52968441314）成功；`c433046` 构建 `build-linux-016`（run 52970475277）与 `build-win-004`（run 52970475083）均成功；`1350a56` 的 `build-linux-017`（run 52974373485）与 `build-win-005`（run 52974373293）均成功；`1350a56` 分支 CI（run 52974364151）因新增测试使 `search_session_phase1.rs` 433 行触发 G5 门禁失败，拆分至 `manual_pause.rs` 后 `6125db7` 分支 CI（run 52977541674）**success**。
 
 ## 5. Linux Xvfb GUI 实测与缺陷修复（2026-12-31）
 
@@ -45,4 +45,7 @@
   - 修复（`1350a56`）：`opts.pause = ctx.pause.clone()`；新增引擎测试 `manual_pause_drains_inflight_then_pauses_with_remaining_sources`（2 并发/4 源，暂停后 `Paused`、`remaining=2`、`scanned=2`、`active=0`、仅 2 次请求），本地通过。
 - **缺陷 2（启动时只读数据库写入报错）**：启动时书架分组恢复反复提示 `storage error: attempt to write a readonly database`。根因：`list_book_groups`/`list_group_summaries` 在只读连接池（`query_only=ON`）上调用兼容归一化 `normalize_legacy_builtin_groups` 执行 UPDATE。
   - 修复（`1350a56`）：两个读查询先经单写连接执行归一化并释放锁，再走只读连接查询；新增回归测试 `file_database_group_queries_do_not_write_on_read_pool`，本地通过。
-- **待复测项**：`build-linux-017`（`1350a56`）复测 已暂停 → 继续 → 完成/停止、停止后不可继续、连点防重复提交与只读报错消失；`build-win-005` 供 Windows 真机复测。
+- **`build-linux-017`（`1350a56`）复测**：全新数据目录启动无 `readonly database` 提示；`开始搜索 → 暂停（暂停中… 在途 2/2）→ 已暂停 → 继续 → 完成`；32 源场景（并发档 12、host gate 5）运行中暂停后「已扫描 12/32 · 在途 0 · 待搜索 20 · 成功 12 · 已找到 12 条」，暂停期间仅 12 次请求，继续后仅补发剩余 20 次请求并完成「找到 32 条结果」；运行中点击 `■ 停止` ≤0.25s 进入「已停止」且只提供 `▶ 重新搜索`、无继续入口，取消未等待后台收尾。截图证据归档于 `docs/test/evidence/linux-gui-20261231/xy-impl-096/`，完整记录见 `XY-TEST-005 §12`。
+- **新增测试门禁处理**：手动暂停引擎测试初加入 `search_session_phase1.rs` 致该文件 433 行超过 400 行门禁（G5），已拆分到独立 `crates/xy-reader-source/tests/manual_pause.rs`，`engine_gate` 恢复 0/0、`ui_gate` 0/0（`app.slint=757`）。
+- **观察项（未改）**：停止后空态历史区垂直留白较大；暂停后继续的进度按本轮剩余重算（如 `0/20` 而非累计 `12/32`），最终结果数正确，是否改累计口径待确认。
+- **产物**：`build-linux-017` 二进制 SHA-256 `f0655a5a8f1799d7285ff57f38c21bfc33da2b76d2cf2638f304aca6c1fceda4`；`build-win-005` exe SHA-256 `fe258de41bc48f888779f614fdbcbccb69d8466e6e0674a3e1c06a7c3a59577c`（均与清单一致），Windows 版已交付用户、待真机复测。
