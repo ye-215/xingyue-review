@@ -1,6 +1,5 @@
 use std::time::Instant;
 
-
 use xy_reader_app::ReadingError;
 
 use crate::async_tasks::RequestGenerations;
@@ -9,7 +8,6 @@ use crate::*;
 
 pub(crate) use super::search_projection::refresh_search_projection;
 pub(crate) use super::search_projection_util::search_group_options;
-
 
 /// GAP-010：搜索输入先 trim，空关键词不进入用例、不发起后台任务。
 fn normalize_search_query(raw: &str) -> Option<String> {

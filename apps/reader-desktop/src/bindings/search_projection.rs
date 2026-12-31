@@ -206,13 +206,13 @@ pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSli
     if let Some((indices, new_keys)) = view.recomputed {
         let previous = state.search_projection.take();
         let merged = match previous {
-            Some(old_cache) if old_cache.query == query
-                && old_cache.exact == exact
-                && old_cache.group == group
-                && new_keys.len() >= old_cache.keys.len()
-                && new_keys.starts_with(&old_cache.keys)
-                && old_cache.raw_hash
-                    == {
+            Some(old_cache)
+                if old_cache.query == query
+                    && old_cache.exact == exact
+                    && old_cache.group == group
+                    && new_keys.len() >= old_cache.keys.len()
+                    && new_keys.starts_with(&old_cache.keys)
+                    && old_cache.raw_hash == {
                         let feature = state.host.search();
                         search_results_prefix_hash(
                             state_items_ref(feature.state()),
@@ -283,4 +283,3 @@ pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSli
         .global::<SearchUi>()
         .set_search_state(view.code.into());
 }
-

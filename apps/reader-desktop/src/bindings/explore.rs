@@ -1,6 +1,6 @@
 use crate::async_tasks::RequestGenerations;
-use xy_reader_app::{safe_error_text, ExploreSourceEdit, ReadingError};
 use xy_reader_app::ExploreStatus;
+use xy_reader_app::{safe_error_text, ExploreSourceEdit, ReadingError};
 
 use crate::form_state::{ExploreExitAction, ExploreFormBaseline, PendingConfirm};
 use crate::navigation::{is_wide_layout, DetailOrigin, Route};

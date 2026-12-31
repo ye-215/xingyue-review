@@ -3,11 +3,11 @@
 
 use std::hash::{Hash, Hasher};
 
-use slint::Model;
-use super::*;
 use super::book_models::{collect_book_meta, update_books_ui};
-use crate::bindings::explore_projection::{category_message, status_code};
 use super::entry_models::{build_entry_items_at, collect_entry_meta, EntryMeta};
+use super::*;
+use crate::bindings::explore_projection::{category_message, status_code};
+use slint::Model;
 
 fn hash_value<T: Hash + ?Sized>(value: &T) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -44,10 +44,11 @@ fn update_entries_ui(window: &ReaderSliceWindow, state: &Rc<RefCell<AppState>>, 
             // 旧模型缺失时退回整表重建。
             None
         });
-        if let Some(vec) = model
-            .as_ref()
-            .and_then(|model| model.as_any().downcast_ref::<slint::VecModel<ExploreEntryItem>>())
-        {
+        if let Some(vec) = model.as_ref().and_then(|model| {
+            model
+                .as_any()
+                .downcast_ref::<slint::VecModel<ExploreEntryItem>>()
+        }) {
             for (index, item) in build_entry_items_at(state, &changed_prefix) {
                 vec.set_row_data(index, item);
             }
@@ -61,13 +62,11 @@ fn update_entries_ui(window: &ReaderSliceWindow, state: &Rc<RefCell<AppState>>, 
             return;
         }
     }
-    let items: Vec<ExploreEntryItem> = build_entry_items_at(
-        state,
-        &(0..meta.keys.len()).collect::<Vec<_>>(),
-    )
-    .into_iter()
-    .map(|(_, item)| item)
-    .collect();
+    let items: Vec<ExploreEntryItem> =
+        build_entry_items_at(state, &(0..meta.keys.len()).collect::<Vec<_>>())
+            .into_iter()
+            .map(|(_, item)| item)
+            .collect();
     let model = slint::ModelRc::new(slint::VecModel::from(items));
     ui.set_entries(model.clone());
     let mut borrowed = state.borrow_mut();
@@ -89,7 +88,10 @@ pub(super) fn apply_models_to_ui(
     let (group_options, group_filter) = {
         let borrowed = app_state.borrow();
         let feature = borrowed.host.explore();
-        (feature.group_options(), feature.state().group_filter.clone())
+        (
+            feature.group_options(),
+            feature.state().group_filter.clone(),
+        )
     };
     let groups_sig = hash_value(&(&group_options, &group_filter));
     let groups_changed = app_state
@@ -116,7 +118,15 @@ pub(super) fn apply_models_to_ui(
     let entry_meta = collect_entry_meta(app_state);
     update_entries_ui(window, app_state, &entry_meta);
 
-    let (entries_status, entries_error, entries_message, entries_stale, selected_source, selected_category, selected_name) = {
+    let (
+        entries_status,
+        entries_error,
+        entries_message,
+        entries_stale,
+        selected_source,
+        selected_category,
+        selected_name,
+    ) = {
         let borrowed = app_state.borrow();
         let feature = borrowed.host.explore();
         let snapshot = feature.state();
@@ -161,13 +171,13 @@ pub(super) fn apply_models_to_ui(
         selected_source.hash(&mut hasher);
         selected_category.hash(&mut hasher);
         if let Some(categories) = categories {
-        for category in categories {
-            category.source_id.hash(&mut hasher);
-            category.category_key.hash(&mut hasher);
-            category.title.hash(&mut hasher);
-            category.order.hash(&mut hasher);
+            for category in categories {
+                category.source_id.hash(&mut hasher);
+                category.category_key.hash(&mut hasher);
+                category.title.hash(&mut hasher);
+                category.order.hash(&mut hasher);
+            }
         }
-    }
         status_code(status).hash(&mut hasher);
         snapshot.error.hash(&mut hasher);
         hasher.finish()
@@ -199,9 +209,17 @@ pub(super) fn apply_models_to_ui(
         ui.set_selected_categories(slint::ModelRc::new(slint::VecModel::from(
             selected_category_items,
         )));
-        app_state.borrow_mut().explore_projection.selected_categories_sig = Some(selected_sig);
+        app_state
+            .borrow_mut()
+            .explore_projection
+            .selected_categories_sig = Some(selected_sig);
     }
-    let (selected_categories_status, selected_categories_message, selected_category_title, books_meta) = {
+    let (
+        selected_categories_status,
+        selected_categories_message,
+        selected_category_title,
+        books_meta,
+    ) = {
         let borrowed = app_state.borrow();
         let feature = borrowed.host.explore();
         let snapshot = feature.state();
@@ -245,13 +263,14 @@ pub(super) fn apply_models_to_ui(
     let (books_status, books_has_more, books_loading_more, books_page_label) = {
         let borrowed = app_state.borrow();
         let snapshot = borrowed.host.explore().state();
-        let books = snapshot.selected_source_id.as_ref().and_then(|_| {
-            borrowed.host.explore().selected_books()
-        });
+        let books = snapshot
+            .selected_source_id
+            .as_ref()
+            .and_then(|_| borrowed.host.explore().selected_books());
         let status = snapshot.books_status;
         let has_more = books.map(|state| state.has_more).unwrap_or(false);
-        let loading_more = status == ExploreStatus::Loading
-            && books.is_some_and(|state| !state.items.is_empty());
+        let loading_more =
+            status == ExploreStatus::Loading && books.is_some_and(|state| !state.items.is_empty());
         let label = books
             .map(|state| {
                 let mut label = format!(

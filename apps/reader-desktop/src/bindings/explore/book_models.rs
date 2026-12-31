@@ -3,9 +3,9 @@
 
 use std::hash::{Hash, Hasher};
 
-use slint::Model;
 use super::*;
 use crate::bindings::shelf_covers;
+use slint::Model;
 
 fn book_base_sig(book: &xy_reader_app::ExploreBook) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -27,8 +27,7 @@ fn book_item(
     show_covers: bool,
 ) -> ExploreBookItem {
     let cover_url = book.cover_url.clone().unwrap_or_default();
-    let cover_image =
-        shelf_covers::cover_image_parts(cache, versions, &cover_url, show_covers);
+    let cover_image = shelf_covers::cover_image_parts(cache, versions, &cover_url, show_covers);
     ExploreBookItem {
         detail_key: book.detail_key.clone().into(),
         cover_url: cover_url.into(),
@@ -100,7 +99,11 @@ pub(super) fn build_book_items_at(
         .collect()
 }
 
-pub(super) fn update_books_ui(window: &ReaderSliceWindow, state: &Rc<RefCell<AppState>>, meta: Option<(Vec<String>, Vec<u64>)>) {
+pub(super) fn update_books_ui(
+    window: &ReaderSliceWindow,
+    state: &Rc<RefCell<AppState>>,
+    meta: Option<(Vec<String>, Vec<u64>)>,
+) {
     let ui = window.global::<ExploreUi>();
     let (keys, sigs) = match meta {
         Some((keys, sigs)) => (keys, sigs),
@@ -111,9 +114,10 @@ pub(super) fn update_books_ui(window: &ReaderSliceWindow, state: &Rc<RefCell<App
                 cache.books_keys.clear();
                 cache.books_row_sigs.clear();
                 cache.books_model = None;
-                ui.set_books(slint::ModelRc::new(slint::VecModel::from(
-                    Vec::<ExploreBookItem>::new(),
-                )));
+                ui.set_books(slint::ModelRc::new(slint::VecModel::from(Vec::<
+                    ExploreBookItem,
+                >::new(
+                ))));
             }
             return;
         }
@@ -141,10 +145,11 @@ pub(super) fn update_books_ui(window: &ReaderSliceWindow, state: &Rc<RefCell<App
             .filter(|index| old_sigs[*index] != sigs[*index])
             .collect();
         let suffix: Vec<usize> = (old_len..keys.len()).collect();
-        if let Some(vec) = old_model
-            .as_ref()
-            .and_then(|model| model.as_any().downcast_ref::<slint::VecModel<ExploreBookItem>>())
-        {
+        if let Some(vec) = old_model.as_ref().and_then(|model| {
+            model
+                .as_any()
+                .downcast_ref::<slint::VecModel<ExploreBookItem>>()
+        }) {
             for (index, item) in build_book_items_at(state, &changed_prefix) {
                 vec.set_row_data(index, item);
             }
@@ -171,4 +176,3 @@ pub(super) fn update_books_ui(window: &ReaderSliceWindow, state: &Rc<RefCell<App
     cache.books_row_sigs = sigs;
     cache.books_model = Some(model);
 }
-
