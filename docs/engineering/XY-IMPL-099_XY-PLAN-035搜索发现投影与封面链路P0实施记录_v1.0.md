@@ -52,5 +52,5 @@
 
 - 书架封面：`refresh_current_cover_surface` 的 `Route::Shelf` 分支改为读取当前 `books` 模型（`VecModel<ShelfBookItem>`），逐行取 `cover_url` 调 `cover_image`；仅当返回图与行内 `cover_image` 不等（`slint::Image` 比较为缓冲区指针/缓存键级别，代价低）时克隆该行并 `set_row_data`，其余行不动；模型无法下转时保留原整表重建兜底。未改 Slint 字段/回调与视觉。
 - 后台降采样：`shelf_covers::decode_cover_pixels` 在后台线程调用新增 `cover_decode::downscale_cover`，最大边超过 `COVER_MAX_EDGE=720` 时双线性缩小到 720（保持宽高比），否则零拷贝返回；不新增 crate、不改 `Cargo.lock`、不改原始封面文件与 `CacheKind::Image` 落盘内容，所有页面共用降采样后的内存图。
-- 验证：桌面 `cargo check --offline --tests --manifest-path apps/reader-desktop/Cargo.toml` 通过；`engine_gate` 0/0；`ui_gate` errors=0（`app.slint=757`）；`cargo fmt` 与 `git diff --check` 通过；新增单测已编译（运行结果以 GitHub CI 为准）。
+- 验证：桌面 `cargo check --offline --tests --manifest-path apps/reader-desktop/Cargo.toml` 通过；`engine_gate` 0/0；`ui_gate` errors=0（`app.slint=757`）；`cargo fmt` 与 `git diff --check` 通过；提交 `9ba3065` 后 `ci.yml` #121 **success**（含独立桌面 workspace fmt/build/test 与新增单测）。
 - 仍未验：真实帧耗时/阈值、Linux GUI、Windows 真机、P2 虚拟化；不得写成达标。
