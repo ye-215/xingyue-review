@@ -194,6 +194,7 @@ fn legacy_http_401_keeps_legacy_js_semantics_loopback() {
             http: Some(fetcher),
             cookies: Some(store),
             rule: None,
+            web_page: None,
         }
         .into_ports(),
     );

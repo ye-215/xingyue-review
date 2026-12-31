@@ -60,6 +60,7 @@ pub fn execute(
         http,
         ports.cookies.clone(),
         ports.rule.clone(),
+        ports.web_page.clone(),
     )));
     let script = request.script.clone();
     let result = request

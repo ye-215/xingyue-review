@@ -269,8 +269,8 @@ fn template_flags_and_url_context() {
             "{bad}"
         );
     }
-    let d = compile_rule("https://e.com/s,{ \"webView\": true }", "searchUrl").unwrap_err();
-    assert_eq!(d[0].code, "unsupported_url_option");
+    let view = compile_rule("https://e.com/s,{ \"webView\": true }", "searchUrl").unwrap();
+    assert_eq!(view.field, "searchUrl");
     let d = compile_rule("https://e.com/s,{bad}", "searchUrl").unwrap_err();
     assert_eq!(d[0].code, "url_options_invalid");
     let (_, opts) =
@@ -334,7 +334,7 @@ fn source_url_options_and_unsupported_fields_diagnostics() {
         .iter()
         .filter(|d| d.code == "unsupported_field")
         .collect();
-    assert_eq!(unsupported.len(), 3);
+    assert_eq!(unsupported.len(), 2);
     assert!(unsupported
         .iter()
         .all(|d| d.severity == DiagnosticSeverity::Warning));
@@ -351,7 +351,7 @@ fn source_url_options_and_unsupported_fields_diagnostics() {
         .find(|g| g.stage == RuleStage::Content)
         .unwrap();
     assert!(content.fields.contains_key("content"));
-    assert!(!content.fields.contains_key("webJs"));
+    assert!(content.fields.contains_key("webJs"));
 }
 
 #[test]

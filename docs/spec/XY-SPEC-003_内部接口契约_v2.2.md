@@ -1,12 +1,12 @@
-# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v2.2
+# XY-SPEC-003：内部接口契约（trait、命令与线程模型）v2.2（补充 1）
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-003 |
-| 版本 | v2.2（2026-12-31 补充 Phase 6 实现：`HttpFetcher::fetch_async` 异步端口、`RequestGate::enter_async`/`ScheduledFetcher::fetch_async`、`JsRequestClass`/`JsEvalRequest.request_class`、`EnginePorts.check_http`、`SourceRequestContext.pause`/`SearchSessionOptions.pause`、手动暂停会话投影与搜索主按钮/状态行只读投影）；v2.1（2026-12-31 补充 Phase 5 线程/队列/DB/日志/下载/sidecar 基线：UI 池 4/2 + 128 双优先级、共享引擎 runtime 2/1（上限 4）、JS 4/2、词典 JS 2/1 + 250ms 回退缓存、SQLite 单写 + 只读 2/1、有界日志 1024、下载协调 2/1 与 per-host 400ms、sidecar 并发 2/1）；v2.0 含 Phase 4 书源批量校验契约：阶段/结果/进度/恢复/事件模型、`BookSourceCheckPort`、180s 共享预算、600s 软截止、并发 8/4/16 档位、独立 Check host gate 2、桌面校验 lane 与只读投影；v1.9 含 Phase 3 换源两轮/候选择优补齐/共用许可池与换源会话投影；§2.12 含 VS-16～VS-21、真实源端口、引擎切片错误契约与 M5-2/M5-3 载体注记；§2.13 新基线 UI 契约，含 Phase 6A 阅读设置子页补充；2026-12-29 补充缓存键/内存窗口/缓存 UI 投影；2026-12-31 新增 §2.14 搜索/换源/书源校验会话契约、超时诊断字段与 Phase 0 来源策略边界；2026-12-31 补充 Phase 1 引擎会话入口、会话选项、可注销取消监听与请求类别 host gate；2026-12-31 补充 Phase 2 App SearchSession、NativeBookDiscovery 真会话与桌面搜索 lane/投影；Phase 1a 旧基线保留） |
+| 版本 | v2.2（补充 1：2027-01-01 新增 §2.18 WebView 页面执行端口 `WebPageFetcher`、sidecar 协议 v2、JS `EnginePorts.web_page` 与失败映射；原 v2.2 内容保留：2026-12-31 补充 Phase 6 实现：`HttpFetcher::fetch_async` 异步端口、`RequestGate::enter_async`/`ScheduledFetcher::fetch_async`、`JsRequestClass`/`JsEvalRequest.request_class`、`EnginePorts.check_http`、`SourceRequestContext.pause`/`SearchSessionOptions.pause`、手动暂停会话投影与搜索主按钮/状态行只读投影）；v2.1（2026-12-31 补充 Phase 5 线程/队列/DB/日志/下载/sidecar 基线：UI 池 4/2 + 128 双优先级、共享引擎 runtime 2/1（上限 4）、JS 4/2、词典 JS 2/1 + 250ms 回退缓存、SQLite 单写 + 只读 2/1、有界日志 1024、下载协调 2/1 与 per-host 400ms、sidecar 并发 2/1）；v2.0 含 Phase 4 书源批量校验契约：阶段/结果/进度/恢复/事件模型、`BookSourceCheckPort`、180s 共享预算、600s 软截止、并发 8/4/16 档位、独立 Check host gate 2、桌面校验 lane 与只读投影；v1.9 含 Phase 3 换源两轮/候选择优补齐/共用许可池与换源会话投影；§2.12 含 VS-16～VS-21、真实源端口、引擎切片错误契约与 M5-2/M5-3 载体注记；§2.13 新基线 UI 契约，含 Phase 6A 阅读设置子页补充；2026-12-29 补充缓存键/内存窗口/缓存 UI 投影；2026-12-31 新增 §2.14 搜索/换源/书源校验会话契约、超时诊断字段与 Phase 0 来源策略边界；2026-12-31 补充 Phase 1 引擎会话入口、会话选项、可注销取消监听与请求类别 host gate；2026-12-31 补充 Phase 2 App SearchSession、NativeBookDiscovery 真会话与桌面搜索 lane/投影；Phase 1a 旧基线保留） |
 | 日期 | 2026-12-26（2026-12-29 缓存契约补充；2026-12-31 搜索会话契约 Phase 0～6 补充） |
 | 状态 | 评审中（§1–§2.11 为 Phase 1a 旧基线；§2.12 起为新基线契约；§2.13 为新基线 UI 契约） |
-| 关联 | XY-ARCH-005 v1.2、XY-ARCH-007 v1.3、XY-ARCH-008 v1.0、XY-ARCH-010 v1.2、XY-ARCH-011 v1.2、XY-ADR-0020 v1.0、XY-PLAN-030 v1.0、XY-DESIGN-003 v0.4、XY-DESIGN-004 v1.2、XY-DESIGN-005 v1.0、XY-SPEC-005 v0.2、XY-SPEC-007 v2.1、XY-ADR-0012、XY-ADR-0013、XY-PLAN-006 v1.1、XY-PLAN-008 v1.0、XY-PLAN-013 v1.0（补充 2）、XY-PLAN-014 v1.0；保留 Phase 1a 关联 |
+| 关联 | XY-ARCH-005 v1.2、XY-ARCH-007 v1.3、XY-ARCH-008 v1.0、XY-ARCH-010 v1.2、XY-ARCH-011 v1.2、XY-ADR-0020 v1.0、XY-ADR-0021 v1.0、XY-ARCH-013 v1.0（补充 1）、XY-PLAN-030 v1.0、XY-DESIGN-003 v0.4、XY-DESIGN-004 v1.2、XY-DESIGN-005 v1.0、XY-SPEC-005 v0.2、XY-SPEC-007 v2.1、XY-ADR-0012、XY-ADR-0013、XY-PLAN-006 v1.1、XY-PLAN-008 v1.0、XY-PLAN-013 v1.0（补充 2）、XY-PLAN-014 v1.0；保留 Phase 1a 关联 |
 
 ## 1. 边界与依赖方向
 
@@ -979,3 +979,19 @@ fn search_books_session(
 
 - 升版 v2.2：新增 §2.17 Phase 6 异步 HTTP 端口/异步请求门、JS `JsRequestClass` 与 Check 端口、手动暂停令牌与会话投影、桌面搜索主按钮/状态行只读投影；v2.1 移入 `docs/archive/spec/` 并登记。
 - 无新依赖/`Cargo.lock`/schema/迁移/Route/Overlay/页面 ID/global；未验项保持未验。
+
+### 2.18 WebView 页面执行端口契约（`XY-ADR-0021`/`XY-PLAN-033 Part B`，2027-01-01）
+
+- **端口位置**：`xy_reader_model::ports::{WebPageFetcher, WebPageRequest, WebPageResponse, WebPageError}`；同步 object-safe trait（由 `xy-reader-source` 在阻塞任务/`spawn_blocking` 中调用，避免阻塞 tokio worker；JS 侧在既有 JS worker 线程调用），`xy-reader-net` 不引用该端口。
+- **请求/响应**：
+  - `WebPageRequest { url: String, html: String, wait_ms: u64, script: String }`：`url` 与 `html` 至少一个非空；`url` 仅 `http://`/`https://`；`wait_ms` 由调用方钳制到 ≤10s（源剩余预算再取 min）；`script` 为空表示不执行页面脚本；取消由调用方传入 `&SourceCancel`（不放进请求结构克隆）。
+  - `WebPageResponse { final_url: String, body: String, script_result: Option<String>, cookies: Vec<(String,String)>, user_agent: String }`：`body` 为渲染后 HTML（≤1,200,000 字节 UTF-8 边界）；`script_result` 为脚本字符串结果；Cookie 仅内存、不落盘/日志。
+- **错误**：`WebPageError::{Unsupported(String), Unavailable(String), Cancelled, Timeout, TooLarge, Protocol(String), Failed(String)}`；映射到既有 `SourceFailure`：`Unsupported`/`Unavailable`→`SourceErrorKind::Unsupported`，`Timeout`→`Timeout`+`timeout_stage=webview`，`Cancelled`→`Cancelled`，`TooLarge`/`Protocol`/`Failed`→`Network`/`Parse` 失败摘要（不伪造成功）。
+- **sidecar 协议 v2（`XY-ARCH-013 §6`）**：输入新增可选 `html`/`mode`/`script`，输出新增可选 `script_result`；旧 `{url,wait_ms}` 仍按挑战模式工作。平台 `BrowserAssistControl` 同时实现 `ChallengePageSolver` 与 `WebPageFetcher`，共享开关与 2/1 并发门禁，方法/缓存分离。
+- **源引擎接入**：`SourceEngine` 新增可选 `web_page: Option<Arc<dyn WebPageFetcher>>`（新构造入口保留旧构造兼容）；`RequestSpec` 新增 `web_view: bool`、`web_js: Option<String>`；`fetch_spec` 在 `web_view` 或 `web_js` 存在时走页面端口，页面 HTML 或脚本结果作为响应文本交给既有规则管线；`webJs` 存在而端口缺失时显式 `Unsupported`（不静默 HTTP）。
+- **JS 宿主**：`EnginePorts` 新增 `web_page: Option<Arc<dyn WebPageFetcher>>`；`java.webView(html,url,js)`、`webViewGetSource`、`webViewGetOverrideUrl`、`startBrowser`/`startBrowserAwait` 经该端口执行，`getWebViewUA` 在有端口时返回端口值或默认 UA；`getVerificationCode` 与 `sourceRegex` 保持显式 `Unsupported`/未执行；`webview_calls` 仍记录调用名但不再一律报 unavailable。
+- **测试边界（不写成达标）**：Linux mock sidecar 覆盖成功/超时/取消/超大/缺组件/非法协议/脚本结果；Windows 真机验证真实 WebView2 页面加载、`webJs` 与 `java.webView*`、取消回收与组件关闭；真机未验前列为待验收。
+
+## 变更记录（2027-01-01，`XY-ADR-0021`/`XY-PLAN-033 Part B` P0，`XY-IMPL-098`）
+
+- 升版 v2.2（补充 1）：新增 §2.18 WebView 页面执行端口与 sidecar 协议 v2、引擎/JS 接入与错误映射；旧 v2.1 归档不变（未重建 v2.3 文件，沿用补充版号）。

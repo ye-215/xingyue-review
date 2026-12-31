@@ -411,3 +411,10 @@
 - **结果**：至少一个字段 Error 的源数 **738 → 546**；统计文件 `docs/test/evidence/yckceo-3000-20261231/static_support_plan033_partA.txt`；字段级错误次数：`css_invalid 315`、`url_options_invalid 17`、`unsupported_url_option 197`（仍为 `webView:true`，待 Part B）、`xpath_unsupported 70`（多为 S-4 冻结边界）、`connector_disallows_js_regex 54`、`connector_mixed_rule 38`、`js_directive_unsupported 21`、`regex_unsupported 19`、`regex_invalid 12`、`jsonpath_invalid 5`、`unclosed_template 5`、`unbalanced_bracket 4`、`unclosed_quote 4`、`xpath_invalid 2`、`unclosed_js_tag 1`。
 - **口径**：本轮仅统计字段级 Error 源数与错误次数，未重算 clean/warn_only 分类；与旧基线按“涉及源数”的统计不同构，不直接相减，也不据此宣称“无诊断+仅告警”比例精确提升。详细改动与单测见 `XY-IMPL-097`；`XY-SPEC-005` 已升至 v0.2（校订 2）。
 - **未验**：真实外网运行期表现、Windows 真机与 Part B WebView 能力未在本轮验证；Linux 实测不替代 Windows 真机验收。
+
+## 15. 2027-01-01：`XY-PLAN-033 Part B` / `XY-ADR-0021` WebView 页面执行（W1 核心）静态/协议验证
+
+- **范围**：Part B 文档闸门完成，W1 核心落地（`XY-IMPL-098`）：`WebPageFetcher` 端口、`browser-assist` 协议 v2（`html`/`mode`/`script`/`script_result`）、Windows 宿主 HTML 载入与页面脚本、源引擎 `webView:true`/`webJs` 取回与错误映射、JS `java.webView*`/`startBrowser*`、桌面端口注入与设置卡片文案。
+- **本地验证（Linux）**：`xy-reader-rule`、`xy-reader-js`（含 `web_page_host` 2 项）、`xy-reader-source`（`web_page_plan033` 4 项）、`xy-reader-platform`（mock sidecar 5 项）与 `apps/browser-assist` 协议 8 项测试通过；`engine_gate` 0/0、`ui_gate` app.slint=757 行 0/0。
+- **3000 源复扫**：至少一个字段 Error 源数 546 → 442，`unsupported_url_option` 清零；归档 `docs/test/evidence/yckceo-3000-20261231/static_support_plan033_partB.txt`；`webJs` 为页面脚本原文不参与规则静态校验，口径与旧基线不完全同构。
+- **未验**：Windows 真机（真实 WebView2 页面/`webJs`/`java.webView*`/组件开关/取消回收）与 GitHub Windows 构建未验；本轮为 Linux 协议/单测与静态扫描，不替代 Windows 真机验收。

@@ -1,0 +1,18 @@
+# XY-ADR-0021 / XY-PLAN-033 Part B 3000 源静态编译复扫（2027-01-01）
+# 方法：逐源逐字段（searchUrl、exploreUrl、ruleSearch/BookInfo/Toc/Content/Explore 字段）调用 compile_rule；ruleContent.webJs 为页面脚本原文，不参与规则静态校验（按 M1 口径跳过）。
+# 口径说明：error_sources 为至少一个字段 Error 的源数；by code 为字段级错误次数；未重算 clean/warn_only 分类，不与旧基线逐项精确对比。
+total=3000 error_sources=442
+connector_disallows_js_regex: 55
+connector_mixed_rule: 38
+css_invalid: 404
+js_directive_unsupported: 25
+jsonpath_invalid: 5
+regex_invalid: 14
+regex_unsupported: 21
+unbalanced_bracket: 6
+unclosed_js_tag: 1
+unclosed_quote: 6
+unclosed_template: 6
+url_options_invalid: 17
+xpath_invalid: 2
+xpath_unsupported: 70

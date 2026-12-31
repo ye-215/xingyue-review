@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use xy_reader_model::ports::{
     BoxFuture, CookieStore, HttpFetcher, JsEvalRequest, JsEvalResponse, JsEvaluator, RuleBridge,
+    WebPageFetcher,
 };
 use xy_reader_model::{RuleError, RuleErrorCause};
 
@@ -228,6 +229,8 @@ pub struct EnginePorts {
     pub check_http: Option<Arc<dyn HttpFetcher>>,
     pub cookies: Option<Arc<dyn CookieStore>>,
     pub rule: Option<Arc<dyn RuleBridge>>,
+    /// WebView 页面执行端口（`XY-ADR-0021`）：None 时 `java.webView*` 显式 unavailable。
+    pub web_page: Option<Arc<dyn WebPageFetcher>>,
 }
 
 impl EnginePorts {
@@ -237,6 +240,7 @@ impl EnginePorts {
             check_http: None,
             cookies: None,
             rule: None,
+            web_page: None,
         }
     }
 
@@ -246,6 +250,7 @@ impl EnginePorts {
             check_http: self.check_http,
             cookies: self.cookies,
             rule: self.rule,
+            web_page: self.web_page,
         }
     }
 }

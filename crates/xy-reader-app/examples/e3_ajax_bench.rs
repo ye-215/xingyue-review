@@ -101,6 +101,7 @@ fn run(workers: usize, addr: &str) -> serde_json::Value {
             http: Some(fetcher),
             cookies: Some(store),
             rule: None,
+            web_page: None,
         }
         .into_ports(),
     );

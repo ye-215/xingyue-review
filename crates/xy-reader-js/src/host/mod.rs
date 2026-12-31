@@ -12,6 +12,7 @@ pub mod dispatch_text;
 pub mod hash;
 pub mod legacy_cipher;
 pub mod text;
+mod webview;
 
 use std::cell::RefCell;
 use std::rc::Rc;

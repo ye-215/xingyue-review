@@ -3,10 +3,10 @@
 | 项目 | 内容 |
 |---|---|
 | 文档编号 | XY-COMPAT-001 |
-| 版本 | v0.5（补充 1：MD3 开发文档对照口径；E1 覆盖统计与 L1/L2/L3 边界版） |
-| 日期 | 2026-12-25 |
+| 版本 | v0.5（补充 3：`XY-ADR-0021`/`XY-PLAN-033 Part B` WebView 1.0 内、仅 Windows、MVP 边界；含补充 1 MD3 对照与补充 2 Wave 5 核查） |
+| 日期 | 2027-01-01（v0.5 补充 3） |
 | 状态 | 评审中（S2 实测回填；作为 Phase 1 兼容性基线） |
-| 关联文档 | `XY-PLAN-013 v1.0（补充 3）`、`XY-PLAN-014 v1.0（补充 1）`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-SPEC-003 v1.5`、`XY-SPEC-005 v0.2（校订 1）`、`XY-ENG-002 v1.1`；XY-DESIGN-001 §2、§4.1–§4.2；XY-PLAN-001 S2；XY-PLAN-002（S0 语料/扫描统计回填本文件）；S0 简报 `docs/plan/spike-reports/S0.md`；语料快照 `docs/compat/corpus/20261222-200/`；API 清单 `docs/compat/api-list.json` |
+| 关联文档 | `XY-PLAN-013 v1.0（补充 3）`、`XY-PLAN-014 v1.0（补充 1）`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-SPEC-003 v1.5`、`XY-SPEC-005 v0.2（校订 3）`、`XY-ENG-002 v1.1`；XY-DESIGN-001 §2、§4.1–§4.2；XY-PLAN-001 S2；XY-PLAN-002（S0 语料/扫描统计回填本文件）；S0 简报 `docs/plan/spike-reports/S0.md`；语料快照 `docs/compat/corpus/20261222-200/`；API 清单 `docs/compat/api-list.json` |
 | v0.1 范围 | ① 分层语料与统计口径；② **A 档 `java.*` API 清单（S2 实现范围）**；③ 规则表达式用例骨架（S2 最小集）；④ 20 源登记模板与判定口径 |
 | v0.3 变更 | 回填 S2 harness 20 源实测与失败归因（§10.2）、冻结 C2 实现清单（§10.3）、Rhino 改写结论（§10.4）、补 `source/book/chapter/cache/cookie` 精确方法（§10.5）、`StrResponse`/`JsURL` 接口（§10.6）、各阶段注入默认值（§10.7）、R 系列 fixture（§10.8）；明确 A 档未实现项与 B 档解压缺口（§10.3）。 |
 | v0.2 变更 | 以 S0 语料快照 `20261222-200`（去重后全量 4458 条）回填：§2.1 分层实际数量、§2.3 API 频次 TOP20、§3.7 待核对清单更新；**新增 §3.8 上下文绑定语义**（`java` 在 `AnalyzeRule.evalJS` 中绑定为 AnalyzeRule 实例，实现 `JsExtensions` 并额外提供 `put/getString/getElements/getElement/getStringList/setContent/refreshTocUrl`）；A 档补 `queryBase64TTF` 与上下文方法；`timeFormat` 优先级 P2→P1；`Packages.java.*` 计入 Rhino 包对象访问而非宿主 API |
@@ -171,7 +171,7 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 | `java.getVerificationCode(imageUrl)` | 弹图片验证码等待输入 | v0.2（需 UI） |
 | `java.openUrl(url[, mimeType])` | 经确认弹窗后打开外部链接 | v0.2 |
 
-> **C 档 1.0 边界（2026-12-25，`XY-COMPAT-001 v0.5` / `XY-ADR-0012`）**：上表 `java.webView*` / `startBrowser*` / `getVerificationCode` 在 1.0 前**不生效**（语料 WebView 依赖仅 7 源、0.16%），归 L2 平台浏览器通道与 C 档后置；1.0 新引擎遇到 `webView` 选项或这些 API 时显式返回 `Unsupported`（不静默空成功），规则编译期给诊断。**L2 挑战 clearance 回注 ≠ C 档 `java.webView*`**：前者是反爬挑战 clearance 获取与 Cookie 回注（1.0 后），后者是书源脚本主动调用 WebView/验证码；二者都不得被表述为“WebView 登录态/验证码绕过”。
+> **C 档 1.0 边界（2026-12-25 原口径；2027-01-01 由 `XY-ADR-0021`/v0.5 补充 3 修订）**：原“全部不生效”口径废止。现行口径：WebView 是 **1.0 内能力**、**仅 Windows**（Linux/其他平台 `Unsupported`）；MVP 包含 `webView:true` 页面加载、`ruleContent.webJs` 页面脚本、`java.webView(html,url,js)`/`webViewGetSource`/`webViewGetOverrideUrl`/`getWebViewUA`（`html`/`url` 模式，`sourceRegex` 不执行）与 `java.startBrowser`/`startBrowserAwait`（隐藏页面加载，不弹人工验证）；`java.getVerificationCode`、登录态/Cookie 持久化、外部浏览器人工验证归 W2 后置，显式 `Unsupported`。**挑战 clearance 回注（`ChallengePageSolver`）≠ 页面执行（`WebPageFetcher`）**：两个端口独立、不复用结果缓存；均不得表述为“WebView 登录态/验证码绕过”。
 
 ### 3.7 待核对清单（状态更新于 v0.2，负责人：兼容性规格维护）
 
@@ -456,14 +456,15 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 |---|---|---|---|---|---|
 | L0 | 默认 HTTP | `reqwest 0.12` + `tokio` + `rustls` + http2 + brotli；自建内存 `CookieStore`（按源 `enabledCookieJar`） | **做**（E4 `xy-reader-net`） | 保留 | 4458 源主通道；基础栈与挑战三分类（`Challenge`/`RateLimited`）在 E4 落地 |
 | L1 | TLS 指纹档 | `wreq`（0.16.5 稳定线，桌面可选 feature，Android 不启用） | 不做（S-5b 后置） | 桌面可选 feature | 1.0 只做 HTTP 挑战三分类，不做 TLS 指纹与验证码清除 |
-| L2 | 平台浏览器回注 | Windows：STA 线程隐藏 WebView2；Android：前台验证页 + 回注（不做隐藏 WebView 假设）；只回注反爬挑战 clearance Cookie | 不做（S-6 后置） | 按需立项 | **不是** C 档 `java.webView*`；不写登录态、不做验证码；clearance 只存内存、不落盘、不入备份/诊断 |
+| L2a | 平台浏览器挑战回注 | Windows：隐藏 WebView2 sidecar 求解挑战后仅回注 clearance Cookie；Android：前台验证页 + 回注 | 已实现（Windows 待真机复核） | 保留 | **不是** 页面执行；不写登录态、不做验证码；clearance 只存内存、不落盘、不入备份/诊断 |
+| L2b | WebView 页面执行（1.0 内，仅 Windows） | 复用 `browser-assist` WebView2 sidecar：URL options `webView:true`、`ruleContent.webJs`、`java.webView*`/`startBrowser*` 最小集；Linux/其他平台 `Unsupported` | 按 `XY-ADR-0021` 1.0 实施 | 保留；`getVerificationCode`/登录态/`sourceRegex` W2 | 与 L2a 端口分离；单页 ≤10s、父取消立即回收、不伪造成功 |
 | L3 | 外部 solver | 桌面/服务端可选外部求解器适配 | 不做 | 后置 | 不随 1.0 发布 |
 
 | 覆盖对象 | 覆盖量 | 1.0 处理 |
 |---|---:|---|
 | 纯静态规则 `STATIC` | 1761（39.50%） | L0 + `xy-reader-rule`（E2） |
 | C2 需 JS 非 WebView | 1892（42.44%） | L0 + `xy-reader-rule` + `xy-reader-js`（E3，rquickjs 0.13、每 job 新 Context） |
-| WebView 依赖 `WEBVIEW` / C 档 `java.webView*`、`startBrowser*`、`getVerificationCode` | 7（0.16%） | **1.0 不生效**：编译期诊断 + 运行期 `Unsupported`（L2 后置）；不得表述为已支持 |
+| WebView 依赖 `WEBVIEW` / C 档 `java.webView*`、`startBrowser*`、`getVerificationCode` | 7（0.16%） | **1.0 内、仅 Windows**：`webView:true`/`webJs`/`java.webView*`/`startBrowser*` 最小集按 `XY-ADR-0021` 执行；`getVerificationCode`/登录态/`sourceRegex` 与 Linux 平台显式 `Unsupported`；不得表述为已通过 Windows 真机验收 |
 | 登录/Cookie `LOGIN`（`loginUrl` 非空或 `loginUi` 非空） | 465（10.43%） | 1.0 不开放登录态；`enabledCookieJar` 仅内存 CookieJar；登录态归 P-01 安全存储（1.0 后） |
 | JSON API `JSON` | 7（0.16%） | E2 `@json:`/JsonPath 覆盖 |
 | 特殊编码 `ENCODING` | 989（22.18%） | E4 编码探测/转码 |
@@ -472,7 +473,7 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 
 - 1.0 新引擎统一 `rquickjs 0.13`（`XY-ADR-0013`，S-1 验证），**不引入第二 JS 引擎**，不再以 Rhino 作为运行时；
 - §10.4「Rhino 改写结论」与 §10.3「C2 冻结清单」继续作为旧 `xy-js` 宿主 API 语义与 C2 范围的依据；1.0 范围限定为 C2 非 WebView 清单（`java.*` 常用 API、`java.ajax`、`put/get`、`jsLib`）；
-- Rhino 相关互操作（`Packages`/`importClass`/`JavaAdapter` 等）只按 `XY-COMPAT-001 §3.8` 与旧宿主现状行为兼容，不扩展；`java.webView*`/`startBrowser*`/`getVerificationCode` 不在 1.0 范围（§12.2 L2/C 档）。
+- Rhino 相关互操作（`Packages`/`importClass`/`JavaAdapter` 等）只按 `XY-COMPAT-001 §3.8` 与旧宿主现状行为兼容，不扩展；`java.webView*`/`startBrowser*` 按 `XY-ADR-0021` MVP 最小集进入 1.0（仅 Windows），`getVerificationCode` 与登录态仍不在 1.0 范围。
 
 ### 12.4 边界用例集（纳入 E1 200 源夹具与 E2/E3/E5 差分）
 
@@ -485,7 +486,7 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 | B-5 | 含 lookaround/反向引用的正则 | 走 `fancy_regex` + 预算；超预算结构化失败，不按字面量 |
 | B-6 | HTTP 403/429/503、HTML 挑战标记、TLS 握手重置 | 归 `Challenge`（不自动重试、不计源健康）；传输层连接重置归 `Network`（可重试） |
 | B-7 | `@put/@get` 跨 job / 跨章节 | job 作用域隔离（每 job 清空），不写 `globalThis` |
-| B-8 | `webView` 选项或 `java.webView*` | 1.0 返回 `Unsupported`（不静默空成功），编译期诊断 |
+| B-8 | `webView` 选项或 `java.webView*` | 1.0 内仅 Windows 走 `WebPageFetcher`；Linux/组件未开启/未安装/缺运行时返回 `Unsupported`/`Unavailable`（不静默回退 HTTP 或空成功）；`webView:true` 编译期不再诊断；`getVerificationCode` 仍 `Unsupported` |
 | B-9 | `concurrentRate` 为 `N/ms` 形式 | 解析函数识别两种格式，但 1.0 不改库表类型（`XY-SPEC-006/007` 加注） |
 | B-10 | `enabledCookieJar=true` | 内存 `CookieStore` 按源启用、不落盘；与 `java.ajax`/主客户端共享 |
 
@@ -503,10 +504,10 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 | `{{}}`/连接符/JS 位置 | URL 中 `{{}}` 只跑 JS；普通规则默认 JS，需标志切换；连接符仅同种规则且不含 JS/正则；`@js:` 仅尾部、`<js>` 任意位置；`@put/@get` 非 JS、JS 用 `java.put/get` | 1.0 按同口径静态校验并在编译期诊断 | 文档口径；E2 必须覆盖，违规即 `implementation_gap` |
 | XPath | XPath 1.0 风格：13 种轴、谓语、内置函数、多路径；索引从 1 开始 | 当前只承诺旧实现子集 + S-4 结论；未支持轴/函数编译期诊断，不宣称完整 XPath | 超范围部分归 `unsupported_1_0` 或 `md3_only_deferred`（S-4 定） |
 | Java 风格正则 | lookaround、反向引用、字符集、量词、内联标志等；文档列出常用正则 | 三档执行 + Java 正则特性对照表；不支持的构造编译期诊断，不静默按字面量 | 支持与否按对照表；否则 `unsupported_1_0` |
-| URL 参数 | `method`、`charset`、`headers`、`body`、`webView`、`js`、`type`、`retry`、`proxy`；`<,{{page}}>` 分页简写与相对 URL 解析 | `charset/method/headers/body/js` 映射；`retry/proxy/type` 在 E4 明确实现或 `Unsupported`；`webView:true` 1.0 不生效；`<,{{page}}>` 进模板/请求单测；相对 URL 按 `bookSourceUrl` 解析 | `webView` 归 `unsupported_1_0`；`retry/proxy/type` 未定义即 `implementation_gap` |
+| URL 参数 | `method`、`charset`、`headers`、`body`、`webView`、`js`、`type`、`retry`、`proxy`；`<,{{page}}>` 分页简写与相对 URL 解析 | `charset/method/headers/body/js` 映射；`retry/proxy/type` 在 E4 明确映射或 `Unsupported`；`webView:true` 按 `XY-ADR-0021` 仅 Windows 走页面端口（`method/body` 与页面执行组合的支持上限由规格冻结）；`<,{{page}}>` 进模板/请求单测；相对 URL 按 `bookSourceUrl` 解析 | `webView` 已由 ADR-0021 从 `unsupported_1_0` 移入 1.0；`retry/proxy/type` 未定义即 `implementation_gap` |
 | JS 运行时与宿主 API | Rhino v1.8.0，可直接访问部分 Java 类；`java.*`、`source/book/chapter/cookie/cache` API 面较宽；`jsLib` 全局共享并提示并发风险 | 1.0 统一 `rquickjs 0.13` + Rhino-lite（`XY-ADR-0013`）；C2 清单 + 旧 `xy-js` 行为为基线；清单外 API/Java 互操作显式报错；`Packages`/`importClass` 仅按旧宿主行为兼容，不扩展 | C2 外归 `unsupported_1_0`；旧行为与 MD3 不一致且属旧 bug 才归 `legacy_bug`，否则 `md3_only_deferred` |
-| 登录/Cookie/WebView | CookieJar、Login UI、`loginUrl`/`loginCheckJs`、WebView 渲染、`sourceRegex` 媒体嗅探、`webJs` | 1.0 仅内存 CookieJar（按源 `enabledCookieJar`，不落盘）；登录态不开放；WebView/`sourceRegex`/`webJs` 显式 `Unsupported` 或保留不执行，不宣称支持 | 归 `unsupported_1_0`（P-01/L2 后置） |
-| 五阶段外扩展 | `homepageModules`、`relatedBooks`、`bookInfoInit`、`themeAware`、字典/TTS/TXT 目录、字体解析、图片解密、`purchaseAction`、`canReName` 等 | 不进入 1.0 `xy-reader-rule` 承诺；词典走 `RealDictionaryExecutor`、订阅走 `RealFeedFetch`；`bookInfoInit`/`themeAware`/`relatedBooks`/`homepageModules` 当前 4458 源语料为 0 次出现，若出现须给 `Unsupported`/后置诊断；未知字段保留；`sourceRegex`/`webJs` 按上条 WebView 边界 | 归 `unsupported_1_0` 或 `md3_only_deferred`；不得当普通字段静默忽略 |
+| 登录/Cookie/WebView | CookieJar、Login UI、`loginUrl`/`loginCheckJs`、WebView 渲染、`sourceRegex` 媒体嗅探、`webJs` | 1.0 仅内存 CookieJar（按源 `enabledCookieJar`，不落盘）；登录态不开放；WebView 渲染与 `webJs` 按 `XY-ADR-0021` 仅 Windows 纳入 1.0；`sourceRegex`/登录态/`getVerificationCode` 显式 `Unsupported` | WebView/`webJs` 归 1.0（ADR-0021，待 Windows 真机复核）；`sourceRegex`/登录态归 `unsupported_1_0` 后置 |
+| 五阶段外扩展 | `homepageModules`、`relatedBooks`、`bookInfoInit`、`themeAware`、字典/TTS/TXT 目录、字体解析、图片解密、`purchaseAction`、`canReName` 等 | 不进入 1.0 `xy-reader-rule` 承诺；词典走 `RealDictionaryExecutor`、订阅走 `RealFeedFetch`；`bookInfoInit`/`themeAware`/`relatedBooks`/`homepageModules` 当前 4458 源语料为 0 次出现，若出现须给 `Unsupported`/后置诊断；未知字段保留；`sourceRegex` 按上条 WebView 边界显式不支持，`webJs` 已纳入 ADR-0021 MVP | 归 `unsupported_1_0` 或 `md3_only_deferred`；不得当普通字段静默忽略 |
 | 源调试页 | 搜索/发现/详情/目录/正文逐项调试、`java.log()`；无批量断言/回归语料契约 | 1.0 以 S-3 200 源差分 + R-1 验收集为主验收；调试面板/单源试跑为 `XY-PLAN-012` P-03 候选，不作为兼容完成依据 | 非 1.0 能力，`md3_only_deferred` |
 
 **使用规则**：
@@ -528,6 +529,22 @@ S0 实际数据（快照 `20261222-200`，来源 AOAOSTAR 公开书源；原始 
 | 日期 | 版本 | 变更内容 | 变更人 |
 |---|---|---|---|
 | 2026-12-25 | v0.5 | E1 文档闸门（缺2、张2）：新增 §12——12.1 三套 JS 占比口径并列（整源 1229/27.57% vs 规则字段 1875/42.1% vs C2 1892/42.44%）；12.2 L1/L2/L3 通道分级与覆盖矩阵（L0 1.0 做、L1/L2/L3 后置；WebView 7 源 0.16% 1.0 不生效、显式 `Unsupported`；L2 ≠ C 档 `java.webView*`；CookieJar 仅内存）；12.3 Rhino 范围收窄（1.0 统一 rquickjs 0.13，不引第二引擎）；12.4 边界用例 B-1～B-10；§3.6 增 C 档 1.0 边界注；§11.5 XY-IR 时点改为 `XY-ADR-0012`（E2）；头部版本 v0.4 文件名不一致一并修正为 v0.5；v0.4 移入归档区 | 项目负责人 |
-| 2026-12-25 | v0.5（补充 1） | 按 Legado-with-MD3 开发文档对照校订：新增 §12.6 MD3 文档差异登记（`%%`/`@@`、`{{}}`/连接符/JS 位置、XPath、Java 正则、URL 参数、Rhino/JS API、登录/WebView、五阶段外扩展、源调试页）；明确 MD3 文档不改变 C2 清单与 1.0 范围，差异按四分类归因；同步 `XY-SPEC-005 v0.2（校订 1）` 与四分类口径 | 项目负责人 |
+| 2026-12-25 | v0.5（补充 1） | 按 Legado-with-MD3 开发文档对照校订：新增 §12.6 MD3 文档差异登记（`%%`/`@@`、`{{}}`/连接符/JS 位置、XPath、Java 正则、URL 参数、Rhino/JS API、登录/WebView、五阶段外扩展、源调试页）；明确 MD3 文档不改变 C2 清单与 1.0 范围，差异按四分类归因；同步 `XY-SPEC-005 v0.2（校订 3）` 与四分类口径 | 项目负责人 |
 
 | 2026-12-29 | v0.5（补充 2） | 新增 §12.7 Wave 5 Step 0 核查：multipart/FormData 不列为缺口；zstd 显式 Unsupported 守卫；socks 保持显式 Unsupported/回退全局代理；WebView 挑战保持降级与中文友好提示；未改 `Cargo.lock`/未新增依赖 | 项目负责人 |
+
+---
+
+## 12.8 v0.5 补充 3：WebView 1.0 内能力与 MVP 边界（2026-12-31 用户决策，2027-01-01 入档）
+
+> 依据：`XY-ADR-0021`、`XY-PLAN-033 Part B`。本节优先于 §3.6 旧边界注、§12.2 旧“1.0 不生效”与 §12.6 对应行。
+
+- **平台**：仅 Windows（`browser-assist` WebView2 sidecar）；Linux/其他平台固定 `Unsupported`/`Unavailable`，不新增第二套 WebView 技术栈。
+- **MVP 纳入**：URL options `webView:true`（页面加载返回渲染后 HTML/最终 URL）；`ruleContent.webJs`（页面加载后执行脚本并将返回字符串作为正文规则输入）；`java.webView(html,url,js)`、`java.webViewGetSource`、`java.webViewGetOverrideUrl`、`java.getWebViewUA`；`java.startBrowser`/`startBrowserAwait`（隐藏页面加载，不弹交互窗、不等待人工验证）。
+- **MVP 排除（W2 后置，显式 `Unsupported`）**：`java.getVerificationCode`、登录态/Cookie 持久化、真实外部浏览器/人工验证、`sourceRegex` 媒体嗅探。
+- **端口与语义**：`WebPageFetcher`（页面执行）与 `ChallengePageSolver`（挑战 clearance 回注）分离；单页超时 `min(源剩余预算, 10s)`；父取消/停止/软截止立即 kill 回收 sidecar；失败不重试；组件未启用/未安装/运行时缺失不静默回退 HTTP。
+- **测试口径**：协议与错误分支由 Linux mock 测试覆盖；真实 `webView:true`/`webJs`/`webView*` 样本与取消回收须 Windows 真机验收，未验不得写达标。
+
+| 日期 | 版本 | 变更内容 | 变更人 |
+|---|---|---|---|
+| 2027-01-01 | v0.5（补充 3） | 按 `XY-ADR-0021` 将 WebView 从 1.0 外改为 1.0 内、仅 Windows；新增 §12.8 MVP 边界（含 `webJs`/`java.webView*`/`startBrowser*`，排除 `getVerificationCode`/登录态/`sourceRegex`）；同步 §3.6 注、§12.2 L2a/L2b 与覆盖行、§12.3、B-8、§12.6 URL/登录行 | 项目负责人 |

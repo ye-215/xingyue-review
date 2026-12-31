@@ -65,6 +65,7 @@ pub(crate) fn build_real_dictionary_executor() -> Result<Arc<dyn DictionaryRuleE
             http: Some(http.clone()),
             cookies: None,
             rule: Some(bridge.clone()),
+            web_page: None,
         }
         .into_ports(),
     );

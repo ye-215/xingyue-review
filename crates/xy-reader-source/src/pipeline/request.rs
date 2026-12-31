@@ -13,6 +13,10 @@ pub struct RequestSpec {
     pub headers: Vec<(String, String)>,
     pub body: Option<Vec<u8>>,
     pub charset_hint: Option<String>,
+    /// URL options `webView:true`：由 WebPageFetcher 加载页面（XY-ADR-0021）。
+    pub web_view: bool,
+    /// `ruleContent.webJs` 页面脚本；存在时同样走 WebPageFetcher。
+    pub web_js: Option<String>,
 }
 
 fn push_header(headers: &mut Vec<(String, String)>, name: &str, value: &str) {
@@ -59,7 +63,9 @@ pub fn spec_from_options(
     let mut method = "GET".to_string();
     let mut body = None;
     let mut charset_hint = None;
+    let mut web_view = false;
     if let Some(opts) = options {
+        web_view = opts.web_view;
         if let Some(m) = &opts.method {
             method = m.trim().to_ascii_uppercase();
         }
@@ -77,6 +83,8 @@ pub fn spec_from_options(
         headers,
         body,
         charset_hint,
+        web_view,
+        web_js: None,
     }
 }
 
@@ -131,6 +139,7 @@ pub fn spec_from_raw_options(
                 }
             }
             "charset" => spec.charset_hint = v.as_str().map(str::to_string),
+            "webView" => spec.web_view = v.as_bool().unwrap_or(false),
             _ => {}
         }
     }

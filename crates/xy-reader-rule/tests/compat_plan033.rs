@@ -45,11 +45,8 @@ fn url_options_accepts_js_object_literal() {
 
     let compiled = compile_rule("https://e.com/s,{ method: 'GET' }", "searchUrl").unwrap();
     assert!(matches!(compiled.value_mode, ValueMode::UrlTemplate { .. }));
-    // `webView:true` 仍明确诊断（Part B 规格修订前不静默忽略）。
-    assert_eq!(
-        compile_rule("https://e.com/s,{ webView: true }", "searchUrl").unwrap_err()[0].code,
-        "unsupported_url_option"
-    );
+    // `webView:true` 按 XY-ADR-0021 纳入编译（运行期由 WebPageFetcher 决定能力）。
+    assert!(compile_rule("https://e.com/s,{ webView: true }", "searchUrl").is_ok());
     assert_eq!(
         compile_rule("https://e.com/s,{bad}", "searchUrl").unwrap_err()[0].code,
         "url_options_invalid"

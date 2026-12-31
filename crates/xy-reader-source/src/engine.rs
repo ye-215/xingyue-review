@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use xy_reader_model::ports::{HttpFetcher, JsEvaluator, SourceCache};
+use xy_reader_model::ports::{HttpFetcher, JsEvaluator, SourceCache, WebPageFetcher};
 use xy_reader_model::BookSource;
 use xy_reader_rule::{CacheKey, CompiledSource, COMPILER_VERSION, IR_FORMAT_VERSION};
 
@@ -22,6 +22,8 @@ pub struct SourceEngine {
     /// 校验独立 host gate 2（`RequestClass::Check`）的请求门；与搜索的 host gate 5 分离。
     pub(crate) check_http: Arc<dyn HttpFetcher>,
     pub(crate) js: Option<Arc<dyn JsEvaluator>>,
+    /// WebView 页面执行端口（XY-ADR-0021）；None 时页面规则显式 Unsupported，不静默回退 HTTP。
+    pub(crate) web_page: Option<Arc<dyn WebPageFetcher>>,
     pub(crate) cache: Option<Arc<dyn SourceCache>>,
     pub(crate) compiled: CompiledSourceCache,
     pub(crate) cpu: Arc<CpuPool>,
@@ -62,7 +64,7 @@ impl SourceEngine {
         scope: Arc<AppScope>,
     ) -> Arc<Self> {
         let check_http = http.clone();
-        Self::assemble(config, scheduler, http, check_http, js, cache, scope)
+        Self::assemble(config, scheduler, http, check_http, js, cache, scope, None)
     }
 
     /// 组装构造：`http` 为搜索/换源请求门（host gate 5），`raw_http` 另套校验门（host gate 2）。
@@ -77,9 +79,28 @@ impl SourceEngine {
         scope: Arc<AppScope>,
     ) -> Arc<Self> {
         let check_http = scheduler.scheduled_fetcher_for(RequestClass::Check, raw_http);
-        Self::assemble(config, scheduler, http, check_http, js, cache, scope)
+        Self::assemble(config, scheduler, http, check_http, js, cache, scope, None)
     }
 
+    /// 组装构造：另注入 WebView 页面执行端口（`XY-ADR-0021`）；其他端口语义同 `with_parts_and_raw_http`。
+    #[allow(clippy::too_many_arguments)]
+    pub fn with_parts_and_raw_http_web_page(
+        config: EngineConfig,
+        scheduler: Arc<SourceScheduler>,
+        http: Arc<dyn HttpFetcher>,
+        raw_http: Arc<dyn HttpFetcher>,
+        js: Option<Arc<dyn JsEvaluator>>,
+        cache: Option<Arc<dyn SourceCache>>,
+        scope: Arc<AppScope>,
+        web_page: Option<Arc<dyn WebPageFetcher>>,
+    ) -> Arc<Self> {
+        let check_http = scheduler.scheduled_fetcher_for(RequestClass::Check, raw_http);
+        Self::assemble(
+            config, scheduler, http, check_http, js, cache, scope, web_page,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
     fn assemble(
         config: EngineConfig,
         scheduler: Arc<SourceScheduler>,
@@ -88,6 +109,7 @@ impl SourceEngine {
         js: Option<Arc<dyn JsEvaluator>>,
         cache: Option<Arc<dyn SourceCache>>,
         scope: Arc<AppScope>,
+        web_page: Option<Arc<dyn WebPageFetcher>>,
     ) -> Arc<Self> {
         let workers = config.cpu_workers.max(1);
         let cpu = CpuPool::new(workers);
@@ -102,6 +124,7 @@ impl SourceEngine {
             http,
             check_http,
             js,
+            web_page,
             cache,
             compiled,
             cpu,

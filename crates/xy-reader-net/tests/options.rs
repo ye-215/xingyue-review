@@ -134,7 +134,11 @@ fn url_options_proxy_accepts_http_and_reports_type_webview() {
         .find(|i| i.option == "webView")
         .expect("webView");
     assert_eq!(web_view.value, "true");
-    assert!(web_view.reason.contains("no effect"), "{}", web_view.reason);
+    assert!(
+        web_view.reason.contains("WebPageFetcher"),
+        "{}",
+        web_view.reason
+    );
     assert_eq!(req.method, "GET");
 
     let mut socks = NetRequest::get("https://e.test/");

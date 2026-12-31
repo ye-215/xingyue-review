@@ -37,6 +37,7 @@ fn ajax_timeout_uses_min_remaining_budget_and_single_call() {
             http: Some(http.clone()),
             cookies: None,
             rule: None,
+            web_page: None,
         },
     );
     let mut req = simple("result = java.ajax('http://slow.test/x');");
@@ -69,6 +70,7 @@ fn ajax_challenge_is_classified_and_not_retried() {
             http: Some(http.clone()),
             cookies: None,
             rule: None,
+            web_page: None,
         },
     );
     let err = p
@@ -111,6 +113,7 @@ fn ajax_cancel_propagates_to_fetcher() {
             http: Some(http.clone()),
             cookies: None,
             rule: None,
+            web_page: None,
         },
     );
     let cancel = SourceCancel::new();
@@ -172,6 +175,7 @@ fn cookie_store_shared_between_ajax_and_get_cookie() {
             http: Some(http.clone()),
             cookies: Some(cookies.clone()),
             rule: None,
+            web_page: None,
         },
     );
     let r = p
@@ -223,6 +227,7 @@ fn rule_bridge_receives_job_context_and_content_updates() {
             http: None,
             cookies: None,
             rule: Some(bridge.clone()),
+            web_page: None,
         },
     );
     let req = request(
@@ -301,6 +306,7 @@ fn java_get_returns_md3_style_response_object() {
             http: Some(http.clone()),
             cookies: None,
             rule: None,
+            web_page: None,
         },
     );
     let r = p

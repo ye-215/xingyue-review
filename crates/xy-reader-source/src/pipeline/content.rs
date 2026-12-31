@@ -17,6 +17,7 @@ use crate::pipeline::eval::StageEnv;
 use crate::pipeline::request::{
     append_raw_options, resolve, spec_from_options, spec_from_raw_options, split_raw_options,
 };
+use crate::pipeline::web_fetch::strip_web_js_prefix;
 use crate::source_map::{content_image_rules, content_replace_regex, source_headers};
 
 #[derive(Debug, Clone)]
@@ -147,11 +148,17 @@ impl SourceEngine {
                 ));
             }
             let (base, raw_opts) = split_raw_options(&current_full);
-            let spec = if raw_opts.is_some() {
+            let mut spec = if raw_opts.is_some() {
                 spec_from_raw_options(&base, raw_opts.as_ref(), &headers)
             } else {
                 spec_from_options(base, None, &headers)
             };
+            // `ruleContent.webJs`：页面加载后在页面上下文执行脚本，返回值作为正文规则输入。
+            if spec.web_js.is_none() {
+                if let Some(web_js) = self.group_rule(&entry, RuleStage::Content, "webJs") {
+                    spec.web_js = Some(strip_web_js_prefix(&web_js.source));
+                }
+            }
             let response = self
                 .fetch_spec(&entry, "content", spec, timeout_ms, cancel)
                 .await?;

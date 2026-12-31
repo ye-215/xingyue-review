@@ -56,6 +56,11 @@ impl SourceEngine {
                 &entry.source.name,
             ));
         }
+        if spec.web_view || spec.web_js.is_some() {
+            return self
+                .fetch_web_page(entry, stage, spec, timeout_ms, cancel)
+                .await;
+        }
         let class = FETCH_CLASS
             .try_with(|class| *class)
             .unwrap_or(RequestClass::Search);

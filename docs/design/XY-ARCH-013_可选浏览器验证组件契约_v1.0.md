@@ -4,8 +4,8 @@
 |---|---|
 | 编号 | XY-ARCH-013 |
 | 日期 | 2026-12-29 |
-| 状态 | 已实现（Windows target check 通过）·待 Windows 真机复核；组件管理/开关/协议/自动回注/WebView2 sidecar 本体均已落地 |
-| 关联 | `XY-PLAN-023` Wave 5D；`XY-ARCH-009`、`XY-ARCH-011`、`XY-IMPL-063`/`064`/`065`、`XY-ADR-0017` |
+| 状态 | 已实现（Windows target check 通过）·待 Windows 真机复核；组件管理/开关/协议/自动回注/WebView2 sidecar 本体均已落地；2027-01-01 按 `XY-ADR-0021` 扩展为同时承载 WebView 页面执行（协议/端口补充见 §6，待真机验收） |
+| 关联 | `XY-PLAN-023` Wave 5D、`XY-PLAN-033 Part B`；`XY-ADR-0017`、`XY-ADR-0021`、`XY-ARCH-009/010/011`、`XY-IMPL-063/064/065`、`XY-IMPL-098` |
 
 ## 1. 形态与生命周期
 
@@ -46,3 +46,16 @@
 - `.github/workflows/windows-build.yml` 在桌面 release 之外构建 `apps/browser-assist` release（`--locked`），从 `webview2-com-sys` 构建产物定位 `x64/WebView2Loader.dll`，与 `browser-assist.exe` 一同放入 `dist-win/browser-assist/`，打包 `xingyue-browser-assist-windows.zip`，并生成包含桌面/组件版本、commit、tag 的 `VERSION.txt` 与覆盖四类文件的 `SHA256.txt`。
 - 产物：桌面 artifact `xingyue-reader-desktop-windows` 包含 `dist-win/`（含 `browser-assist/` 子目录）；组件独立 artifact `xingyue-browser-assist-windows`；`windows-build-latest` 预发布提供桌面 exe、组件 zip、`VERSION.txt`、`SHA256.txt`。
 - 约束不变：组件仍仅由用户本地选择导入，不自动下载执行；安装后必须 `browser-assist.exe` 与同目录 `WebView2Loader.dll` 并存才视为已安装（§1）。Windows 真机 release 构建、组件安装/挑战/退出回收与版本校验待 GitHub runner + 真机复核后回写状态；不宣称 PE VERSIONINFO 已嵌入。
+
+## 6. WebView 页面执行扩展（2027-01-01，`XY-ADR-0021`）
+
+- **定位**：同一 sidecar 同时提供两类独立能力——挑战 clearance（原 `{url,wait_ms}` 输入，结果只回注 Cookie）与页面执行（`mode:"render_page"`，返回渲染后 HTML/最终 URL/可选脚本结果）；二者端口分离、不复用缓存。
+- **协议 v2（向后兼容）**：
+  - 输入字段：`url`（可选，http(s)）、`html`（可选，与 `url` 至少一个）、`wait_ms`（钳制 500–30000）、`mode`（缺省 `"challenge"`，页面执行显式 `"render_page"`）、`script`（可选页面脚本，空表示不执行）。
+  - 输出字段：既有 `final_url`/`body`/`cookies`/`user_agent`，新增 `script_result`（可选字符串，脚本返回值；旧组件缺省为空）。
+  - 校验：仍限制输入 ≤64 KiB、URL ≤2048、仅 http(s)（`html` 模式除外）；`script` 总长度受输入上限约束；输出仍 ≤2 MiB、UTF-8 截断；非法输入/脚本失败/超时按既有退出码/错误映射，不静默空成功。
+- **宿主行为**：`html` 非空时用 `NavigateToString` 载入，否则导航 `url`；页面稳定后若 `script` 非空执行一次并捕获字符串结果（非字符串转 JSON 字符串），`script_result` 作为 `body` 的替代输入由调用方决定；脚本执行不开放任何宿主文件/进程能力。
+- **平台与门禁**：仅 Windows WebView2 可用；Linux 等平台 sidecar 返回 `webview2_requires_windows`（映射 `Unsupported`/`Unavailable`）。复用 `BrowserAssistControl` 开关与并发门禁 2/1；单页超时取 `min(源剩余预算, 10s)`；父取消/停止立即 kill 回收。
+- **端口**：`xy-reader-model::ports::WebPageFetcher`（请求 `WebPageRequest{url,html,wait_ms,script,cancel}`，响应 `WebPageResponse{final_url,body,script_result,cookies,user_agent}`；错误 `WebPageError{Unsupported,Unavailable,Cancelled,Timeout,TooLarge,Protocol,Failed}`）；`BrowserAssistControl` 实现该端口，桌面组合根同时注入源引擎与 JS `EnginePorts.web_page`。
+- **UI**：沿用设置卡片组件状态/开关，不新增 Route/Overlay/页面 ID/global；能力状态（已就绪/未安装/缺少运行时/未开启/非 Windows 不支持）只读投影；`app.slint ≤760`。
+- **测试与边界**：Linux 以 mock sidecar 覆盖协议成功/超时/取消/超大/缺组件/脚本结果；Windows 真机覆盖真实 `webView:true`/`webJs`/`java.webView*`、取消回收与组件关闭路径；`getVerificationCode`/登录态/`sourceRegex` 不在本扩展（W2 后置）。

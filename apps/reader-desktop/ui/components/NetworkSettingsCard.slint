@@ -119,7 +119,7 @@ export component NetworkSettingsCard inherits Rectangle {
         Rectangle { height: 1px; background: Theme.border; }
         Text {
             height: 22px;
-            text: "浏览器验证辅助（WebView2）";
+            text: "浏览器页面辅助（WebView2）";
             font-size: Theme.font-section;
             font-weight: 600;
             color: Theme.ink;
@@ -127,7 +127,7 @@ export component NetworkSettingsCard inherits Rectangle {
         }
         Text {
             height: 44px;
-            text: "默认关闭。安装组件并开启后，仅在站点要求浏览器验证时临时启动，完成或超时后立即关闭；平时不运行。";
+            text: "仅 Windows 可选组件，默认关闭。开启后用于书源规则页面执行与站点浏览器验证，按需临时启动，完成或超时后立即关闭；平时不运行。";
             font-size: Theme.font-caption;
             color: Theme.muted;
             wrap: word-wrap;

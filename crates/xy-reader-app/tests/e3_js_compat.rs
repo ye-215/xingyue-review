@@ -25,6 +25,7 @@ fn new_pool(memory_bytes: usize) -> (Arc<JsPool>, Arc<HostRuleBridge>) {
             http: None,
             cookies: None,
             rule: Some(bridge.clone()),
+            web_page: None,
         }
         .into_ports(),
     );

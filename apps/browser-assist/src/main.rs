@@ -25,7 +25,7 @@ fn main() {
         std::process::exit(2);
     };
     #[cfg(windows)]
-    let result = windows_host::solve(&request.url, request.wait_ms);
+    let result = windows_host::solve(&request);
     #[cfg(not(windows))]
     let result: Result<protocol::SidecarOutput, String> = {
         let _ = request;
@@ -34,7 +34,13 @@ fn main() {
     let Ok(page) = result else {
         std::process::exit(3);
     };
-    let json = protocol::encode_output(&page.final_url, &page.body, page.cookies, &page.user_agent);
+    let json = protocol::encode_output_with_result(
+        &page.final_url,
+        &page.body,
+        page.cookies,
+        &page.user_agent,
+        page.script_result.as_deref(),
+    );
     if std::io::stdout().write_all(json.as_bytes()).is_err() {
         std::process::exit(4);
     }

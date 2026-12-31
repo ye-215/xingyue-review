@@ -2,7 +2,7 @@
 //! - `{{...}}` 在 URL 字段只按 JS 表达式求值（`template_context_js_only`）；
 //! - `<,{{page}}>` 分页简写：`<,`/`>` 为不可输出分隔符，内部按 URL 模板递归编译；
 //! - `,{...}` URL options 严格解析，`retry/proxy/type` 映射保留到 E4；
-//! - `webView:true` 在 1.0 不生效，给 `unsupported_url_option` 显式诊断。
+//! - `webView:true` 按 `XY-ADR-0021` 在 1.0 内仅 Windows 走页面执行端口，编译期保留识别、不再诊断。
 
 use std::sync::Arc;
 
@@ -34,18 +34,6 @@ pub(super) fn compile_url_field(
             )])
         }
     };
-    if let Some(o) = &opts {
-        if o.web_view {
-            diags.push(diag(
-                "unsupported_url_option",
-                "webView:true is not supported in 1.0 and has no effect",
-                field,
-                rule,
-                0,
-                rule.len(),
-            ));
-        }
-    }
     let (base, raw_repls) = match super::super::split::split_replacements(&full_base) {
         Ok(v) => v,
         Err(e) => return Err(vec![lex_diag(e, field, rule)]),

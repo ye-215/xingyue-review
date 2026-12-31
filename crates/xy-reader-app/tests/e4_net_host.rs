@@ -92,6 +92,7 @@ fn host_pool(
             http: Some(fetcher.clone()),
             cookies: Some(store),
             rule: None,
+            web_page: None,
         }
         .into_ports(),
     );

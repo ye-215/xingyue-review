@@ -170,14 +170,7 @@ fn run(
         | "webview_get_source"
         | "webview_get_override_url"
         | "webview_verification_code"
-        | "webview_open_url" => {
-            let u = arg_str(args, 0);
-            env.borrow_mut().webview_calls.push(format!("{name}({u})"));
-            env.borrow_mut().note_missing(&format!("java.{name}"));
-            Err(format!(
-                "webview_unavailable: {name} 需要 WebView 通道（桌面 S2 不提供）"
-            ))
-        }
+        | "webview_open_url" => super::webview::run(env, name, args),
         "unsupported" => {
             let api = arg_str(args, 0);
             env.borrow_mut().note_missing(&format!("java.{api}"));

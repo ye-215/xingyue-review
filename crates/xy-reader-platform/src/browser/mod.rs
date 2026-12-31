@@ -5,6 +5,7 @@
 
 pub mod assist;
 pub mod assist_control;
+pub mod web_page;
 
 use std::fmt;
 use std::sync::Arc;

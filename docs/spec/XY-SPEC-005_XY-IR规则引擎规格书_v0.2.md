@@ -1,9 +1,9 @@
-# XY-SPEC-005：XY-IR 统一规则中间表示与 Legado 前端规格书（v0.2 校订 2）
+# XY-SPEC-005：XY-IR 统一规则中间表示与 Legado 前端规格书（v0.2 校订 3）
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-SPEC-005 |
-| 版本 | v0.2（校订 2：按 `XY-PLAN-033 Part A` 补充不改变 1.0 冻结边界的实现语义；`XY-PLAN-013 v1.0（补充 4）§5.1/§5.2`、`XY-ADR-0012/0013/0015` 不变） |
+| 版本 | v0.2（校订 3：按 `XY-ADR-0021`/`XY-PLAN-033 Part B` 将 WebView 页面执行纳入 1.0 且仅 Windows，MVP 含 `webView:true`/`webJs`/`java.webView*`/`startBrowser*`，`getVerificationCode`/登录态/`sourceRegex` 后置；`XY-PLAN-013 v1.0（补充 4）§5.1/§5.2` 与 Part A 冻结边界不变） |
 | 状态 | 现行草案·E0–E5 已实施：`xy-reader-rule` 于 E2 落地（`XY-IMPL-034`）；1.0 纳入完整 M0–M5（`XY-ADR-0015`），E6-M5 待进入 M5-0/G0-A；G0-A Go 后由 M5-5 删除旧 `crates/xy-rule`/`source_bridge`，G0-A 前旧 `xy-rule` 保留为 `EngineBackend::Legacy` 回退与词典现状实现 |
 | 关联 | `XY-ADR-0008`（加注实施时点）、`XY-ADR-0012`、`XY-ADR-0013`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-ARCH-007 v2.0`、`XY-ARCH-010 v1.1`、`XY-ARCH-011 v1.1`、`XY-ENG-002 v1.1`、`XY-SPEC-003 v1.5`、`XY-COMPAT-001 v0.5（补充 1）` |
 
@@ -11,6 +11,7 @@
 >
 > v0.2（校订 1）变更：按 Legado-with-MD3 开发文档（`dev/` 语法、URL 参数、源字段、JS、XPath、正则、调试页）逐条核对，修正 `%%`/`@@` 语义（`%%` 为交替取值，`@@` 为 `{{}}` 模板默认规则标志头，二者都不是顶层分隔符/连接符）；补齐模板上下文、连接符同种限制、`@js:`/`<js>` 位置、`@put/@get` 与 `java.put/get` 边界、Java 正则/XPath 子集诊断、URL options 映射与 MD3 文档对照范围表。**不改变架构方向、C2 范围与 E2–E5 切片边界。**
 
+> v0.2（校订 3）变更（`XY-ADR-0021`/`XY-PLAN-033 Part B`，2027-01-01）：① §4 URL options `webView:true` 由“1.0 不支持诊断”改为“1.0 内仅 Windows 走页面执行端口”，编译期保留识别、运行期能力由端口决定；`method`/`body` 与 `webView:true` 组合不承诺页面请求体注入（保守按 URL+等待处理或显式诊断）；② §4.1 `ruleContent.webJs` 不再作为不支持字段告警，而作为页面脚本规则进入内容阶段；③ §3.2/§4.1 同步 `java.webView*`/`startBrowser*` MVP 最小集与 `getVerificationCode` 排除边界；④ `sourceRegex` 保持不支持诊断。Part A 词法/索引/XPath 边界不变。
 > v0.2（校订 2）变更（`XY-PLAN-033 Part A`，2026-12-31）：补充已承诺语义的确定性实现口径，不改变连接符、JS 位置、XPath S-4 子集、正则三档与 WebView 边界：① §3.1 `{{}}` 模板词法感知 JS 引号/转义、正则字面量、注释与嵌套花括号；单行模板内 `//` 按 XPath 处理，多行 `//` 按 JS 行注释处理。② §3.2 模式前缀 `@json:`/`@xpath:`/`@css:` 及无 `@` 的 `css:` 大小写不敏感；默认 Jsoup `class.`/`tag.`/`id.` 前缀的 Tailwind 特殊字符转义与方括号索引归一化；`selector<js>` 中模板/URL 常量选择器按模板分支编译。③ §3.4 S-4 的 `text()`/`@attr` 节点测试与 `@js:` 尾段选择器组合（选择器先编译，XPath 纯规则不得吞掉 `@js:`/`<js>`）。④ §4 URL options 接受确定性 JS 对象字面量（裸 key、单引号、尾逗号、注释），不执行任意 JS；`webView:true` 在本版仍按 `unsupported_url_option` 诊断，Part B（1.0 内、仅 Windows）由 `XY-ADR-0021` 修订后再改判。
 
 ## 1. 目标与范围
@@ -113,7 +114,8 @@ exec::{step, dom/css/xpath/json/regex/template/replace, fastpath, trace} ◄─ 
 | `{{...}}`（无标志） | `Template` | 搜索/发现 URL 中只按 JS 表达式求值；普通规则字段默认 JS；改用默认/CSS/XPath/JSONPath 须带 `@@`/`@css:`/`@xpath:`/`//`/`@json:`/`$.` 标志 |
 | `<js>...</js>`、`@js:...` | `Js` | `<js>` 可位于规则任意位置并作为步骤边界；`@js:` 只能放规则最后，前序结果作为 `result`；JS 结果再按字符串继续后续步骤 |
 | `@put:{"k":"rule"}` / `@get:{"k":...}` | `Put` / `Get` | **仅非 JS 规则**；JS 内使用 `java.put`/`java.get`；变量存 host 侧 job 作用域（每 job 开始/结束清空），不放 `globalThis`（`XY-ADR-0013` D3） |
-| URL `,{...}` options | 选项对象 | `charset/method/headers/body/js` 映射；`retry/proxy/type` 按 §4.1 映射或显式 `Unsupported`；尾部 options 按确定性 JS 对象字面量解析（裸 key/单引号/尾逗号/注释，不执行 JS/eval），解析失败且规则以 `@js:`/`<js>`/`{{` 开头时按整段脚本处理；`<,{{page}}>` 分页简写按模板测试；`webView:true` 本版仍按 `unsupported_url_option` 诊断，Part B（1.0 内、仅 Windows）由 `XY-ADR-0021` 修订后再改判 |
+| URL `,{...}` options | 选项对象 | `charset/method/headers/body/js` 映射；`retry/proxy/type` 按 §4.1 映射或显式 `Unsupported`；尾部 options 按确定性 JS 对象字面量解析（裸 key/单引号/尾逗号/注释，不执行 JS/eval），解析失败且规则以 `@js:`/`<js>`/`{{` 开头时按整段脚本处理；`<,{{page}}>` 分页简写按模板测试；`webView:true` 按 `XY-ADR-0021` 在 1.0 内仅 Windows 走 `WebPageFetcher`（编译期不诊断，运行期组件不可用/非 Windows 显式 `Unsupported`/`Unavailable`，不回退 HTTP） |
+| `ruleContent.webJs` | `GroupPlan(Content, webJs → Js)` | 1.0 内仅 Windows：页面加载后执行脚本并返回字符串，作为正文规则输入；无 WebView 端口时显式 `Unsupported`；`sourceRegex` 仍 `unsupported_field` |
 | `searchUrl` 等阶段默认值 | `GroupPlan` 默认注入 | 与 `XY-COMPAT-001 §10.7` 对齐 |
 
 ### 4.1 与 Legado-with-MD3 开发文档的对照范围（1.0 校订）
@@ -181,4 +183,5 @@ exec::{step, dom/css/xpath/json/regex/template/replace, fastpath, trace} ◄─ 
 | 2026-12-25 | v0.2 | E1 文档闸门（冲7/张4）：对齐 `XY-PLAN-013 §5.1/§5.2` 与 `XY-ADR-0012/0013`——模块落位 `ir/` + `exec/`；§3.1 词法器切分（禁裸 `split`）；§3.2 编译期诊断；§3.3 正则三档（`fancy_regex` 预算）；§3.4 Jsoup 伪类与 XPath 子集边界（S-4）；§3.5 缓存版本键与 1.0 不持久化 IR；§4 `put/get` job 作用域；§5 JS 每 job 新 Context/3s/64MB/默认 4 线程、二次解析上限 1 次、错误映射 `SourceFailure`；§6 200 源夹具/影子/性能门禁；§7 里程碑改为 `XY-PLAN-014` E1→E5→M5；§8 待定项更新；v0.1 移入归档区 |
 | 2026-12-25 | v0.2（S-4 回填） | E2 S-4 结论回填 §3.4（1.0 维持 D2 简化子集、支持轴/节点测试/谓词清单、未支持轴/函数 `xpath_unsupported`、语法错误 `xpath_invalid`）；关闭 §8 中 XPath/`js_template_expr`/Java 正则对照表/`fancy_regex` 预算待定项；同步 `XY-IMPL-034` |
 | 2026-12-25 | v0.2（校订 1） | 按 Legado-with-MD3 开发文档校订：§1 明确 MD3 文档不扩大 1.0 范围；§3 AST 增 `Interleave` 与模板标志；§3.1 移除 `@@` 顶层分隔符并说明其为模板标志；§3.2 补上下文/位置/同种连接符静态校验；§3.3 补 Java 正则对照与诊断；§3.4 明确完整 XPath 边界须 S-4 回填；§4 修正 `%%` 为交替取值、`@@` 为模板标志、连接符同种限制、`{{}}` URL/普通字段差异、`@js:` 尾部与 `@put/@get` 边界、URL options 与 `<,{{page}}>`；新增 §4.1 MD3 对照范围与差异四分类；§6/§7/§8 同步；不改变架构、C2 范围与 E2–E5 边界 |
+| 2027-01-01 | v0.2（校订 3） | 按 `XY-ADR-0021` 将 URL options `webView:true` 与 `ruleContent.webJs` 纳入 1.0 仅 Windows 页面执行 MVP（`WebPageFetcher` 端口，错误显式不伪造；`java.webView*`/`startBrowser*` 同步兼容边界，`getVerificationCode`/登录态/`sourceRegex` 后置）；Part A 词法/索引/XPath 边界不变 |
 | 2026-12-31 | v0.2（校订 2） | 按 `XY-PLAN-033 Part A` 补充实现口径：§3.1 模板词法（引号/正则/注释/嵌套花括号、单行 `//` XPath 与多行 JS 注释）；§3.2 前缀大小写不敏感、`selector<js>` 模板分支、纯 XPath 不吞 `@js:`/`<js>`；§3.4 默认 Jsoup 前缀/索引归一化与 S-4 `text()`/`@attr` 实现一致化；§4 URL options 宽松对象字面量与脚本规则回退；不改变连接符、JS 位置、XPath/正则冻结边界与 1.0 WebView 边界（`webView:true` 仍诊断，待 Part B `XY-ADR-0021`） |

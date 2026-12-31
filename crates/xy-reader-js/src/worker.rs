@@ -5,7 +5,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use serde_json::Value;
-use xy_reader_model::ports::{CookieStore, HttpFetcher, JsEvalRequest, JsEvalResponse, RuleBridge};
+use xy_reader_model::ports::{
+    CookieStore, HttpFetcher, JsEvalRequest, JsEvalResponse, RuleBridge, WebPageFetcher,
+};
 use xy_reader_model::{RuleError, RuleErrorCause};
 
 use crate::job::deadline_after;
@@ -20,6 +22,7 @@ pub struct Job {
 #[derive(Clone)]
 pub struct Ports {
     pub http: Option<Arc<dyn HttpFetcher>>,
+    pub web_page: Option<Arc<dyn WebPageFetcher>>,
     pub check_http: Option<Arc<dyn HttpFetcher>>,
     pub cookies: Option<Arc<dyn CookieStore>>,
     pub rule: Option<Arc<dyn RuleBridge>>,

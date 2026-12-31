@@ -54,6 +54,7 @@ pub fn build_native_engine_with_scope(
             http: Some(gated.clone()),
             cookies: Some(cookies),
             rule: Some(bridge.clone()),
+            web_page: None,
         }
         .into_ports(),
     );

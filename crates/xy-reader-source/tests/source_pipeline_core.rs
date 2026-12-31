@@ -238,6 +238,7 @@ async fn java_ajax_with_limit_one_does_not_deadlock_and_uses_same_host_gate() {
             http: Some(gated.clone()),
             cookies: None,
             rule: None,
+            web_page: None,
         }
         .into_ports(),
     );

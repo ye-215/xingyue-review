@@ -19,8 +19,8 @@ const COMPONENT_DIR: &str = "browser-assist";
 const MAX_COMPONENT_BYTES: u64 = 50 * 1024 * 1024;
 const LOADER_NAME: &str = "WebView2Loader.dll";
 const MAX_LOADER_BYTES: u64 = 16 * 1024 * 1024;
-const MAX_STDOUT_BYTES: usize = 2 * 1024 * 1024;
-const MAX_TIMEOUT_MS: u64 = 30_000;
+pub(crate) const MAX_STDOUT_BYTES: usize = 2 * 1024 * 1024;
+pub(crate) const MAX_TIMEOUT_MS: u64 = 30_000;
 
 /// 组件状态快照（供维护页展示，不触发任何浏览器启动）。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,19 +31,27 @@ pub struct BrowserAssistComponentStatus {
 }
 
 #[derive(Debug, Clone, Serialize)]
-struct SidecarInput<'a> {
-    url: &'a str,
-    wait_ms: u64,
+pub(crate) struct SidecarInput<'a> {
+    pub(crate) url: &'a str,
+    pub(crate) wait_ms: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) html: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) mode: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) script: Option<&'a str>,
 }
 
 #[derive(Debug, Deserialize)]
-struct SidecarOutput {
-    final_url: String,
-    body: String,
+pub(crate) struct SidecarOutput {
+    pub(crate) final_url: String,
+    pub(crate) body: String,
     #[serde(default)]
-    cookies: Vec<(String, String)>,
+    pub(crate) cookies: Vec<(String, String)>,
     #[serde(default)]
-    user_agent: String,
+    pub(crate) user_agent: String,
+    #[serde(default)]
+    pub(crate) script_result: Option<String>,
 }
 
 pub fn component_binary(app_data_dir: &Path) -> PathBuf {
@@ -285,6 +293,9 @@ impl BrowserSolver for SidecarBrowserSolver {
         let payload = serde_json::to_vec(&SidecarInput {
             url: &request.url,
             wait_ms: request.wait_ms.min(MAX_TIMEOUT_MS),
+            html: None,
+            mode: None,
+            script: None,
         })
         .map_err(|_| BrowserError::Unsupported("browser_assist_request_encode_failed".into()))?;
         if let Some(mut stdin) = child.stdin.take() {

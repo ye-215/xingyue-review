@@ -177,6 +177,7 @@ pub fn build_engine(
                 http: Some(gated.clone()),
                 cookies: None,
                 rule: None,
+                web_page: None,
             }
             .into_ports(),
         );

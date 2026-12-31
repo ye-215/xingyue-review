@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 use xy_reader_model::ports::{
     CookieStore, HttpFetcher, JsEvalRequest, RuleBridge, RuleContentKind, RuleEvalRequest,
+    WebPageFetcher,
 };
 use xy_reader_model::{RuleStage, SourceCancel};
 
@@ -67,6 +68,7 @@ pub struct JobState {
     pub http: Option<std::sync::Arc<dyn HttpFetcher>>,
     pub cookies: Option<std::sync::Arc<dyn CookieStore>>,
     pub rule: Option<std::sync::Arc<dyn RuleBridge>>,
+    pub web_page: Option<std::sync::Arc<dyn WebPageFetcher>>,
 }
 
 impl JobState {
@@ -77,6 +79,7 @@ impl JobState {
         http: Option<std::sync::Arc<dyn HttpFetcher>>,
         cookies: Option<std::sync::Arc<dyn CookieStore>>,
         rule: Option<std::sync::Arc<dyn RuleBridge>>,
+        web_page: Option<std::sync::Arc<dyn WebPageFetcher>>,
     ) -> Self {
         let b = &request.bindings;
         let source = b.get("source").cloned().unwrap_or(Value::Null);
@@ -160,6 +163,7 @@ impl JobState {
             http,
             cookies,
             rule,
+            web_page,
         }
     }
 

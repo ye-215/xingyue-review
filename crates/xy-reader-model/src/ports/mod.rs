@@ -4,6 +4,7 @@ mod challenge;
 mod js_bridge;
 mod js_evaluator;
 mod source_cache;
+mod web_page;
 
 pub use crate::cache::ports::CacheRepository;
 pub use crate::dictionary::ports::DictionaryRepository;
@@ -39,3 +40,4 @@ pub use js_bridge::{
 };
 pub use js_evaluator::{BoxFuture, JsEvalRequest, JsEvalResponse, JsEvaluator, JsRequestClass};
 pub use source_cache::{MemorySourceCache, SourceCache};
+pub use web_page::{WebPageError, WebPageFetcher, WebPageRequest, WebPageResponse};

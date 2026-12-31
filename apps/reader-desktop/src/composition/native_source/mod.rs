@@ -60,6 +60,8 @@ pub fn build_native_engine_with_scope(
     // P6-05：JS 内 `java.ajax` 的校验请求走独立 Check host gate 2；搜索/换源仍走 `gated`（host gate 5）。
     let check_gated = scheduler.scheduled_fetcher_for(RequestClass::Check, raw_http.clone());
     let bridge = Arc::new(HostRuleBridge::new());
+    // XY-ADR-0021：WebView 页面执行端口与挑战端口分离，共享平台开关/并发门禁；非 Windows 由端口返回 Unsupported。
+    let web_page = browser_assist.page_fetcher();
     let js_pool = JsPool::new(
         JsPoolConfig::for_low_memory(low_memory),
         EnginePorts {
@@ -67,11 +69,12 @@ pub fn build_native_engine_with_scope(
             http: Some(gated.clone()),
             cookies: Some(cookies),
             rule: Some(bridge.clone()),
+            web_page: Some(web_page.clone()),
         }
         .into_ports(),
     );
     bridge.set_js_pool(Arc::downgrade(&js_pool));
-    let engine = SourceEngine::with_parts_and_raw_http(
+    let engine = SourceEngine::with_parts_and_raw_http_web_page(
         config,
         scheduler,
         gated,
@@ -79,6 +82,7 @@ pub fn build_native_engine_with_scope(
         Some(js_pool),
         Some(cache),
         scope,
+        Some(web_page),
     );
     let sync = SyncSource::new(engine.clone())
         .map_err(|error| format!("初始化源引擎同步桥失败：{error}"))?;

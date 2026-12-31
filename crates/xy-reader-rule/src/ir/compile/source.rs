@@ -15,7 +15,7 @@ const UNSUPPORTED_SOURCE_FIELDS: &[&str] = &[
 fn unsupported_rule_field(section: &str, key: &str) -> bool {
     matches!(
         (section, key),
-        ("ruleBookInfo", "canReName") | ("ruleContent", "webJs") | ("ruleContent", "sourceRegex")
+        ("ruleBookInfo", "canReName") | ("ruleContent", "sourceRegex")
     )
 }
 
@@ -177,6 +177,27 @@ pub fn compile_source(
                     &field_name,
                     rule,
                 ));
+                continue;
+            }
+            // `ruleContent.webJs` 是页面内脚本原文（非规则 DSL），由真实页面上下文执行（XY-ADR-0021）；
+            // 不经规则 JS 静态校验（页面脚本可用浏览器 API/语法，误报会阻断整源），仅保存原文。
+            if sec == "ruleContent" && *key == "webJs" {
+                fields.insert(
+                    (*key).to_string(),
+                    CompiledRule {
+                        field: field_name.clone(),
+                        source: rule.to_string(),
+                        pipeline: Pipeline {
+                            main: MainExpr::Js {
+                                kind: ScriptKind::AtJs,
+                                script: rule.to_string(),
+                                template: false,
+                            },
+                            ..Pipeline::default()
+                        },
+                        value_mode: value_mode_for_field(&field_name),
+                    },
+                );
                 continue;
             }
             match compile_rule(rule, &field_name) {

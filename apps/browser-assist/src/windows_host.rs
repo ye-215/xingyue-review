@@ -19,26 +19,27 @@ use windows::Win32::UI::WindowsAndMessaging::{
     TranslateMessage, MSG, PM_REMOVE, WINDOW_EX_STYLE, WNDCLASSW, WS_POPUP,
 };
 
-use crate::protocol::SidecarOutput;
+use crate::protocol::{SidecarInput, SidecarOutput};
 
 type HostResult<T> = std::result::Result<T, String>;
 
 const HIDDEN_CLASS: PCWSTR = w!("XingYueBrowserAssistHidden");
 
-/// 求解一次：加载 URL、等待 JS/挑战完成、提取最终 URL/HTML/Cookie；退出前关闭 WebView 并清理临时目录。
-pub fn solve(url: &str, wait_ms: u64) -> HostResult<SidecarOutput> {
+/// 求解/渲染一次：加载 URL 或 HTML、等待页面稳定、可选执行页面脚本，提取最终 URL/HTML/Cookie/脚本结果；
+/// 退出前关闭 WebView 并清理临时目录。
+pub fn solve(input: &SidecarInput) -> HostResult<SidecarOutput> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        let result = solve_inner(url, wait_ms);
+        let result = solve_inner(input);
         CoUninitialize();
         result
     }
 }
 
-unsafe fn solve_inner(url: &str, wait_ms: u64) -> HostResult<SidecarOutput> {
+unsafe fn solve_inner(input: &SidecarInput) -> HostResult<SidecarOutput> {
     let hwnd = create_hidden_window()?;
     let temp_dir = make_temp_dir();
-    let result = run_webview(hwnd, url, wait_ms, &temp_dir);
+    let result = run_webview(hwnd, input, &temp_dir);
     let _ = DestroyWindow(hwnd);
     for _ in 0..5 {
         if std::fs::remove_dir_all(&temp_dir).is_ok() || !temp_dir.exists() {
@@ -99,8 +100,7 @@ fn make_temp_dir() -> std::path::PathBuf {
 
 unsafe fn run_webview(
     hwnd: HWND,
-    url: &str,
-    wait_ms: u64,
+    input: &SidecarInput,
     temp_dir: &std::path::Path,
 ) -> HostResult<SidecarOutput> {
     let environment = create_environment(temp_dir)?;
@@ -134,12 +134,20 @@ unsafe fn run_webview(
     webview
         .add_NavigationCompleted(&handler, &mut token)
         .map_err(|_| "webview_event_failed".to_string())?;
-    let pcw = CoTaskMemPWSTR::from(url);
-    webview
-        .Navigate(*pcw.as_ref().as_pcwstr())
-        .map_err(|_| "navigation_start_failed".to_string())?;
+    if input.html.trim().is_empty() {
+        let pcw = CoTaskMemPWSTR::from(input.url.as_str());
+        webview
+            .Navigate(*pcw.as_ref().as_pcwstr())
+            .map_err(|_| "navigation_start_failed".to_string())?;
+    } else {
+        let html = CoTaskMemPWSTR::from(input.html.as_str());
+        webview
+            .NavigateToString(*html.as_ref().as_pcwstr())
+            .map_err(|_| "navigation_start_failed".to_string())?;
+    }
 
     let started = Instant::now();
+    let wait_ms = input.wait_ms;
     let deadline = started + Duration::from_millis(wait_ms.min(30_000));
     let mut stable_since: Option<Instant> = None;
     let mut last_len: Option<usize> = None;
@@ -177,6 +185,14 @@ unsafe fn run_webview(
             "extract_timeout".to_string()
         }
     })?;
+    let script_result = if input.script.trim().is_empty() {
+        None
+    } else {
+        Some(
+            eval_json_result(&webview, &input.script)
+                .ok_or_else(|| "script_failed".to_string())?,
+        )
+    };
     let cookies = extract_cookies(&webview, &extracted.final_url);
     let user_agent = eval_json_string(&webview, "navigator.userAgent").unwrap_or_default();
     let _ = controller.Close();
@@ -185,6 +201,7 @@ unsafe fn run_webview(
         body: extracted.html,
         cookies,
         user_agent,
+        script_result,
     })
 }
 
@@ -330,6 +347,33 @@ unsafe fn eval_json_string(webview: &ICoreWebView2, js: &str) -> Option<String> 
     )
     .ok()?;
     rx.recv().ok().flatten()
+}
+
+/// 执行页面脚本并把返回 JSON 值统一转成字符串（字符串去引号，其余用 JSON 文本）。
+unsafe fn eval_json_result(webview: &ICoreWebView2, js: &str) -> Option<String> {
+    let webview = webview.clone();
+    let script_text = js.to_string();
+    let (tx, rx) = std::sync::mpsc::channel();
+    ExecuteScriptCompletedHandler::wait_for_async_operation(
+        Box::new(move |handler| {
+            let script = CoTaskMemPWSTR::from(script_text.as_str());
+            unsafe { webview.ExecuteScript(*script.as_ref().as_pcwstr(), &handler) }
+                .map_err(webview2_com::Error::WindowsError)
+        }),
+        Box::new(move |error_code, text| {
+            error_code?;
+            let _ = tx.send(Some(text));
+            Ok(())
+        }),
+    )
+    .ok()?;
+    let raw = rx.recv().ok().flatten()?;
+    match serde_json::from_str::<serde_json::Value>(&raw) {
+        Ok(serde_json::Value::String(s)) => Some(s),
+        Ok(serde_json::Value::Null) => Some(String::new()),
+        Ok(other) => Some(other.to_string()),
+        Err(_) => Some(raw),
+    }
 }
 
 unsafe fn extract_cookies(webview: &ICoreWebView2, final_url: &str) -> Vec<(String, String)> {

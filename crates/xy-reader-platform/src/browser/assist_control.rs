@@ -6,10 +6,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
-use xy_reader_model::ports::{ChallengePage, ChallengePageSolver, ChallengeSolveError};
+use xy_reader_model::ports::{
+    ChallengePage, ChallengePageSolver, ChallengeSolveError, WebPageError, WebPageFetcher,
+    WebPageRequest, WebPageResponse,
+};
 use xy_reader_model::SourceCancel;
 
 use super::assist::{component_binary, webview2_runtime_available, SidecarBrowserSolver};
+use super::web_page::SidecarPageExecutor;
 use super::{BrowserError, BrowserSolveRequest, BrowserSolver};
 
 /// 共享控制句柄：桌面壳在开关/安装/卸载时更新；网络层只读取，不启动任何驻留进程。
@@ -122,6 +126,11 @@ impl BrowserAssistControl {
     pub fn solver(&self) -> Arc<dyn ChallengePageSolver> {
         Arc::new(self.clone())
     }
+
+    /// 源引擎/JS 宿主注入用的页面执行端口句柄（与 challenge 端口分离，共享开关/并发门禁）。
+    pub fn page_fetcher(&self) -> Arc<dyn WebPageFetcher> {
+        Arc::new(self.clone())
+    }
 }
 
 impl ChallengePageSolver for BrowserAssistControl {
@@ -169,6 +178,39 @@ fn map_error(error: BrowserError) -> ChallengeSolveError {
         BrowserError::Timeout => ChallengeSolveError::Timeout,
         BrowserError::Unsupported(reason) => ChallengeSolveError::Unsupported(reason),
         BrowserError::Failed(reason) => ChallengeSolveError::Failed(reason),
+    }
+}
+
+impl WebPageFetcher for BrowserAssistControl {
+    fn fetch_page(
+        &self,
+        request: &WebPageRequest,
+        cancel: &SourceCancel,
+    ) -> Result<WebPageResponse, WebPageError> {
+        if cancel.is_cancelled() {
+            return Err(WebPageError::Cancelled);
+        }
+        if !cfg!(windows) {
+            return Err(WebPageError::Unsupported(
+                "webview2_requires_windows".into(),
+            ));
+        }
+        if !self.state.enabled.load(Ordering::SeqCst) {
+            return Err(WebPageError::Unsupported("browser_assist_disabled".into()));
+        }
+        if !webview2_runtime_available() {
+            return Err(WebPageError::Unavailable("webview2_runtime_missing".into()));
+        }
+        let _permit = self
+            .acquire_cancellable(cancel)
+            .map_err(|error| match error {
+                ChallengeSolveError::Cancelled => WebPageError::Cancelled,
+                ChallengeSolveError::Timeout => WebPageError::Timeout,
+                ChallengeSolveError::Unsupported(reason) => WebPageError::Unsupported(reason),
+                ChallengeSolveError::Failed(reason) => WebPageError::Failed(reason),
+            })?;
+        let binary = component_binary(&self.app_data_dir);
+        SidecarPageExecutor::new(binary).execute(request, cancel)
     }
 }
 

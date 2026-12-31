@@ -3,11 +3,11 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-ARCH-010 |
-| 版本 | v1.2（补充：搜索/换源/书源校验超时、并发、软截止与即时上前端模型，2026-12-31；同日补充 Phase 1 引擎现状） |
+| 版本 | v1.2（补充：搜索/换源/书源校验超时、并发、软截止与即时上前端模型，2026-12-31；同日补充 Phase 1 引擎现状；2027-01-01 补充 `XY-ADR-0021` WebView 页面执行架构口径） |
 | 日期 | 2026-12-25（2026-12-29 补充缓存归属；2026-12-31 补充搜索调度模型与 Phase 1 现状） |
 | 状态 | 现行目标架构；新基线按切片接入，未接部分标 🟡/⬜；`XY-ADR-0020` 调度模型 Phase 0/1 已落引擎层、Phase 2 已落 App 会话与桌面搜索投影，Phase 3 已落换源两轮/deferred、候选择优补齐与共用许可池，Phase 4 已落书源批量/单源真实校验、180s 共享预算、Check host gate 2 与桌面校验 lane/只读投影，Phase 5 已落共享引擎 runtime/SQLite 只读池/JS 与词典池/有界日志/下载协调/sidecar 并发基线（未迁同步桥线程与启动维护线程如实留项），Phase 6 已落观测/合成压测/异步 HTTP 端口/JS Check 门/搜索按钮核心版（真实外网与真机未验，受控例外保留） |
 | 适用范围 | 新基线 `xy-reader-*` 的源、发现、搜索、换源、书源校验、详情、目录、正文、替换/目录/词典规则、订阅抓取；旧 `xy-source/xy-rule/xy-js/xy-net` 作为迁移来源 |
-| 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ARCH-011 v1.2`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ADR-0015`、`XY-ADR-0020`、`XY-ARCH-005 v1.2`、`XY-ARCH-004 v1.0` |
+| 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ARCH-011 v1.2`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ADR-0015`、`XY-ADR-0020`、`XY-ADR-0021`、`XY-ARCH-005 v1.2`、`XY-ARCH-004 v1.0` |
 | 同步依据 | `XY-COMPAT-001 v0.5（补充 1）`、`XY-SPEC-003 v1.8`、`XY-SPEC-005 v0.2（校订 1）`、`XY-SPEC-007 v2.1`、`XY-ADR-0008`（加注）、`XY-PLAN-006 v1.1`、`XY-PLAN-008 v1.0`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-ADR-0020`、`XY-PLAN-030` |
 | 最近同步 | 2026-12-31 Phase 5 落线程池/DB/日志/下载/sidecar 基线（`XY-IMPL-094`，`XY-SPEC-003 v2.1`）：§10 同步共享 runtime/只读连接池/JS 池/日志/下载协调/sidecar 门禁已实现与未迁项说明；此前 Phase 4 落书源批量校验（`XY-IMPL-093`，`XY-SPEC-003 v2.0`）：§10 现状同步校验阶段/调度/预算/并发/门禁/lane 已实现，共享 runtime 与 JS 门隔离等仍待 Phase 5；此前 Phase 1 落引擎会话（`XY-IMPL-090`）：§10 更新现状差距（引擎会话/软截止/有界队列/超时诊断/host gate 已实现；App/传输 UI/换源两轮/补齐/校验并发与共享 runtime 待后续 Phase）；目标参数与待压测项不得写成达标 |
 
@@ -47,7 +47,7 @@
 
 - 不在本文重写 Legado JS API 菱形兼容矩阵（以 `XY-COMPAT-001` 为准）；
 - 不规定具体 HTML/CSS/XPath 解析库选型；
-- 不承诺 WebView 登录态、验证码绕过、RAR、非对称签名（沿用 C3）；
+- 不承诺 WebView 登录态、验证码绕过、RAR、非对称签名（沿用 C3）；WebView 页面执行按 `XY-ADR-0021` 在 1.0 内仅 Windows 提供受控最小集（`webView:true`/`webJs`/`java.webView*`/`startBrowser*`），不含 `getVerificationCode`/登录态；
 - 不在当前阶段实现源登录、规则调试器、WebDAV、插件市场（属 P2，除非切片明确纳入）。
 
 ---
@@ -126,7 +126,7 @@
 ```
 
 - **并发分档**：桌面 N=1～4→N、5～16→8、17～64→12、65～200→16、201+→24；低配 1～4→N、5～16→6、17～64→8、65+→12；`C_eff = min(档位, N, 可用搜索网络配额, 设备上限)`；搜索/换源共用每 host 5，每 host 8 仅上限；全局网络在途 64、交互保底 16。并发许可不是线程数（搜索 lane 1 线程 + 共享 engine runtime）。
-- **超时**：单源 60s，不重试；15s 仅 UI 进度提示，不取消任务；`实际截止 = min(源剩余预算, HTTP 15/15/60/60s, WebView 10s, JS 3s)`。取消 15s 整体硬超时。
+- **超时**：单源 60s，不重试；15s 仅 UI 进度提示，不取消任务；`实际截止 = min(源剩余预算, HTTP 15/15/60/60s, WebView 10s, JS 3s)`。取消 15s 整体硬超时。WebView 页面任务单页超时 `min(源剩余预算, 10s)`，不占 HTTP host gate，复用 sidecar 并发门禁（桌面 2/低配 1），父取消/停止/软截止立即 kill 回收。
 - **软截止**：120s 到点进入 Draining；停派新源、在途继续、不补位、结果继续回传；在途归零后进入 Paused 并释放搜索 lane；继续只对 Paused 有效并重置窗口；Stopped 为终态不可继续，只能新发起。UI 显示已扫描/在途/待搜索；暂停期间新搜索丢弃旧暂停会话。
 - **部分成功**：一个源失败不影响其他源返回；全部失败才返回整体失败，并携带每个源的错误摘要；
 - **失败与诊断**：源失败进入进度与失败明细环形缓冲；`timeout_stage/phase/source_key/elapsed_ms/rule_fragment` 随失败记录；用户取消 `cancelled_by_user` 不计源健康；软截止暂停不算失败；
@@ -203,7 +203,7 @@ LoadChapter(book_id, chapter_ref)
 
 - 外部保留 Legado 书源 JSON/JS 方言兼容（`XY-COMPAT-001 v0.5（补充 1）`）；
 - 内部规则规范化以 `XY-ADR-0008`（实施时点经 `XY-ADR-0012` 修订）/ `XY-SPEC-005 v0.2（校订 1）` / `XY-PLAN-013 §5.1` 为准：**1.0 内在 `XY-PLAN-014` E2 新写 `xy-reader-rule`（IR + 执行器），E3–E5 接入 Host 并经 `EngineBackend { Legacy, Native }` 灰度切换；E6-M5 收口（G0-A Go 后，M5-5 删除旧 `xy-rule`/`source_bridge`，`XY-ADR-0015`）**；旧 `xy-rule` 在 G0-A 前保留为回退与词典现状实现，不得把未实施项写成已落地；
-- **MD3 开发文档对照**：`Legado-with-MD3` 开发文档仅作为规则语义与差异发现参考，不自动扩大 1.0 范围；1.0 边界以 `XY-COMPAT-001 v0.5（补充 1）§12.6` 与 `XY-SPEC-005 §4.1` 为准（`@@` 为模板标志、`%%` 为交替取值、XPath/正则按声明范围、URL options `retry/proxy/type` 显式映射或 `Unsupported`，WebView/登录/Rhino 全量互操作/扩展字段不做）；差异按四分类归因，未说明差异不得进入 S-3 通过结论；
+- **MD3 开发文档对照**：`Legado-with-MD3` 开发文档仅作为规则语义与差异发现参考，不自动扩大 1.0 范围；1.0 边界以 `XY-COMPAT-001 v0.5（补充 3）§12.6/§12.8` 与 `XY-SPEC-005 §4.1` 为准（`@@` 为模板标志、`%%` 为交替取值、XPath/正则按声明范围、URL options `retry/proxy/type` 显式映射或 `Unsupported`；WebView 页面执行按 `XY-ADR-0021` 仅 Windows 纳入受控 MVP，登录态/`getVerificationCode`/Rhino 全量互操作/扩展字段不做）；差异按四分类归因，未说明差异不得进入 S-3 通过结论；
 - 兼容层职责：Legado 字段/DTO 映射、模板/函数语义、JS 宿主桥接、编码与解析差异；Core 只看到归一化规则与结果；
 - 同一规则在跨平台引擎实现上跑同一套契约测试/语料；能力缺失在 `XY-ARCH-009` 显式标记，不静默降级。
 
@@ -374,3 +374,12 @@ JS 规则/脚本是不可信输入，必须按沙箱边界执行：
 - 校验 JS `java.ajax` 经 `JsRequestClass::Check` 路由到独立 `check_http` 端口（每 host gate 2）；桌面已注入，专项峰值测试待补。
 - 搜索页手动暂停贯通引擎 `pause` 令牌与 App `SearchSession`，新增 `SearchSessionBar` 与主按钮只读投影，`app.slint=757`、`ui_gate` 0/0；Xvfb/Windows 真机未验。
 - 受控例外保留：校验 lane 1、换源补齐 8 仍为同步桥固定线程；应用层 DB 同步端口未全面 `spawn_blocking`；章节缓存启动维护 1 个一次性线程；真实外网/低配/长窗口压测与基准 P50/P95 未补。
+
+### XY-ARCH-010 §11 WebView 页面执行架构补充（2027-01-01，`XY-ADR-0021`）
+
+- **端口分离**：`xy-reader-model::ports::WebPageFetcher`（页面执行：URL/HTML → 最终 URL/渲染后 HTML/可选脚本结果）与既有 `ChallengePageSolver`（挑战 clearance 回注）独立；`xy-reader-net` 保持 HTTP-only，不依赖平台/WebView；`xy-reader-source` 仅通过端口选择页面取回，不直接引用 `xy-reader-platform`。
+- **实现位置**：`xy-reader-platform::browser::assist_control::BrowserAssistControl` 同时实现 `ChallengePageSolver` 与 `WebPageFetcher`，共享开关与 sidecar 并发门禁（桌面 2/低配 1），但方法、缓存与错误路径分离；`apps/browser-assist` 协议在兼容旧 `{url,wait_ms}` 的基础上新增可选 `html`、`script`、`mode` 字段并在输出新增可选 `script_result`。
+- **规则/管线接入**：`webView:true` 不再由编译期拒绝，`ruleContent.webJs` 不再作为不支持字段告警；`xy-reader-source` 的 `RequestSpec` 携带 `web_view`/`web_js`，`fetch_spec` 优先走 `WebPageFetcher`（`spawn_blocking` 调用同步端口）并将页面 HTML/脚本结果交回现有解析/替换链路；`webJs` 存在时内容阶段按页面执行处理。
+- **JS 宿主**：`xy-reader-js::EnginePorts` 增加可选 `web_page` 端口；`java.webView(html,url,js)`、`webViewGetSource`、`webViewGetOverrideUrl`、`startBrowser`/`startBrowserAwait` 走该端口，`getWebViewUA` 在有端口时返回页面 UA 或默认 UA，`getVerificationCode` 保持显式 `Unsupported`；无端口（Linux/未注入）返回 `webview_unavailable`。
+- **错误与观测**：`Unsupported`/`Unavailable`→`SourceErrorKind::Unsupported`（不静默回退 HTTP）；`Timeout`→`SourceErrorKind::Timeout` 且 `timeout_stage=webview`；`Cancelled`→`Cancelled`；`TooLarge`/`Protocol`/`Failed`→不伪造成功并给明确摘要；不记录页面正文/Cookie。
+- **状态**：本补充为架构口径；实现与 Windows 真机验收状态以 `XY-IMPL-098` 与 `XY-TEST-005` 后续记录为准，真机未验前不得写达标。

@@ -241,7 +241,7 @@ impl NetRequest {
             issues.push(UrlOptionIssue::new(
                 "webView",
                 "true",
-                "webView is not supported in 1.0 and has no effect",
+                "webView is handled by WebPageFetcher (XY-ADR-0021); HTTP client ignores it",
             ));
         }
         issues

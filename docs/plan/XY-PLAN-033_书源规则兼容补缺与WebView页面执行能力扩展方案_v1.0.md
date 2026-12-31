@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-PLAN-033 |
 | 日期 | 2026-12-31 |
-| 状态 | 用户决策已确认（2026-12-31）：Part A 立即实施且 A1～A5 代码/单测已落地；Part B 为 1.0 内能力、MVP 不止 `webView:true`、仅 Windows，待 `XY-ADR-0021` 与契约修订后实施 |
+| 状态 | Part A 已实施并完成本地验证；Part B 文档闸门（`XY-ADR-0021`、`XY-COMPAT-001 v0.5 补充 3`、`XY-ARCH-010/013`、`XY-SPEC-003 v2.2 补充 1`、`XY-SPEC-005 v0.2 校订 3`）已完成，W1 核心代码/单测已落地（`XY-IMPL-098`），Windows 真机与 GitHub CI 待验 |
 | 基线 | `task/adr0020-search-session-20261231`，起点 `b4daa65`（`XY-TEST-005 §13` 3000 源规则支持度测试入档） |
 | 上位依据 | `XY-ADR-0008/0012/0013/0017`、`XY-ARCH-007/008/009/010/011/013`、`XY-SPEC-003 v2.2`、`XY-SPEC-005 v0.2（校订 2）`、`XY-COMPAT-001 v0.5`、`XY-ENG-001/002` |
 | 输入证据 | `XY-TEST-005 §13`、`docs/test/evidence/yckceo-3000-20261231/static_support_summary.txt`（源仓库前 3000 条书源静态编译 + Linux 运行时实测） |
@@ -148,11 +148,11 @@
 
 | 批次 | 内容 | 前置 | 状态/改动面 |
 |---|---|---|---|
-| P0 文档闸门 | Part A 规格/兼容契约补语义与测试矩阵；Part B 先出 ADR 草案与能力边界 | 用户确认本方案 | **Part A 已完成（`XY-SPEC-005 v0.2 校订 2`）；Part B 的 `XY-ADR-0021` 待启动** |
+| P0 文档闸门 | Part A 规格/兼容契约补语义与测试矩阵；Part B 先出 ADR 草案与能力边界 | 用户确认本方案 | **Part A 完成（`XY-SPEC-005 v0.2 校订 2`）；Part B 完成（`XY-ADR-0021` + 契约/架构/规格补充，`XY-IMPL-098`）** |
 | P1 规则补缺 1 | A1 URL options 宽松解析、A3 前缀/分支识别、A4 词法器修复 | P0 | **已完成**（`exec/url_options.rs`、`compile.rs`、`compile_parts.rs`、`lexer_scan.rs`、`template_compile.rs`） |
 | P2 规则补缺 2 | A2 索引/默认语法归一化、A5 XPath 节点测试补齐 | P1 | **已完成**（`exec/css.rs`、`compile.rs` pure XPath 顺序修复；无 IR 变更） |
 | P3 验证与归档 | A6 单测、3000 源扫描复跑、证据/实现记录、CI | P2 | **本地完成；GitHub CI 待推送后确认**（`XY-IMPL-097`） |
-| W1 WebView MVP | B1 端口 → B2 sidecar → B3 管线接入 → B4 UI 能力状态 → B5 验证 | `XY-ADR-0021` + `XY-COMPAT-001`/`XY-ARCH-010/013`/`XY-SPEC-003/005` 修订完成；P3 后单独排期 | model/platform/source/browser-assist/desktop |
+| W1 WebView MVP | B1 端口 → B2 sidecar → B3 管线接入 → B4 UI 能力状态 → B5 验证 | `XY-ADR-0021` 等文档闸门完成 | **B1～B4 已落地（`XY-IMPL-098`）：`WebPageFetcher` 端口、sidecar 协议 v2/页面脚本/HTML 载入、规则 `webView:true`/`webJs`、源引擎 `webView`/`webJs` 取回、JS `java.webView*`/`startBrowser*`、桌面注入与设置卡片文案更新；Linux mock/单测通过。B5：Windows 真机（真实书源/组件开关/取消回收）与 GitHub CI 待验；`getVerificationCode`/登录态/`sourceRegex` 仍 W2** |
 | W2 后置能力 | `getVerificationCode`/登录态/验证码（以 ADR-0021 冻结边界为准） | W1 真机稳定后另评 | 另评 |
 
 - 每批完成后新增 `XY-IMPL-*` 实施记录与证据，同步 `XY-SPEC-005`/`XY-COMPAT-001`/`XY-SPEC-003`（如升版归档）、`XY-ARCH-010/013/009`、`XY-ADR-0000`、`00-项目文档总索引.md`；未验项如实保留，不写成达标。
