@@ -41,10 +41,10 @@
 | `cargo test -p xy-reader-app --lib --offline` | 59 passed / 0 failed |
 | `cargo check --manifest-path apps/reader-desktop/Cargo.toml --offline` | 通过 |
 | `cargo fmt --all -- --check`、桌面 `cargo fmt -- --check` | 通过 |
-| `python3 tools/engine_gate.py` | 见 CI 日志与 `XY-IMPL-095`，0 errors / 0 warnings |
+| `python3 tools/engine_gate.py` | v1.6 members=15，0 errors / 0 warnings |
 | `python3 tools/ui_gate.py` | `app.slint=756`，0 errors / 0 warnings |
 | `git diff --check` | 通过 |
-| GitHub Actions `ci.yml` | 待推送后回填（含新增“ADR-0020 Phase 6 合成 711 源压测冒烟”步骤） |
+| GitHub Actions `ci.yml` | run `52949390501`（#110，commit `17cdd36`）**success**，耗时 11m 38s（含新增“ADR-0020 Phase 6 合成 711 源压测冒烟”步骤） |
 
 ## 4. 未验项与冻结结论
 

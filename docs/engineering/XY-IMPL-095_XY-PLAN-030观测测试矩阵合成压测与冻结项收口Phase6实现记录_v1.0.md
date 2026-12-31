@@ -7,7 +7,7 @@
 | 对应方案 | [`XY-PLAN-030`](../plan/XY-PLAN-030_搜索换源与书源校验超时并发及线程模型实施方案_v1.0.md) Phase 6 |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-007/008/010/011`、`XY-SPEC-003 v2.1`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1` |
 | 实现分支 | `task/adr0020-search-session-20261231` |
-| 状态 | Phase 6 观测/合成测试/压测已实施并本地轻量验证通过；GitHub CI 结果待回填；发现 P6-G1 阻塞池并发截断，真实外网/低配真机/GUI/Windows 真机未验，计划保持实施中 |
+| 状态 | Phase 6 观测/合成测试/压测已实施并本地轻量验证通过；GitHub Actions CI 通过（run `52949390501` #110，commit `17cdd36`，11m 38s）；发现 P6-G1 阻塞池并发截断，真实外网/低配真机/GUI/Windows 真机未验，计划保持实施中 |
 
 ## 1. 实施摘要
 
@@ -61,7 +61,7 @@
 | `python3 tools/ui_gate.py` | `app.slint=756`，errors=0 warnings=0 |
 | `git diff --check` | 通过 |
 | `cargo run -p xy-reader-source --example adr0020_phase6_bench --offline -- --out docs/test/evidence/adr0020/phase6_bench.json` | 通过，结果见上表与 `phase6_bench.json` |
-| GitHub Actions `ci.yml` | 待推送后回填 |
+| GitHub Actions `ci.yml` | run `52949390501`（#110，commit `17cdd36`）**success**，11m 38s；覆盖根 workspace fmt/test、桌面壳 fmt/build/test、`xy-doctor`、`ui_gate`、`engine_gate`、engine-bench 冒烟与新增 Phase 6 合成 711 源压测冒烟 |
 
 ## 6. 未验项与后续
 
