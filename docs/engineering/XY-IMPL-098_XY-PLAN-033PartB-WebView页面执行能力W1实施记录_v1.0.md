@@ -46,11 +46,12 @@
   - `cargo test -q -p xy-reader-platform web_page --offline`：5/5 通过。
   - `cargo test -q --manifest-path apps/browser-assist/Cargo.toml --offline`（Linux 目标）：协议 8 项通过；Windows 宿主分支未在本机编译。
 - 门禁：`python3 tools/engine_gate.py` errors=0 warnings=0；`python3 tools/ui_gate.py` app.slint=757 行，errors=0 warnings=0；`cargo fmt --check`、`git diff --check` 通过。
+- GitHub CI：`ci.yml` #117（run `52999376914`，commit `26f48a3`）conclusion **success**；`build-linux-018`（tag 指向 `26f48a3`）构建成功并下载。Linux GUI 实测（Xvfb `:99`，隔离数据，普通源 + `webView:true` 源）：普通源搜索成功 1 条；`webView:true` 源显式失败“暂不支持该类型”，HTTP 夹具无 `/w` 请求（未静默回退 HTTP）；设置页卡片显示“浏览器页面辅助（WebView2）/ 仅 Windows 可选组件 / 组件未安装 / 已关闭”，点击“安装组件…”在无文件选择器的 Linux 上提示“无法打开文件选择器，请稍后重试”（观察项）。详见 `XY-TEST-005 §16` 与 `docs/test/evidence/linux-gui-20270101/plan033-partB/`。
 - 3000 源静态复扫（2027-01-01，跳过 `webJs` 原文字面量；归档 `docs/test/evidence/yckceo-3000-20261231/static_support_plan033_partB.txt`）：至少一个字段 Error 源数 546 → **442**；`unsupported_url_option` 已清零；剩余主要 `css_invalid 404`、`xpath_unsupported 70`（S-4 冻结边界）、`connector_disallows_js_regex 55`、`connector_mixed_rule 38`、`js_directive_unsupported 25`、`regex_unsupported 21`、`url_options_invalid 17`、`regex_invalid 14` 等。口径与旧基线不完全同构，仅作趋势参考，不宣称 clean/warn 比例。
 
 ## 5. 未验与边界（不得写成达标）
 
 - **Windows 真机未验**：`apps/browser-assist` Windows 宿主编译（`NavigateToString`/脚本 `ExecuteScript` 结果转换）、真实 WebView2 页面执行、`webView:true`/`webJs`/`java.webView*` 真实书源、组件开关/未安装/缺运行时文案、父取消/停止回收 sidecar、`min(源剩余预算,10s)` 端到端行为均待 Windows 真机与 GitHub Actions Windows 构建验证。
-- GitHub CI 待推送确认；`XY-TEST-005 §15` 已记录本地/静态结果与待验项。
+- GitHub CI #117 已 success；`XY-TEST-005 §15～§16` 已记录本地/静态结果与 `build-linux-018` Linux GUI 结果；Windows 构建与真机仍待验。
 - W2 后置：`getVerificationCode`、登录态/Cookie 持久化注入、`sourceRegex` 媒体嗅探、真实外部浏览器人工验证。
 - JS worker 内同步页面端口调用会占用 JS worker 至多单页超时（10s），池超时/取消后由端口取消令牌/sidecar kill 收口；后续若观测到池饥饿再评估异步端口拆分（不在本轮扩大改动）。

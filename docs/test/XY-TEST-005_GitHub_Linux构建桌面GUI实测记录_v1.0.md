@@ -418,3 +418,21 @@
 - **本地验证（Linux）**：`xy-reader-rule`、`xy-reader-js`（含 `web_page_host` 2 项）、`xy-reader-source`（`web_page_plan033` 4 项）、`xy-reader-platform`（mock sidecar 5 项）与 `apps/browser-assist` 协议 8 项测试通过；`engine_gate` 0/0、`ui_gate` app.slint=757 行 0/0。
 - **3000 源复扫**：至少一个字段 Error 源数 546 → 442，`unsupported_url_option` 清零；归档 `docs/test/evidence/yckceo-3000-20261231/static_support_plan033_partB.txt`；`webJs` 为页面脚本原文不参与规则静态校验，口径与旧基线不完全同构。
 - **未验**：Windows 真机（真实 WebView2 页面/`webJs`/`java.webView*`/组件开关/取消回收）与 GitHub Windows 构建未验；本轮为 Linux 协议/单测与静态扫描，不替代 Windows 真机验收。
+
+## 16. 2027-01-01：`build-linux-018`（`26f48a3`）XY-PLAN-033 Part B WebView W1 核心 Linux GUI 实测
+
+- **构建与产物**：GitHub Actions `linux-build.yml` run #18 成功（7m37s）；`build-linux-018`（tag 指向 `26f48a3`，`VERSION.txt` built_at `2026-12-31T16:36:31Z`）。下载包 `xingyue-reader-desktop-linux-x86_64.tar.gz` SHA-256 `8a6f6bfe…ffb2`、解压二进制 SHA-256 `710593be…e647c`，与 `SHA256.txt` 核对一致。CI（`ci.yml` #117，run `52999376914`，commit `26f48a3`）结论 **success**。
+- **测试环境**：Xvfb `:99` + openbox，`XINGYUE_DATA_DIR=/tmp/xy20data` 隔离数据目录（禁用原有全部书源，仅启用 2 条本地测试源）；本地 HTTP 夹具 `127.0.0.1:8767`（`/s` 返回 1 条书，其他路径返回提示串），测试关键词 `test`。
+- **证据目录**：`docs/test/evidence/linux-gui-20270101/plan033-partB/`（截图 `01_*`～`05_*`、`VERSION.txt`、`SHA256.txt`、`http_fixture_requests.log`、`README.md`）。
+
+| 项目 | 结果 | 证据 |
+|---|---|---|
+| 启动与隔离数据 | ✅ 书架正常显示「星阅示例书 / 3章·本地示例」，日志无启动错误（仅 `Error watching for xdg desktop settings... no bus` 无害警告） | `01_build018_start_bookshelf.png` |
+| 普通源搜索 | ✅ 搜索 `test`：`local-normal` 源经 HTTP 返回结果，列表显示「本地搜索成功 / 测试作者 / 本地正常源 · text」，页面显示「找到 1 条结果」 | `02_build018_search_empty.png`、`03_build018_search_webview_explicit_fail.png` |
+| `webView:true` 源 Linux 显式失败 | ⚠️ 按 `XY-ADR-0021`（WebView 仅 Windows）未注入页端口的 Linux 构建显式失败而非静默回退：页面提示「部分源失败：本地WebView源: 暂不支持该类型」；HTTP 夹具日志仅有 `/s?q=test`、无 `/w` 请求，应用无崩溃/卡死 | `03_build018_search_webview_explicit_fail.png`、`http_fixture_requests.log` |
+| 设置页“浏览器页面辅助（WebView2）”卡片 | ✅ 设置与维护页展示新标题，说明「仅 Windows 可选组件，默认关闭。开启后用于书源规则页面执行与站点浏览器验证，按需临时启动，完成或超时后立即关闭；平时不运行。」；Linux 状态为「组件未安装 / 已关闭」 | `04_build018_settings_webview_card.png` |
+| 观察项（不阻断，未改代码） | ① Linux 上「安装组件…」按钮仍可点击，点击后红色提示「无法打开文件选择器，请稍后重试」（无系统文件选择器的文件选择器错误），未给出“仅 Windows 支持”的平台级提示；② 失败源在搜索结果的摘要文案为通用「暂不支持该类型」，未带 `webview_unavailable` 细节（引擎侧细节见日志/单测，UI 仅映射失败类别）。建议后续在平台禁用/说明安装按钮并考虑透出具体原因。 | `05_build018_settings_install_filepicker_error.png` |
+| `webJs`/`java.webView*`/页面脚本/取消回收 | 未在本轮 Linux GUI 覆盖（依赖真实 WebView2 页面执行，仅 Windows 可用）；由本地 `web_page_host`/`web_page_plan033` 单测与平台 mock sidecar 测试覆盖 | 见 `XY-IMPL-098` |
+
+- **结论**：`build-linux-018` 上 Part B W1 核心的 Linux 可验部分符合预期：普通源搜索可用；`webView:true` 源在无 WebView 能力的 Linux 上显式失败且不静默回退 HTTP（符合 `XY-ADR-0021`“仅 Windows”边界）；设置页卡片文案与 Linux 状态展示正确。
+- **未验（不得写成达标）**：Windows 真机（真实 WebView2 页面执行、`webJs`、`java.webView*`、`startBrowser*`、组件安装/开启/关闭、取消回收、超时 `timeout_stage=webview`）以及 GitHub Windows 构建；Linux 实测不替代 Windows 真机验收。
