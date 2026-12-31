@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-PLAN-030 |
 | 日期 | 2026-12-31 |
-| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI run `52915562478` success）；Phase 3 已实现并 CI 通过（`XY-IMPL-092`，GitHub CI run `52925871737` success）；Phase 4 已实现并 CI 通过（`XY-IMPL-093`，GitHub CI run `52933010051` success）；Phase 5 缺口已实现并 CI 通过（`XY-IMPL-094`，GitHub CI run `52945292916` success）；Phase 6 待实施 |
+| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI run `52915562478` success）；Phase 3 已实现并 CI 通过（`XY-IMPL-092`，GitHub CI run `52925871737` success）；Phase 4 已实现并 CI 通过（`XY-IMPL-093`，GitHub CI run `52933010051` success）；Phase 5 缺口已实现并 CI 通过（`XY-IMPL-094`，GitHub CI run `52945292916` success）；Phase 6 观测/合成测试与压测已实施（`XY-IMPL-095`），发现 P6-G1 阻塞池并发截断且真实外网/低配真机/GUI 未验，计划保持实施中 |
 | 基线 | 分支 `task/remove-legacy-text-engine-20261230`，提交 `fb7aadc`（实现分支累计见 `XY-IMPL-087/090`） |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v2.1`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
 | 协同依据 | `XY-PLAN-029`（WIN-024 的 15s 流式现状）、`XY-RUNBOOK-002`（GitHub 构建按需触发）、`XY-IMPL-086`（当前 711 源背景） |
@@ -190,6 +190,14 @@
   3. 实测冻结项：软截止 120/60+30/600s、补齐 8/30s、队列 256/512、阈值 1000、低配单源；依据实测回写 ADR/ARCH/计划与实现记录，不得只在代码里改常量。
   4. 同步 `XY-ARCH-010 v1.2 §10`、`XY-ARCH-011 v1.2 §10` 现状差距、`XY-ADR-0020` 实施状态/后果、`XY-ADR-0000` 与总索引；按 Phase 新增 `XY-IMPL-*` 记录每阶段验证与未验项。
 
+#### Phase 6 实施结果（2026-12-31）
+
+- `XY-IMPL-095`：①诊断脱敏兜底——`SourceFailure::with_request` 去 query/fragment/userinfo 并按字符截断 512，测试拆至 `source_failure/tests.rs`（模型文件 244 行 ≤400，`engine_gate` 0/0）；②新增 `tests/synthetic_scale.rs` 2 项合成 711 源测试（队列容量 4 满压测下原子计数与总数守恒；加速 60ms 软截止暂停/继续，剩余源完整恢复、请求总数 711 无重复）；③新增 `examples/adr0020_phase6_bench.rs` + `docs/test/evidence/adr0020/phase6_bench.json`，并接入 CI 冒烟；④`phase6_verification.md` 建立 §5 测试矩阵映射并记录合成压测与冻结结论。
+- 合成实测（Linux 2 核 debug、无外网）：711 源队列会话容量 256/512 均 completed、`scanned=success=total=711`、`final_items=711`，首成功事件距首次 fetch 返回 11ms/10ms（≤16ms），墙钟 453/364ms；软截止 20ms 窗口 paused scanned=39/pending=672/active=0，继续后仅跑 672 源 completed，总请求 711；直推队列 711 唯一 key：256 淘汰 455、512 淘汰 199。
+- **P6-G1 新发现（阻塞收口）**：并发档位 24 vs 12 合成压测两者 `peak_concurrency=4`、墙钟 3601/3604ms；根因 `xy-reader-source/src/blocking.rs` 的进程级同步 HTTP 阻塞池固定 `(cores*2).clamp(4,16)`，2 核为 4、高核最多 16，截断 24 档位。本轮未改线程模型（需先修订 ADR-0020 §3.1/ARCH-011 线程基线），在修复前并发档位不得写成达标。
+- 冻结结论：结果队列默认容量**冻结 256**（合成 711 源两档首结果均 ≤16ms、计数完整、256 占用更低；真实外网复核未做）；普通搜索 120s、换源 60/30s、校验 600s、补齐 8/30s、阈值 1000、低配单源 60s 保持待压测候选。
+- 验证：`xy-reader-model --lib` 42、`xy-reader-source` 全量通过（新增 synthetic_scale 2）、`xy-reader-app --lib` 59、桌面 `cargo check`、fmt、`engine_gate` 0/0、`ui_gate` 756/0/0、`git diff --check` 通过；GitHub CI 待推送后回填。真实外网/低配真机/GUI/Windows 真机未验；详见 `XY-IMPL-095` 与 `phase6_verification.md`。
+
 ---
 
 ## 5. 测试与验收矩阵
@@ -228,3 +236,5 @@
 | 结果队列容量 | 256/512 待选 | 队列满合并与首结果延迟压测 |
 | 源数提示阈值 | 1000 | UI 可用性/内存测量 |
 | 低配单源是否调整 | 保持 60s | 低配档位实测后决定 |
+
+**Phase 6 冻结结论（2026-12-31，`XY-IMPL-095`）**：结果队列容量冻结 **256**（合成 711 源两档首结果事件距 fetch 返回 11ms/10ms，均 ≤16ms，计数与聚合完整，256 保留上限更低）。其余项因未跑真实外网/低配真机/GUI 可用性保持候选：普通搜索软截止 120s、换源 60s/30s、校验 600s、候选补齐 8/30s、源数提示阈值 1000、低配单源 60s。另发现 P6-G1：同步 HTTP 阻塞池 `(cores*2).clamp(4,16)` 截断 24/12 并发档位（本机 2 核实测 peak=4），需修订 ADR-0020 §3.1 / ARCH-011 线程基线后修复；修复前计划保持实施中。
