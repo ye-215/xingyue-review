@@ -60,5 +60,5 @@
 
 - `apps/reader-desktop/ui/pages/SearchPage.slint`：结果区 `ScrollView { VerticalLayout { for item in root.results ... } }` 替换为 `ListView { for item in root.results : Rectangle { height: 78px; ... } }`，导入 `ListView`；只虚拟化实例化可见结果行，800+ 条结果时不再创建全部行。
 - 保持不变：`SearchUi.results` 模型与 `SearchResultItem` 字段/回调、每行 78px 布局、悬停/键盘焦点/点击选中样式、外层 `PaperPanel` 与边距（x/y 8px、宽高减 16px）；`app.slint` 行数不变（760）。
-- 已知差异与未验：列表行间原有 2px 间距在 `ListView` 中移除（Slint `ListView` 无 spacing 属性），需 Linux GUI 截图确认可接受；`scroll-to-result`/键盘焦点滚动行为未改但未实测。CI 结果见 §3 更新。
+- 已知差异与未验：列表行间原有 2px 间距在 `ListView` 中移除（Slint `ListView` 无 spacing 属性），需 Linux GUI 截图确认可接受；`scroll-to-result`/键盘焦点滚动行为未改但未实测。提交 `4c2a880` 后的 `ci.yml` #123 与 #124 因并行提交 `030567c`/`6f076a5` 带入的桌面 Rust 未格式化在 fmt 检查步骤失败；补纯格式化提交 `8923e79` 后 `ci.yml` #125 **success**（根/桌面 fmt/build/test、`xy-doctor`、UI/引擎门禁、基准骨架与 711 源合成冒烟全部通过，Slint `ListView` 编译通过）。
 - 发现书单/书架多列网格未改：不改 `ExploreUi`/`ShelfUi` 契约的前提下无法在不新增行模型的情况下按行虚拟化；后续如实施，先升版 `XY-SPEC-003` 并归档旧版，再拆 `DiscoverPanels.slint` 组件。
