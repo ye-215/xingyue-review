@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use xy_reader_app::{
     BookDetail, BookDiscoveryPort, BookSearchResult, BookSource, BookSourceRepository,
-    BookSourceType, ChapterDraft, ReadingError, SearchBooksResult, SearchEvent,
-    SearchResumeState, SearchSessionOutcome, SourceErrorKind, SourceFailure, SourceRequestContext,
+    BookSourceType, ChapterDraft, ReadingError, SearchBooksResult, SearchEvent, SearchResumeState,
+    SearchSessionOutcome, SourceErrorKind, SourceFailure, SourceRequestContext,
 };
 use xy_reader_source::{
     decode_detail_key, ensure_text_source, SearchBatchOptions, SourceEngine, SyncSource,
@@ -155,7 +155,11 @@ impl BookDiscoveryPort for NativeBookDiscovery {
             page: 1,
             fallback_keys: Vec::new(),
             explore_fallback: true,
-            timeout_ms: Some(if ctx.timeout_ms > 0 { ctx.timeout_ms } else { xy_reader_source::policy::NORMAL_SEARCH_SOURCE_TIMEOUT_MS }),
+            timeout_ms: Some(if ctx.timeout_ms > 0 {
+                ctx.timeout_ms
+            } else {
+                xy_reader_source::policy::NORMAL_SEARCH_SOURCE_TIMEOUT_MS
+            }),
             overall_timeout_ms: None,
         };
         let outcome = self

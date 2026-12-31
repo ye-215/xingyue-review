@@ -67,9 +67,7 @@ pub(crate) fn install_search_callbacks(state: &Rc<RefCell<AppState>>, window: &R
     {
         let state = state.clone();
         let ui_weak = window.as_weak();
-        window
-            .global::<SearchUi>()
-            .on_continue_search(move || {
+        window.global::<SearchUi>().on_continue_search(move || {
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };
@@ -80,9 +78,7 @@ pub(crate) fn install_search_callbacks(state: &Rc<RefCell<AppState>>, window: &R
     {
         let state = state.clone();
         let ui_weak = window.as_weak();
-        window
-            .global::<SearchUi>()
-            .on_stop_search(move || {
+        window.global::<SearchUi>().on_stop_search(move || {
             let Some(window) = ui_weak.upgrade() else {
                 return;
             };

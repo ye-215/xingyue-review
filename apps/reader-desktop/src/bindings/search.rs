@@ -3,8 +3,8 @@ use std::time::{Duration, Instant};
 use xy_reader_app::{BookSearchResult, ReadingError, SearchState};
 
 use crate::async_tasks::RequestGenerations;
-use crate::search_lane::SearchLaneEvent;
 use crate::navigation::Route;
+use crate::search_lane::SearchLaneEvent;
 use crate::*;
 
 pub(crate) fn search_result_items(results: &[BookSearchResult]) -> Vec<SearchResultItem> {
@@ -328,9 +328,12 @@ fn search_lane_failed(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow,
     if borrowed.generations.search != token {
         return;
     }
-    borrowed.host.search_mut().apply_search_error(ReadingError::InvalidInput(
-        "搜索服务暂时不可用，请稍后重试".into(),
-    ));
+    borrowed
+        .host
+        .search_mut()
+        .apply_search_error(ReadingError::InvalidInput(
+            "搜索服务暂时不可用，请稍后重试".into(),
+        ));
     borrowed.search_started_at = None;
     refresh_search_projection(&mut borrowed, window);
     drop(borrowed);
