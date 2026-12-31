@@ -120,7 +120,6 @@ MAX_LINES = 400
 # M5-6 起覆盖 11 个目标 crate + apps/reader-desktop；apps/xy-doctor 为新壳，全部新文件 ≤400。
 MIGRATED_OVER_400 = {
     "crates/xy-reader-app/src/features/bookshelf/feature.rs": 520,
-    "crates/xy-reader-app/src/features/explore/feature.rs": 478,
     "crates/xy-reader-app/src/features/reader/feature.rs": 708,
     "crates/xy-reader-app/src/test_support/bootstrap.rs": 573,
     "crates/xy-reader-app/tests/c_reading_resume.rs": 507,
@@ -139,7 +138,6 @@ MIGRATED_OVER_400 = {
     "crates/xy-reader-render/tests/render.rs": 478,
     "apps/reader-desktop/src/bindings/book_switch.rs": 907,
     "apps/reader-desktop/src/bindings/bookshelf.rs": 1129,
-    "apps/reader-desktop/src/bindings/explore.rs": 795,
     "apps/reader-desktop/src/bindings/fonts.rs": 522,
     "apps/reader-desktop/src/bindings/home.rs": 413,
     "apps/reader-desktop/src/bindings/maintenance.rs": 436,

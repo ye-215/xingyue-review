@@ -24,6 +24,9 @@ use crate::transport::{
     read_capped, safe_url, CancelSignal,
 };
 
+mod proxy_cache;
+use proxy_cache::ProxiedCache;
+
 #[derive(Clone)]
 pub struct NetClient {
     inner: Arc<ClientInner>,
@@ -41,11 +44,6 @@ struct ClientInner {
     challenge_solver: Option<Arc<dyn ChallengePageSolver>>,
     /// 浏览器验证成功后的来源站 User-Agent（cf_clearance 等 Cookie 与 UA 绑定）。
     challenge_ua: Mutex<HashMap<String, String>>,
-}
-
-struct ProxiedCache {
-    generation: u64,
-    clients: HashMap<String, reqwest::Client>,
 }
 
 impl NetClient {
@@ -84,52 +82,8 @@ impl NetClient {
         self
     }
 
-    fn client_for(&self, request: &NetRequest) -> Result<reqwest::Client, NetError> {
-        let generation = self.inner.proxy.generation();
-        // 请求级合法 http(s)/socks5(h) 代理优先于全局策略；socks4/非法在解析阶段记 issue 后回退全局。
-        if let Some(raw) = request.options.proxy.as_deref() {
-            if let Ok(normalized) = xy_reader_model::normalize_proxy_url(raw) {
-                let key = format!("request:{normalized}");
-                return self.cached_proxy_client(key, generation, ProxyBuild::Manual(&normalized));
-            }
-        }
-        match self.inner.proxy.snapshot() {
-            ProxyPolicy::System => Ok(self.inner.http.clone()),
-            ProxyPolicy::Direct => {
-                self.cached_proxy_client("direct".to_string(), generation, ProxyBuild::Direct)
-            }
-            ProxyPolicy::Manual(url) => {
-                let key = format!("manual:{url}");
-                self.cached_proxy_client(key, generation, ProxyBuild::Manual(&url))
-            }
-        }
-    }
-
-    fn cached_proxy_client(
-        &self,
-        key: String,
-        generation: u64,
-        build: ProxyBuild<'_>,
-    ) -> Result<reqwest::Client, NetError> {
-        if let Ok(cache) = self.inner.proxied.lock() {
-            if cache.generation == generation {
-                if let Some(client) = cache.clients.get(&key) {
-                    return Ok(client.clone());
-                }
-            }
-        }
-        let client = build_client(&self.inner.config, build)?;
-        if let Ok(mut cache) = self.inner.proxied.lock() {
-            if cache.generation != generation {
-                cache.clients.clear();
-                cache.generation = generation;
-            }
-            if cache.clients.len() >= 8 && !cache.clients.contains_key(&key) {
-                cache.clients.clear();
-            }
-            cache.clients.insert(key, client.clone());
-        }
-        Ok(client)
+    pub(super) fn client_for(&self, request: &NetRequest) -> Result<reqwest::Client, NetError> {
+        proxy_cache::client_for(self, request)
     }
 
     pub fn new_with_cookies(config: NetConfig) -> Result<(Self, Arc<MemoryCookieStore>), NetError> {
