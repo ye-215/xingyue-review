@@ -67,12 +67,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="linux-build-latest"
-          title="Linux desktop rolling build"
-          notes="自动构建的 Linux 桌面测试版，仅供虚拟显示/回归测试；提交 ${{ github.sha }}。"
           files=("dist-linux/xingyue-reader-desktop-linux-x86_64.tar.gz" "dist-linux/SHA256.txt" "dist-linux/VERSION.txt")
+          release_tag="linux-build-${{ github.run_id }}"
+          gh release create "$release_tag" "${files[@]}" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Linux desktop build ${{ github.run_id }}" --notes "自动构建的 Linux 桌面测试版，仅供虚拟显示/回归测试；提交 ${{ github.sha }}。" --prerelease
+          tag="linux-build-latest"
           if ! gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release create "$tag" "${files[@]}" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "$title" --notes "$notes" --prerelease
+            gh release create "$tag" "${files[@]}" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Linux desktop rolling build" --notes "自动构建的 Linux 桌面测试版，仅供虚拟显示/回归测试；提交 ${{ github.sha }}。" --prerelease
           else
-            gh release upload "$tag" "${files[@]}" --repo "${{ github.repository }}" --clobber
+            gh release upload "$tag" "${files[@]}" --repo "${{ github.repository }}" --clobber || echo "rolling release update failed; use $release_tag"
           fi
