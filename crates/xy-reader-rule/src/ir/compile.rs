@@ -49,6 +49,18 @@ fn value_mode_for_field(field: &str) -> ValueMode {
     }
 }
 
+/// 大小写不敏感前缀剥离（`@JSon:`/`@JSON:`/`@XPath:`/`@css:` 等历史写法归一化）。
+pub(crate) fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
+    if s.len() < prefix.len() || !s.is_char_boundary(prefix.len()) {
+        return None;
+    }
+    if s[..prefix.len()].eq_ignore_ascii_case(prefix) {
+        Some(&s[prefix.len()..])
+    } else {
+        None
+    }
+}
+
 pub(crate) fn diag(
     code: &str,
     msg: impl Into<String>,
@@ -141,16 +153,24 @@ fn compile_rule_opts(
             )]),
         };
     }
-    let pure_xpath = (trimmed.starts_with("//") || trimmed.starts_with("@xpath:"))
+    let xpath_prefixed = strip_prefix_ci(trimmed, "@xpath:").is_some();
+    let pure_xpath = (trimmed.starts_with("//") || xpath_prefixed)
         && !trimmed.contains("##")
         && !trimmed.contains("||")
         && !trimmed.contains("&&")
         && !trimmed.contains("%%")
         && !trimmed.contains("@put:")
         && !trimmed.contains("@get:")
+        && !trimmed.contains("@js:")
+        && !trimmed.contains("<js>")
         && !trimmed.contains("{{");
     if pure_xpath {
-        let expr = trimmed.strip_prefix("@xpath:").unwrap_or(trimmed).trim();
+        let expr = if xpath_prefixed {
+            &trimmed["@xpath:".len()..]
+        } else {
+            trimmed
+        }
+        .trim();
         let main = compile_xpath(expr, field, rule)?;
         return Ok(CompiledRule {
             field: field.to_string(),
@@ -309,12 +329,9 @@ pub(crate) fn compile_expr(
                 )]);
             };
             let sel_src = t[..pos].trim();
-            // 旧引擎中段 `<js>` 的选择器走 eval_plain_rule，不渲染模板；模板型选择器按普通 DOM 规则编译。
-            let selector = if sel_src.contains("{{") || sel_src.contains("{$") {
-                compile_plain(sel_src, field, whole)?
-            } else {
-                compile_expr(sel_src, field, whole, allow_inline)?
-            };
+            // 选择器本身可以是模板/URL 常量/规则表达式；统一按 compile_expr 分支编译，
+            // 避免 `{{...}}`、`https://...{{$.id}}` 等被误当 CSS 选择器校验。
+            let selector = compile_expr(sel_src, field, whole, allow_inline)?;
             let script = t[pos + 4..close].to_string();
             let tail = t[close + 5..].trim();
             let tail_plan = if tail.is_empty() {

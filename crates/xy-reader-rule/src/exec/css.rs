@@ -102,20 +102,80 @@ pub fn split_dom_tokens(rule: &str) -> Vec<String> {
     tokens
 }
 
-/// 解析 token 尾部的索引扩展：`.n`、`.a:b`、`.n:m:k`、`!n`、`!n:m`、`[a:b]`。
+/// 解析方括号索引语法：`[0]`、`[-1]`、`[1:5]`、`[1:]`、`[:5]`、`[2,4]`、`[!0]`、`[!0:5]`、`[!0,2]`。
+fn parse_bracket_index(inner: &str) -> Option<IndexSpec> {
+    let inner = inner.trim();
+    if let Some(rest) = inner.strip_prefix('!') {
+        if rest.contains(':') {
+            let (a, b) = rest.split_once(':')?;
+            let a = a.trim();
+            let b = b.trim();
+            if a.is_empty() || b.is_empty() {
+                return None;
+            }
+            let (a, b) = (a.parse::<i64>().ok()?, b.parse::<i64>().ok()?);
+            if a >= 0 && b >= 0 && a <= b {
+                return Some(IndexSpec::ExcludeMany((a..=b).collect()));
+            }
+            if a < 0 && b < 0 && a <= b {
+                return Some(IndexSpec::ExcludeMany((a..=b).collect()));
+            }
+            return None;
+        }
+        if rest.contains(',') {
+            let nums = rest
+                .split(',')
+                .map(|x| x.trim().parse::<i64>().ok())
+                .collect::<Option<Vec<_>>>()?;
+            return Some(IndexSpec::ExcludeMany(nums));
+        }
+        return rest.trim().parse::<i64>().ok().map(IndexSpec::Exclude);
+    }
+    if inner.contains(':') {
+        let (a, b) = inner.split_once(':')?;
+        let a = a.trim();
+        let b = b.trim();
+        if a.is_empty() && b.is_empty() {
+            return None;
+        }
+        let ai = if a.is_empty() {
+            0
+        } else {
+            a.parse::<i64>().ok()?
+        };
+        let bi = if b.is_empty() {
+            -1
+        } else {
+            b.parse::<i64>().ok()?
+        };
+        return Some(IndexSpec::Range(ai, bi));
+    }
+    if inner.contains(',') {
+        let nums = inner
+            .split(',')
+            .map(|x| x.trim().parse::<i64>().ok())
+            .collect::<Option<Vec<_>>>()?;
+        return Some(IndexSpec::List(nums));
+    }
+    inner.parse::<i64>().ok().map(IndexSpec::Single)
+}
+
+/// 解析 token 尾部的索引扩展：`.n`、`.a:b`、`.n:m:k`、`!n`、`!n:m`、`[n]`、`[a:b]`、`[!n]` 等。
 pub fn parse_index_suffix(tok: &str) -> (String, Option<IndexSpec>) {
+    if tok.ends_with('.') && tok.len() > 1 {
+        return (tok[..tok.len() - 1].to_string(), None);
+    }
     if tok.ends_with(']') {
         if let Some(open) = tok.rfind('[') {
             let inner = &tok[open + 1..tok.len() - 1];
-            if !inner.contains('=') && inner.contains(':') && open > 0 {
-                let parts: Vec<&str> = inner.split(':').collect();
-                if parts.len() == 2 {
-                    if let (Ok(a), Ok(b)) = (
-                        parts[0].trim().parse::<i64>(),
-                        parts[1].trim().parse::<i64>(),
-                    ) {
-                        return (tok[..open].to_string(), Some(IndexSpec::Range(a, b)));
-                    }
+            let index_like = open > 0
+                && !inner.is_empty()
+                && inner
+                    .chars()
+                    .all(|c| c.is_ascii_digit() || matches!(c, '-' | ',' | ':' | '!'));
+            if index_like {
+                if let Some(spec) = parse_bracket_index(inner) {
+                    return (tok[..open].to_string(), Some(spec));
                 }
             }
         }
@@ -178,14 +238,28 @@ pub fn parse_index_suffix(tok: &str) -> (String, Option<IndexSpec>) {
     (tok.to_string(), None)
 }
 
+/// 转义 CSS 标识符中的 Tailwind/特殊字符（`/`、`:`、`[`、`]`、`#` 等），避免被当作伪类或属性选择器。
+fn escape_css_ident(name: &str) -> String {
+    let mut out = String::with_capacity(name.len() + 4);
+    for ch in name.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' || !ch.is_ascii() {
+            out.push(ch);
+        } else {
+            out.push('\\');
+            out.push(ch);
+        }
+    }
+    out
+}
+
 /// Legado 前缀 lowering：`class.a b`、`tag.x`、`id.x`、`text.xxx`、`children.x`。
 /// 返回（CSS，前缀文本包含过滤）。
 pub fn css_of(tok: &str) -> (String, Option<String>) {
     if let Some(rest) = tok.strip_prefix("class.") {
         let class_sel = rest
-            .split_whitespace()
+            .split(|c: char| c.is_whitespace() || c == '.')
             .filter(|x| !x.is_empty())
-            .map(|c| format!(".{}", c.replace('.', "\\.")))
+            .map(|c| format!(".{}", escape_css_ident(c)))
             .collect::<String>();
         if class_sel.is_empty() {
             (".".to_string(), None)

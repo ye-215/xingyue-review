@@ -3,6 +3,7 @@
 
 mod lexer_scan;
 pub use lexer_scan::find_top_level;
+pub(crate) use lexer_scan::scan_template_end as find_template_end;
 use lexer_scan::{next_char, scan_comment, scan_js_tail_byte, ScanState};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,19 +73,6 @@ pub fn split_top(input: &str, sep: &str) -> Result<Vec<Spanned>, LexError> {
             scan_js_tail_byte(input, &mut i, &mut st);
             continue;
         }
-        if st.template > 0 {
-            // 模板内部按旧引擎语义只认首个 `}}`，不解析引号/括号/分隔符
-            if input[i..].starts_with("{{") {
-                st.template += 1;
-                i += 2;
-            } else if input[i..].starts_with("}}") {
-                st.template -= 1;
-                i += 2;
-            } else {
-                i += next_char(input, i).map(|(_, n)| n).unwrap_or(1);
-            }
-            continue;
-        }
         // 正常规则文本
         if let Some(q) = st.quote {
             let (ch, n) = match next_char(input, i) {
@@ -128,11 +116,11 @@ pub fn split_top(input: &str, sep: &str) -> Result<Vec<Spanned>, LexError> {
                 st.quote = Some(ch);
                 i += n;
             }
-            '<' if input[i..].starts_with("<js>") && st.template == 0 => {
+            '<' if input[i..].starts_with("<js>") => {
                 st.in_tag_js = true;
                 i += 4;
             }
-            '@' if input[i..].starts_with("@js:") && st.template == 0 => {
+            '@' if input[i..].starts_with("@js:") => {
                 st.in_js_tail = true;
                 i += 4;
             }
@@ -145,26 +133,20 @@ pub fn split_top(input: &str, sep: &str) -> Result<Vec<Spanned>, LexError> {
             }
             '{' => {
                 if input[i..].starts_with("{{") {
-                    st.template += 1;
-                    i += 2;
+                    let Some(end) = find_template_end(input, i + 2) else {
+                        return Err(LexError::new("unclosed_template", "{{ 模板未闭合", i, len));
+                    };
+                    i = end + 2;
                 } else {
                     st.curly += 1;
                     i += n;
                 }
             }
             '}' => {
-                if input[i..].starts_with("}}") && st.template > 0 {
-                    st.template -= 1;
-                    i += 2;
-                } else if st.template > 0 {
-                    // 模板表达式内部的花括号属于 JS/对象字面量，不参与顶层计数
-                    i += n;
-                } else if st.curly > 0 {
+                if st.curly > 0 {
                     st.curly -= 1;
-                    i += n;
-                } else {
-                    i += n;
                 }
+                i += n;
             }
             '(' => {
                 st.paren += 1;
@@ -224,14 +206,6 @@ pub fn split_top(input: &str, sep: &str) -> Result<Vec<Spanned>, LexError> {
                 "括号未闭合：()={} []= {} {{}}={}",
                 st.paren, st.square, st.curly
             ),
-            len,
-            len,
-        ));
-    }
-    if st.template != 0 {
-        return Err(LexError::new(
-            "unclosed_template",
-            "{{ 模板未闭合",
             len,
             len,
         ));

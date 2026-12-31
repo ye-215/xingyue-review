@@ -4,9 +4,9 @@
 |---|---|
 | 编号 | XY-PLAN-033 |
 | 日期 | 2026-12-31 |
-| 状态 | 方案待评审（仅入档，未修改代码、规格、契约与 Slint） |
-| 基线 | `task/adr0020-search-session-20261231`，HEAD `b4daa65`（`XY-TEST-005 §13` 3000 源规则支持度测试入档） |
-| 上位依据 | `XY-ADR-0008/0012/0013/0017`、`XY-ARCH-007/008/009/010/011/013`、`XY-SPEC-003 v2.2`、`XY-SPEC-005 v0.2（校订 1）`、`XY-COMPAT-001 v0.5`、`XY-ENG-001/002` |
+| 状态 | 用户决策已确认（2026-12-31）：Part A 立即实施且 A1～A5 代码/单测已落地；Part B 为 1.0 内能力、MVP 不止 `webView:true`、仅 Windows，待 `XY-ADR-0021` 与契约修订后实施 |
+| 基线 | `task/adr0020-search-session-20261231`，起点 `b4daa65`（`XY-TEST-005 §13` 3000 源规则支持度测试入档） |
+| 上位依据 | `XY-ADR-0008/0012/0013/0017`、`XY-ARCH-007/008/009/010/011/013`、`XY-SPEC-003 v2.2`、`XY-SPEC-005 v0.2（校订 2）`、`XY-COMPAT-001 v0.5`、`XY-ENG-001/002` |
 | 输入证据 | `XY-TEST-005 §13`、`docs/test/evidence/yckceo-3000-20261231/static_support_summary.txt`（源仓库前 3000 条书源静态编译 + Linux 运行时实测） |
 | 关联记录 | `XY-IMPL-096 §7/§8`、`XY-PLAN-032`、`XY-PLAN-030` |
 
@@ -33,7 +33,7 @@
    - 正则新增 `\h/\H/\V`、占有量词等（`XY-SPEC-005 §3.3` 与 `XY-ENG-002` 已冻结对照表）；
    - 常量 URL/字面量连接分支、`+@js:`/`-@js:`/`@webjs:` 等未定义前缀；
    - `sourceRegex` 字段（`XY-COMPAT-001` 明确 1.0 不支持）。
-3. **1.0 外能力扩展**（本方案 Part B，先修订 ADR/契约再实施）：
+3. **1.0 内能力扩展**（本方案 Part B，先修订 ADR/契约再实施；2026-12-31 用户确认 WebView 纳入 1.0、MVP 不止 `webView:true`、仅 Windows）：
    - `webView:true` 书源页面加载（172 源，`unsupported_url_option`）；
    - `ruleContent.webJs`（13 处告警）与 `java.webView*`/`startBrowser*`/`getVerificationCode` 等 C 档浏览器交互能力；
    - 现有 WebView2 sidecar 仅做反爬挑战 clearance（`XY-ARCH-013`/`XY-ADR-0017`），不是通用书源页面渲染器，二者不得混称。
@@ -41,7 +41,7 @@
 ## 2. 目标与总体原则
 
 - **目标 A（规则兼容补缺）**：消除上述“不冲突”的字段级解析错误，不改变连接符、JS 位置、XPath 子集、正则三档与 WebView 1.0 边界；用 3000 条本地 corpus 复跑前后对比。
-- **目标 B（WebView 能力扩展）**：为 `webView:true` 提供受控、可取消、有界并发的页面执行通道；组件缺失/未开启/超时时显式 `Unsupported`，绝不静默空成功；不把通用 WebView 能力表述为“反爬 clearance”。
+- **目标 B（WebView 能力扩展，1.0 内、仅 Windows）**：为 `webView:true` 及 MVP 范围内的页面执行/脚本能力提供受控、可取消、有界并发的通道；组件缺失/未开启/超时时显式 `Unsupported`，绝不静默空成功；不把通用 WebView 能力表述为“反爬 clearance”。MVP 不止 `webView:true`，具体最小 API/字段清单在 `XY-ADR-0021` 冻结。
 - **总原则**：
   1. 先文档后代码：Part A 先补 `XY-SPEC-005`/`XY-COMPAT-001` 的语义说明与测试矩阵；Part B 先出 ADR 修订并同步 `XY-COMPAT-001`、`XY-ARCH-009/010/013`。
   2. 架构落点不变：规则归一化只在 `xy-reader-rule`（编译/执行层）；WebView 能力走 `xy-reader-model` 端口 + Platform 适配，Core 不依赖 WebView/平台，`xy-reader-net` 不依赖 Platform。
@@ -104,9 +104,10 @@
 
 ### B0 范围与边界
 
-- **纳入 MVP（W1）**：URL options `webView:true` 的 GET/模板 URL 页面加载，返回渲染后的 HTML/最终 URL（用于搜索/发现/详情/目录/正文阶段沿用现有规则解析）；不改变规则编译器对 `webView:true` 的“识别”语义。
-- **后置（W2，不在 MVP）**：`ruleContent.webJs` 页面脚本执行、`java.webView*`/`startBrowser*`/`getVerificationCode`、登录态/验证码/验证码绕过；需单独 ADR 与安全评审。
-- **平台边界**：Windows 通过现有 `browser-assist` WebView2 sidecar 扩展；Linux/其他平台无 WebView2 实现时能力状态为 `Unsupported`/`Unavailable`，不得伪造成功页；不引入第二套 WebView 技术栈。
+- **用户决策（2026-12-31）**：WebView **是 1.0 内能力**；**MVP 不止 `webView:true`**；**仅支持 Windows**。
+- **纳入 MVP（W1）**：URL options `webView:true` 的 GET/模板 URL 页面加载（渲染后 HTML/最终 URL 交给现有五阶段规则解析）；`ruleContent.webJs` 页面脚本执行；`java.webView*`/`startBrowser*` 等与书源页面执行直接相关的核心宿主 API（具体最小方法集合、返回语义与安全上限由 `XY-ADR-0021` 冻结后写入 `XY-COMPAT-001`/`XY-SPEC-003/005`）。不改变规则编译器对上述字段/选项的“识别”语义，但不再一律按 1.0 `Unsupported` 拒绝。
+- **MVP 边界待冻结**：`getVerificationCode` 与登录态/验证码交互是否纳入 MVP、页面脚本返回值/超时/大小/并发上限，由 `XY-ADR-0021` 明确；未明确前不得静默扩大为“通用浏览器自动化”，也不得静默降级为 HTTP 成功。
+- **平台边界**：WebView 能力**仅 Windows** 通过现有 `browser-assist` WebView2 sidecar 扩展；Linux/其他平台无 WebView2 实现时能力状态为 `Unsupported`/`Unavailable`，不得伪造成功页；不引入第二套 WebView 技术栈，不新增 Linux WebKitGTK 适配。
 - **安全边界**：独立临时用户目录、仅本地用户手动安装组件、默认关闭、总开关沿用现有设置；不读取/注入系统浏览器登录态；不执行书源任意 JS 到宿主；页面资源超限/导航超时/崩溃必须回收 sidecar 进程。
 
 ### B1 契约与端口（W1）
@@ -127,8 +128,8 @@
 
 ### B3 规则与执行接入（W1）
 
-- `xy-reader-rule` 继续对 `webView:true` 产出识别信息（不再仅 `unsupported_url_option` 丢弃）：编译期检查能力是否可用由运行期端口决定；组件不可用/未开启时保持 `Unsupported` 显式失败，不静默走 HTTP；
-- `xy-reader-source` 在 fetch 阶段读取 `UrlOptions.web_view`，选择页面端口而非 HTTP 端口；其余选择器/JS/替换链路完全复用现有规则执行器；页面 HTML 作为响应交给同一管线。
+- `xy-reader-rule` 对 `webView:true`/`webJs`/MVP 宿主 API 按修订后的 `XY-SPEC-005`/`XY-COMPAT-001` 编译（不再把 `webView:true` 作为 1.0 `unsupported_url_option` 拒绝）；能力是否可用由运行期端口决定，组件不可用/未开启时保持 `Unsupported` 显式失败，不静默走 HTTP；
+- `xy-reader-source` 在 fetch 阶段读取 `UrlOptions.web_view`，选择页面端口而非 HTTP 端口；`webJs`/页面脚本调用走同一页面执行端口；其余选择器/JS/替换链路完全复用现有规则执行器；页面 HTML 作为响应交给同一管线。
 - 不改变搜索/换源/校验的会话状态机与并发档位；WebView 页面任务计入单源共享预算，不占 HTTP host gate（可评估单独 per-host 1 限流，作为待压测项）。
 
 ### B4 UI 与能力状态（遵守 UI 架构规范）
@@ -139,21 +140,20 @@
 
 ### B5 测试与验收（W1）
 
-- 单测：宽松解析、索引 lowering、前缀归一化、词法器、XPath 节点、诊断码回归；`engine_gate`/`ui_gate` 0/0。
-- Mock sidecar 协议测试：成功/超时/取消/超大 HTML/组件缺失/协议非法；取消后进程回收。
-- 3000 源静态扫描前后对比（仅统计归档）；真实 `webView:true` 样本在 Windows 真机开启组件后验证搜索/详情/目录/正文链路，记录成功数、耗时、失败原因；组件关闭/未安装场景验证显式 `Unsupported`。
-- Linux 无 WebView2 路径验证能力不可用提示；CI 仍把完整编译/桌面测试放 GitHub Actions，本地仅轻量检查。
+- 单测：`webView:true`/`webJs`/核心宿主 API 编译与请求路由、Mock sidecar 协议成功/超时/取消/超大 HTML/组件缺失/协议非法/取消后进程回收；`engine_gate`/`ui_gate` 0/0。
+- 3000 源静态扫描前后对比（仅统计归档）；真实 `webView:true`/`webJs` 样本在 Windows 真机开启组件后验证搜索/详情/目录/正文链路，记录成功数、耗时、失败原因；组件关闭/未安装及 Linux 平台验证显式 `Unsupported`。
+- CI 仍把完整编译/桌面测试放 GitHub Actions，本地仅轻量检查。
 
 ## 5. 实施顺序与批次
 
-| 批次 | 内容 | 前置 | 预计改动面 |
+| 批次 | 内容 | 前置 | 状态/改动面 |
 |---|---|---|---|
-| P0 文档闸门 | Part A 规格/兼容契约补语义与测试矩阵；Part B 先出 ADR 草案与能力边界 | 用户确认本方案 | 文档 |
-| P1 规则补缺 1 | A1 URL options 宽松解析、A3 前缀/分支识别、A4 词法器修复 | P0 | `xy-reader-rule` |
-| P2 规则补缺 2 | A2 索引/默认语法归一化、A5 XPath 节点测试补齐 | P1 | `xy-reader-rule` |
-| P3 验证与归档 | A6 单测、3000 源扫描复跑、证据/实现记录、CI | P2 | 测试/文档 |
-| W1 WebView MVP | B1 端口 → B2 sidecar → B3 管线接入 → B4 UI 能力状态 → B5 验证 | P0 的 ADR/契约修订完成；P3 后单独排期 | model/platform/source/browser-assist/desktop |
-| W2 后置能力 | `webJs`、`java.webView*`、登录态/验证码 | W1 真机稳定后另立 ADR | 另评 |
+| P0 文档闸门 | Part A 规格/兼容契约补语义与测试矩阵；Part B 先出 ADR 草案与能力边界 | 用户确认本方案 | **Part A 已完成（`XY-SPEC-005 v0.2 校订 2`）；Part B 的 `XY-ADR-0021` 待启动** |
+| P1 规则补缺 1 | A1 URL options 宽松解析、A3 前缀/分支识别、A4 词法器修复 | P0 | **已完成**（`exec/url_options.rs`、`compile.rs`、`compile_parts.rs`、`lexer_scan.rs`、`template_compile.rs`） |
+| P2 规则补缺 2 | A2 索引/默认语法归一化、A5 XPath 节点测试补齐 | P1 | **已完成**（`exec/css.rs`、`compile.rs` pure XPath 顺序修复；无 IR 变更） |
+| P3 验证与归档 | A6 单测、3000 源扫描复跑、证据/实现记录、CI | P2 | **本地完成；GitHub CI 待推送后确认**（`XY-IMPL-097`） |
+| W1 WebView MVP | B1 端口 → B2 sidecar → B3 管线接入 → B4 UI 能力状态 → B5 验证 | `XY-ADR-0021` + `XY-COMPAT-001`/`XY-ARCH-010/013`/`XY-SPEC-003/005` 修订完成；P3 后单独排期 | model/platform/source/browser-assist/desktop |
+| W2 后置能力 | `getVerificationCode`/登录态/验证码（以 ADR-0021 冻结边界为准） | W1 真机稳定后另评 | 另评 |
 
 - 每批完成后新增 `XY-IMPL-*` 实施记录与证据，同步 `XY-SPEC-005`/`XY-COMPAT-001`/`XY-SPEC-003`（如升版归档）、`XY-ARCH-010/013/009`、`XY-ADR-0000`、`00-项目文档总索引.md`；未验项如实保留，不写成达标。
 - 编译/完整测试/构建继续放 GitHub Actions；本地只做 fmt、非桌面轻量测试、`engine_gate`/`ui_gate`/`git diff --check`；真机验证走 `build-linux-*`/`build-win-*` 产物。
@@ -172,8 +172,10 @@
 - B1/B2 WebView sidecar 协议扩展影响现有 clearance：保持旧方法不变、协议版本化；默认开关关闭、失败回退到 `Unsupported`，不影响 HTTP 书源与挑战 clearance。
 - B3 接入若影响搜索会话状态机：仅替换 fetch 端口选择，不改状态机/计数；可按能力开关停用页面通道。
 
-## 8. 待确认决策
+## 8. 决策记录（2026-12-31 用户已确认）
 
-1. Part A 是否按 P0→P3 立即进入规格修订与实现？
-2. Part B 是否立项为 1.0 内能力，还是 1.0 后能力（决定 ADR 时点与是否进入本轮构建）；MVP 是否仅支持 `webView:true` 页面加载，`webJs`/`java.webView*` 后置？
-3. WebView 页面能力是否仅 Windows 提供，Linux 保持 `Unsupported`，还是同步评估 Linux WebKitGTK 适配？
+1. **Part A**：按 P0→P3 立即进入规格修订与实现；A1～A5 已实施并通过单测，3000 源扫描复跑见 `XY-IMPL-097`。
+2. **WebView 时点与 MVP**：WebView 是 **1.0 内能力**；**MVP 不止 `webView:true`**（纳入 `webJs` 与页面执行核心宿主 API，具体最小清单由 `XY-ADR-0021` 冻结）；`getVerificationCode`/登录态边界在 ADR 中明确。
+3. **平台**：WebView **仅支持 Windows**；Linux 及其他平台保持 `Unsupported`/`Unavailable`，不评估 Linux WebKitGTK。
+
+> 遗留待 `XY-ADR-0021` 冻结：MVP 核心宿主 API/`webJs` 的最小方法集合与返回语义、`getVerificationCode`/登录态是否纳入、页面脚本与页面加载资源上限。

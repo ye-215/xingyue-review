@@ -123,7 +123,7 @@ pub(super) fn compile_plain(
             }
         }
     }
-    if let Some(rest) = t.strip_prefix("@json:") {
+    if let Some(rest) = strip_prefix_ci(t, "@json:") {
         let rest = rest.trim();
         if let Some(path) = rest.strip_prefix('$') {
             let _ = path;
@@ -150,13 +150,13 @@ pub(super) fn compile_plain(
             at_json: false,
         }));
     }
-    if let Some(rest) = t.strip_prefix("@xpath:") {
+    if let Some(rest) = strip_prefix_ci(t, "@xpath:") {
         return compile_xpath(rest.trim(), field, whole);
     }
-    if t.starts_with("//") {
-        return compile_xpath(t, field, whole);
-    }
-    let css_rule = t.strip_prefix("@css:").unwrap_or(t).trim();
+    let css_rule = strip_prefix_ci(t, "@css:")
+        .or_else(|| t.strip_prefix("css:"))
+        .unwrap_or(t)
+        .trim();
     if css_rule.is_empty() {
         return Err(vec![diag(
             "empty_rule",
@@ -168,12 +168,16 @@ pub(super) fn compile_plain(
         )]);
     }
     // 多数 Legado 源把 JS 直接写在字段中（未加 @js: 前缀）：识别常见语句形态并按 JS 执行。
-    if looks_like_js(css_rule) {
+    if looks_like_js(css_rule) || looks_like_js(t) {
+        let script = if looks_like_js(t) { t } else { css_rule };
         return Ok(MainExpr::Js {
             kind: ScriptKind::JsPrefix,
-            script: css_rule.to_string(),
+            script: script.to_string(),
             template: true,
         });
+    }
+    if t.starts_with("//") {
+        return compile_xpath(t, field, whole);
     }
     // 裸路径（JSON 常用 name / data.chapterInfo.content）：kind=Json 时走 JSONPath
     let dotted = css_rule
@@ -193,8 +197,10 @@ pub(super) fn compile_plain(
 /// 识别未带 `@js:` 前缀的裸 JS 片段（Legado 书源中常见）。
 fn looks_like_js(text: &str) -> bool {
     let t = text.trim_start();
-    if t.is_empty() || t.starts_with("http://") || t.starts_with("https://") || t.starts_with("//")
-    {
+    if t.is_empty() || t.starts_with("http://") || t.starts_with("https://") {
+        return false;
+    }
+    if t.starts_with("//") && !t.contains('\n') {
         return false;
     }
     let first = t.lines().next().unwrap_or("").trim_start();

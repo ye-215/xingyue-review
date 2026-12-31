@@ -404,3 +404,10 @@
   - 运行约 60s 时仍触发一次已知 `challenge.rs:67` UTF-8 截断 panic（旧构建未修复，已在 `db49436` 修复并补单测）；本轮未用新构建复测该 panic 消失及完整 60s 软截止行为。
 - **证据**：`docs/test/evidence/yckceo-3000-20261231/01_yck3000_home.png`、`02_yck3000_s10.png`、`03_yck3000_s60.png`、`static_support_summary.txt`。
 - **结论与边界**：静态规则支持度约 75.4%（2119 无诊断 + 143 仅告警）；剩余约四分之一有字段级解析失败，优先缺口为 `webView:true`、Legado 索引语法、URL options 严格 JSON、CSS/JS/XPath 混写与连接器限制。运行期支持度受站点状态与 JS/WebView 能力影响显著，不能仅凭静态编译通过认定可用；本轮不替代 Windows 真机验收。
+
+## 14. 2026-12-31 第八轮补充：`XY-PLAN-033 Part A` 规则的 3000 源静态复扫
+
+- **背景**：按 `XY-PLAN-033 Part A` 落地 A1～A5 后复扫同一数据集 `yckceo-first-3000.json`，验证规则编译缺口收敛；本轮为静态编译复扫，不含 GUI/运行期实测。
+- **结果**：至少一个字段 Error 的源数 **738 → 546**；统计文件 `docs/test/evidence/yckceo-3000-20261231/static_support_plan033_partA.txt`；字段级错误次数：`css_invalid 315`、`url_options_invalid 17`、`unsupported_url_option 197`（仍为 `webView:true`，待 Part B）、`xpath_unsupported 70`（多为 S-4 冻结边界）、`connector_disallows_js_regex 54`、`connector_mixed_rule 38`、`js_directive_unsupported 21`、`regex_unsupported 19`、`regex_invalid 12`、`jsonpath_invalid 5`、`unclosed_template 5`、`unbalanced_bracket 4`、`unclosed_quote 4`、`xpath_invalid 2`、`unclosed_js_tag 1`。
+- **口径**：本轮仅统计字段级 Error 源数与错误次数，未重算 clean/warn_only 分类；与旧基线按“涉及源数”的统计不同构，不直接相减，也不据此宣称“无诊断+仅告警”比例精确提升。详细改动与单测见 `XY-IMPL-097`；`XY-SPEC-005` 已升至 v0.2（校订 2）。
+- **未验**：真实外网运行期表现、Windows 真机与 Part B WebView 能力未在本轮验证；Linux 实测不替代 Windows 真机验收。

@@ -4,10 +4,11 @@
 
 use std::sync::Arc;
 
+use super::lexer::find_template_end;
 use super::split::split_replacements;
 use crate::exec::regex::{regex_error_code, CompiledRegex, RegexBudget};
 use crate::ir::ast::{ReplaceOp, TemplateFlag, TemplatePart};
-use crate::ir::compile::{compile_expr, diag, lex_diag};
+use crate::ir::compile::{compile_expr, diag, lex_diag, strip_prefix_ci};
 use xy_reader_model::failure::RuleDiagnostic;
 
 /// 模板所在上下文。
@@ -61,77 +62,60 @@ pub fn compile_template_in(
     whole: &str,
     ctx: TemplateContext,
 ) -> Result<Vec<TemplatePart>, Vec<RuleDiagnostic>> {
-    let chars: Vec<(usize, char)> = tpl.char_indices().collect();
     let mut parts = Vec::new();
     let mut lit = String::new();
     let mut i = 0usize;
-    while i < chars.len() {
-        let (bi, ch) = chars[i];
-        if ch == '{' && i + 1 < chars.len() && chars[i + 1].1 == '{' {
-            let mut j = i + 2;
-            let mut end = None;
-            while j + 1 < chars.len() {
-                if chars[j].1 == '}' && chars[j + 1].1 == '}' {
-                    end = Some(j);
-                    break;
-                }
-                j += 1;
-            }
-            if let Some(end_j) = end {
-                if !lit.is_empty() {
-                    parts.push(TemplatePart::Literal(std::mem::take(&mut lit)));
-                }
-                let expr: String = chars[i + 2..end_j].iter().map(|(_, c)| *c).collect();
-                parts.push(compile_template_expr(&expr, field, whole, ctx)?);
-                i = end_j + 2;
-                continue;
-            }
-            return Err(vec![diag(
-                "unclosed_template",
-                "{{ 模板未闭合",
-                field,
-                whole,
-                bi,
-                tpl.len(),
-            )]);
-        }
-        if ctx == TemplateContext::Url && ch == '<' && i + 1 < chars.len() && chars[i + 1].1 == ','
-        {
-            // URL 分页简写 `<,...>`：`<,` 与 `>` 是分隔符不输出，内部按 URL 模板递归求值。
-            let mut end = None;
-            for (k, (_, c)) in chars.iter().enumerate().skip(i + 2) {
-                if *c == '>' {
-                    end = Some(k);
-                    break;
-                }
-            }
-            let Some(end_i) = end else {
+    while i < tpl.len() {
+        let ch = tpl[i..].chars().next().unwrap_or('\0');
+        if tpl[i..].starts_with("{{") {
+            let Some(end) = find_template_end(tpl, i + 2) else {
                 return Err(vec![diag(
                     "unclosed_template",
-                    "<, 模板未闭合（缺少 '>'）",
+                    "{{ 模板未闭合",
                     field,
                     whole,
-                    bi,
+                    i,
                     tpl.len(),
                 )]);
             };
             if !lit.is_empty() {
                 parts.push(TemplatePart::Literal(std::mem::take(&mut lit)));
             }
-            let inner: String = chars[i + 2..end_i].iter().map(|(_, c)| *c).collect();
-            parts.extend(compile_template_in(&inner, field, whole, ctx)?);
-            i = end_i + 1;
+            let expr = &tpl[i + 2..end];
+            parts.push(compile_template_expr(expr, field, whole, ctx)?);
+            i = end + 2;
             continue;
         }
-        if ch == '{' && i + 1 < chars.len() && chars[i + 1].1 == '$' {
-            if let Some(rel) = chars[i + 1..].iter().position(|(_, c)| *c == '}') {
-                let end_i = i + 1 + rel;
+        if ctx == TemplateContext::Url && tpl[i..].starts_with("<,") {
+            // URL 分页简写 `<,...>`：`<,` 与 `>` 是分隔符不输出，内部按 URL 模板递归求值。
+            let Some(rel) = tpl[i + 2..].find('>') else {
+                return Err(vec![diag(
+                    "unclosed_template",
+                    "<, 模板未闭合（缺少 '>'）",
+                    field,
+                    whole,
+                    i,
+                    tpl.len(),
+                )]);
+            };
+            let end = i + 2 + rel;
+            if !lit.is_empty() {
+                parts.push(TemplatePart::Literal(std::mem::take(&mut lit)));
+            }
+            let inner = &tpl[i + 2..end];
+            parts.extend(compile_template_in(inner, field, whole, ctx)?);
+            i = end + 1;
+            continue;
+        }
+        if tpl[i..].starts_with("{$") {
+            if let Some(rel) = tpl[i + 1..].find('}') {
+                let end = i + 1 + rel;
                 if !lit.is_empty() {
                     parts.push(TemplatePart::Literal(std::mem::take(&mut lit)));
                 }
-                let expr: String = chars[i + 1..end_i].iter().map(|(_, c)| *c).collect();
-                parts.push(compile_template_expr(&expr, field, whole, ctx)?);
-                i = end_i + 1;
+                let expr = &tpl[i + 1..end];
+                parts.push(compile_template_expr(expr, field, whole, ctx)?);
+                i = end + 1;
                 continue;
             }
             return Err(vec![diag(
@@ -139,12 +123,12 @@ pub fn compile_template_in(
                 "{$...} 模板未闭合",
                 field,
                 whole,
-                bi,
+                i,
                 tpl.len(),
             )]);
         }
         lit.push(ch);
-        i += 1;
+        i += ch.len_utf8();
     }
     if !lit.is_empty() {
         parts.push(TemplatePart::Literal(lit));
@@ -223,7 +207,10 @@ fn compile_template_expr(
             replacements: repls,
         });
     }
-    if p.starts_with("@json:") || p.starts_with("@css:") || p.starts_with("@xpath:") {
+    if strip_prefix_ci(p, "@json:").is_some()
+        || strip_prefix_ci(p, "@css:").is_some()
+        || strip_prefix_ci(p, "@xpath:").is_some()
+    {
         let plan = compile_expr(p, field, whole, true)?;
         return Ok(TemplatePart::RuleRef {
             plan: Box::new(plan),
@@ -238,8 +225,8 @@ fn compile_template_expr(
             replacements: repls,
         });
     }
-    if p.starts_with("//") || p.starts_with('@') {
-        // `//` 为显式 XPath；单 `@规则` 为旧方言兼容，均保留 ExplicitRule 标志。
+    if (p.starts_with("//") && !p.contains('\n')) || p.starts_with('@') {
+        // 单行 `//` 为显式 XPath；多行 `//` 是 JS 行注释开头的脚本表达式。单 `@规则` 为旧方言兼容。
         let sub = p.strip_prefix("@@").unwrap_or(p);
         let plan = compile_expr(sub.trim(), field, whole, true)?;
         return Ok(TemplatePart::RuleRef {

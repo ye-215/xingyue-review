@@ -10,6 +10,7 @@ pub mod replace;
 pub mod step;
 pub mod template;
 pub mod trace;
+pub(crate) mod url_options;
 pub mod xpath;
 
 pub use regex::{CompiledRegex, RegexBudget, RegexRuntimeError, RegexTier};

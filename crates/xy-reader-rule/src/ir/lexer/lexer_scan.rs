@@ -7,7 +7,6 @@ pub(super) struct ScanState {
     pub(super) paren: i32,
     pub(super) square: i32,
     pub(super) curly: i32,
-    pub(super) template: i32,
     pub(super) in_tag_js: bool,
     pub(super) in_js_tail: bool,
     pub(super) line_comment: bool,
@@ -22,7 +21,6 @@ impl ScanState {
             && self.paren == 0
             && self.square == 0
             && self.curly == 0
-            && self.template == 0
     }
 }
 
@@ -124,6 +122,177 @@ pub(super) fn scan_comment(input: &str, i: &mut usize, st: &mut ScanState) {
     }
 }
 
+/// 从 `{{` 之后的字节位置扫描模板结束，返回闭合 `}}` 首个 `}` 的字节索引。
+/// 模板内按 JS 表达式处理：感知引号/转义、行/块注释与嵌套花括号，避免字符串里的 `}}` 提前闭合。
+fn has_close_quote(input: &str, mut i: usize, q: char) -> bool {
+    let mut esc = false;
+    while i < input.len() {
+        if !esc && input[i..].starts_with("}}") {
+            return false;
+        }
+        let Some((ch, n)) = next_char(input, i) else {
+            return false;
+        };
+        i += n;
+        if esc {
+            esc = false;
+        } else if ch == '\\' {
+            esc = true;
+        } else if ch == q {
+            return true;
+        }
+    }
+    false
+}
+
+pub(crate) fn scan_template_end(input: &str, start: usize) -> Option<usize> {
+    let mut i = start;
+    let mut quote: Option<char> = None;
+    let mut escape = false;
+    let mut line_comment = false;
+    let mut block_comment = false;
+    let mut curly = 0i32;
+    let mut prev_sig: Option<char> = None;
+    while i < input.len() {
+        let rest = &input[i..];
+        if line_comment {
+            let (ch, n) = next_char(input, i)?;
+            if ch == '\n' {
+                line_comment = false;
+            }
+            i += n;
+            continue;
+        }
+        if block_comment {
+            if rest.starts_with("*/") {
+                block_comment = false;
+                i += 2;
+            } else {
+                let (_, n) = next_char(input, i)?;
+                i += n;
+            }
+            continue;
+        }
+        if let Some(q) = quote {
+            let (ch, n) = next_char(input, i)?;
+            if escape {
+                escape = false;
+            } else if ch == '\\' {
+                escape = true;
+            } else if ch == q {
+                quote = None;
+                prev_sig = Some(q);
+            }
+            i += n;
+            continue;
+        }
+        // 单行模板里的 `//div/a` 是 XPath；只有后续存在换行时才按 JS 行注释跳过。
+        if rest.starts_with("//") {
+            let nl = rest.find('\n');
+            let kind = nl.is_some() && rest.find("}}").map_or(true, |end| nl.unwrap_or(0) < end);
+            if kind {
+                line_comment = true;
+                i += 2;
+            } else {
+                // 成对消费 `//`，避免第二个 `/` 与后续 `*` 被误判为块注释（如 `//*[@class]`）。
+                i += 2;
+                prev_sig = Some('/');
+            }
+            continue;
+        }
+        if rest.starts_with("/*") {
+            block_comment = true;
+            i += 2;
+            continue;
+        }
+        // 正则字面量：跳过其中的引号/花括号，避免 `/['"]/` 破坏字符串状态机。
+        let regex_ok = matches!(
+            prev_sig,
+            None | Some('(')
+                | Some('=')
+                | Some(':')
+                | Some(',')
+                | Some('[')
+                | Some('!')
+                | Some('&')
+                | Some('|')
+                | Some('?')
+                | Some('{')
+                | Some('}')
+                | Some(';')
+        );
+        if rest.starts_with('/') && !rest.starts_with("//") && !rest.starts_with("/*") && regex_ok {
+            i += 1;
+            let mut in_class = false;
+            let mut esc = false;
+            while i < input.len() {
+                let (ch, n) = next_char(input, i)?;
+                i += n;
+                if esc {
+                    esc = false;
+                } else if ch == '\\' {
+                    esc = true;
+                } else if ch == '[' {
+                    in_class = true;
+                } else if ch == ']' {
+                    in_class = false;
+                } else if ch == '/' && !in_class {
+                    break;
+                } else if ch == '\n' {
+                    break;
+                }
+            }
+            prev_sig = Some('/');
+            continue;
+        }
+        let (ch, n) = next_char(input, i)?;
+        let quote_ok = matches!(
+            prev_sig,
+            None | Some('(')
+                | Some('=')
+                | Some(':')
+                | Some(',')
+                | Some('[')
+                | Some('!')
+                | Some('&')
+                | Some('|')
+                | Some('?')
+                | Some('{')
+                | Some('}')
+                | Some(';')
+                | Some('+')
+                | Some('-')
+                | Some('*')
+                | Some('%')
+                | Some('^')
+                | Some('~')
+                | Some('<')
+                | Some('>')
+        );
+        match ch {
+            '\'' | '"' | '`' if quote_ok && has_close_quote(input, i + n, ch) => quote = Some(ch),
+            '{' => {
+                curly += 1;
+                prev_sig = Some('{');
+            }
+            '}' => {
+                if curly > 0 {
+                    curly -= 1;
+                    prev_sig = Some('}');
+                } else if rest.starts_with("}}") {
+                    return Some(i);
+                } else {
+                    prev_sig = Some('}');
+                }
+            }
+            c if !c.is_whitespace() => prev_sig = Some(c),
+            _ => {}
+        }
+        i += n;
+    }
+    None
+}
+
 /// 查找顶层未受保护的子串位置（如 `@js:`、`@put:{`、`@get:{`）。返回字节起点。
 pub fn find_top_level(input: &str, needle: &str) -> Option<usize> {
     let len = input.len();
@@ -151,18 +320,6 @@ pub fn find_top_level(input: &str, needle: &str) -> Option<usize> {
         if st.at_top() && input[i..].starts_with(needle) {
             return Some(i);
         }
-        if st.template > 0 {
-            if input[i..].starts_with("{{") {
-                st.template += 1;
-                i += 2;
-            } else if input[i..].starts_with("}}") {
-                st.template -= 1;
-                i += 2;
-            } else {
-                i += next_char(input, i).map(|(_, n)| n).unwrap_or(1);
-            }
-            continue;
-        }
         let (ch, n) = match next_char(input, i) {
             Some(v) => v,
             None => break,
@@ -187,21 +344,19 @@ pub fn find_top_level(input: &str, needle: &str) -> Option<usize> {
                 st.quote = Some(ch);
                 i += n;
             }
-            '<' if input[i..].starts_with("<js>") && st.template == 0 => {
+            '<' if input[i..].starts_with("<js>") => {
                 st.in_tag_js = true;
                 i += 4;
             }
-            '@' if input[i..].starts_with("@js:") && st.template == 0 => {
+            '@' if input[i..].starts_with("@js:") => {
                 st.in_js_tail = true;
                 i += 4;
             }
             '{' if input[i..].starts_with("{{") => {
-                st.template += 1;
-                i += 2;
-            }
-            '}' if input[i..].starts_with("}}") && st.template > 0 => {
-                st.template -= 1;
-                i += 2;
+                let Some(end) = scan_template_end(input, i + 2) else {
+                    return None;
+                };
+                i = end + 2;
             }
             '(' => {
                 st.paren += 1;
@@ -221,9 +376,6 @@ pub fn find_top_level(input: &str, needle: &str) -> Option<usize> {
             }
             '{' => {
                 st.curly += 1;
-                i += n;
-            }
-            '}' if st.template > 0 => {
                 i += n;
             }
             '}' => {

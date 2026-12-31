@@ -9,6 +9,8 @@ use super::replace::apply_replacements;
 use crate::ir::ast::{MainExpr, ReplaceOp, TemplatePart};
 use xy_reader_model::failure::{RuleError, RuleStage};
 
+use super::url_options::parse_options_literal;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ContentKind {
     Html,
@@ -122,7 +124,7 @@ pub fn split_url_options(rule: &str) -> (String, Option<UrlOptions>) {
     }
 }
 
-/// 严格 URL options 解析：尾部 `,{...}` 不是合法 JSON 对象时返回 `url_options_invalid`。
+/// URL options 解析：尾部 `,{...}` 接受 JS 对象字面量；不合法时返回 `url_options_invalid`。
 pub fn parse_url_options(rule: &str) -> Result<(String, Option<UrlOptions>), String> {
     let trimmed = rule.trim();
     // `,{` 紧跟在 `<` 后属于 `<,...>` 分页简写，不是 URL options 分隔符。
@@ -141,8 +143,18 @@ pub fn parse_url_options(rule: &str) -> Result<(String, Option<UrlOptions>), Str
         return Ok((trimmed.to_string(), None));
     }
     let tail = &trimmed[pos + 1..];
-    let value: Value =
-        serde_json::from_str(tail).map_err(|e| format!("url_options_invalid: {e}"))?;
+    let value = match parse_options_literal(tail) {
+        Ok(v) => v,
+        Err(_)
+            if trimmed.starts_with("@js:")
+                || trimmed.starts_with("<js>")
+                || trimmed.starts_with("{{") =>
+        {
+            // JS/模板脚本体内也可能出现 `,{...}` 对象字面量；解析失败时按整段脚本规则处理，不误报 options。
+            return Ok((trimmed.to_string(), None));
+        }
+        Err(e) => return Err(e),
+    };
     let Value::Object(map) = value else {
         return Err("url_options_invalid: options must be a JSON object".to_string());
     };
