@@ -10,6 +10,17 @@ use xy_reader_model::{SearchTimeoutStage, SourceCancel, SourceErrorKind, SourceF
 
 use crate::cache::CompiledSourceEntry;
 use crate::engine::SourceEngine;
+use crate::scheduler::RequestClass;
+
+tokio::task_local! {
+    /// 当前任务使用的请求类别；未设置时按搜索/换源 host gate 5。
+    static FETCH_CLASS: RequestClass;
+}
+
+/// 在独立校验请求门（host gate 2）作用域内运行单源校验任务。
+pub(crate) async fn with_check_fetch_class<F: std::future::Future>(fut: F) -> F::Output {
+    FETCH_CLASS.scope(RequestClass::Check, fut).await
+}
 use crate::failure::{
     map_http_failure, map_rule_error, network_status_failure, sanitize_request_url,
 };
@@ -34,7 +45,10 @@ impl SourceEngine {
                 &entry.source.name,
             ));
         }
-        let http = self.http.clone();
+        let class = FETCH_CLASS
+            .try_with(|class| *class)
+            .unwrap_or(RequestClass::Search);
+        let http = self.http_for(class);
         let request = to_http_request(&entry.source, &spec, timeout_ms);
         let request_url = spec.url.clone();
         let cancel_inner = cancel.clone();

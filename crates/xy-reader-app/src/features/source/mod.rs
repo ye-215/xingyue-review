@@ -1,7 +1,9 @@
+mod check;
 use crate::{
     BookSourceEdit, BookSourceImportSummary, BookSourceListItem, BookSourceRuleEdit,
     ImportBookSources, ListBookSources, ReadingError, UpdateBookSource,
 };
+pub use check::{SourceCheckFeature, SourceCheckLimits, SourceCheckState, SourceCheckTask};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BookSourceStatus {

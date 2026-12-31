@@ -52,6 +52,7 @@ pub struct ReaderSliceHost {
     pub(crate) chapter_cache_exists: ChapterCacheExists,
     pub(crate) cache_service: Arc<crate::cache::ChapterCacheService>,
     pub(crate) sources: BookSourceFeature,
+    pub(crate) source_check: crate::SourceCheckFeature,
     pub(crate) rules: RuleFeature,
     pub(crate) search: BookSearchFeature,
     pub(crate) detail: BookDetailFeature,

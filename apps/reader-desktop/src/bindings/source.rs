@@ -1,6 +1,7 @@
 use crate::form_state::{PendingConfirm, SourceFormBaseline, SourceNavAction};
 use crate::navigation::Route;
 use crate::*;
+use slint::Model;
 
 use super::source_projection::{empty_source_item, project_source_item, source_matches};
 use super::source_selection::{source_id_at, source_index_by_id};
@@ -41,9 +42,20 @@ pub(crate) fn apply_source_snapshot(
     state: &Rc<RefCell<AppState>>,
     snapshot: &BookSourceState,
 ) {
-    let raw_items = {
+    let (raw_items, checks) = {
         let borrowed = state.borrow();
-        borrowed.host.sources().items().to_vec()
+        let raw_items = borrowed.host.sources().items().to_vec();
+        let checks: Vec<Option<xy_reader_model::SourceCheckResult>> = raw_items
+            .iter()
+            .map(|raw| {
+                borrowed
+                    .host
+                    .source_check()
+                    .result_for(&raw.source.source_url)
+                    .cloned()
+            })
+            .collect();
+        (raw_items, checks)
     };
     let query = window.get_source_query().to_string();
     let filter = window.get_source_filter();
@@ -52,15 +64,17 @@ pub(crate) fn apply_source_snapshot(
     let mut enabled_count = 0;
 
     for ui in &snapshot.items {
-        let Some(raw) = raw_items.get(ui.index.max(0) as usize) else {
+        let raw_index = ui.index.max(0) as usize;
+        let Some(raw) = raw_items.get(raw_index) else {
             continue;
         };
+        let check = checks.get(raw_index).and_then(|c| c.as_ref());
         all_count += 1;
         if ui.is_enabled {
             enabled_count += 1;
         }
         if source_matches(raw, ui, filter, &query) {
-            items.push(project_source_item(raw, ui));
+            items.push(project_source_item(raw, ui, check));
         }
     }
 
@@ -75,7 +89,39 @@ pub(crate) fn apply_source_snapshot(
         state.borrow_mut().source_baseline = None;
     }
 
-    window.set_sources(slint::ModelRc::new(slint::VecModel::from(items)));
+    // 索引序列不变时按行合并（set_row_data），校验结果更新不整表重建设源模型。
+    let indices: Vec<i32> = items.iter().map(|item| item.index).collect();
+    let model = {
+        let borrowed = state.borrow();
+        if let Some((cached_indices, model)) = &borrowed.source_model {
+            if *cached_indices == indices {
+                if let Some(vec_model) = model
+                    .as_any()
+                    .downcast_ref::<slint::VecModel<crate::SourceItem>>()
+                {
+                    for (row, item) in items.iter().enumerate() {
+                        vec_model.set_row_data(row, item.clone());
+                    }
+                    Some(model.clone())
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    };
+    let model = match model {
+        Some(model) => model,
+        None => {
+            let model = slint::ModelRc::new(slint::VecModel::from(items));
+            state.borrow_mut().source_model = Some((indices, model.clone()));
+            model
+        }
+    };
+    window.set_sources(model);
     window.set_source_all_count(all_count);
     window.set_source_enabled_count(enabled_count);
     window.set_source_disabled_count(all_count - enabled_count);
@@ -85,7 +131,10 @@ pub(crate) fn apply_source_snapshot(
         raw_items
             .get(index.max(0) as usize)
             .zip(snapshot.items.iter().find(|item| item.index == index))
-            .map(|(raw, ui)| project_source_item(raw, ui))
+            .map(|(raw, ui)| {
+                let raw_index = ui.index.max(0) as usize;
+                project_source_item(raw, ui, checks.get(raw_index).and_then(|c| c.as_ref()))
+            })
             .unwrap_or_else(empty_source_item)
     } else {
         empty_source_item()

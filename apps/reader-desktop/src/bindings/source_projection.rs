@@ -1,6 +1,6 @@
 use crate::*;
 use xy_reader_app::BookSourceUiItem;
-use xy_reader_model::BookSource;
+use xy_reader_model::{BookSource, SourceCheckResult, SourceCheckStatus};
 
 const SOURCE_CHECK_OFF: i32 = 0;
 const SOURCE_CHECK_OK: i32 = 1;
@@ -68,9 +68,23 @@ pub(crate) fn empty_source_item() -> SourceItem {
     }
 }
 
+fn source_state_text(enabled: bool, check: Option<&SourceCheckResult>) -> String {
+    let base = if enabled { "已启用" } else { "已停用" };
+    match check {
+        Some(result) if result.status == SourceCheckStatus::Passed => format!("{base} · 校验通过"),
+        Some(result) if result.status == SourceCheckStatus::Failed => match result.failed_stage {
+            Some(stage) => format!("{base} · 校验失败（{}）", stage.as_str()),
+            None => format!("{base} · 校验失败"),
+        },
+        Some(_) => format!("{base} · 已取消校验"),
+        None => base.to_string(),
+    }
+}
+
 pub(crate) fn project_source_item(
     raw: &xy_reader_model::BookSourceListItem,
     ui: &BookSourceUiItem,
+    check: Option<&SourceCheckResult>,
 ) -> SourceItem {
     let tones = source_check_tones(&raw.source);
     let group_label = if ui.group_text.is_empty() {
@@ -82,12 +96,7 @@ pub(crate) fn project_source_item(
         index: ui.index,
         title: ui.name.clone().into(),
         subtitle: format!("{} · {}", group_label, ui.source_type_label).into(),
-        state: if ui.is_enabled {
-            "已启用"
-        } else {
-            "已停用"
-        }
-        .into(),
+        state: source_state_text(ui.is_enabled, check).into(),
         enabled: ui.is_enabled,
         group: ui.group_text.clone().into(),
         url: raw.source.source_url.clone().into(),

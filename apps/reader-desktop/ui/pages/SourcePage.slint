@@ -18,6 +18,10 @@ export component SourcePage inherits Rectangle {
     in property <string> import-status: "";
     in property <string> selected-file: "";
     in property <string> summary: "";
+    in property <string> check-summary: "";
+    in property <bool> check-can-continue: false;
+    in property <bool> check-can-stop: false;
+    in property <bool> check-can-retry: false;
     in property <string> error: "";
     in property <string> message: "";
     in property <bool> import-open: false;
@@ -45,6 +49,10 @@ export component SourcePage inherits Rectangle {
     callback save-source();
     callback cancel-source-edit();
     callback recheck-source();
+    callback check-all-sources();
+    callback continue-source-check();
+    callback stop-source-check();
+    callback retry-failed-sources();
     callback reset-source-form();
     callback rule-tab-changed(int);
     callback rule-field-edited(string, string);
@@ -93,11 +101,61 @@ export component SourcePage inherits Rectangle {
                 horizontal-stretch: 1;
             }
             PaperButton {
+                label: "校验全部";
+                kind: 1;
+                compact: true;
+                button-width: 92px;
+                clicked => { root.check-all-sources(); }
+            }
+            PaperButton {
                 label: "导入书源";
                 kind: 0;
                 compact: true;
                 button-width: 104px;
                 clicked => { root.open-source-import(); }
+            }
+        }
+
+        // 校验状态条：复用现有管理区，不新增路由/浮层；仅暂停显示继续，运行/暂停显示停止。
+        if root.check-summary != "" || root.check-can-continue || root.check-can-stop || root.check-can-retry : Rectangle {
+            height: 34px;
+            vertical-stretch: 0;
+            clip: true;
+            border-radius: Theme.radius-sm;
+            background: Theme.surface-soft;
+            HorizontalLayout {
+                x: 12px; width: parent.width - 24px;
+                spacing: 8px;
+                Text {
+                    text: root.check-summary;
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-caption;
+                    color: Theme.ink-secondary;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                if root.check-can-continue : PaperButton {
+                    label: "继续";
+                    kind: 0;
+                    compact: true;
+                    button-width: 56px;
+                    clicked => { root.continue-source-check(); }
+                }
+                if root.check-can-stop : PaperButton {
+                    label: "停止";
+                    kind: 3;
+                    compact: true;
+                    button-width: 56px;
+                    clicked => { root.stop-source-check(); }
+                }
+                if root.check-can-retry : PaperButton {
+                    label: "重试失败项";
+                    kind: 1;
+                    compact: true;
+                    button-width: 92px;
+                    clicked => { root.retry-failed-sources(); }
+                }
             }
         }
 

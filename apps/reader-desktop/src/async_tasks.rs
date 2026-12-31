@@ -177,6 +177,10 @@ pub(crate) fn install_task_polling(
             if !switch_enrich.is_empty() {
                 crate::bindings::apply_switch_enrich_events(&state, &window, switch_enrich);
             }
+            let source_check = { state.borrow().source_check_events.drain() };
+            if !source_check.is_empty() {
+                crate::bindings::apply_source_check_events(&state, &window, source_check);
+            }
         },
     );
     timer

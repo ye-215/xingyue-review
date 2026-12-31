@@ -5,16 +5,17 @@ use crate::composition::dictionary_router::{
 };
 use crate::composition::native_source::{
     build_native_engine_with_cache_and_scope, NativeBookDiscovery, NativeChapterSource,
+    NativeSourceCheck,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use xy_reader_app::{
-    BackupPort, BookDiscoveryPort, BookRepository, BookSourceImportPort, BookSourceRepository,
-    ChapterLayoutPort, ChapterRepository, ChapterSourceAdapter, ChapterTextFilterPort, Clock,
-    ContentCacheRepository, HostChapterSourceRouter, HostError, HostFixtureOptions,
-    LocalDateProvider, LocalTxtParserPort, ReaderAppParts, ReaderSettingsRepository,
-    ReaderSliceHost, ReadingProgressRepository, RuleRepository, SettingsRepository,
-    SummaryMaintenance, SystemThemeSource,
+    BackupPort, BookDiscoveryPort, BookRepository, BookSourceCheckPort, BookSourceImportPort,
+    BookSourceRepository, ChapterLayoutPort, ChapterRepository, ChapterSourceAdapter,
+    ChapterTextFilterPort, Clock, ContentCacheRepository, HostChapterSourceRouter, HostError,
+    HostFixtureOptions, LocalDateProvider, LocalTxtParserPort, ReaderAppParts,
+    ReaderSettingsRepository, ReaderSliceHost, ReadingProgressRepository, RuleRepository,
+    SettingsRepository, SummaryMaintenance, SystemThemeSource,
 };
 use xy_reader_local::{LocalTxtFileSource, LocalTxtParser};
 use xy_reader_net::ProxyHandle;
@@ -36,18 +37,15 @@ use xy_reader_store::{
 };
 use xy_reader_store::{DiagnosticService, FileBackupArchive, FileBlobStore, SqliteReaderStore};
 use xy_reader_text::{LayoutOptions, TextChapterLayout};
-
 /// 将底层 SQLite Store 的汇总重建暴露为应用层端口。
 struct StoreSummary {
     store: Arc<SqliteReaderStore>,
 }
-
 impl SummaryMaintenance for StoreSummary {
     fn rebuild_all_summaries(&self) -> Result<(), xy_reader_app::DataError> {
         self.store.rebuild_all_summaries()
     }
 }
-
 type OpenSliceResult = (
     ReaderSliceHost,
     Arc<TextChapterLayout>,
@@ -56,7 +54,6 @@ type OpenSliceResult = (
     BrowserAssistHandle,
     Arc<dyn xy_reader_app::ImageAssetPort>,
 );
-
 fn assemble_from_path_with_fixture_options(
     db_path: &Path,
     cache_dir: &Path,
@@ -147,6 +144,7 @@ fn assemble(
     )?;
     // 在线书源后端：M5-5 起仅装配 Native（新源引擎）；Legacy 回退已在 pre-e6-m5 tag 归档。
     let explore_source;
+    let real_check: Arc<dyn BookSourceCheckPort>;
     let (real_discovery, online_source): (
         Arc<dyn BookDiscoveryPort>,
         Arc<dyn ChapterSourceAdapter>,
@@ -166,6 +164,7 @@ fn assemble(
             engine.clone(),
             sync.clone(),
         );
+        real_check = Arc::new(NativeSourceCheck::new(sync.clone()));
         (
             Arc::new(NativeBookDiscovery::new(
                 source_repo_port.clone(),
@@ -282,6 +281,7 @@ fn assemble(
         sessions,
         sources: source_repo,
         source_import,
+        source_check: real_check,
         rules,
         explore,
         subscriptions,

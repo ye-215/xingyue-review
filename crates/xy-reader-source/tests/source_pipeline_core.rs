@@ -240,10 +240,11 @@ async fn java_ajax_with_limit_one_does_not_deadlock_and_uses_same_host_gate() {
         }
         .into_ports(),
     );
-    let engine = SourceEngine::with_parts(
+    let engine = SourceEngine::with_parts_and_raw_http(
         config,
         scheduler,
         gated,
+        mock.clone(),
         Some(js),
         Some(Arc::new(MemorySourceCache::new())),
         Arc::new(AppScope::new()),

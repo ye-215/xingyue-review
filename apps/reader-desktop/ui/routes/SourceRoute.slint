@@ -21,6 +21,10 @@ export component SourceRoute inherits Rectangle {
         import-status: SearchUi.source-import-status;
         selected-file: SearchUi.source-import-selected;
         summary: SearchUi.source-summary;
+        check-summary: SearchUi.source-check-summary;
+        check-can-continue: SearchUi.source-check-can-continue;
+        check-can-stop: SearchUi.source-check-can-stop;
+        check-can-retry: SearchUi.source-check-can-retry;
         error: SearchUi.source-error;
         message: SearchUi.source-message;
         import-open: SearchUi.source-import-open;
@@ -46,6 +50,10 @@ export component SourceRoute inherits Rectangle {
         save-source() => { SearchUi.save-source(); }
         cancel-source-edit() => { SearchUi.cancel-source-edit(); }
         recheck-source() => { SearchUi.recheck-source(); }
+        check-all-sources() => { SearchUi.check-all-sources(); }
+        continue-source-check() => { SearchUi.continue-source-check(); }
+        stop-source-check() => { SearchUi.stop-source-check(); }
+        retry-failed-sources() => { SearchUi.retry-failed-sources(); }
         reset-source-form() => { SearchUi.reset-source-form(); }
         rule-tab-changed(tab) => { SearchUi.set-source-rule-tab(tab); }
         rule-field-edited(key, value) => { SearchUi.source-rule-field-edited(key, value); }

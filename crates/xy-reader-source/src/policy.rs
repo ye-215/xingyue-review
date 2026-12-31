@@ -55,6 +55,26 @@ pub const CHECK_LOW_MEMORY_CONCURRENCY: usize = 4;
 pub const CHECK_CONCURRENCY_MAX: usize = 16;
 pub const CHECK_HOST_GATE: usize = 2;
 
+/// 书源校验 `C_eff = min(档位并发, 源数, 设备上限)`；桌面 8 / 低配 4，硬上限 16。
+pub fn effective_check_concurrency(
+    source_count: usize,
+    device_limit: usize,
+    low_memory: bool,
+) -> usize {
+    if source_count == 0 || device_limit == 0 {
+        return 0;
+    }
+    let tiered = if low_memory {
+        CHECK_LOW_MEMORY_CONCURRENCY
+    } else {
+        CHECK_DESKTOP_CONCURRENCY
+    };
+    tiered
+        .min(source_count)
+        .min(device_limit)
+        .min(CHECK_CONCURRENCY_MAX)
+}
+
 pub const GLOBAL_NETWORK_MAX_IN_FLIGHT: usize = 64;
 pub const INTERACTIVE_NETWORK_RESERVED: usize = 16;
 pub const SEARCH_NETWORK_MAX: usize = 24;
@@ -144,6 +164,18 @@ mod tests {
         assert_eq!(effective_search_concurrency(711, 24, 24, true), 12);
         assert_eq!(effective_search_concurrency(3, 24, 16, false), 3);
         assert_eq!(effective_search_concurrency(10, 5, 24, false), 5);
+    }
+
+    #[test]
+    fn check_concurrency_tiers_and_cap() {
+        assert_eq!(effective_check_concurrency(0, 8, false), 0);
+        assert_eq!(effective_check_concurrency(3, 8, false), 3);
+        assert_eq!(effective_check_concurrency(200, 8, false), 8);
+        assert_eq!(effective_check_concurrency(200, 8, true), 4);
+        assert_eq!(effective_check_concurrency(200, 64, false), 8);
+        assert_eq!(effective_check_concurrency(200, 64, true), 4);
+        assert_eq!(effective_check_concurrency(200, 0, false), 0);
+        assert_eq!(effective_check_concurrency(200, 32, true), 4);
     }
 
     #[test]

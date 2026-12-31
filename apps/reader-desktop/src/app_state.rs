@@ -19,6 +19,7 @@ use crate::reader_page::ReaderPageGeometry;
 use crate::reader_render::ReaderPageRenderer;
 use crate::search_lane::{SearchEventInbox, SearchLane};
 use crate::shell::OverlayStack;
+use crate::source_check_lane::{SourceCheckInbox, SourceCheckLane};
 use crate::switch_enrich::{SwitchEnrichInbox, SwitchEnrichPool};
 
 /// 换源「选择书源分组」草稿（打开二级弹层时复制，取消丢弃、确定写回）。
@@ -134,6 +135,12 @@ pub struct AppState {
     pub search_lane: SearchLane,
     pub search_events: SearchEventInbox,
     pub search_started_at: Option<Instant>,
+    /// 书源校验 lane / 事件收件箱与代次（单会话；软截止暂停后释放 lane）。
+    pub source_check_lane: SourceCheckLane,
+    pub source_check_events: SourceCheckInbox,
+    pub source_check_generation: u64,
+    /// 书源列表按行合并缓存（索引序列不变时 set_row_data，不整表重建）。
+    pub source_model: Option<(Vec<i32>, slint::ModelRc<crate::SourceItem>)>,
     /// 换源候选详情补齐许可池（并发 8，不占搜索 lane）。
     pub switch_enrich_pool: SwitchEnrichPool,
     pub switch_enrich_events: SwitchEnrichInbox,

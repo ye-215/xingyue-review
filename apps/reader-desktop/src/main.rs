@@ -35,6 +35,7 @@ mod reader_page_upgrade;
 mod reader_render;
 mod search_lane;
 mod shell;
+mod source_check_lane;
 mod switch_enrich;
 mod ui_model;
 
@@ -122,6 +123,7 @@ fn run() -> Result<(), String> {
     let window = shell::create_window(layout_class, &window_memory)?;
     let (font_event_tx, font_event_rx) = std::sync::mpsc::channel();
     let (search_lane, search_events) = search_lane::SearchLane::new()?;
+    let (source_check_lane, source_check_events) = source_check_lane::SourceCheckLane::new()?;
     let (switch_enrich_pool, switch_enrich_events) = switch_enrich::SwitchEnrichPool::new()?;
     let state = Rc::new(RefCell::new(AppState {
         host,
@@ -153,6 +155,10 @@ fn run() -> Result<(), String> {
         search_group: "全部".to_string(),
         search_lane,
         search_events,
+        source_check_lane,
+        source_check_events,
+        source_check_generation: 0,
+        source_model: None,
         switch_enrich_pool,
         switch_enrich_events,
         search_started_at: None,
@@ -263,6 +269,7 @@ fn run() -> Result<(), String> {
     install_search_callbacks(&state, &window);
     install_book_detail_callbacks(&state, &window);
     install_source_callbacks(&state, &window);
+    install_source_check_callbacks(&state, &window);
     install_import_book_callbacks(&state, &window);
     install_subscription_callbacks(&state, &window);
     install_home_callbacks(&state, &window);

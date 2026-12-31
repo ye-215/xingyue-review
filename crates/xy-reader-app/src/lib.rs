@@ -49,9 +49,9 @@ pub use features::{
     NetworkSettingsStatus, ReaderChapterOutcome, ReaderChapterTask, ReaderFeature,
     ReaderOpenAction, ReaderPrelayoutTask, ReaderSettingsFeature, ReaderState, ReaderStatus,
     RuleFeature, RuleState, SearchSession, SearchSessionTask, SearchState, SearchTask,
-    ShelfGroupFilter, SubscriptionArticlesState, SubscriptionFeature, SubscriptionOpenTask,
-    SubscriptionReaderState, SubscriptionRefreshTask, SubscriptionSourcesState,
-    SwitchCandidateEnrichment,
+    ShelfGroupFilter, SourceCheckFeature, SourceCheckLimits, SourceCheckState, SourceCheckTask,
+    SubscriptionArticlesState, SubscriptionFeature, SubscriptionOpenTask, SubscriptionReaderState,
+    SubscriptionRefreshTask, SubscriptionSourcesState, SwitchCandidateEnrichment,
 };
 pub use host::{HostFixtureOptions, ReaderSliceHost, SummaryMaintenance};
 pub use host_cache::ChapterCacheRangePreview;
@@ -61,6 +61,11 @@ pub use xy_reader_model::{
     CacheTaskSnapshot, CacheTaskState, ChapterImageRef, ChapterSourceAdapter, DataError,
     DecodedImage, FetchedChapterContent, ImageAssetError, ImageAssetPort, ImageAssetRequest,
     ReadingError, UnknownConnectivity,
+};
+pub use xy_reader_model::{
+    BookSourceCheckPort, SourceCheckEvent, SourceCheckOutcome, SourceCheckProgressSnapshot,
+    SourceCheckResult, SourceCheckResumeState, SourceCheckSessionLimits, SourceCheckStage,
+    SourceCheckStatus,
 };
 
 pub use cache::{
@@ -77,22 +82,22 @@ pub use explore::{
     SetExploreSourcePinned, UpdateExploreSource, SOURCE_PIN_BASE,
 };
 pub use library::{
-    parse_local_txt_chapter_url, validate_book_group_name, AddBookResult, AddBookToShelf,
-    AddBookmarkCommand, BatchDeleteBooks, Book, BookGroup, BookGroupRepository, BookGroupSummary,
-    BookRepository, BookSummary, Bookmark, BookmarkRepository, BookmarkToggleOutcome, Chapter,
-    ChapterContent, ChapterRepository, CreateBookGroup, DeleteBookGroup, DeleteShelfBook,
-    FindBookSourceCandidates, FindBookmarkAt, ImportLocalTxtBook, ImportLocalTxtResult,
-    ListBookGroupSummaries, ListBookGroups, ListBookmarks, LoadBookGroupBooks, LoadBookshelf,
-    LoadShelfBookInfo, LocalBookFile, LocalBookFileRepository, LocalTxtChapterDraft,
-    LocalTxtParserPort, MoveBooksToGroup, ParsedLocalTxt, ReadingAnchor, ReadingProgress,
-    ReadingProgressRepository, RemoveBookmark, RenameBookGroup, ReorderBookGroups,
-    ReorderShelfBooks, SaveProgressCommand, SaveProgressOutcome, SetBookPinned, ShelfBookInfo,
-    SourceSwitchCandidate, SwitchBookSource, SwitchBookSourceResult, ToggleBookmark, UpdateCatalog,
-    UpdateCatalogResult, VerifiedSourceCandidate, VerifyBookSourceCandidate, BOOK_PIN_BASE,
-    DEFAULT_SWITCH_OPTIONS, LOCAL_TXT_BOOK_TYPE, LOCAL_TXT_SOURCE_KEY, LOCAL_TXT_SOURCE_NAME,
-    MAX_BOOK_GROUP_NAME_CHARS, RESERVED_BOOK_GROUP_NAMES, SUPPORTED_SWITCH_OPTIONS,
-    SWITCH_OPTION_AUTHOR, SWITCH_OPTION_DELETE_CACHE, SWITCH_OPTION_GROUP_ORDER,
-    SWITCH_OPTION_PROGRESS,
+    parse_local_txt_chapter_url, validate_book_group_name, verify_source_with_check, AddBookResult,
+    AddBookToShelf, AddBookmarkCommand, BatchDeleteBooks, Book, BookGroup, BookGroupRepository,
+    BookGroupSummary, BookRepository, BookSummary, Bookmark, BookmarkRepository,
+    BookmarkToggleOutcome, Chapter, ChapterContent, ChapterRepository, CheckBookSources,
+    CreateBookGroup, DeleteBookGroup, DeleteShelfBook, FindBookSourceCandidates, FindBookmarkAt,
+    ImportLocalTxtBook, ImportLocalTxtResult, ListBookGroupSummaries, ListBookGroups,
+    ListBookmarks, LoadBookGroupBooks, LoadBookshelf, LoadShelfBookInfo, LocalBookFile,
+    LocalBookFileRepository, LocalTxtChapterDraft, LocalTxtParserPort, MoveBooksToGroup,
+    ParsedLocalTxt, ReadingAnchor, ReadingProgress, ReadingProgressRepository, RemoveBookmark,
+    RenameBookGroup, ReorderBookGroups, ReorderShelfBooks, SaveProgressCommand,
+    SaveProgressOutcome, SetBookPinned, ShelfBookInfo, SourceSwitchCandidate, SwitchBookSource,
+    SwitchBookSourceResult, ToggleBookmark, UpdateCatalog, UpdateCatalogResult,
+    VerifiedSourceCandidate, VerifyBookSourceCandidate, BOOK_PIN_BASE, DEFAULT_SWITCH_OPTIONS,
+    LOCAL_TXT_BOOK_TYPE, LOCAL_TXT_SOURCE_KEY, LOCAL_TXT_SOURCE_NAME, MAX_BOOK_GROUP_NAME_CHARS,
+    RESERVED_BOOK_GROUP_NAMES, SUPPORTED_SWITCH_OPTIONS, SWITCH_OPTION_AUTHOR,
+    SWITCH_OPTION_DELETE_CACHE, SWITCH_OPTION_GROUP_ORDER, SWITCH_OPTION_PROGRESS,
 };
 pub use reader::{
     clamp_offset, normalize_font_family_id, resolve_reading_anchor, BackupInfo, BackupManifest,

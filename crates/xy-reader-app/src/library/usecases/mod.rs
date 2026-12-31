@@ -1,5 +1,6 @@
 mod add_book_to_shelf;
 mod batch_delete_books;
+mod check_book_sources;
 mod create_book_group;
 mod delete_book_group;
 mod delete_shelf_book;
@@ -25,6 +26,7 @@ mod verify_book_source_candidate;
 
 pub use add_book_to_shelf::{AddBookResult, AddBookToShelf};
 pub use batch_delete_books::BatchDeleteBooks;
+pub use check_book_sources::CheckBookSources;
 pub use create_book_group::CreateBookGroup;
 pub use delete_book_group::DeleteBookGroup;
 pub use delete_shelf_book::DeleteShelfBook;
@@ -49,4 +51,6 @@ pub use switch_book_source::{
 };
 pub use toggle_bookmark::ToggleBookmark;
 pub use update_catalog::{UpdateCatalog, UpdateCatalogResult};
-pub use verify_book_source_candidate::{VerifiedSourceCandidate, VerifyBookSourceCandidate};
+pub use verify_book_source_candidate::{
+    verify_source_with_check, VerifiedSourceCandidate, VerifyBookSourceCandidate,
+};

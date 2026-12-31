@@ -3,6 +3,12 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::test_support::dictionary_router::{
+    build_real_dictionary_executor, CompositeDictionaryExecutor,
+};
+use crate::test_support::native_source::{
+    build_native_engine_with_cache, NativeBookDiscovery, NativeChapterSource, NativeSourceCheck,
+};
 use crate::{
     ArticleContentPort, BackupPort, BookDiscoveryPort, BookRepository, BookSourceDraft,
     BookSourceImportPort, BookSourceRepository, BookSourceType, ChapterLayoutPort,
@@ -12,7 +18,9 @@ use crate::{
     RuleRepository, SettingsRepository, SummaryMaintenance, SystemThemeSource,
 };
 use xy_reader_local::{LocalTxtFileSource, LocalTxtParser};
-use xy_reader_model::{FONT_FAMILY_SOURCE_HAN_SERIF_CN, FONT_FAMILY_SYSTEM_DEFAULT};
+use xy_reader_model::{
+    BookSourceCheckPort, FONT_FAMILY_SOURCE_HAN_SERIF_CN, FONT_FAMILY_SYSTEM_DEFAULT,
+};
 use xy_reader_net::feed::RealFeedFetch;
 use xy_reader_platform::{DefaultLocalDateProvider, DesktopSystemThemeSource, SystemClock};
 use xy_reader_store::{
@@ -33,24 +41,14 @@ use xy_reader_text::{
     FontFace, FontSource, FontStack, FontStackProvider, LayoutOptions, TextChapterLayout,
     SYSTEM_DEFAULT_FONT_ID,
 };
-
-use crate::test_support::dictionary_router::{
-    build_real_dictionary_executor, CompositeDictionaryExecutor,
-};
-use crate::test_support::native_source::{
-    build_native_engine_with_cache, NativeBookDiscovery, NativeChapterSource,
-};
-
 const TEST_SANS: &[u8] = include_bytes!("../../../../assets/fonts/XingYueTestSans.otf");
 const TEST_SERIF: &[u8] = include_bytes!("../../../../assets/fonts/XingYueSerif.otf");
-
 /// 测试装配专用字体栈：用仓库测试字体模拟“系统默认 + 思源宋体”两类逻辑字体，
 /// 替代 Phase 8 删除的旧兼容内嵌字体排版路径；不参与生产装配。
 struct EmbeddedTestFontProvider {
     system: FontStack,
     serif: FontStack,
 }
-
 impl EmbeddedTestFontProvider {
     fn new() -> Self {
         let system_face = FontFace::new(
@@ -250,6 +248,7 @@ fn assemble(
     let source_repo_port: Arc<dyn BookSourceRepository> = source_repo.clone();
     let blob_port: Arc<dyn BlobStore> = blobs;
     // 在线书源后端：M5-5 起仅保留 Native（新源引擎）；Legacy 回退已在 pre-e6-m5 tag 归档。
+    let real_check: Arc<dyn BookSourceCheckPort>;
     let (real_discovery, online_source): (
         Arc<dyn BookDiscoveryPort>,
         Arc<dyn ChapterSourceAdapter>,
@@ -257,6 +256,7 @@ fn assemble(
         let (engine, sync) =
             build_native_engine_with_cache(cache_store.clone(), blob_port.clone(), clock.clone())
                 .map_err(HostError::Source)?;
+        real_check = Arc::new(NativeSourceCheck::new(sync.clone()));
         (
             Arc::new(NativeBookDiscovery::new(
                 source_repo_port.clone(),
@@ -358,6 +358,7 @@ fn assemble(
         sessions,
         sources: source_repo,
         source_import,
+        source_check: real_check,
         rules,
         explore,
         subscriptions,

@@ -11,13 +11,15 @@ use crate::cache::{CompiledCacheStats, CompiledSourceCache, CompiledSourceEntry}
 use crate::config::EngineConfig;
 use crate::cpu::CpuPool;
 use crate::health::{HealthTracker, SourceHealth};
-use crate::scheduler::{SchedulerConfig, SourceScheduler};
+use crate::scheduler::{RequestClass, SchedulerConfig, SourceScheduler};
 use crate::scope::AppScope;
 
 pub struct SourceEngine {
     pub(crate) config: EngineConfig,
     pub(crate) scheduler: Arc<SourceScheduler>,
     pub(crate) http: Arc<dyn HttpFetcher>,
+    /// 校验独立 host gate 2（`RequestClass::Check`）的请求门；与搜索的 host gate 5 分离。
+    pub(crate) check_http: Arc<dyn HttpFetcher>,
     pub(crate) js: Option<Arc<dyn JsEvaluator>>,
     pub(crate) cache: Option<Arc<dyn SourceCache>>,
     pub(crate) compiled: CompiledSourceCache,
@@ -35,22 +37,51 @@ impl SourceEngine {
         cache: Option<Arc<dyn SourceCache>>,
     ) -> Arc<Self> {
         let scheduler = SourceScheduler::new(SchedulerConfig::from_engine(&config));
-        let http = scheduler.scheduled_fetcher(raw_http);
-        Self::with_parts(
+        let http = scheduler.scheduled_fetcher(raw_http.clone());
+        Self::with_parts_and_raw_http(
             config,
             scheduler,
             http,
+            raw_http,
             js,
             cache,
             Arc::new(AppScope::new()),
         )
     }
 
-    /// 组装构造：Host 可先建调度器/请求门，再把同一 `http` 交给 JS 池（`java.ajax` 走同门）。
+    /// 组装构造（兼容旧测试）：未单独提供原始 HTTP 时校验请求复用 `http`。
     pub fn with_parts(
         config: EngineConfig,
         scheduler: Arc<SourceScheduler>,
         http: Arc<dyn HttpFetcher>,
+        js: Option<Arc<dyn JsEvaluator>>,
+        cache: Option<Arc<dyn SourceCache>>,
+        scope: Arc<AppScope>,
+    ) -> Arc<Self> {
+        let check_http = http.clone();
+        Self::assemble(config, scheduler, http, check_http, js, cache, scope)
+    }
+
+    /// 组装构造：`http` 为搜索/换源请求门（host gate 5），`raw_http` 另套校验门（host gate 2）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn with_parts_and_raw_http(
+        config: EngineConfig,
+        scheduler: Arc<SourceScheduler>,
+        http: Arc<dyn HttpFetcher>,
+        raw_http: Arc<dyn HttpFetcher>,
+        js: Option<Arc<dyn JsEvaluator>>,
+        cache: Option<Arc<dyn SourceCache>>,
+        scope: Arc<AppScope>,
+    ) -> Arc<Self> {
+        let check_http = scheduler.scheduled_fetcher_for(RequestClass::Check, raw_http);
+        Self::assemble(config, scheduler, http, check_http, js, cache, scope)
+    }
+
+    fn assemble(
+        config: EngineConfig,
+        scheduler: Arc<SourceScheduler>,
+        http: Arc<dyn HttpFetcher>,
+        check_http: Arc<dyn HttpFetcher>,
         js: Option<Arc<dyn JsEvaluator>>,
         cache: Option<Arc<dyn SourceCache>>,
         scope: Arc<AppScope>,
@@ -66,6 +97,7 @@ impl SourceEngine {
             config,
             scheduler,
             http,
+            check_http,
             js,
             cache,
             compiled,
@@ -85,6 +117,13 @@ impl SourceEngine {
 
     pub fn http(&self) -> Arc<dyn HttpFetcher> {
         self.http.clone()
+    }
+
+    pub(crate) fn http_for(&self, class: RequestClass) -> Arc<dyn HttpFetcher> {
+        match class {
+            RequestClass::Check => self.check_http.clone(),
+            _ => self.http.clone(),
+        }
     }
 
     pub fn scope(&self) -> &Arc<AppScope> {

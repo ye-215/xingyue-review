@@ -126,6 +126,10 @@ export global SearchUi {
     in-out property <string> source-import-status: "";
     in-out property <string> source-import-selected: "";
     in-out property <string> source-summary: "";
+    in-out property <string> source-check-summary: "";
+    in-out property <bool> source-check-can-continue: false;
+    in-out property <bool> source-check-can-stop: false;
+    in-out property <bool> source-check-can-retry: false;
     in-out property <string> source-error: "";
     in-out property <string> source-query: "";
     in-out property <int> source-filter: 0;
@@ -182,6 +186,10 @@ export global SearchUi {
     callback open-source-import();
     callback close-source-import();
     callback recheck-source();
+    callback check-all-sources();
+    callback continue-source-check();
+    callback stop-source-check();
+    callback retry-failed-sources();
     callback reset-source-form();
     callback set-source-rule-tab(int);
     callback source-rule-field-edited(string, string);

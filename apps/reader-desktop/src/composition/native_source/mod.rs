@@ -4,6 +4,7 @@
 
 mod cache;
 mod chapter;
+mod check;
 mod discovery;
 mod explore;
 
@@ -23,6 +24,7 @@ use crate::composition::engine_adapters::{HostRuleBridge, SharedCookieStore};
 
 pub use cache::HostSourceCache;
 pub use chapter::NativeChapterSource;
+pub use check::NativeSourceCheck;
 pub use discovery::NativeBookDiscovery;
 pub use explore::composite_explore_source;
 
@@ -49,7 +51,7 @@ pub fn build_native_engine_with_scope(
     let raw_http = Arc::new(
         NetHttpFetcher::new(client).map_err(|error| format!("初始化网络适配器失败：{error}"))?,
     );
-    let gated = scheduler.scheduled_fetcher(raw_http);
+    let gated = scheduler.scheduled_fetcher(raw_http.clone());
     let bridge = Arc::new(HostRuleBridge::new());
     let js_pool = JsPool::new(
         JsPoolConfig::default(),
@@ -61,8 +63,15 @@ pub fn build_native_engine_with_scope(
         .into_ports(),
     );
     bridge.set_js_pool(Arc::downgrade(&js_pool));
-    let engine =
-        SourceEngine::with_parts(config, scheduler, gated, Some(js_pool), Some(cache), scope);
+    let engine = SourceEngine::with_parts_and_raw_http(
+        config,
+        scheduler,
+        gated,
+        raw_http,
+        Some(js_pool),
+        Some(cache),
+        scope,
+    );
     let sync = SyncSource::new(engine.clone())
         .map_err(|error| format!("初始化源引擎同步桥失败：{error}"))?;
     Ok((engine, Arc::new(sync)))

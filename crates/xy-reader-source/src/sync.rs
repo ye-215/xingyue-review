@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use xy_reader_model::{
     BookDetail, BookSource, ChapterDraft, SearchEvent, SearchResumeState, SearchSessionOutcome,
+    SourceCheckEvent, SourceCheckOutcome, SourceCheckResumeState, SourceCheckSessionLimits,
     SourceRequestContext,
 };
 
@@ -139,6 +140,25 @@ impl SyncSource {
             sources,
             query,
             &opts,
+            resume,
+            &ctx.cancel,
+            on_event,
+        ))
+    }
+
+    /// 书源校验会话（Phase 4）：在现有 runtime 上运行 `check_sources_session`，不新建线程池。
+    #[allow(clippy::too_many_arguments)]
+    pub fn check_sources_session(
+        &self,
+        sources: &[BookSource],
+        ctx: &SourceRequestContext,
+        resume: Option<&SourceCheckResumeState>,
+        limits: &SourceCheckSessionLimits,
+        on_event: &(dyn Fn(SourceCheckEvent) + Send + Sync),
+    ) -> SourceCheckOutcome {
+        self.rt.block_on(self.engine.check_sources_session(
+            sources,
+            limits,
             resume,
             &ctx.cancel,
             on_event,

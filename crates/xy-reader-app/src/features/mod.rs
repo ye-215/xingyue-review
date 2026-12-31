@@ -45,7 +45,10 @@ pub use settings::{
     MaintenanceEntry, MaintenanceFeature, MaintenanceState, NetworkSettingsFeature,
     NetworkSettingsState, NetworkSettingsStatus, ReaderSettingsFeature,
 };
-pub use source::{BookSourceFeature, BookSourceState, BookSourceStatus, BookSourceUiItem};
+pub use source::{
+    BookSourceFeature, BookSourceState, BookSourceStatus, BookSourceUiItem, SourceCheckFeature,
+    SourceCheckLimits, SourceCheckState, SourceCheckTask,
+};
 pub use subscription::{
     SubscriptionArticlesState, SubscriptionFeature, SubscriptionOpenTask, SubscriptionReaderState,
     SubscriptionRefreshTask, SubscriptionSourcesState,

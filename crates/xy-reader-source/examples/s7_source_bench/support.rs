@@ -165,7 +165,7 @@ pub fn build_engine(
     with_js: bool,
 ) -> (Arc<SourceEngine>, Arc<SyncSource>) {
     let scheduler = SourceScheduler::new(SchedulerConfig::from_engine(&config));
-    let gated = scheduler.scheduled_fetcher(mock);
+    let gated = scheduler.scheduled_fetcher(mock.clone());
     let js = if with_js {
         let pool = JsPool::new(
             JsPoolConfig {
@@ -184,10 +184,11 @@ pub fn build_engine(
         None
     };
     let cache: Arc<dyn SourceCache> = Arc::new(MemorySourceCache::new());
-    let engine = SourceEngine::with_parts(
+    let engine = SourceEngine::with_parts_and_raw_http(
         config,
         scheduler,
         gated,
+        mock,
         js,
         Some(cache),
         Arc::new(AppScope::new()),
