@@ -61,7 +61,6 @@ impl AsyncTasks {
 
     fn with_workers(worker_count: usize) -> Self {
         let queues = Arc::new((Mutex::new(JobQueues::default()), Condvar::new()));
-        let worker_count = worker_count.max(1);
         let mut workers = 0usize;
         for index in 0..worker_count {
             let shared = queues.clone();
