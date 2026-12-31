@@ -7,7 +7,7 @@
 | 对应方案 | [`XY-PLAN-030`](../plan/XY-PLAN-030_搜索换源与书源校验超时并发及线程模型实施方案_v1.0.md) Phase 3 |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-007/008/010/011`、`XY-SPEC-003 v1.9`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1` |
 | 实现分支 | `task/adr0020-search-session-20261231`（基线 `4670214`） |
-| 状态 | Phase 3 已实现；本地轻量验证通过；GitHub Actions 待推送验证；Phase 4～6 未实施 |
+| 状态 | Phase 3 已实现；本地轻量验证通过；GitHub Actions CI 通过（run `52925871737` #105，commit `b77e982`）；Phase 4～6 未实施 |
 
 ## 1. 实施摘要
 
@@ -43,7 +43,7 @@
 | `python3 tools/engine_gate.py` | `v1.6 errors=0 warnings=0` |
 | `python3 tools/ui_gate.py` | `app.slint=756`，errors=0 / warnings=0 |
 
-说明：按 `XY-PLAN-030 §1.3`，本机不跑完整 workspace/桌面链接/GUI；完整编译、桌面测试与门禁由推送后的 GitHub Actions `ci.yml` 负责；未执行 Xvfb/Windows 真机 GUI 交互验证，不写成已通过。
+说明：按 `XY-PLAN-030 §1.3`，本机不跑完整 workspace/桌面链接/GUI；完整编译、桌面测试与门禁由推送后的 GitHub Actions `ci.yml` 负责（run `52925871737` #105，commit `b77e982`，success，10m 33s）；未执行 Xvfb/Windows 真机 GUI 交互验证，不写成已通过。
 
 ## 4. 测试覆盖（新增 6 项）
 

@@ -2,7 +2,7 @@
 
 日期：2026-12-31
 分支：`task/adr0020-search-session-20261231`
-提交：待推送（见最终 CI 回填）
+提交：`b77e982`（`task/adr0020-search-session-20261231`）
 
 ## 本地轻量验证
 
@@ -22,4 +22,7 @@
 
 ## GitHub Actions
 
-- 待推送后回填 run 号、commit、结论；CI 通过不等同于 GUI 真机验收。
+- run：`52925871737`（#105，workflow `ci.yml`，commit `b77e982`）
+- 结论：**success**，耗时 10m 33s
+- 覆盖：根 workspace fmt/test、独立桌面壳 fmt/build/test、`xy-doctor` fmt/build/test、`ui_gate`、`engine_gate`、基准骨架编译冒烟。
+- CI 通过不等同于 GUI 真机验收。

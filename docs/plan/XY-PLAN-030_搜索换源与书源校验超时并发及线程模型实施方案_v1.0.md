@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-PLAN-030 |
 | 日期 | 2026-12-31 |
-| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI run `52915562478` success）；Phase 3 已实现（`XY-IMPL-092`，本地轻量验证通过，GitHub CI 待验证）；Phase 4～6 待实施 |
+| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI run `52915562478` success）；Phase 3 已实现并 CI 通过（`XY-IMPL-092`，GitHub CI run `52925871737` success）；Phase 4～6 待实施 |
 | 基线 | 分支 `task/remove-legacy-text-engine-20261230`，提交 `fb7aadc`（实现分支累计见 `XY-IMPL-087/090`） |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v1.9`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
 | 协同依据 | `XY-PLAN-029`（WIN-024 的 15s 流式现状）、`XY-RUNBOOK-002`（GitHub 构建按需触发）、`XY-IMPL-086`（当前 711 源背景） |
