@@ -7,7 +7,7 @@
 | 日期 | 2027-01-01 |
 | 关联方案 | `XY-PLAN-035 v1.0`（§4 P0-1/P0-2/P0-3、§6 分阶段、§7 约束） |
 | 上位规范 | `XY-ARCH-008 v1.0 §5.2/§5.3`、`XY-ARCH-011 v1.2 §6`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-SPEC-003 v2.2（补充 1）`、`XY-DESIGN-005 v1.0` |
-| 状态 | P0-1/P0-2/P0-3 已实现并通过本地编译/门禁与 GitHub CI；P1 已补失败负缓存 TTL/可见区优先/既有发现缓存核验/加载更多增量；P1 书架封面行级刷新与无新依赖的后台降采样（最大边 720）已补；P2 列表虚拟化与性能阈值实测未实施；Linux GUI 与 Windows 真机待验 |
+| 状态 | P0-1/P0-2/P0-3 已实现并通过本地编译/门禁与 GitHub CI；P1 已补失败负缓存 TTL/可见区优先/既有发现缓存核验/加载更多增量；P1 书架封面行级刷新与无新依赖的后台降采样（最大边 720）已补；P2 搜索页结果列表已改 Slint `ListView`（固定行高 78px），发现书单/书架虚拟化与性能阈值实测未实施；Linux GUI 与 Windows 真机待验 |
 
 ## 1. 实施范围与约束
 
@@ -25,7 +25,8 @@
 | P1 部分 | `cover_memory.rs`、`shelf_covers.rs`、`shelf_covers_tests.rs`、`cover_surface.rs`、`explore/models.rs`、`search_projection.rs`、`composition/logging.rs`、`log_macro.rs` | 已落地：①封面并发上限（4/2）与完成后续排；②失败负缓存 `CoverEntry::Missing(Instant)` + `COVER_MISSING_TTL=300s`，过期后自动清版本键重新排队；③`take_pending_limited` 按 LRU 顺序取任务，最近投影/可见行优先；④发现入口/书单“加载更多”增量 push；⑤封面元数据落库移出 UI 线程；⑥新增 `log_info!`，搜索/发现投影耗时 ≥8ms 写有界性能日志（elapsed/条数/cache_hit/rebuilt）。核验既有发现缓存：`DefaultExploreRepository` 已有分类/书单持久缓存（非强制刷新先读缓存），`ExploreFeature` 失败/加载中保留旧 `books_by_category`/分类数据并由 `stale` 标记，满足旧数据先行与分类/书单会话缓存口径，本轮未重复造缓存。未落地：书架封面行级 `set_row_data`（`cover_surface.rs` 书架路由仍走 `set_books` 整表）。 |
 | P1 书架封面（追加） | `cover_surface.rs`（220 行） | 书架路由封面到达不再 `set_books` 整表重建：按现有 `VecModel<ShelfBookItem>` 逐行 `cover_image` 取缓存图并比较 `Image`（指针/缓存键相等），仅变化行 `set_row_data`；模型不可下转时才回退整表重建。 |
 | P1-2 后台降采样（追加） | `bindings/cover_decode.rs`（新，78 行）、`shelf_covers.rs`（366 行）、`bindings/mod.rs` | 不新增图像依赖：后台解码得到 RGBA 后按最大边 720 做双线性等比缩小（480×720 以下原样返回），再交 UI 包装；原始文件与落盘缓存不变；含小图不缩放、大图比例/颜色保持 2 项单测。 |
-| P2 | — | 未实施：搜索/发现/书架 Slint `ListView`/窗口切片虚拟化（改 Slint 前需拆 `DiscoverPanels.slint`/`app.slint` 组件并先实测冻结阈值，避免触碰 UI 视觉基线）；性能阈值尚未实测冻结。 |
+| P2 搜索页虚拟化（追加） | `ui/pages/SearchPage.slint` | 搜索结果列表由 `ScrollView + VerticalLayout + for` 改为 Slint `ListView`（固定行高 78px，仅实例化可见行）；结果模型、`SearchResultItem` 字段、点击/键盘选中与样式不变，行间距由 2px 变为 0（唯一视觉差异，待 Linux GUI 截图核对）。 |
+| P2 发现/书架 | — | 未实施：发现书单网格/列表与书架卡片为多列/换行布局，按行虚拟化需要新增行模型属性（触碰 `XY-SPEC-003` 需先升版归档）或拆分组件；本轮未改 `ExploreUi`/`ShelfUi` 契约，留待后续按规范升版后实施。性能阈值尚未实测冻结。 |
 
 ## 3. 验证与未验项
 
@@ -54,3 +55,10 @@
 - 后台降采样：`shelf_covers::decode_cover_pixels` 在后台线程调用新增 `cover_decode::downscale_cover`，最大边超过 `COVER_MAX_EDGE=720` 时双线性缩小到 720（保持宽高比），否则零拷贝返回；不新增 crate、不改 `Cargo.lock`、不改原始封面文件与 `CacheKind::Image` 落盘内容，所有页面共用降采样后的内存图。
 - 验证：桌面 `cargo check --offline --tests --manifest-path apps/reader-desktop/Cargo.toml` 通过；`engine_gate` 0/0；`ui_gate` errors=0（`app.slint=757`）；`cargo fmt` 与 `git diff --check` 通过；提交 `9ba3065` 后 `ci.yml` #121 **success**（含独立桌面 workspace fmt/build/test 与新增单测）。
 - 仍未验：真实帧耗时/阈值、Linux GUI、Windows 真机、P2 虚拟化；不得写成达标。
+
+## 7. 追加：P2 搜索页结果列表虚拟化（2027-01-01）
+
+- `apps/reader-desktop/ui/pages/SearchPage.slint`：结果区 `ScrollView { VerticalLayout { for item in root.results ... } }` 替换为 `ListView { for item in root.results : Rectangle { height: 78px; ... } }`，导入 `ListView`；只虚拟化实例化可见结果行，800+ 条结果时不再创建全部行。
+- 保持不变：`SearchUi.results` 模型与 `SearchResultItem` 字段/回调、每行 78px 布局、悬停/键盘焦点/点击选中样式、外层 `PaperPanel` 与边距（x/y 8px、宽高减 16px）；`app.slint` 行数不变（760）。
+- 已知差异与未验：列表行间原有 2px 间距在 `ListView` 中移除（Slint `ListView` 无 spacing 属性），需 Linux GUI 截图确认可接受；`scroll-to-result`/键盘焦点滚动行为未改但未实测。CI 结果见 §3 更新。
+- 发现书单/书架多列网格未改：不改 `ExploreUi`/`ShelfUi` 契约的前提下无法在不新增行模型的情况下按行虚拟化；后续如实施，先升版 `XY-SPEC-003` 并归档旧版，再拆 `DiscoverPanels.slint` 组件。

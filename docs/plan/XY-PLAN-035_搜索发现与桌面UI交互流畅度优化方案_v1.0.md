@@ -5,7 +5,7 @@
 | 编号 | XY-PLAN-035 |
 | 版本 | v1.0 |
 | 日期 | 2027-01-01 |
-| 状态 | P0-1/P0-2/P0-3 已实施（2027-01-01，`XY-IMPL-099`）；P1 已补（封面限额 4/2、后台解码与元数据落库、失败负缓存 TTL=300s、LRU/可见区优先、发现加载更多增量追加、发现既有缓存核验、慢投影日志埋点、书架封面行级刷新、无新依赖后台降采样最大边 720）；P2 列表虚拟化与性能阈值实测未冻结；Linux GUI/Windows 待验 |
+| 状态 | P0-1/P0-2/P0-3 已实施（2027-01-01，`XY-IMPL-099`）；P1 已补（封面限额 4/2、后台解码与元数据落库、失败负缓存 TTL=300s、LRU/可见区优先、发现加载更多增量追加、发现既有缓存核验、慢投影日志埋点、书架封面行级刷新、无新依赖后台降采样最大边 720）；P2 搜索页结果列表已改 Slint `ListView`（发现/书架多列虚拟化待升版契约后实施），性能阈值实测未冻结；Linux GUI/Windows 待验 |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，提交 `93c906f`（`build-linux-018` 对应功能提交 `26f48a3`） |
 | 上位依据 | `XY-ARCH-005 v1.2`（主路径边界）、`XY-ARCH-008 v1.0 §5.2/§5.3`（Slint 只做属性/回调/纯展示、列表避免无意义全量重建）、`XY-ARCH-011 v1.2 §6`（UI 单次事件 ≤16ms、列表分页/增量、封面缓存与大小限制、先测再定阈值）、`XY-ARCH-010 v1.2`（搜索/发现数据链路）、`XY-DESIGN-005 v1.0`（桌面视觉与交互基线）、`XY-ENG-001 v1.1`/`XY-ENG-002 v1.1`（代码与门禁）、`XY-SPEC-003 v2.2（补充 1）`（UI 契约） |
 | 关联记录 | `XY-IMPL-089`（阅读页 UI 卡顿修复）、`XY-PLAN-030`/`XY-PLAN-032`（搜索会话与遗留收口）、`XY-PLAN-034`（页面改版整合方案，未实施）、`XY-ADR-0020`/`XY-ADR-0021` |
@@ -244,4 +244,5 @@
 - **P0-3 封面链路**：`CoverJobResult` 携带后台解码的 `SharedPixelBuffer<Rgba8Pixel>`，`prepare_cover_job` 在后台完成解码与远程封面 `record_image_cache` 元数据登记；UI 线程只 `Image::from_rgba8`；新增 `AppState.cover_inflight` 并发限额（桌面 4/低配 2）与完成后续排；`ReaderSliceHost::image_cache_registry()` 提供元数据登记端口。
 - **P1 收尾**：`CoverEntry::Missing` 携带失败时刻并 300s TTL 过期重试；`take_pending_limited` 按 LRU 顺序取任务（最近投影可见行优先）；核验既有 `DefaultExploreRepository` 持久缓存与 `ExploreFeature` 加载/失败保留旧数据已满足旧数据先行与分类/书单缓存；新增 `log_info!` 对搜索/发现 ≥8ms 投影记录埋点。
 - **P1 追加（书架封面与降采样）**：书架路由封面到达改走现有 `VecModel<ShelfBookItem>` 逐行比较并只对变化行 `set_row_data`（不可下转才回退整表）；后台解码后由 `cover_decode::downscale_cover` 按最大边 720 双线性等比缩小（不新增依赖、不改落盘原图），含 2 项单测。
-- **未实施/未验**：P2 列表虚拟化与性能阈值实测冻结未做；本地 `cargo check`（含 `--tests`）、`engine_gate` 0/0、`ui_gate` 757/0/0、新增 2 项投影辅助单测编译通过；GitHub CI #119（commit `b749b85`）、#120（commit `614833d`）与 #121（commit `9ba3065`，含书架行级封面与后台降采样）均 success；性能实测、Linux GUI 与 Windows 真机待验，不得写成达标。详见 [`XY-IMPL-099`](../engineering/XY-IMPL-099_XY-PLAN-035搜索发现投影与封面链路P0实施记录_v1.0.md)。
+- **P2 搜索页虚拟化**：`SearchPage.slint` 结果列表改为 `ListView`（固定行高 78px，仅实例化可见行；行间距 2px→0 为已知视觉差异待 GUI 核对）。发现/书架多列虚拟化需先升版 `XY-SPEC-003` 增加行模型，未实施。
+- **未实施/未验**：发现/书架虚拟化与性能阈值实测冻结未做；本地 `cargo check`（含 `--tests`）、`engine_gate` 0/0、`ui_gate` 757/0/0、新增 2 项投影辅助单测编译通过；GitHub CI #119（commit `b749b85`）、#120（commit `614833d`）与 #121（commit `9ba3065`，含书架行级封面与后台降采样）均 success；性能实测、Linux GUI 与 Windows 真机待验，不得写成达标。详见 [`XY-IMPL-099`](../engineering/XY-IMPL-099_XY-PLAN-035搜索发现投影与封面链路P0实施记录_v1.0.md)。
