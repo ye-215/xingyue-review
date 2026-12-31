@@ -1,32 +1,36 @@
 # XY-DESIGN-009 桌面 UI 图标与字体盘点及统一建议
 
 - 文档编号：`XY-DESIGN-009`
-- 版本：`v1.0`
+- 版本：`v1.1`（2027-01-01 按外部评审与源码复核修订口径、补齐 tint/固定高度/字重清单并拆分实施批次）
 - 日期：2027-01-01
 - 状态：**只读盘点 · 待确认 · 未实施**（不修改现有代码、原型和既有规范）
 - 盘点范围：`apps/reader-desktop/ui` 下全部 `.slint` 文件（58 个），重点为当前 Windows 桌面端界面
-- 关联文档：`XY-DESIGN-005`、`XY-PLAN-034`、`docs/test/evidence/windows-real-machine-20261228/01_issue_register.md`（WIN-002）
+- 关联文档：`XY-DESIGN-005`（§15 页面改版用户确认决策）、`XY-PLAN-034`（§9 用户确认记录）、`docs/test/evidence/windows-real-machine-20261228/01_issue_register.md`（WIN-002）
 
 ---
 
 ## 1. 结论摘要
 
 1. **设置入口现状**：左侧导航只有书架、发现、订阅、首页 4 个目的地 + 底部主题切换，没有独立“设置”导航项；`读` 是顶栏右上角的“我的”头像按钮（`components/AppTopBar.slint:73-81`），点击后在账号菜单中才有 `⚙ 设置`（`app.slint:728`）。因此“把设置从读字图标换一个”建议统一为 **`⚙` 齿轮**：在 72px 导航底部固定设置项，或把顶栏 `读` 头像直接替换为 `⚙`；`读` 仅保留为品牌/首页装饰，不再承担功能入口。
-2. **图标不是一套体系，而是多套混用**：`PaperIcon` 矢量图标（40 个 glyph，但实际只有 37 个不同图形）+ 文本/Unicode 符号图标 + 中文单字徽标 + 按钮文字内嵌符号 + 4 个未注册 glyph（空白）+ 未建应用图标资源。
-3. **字体统一性问题比表面更大**：15 个字号 Token 之外，还有 565 个 `Text` 中 **204 个未写 `font-family`**（回退系统默认字体）、**29 个 `LineEdit` 中 28 个完全未做字体/颜色主题化**、3 个 `TextEdit` 中 1 个完全未样式化；另有 2 处 `17px` 字面量属于阅读正文默认字号、6 种字距和 17 种字重条件表达式。
+2. **图标不是一套体系，而是多套混用**：`PaperIcon` 矢量图标（40 个 glyph，但实际只有 37 个不同图形）+ 文本/Unicode 符号图标 + 中文单字徽标 + 按钮文字内嵌符号 + 5 个未注册 `PaperIcon` 路径（空白）+ 1 个文本缺字符号 `⏸` + 未建应用图标资源。52 处 `PaperIcon` 均显式传入 `tint`（17 种表达式），但浅色主题下 `Theme.muted` 在 `surface-tint`/`accent-soft` 上的对比度仅 `2.89/2.98:1`，低于非文本图标 `3:1` 目标。
+3. **字体统一性问题比表面更大**：15 个字号 Token 之外，还有 565 个 `Text` 中 **204 个未写 `font-family`**（回退系统默认字体）、**29 个 `LineEdit` 全部未接入字体/颜色主题**、3 个 `TextEdit` 全部未设颜色（其中 1 个连字族/字号也未设）；另有 2 处 `17px` 字面量属于阅读正文默认字号、6 种字距和 **17 种字重写法（3 个字面值 + 14 种条件/参数表达式，共 228 处）**。全部 565 个 `Text` 均显式设置了 `color`，颜色体系本身已 Token 化；颜色/字族/缩放的真正缺口在标准输入控件。
 4. **Windows 缺字风险仍在**：WIN-002 已记录 `Noto Sans CJK SC` 缺少大量符号字形、Windows 下无有效逐字符回退；当前大量按钮文字直接拼 `▶ ⏸ ■ ● ✓ ‹ › ☰ ▦` 等符号，存在再次出现方框缺字的风险。
-5. **应用图标缺失**：`apps/reader-desktop` 下无 `.ico / .png / .svg / .icns` 文件，`build.rs` 只编译 Slint，未嵌入 Windows exe / 窗口 / 任务栏图标。
+5. **固定高度文本容器存在缩放裁切风险**：同时使用字面 `height: Npx` 与 `Theme.font-*` 的 `Text` 共 **140 个**，其中高度 `≤16px` 的 **35 个**（`16px` 33 个、`14px` 2 个），在 `115%` `font-scale` 下已无垂直余量。
+6. **应用图标缺失**：`apps/reader-desktop` 下无 `.ico / .png / .svg / .icns` 文件，`build.rs` 只编译 Slint，未嵌入 Windows exe / 窗口 / 任务栏图标。
 
 ---
 
 ## 2. 盘点方法与口径
 
-- 统计来源：`apps/reader-desktop/ui/**/*.slint` 全量静态扫描 + 关键组件人工核对。
+- 统计来源：`apps/reader-desktop/ui/**/*.slint` 全量静态扫描 + 关键组件人工核对；统计脚本见附录 §7，可复现下表全部计数。
 - 统计口径：
-  - `Text` 按组件块（`Text { ... }`）计数，共 565 个；其中 204 个块内未出现 `font-family:`；
+  - `Text` 按组件块（`\bText\s*\{` 起、花括号配对）计数，共 565 个（含 1 个 `RuleLabel inherits Text` 派生组件）；其中 204 个块内未出现 `font-family:`；全部 565 个块内均出现 `color:`；
+  - `font-family` 按全组件赋值计数（含 `Text`、`TextInput`、`TextEdit` 等所有组件），共 **368 处**；`Text` 内 361 处、`Text` 外 7 处。4.1 同时给出两个口径，避免混算；
   - 字号按 `font-size:` 赋值计数，共 576 处、23 种写法（15 个 `Theme.font-*` Token + 8 类字面量/条件/参数透传）；
-  - 字重按 `font-weight:` 字面值与条件表达式统计（大量普通正文省略 `font-weight`，走默认 400）；
-  - 图标按 `glyph:` / `icon:` 字面量、动态三元表达式、`PaperIcon` 路径表和 `Text` 中的符号字符四路交叉统计。
+  - 字重按 `font-weight:` 赋值统计：共 228 处、17 种写法（3 个字面值 + 14 种条件/参数表达式）；大量普通正文省略 `font-weight`，走默认 400，不计入 228；
+  - 图标按 `glyph:` / `icon:` 字面量、动态三元表达式、`PaperIcon` 路径表和 `Text` 中的符号字符四路交叉统计；`PaperIcon` 调用按 `\bPaperIcon\s*\{` 组件块计数，共 52 处；
+  - 固定高度 `Text` 指同一 `Text` 块内同时存在字面 `height: Npx;` 与 `font-size: Theme.font-*;`，共 140 个；
+  - 输入控件按 `LineEdit` / `TextEdit` / `TextInput` 组件块统计。
 - 本文只列现状与建议，**不代表任何改动已实施**。
 
 ---
@@ -114,17 +118,27 @@
 | `pages/ReaderPage.slint:74,108` | `root.glyph` | 阅读页操作/菜单行 |
 | `pages/ReaderPage.slint:1081` | `root.bookmarked-current ? "★" : "☆"` | **未注册路径，显示空白** |
 
-### 3.5 已调用但未注册路径的 glyph
+### 3.5 缺路径 glyph 与缺字文本符号（5 + 1，性质不同）
 
-| glyph | 位置 | 结果 |
-|---|---|---|
-| `存` | `components/ReaderSettingsSheet.slint:451` | 只排除了 `字/文`，`存` 走 `PaperIcon`，无匹配路径 → 空白 32×32 图标位 |
-| `▸` | `pages/BookshelfPage.slint:610` | 上下文菜单“打开”图标空白 |
-| `ℹ` | `pages/BookshelfPage.slint:612` | 上下文菜单“书籍信息”图标空白 |
-| `★` / `☆` | `pages/ReaderPage.slint:1081` | 阅读菜单“添加/移除书签”图标空白 |
-| `⏸` | `pages/ReaderPage.slint:1381` | 非 `PaperIcon`，以文本渲染；暂停时缺少字体符号风险（WIN-002） |
+#### 3.5.1 已调用但未注册 `PaperIcon` 路径的 glyph（5 个）
+
+| glyph | 位置 | 结果 | 修复方向 |
+|---|---|---|---|
+| `存` | `components/ReaderSettingsSheet.slint:451` | 只排除了 `字/文`，`存` 走 `PaperIcon`，无匹配路径 → 空白 32×32 图标位 | 补矢量路径（缓存/存储）或改用已注册 `⇩`/新增数据库图标 |
+| `▸` | `pages/BookshelfPage.slint:610` | 上下文菜单“打开”图标空白 | 补矢量路径或改用 `›`/`▶` |
+| `ℹ` | `pages/BookshelfPage.slint:612` | 上下文菜单“书籍信息”图标空白 | 补矢量路径或统一用 `ⓘ` |
+| `★` | `pages/ReaderPage.slint:1081` | 阅读菜单“移除书签”图标空白 | 补实心书签路径 |
+| `☆` | `pages/ReaderPage.slint:1081` | 阅读菜单“添加书签”图标空白 | 补空心书签路径 |
+
+#### 3.5.2 以文本渲染、存在缺字风险的符号（1 个）
+
+| 符号 | 位置 | 结果 | 修复方向 |
+|---|---|---|---|
+| `⏸` | `pages/ReaderPage.slint:1381` | 非 `PaperIcon`，以 `Text` 文本渲染；暂停时缺少字体符号风险（WIN-002） | 补 `⏸`/暂停矢量路径并改用 `PaperIcon`，不是往 `PaperIcon` 路径表加一个 Unicode 字符 |
 
 另：`SourcePanels.slint:112` 的 `mark` 属性返回 `"✓" / "部分" / "—"`，是状态文字而非 `PaperIcon`；`—` 也不在 `PaperIcon` 路径表中（如作为图标使用会空白，当前按文字显示）。
+
+> 口径说明：P0 的“缺字/空白修复”包含上述 **5 个未注册 `PaperIcon` 路径 + 1 个文本符号 `⏸`**；两者修法不同（补路径表 vs 文本改矢量），不合并表述为“6 个未注册 glyph”。
 
 ### 3.6 文本/单字/符号图标完整清单
 
@@ -181,7 +195,7 @@
 | `RulePage.slint:373,377,381` | `● 替换净化`、`● TXT 目录规则`、`● 字典规则` | 选中圆点 |
 | `BookmarksPage.slint:117`、`ReaderPage.slint:1201,1213` | 说明文案中的 `⋮` | 属于正文提示，不是功能图标，建议保持文字或统一转成外链说明 |
 
-> 风险：WIN-002 已记录 `Noto Sans CJK SC` 缺符号字形，Windows 下曾出现方框缺字（`docs/test/evidence/windows-real-machine-20261228/01_issue_register.md:46-66`）。上述文字内嵌符号应全部改为 `PaperIcon` + 文本组合，不应依赖系统字体回退。
+> 风险：WIN-002 已记录 `Noto Sans CJK SC` 缺符号字形，Windows 下曾出现方框缺字（`docs/test/evidence/windows-real-machine-20261228/01_issue_register.md:46-66`）。本节（3.6.3）与 3.6.2 中的 `▶ ⏸ ■ ● ✓ ‹ › ☰ ▦` 已在 WIN-002 同类符号范围或高风险集合中，列为 **P0 必修**；其余 `←`、`×`、`−`、`+`、`›` 等虽在旧真机截图中部分正常，仍应在 P1 全部改为 `PaperIcon` + 文本组合，不依赖系统字体回退。
 
 ### 3.7 图标尺寸与按钮容器盘点
 
@@ -207,11 +221,65 @@
 | `⋮` / `⋯` / `…` | 菜单/更多/加载中三种概念，其中 `⋯` 与 `…` 同形 |
 | `⇧` / `⇩` | 置顶、取消置顶、添加书籍、备份、离线缓存 |
 
-### 3.9 应用图标缺失
+### 3.9 应用图标缺失与落地约束
 
-- `apps/reader-desktop` 目录下没有 `.ico / .png / .svg / .icns` 图标资源；
-- `apps/reader-desktop/build.rs` 仅执行 `slint_build::compile("ui/app.slint")`，未嵌入 Windows 资源；
-- 当前不存在 exe 图标、窗口图标、任务栏固定图标资源方案。
+- 现状：`apps/reader-desktop` 目录下没有 `.ico / .png / .svg / .icns` 图标资源；`apps/reader-desktop/build.rs` 仅执行 `slint_build::compile("ui/app.slint")`，`Cargo.toml` 的 `[build-dependencies]` 只有 `slint-build = "=1.19.1"`，未嵌入 Windows 图标资源；当前不存在 exe 图标、窗口图标、任务栏固定图标资源方案。
+- 资源规格建议：
+  - 源文件：1024×1024 透明底 PNG/SVG 母版，复用品牌“阅”字或星阅图形标识（小尺寸下保留单字轮廓，不叠加细线装饰）；
+  - Windows `.ico` 至少包含 `16 / 20 / 24 / 32 / 48 / 64 / 128 / 256` 八个尺寸（256 使用 PNG 压缩帧）；
+  - 运行时窗口图标可用 256×256 透明 PNG（或由同一母版导出）。
+- Windows exe 资源嵌入方向：
+  - 方案 A（常规）：引入 Windows-only build-dependency（`embed-resource` 或 `winres`/`winresource`），在 `build.rs` 中生成/编译 `.rc`，嵌入 `IDI_ICON1 ICON "assets/icon.ico"` 及版本信息；
+  - 方案 B（不新增依赖）：`build.rs` 在 `target_os = "windows"` 下调用工具链 `rc.exe` 生成 `.res` 并交给链接器；实现更脆弱、依赖构建机工具链路径，不推荐作为首选；
+  - 约束：项目此前存在“不新增依赖 / 不改 `Cargo.lock`”的约束（见 WIN-002 修复边界），采用方案 A 前必须先确认是否允许新增构建依赖并更新锁文件；本文只给方向，不改 `Cargo.toml`。
+- 窗口/任务栏运行时图标：
+  - 已核实本项目锁定的 `slint = 1.19.1` 中 `Window` 内置 `in property <image> icon;`（`i-slint-compiler-1.19.1/builtin_elements.rs:2285-2286`，本机 cargo 缓存源码），可直接在根 `Window` 绑定 `icon: @image-url("assets/icon-256.png")`，无需 Win32 `WM_SETICON` 或新增依赖；
+  - exe 资源图标负责资源管理器/任务栏固定项，`Window.icon` 负责窗口标题栏与运行时切换，两者应同时配置、同源导出。
+
+### 3.10 图标 `tint` 与主题映射
+
+- `PaperIcon` 默认 `tint: Theme.ink-secondary`，但全 UI **52 处 `PaperIcon` 调用全部显式传入 `tint`（无一处走默认）**，共 **17 种表达式**；说明颜色由各调用点自行决定，缺少统一映射规则。
+- 按表达式汇总（共 52 处）：
+
+| tint 表达式 | 次数 | 典型场景 |
+|---|---:|---|
+| `Theme.muted` | 9 | 顶栏账号图标、搜索框、空态、书架/首页菜单项、上下文菜单 |
+| `root.reader-fg` | 9 | 阅读页顶栏返回/菜单、底栏搜索/目录/设置、弹层关闭等 |
+| `root.muted` | 6 | 阅读设置/缓存/搜索/日志浮层中的弱化图标、关闭/箭头 |
+| `root.panel` | 5 | 阅读主题/书源分组/来源选项的勾选态（面板反白） |
+| `root.fg` | 4 | 阅读设置行、步进按钮、返回/关闭 |
+| `root.reader-accent` | 4 | 阅读菜单选中态勾选、听书置顶态 |
+| `root.active ? Theme.accent : Theme.ink-secondary` | 3 | 左侧/底部导航项（`AppNavigation.slint:37,51,97`） |
+| `Theme.accent` | 2 | 订阅源图标、书架空态封面 |
+| `root.reader-muted` | 2 | 阅读页外链“在浏览器打开”、章节下拉 |
+| `root.selected ? Theme.surface : Theme.accent` | 1 | 发现源选中态（`DiscoverPanels.slint:145`） |
+| `root.primary ? Theme.surface : root.active ? Theme.accent : Theme.ink-secondary` | 1 | `PaperIconButton` 主/激活/常规三态（`PaperControls.slint:86`） |
+| `root.swatch-bg`、`root.active ? root.panel : root.fg`、`root.active ? Theme.reader-swatch-light : root.accent`、`root.switch-group-active ? root.reader-accent : root.reader-fg`、`item.pinned ? root.reader-accent : root.reader-muted`、`Theme.content-stage-ink` | 各 1 | 阅读配色勾选、菜单激活/当前分组/置顶、订阅舞台播放图标 |
+
+> 说明：`root.fg / root.muted / root.panel / root.accent` 在阅读相关浮层中实际绑定 `Theme.reader-fg(theme-index) / reader-muted / reader-panel / reader-accent`；`Theme.content-stage-ink` 用于视频暗色舞台。语义色来源可归为四组：全局 `Theme.*`、`PaperIconButton` 状态色、阅读四主题色、订阅舞台反白色。
+
+- **浅色/深色对比度核验**（WCAG 相对亮度，非文本 UI 图标按 `3:1` 作为最低目标）：
+
+| 主题 | tint | `paper-bg` | `surface` | `surface-soft` | `surface-tint` | `accent-soft` |
+|---|---|---:|---:|---:|---:|---:|
+| 浅色 | `Theme.ink-secondary` | 6.38 | 6.96 | 6.22 | 5.68 | 5.86 |
+| 浅色 | `Theme.muted` | 3.24 | 3.54 | 3.16 | **2.89** | **2.98** |
+| 浅色 | `Theme.accent` | 6.52 | 7.12 | 6.36 | 5.81 | 5.99 |
+| 深色 | `Theme.ink-secondary` | 9.42 | 8.60 | 7.63 | 6.75 | 5.94 |
+| 深色 | `Theme.muted` | 5.62 | 5.13 | 4.55 | 4.03 | 3.54 |
+| 深色 | `Theme.accent` | 8.32 | 7.59 | 6.74 | 5.96 | 5.25 |
+
+- 结论：
+  - 深色主题下三个全局图标色在所有底色上均 `≥3.54:1`，无对比度硬缺口；
+  - 浅色主题下 `Theme.muted` 在 `surface-tint`（2.89）与 `accent-soft`（2.98）低于 3:1，在 `surface-soft`（3.16）仅勉强过线；`Theme.muted` 只应用于 `paper-bg` / `surface` 上的弱化图标，不要放在 `surface-tint` / `accent-soft` 上；
+  - 阅读四主题（米白/护眼/墨夜/豆沙）在 `reader-panel` 上：`reader-fg` 8.55–14.37、`reader-muted` 4.26–6.18、`reader-accent` 5.84–8.38，均通过 3:1。
+- 建议统一映射：
+  - 默认/次级图标：`Theme.ink-secondary`；
+  - 弱化图标：`Theme.muted`（仅限 `paper-bg`/`surface` 底，若需放在 `surface-tint`/`accent-soft` 改回 `ink-secondary`）；
+  - 选中/强调：`Theme.accent`；
+  - 强调底反白：`Theme.surface`；
+  - 禁用态：建议新增独立 `Theme.disabled` Token（当前无专门禁用色，实施时确认）；
+  - 阅读区域：只用 `reader-fg / reader-muted / reader-accent / reader-panel` 及其组合，不再混用全局 `Theme.*`。
 
 ---
 
@@ -219,13 +287,16 @@
 
 ### 4.1 字族定义
 
-`theme.slint:51-52`：
+`theme.slint:51-52` 定义 `Theme.font-ui` 与 `Theme.font-serif`。按**全部组件**统计显式 `font-family:` 赋值共 **368 处**；按**组件范围**对账如下：
 
-| Token | 值 | 显式使用次数 | 主要使用场景 |
-|---|---|---:|---|
-| `Theme.font-ui` | `"Noto Sans CJK SC"` | 273 | 正文、控件、导航、提示、表单 |
-| `Theme.font-serif` | `"Noto Serif CJK SC"` | 91 | 页面标题、书名、封面占位、编辑性标题 |
-| 特殊动态值 | `""`（系统字体） | 3+ 处 | 字体选择器预览真实字体：`ReaderFontSettings.slint:120,127,313`、`ReaderFontDetail.slint:56,57`，属阅读字体选择器，不算 UI 字族混用 |
+| 字族 | 全组件 | 其中 `Text` | 其中 `Text` 外 | 说明 |
+|---|---:|---:|---:|---|
+| `Theme.font-ui`（`"Noto Sans CJK SC"`） | 273 | 266 | 7 | 7 处为 `TextInput` 5 处（`DiscoverPanels:73`、`ReaderSearchSheet:253`、`SourcePanels:268`、`SourceRuleForm:49,80`）+ `TextEdit` 2 处（`SourceImportDialog:70`、`SourceRuleForm:110`） |
+| `Theme.font-serif`（`"Noto Serif CJK SC"`） | 91 | 91 | 0 | 页面标题、书名、封面占位、编辑性标题 |
+| 系统字体动态值（`""` 或三元表达式） | 4 | 4 | 0 | `ReaderFontSettings.slint:120,127`（`root.downloaded && !root.is-system ? Theme.font-serif : ""`）与 `ReaderFontDetail.slint:56,57`（`root.font.is-system ? "" : Theme.font-serif` / `""`）；属阅读字体选择器预览，不算 UI 字族混用 |
+| **合计** | **368** | **361** | **7** | `Text` 内 361 = 266 + 91 + 4；全组件 368 = 273 + 91 + 4 |
+
+> 口径对齐：v1.0 的 `4.1` 将全组件 `font-ui` 273、`font-serif` 91 与“系统字体 3+ 处（实际 4 处）”混写，导致与 `4.4` 的 `Text` 361 对不上；按 §7 脚本复核后，正确对账为 **全组件 368 = 273 + 91 + 4**，`Text` 内 **361 = 266 + 91 + 4**，`Text` 外 **7 = `TextInput` 5 + `TextEdit` 2**。
 
 ### 4.2 全部 15 个字号 Token（均 × `font-scale`）
 
@@ -320,7 +391,7 @@
 | `pages/BookDetailPage.slint` | 1 | 194 | 未设置 |
 | `components/ReaderSourceGroupSheet.slint` | 1 | 126 | 仅设置 `font-size: Theme.font-caption`，无字族/颜色 |
 | `components/NetworkSettingsCard.slint` | 1 | 69 | 未设置 |
-| **合计** | **29** | — | **28 个完全无字体/颜色设置，1 个仅字号** |
+| **合计** | **29** | — | **全部无字族/颜色：28 个连字号也未设，1 个仅设 `font-size`** |
 
 影响：输入框走 `std-widgets` 默认字体/字号/前景色，不跟随 `Theme.font-ui`、不跟随 `font-scale`，深色主题下也可能出现默认控件配色不匹配。
 
@@ -338,15 +409,32 @@
 - 非视觉隐藏缓冲：`ReaderText.slint:285`（剪贴板暂存，不参与视觉统一）；
 - 可见的 `TextInput` 字体基本到位，但外层输入框容器仍有各自高度/圆角写法。
 
-### 4.6 字重统计与表达式
+### 4.6 字重统计与 17 种写法全表
 
-| 字重 | 说明 |
-|---|---|
-| `400` | 大量正文省略 `font-weight` 走默认 400；显式 400 主要出现在条件表达式 |
-| `500` | 独立字面值仅 2 处；另有 10 处 `root.active ? 700 : 500` 等条件分支 |
-| `600` | 显式字面值约 90 处 |
-| `700` | 显式字面值约 113 处，较多用于 10–13px 小字（偏重） |
-| 条件/参数表达式 | 约 17 种写法，包含：`root.active ? 600 : 500`、`root.active ? 700 : 400`、`root.active ? 700 : 500`（10 处）、`root.tab == 0 ? 700 : 500`、`root.tab == 1 ? 700 : 500`、`root.item.selected ? 700 : 600`、`root.can-next-chapter ? 600 : 400`、`root.can-prev-chapter ? 600 : 400`、`item.is-volume ? 700 : (item.is-current ? 700 : 400)`、`Math.mod(root.switch-menu-options, 2/4/8/16) ... ? 600 : 500`、`root.title-weight`（CoverArt 参数） |
+- 全 UI 显式 `font-weight:` 共 **228 处**，去重后 **17 种写法** = **3 个字面值**（`500` / `600` / `700`）+ **14 种条件/参数表达式**；普通正文省略 `font-weight` 走默认 `400`，不计入 228。
+- `700` 113 处、`600` 90 处、`500` 2 处；大量 600/700 落在 10–13px 小字上，字重偏重（见 4.2）。
+
+| # | 写法 | 出现次数 | 位置 |
+|---:|---|---:|---|
+| 1 | `700` | 113 | 全 UI（页面标题、书名、按钮强调等） |
+| 2 | `600` | 90 | 全 UI（小标题、选中项、按钮等） |
+| 3 | `500` | 2 | `components/AppTopBar.slint:123`、`pages/BookshelfPage.slint:57` |
+| 4 | `root.active ? 700 : 500` | 10 | `AppNavigation:43`、`DiscoverPanels:32`、`ReaderCacheSheet:53`、`ReaderLayoutSettings:147`、`ReaderScriptSettings:26`、`SourceRuleForm:29`、`SubscriptionPanels:66`、`BookshelfPage:81`、`DiscoverPage:82`、`ReaderPage:147` |
+| 5 | `root.active ? 700 : 400` | 1 | `components/AppNavigation.slint:102` |
+| 6 | `root.title-weight` | 1 | `components/CoverArt.slint:34`（参数透传） |
+| 7 | `root.tab == 0 ? 700 : 500` | 1 | `components/ReaderSourceGroupSheet.slint:199` |
+| 8 | `root.tab == 1 ? 700 : 500` | 1 | `components/ReaderSourceGroupSheet.slint:220` |
+| 9 | `root.active ? 600 : 500` | 1 | `components/SourcePanels.slint:93` |
+| 10 | `root.item.selected ? 700 : 600` | 1 | `components/SubscriptionPanels.slint:122` |
+| 11 | `root.can-prev-chapter ? 600 : 400` | 1 | `pages/ReaderPage.slint:977` |
+| 12 | `root.can-next-chapter ? 600 : 400` | 1 | `pages/ReaderPage.slint:983` |
+| 13 | `item.is-volume ? 700 : (item.is-current ? 700 : 400)` | 1 | `pages/ReaderPage.slint:1182` |
+| 14 | `Math.mod(root.switch-menu-options, 2) >= 1 ? 600 : 500` | 1 | `pages/ReaderPage.slint:1568` |
+| 15 | `Math.mod(root.switch-menu-options, 4) >= 2 ? 600 : 500` | 1 | `pages/ReaderPage.slint:1584` |
+| 16 | `Math.mod(root.switch-menu-options, 8) >= 4 ? 600 : 500` | 1 | `pages/ReaderPage.slint:1600` |
+| 17 | `Math.mod(root.switch-menu-options, 16) >= 8 ? 600 : 500` | 1 | `pages/ReaderPage.slint:1616` |
+
+> 合计校验：113 + 90 + 2 + 10 + 13×1 = 228；去重 17 种（3 个字面值 + 14 种表达式）。v1.0 写“约 17 种写法”未列全，此处按 §7 脚本逐条列出。
 
 ### 4.7 字距（`letter-spacing`，全部 7 处 / 6 个值）
 
@@ -360,7 +448,7 @@
 | `pages/HomePage.slint:106` | `0.8px` | 首页英文眉题 |
 | `pages/HomePage.slint:335` | `1.4px` | 首页 `CONTINUE READING` 眉题 |
 
-### 4.8 文字颜色角色
+### 4.8 文字颜色角色与缺口边界
 
 页面和组件未发现散落硬编码颜色（硬编码色值全部集中在 `theme.slint`），主要文字颜色：
 
@@ -372,16 +460,39 @@
 - `Theme.danger` / `Theme.success`：错误/成功状态；
 - 阅读页：`Theme.reader-fg / reader-muted / reader-accent / reader-danger` 等按阅读主题函数取色。
 
-颜色体系本身已 Token 化，问题主要在字族、字重、字号档位与标准控件未接入 Theme。
+核对结论：
 
-### 4.9 `font-scale` 覆盖缺口
+- **全部 565 个 `Text` 块内均显式设置 `color:`，未指定 color 的数量为 0**；颜色体系对 `Text` 已 Token 化，问题不在 `Text` 漏设颜色。
+- 真正缺少颜色主题化的是标准输入控件：**29 个 `LineEdit` 全部无 `color:`**；**3 个 `TextEdit` 全部无 `color:`**（`SourceImportDialog.slint:66` 与 `SourceRuleForm.slint:107` 仅设字族/字号，`RulePage.slint:214` 未设字族/字号/颜色）；5 个可见 `TextInput` 均已设置字族/字号/颜色，1 个隐藏复制缓冲（`ReaderText.slint:285`）不参与视觉统一。
+- 因此 P1 的输入控件任务应同时补 `font-family / font-size / color`，而不是把 `Text` 的颜色缺失列为问题。
+
+### 4.9 `font-scale` 覆盖缺口与固定高度 `Text` 量化清单
 
 - 15 个 `Theme.font-*` Token 全部乘 `font-scale`；
 - 但以下对象不随 `font-scale` 变化：
-  - 29 个 `LineEdit`（28 个无字体设置，1 个虽用了字号 Token 但仍是标准控件默认字体渲染）、`RulePage.slint:214` 的 `TextEdit`；
+  - 29 个 `LineEdit`（全部无字族/颜色，28 个无字号设置，1 个仅用字号 Token 但仍按标准控件默认字体渲染）、`RulePage.slint:214` 的 `TextEdit`；
   - 全部 `PaperIcon.icon-size`（固定 px，共 8 档）；
-  - 头像/空态/按钮容器尺寸（固定 px）；
-- 部分 `Text` 容器采用固定高度（如 `height: 16px` 配 `font-micro`、`height: 22px` 配 `font-body`、`height: 32px` 配 `font-page` 等），字号放大到 115% 时存在裁切风险，需统一收口时专项复核。
+  - 头像/空态/按钮容器尺寸（固定 px）。
+- **固定高度 `Text` 量化**：同一 `Text` 块内同时出现字面 `height: Npx;` 与 `font-size: Theme.font-*;` 的共 **140 个**；其中高度 `≤16px` 的 **35 个**（`16px` 33 个、`14px` 2 个），按字号配对为：`16px + font-micro` 15、`16px + font-caption` 15、`16px + font-tiny` 3、`14px + font-micro` 1、`14px + font-tiny` 1。
+- `≤16px` 的 35 个按文件分布：
+
+| 文件 | 数量 | 行号 | 高度 / 字号 Token |
+|---|---:|---|---|
+| `pages/RulePage.slint` | 14 | 207,209,211,213,219,236,238,240,243,245,247,250,252,255 | 全部 `16px / font-caption` |
+| `components/ReaderLayoutSettings.slint` | 6 | 294,328,337,389,432,449 | `16px / font-micro` 5（328 为 `font-tiny`） |
+| `components/ReaderFontSettings.slint` | 3 | 255,273,456 | `16px / font-micro` 2（456 为 `font-tiny`） |
+| `components/ReaderCacheSettings.slint` | 2 | 85,127 | `16px / font-micro` |
+| `components/ReaderCacheSheet.slint` | 2 | 76,195 | 76 为 `14px / font-micro`；195 为 `16px / font-micro` |
+| `components/ReaderSettingsSheet.slint` | 2 | 497,656 | `16px / font-micro` |
+| `components/ContentCards.slint` | 1 | 141 | `14px / font-tiny` |
+| `components/ReaderLogSheet.slint` | 1 | 137 | `16px / font-micro` |
+| `components/ReaderSearchSheet.slint` | 1 | 186 | `16px / font-micro` |
+| `components/SourceImportDialog.slint` | 1 | 51 | `16px / font-caption` |
+| `components/SourceRuleForm.slint` | 1 | 117 | `16px / font-micro` |
+| `pages/ReaderPage.slint` | 1 | 1408 | `16px / font-tiny` |
+| **合计** | **35** | — | `font-micro` 16、`font-caption` 15、`font-tiny` 4 |
+
+- 风险判断：`font-scale = 1.15` 时 `font-tiny` 约 11.5px、`font-micro` 约 12.65px、`font-caption` 约 13.8px；与 16px 固定高度相比垂直余量极小或为零，`font-caption` 在 100% 时也已接近行高上限，存在裁切/截断风险。建议在 P1 逐项改用最小高度/内边距或由字号 Token 推导高度（不写死 16px），并在 90%/100%/115% 三档下用截图核验。
 
 ### 4.10 Windows 字体可用性前提
 
@@ -408,6 +519,7 @@
 ### 5.1 设置入口与 `读` 字图标
 
 - `读` 当前是“我的”头像入口（`AppTopBar.slint:73-81`），不是设置图标；菜单内的设置项已经用 `⚙`（`app.slint:728`）；
+- **72px 口径对齐前提**：2027-01-01 用户已确认“**所有页面的导航都采用 `72px`**”，依据为 `XY-DESIGN-005 §15` 与 `XY-PLAN-034 §9`；当前实现仍为 `80px`（宽屏展开 `248px`），实施时收敛。既有的《书架页_搜索框左置方案》HTML 原型是决策前的现状参照，侧栏为 `80px` 且底部只有主题切换、没有 `⚙`，**不代表导航最终形态**；后续重做该原型时应同步为 `72px`，并按下方选定的方案补设置入口。
 - 建议 **所有“设置”统一使用 `⚙`**（`PaperIcon` 已存在，无需新增路径）：
   - 方案 A（推荐，配合已确认的 72px 全页面导航）：在 72px 导航栏底部固定 `⚙` 设置项，带 tooltip“设置”；
   - 方案 B：保留右上角入口，但把 `读` 头像替换为 `⚙` 圆形图标按钮，菜单标题由“我的”调整为“设置与更多”；
@@ -417,29 +529,34 @@
 ### 5.2 图标统一规范
 
 1. **唯一来源**：功能图标只允许使用 `PaperIcon`（或后续统一的矢量图标组件），禁止在 `label`、`Text` 中拼符号当图标。
-2. **补齐路径/替换语义**：
-   - 未注册的 `存`、`▸`、`ℹ`、`★`、`☆`、`⏸` 补齐矢量路径，或分别替换为已有语义图标；
+2. **补齐路径/替换符号（5 + 1 分开处理）**：
+   - **5 个未注册 `PaperIcon` 路径**（`存`、`▸`、`ℹ`、`★`、`☆`）补矢量路径，或分别替换为已有语义图标（`ℹ`→`ⓘ`、`▸`→`›`/`▶`、`存`→缓存/存储图标）；优先修掉空白图标位；
+   - **1 个文本缺字符号 `⏸`**（`ReaderPage.slint:1381`）补暂停矢量图形并改用 `PaperIcon`，不依赖字体；
    - 消除重复路径：`…/⋯` 保留一个（加载中用动效/加载图标或另建 spinner；菜单统一 `⋯`）、`≡/▣` 合并、`◈/◎` 拆成两个真正不同图形；
    - 建立完整动作图标库：返回、前进、上下、关闭、搜索、刷新、编辑、筛选、更多、添加、删除、设置、列表、网格、播放、暂停、停止、书签（实心/空心）、信息、缓存/数据库、听书等。
-3. **尺寸规范**：
+3. **尺寸与颜色规范**：
    - 图标光学校正尺寸收拢为 4 档：`16 / 18 / 20 / 24px`；
    - `PaperIconButton` 容器收拢为 3 档：`32 / 36 / 40px`（或 32/36/38），圆角对应 10/12/12px，内部图标随容器取 `16 / 18 / 20px`，不要固定 18px；
-   - 导航 72px 栏内图标统一 `20px`，菜单行 `18px`，紧凑状态/勾选 `14px`，封面/空态大图标 `24px`。
+   - 导航 72px 栏内图标统一 `20px`，菜单行 `18px`，紧凑状态/勾选 `14px`，封面/空态大图标 `24px`；
+   - `tint` 按 3.10 的映射收口：默认 `Theme.ink-secondary`、强调 `Theme.accent`、反白 `Theme.surface`、弱化 `Theme.muted`（仅限 `paper-bg`/`surface` 底）、阅读区域只用 `reader-*`；禁止在 `surface-tint`/`accent-soft` 上使用 `Theme.muted`（浅色对比度 2.89/2.98）。
 4. **语义唯一映射（建议）**：
    - 书架=`▤`、发现=`◎`、订阅=`≋`、首页=`⌂`、设置=`⚙`、主题=`☾/☀`；
    - 搜索=`⌕`、更多=`⋯`、关闭/清除=`×`、返回/上一级=`←`、下一级=`›`、展开/收起=`⌄/⌃`；
    - 刷新=`↻`、换源=`⇄`、编辑=`✎`、删除=`×`（或垃圾桶新图标）、确认=`✓`、警告=`!`、信息=`ⓘ`；
    - 书源=`◈`、空态/发现占位=`◎`（与 5.2 第 2 项配合拆分后确定）；
    - 缓存/存储=`⇩` 或新增数据库/堆叠图标。
-5. **文本内嵌符号全部改为组合控件**：`← 搜索`、`← 书架`、`← 发现`、`‹ 字体列表`、`‹ 字体`、`详情 ›`、`全部记录 ›`、`去发现 ›`、`▶ 继续搜索`、`⏸ 暂停`、`■ 停止`、`▶ 继续`、`▶ 开始搜索`、`▶ 重新搜索`、`进度 −`、`− 64`、`+ 64`、`● ...`、`跟随系统 ✓` 等，采用“`PaperIcon` + 文本”结构；状态勾选可改为统一的 `PaperIcon` 勾或选择标记，避免依赖符号字体。
-6. **应用图标**：补充 `icon.ico` 等资源，并在 Windows 构建中嵌入 exe / 窗口 / 任务栏图标；复用品牌“阅”或“星阅”图形标识。
+5. **文本内嵌符号全部改为组合控件**：
+   - **P0 优先**：3.6.2/3.6.3 中 `▶ ⏸ ■ ● ✓ ‹ › ☰ ▦` 高风险符号（覆盖 `ContentCards` 视图切换、`SearchSessionBar`、`SearchPage`、`ReaderFontSettings` 返回/详情、`MaintenancePage`/`NetworkSettingsCard` 勾选、`RulePage` 圆点等），采用 `PaperIcon` + 文本结构，消除 Windows 缺字方框；
+   - **P1 全量收口**：处理 3.6.2 剩余项与 3.6.3 中未被 P0 覆盖的 `←`（`← 搜索`、`← 书架`、`← 发现`）、`×`、`−`/`+`（`进度 −`、`− 64`、`+ 64`、字号/缓存步进）等符号；凡按钮/标签文本中仍混排 P0 符号的（如 `▶ 继续搜索`、`⏸ 暂停`、`■ 停止`、`详情 ›`、`‹ 字体列表`、`跟随系统 ✓`），整体改为 `PaperIcon` + 文本组合；状态勾选统一 `PaperIcon` 勾或选择标记；
+   - 搜索框清空按钮统一为独立 `button` + `PaperIcon` `×`（对应当前 `SearchPage.slint:116` 的文本 `×`；旧 HTML 原型 `<button>` 嵌 `<label>` 的语义问题一并修正）。
+6. **应用图标**：补充多尺寸 `icon.ico`（`16/20/24/32/48/64/128/256`）与 256px 透明 PNG，exe 资源与运行时窗口图标分别落地（`build.rs` 嵌入方案与 `Window.icon` 详见 3.9）；实现前确认是否允许新增构建依赖，复用“阅/星阅”品牌图形，保持小尺寸可辨识。
 
 ### 5.3 字体统一规范
 
 1. **字族规则**：
    - `Theme.font-ui`：所有界面控件、导航、正文、说明、输入框统一默认字族；
    - `Theme.font-serif`：仅页面主标题、弹窗/面板标题、书名/封面占位、品牌与编辑性刊名使用；
-   - 消除 204 个缺 `font-family` 的 `Text`；为 `LineEdit` / `TextEdit` 建立统一封装或统一设置 `font-family/font-size/color`，确保跟随主题和 `font-scale`。
+   - 消除 204 个缺 `font-family` 的 `Text`；为 29 个 `LineEdit`、3 个 `TextEdit` 建立统一封装或统一设置 `font-family/font-size/color`，确保跟随主题和 `font-scale`（`Text` 的 `color` 已 0 缺失，不需重扫）。
 2. **建议字号角色表（由 15 档收拢为 10 个角色档 + 1 个装饰档）**：
 
 | 角色 | 字族 | 建议字号/字重 | 使用范围 |
@@ -464,17 +581,43 @@
    - 700：页面标题、书名、展示/封面标题；
    - 11px 及以下不再使用 700；13px 以下避免大面积 700。
 4. **字距规则**：仅品牌英文（`1.5px`）和英文眉题（建议固定 `1.2px`）使用非零字距，其余统一 `0`；取消 `0.4/0.8/1.0/1.4px` 等零散值。
-5. **缩放规则**：`font-scale` 必须覆盖所有文本与输入控件；图标光学校正尺寸不随字号缩放（或按独立 UI 缩放策略处理）；固定高度文本容器改为随字号 token 计算或避免硬裁切。
+5. **缩放与固定高度**：`font-scale` 必须覆盖所有文本与输入控件；图标光学校正尺寸不随字号缩放（或按独立 UI 缩放策略处理）；4.9 列出的 **35 个 `≤16px` 固定高度 `Text`**（优先 `RulePage.slint` 14 个、`ReaderLayoutSettings.slint` 6 个）改为最小高度/内边距或按字号 Token 推导高度，禁止写死 16px 硬裁切。
 6. **字体来源**：明确 Windows 下 Noto Sans/Serif CJK 的提供方式；若无法保证，需在 `Theme` 中改用 Windows 可用字族或随包携带授权字体。
 7. **修正单点缺失**：为 `BookDetailPage.slint:155`、`ReaderPage.slint:1379` 等未指定字族的位置补齐 `Theme.font-serif`/`Theme.font-ui`。
 
-### 5.4 建议实施顺序与验收项
+### 5.4 建议实施顺序与验收项（拆分批次）
 
-1. **P0 图标可用性**：补齐/替换 6 个未注册 glyph，消除空白图标；将全部文字内嵌符号（3.6.3 清单）改为矢量图标组件，杜绝 Windows 缺字方框。
-2. **P0 字族与输入控件**：清理 204 个缺 `font-family` 的 `Text`；统一 29 个 `LineEdit`、3 个 `TextEdit` 的字体/颜色/缩放；补齐 `BookDetailPage`、`ReaderPage` 单点缺字族问题。
-3. **P1 图标体系**：合并三组重复路径，重定 `▤/◎/◈/☰/⋮/⇧/⇩` 语义，收拢图标与按钮尺寸，补应用 `.ico`。
-4. **P1 字体层级**：将 15 档字号收敛到 10 角色档，统一页面/弹窗/面板标题字号，规范字重与字距；明确 Windows 字体来源。
-5. **验收**：Windows 真机与 Linux 下分别检查浅色/深色主题、90%/100%/115% 字号缩放、长文本/窄窗截断、无空白图标、无缺字方框、输入框字族/颜色/缩放一致、所有页面设置入口统一为 `⚙`。
+#### P0 可用性修复：缺字与空白图标（范围最小、优先合入）
+
+1. 补齐 5 个未注册 `PaperIcon` 路径（`存`、`▸`、`ℹ`、`★`、`☆`）或替换为已注册图标，消除空白图标位；
+2. `⏸`（`ReaderPage.slint:1381`）改为矢量暂停图标，不再以文本渲染；
+3. 替换 3.6.2/3.6.3 中 WIN-002 高风险按钮/标签内嵌符号 `▶ ⏸ ■ ● ✓ ‹ › ☰ ▦`，统一为 `PaperIcon` + 文本组合；
+4. **验收**：Windows 真机打开书架上下文菜单、阅读书签菜单、阅读设置缓存行、换源校验、搜索会话条、维护页选项等，无空白图标、无方框缺字；浅色/深色主题均通过。
+
+#### P1 主题一致性与输入基线：字族、输入控件、固定高度与剩余符号
+
+1. 清理 204 个缺 `font-family` 的 `Text`，补齐 `BookDetailPage.slint:155`、`ReaderPage.slint:1379` 等单点；`Text` 颜色已 0 缺失，不需重做；
+2. 统一 29 个 `LineEdit`、3 个 `TextEdit` 的字族/字号/颜色/边框（全部补 `color`），确保跟随 `Theme.font-ui` 与 `font-scale`；
+3. 按 3.10 映射统一 52 处 `PaperIcon.tint`，移除浅色 `Theme.muted` 在 `surface-tint`/`accent-soft` 上的低对比用法；阅读区域只用 `reader-*`；
+4. 修复 4.9 的 35 个 `≤16px` 固定高度 `Text`（优先 `RulePage` 14 个、`ReaderLayoutSettings` 6 个），在 90%/100%/115% 下无裁切；
+5. 将 3.6.2 与 3.6.3 剩余文字符号全部改为 `PaperIcon` + 文本组合；清空按钮统一为独立按钮 + `PaperIcon` `×`；
+6. **验收**：Windows/Linux 浅色/深色、90%/100%/115% 字号缩放、长文本/窄窗截断检查；无文字符号依赖、输入框字族/颜色/缩放一致、图标对比度 `≥3:1`、无固定高度裁切。
+
+#### P2 设计系统收口：图标语义、字号层级、应用图标与字体来源
+
+1. 合并 3 组重复路径，重定 `▤/◎/◈/☰/⋮/⇧/⇩` 语义，收拢图标与按钮尺寸（4 档图标、3 档容器）；
+2. 将 15 档字号收敛到 10 角色档，合并 `font-display`/`font-title`（均 26px），统一页面/弹窗/面板标题层级，规范 17 种字重写法与 6 种字距；
+3. 落地应用图标（多尺寸 `.ico` + exe 资源嵌入 + `Window.icon` 运行时图标），先确认构建依赖约束；
+4. 明确 Windows 下 Noto Sans/Serif CJK 的提供方式，必要时改为系统可用字族或随包授权字体；
+5. **验收**：图标/字号/字重 Token 与角色表一致，无未注册 glyph、无语义重复；Windows 资源管理器与窗口标题栏显示一致应用图标；所有页面设置入口统一为 `⚙` 并符合 72px 导航决策。
+
+### 5.5 与既有 HTML 试样的衔接说明
+
+- **定位差异**：《书架页_搜索框左置方案》是 72px 决策前的现状参照（80px 侧栏、底部仅主题切换、无 `⚙`），用于验证书架搜索框左置的布局，不是导航最终形态；实施与后续重做原型均以 72px + 选定设置入口为准。
+- **图标示意**：旧 HTML 原型里的搜索、清空、更多、导航、主题等图标为手写 SVG，不是 `PaperIcon` 路径；原型应标注“图标仅为示意，最终以 `PaperIcon` 为准”，或在重做时替换为同一套路径。
+- **更多按钮**：旧原型“更多”为 `fill="currentColor"` 实心圆点，`PaperIcon` 的 `⋮/⋯` 是 1.8px 描边，视觉重量不同；实施统一为 `⋯` 后，原型可同步演示“三组重复路径合并”的效果。
+- **清空按钮语义**：旧原型用 `<button>` 嵌套在 `<label>` 内；当前 Slint 对应 `SearchPage.slint:116` 的文本 `×`，两处合并为一条实施项：独立 `button` + `PaperIcon` `×`。
+- **同步范围**：以上条目只影响原型说明与后续实施，不改变本文现状盘点、`XY-DESIGN-005`/`XY-PLAN-034` 既有决策；旧原型文件本轮未修改。
 
 ---
 
@@ -488,6 +631,82 @@
 - 维护/规则/书源：`pages/MaintenancePage.slint`、`pages/RulePage.slint`、`pages/SourcePage.slint`、`components/SourcePanels.slint`、`components/SourceRuleForm.slint`、`components/StorageSettingsPanel.slint`、`components/NetworkSettingsCard.slint`
 - 书架/详情/搜索/首页：`pages/BookshelfPage.slint`、`pages/BookDetailPage.slint`、`pages/SearchPage.slint`、`pages/HomePage.slint`、`pages/BookmarksPage.slint`、`pages/BookGroupsPage.slint`、`pages/ImportPage.slint`
 - 订阅：`components/SubscriptionPanels.slint`、`components/SubscriptionAddDialog.slint`、`pages/Subscription*Page.slint`
+- 决策依据：`docs/design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md`（§15 全页面导航 72px 等用户确认）、`docs/plan/XY-PLAN-034_已登记页面改版整合方案_v1.0.md`（§9 用户确认记录）
+- 构建与资源：`apps/reader-desktop/build.rs`、`apps/reader-desktop/Cargo.toml`（`slint = "=1.19.1"`、`slint-build = "=1.19.1"`）；Slint 1.19.1 `Window.icon` 依据本机 cargo 缓存源码 `i-slint-compiler-1.19.1/builtin_elements.rs:2285-2286`
 - 历史问题依据：`docs/test/evidence/windows-real-machine-20261228/01_issue_register.md`（WIN-002）
 
-> 备注：本文件仅盘点现状并提出建议，未修改任何代码、现有原型或既有规范条文；实施需另行确认 `XY-DESIGN-005` / `XY-PLAN-034` 的相关约束后再落地。
+---
+
+## 7. 可复现统计脚本（附录）
+
+在仓库根目录执行（依赖仅 Python 3 标准库）：
+
+```bash
+cd apps/reader-desktop/ui
+python3 /tmp/ui_audit.py
+```
+
+脚本 `ui_audit.py`：
+
+```python
+import collections, pathlib, re
+
+def blocks(s, pat):
+    for m in re.finditer(pat, s):
+        i, depth = m.end() - 1, 0
+        for j in range(i, len(s)):
+            if s[j] == '{': depth += 1
+            elif s[j] == '}':
+                depth -= 1
+                if depth == 0: break
+        yield s.count('\n', 0, m.start()) + 1, s[i:j + 1]
+
+files = sorted(pathlib.Path('.').rglob('*.slint'))
+texts = []
+fam, weight, tint = collections.Counter(), collections.Counter(), collections.Counter()
+fixed, le, te = [], 0, 0
+for p in files:
+    s = p.read_text()
+    for ln, b in blocks(s, r'\bText\s*\{'):
+        texts.append((p, ln, b))
+        mh = re.search(r'(?<![\w-])height\s*:\s*(\d+)px\s*;', b)
+        mf = re.search(r'\bfont-size\s*:\s*Theme\.(font-[\w-]+)\s*;', b)
+        if mh and mf: fixed.append((p, ln, int(mh.group(1))))
+    for m in re.finditer(r'\bfont-family\s*:\s*([^;]+);', s): fam[' '.join(m.group(1).split())] += 1
+    for m in re.finditer(r'\bfont-weight\s*:\s*([^;]+);', s): weight[' '.join(m.group(1).split())] += 1
+    for _, b in blocks(s, r'\bPaperIcon\s*\{'):
+        mt = re.search(r'\btint\s*:\s*([^;]+);', b)
+        tint[' '.join(mt.group(1).split()) if mt else '(default)'] += 1
+    le += sum(1 for _ in blocks(s, r'\bLineEdit\s*\{'))
+    te += sum(1 for _ in blocks(s, r'\bTextEdit\s*\{'))
+
+print('Text:', len(texts), 'missing font-family:', sum(not re.search(r'\bfont-family\s*:', b) for _,_,b in texts),
+      'missing color:', sum(not re.search(r'\bcolor\s*:', b) for _,_,b in texts))
+print('font-family total:', sum(fam.values()), dict(fam))
+print('font-weight total:', sum(weight.values()), 'distinct:', len(weight))
+print('fixed-height Text (literal height px + Theme.font-*):', len(fixed), 'height<=16:', sum(h<=16 for *_,h in fixed))
+print('LineEdit:', le, 'TextEdit:', te)
+print('PaperIcon uses:', sum(tint.values()), 'tint variants:', len(tint))
+```
+
+预期输出（2027-01-01 当前源码）：
+
+- `Text: 565 missing font-family: 204 missing color: 0`
+- `font-family total: 368`（`font-ui` 273、`font-serif` 91、系统字体动态值 4）
+- `font-weight total: 228 distinct: 17`
+- `fixed-height Text (...): 140 height<=16: 35`
+- `LineEdit: 29 TextEdit: 3`
+- `PaperIcon uses: 52 tint variants: 17`
+
+> 口径说明：脚本按花括号配对解析组件块，支持单行与多行写法；`Text` 计数包含 `RuleLabel inherits Text` 派生组件 1 个；`PaperIcon` 计数包含 `PaperControls` 内部 1 个；若后续 UI 代码变更，以重新运行脚本结果为准并同步本文章节。
+
+---
+
+## 8. 修订记录
+
+| 版本 | 日期 | 修订内容 |
+|---|---|---|
+| v1.0 | 2027-01-01 | 初版：只读盘点桌面 UI 图标与字体并给出统一建议 |
+| v1.1 | 2027-01-01 | 按外部评审与源码复核修订：① 字体口径对账改为全组件 `368 = 273 + 91 + 4`、`Text` 内 `361 = 266 + 91 + 4`、`Text` 外 7；② 3.5 拆为 5 个未注册 `PaperIcon` 路径 + 1 个文本符号 `⏸`；③ 新增 3.10 `tint`/主题映射与对比度盘点；④ 4.6 列全 17 种字重写法；⑤ 4.8 明确 565 个 `Text` 颜色缺失为 0、缺口在 `LineEdit`/`TextEdit`；⑥ 4.9 量化 140 个固定高度 `Text`、35 个 `≤16px` 清单；⑦ 5.1 补 72px 决策依据与旧 80px HTML 原型对齐；⑧ 新增 5.5 原型衔接说明；⑨ 应用图标补多尺寸 `.ico`、exe 资源与 `Window.icon` 落地方向；⑩ P0 拆为 `P0 缺字/空白修复`、`P1 主题一致性与输入基线`、`P2 设计系统收口`；⑪ 新增附录统计脚本 |
+
+> 备注：本文件仅盘点现状并提出建议；v1.1 未修改任何代码、现有原型或既有规范条文（仅修订本文件与总索引）；实施需另行确认 `XY-DESIGN-005` / `XY-PLAN-034` 的相关约束后再落地。
