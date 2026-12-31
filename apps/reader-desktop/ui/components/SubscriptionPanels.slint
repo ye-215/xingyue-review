@@ -378,13 +378,49 @@ export component SubscriptionDetailPane inherits Rectangle {
     changed more-menu-open => { if (root.more-menu-open) { root.category-menu-open = false; } }
 
     if !root.has-source : VerticalLayout {
-        vertical-stretch: 1;
-        alignment: center;
-        ContentEmptyTip {
-            glyph: "≋";
-            title: "从左侧选择订阅源";
-            description: "选择订阅源后，在这里查看它的分类与资源。";
-            tip-height: 220px;
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        padding-left: 20px; padding-right: 20px; padding-top: 12px;
+        spacing: 8px;
+        HorizontalLayout {
+            height: 32px;
+            spacing: 6px;
+            Rectangle {
+                width: 220px; height: 32px; border-radius: 10px;
+                background: Theme.surface-soft;
+                border-width: 1px; border-color: Theme.border;
+                accessible-role: button; accessible-label: "订阅分类";
+                Text {
+                    x: 12px; y: 0px; width: parent.width - 38px; height: parent.height;
+                    text: "订阅分类";
+                    font-family: Theme.font-ui; font-size: Theme.font-caption;
+                    color: Theme.muted; vertical-alignment: center; overflow: elide;
+                }
+                Text {
+                    x: parent.width - 26px; y: 0px; width: 18px; height: parent.height;
+                    text: "⌄"; font-family: Theme.font-ui; font-size: Theme.font-caption;
+                    color: Theme.muted; horizontal-alignment: center; vertical-alignment: center;
+                }
+            }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+            PaperIconButton {
+                glyph: "⋯";
+                tonal: true;
+                size: 30;
+                description: "订阅操作菜单";
+                active: root.more-menu-open;
+                clicked => { root.more-menu-open = !root.more-menu-open; }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.border; }
+        VerticalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            ContentEmptyTip {
+                glyph: "≋";
+                title: "从左侧选择订阅源";
+                description: "点击右上角「⋯」菜单中的「添加订阅」，添加 RSS / Atom 或媒体订阅源。";
+                tip-height: 220px;
+            }
         }
     }
 
@@ -596,7 +632,7 @@ export component SubscriptionDetailPane inherits Rectangle {
     }
 
     // 更多菜单：「添加订阅」首项 + 源筛选入口；不保留左栏筛选胶囊。
-    if root.has-source && root.more-menu-open : Rectangle {
+    if root.more-menu-open : Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.more-menu-open = false; } }
         Rectangle {

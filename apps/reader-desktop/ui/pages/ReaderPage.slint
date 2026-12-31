@@ -175,6 +175,7 @@ export component ReaderPage inherits Rectangle {
     in property <int> reader-word-count: 0;
     in property <bool> reader-browser-available: false;
     in property <float> reader-progress-ratio: 0.0;
+    property <length> footer-progress-width: Math.max(48px, Math.min(280px, root.width - 700px));
     in property <float> reader-scroll-ratio: 0.0;
     in property <float> reader-scroll-thumb-ratio: 1.0;
     in property <bool> reader-scrollable: false;
@@ -744,65 +745,61 @@ export component ReaderPage inherits Rectangle {
         x: 0px; y: root.height - 36px; width: root.width; height: 36px;
         background: root.reader-bg;
         Rectangle { x: 0px; y: 0px; width: parent.width; height: 1px; background: root.reader-border; }
+        Text {
+            x: 16px; y: 0px; width: 112px; height: parent.height;
+            text: "本章 " + root.reader-word-count + " 字";
+            font-family: Theme.font-ui;
+            font-size: Theme.font-micro;
+            color: root.reader-muted;
+            vertical-alignment: center;
+            overflow: elide;
+        }
         HorizontalLayout {
-            x: 16px; y: 0px; width: parent.width - 32px; height: 36px;
-            spacing: 8px;
-            Text {
-                width: 112px;
-                text: "本章 " + root.reader-word-count + " 字";
-                font-family: Theme.font-ui;
-                font-size: Theme.font-micro;
-                color: root.reader-muted;
-                vertical-alignment: center;
-                overflow: elide;
+            x: 142px; y: 0px; width: Math.max(0px, root.width - 336px); height: 36px;
+            alignment: center;
+            spacing: 6px;
+            ReaderFooterButton {
+                label: "上一章"; enabled: root.can-prev-chapter;
+                fg: root.reader-muted; chip: root.reader-chip;
+                clicked => { root.prev-chapter(); }
             }
-            HorizontalLayout {
-                horizontal-stretch: 1;
-                alignment: center;
-                spacing: 6px;
-                ReaderFooterButton {
-                    label: "上一章"; enabled: root.can-prev-chapter;
-                    fg: root.reader-muted; chip: root.reader-chip;
-                    clicked => { root.prev-chapter(); }
-                }
-                if !root.scroll-mode : ReaderFooterButton {
-                    label: "‹ 上一页"; enabled: root.can-prev-page;
-                    fg: root.reader-muted; chip: root.reader-chip;
-                    clicked => { root.prev-page(); }
-                }
+            if !root.scroll-mode : ReaderFooterButton {
+                label: "‹ 上一页"; enabled: root.can-prev-page;
+                fg: root.reader-muted; chip: root.reader-chip;
+                clicked => { root.prev-page(); }
+            }
+            Rectangle {
+                width: root.footer-progress-width;
+                height: 4px; border-radius: 2px;
+                background: root.reader-border;
                 Rectangle {
-                    horizontal-stretch: 1;
-                    height: 4px; border-radius: 2px;
-                    background: root.reader-border;
-                    Rectangle {
-                        x: 0px; y: 0px; height: 4px; border-radius: 2px;
-                        width: Math.max(0px, parent.width * Math.max(0.0, Math.min(1.0, root.reader-progress-ratio)));
-                        background: root.reader-accent;
-                    }
-                }
-                if !root.scroll-mode : ReaderFooterButton {
-                    label: "下一页 ›"; enabled: root.can-next-page;
-                    fg: root.reader-muted; chip: root.reader-chip;
-                    clicked => { root.next-page(); }
-                }
-                ReaderFooterButton {
-                    label: "下一章"; enabled: root.can-next-chapter;
-                    fg: root.reader-muted; chip: root.reader-chip;
-                    clicked => { root.next-chapter(); }
+                    x: 0px; y: 0px; height: 4px; border-radius: 2px;
+                    width: Math.max(0px, parent.width * Math.max(0.0, Math.min(1.0, root.reader-progress-ratio)));
+                    background: root.reader-accent;
                 }
             }
-            Text {
-                width: 168px;
-                text: root.scroll-mode
-                    ? root.reader-progress-text
-                    : (root.reader-page-label != "" ? root.reader-page-label : ("第 " + (root.reader-page + 1) + " / " + root.safe-page-count + " 页"));
-                font-family: Theme.font-ui;
-                font-size: Theme.font-micro;
-                color: root.reader-muted;
-                horizontal-alignment: right;
-                vertical-alignment: center;
-                overflow: elide;
+            if !root.scroll-mode : ReaderFooterButton {
+                label: "下一页 ›"; enabled: root.can-next-page;
+                fg: root.reader-muted; chip: root.reader-chip;
+                clicked => { root.next-page(); }
             }
+            ReaderFooterButton {
+                label: "下一章"; enabled: root.can-next-chapter;
+                fg: root.reader-muted; chip: root.reader-chip;
+                clicked => { root.next-chapter(); }
+            }
+        }
+        Text {
+            x: root.width - 184px; y: 0px; width: 168px; height: parent.height;
+            text: root.scroll-mode
+                ? root.reader-progress-text
+                : (root.reader-page-label != "" ? root.reader-page-label : ("第 " + (root.reader-page + 1) + " / " + root.safe-page-count + " 页"));
+            font-family: Theme.font-ui;
+            font-size: Theme.font-micro;
+            color: root.reader-muted;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
         }
     }
 

@@ -24,23 +24,6 @@ export component SubscriptionWorkspace inherits Rectangle {
         padding-bottom: 20px;
         spacing: 12px;
 
-        if SubscriptionUi.sub-message != "" : Rectangle {
-            height: 34px;
-            vertical-stretch: 0;
-            clip: true;
-            border-radius: Theme.radius-sm;
-            background: Theme.accent-soft;
-            Text {
-                x: 12px; width: parent.width - 24px;
-                text: SubscriptionUi.sub-message;
-                font-family: Theme.font-ui;
-                font-size: Theme.font-caption;
-                color: Theme.accent-strong;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-        }
-
         HorizontalLayout {
             vertical-stretch: 1;
             spacing: 12px;
