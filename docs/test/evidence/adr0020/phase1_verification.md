@@ -32,4 +32,4 @@
 
 - run `52902931879`（commit `10731cd`，ci #100）：`根 workspace fmt + test` 失败（本地复跑通过；暴露 Phase 1 时间断言对慢 runner 敏感）。
 - run `52905975560`（commit `697907f`，ci #101）：`twenty_source_streaming_batches_order_and_dedupe` 失败（streamed 18 vs final 19），定位为旧 shim 末批判定竞态，已修复并补回归单测。
-- 后续 run 待回填。
+- 最终通过：run `52907807257`（`ci.yml` #102，job `fmt-test-gates`，commit `dcc6182`）：**success**（10m 13s）；根 workspace fmt+test（含 `xy-doctor`）、独立桌面壳、UI 边界门禁、引擎切片架构门禁通过；200 源私有夹具因无 corpus 跳过；未推送构建标签。

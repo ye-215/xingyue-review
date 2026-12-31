@@ -8,7 +8,7 @@
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-SPEC-003 v1.7`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1` |
 | 基线 | `task/remove-legacy-text-engine-20261230`，`fb7aadc`；前序提交 `41cdaa5`（Phase 0 文档收口） |
 | 实现分支 | `task/adr0020-search-session-20261231` |
-| 状态 | Phase 1 已实现；本地轻量验证通过；GitHub Actions 结果见 §4；Phase 2～6 未实施 |
+| 状态 | Phase 1 已实现；本地轻量验证通过；GitHub Actions run `52907807257` success；Phase 2～6 未实施 |
 
 ## 1. 实施摘要
 
@@ -51,7 +51,9 @@
 
 ## 4. GitHub Actions
 
-- 待本轮提交推送后回填（`task/adr0020-search-session-20261231`）。
+- 最终通过：run `52907807257`（`ci.yml` #102，job `fmt-test-gates`，commit `dcc6182`，分支 `task/adr0020-search-session-20261231`）：**success**（10m 13s）。根 workspace fmt + test（含 `xy-doctor`）、独立桌面壳 fmt/build/test、`xy-doctor`、UI 边界门禁、引擎切片架构门禁均通过；200 源私有夹具按无 corpus 跳过。
+- 迭代失败记录：run `52902931879`（#100，`10731cd`）根 workspace test 因 Phase 1 时间断言对慢 runner 敏感而失败（已改相对/宽松断言）；run `52905975560`（#101，`697907f`）旧流式测试暴露 shim 末批竞态（streamed 18 vs final 19），已修复并补回归单测；run #102 转绿。
+- 未推送 `build-linux-*`/`build-win-*` 标签（本 Phase 无桌面 UI 行为变化）。
 
 ## 5. 问题与偏差
 
