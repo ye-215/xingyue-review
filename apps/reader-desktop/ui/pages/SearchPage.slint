@@ -2,6 +2,7 @@ import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PaperIcon } from "../components/PaperIcon.slint";
 import { PaperButton, PaperIconButton, PaperPanel } from "../components/PaperControls.slint";
+import { SearchSessionBar } from "../components/SearchSessionBar.slint";
 
 export struct SearchResultItem {
     index: int,
@@ -42,6 +43,7 @@ export component SearchPage inherits Rectangle {
 
     callback close-search();
     callback run-search();
+    callback pause-search();
     callback continue-search();
     callback stop-search();
     callback select-result(int);
@@ -55,7 +57,13 @@ export component SearchPage inherits Rectangle {
     property <length> pad-y: root.layout-class >= 2 ? 14px : 10px;
     property <int> applied-focus-tick: 0;
     property <bool> focus-pending: root.focus-tick > root.applied-focus-tick;
-    property <bool> busy: root.state == "loading" || root.state == "streaming" || root.state == "draining";
+    // §4 主按钮状态：运行中显示暂停、暂停中禁用、已暂停显示继续，其余显示开始/重新搜索。
+    property <bool> running: root.state == "loading" || root.state == "streaming";
+    property <bool> draining: root.state == "draining";
+    property <bool> paused: root.state == "paused";
+    property <bool> busy: root.running || root.draining;
+    property <string> primary-label: root.draining ? "暂停中…" : (root.paused ? "▶ 继续" : (root.running ? "⏸ 暂停" : (root.state == "idle" || root.state == "prompt" ? "▶ 开始搜索" : "▶ 重新搜索")));
+    property <bool> primary-enabled: !root.draining && (root.paused || root.running || root.query != "");
     property <bool> group-menu-open: false;
     property <string> status-text: root.message != "" ? root.message : (root.busy ? "正在搜索…" : (root.query == "" ? "输入关键词开始搜索" : (root.results.length > 0 ? "搜索完成 · 共 " + root.results.length + " 条结果" : "搜索完成")));
     changed focus-tick => { root.focus-pending = root.focus-tick > root.applied-focus-tick; }
@@ -108,6 +116,15 @@ export component SearchPage inherits Rectangle {
                     Text { text: "×"; font-family: Theme.font-ui; font-size: Theme.font-subtitle; color: Theme.muted; horizontal-alignment: center; vertical-alignment: center; }
                     clear-touch := TouchArea { clicked => { root.clear-search(); } mouse-cursor: pointer; }
                 }
+                PaperButton {
+                    label: root.primary-label; kind: 0; compact: true; button-width: 96px;
+                    enabled: root.primary-enabled;
+                    clicked => {
+                        if root.paused { root.continue-search(); }
+                        else if root.running { root.pause-search(); }
+                        else if !root.draining { root.run-search(); }
+                    }
+                }
             }
         }
 
@@ -133,31 +150,14 @@ export component SearchPage inherits Rectangle {
             text: "暂无搜索历史"; height: 22px; font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; vertical-alignment: center;
         }
 
-        Rectangle {
-            height: 34px;
-            border-radius: Theme.radius-sm;
-            background: Theme.surface-soft;
-            HorizontalLayout {
-                padding-left: 10px; padding-right: 10px;
-                spacing: Theme.space-sm;
-                Text {
-                    text: root.status-text;
-                    font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.ink-secondary;
-                    vertical-alignment: center; horizontal-stretch: 1; overflow: elide;
-                }
-                if root.state == "paused" : PaperButton {
-                    label: "继续"; kind: 1; compact: true; button-width: 56px;
-                    clicked => { root.continue-search(); }
-                }
-                if root.busy || root.state == "paused" : PaperButton {
-                    label: "停止"; kind: 2; compact: true; button-width: 56px;
-                    clicked => { root.stop-search(); }
-                }
-                Text {
-                    text: "分组：" + (root.search-group == "全部" ? "全部" : root.search-group) + " · " + (root.exact-search ? "精确匹配" : "模糊匹配");
-                    font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted; vertical-alignment: center; overflow: elide;
-                }
-            }
+        SearchSessionBar {
+            state: root.state;
+            message: root.status-text;
+            group: root.search-group;
+            exact-search: root.exact-search;
+            pause-search => { root.pause-search(); }
+            continue-search => { root.continue-search(); }
+            stop-search => { root.stop-search(); }
         }
 
         if root.results.length > 0 : PaperPanel {

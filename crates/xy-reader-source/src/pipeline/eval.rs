@@ -6,12 +6,14 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use xy_reader_model::failure::RuleStage;
+use xy_reader_model::ports::JsRequestClass;
 use xy_reader_model::{SourceErrorKind, SourceFailure};
 use xy_reader_rule::{Item, RuleContext, RuleExecutor};
 
 use crate::cache::CompiledSourceEntry;
 use crate::engine::SourceEngine;
 use crate::failure::map_rule_error;
+use crate::pipeline::fetch::current_js_request_class;
 use crate::source_map::{source_headers, to_legado_json};
 
 #[derive(Debug, Clone)]
@@ -58,6 +60,7 @@ fn build_context(
     field: &str,
     env: &StageEnv,
     js: Option<Arc<dyn xy_reader_model::JsEvaluator>>,
+    request_class: JsRequestClass,
 ) -> RuleContext {
     let legado = to_legado_json(&entry.source);
     let mut ctx = RuleContext::new(stage, field);
@@ -78,6 +81,7 @@ fn build_context(
         String::new()
     };
     ctx.timeout_ms = env.timeout_ms.max(1);
+    ctx.request_class = request_class;
     ctx
 }
 
@@ -111,10 +115,11 @@ impl SourceEngine {
         let field_name = field.to_string();
         let js = self.js.clone();
         let kind = xy_reader_rule::exec::template::detect_kind(&content);
+        let request_class = current_js_request_class();
         let run = self
             .cpu
             .run(move || {
-                let ctx = build_context(&entry, stage, &field_name, &env, js);
+                let ctx = build_context(&entry, stage, &field_name, &env, js, request_class);
                 let mut exec = RuleExecutor::new(ctx);
                 exec.eval_string(&rule, &content, kind)
             })
@@ -149,10 +154,11 @@ impl SourceEngine {
         let field_name = field.to_string();
         let js = self.js.clone();
         let kind = xy_reader_rule::exec::template::detect_kind(&content);
+        let request_class = current_js_request_class();
         let run = self
             .cpu
             .run(move || {
-                let ctx = build_context(&entry, stage, &field_name, &env, js);
+                let ctx = build_context(&entry, stage, &field_name, &env, js, request_class);
                 let mut exec = RuleExecutor::new(ctx);
                 exec.eval_list(&rule, &content, kind)
             })
@@ -208,10 +214,11 @@ impl SourceEngine {
         let kind = xy_reader_rule::exec::template::detect_kind(content);
         let content_owned = content.to_string();
         let env_cloned = env.clone();
+        let request_class = current_js_request_class();
         let run = self
             .cpu
             .run(move || {
-                let ctx = build_context(&entry, stage, &field_name, &env_cloned, js);
+                let ctx = build_context(&entry, stage, &field_name, &env_cloned, js, request_class);
                 let mut exec = RuleExecutor::new(ctx);
                 exec.eval_string_with_vars(&rule, &content_owned, kind)
             })
@@ -250,10 +257,11 @@ impl SourceEngine {
         let js = self.js.clone();
         let mut item_env = env.clone();
         item_env.base_url = base_url.to_string();
+        let request_class = current_js_request_class();
         let run = self
             .cpu
             .run(move || {
-                let ctx = build_context(&entry, stage, &field_name, &item_env, js);
+                let ctx = build_context(&entry, stage, &field_name, &item_env, js, request_class);
                 let mut exec = RuleExecutor::new(ctx);
                 exec.eval_field(&rule, &item)
             })

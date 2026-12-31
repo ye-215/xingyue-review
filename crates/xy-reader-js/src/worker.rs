@@ -20,6 +20,7 @@ pub struct Job {
 #[derive(Clone)]
 pub struct Ports {
     pub http: Option<Arc<dyn HttpFetcher>>,
+    pub check_http: Option<Arc<dyn HttpFetcher>>,
     pub cookies: Option<Arc<dyn CookieStore>>,
     pub rule: Option<Arc<dyn RuleBridge>>,
 }

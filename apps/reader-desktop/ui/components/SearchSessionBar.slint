@@ -1,0 +1,54 @@
+import { Theme } from "../theme.slint";
+import { PaperButton } from "PaperControls.slint";
+
+/// 搜索会话状态条（XY-PLAN-032 §4 核心版）：只读 App 快照状态/文案并转发意图，
+/// 不复制搜索状态机；主按钮在搜索页输入框右侧，暂停/继续/停止在此按状态显隐。
+export component SearchSessionBar inherits Rectangle {
+    in property <string> state: "idle";
+    in property <string> message: "";
+    in property <string> group: "全部";
+    in property <bool> exact-search: false;
+
+    callback pause-search();
+    callback continue-search();
+    callback stop-search();
+
+    property <bool> running: root.state == "loading" || root.state == "streaming";
+    property <bool> draining: root.state == "draining";
+    property <bool> paused: root.state == "paused";
+    property <bool> active: root.running || root.draining || root.paused;
+
+    height: 34px;
+    border-radius: Theme.radius-sm;
+    background: Theme.surface-soft;
+
+    HorizontalLayout {
+        padding-left: 10px; padding-right: 10px;
+        spacing: 8px;
+        Text {
+            text: root.message;
+            font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.ink-secondary;
+            vertical-alignment: center; horizontal-stretch: 1; overflow: elide;
+        }
+        Text {
+            text: "分组：" + root.group + (root.exact-search ? " · 精确" : " · 模糊");
+            font-family: Theme.font-ui; font-size: Theme.font-micro; color: Theme.muted;
+            vertical-alignment: center; overflow: elide;
+        }
+        if root.paused : PaperButton {
+            label: "▶ 继续搜索"; kind: 1; compact: true; button-width: 92px;
+            clicked => { root.continue-search(); }
+        }
+        if root.running : PaperButton {
+            label: "⏸ 暂停"; kind: 1; compact: true; button-width: 72px;
+            clicked => { root.pause-search(); }
+        }
+        if root.draining : PaperButton {
+            label: "暂停中…"; kind: 1; compact: true; button-width: 82px; enabled: false;
+        }
+        if root.active : PaperButton {
+            label: "■ 停止"; kind: 3; compact: true; button-width: 68px;
+            clicked => { root.stop-search(); }
+        }
+    }
+}

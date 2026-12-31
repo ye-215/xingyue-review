@@ -61,6 +61,7 @@ pub(crate) fn build_real_dictionary_executor() -> Result<Arc<dyn DictionaryRuleE
             ..JsPoolConfig::default()
         },
         EnginePorts {
+            check_http: None,
             http: Some(http.clone()),
             cookies: None,
             rule: Some(bridge.clone()),

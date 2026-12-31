@@ -88,6 +88,7 @@ fn host_pool(
     let pool = JsPool::new(
         JsPoolConfig::default(),
         EnginePorts {
+            check_http: None,
             http: Some(fetcher.clone()),
             cookies: Some(store),
             rule: None,

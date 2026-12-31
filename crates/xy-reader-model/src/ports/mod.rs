@@ -37,5 +37,5 @@ pub use js_bridge::{
     CookieStore, HttpFailure, HttpFailureKind, HttpFetcher, JsHttpRequest, JsHttpResponse,
     RuleBridge, RuleContentKind, RuleEvalRequest, RuleItem,
 };
-pub use js_evaluator::{BoxFuture, JsEvalRequest, JsEvalResponse, JsEvaluator};
+pub use js_evaluator::{BoxFuture, JsEvalRequest, JsEvalResponse, JsEvaluator, JsRequestClass};
 pub use source_cache::{MemorySourceCache, SourceCache};

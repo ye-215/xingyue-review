@@ -14,7 +14,6 @@
 //! - 搜索会话 `search_session`（固定 worker + 有界事件队列 + 原子计数 + 软截止）与旧 `search_batch` 兼容 shim；
 //! - 缓存走 `SourceCache` 端口（不建新 store、不改 schema）。
 
-pub mod blocking;
 pub mod cache;
 pub mod check_batch;
 mod check_source;

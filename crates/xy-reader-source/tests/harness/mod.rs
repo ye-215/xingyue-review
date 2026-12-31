@@ -6,7 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::json;
 use xy_reader_model::ports::{
-    HttpFailure, HttpFetcher, JsHttpRequest, JsHttpResponse, MemorySourceCache, SourceCache,
+    BoxFuture, HttpFailure, HttpFailureKind, HttpFetcher, JsHttpRequest, JsHttpResponse,
+    MemorySourceCache, SourceCache,
 };
 use xy_reader_model::{BookSource, BookSourceType, SourceCancel};
 use xy_reader_source::*;
@@ -42,6 +43,34 @@ impl MockFetcher {
 }
 
 impl HttpFetcher for MockFetcher {
+    /// 测试用模拟端口：与真实 `NetHttpFetcher` 一样把阻塞的模拟 sleep 交给阻塞任务池，
+    /// 避免同步 handler 占住 async runtime worker，导致取消/软截止无法及时响应。
+    fn fetch_async<'a>(
+        &'a self,
+        request: &'a JsHttpRequest,
+        cancel: &'a SourceCancel,
+    ) -> BoxFuture<'a, Result<JsHttpResponse, HttpFailure>> {
+        let handler = self.handler.clone();
+        let requests = self.requests.clone();
+        let active = self.active.clone();
+        let peak = self.peak.clone();
+        let request = request.clone();
+        let _ = cancel;
+        Box::pin(async move {
+            let url_for_handler = request.clone();
+            tokio::task::spawn_blocking(move || {
+                let now = active.fetch_add(1, Ordering::SeqCst) + 1;
+                peak.fetch_max(now, Ordering::SeqCst);
+                requests.lock().unwrap().push(url_for_handler.clone());
+                let out = handler(&url_for_handler);
+                active.fetch_sub(1, Ordering::SeqCst);
+                out
+            })
+            .await
+            .map_err(|_| HttpFailure::new(HttpFailureKind::Network, "mock blocking task failed"))?
+        })
+    }
+
     fn fetch(
         &self,
         request: &JsHttpRequest,

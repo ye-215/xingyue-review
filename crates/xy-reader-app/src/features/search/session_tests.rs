@@ -250,3 +250,18 @@ fn source_events_keep_cancel_token_usable_across_resume() {
     let fresh = SourceCancel::new();
     assert!(!fresh.is_cancelled());
 }
+
+#[test]
+fn manual_pause_enters_draining_once_and_marks_user_pause() {
+    let mut feature = feature();
+    let _task = feature.prepare_search_session("剑");
+    assert!(matches!(feature.state(), SearchState::Loading));
+    assert!(feature.pause_search());
+    assert!(!feature.pause_search(), "暂停中重复点击不再触发");
+    assert!(matches!(feature.state(), SearchState::Draining { .. }));
+    assert!(feature.paused_by_user());
+    assert!(
+        feature.continue_search().is_none(),
+        "Draining 尚未收尾不可继续"
+    );
+}

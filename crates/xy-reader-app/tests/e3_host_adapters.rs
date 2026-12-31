@@ -190,6 +190,7 @@ fn legacy_http_401_keeps_legacy_js_semantics_loopback() {
     let pool = JsPool::new(
         JsPoolConfig::default(),
         EnginePorts {
+            check_http: None,
             http: Some(fetcher),
             cookies: Some(store),
             rule: None,

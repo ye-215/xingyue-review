@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use xy_reader_app::{BookSearchResult, ReadingError, SearchState};
+use xy_reader_app::{BookSearchResult, ReadingError, SearchProgressSnapshot, SearchState};
 
 use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
@@ -98,6 +98,8 @@ fn filter_search_items(
         .collect()
 }
 
+use progress::progress_text;
+
 fn search_hint_suffix(started_at: Option<Instant>) -> String {
     if started_at.is_some_and(|started| started.elapsed() >= Duration::from_secs(15)) {
         " · 已搜索 15 秒，仍在进行，可继续等待或停止".to_string()
@@ -109,6 +111,8 @@ fn search_hint_suffix(started_at: Option<Instant>) -> String {
 /// 搜索页完整状态投影：同时刷新结果模型、详情键、状态条与筛选/历史 UI 状态。
 pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSliceWindow) {
     let feature_state = state.host.search().state().clone();
+    let progress_snapshot = state.host.search().session().map(|s| s.snapshot().clone());
+    let paused_by_user = state.host.search().paused_by_user();
     let query = window.get_search_query().to_string();
     let raw_items = state_items(&feature_state);
     let filtered = filter_search_items(state, &query, &raw_items);
@@ -132,46 +136,51 @@ pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSli
     )));
 
     let (code, message) = match &feature_state {
-        SearchState::Idle => ("idle", String::new()),
-        SearchState::Loading => ("loading", "正在搜索…".to_string()),
+        SearchState::Idle => ("idle", "输入关键词开始搜索".to_string()),
+        SearchState::Loading => ("loading", "正在启动搜索…".to_string()),
         SearchState::Streaming {
             completed_sources,
             total_sources,
             ..
-        } => (
-            "streaming",
-            format!(
-                "正在搜索… 已扫描 {completed_sources}/{total_sources} 源 · 已找到 {} 条{}",
-                filtered.len(),
-                search_hint_suffix(state.search_started_at)
-            ),
-        ),
+        } => {
+            let progress = progress_snapshot
+                .as_ref()
+                .map(progress_text)
+                .unwrap_or_else(|| {
+                    format!(
+                        "已扫描 {completed_sources}/{total_sources} · 待搜索 {}",
+                        total_sources.saturating_sub(*completed_sources)
+                    )
+                });
+            (
+                "streaming",
+                format!(
+                    "正在搜索… {progress} · 已找到 {} 条{}",
+                    filtered.len(),
+                    search_hint_suffix(state.search_started_at)
+                ),
+            )
+        }
         SearchState::Draining { snapshot, .. } => (
             "draining",
             format!(
-                "正在收尾：已扫描 {}/{} 源 · 在途 {} · 待搜索 {} · 已找到 {} 条{}",
-                snapshot.scanned,
-                snapshot.total_sources,
-                snapshot.active,
-                snapshot.pending,
-                filtered.len(),
-                search_hint_suffix(state.search_started_at)
+                "暂停中… 等待在途收尾：{} · 已找到 {} 条",
+                progress_text(snapshot),
+                filtered.len()
             ),
         ),
         SearchState::Paused { snapshot, .. } => {
-            let deferred = if snapshot.deferred > 0 {
-                format!(" · deferred {}", snapshot.deferred)
+            // §4：区分用户主动暂停与软截止自动暂停，继续仅对已暂停状态有效。
+            let prefix = if paused_by_user {
+                "已暂停"
             } else {
-                String::new()
+                "已到本轮时间上限，可继续"
             };
             (
                 "paused",
                 format!(
-                    "已暂停：已扫描 {}/{} 源 · 待搜索 {}{} · 已找到 {} 条",
-                    snapshot.scanned,
-                    snapshot.total_sources,
-                    snapshot.pending,
-                    deferred,
+                    "{prefix}：{} · 已找到 {} 条",
+                    progress_text(snapshot),
                     filtered.len()
                 ),
             )
@@ -179,7 +188,7 @@ pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSli
         SearchState::Stopped { snapshot, .. } => (
             "stopped",
             format!(
-                "已停止：已扫描 {}/{} 源 · 已找到 {} 条",
+                "已停止：已扫描 {}/{} · 保留 {} 条结果",
                 snapshot.scanned,
                 snapshot.total_sources,
                 filtered.len()
@@ -293,6 +302,15 @@ pub(crate) fn execute_search(
     }
 }
 
+/// 手动暂停（§4）：停止派发新源，UI 立即投影“暂停中…”，在途收尾后由引擎事件进入 Paused。
+pub(crate) fn pause_search(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let changed = state.borrow_mut().host.search_mut().pause_search();
+    if changed {
+        refresh_search_projection(&mut state.borrow_mut(), window);
+        sync_route_projection(state, window);
+    }
+}
+
 pub(crate) fn continue_search(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     let (token, task) = {
         let mut borrowed = state.borrow_mut();
@@ -365,6 +383,8 @@ pub(crate) fn open_search_view(state: &Rc<RefCell<AppState>>, window: &ReaderSli
     let next = window.get_search_focus_tick().saturating_add(1);
     window.set_search_focus_tick(next);
 }
+
+mod progress;
 
 #[cfg(test)]
 mod tests;

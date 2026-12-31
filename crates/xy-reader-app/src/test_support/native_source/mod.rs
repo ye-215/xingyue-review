@@ -50,6 +50,7 @@ pub fn build_native_engine_with_scope(
     let js_pool = JsPool::new(
         JsPoolConfig::default(),
         EnginePorts {
+            check_http: None,
             http: Some(gated.clone()),
             cookies: Some(cookies),
             rule: Some(bridge.clone()),

@@ -153,6 +153,7 @@ impl SourceEngine {
                     notify.clone(),
                 );
             }
+            let mut pause_signal = options.pause.clone();
             let mut deadline = options
                 .soft_deadline_ms
                 .filter(|ms| *ms > 0)
@@ -184,6 +185,12 @@ impl SourceEngine {
                         None => std::future::pending::<()>().await,
                     }
                 };
+                let pause_fut = async {
+                    match pause_signal.as_ref() {
+                        Some(signal) => wait_cancelled(signal).await,
+                        None => std::future::pending::<()>().await,
+                    }
+                };
                 tokio::select! {
                     biased;
                     _ = wait_cancelled(&session_cancel) => {
@@ -191,6 +198,19 @@ impl SourceEngine {
                     }
                     _ = hard_fut, if hard_deadline.is_some() => {
                         break StopReason::HardTimeout;
+                    }
+                    _ = pause_fut, if pause_signal.is_some() => {
+                        // 手动暂停：停止派发新源，在途任务收尾后进入 Paused（可继续）。
+                        pause_signal = None;
+                        if phase == SearchSessionPhase::Running {
+                            phase = SearchSessionPhase::Draining;
+                            counters.set_phase(SearchSessionPhase::Draining);
+                            queue.stop_dispatch();
+                            on_event(SearchEvent::PhaseChanged {
+                                phase: SearchSessionPhase::Draining,
+                                resume: None,
+                            });
+                        }
                     }
                     _ = soft_fut, if deadline.is_some() => {
                         deadline = None;

@@ -162,6 +162,8 @@ impl SourceCancel {
 pub struct SourceRequestContext {
     pub cancel: SourceCancel,
     pub timeout_ms: u64,
+    /// 手动暂停信号（P6-03 §4）：触发后停止派发新源、在途收尾进入 Paused；与 `cancel`（终态）分离。
+    pub pause: Option<SourceCancel>,
 }
 
 impl Default for SourceRequestContext {
@@ -169,6 +171,7 @@ impl Default for SourceRequestContext {
         Self {
             cancel: SourceCancel::new(),
             timeout_ms: 0,
+            pause: None,
         }
     }
 }
@@ -178,11 +181,16 @@ impl SourceRequestContext {
         Self {
             cancel: SourceCancel::new(),
             timeout_ms,
+            pause: None,
         }
     }
 
     pub fn with_cancel(cancel: SourceCancel, timeout_ms: u64) -> Self {
-        Self { cancel, timeout_ms }
+        Self {
+            cancel,
+            timeout_ms,
+            pause: None,
+        }
     }
 }
 

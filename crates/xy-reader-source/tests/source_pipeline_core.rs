@@ -234,6 +234,7 @@ async fn java_ajax_with_limit_one_does_not_deadlock_and_uses_same_host_gate() {
             ..JsPoolConfig::default()
         },
         EnginePorts {
+            check_http: None,
             http: Some(gated.clone()),
             cookies: None,
             rule: None,

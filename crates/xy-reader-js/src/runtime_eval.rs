@@ -7,6 +7,7 @@ use std::time::Instant;
 use rquickjs::context::EvalOptions;
 use rquickjs::{Context, Ctx, Function, Object, Runtime, Value as JsValue};
 use serde_json::Value;
+use xy_reader_model::ports::JsRequestClass;
 
 use crate::host;
 use crate::job::JobState;
@@ -47,11 +48,16 @@ pub fn execute(
         Instant::now() > dl_c.get() || cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false)
     })));
     let ctx = Context::full(rt).map_err(|e| format!("context_new: {e}"))?;
+    // P6-05：校验会话的 JS 内 HTTP 调用切换到 Check 专用端口（host gate 2），搜索/换源继续用 Search 端口。
+    let http = match request.request_class {
+        JsRequestClass::Check => ports.check_http.clone().or_else(|| ports.http.clone()),
+        JsRequestClass::Search => ports.http.clone(),
+    };
     let state = Rc::new(RefCell::new(JobState::new(
         request,
         deadline,
         timeout_ms,
-        ports.http.clone(),
+        http,
         ports.cookies.clone(),
         ports.rule.clone(),
     )));

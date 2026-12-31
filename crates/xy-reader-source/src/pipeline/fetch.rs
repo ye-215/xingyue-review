@@ -1,4 +1,4 @@
-//! 单次 HTTP 抓取（阻塞端口离线执行 + 取消/状态码/空正文归一化）与原始 JS 规则求值。
+//! 单次 HTTP 抓取（异步端口直接 await + 取消/状态码/空正文归一化）与原始 JS 规则求值。
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,10 +21,21 @@ tokio::task_local! {
 pub(crate) async fn with_check_fetch_class<F: std::future::Future>(fut: F) -> F::Output {
     FETCH_CLASS.scope(RequestClass::Check, fut).await
 }
+
+/// 把当前异步任务的请求类别带入 CPU 池/JS 池（P6-05）：task-local 不跨线程，需在派发前捕获。
+pub(crate) fn current_js_request_class() -> xy_reader_model::JsRequestClass {
+    match FETCH_CLASS
+        .try_with(|class| *class)
+        .unwrap_or(RequestClass::Search)
+    {
+        RequestClass::Check => xy_reader_model::JsRequestClass::Check,
+        _ => xy_reader_model::JsRequestClass::Search,
+    }
+}
 use crate::failure::{
     map_http_failure, map_rule_error, network_status_failure, sanitize_request_url,
 };
-use crate::pipeline::eval::{platform_failure, StageEnv};
+use crate::pipeline::eval::StageEnv;
 use crate::pipeline::request::{to_http_request, RequestSpec};
 use crate::source_map::to_legado_json;
 
@@ -52,26 +63,15 @@ impl SourceEngine {
         let request = to_http_request(&entry.source, &spec, timeout_ms);
         let request_url = spec.url.clone();
         let cancel_inner = cancel.clone();
+        // P6-01 方案 B：直接 await 异步端口；超时由外层 timeout 取消 future，不占用固定阻塞线程。
         let joined = tokio::time::timeout(
             Duration::from_millis(timeout_ms.max(1)),
-            crate::blocking::fetch_on_blocking_pool(move || http.fetch(&request, &cancel_inner)),
+            http.fetch_async(&request, &cancel_inner),
         )
         .await;
-        let response: Option<Result<JsHttpResponse, HttpFailure>> = match joined {
-            Ok(result) => result,
-            Err(_) => {
-                return Err(crate::failure::timeout_failure(
-                    stage,
-                    &entry.source.source_url,
-                    &entry.source.name,
-                    timeout_ms,
-                )
-                .with_timeout_stage(Some(SearchTimeoutStage::Call)))
-            }
-        };
-        let response = match response {
-            Some(Ok(resp)) => resp,
-            Some(Err(error)) => {
+        let response = match joined {
+            Ok(Ok(resp)) => resp,
+            Ok(Err(error)) => {
                 return Err(map_http_failure(
                     stage,
                     &entry.source.source_url,
@@ -80,13 +80,14 @@ impl SourceEngine {
                     &error,
                 ))
             }
-            None => {
-                return Err(platform_failure(
+            Err(_) => {
+                return Err(crate::failure::timeout_failure(
                     stage,
                     &entry.source.source_url,
                     &entry.source.name,
-                    "HTTP 阻塞池已关闭",
-                ))
+                    timeout_ms,
+                )
+                .with_timeout_stage(Some(SearchTimeoutStage::Call)))
             }
         };
         if cancel.is_cancelled() {
@@ -179,6 +180,7 @@ impl SourceEngine {
         let mut req = xy_reader_model::JsEvalRequest::new(script, stage, bindings);
         req.field = field.to_string();
         req.timeout_ms = env.timeout_ms.max(1);
+        req.request_class = current_js_request_class();
         req.cancel = Some(cancel.clone());
         match js.eval(req).await {
             Ok(resp) => Ok(resp.value),

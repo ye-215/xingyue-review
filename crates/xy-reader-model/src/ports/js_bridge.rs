@@ -10,6 +10,8 @@ use serde_json::Value;
 use crate::failure::{RuleError, RuleStage};
 use crate::search::SourceCancel;
 
+use super::js_evaluator::BoxFuture;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RuleContentKind {
@@ -135,6 +137,18 @@ pub trait HttpFetcher: Send + Sync {
         request: &JsHttpRequest,
         cancel: &SourceCancel,
     ) -> Result<JsHttpResponse, HttpFailure>;
+
+    /// 异步单次请求端口（`XY-PLAN-032` P6-01 方案 B）：搜索/换源/校验的异步管线直接 await 此方法，
+    /// 用异步请求许可替代“占用 OS 阻塞线程等待”。默认实现直接委托同步 `fetch`，仅适合内存/测试实现；
+    /// 真实网络适配器（如 `NetHttpFetcher`）必须覆盖，避免在 tokio worker 上阻塞。
+    fn fetch_async<'a>(
+        &'a self,
+        request: &'a JsHttpRequest,
+        cancel: &'a SourceCancel,
+    ) -> BoxFuture<'a, Result<JsHttpResponse, HttpFailure>> {
+        let result = self.fetch(request, cancel);
+        Box::pin(async move { result })
+    }
 }
 
 /// 进程内 Cookie 端口（仅内存，不落盘；与主客户端/JS 共用实现）。

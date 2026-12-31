@@ -6,7 +6,8 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 
 use xy_reader_model::ports::{
-    CookieStore, HttpFailure, HttpFailureKind, HttpFetcher, JsHttpRequest, JsHttpResponse,
+    BoxFuture, CookieStore, HttpFailure, HttpFailureKind, HttpFetcher, JsHttpRequest,
+    JsHttpResponse,
 };
 use xy_reader_model::SourceCancel;
 
@@ -117,6 +118,46 @@ fn to_net_request(request: &JsHttpRequest) -> NetRequest {
 }
 
 impl HttpFetcher for NetHttpFetcher {
+    // P6-01 方案 B：异步管线直接 await 此实现，使用独立网络 runtime 的异步任务 + oneshot，不占阻塞线程；
+    // 同步 `fetch` 仍保留给 JS `java.ajax`/词典等只能在 OS 线程内同步调用的适配层。
+    fn fetch_async<'a>(
+        &'a self,
+        request: &'a JsHttpRequest,
+        cancel: &'a SourceCancel,
+    ) -> BoxFuture<'a, Result<JsHttpResponse, HttpFailure>> {
+        let client = self.client.clone();
+        let handle = self.handle.clone();
+        let net_request = to_net_request(request);
+        let cancel = cancel.clone();
+        Box::pin(async move {
+            if cancel.is_cancelled() {
+                return Err(HttpFailure::new(
+                    HttpFailureKind::Cancelled,
+                    "cancelled before request",
+                ));
+            }
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            handle.spawn(async move {
+                let result = client.fetch(&net_request, &cancel).await;
+                let _ = tx.send(result);
+            });
+            match rx.await {
+                Ok(Ok(resp)) => Ok(JsHttpResponse {
+                    status: resp.status,
+                    final_url: resp.final_url,
+                    text: resp.text,
+                    headers: resp.headers,
+                    content_type: resp.content_type,
+                }),
+                Ok(Err(err)) => Err(err.into()),
+                Err(_) => Err(HttpFailure::new(
+                    HttpFailureKind::Cancelled,
+                    "network runtime closed",
+                )),
+            }
+        })
+    }
+
     fn fetch(
         &self,
         request: &JsHttpRequest,

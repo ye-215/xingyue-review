@@ -2,9 +2,9 @@
 //! 不依赖 UI 或线程实现；桌面壳只通过任务对象把一次运行提交到搜索 lane。
 
 use crate::{
-    safe_error_text, BookSearchResult, ReadingError, SearchBooks, SearchEvent,
-    SearchProgressSnapshot, SearchResumeState, SearchSessionOutcome, SearchSessionPhase,
-    SourceCancel, SourceFailure, SourceRequestContext,
+    BookSearchResult, ReadingError, SearchBooks, SearchEvent, SearchProgressSnapshot,
+    SearchResumeState, SearchSessionOutcome, SearchSessionPhase, SourceCancel, SourceFailure,
+    SourceRequestContext,
 };
 
 use super::SearchState;
@@ -15,6 +15,8 @@ pub struct SearchSessionTask {
     query: String,
     resume: Option<SearchResumeState>,
     cancel: SourceCancel,
+    /// 手动暂停信号（P6-03 §4）：仅本轮运行有效，继续时由会话重置。
+    pause: SourceCancel,
 }
 
 impl SearchSessionTask {
@@ -29,6 +31,7 @@ impl SearchSessionTask {
         let ctx = SourceRequestContext {
             cancel: self.cancel,
             timeout_ms: 0,
+            pause: Some(self.pause),
         };
         self.books
             .execute_session(&self.query, &ctx, self.resume.as_ref(), on_event)
@@ -44,6 +47,8 @@ pub struct SearchSession {
     failures: Vec<SourceFailure>,
     resume: Option<SearchResumeState>,
     cancel: SourceCancel,
+    pause: SourceCancel,
+    paused_by_user: bool,
     discard_events: bool,
 }
 
@@ -59,6 +64,8 @@ impl SearchSession {
             failures: Vec::new(),
             resume: None,
             cancel: SourceCancel::new(),
+            pause: SourceCancel::new(),
+            paused_by_user: false,
             discard_events: false,
         }
     }
@@ -103,6 +110,9 @@ impl SearchSession {
             return None;
         }
         let resume = self.resume.take()?;
+        // 继续搜索重置本轮手动暂停信号，避免沿用已触发的暂停令牌导致立即再次暂停。
+        self.pause = SourceCancel::new();
+        self.paused_by_user = false;
         self.phase = SearchSessionPhase::Running;
         self.snapshot.phase = SearchSessionPhase::Running;
         let query = if self.query.is_empty() {
@@ -115,6 +125,7 @@ impl SearchSession {
             query,
             resume: Some(resume),
             cancel: self.cancel.clone(),
+            pause: self.pause.clone(),
         })
     }
 
@@ -124,10 +135,35 @@ impl SearchSession {
             query: self.query.clone(),
             resume,
             cancel: self.cancel.clone(),
+            pause: self.pause.clone(),
         }
     }
 
+    /// 手动暂停：停止派发新源、在途收尾进入 Draining，随后由引擎事件进入 Paused；不取消会话。
+    /// 重复点击或非运行态返回 false，避免产生多个暂停提交。
+    pub fn pause(&mut self) -> bool {
+        if self.discard_events
+            || !matches!(
+                self.phase,
+                SearchSessionPhase::Running | SearchSessionPhase::Draining
+            )
+            || self.pause.is_cancelled()
+        {
+            return false;
+        }
+        self.pause.cancel();
+        self.paused_by_user = true;
+        self.phase = SearchSessionPhase::Draining;
+        self.snapshot.phase = SearchSessionPhase::Draining;
+        true
+    }
+
     /// 停止当前会话：立即取消令牌并进入终态；UI 无需等待后台 join。
+    /// 当前暂停是否由用户主动点击触发（供 feature 投影文案）。
+    pub(super) fn paused_by_user(&self) -> bool {
+        self.paused_by_user
+    }
+
     pub fn stop(&mut self) -> bool {
         if self.discard_events || matches!(self.phase, SearchSessionPhase::Completed) {
             return false;
@@ -290,69 +326,5 @@ pub(super) fn completed_state(
         SearchState::Partial { items, failures }
     } else {
         SearchState::Ready(items)
-    }
-}
-
-impl super::BookSearchFeature {
-    /// 新建会话式搜索：取消并替换旧会话，返回提交给搜索 lane 的任务。
-    pub fn prepare_search_session(&mut self, query: &str) -> SearchSessionTask {
-        if let Some(mut old) = self.session.take() {
-            old.cancel_for_replace();
-        }
-        let session = SearchSession::new(query);
-        let task = session.start_task(self.search_books.clone());
-        self.state = session.project_state();
-        self.session = Some(session);
-        task
-    }
-
-    /// 仅 Paused 会话可继续；调用后立即进入 Running，重复点击返回 None。
-    pub fn continue_search(&mut self) -> Option<SearchSessionTask> {
-        let session = self.session.as_mut()?;
-        let task = session.begin_continue(self.search_books.clone())?;
-        self.state = session.project_state();
-        Some(task)
-    }
-
-    /// 应用搜索 lane 上报的单个事件，并同步为只读快照状态。
-    pub fn apply_search_event(&mut self, event: SearchEvent) {
-        if let Some(session) = self.session.as_mut() {
-            session.apply_event(event);
-            self.state = session.project_state();
-        }
-    }
-
-    /// 搜索 lane 返回适配器错误：会话进入不可继续错误态。
-    pub fn apply_search_error(&mut self, error: ReadingError) {
-        if let Some(mut session) = self.session.take() {
-            session.cancel_for_replace();
-        }
-        self.state = SearchState::Error(format!(
-            "搜索失败：{}",
-            safe_error_text(&error, "请稍后重试")
-        ));
-    }
-
-    /// 停止当前会话：立即取消令牌并投影为 Stopped，不等待后台 join。
-    pub fn stop_search(&mut self) -> bool {
-        let Some(session) = self.session.as_mut() else {
-            return false;
-        };
-        if !session.stop() {
-            return false;
-        }
-        self.state = session.project_state();
-        true
-    }
-
-    /// 关闭/清空搜索页或新搜索替换时注销当前会话令牌。
-    pub fn cancel_search_session(&mut self) {
-        if let Some(mut session) = self.session.take() {
-            session.cancel_for_replace();
-        }
-    }
-
-    pub fn session(&self) -> Option<&SearchSession> {
-        self.session.as_ref()
     }
 }

@@ -187,6 +187,7 @@ impl SourceEngine {
             deferred_source_keys: Vec::new(),
             round2_scanned: 0,
             round2_total: 0,
+            pause: None,
         };
         let collector = Arc::new(Mutex::new(BatchCollector {
             pending: VecDeque::new(),

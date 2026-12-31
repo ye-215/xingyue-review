@@ -22,7 +22,7 @@ use crate::ir::ast::*;
 use crate::ir::compile::{compile_rule, compile_rule_no_inline};
 use crate::ir::template_compile::compile_template;
 use xy_reader_model::failure::{RuleError, RuleErrorCause, RuleStage};
-use xy_reader_model::ports::{JsEvalRequest, JsEvaluator};
+use xy_reader_model::ports::{JsEvalRequest, JsEvaluator, JsRequestClass};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Item {
@@ -47,6 +47,8 @@ pub struct RuleContext {
     pub chapter: Value,
     pub js_lib: String,
     pub timeout_ms: u64,
+    /// JS 内 HTTP 请求类别（P6-05）：默认 Search，校验任务由引擎设置为 Check。
+    pub request_class: JsRequestClass,
     pub trace: Option<TraceBuffer>,
 }
 
@@ -68,6 +70,7 @@ impl RuleContext {
             chapter: Value::Null,
             js_lib: String::new(),
             timeout_ms: 3000,
+            request_class: JsRequestClass::Search,
             trace: None,
         }
     }
@@ -303,6 +306,7 @@ impl RuleExecutor {
         let mut req = JsEvalRequest::new(script, self.ctx.stage, bindings);
         req.field = self.ctx.field.clone();
         req.timeout_ms = self.ctx.timeout_ms;
+        req.request_class = self.ctx.request_class;
         match block_on(js.eval(req)) {
             Ok(resp) => Ok(resp.value),
             Err(mut e) => {

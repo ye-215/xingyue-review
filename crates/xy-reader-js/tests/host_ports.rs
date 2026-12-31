@@ -33,6 +33,7 @@ fn ajax_timeout_uses_min_remaining_budget_and_single_call() {
         1,
         120,
         EnginePorts {
+            check_http: None,
             http: Some(http.clone()),
             cookies: None,
             rule: None,
@@ -64,6 +65,7 @@ fn ajax_challenge_is_classified_and_not_retried() {
         1,
         3000,
         EnginePorts {
+            check_http: None,
             http: Some(http.clone()),
             cookies: None,
             rule: None,
@@ -105,6 +107,7 @@ fn ajax_cancel_propagates_to_fetcher() {
         1,
         5000,
         EnginePorts {
+            check_http: None,
             http: Some(http.clone()),
             cookies: None,
             rule: None,
@@ -165,6 +168,7 @@ fn cookie_store_shared_between_ajax_and_get_cookie() {
         2,
         3000,
         EnginePorts {
+            check_http: None,
             http: Some(http.clone()),
             cookies: Some(cookies.clone()),
             rule: None,
@@ -215,6 +219,7 @@ fn rule_bridge_receives_job_context_and_content_updates() {
         2,
         3000,
         EnginePorts {
+            check_http: None,
             http: None,
             cookies: None,
             rule: Some(bridge.clone()),
@@ -292,6 +297,7 @@ fn java_get_returns_md3_style_response_object() {
         1,
         3000,
         EnginePorts {
+            check_http: None,
             http: Some(http.clone()),
             cookies: None,
             rule: None,

@@ -3,7 +3,7 @@ use crate::navigation::{DetailOrigin, Route};
 use crate::*;
 
 use super::search::{
-    clear_search_detail, continue_search, execute_search, open_search_view,
+    clear_search_detail, continue_search, execute_search, open_search_view, pause_search,
     refresh_search_projection, search_group_options, stop_search,
 };
 
@@ -61,6 +61,17 @@ pub(crate) fn install_search_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             };
             let query = window.get_search_query().to_string();
             execute_search(&state, &window, &query);
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window.global::<SearchUi>().on_pause_search(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            pause_search(&state, &window);
         });
     }
 

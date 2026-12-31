@@ -3,6 +3,7 @@ use crate::{
     SearchProgressBatch, SearchProgressSnapshot, SourceCancel, SourceFailure, SourceRequestContext,
 };
 
+mod operations;
 mod session;
 pub use session::{SearchSession, SearchSessionTask};
 #[cfg(test)]
@@ -27,6 +28,7 @@ impl SearchTask {
         let ctx = SourceRequestContext {
             cancel,
             timeout_ms: 0,
+            pause: None,
         };
         self.search_books
             .execute_streaming(&self.query, &ctx, on_batch)

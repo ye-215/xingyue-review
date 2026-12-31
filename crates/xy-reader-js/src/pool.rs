@@ -223,6 +223,9 @@ fn snippet(request: &JsEvalRequest) -> String {
 #[derive(Clone)]
 pub struct EnginePorts {
     pub http: Option<Arc<dyn HttpFetcher>>,
+    /// 校验专用 HTTP 端口（P6-05）：`JsRequestClass::Check` 的 `java.ajax` 必须走 Check host gate 2；
+    /// 未提供时回退 `http`（仅兼容旧测试/装配，生产装配必须注入）。
+    pub check_http: Option<Arc<dyn HttpFetcher>>,
     pub cookies: Option<Arc<dyn CookieStore>>,
     pub rule: Option<Arc<dyn RuleBridge>>,
 }
@@ -231,6 +234,7 @@ impl EnginePorts {
     pub fn none() -> Self {
         Self {
             http: None,
+            check_http: None,
             cookies: None,
             rule: None,
         }
@@ -239,6 +243,7 @@ impl EnginePorts {
     pub fn into_ports(self) -> Ports {
         Ports {
             http: self.http,
+            check_http: self.check_http,
             cookies: self.cookies,
             rule: self.rule,
         }

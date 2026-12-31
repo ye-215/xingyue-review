@@ -97,6 +97,7 @@ fn run(workers: usize, addr: &str) -> serde_json::Value {
             memory_limit_bytes: 64 * 1024 * 1024,
         },
         EnginePorts {
+            check_http: None,
             http: Some(fetcher),
             cookies: Some(store),
             rule: None,

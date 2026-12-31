@@ -75,3 +75,4 @@
 | `spec/XY-SPEC-003_内部接口契约_v1.8.md` | `docs/spec/` | 由 `XY-SPEC-003 v1.9` 替代：新增 §2.14.9 Phase 3 换源两轮/deferred、候选择优补齐/共用许可池与换源会话投影（`XY-IMPL-092`） | 2026-12-31 |
 | `spec/XY-SPEC-003_内部接口契约_v1.9.md` | `docs/spec/` | 由 `XY-SPEC-003 v2.0` 替代：新增 §2.14.10 Phase 4 书源批量校验契约、§2.14.11 验收边界（`XY-IMPL-093`） | 2026-12-31 |
 | `spec/XY-SPEC-003_内部接口契约_v2.0.md` | `docs/spec/` | 由 `XY-SPEC-003 v2.1` 替代：新增 §2.15 Phase 5 线程/队列/DB/日志/下载/sidecar 基线、§2.16 验收边界（`XY-IMPL-094`） | 2026-12-31 |
+| `spec/XY-SPEC-003_内部接口契约_v2.1.md` | `docs/spec/` | 由 `XY-SPEC-003 v2.2` 替代：新增 §2.17 Phase 6 异步 HTTP 端口/异步请求门、JS Check host gate、手动暂停与搜索按钮只读投影（`XY-IMPL-096`） | 2026-12-31 |

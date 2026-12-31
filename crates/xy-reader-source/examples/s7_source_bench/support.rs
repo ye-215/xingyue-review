@@ -173,6 +173,7 @@ pub fn build_engine(
                 ..JsPoolConfig::default()
             },
             EnginePorts {
+                check_http: None,
                 http: Some(gated.clone()),
                 cookies: None,
                 rule: None,

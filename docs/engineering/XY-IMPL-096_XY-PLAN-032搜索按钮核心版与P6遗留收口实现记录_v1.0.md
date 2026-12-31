@@ -1,0 +1,39 @@
+# XY-IMPL-096：XY-PLAN-032 §4 搜索按钮核心版与 P6 遗留问题收口实现记录 v1.0
+
+| 项目 | 内容 |
+|---|---|
+| 编号 | XY-IMPL-096 |
+| 日期 | 2026-12-31 |
+| 对应方案 | [`XY-PLAN-032`](../plan/XY-PLAN-032_XY-PLAN-030遗留问题清单与收口方案_v1.0.md) §4 与 §6 |
+| 上位依据 | `XY-ADR-0020`、`XY-ARCH-007/008/010/011`、`XY-SPEC-003 v2.2`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1` |
+| 实现分支 | `task/adr0020-search-session-20261231` |
+| 状态 | §4 核心交互、P6-01 方案 B、P6-05 代码落地并本地轻量验证通过；P6-02/03/04/06 部分完成或未验，详见 §4 |
+
+## 1. 实施摘要
+
+- **搜索主按钮与状态行（§4 核心版）**：`SearchPage` 搜索框内新增随状态变化的主按钮（开始搜索 / 暂停 / 暂停中… / 继续 / 重新搜索），状态行与独立停止按钮拆到新组件 `ui/components/SearchSessionBar.slint`（54 行），`app.slint` 757 行（≤760），`ui_gate` 0/0；无新增 Route/Overlay/页面 ID/global/依赖。
+- **手动暂停链路**：`SourceRequestContext.pause`/`SearchSessionOptions.pause` 新增可选暂停令牌；引擎会话循环监听暂停后 `Running→Draining`、停止派发新源、等待在途收尾进入 `Paused`；App `SearchSession` 新增 `pause()`/`paused_by_user` 与 `BookSearchFeature::pause_search/paused_by_user`；`pause-search` 回调经 `SearchUi` 接线到桌面；状态行文案由 `bindings/search/progress.rs::progress_text` 投影“已扫描 X/N · 在途 Z · 待搜索 Y”及非零成功/失败/超时/取消/deferred/第二轮。
+- **P6-01 方案 B（异步 HTTP 端口）**：`HttpFetcher` 新增 object-safe `fetch_async`（默认委托同步 `fetch`，仅内存/测试实现）；`NetHttpFetcher` 覆盖为 runtime spawn + oneshot；`RequestGate` 新增 `Notify`/`enter_async`（5ms 轮询兜底取消），`ScheduledFetcher::fetch_async` 走异步全局/host 许可；`pipeline::fetch` 直接 `tokio::time::timeout` await；移除 `xy-reader-source::blocking` HTTP 阻塞池。合成基准复跑：24/12 并发档位峰值恢复为 **24/12**（2 核 debug，墙钟 724ms/1332ms），P6-G1 关闭（合成口径）。
+- **P6-05 校验 JS `java.ajax` 走 Check host gate 2**：新增 `JsRequestClass { Search, Check }`（默认 Search），`JsEvalRequest.request_class`、`RuleContext.request_class` 与 `pipeline` 的 `current_js_request_class()` 透传；`EnginePorts.check_http`/JS worker `Ports.check_http` 按请求类别选端口，桌面生产装配注入 `ScheduledFetcher(RequestClass::Check)`（每 host gate 2），Check 未注入时回退 `http`。
+- **验证**：修复测试夹具 `MockFetcher` 在异步端口下用阻塞任务池模拟网络，避免同步 handler 阻塞 runtime；新增 App 手动暂停用例。本地 `xy-reader-source` 全量（lib 21、search_session_phase1 7、source_check_batch 6、content 5、pipeline_core 6、failures 4、synthetic_scale 2）通过；`xy-reader-app --lib` 60 passed；`xy-reader-model --lib` 42 passed；桌面 `cargo check` 通过（Slint 编译通过）；`engine_gate` 0/0、`ui_gate` 0/0（`app.slint=757`）、fmt 通过。
+
+## 2. 接口与文档同步
+
+- `XY-SPEC-003` 升版 **v2.2**（新增 §2.17），旧 v2.1 移入 `docs/archive/spec/` 并登记 `docs/archive/README.md`。
+- 同步 `XY-PLAN-032`（§7 实施结果）、`XY-PLAN-030`、`XY-ADR-0020`、`XY-ARCH-010/011 §10`、`XY-ADR-0000`、`phase6_verification.md` 与 `00-项目文档总索引.md`。
+- 不新增依赖/`Cargo.lock`/schema/迁移/Route/Overlay/页面 ID/global。
+
+## 3. 基准复跑（P6-01 后）
+
+- 队列会话容量 256/512：711 源完成，首结果事件距 fetch 返回 14ms/4ms，墙钟 425ms/339ms，RSS 增量 18.4MB（全场景累计口径）。
+- 加速软截止：20ms 窗口 `paused` scanned 49/pending 662/active 0，继续后 662 源完成，总请求 711。
+- 并发档位：24 档 `peak_concurrency=24`、墙钟 724ms；12 档 `peak=12`、墙钟 1332ms。仍为合成 711 源加速基准，不等价真实外网/长窗口。
+
+## 4. 未完成/未验项（不写成达标）
+
+- **P6-02**：真实外网 711 源、低配真机、120/60+30/600s 长窗口与队列 256/512 外网复核未跑；`phase6_bench` 仍为合成加速。
+- **P6-03**：Slint 新组件与按钮状态映射已通过桌面 `cargo check`（编译），但 Xvfb/Linux GUI 与 Windows 真机点击验收未执行；需用户按验收清单复测。
+- **P6-04**：书源校验 lane 1、换源补齐 8 仍为同步桥固定 OS 线程；应用层 DB 同步端口未全面 `spawn_blocking`；章节缓存启动维护 1 个一次性线程仍在（按 `XY-ARCH-011 §1.1/§10` 登记受控例外，不在本轮强改）。
+- **P6-05 验收缺口**：代码与生产装配已完成，但“两校验源同 host `java.ajax` 峰值 ≤2”专项测试未新增，仅由既有 host gate 单测与编译验证覆盖；真实 JS 校验链路待用户复测/后续补测。
+- **P6-06**：基准尚未扩展 P50/P95、分场景 RSS 与重复 key 合并指标；本轮只复跑了现有基准结构。
+- GitHub Actions CI 结果以提交推送后的最新 run 为准，本轮文档记录前尚未提交推送。

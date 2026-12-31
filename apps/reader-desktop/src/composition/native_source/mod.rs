@@ -16,7 +16,8 @@ use xy_reader_model::ports::SourceCache;
 use xy_reader_net::{NetClient, NetConfig, NetHttpFetcher, ProxyHandle};
 use xy_reader_platform::BrowserAssistControl;
 use xy_reader_source::{
-    AppScope, EngineConfig, SchedulerConfig, SourceEngine, SourceScheduler, SyncSource,
+    AppScope, EngineConfig, RequestClass, SchedulerConfig, SourceEngine, SourceScheduler,
+    SyncSource,
 };
 use xy_reader_store::{BlobStore, CacheStore};
 
@@ -56,10 +57,13 @@ pub fn build_native_engine_with_scope(
         NetHttpFetcher::new(client).map_err(|error| format!("初始化网络适配器失败：{error}"))?,
     );
     let gated = scheduler.scheduled_fetcher(raw_http.clone());
+    // P6-05：JS 内 `java.ajax` 的校验请求走独立 Check host gate 2；搜索/换源仍走 `gated`（host gate 5）。
+    let check_gated = scheduler.scheduled_fetcher_for(RequestClass::Check, raw_http.clone());
     let bridge = Arc::new(HostRuleBridge::new());
     let js_pool = JsPool::new(
         JsPoolConfig::for_low_memory(low_memory),
         EnginePorts {
+            check_http: Some(check_gated),
             http: Some(gated.clone()),
             cookies: Some(cookies),
             rule: Some(bridge.clone()),

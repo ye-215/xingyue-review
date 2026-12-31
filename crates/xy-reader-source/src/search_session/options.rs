@@ -1,6 +1,6 @@
 //! 搜索会话选项（`XY-PLAN-030` Phase 1）。
 
-use xy_reader_model::SearchRound;
+use xy_reader_model::{SearchRound, SourceCancel};
 
 use crate::policy;
 
@@ -20,6 +20,8 @@ pub struct SearchSessionOptions {
     pub deferred_source_keys: Vec<String>,
     pub round2_scanned: usize,
     pub round2_total: usize,
+    /// 手动暂停信号（P6-03 §4）：触发后不再派发新源，在途收尾后进入 Paused（可继续），与取消终态分离。
+    pub pause: Option<SourceCancel>,
 }
 
 impl Default for SearchSessionOptions {
@@ -36,6 +38,7 @@ impl Default for SearchSessionOptions {
             deferred_source_keys: Vec::new(),
             round2_scanned: 0,
             round2_total: 0,
+            pause: None,
         }
     }
 }

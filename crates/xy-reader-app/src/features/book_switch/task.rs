@@ -118,6 +118,7 @@ impl BookSwitchSearchTask {
             let ctx = SourceRequestContext {
                 cancel: self.cancel.clone(),
                 timeout_ms: 0,
+                pause: None,
             };
             let outcome = self.books.execute_session_with_limits(
                 &self.query,

@@ -7,13 +7,19 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use xy_reader_model::ports::{
-    HttpFailure, HttpFetcher, JsHttpRequest, JsHttpResponse, MemorySourceCache, SourceCache,
+    BoxFuture, HttpFailure, HttpFailureKind, HttpFetcher, JsHttpRequest, JsHttpResponse,
+    MemorySourceCache, SourceCache,
 };
 use xy_reader_model::{BookSearchResult, BookSource, BookSourceType, SearchEvent, SourceCancel};
 use xy_reader_source::event_queue::SearchEventQueue;
 use xy_reader_source::*;
 
+#[derive(Clone)]
 struct MockFetcher {
+    inner: Arc<MockInner>,
+}
+
+struct MockInner {
     delay_ms: u64,
     requests: AtomicUsize,
     active: AtomicUsize,
@@ -24,36 +30,57 @@ struct MockFetcher {
 impl MockFetcher {
     fn new(delay_ms: u64) -> Arc<Self> {
         Arc::new(Self {
-            delay_ms,
-            requests: AtomicUsize::new(0),
-            active: AtomicUsize::new(0),
-            peak: AtomicUsize::new(0),
-            first_completed: Mutex::new(None),
+            inner: Arc::new(MockInner {
+                delay_ms,
+                requests: AtomicUsize::new(0),
+                active: AtomicUsize::new(0),
+                peak: AtomicUsize::new(0),
+                first_completed: Mutex::new(None),
+            }),
         })
     }
 
     fn reset(&self) {
-        self.requests.store(0, Ordering::SeqCst);
-        self.peak.store(0, Ordering::SeqCst);
-        *self.first_completed.lock().unwrap() = None;
+        self.inner.requests.store(0, Ordering::SeqCst);
+        self.inner.peak.store(0, Ordering::SeqCst);
+        *self.inner.first_completed.lock().unwrap() = None;
     }
 
     fn first_completed_at(&self) -> Option<Instant> {
-        *self.first_completed.lock().unwrap()
+        *self.inner.first_completed.lock().unwrap()
     }
 }
 
 impl HttpFetcher for MockFetcher {
+    /// 基准模拟端口：把 sleep 放入阻塞任务池，等价于真实异步 HTTP 端口不占 runtime worker，
+    /// 从而测得并发档位（24/12）与软截止/继续路径。
+    fn fetch_async<'a>(
+        &'a self,
+        request: &'a JsHttpRequest,
+        cancel: &'a SourceCancel,
+    ) -> BoxFuture<'a, Result<JsHttpResponse, HttpFailure>> {
+        let this = self.clone();
+        let request = request.clone();
+        let cancel = cancel.clone();
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || this.fetch(&request, &cancel))
+                .await
+                .map_err(|_| {
+                    HttpFailure::new(HttpFailureKind::Network, "bench blocking task failed")
+                })?
+        })
+    }
+
     fn fetch(
         &self,
         request: &JsHttpRequest,
         _cancel: &SourceCancel,
     ) -> Result<JsHttpResponse, HttpFailure> {
-        let now = self.active.fetch_add(1, Ordering::SeqCst) + 1;
-        self.peak.fetch_max(now, Ordering::SeqCst);
-        self.requests.fetch_add(1, Ordering::SeqCst);
-        if self.delay_ms > 0 {
-            std::thread::sleep(Duration::from_millis(self.delay_ms));
+        let now = self.inner.active.fetch_add(1, Ordering::SeqCst) + 1;
+        self.inner.peak.fetch_max(now, Ordering::SeqCst);
+        self.inner.requests.fetch_add(1, Ordering::SeqCst);
+        if self.inner.delay_ms > 0 {
+            std::thread::sleep(Duration::from_millis(self.inner.delay_ms));
         }
         let out = Ok(JsHttpResponse {
             status: 200,
@@ -62,8 +89,8 @@ impl HttpFetcher for MockFetcher {
             headers: vec![],
             content_type: "text/html; charset=utf-8".to_string(),
         });
-        self.active.fetch_sub(1, Ordering::SeqCst);
-        let mut first = self.first_completed.lock().unwrap();
+        self.inner.active.fetch_sub(1, Ordering::SeqCst);
+        let mut first = self.inner.first_completed.lock().unwrap();
         if first.is_none() {
             *first = Some(Instant::now());
         }
@@ -231,8 +258,8 @@ async fn main() {
             "wall_ms": wall_ms,
             "first_result_event_ms": first_event_ms,
             "first_fetch_return_to_first_result_event_ms": first_completed_to_event_ms,
-            "requests": mock.requests.load(Ordering::SeqCst),
-            "peak_concurrency": mock.peak.load(Ordering::SeqCst),
+            "requests": mock.inner.requests.load(Ordering::SeqCst),
+            "peak_concurrency": mock.inner.peak.load(Ordering::SeqCst),
             "phase": outcome.snapshot.phase,
             "scanned": outcome.snapshot.scanned,
             "success": outcome.snapshot.success,
@@ -269,8 +296,8 @@ async fn main() {
             "max_concurrency": concurrency,
             "simulated_fetch_ms": 20,
             "wall_ms": started.elapsed().as_millis() as u64,
-            "requests": mock.requests.load(Ordering::SeqCst),
-            "peak_concurrency": mock.peak.load(Ordering::SeqCst),
+            "requests": mock.inner.requests.load(Ordering::SeqCst),
+            "peak_concurrency": mock.inner.peak.load(Ordering::SeqCst),
             "scanned": outcome.snapshot.scanned,
             "success": outcome.snapshot.success,
         }));
@@ -325,7 +352,7 @@ async fn main() {
         "resumed_scanned": resumed.snapshot.scanned,
         "resumed_total": resumed.snapshot.total_sources,
         "resume_wall_ms": resume_wall_ms,
-        "total_requests": mock.requests.load(Ordering::SeqCst),
+        "total_requests": mock.inner.requests.load(Ordering::SeqCst),
     });
 
     let q256 = direct_queue_bench(711, 256);
