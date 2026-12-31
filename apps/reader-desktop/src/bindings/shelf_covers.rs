@@ -21,7 +21,8 @@ const COVER_ACCEPT: &str = "image/avif,image/webp,image/apng,image/*,*/*;q=0.8";
 pub(crate) enum CoverEntry {
     Pending,
     Loading,
-    Missing,
+    /// 失败负缓存记录失败时刻；超过 `COVER_MISSING_TTL` 后允许重新排队（XY-PLAN-035 P1）。
+    Missing(std::time::Instant),
     Loaded(slint::Image),
 }
 
@@ -142,9 +143,20 @@ pub(crate) fn cover_image_parts(
     let lookup = versioned.as_deref().unwrap_or(base.as_str());
     match cache.get(lookup) {
         Some(CoverEntry::Loaded(image)) => image,
-        Some(CoverEntry::Pending | CoverEntry::Loading | CoverEntry::Missing) => {
+        Some(CoverEntry::Missing(at)) => {
+            if at.elapsed() >= crate::bindings::cover_memory::COVER_MISSING_TTL {
+                // 负缓存过期：清除版本键并重新排队，失败封面可在 5 分钟后自动重试。
+                if let Some(versioned_key) = versioned {
+                    versions.remove(&base);
+                    cache.remove(&versioned_key);
+                } else {
+                    cache.remove(&base);
+                }
+                cache.insert(base, CoverEntry::Pending);
+            }
             slint::Image::default()
         }
+        Some(CoverEntry::Pending | CoverEntry::Loading) => slint::Image::default(),
         None => {
             // 版本键条目已被 LRU 淘汰或不一致：退回基键重新探测，避免把版本键误当 URL/路径。
             if let Some(versioned_key) = versioned {
@@ -348,44 +360,5 @@ fn record_remote_cover(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn remote_and_empty_urls_have_no_local_cover_path() {
-        assert!(local_cover_path("https://example.test/cover.jpg").is_none());
-        assert!(local_cover_path("http://example.test/cover.jpg").is_none());
-        assert!(local_cover_path("  ").is_none());
-        assert_eq!(
-            local_cover_path("file:///tmp/book.png").as_deref(),
-            Some("/tmp/book.png")
-        );
-    }
-
-    #[test]
-    fn remote_cache_path_is_stable_and_image_magic_is_checked() {
-        let a = remote_cover_relative_path("https://example.test/cover.jpg");
-        let b = remote_cover_relative_path("https://example.test/cover.jpg");
-        assert_eq!(a, b);
-        assert!(a.starts_with("covers/") && a.ends_with(".img"));
-        assert!(looks_like_image(&[
-            0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0
-        ]));
-        assert!(looks_like_image(&[
-            0xFF, 0xD8, 0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 0
-        ]));
-        assert!(!looks_like_image(b"<html><body>not image</body></html>"));
-        assert!(!looks_like_image(b"short"));
-    }
-
-    #[test]
-    fn version_key_includes_path_size_and_mtime() {
-        let a = cover_version_key("https://example.test/cover.jpg", (120, 1000));
-        let b = cover_version_key("https://example.test/cover.jpg", (120, 1001));
-        let c = cover_version_key("/tmp/book.png", (120, 1000));
-        assert_ne!(a, b);
-        assert_ne!(a, c);
-        assert!(a.starts_with("https://example.test/cover.jpg#cover:"));
-        assert!(a.contains(":120:1000"));
-    }
-}
+#[path = "shelf_covers_tests.rs"]
+mod tests;

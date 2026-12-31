@@ -10,3 +10,11 @@ pub(crate) fn install(log_dir: std::path::PathBuf) {
 pub(crate) fn warn(message: impl Into<String>) {
     xy_reader_platform::logging::warn("reader-desktop", message.into());
 }
+
+pub(crate) fn info(message: impl Into<String>) {
+    xy_reader_platform::logging::log(
+        xy_reader_platform::logging::LogLevel::Info,
+        "reader-desktop",
+        message.into(),
+    );
+}

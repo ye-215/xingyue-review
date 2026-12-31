@@ -115,7 +115,7 @@ fn finish_cover_probe(
                 }
                 CoverEntry::Loaded(image)
             }
-            None => CoverEntry::Missing,
+            None => CoverEntry::Missing(std::time::Instant::now()),
         }
     } else {
         if result.category.starts_with("network")
@@ -132,7 +132,7 @@ fn finish_cover_probe(
                 0,
             );
         }
-        CoverEntry::Missing
+        CoverEntry::Missing(std::time::Instant::now())
     };
     {
         let mut borrowed = state.borrow_mut();

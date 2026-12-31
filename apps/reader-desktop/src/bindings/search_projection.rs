@@ -26,6 +26,9 @@ fn search_hint_suffix(started_at: Option<Instant>) -> String {
 /// 搜索页完整状态投影：同时刷新结果模型、详情键、状态条与筛选/历史 UI 状态。
 /// XY-PLAN-035 P0：原始结果未变化时复用筛选键与 Slint 模型；追加结果原位 push；筛选/排序变化才整表重建。
 pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSliceWindow) {
+    let started = Instant::now();
+    let mut rebuilt_model = false;
+    let cache_hit;
     let query = window.get_search_query().to_string();
     let exact = state.search_exact;
     let group = state.search_group.clone();
@@ -85,14 +88,14 @@ pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSli
         let raw_items = state_items_ref(search_state);
         let raw_len = raw_items.len();
         let raw_hash = search_results_hash(raw_items);
-        let cache_hit = state.search_projection.as_ref().is_some_and(|cache| {
+        let hit = state.search_projection.as_ref().is_some_and(|cache| {
             cache.query == query
                 && cache.exact == exact
                 && cache.group == group
                 && cache.raw_len == raw_len
                 && cache.raw_hash == raw_hash
         });
-        let (recomputed, filtered_len) = if cache_hit {
+        let (recomputed, filtered_len) = if hit {
             let len = state
                 .search_projection
                 .as_ref()
@@ -203,6 +206,7 @@ pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSli
         }
     };
 
+    cache_hit = view.recomputed.is_none();
     if let Some((indices, new_keys)) = view.recomputed {
         let previous = state.search_projection.take();
         let merged = match previous {
@@ -263,6 +267,7 @@ pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSli
                     })
                     .collect()
             };
+            rebuilt_model = true;
             let model = slint::ModelRc::new(slint::VecModel::from(items));
             window.set_search_results(model.clone());
             state.search_projection = Some(SearchProjectionCache {
@@ -282,4 +287,12 @@ pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSli
     window
         .global::<SearchUi>()
         .set_search_state(view.code.into());
+    let elapsed_ms = started.elapsed().as_millis();
+    // 性能埋点（XY-PLAN-035 §5.1）：仅慢投影写有界日志，避免正常路径刷日志。
+    if elapsed_ms >= 8 {
+        crate::log_info!(
+            "[perf] search_projection elapsed_ms={elapsed_ms} results={} cache_hit={cache_hit} rebuilt={rebuilt_model}",
+            state.search_detail_keys.len()
+        );
+    }
 }

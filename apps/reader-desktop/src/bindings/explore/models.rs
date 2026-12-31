@@ -81,6 +81,7 @@ pub(super) fn apply_models_to_ui(
     app_state: &Rc<RefCell<AppState>>,
     layout_class: i32,
 ) {
+    let started = std::time::Instant::now();
     let ui = window.global::<ExploreUi>();
     ui.set_layout_class(layout_class);
 
@@ -258,6 +259,7 @@ pub(super) fn apply_models_to_ui(
     ui.set_selected_categories_status(status_code(selected_categories_status).into());
     ui.set_selected_categories_message(selected_categories_message.into());
     ui.set_selected_category_title(selected_category_title.clone().into());
+    let books_meta_len = books_meta.as_ref().map(|(keys, _)| keys.len()).unwrap_or(0);
     update_books_ui(window, app_state, books_meta);
 
     let (books_status, books_has_more, books_loading_more, books_page_label) = {
@@ -302,6 +304,14 @@ pub(super) fn apply_models_to_ui(
     ui.set_books_has_more(books_has_more);
     ui.set_books_loading_more(books_loading_more);
     ui.set_books_page_label(books_page_label.into());
+    let elapsed_ms = started.elapsed().as_millis();
+    if elapsed_ms >= 8 {
+        crate::log_info!(
+            "[perf] explore_projection elapsed_ms={elapsed_ms} entries={} books={}",
+            entry_meta.keys.len(),
+            books_meta_len
+        );
+    }
 }
 
 fn entries_error_or_empty(state: &Rc<RefCell<AppState>>) -> String {

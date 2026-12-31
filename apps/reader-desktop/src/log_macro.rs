@@ -6,3 +6,10 @@ macro_rules! log_warn {
         crate::composition::logging::warn(format!($($arg)*))
     };
 }
+
+#[macro_export]
+macro_rules! log_info {
+    ($($arg:tt)*) => {
+        crate::composition::logging::info(format!($($arg)*))
+    };
+}
