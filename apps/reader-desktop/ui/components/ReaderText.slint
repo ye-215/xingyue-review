@@ -77,14 +77,18 @@ export component ReaderText inherits Rectangle {
         image-fit: fill;
     }
 
-    // 选区高亮：直接用页场景行/字形几何。
-    for cell in root.cells : Rectangle {
-        visible: root.selection-active && cell.index >= root.selection-start && cell.index < root.selection-end;
-        x: cell.x;
-        y: cell.y;
-        width: cell.w;
-        height: cell.h;
-        background: Theme.reader-selection-bg(root.theme-index);
+    // 选区高亮：仅在选区激活时实例化逐字矩形（XY-IMPL-089），空闲翻页/滚动不再创建整页字符项。
+    if root.selection-active : Rectangle {
+        x: 0; y: 0; width: root.width; height: root.height;
+        background: transparent;
+        for cell in root.cells : Rectangle {
+            visible: cell.index >= root.selection-start && cell.index < root.selection-end;
+            x: cell.x;
+            y: cell.y;
+            width: cell.w;
+            height: cell.h;
+            background: Theme.reader-selection-bg(root.theme-index);
+        }
     }
 
     // 手势层：长按选词、拖动扩选、单击左/中/右区域翻页或呼出 chrome。

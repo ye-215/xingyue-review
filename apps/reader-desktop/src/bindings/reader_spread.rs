@@ -11,22 +11,17 @@ pub(crate) fn spread_active_for(settings: &ReaderSettings, window: &ReaderSliceW
     crate::layout::reader_double_active(window_width, settings.view_mode, settings.page_turn_mode)
 }
 
-fn slint_frame_for(
-    page: &crate::reader_render::RenderedPage,
-) -> (slint::Image, slint::ModelRc<ReaderCharCell>) {
-    let cells = page.geometry.to_slint_cells();
+fn slint_image_for(page: &crate::reader_render::RenderedPage) -> slint::Image {
     let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
         &page.rgba,
         page.width,
         page.height,
     );
-    (
-        slint::Image::from_rgba8(buffer),
-        slint::ModelRc::new(slint::VecModel::from(cells)),
-    )
+    slint::Image::from_rgba8(buffer)
 }
 
-/// 投影单侧页图/cells：左页/单页与右页分属不同属性；None 时清空该侧。
+/// 投影单侧页图：左页/单页与右页分属不同属性；None 时清空该侧。
+/// 逐字几何仅在选区激活时由 Binder 投影（XY-IMPL-089），常规翻页/滚动不再重建字符模型。
 pub(crate) fn apply_rendered_frame_side(
     window: &ReaderSliceWindow,
     rendered: Option<crate::reader_render::RenderedPage>,
@@ -34,26 +29,20 @@ pub(crate) fn apply_rendered_frame_side(
 ) {
     match rendered {
         Some(page) => {
-            let (image, cells) = slint_frame_for(&page);
+            let image = slint_image_for(&page);
             if right {
                 let ui = window.global::<crate::ReaderUi>();
                 ui.set_reader_page_image_right(image);
-                ui.set_reader_cells_right(cells);
             } else {
                 window.set_reader_page_image(image);
-                window.set_reader_cells(cells);
             }
         }
         None => {
-            let empty_cells =
-                slint::ModelRc::new(slint::VecModel::from(Vec::<ReaderCharCell>::new()));
             if right {
                 let ui = window.global::<crate::ReaderUi>();
                 ui.set_reader_page_image_right(slint::Image::default());
-                ui.set_reader_cells_right(empty_cells);
             } else {
                 window.set_reader_page_image(slint::Image::default());
-                window.set_reader_cells(empty_cells);
             }
         }
     }
@@ -68,6 +57,14 @@ pub(crate) fn apply_rendered_frame(
 
 pub(crate) fn clear_selection_projection(window: &ReaderSliceWindow) {
     window.set_reader_selection_active(false);
+    window.set_reader_cells(slint::ModelRc::new(slint::VecModel::from(Vec::<
+        ReaderCharCell,
+    >::new())));
+    window
+        .global::<crate::ReaderUi>()
+        .set_reader_cells_right(slint::ModelRc::new(slint::VecModel::from(Vec::<
+            ReaderCharCell,
+        >::new())));
     window
         .global::<crate::ReaderUi>()
         .set_reader_selection_side(0);

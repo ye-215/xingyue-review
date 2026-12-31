@@ -29,8 +29,9 @@ pub(crate) fn rebuild_reader_page(
     snapshot: &ReaderState,
     settings: &ReaderSettings,
 ) {
-    // 取消上一页尚未触发的缩略占位升级，避免旧主题/旧页覆盖新帧。
+    // 取消上一页尚未触发的缩略占位升级与滚动合帧，避免旧主题/旧页覆盖新帧。
     state.borrow_mut().reader_page_upgrade_timer = None;
+    super::reader::cancel_scroll_render(state);
     let title = snapshot.chapter_title.clone().unwrap_or_default();
     let page = snapshot.page;
     let page_count = snapshot.page_count;
@@ -72,7 +73,7 @@ pub(crate) fn rebuild_reader_page(
                 .map(|left| (left, None))
         }
     };
-    let (left, right) = match result {
+    let (mut left, mut right) = match result {
         Ok((left, right)) => (left, right),
         Err(error) => {
             eprintln!("[reader] 页图渲染失败：{error}");
@@ -83,13 +84,14 @@ pub(crate) fn rebuild_reader_page(
         || right.as_ref().is_some_and(|page| page.placeholder);
     {
         let mut borrowed = state.borrow_mut();
+        // move 几何到 Binder 会话状态，避免逐页深拷贝整页字符几何。
         borrowed.reader_page_geometry = left
-            .as_ref()
-            .map(|page| page.geometry.clone())
+            .as_mut()
+            .map(|page| std::mem::take(&mut page.geometry))
             .unwrap_or_default();
         borrowed.reader_page_geometry_right = right
-            .as_ref()
-            .map(|page| page.geometry.clone())
+            .as_mut()
+            .map(|page| std::mem::take(&mut page.geometry))
             .unwrap_or_default();
         borrowed.reader_selection = None;
         borrowed.reader_selection_anchor = 0;

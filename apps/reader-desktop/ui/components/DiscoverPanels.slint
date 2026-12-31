@@ -495,6 +495,9 @@ export component DiscoverDetailPane inherits Rectangle {
     in-out property <bool> category-menu-open: false;
     property <string> current-category-label: root.selected-category-title != "" ? root.selected-category-title : "选择分类";
     changed selected-source-id => { root.category-menu-open = false; }
+    // 分类面板打开后仅补一次焦点，不常驻 30ms 轮询聚焦（XY-IMPL-089）。
+    property <bool> category-focus-pending: false;
+    changed category-menu-open => { root.category-focus-pending = root.category-menu-open; }
 
     if !root.has-source : VerticalLayout {
         vertical-stretch: 1;
@@ -737,7 +740,14 @@ export component DiscoverDetailPane inherits Rectangle {
                     }
                 }
             }
-            Timer { interval: 30ms; running: root.category-menu-open; triggered => { if root.category-menu-open { category-panel-scope.focus(); } } }
+            Timer {
+                interval: 30ms;
+                running: root.category-focus-pending;
+                triggered => {
+                    if (root.category-menu-open) { category-panel-scope.focus(); }
+                    root.category-focus-pending = false;
+                }
+            }
         }
     }
 }

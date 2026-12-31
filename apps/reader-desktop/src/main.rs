@@ -203,6 +203,8 @@ fn run() -> Result<(), String> {
         reader_scroll_layout_fp: 0,
         reader_scroll_synced_offset: 0,
         reader_scroll_last_save_ms: 0,
+        reader_scroll_render_timer: None,
+        reader_scroll_render_pending: false,
         font_provider,
         font_progress: std::collections::HashMap::new(),
         font_event_tx,

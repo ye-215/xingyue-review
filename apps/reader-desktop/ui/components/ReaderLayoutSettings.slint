@@ -18,7 +18,11 @@ component LayoutSliderRow inherits Rectangle {
     callback changed(int);
 
     property <int> span: Math.max(1, root.max-step - root.min-step);
-    property <float> fraction: Math.clamp((root.step - root.min-step) * 1.0 / root.span, 0.0, 1.0);
+    // 拖动期间仅本地跟手，松手才提交后端重排/落库（XY-IMPL-089）：避免 pointer move 每像素触发整章重排。
+    property <int> shown-step: root.step;
+    property <bool> sliding: false;
+    property <float> fraction: Math.clamp((root.shown-step - root.min-step) * 1.0 / root.span, 0.0, 1.0);
+    changed step => { root.shown-step = root.step; }
 
     height: 44px;
     border-radius: 10px;
@@ -34,10 +38,10 @@ component LayoutSliderRow inherits Rectangle {
         focus-on-click: true;
         focus-on-tab-navigation: true;
         key-pressed(event) => {
-            if event.text == Key.LeftArrow { root.changed(Math.max(root.min-step, root.step - 1)); accept }
-            else if event.text == Key.RightArrow { root.changed(Math.min(root.max-step, root.step + 1)); accept }
-            else if event.text == Key.Home { root.changed(root.min-step); accept }
-            else if event.text == Key.End { root.changed(root.max-step); accept }
+            if event.text == Key.LeftArrow { root.shown-step = Math.max(root.min-step, root.shown-step - 1); root.changed(root.shown-step); accept }
+            else if event.text == Key.RightArrow { root.shown-step = Math.min(root.max-step, root.shown-step + 1); root.changed(root.shown-step); accept }
+            else if event.text == Key.Home { root.shown-step = root.min-step; root.changed(root.shown-step); accept }
+            else if event.text == Key.End { root.shown-step = root.max-step; root.changed(root.shown-step); accept }
             else { reject }
         }
     }
@@ -83,12 +87,21 @@ component LayoutSliderRow inherits Rectangle {
             }
             TouchArea {
                 x: 0; y: 0; width: parent.width; height: parent.height;
-                clicked => {
-                    root.changed(root.min-step + Math.round(Math.clamp((self.mouse-x - 8px) / Math.max(1px, self.width - 16px), 0, 1) * root.span));
-                }
-                moved => {
-                    if (self.pressed) {
-                        root.changed(root.min-step + Math.round(Math.clamp((self.mouse-x - 8px) / Math.max(1px, self.width - 16px), 0, 1) * root.span));
+                pointer-event(ev) => {
+                    if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) {
+                        root.sliding = true;
+                        root.shown-step = root.min-step + Math.round(Math.clamp((self.mouse-x - 8px) / Math.max(1px, self.width - 16px), 0, 1) * root.span);
+                    } else if (ev.kind == PointerEventKind.move && root.sliding) {
+                        root.shown-step = root.min-step + Math.round(Math.clamp((self.mouse-x - 8px) / Math.max(1px, self.width - 16px), 0, 1) * root.span);
+                    } else if (ev.kind == PointerEventKind.up && root.sliding) {
+                        root.sliding = false;
+                        root.shown-step = root.min-step + Math.round(Math.clamp((self.mouse-x - 8px) / Math.max(1px, self.width - 16px), 0, 1) * root.span);
+                        if (root.shown-step != root.step) {
+                            root.changed(root.shown-step);
+                        }
+                    } else if (ev.kind == PointerEventKind.cancel && root.sliding) {
+                        root.sliding = false;
+                        root.shown-step = root.step;
                     }
                 }
             }

@@ -193,6 +193,9 @@ pub struct AppState {
     pub reader_scroll_layout_fp: u64,
     pub reader_scroll_synced_offset: i64,
     pub reader_scroll_last_save_ms: i64,
+    /// 滚动模式高频输入合帧（XY-IMPL-089）：16ms 单次定时器 + 待渲染标记，每帧最多合成一次视口。
+    pub reader_scroll_render_timer: Option<slint::Timer>,
+    pub reader_scroll_render_pending: bool,
     // XY-PLAN-015 Phase 6：字体管理（后台下载/导入/删除结果回到 UI 线程）+ 预算进度。
     pub font_provider: Arc<RegistryFontProvider>,
     pub font_progress: HashMap<String, (u64, u64)>,

@@ -145,6 +145,9 @@ export component DiscoverPage inherits Rectangle {
     in-out property <bool> source-menu-open: false;
     // 窄屏 route 14 由 ExploreBooksPage 自己接管整页（含页头与内边距），不再叠加发现页头。
     property <bool> full-page-books: root.layout-class < 2 && root.books-mode;
+    // 书源菜单打开后仅补一次焦点，不再 30ms 常驻抢占（XY-IMPL-089）。
+    property <bool> source-menu-focus-pending: false;
+    changed source-menu-open => { root.source-menu-focus-pending = root.source-menu-open; }
     property <length> pad-x: root.full-page-books ? 0px : (root.layout-class >= 2 ? 30px : 16px);
     property <length> pad-top: root.full-page-books ? 0px : (root.layout-class >= 2 ? 8px : 6px);
     property <length> pad-bottom: root.full-page-books ? 0px : (root.layout-class >= 2 ? 20px : 24px);
@@ -311,7 +314,14 @@ export component DiscoverPage inherits Rectangle {
                     }
                 }
             }
-            Timer { interval: 30ms; running: true; triggered => { source-menu-scope.focus(); } }
+            Timer {
+                interval: 30ms;
+                running: root.source-menu-focus-pending;
+                triggered => {
+                    if (root.source-menu-open) { source-menu-scope.focus(); }
+                    root.source-menu-focus-pending = false;
+                }
+            }
         }
     }
 

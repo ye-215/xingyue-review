@@ -1,4 +1,8 @@
 pub(crate) use super::reader_rebuild::{rebuild_reader_page, render_theme_for};
+pub(crate) use super::reader_scroll_render::cancel_scroll_render;
+use super::reader_scroll_render::{
+    flush_pending_scroll_render, project_cells, schedule_scroll_render,
+};
 pub(crate) use super::reader_spread::{apply_rendered_frame, apply_rendered_frame_side};
 use super::reader_spread::{clear_selection_projection, spread_active_for};
 use crate::app_state::ReaderLogEntry;
@@ -339,8 +343,9 @@ pub(crate) fn render_scroll_from_state(
             .reader_page_renderer
             .render_scroll_viewport(&title, scroll_y, dpr, &theme);
         match rendered {
-            Ok(Some(page)) => {
-                borrowed.reader_page_geometry = page.geometry.clone();
+            Ok(Some(mut page)) => {
+                // 选区几何归 Binder 会话状态所有，直接 move 避免每帧深拷贝整视口字符几何。
+                borrowed.reader_page_geometry = std::mem::take(&mut page.geometry);
                 Some(page)
             }
             _ => {
@@ -383,6 +388,9 @@ pub(crate) fn render_scroll_from_state(
         char_count,
     );
     if state.borrow().reader_selection.is_some() {
+        // 滚动视口变化后同步更新选区逐字几何，再重投影选区高亮与操作条。
+        let side = state.borrow().reader_selection_side;
+        project_cells(state, window, side);
         project_selection(state, window);
     }
     true
@@ -395,6 +403,7 @@ pub(crate) fn rebuild_scroll_reader_page(
     snapshot: &ReaderState,
     reanchor: bool,
 ) -> bool {
+    cancel_scroll_render(state);
     let title = snapshot.chapter_title.clone().unwrap_or_default();
     let offset = snapshot.offset.max(0) as usize;
     let anchor = {
@@ -498,7 +507,7 @@ fn scroll_reader_to_y(
             }
         }
     }
-    render_scroll_from_state(state, window, false);
+    schedule_scroll_render(state, window);
     true
 }
 
@@ -552,13 +561,16 @@ fn scroll_reader_line(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow,
 fn scroll_reader_to_ratio(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow, ratio: f32) {
     let max_scroll = state.borrow().reader_scroll_max.max(0.0);
     let target = ratio.clamp(0.0, 1.0) * max_scroll;
-    scroll_reader_to_y(state, window, target, true);
+    // 拖动过程中按 400ms 节流保存，松手由 scroll-reader-end 统一落库，避免每个 pointer move 写库。
+    scroll_reader_to_y(state, window, target, false);
 }
 
 fn scroll_reader_end(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     if !state.borrow().reader_scroll_active {
         return;
     }
+    // 松手先补渲染最后一帧，再保存与刷新底栏/浮层状态。
+    flush_pending_scroll_render(state, window);
     let result = {
         let mut borrowed = state.borrow_mut();
         let now = borrowed.host.now_ms();
@@ -1963,6 +1975,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             borrowed.reader_selection_side = side;
             borrowed.reader_chrome_visible = false;
         }
+        project_cells(state, window, side);
         sync_reader_overlays(state, window);
         project_selection(state, window);
     }

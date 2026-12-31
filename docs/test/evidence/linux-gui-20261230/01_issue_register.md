@@ -6,7 +6,7 @@
 | 测试记录 | [`XY-TEST-005`](../../../test/XY-TEST-005_GitHub_Linux构建桌面GUI实测记录_v1.0.md) |
 | 修复方案 | [`XY-PLAN-027`](../../../plan/XY-PLAN-027_Linux桌面GUI实测问题修复方案_v1.0.md) |
 | 证据目录 | `docs/test/evidence/linux-gui-20261230/` |
-| 状态 | 已实施并通过 Linux GUI 复验（`LINUX-001`～`005d`；详见 `XY-IMPL-078`、`XY-IMPL-079`）；`LINUX-006` 已修复并于 `build-linux-012` GUI 复验通过（`1da89e6` / `0fedbf3`）；`LINUX-007/008/009` 已修复并通过 Linux GUI 复验（`862ec2f`、`0b25589` / `XY-IMPL-080`），全部登记问题关闭 |
+| 状态 | 已实施并通过 Linux GUI 复验（`LINUX-001`～`005d`；详见 `XY-IMPL-078`、`XY-IMPL-079`）；`LINUX-006` 已修复并于 `build-linux-012` GUI 复验通过（`1da89e6` / `0fedbf3`）；`LINUX-007/008/009` 已修复并通过 Linux GUI 复验（`862ec2f`、`0b25589` / `XY-IMPL-080`）；`LINUX-010/011/012`（UI 卡顿渲染/重绘专项）已修复，待 GitHub Linux 新构建 GUI 复验（`XY-IMPL-089`） |
 
 ## 问题清单
 
@@ -24,6 +24,9 @@
 | LINUX-007 | P1 | XY-TEST-004 T-SET-08 / T-SPREAD-12 | 选择已下载思源宋体后恢复默认设置，DB `reader.settings.font_family=system-default`，但字体页「系统默认」与「思源宋体」同时显示「使用中」，且 `fonts.json.active_font` 仍为思源宋体 | 设置 `font_family` 为唯一事实源，但恢复默认未收敛字体注册表 `active_font`；`font_catalog.rs::status_fields` 又把注册表 `FontStatus::Active` 及残留 Active 分支投影为「使用中」 | `XY-IMPL-080 §2.1`（`862ec2f`、`0b25589`） | 已修复·已复验（`build-linux-013` / `build-linux-014` / `XY-IMPL-080`） |
 | LINUX-008 | P1 | XY-PLAN-025 手动清理 | 阅读设置→缓存→「清理章节缓存」按钮点击无响应，无确认框/无 toast | `ReaderSettingsSheet.slint` 声明并触发 `clear-chapter-cache`，但 `ReaderPage.slint` 的实例化漏接该回调转发（底部 `ReaderCacheSheet` 已有转发） | `XY-IMPL-080 §2.2`（`862ec2f`） | 已修复·已复验（`build-linux-013` / `build-linux-014` / `XY-IMPL-080`） |
 | LINUX-009 | P1 | XY-TEST-004 T-REG-07 / XY-PLAN-025 | 离线缓存浮层全书缓存 3/3 后清理确认，toast 与非数据库条目归零，但浮层仍显示「已缓存 3/3 章·100%」「0 章还没有正文」，关闭重开才变 0/3 | `maintenance_tasks.rs::finish_clear_cache_feedback` 成功分支调用 `project_reader_cache_from_snapshot` 刷新配额/按钮，但未调用 `reader_cache_task_projection::refresh_reader_cache_task_surface` 刷新 `cached_chapters`/`progress_ratio`/`missing_count` | `XY-IMPL-080 §2.3`（`862ec2f`） | 已修复·已复验（`build-linux-013` / `build-linux-014` / `XY-IMPL-080`） |
+| LINUX-010 | P1 | 阅读设置→排版子页 / UI 操作卡顿 | 拖动字间距/行间距/段落间距滑块时每移动一个像素即整章重排、SQLite 写库与页图/滚动重建；旧构建拖动约 26 个 pointer move 累计 CPU 187 ticks≈1.87s | `ReaderLayoutSettings.slint::LayoutSliderRow` 的 `TouchArea.moved` 按住期间持续调用 `changed(step)`；Binder `on_set_letter_spacing/on_set_line_height/on_set_paragraph_spacing` 每次走 `run_settings_action` 保存并 `commit_settings→sync_reader_settings→apply_settings→reflow_loaded` 整章重排 | `XY-IMPL-089 §2.1` | 已修复·待新 Linux 构建 GUI 复验 |
+| LINUX-011 | P1 | 阅读页上下滚动模式 / 渲染器与重绘 | 滚轮/触控板/拖动正文事件逐次同步合成整视口、整帧拷贝上传并重建字符几何；拖动滚动条每个 pointer move 写 SQLite；旧构建 20 次滚轮事件 CPU 61 ticks≈0.61s / 约 16 帧 | `ReaderText.slint` 事件直接 `scroll-by`；`reader.rs::scroll_reader_by/scroll_reader_to_y` 每事件立刻 `render_scroll_from_state→render_scroll_viewport→apply_rendered_frame`；`scroll_reader_to_ratio` 固定 `save_now=true` | `XY-IMPL-089 §2.2` | 已修复·待新 Linux 构建 GUI 复验 |
+| LINUX-012 | P2 | 阅读页逐字字符项 / 发现页菜单焦点 | 选区未激活时也为整页/视口每字符实例化 Slint 矩形项并每帧新建字符模型、深拷贝整页几何；发现书源/分类菜单打开期间 30ms 常驻重复聚焦 | `ReaderText.slint` 无条件 `for cell in root.cells : Rectangle`；`reader_spread.rs::slint_frame_for` 每帧 `to_slint_cells()` + 新建 `VecModel`；`render_scroll_from_state`/`rebuild_reader_page` 克隆 `page.geometry`；`DiscoverPage.slint`/`DiscoverPanels.slint` 30ms `running: true/root.category-menu-open` Timer 反复 `focus()` | `XY-IMPL-089 §2.3` | 已修复·待新 Linux 构建 GUI 复验 |
 
 ## 口径修正说明
 
@@ -83,3 +86,11 @@
 - 修复提交 `862ec2f`（字体注册表 active 收敛 + 字体目录 active 判定、阅读设置清缓存回调转发、离线缓存清理后刷新任务投影）与 `0b25589`（残留 Active 投影分支 + 字体目录单测），经 `build-linux-013` GUI 复验与最终 `build-linux-014` 回归验证；证据 `docs/test/evidence/linux-gui-20261230/xy-test-004/105_*.png`～`138_*.png`（34 张）。
 - `ci #81` 首次失败仅因新增字体目录单测暴露残留 Active 分支仍投影「使用中」，由 `0b25589` 修复；不是产品功能回归。
 - 仍未覆盖：`T-SET-11`（可选故障注入）、外部字体导入与全部 Windows 真机/平台专属项。
+
+
+## 第六轮：UI 卡顿渲染与重绘专项（2026-12-31）
+
+- 新增 `LINUX-010/011/012`：用户反馈桌面端「UI 界面操作卡顿」，进一步排查阅读页渲染器、重绘触发链路与高频 UI 事件开销。运行时基线（旧构建 `linux-build-014` 同级、Xvfb `:105` + llvmpipe 软件 GL + 隔离数据目录）确认书架/发现/源码管理空闲 0fps/0% CPU 无常驻连续重绘；分页翻页约 5 ticks/次；滚动 20 次事件约 61 ticks/0.61s；排版设置拖动「行间距」滑块约 26 个 pointer move 累计 187 ticks≈1.87s（每事件约 70ms CPU），为最强卡顿根因。
+- 修复（`XY-IMPL-089`）：`LINUX-010` 滑块改为本地 `shown-step` 跟手、pointer up 仅一次 `changed(step)` 提交；`LINUX-011` 新增 `reader_scroll_render.rs`，滚动视口 16ms 单次定时器合帧、`scroll_reader_end` 冲刷最后一帧、`rebuild_*` 取消待触发帧、滚动条拖动改 400ms 节流保存；`LINUX-012` 选区矩形层仅在 `selection-active` 时条件实例化、字符模型仅在开始选词/滚动选区跟随时投影、页/视口几何改为 `std::mem::take` 移动、发现书源/分类菜单 30ms 常驻聚焦改为一次性 pending 补焦。
+- 未改动项：hover 阴影与 femtovg 整场景重绘（原型要求 hover 阴影，无视觉确认不改）、`[profile.release] opt-level="s"` 与 `XY-PLAN-013 §6` 建议不一致（留构建性能专项）、`install_task_polling` 16ms 轮询（空闲 0fps 非根因且受 `XY-ARCH-011` 约定约束）。
+- 本地轻量检查：fmt、`git diff --check`、`ui_gate`（`app.slint=750 行`，0/0）与桌面 `cargo check --offline` 通过；`engine_gate` 本任务引入的 `reader.rs` 超基线已消除，剩余 4 项属并行搜索/网络/浏览器工作区既有超线（未修改）。编译/构建按约定交由 GitHub Actions；运行时复验数据待新 Linux 构建补充。

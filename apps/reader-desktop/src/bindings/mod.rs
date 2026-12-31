@@ -48,6 +48,7 @@ mod reader_cache_task;
 pub(crate) mod reader_cache_task_projection;
 mod reader_purify;
 mod reader_rebuild;
+mod reader_scroll_render;
 mod reader_search;
 mod reader_spread;
 mod reader_view_settings;
