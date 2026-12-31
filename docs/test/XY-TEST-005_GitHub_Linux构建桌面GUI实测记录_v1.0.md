@@ -387,3 +387,20 @@
 - **复测结论**：`build-linux-017` 上 `§4` 核心交互（开始/暂停/暂停中…/继续/停止/重新搜索）、暂停保留剩余队列与继续补跑、停止 ≤1s 反馈且不可继续、只读数据库报错消失均符合 `XY-PLAN-032 §4`；`build-win-005`（同一 commit `1350a56`）已更新供 Windows 真机复测。
 - **CI 与构建**：`build-linux-017`/`build-win-005` 构建均成功；分支提交 `1350a56` 的 CI 因新增引擎测试致 `search_session_phase1.rs` 433 行触发 G5 门禁失败，测试拆至 `manual_pause.rs` 后 `6125db7` CI（run 52977541674）success。
 - **未验项**：Windows 真机点击验收、真实外网 711 源与超时软截止、换源两轮/deferred 状态标注与候选补齐状态、书源校验分步条、失败项重试/筛选（未纳入首版）未在本轮 GUI 实测；Linux 实测不替代 Windows 真机验收。
+
+## 13. 2026-12-31 第七轮补充：源仓库前 3000 条书源规则支持度测试
+
+- **来源与下载**：`http://www.yckceo.vip` 首页发布页给出的镜像 `https://www.yck2027.vip`，路径「阅读 → 书源」，列表共 6110 条（每页 100 条，62 页）。抓取前 30 页（第 1～3000 条）的源 ID，经站点 `GET /yuedu/shuyuan/jsons?id=id1-id2-...`（每批 50 条）下载并合并为本地数据集 `yckceo-test/yckceo-first-3000.json`（3000 条，约 32.3 MB；真实书源按仓库卫生要求不提交入库）。类型分布：文本 2740、图片 180、其他 29、视频 27、音频 24。
+- **静态规则编译**：用当前 `xy-reader-rule::compile_source` 对 3000 条全部字段编译（`docs/test/evidence/yckceo-3000-20261231/static_support_summary.txt`）：
+  - **无任何诊断 2119 条（70.6%）**；仅有不支持字段告警 143 条（4.8%）；**至少一个字段 Error 738 条（24.6%）**（单字段错误只丢该字段，不阻塞整源）。
+  - 主要 Error 类别（按涉及源数，可重叠）：`unsupported_url_option` 172（全部为 `webView:true`）；`css_invalid` 367；`url_options_invalid` 101（单引号/JS 对象字面量等非严格 JSON）；`xpath_unsupported` 62；`connector_disallows_js_regex` 46；`connector_mixed_rule` 22；`regex_unsupported` 13（`\h/\H/\V` 与占有量词）；`js_directive_unsupported` 12；`regex_invalid` 8；`jsonpath_invalid` 4；`unclosed_quote` 4；`unbalanced_bracket` 3；`unclosed_template` 3；`xpath_invalid` 2；`unclosed_js_tag` 1。
+  - CSS 细分主因（按涉及源数）：数字/负数/范围/排除索引 `[0]`、`[-1]`、`[!0]`、`[a:b]`、`p.0` 等 152；其他语法 113；JS 片段/前缀被当 CSS（`+@js:`、`@webjs:` 等）83；常量 URL/字面量分支 69；XPath 语法混入 CSS（`/a/@href`、`[@attr]` 等）59；模板/JSONPath 混入 56；无 `@css:` 的 `class.`/`tag.`/`id.` 默认语法 39；`+/-/,` 特殊前缀 39；Jsoup 扩展伪类 17；`css:` 无 `@` 前缀 3；`@JSon:`/`@XPath:` 大小写前缀 16。
+  - XPath 缺口（按源数）：`text()` 节点 16、`contains()` 谓词 16、`text()=` 谓词 9、`@属性`节点结尾 5、`and` 复合谓词 3、`starts-with()` 2、`position()` 1、`not()` 1 等。
+  - 告警字段（188 处）：`ruleBookInfo.canReName` 160、`ruleContent.sourceRegex` 15、`ruleContent.webJs` 13。
+- **运行时 GUI 实测**：将 3000 条按 `bookSourceUrl` 去重后 2569 条（重复 URL 431 条）灌入隔离数据库，在 `build-linux-017`（commit `1350a56`，尚未包含 `db49436` 的 challenge 截断修复）上 Xvfb `:99` 启动并搜索「斗罗大陆」：
+  - 启动正常，书架加载 2569 条书源配置无报错（文本 2342 条参与文本搜索，另有音频 23/图片 159/视频 24/其他 21 不参与）。
+  - 搜索 10s：`已扫描 40/2342 · 在途 24 · 待搜索 2278 · 成功 1 · 失败 39 · 已找到 33 条`（首个成功源返回 33 条）。
+  - 搜索约 60s：`已扫描 305/2342 · 在途 23 · 待搜索 2013 · 成功 32 · 失败 273 · 取消 1 · 已找到 814 条`；大量失败来自失效站点/反爬/登录/JS 宿主 API/WebView 等运行期因素，未逐源归因。
+  - 运行约 60s 时仍触发一次已知 `challenge.rs:67` UTF-8 截断 panic（旧构建未修复，已在 `db49436` 修复并补单测）；本轮未用新构建复测该 panic 消失及完整 60s 软截止行为。
+- **证据**：`docs/test/evidence/yckceo-3000-20261231/01_yck3000_home.png`、`02_yck3000_s10.png`、`03_yck3000_s60.png`、`static_support_summary.txt`。
+- **结论与边界**：静态规则支持度约 75.4%（2119 无诊断 + 143 仅告警）；剩余约四分之一有字段级解析失败，优先缺口为 `webView:true`、Legado 索引语法、URL options 严格 JSON、CSS/JS/XPath 混写与连接器限制。运行期支持度受站点状态与 JS/WebView 能力影响显著，不能仅凭静态编译通过认定可用；本轮不替代 Windows 真机验收。
