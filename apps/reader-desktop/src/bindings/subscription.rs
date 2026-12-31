@@ -206,8 +206,7 @@ pub(crate) fn refresh_subscription_sources(
                     let selected = active_id.as_deref() == Some(source.id.as_str());
                     let (badge, badge_tone) = source_badge(source, selected, active_unread);
                     let icon_url = source.icon_url.clone().unwrap_or_default();
-                    let icon_image =
-                        shelf_covers::cover_image(&mut borrowed, &icon_url, true);
+                    let icon_image = shelf_covers::cover_image(&mut borrowed, &icon_url, true);
                     SubscriptionSourceItem {
                         index: index as i32,
                         title: source.name.clone().into(),

@@ -10,20 +10,29 @@ pub(crate) fn project_shelf_book(
     show_covers: bool,
     selected: &BTreeSet<String>,
 ) -> ShelfBookItem {
-    let info = state.host.bookshelf().preview_shelf_book_info(&book.id).ok();
+    let info = state
+        .host
+        .bookshelf()
+        .preview_shelf_book_info(&book.id)
+        .ok();
     let current_chapter = info
         .as_ref()
         .and_then(|item| item.progress_chapter_title.clone())
         .filter(|title| !title.trim().is_empty())
-        .unwrap_or_else(|| match info.as_ref().and_then(|item| item.current_chapter_index) {
-            Some(chapter_index) => format!("第{}章", chapter_index.max(0) + 1),
-            None => "未开始".to_string(),
-        });
+        .unwrap_or_else(
+            || match info.as_ref().and_then(|item| item.current_chapter_index) {
+                Some(chapter_index) => format!("第{}章", chapter_index.max(0) + 1),
+                None => "未开始".to_string(),
+            },
+        );
     let latest_chapter = book
         .latest_chapter_title
         .clone()
         .filter(|title| !title.trim().is_empty())
-        .or_else(|| info.as_ref().and_then(|item| item.latest_chapter_title.clone()))
+        .or_else(|| {
+            info.as_ref()
+                .and_then(|item| item.latest_chapter_title.clone())
+        })
         .unwrap_or_else(|| {
             if book.total_chapter_count > 0 {
                 format!("第{}章", book.total_chapter_count)
@@ -40,11 +49,8 @@ pub(crate) fn project_shelf_book(
         }
         _ => 0,
     };
-    let cover_image = shelf_covers::cover_image(
-        state,
-        book.cover_url.as_deref().unwrap_or(""),
-        show_covers,
-    );
+    let cover_image =
+        shelf_covers::cover_image(state, book.cover_url.as_deref().unwrap_or(""), show_covers);
     ShelfBookItem {
         index: index as i32,
         title: book.name.clone().into(),

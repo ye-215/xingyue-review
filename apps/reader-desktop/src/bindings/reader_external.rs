@@ -1,13 +1,10 @@
 use crate::*;
+use slint::ComponentHandle;
 use std::cell::RefCell;
 use std::rc::Rc;
-use slint::ComponentHandle;
 
 /// 把当前章节网页链接交给系统默认浏览器，并把结果写入阅读页轻提示。
-pub(crate) fn wire_open_in_browser(
-    window: &ReaderSliceWindow,
-    state: &Rc<RefCell<AppState>>,
-) {
+pub(crate) fn wire_open_in_browser(window: &ReaderSliceWindow, state: &Rc<RefCell<AppState>>) {
     let state = state.clone();
     let ui_weak = window.as_weak();
     window
