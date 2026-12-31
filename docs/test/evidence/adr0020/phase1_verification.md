@@ -9,9 +9,9 @@
 |---|---|
 | `cargo check -p xy-reader-model -p xy-reader-source --lib --offline` | 通过、0 warning |
 | `cargo test -p xy-reader-model --lib --offline` | 41 passed / 0 failed |
-| `cargo test -p xy-reader-source --lib --offline` | 17 passed / 0 failed（含 event_queue 5 项） |
+| `cargo test -p xy-reader-source --lib --offline` | 18 passed / 0 failed（含 event_queue 5 项、旧 shim 末批判定回归 1 项） |
 | `cargo test -p xy-reader-source --test search_session_phase1 --offline` | 7 passed / 0 failed |
-| `cargo test -p xy-reader-source --offline` | 39 passed / 0 failed（lib 17、phase1 7、content 5、core 6、failures 4） |
+| `cargo test -p xy-reader-source --offline` | 40 passed / 0 failed（lib 18、phase1 7、content 5、core 6、failures 4） |
 | `cargo fmt --all` | 已执行 |
 | `python3 tools/engine_gate.py` | `v1.6 errors=0 warnings=0` |
 | `python3 tools/ui_gate.py` | `app.slint=750`，errors=0 / warnings=0 |
@@ -25,8 +25,11 @@
 4. 单源预算/Connect 超时诊断与 `elapsed_ms` 正确，结果队列容量为 1 时 5 源进度计数与最终结果不丢失；
 5. 旧 `search_batch_with_updates` 在 60ms 硬总超时下快速返回 `Ok` 部分结果与至少一个批次；
 6. 规则 JS 超时映射 `Js` 阶段与 `rule_fragment`；
-7. `SchedulerConfig` 请求类别 host gate 为 Search 5 / Check 2 / Download 1。
+7. `SchedulerConfig` 请求类别 host gate 为 Search 5 / Check 2 / Download 1；
+8. 旧 shim `BatchCollector` 单测：`Progress.scanned` 到达总数时不得提前触发 `final_batch`，必须等所有非取消 `SourceFinished`。
 
-## GitHub Actions
+## CI 迭代记录
 
-- 待本轮提交推送后回填 run 号、commit 与各步骤结论。
+- run `52902931879`（commit `10731cd`，ci #100）：`根 workspace fmt + test` 失败（本地复跑通过；暴露 Phase 1 时间断言对慢 runner 敏感）。
+- run `52905975560`（commit `697907f`，ci #101）：`twenty_source_streaming_batches_order_and_dedupe` 失败（streamed 18 vs final 19），定位为旧 shim 末批判定竞态，已修复并补回归单测。
+- 后续 run 待回填。

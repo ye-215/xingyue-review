@@ -23,7 +23,7 @@
 - **立即事件与背压（`event_queue.rs` 新）**：worker 每源成功后立即上报 `SearchEvent::Result` 再 `SourceFinished`；`SearchEventQueue` 容量只计 `Result`，满时先按 `detail_key`/`source_key` 合并同源，否则淘汰最旧 Result 并计数，控制事件不占容量始终保留；`SessionCounters` 用独立原子变量记录 scan/success/failed/timeout/cancelled/pending/active/deferred/round2，`scanned` 不含用户取消，`pending` 停止时转入 `cancelled` 保持总数守恒；`FailureRing` 保存失败明细环形缓冲（256）。
 - **请求门与 host gate（`scheduler/gate.rs` 新）**：新增 `RequestClass::{Search,Check,Download,Interactive}`，`SchedulerConfig::search_host_gate()=min(max_requests_per_host,5)`（桌面配置 32 实际映射 5，测试显式 1 仍为 1）；`host_gate_for` 按类别限制 Search 5 / Check 2 / Download 1 / Interactive 原值；`ScheduledFetcher` 非交互全局门 48（64−16 交互保底）、交互全局门 64。`EngineConfig` 新增 `low_memory: bool`（默认 false，`low_memory()` 置 true）。
 - **超时诊断与健康度**：`map_http_failure` 超时按 message 区分 `Connect`/`Call`；`map_rule_error` 超时按 webview/浏览器 区分 `Webview`/`Js` 并填 `rule_fragment`；`fetch_spec` 外层超时归 `Call`；runner 单源外层超时与预算耗尽补 `SourceBudget`/`elapsed_ms`/`rule_fragment`；取消/暂停通过 `HealthInput::exempt` 只记 `cancelled`、不计 `failures`。
-- **旧 `search_batch` 兼容 shim**：`SearchBatchOptions`/`SourceRunResult`/`SearchBatchUpdate`/`SearchBatchOutcome` 字段不变，内部驱动新会话（显式 `soft_deadline_ms=None` 保持旧语义）；`overall_timeout_ms` 映射内部硬超时返回 `Ok` 部分结果，父取消返回 `Err(cancelled_failure)`；旧 120ms 固定定时器移除，按 `batch_max_items`/`SourceFinished` 合批并保证一次 `final_batch=true`。
+- **旧 `search_batch` 兼容 shim**：`SearchBatchOptions`/`SourceRunResult`/`SearchBatchUpdate`/`SearchBatchOutcome` 字段不变，内部驱动新会话（显式 `soft_deadline_ms=None` 保持旧语义）；`overall_timeout_ms` 映射内部硬超时返回 `Ok` 部分结果，父取消返回 `Err(cancelled_failure)`；旧 120ms 固定定时器移除，按 `batch_max_items`/`SourceFinished` 合批并保证一次 `final_batch=true`。末批只由已收到的 `SourceFinished` 数（`finished_sources >= total_sources`）触发，`Progress.scanned` 仅用于展示，不能触发末批（避免进度快照先于源事件排空时漏掉晚到的 `Result`）。
 - **结果聚合**：按 `input_index` 排序、按 `dedupe_key` 去重；`Completed`/`Paused` 保留所有失败（含传输层源级 `Cancelled` 以兼容旧行为），`ParentCancel`/`HardTimeout` 排除 `Cancelled` 失败；源过滤沿用 disabled/非文本/fixture 语义。
 
 ## 2. 主要文件
@@ -39,9 +39,9 @@
 |---|---|
 | `cargo check -p xy-reader-model -p xy-reader-source --lib --offline` | 通过、0 warning |
 | `cargo test -p xy-reader-model --lib --offline` | 41 passed / 0 failed（含监听句柄注销/子令牌移除 2 项新增） |
-| `cargo test -p xy-reader-source --lib --offline` | 17 passed / 0 failed（含 event_queue 5 项、policy/deadline 既有项） |
+| `cargo test -p xy-reader-source --lib --offline` | 18 passed / 0 failed（含 event_queue 5 项、旧 shim 末批判定回归 1 项、policy/deadline 既有项） |
 | `cargo test -p xy-reader-source --test search_session_phase1 --offline` | 7 passed / 0 failed（首结果即时与输入序、软截止暂停与恢复、停止快速返回且不记健康失败、超时诊断与容量 1 计数守恒、旧 shim 硬超时部分结果、JS 超时映射、host gate 5/2/1） |
-| `cargo test -p xy-reader-source --offline` | 全量通过：lib 17、phase1 7、content 5、core 6、failures 4，共 39 passed / 0 failed |
+| `cargo test -p xy-reader-source --offline` | 全量通过：lib 18、phase1 7、content 5、core 6、failures 4，共 40 passed / 0 failed |
 | `cargo fmt --all` | 已执行 |
 | `python3 tools/engine_gate.py` | `v1.6 errors=0 warnings=0` |
 | `python3 tools/ui_gate.py` | `app.slint=750`，errors=0 / warnings=0 |
@@ -59,6 +59,7 @@
 - `event_queue` 容量淘汰测试预期写错（merge 后最旧结果随后被最新 Result 淘汰），已按正确语义修正测试断言。
 - 旧测试 `failure_normalization_and_health_counting` 的 mock 传输层返回 `HttpFailureKind::Cancelled` 且期望进入 `outcome.failures`；已改为仅在 `ParentCancel`/`HardTimeout` 排除 `Cancelled` 失败，`Completed` 保留源级取消失败，旧测试通过。
 - 集成测试时间断言在负载较高的 3.9 GiB 本机及 GitHub runner 上出现波动：改为相对/宽松边界——首结果测试慢源延迟 1_500ms、单源预算 10s、断言首结果 <1s 且比总完成早 ≥500ms；软截止恢复测试改为断言“暂停时 pending=8−scanned、请求数=scanned、resume 后恰好完成 pending 数”，不再依赖固定 80ms/2 源；用户停止与旧 shim 硬超时改用 800ms 慢源与 500ms 返回上界，resume 窗口 `soft_deadline_ms=None`。仅调整测试稳定性，不改生产语义；`tests/search_session_phase1.rs` 400 行满足新文件 ≤400 行门禁。
+- **CI run `52905975560` 暴露真实竞态（已修）**：`twenty_source_streaming_batches_order_and_dedupe` 在旧 shim 上出现 streamed 18 vs final 19。根因：`SessionCounters::mark_finished` 先于源事件入队，`drain_events` 生成的 `Progress.scanned` 可先于该源 `Result/SourceFinished` 被 `BatchCollector` 看到并使其把 `completed_sources` 推到总数，随后任一 `SourceFinished` 提前触发 `final_batch=true`，晚到的 `Result` 被留在 pending 永不刷新。修复：`BatchCollector` 拆出 `finished_sources`，只按非取消 `SourceFinished` 计数触发末批；`Progress.scanned` 仅用于展示。新增单测 `collector_progress_snapshot_does_not_trigger_premature_final_batch` 并本地重复运行旧流式测试 5 次通过。
 - **实现边界（如实记录，不得写成已完成）**：
   - `SyncSource::search_session` 仍由每个实例自建 runtime `block_on`，共享 engine runtime/线程池基线归 Phase 5。
   - 换源两轮/deferred 自动切换、候选详情/目录/字数补齐与并发/超时约束归 Phase 3；Phase 1 仅初始化/上报 `round2_*`。

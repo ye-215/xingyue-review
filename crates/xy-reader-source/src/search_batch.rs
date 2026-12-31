@@ -74,6 +74,7 @@ struct BatchCollector {
     seen: HashSet<String>,
     total_sources: usize,
     completed_sources: usize,
+    finished_sources: usize,
     batches: usize,
     max_items: usize,
     final_sent: bool,
@@ -84,7 +85,9 @@ impl BatchCollector {
     fn on_event(&mut self, event: SearchEvent) {
         match event {
             SearchEvent::Progress { snapshot } => {
-                self.total_sources = snapshot.total_sources;
+                self.total_sources = self.total_sources.max(snapshot.total_sources);
+                // 进度快照可能先于该源的 Result/SourceFinished 事件被排空；只用于展示，
+                // 不能作为“所有结果事件已到达”的末批判定依据。
                 self.completed_sources = self.completed_sources.max(snapshot.scanned);
             }
             SearchEvent::Result { item } => {
@@ -100,14 +103,14 @@ impl BatchCollector {
                     .as_ref()
                     .map(|f| f.kind == SourceErrorKind::Cancelled)
                     .unwrap_or(false);
-                if !cancelled && !succeeded {
-                    // 失败/超时源也计入旧 `completed_sources`，与旧 TaskResult 完成口径一致。
-                }
                 if cancelled {
+                    self.completed_sources = self.completed_sources.max(self.finished_sources);
                     return;
                 }
-                self.completed_sources = self.completed_sources.saturating_add(1);
-                if self.total_sources > 0 && self.completed_sources >= self.total_sources {
+                let _ = succeeded;
+                self.finished_sources = self.finished_sources.saturating_add(1);
+                self.completed_sources = self.completed_sources.max(self.finished_sources);
+                if self.total_sources > 0 && self.finished_sources >= self.total_sources {
                     self.flush(true);
                 }
             }
@@ -190,6 +193,7 @@ impl SourceEngine {
             seen: HashSet::new(),
             total_sources: sources.iter().filter(|s| s.is_enabled).count(),
             completed_sources: 0,
+            finished_sources: 0,
             batches: 0,
             max_items: self.config.batch_max_items.max(1),
             final_sent: false,
@@ -244,5 +248,68 @@ impl SourceEngine {
             batches,
             elapsed_ms: started.elapsed().as_millis() as u64,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use xy_reader_model::SearchProgressSnapshot;
+
+    fn item(key: &str) -> BookSearchResult {
+        BookSearchResult {
+            detail_key: key.to_string(),
+            source_key: String::new(),
+            name: key.to_string(),
+            author: String::new(),
+            source_name: String::new(),
+            book_type: String::new(),
+            cover_url: None,
+            intro: None,
+        }
+    }
+
+    #[test]
+    fn collector_progress_snapshot_does_not_trigger_premature_final_batch() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let mut collector = BatchCollector {
+            pending: VecDeque::new(),
+            seen: HashSet::new(),
+            total_sources: 2,
+            completed_sources: 0,
+            finished_sources: 0,
+            batches: 0,
+            max_items: 30,
+            final_sent: false,
+            updates: Some(tx),
+        };
+        collector.on_event(SearchEvent::Progress {
+            snapshot: SearchProgressSnapshot {
+                scanned: 2,
+                total_sources: 2,
+                ..Default::default()
+            },
+        });
+        collector.on_event(SearchEvent::Result { item: item("u1") });
+        collector.on_event(SearchEvent::SourceFinished {
+            source_key: "s1".into(),
+            succeeded: true,
+            result_count: 1,
+            failure: None,
+        });
+        assert!(
+            rx.try_recv().is_err(),
+            "progress must not trigger final flush"
+        );
+        collector.on_event(SearchEvent::Result { item: item("u2") });
+        collector.on_event(SearchEvent::SourceFinished {
+            source_key: "s2".into(),
+            succeeded: true,
+            result_count: 1,
+            failure: None,
+        });
+        let update = rx.try_recv().expect("final batch");
+        assert!(update.final_batch);
+        assert_eq!(update.items.len(), 2);
     }
 }
