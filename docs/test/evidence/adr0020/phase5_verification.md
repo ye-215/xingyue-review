@@ -2,7 +2,7 @@
 
 日期：2026-12-31
 分支：`task/adr0020-search-session-20261231`
-基线：Phase 4 文档提交 `baa237e`；Phase 5 实现提交待推送后回填
+基线：Phase 4 文档提交 `baa237e`；Phase 5 实现提交 `6ad92ce`，测试修正 `b713a11`/`47de751`（`task/adr0020-search-session-20261231`）
 
 ## 本地轻量验证
 
@@ -37,5 +37,8 @@
 
 ## GitHub Actions
 
-- 待推送后回填 run 号、commit、结论与耗时（`ci.yml` 覆盖根 workspace fmt/test、独立桌面壳 fmt/build/test、`xy-doctor`、`ui_gate`、`engine_gate`、基准骨架编译冒烟）。
+- run：`52945292916`（#109，workflow `ci.yml`，commit `47de751`）
+- 结论：**success**，耗时 7m 35s
+- 覆盖：根 workspace fmt/test、独立桌面壳 fmt/build/test、`xy-doctor`、`ui_gate`、`engine_gate`、基准骨架编译冒烟。
+- 说明：run #107（`6ad92ce`）因桌面 ignored 字体活测试随 `font_tasks.rs` 拆出后未同步编译（`b713a11` 修正）失败；run #108（`b713a11`）因 `AsyncTasks::with_workers(0)` 测试池仍强制 1 worker 导致断言失败（`47de751` 修正）失败；#109 全绿。
 - CI 通过不等同于 GUI 真机验收。

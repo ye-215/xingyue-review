@@ -7,7 +7,7 @@
 | 对应方案 | [`XY-PLAN-030`](../plan/XY-PLAN-030_搜索换源与书源校验超时并发及线程模型实施方案_v1.0.md) Phase 5 |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-007/008/010/011`、`XY-SPEC-003 v2.1`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1` |
 | 实现分支 | `task/adr0020-search-session-20261231` |
-| 状态 | Phase 5 缺口实现与本地轻量验证通过；GitHub CI 待推送后回填；Phase 6 待实施；未迁项与待压测项保持未验/候选 |
+| 状态 | Phase 5 缺口实现与本地轻量验证通过；GitHub Actions CI 通过（run `52945292916` #109，commit `47de751`，7m 35s）；Phase 6 待实施；未迁项与待压测项保持未验/候选 |
 
 ## 1. 实施摘要
 
@@ -60,7 +60,7 @@
 - **章节缓存启动维护**：`composition/bootstrap.rs` 仍保留 1 个一次性 `std::thread::spawn` 启动对账线程，未并入 UI 任务池/协调器（启动装配早于 AppState）。
 - **下载/更新**：目前仅有字体下载/导入入口；未来其他下载/更新入口需复用 `DownloadCoordinator`，未新增独立更新器。
 - **低配/真机/压测**：低配仅以 `XINGYUE_LOW_MEMORY` 配置开关与单测验证，未上低配真机；Windows/Linux GUI 与真实外网 711 源、队列满载、日志高压、下载限流实测未跑；180s/600s/8·4·16/队列 256/512 等待压测冻结项保持候选，不写成达标。
-- **CI**：尚未推送，GitHub Actions 结果待回填。
+- **CI**：GitHub Actions run `52945292916`（#109，`ci.yml`，commit `47de751`）：**success**，耗时 7m 35s；覆盖根 workspace fmt/test、独立桌面壳 fmt/build/test（含新增 `async_tasks` 等桌面单测）、`xy-doctor`、`ui_gate`、`engine_gate`、基准骨架编译冒烟。CI 通过不等同于 GUI/真机验收。
 
 ## 6. 约束符合性
 

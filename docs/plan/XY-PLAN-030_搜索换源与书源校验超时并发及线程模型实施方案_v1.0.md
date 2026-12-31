@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-PLAN-030 |
 | 日期 | 2026-12-31 |
-| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI run `52915562478` success）；Phase 3 已实现并 CI 通过（`XY-IMPL-092`，GitHub CI run `52925871737` success）；Phase 4 已实现并 CI 通过（`XY-IMPL-093`，GitHub CI run `52933010051` success）；Phase 5 缺口已实现（`XY-IMPL-094`，本地轻量验证通过，GitHub CI 待回填）；Phase 6 待实施 |
+| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI run `52915562478` success）；Phase 3 已实现并 CI 通过（`XY-IMPL-092`，GitHub CI run `52925871737` success）；Phase 4 已实现并 CI 通过（`XY-IMPL-093`，GitHub CI run `52933010051` success）；Phase 5 缺口已实现并 CI 通过（`XY-IMPL-094`，GitHub CI run `52945292916` success）；Phase 6 待实施 |
 | 基线 | 分支 `task/remove-legacy-text-engine-20261230`，提交 `fb7aadc`（实现分支累计见 `XY-IMPL-087/090`） |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v2.1`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
 | 协同依据 | `XY-PLAN-029`（WIN-024 的 15s 流式现状）、`XY-RUNBOOK-002`（GitHub 构建按需触发）、`XY-IMPL-086`（当前 711 源背景） |
@@ -179,7 +179,7 @@
 #### Phase 5 实施结果（2026-12-31）
 
 - `XY-IMPL-094`：UI 任务池改桌面 4/低配 2 worker + 128 双优先级队列（交互 32/后台 96），满拒绝且删除 overflow 线程；`SourceEngine::shared_runtime()` 桌面 2/低配 1（上限 4）被全部 `SyncSource` 复用，不再每桥自建 runtime；SQLite 单写 + 只读连接桌面 2/低配 1（WAL/`query_only`，内存库回退）并覆盖主要读路径；通用 JS 4/2、词典 JS 独立 2/1 + `timeout_ms=250` 与最近 64 条缓存回退；有界日志线程 1/队列 1024（满时 trace→debug→info 降级丢弃，非阻塞入队），桌面原 `eprintln!` 技术日志迁移并安装 `logs/xingyue.log`；下载协调桌面 2/低配 1、队列 64、全局 4 在途、per-host 1 并发 + 400ms 令牌桶，字体下载/导入不再建每请求线程；WebView sidecar 并发 2/1 可取消门禁；低配统一由 `XINGYUE_LOW_MEMORY=1/true` 配置。
-- 验证：`xy-reader-model --lib` 41、`xy-reader-store --lib` 36（新增读池）、`xy-reader-js --lib` 1、`xy-reader-platform --lib` 32（新增日志/下载/sidecar 8 项）、`xy-reader-app --lib` 59、`xy-reader-source` 全量通过（lib 21，新增共享 runtime 2 项）、桌面 `cargo check` 通过、`engine_gate` 0/0、`ui_gate` 756/0/0、fmt/`git diff --check` 通过；GitHub CI 待回填。未迁/未验：搜索 lane 1、校验 lane 1、换源补齐 8 仍为固定同步桥线程（内部共用共享 runtime），DB 同步端口未全面 `spawn_blocking`，章节缓存启动维护仍 1 个一次性启动线程；GUI/真机/低配真机/外网压测未跑；180s/600s/8·4·16/队列 256/512 保持待压测冻结候选。详见 `XY-IMPL-094` 与 `docs/test/evidence/adr0020/phase5_verification.md`。
+- 验证：`xy-reader-model --lib` 41、`xy-reader-store --lib` 36（新增读池）、`xy-reader-js --lib` 1、`xy-reader-platform --lib` 32（新增日志/下载/sidecar 8 项）、`xy-reader-app --lib` 59、`xy-reader-source` 全量通过（lib 21，新增共享 runtime 2 项）、桌面 `cargo check` 通过、`engine_gate` 0/0、`ui_gate` 756/0/0、fmt/`git diff --check` 通过；GitHub CI run `52945292916`（#109，`47de751`）success（7m 35s）。未迁/未验：搜索 lane 1、校验 lane 1、换源补齐 8 仍为固定同步桥线程（内部共用共享 runtime），DB 同步端口未全面 `spawn_blocking`，章节缓存启动维护仍 1 个一次性启动线程；GUI/真机/低配真机/外网压测未跑；180s/600s/8·4·16/队列 256/512 保持待压测冻结候选。详见 `XY-IMPL-094` 与 `docs/test/evidence/adr0020/phase5_verification.md`。
 
 ### Phase 6：观测、测试矩阵、压测与文档收口
 
