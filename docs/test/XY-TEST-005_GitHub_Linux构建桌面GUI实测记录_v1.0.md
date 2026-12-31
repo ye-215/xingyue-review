@@ -365,3 +365,24 @@
 
 - `LINUX-007/008/009` 修复经 `build-linux-013` GUI 复验通过；最终构建 `build-linux-014`（tag `build-linux-014`，commit `0b25589294cbcd4b9a02c48cbee8f57087ace9e4`，built_at `2026-12-30T07:20:20Z`）在 Xvfb `:104` + `/tmp/xy19v14/data` 回归：残留字体 active 启动即收敛、字体页无双重使用中（`136_build014_font_reconciled.png`）；设置缓存子页清理弹出确认框（`137_build014_cache_clear_confirm.png`）；离线缓存清理后即时刷新为 0/3 0%、3 章还没有正文且 DB 0 条（`138_build014_cache_cleared_refreshed.png`），与 `build-linux-013` 复验结论一致；产物 VERSION/SHA256 与下载包一致（tar SHA-256 `56b76c9f…3294`，二进制 SHA-256 `7dedf2f0…598b`）。
 - 仍未覆盖：`T-SET-11`（可选故障注入）、外部字体导入（环境无系统文件选择器）、全部 Windows 真机/平台专属项；Linux 补充实测不替代 Windows 真机验收。
+
+## 12. 2026-12-31 第六轮补充：`XY-PLAN-032 §4` 搜索按钮/状态行与手动暂停 GUI 实测
+
+- **初测构建**：`build-linux-016`（commit `c433046`），Xvfb `:99` + openbox，隔离数据目录；本地慢速 HTTP 夹具（4s 延迟）+ SQLite 注入测试源、桌面示例源 fixture。初测发现并修复两项缺陷（详见 `XY-IMPL-096 §5`）：① 引擎会话适配未透传 `pause` 令牌，点击暂停后 UI 进入“暂停中…”但在途完成后自然结束并展示结果，未进入“已暂停”；② 启动书架分组恢复在只读连接池上执行兼容归一化 UPDATE，反复提示 `storage error: attempt to write a readonly database`。
+- **复测构建**：`build-linux-017`（tag `build-linux-017`，commit `1350a561430e74a164e9412eefd7a71cea0f6e38`，`built_at_utc 2026-12-31T13:46:01Z`），二进制 SHA-256 `f0655a5a8f1799d7285ff57f38c21bfc33da2b76d2cf2638f304aca6c1fceda4` 与 `SHA256.txt` 一致；Xvfb `:99`，全新隔离数据目录（`XINGYUE_DATA_DIR`），慢速夹具 1s/4s 两轮。证据：`docs/test/evidence/linux-gui-20261231/xy-impl-096/01_*.png`～`12_*.png`。
+
+| 项目 | 结果 | 证据 |
+|---|---|---|
+| 启动只读数据库报错 | ✅ 全新数据目录首次启动书架正常显示「全部 1 / 默认 1」与示例书，无红色恢复失败提示，应用日志无 `readonly database` | `01_build017_bookshelf_no_readonly_error.png` |
+| 开始搜索主按钮/状态行 | ✅ 输入「测试」点 `▶ 开始搜索`：主按钮切换 `⏸ 暂停`，状态行显示「正在启动搜索…」并提供独立 `暂停`/`■ 停止`；请求 `GET /search?q=测试&s=1|s=2&page=1` | `02_running_button_pause.png` |
+| 暂停初态（Draining） | ✅ 点击主按钮暂停后立即禁用为「暂停中…」，状态行「暂停中… 等待在途收尾：已扫描 0/2 · 在途 2 · 待搜索 0 · 已找到 0 条」，独立停止可用 | `03_draining_inflight2.png` |
+| 在途收尾后进入已暂停 | ✅ 约 4s 后在途完成：主按钮 `▶ 继续`，状态行「已暂停：已扫描 2/2 · 在途 0 · 待搜索 0 · 成功 2 · 已找到 1 条」，已返回结果保留（同 `detail_key` 去重为 1 条） | `04_paused_after_inflight.png` |
+| 已暂停 → 继续 → 完成 | ✅ 点击 `▶ 继续`（剩余 0）立即完成：主按钮 `▶ 重新搜索`，「找到 1 条结果」，无重复请求（夹具日志仍为 2 次） | `05_continue_completed.png` |
+| 停止即时反馈与终态 | ✅ 重新搜索运行中点击独立 `■ 停止`，≤0.25s 投影「已停止：已扫描 0/2 · 保留 0 条结果」，主按钮为 `▶ 重新搜索`，无「继续」入口；请求被取消（夹具记录 BrokenPipe），未等待后台 4s 收尾 | `06_restart_running.png`、`07_stopped_fast_feedback.png`、`08_stopped_stable.png` |
+| 多源暂停保留剩余队列 | ✅ 32 个同 host 测试源（并发档 12，host gate 5）：运行 0.7s 后暂停，进入已暂停「已扫描 12/32 · 在途 0 · 待搜索 20 · 成功 12 · 已找到 12 条」；暂停期间仅 12 次请求，剩余 20 源未派发；已返回 12 条结果保留 | `09_pause_32_sources_draining.png`、`10_paused_32_pending20.png` |
+| 暂停 → 继续剩余源 → 完成 | ✅ 点击 `▶ 继续` 后状态「正在搜索…」（按本轮剩余显示 `已扫描 0/20 · 待搜索 20`），随后仅补发剩余 20 个请求（夹具总请求 32），完成「找到 32 条结果」 | `11_continue_remaining20_running.png`、`12_completed_32_results.png` |
+| 连点防护 | 代码口径：App `begin_continue` 仅在 `Paused` 且 `resume` 存在时返回任务并立即切 `Running`，重复调用返回 `None`；引擎测试 `manual_pause_drains_inflight_then_pauses_with_remaining_sources` 覆盖暂停状态与剩余计数。GUI 未对双击时序做自动化压测。 | 单测 |
+| 观察项（不阻断本轮，未改） | ① 停止后搜索历史区垂直留白较大（`08_stopped_stable.png`），属既有空态布局观感；② 「已暂停后继续」的进度按本轮剩余重算（`0/20` 而非累计 `12/32`），最终结果数正确但轮次口径未在文案标注，需后续确认是否需要累计显示。 | `08_*`、`11_*` |
+
+- **复测结论**：`build-linux-017` 上 `§4` 核心交互（开始/暂停/暂停中…/继续/停止/重新搜索）、暂停保留剩余队列与继续补跑、停止 ≤1s 反馈且不可继续、只读数据库报错消失均符合 `XY-PLAN-032 §4`；`build-win-005`（同一 commit `1350a56`）已更新供 Windows 真机复测。
+- **未验项**：Windows 真机点击验收、真实外网 711 源与超时软截止、换源两轮/deferred 状态标注与候选补齐状态、书源校验分步条、失败项重试/筛选（未纳入首版）未在本轮 GUI 实测；Linux 实测不替代 Windows 真机验收。

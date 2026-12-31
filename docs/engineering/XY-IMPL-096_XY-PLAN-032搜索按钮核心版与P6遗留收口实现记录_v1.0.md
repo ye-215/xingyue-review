@@ -7,7 +7,7 @@
 | 对应方案 | [`XY-PLAN-032`](../plan/XY-PLAN-032_XY-PLAN-030遗留问题清单与收口方案_v1.0.md) §4 与 §6 |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-007/008/010/011`、`XY-SPEC-003 v2.2`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1` |
 | 实现分支 | `task/adr0020-search-session-20261231` |
-| 状态 | §4 核心交互、P6-01 方案 B、P6-05 代码落地并本地轻量验证通过；P6-02/03/04/06 部分完成或未验，详见 §4 |
+| 状态 | §4 核心交互、P6-01 方案 B、P6-05 代码落地并本地轻量验证通过；Linux Xvfb GUI 初测已执行并修复两项缺陷（§5），待重构建复测；P6-02/03/04/06 部分完成或未验，详见 §4 |
 
 ## 1. 实施摘要
 
@@ -32,8 +32,17 @@
 ## 4. 未完成/未验项（不写成达标）
 
 - **P6-02**：真实外网 711 源、低配真机、120/60+30/600s 长窗口与队列 256/512 外网复核未跑；`phase6_bench` 仍为合成加速。
-- **P6-03**：Slint 新组件与按钮状态映射已通过桌面 `cargo check`（编译），但 Xvfb/Linux GUI 与 Windows 真机点击验收未执行；需用户按验收清单复测。
+- **P6-03**：Slint 新组件与按钮状态映射已通过桌面 `cargo check`（编译）；Linux Xvfb GUI 初测已执行并发现、修复两项缺陷（见 §5），重构建复测结果见 §5；Windows 真机点击验收未执行，需用户按验收清单复测。
 - **P6-04**：书源校验 lane 1、换源补齐 8 仍为同步桥固定 OS 线程；应用层 DB 同步端口未全面 `spawn_blocking`；章节缓存启动维护 1 个一次性线程仍在（按 `XY-ARCH-011 §1.1/§10` 登记受控例外，不在本轮强改）。
 - **P6-05 验收缺口**：代码与生产装配已完成，但“两校验源同 host `java.ajax` 峰值 ≤2”专项测试未新增，仅由既有 host gate 单测与编译验证覆盖；真实 JS 校验链路待用户复测/后续补测。
 - **P6-06**：基准尚未扩展 P50/P95、分场景 RSS 与重复 key 合并指标；本轮只复跑了现有基准结构。
-- GitHub Actions CI 结果以提交推送后的最新 run 为准，本轮文档记录前尚未提交推送。
+- GitHub Actions：`c4e0ba8` 后 CI #112 成功；`c433046` 构建 `build-linux-016`（run 52970475277）与 `build-win-004`（run 52970475083）均成功；`1350a56` 修复后重构建 `build-linux-017`/`build-win-005` 见 §5。
+
+## 5. Linux Xvfb GUI 实测与缺陷修复（2026-12-31）
+
+- **环境与夹具**：`build-linux-016`（commit `c433046`）在 Xvfb `:99`（1440x900）+ openbox 运行，数据目录独立；本地慢速 HTTP 夹具 4s 延迟、2 个测试源（SQLite 注入），以及桌面示例源 fixture 搜索。验证了搜索页主按钮/状态行渲染、首结果列表、以及 `开始搜索 → 暂停（暂停中…）` 的即时 UI 反馈。
+- **缺陷 1（暂停令牌未透传到引擎）**：`xy-reader-source::sync` 的会话适配未把 `SourceRequestContext.pause` 写入 `SearchSessionOptions.pause`，导致引擎收不到手动暂停：UI 本地显示“暂停中…”，但在途完成后自然结束为完成态并展示结果，未停在“已暂停”。
+  - 修复（`1350a56`）：`opts.pause = ctx.pause.clone()`；新增引擎测试 `manual_pause_drains_inflight_then_pauses_with_remaining_sources`（2 并发/4 源，暂停后 `Paused`、`remaining=2`、`scanned=2`、`active=0`、仅 2 次请求），本地通过。
+- **缺陷 2（启动时只读数据库写入报错）**：启动时书架分组恢复反复提示 `storage error: attempt to write a readonly database`。根因：`list_book_groups`/`list_group_summaries` 在只读连接池（`query_only=ON`）上调用兼容归一化 `normalize_legacy_builtin_groups` 执行 UPDATE。
+  - 修复（`1350a56`）：两个读查询先经单写连接执行归一化并释放锁，再走只读连接查询；新增回归测试 `file_database_group_queries_do_not_write_on_read_pool`，本地通过。
+- **待复测项**：`build-linux-017`（`1350a56`）复测 已暂停 → 继续 → 完成/停止、停止后不可继续、连点防重复提交与只读报错消失；`build-win-005` 供 Windows 真机复测。
