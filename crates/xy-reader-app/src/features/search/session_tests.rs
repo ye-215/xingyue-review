@@ -29,6 +29,7 @@ impl ScriptedDiscovery {
             book_type: "text".into(),
             cover_url: None,
             intro: None,
+            latest_chapter_title: None,
         }
     }
 }

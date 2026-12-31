@@ -7,6 +7,7 @@ pub mod background;
 pub mod browser;
 mod clock;
 pub mod download;
+pub mod external_url;
 pub mod files;
 mod files_dialogs;
 pub mod fonts;
@@ -29,6 +30,7 @@ pub use browser::{
 };
 pub use clock::SystemClock;
 pub use download::{host_key, DownloadCoordinator, DownloadGate, DownloadPermit};
+pub use external_url::{is_web_url, open_external_url};
 pub use files::{
     decode_text, pick_directory, pick_files, pick_save_path, pick_single_file, pick_text_file,
     read_binary_limited, read_text_limited, write_atomic, FileDialogFilter, FileDialogOptions,

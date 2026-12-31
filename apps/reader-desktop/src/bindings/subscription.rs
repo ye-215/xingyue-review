@@ -194,13 +194,20 @@ pub(crate) fn refresh_subscription_sources(
             } else {
                 0
             };
+            let query = borrowed.sub_source_query.trim().to_lowercase();
             let items: Vec<SubscriptionSourceItem> = sources
                 .iter()
                 .enumerate()
                 .filter(|(_, source)| filter == 0 || source_failed(source))
+                .filter(|(_, source)| {
+                    query.is_empty() || source.name.to_lowercase().contains(&query)
+                })
                 .map(|(index, source)| {
                     let selected = active_id.as_deref() == Some(source.id.as_str());
                     let (badge, badge_tone) = source_badge(source, selected, active_unread);
+                    let icon_url = source.icon_url.clone().unwrap_or_default();
+                    let icon_image =
+                        shelf_covers::cover_image(&mut borrowed, &icon_url, true);
                     SubscriptionSourceItem {
                         index: index as i32,
                         title: source.name.clone().into(),
@@ -212,6 +219,8 @@ pub(crate) fn refresh_subscription_sources(
                             .unwrap_or('订')
                             .to_string()
                             .into(),
+                        icon_url: icon_url.into(),
+                        icon_image,
                         badge: badge.into(),
                         badge_tone,
                         selected,
@@ -222,6 +231,7 @@ pub(crate) fn refresh_subscription_sources(
                 .collect();
             ui.set_subscription_sources(slint::ModelRc::new(slint::VecModel::from(items)));
             ui.set_sub_source_filter(filter);
+            ui.set_sub_source_query(borrowed.sub_source_query.clone().into());
             ui.set_sub_all_count(all_count);
             ui.set_sub_failed_count(failed_count);
             ui.set_sub_unread_label(unread_label.into());
@@ -592,6 +602,7 @@ pub(crate) fn install_subscription_callbacks(
                 borrowed.sub_has_articles = false;
                 borrowed.sub_has_reader = false;
                 borrowed.sub_source_filter = 0;
+                borrowed.sub_source_query.clear();
                 borrowed.sub_active_category = "全部".to_string();
                 borrowed.sub_grid_view = false;
                 borrowed.sub_resource_limit = SUB_PAGE_SIZE;
@@ -978,6 +989,18 @@ pub(crate) fn install_subscription_callbacks(
                 let mut borrowed = state.borrow_mut();
                 borrowed.sub_source_filter = if filter == 1 { 1 } else { 0 };
             }
+            refresh_subscription_sources(&state, &window);
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        sub_ui(window).on_set_sub_source_query(move |query| {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            state.borrow_mut().sub_source_query = query.to_string();
             refresh_subscription_sources(&state, &window);
         });
     }

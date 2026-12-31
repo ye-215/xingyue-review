@@ -16,6 +16,7 @@ use xy_reader_app::{safe_error_text as se, DictionaryLookupTask};
 pub(crate) fn show_reader_notice(window: &ReaderSliceWindow, message: String) {
     window.set_error_text(message.into());
 }
+
 pub(crate) fn apply_snapshot(window: &ReaderSliceWindow, snapshot: &ReaderState) {
     window.set_book_title(snapshot.book_title.clone().unwrap_or_default().into());
     window.set_chapter_title(snapshot.chapter_title.clone().unwrap_or_default().into());
@@ -83,7 +84,10 @@ pub(crate) fn refresh_reader_meta(state: &Rc<RefCell<AppState>>, window: &Reader
         )
     };
     window.set_reader_source_name(source_name.clone().into());
-    window.set_reader_chapter_url(chapter_url.into());
+    window.set_reader_chapter_url(chapter_url.clone().into());
+    let reader_ui = window.global::<crate::ReaderUi>();
+    reader_ui.set_reader_browser_available(crate::composition::is_web_url(&chapter_url));
+    reader_ui.set_reader_word_count(reader_external::current_word_count(state));
     window
         .global::<crate::ReaderUi>()
         .set_replace_rule_count(state.borrow().host.reader().replace_rule_count() as i32);
@@ -1488,6 +1492,7 @@ pub(crate) fn install_reader_callbacks(state: &Rc<RefCell<AppState>>, window: &R
                 reader_back_to_shelf(&state, &window);
             });
     }
+    reader_external::wire_open_in_browser(window, &state);
     {
         let state = state.clone();
         let ui_weak = window.as_weak();

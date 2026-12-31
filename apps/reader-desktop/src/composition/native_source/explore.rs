@@ -119,6 +119,7 @@ impl ExploreSourcePort for NativeExploreSource {
                 book_type: source.source_type,
                 cover_url: item.cover_url,
                 intro: item.intro.unwrap_or_default(),
+                latest_chapter_title: item.latest_chapter_title,
             })
             .collect();
         Ok(ExploreBookPage {

@@ -22,6 +22,7 @@ pub(crate) use font_provider::{
     RegistryFontProvider,
 };
 pub(crate) use xy_reader_platform::pick_font_file;
+pub(crate) use xy_reader_platform::{is_web_url, open_external_url};
 pub(crate) use xy_reader_platform::{pick_text_file, read_text_limited, MAX_TEXT_FILE_BYTES};
 mod native_source;
 mod subscription_ports;

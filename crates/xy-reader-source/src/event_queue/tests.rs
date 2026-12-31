@@ -8,6 +8,7 @@ fn result(source: &str, detail: &str, name: &str) -> BookSearchResult {
         author: String::new(),
         cover_url: None,
         intro: None,
+        latest_chapter_title: None,
         detail_key: detail.into(),
         source_key: source.into(),
         source_name: source.into(),

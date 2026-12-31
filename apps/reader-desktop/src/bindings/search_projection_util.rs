@@ -139,6 +139,7 @@ mod tests {
             book_type: "小说".to_string(),
             cover_url: None,
             intro: None,
+            latest_chapter_title: None,
         }
     }
 

@@ -2,12 +2,16 @@ import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PaperIcon } from "../components/PaperIcon.slint";
 import { PaperButton, PaperIconButton, PaperPill, PaperPanel } from "../components/PaperControls.slint";
+import { CoverArt } from "../components/CoverArt.slint";
 
 export struct ShelfBookItem {
     index: int,
     title: string,
     author: string,
     subtitle: string,
+    current-chapter: string,
+    latest-chapter: string,
+    update-count: int,
     cover-url: string,
     cover-image: image,
     pinned: bool,
@@ -99,6 +103,9 @@ component ShelfBookCard inherits Rectangle {
     in property <string> title;
     in property <string> author;
     in property <string> subtitle;
+    in property <string> current-chapter: "";
+    in property <string> latest-chapter: "";
+    in property <int> update-count: 0;
     in property <string> cover-url: "";
     in property <image> cover-image;
     in property <bool> show-covers: true;
@@ -123,13 +130,12 @@ component ShelfBookCard inherits Rectangle {
     callback drop-on();
     pure callback make-transfer() -> data-transfer;
 
-    // 封面 3:4：卡片内边距由密度控制；紧凑模式压缩信息区与无封面行高（GAP-074）。
-    property <length> card-pad: root.compact ? 8px : 10px;
-    property <length> cover-height: root.show-covers ? Math.max(0px, (root.width - root.card-pad * 2) * 4 / 3) : 0px;
-    height: root.show-covers
-        ? root.cover-height + (root.compact ? 66px : 78px) + (Theme.font-scale > 1.0 ? (root.compact ? 14px : 20px) : 0px)
-        : (root.compact ? 70px : 84px) + (Theme.font-scale > 1.0 ? 12px : 0px);
-    border-radius: 14px;
+    // 卡片：封面 3:4 + 三行信息（高 78px）；列表：68px 横向条目，两种形态均固定信息结构。
+    property <length> card-pad: 8px;
+    property <length> cover-height: root.show-covers ? Math.max(0px, (root.width - 16px) * 4 / 3) : 0px;
+    property <length> grow: Theme.font-scale > 1.0 ? (root.show-covers ? 18px : 12px) : 0px;
+    height: root.show-covers ? root.cover-height + 78px + root.grow : 68px + root.grow;
+    border-radius: root.show-covers ? 12px : 10px;
     background: touch.has-hover ? Theme.shelf-card-hover : Theme.shelf-card;
     border-width: root.selected || root.focused ? 2px : 1px;
     border-color: root.selected || root.focused ? Theme.accent : (touch.has-hover ? Theme.border-strong : Theme.border);
@@ -138,7 +144,9 @@ component ShelfBookCard inherits Rectangle {
     drop-shadow-color: Theme.shadow;
 
     accessible-role: button;
-    accessible-label: root.title + "，" + root.author + "。" + root.subtitle;
+    accessible-label: root.title + "，" + root.author + "，当前 " + root.current-chapter
+        + "，最新 " + root.latest-chapter
+        + (root.update-count > 0 ? "，有 " + root.update-count + " 章更新" : "");
     card-scope := FocusScope {
         x: 0; y: 0; width: parent.width; height: parent.height;
         focus-on-click: true;
@@ -153,7 +161,7 @@ component ShelfBookCard inherits Rectangle {
         }
         if self.has-focus : Rectangle {
             width: parent.width; height: parent.height;
-            border-radius: 14px; border-width: 2px; border-color: Theme.accent; background: transparent;
+            border-radius: root.show-covers ? 12px : 10px; border-width: 2px; border-color: Theme.accent; background: transparent;
         }
     }
 
@@ -189,128 +197,190 @@ component ShelfBookCard inherits Rectangle {
         }
     }
 
-    // 封面直接置于卡面 10px 内边距内（对齐整合原型 #view-shelf v10：页面底 → 卡面 → 封面三层）。
-    if root.show-covers : Rectangle {
-        x: root.card-pad; y: root.card-pad; width: parent.width - root.card-pad * 2; height: root.cover-height;
-        border-radius: root.compact ? 8px : 10px;
-        border-width: 1px;
-        border-color: Theme.cover-border;
-        drop-shadow-blur: 12px;
-        drop-shadow-offset-y: 4px;
-        drop-shadow-color: Theme.shadow;
-        clip: true;
-        background: Theme.cover-color(root.book-index);
-        Rectangle { x: 0; y: 0; width: 6px; height: parent.height; background: Theme.cover-spine-color(root.book-index); }
-
-        if root.cover-url != "" : Image {
-            width: parent.width; height: parent.height; source: root.cover-image; image-fit: cover;
-        }
-        if root.cover-url == "" || root.cover-image.width <= 0 : VerticalLayout {
-            padding-left: root.compact ? 10px : 16px; padding-right: root.compact ? 8px : 10px;
-            padding-top: root.compact ? 8px : 10px; padding-bottom: root.compact ? 6px : 9px;
-            spacing: root.compact ? 2px : 4px;
-            HorizontalLayout {
-                Text { text: "星阅"; font-family: Theme.font-ui; font-size: Theme.font-tiny; letter-spacing: 1.2px; color: Theme.cover-muted; }
-                Rectangle { horizontal-stretch: 1; background: transparent; }
-                if root.pinned : Rectangle {
-                    height: 18px; width: 34px; border-radius: 9px;
-                    background: Theme.accent-warm;
-                    Text { text: "置顶"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: 700; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; }
-                }
-            }
-            Text {
-                text: root.title;
-                font-family: Theme.font-serif;
-                font-size: Theme.font-item;
-                font-weight: 700;
-                letter-spacing: 0.4px;
-                color: Theme.cover-ink;
-                wrap: word-wrap;
-                overflow: elide;
-                vertical-stretch: 1;
-                vertical-alignment: top;
-            }
-            Text {
-                text: root.author;
-                font-family: Theme.font-serif;
-                font-size: Theme.font-tiny;
-                color: Theme.cover-muted;
-                horizontal-alignment: right;
-                overflow: elide;
-            }
-        }
-        if root.pinned && root.cover-url != "" && root.cover-image.width > 0 : Rectangle {
-            x: root.card-pad - 2px; y: root.card-pad - 2px; height: 18px; width: 34px; border-radius: 9px;
-            background: Theme.accent-warm;
-            Text { text: "置顶"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: 700; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; }
-        }
-        if root.selection-mode : Rectangle {
-            x: root.card-pad - 2px; y: root.card-pad - 2px; width: 26px; height: 26px; border-radius: 13px;
-            background: root.selected ? Theme.accent : Theme.surface;
-            border-width: 2px;
-            border-color: root.selected ? Theme.accent : Theme.muted;
-            Text { text: root.selected ? "✓" : ""; font-size: Theme.font-small; font-weight: 700; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; }
-        }
+    if root.show-covers : CoverArt {
+        x: 8px; y: 8px; width: parent.width - 16px; height: root.cover-height;
+        art-radius: 8px;
+        spine-width: 5px;
+        text-inset-x: 14px;
+        text-inset-y: 10px;
+        title-size: Theme.font-body;
+        title-center: false;
+        cover-image: root.cover-image;
+        cover-index: root.book-index;
+        cover-text: root.title;
+    }
+    if root.show-covers && root.pinned : Rectangle {
+        x: 8px; y: 8px; height: 18px; width: 34px; border-radius: 9px;
+        background: Theme.accent-warm;
+        Text { text: "置顶"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: 700; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    if root.show-covers && root.selection-mode : Rectangle {
+        x: 8px; y: 8px; width: 26px; height: 26px; border-radius: 13px;
+        background: root.selected ? Theme.accent : Theme.surface;
+        border-width: 2px;
+        border-color: root.selected ? Theme.accent : Theme.muted;
+        Text { text: root.selected ? "✓" : ""; font-size: Theme.font-small; font-weight: 700; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; }
     }
 
     if root.show-covers : Text {
-        x: root.card-pad; y: root.cover-height + (root.compact ? 14px : 18px); width: parent.width - root.card-pad * 2;
-        height: root.compact ? 18px : 20px;
+        x: 8px; y: root.cover-height + 16px; width: parent.width - 16px; height: 19px;
         text: root.title;
         font-family: Theme.font-serif;
-        font-size: root.compact ? Theme.font-small : Theme.font-body;
+        font-size: Theme.font-body;
         font-weight: 700;
         color: Theme.ink;
         vertical-alignment: center;
         overflow: elide;
     }
-    if root.show-covers : Text {
-        x: root.card-pad; y: root.cover-height + (root.compact ? 32px : 38px); width: parent.width - root.card-pad * 2;
-        height: root.compact ? 14px : 15px;
-        text: root.author;
-        font-family: Theme.font-ui;
-        font-size: Theme.font-tiny;
-        color: Theme.muted;
-        vertical-alignment: center;
-        overflow: elide;
+    if root.show-covers : HorizontalLayout {
+        x: 8px; y: root.cover-height + 37px; width: parent.width - 16px; height: 14px;
+        spacing: 4px;
+        Text {
+            width: parent.width * 0.36;
+            text: root.author + " ·";
+            font-family: Theme.font-ui;
+            font-size: Theme.font-micro;
+            color: Theme.ink-secondary;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.current-chapter;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-micro;
+            font-weight: 500;
+            color: Theme.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
     }
-    if root.show-covers : Text {
-        x: root.card-pad; y: root.cover-height + (root.compact ? 46px : 53px); width: parent.width - root.card-pad * 2;
-        height: root.compact ? 13px : 14px;
-        text: root.subtitle;
-        font-family: Theme.font-ui;
-        font-size: Theme.font-tiny;
-        color: Theme.muted;
-        vertical-alignment: center;
-        overflow: elide;
+    if root.show-covers : HorizontalLayout {
+        x: 8px; y: root.cover-height + 52px; width: parent.width - 16px; height: 18px;
+        spacing: 4px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.latest-chapter;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-micro;
+            color: Theme.ink-secondary;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.update-count > 0 : Rectangle {
+            width: 18px; height: 18px; border-radius: 9px;
+            background: Theme.accent;
+            accessible-role: text;
+            accessible-label: "有 " + root.update-count + " 章更新";
+            Text {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                text: root.update-count > 99 ? "99+" : root.update-count;
+                font-family: Theme.font-ui;
+                font-size: root.update-count > 99 ? Theme.font-tiny : Theme.font-micro;
+                font-weight: 700;
+                color: Theme.surface;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
     }
 
     if !root.show-covers : HorizontalLayout {
-        x: root.card-pad; y: 0; width: parent.width - root.card-pad * 2; height: parent.height;
-        spacing: root.compact ? Theme.space-sm : Theme.space-md;
-        Rectangle {
-            width: root.compact ? 36px : 44px; height: root.compact ? 50px : 60px; border-radius: 8px;
-            background: Theme.cover-color(root.book-index);
-            clip: true;
-            Rectangle { x: 0; y: 0; width: 4px; height: parent.height; background: Theme.cover-spine-color(root.book-index); }
-            Text { x: 4px; width: parent.width - 4px; height: parent.height; text: root.title; font-family: Theme.font-serif; font-size: Theme.font-tiny; font-weight: 700; color: Theme.cover-ink; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; overflow: elide; }
+        x: 10px; y: 0px; width: parent.width - 18px; height: parent.height;
+        spacing: 10px;
+        VerticalLayout {
+            width: 36px;
+            alignment: center;
+            CoverArt {
+                width: 36px; height: 48px;
+                art-radius: 6px;
+                spine-width: 3px;
+                cover-image: root.cover-image;
+                cover-index: root.book-index;
+                cover-text: root.title;
+            }
         }
         VerticalLayout {
-            alignment: center; spacing: 2px;
-            Text { text: root.title; font-family: Theme.font-serif; font-size: root.compact ? Theme.font-small : Theme.font-subtitle; font-weight: 700; color: Theme.ink; overflow: elide; }
-            Text { text: root.author + " · " + root.subtitle; font-family: Theme.font-ui; font-size: root.compact ? Theme.font-tiny : Theme.font-micro; color: Theme.muted; overflow: elide; }
+            vertical-stretch: 1;
+            alignment: center;
+            spacing: 0px;
+            Text {
+                height: 18px;
+                text: root.title;
+                font-family: Theme.font-serif;
+                font-size: Theme.font-body;
+                font-weight: 700;
+                color: Theme.ink;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                height: 14px;
+                spacing: 4px;
+                Text {
+                    horizontal-stretch: 0.6;
+                    text: root.author + " ·";
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-micro;
+                    color: Theme.ink-secondary;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.current-chapter;
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-micro;
+                    font-weight: 500;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+            HorizontalLayout {
+                height: 18px;
+                spacing: 4px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.latest-chapter;
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-micro;
+                    color: Theme.ink-secondary;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if root.update-count > 0 : Rectangle {
+                    width: 18px; height: 18px; border-radius: 9px;
+                    background: Theme.accent;
+                    Text {
+                        x: 0px; y: 0px; width: parent.width; height: parent.height;
+                        text: root.update-count > 99 ? "99+" : root.update-count;
+                        font-family: Theme.font-ui;
+                        font-size: root.update-count > 99 ? Theme.font-tiny : Theme.font-micro;
+                        font-weight: 700;
+                        color: Theme.surface;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
         }
-        if root.selection-mode : Rectangle {
-            width: 24px; height: 24px; border-radius: 12px;
-            background: root.selected ? Theme.accent : Theme.surface;
-            border-width: 2px; border-color: root.selected ? Theme.accent : Theme.muted;
-            Text { text: root.selected ? "✓" : ""; font-size: Theme.font-caption; font-weight: 700; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; }
-        }
+    }
+    if !root.show-covers && root.selection-mode : Rectangle {
+        x: parent.width - 30px; y: (parent.height - 24px) / 2; width: 24px; height: 24px; border-radius: 12px;
+        background: root.selected ? Theme.accent : Theme.surface;
+        border-width: 2px; border-color: root.selected ? Theme.accent : Theme.muted;
+        Text { text: root.selected ? "✓" : ""; font-size: Theme.font-caption; font-weight: 700; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    if !root.show-covers && root.pinned : Rectangle {
+        x: 8px; y: 8px; height: 16px; width: 30px; border-radius: 8px;
+        background: Theme.accent-warm;
+        Text { text: "置顶"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: 700; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; }
     }
 
     if root.confirming : Rectangle {
         x: 0; y: 0; width: parent.width; height: parent.height;
-        border-radius: 14px;
+        border-radius: root.show-covers ? 12px : 10px;
         background: Theme.overlay-strong;
         // GAP-044：确认层覆盖整卡并拦截点击，避免穿透到卡片/书架。
         TouchArea { }
@@ -393,26 +463,29 @@ export component BookshelfPage inherits Rectangle {
     property <length> pad-top: root.layout-class >= 2 ? 8px : 6px;
     property <length> pad-bottom: root.layout-class >= 2 ? 44px : 36px;
     property <length> grid-content-width: root.width - root.pad-x * 2;
-    // 对齐原型 grid auto-fill minmax(168px, 1fr)：按可用宽度自动计算列数（168px 卡宽 + gap）。
-    // 紧凑模式按更小卡片最小宽度增加列数并收紧间距（GAP-074）。
-    property <int> grid-columns: root.density == 1 && root.grid-content-width >= 1490px ? 10
-        : root.density == 1 && root.grid-content-width >= 1340px ? 9
-        : root.density == 1 && root.grid-content-width >= 1190px ? 8
-        : root.density == 1 && root.grid-content-width >= 1040px ? 7
-        : root.density == 1 && root.grid-content-width >= 890px ? 6
-        : root.density == 1 && root.grid-content-width >= 740px ? 5
-        : root.density == 1 && root.grid-content-width >= 590px ? 4
-        : root.density == 1 && root.grid-content-width >= 440px ? 3
-        : root.density == 1 && root.grid-content-width >= 290px ? 2
-        : root.grid-content-width >= 1442px ? 8
-        : root.grid-content-width >= 1260px ? 7
-        : root.grid-content-width >= 1078px ? 6
-        : root.grid-content-width >= 896px ? 5
-        : root.grid-content-width >= 714px ? 4
-        : root.grid-content-width >= 532px ? 3
-        : root.grid-content-width >= 350px ? 2 : 1;
-    property <length> grid-gap: root.density == 1 ? (root.layout-class >= 2 ? 10px : 8px) : (root.layout-class >= 2 ? 14px : 10px);
+    // XY-DESIGN-005 §10.3：目标卡宽 148px，列数=round((C+12)/160)，卡宽控制在 140–160px。
+    property <int> grid-columns: root.grid-content-width >= 1668px ? 11
+        : root.grid-content-width >= 1508px ? 10
+        : root.grid-content-width >= 1348px ? 9
+        : root.grid-content-width >= 1188px ? 8
+        : root.grid-content-width >= 1028px ? 7
+        : root.grid-content-width >= 868px ? 6
+        : root.grid-content-width >= 708px ? 5
+        : root.grid-content-width >= 548px ? 4
+        : root.grid-content-width >= 388px ? 3
+        : root.grid-content-width >= 228px ? 2 : 1;
+    property <length> grid-gap: 12px;
     property <length> card-width: (root.grid-content-width - (root.grid-columns - 1) * root.grid-gap) / root.grid-columns;
+    // 列表多列：目标列宽 300px，列数=round((C+12)/312)，限制 2–6 列。
+    property <int> list-columns: root.grid-content-width >= 1638px ? 6
+        : root.grid-content-width >= 1338px ? 5
+        : root.grid-content-width >= 1038px ? 4
+        : root.grid-content-width >= 738px ? 3
+        : root.grid-content-width >= 438px ? 2 : 1;
+    property <length> list-item-width: Math.max(0px, (root.grid-content-width - (root.list-columns - 1) * 12px) / root.list-columns);
+    property <length> list-item-height: 68px + (Theme.font-scale > 1.0 ? 12px : 0px);
+    property <int> list-rows: Math.max(1, Math.ceil(root.books.length / root.list-columns));
+    property <length> list-height: root.list-rows * root.list-item-height + (root.list-rows - 1) * 8px;
     property <string> subtitle-text: (root.active-group-label == "全部" ? "全部分组" : root.active-group-label) + " · 共 " + root.books.length + " 本";
 
     background: Theme.paper-bg;
@@ -540,7 +613,7 @@ export component BookshelfPage inherits Rectangle {
 
         if root.books.length > 0 : ScrollView {
             vertical-stretch: 1;
-            FlexboxLayout {
+            if root.show-covers : FlexboxLayout {
                 spacing: root.grid-gap;
                 flex-wrap: wrap;
                 for book in root.books : ShelfBookCard {
@@ -549,10 +622,64 @@ export component BookshelfPage inherits Rectangle {
                     title: book.title;
                     author: book.author;
                     subtitle: book.subtitle;
+                    current-chapter: book.current-chapter;
+                    latest-chapter: book.latest-chapter;
+                    update-count: book.update-count;
                     cover-url: book.cover-url;
                     cover-image: book.cover-image;
-                    show-covers: root.show-covers;
-                    compact: root.density == 1;
+                    show-covers: true;
+                    compact: false;
+                    pinned: book.pinned;
+                    confirming: root.confirm-delete-index == book.index;
+                    selected: book.selected;
+                    selection-mode: root.selection-mode;
+                    can-drag: root.can-drag && !root.selection-mode && !book.pinned;
+                    focused: root.focused-book-index == book.index;
+                    focus-requested => { root.focused-book-index = book.index; }
+                    context-requested(index, x, y) => {
+                        root.context-book-index = index;
+                        root.context-x = Math.max(8px, Math.min(x - root.absolute-position.x, Math.max(8px, root.width - 212px)));
+                        root.context-y = Math.max(8px, Math.min(y - root.absolute-position.y, Math.max(8px, root.height - 250px)));
+                        root.context-open = true;
+                        root.context-focus-pending = true;
+                    }
+                    open-book => { root.open-book(book.index); }
+                    open-detail => { root.open-detail(book.index); }
+                    open-info => { root.open-shelf-info(book.index); }
+                    pin-book => { root.pin-book(book.index); }
+                    delete-book => { root.delete-shelf-book(book.index); }
+                    cancel-delete => { root.confirm-delete-index = -1; }
+                    toggle-select => { root.toggle-select(book.index); }
+                    drag-pressed => { root.drag-source-index = book.index; }
+                    drag-clear => { root.drag-source-index = -1; }
+                    make-transfer() => { return root.make-transfer(); }
+                    drop-on => {
+                        if root.drag-source-index >= 0 && root.drag-source-index != book.index {
+                            root.drag-reorder(root.drag-source-index, book.index);
+                        }
+                        root.drag-source-index = -1;
+                    }
+                }
+            }
+            if !root.show-covers : Rectangle {
+                height: root.list-height;
+                background: transparent;
+                for book[book-index] in root.books : ShelfBookCard {
+                    x: Math.mod(book-index, root.list-columns) * (root.list-item-width + 12px);
+                    y: Math.floor(book-index / root.list-columns) * (root.list-item-height + 8px);
+                    width: root.list-item-width;
+                    height: root.list-item-height;
+                    book-index: book.index;
+                    title: book.title;
+                    author: book.author;
+                    subtitle: book.subtitle;
+                    current-chapter: book.current-chapter;
+                    latest-chapter: book.latest-chapter;
+                    update-count: book.update-count;
+                    cover-url: book.cover-url;
+                    cover-image: book.cover-image;
+                    show-covers: false;
+                    compact: false;
                     pinned: book.pinned;
                     confirming: root.confirm-delete-index == book.index;
                     selected: book.selected;

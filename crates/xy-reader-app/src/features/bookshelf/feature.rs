@@ -497,6 +497,11 @@ impl BookshelfFeature {
         }
     }
 
+    /// 只读预取书籍信息，供书架卡片/列表投影当前章与更新数，不改变信息弹层状态。
+    pub fn preview_shelf_book_info(&self, book_id: &str) -> Result<ShelfBookInfo, ReadingError> {
+        self.load_shelf_info.execute(book_id)
+    }
+
     pub fn clear_shelf_info(&mut self) {
         self.shelf_info = None;
     }

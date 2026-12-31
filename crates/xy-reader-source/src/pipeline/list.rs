@@ -146,6 +146,10 @@ pub(crate) async fn parse_book_list(
             Some(resolve(base_url, &cover_raw))
         };
         let intro = intro.trim().to_string();
+        let latest_chapter = one_field(engine, &entry, stage, "lastChapter", &item, base_url, env)
+            .await
+            .unwrap_or_default();
+        let latest_chapter = latest_chapter.trim().to_string();
         out.push(BookSearchResult {
             detail_key: detail_key_for(&entry, &book_url),
             source_key: source_key.clone(),
@@ -155,6 +159,11 @@ pub(crate) async fn parse_book_list(
             book_type: "text".to_string(),
             cover_url,
             intro: if intro.is_empty() { None } else { Some(intro) },
+            latest_chapter_title: if latest_chapter.is_empty() {
+                None
+            } else {
+                Some(latest_chapter)
+            },
         });
     }
     if out.is_empty() {

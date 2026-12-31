@@ -208,6 +208,45 @@ export component SourceCompactRow inherits Rectangle {
     }
 }
 
+/// 发现左栏纯名称书源行（XY-DESIGN-005 §12.5）：228×38、圆角 8、仅名称。
+component DiscoverNameRow inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    callback activated();
+
+    height: 38px;
+    border-radius: 8px;
+    background: root.selected
+        ? Theme.accent-soft
+        : (row-touch.has-hover ? Theme.surface-soft : transparent);
+    accessible-role: button;
+    accessible-label: root.label;
+
+    if root.selected : Rectangle {
+        x: 0px; y: 10px; width: 3px; height: 18px; border-radius: 2px;
+        background: Theme.accent;
+    }
+    Text {
+        x: 12px; y: 0px; width: parent.width - 24px; height: parent.height;
+        text: root.label;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-small;
+        font-weight: 500;
+        color: Theme.ink;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    focus-scope := FocusScope {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        focus-on-click: true; focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if event.text == Key.Space || event.text == Key.Return { root.activated(); accept } else { reject }
+        }
+    }
+    row-touch := TouchArea { clicked => { root.activated(); } mouse-cursor: pointer; }
+    if focus-scope.has-focus : Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.accent; background: transparent; }
+}
+
 /// 窄屏单列：书源行 + 行内展开的分类胶囊与操作按钮。
 component SourceAccordionCard inherits Rectangle {
     in property <ExploreEntryItem> entry;
@@ -325,7 +364,7 @@ export component DiscoverSourcesPanel inherits Rectangle {
         padding-right: root.compact-list ? 12px : 0px;
         padding-top: root.compact-list ? 12px : 0px;
         padding-bottom: root.compact-list ? 12px : 0px;
-        spacing: 10px;
+        spacing: 8px;
 
         DiscoverSearchBox {
             text <=> root.search-query;
@@ -411,17 +450,13 @@ export component DiscoverSourcesPanel inherits Rectangle {
             // WIN-004：窄/宽屏共用同一滚动内容栈，列表在 ScrollView 内自然滚动；
             // 每项按 compact-list 切换紧凑行或手风琴卡片，不再复制两个条件兄弟布局。
             VerticalLayout {
-                spacing: root.compact-list ? 6px : 8px;
+                spacing: root.compact-list ? 2px : 8px;
                 for entry in root.entries : VerticalLayout {
                     spacing: 0px;
-                    if root.compact-list : SourceCompactRow {
-                        entry: entry;
+                    if root.compact-list : DiscoverNameRow {
+                        label: entry.name;
                         selected: entry.is-selected || entry.source-id == root.selected-source-id;
-                        actions: true;
                         activated => { root.select-source(entry.source-id); }
-                        pin() => { root.pin-source(entry.source-id, !entry.is-pinned); }
-                        edit() => { root.edit-source(entry.source-id); }
-                        refresh() => { root.refresh-source(entry.source-id); }
                     }
                     if !root.compact-list : SourceAccordionCard {
                         entry: entry;
@@ -481,21 +516,36 @@ export component DiscoverDetailPane inherits Rectangle {
 
     property <bool> has-source: root.selected-source-id != "";
     property <length> inner-width: Math.max(0px, root.width - 40px);
-    // ScrollView 固定预留 8px 滚动条 + 4px 间距，书单列宽按实际视口宽度计算，避免右侧卡片被裁切。
+    // ScrollView 固定预留 8px 滚动条 + 4px 间距，书单列宽按实际视口宽度计算。
     property <length> books-width: Math.max(0px, root.inner-width - 12px);
-    property <int> grid-columns: root.books-width >= 852px ? 6
-        : root.books-width >= 708px ? 5
-        : root.books-width >= 564px ? 4
-        : root.books-width >= 420px ? 3
-        : root.books-width >= 276px ? 2 : 1;
+    property <int> grid-columns: root.books-width >= 1451px ? 10
+        : root.books-width >= 1297px ? 9
+        : root.books-width >= 1143px ? 8
+        : root.books-width >= 989px ? 7
+        : root.books-width >= 835px ? 6
+        : root.books-width >= 681px ? 5
+        : root.books-width >= 527px ? 4
+        : root.books-width >= 373px ? 3
+        : root.books-width >= 220px ? 2 : 1;
     property <length> grid-card-width: Math.max(0px, (root.books-width - (root.grid-columns - 1) * 12px) / root.grid-columns);
-    property <length> grid-card-height: Math.max(0px, (root.grid-card-width - 16px) * 4 / 3) + 60px;
+    property <length> grid-grow: Theme.font-scale > 1.0 ? 18px : 0px;
+    property <length> grid-card-height: Math.max(0px, (root.grid-card-width - 16px) * 4 / 3) + 73px + root.grid-grow;
     property <int> grid-rows: Math.max(1, Math.ceil(root.books.length / root.grid-columns));
     property <length> grid-height: root.grid-rows * root.grid-card-height + (root.grid-rows - 1) * 12px;
+    property <int> list-columns: root.books-width >= 1302px ? 5
+        : root.books-width >= 1010px ? 4
+        : root.books-width >= 718px ? 3
+        : root.books-width >= 426px ? 2 : 1;
+    property <length> list-row-width: Math.max(0px, (root.books-width - (root.list-columns - 1) * 12px) / root.list-columns);
+    property <length> list-row-height: 64px + (Theme.font-scale > 1.0 ? 12px : 0px);
+    property <int> list-rows: Math.max(1, Math.ceil(root.books.length / root.list-columns));
+    property <length> list-height: root.list-rows * root.list-row-height + (root.list-rows - 1) * 8px;
+
+    property <string> current-category-label: root.selected-category-title != ""
+        ? root.selected-category-title
+        : (root.selected-categories.length > 0 ? "全部" : "选择分类");
     in-out property <bool> category-menu-open: false;
-    property <string> current-category-label: root.selected-category-title != "" ? root.selected-category-title : "选择分类";
     changed selected-source-id => { root.category-menu-open = false; }
-    // 分类面板打开后仅补一次焦点，不常驻 30ms 轮询聚焦（XY-IMPL-089）。
     property <bool> category-focus-pending: false;
     changed category-menu-open => { root.category-focus-pending = root.category-menu-open; }
 
@@ -515,30 +565,64 @@ export component DiscoverDetailPane inherits Rectangle {
         padding-left: 20px;
         padding-right: 20px;
         padding-top: 12px;
-        spacing: 10px;
+        spacing: 8px;
 
-        // 固定区：源名、分类胶囊、分隔线与视图切换不随书单滚动。
-        Text {
-            height: 28px;
-            text: root.selected-source-name == "" ? "发现源" : root.selected-source-name;
-            font-family: Theme.font-serif;
-            font-size: Theme.font-icon;
-            font-weight: 700;
-            color: Theme.ink;
-            vertical-alignment: center;
-            overflow: elide;
+        // 分类行：220×32 选择器在左，30×30 视图切换靠右；不再显示重复书源名。
+        HorizontalLayout {
+            height: 32px;
+            spacing: 6px;
+            Rectangle {
+                width: 220px;
+                height: 32px;
+                border-radius: 10px;
+                background: Theme.surface-soft;
+                border-width: 1px;
+                border-color: root.category-menu-open ? Theme.accent : Theme.border;
+                accessible-role: button;
+                accessible-label: "选择分类，" + root.current-category-label;
+                opacity: root.selected-categories.length > 0 ? 1.0 : 0.6;
+                Text {
+                    x: 12px; y: 0px; width: parent.width - 38px; height: parent.height;
+                    text: root.current-category-label;
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-caption;
+                    font-weight: 500;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Text {
+                    x: parent.width - 26px; y: 0px; width: 18px; height: parent.height;
+                    text: "⌄";
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-caption;
+                    color: Theme.muted;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                TouchArea {
+                    enabled: root.selected-categories.length > 0;
+                    clicked => { root.category-menu-open = !root.category-menu-open; }
+                    mouse-cursor: pointer;
+                }
+            }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+            ContentViewToggle {
+                grid-view: root.grid-view;
+                toggled => { root.toggle-view(); }
+            }
         }
 
         if root.selected-categories-status == "loading" && root.selected-categories.length == 0 : Text {
-            height: 32px;
+            height: 18px;
             text: "正在加载分类…";
             font-family: Theme.font-ui;
-            font-size: Theme.font-caption;
+            font-size: Theme.font-micro;
             color: Theme.muted;
             vertical-alignment: center;
         }
         if root.selected-categories-message != "" : Rectangle {
-            min-height: 34px;
+            min-height: 28px;
             border-radius: Theme.radius-sm;
             background: Theme.danger-soft;
             Text {
@@ -551,36 +635,6 @@ export component DiscoverDetailPane inherits Rectangle {
                 wrap: word-wrap;
             }
         }
-        if root.selected-categories.length > 0 : Rectangle {
-            height: 40px;
-            border-radius: 10px;
-            background: Theme.surface-soft;
-            border-width: 1px;
-            border-color: root.category-menu-open ? Theme.accent : Theme.border;
-            clip: true;
-            // 分类区固定单行：横向排布尽量多的分类，超出部分裁切，由右侧 ▾ 打开完整面板。
-            HorizontalLayout {
-                x: 8px; y: 5px;
-                width: parent.width - 46px;
-                height: 30px;
-                spacing: 6px;
-                padding-right: 4px;
-                for category in root.selected-categories : DiscoverChip {
-                    compact: true;
-                    label: category.title;
-                    active: category.is-selected;
-                    clicked => {
-                        root.category-menu-open = false;
-                        root.open-category(category.source-id, category.category-key);
-                    }
-                }
-            }
-            PaperIconButton {
-                x: parent.width - 40px; y: 4px;
-                glyph: "⌄"; description: "全部分类"; size: 32; active: root.category-menu-open;
-                clicked => { root.category-menu-open = !root.category-menu-open; }
-            }
-        }
 
         Rectangle {
             height: 1px;
@@ -590,17 +644,7 @@ export component DiscoverDetailPane inherits Rectangle {
             drop-shadow-color: Theme.shadow;
         }
 
-        HorizontalLayout {
-            height: 30px;
-            spacing: Theme.space-sm;
-            Rectangle { horizontal-stretch: 1; background: transparent; }
-            ContentViewToggle {
-                grid-view: root.grid-view;
-                toggled => { root.toggle-view(); }
-            }
-        }
-
-        // 可滚动区：仅书单（含加载更多与书单状态提示）。
+        // 可滚动区：仅书单（含加载更多与状态提示）。
         ScrollView {
             vertical-stretch: 1;
             VerticalLayout {
@@ -654,30 +698,39 @@ export component DiscoverDetailPane inherits Rectangle {
                     tip-height: 190px;
                 }
 
-                if root.books.length > 0 && !root.grid-view : VerticalLayout {
-                    spacing: 2px;
+                if root.books.length > 0 && !root.grid-view : Rectangle {
+                    height: root.list-height;
+                    background: transparent;
                     for book[book-index] in root.books : ContentBookRow {
+                        x: Math.mod(book-index, root.list-columns) * (root.list-row-width + 12px);
+                        y: Math.floor(book-index / root.list-columns) * (root.list-row-height + 8px);
+                        width: root.list-row-width;
+                        height: root.list-row-height;
                         cover-index: book-index;
                         cover-url: book.cover-url;
                         cover-image: book.cover-image;
                         title: book.name;
                         author: book.author;
+                        latest-chapter: book.latest-chapter;
                         source-name: book.source-name;
                         type-label: book.book-type-label;
                         clicked => { root.open-book(book.detail-key); }
                     }
                 }
-                if root.books.length > 0 && root.grid-view : FlexboxLayout {
+                if root.books.length > 0 && root.grid-view : Rectangle {
                     height: root.grid-height;
-                    spacing: 12px;
-                    flex-wrap: wrap;
+                    background: transparent;
                     for book[book-index] in root.books : ContentBookGridCard {
+                        x: Math.mod(book-index, root.grid-columns) * (root.grid-card-width + 12px);
+                        y: Math.floor(book-index / root.grid-columns) * (root.grid-card-height + 12px);
                         width: root.grid-card-width;
                         cover-index: book-index;
                         cover-url: book.cover-url;
                         cover-image: book.cover-image;
                         title: book.name;
                         author: book.author;
+                        latest-chapter: book.latest-chapter;
+                        source-name: book.source-name;
                         type-label: book.book-type-label;
                         clicked => { root.open-book(book.detail-key); }
                     }
@@ -699,19 +752,18 @@ export component DiscoverDetailPane inherits Rectangle {
         }
     }
 
-    /// 分类悬浮面板：按可用宽度估算列数，随分类行数向下生长，最多 5 行，超出后内部滚动。
-    property <length> category-panel-width: Math.max(180px, root.width - 40px);
-    property <int> category-panel-columns: Math.max(1, Math.floor((root.category-panel-width - 28px) / 104px));
-    property <int> category-panel-rows: Math.ceil(root.selected-categories.length / root.category-panel-columns);
-    property <int> category-visible-rows: Math.min(5, Math.max(1, root.category-panel-rows));
-    property <length> category-panel-height: root.category-visible-rows * 38px + 12px;
+    /// 分类悬浮面板：固定 360px / 3 列近似排布，胶囊 28px、间距 6px，最大高 280px 内滚动。
+    property <length> category-panel-width: Math.min(360px, Math.max(180px, root.width - 40px));
+    property <int> category-panel-rows: Math.ceil(root.selected-categories.length / 3);
+    property <length> category-content-height: root.category-panel-rows * 28px + (root.category-panel-rows - 1) * 6px + 16px;
+    property <length> category-panel-height: Math.min(280px, Math.max(56px, root.category-content-height));
 
     if root.has-source && root.category-menu-open && root.selected-categories.length > 0 : Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.category-menu-open = false; } }
         Rectangle {
-            x: 20px; y: 90px; width: root.category-panel-width; height: root.category-panel-height;
-            border-radius: Theme.radius-sm;
+            x: 20px; y: 48px; width: root.category-panel-width; height: root.category-panel-height;
+            border-radius: 12px;
             background: Theme.surface;
             border-width: 1px; border-color: Theme.border;
             drop-shadow-blur: 24px; drop-shadow-offset-y: 8px; drop-shadow-color: Theme.shadow-strong;
@@ -723,11 +775,20 @@ export component DiscoverDetailPane inherits Rectangle {
                     if event.text == Key.Escape { root.category-menu-open = false; accept } else { reject }
                 }
                 ScrollView {
-                    x: 8px; y: 6px; width: parent.width - 16px; height: parent.height - 12px;
+                    x: 11px; y: 8px; width: parent.width - 22px; height: parent.height - 16px;
                     FlexboxLayout {
                         spacing: 6px;
                         padding-bottom: 6px;
                         flex-wrap: wrap;
+                        DiscoverChip {
+                            compact: true;
+                            label: "全部";
+                            active: root.selected-category-title == "";
+                            clicked => {
+                                root.category-menu-open = false;
+                                root.open-category(root.selected-source-id, root.selected-categories[0].category-key);
+                            }
+                        }
                         for category in root.selected-categories : DiscoverChip {
                             compact: true;
                             label: category.title;

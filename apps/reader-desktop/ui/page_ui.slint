@@ -259,6 +259,8 @@ export global ReaderUi {
     in-out property <int> reader-page: 0;
     in-out property <int> reader-page-count: 0;
     in-out property <string> reader-progress-text: "准备中";
+    in-out property <int> reader-word-count: 0;
+    in-out property <bool> reader-browser-available: false;
     in-out property <float> reader-progress-ratio: 0.0;
     in-out property <float> reader-scroll-ratio: 0.0;
     in-out property <float> reader-scroll-thumb-ratio: 1.0;
@@ -355,6 +357,7 @@ export global ReaderUi {
     callback toggle-reader-chrome();
     callback toggle-reader-more();
     callback open-reader-settings();
+    callback open-reader-in-browser();
     callback set-reader-settings-page(int);
     callback open-reader-font();
     callback close-reader-font();
@@ -456,6 +459,7 @@ export global SubscriptionUi {
     in-out property <string> sub-message: "";
     in-out property <string> sub-active-source: "";
     in-out property <int> sub-source-filter: 0;
+    in-out property <string> sub-source-query: "";
     in-out property <int> sub-all-count: 0;
     in-out property <int> sub-failed-count: 0;
     in-out property <string> sub-unread-label: "未读 —";
@@ -506,6 +510,7 @@ export global SubscriptionUi {
     callback sub-reader-save();
     callback sub-reader-mark-read();
     callback select-sub-source-filter(int);
+    callback set-sub-source-query(string);
     callback select-sub-category(string);
     callback toggle-sub-view();
     callback load-more-sub-resources();

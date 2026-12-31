@@ -290,6 +290,7 @@ mod tests {
             book_type: "text".into(),
             cover_url: None,
             intro: None,
+            latest_chapter_title: None,
         };
         feature.apply_search_progress(crate::SearchProgressBatch {
             items: vec![item("a"), item("b")],
@@ -341,6 +342,7 @@ mod tests {
                 book_type: "text".into(),
                 cover_url: None,
                 intro: None,
+                latest_chapter_title: None,
             }],
             failures: vec![failure()],
         }));

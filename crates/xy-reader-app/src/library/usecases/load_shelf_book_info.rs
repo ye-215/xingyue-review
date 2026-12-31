@@ -32,7 +32,13 @@ impl LoadShelfBookInfo {
             .ok_or_else(|| ReadingError::BookNotFound(book_id.to_string()))?;
         let chapters = self.chapters.list_chapters(book_id)?;
         let chapter_count = chapters.iter().filter(|chapter| !chapter.is_volume).count() as i64;
+        let latest_chapter_title = chapters
+            .iter()
+            .rev()
+            .find(|chapter| !chapter.is_volume)
+            .map(|chapter| chapter.title.clone());
         let progress = self.progress.get_progress(book_id)?;
+        let current_chapter_index = progress.as_ref().map(|item| item.anchor.chapter_index);
         let (progress_chapter_title, progress_percent) = match progress {
             Some(progress) => {
                 let percent = if chapter_count > 0 {
@@ -53,6 +59,8 @@ impl LoadShelfBookInfo {
             chapter_count,
             progress_chapter_title,
             progress_percent,
+            current_chapter_index,
+            latest_chapter_title,
             added_at: book.created_at,
         })
     }

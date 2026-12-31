@@ -47,6 +47,7 @@ mod network_settings;
 pub(crate) use maintenance::*;
 pub(crate) use network_settings::*;
 pub(crate) mod reader;
+pub(crate) mod reader_external;
 mod reader_cache_settings;
 mod reader_cache_task;
 pub(crate) mod reader_cache_task_projection;

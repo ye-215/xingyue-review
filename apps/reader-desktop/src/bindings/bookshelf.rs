@@ -24,6 +24,7 @@ pub(crate) fn clean_error_text(text: &str) -> String {
     text.to_string()
 }
 
+mod bookshelf_projection;
 mod shelf_info;
 use shelf_info::{apply_shelf_info, clamp_group_name};
 
@@ -97,29 +98,14 @@ pub(crate) fn shelf_items_with_query(
             Ok(books
                 .iter()
                 .enumerate()
-                .map(|(index, book)| ShelfBookItem {
-                    index: index as i32,
-                    title: book.name.clone().into(),
-                    author: book.author.clone().into(),
-                    cover_url: book.cover_url.clone().unwrap_or_default().into(),
-                    cover_image: shelf_covers::cover_image(
+                .map(|(index, book)| {
+                    bookshelf_projection::project_shelf_book(
                         state,
-                        book.cover_url.as_deref().unwrap_or(""),
+                        book,
+                        index,
                         show_covers,
-                    ),
-                    subtitle: format!(
-                        "{}{} 章 · {}",
-                        if !show_covers && book.manual_order >= BOOK_PIN_BASE {
-                            "已置顶 · "
-                        } else {
-                            ""
-                        },
-                        book.total_chapter_count,
-                        book.source_name
+                        &selected,
                     )
-                    .into(),
-                    pinned: book.manual_order >= BOOK_PIN_BASE,
-                    selected: selected.contains(&book.id),
                 })
                 .collect())
         }

@@ -12,4 +12,7 @@ pub struct BookSearchResult {
     pub book_type: String,
     pub cover_url: Option<String>,
     pub intro: Option<String>,
+    /// 书源列表规则 `lastChapter` 的可选投影；缺失时由 UI 兜底，不伪造。
+    #[serde(default)]
+    pub latest_chapter_title: Option<String>,
 }

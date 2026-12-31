@@ -72,9 +72,9 @@ fn result(detail_key: &str, source_key: &str, name: &str, source_name: &str) -> 
         book_type: "text".into(),
         cover_url: None,
         intro: None,
+        latest_chapter_title: None,
     }
 }
-
 struct ScriptedDiscovery {
     results: Vec<BookSearchResult>,
     fail_search: bool,

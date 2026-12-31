@@ -31,6 +31,7 @@ export struct ExploreBookItem {
     author: string,
     source-name: string,
     book-type-label: string,
+    latest-chapter: string,
     intro: string,
 }
 
@@ -61,6 +62,7 @@ export global ExploreUi {
     in-out property <bool> books-has-more: false;
     in-out property <bool> books-loading-more: false;
     in-out property <bool> edit-visible: false;
+    in-out property <bool> discover-more-open: false;
     in-out property <string> edit-source-id: "";
     in-out property <string> edit-name: "";
     in-out property <string> edit-comment: "";

@@ -15,27 +15,14 @@ export component SubscriptionWorkspace inherits Rectangle {
 
     background: Theme.paper-bg;
 
-    // Expanded+：页头 + 左侧源列表卡片 + 右侧资源/分类双栏。
+    // Expanded+：与发现页一致的壳层（导航 72、页边距 12/20/12/20、左栏 252、间距 12）。
     if root.layout-class >= 2 : VerticalLayout {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
-        padding-left: 24px;
-        padding-right: 24px;
-        padding-top: 14px;
+        padding-left: 12px;
+        padding-right: 20px;
+        padding-top: 12px;
         padding-bottom: 20px;
         spacing: 12px;
-
-        HorizontalLayout {
-            height: 44px;
-            spacing: 10px;
-            Rectangle { horizontal-stretch: 1; background: transparent; }
-            PaperButton {
-                label: "添加订阅";
-                kind: 0;
-                compact: true;
-                button-width: 104px;
-                clicked => { SubscriptionUi.sub-add-open = true; }
-            }
-        }
 
         if SubscriptionUi.sub-message != "" : Rectangle {
             height: 34px;
@@ -56,19 +43,20 @@ export component SubscriptionWorkspace inherits Rectangle {
 
         HorizontalLayout {
             vertical-stretch: 1;
-            spacing: 16px;
+            spacing: 12px;
 
             SubscriptionSourcePane {
-                width: Math.min(300px, Math.max(260px, (root.width - 48px) * 0.30));
+                width: 252px;
                 vertical-stretch: 1;
                 sources: SubscriptionUi.subscription-sources;
                 filter: SubscriptionUi.sub-source-filter;
                 all-count: SubscriptionUi.sub-all-count;
                 failed-count: SubscriptionUi.sub-failed-count;
                 unread-label: SubscriptionUi.sub-unread-label;
+                search-query <=> SubscriptionUi.sub-source-query;
+                search-changed(query) => { SubscriptionUi.set-sub-source-query(query); }
                 select-filter(filter) => { SubscriptionUi.select-sub-source-filter(filter); }
                 select-source(index) => { SubscriptionUi.select-subscription-source(index); }
-                source-more() => { SubscriptionUi.sub-more-hint("订阅源"); }
             }
 
             SubscriptionDetailPane {
@@ -89,6 +77,8 @@ export component SubscriptionWorkspace inherits Rectangle {
                 open-resource(id) => { SubscriptionUi.open-subscription-resource(id); }
                 load-more() => { SubscriptionUi.load-more-sub-resources(); }
                 retry() => { SubscriptionUi.retry-subscription-resources(); }
+                add-subscription() => { SubscriptionUi.sub-add-open = true; }
+                select-filter(filter) => { SubscriptionUi.select-sub-source-filter(filter); }
             }
         }
     }

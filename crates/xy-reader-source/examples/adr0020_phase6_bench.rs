@@ -177,6 +177,7 @@ fn direct_queue_bench(sources: usize, capacity: usize) -> Value {
                 author: String::new(),
                 cover_url: None,
                 intro: None,
+                latest_chapter_title: None,
                 detail_key: format!("d{i}"),
                 source_key: format!("s{i}"),
                 source_name: format!("S{i}"),

@@ -47,7 +47,7 @@ export component ReaderSliceWindow inherits Window {
     in property <int> active-destination: 0;
     in-out property <string> app-toast: "";
     property <bool> account-menu-open: false;
-    property <length> nav-width: root.layout-class >= 3 ? 248px : 80px;
+    property <length> nav-width: 72px;
     // WIN-013：书架/订阅/发现页操作行上移进顶栏区域（读头像正下方），首页无操作行保持原偏移。
     property <bool> header-action-lift: root.current-route == 0 || root.current-route == 5 || root.current-route == 13;
     property <length> page-top: root.current-route == 1 || root.current-route == 2 ? 0px : root.header-action-lift ? 48px : 64px;
@@ -509,13 +509,13 @@ export component ReaderSliceWindow inherits Window {
                     replace-rule-count: ReaderUi.replace-rule-count;
                     chapter-title: ReaderUi.chapter-title;
                     reader-source-name: ReaderUi.reader-source-name;
-                    reader-chapter-url: ReaderUi.reader-chapter-url;
-                    reader-page: ReaderUi.reader-page;
+                    reader-chapter-url: ReaderUi.reader-chapter-url; reader-page: ReaderUi.reader-page;
                     reader-page-count: ReaderUi.reader-page-count;
                     page-text: ReaderUi.page-text;
                     page-image: ReaderUi.reader-page-image; page-image-right: ReaderUi.reader-page-image-right; reader-page-label: ReaderUi.reader-page-label;
                     view-double: ReaderUi.reader-view-double; view-spread: ReaderUi.reader-view-spread; view-narrow: ReaderUi.reader-view-narrow; hide-page-seam: ReaderUi.reader-hide-page-seam; hide-page-border: ReaderUi.reader-hide-page-border;
                     reader-progress-text: ReaderUi.reader-progress-text;
+                    reader-word-count: ReaderUi.reader-word-count; reader-browser-available: ReaderUi.reader-browser-available;
                     reader-progress-ratio: ReaderUi.reader-progress-ratio;
                     reader-scroll-ratio: ReaderUi.reader-scroll-ratio;
                     reader-scroll-thumb-ratio: ReaderUi.reader-scroll-thumb-ratio;
@@ -601,7 +601,7 @@ export component ReaderSliceWindow inherits Window {
                     reader-dismiss-overlay() => { ReaderUi.reader-dismiss-overlay(); }
                     toggle-reader-chrome() => { ReaderUi.toggle-reader-chrome(); }
                     toggle-reader-more() => { ReaderUi.toggle-reader-more(); }
-                    open-reader-settings() => { ReaderUi.open-reader-settings(); }
+                    open-reader-settings() => { ReaderUi.open-reader-settings(); } open-in-browser() => { ReaderUi.open-reader-in-browser(); }
                     set-reader-settings-page(page) => { ReaderUi.set-reader-settings-page(page); }
                     open-reader-font() => { ReaderUi.open-reader-font(); }
                     close-reader-font() => { ReaderUi.close-reader-font(); }
@@ -700,6 +700,9 @@ export component ReaderSliceWindow inherits Window {
             x: root.layout-class == 0 ? 0px : root.nav-width; y: 0px;
             width: root.width - (root.layout-class == 0 ? 0px : root.nav-width); page-title: root.topbar-title;
             main-mode: root.current-route == 0 || root.current-route == 5 || root.current-route == 8 || root.current-route == 13;
+            compact-padding: root.current-route == 5 || root.current-route == 13;
+            discover-more-visible: root.current-route == 13;
+            discover-more-clicked() => { ExploreUi.discover-more-open = !ExploreUi.discover-more-open; }
             layout-class: root.layout-class; account-open: root.account-menu-open;
             account-clicked() => { root.account-menu-open = !root.account-menu-open; }
         }

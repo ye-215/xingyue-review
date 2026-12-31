@@ -83,6 +83,7 @@ impl FixtureBookDiscovery {
             book_type: book.book_type.clone(),
             cover_url: book.cover_url.clone(),
             intro: book.intro.clone(),
+            latest_chapter_title: None,
         }
     }
 }

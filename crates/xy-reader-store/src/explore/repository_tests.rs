@@ -163,6 +163,7 @@ impl ExploreSourcePort for TestPort {
                 book_type: BookSourceType::Text,
                 cover_url: None,
                 intro: String::new(),
+                latest_chapter_title: None,
             }],
             page,
             page_size,

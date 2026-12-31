@@ -17,6 +17,7 @@ fn book_base_sig(book: &xy_reader_app::ExploreBook) -> u64 {
     book.book_type.label().hash(&mut hasher);
     book.cover_url.hash(&mut hasher);
     book.intro.hash(&mut hasher);
+    book.latest_chapter_title.hash(&mut hasher);
     hasher.finish()
 }
 
@@ -36,6 +37,12 @@ fn book_item(
         author: book.author.clone().into(),
         source_name: book.source_name.clone().into(),
         book_type_label: book.book_type.label().into(),
+        latest_chapter: book
+            .latest_chapter_title
+            .clone()
+            .filter(|title| !title.trim().is_empty())
+            .unwrap_or_else(|| "暂无最新章节".to_string())
+            .into(),
         intro: book.intro.clone().into(),
     }
 }

@@ -193,6 +193,7 @@ fn result(detail_key: &str, source_key: &str) -> BookSearchResult {
         book_type: "玄幻".to_string(),
         cover_url: None,
         intro: None,
+        latest_chapter_title: None,
     }
 }
 

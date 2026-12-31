@@ -48,42 +48,6 @@ export struct SwitchCandidateItem {
     status-kind: int,
 }
 
-component ReaderDockButton inherits Rectangle {
-    in property <string> glyph;
-    in property <color> fg;
-    in property <color> circle-bg;
-    in property <color> chip;
-    in property <color> accent;
-    in property <color> panel;
-    in property <color> circle-border;
-    in property <bool> active: false;
-    in property <bool> enabled: true;
-    callback clicked();
-
-    width: 46px;
-    height: 46px;
-    border-radius: 23px;
-    opacity: root.enabled ? 1.0 : 0.4;
-    background: root.active ? root.accent : (hit.has-hover ? root.chip : root.circle-bg);
-    border-width: 1px;
-    border-color: root.active ? root.accent : root.circle-border;
-    drop-shadow-blur: 5px;
-    drop-shadow-offset-y: 1px;
-    drop-shadow-color: Theme.shadow;
-    if root.glyph == "字" || root.glyph == "文" : Text { text: root.glyph; font-family: Theme.font-ui; font-size: Theme.font-page; color: root.active ? root.panel : root.fg; horizontal-alignment: center; vertical-alignment: center; }
-    if root.glyph != "字" && root.glyph != "文" : PaperIcon { x: (parent.width - 20px) / 2; y: (parent.height - 20px) / 2; glyph: root.glyph; icon-size: 20px; tint: root.active ? root.panel : root.fg; }
-    scope := FocusScope {
-        x: 0; y: 0; width: parent.width; height: parent.height;
-        enabled: root.enabled;
-        focus-on-click: true; focus-on-tab-navigation: true;
-        key-pressed(event) => {
-            if root.enabled && (event.text == Key.Return || event.text == Key.Space) { root.clicked(); accept } else { reject }
-        }
-    }
-    hit := TouchArea { clicked => { if (root.enabled) { root.clicked(); } } }
-    if scope.has-focus : Rectangle { border-width: 2px; border-radius: 23px; border-color: root.accent; background: transparent; }
-}
-
 component ReaderMenuItem inherits Rectangle {
     in property <string> glyph;
     in property <string> title;
@@ -157,6 +121,38 @@ component ReaderTextButton inherits Rectangle {
     if scope.has-focus : Rectangle { border-width: 2px; border-radius: 10px; border-color: root.fg; background: transparent; }
 }
 
+component ReaderFooterButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <color> fg;
+    in property <color> chip;
+    callback clicked();
+
+    width: label-text.preferred-width + 12px;
+    height: 26px;
+    border-radius: 8px;
+    opacity: root.enabled ? 1.0 : 0.35;
+    background: hit.has-hover ? root.chip : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+
+    label-text := Text {
+        x: 6px; y: 0px; width: parent.width - 12px; height: parent.height;
+        text: root.label;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-micro;
+        color: root.fg;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    hit := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+        mouse-cursor: root.enabled ? pointer : default;
+    }
+}
+
 export component ReaderPage inherits Rectangle {
     // Reader snapshot (projected by bindings/reader.rs)
     in property <string> book-title;
@@ -176,6 +172,8 @@ export component ReaderPage inherits Rectangle {
     in property <bool> hide-page-seam: false;
     in property <bool> hide-page-border: false;
     in property <string> reader-progress-text: "准备中";
+    in property <int> reader-word-count: 0;
+    in property <bool> reader-browser-available: false;
     in property <float> reader-progress-ratio: 0.0;
     in property <float> reader-scroll-ratio: 0.0;
     in property <float> reader-scroll-thumb-ratio: 1.0;
@@ -348,8 +346,8 @@ export component ReaderPage inherits Rectangle {
     property <length> spread-total-width: root.spread-page-width * 2 + root.spread-gap;
     property <length> spread-left-x: (root.width - root.spread-total-width) / 2 + root.page-slide-offset;
     property <length> spread-right-x: root.spread-left-x + root.spread-page-width + root.spread-gap;
-    property <length> page-area-y: root.chrome-visible ? 60px : 44px;
-    property <length> page-area-height: root.height - 84px;
+    property <length> page-area-y: 44px;
+    property <length> page-area-height: root.height - 80px;
     property <length> drawer-min-width: 280px;
     property <length> drawer-max-width: Math.min(480px, root.width * 0.6);
     property <length> drawer-default-width: Math.min(340px, root.width * 0.86);
@@ -400,6 +398,7 @@ export component ReaderPage inherits Rectangle {
 
     callback reader-back();
     callback reader-exit-to-shelf();
+    callback open-in-browser();
     callback reader-dismiss-overlay();
     callback set-reader-settings-page(int);
     callback toggle-reader-chrome();
@@ -506,7 +505,7 @@ export component ReaderPage inherits Rectangle {
     property <bool> scroll-dragging: false;
     property <length> scroll-track-h: Math.max(80px, root.height - 200px);
     property <length> scroll-thumb-h: Math.max(36px, root.scroll-track-h * root.reader-scroll-thumb-ratio);
-    property <length> scroll-track-y: root.chrome-visible ? 122px : 56px;
+    property <length> scroll-track-y: 56px;
 
     function scroll-ratio-from-y(y: length) -> float {
         let available = root.scroll-track-h - root.scroll-thumb-h;
@@ -555,14 +554,11 @@ export component ReaderPage inherits Rectangle {
         lookup-requested() => { root.reader-lookup-selection(); }
         zone-clicked(zone) => {
             if (root.scroll-mode) {
-                // 滚动模式不做横向翻页：正文任意单击都切换 chrome。
-                root.toggle-reader-chrome();
+                // 滚动模式固定页眉页脚，不做横向翻页。
             } else if (zone < 0) {
                 if (root.can-prev-page) { root.prev-page(); }
             } else if (zone > 0) {
                 if (root.can-next-page) { root.next-page(); }
-            } else {
-                root.toggle-reader-chrome();
             }
         }
     }
@@ -608,8 +604,6 @@ export component ReaderPage inherits Rectangle {
                 zone-clicked(zone) => {
                     if (zone < 0) {
                         if (root.can-prev-page) { root.prev-page(); }
-                    } else {
-                        root.toggle-reader-chrome();
                     }
                 }
             }
@@ -661,8 +655,6 @@ export component ReaderPage inherits Rectangle {
                 zone-clicked(zone) => {
                     if (zone > 0) {
                         if (root.can-next-page) { root.next-page(); }
-                    } else {
-                        root.toggle-reader-chrome();
                     }
                 }
             }
@@ -703,344 +695,137 @@ export component ReaderPage inherits Rectangle {
         }
     }
 
-    // 页脚：沉浸态显示底部细状态行；展开工具层时按原型隐藏。
+    // ---------- 固定页眉/页脚（XY-DESIGN-005 §14）：不随悬浮工具层隐藏 ----------
     if !root.chrome-visible : Rectangle {
-        x: 0;
-        y: root.height - 34px;
-        width: root.width;
-        height: 34px;
+        x: 0px; y: 0px; width: root.width; height: 44px;
         background: root.reader-bg;
-        Text {
-            x: 18px; y: 0; width: parent.width * 0.58; height: parent.height;
-            text: root.book-title;
-            font-family: Theme.font-serif;
-            font-size: Theme.font-micro;
-            color: root.reader-muted;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-        Text {
-            x: parent.width * 0.58; y: 0; width: parent.width * 0.42 - 18px; height: parent.height;
-            text: root.reader-progress-text;
-            font-family: Theme.font-ui;
-            font-size: Theme.font-micro;
-            color: root.reader-muted;
-            horizontal-alignment: right;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-    }
-
-    // 书源小浮层打开时的空白点击关闭层。
-    if root.source-pop-open && root.chrome-visible : TouchArea {
-        x: 0; y: 104px; width: root.width; height: Math.max(0px, root.height - 104px);
-        clicked => { root.source-pop-open = false; }
-    }
-
-    // ---------- 3. 展开顶栏：悬浮圆角卡片（与底部悬浮坞同语言）：返回 / 居中书名 / ⋮ 同一行，下方章节链接与书源胶囊 ----------
-    if root.chrome-visible : Rectangle {
-        x: 16px;
-        y: 8px;
-        width: Math.max(0px, root.width - 32px);
-        height: 96px;
-        border-radius: 18px;
-        background: root.reader-chrome-bg;
-        border-width: 1px;
-        border-color: root.reader-chrome-border;
-        drop-shadow-blur: 22px;
-        drop-shadow-offset-y: 8px;
-        drop-shadow-color: Theme.shadow;
-
-        // 第一行：返回（卡片左端）— 小说名（卡片居中）— 更多（卡片右端）
-        Rectangle {
-            x: 14px; y: 6px; width: 40px; height: 40px; border-radius: 20px;
-            background: back-hit.has-hover ? root.reader-chrome-chip-hover : root.reader-chrome-chip;
-            border-width: 1px;
-            border-color: root.reader-chrome-border;
-            drop-shadow-blur: 5px;
-            drop-shadow-offset-y: 2px;
-            drop-shadow-color: Theme.shadow;
-            PaperIcon {
-    glyph: "←";
-    icon-size: 22px;
-    tint: root.reader-fg;
-    x: 0;
-    y: 0;
-    width: parent.width;
-    height: parent.height;
-}
-            back-hit := TouchArea { clicked => { root.reader-exit-to-shelf(); } }
-        }
-        Text {
-            x: 60px; y: 6px;
-            width: Math.max(0px, parent.width - 120px);
-            height: 40px;
-            text: root.book-title;
-            font-family: Theme.font-serif;
-            font-size: Theme.font-icon-lg;
-            font-weight: 600;
-            letter-spacing: 1px;
-            color: root.reader-fg;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-        Rectangle {
-            x: parent.width - 54px; y: 6px; width: 40px; height: 40px; border-radius: 20px;
-            background: more-hit.has-hover || root.more-open ? root.reader-chrome-chip-hover : root.reader-chrome-chip;
-            border-width: 1px;
-            border-color: root.reader-chrome-border;
-            drop-shadow-blur: 5px;
-            drop-shadow-offset-y: 2px;
-            drop-shadow-color: Theme.shadow;
-            PaperIcon {
-    glyph: "⋮";
-    icon-size: 20px;
-    tint: root.reader-fg;
-    x: 0;
-    y: 0;
-    width: parent.width;
-    height: parent.height;
-}
-            more-hit := TouchArea { clicked => { root.toggle-reader-more(); } }
-        }
-
-        // 第二行：章节链接 + 书源下拉（浅胶囊 + 细描边 + 轻投影）
+        Rectangle { x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: root.reader-border; }
         HorizontalLayout {
-            x: Math.max(14px, root.top-pad-x - 16px); y: 50px;
-            width: Math.max(0px, parent.width - Math.max(14px, root.top-pad-x - 16px) * 2);
-            height: 38px;
-            spacing: 10px;
-
+            x: 12px; y: 0px; width: parent.width - 24px; height: 44px;
+            spacing: 8px;
             Rectangle {
-                horizontal-stretch: 1;
-                border-radius: 12px;
-                background: chapter-link-hit.has-hover ? root.reader-chrome-chip-hover : root.reader-chrome-field;
-                border-width: 1px;
-                border-color: root.reader-chrome-border;
-                drop-shadow-blur: 4px;
-                drop-shadow-offset-y: 1px;
-                drop-shadow-color: Theme.shadow;
-                clip: true;
-                Text {
-                    x: 12px; y: 0; width: parent.width - 40px; height: parent.height;
-                    text: root.chapter-title;
-                    font-family: Theme.font-ui;
-                    font-size: Theme.font-caption;
-                    color: root.reader-fg;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-                PaperIcon {
-    glyph: "↗";
-    icon-size: 14px;
-    tint: root.reader-muted;
-    x: parent.width - 26px;
-    y: 0;
-    width: 18px;
-    height: parent.height;
-}
-                chapter-link-hit := TouchArea {
-                    clicked => {
-                        root.reader-notice(root.reader-chapter-url != "" ? "原章节链接：" + root.reader-chapter-url : "当前章节没有原网页链接");
-                    }
-                }
+                width: 32px; height: 32px; border-radius: 10px;
+                background: header-back.has-hover ? root.reader-chip : transparent;
+                accessible-role: button; accessible-label: "返回";
+                PaperIcon { x: (parent.width - 18px) / 2; y: (parent.height - 18px) / 2; glyph: "←"; icon-size: 18px; tint: root.reader-fg; }
+                header-back := TouchArea { clicked => { root.reader-exit-to-shelf(); } mouse-cursor: pointer; }
             }
-
-            Rectangle {
-                width: min(170px, parent.width * 0.38);
-                height: 38px;
-                border-radius: 12px;
-                background: source-touch.has-hover || root.source-pop-open ? root.reader-chrome-chip-hover : root.reader-chrome-field;
-                border-width: 1px;
-                border-color: root.reader-chrome-border;
-                drop-shadow-blur: 4px;
-                drop-shadow-offset-y: 1px;
-                drop-shadow-color: Theme.shadow;
-                Text {
-                    x: 10px; y: 0; width: parent.width - 30px; height: parent.height;
-                    text: root.reader-source-name;
-                    font-family: Theme.font-ui;
-                    font-size: Theme.font-caption;
-                    color: root.reader-fg;
-                    vertical-alignment: center;
-                    horizontal-alignment: right;
-                    overflow: elide;
-                }
-                PaperIcon {
-    glyph: "⌄";
-    icon-size: 15px;
-    tint: root.reader-muted;
-    x: parent.width - 22px;
-    y: 0;
-    width: 16px;
-    height: parent.height;
-}
-                source-touch := TouchArea {
-                    clicked => { root.source-pop-open = !root.source-pop-open; }
-                }
-            }
-        }
-
-        // 书源小浮层（仅提供已落地入口，不伪造禁用成功）
-        if root.source-pop-open : Rectangle {
-            x: Math.max(16px, root.width - root.top-pad-x - 188px);
-            y: 112px;
-            width: 188px;
-            height: 52px;
-            border-radius: 14px;
-            background: root.reader-panel;
-            border-width: 1px;
-            border-color: root.reader-border;
-            drop-shadow-blur: 22px;
-            drop-shadow-offset-y: 8px;
-            drop-shadow-color: Theme.shadow-strong;
             Text {
-                x: 12px; y: 0; width: parent.width - 24px; height: parent.height;
-                text: "书源管理 · 编辑 / 禁用";
-                font-family: Theme.font-ui;
-                font-size: Theme.font-caption;
+                horizontal-stretch: 1;
+                text: root.book-title;
+                font-family: Theme.font-serif;
+                font-size: Theme.font-item;
+                font-weight: 700;
                 color: root.reader-fg;
                 vertical-alignment: center;
                 overflow: elide;
             }
-            TouchArea {
-                clicked => { root.source-pop-open = false; root.open-sources(); }
+            if root.reader-source-name != "" : Text {
+                width: Math.min(150px, root.width * 0.24);
+                text: root.reader-source-name;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-tiny;
+                color: root.reader-muted;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Rectangle {
+                width: 32px; height: 32px; border-radius: 10px;
+                background: header-more.has-hover || root.more-open ? root.reader-chip : transparent;
+                accessible-role: button; accessible-label: "阅读菜单";
+                PaperIcon { x: (parent.width - 18px) / 2; y: (parent.height - 18px) / 2; glyph: "⋯"; icon-size: 18px; tint: root.reader-fg; }
+                header-more := TouchArea { clicked => { root.toggle-reader-more(); } mouse-cursor: pointer; }
             }
         }
     }
 
-    // ---------- 4. 展开底部悬浮坞：翻屏 / 进度 / 搜索·目录·设置（纯图标三按钮） ----------
-    if root.chrome-visible : Rectangle {
-        x: (root.width - root.dock-width) / 2;
-        y: root.height - 14px - 122px;
-        width: root.dock-width;
-        height: 122px;
-        border-radius: 24px;
-        background: root.reader-chrome-bg;
-        border-width: 1px;
-        border-color: root.reader-chrome-border;
-        drop-shadow-blur: 26px;
-        drop-shadow-offset-y: 10px;
-        drop-shadow-color: Theme.shadow-strong;
-
-        vertical := VerticalLayout {
-            padding-left: 14px; padding-right: 14px; padding-top: 10px; padding-bottom: 10px;
-            spacing: 6px;
-
-            HorizontalLayout {
-                height: 40px;
-                spacing: 10px;
-
-                Rectangle {
-                    width: 40px; height: 40px; border-radius: 20px;
-                    opacity: root.can-prev-page ? 1.0 : 0.32;
-                    background: prev-hit.has-hover ? root.reader-chrome-chip-hover : root.reader-chrome-chip;
-                    border-width: 1px;
-                    border-color: root.reader-chrome-border;
-                    drop-shadow-blur: 4px;
-                    drop-shadow-offset-y: 1px;
-                    drop-shadow-color: Theme.shadow;
-                    PaperIcon {
-    glyph: "‹";
-    icon-size: 20px;
-    tint: root.reader-fg;
-}
-                    prev-hit := TouchArea { clicked => { if (root.can-prev-page) { root.prev-page(); } } }
-                }
-
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    alignment: center;
-                    spacing: 4px;
-                    Rectangle {
-                        height: 4px;
-                        border-radius: 2px;
-                        background: root.reader-chrome-border;
-                        Rectangle {
-                            x: 0; y: 0; height: 4px; border-radius: 2px;
-                            background: root.reader-accent;
-                            width: Math.max(4px, parent.width * (root.scroll-mode ? root.reader-progress-ratio : (root.reader-page + 1) / root.safe-page-count));
-                        }
-                    }
-                    HorizontalLayout {
-                        height: 18px;
-                        spacing: 8px;
-                        Text {
-                            text: root.scroll-mode ? root.reader-progress-text : ("第 " + (root.reader-page + 1) + " / " + root.safe-page-count + " 屏");
-                            font-family: Theme.font-ui; font-size: Theme.font-tiny; color: root.reader-muted;
-                            vertical-alignment: center; horizontal-stretch: 1;
-                        }
-                        Rectangle {
-                            width: 42px; height: 18px; background: transparent;
-                            opacity: root.can-prev-chapter ? 1.0 : 0.45;
-                            Text { x: 0; y: 0; width: parent.width; height: parent.height; text: "上一章"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: root.can-prev-chapter ? 600 : 400; color: root.can-prev-chapter ? root.reader-accent : root.reader-muted; vertical-alignment: center; horizontal-alignment: right; }
-                            TouchArea { clicked => { if (root.can-prev-chapter) { root.prev-chapter(); } } }
-                        }
-                        Rectangle {
-                            width: 42px; height: 18px; background: transparent;
-                            opacity: root.can-next-chapter ? 1.0 : 0.45;
-                            Text { x: 0; y: 0; width: parent.width; height: parent.height; text: "下一章"; font-family: Theme.font-ui; font-size: Theme.font-tiny; font-weight: root.can-next-chapter ? 600 : 400; color: root.can-next-chapter ? root.reader-accent : root.reader-muted; vertical-alignment: center; horizontal-alignment: left; }
-                            TouchArea { clicked => { if (root.can-next-chapter) { root.next-chapter(); } } }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    width: 40px; height: 40px; border-radius: 20px;
-                    opacity: root.can-next-page ? 1.0 : 0.32;
-                    background: next-hit.has-hover ? root.reader-chrome-chip-hover : root.reader-chrome-chip;
-                    border-width: 1px;
-                    border-color: root.reader-chrome-border;
-                    drop-shadow-blur: 4px;
-                    drop-shadow-offset-y: 1px;
-                    drop-shadow-color: Theme.shadow;
-                    PaperIcon {
-    glyph: "›";
-    icon-size: 20px;
-    tint: root.reader-fg;
-}
-                    next-hit := TouchArea { clicked => { if (root.can-next-page) { root.next-page(); } } }
-                }
+    if !root.chrome-visible : Rectangle {
+        x: 0px; y: root.height - 36px; width: root.width; height: 36px;
+        background: root.reader-bg;
+        Rectangle { x: 0px; y: 0px; width: parent.width; height: 1px; background: root.reader-border; }
+        HorizontalLayout {
+            x: 16px; y: 0px; width: parent.width - 32px; height: 36px;
+            spacing: 8px;
+            Text {
+                width: 112px;
+                text: "本章 " + root.reader-word-count + " 字";
+                font-family: Theme.font-ui;
+                font-size: Theme.font-micro;
+                color: root.reader-muted;
+                vertical-alignment: center;
+                overflow: elide;
             }
-
-            Rectangle { height: 1px; background: root.reader-chrome-border; }
-
             HorizontalLayout {
-                width: parent.width;
-                height: 46px;
+                horizontal-stretch: 1;
                 alignment: center;
-                spacing: 22px;
-                ReaderDockButton {
-                    glyph: "⌕";
-                    active: root.search-open;
-                    fg: root.reader-fg; circle-bg: root.reader-chrome-chip; chip: root.reader-chrome-chip-hover; accent: root.reader-accent; panel: root.reader-panel; circle-border: root.reader-chrome-border;
-                    clicked => { root.open-reader-search(); }
+                spacing: 6px;
+                ReaderFooterButton {
+                    label: "上一章"; enabled: root.can-prev-chapter;
+                    fg: root.reader-muted; chip: root.reader-chip;
+                    clicked => { root.prev-chapter(); }
                 }
-                ReaderDockButton {
-                    glyph: "☰"; active: root.toc-open;
-                    fg: root.reader-fg; circle-bg: root.reader-chrome-chip; chip: root.reader-chrome-chip-hover; accent: root.reader-accent; panel: root.reader-panel; circle-border: root.reader-chrome-border;
-                    clicked => { root.open-reader-toc(); }
+                if !root.scroll-mode : ReaderFooterButton {
+                    label: "‹ 上一页"; enabled: root.can-prev-page;
+                    fg: root.reader-muted; chip: root.reader-chip;
+                    clicked => { root.prev-page(); }
                 }
-                ReaderDockButton {
-                    glyph: "⚙"; active: root.settings-open;
-                    fg: root.reader-fg; circle-bg: root.reader-chrome-chip; chip: root.reader-chrome-chip-hover; accent: root.reader-accent; panel: root.reader-panel; circle-border: root.reader-chrome-border;
-                    clicked => { root.open-reader-settings(); }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 4px; border-radius: 2px;
+                    background: root.reader-border;
+                    Rectangle {
+                        x: 0px; y: 0px; height: 4px; border-radius: 2px;
+                        width: Math.max(0px, parent.width * Math.max(0.0, Math.min(1.0, root.reader-progress-ratio)));
+                        background: root.reader-accent;
+                    }
                 }
+                if !root.scroll-mode : ReaderFooterButton {
+                    label: "下一页 ›"; enabled: root.can-next-page;
+                    fg: root.reader-muted; chip: root.reader-chip;
+                    clicked => { root.next-page(); }
+                }
+                ReaderFooterButton {
+                    label: "下一章"; enabled: root.can-next-chapter;
+                    fg: root.reader-muted; chip: root.reader-chip;
+                    clicked => { root.next-chapter(); }
+                }
+            }
+            Text {
+                width: 168px;
+                text: root.scroll-mode
+                    ? root.reader-progress-text
+                    : (root.reader-page-label != "" ? root.reader-page-label : ("第 " + (root.reader-page + 1) + " / " + root.safe-page-count + " 页"));
+                font-family: Theme.font-ui;
+                font-size: Theme.font-micro;
+                color: root.reader-muted;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                overflow: elide;
             }
         }
     }
 
-    // ---------- 5. 右上三点操作菜单（圆角面板 + 六项图标菜单） ----------
+    // 沉浸阅读时仅保留一个轻量恢复入口，不恢复悬浮顶底栏。
+    if root.chrome-visible : Rectangle {
+        x: (root.width - 132px) / 2; y: 8px; width: 132px; height: 30px;
+        border-radius: 15px;
+        background: root.reader-panel;
+        border-width: 1px; border-color: root.reader-border;
+        Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "显示页眉页脚"; font-family: Theme.font-ui; font-size: Theme.font-micro; color: root.reader-muted; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { clicked => { root.toggle-reader-chrome(); } mouse-cursor: pointer; }
+    }
+
+    // ---------- 5. 右上菜单（目录 / 阅读设置 / 书签 / 外链等） ----------
     if root.more-open : Rectangle {
         x: 0; y: 0; width: root.width; height: root.height;
         background: Theme.overlay-soft;
         TouchArea { clicked => { root.reader-dismiss-overlay(); } }
         Rectangle {
-            x: root.width - Math.min(300px, root.width - 24px) - 12px;
-            y: 124px;
-            width: Math.min(300px, root.width - 24px);
-            height: 382px;
+            x: root.width - Math.min(312px, root.width - 24px) - 12px;
+            y: 52px;
+            width: Math.min(312px, root.width - 24px);
+            height: Math.min(root.height - 64px, 560px);
             border-radius: 18px;
             background: root.reader-panel;
             border-width: 1px;
@@ -1064,23 +849,30 @@ export component ReaderPage inherits Rectangle {
                     Rectangle {
                         width: 30px; height: 30px; border-radius: 10px;
                         background: close-hit.has-hover ? root.reader-chip : transparent;
-                        PaperIcon {
-    glyph: "×";
-    icon-size: 22px;
-    tint: root.reader-fg;
-}
+                        PaperIcon { x: (parent.width - 20px) / 2; y: (parent.height - 20px) / 2; glyph: "×"; icon-size: 20px; tint: root.reader-fg; }
                         close-hit := TouchArea { clicked => { root.toggle-reader-more(); } }
                     }
                 }
                 Rectangle { height: 1px; background: root.reader-border; }
-                ReaderMenuItem { glyph: "⇄"; title: "换源"; subtitle: "切换书源或加载候选"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.open-book-switch(); } }
-                ReaderMenuItem { glyph: "↻"; title: "刷新"; subtitle: "重新抓取当前章节"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.refresh-current-chapter(); } }
-                ReaderMenuItem { glyph: "✦"; title: "替换净化"; subtitle: root.replace-rule-count > 0 ? "应用 " + root.replace-rule-count + " 条已启用净化规则，过滤广告与乱码" : "暂无已启用替换净化规则"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.purify-replace-rules(); } }
-                ReaderMenuItem { glyph: "⇩"; title: "离线缓存"; subtitle: "缓存管理与清理"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.open-reader-cache(); } }
-                Rectangle { height: 1px; background: root.reader-border; }
-                ReaderMenuItem { glyph: root.bookmarked-current ? "★" : "☆"; title: root.bookmarked-current ? "移除书签" : "添加书签"; subtitle: "收藏当前阅读屏"; active: root.bookmarked-current; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-bookmark(); } }
-                ReaderMenuItem { glyph: "¶"; title: "重新分段"; subtitle: "暂未提供（需后端排版）"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.reader-notice("重新分段暂未提供（需后端排版能力支持）"); } }
-                ReaderMenuItem { glyph: "≡"; title: "日志"; subtitle: "本次会话操作记录（不持久化）"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.open-reader-log(); } }
+                ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        spacing: 2px;
+                        ReaderMenuItem { glyph: "☰"; title: "目录 / 章节跳转"; subtitle: "查看目录与书签"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.open-reader-toc(); } }
+                        ReaderMenuItem { glyph: "字"; title: "阅读设置"; subtitle: "字体、主题、行距与阅读模式"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.open-reader-settings(); } }
+                        ReaderMenuItem { glyph: root.bookmarked-current ? "★" : "☆"; title: root.bookmarked-current ? "移除书签" : "添加书签"; subtitle: "收藏当前阅读屏"; active: root.bookmarked-current; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-bookmark(); } }
+                        ReaderMenuItem { glyph: "⌕"; title: "书内搜索"; subtitle: "查找当前书籍文本"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.open-reader-search(); } }
+                        ReaderMenuItem { glyph: "⇄"; title: "换源"; subtitle: "切换书源或加载候选"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.open-book-switch(); } }
+                        ReaderMenuItem { glyph: "↻"; title: "刷新"; subtitle: "重新抓取当前章节"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.refresh-current-chapter(); } }
+                        ReaderMenuItem { glyph: "✦"; title: "替换净化"; subtitle: root.replace-rule-count > 0 ? "应用 " + root.replace-rule-count + " 条已启用净化规则，过滤广告与乱码" : "暂无已启用替换净化规则"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.purify-replace-rules(); } }
+                        ReaderMenuItem { glyph: "⇩"; title: "离线缓存"; subtitle: "缓存管理与清理"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.open-reader-cache(); } }
+                        if root.reader-browser-available : ReaderMenuItem { glyph: "↗"; title: "在浏览器打开"; subtitle: "用系统浏览器打开当前章节"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.open-in-browser(); } }
+                        Rectangle { height: 1px; background: root.reader-border; }
+                        ReaderMenuItem { glyph: "¶"; title: "重新分段"; subtitle: "暂未提供（需后端排版）"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.reader-notice("重新分段暂未提供（需后端排版能力支持）"); } }
+                        ReaderMenuItem { glyph: "≡"; title: "日志"; subtitle: "本次会话操作记录（不持久化）"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.open-reader-log(); } }
+                        ReaderMenuItem { glyph: "◐"; title: "隐藏页眉页脚"; subtitle: "沉浸阅读，仅保留恢复入口"; fg: root.reader-fg; muted: root.reader-muted; chip: root.reader-chip; accent: root.reader-accent; clicked => { root.toggle-reader-more(); root.toggle-reader-chrome(); } }
+                    }
+                }
             }
         }
     }

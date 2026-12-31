@@ -8,6 +8,9 @@ export component AppTopBar inherits Rectangle {
     in property <bool> main-mode: false;
     in property <int> layout-class: 0;
     in property <bool> account-open: false;
+    in property <bool> compact-padding: false;
+    in property <bool> discover-more-visible: false;
+    callback discover-more-clicked();
     callback account-clicked();
 
     height: 64px;
@@ -15,8 +18,8 @@ export component AppTopBar inherits Rectangle {
     background: root.main-mode ? transparent : Theme.paper-bg;
 
     HorizontalLayout {
-        padding-left: root.layout-class == 0 ? 16px : 30px;
-        padding-right: root.layout-class == 0 ? Theme.space-lg : 30px;
+        padding-left: root.layout-class == 0 ? 16px : (root.compact-padding ? 12px : 30px);
+        padding-right: root.layout-class == 0 ? Theme.space-lg : (root.compact-padding ? 20px : 30px);
         spacing: 7px;
 
         if !root.main-mode : Text {
@@ -52,6 +55,17 @@ export component AppTopBar inherits Rectangle {
             overflow: elide;
         }
         Rectangle { horizontal-stretch: 1; background: transparent; }
+        if root.discover-more-visible : Rectangle {
+            width: 34px;
+            height: 34px;
+            y: 15px;
+            border-radius: 10px;
+            background: more-touch.has-hover ? Theme.surface-soft : transparent;
+            accessible-role: button;
+            accessible-label: "发现页操作菜单";
+            PaperIcon { x: (parent.width - 18px) / 2; y: (parent.height - 18px) / 2; icon-size: 18px; glyph: "⋯"; tint: Theme.ink-secondary; }
+            more-touch := TouchArea { clicked => { root.discover-more-clicked(); } mouse-cursor: pointer; }
+        }
         // 读头像相对顶栏中线略下移 5px，与下方页面操作行形成紧凑的右侧竖排。
         Rectangle {
             width: 34px;

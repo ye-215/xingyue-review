@@ -185,41 +185,14 @@ export component AppNavigation inherits Rectangle {
         clip: true;
 
         VerticalLayout {
-            padding-left: root.layout-class >= 3 ? 14px : 10px;
-            padding-right: root.layout-class >= 3 ? 14px : 10px;
-            padding-top: root.layout-class >= 3 ? 22px : 18px;
-            padding-bottom: root.layout-class >= 3 ? 18px : 16px;
+            padding-left: 10px;
+            padding-right: 10px;
+            padding-top: 18px;
+            padding-bottom: 16px;
             spacing: 0px;
 
-            // 品牌：Large+ 印章 + 名称；Rail 仅居中印章（对齐整合原型响应式规则）。
-            if root.layout-class >= 3 : HorizontalLayout {
-                height: 64px;
-                padding-left: 8px;
-                padding-right: 8px;
-                padding-top: 2px;
-                padding-bottom: 22px;
-                spacing: 12px;
-                BrandSeal {}
-                VerticalLayout {
-                    alignment: center;
-                    spacing: 4px;
-                    Text {
-                        text: "星阅";
-                        font-family: Theme.font-serif;
-                        font-size: Theme.font-heading;
-                        font-weight: 700;
-                        color: Theme.ink;
-                    }
-                    Text {
-                        text: "XINGYUE READER";
-                        font-family: Theme.font-ui;
-                        font-size: Theme.font-tiny;
-                        letter-spacing: 1.5px;
-                        color: Theme.muted;
-                    }
-                }
-            }
-            if root.layout-class < 3 : HorizontalLayout {
+            // 所有桌面断点统一 72px 图标轨：保留印章品牌，名称收进 accessible-label。
+            HorizontalLayout {
                 height: 62px;
                 alignment: center;
                 padding-top: 2px;
@@ -227,30 +200,20 @@ export component AppNavigation inherits Rectangle {
                 BrandSeal {}
             }
 
-            // 导航组：去掉与整合原型冲突的「阅读」分组标题；展开态间距 12px。
+            // 导航组：仅图标轨，文字由 accessible-label 提供。
             VerticalLayout {
-                padding-top: root.layout-class >= 3 ? 20px : 2px;
-                padding-bottom: root.layout-class >= 3 ? 6px : 0px;
+                padding-top: 2px;
                 spacing: 12px;
-                NavEntryRail { icon: "▤"; label: "书架"; expanded: root.layout-class >= 3; active: root.active-destination == 0; clicked => { root.navigate(0); } }
-                NavEntryRail { icon: "◎"; label: "发现"; expanded: root.layout-class >= 3; active: root.active-destination == 1; clicked => { root.navigate(1); } }
-                NavEntryRail { icon: "≋"; label: "订阅"; expanded: root.layout-class >= 3; active: root.active-destination == 2; clicked => { root.navigate(2); } }
-                NavEntryRail { icon: "⌂"; label: "首页"; expanded: root.layout-class >= 3; active: root.active-destination == 3; clicked => { root.navigate(3); } }
+                NavEntryRail { icon: "▤"; label: "书架"; expanded: false; active: root.active-destination == 0; clicked => { root.navigate(0); } }
+                NavEntryRail { icon: "◎"; label: "发现"; expanded: false; active: root.active-destination == 1; clicked => { root.navigate(1); } }
+                NavEntryRail { icon: "≋"; label: "订阅"; expanded: false; active: root.active-destination == 2; clicked => { root.navigate(2); } }
+                NavEntryRail { icon: "⌂"; label: "首页"; expanded: false; active: root.active-destination == 3; clicked => { root.navigate(3); } }
             }
 
             Rectangle { vertical-stretch: 1; background: transparent; }
 
-            // 底部主题切换：对齐整合原型仅保留 38×38 tonal 图标按钮，无说明文字。
-            if root.layout-class >= 3 : HorizontalLayout {
-                padding-left: 2px;
-                PaperIconButton {
-                    glyph: root.theme-dark ? "☀" : "☾";
-                    description: root.theme-dark ? "切换到浅色" : "切换到深色";
-                    tonal: true;
-                    clicked => { root.toggle-theme(); }
-                }
-            }
-            if root.layout-class < 3 : HorizontalLayout {
+            // 底部主题切换：统一定宽图标轨，38×38 tonal 按钮居中。
+            HorizontalLayout {
                 alignment: center;
                 PaperIconButton {
                     glyph: root.theme-dark ? "☀" : "☾";

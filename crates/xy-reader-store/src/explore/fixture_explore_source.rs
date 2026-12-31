@@ -95,6 +95,7 @@ impl FixtureExploreSource {
                     book_type: BookSourceType::Text,
                     cover_url: None,
                     intro: intro.to_string(),
+                    latest_chapter_title: None,
                 },
             )
             .collect();

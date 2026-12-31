@@ -1,9 +1,8 @@
-// 订阅双栏与资源卡片共享展示组件（XY-ARCH-008 §5.2 / XY-DESIGN-005 / XY-PLAN-016 Phase 4）。
+// 订阅双栏与资源卡片共享展示组件（XY-ARCH-008 §5.2 / XY-DESIGN-005 §13.4 / XY-PLAN-034 P2）。
 // 纯展示组件：数据全部由 Route/页面传入；不访问 Host、Feature 或持久化。
 
-import { ScrollView } from "std-widgets.slint";
+import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
-import { PaperIcon } from "PaperIcon.slint";
 import { PaperButton, PaperIconButton } from "PaperControls.slint";
 import { ContentEmptyTip, ContentViewToggle } from "ContentCards.slint";
 import { CoverArt } from "./CoverArt.slint";
@@ -13,6 +12,8 @@ export struct SubscriptionSourceItem {
     index: int,
     title: string,
     icon: string,
+    icon-url: string,
+    icon-image: image,
     badge: string,
     badge-tone: int,
     selected: bool,
@@ -41,54 +42,21 @@ export struct SubscriptionResourceItem {
     is-read: bool,
 }
 
-/// 订阅源筛选小胶囊（28px）：支持禁用态，用于如实标记暂不可用的「未读」源筛选。
-component SubscriptionChip inherits Rectangle {
-    in property <string> label: "";
-    in property <bool> active: false;
-    in property <bool> enabled: true;
-    callback clicked();
-
-    height: 28px;
-    width: chip-text.preferred-width + 22px;
-    border-radius: 99px;
-    background: root.active ? Theme.accent-soft : Theme.surface-soft;
-    border-width: root.active ? 1px : 0px;
-    border-color: Theme.accent;
-    opacity: root.enabled ? 1.0 : 0.62;
-    accessible-role: button;
-    accessible-label: root.label;
-
-    chip-text := Text {
-        x: 11px; y: 0px; width: parent.width - 22px; height: 28px;
-        text: root.label;
-        font-family: Theme.font-ui;
-        font-size: Theme.font-micro;
-        font-weight: root.active ? 700 : 500;
-        color: root.active ? Theme.accent-strong : Theme.ink-secondary;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-    TouchArea {
-        enabled: root.enabled;
-        clicked => { root.clicked(); }
-        mouse-cursor: root.enabled ? pointer : default;
-    }
-}
-
-/// 订阅源行（58px）：首字/真实图标 + 名称 + 真实状态徽标（对齐整合原型左栏源卡）。
+/// 订阅源行（44px，XY-DESIGN-005 §13.4.2）：28×28 图片/占位 + 14px 名称，无徽标与行内菜单。
 export component SubscriptionSourceRow inherits Rectangle {
     in property <SubscriptionSourceItem> item;
     callback clicked();
 
-    height: 58px;
-    border-radius: Theme.radius-sm;
+    height: 44px;
+    border-radius: 10px;
     background: root.item.selected ? Theme.accent-soft : (touch.has-hover ? Theme.surface-soft : transparent);
-    border-width: root.item.selected ? 1px : 0px;
-    border-color: Theme.accent;
     accessible-role: button;
-    accessible-label: root.item.title + " " + root.item.badge + " " + root.item.state;
+    accessible-label: root.item.title;
 
+    if root.item.selected : Rectangle {
+        x: 0px; y: 13px; width: 3px; height: 18px; border-radius: 2px;
+        background: Theme.accent;
+    }
     touch := TouchArea {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         clicked => { root.clicked(); }
@@ -96,71 +64,56 @@ export component SubscriptionSourceRow inherits Rectangle {
     }
     HorizontalLayout {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
-        padding-left: 10px; padding-right: 10px;
+        padding-left: 12px; padding-right: 12px;
         spacing: 10px;
         Rectangle {
-            width: 34px; height: 34px;
-            border-radius: 10px;
+            width: 28px; height: 28px;
+            border-radius: 8px;
+            clip: true;
             background: root.item.selected ? Theme.surface : Theme.surface-soft;
             border-width: 1px;
             border-color: root.item.selected ? Theme.accent : Theme.border;
-            Text {
+            if root.item.icon-image.width > 0 : Image {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                source: root.item.icon-image;
+                image-fit: cover;
+            }
+            if root.item.icon-image.width <= 0 : Text {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
                 text: root.item.icon;
                 font-family: Theme.font-serif;
-                font-size: Theme.font-subtitle;
+                font-size: Theme.font-small;
                 font-weight: 700;
-                color: root.item.failed ? Theme.danger : Theme.accent;
+                color: Theme.accent;
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
         }
         Text {
             text: root.item.title;
-            font-family: Theme.font-serif;
-            font-size: Theme.font-subtitle;
-            font-weight: root.item.selected ? 700 : 600;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-body;
+            font-weight: 500;
             color: Theme.ink;
             vertical-alignment: center;
             overflow: elide;
             horizontal-stretch: 1;
         }
-        Rectangle {
-            height: 22px;
-            width: badge-text.preferred-width + 16px;
-            border-radius: 99px;
-            background: root.item.badge-tone == 3 ? Theme.danger-soft
-                : root.item.badge-tone == 1 ? Theme.success-soft
-                : root.item.badge-tone == 2 ? Theme.accent-warm-soft
-                : Theme.surface-soft;
-            badge-text := Text {
-                x: 8px; y: 0px; width: parent.width - 16px; height: 22px;
-                text: root.item.badge;
-                font-family: Theme.font-ui;
-                font-size: Theme.font-tiny;
-                font-weight: 700;
-                color: root.item.badge-tone == 3 ? Theme.danger
-                    : root.item.badge-tone == 1 ? Theme.success
-                    : root.item.badge-tone == 2 ? Theme.accent-warm
-                    : Theme.muted;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-        }
     }
 }
 
-/// 订阅源列表面板（宽屏左栏/窄屏整页）。固定「订阅源」标题与筛选胶囊，仅源列表滚动。
+/// 订阅源列表面板：顶部 228×36 搜索框对齐位 + 纯图片/名称源列表。
 export component SubscriptionSourcePane inherits Rectangle {
     in property <[SubscriptionSourceItem]> sources;
     in property <int> filter: 0;
     in property <int> all-count: 0;
     in property <int> failed-count: 0;
     in property <string> unread-label: "未读 —";
+    in-out property <string> search-query: "";
     callback select-filter(int);
     callback select-source(int);
     callback source-more();
+    callback search-changed(string);
 
     background: Theme.surface;
     border-width: 1px;
@@ -174,48 +127,13 @@ export component SubscriptionSourcePane inherits Rectangle {
     VerticalLayout {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         padding-left: 12px; padding-right: 12px; padding-top: 12px; padding-bottom: 12px;
-        spacing: 10px;
+        spacing: 8px;
 
-        HorizontalLayout {
-            height: 38px;
-            spacing: 8px;
-            Text {
-                text: "订阅源";
-                font-family: Theme.font-ui;
-                font-size: Theme.font-small;
-                font-weight: 700;
-                color: Theme.muted;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-            PaperIconButton {
-                glyph: "⋯";
-                tonal: true;
-                size: 36;
-                description: "订阅源更多操作";
-                clicked => { root.source-more(); }
-            }
-        }
-
-        HorizontalLayout {
-            height: 28px;
-            spacing: 6px;
-            SubscriptionChip {
-                label: "全部 " + root.all-count;
-                active: root.filter == 0;
-                clicked => { root.select-filter(0); }
-            }
-            SubscriptionChip {
-                label: root.unread-label;
-                active: false;
-                enabled: false;
-                clicked => {}
-            }
-            SubscriptionChip {
-                label: "失败 " + root.failed-count;
-                active: root.filter == 1;
-                clicked => { root.select-filter(1); }
-            }
+        LineEdit {
+            height: 36px;
+            text <=> root.search-query;
+            placeholder-text: "搜索订阅源";
+            edited(text) => { root.search-changed(text); }
         }
 
         ScrollView {
@@ -227,13 +145,19 @@ export component SubscriptionSourcePane inherits Rectangle {
                 if root.sources.length == 0 && root.all-count == 0 : ContentEmptyTip {
                     glyph: "≋";
                     title: "还没有订阅源";
-                    description: "点击右上角「添加订阅」，添加 RSS / Atom 或媒体订阅源。";
+                    description: "点击右上角「⋯」菜单中的「添加订阅」，添加 RSS / Atom 或媒体订阅源。";
                     tip-height: 190px;
                 }
                 if root.sources.length == 0 && root.all-count > 0 && root.filter == 1 : ContentEmptyTip {
                     glyph: "✓";
                     title: "没有失败的订阅源";
-                    description: "切换到「全部」查看其他订阅源。";
+                    description: "在右上角「⋯」菜单切回「显示全部订阅源」。";
+                    tip-height: 180px;
+                }
+                if root.sources.length == 0 && root.all-count > 0 && root.filter == 0 : ContentEmptyTip {
+                    glyph: "⌕";
+                    title: "没有匹配的订阅源";
+                    description: "换一个名称关键词试试。";
                     tip-height: 180px;
                 }
 
@@ -246,16 +170,22 @@ export component SubscriptionSourcePane inherits Rectangle {
     }
 }
 
-/// 订阅资源列表行（68px）：小封面 + 标题 + 来源/分类 + 类型胶囊 + 真实时间。
+/// 订阅资源多列行（56px）：33×44 封面 + 标题 + 可选元信息，类型/时间并入元信息。
 export component SubscriptionResourceRow inherits Rectangle {
     in property <SubscriptionResourceItem> item;
     callback clicked();
 
-    height: 68px;
-    border-radius: Theme.radius-sm;
-    background: touch.has-hover ? Theme.surface-soft : transparent;
+    property <length> grow: Theme.font-scale > 1.0 ? 12px : 0px;
+    property <string> secondary: root.item.meta != ""
+        ? root.item.meta
+        : (root.item.kind-label != "" ? root.item.kind-label : root.item.time-text);
+    height: 56px + root.grow;
+    border-radius: 12px;
+    background: touch.has-hover ? Theme.surface-soft : Theme.surface;
+    border-width: 1px;
+    border-color: touch.has-hover ? Theme.border-strong : Theme.border;
     accessible-role: button;
-    accessible-label: root.item.title + " " + root.item.meta + " " + root.item.kind-label + " " + root.item.time-text;
+    accessible-label: root.item.title + " " + root.secondary;
 
     touch := TouchArea {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
@@ -264,73 +194,58 @@ export component SubscriptionResourceRow inherits Rectangle {
     }
     HorizontalLayout {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
-        padding-left: 8px; padding-right: 10px; padding-top: 8px; padding-bottom: 8px;
+        padding-left: 10px; padding-right: 8px; padding-top: 6px; padding-bottom: 6px;
         spacing: 10px;
-        CoverArt {
-            width: 38px; height: 52px;
-            cover-image: root.item.cover-image;
-            cover-index: root.item.cover-index;
-            cover-text: root.item.cover-text;
+        VerticalLayout {
+            width: 33px;
+            alignment: center;
+            CoverArt {
+                width: 33px; height: 44px;
+                art-radius: 6px;
+                spine-width: 3px;
+                cover-image: root.item.cover-image;
+                cover-index: root.item.cover-index;
+                cover-text: root.item.cover-text;
+            }
         }
         VerticalLayout {
             vertical-stretch: 1;
             alignment: center;
-            spacing: 3px;
+            spacing: 1px;
             Text {
+                height: 18px;
                 text: root.item.title;
                 font-family: Theme.font-serif;
-                font-size: Theme.font-subtitle;
+                font-size: Theme.font-body;
                 font-weight: 700;
                 color: Theme.ink;
+                vertical-alignment: center;
                 overflow: elide;
             }
-            Text {
-                text: root.item.meta;
+            if root.secondary != "" : Text {
+                height: 14px;
+                text: root.secondary;
                 font-family: Theme.font-ui;
-                font-size: Theme.font-caption;
-                color: Theme.muted;
-                overflow: elide;
-            }
-        }
-        VerticalLayout {
-            alignment: center;
-            spacing: 4px;
-            Rectangle {
-                height: 22px;
-                width: kind-text.preferred-width + 18px;
-                border-radius: 99px;
-                background: Theme.accent-soft;
-                kind-text := Text {
-                    x: 9px; y: 0px; width: parent.width - 18px; height: 22px;
-                    text: root.item.kind-label;
-                    font-family: Theme.font-ui;
-                    font-size: Theme.font-tiny;
-                    font-weight: 700;
-                    color: Theme.accent-strong;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-            }
-            Text {
-                text: root.item.time-text;
-                font-family: Theme.font-ui;
-                font-size: Theme.font-tiny;
-                color: Theme.muted;
-                horizontal-alignment: right;
+                font-size: Theme.font-micro;
+                color: Theme.ink-secondary;
+                vertical-alignment: center;
                 overflow: elide;
             }
         }
     }
 }
 
-/// 订阅资源网格卡：3:4 封面 + 左上类型角标 + 标题 + 来源·分类。
+/// 订阅资源网格卡（XY-DESIGN-005 §13.4.4）：3:4 封面 + 两行标题 + 可选元信息。
 export component SubscriptionResourceGridCard inherits Rectangle {
     in property <SubscriptionResourceItem> item;
     callback clicked();
 
+    property <length> grow: Theme.font-scale > 1.0 ? 18px : 0px;
     property <length> cover-height: Math.max(0px, (root.width - 16px) * 4 / 3);
-    height: root.cover-height + 62px;
+    property <string> secondary: root.item.meta != ""
+        ? root.item.meta
+        : (root.item.kind-label != "" ? root.item.kind-label : root.item.time-text);
+    height: root.cover-height + 64px + root.grow;
     border-radius: 14px;
     background: touch.has-hover ? Theme.surface-soft : Theme.surface;
     border-width: 1px;
@@ -339,67 +254,64 @@ export component SubscriptionResourceGridCard inherits Rectangle {
     drop-shadow-offset-y: touch.has-hover ? 4px : 0px;
     drop-shadow-color: Theme.shadow;
     accessible-role: button;
-    accessible-label: root.item.title + " " + root.item.meta + " " + root.item.kind-label;
+    accessible-label: root.item.title + " " + root.secondary;
 
     touch := TouchArea {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         clicked => { root.clicked(); }
         mouse-cursor: pointer;
     }
-    VerticalLayout {
-        x: 8px; y: 8px; width: parent.width - 16px; spacing: 6px;
-        Rectangle {
-            width: parent.width;
-            height: root.cover-height;
-            background: transparent;
-            CoverArt {
-                x: 0px; y: 0px; width: parent.width; height: parent.height;
-                art-radius: 10px;
-                spine-width: 6px;
-                text-inset-x: 12px;
-                text-inset-y: 12px;
-                title-size: Theme.font-heading;
-                title-weight: 700;
-                cover-image: root.item.cover-image;
-                cover-index: root.item.cover-index;
-                cover-text: root.item.cover-text;
-            }
-            Rectangle {
-                x: 8px; y: 8px;
-                height: 20px;
-                width: kind-text.preferred-width + 14px;
-                border-radius: 99px;
-                background: Theme.overlay-medium;
-                kind-text := Text {
-                    x: 7px; y: 0px; width: parent.width - 14px; height: 20px;
-                    text: root.item.kind-label;
-                    font-family: Theme.font-ui;
-                    font-size: Theme.font-tiny;
-                    font-weight: 700;
-                    color: Theme.content-cover-ink;
-                    vertical-alignment: center;
-                }
-            }
-        }
-        Text {
-            text: root.item.title;
-            font-family: Theme.font-serif;
-            font-size: Theme.font-small;
-            font-weight: 700;
-            color: Theme.ink;
-            overflow: elide;
-        }
-        Text {
-            text: root.item.meta;
+    CoverArt {
+        x: 8px; y: 8px; width: parent.width - 16px; height: root.cover-height;
+        art-radius: 10px;
+        spine-width: 6px;
+        text-inset-x: 12px;
+        text-inset-y: 12px;
+        title-size: Theme.font-heading;
+        title-weight: 700;
+        cover-image: root.item.cover-image;
+        cover-index: root.item.cover-index;
+        cover-text: root.item.cover-text;
+    }
+    if root.item.kind-label != "" : Rectangle {
+        x: 8px; y: 16px;
+        height: 20px;
+        width: kind-text.preferred-width + 14px;
+        border-radius: 99px;
+        background: Theme.overlay-medium;
+        kind-text := Text {
+            x: 7px; y: 0px; width: parent.width - 14px; height: 20px;
+            text: root.item.kind-label;
             font-family: Theme.font-ui;
             font-size: Theme.font-tiny;
-            color: Theme.muted;
-            overflow: elide;
+            font-weight: 700;
+            color: Theme.content-cover-ink;
+            vertical-alignment: center;
         }
+    }
+    Text {
+        x: 8px; y: root.cover-height + 16px; width: parent.width - 16px; height: 32px;
+        text: root.item.title;
+        font-family: Theme.font-serif;
+        font-size: Theme.font-small;
+        font-weight: 700;
+        color: Theme.ink;
+        wrap: word-wrap;
+        overflow: elide;
+        max-lines: 2;
+    }
+    if root.secondary != "" : Text {
+        x: 8px; y: root.cover-height + 50px; width: parent.width - 16px; height: 14px;
+        text: root.secondary;
+        font-family: Theme.font-ui;
+        font-size: Theme.font-micro;
+        color: Theme.ink-secondary;
+        vertical-alignment: center;
+        overflow: elide;
     }
 }
 
-/// 订阅右栏详情面板：固定源名/分类/视图切换头部，仅资源列表滚动（与发现右栏一致）。
+/// 订阅右栏详情面板：分类选择器 + 按钮组（刷新/更多/视图）+ 分类浮层 + 资源多列区。
 export component SubscriptionDetailPane inherits Rectangle {
     in property <bool> has-source: false;
     in property <string> active-source: "";
@@ -417,6 +329,8 @@ export component SubscriptionDetailPane inherits Rectangle {
     callback open-resource(string);
     callback load-more();
     callback retry();
+    callback add-subscription();
+    callback select-filter(int);
 
     background: Theme.surface;
     border-width: 1px;
@@ -429,18 +343,39 @@ export component SubscriptionDetailPane inherits Rectangle {
 
     property <length> inner-width: Math.max(0px, root.width - 40px);
     property <length> books-width: Math.max(0px, root.inner-width - 12px);
-    property <int> grid-columns: root.books-width >= 852px ? 6
-        : root.books-width >= 708px ? 5
-        : root.books-width >= 564px ? 4
-        : root.books-width >= 420px ? 3
-        : root.books-width >= 276px ? 2 : 1;
+    property <int> grid-columns: root.books-width >= 1451px ? 10
+        : root.books-width >= 1297px ? 9
+        : root.books-width >= 1143px ? 8
+        : root.books-width >= 989px ? 7
+        : root.books-width >= 835px ? 6
+        : root.books-width >= 681px ? 5
+        : root.books-width >= 527px ? 4
+        : root.books-width >= 373px ? 3
+        : root.books-width >= 220px ? 2 : 1;
     property <length> grid-card-width: Math.max(0px, (root.books-width - (root.grid-columns - 1) * 12px) / root.grid-columns);
-    property <int> category-cols: Math.max(1, Math.floor((root.inner-width + 8px) / 112px));
-    property <int> category-rows: Math.max(1, Math.ceil(root.categories.length / root.category-cols));
-    property <length> categories-height: root.category-rows * 34px + (root.category-rows - 1) * 8px;
-    property <length> grid-card-height: Math.max(0px, (root.grid-card-width - 16px) * 4 / 3) + 62px;
+    property <length> grid-grow: Theme.font-scale > 1.0 ? 18px : 0px;
+    property <length> grid-card-height: Math.max(0px, (root.grid-card-width - 16px) * 4 / 3) + 64px + root.grid-grow;
     property <int> grid-rows: Math.max(1, Math.ceil(root.resources.length / root.grid-columns));
     property <length> grid-height: root.grid-rows * root.grid-card-height + (root.grid-rows - 1) * 12px;
+    property <int> list-columns: root.books-width >= 1302px ? 5
+        : root.books-width >= 1010px ? 4
+        : root.books-width >= 718px ? 3
+        : root.books-width >= 426px ? 2 : 1;
+    property <length> list-row-width: Math.max(0px, (root.books-width - (root.list-columns - 1) * 12px) / root.list-columns);
+    property <length> list-row-height: 56px + (Theme.font-scale > 1.0 ? 12px : 0px);
+    property <int> list-rows: Math.max(1, Math.ceil(root.resources.length / root.list-columns));
+    property <length> list-height: root.list-rows * root.list-row-height + (root.list-rows - 1) * 6px;
+
+    property <string> selected-category-label: "全部";
+    in-out property <bool> category-menu-open: false;
+    in-out property <bool> more-menu-open: false;
+    changed active-source => {
+        root.category-menu-open = false;
+        root.more-menu-open = false;
+        root.selected-category-label = "全部";
+    }
+    changed category-menu-open => { if (root.category-menu-open) { root.more-menu-open = false; } }
+    changed more-menu-open => { if (root.more-menu-open) { root.category-menu-open = false; } }
 
     if !root.has-source : VerticalLayout {
         vertical-stretch: 1;
@@ -456,77 +391,76 @@ export component SubscriptionDetailPane inherits Rectangle {
     if root.has-source : VerticalLayout {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         padding-left: 20px; padding-right: 20px; padding-top: 12px;
-        spacing: 10px;
+        spacing: 8px;
 
+        // 分类行：220×32 选择器 + 右侧 30×30 刷新/更多/视图按钮组。
         HorizontalLayout {
-            height: 40px;
-            spacing: 10px;
+            height: 32px;
+            spacing: 6px;
             Rectangle {
-                width: 34px; height: 34px;
-                border-radius: 11px;
-                background: Theme.accent-soft;
-                PaperIcon {
-    glyph: "≋";
-    icon-size: 18px;
-    tint: Theme.accent;
-    x: 0px;
-    y: 0px;
-    width: parent.width;
-    height: parent.height;
-}
+                width: 220px;
+                height: 32px;
+                border-radius: 10px;
+                background: Theme.surface-soft;
+                border-width: 1px;
+                border-color: root.category-menu-open ? Theme.accent : Theme.border;
+                accessible-role: button;
+                accessible-label: "选择分类，" + root.selected-category-label;
+                Text {
+                    x: 12px; y: 0px; width: parent.width - 38px; height: parent.height;
+                    text: root.selected-category-label;
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-caption;
+                    font-weight: 500;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Text {
+                    x: parent.width - 26px; y: 0px; width: 18px; height: parent.height;
+                    text: "⌄";
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-caption;
+                    color: Theme.muted;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                TouchArea {
+                    clicked => {
+                        root.category-menu-open = !root.category-menu-open;
+                    }
+                    mouse-cursor: pointer;
+                }
             }
-            Text {
-                text: root.active-source == "" ? "订阅源" : root.active-source;
-                font-family: Theme.font-serif;
-                font-size: Theme.font-icon;
-                font-weight: 700;
-                color: Theme.ink;
-                vertical-alignment: center;
-                overflow: elide;
-                horizontal-stretch: 1;
-            }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
             PaperIconButton {
                 glyph: "↻";
                 tonal: true;
-                size: 34;
+                size: 30;
                 description: "刷新当前订阅源";
                 clicked => { root.refresh-source(); }
             }
             PaperIconButton {
                 glyph: "⋯";
                 tonal: true;
-                size: 34;
+                size: 30;
                 description: "当前订阅源更多操作";
-                clicked => { root.detail-more(); }
+                active: root.more-menu-open;
+                clicked => { root.more-menu-open = !root.more-menu-open; }
+            }
+            ContentViewToggle {
+                grid-view: root.grid-view;
+                toggled => { root.toggle-view(); }
             }
         }
 
-        Text {
-            height: 24px;
-            text: "分类";
-            font-family: Theme.font-ui;
-            font-size: Theme.font-small;
-            font-weight: 700;
-            color: Theme.muted;
-            vertical-alignment: center;
-        }
         if root.status == "loading" && root.categories.length == 0 : Text {
-            height: 32px;
+            height: 18px;
             text: "正在加载分类…";
             font-family: Theme.font-ui;
-            font-size: Theme.font-caption;
+            font-size: Theme.font-micro;
             color: Theme.muted;
             vertical-alignment: center;
-        }
-        if root.categories.length > 0 : FlexboxLayout {
-            height: root.categories-height;
-            spacing: 8px;
-            flex-wrap: wrap;
-            for category in root.categories : DiscoverChip {
-                label: category.label;
-                active: category.active;
-                clicked => { root.select-category(category.label); }
-            }
         }
 
         Rectangle {
@@ -535,16 +469,6 @@ export component SubscriptionDetailPane inherits Rectangle {
             drop-shadow-blur: 8px;
             drop-shadow-offset-y: 3px;
             drop-shadow-color: Theme.shadow;
-        }
-
-        HorizontalLayout {
-            height: 30px;
-            spacing: Theme.space-sm;
-            Rectangle { horizontal-stretch: 1; background: transparent; }
-            ContentViewToggle {
-                grid-view: root.grid-view;
-                toggled => { root.toggle-view(); }
-            }
         }
 
         ScrollView {
@@ -594,18 +518,24 @@ export component SubscriptionDetailPane inherits Rectangle {
                     tip-height: 190px;
                 }
 
-                if root.resources.length > 0 && !root.grid-view : VerticalLayout {
-                    spacing: 2px;
-                    for resource in root.resources : SubscriptionResourceRow {
+                if root.resources.length > 0 && !root.grid-view : Rectangle {
+                    height: root.list-height;
+                    background: transparent;
+                    for resource[resource-index] in root.resources : SubscriptionResourceRow {
+                        x: Math.mod(resource-index, root.list-columns) * (root.list-row-width + 12px);
+                        y: Math.floor(resource-index / root.list-columns) * (root.list-row-height + 6px);
+                        width: root.list-row-width;
+                        height: root.list-row-height;
                         item: resource;
                         clicked => { root.open-resource(resource.id); }
                     }
                 }
-                if root.resources.length > 0 && root.grid-view : FlexboxLayout {
+                if root.resources.length > 0 && root.grid-view : Rectangle {
                     height: root.grid-height;
-                    spacing: 12px;
-                    flex-wrap: wrap;
-                    for resource in root.resources : SubscriptionResourceGridCard {
+                    background: transparent;
+                    for resource[resource-index] in root.resources : SubscriptionResourceGridCard {
+                        x: Math.mod(resource-index, root.grid-columns) * (root.grid-card-width + 12px);
+                        y: Math.floor(resource-index / root.grid-columns) * (root.grid-card-height + 12px);
                         width: root.grid-card-width;
                         item: resource;
                         clicked => { root.open-resource(resource.id); }
@@ -623,6 +553,81 @@ export component SubscriptionDetailPane inherits Rectangle {
                         enabled: root.has-more;
                         clicked => { root.load-more(); }
                     }
+                }
+            }
+        }
+    }
+
+    // 分类浮层：360px、3 列近似流式、28px 胶囊、6px 间距、最大 280px。
+    property <length> category-panel-width: Math.min(360px, Math.max(180px, root.width - 40px));
+    property <int> category-panel-rows: Math.ceil(root.categories.length / 3);
+    property <length> category-content-height: root.category-panel-rows * 28px + (root.category-panel-rows - 1) * 6px + 16px;
+    property <length> category-panel-height: Math.min(280px, Math.max(56px, root.category-content-height));
+
+    if root.has-source && root.category-menu-open : Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.category-menu-open = false; } }
+        Rectangle {
+            x: 20px; y: 48px; width: root.category-panel-width; height: root.category-panel-height;
+            border-radius: 12px;
+            background: Theme.surface;
+            border-width: 1px; border-color: Theme.border;
+            drop-shadow-blur: 24px; drop-shadow-offset-y: 8px; drop-shadow-color: Theme.shadow-strong;
+            TouchArea { }
+            ScrollView {
+                x: 11px; y: 8px; width: parent.width - 22px; height: parent.height - 16px;
+                FlexboxLayout {
+                    spacing: 6px;
+                    padding-bottom: 6px;
+                    flex-wrap: wrap;
+                    for category in root.categories : DiscoverChip {
+                        compact: true;
+                        label: category.label;
+                        active: category.active;
+                        clicked => {
+                            root.selected-category-label = category.label;
+                            root.category-menu-open = false;
+                            root.select-category(category.label);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 更多菜单：「添加订阅」首项 + 源筛选入口；不保留左栏筛选胶囊。
+    if root.has-source && root.more-menu-open : Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.more-menu-open = false; } }
+        Rectangle {
+            x: Math.max(8px, parent.width - 20px - 208px); y: 48px;
+            width: 208px; height: 148px;
+            border-radius: 12px;
+            background: Theme.surface;
+            border-width: 1px; border-color: Theme.border;
+            drop-shadow-blur: 24px; drop-shadow-offset-y: 8px; drop-shadow-color: Theme.shadow-strong;
+            TouchArea { }
+            VerticalLayout {
+                padding: 6px;
+                spacing: 2px;
+                Rectangle {
+                    height: 36px; border-radius: 10px;
+                    background: add-touch.has-hover ? Theme.surface-soft : transparent;
+                    Text { x: 12px; y: 0px; width: parent.width - 24px; height: parent.height; text: "添加订阅"; font-family: Theme.font-ui; font-size: Theme.font-small; font-weight: 500; color: Theme.ink; vertical-alignment: center; }
+                    add-touch := TouchArea { clicked => { root.more-menu-open = false; root.add-subscription(); } mouse-cursor: pointer; }
+                }
+                Rectangle { height: 1px; background: Theme.border; }
+                Rectangle {
+                    height: 36px; border-radius: 10px;
+                    background: all-touch.has-hover ? Theme.surface-soft : transparent;
+                    Text { x: 12px; y: 0px; width: parent.width - 24px; height: parent.height; text: "显示全部订阅源"; font-family: Theme.font-ui; font-size: Theme.font-small; color: Theme.ink; vertical-alignment: center; }
+                    all-touch := TouchArea { clicked => { root.more-menu-open = false; root.select-filter(0); } mouse-cursor: pointer; }
+                }
+                Rectangle {
+                    height: 36px; border-radius: 10px;
+                    background: failed-touch.has-hover ? Theme.surface-soft : transparent;
+                    Text { x: 12px; y: 0px; width: parent.width - 24px; height: parent.height; text: "只看失败的订阅源"; font-family: Theme.font-ui; font-size: Theme.font-small; color: Theme.ink; vertical-alignment: center; }
+                    failed-touch := TouchArea { clicked => { root.more-menu-open = false; root.select-filter(1); } mouse-cursor: pointer; }
                 }
             }
         }

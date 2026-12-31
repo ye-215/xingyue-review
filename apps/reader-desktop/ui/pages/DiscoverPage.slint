@@ -148,36 +148,24 @@ export component DiscoverPage inherits Rectangle {
     // 书源菜单打开后仅补一次焦点，不再 30ms 常驻抢占（XY-IMPL-089）。
     property <bool> source-menu-focus-pending: false;
     changed source-menu-open => { root.source-menu-focus-pending = root.source-menu-open; }
-    property <length> pad-x: root.full-page-books ? 0px : (root.layout-class >= 2 ? 30px : 16px);
-    property <length> pad-top: root.full-page-books ? 0px : (root.layout-class >= 2 ? 8px : 6px);
-    property <length> pad-bottom: root.full-page-books ? 0px : (root.layout-class >= 2 ? 20px : 24px);
-    property <length> left-width: Math.min(300px, Math.max(260px, root.width * 0.30));
+    property <length> pad-x: root.full-page-books ? 0px : (root.layout-class >= 2 ? 12px : 16px);
+    property <length> pad-right: root.full-page-books ? 0px : (root.layout-class >= 2 ? 20px : 16px);
+    property <length> pad-top: root.full-page-books ? 0px : (root.layout-class >= 2 ? 12px : 6px);
+    property <length> pad-bottom: root.full-page-books ? 0px : 20px;
+    property <length> left-width: root.layout-class >= 2 ? 252px : Math.min(300px, Math.max(260px, root.width * 0.30));
 
     background: Theme.paper-bg;
 
     VerticalLayout {
         padding-left: root.pad-x;
-        padding-right: root.pad-x;
+        padding-right: root.pad-right;
         padding-top: root.pad-top;
         padding-bottom: root.pad-bottom;
-        spacing: 8px;
-
-        if !root.full-page-books : HorizontalLayout {
-            height: 36px;
-            spacing: Theme.space-sm;
-            Rectangle { horizontal-stretch: 1; background: transparent; }
-            PaperIconButton {
-                glyph: "⋯";
-                description: "更多";
-                size: 34;
-                active: root.source-menu-open;
-                clicked => { root.source-menu-open = !root.source-menu-open; }
-            }
-        }
+        spacing: 12px;
 
         if root.layout-class >= 2 : HorizontalLayout {
             vertical-stretch: 1;
-            spacing: 16px;
+            spacing: 12px;
             Rectangle {
                 width: root.left-width;
                 background: Theme.surface;
@@ -288,7 +276,7 @@ export component DiscoverPage inherits Rectangle {
                 if event.text == Key.Escape { root.source-menu-open = false; accept } else { reject }
             }
             Rectangle {
-                x: Math.max(8px, root.width - root.pad-x - 240px); y: root.pad-top + 42px; width: 240px;
+                x: Math.max(8px, root.width - root.pad-right - 240px); y: 6px; width: 240px;
                 height: 278px;
                 border-radius: Theme.radius-md;
                 background: Theme.surface; border-width: 1px; border-color: Theme.border;

@@ -226,6 +226,7 @@ pub struct AppState {
     pub sub_images: crate::SubscriptionImageState,
     // Phase 4 订阅列表本地交互状态（源筛选/动态分类/视图/分批 limit；不落库）。
     pub sub_source_filter: i32,
+    pub sub_source_query: String,
     pub sub_active_category: String,
     pub sub_grid_view: bool,
     pub sub_resource_limit: i32,

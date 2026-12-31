@@ -204,6 +204,7 @@ fn run() -> Result<(), String> {
         sub_active_article_id: None,
         sub_images: Default::default(),
         sub_source_filter: 0,
+        sub_source_query: String::new(),
         sub_active_category: "全部".to_string(),
         sub_grid_view: false,
         sub_resource_limit: 4,

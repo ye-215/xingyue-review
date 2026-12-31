@@ -267,6 +267,7 @@ mod tests {
             book_type: String::new(),
             cover_url: None,
             intro: None,
+            latest_chapter_title: None,
         }
     }
 
