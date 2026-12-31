@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod tests {
+    use crate::BookGroupStore;
     use crate::{BookStore, ChapterStore, ReadingProgressStore};
     use xy_reader_model::{
         new_entity_id, Book, Chapter, ReadingAnchor, ReadingProgress, SaveProgressOutcome,
@@ -250,6 +251,26 @@ mod tests {
                 .as_deref(),
             Some("null")
         );
+    }
+
+    #[test]
+    fn file_database_group_queries_do_not_write_on_read_pool() {
+        let path = std::env::temp_dir().join(format!(
+            "xingyue-read-pool-groups-{}-{}.slite",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let store = SqliteReaderStore::open(&path).unwrap();
+        assert_eq!(store.read_pool_size(), 2);
+        assert!(store.list_book_groups().is_ok());
+        assert!(store.list_group_summaries().is_ok());
+        drop(store);
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(path.with_extension("slite-wal"));
+        let _ = std::fs::remove_file(path.with_extension("slite-shm"));
     }
 
     #[test]

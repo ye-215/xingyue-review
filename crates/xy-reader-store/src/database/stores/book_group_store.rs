@@ -11,8 +11,12 @@ use super::book_group_rules::{normalize_legacy_builtin_groups, validate_group_na
 
 impl BookGroupStore for SqliteReaderStore {
     fn list_book_groups(&self) -> Result<Vec<BookGroup>, DataError> {
+        // 兼容归一化是写操作，必须先走单写连接；只读连接池启用 query_only 后会报 readonly。
+        {
+            let writer = self.lock()?;
+            normalize_legacy_builtin_groups(&writer)?;
+        }
         let conn = self.lock_read()?;
-        normalize_legacy_builtin_groups(&conn)?;
         let sql = format!(
             "SELECT {BOOK_GROUP_COLUMNS} FROM book_groups ORDER BY sort_order ASC, created_at ASC, id ASC"
         );
@@ -22,8 +26,12 @@ impl BookGroupStore for SqliteReaderStore {
     }
 
     fn list_group_summaries(&self) -> Result<Vec<BookGroupSummary>, DataError> {
+        // 同上：读路径不得直接写库。
+        {
+            let writer = self.lock()?;
+            normalize_legacy_builtin_groups(&writer)?;
+        }
         let conn = self.lock_read()?;
-        normalize_legacy_builtin_groups(&conn)?;
         let all_count: i64 = conn
             .query_row("SELECT COUNT(*) FROM books", [], |row| row.get(0))
             .map_err(db_err)?;

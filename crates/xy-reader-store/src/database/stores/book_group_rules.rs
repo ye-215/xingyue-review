@@ -20,8 +20,9 @@ pub(super) fn validate_group_name(name: &str) -> Result<String, DataError> {
     Ok(trimmed.to_string())
 }
 
-/// 只读兼容修复（GAP-067，schema v11 冻结不新增迁移）：旧库遗留的真实内置行
+/// 兼容修复（GAP-067，schema v11 冻结不新增迁移）：旧库遗留的真实内置行
 /// 归一为普通自定义分组，保留成员关系并清空 group_code，避免出现只读影子组。
+/// 必须由写连接调用（读连接池为 query_only，不可写）。
 pub(super) fn normalize_legacy_builtin_groups(
     conn: &rusqlite::Connection,
 ) -> Result<(), DataError> {

@@ -127,7 +127,7 @@ impl SyncSource {
         on_event: &(dyn Fn(SearchEvent) + Send + Sync),
     ) -> SearchSessionOutcome {
         // Phase 2：ctx.timeout_ms == 0 时保留会话选项默认（策略 60s），不再用适配器默认 15s 覆盖。
-        let opts = if ctx.timeout_ms > 0 {
+        let mut opts = if ctx.timeout_ms > 0 {
             SearchSessionOptions {
                 timeout_ms: Some(ctx.timeout_ms),
                 ..options
@@ -135,6 +135,8 @@ impl SyncSource {
         } else {
             options
         };
+        // 手动暂停（§4）：应用层暂停令牌必须透传到引擎会话选项，否则引擎收不到暂停、会自然完成。
+        opts.pause = ctx.pause.clone();
         self.rt.block_on(self.engine.search_session(
             sources,
             query,
