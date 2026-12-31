@@ -17,5 +17,8 @@
 
 ## GitHub Actions
 
-- 推送分支后由 `.github/workflows/ci.yml` 验证 `fmt-test-gates`（根 workspace fmt/test、桌面壳独立 fmt/build/test、xy-doctor、ui_gate、engine_gate、bench 骨架）；结果待回填至 `XY-IMPL-087 §4`。
-- 不推送构建标签；本轮无 UI/桌面产物构建需求。
+- run `52881756040`（`ci.yml`，job `fmt-test-gates`，commit `358f341`）：
+  - success：根 workspace fmt + test、独立桌面壳 fmt/build/test、xy-doctor fmt/build/test、UI 边界门禁；
+  - failure：引擎切片架构门禁（4 个既有超线文件，详见 `XY-IMPL-087 §4`）；
+  - skipped：200 源夹具校验、引擎基准骨架编译与冒烟。
+- 未推送构建标签；本轮无 UI/桌面产物构建需求。

@@ -8,7 +8,7 @@
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-SPEC-003 v1.6`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1` |
 | 基线 | `task/remove-legacy-text-engine-20261230`，`fb7aadc` |
 | 实现分支 | `task/adr0020-search-session-20261231` |
-| 状态 | 已实现并完成本地轻量验证；完整 GitHub Actions 结果待回填；Phase 1～6 未实施 |
+| 状态 | Phase 0 已实现；本地轻量验证通过；GitHub Actions 编译/测试通过，`engine_gate` 因 4 项既有超线红（非本轮引入）；Phase 1～6 未实施 |
 
 ## 1. 实施摘要
 
@@ -42,7 +42,11 @@
 
 ## 4. GitHub Actions
 
-待推送分支后回填 run 编号、提交与 `fmt-test-gates` 各项结果；不推送 `build-linux-*`/`build-win-*` 标签。
+- run：`52881756040`（`ci.yml`，job `fmt-test-gates`，commit `358f341`，分支 `task/adr0020-search-session-20261231`）。
+- 通过步骤：`根 workspace fmt + test（含 xy-doctor 成员）`（success）、`独立桌面壳 apps/reader-desktop fmt/build/test`（success）、`xy-doctor fmt/build/test`（success）、`UI 边界门禁`（success，`app.slint=750`）。
+- 失败步骤：`引擎切片架构门禁（v1.6：11 crate + 2 壳）`（failure）——失败项与本地一致，为 4 个既有超线：`crates/xy-reader-app/src/features/explore/feature.rs` 746>478、`crates/xy-reader-net/src/client.rs` 423>400、`crates/xy-reader-platform/src/browser/assist.rs` 486>400、`apps/reader-desktop/src/bindings/explore.rs` 1010>795；均非本轮新增/修改，本轮未抬高基线或改无关文件。
+- 跳过步骤：`200 源夹具校验`（无私有语料）、`引擎基准骨架编译与冒烟`（因前序失败跳过）。
+- 未推送 `build-linux-*`/`build-win-*` 标签。结论：Phase 0 代码编译与全部测试在 GitHub 通过；CI 整体红为基线 `engine_gate` 债务，需后续批次拆分超线文件或由用户确认单独治理后再进入 Phase 1。
 
 ## 5. 问题与偏差
 

@@ -108,7 +108,7 @@
 - 文档先行：同步 `XY-SPEC-003 v1.5`（新会话端口/快照/诊断字段与 `§2.13` UI 回调契约；若改现有接口先升版本并记变更）；不改 `XY-SPEC-001`/schema；`XY-ARCH-008` 仅在新增回调/投影字段时按现有补充惯例更新，不新增 Route/Overlay。
 - 工作：定义 §3.1 类型/端口默认实现；策略常量和 `low_memory` 档位；`SourceFailure` 兼容字段；测试固定值表（N 分档、超时 min、host gate）。
 - 退出：旧测试全绿（由 GitHub CI 验证）；无生产行为变化；`cargo fmt`、`engine_gate`、`ui_gate` 通过。
-- 实施结果（2026-12-31）：已完成上述契约/策略/超时纯函数与兼容字段；`XY-SPEC-003 v1.6` 已先行同步、v1.5 归档；本地轻量验证 `xy-reader-model --lib` 39 passed、`xy-reader-source --lib` policy 5 / deadline 4 passed；完整 CI 以推送后 GitHub Actions 结果为准（见 `XY-IMPL-087`）。
+- 实施结果（2026-12-31）：已完成上述契约/策略/超时纯函数与兼容字段；`XY-SPEC-003 v1.6` 已先行同步、v1.5 归档；本地轻量验证 `xy-reader-model --lib` 39 passed、`xy-reader-source --lib` policy 5 / deadline 4 passed；GitHub CI run `52881756040`（`358f341`）根 workspace/桌面壳/`xy-doctor`/`ui_gate` 通过，`engine_gate` 因既有 4 项超线失败（非 Phase 0 引入），Phase 1 起需先处理该基线债务。详见 `XY-IMPL-087`。
 
 ### Phase 1：搜索引擎会话语义与超时/背压
 
