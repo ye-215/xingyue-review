@@ -126,10 +126,14 @@ impl SyncSource {
         resume: Option<&SearchResumeState>,
         on_event: &(dyn Fn(SearchEvent) + Send + Sync),
     ) -> SearchSessionOutcome {
-        let timeout = Self::timeout_ms(&self.engine, ctx);
-        let opts = SearchSessionOptions {
-            timeout_ms: Some(timeout),
-            ..options
+        // Phase 2：ctx.timeout_ms == 0 时保留会话选项默认（策略 60s），不再用适配器默认 15s 覆盖。
+        let opts = if ctx.timeout_ms > 0 {
+            SearchSessionOptions {
+                timeout_ms: Some(ctx.timeout_ms),
+                ..options
+            }
+        } else {
+            options
         };
         self.rt.block_on(self.engine.search_session(
             sources,

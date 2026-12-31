@@ -42,6 +42,8 @@ export component SearchPage inherits Rectangle {
 
     callback close-search();
     callback run-search();
+    callback continue-search();
+    callback stop-search();
     callback select-result(int);
     callback toggle-exact-search();
     callback select-search-group(string);
@@ -53,7 +55,7 @@ export component SearchPage inherits Rectangle {
     property <length> pad-y: root.layout-class >= 2 ? 14px : 10px;
     property <int> applied-focus-tick: 0;
     property <bool> focus-pending: root.focus-tick > root.applied-focus-tick;
-    property <bool> busy: root.state == "loading" || root.state == "streaming";
+    property <bool> busy: root.state == "loading" || root.state == "streaming" || root.state == "draining";
     property <bool> group-menu-open: false;
     property <string> status-text: root.message != "" ? root.message : (root.busy ? "正在搜索…" : (root.query == "" ? "输入关键词开始搜索" : (root.results.length > 0 ? "搜索完成 · 共 " + root.results.length + " 条结果" : "搜索完成")));
     changed focus-tick => { root.focus-pending = root.focus-tick > root.applied-focus-tick; }
@@ -142,6 +144,14 @@ export component SearchPage inherits Rectangle {
                     text: root.status-text;
                     font-family: Theme.font-ui; font-size: Theme.font-caption; color: Theme.ink-secondary;
                     vertical-alignment: center; horizontal-stretch: 1; overflow: elide;
+                }
+                if root.state == "paused" : PaperButton {
+                    label: "继续"; kind: 1; compact: true; button-width: 56px;
+                    clicked => { root.continue-search(); }
+                }
+                if root.busy || root.state == "paused" : PaperButton {
+                    label: "停止"; kind: 2; compact: true; button-width: 56px;
+                    clicked => { root.stop-search(); }
                 }
                 Text {
                     text: "分组：" + (root.search-group == "全部" ? "全部" : root.search-group) + " · " + (root.exact-search ? "精确匹配" : "模糊匹配");

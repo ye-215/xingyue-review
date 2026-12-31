@@ -1,11 +1,10 @@
 use crate::async_tasks::RequestGenerations;
 use crate::navigation::{DetailOrigin, Route};
 use crate::*;
-use xy_reader_app::SourceCancel;
 
 use super::search::{
-    clear_search_detail, execute_search, open_search_view, refresh_search_projection,
-    search_group_options,
+    clear_search_detail, continue_search, execute_search, open_search_view,
+    refresh_search_projection, search_group_options, stop_search,
 };
 
 /// 登记搜索页回调和搜索历史/精确搜索/分组筛选回调。
@@ -32,8 +31,8 @@ pub(crate) fn install_search_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             {
                 let mut borrowed = state.borrow_mut();
                 RequestGenerations::next(&mut borrowed.generations.search);
-                borrowed.search_cancel.cancel();
-                borrowed.search_cancel = SourceCancel::new();
+                borrowed.host.search_mut().cancel_search_session();
+                borrowed.search_started_at = None;
                 borrowed.search_detail = false;
                 borrowed.detail_origin = None;
                 if borrowed.routes.current() == Route::Search {
@@ -62,6 +61,32 @@ pub(crate) fn install_search_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             };
             let query = window.get_search_query().to_string();
             execute_search(&state, &window, &query);
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window
+            .global::<SearchUi>()
+            .on_continue_search(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            continue_search(&state, &window);
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        window
+            .global::<SearchUi>()
+            .on_stop_search(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            stop_search(&state, &window);
         });
     }
 
@@ -178,9 +203,8 @@ pub(crate) fn install_search_callbacks(state: &Rc<RefCell<AppState>>, window: &R
             {
                 let mut borrowed = state.borrow_mut();
                 RequestGenerations::next(&mut borrowed.generations.search);
-                borrowed.search_cancel.cancel();
-                borrowed.search_cancel = SourceCancel::new();
                 borrowed.host.search_mut().reset();
+                borrowed.search_started_at = None;
                 borrowed.search_detail_keys.clear();
                 borrowed.search_all_results.clear();
                 clear_search_detail(&mut borrowed, &window);

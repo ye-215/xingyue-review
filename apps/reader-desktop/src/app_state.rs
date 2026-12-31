@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
+use std::time::Instant;
 
 use xy_reader_app::BookGroup;
 use xy_reader_app::ReaderSliceHost;
@@ -14,6 +15,7 @@ use crate::form_state::{
 };
 use crate::layout::LayoutClass;
 use crate::navigation::{DetailOrigin, RouteLayoutState, RouteStack};
+use crate::search_lane::{SearchEventInbox, SearchLane};
 use crate::reader_page::ReaderPageGeometry;
 use crate::reader_render::ReaderPageRenderer;
 use crate::shell::OverlayStack;
@@ -127,7 +129,10 @@ pub struct AppState {
     pub search_history: Vec<String>,
     pub search_exact: bool,
     pub search_group: String,
-    pub search_cancel: xy_reader_app::SourceCancel,
+    /// 搜索 lane（单会话）与 16ms drain 事件收件箱；业务状态仍归 BookSearchFeature。
+    pub search_lane: SearchLane,
+    pub search_events: SearchEventInbox,
+    pub search_started_at: Option<Instant>,
     pub detail_key: Option<String>,
     pub detail_book_id: Option<String>,
     pub detail_from_home: bool,

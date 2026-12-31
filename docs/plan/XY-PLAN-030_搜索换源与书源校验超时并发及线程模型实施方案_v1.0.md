@@ -4,9 +4,9 @@
 |---|---|
 | 编号 | XY-PLAN-030 |
 | 日期 | 2026-12-31 |
-| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2～6 待实施 |
+| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI 待回填）；Phase 3～6 待实施 |
 | 基线 | 分支 `task/remove-legacy-text-engine-20261230`，提交 `fb7aadc`（实现分支累计见 `XY-IMPL-087/090`） |
-| 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v1.7`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
+| 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v1.8`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
 | 协同依据 | `XY-PLAN-029`（WIN-024 的 15s 流式现状）、`XY-RUNBOOK-002`（GitHub 构建按需触发）、`XY-IMPL-086`（当前 711 源背景） |
 | 范围 | 搜索引擎调度与超时/取消/软截止、应用层会话状态与计数、桌面搜索/换源/书源校验投影、共享线程与网络配额、测试/压测/文档收口 |
 | 不包含 | 新页面/新路由/新浮层、视觉改版、数据库 schema 变更、新增依赖或改 `Cargo.lock`、Android 新壳实现、旧引擎回退、真实外网书源语料入库 |
@@ -132,6 +132,10 @@
   3. `SearchState` 扩展 Draining/Paused/Stopped 投影并保留 Streaming 首结果即显；15s 仅显示进度提示；停止 UI 1s 内进入停止中/已停止。
   4. 桌面改为通过搜索 lane 单会话提交；事件经 UI 16ms drain 合并模型更新，绑定只读快照。
 - 退出：Feature/绑定测试覆盖状态转移与连续点击；无新增 Route/Overlay；`app.slint` 行数不超基线；Windows/Linux 真机或 Xvfb 验证后回写结果。
+
+#### Phase 2 实施结果（2026-12-31）
+
+- 已完成 App `SearchSession`/`SearchSessionTask` 状态机（Paused 可继续且防连点、Stopped 终态不可继续、新搜索替换取消旧令牌、16ms 投影）、`BookSearchFeature` 会话方法、`SearchState` 新增 Draining/Paused/Stopped、Native/Composite 真会话接线、`SyncSource::search_session` 超时语义修正、桌面 `xy-search-lane` 单线程 lane 与 256 事件队列、`SearchUi` 继续/停止回调与 15s 进度提示；`app.slint=752 ≤760`，无新 Route/Overlay/global。本地验证：`xy-reader-app --lib` 47 passed、`xy-reader-source` 40 passed、app/desktop `cargo check` 通过、`engine_gate` 0/0、`ui_gate` 752/0/0；GitHub CI 待回填。未执行 Xvfb/Windows 真机 GUI 交互验证；细节见 `XY-IMPL-091` 与 `docs/test/evidence/adr0020/phase2_verification.md`。
 
 ### Phase 3：换源两轮、候选即时显示与补齐
 

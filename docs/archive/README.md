@@ -71,3 +71,4 @@
 | `design/XY-ARCH-010_源与规则执行架构_v1.1.md` | `docs/design/` | 由 `XY-ARCH-010 v1.2` 替代：补充搜索/换源/校验流程、并发、重试、可见性与诊断 | 2026-12-31 |
 | `spec/XY-SPEC-003_内部接口契约_v1.5.md` | `docs/spec/` | 由 `XY-SPEC-003 v1.6` 替代：新增 §2.14 搜索/换源/书源校验会话契约、`SourceFailure` 诊断字段与 Phase 0 策略边界（`XY-PLAN-030`） | 2026-12-31 |
 | `spec/XY-SPEC-003_内部接口契约_v1.6.md` | `docs/spec/` | 由 `XY-SPEC-003 v1.7` 替代：新增 §2.14.7 Phase 1 引擎会话入口与状态机、可注销取消监听与请求类别 host gate（`XY-IMPL-090`） | 2026-12-31 |
+| `spec/XY-SPEC-003_内部接口契约_v1.7.md` | `docs/spec/` | 由 `XY-SPEC-003 v1.8` 替代：新增 §2.14.8 Phase 2 App `SearchSession`/Native 真会话/桌面搜索 lane 与投影，更新 §2.14.2/2.14.5/2.14.6（`XY-IMPL-091`） | 2026-12-31 |

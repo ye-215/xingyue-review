@@ -5,10 +5,10 @@
 | 编号 | XY-ARCH-010 |
 | 版本 | v1.2（补充：搜索/换源/书源校验超时、并发、软截止与即时上前端模型，2026-12-31；同日补充 Phase 1 引擎现状） |
 | 日期 | 2026-12-25（2026-12-29 补充缓存归属；2026-12-31 补充搜索调度模型与 Phase 1 现状） |
-| 状态 | 现行目标架构；新基线按切片接入，未接部分标 🟡/⬜；`XY-ADR-0020` 调度模型 Phase 0/1 已落引擎层，Phase 2～6 待实施 |
+| 状态 | 现行目标架构；新基线按切片接入，未接部分标 🟡/⬜；`XY-ADR-0020` 调度模型 Phase 0/1 已落引擎层、Phase 2 已落 App 会话与桌面搜索投影，Phase 3～6 待实施 |
 | 适用范围 | 新基线 `xy-reader-*` 的源、发现、搜索、换源、书源校验、详情、目录、正文、替换/目录/词典规则、订阅抓取；旧 `xy-source/xy-rule/xy-js/xy-net` 作为迁移来源 |
 | 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ARCH-011 v1.2`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ADR-0015`、`XY-ADR-0020`、`XY-ARCH-005 v1.2`、`XY-ARCH-004 v1.0` |
-| 同步依据 | `XY-COMPAT-001 v0.5（补充 1）`、`XY-SPEC-003 v1.7`、`XY-SPEC-005 v0.2（校订 1）`、`XY-SPEC-007 v2.1`、`XY-ADR-0008`（加注）、`XY-PLAN-006 v1.1`、`XY-PLAN-008 v1.0`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-ADR-0020`、`XY-PLAN-030` |
+| 同步依据 | `XY-COMPAT-001 v0.5（补充 1）`、`XY-SPEC-003 v1.8`、`XY-SPEC-005 v0.2（校订 1）`、`XY-SPEC-007 v2.1`、`XY-ADR-0008`（加注）、`XY-PLAN-006 v1.1`、`XY-PLAN-008 v1.0`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-ADR-0020`、`XY-PLAN-030` |
 | 最近同步 | 2026-12-31 Phase 1 落引擎会话（`XY-IMPL-090`）：§10 更新现状差距（引擎会话/软截止/有界队列/超时诊断/host gate 已实现；App/传输 UI/换源两轮/补齐/校验并发与共享 runtime 待后续 Phase）；目标参数与待压测项不得写成达标 |
 
 ---
@@ -341,7 +341,7 @@ JS 规则/脚本是不可信输入，必须按沙箱边界执行：
 
 - ~~Android 新基线壳的 JS 引擎选型（rquickjs 复用/其他）需平台 ADR~~ **已由 `XY-ADR-0013` 关闭**：1.0 统一 `rquickjs 0.13`（S-1 验证），Android 不引入第二 JS 引擎；壳立项另见 `XY-PLAN-010`；
 - ~~旧 `xy-*` 是长期保留为内部 crate 还是合并进 `xy-reader-platform`~~ **已由 `XY-ADR-0012` 关闭并经 `XY-ADR-0015` 修订时点**：G0-A 前保留为 `EngineBackend::Legacy` 回退与词典/订阅现状实现；G0-A Go 后在 E6-M5-5 按 `XY-PLAN-013 §10.1`/`XY-PLAN-014（补充 2）` 删除/收拢，1.0 不保留运行时 `Legacy`；G0-A No-Go 则停止 M5 并按原路径以 `Legacy` 发布 1.0；
-- ~~搜索/换源/书源校验的线程、并发、超时与即时上前端模型~~ **已由 `XY-ADR-0020` 关闭设计口径（2026-12-31），实现按 `XY-PLAN-030` 分阶段**：Phase 0（`XY-IMPL-087`）落契约/策略/预算纯函数；Phase 1（`XY-IMPL-090`）落引擎侧 `SourceEngine::search_session`（固定 `C_eff` worker 从队列取源、软截止 `Running→Draining→Paused`、父取消 `Stopped`、即时 `Result` 事件、有界结果队列+独立原子计数、`RequestClass` host gate Search 5/Check 2/Download 1、超时诊断映射、旧 `search_batch` shim）；实测待压测项仍为候选。**仍未实现**：`NativeBookDiscovery`/App `SearchSession`/桌面 UI 投影（Phase 2）、换源两轮与候选补齐（Phase 3）、书源批量校验并发（Phase 4）、共享 engine runtime/线程池/DB/JS/日志基线（Phase 5）、压测冻结与最终收口（Phase 6）；`SyncSource::search_session` 仍由实例 runtime `block_on`；
+- ~~搜索/换源/书源校验的线程、并发、超时与即时上前端模型~~ **已由 `XY-ADR-0020` 关闭设计口径（2026-12-31），实现按 `XY-PLAN-030` 分阶段**：Phase 0（`XY-IMPL-087`）落契约/策略/预算纯函数；Phase 1（`XY-IMPL-090`）落引擎侧 `SourceEngine::search_session`（固定 `C_eff` worker 从队列取源、软截止 `Running→Draining→Paused`、父取消 `Stopped`、即时 `Result` 事件、有界结果队列+独立原子计数、`RequestClass` host gate Search 5/Check 2/Download 1、超时诊断映射、旧 `search_batch` shim）；Phase 2（`XY-IMPL-091`）落 `xy-reader-app` 权威 `SearchSession`/`SearchSessionTask`（暂停可继续且防连点、停止终态不可继续、新搜索替换取消旧令牌）、`SearchState` 的 Draining/Paused/Stopped 投影、Native/Composite 真 `search_books_session` 接线、`SyncSource::search_session` 仅在显式 `ctx.timeout_ms` 时覆盖选项超时、桌面单专用线程 `xy-search-lane`（任务队列 2/事件队列 256）与 16ms 合并刷新、`SearchUi` 继续/停止回调及 15s 进度提示；`app.slint=752 ≤760`，未新增 Route/Overlay/global。实测待压测项仍为候选。**仍未实现**：换源两轮与候选补齐（Phase 3）、书源批量校验并发（Phase 4）、共享 engine runtime/线程池/DB/JS/日志基线（Phase 5）、压测冻结与最终收口（Phase 6）；`SyncSource::search_session` 仍由实例 runtime `block_on`，桌面搜索 lane 尚未完成 Xvfb/Windows 真机 GUI 验证；
 - `XY-ADR-0020` 待压测冻结项：普通搜索软截止 120s、换源 60s/30s、校验 600s、候选补齐并发 8/30s、结果队列 256/512、源数提示阈值 1000、低配单源是否调整；实测前只能作为参考默认值，不得写成已达标；
 - 源健康冷却是否持久化、是否需要用户可见的源状态页，留待对应切片；
 - XY-IR 全量替换 Legado 方言的时机由 `XY-ADR-0008` 后续决策，不在当前切片内。
@@ -364,4 +364,4 @@ JS 规则/脚本是不可信输入，必须按沙箱边界执行：
 | 2026-12-27 | v1.1（补充 3） | M5-5 旧引擎与 Legacy 退场当前状态同步（`XY-IMPL-056`，`f98d456`，`remote-m5-5.md`）：§0 追加 M5-5 完成事实——词典/订阅新旧差异关闭（0 未解释差异）、`EngineBackend::Legacy` 与 11 个旧 `xy-*` crate 删除、生产与测试装配均 Native-only、`pre-e6-m5` 回退演练通过；M5-7 全量 R-1～R-7 复跑、fixture 私有语料重算、Android NDK 与跨平台/自签证书仍未验证 |
 | 2026-12-29 | v1.1（补充 4） | `XY-PLAN-025 v1.1` / `XY-ADR-0019` 缓存归属补充：§7 明确章节正文唯一持久化落点归 `ChapterContentService`、源引擎仅进程内缓存；缓存 key 仍含源/书/章节，增加**同 `book_id` 换源按逻辑章节序号只读回退旧源缓存**的受控例外及来源标识/手动刷新覆盖/禁止跨书错章约束；该例外不适用于规则、搜索、订阅等其它缓存 |
 | 2026-12-31 | v1.2 | 按 `XY-ADR-0020` 补充搜索/换源/书源校验模型：§3.2 重写搜索目标流程（并发分档、单源 60s、取消 15s 硬总超时、120s 软截止、即时上前端、原子计数）；新增 §3.2.1 换源两轮/补齐与 §3.2.2 书源校验；§5.2/§5.3 补场景级重试、分轮进度与暂停/停止可见性；§6 重写并发/取消/背压（搜索 lane、共享 runtime、host gate、结果队列与计数分离、DB 读写连接）；§8/§10 补验收与现状差距；v1.1 移入归档区 |
-| 2026-12-31 | v1.2（补充） | `XY-PLAN-030` Phase 1 现状同步（`XY-IMPL-090`，`XY-SPEC-003 v1.7`）：§10 改为 Phase 0/1 已落引擎会话/软截止/有界队列/超时诊断/host gate，Phase 2～6 未实施；同步依据升级到 `XY-SPEC-003 v1.7`，不改变目标态条文 |
+| 2026-12-31 | v1.2（补充） | `XY-PLAN-030` Phase 1 现状同步（`XY-IMPL-090`，`XY-SPEC-003 v1.8`）：§10 改为 Phase 0/1 已落引擎会话/软截止/有界队列/超时诊断/host gate，Phase 2～6 未实施；同步依据升级到 `XY-SPEC-003 v1.8`，不改变目标态条文 |

@@ -37,7 +37,7 @@ pub use reader::{
     ReaderState, ReaderStatus,
 };
 pub use rule::{RuleFeature, RuleState};
-pub use search::{BookSearchFeature, SearchState, SearchTask};
+pub use search::{BookSearchFeature, SearchSession, SearchSessionTask, SearchState, SearchTask};
 pub use settings::{
     AppearanceFeature, AppearanceState, AppearanceStatus, CacheSettingsFeature, CacheStatus,
     MaintenanceEntry, MaintenanceFeature, MaintenanceState, NetworkSettingsFeature,

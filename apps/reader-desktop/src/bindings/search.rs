@@ -1,6 +1,9 @@
-use xy_reader_app::{BookSearchResult, SearchState, SourceCancel};
+use std::time::{Duration, Instant};
+
+use xy_reader_app::{BookSearchResult, ReadingError, SearchState};
 
 use crate::async_tasks::RequestGenerations;
+use crate::search_lane::SearchLaneEvent;
 use crate::navigation::Route;
 use crate::*;
 
@@ -35,21 +38,12 @@ fn normalize_search_query(raw: &str) -> Option<String> {
     }
 }
 
-fn search_state_code(state: &SearchState) -> &'static str {
-    match state {
-        SearchState::Idle => "idle",
-        SearchState::Loading => "loading",
-        SearchState::Streaming { .. } => "streaming",
-        SearchState::Ready(_) => "ready",
-        SearchState::Partial { .. } => "partial",
-        SearchState::Empty => "empty",
-        SearchState::Error(_) => "error",
-    }
-}
-
 fn state_items(state: &SearchState) -> Vec<BookSearchResult> {
     match state {
         SearchState::Streaming { items, .. } => items.clone(),
+        SearchState::Draining { items, .. } => items.clone(),
+        SearchState::Paused { items, .. } => items.clone(),
+        SearchState::Stopped { items, .. } => items.clone(),
         SearchState::Ready(items) => items.clone(),
         SearchState::Partial { items, .. } => items.clone(),
         _ => Vec::new(),
@@ -105,6 +99,14 @@ fn filter_search_items(
         .collect()
 }
 
+fn search_hint_suffix(started_at: Option<Instant>) -> String {
+    if started_at.is_some_and(|started| started.elapsed() >= Duration::from_secs(15)) {
+        " · 已搜索 15 秒，仍在进行，可继续等待或停止".to_string()
+    } else {
+        String::new()
+    }
+}
+
 /// 搜索页完整状态投影：同时刷新结果模型、详情键、状态条与筛选/历史 UI 状态。
 pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSliceWindow) {
     let feature_state = state.host.search().state().clone();
@@ -140,7 +142,47 @@ pub(crate) fn refresh_search_projection(state: &mut AppState, window: &ReaderSli
         } => (
             "streaming",
             format!(
-                "正在搜索… 已完成 {completed_sources}/{total_sources} 源 · 已找到 {} 条",
+                "正在搜索… 已扫描 {completed_sources}/{total_sources} 源 · 已找到 {} 条{}",
+                filtered.len(),
+                search_hint_suffix(state.search_started_at)
+            ),
+        ),
+        SearchState::Draining { snapshot, .. } => (
+            "draining",
+            format!(
+                "正在收尾：已扫描 {}/{} 源 · 在途 {} · 待搜索 {} · 已找到 {} 条{}",
+                snapshot.scanned,
+                snapshot.total_sources,
+                snapshot.active,
+                snapshot.pending,
+                filtered.len(),
+                search_hint_suffix(state.search_started_at)
+            ),
+        ),
+        SearchState::Paused { snapshot, .. } => {
+            let deferred = if snapshot.deferred > 0 {
+                format!(" · deferred {}", snapshot.deferred)
+            } else {
+                String::new()
+            };
+            (
+                "paused",
+                format!(
+                    "已暂停：已扫描 {}/{} 源 · 待搜索 {}{} · 已找到 {} 条",
+                    snapshot.scanned,
+                    snapshot.total_sources,
+                    snapshot.pending,
+                    deferred,
+                    filtered.len()
+                ),
+            )
+        }
+        SearchState::Stopped { snapshot, .. } => (
+            "stopped",
+            format!(
+                "已停止：已扫描 {}/{} 源 · 已找到 {} 条",
+                snapshot.scanned,
+                snapshot.total_sources,
                 filtered.len()
             ),
         ),
@@ -213,12 +255,11 @@ pub(crate) fn execute_search(
         {
             let mut borrowed = state.borrow_mut();
             RequestGenerations::next(&mut borrowed.generations.search);
-            borrowed.search_cancel.cancel();
-            borrowed.search_cancel = SourceCancel::new();
+            borrowed.host.search_mut().reset();
+            borrowed.search_started_at = None;
             clear_search_detail(&mut borrowed, window);
             borrowed.search_detail_keys.clear();
             borrowed.search_all_results.clear();
-            borrowed.host.search_mut().reset();
         }
         window.set_search_query("".into());
         refresh_search_projection(&mut state.borrow_mut(), window);
@@ -229,74 +270,112 @@ pub(crate) fn execute_search(
         sync_route_projection(state, window);
         return;
     };
-    let (token, task, cancel) = {
+    let (token, task) = {
         let mut borrowed = state.borrow_mut();
         window.set_search_query(query.clone().into());
         clear_search_detail(&mut borrowed, window);
         remember_search_history(&mut borrowed, &query);
-        borrowed.search_cancel.cancel();
-        borrowed.search_cancel = SourceCancel::new();
-        let cancel = borrowed.search_cancel.clone();
         let token = RequestGenerations::next(&mut borrowed.generations.search);
-        let task = borrowed.host.search_mut().prepare_search_streaming(&query);
+        let task = borrowed.host.search_mut().prepare_search_session(&query);
         borrowed.search_detail_keys.clear();
         borrowed.search_all_results.clear();
-        (token, task, cancel)
+        borrowed.search_started_at = Some(Instant::now());
+        (token, task)
     };
     refresh_search_projection(&mut state.borrow_mut(), window);
-    window.set_search_message("正在搜索…".into());
-    window
-        .global::<SearchUi>()
-        .set_search_state("loading".into());
-    let spawned = state.borrow().tasks.spawn_emitting(move |post| {
-        let result = task.run_streaming(cancel, &|batch| {
-            let batch_token = token;
-            let batch = batch.clone();
-            post(Box::new(move |state, window| {
-                let mut borrowed = state.borrow_mut();
-                if borrowed.generations.search != batch_token {
-                    return;
-                }
-                borrowed.host.search_mut().apply_search_progress(batch);
-                refresh_search_projection(&mut borrowed, window);
-                drop(borrowed);
-                sync_route_projection(state, window);
-            }));
-        });
-        let final_token = token;
-        post(Box::new(move |state, window| {
-            let mut borrowed = state.borrow_mut();
-            if borrowed.generations.search != final_token {
-                return;
-            }
-            borrowed.host.search_mut().apply_search_result(result);
-            refresh_search_projection(&mut borrowed, window);
-            drop(borrowed);
-            sync_route_projection(state, window);
-        }));
-    });
-    if !spawned {
-        let mut borrowed = state.borrow_mut();
-        if borrowed.generations.search == token {
-            borrowed.host.search_mut().apply_search_result(Err(
-                xy_reader_app::ReadingError::InvalidInput("搜索服务暂时不可用，请稍后重试".into()),
-            ));
-            refresh_search_projection(&mut borrowed, window);
-            drop(borrowed);
-            sync_route_projection(state, window);
-        }
+    if state.borrow().search_lane.submit(token, task) {
+        sync_route_projection(state, window);
     } else {
+        search_lane_failed(state, window, token);
+    }
+}
+
+pub(crate) fn continue_search(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let (token, task) = {
+        let mut borrowed = state.borrow_mut();
+        let Some(task) = borrowed.host.search_mut().continue_search() else {
+            return;
+        };
+        borrowed.search_started_at = Some(Instant::now());
+        (borrowed.generations.search, task)
+    };
+    refresh_search_projection(&mut state.borrow_mut(), window);
+    if state.borrow().search_lane.submit(token, task) {
+        sync_route_projection(state, window);
+    } else {
+        search_lane_failed(state, window, token);
+    }
+}
+
+/// 停止只取消会话令牌并立即投影 Stopped，不等待后台 join（≤1s 反馈）。
+pub(crate) fn stop_search(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
+    let changed = {
+        let mut borrowed = state.borrow_mut();
+        let changed = borrowed.host.search_mut().stop_search();
+        if changed {
+            borrowed.search_started_at = None;
+        }
+        changed
+    };
+    if changed {
+        refresh_search_projection(&mut state.borrow_mut(), window);
         sync_route_projection(state, window);
     }
+}
+
+fn search_lane_failed(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow, token: u64) {
+    let mut borrowed = state.borrow_mut();
+    if borrowed.generations.search != token {
+        return;
+    }
+    borrowed.host.search_mut().apply_search_error(ReadingError::InvalidInput(
+        "搜索服务暂时不可用，请稍后重试".into(),
+    ));
+    borrowed.search_started_at = None;
+    refresh_search_projection(&mut borrowed, window);
+    drop(borrowed);
+    sync_route_projection(state, window);
+}
+
+/// 16ms drain：同一帧内的多个源事件先全部应用，再一次性刷新结果模型与状态条。
+pub(crate) fn apply_search_lane_events(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+    batch: Vec<(u64, SearchLaneEvent)>,
+) {
+    let mut borrowed = state.borrow_mut();
+    let current = borrowed.generations.search;
+    let mut changed = false;
+    for (generation, event) in batch {
+        if generation != current {
+            continue;
+        }
+        match event {
+            SearchLaneEvent::Event(event) => {
+                borrowed.host.search_mut().apply_search_event(event);
+                changed = true;
+            }
+            SearchLaneEvent::Failed(error) => {
+                borrowed.host.search_mut().apply_search_error(error);
+                borrowed.search_started_at = None;
+                changed = true;
+            }
+        }
+    }
+    if !changed {
+        return;
+    }
+    refresh_search_projection(&mut borrowed, window);
+    drop(borrowed);
+    sync_route_projection(state, window);
 }
 
 pub(crate) fn open_search_view(state: &Rc<RefCell<AppState>>, window: &ReaderSliceWindow) {
     {
         let mut borrowed = state.borrow_mut();
         RequestGenerations::next(&mut borrowed.generations.search);
-        borrowed.search_cancel.cancel();
-        borrowed.search_cancel = SourceCancel::new();
         borrowed.host.search_mut().reset();
+        borrowed.search_started_at = None;
         borrowed.search_detail_keys.clear();
         borrowed.search_all_results.clear();
         borrowed.routes.clear_to(Route::Shelf);
@@ -312,40 +391,4 @@ pub(crate) fn open_search_view(state: &Rc<RefCell<AppState>>, window: &ReaderSli
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn normalize_search_query_trims_and_rejects_blank() {
-        assert_eq!(normalize_search_query("  "), None);
-        assert_eq!(normalize_search_query("\t\n"), None);
-        assert_eq!(normalize_search_query("  苍穹  "), Some("苍穹".into()));
-    }
-
-    #[test]
-    fn search_state_code_maps_all_search_states() {
-        assert_eq!(search_state_code(&SearchState::Idle), "idle");
-        assert_eq!(search_state_code(&SearchState::Loading), "loading");
-        assert_eq!(
-            search_state_code(&SearchState::Streaming {
-                items: Vec::new(),
-                completed_sources: 0,
-                total_sources: 2,
-            }),
-            "streaming"
-        );
-        assert_eq!(search_state_code(&SearchState::Ready(Vec::new())), "ready");
-        assert_eq!(
-            search_state_code(&SearchState::Partial {
-                items: Vec::new(),
-                failures: Vec::new(),
-            }),
-            "partial"
-        );
-        assert_eq!(search_state_code(&SearchState::Empty), "empty");
-        assert_eq!(
-            search_state_code(&SearchState::Error("搜索失败：请稍后重试".into())),
-            "error"
-        );
-    }
-}
+mod tests;

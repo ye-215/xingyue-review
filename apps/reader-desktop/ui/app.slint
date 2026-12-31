@@ -247,6 +247,8 @@ export component ReaderSliceWindow inherits Window {
                 search-groups: SearchUi.search-groups;
                 close-search() => { SearchUi.close-search(); }
                 run-search() => { SearchUi.run-search(); }
+                continue-search() => { SearchUi.continue-search(); }
+                stop-search() => { SearchUi.stop-search(); }
                 select-result(index) => { SearchUi.select-search-result(index); }
                 toggle-exact-search() => { SearchUi.toggle-exact-search(); }
                 select-search-group(group) => { SearchUi.select-search-group(group); }

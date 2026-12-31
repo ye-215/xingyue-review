@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use crate::search::{
-    BookDiscoveryPort, SearchBooksResult, SearchProgressBatch, SourceRequestContext,
+    BookDiscoveryPort, SearchBooksResult, SearchEvent, SearchProgressBatch, SearchResumeState,
+    SearchSessionOutcome, SourceRequestContext,
 };
 use crate::ReadingError;
 
@@ -29,5 +30,17 @@ impl SearchBooks {
         on_batch: &(dyn Fn(SearchProgressBatch) + Send + Sync),
     ) -> Result<SearchBooksResult, ReadingError> {
         self.discovery.search_books_streaming(query, ctx, on_batch)
+    }
+
+    /// 会话式搜索：事件按条即时回调，支持软截止暂停与继续（`XY-ADR-0020` Phase 2）。
+    pub fn execute_session(
+        &self,
+        query: &str,
+        ctx: &SourceRequestContext,
+        resume: Option<&SearchResumeState>,
+        on_event: &(dyn Fn(SearchEvent) + Send + Sync),
+    ) -> Result<SearchSessionOutcome, ReadingError> {
+        self.discovery
+            .search_books_session(query, ctx, resume, on_event)
     }
 }

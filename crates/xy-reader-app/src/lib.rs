@@ -46,9 +46,9 @@ pub use features::{
     MaintenanceFeature, MaintenanceState, NetworkSettingsFeature, NetworkSettingsState,
     NetworkSettingsStatus, ReaderChapterOutcome, ReaderChapterTask, ReaderFeature,
     ReaderOpenAction, ReaderPrelayoutTask, ReaderSettingsFeature, ReaderState, ReaderStatus,
-    RuleFeature, RuleState, SearchState, SearchTask, ShelfGroupFilter, SubscriptionArticlesState,
-    SubscriptionFeature, SubscriptionOpenTask, SubscriptionReaderState, SubscriptionRefreshTask,
-    SubscriptionSourcesState,
+    RuleFeature, RuleState, SearchSession, SearchSessionTask, SearchState, SearchTask,
+    ShelfGroupFilter, SubscriptionArticlesState, SubscriptionFeature, SubscriptionOpenTask,
+    SubscriptionReaderState, SubscriptionRefreshTask, SubscriptionSourcesState,
 };
 pub use host::{HostFixtureOptions, ReaderSliceHost, SummaryMaintenance};
 pub use host_cache::ChapterCacheRangePreview;
@@ -114,8 +114,9 @@ pub use reader::{
 pub use search::{
     truncate_snippet, AddBookByUrl, AddBookByUrlResult, BookDetail, BookDiscoveryPort,
     BookSearchResult, ChapterDraft, LoadBookDetail, LoadBookDetailForBook, SearchBooks,
-    SearchBooksResult, SearchProgressBatch, SourceCancel, SourceErrorKind, SourceFailure,
-    SourceRequestContext, MAX_SOURCE_SNIPPET_CHARS,
+    SearchBooksResult, SearchEvent, SearchProgressBatch, SearchProgressSnapshot, SearchResumeState,
+    SearchRound, SearchSessionOutcome, SearchSessionPhase, SourceCancel, SourceErrorKind,
+    SourceFailure, SourceRequestContext, MAX_SOURCE_SNIPPET_CHARS,
 };
 pub use settings::{
     resolve_dark_mode, AppearanceSettings, CacheSettings, FontScale, GoalProgress,

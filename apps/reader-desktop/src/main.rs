@@ -33,6 +33,7 @@ mod reader_page;
 mod reader_page_prelayout;
 mod reader_page_upgrade;
 mod reader_render;
+mod search_lane;
 mod shell;
 mod ui_model;
 
@@ -119,6 +120,7 @@ fn run() -> Result<(), String> {
     let layout_class = LayoutClass::from_width(window_memory.width());
     let window = shell::create_window(layout_class, &window_memory)?;
     let (font_event_tx, font_event_rx) = std::sync::mpsc::channel();
+    let (search_lane, search_events) = search_lane::SearchLane::new()?;
     let state = Rc::new(RefCell::new(AppState {
         host,
         tasks: async_tasks::AsyncTasks::new(),
@@ -147,7 +149,9 @@ fn run() -> Result<(), String> {
         search_history: Vec::new(),
         search_exact: false,
         search_group: "全部".to_string(),
-        search_cancel: xy_reader_app::SourceCancel::new(),
+        search_lane,
+        search_events,
+        search_started_at: None,
         layout_class,
         detail_key: None,
         detail_book_id: None,

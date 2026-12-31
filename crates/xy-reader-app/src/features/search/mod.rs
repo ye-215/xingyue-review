@@ -1,7 +1,12 @@
 use crate::{
     safe_error_text, BookSearchResult, ReadingError, SearchBooks, SearchBooksResult,
-    SearchProgressBatch, SourceCancel, SourceFailure, SourceRequestContext,
+    SearchProgressBatch, SearchProgressSnapshot, SourceCancel, SourceFailure, SourceRequestContext,
 };
+
+mod session;
+pub use session::{SearchSession, SearchSessionTask};
+#[cfg(test)]
+mod session_tests;
 
 /// 后台搜索任务：只持有 Core 用例与输入，不触碰 UI/Feature 状态。
 pub struct SearchTask {
@@ -38,6 +43,21 @@ pub enum SearchState {
         completed_sources: usize,
         total_sources: usize,
     },
+    /// 软截止已到点：停止派发新源、在途继续，不补位。
+    Draining {
+        items: Vec<BookSearchResult>,
+        snapshot: SearchProgressSnapshot,
+    },
+    /// 软截止暂停：队列与 deferred 保留在会话对象中，可继续或停止。
+    Paused {
+        items: Vec<BookSearchResult>,
+        snapshot: SearchProgressSnapshot,
+    },
+    /// 用户停止或父作用域取消后的终态，不可继续。
+    Stopped {
+        items: Vec<BookSearchResult>,
+        snapshot: SearchProgressSnapshot,
+    },
     Ready(Vec<BookSearchResult>),
     /// 部分源失败：保留成功结果与结构化失败列表，UI 据此显示「部分源失败」并可重试。
     Partial {
@@ -51,6 +71,7 @@ pub enum SearchState {
 pub struct BookSearchFeature {
     search_books: SearchBooks,
     state: SearchState,
+    session: Option<SearchSession>,
 }
 
 impl BookSearchFeature {
@@ -58,6 +79,7 @@ impl BookSearchFeature {
         Self {
             search_books,
             state: SearchState::Idle,
+            session: None,
         }
     }
 
@@ -67,6 +89,9 @@ impl BookSearchFeature {
 
     /// 进入加载态并取出可送到后台线程的搜索任务；结果由 `apply_search_result` 回填。
     pub fn prepare_search(&mut self, query: &str) -> SearchTask {
+        if let Some(mut old) = self.session.take() {
+            old.cancel_for_replace();
+        }
         self.state = SearchState::Loading;
         SearchTask {
             search_books: self.search_books.clone(),
@@ -143,6 +168,7 @@ impl BookSearchFeature {
     }
 
     pub fn reset(&mut self) {
+        self.cancel_search_session();
         self.state = SearchState::Idle;
     }
 }
