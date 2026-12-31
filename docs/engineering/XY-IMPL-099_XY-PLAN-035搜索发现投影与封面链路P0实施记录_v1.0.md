@@ -7,7 +7,7 @@
 | 日期 | 2027-01-01 |
 | 关联方案 | `XY-PLAN-035 v1.0`（§4 P0-1/P0-2/P0-3、§6 分阶段、§7 约束） |
 | 上位规范 | `XY-ARCH-008 v1.0 §5.2/§5.3`、`XY-ARCH-011 v1.2 §6`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-SPEC-003 v2.2（补充 1）`、`XY-DESIGN-005 v1.0` |
-| 状态 | P0-1/P0-2/P0-3 已实现并通过本地编译/门禁与 GitHub CI；P1 已补失败负缓存 TTL/可见区优先/既有发现缓存核验/加载更多增量；P1-2 缩略图与 P2 列表虚拟化未实施（慢投影埋点已加）；性能实测、Linux GUI 与 Windows 真机待验 |
+| 状态 | P0-1/P0-2/P0-3 已实现并通过本地编译/门禁与 GitHub CI；P1 已补失败负缓存 TTL/可见区优先/既有发现缓存核验/加载更多增量；P1 书架封面行级刷新与无新依赖的后台降采样（最大边 720）已补；P2 列表虚拟化与性能阈值实测未实施；Linux GUI 与 Windows 真机待验 |
 
 ## 1. 实施范围与约束
 
@@ -23,7 +23,9 @@
 | P0-2 发现投影 | `bindings/explore.rs`、`bindings/explore/models.rs`、`bindings/explore/entry_models.rs`（新）、`bindings/explore/book_models.rs`（新）、`crates/xy-reader-app/src/features/explore/feature/entries.rs`、`app_state.rs` | 移除 `apply_explore_state` 的 `snapshot()`/`visible_entries()`/`selected_books()` 深拷贝；新增 `ExploreFeature::visible_entry_refs()` 借用读取；新增 `ExploreProjectionCache`，`groups` 按签名跳过、`entries`/`books` 按行签名增量更新（旧键前缀 + 前缀行签名不变时仅 `set_row_data` 变化行、追加行 `push`，结构变化才整表重建）；`selected_categories` 按签名跳过；封面 token 纳入书单行签名，封面到达只刷新对应书行。 |
 | P0-3 封面链路 | `bindings/cover_memory.rs`、`bindings/shelf_covers.rs`、`bindings/cover_surface.rs`、`crates/xy-reader-app/src/host.rs` | `CoverJobResult` 增加 `decoded` 像素缓冲，后台 `prepare_cover_job` 完成解码与远程封面 `record_image_cache` 元数据登记（经 `ReaderSliceHost::image_cache_registry()`），UI 线程只封装图像；`CoverMemoryCache` 增加 `take_pending_limited`/`state_token`；封面后台并发限额桌面 4/低配 2（`AppState.cover_inflight`），完成一个补排下一个；发现页 `cover_image_parts`/`cover_token_parts` 支持行级封面更新。 |
 | P1 部分 | `cover_memory.rs`、`shelf_covers.rs`、`shelf_covers_tests.rs`、`cover_surface.rs`、`explore/models.rs`、`search_projection.rs`、`composition/logging.rs`、`log_macro.rs` | 已落地：①封面并发上限（4/2）与完成后续排；②失败负缓存 `CoverEntry::Missing(Instant)` + `COVER_MISSING_TTL=300s`，过期后自动清版本键重新排队；③`take_pending_limited` 按 LRU 顺序取任务，最近投影/可见行优先；④发现入口/书单“加载更多”增量 push；⑤封面元数据落库移出 UI 线程；⑥新增 `log_info!`，搜索/发现投影耗时 ≥8ms 写有界性能日志（elapsed/条数/cache_hit/rebuilt）。核验既有发现缓存：`DefaultExploreRepository` 已有分类/书单持久缓存（非强制刷新先读缓存），`ExploreFeature` 失败/加载中保留旧 `books_by_category`/分类数据并由 `stale` 标记，满足旧数据先行与分类/书单会话缓存口径，本轮未重复造缓存。未落地：书架封面行级 `set_row_data`（`cover_surface.rs` 书架路由仍走 `set_books` 整表）。 |
-| P1-2 / P2 | — | 未实施：缩略图降采样未新增图像依赖（待用户确认）；搜索/发现/书架 Slint `ListView`/窗口切片虚拟化未实施（改 Slint 前需拆 `DiscoverPanels.slint` 并先做实测冻结阈值，避免触碰 UI 视觉基线）；性能阈值尚未实测冻结。 |
+| P1 书架封面（追加） | `cover_surface.rs`（220 行） | 书架路由封面到达不再 `set_books` 整表重建：按现有 `VecModel<ShelfBookItem>` 逐行 `cover_image` 取缓存图并比较 `Image`（指针/缓存键相等），仅变化行 `set_row_data`；模型不可下转时才回退整表重建。 |
+| P1-2 后台降采样（追加） | `bindings/cover_decode.rs`（新，78 行）、`shelf_covers.rs`（366 行）、`bindings/mod.rs` | 不新增图像依赖：后台解码得到 RGBA 后按最大边 720 做双线性等比缩小（480×720 以下原样返回），再交 UI 包装；原始文件与落盘缓存不变；含小图不缩放、大图比例/颜色保持 2 项单测。 |
+| P2 | — | 未实施：搜索/发现/书架 Slint `ListView`/窗口切片虚拟化（改 Slint 前需拆 `DiscoverPanels.slint`/`app.slint` 组件并先实测冻结阈值，避免触碰 UI 视觉基线）；性能阈值尚未实测冻结。 |
 
 ## 3. 验证与未验项
 
@@ -45,3 +47,10 @@
 - 既有发现缓存核验：`DefaultExploreRepository::load_categories/load_books` 非强制刷新先读持久缓存；`ExploreFeature::begin_select_category/begin_refresh_books/begin_load_more_books` 加载时保留旧 `books_by_category`，失败仅置 `stale` 与状态，不全量清空，旧数据先行/分类书单缓存已在既有实现中满足。
 - 性能埋点：`logging::info` + `log_info!`（非阻塞有界日志）；`refresh_search_projection` 与 `apply_models_to_ui` 记录 ≥8ms 的慢投影，字段包含耗时、结果条数、`cache_hit`/`rebuilt`、入口/书单条数。阈值仍待实测冻结。
 - 验证：`cargo fmt --manifest-path apps/reader-desktop/Cargo.toml --all --check`、桌面 `cargo check`（含 `--tests`）、`engine_gate`/`ui_gate`；CI 结果见 §3 更新。
+
+## 6. 追加：书架封面行级刷新与后台降采样（2027-01-01）
+
+- 书架封面：`refresh_current_cover_surface` 的 `Route::Shelf` 分支改为读取当前 `books` 模型（`VecModel<ShelfBookItem>`），逐行取 `cover_url` 调 `cover_image`；仅当返回图与行内 `cover_image` 不等（`slint::Image` 比较为缓冲区指针/缓存键级别，代价低）时克隆该行并 `set_row_data`，其余行不动；模型无法下转时保留原整表重建兜底。未改 Slint 字段/回调与视觉。
+- 后台降采样：`shelf_covers::decode_cover_pixels` 在后台线程调用新增 `cover_decode::downscale_cover`，最大边超过 `COVER_MAX_EDGE=720` 时双线性缩小到 720（保持宽高比），否则零拷贝返回；不新增 crate、不改 `Cargo.lock`、不改原始封面文件与 `CacheKind::Image` 落盘内容，所有页面共用降采样后的内存图。
+- 验证：桌面 `cargo check --offline --tests --manifest-path apps/reader-desktop/Cargo.toml` 通过；`engine_gate` 0/0；`ui_gate` errors=0（`app.slint=757`）；`cargo fmt` 与 `git diff --check` 通过；新增单测已编译（运行结果以 GitHub CI 为准）。
+- 仍未验：真实帧耗时/阈值、Linux GUI、Windows 真机、P2 虚拟化；不得写成达标。

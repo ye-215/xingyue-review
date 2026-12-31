@@ -23,6 +23,7 @@ mod switch_lane;
 mod switch_ui;
 pub(crate) use book_switch::*;
 mod confirm;
+mod cover_decode;
 pub(crate) mod cover_memory;
 mod cover_surface;
 pub(crate) use confirm::*;

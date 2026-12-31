@@ -307,7 +307,9 @@ pub(super) fn prepare_cover_job(
 
 /// 后台线程解码封面并转成 RGBA 像素缓冲；读取/解码均不在 UI 线程执行。
 fn decode_cover_pixels(path: &Path) -> Option<CoverPixels> {
-    slint::Image::load_from_path(path).ok()?.to_rgba8()
+    let pixels = slint::Image::load_from_path(path).ok()?.to_rgba8()?;
+    // XY-PLAN-035 P1-2：后台线程按最大边 720 降采样，UI 只包装缩略后的像素缓冲。
+    Some(super::cover_decode::downscale_cover(pixels))
 }
 
 fn ok_cover_job(

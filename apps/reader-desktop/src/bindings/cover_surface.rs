@@ -3,6 +3,8 @@
 
 use std::rc::Rc;
 
+use slint::Model;
+
 use crate::navigation::Route;
 use crate::*;
 
@@ -156,12 +158,34 @@ pub(crate) fn refresh_current_cover_surface(
     let route = state.borrow().routes.current();
     match route {
         Route::Shelf => {
-            let query = window.get_shelf_query().to_string();
-            let items = {
-                let mut borrowed = state.borrow_mut();
-                shelf_items_with_query(&mut borrowed, &query).unwrap_or_default()
-            };
-            window.set_books(slint::ModelRc::new(slint::VecModel::from(items)));
+            // XY-PLAN-035 P1：书架封面到达只原位更新变化的行，不整体 set_books 重建模型。
+            // Slint Image 的相等判断按缓冲区指针/缓存键进行，未变化的占位或已加载图不会触发行更新。
+            let mut borrowed = state.borrow_mut();
+            let show_covers = borrowed.host.appearance().show_covers();
+            let model = window.get_books();
+            if let Some(vec) = model
+                .as_any()
+                .downcast_ref::<slint::VecModel<ShelfBookItem>>()
+            {
+                for index in 0..vec.row_count() {
+                    let Some(mut row) = vec.row_data(index) else {
+                        continue;
+                    };
+                    let image = shelf_covers::cover_image(
+                        &mut borrowed,
+                        row.cover_url.as_str(),
+                        show_covers,
+                    );
+                    if image != row.cover_image {
+                        row.cover_image = image;
+                        vec.set_row_data(index, row);
+                    }
+                }
+            } else {
+                let query = window.get_shelf_query().to_string();
+                let items = shelf_items_with_query(&mut borrowed, &query).unwrap_or_default();
+                window.set_books(slint::ModelRc::new(slint::VecModel::from(items)));
+            }
         }
         Route::Discover | Route::ExploreBooks => {
             crate::bindings::explore::apply_explore_state(state, window);
