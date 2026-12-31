@@ -3,7 +3,9 @@
 - 日期：2026-12-31
 - 范围：排查用户反馈的桌面端「UI 界面操作卡顿」，重点检查阅读页渲染器、重绘触发链路与高频 UI 事件开销；修复 `LINUX-010`、`LINUX-011`、`LINUX-012`
 - 依据：`XY-ARCH-005 v1.2`（主路径边界与模块职责）、`XY-ARCH-008 v1.0 §5.2`（Slint 只做属性/回调/纯展示）、`XY-ARCH-011 v1.2`（非功能与性能约束）、`XY-ARCH-013`（桌面壳与渲染边界）、`XY-DESIGN-006 v1.0`（纸墨阅读界面规范）、`XY-SPEC-004`（功能验收清单）、`XY-PLAN-020 §3`（文档规范）
-- 状态：源码与文档已实施，`cargo check --offline` 通过；等待 GitHub Actions 新 Linux 构建进行运行时复验（本轮不在本地链接构建）
+- 代码提交：`510eafc fix(desktop): 优化阅读设置滑块与滚动渲染重绘性能`（分支 `task/adr0020-search-session-20261231`）
+- 构建产物：`build-linux-015`（tag `build-linux-015`，commit `510eafce7313fde46066b714c7919b07f14e42f1`，`built_at_utc: 2026-12-31T02:36:59Z`，BuildID `149bf03ed2277bc99004fe594c957e364417d37e`）；tar 包 SHA-256 `85716d2051118bf196caa8175150308ed8660d784493e7a4042dfbc10fd85d70`，可执行文件 SHA-256 `3633bc56b5e5f03fde1d797c054f21eea3710368346c6802e9b8054ea87a7748`
+- 状态：已修复并经 `build-linux-015` Linux GUI 复验（`LINUX-010/011/012`）；Windows 真机仍待复验
 
 ## 1. 排查结论
 
@@ -73,7 +75,28 @@
 
 ## 5. 构建与运行时复验
 
-- （待 GitHub Actions 构建成功后补充构建编号、commit、产物 SHA-256 与前后对比实测数据。）
+### 5.1 GitHub Actions 构建
+
+- 代码提交推送到 `github/task/adr0020-search-session-20261231`（`510eafc`）并推送 `build-linux-015` 标签；`linux-build` 在 GitHub Ubuntu runner 成功发布 `linux-build-latest`，`VERSION.txt` 记录 commit `510eafce7313fde46066b714c7919b07f14e42f1`、`built_at_utc: 2026-12-31T02:36:59Z`。
+- 下载产物校验：`build.tar.gz` SHA-256 `85716d2051118bf196caa8175150308ed8660d784493e7a4042dfbc10fd85d70`；解压后 `xingyue-reader-desktop` SHA-256 `3633bc56b5e5f03fde1d797c054f21eea3710368346c6802e9b8054ea87a7748`，与发布 `SHA256.txt` 一致。
+
+### 5.2 Linux GUI 复验（`build-linux-015`，`510eafc`）
+
+环境与基线一致：Xvfb `:105` 1280×800 + `openbox` + `LIBGL_ALWAYS_SOFTWARE=1` + `SLINT_DEBUG_PERFORMANCE=refresh_lazy,console`，隔离数据目录 `/tmp/xyperf2/data` + `XINGYUE_DESKTOP_SEED_SAMPLE=1`。证据归档：`docs/test/evidence/linux-gui-20261231/xy-impl-089/`。
+
+| 检查项 | 复验结果 | 证据 |
+|---|---|---|
+| 空闲无连续重绘 | 启动后日志为 `average frames per second: 0`；复测末尾 3s 仅 2 CPU ticks | `app.log`（本次临时日志） |
+| `LINUX-010` 排版滑块拖动 | 在排版子页从行距 1.60 拖动到 2.85（约 25 个 pointer move，20ms 间隔）：拖动阶段 123 ticks、松手后单次提交+重排+页面重建 38 ticks，合计 161 ticks（旧构建同环境基线 187 ticks）；拖动期间滑块与轨道实时跟手，松手后单次提交，页面由第 1/3 屏重排为第 1/5 屏，DB `app_settings['reader.settings'].line_height=2.85`；无逐 move 写库/整章重排 | `layout_before.png`、`layout_after.png`；DB 查询 `reader.settings` |
+| `LINUX-011` 滚动合帧与保存 | 上下滚动模式：20 次滚轮（50ms 间隔）推进到第二章 23.0%（字符 301/1310）；正文拖动约 250px 推进到 34.7%（字符 455/1310）；点击滚动条推进到 37.9%（字符 496/1310）；退出重进阅读后恢复滚动模式、第二章、37.9%/字符 496，证明 `scroll_reader_end` 冲刷末帧并落库。快速连发 20 次滚轮（5ms 间隔，xdotool 命令耗时 135ms）：整段仅 15 ticks CPU、日志首个 1s 采样 4fps，进度由 37.9%（496）推进到 49.7%（651），未出现逐事件积压；滚动条拖动不再每个 pointer move 写库 | `scroll_after.png`、`scroll_drag.png`、`scrollbar_click.png`、`scroll_burst.png`、`reopen.png` |
+| `LINUX-012` 选区字符按需投影 | 滚动模式下长按选词出现单字高亮（「星」）及「复制｜查词」操作条；按住拖动扩选为「星阅阅读切片用于」并同步更新选区高亮/操作条位置；证明 `start_selection`/`render_scroll_from_state` 按需 `project_cells` 正常、清除选区后无残留 | `selection.png`、`selection_extend.png` |
+| `LINUX-012` 发现菜单 | 发现页三点菜单打开正常显示「管理书源…」与「全部/示例」分组；分类/菜单结构无回归；菜单打开不再常驻 30ms 聚焦定时器 | `discover.png`、`discover_menu.png` |
+
+### 5.3 复验结论与残留说明
+
+- `LINUX-010/011/012` 三项修复均已在新构建通过 GUI 复验：滑块拖动不再每像素整章重排/写库；滚动高频事件合并为每帧最多一次渲染，滚动条拖动写库收敛为节流+松手保存；选区字符层与模型仅选区激活时投影，选区功能无回归；发现菜单显示正常。
+- 需如实说明：在 llvmpipe 软件 GL 环境下，滑块本地跟手每次属性变化仍会触发 femtovg 整窗重绘，单帧 CPU 成本约几十毫秒，因此拖动总 CPU 从 187 ticks 仅降到 161 ticks（约 14%），剩余开销主要来自软件光栅整窗重绘而非后端重排；在带 GPU 的 Windows 真机上前景整窗重绘成本通常显著低于此环境，预期后端提交次数从约 20–26 次降为 1 次的收益更明显，需 Windows 真机复核确认。
+- 滚动 50ms 间隔事件每次间隔已大于 16ms 合帧窗口，因此逐次仍各渲染一帧；合帧机制主要消除高频连发/触控板拖动时的渲染积压（5ms 连发 20 次仅 15 ticks、单秒 4 帧），同时配合几何 move 与字符模型按需投影降低每帧开销。
 
 ## 6. 未改动项与后续关注
 
