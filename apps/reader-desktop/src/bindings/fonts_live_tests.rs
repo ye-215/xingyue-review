@@ -1,5 +1,7 @@
 use super::*;
+use crate::bindings::font_tasks::fetch_and_install_builtin;
 use std::sync::mpsc;
+use std::sync::Arc;
 
 /// 真实联网核验（Phase 6）：通过生产 `NetHttpFetcher` 抓取思源宋体与许可证 → SHA-256/大小
 /// 校验 → 原子安装；默认忽略，避免 CI/离线环境外网波动，可按需手动运行。
@@ -12,8 +14,15 @@ fn live_download_builtin_font_through_net_transport() {
         .builtin_spec("builtin:source-han-serif-cn")
         .expect("official spec");
     let (tx, _rx) = mpsc::channel();
-    fetch_and_install_builtin(&provider, &spec, &tx, xy_reader_net::ProxyHandle::default())
-        .expect("live font download and install");
+    let gate = Arc::new(crate::composition::downloads::DownloadGate::new());
+    fetch_and_install_builtin(
+        &provider,
+        &spec,
+        &tx,
+        xy_reader_net::ProxyHandle::default(),
+        &gate,
+    )
+    .expect("live font download and install");
     let entry = provider
         .catalog()
         .into_iter()

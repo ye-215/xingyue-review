@@ -93,7 +93,7 @@ pub(crate) fn download_font_worker(
     }
 }
 
-fn fetch_and_install_builtin(
+pub(crate) fn fetch_and_install_builtin(
     provider: &RegistryFontProvider,
     spec: &BuiltinFontSpec,
     tx: &Sender<FontEvent>,
