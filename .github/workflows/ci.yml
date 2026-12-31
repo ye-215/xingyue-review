@@ -116,3 +116,5 @@ jobs:
           fi
       - name: 引擎基准骨架编译与冒烟（criterion --test）
         run: cargo bench --manifest-path tools/engine-bench/Cargo.toml -- --test
+      - name: ADR-0020 Phase 6 合成 711 源压测冒烟（无外网）
+        run: cargo run -p xy-reader-source --example adr0020_phase6_bench -- --out /tmp/adr0020_phase6_bench.json
