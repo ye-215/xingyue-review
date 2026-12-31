@@ -1,0 +1,210 @@
+# XY-PLAN-030：搜索、换源与书源校验超时并发及线程模型实施方案 v1.0
+
+| 项目 | 内容 |
+|---|---|
+| 编号 | XY-PLAN-030 |
+| 日期 | 2026-12-31 |
+| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1～6 待实施 |
+| 基线 | 分支 `task/remove-legacy-text-engine-20261230`，提交 `fb7aadc`（工作区仅含 ADR-0020 文档变更） |
+| 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v1.6`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
+| 协同依据 | `XY-PLAN-029`（WIN-024 的 15s 流式现状）、`XY-RUNBOOK-002`（GitHub 构建按需触发）、`XY-IMPL-086`（当前 711 源背景） |
+| 范围 | 搜索引擎调度与超时/取消/软截止、应用层会话状态与计数、桌面搜索/换源/书源校验投影、共享线程与网络配额、测试/压测/文档收口 |
+| 不包含 | 新页面/新路由/新浮层、视觉改版、数据库 schema 变更、新增依赖或改 `Cargo.lock`、Android 新壳实现、旧引擎回退、真实外网书源语料入库 |
+
+---
+
+## 1. 目标与硬约束
+
+### 1.1 目标
+
+按 `XY-ADR-0020` 把以下目标态落地为可测试、可观测、可回滚的实现：
+
+1. 线程数固定；按可搜索源数 `N` 调整异步并发许可，不以并发数创建 OS 线程；搜索/换源/校验/补齐共享 engine runtime。
+2. 搜索 lane 1 个专用线程、同一时刻只归属一个搜索/换源会话；`Paused` 释放 lane，`Stopped` 终态不可继续。
+3. 三层超时取 `min`（内层 HTTP/WebView/JS、外层单源预算、会话软截止）；取消普通搜索 15s 硬总超时，15s 仅作进度提示。
+4. 软截止状态机 `Running → Draining → Paused → Running/Stopped`；`Draining` 不派发新源、不补位，`Paused` 保留队列/deferred。
+5. 任一源成功立即上前端；UI 16ms drain 并按帧合并；结果队列有界按 `source_key`/`detail_key` 合并，进度使用独立原子计数。
+6. 换源首轮/第二轮分开计时与计数，deferred 只重试一次；候选补齐并发 8、单源 30s、复用搜索 host gate 5。
+7. 书源校验真实批量执行：桌面 8/低配 4/最大 16、单源 180s、软截止 600s、独立每 host 2、失败不自动重试。
+8. 诊断字段 `timeout_stage`、`phase`、`source_key`、`elapsed_ms`、`rule_fragment`（或规则 hash）可定位；取消与软截止暂停不算源失败。
+9. 线程基线落地：UI 池 4/2（队列 128=交互 32+后台 96，无 overflow 线程）、CPU/JS 4/2、词典 JS 2/1、DB 写 1/读 2/1、日志 1（队列 1024）、下载协调 2/1、WebView sidecar 并发 2/1。
+
+### 1.2 文档与代码约束
+
+- 遵守 `XY-ARCH-007/008/009/010/011`：`xy-reader-model` 放契约/只读数据；`xy-reader-source` 放调度、超时、管道；`xy-reader-app` 放用例与业务状态机；`apps/reader-desktop` 仅 Binder/投影/回调；业务状态不得进入 `.slint`。
+- 不新增 Route/Overlay/页面 ID；搜索/换源/校验控件复用现有页面结构与 `SearchUi` 回调风格，`app.slint` 不得超过 760 行；若必须拆 Slint，先更新 `XY-ARCH-008` 与 `ui_gate` 基线，不得悄悄抬线。
+- UI 只读 App 快照：会话状态、队列、deferred、轮次、取消令牌归 App/Feature；Binder 不复制状态机，不自行推进轮次。
+- 线程/池由 Host/Platform 注入；Feature 不创建线程池/runtime；async 上下文禁止 `block_on`；共享 engine runtime 只在 `SyncSource`/搜索 lane 桥接层使用。
+- 不新增依赖、不改 `Cargo.lock`、不改 schema v11、不改迁移；诊断字段新增须 `serde(default)` 保持既有 JSON/缓存读取兼容。
+- 新文件 ≤400 行，优先拆分而非继续膨胀 `search_batch.rs`、`discovery.rs`、`search.rs`、`book_switch.rs`；超阈值前先拆模块。
+- 目标态参数未经实测不得写成“达标”；待压测冻结项在计划/实现记录中保持“待冻结”标注。
+- 实现完成后同步 `XY-ARCH-010/011 §10` 现状差距、`XY-ADR-0000` 索引、`00-项目文档总索引.md` 与实施记录 `XY-IMPL-087`（拟名）；证据放 `docs/test/evidence/adr0020/`。
+
+### 1.3 编译、测试与构建位置（GitHub 优先）
+
+- **不在本地 3.9 GiB 环境跑完整 `cargo build/test`**；只做文档检查、`git diff --check`、轻量静态检查（必要时单个无链接文档脚本）。
+- 每次推送实现分支自动触发 GitHub Actions `.github/workflows/ci.yml`：根 workspace fmt/test、桌面壳独立 fmt/build/test、`xy-doctor`、`ui_gate`、`engine_gate`、bench 骨架编译。
+- Linux release/GUI 产物：CI 绿后推送 `build-linux-*` 标签触发 `linux-build.yml`；用于 Xvfb GUI 回归，不替代 Windows 真机。
+- Windows 产物/真机：推送 `build-win-*` 标签触发 `windows-build.yml`；真机结论由人工回写，未真机不得写通过。
+- 不在实现分支推送时打构建标签；同一提交只保留一次 CI 运行，构建标签单独触发 release 工作流。
+
+---
+
+## 2. 现状差距（代码核查，2026-12-31）
+
+| 领域 | 当前实现 | 与 ADR-0020 差距 |
+|---|---|---|
+| 搜索超时 | `NativeBookDiscovery` 单源 `min(effective, 8000)` + `overall_timeout_ms=Some(15_000)` | 单源应为 60s、取消 15s 硬总超时、120s 软截止；15s 仅提示 |
+| 搜索调度 | `search_batch_with_updates` 为全部 eligible 源 `tokio::spawn`，靠调度器 gate | 应按 `C_eff` 固定异步 worker 从队列取源；无搜索 lane 单会话 |
+| 结果回传 | `mpsc::unbounded_channel`；`batch_window_ms=120`/`batch_max_items=8` 固定合批 | 应首成功即发事件、有界队列按 key 合并、UI 16ms 合并；计数用原子变量 |
+| 会话状态 | 仅 `SearchState::Loading/Streaming/...`，停止即取消、无暂停/继续/deferred | 需 `Running/Draining/Paused/Stopped/Completed` 会话对象，Paused 释放 lane，Stopped 不可继续 |
+| 网络配额 | `SourceScheduler` 单一 `max_requests_per_host`（桌面装配 32）与 `max_inflight_sources=32` | 需全局 64/交互保底 16、搜索/换源 24+host 5、校验 8+host 2、下载 4+host 1 |
+| 换源 | `FindBookSourceCandidates` 先等全部搜索完，再逐个 `load_book_detail`/`fetch_chapters`；`verify_runner` 串行 tick | 需候选即显示、首轮 15s/60s 软截止、第二轮 25s/30s、deferred 重试一次、补齐并发 8/30s/复用 host 5 |
+| 书源校验 | `on_recheck_source` 仅设置提示文案；无真实批量/单源校验任务 | 需真实校验执行、并发 8/4、180s/源、600s 软截止、独立 host 2、每源完成即更新 |
+| UI/线程池 | `AsyncTasks` 桌面 4 线程、Job 队列 256、结果队列 256；满时创建 `xy-ui-task-overflow` 线程 | 需队列 128=交互 32+后台 96，池满拒绝不回退临时线程；低配 2 线程配置 |
+| 其他横切 | `SyncSource` 每实例自建 1 worker tokio runtime；`SqliteReaderStore` 单连接；`JsPool` clamp 1–6、默认 4；无独立日志队列/词典独立池基线 | 需共享 runtime、DB 只读连接 2/1、JS/词典池分档、日志队列 1024、下载协调/WebView 并发上限 |
+
+> 当前 `recheck_source` 无真实网络校验；实施阶段 4 需先定义清晰的“校验”语义（编译规则 + 搜索/发现/详情/目录/正文按源能力执行阶段探测），不得以编译通过冒充可用。
+
+---
+
+## 3. 分层方案
+
+### 3.1 契约层 `xy-reader-model`
+
+新增/扩展（建议名称，语义不得改变）：
+
+- `SearchSessionPhase`：`Running | Draining | Paused | Stopped | Completed`。
+- `SearchProgressSnapshot`：`phase/scanned/active/pending/success/failed/timeout/cancelled/deferred/round2_scanned/round2_total/total_sources`。
+- `SearchTimeoutStage`：`connect/read/call/source_budget/js/webview`；`SearchPhase` 复用现有 `stage` 值 `search/explore/info/toc/content`。
+- `SearchEvent`：结果项事件（按 `detail_key`）、源完成事件（成功/失败/超时/取消 + 诊断）、进度快照事件、阶段变化与最终事件。
+- `SearchResumeState`：`remaining_source_keys`、`deferred_source_keys`、`round`、`query`；由 App 会话持有并传回端口续跑，不把 `BookSource` 暴露到 UI。
+- `SourceFailure` 兼容扩展：新增 `timeout_stage: Option<SearchTimeoutStage>`、`elapsed_ms: Option<u64>`、`rule_fragment: Option<String>`（均 `serde(default)`），`phase` 序列化映射到现有 `stage`；用户取消 `kind=Cancelled` 且诊断 `cancelled_by_user`，不记超时。
+- 新端口能力：在 `BookDiscoveryPort` 增加默认退化为旧 `search_books_streaming` 的会话方法（或独立 `BookSearchSessionPort` 由 `SearchBooks` 持有）；`NativeBookDiscovery` 实现真会话，旧测试/夹具实现无需大改。
+
+### 3.2 源引擎层 `xy-reader-source`
+
+- `policy.rs`：并发分档、host/global gate 默认值、场景预算常量与 `low_memory` 档位；纯函数可单测。
+- `deadline.rs`：`TimeoutBudget` 组合 `min(源剩余预算, HTTP 阶段超时, WebView 10s, JS job 超时)`；预算耗尽时产生带 `timeout_stage`/`phase`/`elapsed_ms` 的 `SourceFailure`。
+- `search_batch.rs` 拆分：调度/worker 池（按 `C_eff` 取源）、`Draining/Paused` 协调、最终聚合；结果回调不再经 120ms 定时批。
+- `event_queue.rs`：有界结果队列（256/512 待压测）+ 按 key 合并 + 非阻塞 `try_emit`；`SessionCounters` 独立原子计数，供每帧快照读取。
+- `scheduler.rs`：请求类别配额（`Search`/`Check`/`Download`/`Interactive`）；搜索/换源共用 host 5，校验独立 host 2；全局 64 交互保底 16；`EngineConfig` 旧字段保留兼容映射但生产不再使用 32。
+- `check_batch.rs`：书源校验批量执行器（共享 runtime 并发许可、每源 180s、完成即事件、软截止 600s）。
+- `SyncSource`/桥接：提供搜索 lane 单线程执行入口与 resume 重提交；共享 engine runtime 由装配层注入，禁止每个 `SyncSource` 自建 runtime。
+
+### 3.3 应用层与桌面壳
+
+- `xy-reader-app`：新增 `SearchSession`（状态机、队列/deferred/resume、取消/继续/停止、原子计数/快照）；`BookSwitchFeature` 改为会话式候选流，补齐与候选校验共用独立补齐池；新增 `CheckBookSources` 用例与 Feature 状态。
+- `apps/reader-desktop`：`search.rs`/`search_callbacks.rs` 提交/继续/停止搜索会话，16ms drain 合并投影；`book_switch.rs`/`projection.rs`/`verify_runner.rs` 改消费流事件；`source.rs` 接真实单源/批量校验；`async_tasks.rs` 双队列与低配档位，移除临时线程。
+- Slint：搜索页/换源页/书源管理页显示进度、在途、待搜索、deferred、分轮计数、继续/停止按钮与“详情待补齐”；只绑定 App 快照与回调，不写状态机。
+
+---
+
+## 4. 分阶段实施
+
+### Phase 0：契约、策略常量与迁移兼容（已完成，`XY-IMPL-087`，2026-12-31）
+
+- 文件：`crates/xy-reader-model/src/search/{source_failure.rs,source_request.rs}`、`crates/xy-reader-source/src/{config.rs,policy.rs(新),deadline.rs(新)}`、`xy-reader-app/src/search/**`。
+- 文档先行：同步 `XY-SPEC-003 v1.5`（新会话端口/快照/诊断字段与 `§2.13` UI 回调契约；若改现有接口先升版本并记变更）；不改 `XY-SPEC-001`/schema；`XY-ARCH-008` 仅在新增回调/投影字段时按现有补充惯例更新，不新增 Route/Overlay。
+- 工作：定义 §3.1 类型/端口默认实现；策略常量和 `low_memory` 档位；`SourceFailure` 兼容字段；测试固定值表（N 分档、超时 min、host gate）。
+- 退出：旧测试全绿（由 GitHub CI 验证）；无生产行为变化；`cargo fmt`、`engine_gate`、`ui_gate` 通过。
+- 实施结果（2026-12-31）：已完成上述契约/策略/超时纯函数与兼容字段；`XY-SPEC-003 v1.6` 已先行同步、v1.5 归档；本地轻量验证 `xy-reader-model --lib` 39 passed、`xy-reader-source --lib` policy 5 / deadline 4 passed；完整 CI 以推送后 GitHub Actions 结果为准（见 `XY-IMPL-087`）。
+
+### Phase 1：搜索引擎会话语义与超时/背压
+
+- 文件：`crates/xy-reader-source/src/{search_batch.rs,search_batch_runner.rs,scheduler.rs,engine.rs,scope.rs,sync.rs,event_queue.rs(新),deadline.rs(新)}`、`xy-reader-net`/`xy-reader-js` 对应超时映射点。
+- 工作：
+  1. 以 `C_eff` 个异步 worker 从队列取源，替换全量 spawn；搜索/换源/校验各自配额，host gate 共用/独立按 ADR。
+  2. 实现 soft-deadline：到点进入 Draining、停派新源、在途继续、不补位；在途归零返回 Paused + `SearchResumeState` + 快照；父取消返回 Stopped 终态；继续按新窗口重提交剩余。
+  3. 结果事件立即入有界队列，满时按 `source_key`/`detail_key` 合并；计数器在源完成/超时/取消/软截止各路径准确更新；失败明细环形缓冲。
+  4. HTTP connect/write/read/call、WebView 10s、JS 3s(3～8s)、单源预算按 `min` 生效；`timeout_stage/phase/elapsed_ms/rule_fragment` 写入失败；用户取消与暂停不记源健康失败。
+  5. 旧 `search_batch_with_updates` 保留为兼容 shim（由新会话驱动，末批汇总），生产路径不再等待 120ms 定时器。
+  6. 补 `SourceCancel` 子令牌/监听器可注销句柄（`xy-reader-model`），为会话替换/停止时的 `SourceCancel` 泄漏收口提供 API；旧 `on_cancel` 保持兼容。
+- 退出：新增引擎单测通过；旧引擎 API 兼容测试全绿；`search_batch.rs` 拆分后单文件 ≤400 行。
+
+### Phase 2：应用层搜索会话与桌面搜索 UI
+
+- 文件：`xy-reader-app/src/search/**`、`features/search/**`、`assemble.rs`、`host.rs`；桌面 `bindings/search.rs`、`search_callbacks.rs`、`async_tasks.rs`、`SearchPage.slint`（按需）。
+- 工作：
+  1. `SearchSession` 持有队列/deferred/取消令牌/句柄；AppScope/门面只保留当前句柄；新搜索取消并替换旧暂停会话，停止/替换注销子令牌。
+  2. Paused 时 `SearchSession` 提交的任务返回、搜索 lane 回待命；继续只对 Paused 有效并立即禁用按钮防连点；Stopped 不可继续。
+  3. `SearchState` 扩展 Draining/Paused/Stopped 投影并保留 Streaming 首结果即显；15s 仅显示进度提示；停止 UI 1s 内进入停止中/已停止。
+  4. 桌面改为通过搜索 lane 单会话提交；事件经 UI 16ms drain 合并模型更新，绑定只读快照。
+- 退出：Feature/绑定测试覆盖状态转移与连续点击；无新增 Route/Overlay；`app.slint` 行数不超基线；Windows/Linux 真机或 Xvfb 验证后回写结果。
+
+### Phase 3：换源两轮、候选即时显示与补齐
+
+- 文件：`xy-reader-app/src/library/usecases/find_book_source_candidates.rs`、`verify_book_source_candidate.rs`、`features/book_switch/{feature.rs,state.rs}`、`xy-reader-source` 补齐/批处理模块、桌面 `bindings/book_switch/{mod.rs,projection.rs,verify_runner.rs}`、`BookSwitchPage.slint` 相关状态行。
+- 工作：
+  1. 首轮 15s/源、软截止 60s；超时进 deferred 不立即重排；首轮清空自动第二轮 25s/源、软截止 30s、最多重试一次。
+  2. 每个成功候选立即发事件并进入列表；候选详情/目录/字数补齐与候选校验共用独立许可池（并发 8、单源 30s、复用搜索 host 5、失败不重试），结果按 `source_key` 合并更新，优先可见/前部候选，随会话取消。
+  3. UI 分轮显示“首轮已扫描 X/N、在途 Z、待搜索 Y、deferred D”“第二轮已重试 W/D”；deferred 不混入首轮计数；未补齐行标“详情待补齐”。
+- 退出：换源测试覆盖 deferred、第二轮、继续顺序、补齐并发/超时/取消；旧串行 `verify_runner` 移除或仅保留兼容单测。
+
+### Phase 4：书源批量校验
+
+- 文件：`xy-reader-app/src/library/usecases/`（新增 `check_book_sources.rs`，扩展 `verify_book_source_candidate.rs` 语义边界）、新增/扩展 source check Feature、`xy-reader-source/src/check_batch.rs`、桌面 `bindings/source.rs`、`source_projection.rs`、`SourcePage.slint`（仅必要按钮/状态行）。
+- 工作：
+  1. 定义校验阶段：静态编译/规则诊断 + 按源能力执行搜索/发现/详情/目录/正文探测；阶段失败记录 `stage/timeout_stage`，不把“编译通过”当“可用”。
+  2. 并发桌面 8/低配 4/最大 16，单源 180s、软截止 600s、独立每 host 2、共享 runtime 许可不建池；每源完成即更新行和进度；失败不自动重试，可手动重试失败项；支持暂停/继续/停止沿用会话契约。
+  3. 当前 `on_recheck_source` 改为真实异步校验；批量入口复用现有书源管理操作区，不新增路由/浮层。
+- 退出：校验服务/Feature 测试覆盖 180s/600s、并发与 host 2、单源失败隔离；UI 只读投影验证。
+
+### Phase 5：线程池、网络配额与数据库读写基线
+
+- 文件：`apps/reader-desktop/src/async_tasks.rs`、`composition/native_source/mod.rs`、`xy-reader-source/src/{scheduler.rs,engine.rs,sync.rs,config.rs}`、`xy-reader-store/src/database/connection.rs`、`xy-reader-js/src/pool.rs`、桌面/平台装配与词典/日志/下载/WebView 协调代码。
+- 工作：
+  1. UI 池桌面 4/低配 2、队列 128=交互 32+后台 96；移除 `xy-ui-task-overflow` 临时线程，池满返回失败并由调用方显示可读忙态。
+  2. `SyncSource` 不再自建 runtime；搜索 lane 1 线程 + 共享 engine runtime 2（上限 4）/低配 1～2；网络配额按 §3.2 落地，原 32 配置退役。
+  3. SQLite 写 1 + 只读连接桌面 2/低配 1，读写分离、读走只读连接/通道；不新增迁移；测试锁与 WAL 行为。
+  4. JS 池 4/2（保留 `XY-ADR-0013` 每线程 Runtime/每 job Context/64MB/3s），词典 JS 独立池 2/1 且等待 200～300ms 回退缓存；日志线程 1 队列 1024 满时降级丢弃；下载/更新协调 2/1、最多 4 在途/每 host 1/令牌桶 300～500ms；WebView sidecar 并发 2/1。
+  5. 逐项核查已有实现，只改缺口，不重复造池。
+- 退出：线程/队列常量单测与装配测试；`engine_gate`/`ui_gate` 通过；无临时线程创建；低配档位可配置。
+
+### Phase 6：观测、测试矩阵、压测与文档收口
+
+- 文件：`xy-reader-source` 指标/诊断、桌面诊断投影、`docs/engineering/XY-IMPL-087_..._v1.0.md`（拟）、`docs/test/evidence/adr0020/`、相关 ARCH/ADR 现状节与总索引。
+- 工作：
+  1. 诊断/日志字段与原子计数快照落地；不记录正文/完整规则/凭证；`rule_fragment` 截断。
+  2. 建立测试矩阵（见 §5），补齐 711 源脱敏夹具/合成 200～711 源用例；压测记录真实环境、命令、结果、未测项。
+  3. 实测冻结项：软截止 120/60+30/600s、补齐 8/30s、队列 256/512、阈值 1000、低配单源；依据实测回写 ADR/ARCH/计划与实现记录，不得只在代码里改常量。
+  4. 同步 `XY-ARCH-010 v1.2 §10`、`XY-ARCH-011 v1.2 §10` 现状差距、`XY-ADR-0020` 实施状态/后果、`XY-ADR-0000` 与总索引；新增 `XY-IMPL-087` 记录每阶段验证与未验项。
+
+---
+
+## 5. 测试与验收矩阵
+
+| 层级 | 必须覆盖 | 验收方式 |
+|---|---|---|
+| 引擎单测（`xy-reader-source`） | 并发分档与 `C_eff=min`；host gate 5/2/1；软截止 Draining 不补位、Paused 返回剩余、Stopped 不可继续；队列满合并但计数不丢；超时 min 与 timeout_stage；取消不计健康 | GitHub `ci.yml` `cargo test --workspace` |
+| 应用/Feature 测试（`xy-reader-app`） | SearchSession 转移、暂停释放 lane、继续重置窗口防连点、新旧会话替换/取消、换源两轮/deferred/补齐合并、书源校验失败隔离/软截止 | GitHub `ci.yml` 根 workspace test + 定向测试 |
+| 桌面绑定/投影测试（`apps/reader-desktop`） | 16ms drain 合并、UI 只读快照、按钮禁用态、停止 1s 内反馈、旧代次丢弃、无 overflow 线程 | GitHub `ci.yml` 独立桌面壳 build/test |
+| 兼容/回归 | 旧 `search_batch` API、夹具 `search_books` 默认实现、发现/搜索/换源/书源管理既有测试不回归 | `ci.yml` 全量测试 + `o_explore` 等既有测试 |
+| 压测/基准 | 711 源（或合成 711）首轮扫描、120s 软截止、队列满、首结果延迟、并发/内存；低配档位 | GitHub CI bench 冒烟 + 必要时 `workflow_dispatch` 压测记录（未跑标未跑） |
+| 人工/环境 | Linux Xvfb GUI 交互，Windows 真机搜索/换源/校验 | 仅 GitHub `build-linux-*` / `build-win-*` 产物验证；未真机不得宣称通过 |
+
+**关键观测断言**：首成功结果事件距源完成 ≤16ms（无 120ms 等待）；同一帧合并后 UI 单次更新；暂停后 lane 不再有阻塞等待；Stopped 后无新源派发；711 源场景下已扫描/成功/失败/超时/取消计数之和与总数一致（失败明细可截断但计数不丢）。
+
+---
+
+## 6. 实施顺序、提交与回退
+
+1. 顺序固定：Phase 0 → 1 → 2 → 3 → 4 → 5 → 6；Phase 1 未过引擎单测不接桌面；Phase 2 未过 Feature/绑定测试不开换源改造；Phase 5 横切可与 Phase 3/4 并行但不得改共享接口语义。
+2. 分支/提交：建议从当前基线新建 `task/adr0020-search-session-20261231`；每阶段独立提交并推送，推送即触发 GitHub CI；CI 红先修复，不跳阶段、不打构建标签。
+3. 构建标签：阶段 2/4 可推送 `build-linux-*` 验证 GUI；阶段 6 通过后推送 `build-win-*` 真机复核；标签前确认 commit 与 CI 绿。
+4. 回退：Phase 0–2 保留兼容 `search_batch` 入口与配置开关；Phase 5 数据库无迁移可回退代码；不恢复 15s 硬总超时作为默认。若软截止状态机出现阻断，降级为“单源 60s + 用户取消 + 无总超时”并保留并发分档/即时上前端，先修订 `XY-ADR-0020` 再继续。
+5. 完成定义：全部 Phase 退出条件满足、CI/构建证据与压测记录归档、文档现状同步完成、未验项明确列出；否则计划保持“实施中”，不得标“已关闭”。
+
+---
+
+## 7. 待确认/待压测冻结项
+
+| 项 | 当前计划默认 | 冻结方式 |
+|---|---:|---|
+| 普通搜索软截止 | 120s | 711 源/低配压测后写入 ADR/ARCH |
+| 换源首轮/第二轮软截止 | 60s / 30s | 首轮清空/第二轮真实开始计时的压测 |
+| 书源校验软截止 | 600s | 800+ 源批量校验压测 |
+| 候选补齐并发/单源超时 | 8 / 30s | 补齐吞吐与对搜索影响测试 |
+| 结果队列容量 | 256/512 待选 | 队列满合并与首结果延迟压测 |
+| 源数提示阈值 | 1000 | UI 可用性/内存测量 |
+| 低配单源是否调整 | 保持 60s | 低配档位实测后决定 |

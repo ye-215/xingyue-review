@@ -1,5 +1,9 @@
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use crate::search::{
-    BookDetail, ChapterDraft, SearchBooksResult, SearchProgressBatch, SourceRequestContext,
+    BookDetail, ChapterDraft, SearchBooksResult, SearchEvent, SearchProgressBatch,
+    SearchProgressSnapshot, SearchResumeState, SearchSessionOutcome, SearchSessionPhase,
+    SourceRequestContext,
 };
 use crate::ReadingError;
 
@@ -37,6 +41,59 @@ pub trait BookDiscoveryPort: Send + Sync {
             final_batch: true,
         });
         Ok(result)
+    }
+
+    /// 会话式搜索（`XY-ADR-0020`）：默认退化为旧 `search_books_streaming` 的一次完整运行，
+    /// 旧测试/夹具实现无需改动；真实引擎实现支持 `Running/Draining/Paused/Stopped/Completed`、
+    /// 立即结果事件与有界背压。
+    ///
+    /// 默认实现忽略 `resume`（旧实现无暂停/继续能力），按完整新搜索执行；回调在调用线程上同步触发。
+    fn search_books_session(
+        &self,
+        query: &str,
+        ctx: &SourceRequestContext,
+        _resume: Option<&SearchResumeState>,
+        on_event: &(dyn Fn(SearchEvent) + Send + Sync),
+    ) -> Result<SearchSessionOutcome, ReadingError> {
+        let completed = AtomicUsize::new(0);
+        let total = AtomicUsize::new(0);
+        let result = self.search_books_streaming(query, ctx, &|batch| {
+            let total_sources = batch.total_sources;
+            completed.store(batch.completed_sources, Ordering::SeqCst);
+            total.store(total_sources, Ordering::SeqCst);
+            for item in batch.items {
+                on_event(SearchEvent::Result { item });
+            }
+            let phase = if batch.final_batch {
+                SearchSessionPhase::Completed
+            } else {
+                SearchSessionPhase::Running
+            };
+            on_event(SearchEvent::Progress {
+                snapshot: SearchProgressSnapshot {
+                    phase,
+                    scanned: batch.completed_sources,
+                    pending: total_sources.saturating_sub(batch.completed_sources),
+                    round2_scanned: 0,
+                    round2_total: 0,
+                    total_sources,
+                    ..SearchProgressSnapshot::default()
+                },
+            });
+        })?;
+        let total_sources = total.load(Ordering::SeqCst);
+        let mut outcome = SearchSessionOutcome::completed(result, total_sources);
+        outcome.snapshot.scanned = completed.load(Ordering::SeqCst);
+        on_event(SearchEvent::PhaseChanged {
+            phase: SearchSessionPhase::Completed,
+            resume: None,
+        });
+        on_event(SearchEvent::Final {
+            result: outcome.result.clone(),
+            snapshot: outcome.snapshot.clone(),
+            resume: None,
+        });
+        Ok(outcome)
     }
 
     fn load_book_detail(

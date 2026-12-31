@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::search::BookSearchResult;
+use crate::search::{BookSearchResult, SearchTimeoutStage};
 
 /// 真实源/规则执行失败的分类（不得出现旧 `XyError`/HTTP 库类型）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +63,15 @@ pub struct SourceFailure {
     pub retryable: bool,
     pub timed_out: bool,
     pub response_snippet: Option<String>,
+    /// 超时/预算耗尽所在阶段；旧 JSON 缺省为 `None`（`XY-ADR-0020 §3.11`）。
+    #[serde(default)]
+    pub timeout_stage: Option<SearchTimeoutStage>,
+    /// 单源从开始到失败的耗时毫秒；旧 JSON 缺省为 `None`。
+    #[serde(default)]
+    pub elapsed_ms: Option<u64>,
+    /// 命中的规则片段（最多 512 字符）；旧 JSON 缺省为 `None`。
+    #[serde(default)]
+    pub rule_fragment: Option<String>,
 }
 
 impl SourceFailure {
@@ -91,6 +100,9 @@ impl SourceFailure {
             ),
             timed_out: matches!(kind, SourceErrorKind::Timeout),
             response_snippet: None,
+            timeout_stage: None,
+            elapsed_ms: None,
+            rule_fragment: None,
         }
     }
 
@@ -124,6 +136,21 @@ impl SourceFailure {
         self
     }
 
+    pub fn with_timeout_stage(mut self, stage: Option<SearchTimeoutStage>) -> Self {
+        self.timeout_stage = stage;
+        self
+    }
+
+    pub fn with_elapsed_ms(mut self, elapsed_ms: Option<u64>) -> Self {
+        self.elapsed_ms = elapsed_ms;
+        self
+    }
+
+    pub fn with_rule_fragment(mut self, fragment: Option<String>) -> Self {
+        self.rule_fragment = fragment.map(|value| truncate_rule_fragment(&value));
+        self
+    }
+
     /// 面向用户/Toast 的友好文案：只按 `kind` 与来源名提示，不包含阶段、规则、请求或原始响应摘要。
     pub fn user_message(&self) -> String {
         let source = if self.source_name.trim().is_empty() {
@@ -147,6 +174,13 @@ impl SourceFailure {
         };
         format!("{source}：{reason}")
     }
+}
+
+/// 规则片段上限（与规则错误归一化保持同口径）。
+pub const MAX_RULE_FRAGMENT_CHARS: usize = 512;
+
+fn truncate_rule_fragment(raw: &str) -> String {
+    raw.chars().take(MAX_RULE_FRAGMENT_CHARS).collect()
 }
 
 /// 按字符截断到 `MAX_SOURCE_SNIPPET_CHARS`，避免按字节截断破坏 UTF-8。
@@ -232,6 +266,48 @@ mod tests {
         );
         assert!(timeout.retryable);
         assert!(timeout.timed_out);
+    }
+
+    #[test]
+    fn legacy_failure_json_defaults_diagnostic_fields() {
+        let json = r#"{
+            "kind":"timeout","stage":"search","field":null,"rule":null,
+            "source_key":"https://example.test","source_name":"示例源",
+            "request":null,"message":"请求超时","retryable":true,
+            "timed_out":true,"response_snippet":null
+        }"#;
+        let failure: SourceFailure = serde_json::from_str(json).expect("legacy failure");
+        assert_eq!(failure.timeout_stage, None);
+        assert_eq!(failure.elapsed_ms, None);
+        assert_eq!(failure.rule_fragment, None);
+    }
+
+    #[test]
+    fn diagnostic_builders_keep_timeout_stage_elapsed_and_truncated_rule_fragment() {
+        let long_rule = "规".repeat(MAX_RULE_FRAGMENT_CHARS + 3);
+        let failure = SourceFailure::new(
+            SourceErrorKind::Timeout,
+            "search",
+            "https://example.test",
+            "示例源",
+            "请求超时",
+        )
+        .with_timeout_stage(Some(SearchTimeoutStage::SourceBudget))
+        .with_elapsed_ms(Some(60_000))
+        .with_rule_fragment(Some(long_rule));
+        assert_eq!(
+            failure.timeout_stage,
+            Some(SearchTimeoutStage::SourceBudget)
+        );
+        assert_eq!(failure.elapsed_ms, Some(60_000));
+        assert_eq!(
+            failure
+                .rule_fragment
+                .as_deref()
+                .map(str::chars)
+                .map(|c| c.count()),
+            Some(MAX_RULE_FRAGMENT_CHARS)
+        );
     }
 
     #[test]

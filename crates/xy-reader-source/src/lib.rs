@@ -19,10 +19,12 @@ pub mod cache;
 pub mod clean;
 pub mod config;
 pub mod cpu;
+pub mod deadline;
 pub mod engine;
 pub mod failure;
 pub mod health;
 pub mod pipeline;
+pub mod policy;
 pub mod scheduler;
 pub mod scope;
 pub mod search_batch;
@@ -33,6 +35,7 @@ pub mod sync;
 pub use cache::{CompiledCacheStats, CompiledSourceCache, CompiledSourceEntry};
 pub use config::EngineConfig;
 pub use cpu::CpuPool;
+pub use deadline::{effective_timeout_ms, TimeoutBudget};
 pub use engine::SourceEngine;
 pub use failure::{
     cancelled_failure, map_http_failure, map_rule_error, network_status_failure,
