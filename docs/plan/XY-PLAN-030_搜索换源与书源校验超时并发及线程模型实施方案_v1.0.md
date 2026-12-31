@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-PLAN-030 |
 | 日期 | 2026-12-31 |
-| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI run `52915562478` success）；Phase 3 已实现并 CI 通过（`XY-IMPL-092`，GitHub CI run `52925871737` success）；Phase 4 已实现（`XY-IMPL-093`，本地轻量验证通过，GitHub CI 待推送后回填）；Phase 5～6 待实施 |
+| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI run `52915562478` success）；Phase 3 已实现并 CI 通过（`XY-IMPL-092`，GitHub CI run `52925871737` success）；Phase 4 已实现并 CI 通过（`XY-IMPL-093`，GitHub CI run `52933010051` success）；Phase 5～6 待实施 |
 | 基线 | 分支 `task/remove-legacy-text-engine-20261230`，提交 `fb7aadc`（实现分支累计见 `XY-IMPL-087/090`） |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v2.0`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
 | 协同依据 | `XY-PLAN-029`（WIN-024 的 15s 流式现状）、`XY-RUNBOOK-002`（GitHub 构建按需触发）、`XY-IMPL-086`（当前 711 源背景） |
@@ -163,7 +163,7 @@
 #### Phase 4 实施结果（2026-12-31）
 
 - `XY-IMPL-093`：`xy-reader-model` 新增 `SourceCheckStage/Status/Result/ProgressSnapshot/ResumeState/SessionLimits/Outcome/Event` 与 `BookSourceCheckPort`；`xy-reader-source` 新增 `check_batch.rs`/`check_source.rs`（既有 runtime 上 `JoinSet` 按 `effective_check_concurrency` 派发、不建池；单源 180s 共享预算覆盖静态→搜索/发现→详情（含目录）→首章正文；软截止 600s `Running→Draining→Paused` 仅返回未开始源 keys、取消 `Stopped` 不可继续、每源完成即时事件；`check_http` 直连阶段走 `RequestClass::Check` host gate 2）；`xy-reader-app` 新增 `CheckBookSources`、`SourceCheckFeature`（仅 Paused 可继续且防连点、停止终态、仅重试失败项并保留通过/取消项、运行中禁 retry）与 `verify_source_with_check`；桌面新增 1 线程 `source_check_lane`、`SearchUi` 校验状态属性与继续/停止/重试回调、“校验全部”按钮与行内状态投影（键序不变时按行 `set_row_data`），`verify_book_source_candidate` 保留兼容；`app.slint=756 ≤760`，无新依赖/`Cargo.lock`/schema/迁移/Route/Overlay/页面 ID/global。
-- 验证：本地 `xy-reader-model --lib` 41 passed、`xy-reader-source` 全量通过（新增 `source_check_batch` 6 项）、`xy-reader-app --lib` 59 passed、桌面 `cargo check` 通过、`engine_gate` 0/0、`ui_gate` 756/0/0、fmt/`git diff --check` 通过；GitHub CI 待推送后回填。未执行 Xvfb/Windows 真机 GUI、真实外网大批量/600s 软截止压测；JS `java.ajax` 的 Check 门隔离留待 Phase 5；180s/600s/8·4·16/host gate 2 保持待压测冻结候选。详见 `XY-IMPL-093` 与 `docs/test/evidence/adr0020/phase4_verification.md`。
+- 验证：本地 `xy-reader-model --lib` 41 passed、`xy-reader-source` 全量通过（新增 `source_check_batch` 6 项）、`xy-reader-app --lib` 59 passed、桌面 `cargo check` 通过、`engine_gate` 0/0、`ui_gate` 756/0/0、fmt/`git diff --check` 通过；GitHub CI run `52933010051`（#106，`891d5c2`）success（10m 32s）。未执行 Xvfb/Windows 真机 GUI、真实外网大批量/600s 软截止压测；JS `java.ajax` 的 Check 门隔离留待 Phase 5；180s/600s/8·4·16/host gate 2 保持待压测冻结候选。详见 `XY-IMPL-093` 与 `docs/test/evidence/adr0020/phase4_verification.md`。
 
 ### Phase 5：线程池、网络配额与数据库读写基线
 

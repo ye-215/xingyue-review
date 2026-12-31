@@ -2,7 +2,7 @@
 
 日期：2026-12-31
 分支：`task/adr0020-search-session-20261231`
-基线：`dc60f84`（Phase 3 文档提交）；Phase 4 实现提交待推送后回填
+基线：`dc60f84`（Phase 3 文档提交）；实现提交：`891d5c2`（`task/adr0020-search-session-20261231`）
 
 ## 本地轻量验证
 
@@ -24,5 +24,7 @@
 
 ## GitHub Actions
 
-- 待推送后回填 run 号、commit、结论与耗时（`ci.yml` 覆盖根 workspace fmt/test、独立桌面壳 fmt/build/test、`xy-doctor`、`ui_gate`、`engine_gate`、基准骨架编译冒烟）。
+- run：`52933010051`（#106，workflow `ci.yml`，commit `891d5c2`）
+- 结论：**success**，耗时 10m 32s
+- 覆盖：根 workspace fmt/test、独立桌面壳 fmt/build/test、`xy-doctor`、`ui_gate`、`engine_gate`、基准骨架编译冒烟。
 - CI 通过不等同于 GUI 真机验收。

@@ -7,7 +7,7 @@
 | 对应方案 | [`XY-PLAN-030`](../plan/XY-PLAN-030_搜索换源与书源校验超时并发及线程模型实施方案_v1.0.md) Phase 4 |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-007/008/010/011`、`XY-SPEC-003 v2.0`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1` |
 | 实现分支 | `task/adr0020-search-session-20261231`（基线 `dc60f84`） |
-| 状态 | Phase 4 已实现；本地轻量验证通过；GitHub Actions CI 待推送后回填；Phase 5～6 未实施；待压测冻结项保持候选 |
+| 状态 | Phase 4 已实现；本地轻量验证通过；GitHub Actions CI 通过（run `52933010051` #106，commit `891d5c2`，10m 32s）；Phase 5～6 未实施；待压测冻结项保持候选 |
 
 ## 1. 实施摘要
 
@@ -55,7 +55,7 @@
 - JS 内 `java.ajax` HTTP 仍绑定 Search-gated 共享 JS/http 池；Phase 4 仅保证引擎直连阶段探测经 `RequestClass::Check` 门，该隔离边界留待 Phase 5 统一。
 - 桌面校验 lane 为专用 1 OS 线程，共享 engine runtime 化归 Phase 5；`check_source.rs` 的 `load_content` 可能命中既有缓存（首次校验无缓存）。
 - 未执行：Xvfb/Windows 真机 GUI 交互（校验全部/继续/停止/重试失败项/行内状态更新）、真实外网 711 源压测、Phase 5/6。
-- GitHub Actions 尚未触发，推送后回填 run 号/结论；CI 通过不等同于 GUI 真机验收。
+- GitHub Actions run `52933010051`（#106，`ci.yml`，commit `891d5c2`）：**success**，耗时 10m 32s；覆盖根 workspace fmt/test、独立桌面壳 fmt/build/test、`xy-doctor`、`ui_gate`、`engine_gate`、基准骨架编译冒烟。CI 通过不等同于 GUI 真机验收。
 
 ## 6. 约束符合性
 
