@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use xy_reader_app::{BookSearchResult, ReadingError, SearchProgressSnapshot, SearchState};
+use xy_reader_app::{BookSearchResult, ReadingError, SearchState};
 
 use crate::async_tasks::RequestGenerations;
 use crate::navigation::Route;
