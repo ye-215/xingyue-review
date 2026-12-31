@@ -58,7 +58,7 @@
 - `on_cancel` 最初注册监听后立即丢弃句柄导致监听器被注销，旧测试 `parent_cancel_propagates_to_child_and_listener_fires_once` 失败；改为保留监听器随令牌存活后通过。
 - `event_queue` 容量淘汰测试预期写错（merge 后最旧结果随后被最新 Result 淘汰），已按正确语义修正测试断言。
 - 旧测试 `failure_normalization_and_health_counting` 的 mock 传输层返回 `HttpFailureKind::Cancelled` 且期望进入 `outcome.failures`；已改为仅在 `ParentCancel`/`HardTimeout` 排除 `Cancelled` 失败，`Completed` 保留源级取消失败，旧测试通过。
-- 集成测试时间断言在负载较高的 3.9 GiB 本机出现波动：首结果测试把慢源延迟从 350ms 调到 800ms、阈值改为“首结果 <600ms 且比总完成早 ≥200ms”；软截止恢复测试的 resume 窗口改为 `soft_deadline_ms=None` 避免在慢机上再次触发暂停（仍覆盖 Paused→继续→Completed）。仅调整测试稳定性，不改生产语义；`tests/search_session_phase1.rs` 397 行满足新文件 ≤400 行门禁。
+- 集成测试时间断言在负载较高的 3.9 GiB 本机及 GitHub runner 上出现波动：改为相对/宽松边界——首结果测试慢源延迟 1_500ms、单源预算 10s、断言首结果 <1s 且比总完成早 ≥500ms；软截止恢复测试改为断言“暂停时 pending=8−scanned、请求数=scanned、resume 后恰好完成 pending 数”，不再依赖固定 80ms/2 源；用户停止与旧 shim 硬超时改用 800ms 慢源与 500ms 返回上界，resume 窗口 `soft_deadline_ms=None`。仅调整测试稳定性，不改生产语义；`tests/search_session_phase1.rs` 400 行满足新文件 ≤400 行门禁。
 - **实现边界（如实记录，不得写成已完成）**：
   - `SyncSource::search_session` 仍由每个实例自建 runtime `block_on`，共享 engine runtime/线程池基线归 Phase 5。
   - 换源两轮/deferred 自动切换、候选详情/目录/字数补齐与并发/超时约束归 Phase 3；Phase 1 仅初始化/上报 `round2_*`。
