@@ -149,7 +149,7 @@
 #### Phase 3 实施结果（2026-12-31）
 
 - `XY-IMPL-092`：App `BookSwitchSession/BookSwitchSearchTask/BookSwitchEnrichTask` 落首轮 15s/60s、deferred 自动第二轮 25s/30s 且最多重试一次、暂停继续防连点/停止终态不可继续、候选即时显示与补齐按 `detail_key` 合并/剔除当前书/失败不重试/随会话取消；桌面 `switch_enrich.rs` 固定 8 线程共享许可池（补齐与 `verify_runner` 共用，队列 32/结果 256），搜索/换源共用单 lane，候选行按 `set_row_data` 合并，`ReaderUi/ReaderPage` 增加继续/停止与“详情待补齐”标注；`app.slint=756`。
-- 验证：本地 `xy-reader-app --lib` 53 passed（新增 6 项）、`xy-reader-source` 全量通过、桌面 `cargo check` 通过、`engine_gate` 0/0、`ui_gate` 756/0/0；GitHub CI 与 Xvfb/Windows 真机未验项见 `XY-IMPL-092` 与 `docs/test/evidence/adr0020/phase3_verification.md`。未新增依赖/`Cargo.lock`/schema/迁移/Route/Overlay/页面 ID/global；换源 60/30s、补齐 8/30s、队列 256/512 仍为待压测冻结候选。
+- 验证：本地 `xy-reader-app --lib` 53 passed（新增 6 项）、`xy-reader-source` 全量通过、桌面 `cargo check` 通过、`engine_gate` 0/0、`ui_gate` 756/0/0；GitHub Actions `ci.yml` run `52925871737`（#105，commit `b77e982`）success（10m 33s）；Xvfb/Windows 真机未验项见 `XY-IMPL-092` 与 `docs/test/evidence/adr0020/phase3_verification.md`。未新增依赖/`Cargo.lock`/schema/迁移/Route/Overlay/页面 ID/global；换源 60/30s、补齐 8/30s、队列 256/512 仍为待压测冻结候选。
 
 ### Phase 4：书源批量校验
 
