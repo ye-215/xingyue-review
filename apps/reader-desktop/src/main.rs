@@ -61,9 +61,7 @@ const SUB_KINDS: [SubscriptionKind; 4] = [
     SubscriptionKind::Comic,
 ];
 
-fn run(
-    self_test: Option<composition::self_test::SelfTestOptions>,
-) -> Result<(), String> {
+fn run(self_test: Option<composition::self_test::SelfTestOptions>) -> Result<(), String> {
     let run_started = std::time::Instant::now();
     // 全局单实例 + 数据根解析 + 目录锁由组合根统一处理；guard 持有到进程退出。
     let Some(runtime) = composition::prepare_process()? else {
@@ -339,15 +337,15 @@ fn run(
 
     // 显式 --self-test startup：窗口首帧就绪后写报告并退出；未传参数时保持正常行为。
     let _self_test_timer = match &self_test {
-        Some(opts) if opts.scenario == "startup" => Some(
-            composition::self_test::schedule_window_startup_exit(
+        Some(opts) if opts.scenario == "startup" => {
+            Some(composition::self_test::schedule_window_startup_exit(
                 opts.clone(),
                 state.clone(),
                 &window,
                 run_started,
                 window_created_ms,
-            ),
-        ),
+            ))
+        }
         _ => None,
     };
 

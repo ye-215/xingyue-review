@@ -262,7 +262,8 @@ impl ScenarioRun {
             return;
         }
         let sample = self.last_duration_ms;
-        self.metrics.push(metric_json(name, "ms", vec![sample], note));
+        self.metrics
+            .push(metric_json(name, "ms", vec![sample], note));
     }
 
     fn add_na_metric(&mut self, name: &str, note: &str) {
@@ -304,10 +305,10 @@ impl ScenarioRun {
 }
 
 fn write_report(report_dir: &std::path::Path, report: &Value) -> Result<(), String> {
-    std::fs::create_dir_all(report_dir)
-        .map_err(|_| "report_dir_create_failed".to_string())?;
+    std::fs::create_dir_all(report_dir).map_err(|_| "report_dir_create_failed".to_string())?;
     let path = report_dir.join("report.json");
-    let text = serde_json::to_string_pretty(report).map_err(|_| "report_encode_failed".to_string())?;
+    let text =
+        serde_json::to_string_pretty(report).map_err(|_| "report_encode_failed".to_string())?;
     std::fs::write(&path, format!("{text}\n")).map_err(|_| "report_write_failed".to_string())
 }
 
@@ -363,9 +364,7 @@ fn open_host(
         "reader-desktop-selftest",
         720.0,
         520.0,
-        HostFixtureOptions {
-            seed_sample_source,
-        },
+        HostFixtureOptions { seed_sample_source },
     )
 }
 
@@ -382,12 +381,19 @@ fn sample_book_id(host: &mut ReaderSliceHost) -> Result<String, &'static str> {
     }
 }
 
-fn scenario_startup_headless(host: &mut ReaderSliceHost, run: &mut ScenarioRun) -> Result<(), &'static str> {
+fn scenario_startup_headless(
+    host: &mut ReaderSliceHost,
+    run: &mut ScenarioRun,
+) -> Result<(), &'static str> {
     run.check("settings_loaded", || {
-        host.settings_mut().load().map(|_| ()).map_err(|_| "settings_load_failed")
+        host.settings_mut()
+            .load()
+            .map(|_| ())
+            .map_err(|_| "settings_load_failed")
     })?;
     run.check("sample_book_ready", || {
-        host.ensure_sample_book().map_err(|_| "sample_book_failed")?;
+        host.ensure_sample_book()
+            .map_err(|_| "sample_book_failed")?;
         let id = sample_book_id(host)?;
         if id.is_empty() {
             return Err("sample_book_missing");
@@ -402,7 +408,10 @@ fn scenario_startup_headless(host: &mut ReaderSliceHost, run: &mut ScenarioRun) 
         }
     })?;
     if run.perf {
-        run.add_metric("shelf_projection", "Host 书架加载投影（单样本，脚本 -Perf 汇总）");
+        run.add_metric(
+            "shelf_projection",
+            "Host 书架加载投影（单样本，脚本 -Perf 汇总）",
+        );
     }
     Ok(())
 }
@@ -410,7 +419,8 @@ fn scenario_startup_headless(host: &mut ReaderSliceHost, run: &mut ScenarioRun) 
 fn scenario_reader(host: &mut ReaderSliceHost, run: &mut ScenarioRun) -> Result<(), &'static str> {
     host.update_reader_viewport(720.0, 520.0);
     let book_id = run.check("reader_prepare", || {
-        host.ensure_sample_book().map_err(|_| "sample_book_failed")?;
+        host.ensure_sample_book()
+            .map_err(|_| "sample_book_failed")?;
         sample_book_id(host)
     })?;
     let status = run.check("reader_open", || {
@@ -516,7 +526,10 @@ fn scenario_reader(host: &mut ReaderSliceHost, run: &mut ScenarioRun) -> Result<
     Ok(())
 }
 
-fn scenario_discover_shelf(host: &mut ReaderSliceHost, run: &mut ScenarioRun) -> Result<(), &'static str> {
+fn scenario_discover_shelf(
+    host: &mut ReaderSliceHost,
+    run: &mut ScenarioRun,
+) -> Result<(), &'static str> {
     run.check("discover_load", || {
         let state = host.explore_mut().load();
         match state.entries_status {
@@ -536,7 +549,8 @@ fn scenario_discover_shelf(host: &mut ReaderSliceHost, run: &mut ScenarioRun) ->
         }
     })?;
     run.check("shelf_projection", || {
-        host.ensure_sample_book().map_err(|_| "sample_book_failed")?;
+        host.ensure_sample_book()
+            .map_err(|_| "sample_book_failed")?;
         let state = host.bookshelf_mut().load();
         match state {
             BookshelfState::Ready(items) if !items.is_empty() => Ok(()),
@@ -553,7 +567,10 @@ fn scenario_discover_shelf(host: &mut ReaderSliceHost, run: &mut ScenarioRun) ->
         let compact_rows = crate::bindings::row_grid::shelf_columns(520.0, compact.code(), false);
         let wide_cards = crate::bindings::row_grid::shelf_columns(1440.0, expanded.code(), true);
         let wide_rows = crate::bindings::row_grid::shelf_columns(1440.0, expanded.code(), false);
-        if compact_cards >= 1 && compact_rows >= 1 && wide_cards > compact_cards && wide_rows > compact_rows
+        if compact_cards >= 1
+            && compact_rows >= 1
+            && wide_cards > compact_cards
+            && wide_rows > compact_rows
         {
             Ok(())
         } else {
@@ -590,7 +607,10 @@ fn scenario_discover_shelf(host: &mut ReaderSliceHost, run: &mut ScenarioRun) ->
     Ok(())
 }
 
-fn scenario_search_switch(host: &mut ReaderSliceHost, run: &mut ScenarioRun) -> Result<(), &'static str> {
+fn scenario_search_switch(
+    host: &mut ReaderSliceHost,
+    run: &mut ScenarioRun,
+) -> Result<(), &'static str> {
     run.check("search_without_sources", || {
         let state = host.search_mut().search("星阅").clone();
         match state {
@@ -604,7 +624,8 @@ fn scenario_search_switch(host: &mut ReaderSliceHost, run: &mut ScenarioRun) -> 
         "N/A：WP2 无本地 HTTP 夹具，真实首条结果耗时由 WP3 夹具场景采集",
     );
     let book_id = run.check("switch_prepare", || {
-        host.ensure_sample_book().map_err(|_| "sample_book_failed")?;
+        host.ensure_sample_book()
+            .map_err(|_| "sample_book_failed")?;
         sample_book_id(host)
     })?;
     run.check("switch_candidates", || {
@@ -615,7 +636,10 @@ fn scenario_search_switch(host: &mut ReaderSliceHost, run: &mut ScenarioRun) -> 
         // 仅示例本地书源时允许候选为空（不得崩溃、不得伪造候选）。
         Ok(())
     })?;
-    run.add_na_metric("switch_round", "N/A：WP2 无本地 HTTP 夹具，换源轮次由 WP3 夹具场景采集");
+    run.add_na_metric(
+        "switch_round",
+        "N/A：WP2 无本地 HTTP 夹具，换源轮次由 WP3 夹具场景采集",
+    );
     Ok(())
 }
 
@@ -646,11 +670,9 @@ fn scenario_import_source_cover(
         }
         Ok(())
     })?;
-    run.check("source_state_ready", || {
-        match host.sources().status() {
-            BookSourceStatus::Ready | BookSourceStatus::Idle => Ok(()),
-            _ => Err("source_state_not_ready"),
-        }
+    run.check("source_state_ready", || match host.sources().status() {
+        BookSourceStatus::Ready | BookSourceStatus::Idle => Ok(()),
+        _ => Err("source_state_not_ready"),
     })?;
     run.check("cover_cache_record", || {
         let relative = "covers/selftest-cover.png";
@@ -684,7 +706,10 @@ fn scenario_import_source_cover(
     Ok(())
 }
 
-fn scenario_low_memory(host: &mut ReaderSliceHost, run: &mut ScenarioRun) -> Result<(), &'static str> {
+fn scenario_low_memory(
+    host: &mut ReaderSliceHost,
+    run: &mut ScenarioRun,
+) -> Result<(), &'static str> {
     run.check("low_memory_tier", || {
         if crate::composition::tier::low_memory_tier() {
             Ok(())
@@ -693,7 +718,8 @@ fn scenario_low_memory(host: &mut ReaderSliceHost, run: &mut ScenarioRun) -> Res
         }
     })?;
     let book_id = run.check("low_memory_shelf", || {
-        host.ensure_sample_book().map_err(|_| "sample_book_failed")?;
+        host.ensure_sample_book()
+            .map_err(|_| "sample_book_failed")?;
         let state = host.bookshelf_mut().load();
         match state {
             BookshelfState::Ready(items) if !items.is_empty() => sample_book_id(host),
@@ -750,7 +776,13 @@ fn run_headless_scenario(
         }
         Err(_) => {
             let duration_ms = ms_u64(open_start.elapsed());
-            checkpoint(&run.scenario, "host_open", "fail", duration_ms, Some("host_open_failed"));
+            checkpoint(
+                &run.scenario,
+                "host_open",
+                "fail",
+                duration_ms,
+                Some("host_open_failed"),
+            );
             run.steps.push(json!({
                 "name": "host_open",
                 "result": "fail",
@@ -761,7 +793,8 @@ fn run_headless_scenario(
             return Err("host_open_failed");
         }
     };
-    let (host, _page_layout, _font_provider, _proxy_handle, _browser_assist, _image_assets) = opened;
+    let (host, _page_layout, _font_provider, _proxy_handle, _browser_assist, _image_assets) =
+        opened;
     let mut host = host.with_app_version(env!("CARGO_PKG_VERSION"));
     match opts.scenario.as_str() {
         "startup" => scenario_startup_headless(&mut host, run),
@@ -774,11 +807,7 @@ fn run_headless_scenario(
     }
 }
 
-fn finish_and_write(
-    opts: &SelfTestOptions,
-    run: &ScenarioRun,
-    extra_metric: Option<Value>,
-) -> i32 {
+fn finish_and_write(opts: &SelfTestOptions, run: &ScenarioRun, extra_metric: Option<Value>) -> i32 {
     let mut report = run.to_report(&new_run_id(&opts.scenario));
     if let Some(metric) = extra_metric {
         if let Some(metrics) = report.get_mut("metrics").and_then(Value::as_array_mut) {
@@ -863,7 +892,8 @@ pub(crate) fn schedule_window_startup_exit(
                 write_early_failure(&opts, "window_lost");
                 std::process::exit(EXIT_FAIL);
             };
-            let code = finish_window_startup(&opts, &state, &window, run_started, window_created_ms);
+            let code =
+                finish_window_startup(&opts, &state, &window, run_started, window_created_ms);
             std::process::exit(code);
         },
     );
@@ -890,7 +920,13 @@ fn finish_window_startup(
         }));
     } else {
         run.failed = true;
-        checkpoint(&opts.scenario, "window_created", "fail", 0, Some("window_not_created"));
+        checkpoint(
+            &opts.scenario,
+            "window_created",
+            "fail",
+            0,
+            Some("window_not_created"),
+        );
         run.steps.push(json!({
             "name": "window_created",
             "result": "fail",
