@@ -151,9 +151,9 @@ mod tests {
 
     #[test]
     fn explore_columns_respect_route_and_view_mode() {
-        // 宽屏发现右栏：1050-420=630px → 网格 4 列、列表 1 列。
+        // 宽屏发现右栏：1050-420=630px → 网格 4 列、列表 2 列。
         assert_eq!(explore_columns(1050.0, 2, Route::Discover, true), 4);
-        assert_eq!(explore_columns(1050.0, 2, Route::Discover, false), 1);
+        assert_eq!(explore_columns(1050.0, 2, Route::Discover, false), 2);
         // 窄屏整页书单：列表固定 1 列；网格按 520-32=488px → 3 列。
         assert_eq!(explore_columns(520.0, 0, Route::ExploreBooks, false), 1);
         assert_eq!(explore_columns(520.0, 0, Route::ExploreBooks, true), 3);
