@@ -1,4 +1,7 @@
 use super::*;
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
+use std::thread;
 use xy_reader_model::{SourceErrorKind, SourceFailure};
 
 fn result(source: &str, detail: &str, name: &str) -> BookSearchResult {
@@ -120,4 +123,42 @@ fn cancelled_finish_does_not_increase_scanned() {
     assert_eq!(snapshot.cancelled, 1);
     assert_eq!(snapshot.active, 0);
     assert_eq!(snapshot.pending, 1);
+}
+
+#[test]
+fn concurrent_snapshots_stay_consistent_while_counters_update() {
+    let total = 2048usize;
+    let counters = Arc::new(SessionCounters::new(total, 0));
+    let writing = Arc::new(AtomicBool::new(true));
+    let writer_counters = counters.clone();
+    let writer_writing = writing.clone();
+    let writer = thread::spawn(move || {
+        for index in 0..total {
+            writer_counters.mark_started();
+            let kind = match index % 3 {
+                0 => FinishKind::Success,
+                1 => FinishKind::Failed,
+                _ => FinishKind::Timeout,
+            };
+            writer_counters.mark_finished(kind);
+        }
+        writer_writing.store(false, Ordering::SeqCst);
+    });
+    while writing.load(Ordering::SeqCst) {
+        let snapshot = counters.snapshot();
+        assert_eq!(
+            snapshot.scanned,
+            snapshot.success + snapshot.failed + snapshot.timeout
+        );
+        assert_eq!(
+            snapshot.scanned + snapshot.active + snapshot.pending + snapshot.cancelled,
+            total
+        );
+    }
+    writer.join().expect("writer thread");
+    let snapshot = counters.snapshot();
+    assert_eq!(snapshot.scanned, total);
+    assert_eq!(snapshot.active, 0);
+    assert_eq!(snapshot.pending, 0);
+    assert_eq!(snapshot.cancelled, 0);
 }

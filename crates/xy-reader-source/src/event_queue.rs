@@ -212,7 +212,12 @@ fn phase_from_u8(value: u8) -> SearchSessionPhase {
 }
 
 /// 会话独立原子计数：worker 在开始/完成路径更新，UI/协调器任意时刻可读快照。
+///
+/// 写入侧用短锁串行并通过 `seq` 序号锁发布，读取侧按序号重试，保证同一快照内的
+/// `scanned = success + failed + timeout` 与总源数守恒，避免逐字段读取撕裂。
 pub struct SessionCounters {
+    writer: Mutex<()>,
+    seq: AtomicUsize,
     phase: AtomicU8,
     scanned: AtomicUsize,
     active: AtomicUsize,
@@ -231,6 +236,8 @@ pub struct SessionCounters {
 impl SessionCounters {
     pub fn new(total_sources: usize, deferred: usize) -> Self {
         Self {
+            writer: Mutex::new(()),
+            seq: AtomicUsize::new(0),
             phase: AtomicU8::new(phase_to_u8(SearchSessionPhase::Running)),
             scanned: AtomicUsize::new(0),
             active: AtomicUsize::new(0),
@@ -247,72 +254,109 @@ impl SessionCounters {
         }
     }
 
+    fn with_write(&self, update: impl FnOnce()) {
+        let _guard = self
+            .writer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        self.seq.fetch_add(1, Ordering::SeqCst);
+        update();
+        self.seq.fetch_add(1, Ordering::SeqCst);
+    }
+
     pub fn mark_started(&self) {
-        decrement_saturating(&self.pending);
-        self.active.fetch_add(1, Ordering::SeqCst);
+        self.with_write(|| {
+            decrement_saturating(&self.pending);
+            self.active.fetch_add(1, Ordering::SeqCst);
+        });
     }
 
     pub fn mark_finished(&self, kind: FinishKind) {
-        decrement_saturating(&self.active);
-        if self.round2_enabled.load(Ordering::SeqCst) && kind != FinishKind::Cancelled {
-            self.round2_scanned.fetch_add(1, Ordering::SeqCst);
-        }
-        match kind {
-            FinishKind::Success => {
-                self.scanned.fetch_add(1, Ordering::SeqCst);
-                self.success.fetch_add(1, Ordering::SeqCst);
+        self.with_write(|| {
+            decrement_saturating(&self.active);
+            if self.round2_enabled.load(Ordering::SeqCst) && kind != FinishKind::Cancelled {
+                self.round2_scanned.fetch_add(1, Ordering::SeqCst);
             }
-            FinishKind::Failed => {
-                self.scanned.fetch_add(1, Ordering::SeqCst);
-                self.failed.fetch_add(1, Ordering::SeqCst);
+            match kind {
+                FinishKind::Success => {
+                    self.scanned.fetch_add(1, Ordering::SeqCst);
+                    self.success.fetch_add(1, Ordering::SeqCst);
+                }
+                FinishKind::Failed => {
+                    self.scanned.fetch_add(1, Ordering::SeqCst);
+                    self.failed.fetch_add(1, Ordering::SeqCst);
+                }
+                FinishKind::Timeout => {
+                    self.scanned.fetch_add(1, Ordering::SeqCst);
+                    self.timeout.fetch_add(1, Ordering::SeqCst);
+                }
+                FinishKind::Cancelled => {
+                    self.cancelled.fetch_add(1, Ordering::SeqCst);
+                }
             }
-            FinishKind::Timeout => {
-                self.scanned.fetch_add(1, Ordering::SeqCst);
-                self.timeout.fetch_add(1, Ordering::SeqCst);
-            }
-            FinishKind::Cancelled => {
-                self.cancelled.fetch_add(1, Ordering::SeqCst);
-            }
-        }
+        });
     }
 
     /// 用户停止：尚未派发的源计入 `cancelled`，`pending` 清零（总源数守恒）。
     pub fn cancel_pending(&self) {
-        let left = self.pending.swap(0, Ordering::SeqCst);
-        if left > 0 {
-            self.cancelled.fetch_add(left, Ordering::SeqCst);
-        }
+        self.with_write(|| {
+            let left = self.pending.swap(0, Ordering::SeqCst);
+            if left > 0 {
+                self.cancelled.fetch_add(left, Ordering::SeqCst);
+            }
+        });
     }
 
     pub fn set_phase(&self, phase: SearchSessionPhase) {
-        self.phase.store(phase_to_u8(phase), Ordering::SeqCst);
+        self.with_write(|| {
+            self.phase.store(phase_to_u8(phase), Ordering::SeqCst);
+        });
     }
 
     pub fn set_deferred(&self, deferred: usize) {
-        self.deferred.store(deferred, Ordering::SeqCst);
+        self.with_write(|| {
+            self.deferred.store(deferred, Ordering::SeqCst);
+        });
     }
 
     pub fn set_round2(&self, scanned: usize, total: usize) {
-        self.round2_scanned.store(scanned, Ordering::SeqCst);
-        self.round2_total.store(total, Ordering::SeqCst);
-        self.round2_enabled
-            .store(scanned > 0 || total > 0, Ordering::SeqCst);
+        self.with_write(|| {
+            self.round2_scanned.store(scanned, Ordering::SeqCst);
+            self.round2_total.store(total, Ordering::SeqCst);
+            self.round2_enabled
+                .store(scanned > 0 || total > 0, Ordering::SeqCst);
+        });
     }
 
     pub fn snapshot(&self) -> SearchProgressSnapshot {
-        SearchProgressSnapshot {
-            phase: phase_from_u8(self.phase.load(Ordering::SeqCst)),
-            scanned: self.scanned.load(Ordering::SeqCst),
-            active: self.active.load(Ordering::SeqCst),
-            pending: self.pending.load(Ordering::SeqCst),
-            success: self.success.load(Ordering::SeqCst),
-            failed: self.failed.load(Ordering::SeqCst),
-            timeout: self.timeout.load(Ordering::SeqCst),
-            cancelled: self.cancelled.load(Ordering::SeqCst),
-            deferred: self.deferred.load(Ordering::SeqCst),
-            round2_scanned: self.round2_scanned.load(Ordering::SeqCst),
-            round2_total: self.round2_total.load(Ordering::SeqCst),
-            total_sources: self.total_sources.load(Ordering::SeqCst),
+        let mut spins = 0usize;
+        loop {
+            let sequence = self.seq.load(Ordering::SeqCst);
+            if sequence % 2 == 0 {
+                let snapshot = SearchProgressSnapshot {
+                    phase: phase_from_u8(self.phase.load(Ordering::SeqCst)),
+                    scanned: self.scanned.load(Ordering::SeqCst),
+                    active: self.active.load(Ordering::SeqCst),
+                    pending: self.pending.load(Ordering::SeqCst),
+                    success: self.success.load(Ordering::SeqCst),
+                    failed: self.failed.load(Ordering::SeqCst),
+                    timeout: self.timeout.load(Ordering::SeqCst),
+                    cancelled: self.cancelled.load(Ordering::SeqCst),
+                    deferred: self.deferred.load(Ordering::SeqCst),
+                    round2_scanned: self.round2_scanned.load(Ordering::SeqCst),
+                    round2_total: self.round2_total.load(Ordering::SeqCst),
+                    total_sources: self.total_sources.load(Ordering::SeqCst),
+                };
+                if self.seq.load(Ordering::SeqCst) == sequence {
+                    return snapshot;
+                }
+            }
+            spins += 1;
+            if spins % 64 == 0 {
+                std::thread::yield_now();
+            } else {
+                std::hint::spin_loop();
+            }
         }
     }
 }
