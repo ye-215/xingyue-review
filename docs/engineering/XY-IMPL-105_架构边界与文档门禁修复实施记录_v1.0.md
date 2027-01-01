@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-IMPL-105 |
 | 日期 | 2027-01-01 |
-| 状态 | 已实施（本地门禁、格式与定向构建检查通过；桌面完整测试与托管 CI 未验） |
+| 状态 | 已实施（本地门禁、格式与定向构建检查通过；GitHub Actions CI 通过） |
 | 关联 | `XY-PLAN-037`、`XY-ADR-0023`、`XY-ARCH-007 v2.2`、`XY-ARCH-008 v1.2`、`XY-ENG-001 v2.1`、`XY-ENG-002 v2.1` |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，实施前 HEAD `a9bc920`（计划提交） |
 | 实现提交 | `c36790b`（`refactor(arch): sink platform capabilities and binder io into composition`） |
@@ -78,14 +78,14 @@
 | `git diff --check` | 通过 |
 | `rg 'cfg!\\(|target_os|cfg\\(windows' apps/reader-desktop/src --glob '*.rs'` | 无命中 |
 | `rg 'xy_reader_net|NetHttpFetcher|NetClient|std::fs|std::net|File::|OpenOptions' apps/reader-desktop/src/bindings --glob '*.rs' --glob '!*_tests.rs'` | 无命中 |
+| GitHub Actions `ci`（run `53140452560`，commit `9135e5d`，job `fmt-test-gates`） | `success`：根 workspace fmt/test（含 `xy-doctor` 成员）、桌面壳 fmt/build/test、`xy-doctor` fmt/build/test、UI/引擎/文档门禁、夹具与基准冒烟步骤均通过 |
 
 门禁 JSON 证据：`docs/test/evidence/arch-boundary-20270101/engine_gate.json`、`ui_gate.json`、`doc_gate.json`。
 
 ### 3.2 未验项与偏差
 
-- **桌面完整测试未取得结果**：`cd apps/reader-desktop && cargo test --locked --no-fail-fast` 在测试二进制链接阶段被系统 `SIGKILL`（资源/内存不足）中断，未输出任何测试结果；不得写成通过。已用 `cargo check --tests --locked` 验证测试代码可编译；后续交由推送后的 GitHub Actions 或更充足内存环境补跑并回写；
-- **根 workspace 完整测试本轮未运行**：改动仅涉及平台 crate（已单测）与桌面壳；`cargo test --workspace --locked` 未在本地执行，待 CI 实跑；
-- **GitHub Actions 未运行**：分支尚未推送，`ci.yml` 的 `--locked` 步骤与本批提交结果待托管 CI 验证；
+- **本地桌面完整测试受环境限制**：本地执行 `cd apps/reader-desktop && cargo test --locked --no-fail-fast` 时，测试二进制链接阶段被系统 `SIGKILL`（内存不足）中断，未取得本地测试结果；已用 `cargo check --tests --locked` 验证测试代码可编译。随后推送后 GitHub Actions run `53140452560`（commit `9135e5d`，job `fmt-test-gates`）执行桌面 `cargo test --locked --no-fail-fast` 成功，作为托管 CI 结果记录，不把本地 SIGKILL 写成通过；
+- **根 workspace 本地完整测试未运行**：改动仅涉及平台 crate（已本地单测）与桌面壳；`cargo test --workspace --locked` 已在 GitHub Actions 上述 run 中执行通过；
 - **GUI/真机未验**：本批不改 UI 布局/视觉，未启动桌面 GUI 或 Windows 真机复测；
 - **编译警告**：桌面 `cargo check --tests --locked` 仍有既有的 `dead_code`/`mismatched_lifetime_syntaxes` 警告，以及迁移后 `CoverJobResult.abs_path/relative_path` 暂未被 Binder 读取的警告；不影响门禁硬错误，后续清理不改变本批结果；
 - **`XY-PLAN-037` 归档口径**：计划正文按归档规则不改写，状态字段保留原文；完成状态以本实施记录和索引为准。
