@@ -7,7 +7,7 @@
 | 状态 | WP1 完成（Windows 构建与真机 startup 均通过）；WP2 代码/脚本已实施（本地编译、格式、平台层单测与门禁通过，待 Windows 构建与真机复验）；WP3–WP4 未实施 |
 | 关联 | `XY-PLAN-038 v1.0`、`XY-ENG-002 v2.2`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001 v0.4` |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，WP1 实施前 HEAD `cdb7caa`；WP2 实施前 HEAD `29e142d` |
-| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）、`34b71f7`（WP2 桌面源码格式修复）；文档提交 `d9757d9`、`60f27ad`、`99da9b1` 及本记录回写提交 |
+| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）、`34b71f7`（WP2 桌面源码格式修复）、`cfea679`（会话计数快照并发一致性修复）；文档提交 `d9757d9`、`60f27ad`、`99da9b1` 及本记录回写提交 |
 
 ## 1. 范围
 
@@ -174,6 +174,8 @@
 | `cargo fmt --all -- --check`（根 workspace） | **通过**（注意：不覆盖独立桌面 workspace `apps/reader-desktop`） |
 | `cd apps/reader-desktop && cargo fmt -- --check` | 首次**失败**（`self_test.rs`/`main.rs` 未按桌面 workspace 格式化）；执行 `cargo fmt` 后**通过**，修复提交 `34b71f7` |
 | GitHub `ci.yml` 运行 `53157856189`（提交 `34b71f7`） | **通过**（`fmt-test-gates` 全部通过；首次由提交 `99da9b1` 触发的运行 `141` 因上述桌面 workspace 格式检查失败） |
+| GitHub `ci.yml` 运行 `53159390231`（提交 `8b8c022`，仅文档变更） | **失败**：既有 `xy-reader-source` 合成 711 源测试 `synthetic_711_sources_keep_atomic_counts_when_result_queue_is_full` 偶发断言失败，定位为 `SessionCounters::snapshot` 逐字段读取与 worker 更新并发导致 `scanned` 与 `success/failed/timeout` 撕裂（非 WP2 引入） |
+| 计数快照并发修复（提交 `cfea679`） | `SessionCounters` 增加写入序号锁（写侧短锁串行、读侧序号重试），保证同一快照内 `scanned == success+failed+timeout` 与 `scanned+active+pending+cancelled == total_sources`；补充并发单测 `concurrent_snapshots_stay_consistent_while_counters_update`；本地 `xy-reader-source` 事件队列 6 项通过、`synthetic_scale` 目标测试连续 8 次通过；修复后的 CI 结果待 GitHub 运行确认 |
 | `cargo test -p xy-reader-platform --locked` | **通过**：库单测 40 passed（含新增 `flush_wait_returns_after_queued_log_is_written`、`flush_wait_times_out_while_sink_is_blocked`）、集成测试 8 passed |
 | `python3 tools/doc_gate.py` | **通过**：`errors=0 warnings=0`（回写后复核） |
 | `python3 tools/engine_gate.py` | `errors=0 warnings=12`：新增 `composition/self_test.rs` 942 行超 800 行评审线告警，其余 11 项为既有告警 |
