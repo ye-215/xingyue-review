@@ -1,6 +1,6 @@
 name: windows-build
 
-# 星阅 Windows 桌面与可选 WebView2 组件按需构建入口：仅在手动触发或 build-win-*/v* 标签推送时，
+# 星阅 Windows 桌面、可选 WebView2 组件与真机测试包按需构建入口：仅在手动触发或 build-win-*/v* 标签推送时，
 # 在 GitHub 托管 Windows runner 上构建 release 产物、生成版本清单并上传 artifact。
 # 普通 task/* 提交不自动构建（由 ci.yml 负责 fmt/单测/门禁）；产物仅供下载测试，不代表真实 UI 验收通过；
 # 正式发布前由 Windows 真机完成点击/切章/换源/导入、组件安装/验证码挑战与视觉复核。
@@ -42,7 +42,10 @@ jobs:
       - name: Build Windows WebView2 browser-assist release
         working-directory: apps/browser-assist
         run: cargo build --release --locked
+      - name: Build Windows xy-doctor release
+        run: cargo build -p xy-doctor --release --locked
       - name: Verify built versions
+        id: verify
         shell: pwsh
         run: |
           $desktopVersion = "${{ steps.versions.outputs.desktop }}"
@@ -54,6 +57,16 @@ jobs:
           if (-not $desktopVersion.StartsWith("0.1")) {
             throw "desktop initial version must be 0.1.x, got $desktopVersion"
           }
+          $doctorHelp = & .\target\release\xy-doctor.exe --help
+          $doctorExit = $LASTEXITCODE
+          if ($doctorExit -ne 0) {
+            throw "xy-doctor --help failed with exit code $doctorExit"
+          }
+          $doctorText = ($doctorHelp | Out-String)
+          if ($doctorText -notmatch 'xy-doctor\s+([0-9]+\.[0-9]+\.[0-9]+)') {
+            throw "xy-doctor version not found in help output"
+          }
+          "doctor=$($Matches[1])" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       - name: Compute SHA-256 and prepare artifacts
         shell: pwsh
         run: |
@@ -74,6 +87,7 @@ jobs:
           @(
             "xingyue-reader-desktop $desktopVersion"
             "browser-assist $assistVersion"
+            "xy-doctor ${{ steps.verify.outputs.doctor }}"
             "commit ${{ github.sha }}"
             "tag ${{ github.ref_name }}"
           ) | Set-Content -Encoding utf8 dist-win/VERSION.txt
@@ -95,6 +109,62 @@ jobs:
           }
           $hashes | Set-Content -Encoding utf8 dist-win/SHA256.txt
           Copy-Item dist-win/SHA256.txt dist-win/browser-assist/SHA256.txt
+      - name: Prepare Windows real-machine test pack
+        shell: pwsh
+        run: |
+          $desktopVersion = "${{ steps.versions.outputs.desktop }}"
+          $tag = "${{ github.ref_name }}"
+          $safeTag = ($tag -replace '[^A-Za-z0-9._-]', '-')
+          $packFolder = "xingyue-win-test-$desktopVersion"
+          $stageRoot = "dist-win/test-pack-stage"
+          $packDir = Join-Path $stageRoot $packFolder
+          if (Test-Path $stageRoot) {
+            Remove-Item $stageRoot -Recurse -Force
+          }
+          New-Item -ItemType Directory -Force -Path $packDir | Out-Null
+          New-Item -ItemType Directory -Force -Path (Join-Path $packDir "browser-assist") | Out-Null
+          Copy-Item -Path "tools/windows-real-test/*" -Destination $packDir -Recurse -Force
+          Copy-Item -Path dist-win/xingyue-reader-desktop.exe -Destination (Join-Path $packDir "xingyue-reader-desktop.exe")
+          Copy-Item -Path target/release/xy-doctor.exe -Destination (Join-Path $packDir "xy-doctor.exe")
+          Copy-Item -Path dist-win/browser-assist/browser-assist.exe -Destination (Join-Path $packDir "browser-assist/browser-assist.exe")
+          Copy-Item -Path dist-win/browser-assist/WebView2Loader.dll -Destination (Join-Path $packDir "browser-assist/WebView2Loader.dll")
+          Copy-Item -Path dist-win/VERSION.txt -Destination (Join-Path $packDir "VERSION.txt")
+          $packFull = (Resolve-Path -LiteralPath $packDir).Path
+          $entries = Get-ChildItem -Path $packDir -Recurse -File |
+            Where-Object { $_.Name -ne "SHA256.txt" } |
+            Sort-Object FullName
+          $hashes = @()
+          foreach ($entry in $entries) {
+            $relative = $entry.FullName.Substring($packFull.Length + 1).Replace('\', '/')
+            $hash = (Get-FileHash -LiteralPath $entry.FullName -Algorithm SHA256).Hash
+            $hashes += "$hash  $relative"
+          }
+          $hashes | Set-Content -Encoding utf8 (Join-Path $packDir "SHA256.txt")
+          $zipName = "xingyue-windows-test-pack-$safeTag.zip"
+          $distPath = (Resolve-Path "dist-win").Path
+          $zipPath = Join-Path $distPath $zipName
+          if (Test-Path $zipPath) {
+            Remove-Item $zipPath -Force
+          }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+            (Resolve-Path $stageRoot).Path,
+            $zipPath,
+            [System.IO.Compression.CompressionLevel]::Optimal,
+            $true
+          )
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+          try {
+            $hasPackRoot = @($archive.Entries | Where-Object { $_.FullName -like "$packFolder/*" }).Count -gt 0
+            if (-not $hasPackRoot) {
+              throw "test pack zip root folder missing: $packFolder"
+            }
+          } finally {
+            $archive.Dispose()
+          }
+          $zipHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash
+          Add-Content -Path dist-win/SHA256.txt -Value "$zipHash  dist-win/$zipName" -Encoding utf8
+          Remove-Item $stageRoot -Recurse -Force
       - name: Upload Windows desktop artifact
         uses: actions/upload-artifact@v4
         with:
@@ -109,6 +179,13 @@ jobs:
           path: dist-win/browser-assist/
           retention-days: 14
           if-no-files-found: error
+      - name: Upload Windows real-machine test pack artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xingyue-windows-test-pack-windows
+          path: dist-win/xingyue-windows-test-pack-*.zip
+          retention-days: 14
+          if-no-files-found: error
       - name: Publish prerelease asset for direct download
         shell: pwsh
         env:
@@ -116,10 +193,12 @@ jobs:
         run: |
           $tag = "windows-build-latest"
           $title = "Windows desktop rolling build"
-          $notes = "自动构建的 Windows 测试版与可选 WebView2 组件，仅供真机验证；提交 ${{ github.sha }}。"
+          $notes = "自动构建的 Windows 测试版、可选 WebView2 组件与真机一键测试包，仅供真机验证；提交 ${{ github.sha }}。"
+          $safeTag = ("${{ github.ref_name }}" -replace '[^A-Za-z0-9._-]', '-')
           $files = @(
             "dist-win/xingyue-reader-desktop.exe",
             "dist-win/xingyue-browser-assist-windows.zip",
+            "dist-win/xingyue-windows-test-pack-$safeTag.zip",
             "dist-win/VERSION.txt",
             "dist-win/SHA256.txt"
           )

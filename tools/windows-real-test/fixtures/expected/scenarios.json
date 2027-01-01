@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "wp": "WP1",
+  "supported_scenarios": [
+    "startup"
+  ],
+  "pending_scenarios": [
+    "reader",
+    "discover-shelf",
+    "search-switch",
+    "import-source-cover",
+    "webview2",
+    "low-memory"
+  ],
+  "note": "WP1 仅提供最小启动闭环；WP2/WP3 追加自测场景、夹具与截图基线。"
+}

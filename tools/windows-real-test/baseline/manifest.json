@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "state": "pending",
+  "note": "WP3 首次真机确认后写入截图基线与阈值；当前不把任何截图当作基线。",
+  "screenshots": []
+}
