@@ -127,6 +127,10 @@ export global Theme {
     public pure function reader-muted(theme: int) -> color {
         return theme == 1 ? #6F5D48 : theme == 2 ? #A8A296 : theme == 3 ? #8A6E65 : #6D6356;
     }
+    // 阅读页页眉书名专用弱化文字色：介于 reader-fg 与 reader-muted 之间，仅用于降低页眉视觉重量（XY-DESIGN-005 §16）。
+    public pure function reader-chrome-ink(theme: int) -> color {
+        return theme == 1 ? #514536 : theme == 2 ? #C2BCB0 : theme == 3 ? #6F5650 : #4A4237;
+    }
     public pure function reader-panel(theme: int) -> color {
         return theme == 1 ? #F4EBDA : theme == 2 ? #25231F : theme == 3 ? #FAF3F0 : #FCFAF5;
     }

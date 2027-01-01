@@ -128,16 +128,21 @@ component ReaderFooterButton inherits Rectangle {
     in property <color> chip;
     callback clicked();
 
-    width: label-text.preferred-width + 12px;
+    width: label-text.preferred-width + 8px;
     height: 26px;
-    border-radius: 8px;
+    border-radius: 6px;
     opacity: root.enabled ? 1.0 : 0.35;
-    background: hit.has-hover ? root.chip : transparent;
+    background: transparent;
     accessible-role: button;
     accessible-label: root.label;
 
+    Rectangle {
+        x: 0px; y: 2px; width: parent.width; height: parent.height - 4px;
+        border-radius: 6px;
+        background: hit.has-hover ? root.chip : transparent;
+    }
     label-text := Text {
-        x: 6px; y: 0px; width: parent.width - 12px; height: parent.height;
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
         text: root.label;
         font-family: Theme.font-ui;
         font-size: Theme.font-micro;
@@ -326,6 +331,8 @@ export component ReaderPage inherits Rectangle {
     property <color> reader-bg: Theme.reader-bg(root.theme-index);
     property <color> reader-fg: Theme.reader-fg(root.theme-index);
     property <color> reader-muted: Theme.reader-muted(root.theme-index);
+    property <color> reader-chrome-ink: Theme.reader-chrome-ink(root.theme-index);
+    property <color> reader-chip-soft: root.reader-chip.with-alpha(0.6);
     property <color> reader-panel: Theme.reader-panel(root.theme-index);
     property <color> reader-border: Theme.reader-border(root.theme-index);
     property <color> reader-chip: Theme.reader-chip(root.theme-index);
@@ -347,8 +354,8 @@ export component ReaderPage inherits Rectangle {
     property <length> spread-total-width: root.spread-page-width * 2 + root.spread-gap;
     property <length> spread-left-x: (root.width - root.spread-total-width) / 2 + root.page-slide-offset;
     property <length> spread-right-x: root.spread-left-x + root.spread-page-width + root.spread-gap;
-    property <length> page-area-y: 44px;
-    property <length> page-area-height: root.height - 80px;
+    property <length> page-area-y: 40px;
+    property <length> page-area-height: root.height - 72px;
     property <length> drawer-min-width: 280px;
     property <length> drawer-max-width: Math.min(480px, root.width * 0.6);
     property <length> drawer-default-width: Math.min(340px, root.width * 0.86);
@@ -519,9 +526,9 @@ export component ReaderPage inherits Rectangle {
     // 选区外空白（正文列两侧留白）点击取消选区；正文列内由 ReaderText 自行处理。
     if root.selection-active && !root.dictionary-open : TouchArea {
         x: 0;
-        y: 44px;
+        y: root.page-area-y;
         width: root.width;
-        height: parent.height - 84px;
+        height: root.page-area-height;
         clicked => { root.reader-clear-selection(); }
     }
 
@@ -696,28 +703,33 @@ export component ReaderPage inherits Rectangle {
         }
     }
 
-    // ---------- 固定页眉/页脚（XY-DESIGN-005 §14）：不随悬浮工具层隐藏 ----------
+    // ---------- 固定页眉/页脚（XY-DESIGN-005 §14、§16）：不随悬浮工具层隐藏 ----------
     if !root.chrome-visible : Rectangle {
-        x: 0px; y: 0px; width: root.width; height: 44px;
+        x: 0px; y: 0px; width: root.width; height: 40px;
         background: root.reader-bg;
         Rectangle { x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: root.reader-border; }
         HorizontalLayout {
-            x: 12px; y: 0px; width: parent.width - 24px; height: 44px;
+            x: 12px; y: 0px; width: parent.width - 24px; height: 40px;
             spacing: 8px;
             Rectangle {
-                width: 32px; height: 32px; border-radius: 10px;
-                background: header-back.has-hover ? root.reader-chip : transparent;
+                width: 32px; height: 32px; border-radius: 8px;
+                background: transparent;
                 accessible-role: button; accessible-label: "返回";
-                PaperIcon { x: (parent.width - 18px) / 2; y: (parent.height - 18px) / 2; glyph: "←"; icon-size: 18px; tint: root.reader-fg; }
+                Rectangle {
+                    x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px;
+                    border-radius: 8px;
+                    background: header-back.has-hover ? root.reader-chip-soft : transparent;
+                }
+                PaperIcon { x: (parent.width - 16px) / 2; y: (parent.height - 16px) / 2; glyph: "←"; icon-size: 16px; tint: root.reader-muted; }
                 header-back := TouchArea { clicked => { root.reader-exit-to-shelf(); } mouse-cursor: pointer; }
             }
             Text {
                 horizontal-stretch: 1;
                 text: root.book-title;
                 font-family: Theme.font-serif;
-                font-size: Theme.font-item;
-                font-weight: 700;
-                color: root.reader-fg;
+                font-size: Theme.font-body;
+                font-weight: 600;
+                color: root.reader-chrome-ink;
                 vertical-alignment: center;
                 overflow: elide;
             }
@@ -732,17 +744,24 @@ export component ReaderPage inherits Rectangle {
                 overflow: elide;
             }
             Rectangle {
-                width: 32px; height: 32px; border-radius: 10px;
-                background: header-more.has-hover || root.more-open ? root.reader-chip : transparent;
+                width: 32px; height: 32px; border-radius: 8px;
+                background: transparent;
                 accessible-role: button; accessible-label: "阅读菜单";
-                PaperIcon { x: (parent.width - 18px) / 2; y: (parent.height - 18px) / 2; glyph: "⋯"; icon-size: 18px; tint: root.reader-fg; }
+                Rectangle {
+                    x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px;
+                    border-radius: 8px;
+                    border-width: root.more-open ? 1px : 0px;
+                    border-color: root.reader-border;
+                    background: header-more.has-hover || root.more-open ? root.reader-chip-soft : transparent;
+                }
+                PaperIcon { x: (parent.width - 16px) / 2; y: (parent.height - 16px) / 2; glyph: "⋯"; icon-size: 16px; tint: root.reader-muted; }
                 header-more := TouchArea { clicked => { root.toggle-reader-more(); } mouse-cursor: pointer; }
             }
         }
     }
 
     if !root.chrome-visible : Rectangle {
-        x: 0px; y: root.height - 36px; width: root.width; height: 36px;
+        x: 0px; y: root.height - 32px; width: root.width; height: 32px;
         background: root.reader-bg;
         Rectangle { x: 0px; y: 0px; width: parent.width; height: 1px; background: root.reader-border; }
         Text {
@@ -755,37 +774,37 @@ export component ReaderPage inherits Rectangle {
             overflow: elide;
         }
         HorizontalLayout {
-            x: 142px; y: 0px; width: Math.max(0px, root.width - 336px); height: 36px;
+            x: 142px; y: 0px; width: Math.max(0px, root.width - 336px); height: 32px;
             alignment: center;
             spacing: 6px;
             ReaderFooterButton {
                 label: "上一章"; enabled: root.can-prev-chapter;
-                fg: root.reader-muted; chip: root.reader-chip;
+                fg: root.reader-muted; chip: root.reader-chip-soft;
                 clicked => { root.prev-chapter(); }
             }
             if !root.scroll-mode : ReaderFooterButton {
                 label: "‹ 上一页"; enabled: root.can-prev-page;
-                fg: root.reader-muted; chip: root.reader-chip;
+                fg: root.reader-muted; chip: root.reader-chip-soft;
                 clicked => { root.prev-page(); }
             }
             Rectangle {
                 width: root.footer-progress-width;
-                height: 4px; border-radius: 2px;
+                height: 3px; border-radius: 1.5px;
                 background: root.reader-border;
                 Rectangle {
-                    x: 0px; y: 0px; height: 4px; border-radius: 2px;
+                    x: 0px; y: 0px; height: 3px; border-radius: 1.5px;
                     width: Math.max(0px, parent.width * Math.max(0.0, Math.min(1.0, root.reader-progress-ratio)));
                     background: root.reader-accent;
                 }
             }
             if !root.scroll-mode : ReaderFooterButton {
                 label: "下一页 ›"; enabled: root.can-next-page;
-                fg: root.reader-muted; chip: root.reader-chip;
+                fg: root.reader-muted; chip: root.reader-chip-soft;
                 clicked => { root.next-page(); }
             }
             ReaderFooterButton {
                 label: "下一章"; enabled: root.can-next-chapter;
-                fg: root.reader-muted; chip: root.reader-chip;
+                fg: root.reader-muted; chip: root.reader-chip-soft;
                 clicked => { root.next-chapter(); }
             }
         }
