@@ -22,7 +22,7 @@
 
 ## 3. 构建与验证
 
-- 普通 CI：`.github/workflows/ci.yml`，根/桌面/`xy-doctor` 的 fmt、build、test，`ui_gate`、`engine_gate`、`doc_gate`；
+- 普通 CI：`.github/workflows/ci.yml`（并行 `fast-gates`/`root-test`/`desktop-test`/`heavy-smoke` + 缓存/并发取消；根 workspace 测试已含 `xy-doctor`）与纯文档 `.github/workflows/docs-ci.yml`（仅 `doc_gate`）；
 - 按需构建：`build-linux-*` 标签驱动 Linux 包；`build-win-*` 或 `v*` 标签驱动 Windows exe 与 browser-assist 组件；
 - 当前验证记录以 `00-项目文档总索引.md` 顶部与 `docs/test/evidence/` 为准；未实际运行的平台测试、真机与性能阈值不得写成通过；
 - 本地快速检查：
@@ -49,7 +49,7 @@
 | 目录、crate、依赖矩阵 | [`XY-ARCH-007 v2.2`](../design/XY-ARCH-007_目录组织与模块划分规范_v2.2.md) |
 | UI 路由/浮层、Binder/Slint 边界 | [`XY-ARCH-008 v1.2`](../design/XY-ARCH-008_多平台UI架构规范_v1.2.md) |
 | Rust/Slint/SQL 代码与命名 | [`XY-ENG-001 v2.1`](../engineering/XY-ENG-001_代码与命名规范_v2.1.md) |
-| 门禁、CI、规则目录 | [`XY-ENG-002 v2.2`](../engineering/XY-ENG-002_架构门禁与CI检查规范_v2.2.md) |
+| 门禁、CI、规则目录 | [`XY-ENG-002 v2.3`](../engineering/XY-ENG-002_架构门禁与CI检查规范_v2.3.md) |
 | 接口与 UI 契约 | [`XY-SPEC-003 v2.3`](../spec/XY-SPEC-003_内部接口契约_v2.3.md) |
 | 桌面/阅读视觉与参数 | [`XY-DESIGN-005`](../design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md)、[`XY-DESIGN-006`](../design/XY-DESIGN-006_纸墨阅读界面设计规范_v1.0.md) |
 | 决策历史 | [`XY-ADR-0000`](../adr/XY-ADR-0000_ADR模板与决策索引_v2.0.md) 与 `docs/adr/` |

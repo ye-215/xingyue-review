@@ -22,11 +22,24 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: write
+    env:
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@v4
+      - name: Cache Rust toolchain 1.100.1
+        uses: actions/cache@v4
+        with:
+          path: ~/.rustup/toolchains/1.100.1-*
+          key: ${{ runner.os }}-rust-toolchain-1.100.1
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.100.1
+      - name: Cache Cargo registry and release target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            apps/reader-desktop
+          key: linux-release-${{ hashFiles('apps/reader-desktop/Cargo.lock') }}
       - name: Install Linux desktop build dependencies
         run: |
           sudo apt-get update
@@ -39,7 +52,7 @@ jobs:
             libxcb-randr0-dev libxcb-image0-dev libxcb-keysyms1-dev \
             libxcb-icccm4-dev libxcb-xkb-dev libxcb-record0-dev \
             libxrandr-dev libxi-dev libxcursor-dev \
-            libgl1-mesa-dev libegl1-mesa-dev mesa-utils
+            libgl1-mesa-dev libegl1-mesa-dev
       - name: Build Linux desktop release
         working-directory: apps/reader-desktop
         run: cargo build --release --locked
@@ -47,7 +60,7 @@ jobs:
         run: |
           mkdir -p dist-linux
           cp apps/reader-desktop/target/release/xingyue-reader-desktop dist-linux/
-          strip dist-linux/xingyue-reader-desktop || true
+          # 桌面壳 release profile 已设置 strip = true，此处不再重复 strip
           sha256sum dist-linux/xingyue-reader-desktop > dist-linux/SHA256.txt
           {
             echo "commit: $(git rev-parse HEAD)"

@@ -1,0 +1,35 @@
+name: docs-ci
+
+# 纯文档/文档门禁变更的轻量 CI：只运行 doc_gate，不安装系统依赖、不编译 Rust。
+# 代码与文档同时变更时，ci.yml 的 fast-gates 也会运行 doc_gate.py；本 workflow 保证纯文档提交仍有门禁。
+
+on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - 'docs/**'
+      - '00-项目文档总索引.md'
+      - 'tools/doc_gate.py'
+      - '.github/workflows/docs-ci.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - '00-项目文档总索引.md'
+      - 'tools/doc_gate.py'
+      - '.github/workflows/docs-ci.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: docs-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  doc-gate:
+    name: doc-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 文档门禁（核心/补充规范链接与规则编号）
+        run: python3 tools/doc_gate.py

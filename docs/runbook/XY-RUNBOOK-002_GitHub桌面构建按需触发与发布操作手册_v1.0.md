@@ -12,11 +12,12 @@
 
 | 工作流 | 自动触发 | 手动/标签触发 | 用途 |
 |---|---|---|---|
-| `ci.yml` | push / pull_request 且命中代码路径 | 不需要 | fmt、workspace 测试、桌面壳 build/test、`xy-doctor`、`ui_gate`、`engine_gate`、bench 冒烟 |
+| `ci.yml` | push / pull_request / workflow_dispatch 且命中代码路径 | 不需要 | 并行 `fast-gates`（ui_gate/engine_gate/doc_gate）、`root-test`（fmt + workspace test，含 `xy-doctor`）、`desktop-test`、`heavy-smoke`（bench/711 源）；工具链/Cargo/target 缓存；按 ref 取消旧运行 |
+| `docs-ci.yml` | push / pull_request / workflow_dispatch 且仅命中文档路径 | 不需要 | 纯文档提交的轻量 `doc_gate`，不编译 Rust |
 | `windows-build.yml` | **不随分支 push 自动触发** | `workflow_dispatch`；`push` 标签 `build-win-*`、`v*` | 构建 Windows release exe，上传 artifact，发布 `windows-build-latest` |
 | `linux-build.yml` | **不随分支 push 自动触发** | `workflow_dispatch`；`push` 标签 `build-linux-*`、`v*` | 构建 Ubuntu 22.04（glibc 2.35）release 二进制，上传 artifact，发布 `linux-build-latest` |
 
-`ci.yml` 的 `push`/`pull_request` 路径过滤：`**/*.rs`、`**/build.rs`、根 `Cargo.toml`/`Cargo.lock`、桌面壳 `Cargo.toml`/`Cargo.lock`、`apps/reader-desktop/ui/**`、`tools/**`、`.github/workflows/ci.yml`。纯文档提交不触发。
+`ci.yml` 的 `push`/`pull_request` 路径过滤：`**/*.rs`、`**/build.rs`、根及嵌套 `Cargo.toml`/`Cargo.lock`、`apps/reader-desktop/ui/**`、`tools/**`、`.github/workflows/ci.yml`。纯文档提交不触发 `ci.yml`，由 `docs-ci.yml` 运行 `doc_gate.py`。
 
 ## 2. 并发与取消规则
 
@@ -72,7 +73,7 @@ git tag v1.0.0 && git push github v1.0.0
 
 需在 GitHub → Settings → Branches 确认：
 
-- 必需检查只保留 `ci`（`fmt-test-gates`）；
+- 如需分支保护，必需检查按 `ci` 的当前 job 名称配置（`fast-gates`/`root-test`/`desktop-test`/`heavy-smoke`）并确认 `docs-ci`；
 - 不要保留 `windows-build` / `linux-build` 为 PR 必需检查，否则按需触发后 PR 可能一直等待。
 
 ## 5. 历史验证记录

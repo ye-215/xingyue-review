@@ -1,7 +1,8 @@
 name: ci
 
-# 星阅桌面/引擎 CI：根 workspace、桌面独立 workspace、xy-doctor、UI/架构/文档门禁。
-# 门禁口径以 XY-ENG-002 v2.2 为准：硬约束阻断，规模告警不失败；文档变更同样触发检查。
+# 星阅桌面/引擎 CI：并行门禁、根 workspace 测试、桌面独立 workspace 测试与重型冒烟。
+# 门禁口径以 XY-ENG-002 v2.3 为准：硬约束阻断，规模告警不失败。
+# 纯文档变更由 docs-ci.yml 运行轻量文档门禁，不触发本 workflow 的 Rust 编译。
 # 最近运行结果以 GitHub Actions 页面与总索引为准，未跑不得写“已由 CI 验证”。
 
 on:
@@ -15,12 +16,10 @@ on:
       - '**/build.rs'
       - 'Cargo.toml'
       - 'Cargo.lock'
-      - 'apps/reader-desktop/Cargo.toml'
-      - 'apps/reader-desktop/Cargo.lock'
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
       - 'apps/reader-desktop/ui/**'
       - 'tools/**'
-      - 'docs/**'
-      - '00-项目文档总索引.md'
       - '.github/workflows/ci.yml'
   pull_request:
     paths:
@@ -28,24 +27,57 @@ on:
       - '**/build.rs'
       - 'Cargo.toml'
       - 'Cargo.lock'
-      - 'apps/reader-desktop/Cargo.toml'
-      - 'apps/reader-desktop/Cargo.lock'
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
       - 'apps/reader-desktop/ui/**'
       - 'tools/**'
-      - 'docs/**'
-      - '00-项目文档总索引.md'
       - '.github/workflows/ci.yml'
+  workflow_dispatch:
+
+# 同一分支连续推送时取消旧运行，避免重复消耗 runner。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  fmt-test-gates:
-    # 与 Linux 构建/本地验证环境一致，避免 ubuntu-latest 系统库差异
-    runs-on: ubuntu-22.04
+  fast-gates:
+    name: fast-gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: UI / 引擎 / 文档门禁（Python，无系统依赖）
+        run: |
+          python3 tools/ui_gate.py
+          python3 tools/engine_gate.py
+          python3 tools/doc_gate.py
+
+  root-test:
+    name: root-test
+    # 与 Linux 构建/本地验证环境一致，避免 ubuntu-latest 系统库差异
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Rust toolchain 1.100.1
+        uses: actions/cache@v4
+        with:
+          path: ~/.rustup/toolchains/1.100.1-*
+          key: ${{ runner.os }}-rust-toolchain-1.100.1
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.100.1
           components: rustfmt
+      - name: Cache Cargo registry and target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+          key: root-${{ hashFiles('Cargo.lock') }}
       - name: Install Linux desktop build dependencies
         run: |
           sudo apt-get update
@@ -81,11 +113,59 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-      - name: 独立桌面壳 apps/reader-desktop fmt/build/test
+      - name: 200 源夹具校验（仅本地持有 corpus 时执行；CI 无私有语料则跳过）
+        run: |
+          if [ -f corpus/private/unique.json ]; then
+            python3 tools/engine_fixture.py --check
+          else
+            echo "skip: corpus/private/unique.json 不入库，夹具校验仅在本地/带语料的环境执行"
+          fi
+
+  desktop-test:
+    name: desktop-test
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Rust toolchain 1.100.1
+        uses: actions/cache@v4
+        with:
+          path: ~/.rustup/toolchains/1.100.1-*
+          key: ${{ runner.os }}-rust-toolchain-1.100.1
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+          components: rustfmt
+      - name: Cache Cargo registry and target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            apps/reader-desktop
+          key: desktop-${{ hashFiles('apps/reader-desktop/Cargo.lock') }}
+      - name: Install Linux desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libfontconfig1-dev libfreetype6-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev \
+            libx11-dev libx11-xcb-dev libxcb1-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxcb-randr0-dev libxcb-image0-dev libxcb-keysyms1-dev \
+            libxcb-icccm4-dev libxcb-xkb-dev libxcb-record0-dev \
+            libxrandr-dev libxi-dev libxcursor-dev \
+            libgl1-mesa-dev libegl1-mesa-dev \
+            fonts-noto-cjk \
+            python3-tomli
+          fc-cache -f
+      - name: 独立桌面壳 apps/reader-desktop fmt/test
         run: |
           cd apps/reader-desktop
           cargo fmt -- --check
-          cargo build --locked
           set +e
           cargo test --locked --no-fail-fast 2>&1 | tee /tmp/desktop-test.log
           status=${PIPESTATUS[0]}
@@ -101,24 +181,32 @@ jobs:
             python3 -c "from pathlib import Path; t=Path('/tmp/desktop-test-summary.txt').read_text(errors='replace'); print('::error::'+t.replace('%','%25').replace(chr(13),'').replace(chr(10),'%0A'))"
             exit "$status"
           fi
-      - name: xy-doctor fmt/build/test（根 workspace 成员 apps/xy-doctor）
-        run: |
-          cargo fmt -p xy-doctor -- --check
-          cargo build -p xy-doctor --locked
-          cargo test -p xy-doctor --locked
-      - name: UI 边界门禁（W1-R2，apps/reader-desktop）
-        run: python3 tools/ui_gate.py
-      - name: 引擎切片架构门禁（v2.1：11 crate + 2 壳 + 规模报告 + G4/G11）
-        run: python3 tools/engine_gate.py
-      - name: 文档门禁（v1.1：核心/补充规范链接与规则编号）
-        run: python3 tools/doc_gate.py
-      - name: 200 源夹具校验（仅本地持有 corpus 时执行；CI 无私有语料则跳过）
-        run: |
-          if [ -f corpus/private/unique.json ]; then
-            python3 tools/engine_fixture.py --check
-          else
-            echo "skip: corpus/private/unique.json 不入库，夹具校验仅在本地/带语料的环境执行"
-          fi
+
+  heavy-smoke:
+    name: heavy-smoke
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Rust toolchain 1.100.1
+        uses: actions/cache@v4
+        with:
+          path: ~/.rustup/toolchains/1.100.1-*
+          key: ${{ runner.os }}-rust-toolchain-1.100.1
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+      - name: Cache Cargo registry and target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            tools/engine-bench
+          key: heavy-smoke-${{ hashFiles('Cargo.lock', 'tools/engine-bench/Cargo.lock') }}
       - name: 引擎基准骨架编译与冒烟（criterion --test）
         run: cargo bench --manifest-path tools/engine-bench/Cargo.toml -- --test
       - name: ADR-0020 Phase 6 合成 711 源压测冒烟（无外网）

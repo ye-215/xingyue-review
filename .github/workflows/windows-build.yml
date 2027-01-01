@@ -23,11 +23,26 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: write
+    env:
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@v4
+      - name: Cache Rust toolchain 1.100.1
+        uses: actions/cache@v4
+        with:
+          path: ~/.rustup/toolchains/1.100.1-*
+          key: ${{ runner.os }}-rust-toolchain-1.100.1
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.100.1
+      - name: Cache Cargo registry and release targets
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            apps/reader-desktop
+            apps/browser-assist
+          key: windows-release-${{ hashFiles('Cargo.lock', 'apps/reader-desktop/Cargo.lock', 'apps/browser-assist/Cargo.lock') }}
       - name: Read component versions
         id: versions
         shell: pwsh

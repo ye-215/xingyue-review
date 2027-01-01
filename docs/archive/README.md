@@ -104,3 +104,10 @@
 |---|---|---|---|
 | `engineering/XY-ENG-002_架构门禁与CI检查规范_v2.1.md` | `docs/engineering/` | 由 `XY-ENG-002 v2.2` 替代：补充 Windows 按需构建工作流与测试包打包/上传职责 | 2027-01-01 |
 | `runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.3.md` | `docs/runbook/`（原文件路径误标 v0.2，元数据为 v0.3） | 由 `XY-RUNBOOK-001 v0.4` 替代：增加 Windows 真机一键测试章节，修正路径与元数据版本一致 | 2027-01-01 |
+
+
+## 2027-01-02 CI 与构建缓存优化归档
+
+| 归档文件 | 原位置 | 替代/状态 | 归档日期 |
+|---|---|---|---|
+| `engineering/XY-ENG-002_架构门禁与CI检查规范_v2.2.md` | `docs/engineering/` | 由 `XY-ENG-002 v2.3` 替代：CI 并行 job、并发取消、工具链/Cargo/target 缓存、文档-only `docs-ci.yml`、Linux/Windows 构建缓存与去重 | 2027-01-02 |
