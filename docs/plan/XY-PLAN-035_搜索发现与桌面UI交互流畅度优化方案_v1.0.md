@@ -5,7 +5,7 @@
 | 编号 | XY-PLAN-035 |
 | 版本 | v1.0 |
 | 日期 | 2027-01-01 |
-| 状态 | P0-1/P0-2/P0-3 已实施（2027-01-01，`XY-IMPL-099`）；P1 已补（封面限额 4/2、后台解码与元数据落库、失败负缓存 TTL=300s、LRU/可见区优先、发现加载更多增量追加、发现既有缓存核验、慢投影日志埋点、书架封面行级刷新、无新依赖后台降采样最大边 720）；P2 搜索页结果列表已改 Slint `ListView`（发现/书架多列虚拟化待升版契约后实施），性能阈值实测未冻结；Linux GUI/Windows 待验；2027-01-01 P2 发现书单/书架按行虚拟化契约与文档修订完成（`XY-SPEC-003 v2.3`、`XY-PLAN-036`），代码待实施 |
+| 状态 | P0-1/P0-2/P0-3 已实施（2027-01-01，`XY-IMPL-099`）；P1 已补（封面限额 4/2、后台解码与元数据落库、失败负缓存 TTL=300s、LRU/可见区优先、发现加载更多增量追加、发现既有缓存核验、慢投影日志埋点、书架封面行级刷新、无新依赖后台降采样最大边 720）；P2 搜索页结果列表已改 Slint `ListView`（`4c2a880`/`8923e79`）；2027-01-01 P2 发现书单/书架按行虚拟化已实施并 Linux GUI 实测通过（`XY-SPEC-003 v2.3`、`XY-IMPL-101`，提交 `ad80af3`/`c7b0ecb`，CI #127 与 linux-build `53113826795` 成功）；性能阈值实测未冻结；Linux GUI 已有虚拟化实测，Windows 真机待验 |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，提交 `93c906f`（`build-linux-018` 对应功能提交 `26f48a3`） |
 | 上位依据 | `XY-ARCH-005 v1.2`（主路径边界）、`XY-ARCH-008 v1.0 §5.2/§5.3`（Slint 只做属性/回调/纯展示、列表避免无意义全量重建）、`XY-ARCH-011 v1.2 §6`（UI 单次事件 ≤16ms、列表分页/增量、封面缓存与大小限制、先测再定阈值）、`XY-ARCH-010 v1.2`（搜索/发现数据链路）、`XY-DESIGN-005 v1.0`（桌面视觉与交互基线）、`XY-ENG-001 v1.1`/`XY-ENG-002 v1.1`（代码与门禁）、`XY-SPEC-003 v2.2（补充 1）`（UI 契约） |
 | 关联记录 | `XY-IMPL-089`（阅读页 UI 卡顿修复）、`XY-PLAN-030`/`XY-PLAN-032`（搜索会话与遗留收口）、`XY-PLAN-034`（页面改版整合方案，未实施）、`XY-ADR-0020`/`XY-ADR-0021` |
@@ -151,7 +151,7 @@
 
 1. **虚拟化列表**：
    - 搜索页（已实施，`4c2a880`）：结果列表改为 `ListView`（固定行高 78px，Slint 仅实例化可见行）。
-   - **发现书单（网格/列表）与书架（卡片/列表）按行虚拟化（待实施）**：
+   - **发现书单（网格/列表）与书架（卡片/列表）按行虚拟化（已实施，`XY-IMPL-101`）**：
      - **行模型**：`ExploreUi.book-rows: [ExploreBookRow{row-index, items:[ExploreBookItem]}]` 直接替换 `ExploreUi.books`；`ShelfUi.shelf-book-rows: [ShelfBookRow{row-index, items:[ShelfBookItem]}]` 直接替换 `ShelfUi.books`；行内保留完整条目（含 `cover-image`），不再维护平铺模型。新增 `books-count/books-columns/grid-view/toggle-books-view()` 与 `shelf-book-count/shelf-book-columns`；视图模式与列数归 Binder 持有。
      - **列数与分行归 Binder**：按窗口逻辑宽度与现有断点规则（`XY-DESIGN-005 §10.3/§12.4`）计算列数并切行；Slint 不再计算 `grid-columns`/`list-columns`，只按列数均分宽高并用 `ListView` 渲染可见行；末行不足留空不拉伸。
      - **行距保留**：`ListView` 无 `spacing`，行项高 = 行内容高 + 行距（发现网格 `卡高+12px`、发现列表 `64+8=72px`、书架卡片 `卡高+12px`、书架列表 `68+8=76px`），通过行项内留白实现，视觉参数不变。
@@ -251,11 +251,19 @@
 - **P0-3 封面链路**：`CoverJobResult` 携带后台解码的 `SharedPixelBuffer<Rgba8Pixel>`，`prepare_cover_job` 在后台完成解码与远程封面 `record_image_cache` 元数据登记；UI 线程只 `Image::from_rgba8`；新增 `AppState.cover_inflight` 并发限额（桌面 4/低配 2）与完成后续排；`ReaderSliceHost::image_cache_registry()` 提供元数据登记端口。
 - **P1 收尾**：`CoverEntry::Missing` 携带失败时刻并 300s TTL 过期重试；`take_pending_limited` 按 LRU 顺序取任务（最近投影可见行优先）；核验既有 `DefaultExploreRepository` 持久缓存与 `ExploreFeature` 加载/失败保留旧数据已满足旧数据先行与分类/书单缓存；新增 `log_info!` 对搜索/发现 ≥8ms 投影记录埋点。
 - **P1 追加（书架封面与降采样）**：书架路由封面到达改走现有 `VecModel<ShelfBookItem>` 逐行比较并只对变化行 `set_row_data`（不可下转才回退整表）；后台解码后由 `cover_decode::downscale_cover` 按最大边 720 双线性等比缩小（不新增依赖、不改落盘原图），含 2 项单测。
-- **P2 搜索页虚拟化**：`SearchPage.slint` 结果列表改为 `ListView`（固定行高 78px，仅实例化可见行；行间距 2px→0 为已知视觉差异待 GUI 核对）。发现/书架多列虚拟化需先升版 `XY-SPEC-003` 增加行模型，未实施。
-- **未实施/未验**：发现/书架虚拟化与性能阈值实测冻结未做；本地 `cargo check`（含 `--tests`）、`engine_gate` 0/0、`ui_gate` 757/0/0、新增 2 项投影辅助单测编译通过；GitHub CI #119（commit `b749b85`）、#120（commit `614833d`）、#121（commit `9ba3065`）与 #125（commit `8923e79`，含搜索页 `ListView` 虚拟化）均 success（#123/#124 因并行提交未格式化失败，已由 `8923e79` 修复）；性能实测、Linux GUI 与 Windows 真机待验，不得写成达标。详见 [`XY-IMPL-099`](../engineering/XY-IMPL-099_XY-PLAN-035搜索发现投影与封面链路P0实施记录_v1.0.md)。
+- **P2 搜索页虚拟化**：`SearchPage.slint` 结果列表改为 `ListView`（固定行高 78px，仅实例化可见行；行间距 2px→0 为已知视觉差异待 GUI 核对）。
+- **未实施/未验（截至搜索页虚拟化阶段）**：本地 `cargo check`（含 `--tests`）、`engine_gate` 0/0、`ui_gate` 757/0/0、新增 2 项投影辅助单测编译通过；GitHub CI #119（commit `b749b85`）、#120（commit `614833d`）、#121（commit `9ba3065`）与 #125（commit `8923e79`，含搜索页 `ListView` 虚拟化）均 success（#123/#124 因并行提交未格式化失败，已由 `8923e79` 修复）；性能实测、Linux GUI 与 Windows 真机待验，不得写成达标。详见 [`XY-IMPL-099`](../engineering/XY-IMPL-099_XY-PLAN-035搜索发现投影与封面链路P0实施记录_v1.0.md)。
 
 ### P2 契约与文档修订记录（2027-01-01，本轮仅文档，未改代码）
 
 - 用户拍板：旧 `books` 模型**直接替换**为行模型（不保留兼容期/不双写）；Binder 按窗口逻辑宽度计算列数/行数并投影行模型，Slint 只用 `ListView` 渲染可见行；嵌套数组行形状 `{row-index, items:[...]}`；增量更新与现有 `ExploreProjectionCache` 对齐；性能优先。
 - 已改文档：`XY-SPEC-003` 升版 `v2.3`（新建文件、v2.2 归档保留）新增 §2.13.4 补充行模型与字段/回调契约；`XY-ARCH-008 §11.1` 增补虚拟化边界与变更记录；`XY-DESIGN-005` 新增 §10.4/§12.6 行布局与行距实现说明（视觉参数不变）并更新头部/变更记录；本计划 §4.3/§5.2/§6/§7/§8/§10 同步，`ShelfPanels.slint` 更正为 `ui/pages/BookshelfPage.slint`；`XY-PLAN-036` 更新为“决策已确认·文档修订完成”并追加修订记录；`00-项目文档总索引.md` 追加 v6.44。
 - 未做/待办：Slint/Rust 代码实施、门禁与 Linux GUI 实测、Windows 真机复验、`XY-IMPL-101` 实施记录；性能阈值仍待实测后冻结。
+
+### P2 发现书单/书架按行虚拟化实施记录（2027-01-01，`XY-IMPL-101`）
+
+- 提交与构建：`ad80af3` 完成代码实施（22 个文件，新增 `bindings/row_grid.rs`、`bindings/row_layout.rs`、`bindings/bookshelf/bookshelf_rows.rs`）；首轮 CI #126 仅因 `row_grid` 单测把 1050 宽发现列表 630px 误期望 1 列失败，`c7b0ecb` 修正为 2 列后 CI #127（run `53112540829`）全步骤 success；`linux-build` 标签 `build-linux-xy035-20270101`（run `53113826795`）构建 success，下载产物 SHA-256 核对一致。
+- 实现：`ExploreUi.books`/`ShelfUi.books` 直接替换为 `book-rows`/`shelf-book-rows` 行模型（列数/行数由 Binder 计算，Slint 仅用 `ListView` 渲染可见行）；发现书单行级增量（列数变化/非前缀追加重建，可追加只更新受影响行并 `push`；`toggle-books-view` 与切源复位）；书架行模型 + 封面到达下转行内 `VecModel` 逐项 `set_row_data`；`window.rs` 跨断点重算、`appearance.rs` 卡片/列表切换刷新、`main.rs` 启动列数投影；错误/空态/「加载更多」移出 `ListView` 固定在上下方。
+- 门禁：`engine_gate` 0 errors/0 warnings；`ui_gate` `app.slint=760`、errors=0、warnings=1（已达上限提示）；`cargo fmt` 与 `cargo check --offline --tests` 通过。
+- Linux GUI（Xvfb `:99`，`SLINT_BACKEND=winit-software`，`1050×660`，窗口管理器最小宽 `720×660`；合成夹具：书架 122 本、本地回环源发现每页 20 条）：书架卡片 6 列与列表 3 列均从顶部滚到底部（末行 001 与示例书、122 本可达），窗口 `720` 时列表重投影 2 列并保持滚动位置；发现宽屏列表 2 列、点击加载更多 20→40 条追加后再滚动到 040，网格 4 列滚到底部 037～040，重选源复位列表；窄屏 `720×660` 书单页列表 1 列、网格 4 列滚到底部 037～040；全程无崩溃/无空白行，应用日志仅系统 xdg 警告。截图与夹具说明见 `docs/test/evidence/linux-gui-20270101-xy035-virt/`。
+- 未验：Windows 真机、性能阈值实测冻结（帧耗时/滚动 P50/P95 未采集，不宣称 16ms 达标）、封面到达行级更新真实截图（合成源无封面）、真实外网书源与 `520` 以下窗口 GUI（列数纯函数单测覆盖）。

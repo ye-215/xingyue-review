@@ -3,9 +3,9 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-PLAN-036 |
-| 版本 | v1.1（2027-01-01 文档修订执行后更新；文件名沿用 v1.0 不改名） |
-| 日期 | 2027-01-01（v1.0 核对；v1.1 决策确认与修订记录） |
-| 状态 | 决策已确认·文档修订完成（`XY-SPEC-003 v2.3`、`XY-ARCH-008`、`XY-DESIGN-005`、`XY-PLAN-035` 已改并记录；代码尚未修改） |
+| 版本 | v1.2（2027-01-01 实施与 Linux 实测记录后更新；文件名沿用 v1.0 不改名） |
+| 日期 | 2027-01-01（v1.0 核对；v1.1 决策确认与修订记录；v1.2 实施与实测） |
+| 状态 | **已实施 · GitHub CI 与 Linux GUI 实测通过（Windows 真机待验；性能阈值待实测冻结）**（`XY-SPEC-003 v2.3`、`XY-ARCH-008`、`XY-DESIGN-005`、`XY-PLAN-035` 已改；代码提交 `ad80af3`/`c7b0ecb`，见 `XY-IMPL-101`） |
 | 关联 | `XY-PLAN-035`（P2 剩余项）、`XY-SPEC-003 v2.3`（旧 `v2.2（补充 1）` 归档）、`XY-ARCH-008 v1.0`、`XY-ARCH-011 v1.2`、`XY-DESIGN-005 v1.0`、`XY-PLAN-034 v1.0`、`XY-IMPL-099`、`XY-IMPL-100` |
 | 目的 | 实施“发现页书单网格/列表 + 书架卡片/列表”按行虚拟化前，逐份核对需要修改的文档、位置、原文、改法与目标，作为后续契约升版与实施记录的依据 |
 
@@ -120,8 +120,8 @@
 |---|---|---|
 | 1 | 确认 §4 四个决策点 | 已完成（2027-01-01 用户拍板） |
 | 2 | 修订 `XY-SPEC-003` 升版 v2.3（旧 v2.2 归档保留）→ `XY-ARCH-008 §11.1` 注记 → `XY-DESIGN-005 §10.4/§12.6` → `XY-PLAN-035` 状态/§4.3/§5.2/§6/§7/§8/§10 → 本清单更新 | 已完成（仅文档，未改 Slint/Rust） |
-| 3 | 实施代码（平铺 `books` 直接替换为行模型；Binder 投影/列数；Slint `ListView`；封面行级更新；跨断点重算），按 400 行拆分，跑 `cargo fmt`、`engine_gate`、`ui_gate`、桌面 `cargo check --tests`，提交后触发 GitHub CI；`build-linux-*` 做 Xvfb GUI 截图 | 待实施 |
-| 4 | 新建 `XY-IMPL-101`、更新总索引（文档修订记 v6.44，实施完成另记新版本）、归档 GUI 证据；Windows 真机与性能阈值未验则保持“未验” | 待实施（本轮索引先记 v6.44） |
+| 3 | 实施代码（平铺 `books` 直接替换为行模型；Binder 投影/列数；Slint `ListView`；封面行级更新；跨断点重算），按 400 行拆分，跑 `cargo fmt`、`engine_gate`、`ui_gate`、桌面 `cargo check --tests`，提交后触发 GitHub CI；`build-linux-*` 做 Xvfb GUI 截图 | **已完成（2027-01-01）**：`ad80af3` 实施；`c7b0ecb` 修正 `row_grid` 单测；CI #127（run `53112540829`）success；`linux-build` run `53113826795`（标签 `build-linux-xy035-20270101`）success；Linux GUI 14 张截图见 `docs/test/evidence/linux-gui-20270101-xy035-virt/` |
+| 4 | 新建 `XY-IMPL-101`、更新总索引（文档修订记 v6.44，实施完成另记新版本）、归档 GUI 证据；Windows 真机与性能阈值未验则保持“未验” | **已完成（2027-01-01）**：新建 `XY-IMPL-101`；`XY-PLAN-035` §10 追加实施记录；总索引追加 v6.46；GUI 证据归档；Windows 真机、性能阈值、真实封面到达行级更新保留未验 |
 
 ## 6. 核对边界
 
@@ -143,3 +143,20 @@
 
 - **未修改（按边界）**：`XY-PLAN-034`（虚拟化不改其 §3/§4/§5 视觉参数与文件范围）、`XY-ARCH-011`（无新实测阈值，继续“先测后冻结”）、`XY-ADR-0020/0021`、`XY-SPEC-006`、门禁脚本/阈值、原型、任何 Slint/Rust 代码与依赖。
 - **未验证/待办**：代码实施、`engine_gate`/`ui_gate`/`cargo check`、GitHub CI、Linux GUI 截图对比、Windows 真机、性能阈值实测冻结、`XY-IMPL-101`。
+
+## 8. 实施与实测记录（2027-01-01，v1.2）
+
+| 项目 | 结果 |
+|---|---|
+| 代码提交 | `ad80af3 feat(desktop): virtualize discover book lists and bookshelf rows`（22 文件，+665/-286，新增 3 个 Rust 文件均 ≤400 行）；`c7b0ecb test(desktop): fix discover list columns expectation in row_grid test` |
+| 首轮 CI | `ci` #126（run `53111379893`）失败：`bindings::row_grid::tests::explore_columns_respect_route_and_view_mode` 将 1050 宽发现列表 `630px` 误期望 1 列（实际断点 `≥426` 为 2 列）；修正期望后 #127 通过。属测试期望错误，不改生产列数规则 |
+| CI #127 | commit `c7b0ecb`，run `53112540829`，success（根 workspace fmt/test、独立桌面 fmt/build/test、xy-doctor、UI 门禁、引擎门禁、200 源夹具/基准/合成压测步骤全部通过） |
+| 门禁 | `python3 tools/engine_gate.py` 0 errors/0 warnings；`python3 tools/ui_gate.py` `app.slint=760` errors=0 warnings=1（上限提示） |
+| Linux 构建 | `linux-build` run `53113826795`，标签 `build-linux-xy035-20270101`，success；二进制 54 MB，SHA-256 `8fe187b8792fda4b9658b5da2bcdf4e8771e5729caa4591ed9c915db04ec7ba7`；tar.gz 21 MB，SHA-256 `e9702ed11aede4a1a6058c10cd022c6509b6fee3f8ebff53540cdc4da5b2c9cc`；`VERSION.txt` 指向 commit `c7b0ecb3a2e668b7641be6e878cd6c53db3f7631` |
+| 实测环境 | Xvfb `:99` 1920×1080，应用窗口 `1050×660`（最小宽 720），`SLINT_BACKEND=winit-software`，隔离数据根；书架 122 本（示例书+121 合成书）；发现本地回环 HTTP 源 120 条、每页 20 条（合成夹具，不提交真实书源） |
+| 书架 | 卡片 6 列滚动到顶/中/底，末行 001 与示例书共 122 本可达；外观关闭封面后列表 3 列底部可达；窗口 `720×660` 重投影 2 列且滚动位置保持，恢复 1050 回 3 列 |
+| 发现 | 宽屏列表 2 列→加载更多 20→40 条追加（滚动可见 029～040，无重复）→切网格 4 列滚到底部 037～040→重选源复位列表；窄屏整页 `720×660` 列表 1 列、网格 4 列滚到底部 037～040；日志无 panic/崩溃 |
+| 证据 | `docs/test/evidence/linux-gui-20270101-xy035-virt/`（14 张截图 + `00-测试说明.md`）；实施细节见 [`XY-IMPL-101`](../engineering/XY-IMPL-101_发现书单与书架列表虚拟化实施记录_v1.0.md) |
+| 未验 | Windows 真机；性能阈值/帧耗时实测冻结；真实网络书源与封面到达行级更新截图；`520×660` 以下窗口 GUI（列数函数单测覆盖）；均不得写成达标 |
+
+- 文档同步：`XY-PLAN-035` 头部状态、§4.3（待实施→已实施）、§10 追加 P2 实施记录；`XY-PLAN-036` 升 v1.2 并更新 §5/§8；总索引追加 v6.46；`XY-PLAN-034` 与 `XY-ARCH-011` 按原边界不改（视觉参数未变、性能阈值未实测）。
