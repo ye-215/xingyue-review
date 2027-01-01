@@ -117,7 +117,7 @@ $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs target
 
 ## 9. 新基线桌面壳与只读诊断（M5-6 补充，2026-12-27）
 
-> 说明：第 1–7 节是旧 Android Alpha 线（`apps/android`，历史保留）；1.0 新基线的桌面入口与诊断命令按本节执行。依据 `XY-IMPL-057`、`XY-ARCH-007 v2.0 §2.6/§2.8`。
+> 说明：第 1–7 节是旧 Android Alpha 线（`apps/android`，历史保留）；1.0 新基线的桌面入口与诊断命令按本节执行。依据 `XY-IMPL-057`、`XY-ARCH-007 v2.1 §3/§4.2`、`XY-ENG-002 v2.0`。
 
 ### 9.1 目录与包名
 
@@ -148,9 +148,10 @@ cargo test
 cd ../..
 python3 tools/ui_gate.py
 python3 tools/engine_gate.py
+python3 tools/doc_gate.py
 ```
 
-当前基线（M5-6 后）：根 88 目标 403 passed / 0 failed（root 权限环境 1 项由 `nobody` 复验）、桌面壳 24 passed / 2 ignored、`xy-doctor` 7 passed、`ui_gate` 741 0/0、`engine_gate` v1.6（11 目标 crate + 2 壳，members=15，0/0）。桌面壳构建仍有 Slint 基线 `ReaderPage.slint:49` 未使用组件 `ReaderAction` 11 行告警（UI 零改动约束下保留）。
+当前门禁口径（2027-01-01，`XY-ENG-002 v2.0`）：`ui_gate v2.0` 以 `app.slint` 760 行、`errors=0` 通过，`warnings` 为 Slint 规模告警；`engine_gate v2.0` members=15、`errors=0`，`warnings` 为生产 Rust 规模告警；`doc_gate v1.0` 检查核心现行规范链接与规则编号。历史 M5-6 测试基线（根 403 passed、桌面 24 passed / 2 ignored、`xy-doctor` 7 passed）与当时 `ui_gate=741`/`engine_gate v1.6` 保留在对应实现记录中，不再作为当前门禁版本依据。
 
 ### 9.3 `xy-doctor` 只读诊断命令
 

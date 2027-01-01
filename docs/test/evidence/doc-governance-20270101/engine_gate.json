@@ -1,0 +1,264 @@
+{
+  "gate": "engine_gate",
+  "version": "v2.0",
+  "target_crates": [
+    "xy-reader-app",
+    "xy-reader-js",
+    "xy-reader-local",
+    "xy-reader-model",
+    "xy-reader-net",
+    "xy-reader-platform",
+    "xy-reader-render",
+    "xy-reader-rule",
+    "xy-reader-source",
+    "xy-reader-store",
+    "xy-reader-text"
+  ],
+  "engine_stats": {
+    "xy-reader-app": {
+      "files": 231,
+      "max_lines": 708
+    },
+    "xy-reader-js": {
+      "files": 27,
+      "max_lines": 326
+    },
+    "xy-reader-local": {
+      "files": 10,
+      "max_lines": 503
+    },
+    "xy-reader-model": {
+      "files": 116,
+      "max_lines": 399
+    },
+    "xy-reader-net": {
+      "files": 36,
+      "max_lines": 379
+    },
+    "xy-reader-platform": {
+      "files": 32,
+      "max_lines": 380
+    },
+    "xy-reader-render": {
+      "files": 10,
+      "max_lines": 723
+    },
+    "xy-reader-rule": {
+      "files": 36,
+      "max_lines": 400
+    },
+    "xy-reader-source": {
+      "files": 48,
+      "max_lines": 400
+    },
+    "xy-reader-store": {
+      "files": 101,
+      "max_lines": 439
+    },
+    "xy-reader-text": {
+      "files": 29,
+      "max_lines": 873
+    }
+  },
+  "shells": {
+    "apps/reader-desktop": {
+      "package": "xingyue-reader-desktop",
+      "files": 134,
+      "max_lines": 3561
+    },
+    "apps/xy-doctor": {
+      "package": "xy-doctor",
+      "files": 9,
+      "max_lines": 145
+    }
+  },
+  "members": 15,
+  "size_policy": {
+    "production_warn_lines": 600,
+    "production_review_lines": 800,
+    "test_warn_lines": 800
+  },
+  "size_warnings": [
+    {
+      "rule": "SIZE-RS-001",
+      "severity": "warn",
+      "path": "crates/xy-reader-app/src/features/reader/feature.rs",
+      "lines": 708,
+      "kind": "production",
+      "message": "crates/xy-reader-app/src/features/reader/feature.rs 行数 708 超过告警线 600"
+    },
+    {
+      "rule": "SIZE-RS-001",
+      "severity": "warn",
+      "path": "crates/xy-reader-render/src/lib.rs",
+      "lines": 723,
+      "kind": "production",
+      "message": "crates/xy-reader-render/src/lib.rs 行数 723 超过告警线 600"
+    },
+    {
+      "rule": "SIZE-RS-001",
+      "severity": "review",
+      "path": "crates/xy-reader-text/src/lib.rs",
+      "lines": 873,
+      "kind": "production",
+      "message": "crates/xy-reader-text/src/lib.rs 行数 873 超过评审线 800，建议拆分评审"
+    },
+    {
+      "rule": "SIZE-RS-001",
+      "severity": "review",
+      "path": "apps/reader-desktop/src/bindings/book_switch.rs",
+      "lines": 907,
+      "kind": "production",
+      "message": "apps/reader-desktop/src/bindings/book_switch.rs 行数 907 超过评审线 800，建议拆分评审"
+    },
+    {
+      "rule": "SIZE-RS-001",
+      "severity": "review",
+      "path": "apps/reader-desktop/src/bindings/bookshelf.rs",
+      "lines": 1118,
+      "kind": "production",
+      "message": "apps/reader-desktop/src/bindings/bookshelf.rs 行数 1118 超过评审线 800，建议拆分评审"
+    },
+    {
+      "rule": "SIZE-RS-001",
+      "severity": "review",
+      "path": "apps/reader-desktop/src/bindings/reader.rs",
+      "lines": 2154,
+      "kind": "production",
+      "message": "apps/reader-desktop/src/bindings/reader.rs 行数 2154 超过评审线 800，建议拆分评审"
+    },
+    {
+      "rule": "SIZE-RS-001",
+      "severity": "warn",
+      "path": "apps/reader-desktop/src/bindings/source.rs",
+      "lines": 715,
+      "kind": "production",
+      "message": "apps/reader-desktop/src/bindings/source.rs 行数 715 超过告警线 600"
+    },
+    {
+      "rule": "SIZE-RS-001",
+      "severity": "review",
+      "path": "apps/reader-desktop/src/bindings/subscription.rs",
+      "lines": 1438,
+      "kind": "production",
+      "message": "apps/reader-desktop/src/bindings/subscription.rs 行数 1438 超过评审线 800，建议拆分评审"
+    },
+    {
+      "rule": "SIZE-RS-001",
+      "severity": "warn",
+      "path": "apps/reader-desktop/src/navigation.rs",
+      "lines": 655,
+      "kind": "production",
+      "message": "apps/reader-desktop/src/navigation.rs 行数 655 超过告警线 600"
+    },
+    {
+      "rule": "SIZE-RS-001",
+      "severity": "warn",
+      "path": "apps/reader-desktop/src/reader_render.rs",
+      "lines": 660,
+      "kind": "production",
+      "message": "apps/reader-desktop/src/reader_render.rs 行数 660 超过告警线 600"
+    },
+    {
+      "rule": "SIZE-RS-001",
+      "severity": "review",
+      "path": "apps/reader-desktop/src/ui_model.rs",
+      "lines": 3561,
+      "kind": "production",
+      "message": "apps/reader-desktop/src/ui_model.rs 行数 3561 超过评审线 800，建议拆分评审"
+    }
+  ],
+  "top_large_files": [
+    {
+      "path": "apps/reader-desktop/src/ui_model.rs",
+      "lines": 3561,
+      "kind": "production"
+    },
+    {
+      "path": "apps/reader-desktop/src/bindings/reader.rs",
+      "lines": 2154,
+      "kind": "production"
+    },
+    {
+      "path": "apps/reader-desktop/src/bindings/subscription.rs",
+      "lines": 1438,
+      "kind": "production"
+    },
+    {
+      "path": "apps/reader-desktop/src/bindings/bookshelf.rs",
+      "lines": 1118,
+      "kind": "production"
+    },
+    {
+      "path": "apps/reader-desktop/src/bindings/book_switch.rs",
+      "lines": 907,
+      "kind": "production"
+    },
+    {
+      "path": "crates/xy-reader-text/src/lib.rs",
+      "lines": 873,
+      "kind": "production"
+    },
+    {
+      "path": "crates/xy-reader-render/src/lib.rs",
+      "lines": 723,
+      "kind": "production"
+    },
+    {
+      "path": "apps/reader-desktop/src/bindings/source.rs",
+      "lines": 715,
+      "kind": "production"
+    },
+    {
+      "path": "crates/xy-reader-app/src/features/reader/feature.rs",
+      "lines": 708,
+      "kind": "production"
+    },
+    {
+      "path": "crates/xy-reader-text/tests/golden.rs",
+      "lines": 675,
+      "kind": "test"
+    },
+    {
+      "path": "apps/reader-desktop/src/reader_render.rs",
+      "lines": 660,
+      "kind": "production"
+    },
+    {
+      "path": "apps/reader-desktop/src/navigation.rs",
+      "lines": 655,
+      "kind": "production"
+    },
+    {
+      "path": "crates/xy-reader-app/src/test_support/bootstrap.rs",
+      "lines": 573,
+      "kind": "production"
+    },
+    {
+      "path": "apps/reader-desktop/src/shell/window.rs",
+      "lines": 559,
+      "kind": "production"
+    },
+    {
+      "path": "crates/xy-reader-text/src/parley_continuous.rs",
+      "lines": 526,
+      "kind": "production"
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    "SIZE-RS-001 crates/xy-reader-app/src/features/reader/feature.rs 行数 708 超过告警线 600",
+    "SIZE-RS-001 crates/xy-reader-render/src/lib.rs 行数 723 超过告警线 600",
+    "SIZE-RS-001 crates/xy-reader-text/src/lib.rs 行数 873 超过评审线 800，建议拆分评审",
+    "SIZE-RS-001 apps/reader-desktop/src/bindings/book_switch.rs 行数 907 超过评审线 800，建议拆分评审",
+    "SIZE-RS-001 apps/reader-desktop/src/bindings/bookshelf.rs 行数 1118 超过评审线 800，建议拆分评审",
+    "SIZE-RS-001 apps/reader-desktop/src/bindings/reader.rs 行数 2154 超过评审线 800，建议拆分评审",
+    "SIZE-RS-001 apps/reader-desktop/src/bindings/source.rs 行数 715 超过告警线 600",
+    "SIZE-RS-001 apps/reader-desktop/src/bindings/subscription.rs 行数 1438 超过评审线 800，建议拆分评审",
+    "SIZE-RS-001 apps/reader-desktop/src/navigation.rs 行数 655 超过告警线 600",
+    "SIZE-RS-001 apps/reader-desktop/src/reader_render.rs 行数 660 超过告警线 600",
+    "SIZE-RS-001 apps/reader-desktop/src/ui_model.rs 行数 3561 超过评审线 800，建议拆分评审"
+  ],
+  "errors_count": 0,
+  "warnings_count": 11
+}

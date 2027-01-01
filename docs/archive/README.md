@@ -76,3 +76,14 @@
 | `spec/XY-SPEC-003_内部接口契约_v1.9.md` | `docs/spec/` | 由 `XY-SPEC-003 v2.0` 替代：新增 §2.14.10 Phase 4 书源批量校验契约、§2.14.11 验收边界（`XY-IMPL-093`） | 2026-12-31 |
 | `spec/XY-SPEC-003_内部接口契约_v2.0.md` | `docs/spec/` | 由 `XY-SPEC-003 v2.1` 替代：新增 §2.15 Phase 5 线程/队列/DB/日志/下载/sidecar 基线、§2.16 验收边界（`XY-IMPL-094`） | 2026-12-31 |
 | `spec/XY-SPEC-003_内部接口契约_v2.1.md` | `docs/spec/` | 由 `XY-SPEC-003 v2.2` 替代：新增 §2.17 Phase 6 异步 HTTP 端口/异步请求门、JS Check host gate、手动暂停与搜索按钮只读投影（`XY-IMPL-096`） | 2026-12-31 |
+
+## 2027-01-01 文档体系与约束分级治理归档
+
+| 归档文件 | 原位置 | 替代/状态 | 归档日期 |
+|---|---|---|---|
+| `00-项目文档总索引_历史台账_v6.49.md` | 根 `00-项目文档总索引.md` | 由新的短索引替代；完整保留 v6.49 历史流水与链接 | 2027-01-01 |
+| `design/XY-ARCH-007_目录组织与模块划分规范_v2.0.md` | `docs/design/` | 由 `XY-ARCH-007 v2.1` 替代：现行唯一依赖矩阵、行数改告警、补充 sidecar 与拆分原则 | 2027-01-01 |
+| `design/XY-ARCH-008_多平台UI架构规范_v1.0.md` | `docs/design/` | 由 `XY-ARCH-008 v1.1` 替代：保留当前 Route/Overlay/断点/Slint 边界，移除历史冻结与旧字号/行数阈值 | 2027-01-01 |
+| `engineering/XY-ENG-001_代码与命名规范_v1.1.md` | `docs/engineering/` | 由 `XY-ENG-001 v2.0` 替代：移除 Kotlin/Java/Gradle，统一 Rust/Slint/SQL 规则与行数告警口径 | 2027-01-01 |
+| `engineering/XY-ENG-002_架构门禁与CI检查规范_v1.1.md` | `docs/engineering/` | 由 `XY-ENG-002 v2.0` 替代：门禁 v2.0、取消逐文件行数硬门禁、规则目录与 CI 映射 | 2027-01-01 |
+| `guide/XY-OVERVIEW-001_项目总览_架构流程与文档地图_v1.7.md` | `docs/guide/` | 由 `XY-OVERVIEW-001 v2.0` 替代：重写为简洁项目总览/文档地图，历史补充与旧阈值留在归档 | 2027-01-01 |

@@ -1,9 +1,8 @@
 name: ci
 
-# E1 引擎切片基线与 XY-PLAN-009 R-5 的 CI 入口骨架；M5-6 扩写为 11 crate + 2 壳（reader-desktop / xy-doctor）。
-# 说明：本地仓库尚无远端 GitHub Actions 托管配置（2026-12-25 起；2026-12-27 M5-6 复核仍无托管 CI 实跑），
-# 本文件只做等价命令清单；首次启用 CI 后须以实际运行结果回填（未跑不得写“已由 CI 验证”）。
-# M5-6 主机等价命令执行日志见 docs/test/evidence/collab/20261227/remote-m5-6-ci-*.txt。
+# 星阅桌面/引擎 CI：根 workspace、桌面独立 workspace、xy-doctor、UI/架构/文档门禁。
+# 门禁口径以 XY-ENG-002 v2.0 为准：硬约束阻断，规模告警不失败；文档变更同样触发检查。
+# 最近运行结果以 GitHub Actions 页面与总索引为准，未跑不得写“已由 CI 验证”。
 
 on:
   push:
@@ -20,6 +19,8 @@ on:
       - 'apps/reader-desktop/Cargo.lock'
       - 'apps/reader-desktop/ui/**'
       - 'tools/**'
+      - 'docs/**'
+      - '00-项目文档总索引.md'
       - '.github/workflows/ci.yml'
   pull_request:
     paths:
@@ -31,6 +32,8 @@ on:
       - 'apps/reader-desktop/Cargo.lock'
       - 'apps/reader-desktop/ui/**'
       - 'tools/**'
+      - 'docs/**'
+      - '00-项目文档总索引.md'
       - '.github/workflows/ci.yml'
 
 jobs:
@@ -105,8 +108,10 @@ jobs:
           cargo test -p xy-doctor
       - name: UI 边界门禁（W1-R2，apps/reader-desktop）
         run: python3 tools/ui_gate.py
-      - name: 引擎切片架构门禁（v1.6：11 crate + 2 壳）
+      - name: 引擎切片架构门禁（v2.0：11 crate + 2 壳 + 规模报告）
         run: python3 tools/engine_gate.py
+      - name: 文档门禁（v1.0：核心规范链接与规则编号）
+        run: python3 tools/doc_gate.py
       - name: 200 源夹具校验（仅本地持有 corpus 时执行；CI 无私有语料则跳过）
         run: |
           if [ -f corpus/private/unique.json ]; then

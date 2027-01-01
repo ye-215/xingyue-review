@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""引擎切片架构门禁（XY-PLAN-014 M5-6 / XY-ENG-002 §2 / XY-ARCH-007 §2.8）。
+"""引擎切片架构门禁（v2.0 / XY-DOC-000 / XY-ENG-002 / XY-ARCH-007）。
 
-检查项（v1.6：11 个目标 `xy-reader-*` crate + 2 壳 `apps/reader-desktop` / `apps/xy-doctor`；CI 与本地同一脚本）：
+检查项（v2.0：11 个目标 `xy-reader-*` crate + 2 壳 `apps/reader-desktop` / `apps/xy-doctor`；CI 与本地同一脚本）：
+  - 硬约束：members 白名单、依赖矩阵、平台隔离、旧 `xy-*` 归零、禁用万能文件/目录、壳层边界；
+  - 规模告警：不再按行数成败；生产 Rust >600 行告警、>800 行评审，测试/示例 >800 行告警；
   G1 workspace.members 白名单：只允许 11 个目标 crate（`crates/xy-reader-*`）+ `apps/xy-doctor` + `spikes/*`；
      `apps/reader-desktop` 为独立 workspace（自带 Cargo.toml [workspace]），由壳层检查覆盖；旧工具链 crate 不得回潮
   G2 目标 crate 默认依赖矩阵：
@@ -11,18 +13,18 @@
      任何成员不得依赖旧 `xy-*` 或非目标 `xy-reader-*`
   G3 内部开发依赖白名单（source dev 允许 xy-reader-js；app dev 允许自身 test-support）
   G4 平台外无 `cfg(target_os)` / `cfg(not(target_os)`：仅 `xy-reader-platform` 允许；壳层与其余 10 个 crate 禁止
-  G5 文件长度：migrated 旧文件按棘轮不增长；新文件 ≤ 400 行（含 tests/benches/examples 下的 .rs）
   G6 禁止万能文件：utils.rs / helpers.rs / common.rs / misc.rs（含同名目录下的 .rs）
   G7 旧引擎/旧 `xy-*` 依赖边为 0（root 成员、apps/xy-doctor、apps/reader-desktop 均检查）
   G8 11 个目标 crate 与 `apps/xy-doctor` 必须在 members；11 个目标 crate 必须位于 `crates/<name>/`
   G9 旧 crate 已退场校验：`crates/` 下不存在旧 `xy-*` 目录；`apps/reader-slice` 旧目录不存在
   G10 壳层检查：`apps/reader-desktop`（包名 `xingyue-reader-desktop`）与 `apps/xy-doctor`（包名 `xy-doctor`）
      只能依赖目标 11 个 `xy-reader-*`，不得依赖旧 `xy-*`
+  G5 为规模报告：不形成硬失败，输出 warnings / size_warnings / top_large_files。
 
 用法：
     python3 tools/engine_gate.py            # 检查根 workspace + 2 壳
     python3 tools/engine_gate.py --json     # 机器可读输出
-退出码：0 通过；1 有 error；2 参数/环境错误。
+退出码：0 通过（允许规模告警）；1 有 error；2 参数/环境错误。
 """
 from __future__ import annotations
 
@@ -114,43 +116,18 @@ LEGACY_CRATES = {
 }
 BANNED_STEMS = {"utils", "helpers", "common", "misc"}
 BANNED_DIRS = {"utils", "helpers", "common", "misc"}
-MAX_LINES = 400
 
-# 迁移旧文件长度棘轮：既有超 400 行文件不增长；其余（含新增）仍 ≤400。
-# M5-6 起覆盖 11 个目标 crate + apps/reader-desktop；apps/xy-doctor 为新壳，全部新文件 ≤400。
-MIGRATED_OVER_400 = {
-    "crates/xy-reader-app/src/features/bookshelf/feature.rs": 520,
-    "crates/xy-reader-app/src/features/reader/feature.rs": 708,
-    "crates/xy-reader-app/src/test_support/bootstrap.rs": 573,
-    "crates/xy-reader-app/tests/c_reading_resume.rs": 507,
-    "crates/xy-reader-app/tests/p_bookshelf_groups.rs": 471,
-    "crates/xy-reader-app/tests/q_cache_maintenance.rs": 406,
-    "crates/xy-reader-app/tests/s_vs20_home_goal.rs": 519,
-    "crates/xy-reader-app/tests/u_p4_dictionary_feed_host.rs": 440,
-    "crates/xy-reader-store/src/explore/repository.rs": 508,
-    "crates/xy-reader-store/src/database/stores/book_group_store.rs": 444,
-    "crates/xy-reader-text/src/lib.rs": 873,
-    "crates/xy-reader-text/src/parley_continuous.rs": 526,
-    "crates/xy-reader-text/src/parley_line.rs": 419,
-    "crates/xy-reader-text/tests/golden.rs": 677,
-    "crates/xy-reader-local/src/txt.rs": 503,
-    "crates/xy-reader-render/src/lib.rs": 723,
-    "crates/xy-reader-render/tests/render.rs": 478,
-    "apps/reader-desktop/src/bindings/book_switch.rs": 907,
-    "apps/reader-desktop/src/bindings/bookshelf.rs": 1129,
-    "apps/reader-desktop/src/bindings/fonts.rs": 522,
-    "apps/reader-desktop/src/bindings/home.rs": 413,
-    "apps/reader-desktop/src/bindings/maintenance.rs": 436,
-    "apps/reader-desktop/src/bindings/reader.rs": 2170,
-    "apps/reader-desktop/src/bindings/rule.rs": 541,
-    "apps/reader-desktop/src/bindings/source.rs": 737,
-    "apps/reader-desktop/src/bindings/subscription.rs": 1472,
-    "apps/reader-desktop/src/composition/bootstrap.rs": 350,
-    "apps/reader-desktop/src/navigation.rs": 660,
-    "apps/reader-desktop/src/reader_render.rs": 697,
-    "apps/reader-desktop/src/shell/window.rs": 777,
-    "apps/reader-desktop/src/ui_model.rs": 3572,
-}
+# 规模仅作维护信号（XY-DOC-000 / XY-ENG-002）；不参与阻断。
+RUST_PRODUCTION_WARN_LINES = 600
+RUST_PRODUCTION_REVIEW_LINES = 800
+RUST_TEST_WARN_LINES = 800
+TOP_LARGE_FILES = 15
+
+
+def is_test_or_example(rel_path: str) -> bool:
+    """测试/基准/示例文件；其余源码按生产文件报告。"""
+    parts = set(Path(rel_path).parts)
+    return bool(parts & {"tests", "benches", "examples"})
 
 
 def load_toml(path: Path) -> dict:
@@ -201,7 +178,7 @@ def is_legacy(name: str) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser(
-        description="引擎切片架构门禁（v1.6 / XY-ENG-002 / XY-ARCH-007 v2.0 §2.8）"
+        description="引擎切片架构门禁（v2.0 / XY-DOC-000 / XY-ENG-002 / XY-ARCH-007）"
     )
     ap.add_argument("--json", action="store_true", help="机器可读 JSON 输出")
     args = ap.parse_args()
@@ -220,6 +197,50 @@ def main() -> int:
 
     errors: list[str] = []
     warnings: list[str] = []
+    size_warnings: list[dict[str, object]] = []
+    large_files: list[dict[str, object]] = []
+
+
+    def report_size(rel: str, lines: int, *, test_like: bool) -> None:
+        large_files.append({"path": rel, "lines": lines, "kind": "test" if test_like else "production"})
+        if test_like:
+            if lines > RUST_TEST_WARN_LINES:
+                size_warnings.append(
+                    {
+                        "rule": "SIZE-RS-002",
+                        "severity": "warn",
+                        "path": rel,
+                        "lines": lines,
+                        "kind": "test",
+                        "message": f"{rel} 行数 {lines} 超过测试文件告警线 {RUST_TEST_WARN_LINES}",
+                    }
+                )
+                warnings.append(f"SIZE-RS-002 {rel} 行数 {lines} 超过测试文件告警线 {RUST_TEST_WARN_LINES}")
+            return
+        if lines > RUST_PRODUCTION_REVIEW_LINES:
+            size_warnings.append(
+                {
+                    "rule": "SIZE-RS-001",
+                    "severity": "review",
+                    "path": rel,
+                    "lines": lines,
+                    "kind": "production",
+                    "message": f"{rel} 行数 {lines} 超过评审线 {RUST_PRODUCTION_REVIEW_LINES}，建议拆分评审",
+                }
+            )
+            warnings.append(f"SIZE-RS-001 {rel} 行数 {lines} 超过评审线 {RUST_PRODUCTION_REVIEW_LINES}，建议拆分评审")
+        elif lines > RUST_PRODUCTION_WARN_LINES:
+            size_warnings.append(
+                {
+                    "rule": "SIZE-RS-001",
+                    "severity": "warn",
+                    "path": rel,
+                    "lines": lines,
+                    "kind": "production",
+                    "message": f"{rel} 行数 {lines} 超过告警线 {RUST_PRODUCTION_WARN_LINES}",
+                }
+            )
+            warnings.append(f"SIZE-RS-001 {rel} 行数 {lines} 超过告警线 {RUST_PRODUCTION_WARN_LINES}")
 
     # G1: members 白名单（11 目标 crate + apps/xy-doctor + spikes/*）
     allowed_member_paths = {f"crates/{name}" for name in TARGET_CRATES} | {"apps/xy-doctor"}
@@ -329,12 +350,7 @@ def main() -> int:
             rel = p.relative_to(ROOT).as_posix()
             lines = len(p.read_text(encoding="utf-8").splitlines())
             max_lines = max(max_lines, lines)
-            baseline = MIGRATED_OVER_400.get(rel)
-            if baseline is not None:
-                if lines > baseline:
-                    errors.append(f"G5 {rel} 迁移旧文件行数增长到 {lines}，超过基线 {baseline}")
-            elif lines > MAX_LINES:
-                errors.append(f"G5 {rel} 行数 {lines} 超过 {MAX_LINES}（新文件门禁）")
+            report_size(rel, lines, test_like=is_test_or_example(rel))
             if p.stem.lower() in BANNED_STEMS:
                 errors.append(f"G6 {rel} 使用禁用万能文件名 {p.name}")
             if BANNED_DIRS & {part.lower() for part in p.parts}:
@@ -384,12 +400,7 @@ def main() -> int:
             rel = p.relative_to(ROOT).as_posix()
             lines = len(p.read_text(encoding="utf-8").splitlines())
             max_lines = max(max_lines, lines)
-            baseline = MIGRATED_OVER_400.get(rel)
-            if baseline is not None:
-                if lines > baseline:
-                    errors.append(f"G5 {rel} 迁移旧文件行数增长到 {lines}，超过基线 {baseline}")
-            elif lines > MAX_LINES:
-                errors.append(f"G5 {rel} 行数 {lines} 超过 {MAX_LINES}（新文件门禁）")
+            report_size(rel, lines, test_like=is_test_or_example(rel))
             if p.stem.lower() in BANNED_STEMS:
                 errors.append(f"G6 {rel} 使用禁用万能文件名 {p.name}")
             if BANNED_DIRS & {part.lower() for part in p.parts}:
@@ -399,13 +410,21 @@ def main() -> int:
                 errors.append(f"G4 {rel} 含 cfg(target_os) 平台判断（只允许 {PLATFORM_CRATE}）")
         shell_stats[rel_path] = {"package": expected_name, "files": len(shell_rs), "max_lines": max_lines}
 
+    large_files.sort(key=lambda item: (-int(item["lines"]), str(item["path"])))
     result = {
         "gate": "engine_gate",
-        "version": "v1.6",
+        "version": "v2.0",
         "target_crates": sorted(TARGET_CRATES),
         "engine_stats": target_stats,
         "shells": shell_stats,
         "members": len(members),
+        "size_policy": {
+            "production_warn_lines": RUST_PRODUCTION_WARN_LINES,
+            "production_review_lines": RUST_PRODUCTION_REVIEW_LINES,
+            "test_warn_lines": RUST_TEST_WARN_LINES,
+        },
+        "size_warnings": size_warnings,
+        "top_large_files": large_files[:TOP_LARGE_FILES],
         "errors": errors,
         "warnings": warnings,
         "errors_count": len(errors),
@@ -415,7 +434,7 @@ def main() -> int:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
         print(
-            f"[engine_gate] v1.6 members={len(members)} "
+            f"[engine_gate] v2.0 members={len(members)} "
             f"target_crates={len(target_stats)}/11 shells={sorted(shell_stats)}"
         )
         for w in warnings:
