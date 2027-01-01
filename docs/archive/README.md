@@ -96,3 +96,4 @@
 | `design/XY-ARCH-008_多平台UI架构规范_v1.1.md` | `docs/design/` | 由 `XY-ARCH-008 v1.2` 替代：修正桌面 4 项/窄屏 5 项与 72px 范围、根壳静态映射与 UI token 例外 | 2027-01-01 |
 | `engineering/XY-ENG-001_代码与命名规范_v2.0.md` | `docs/engineering/` | 由 `XY-ENG-001 v2.1` 替代：澄清 `CODE-ERR-001` 生产源码/测试支撑边界、补分层要求与 `--locked` | 2027-01-01 |
 | `engineering/XY-ENG-002_架构门禁与CI检查规范_v2.0.md` | `docs/engineering/` | 由 `XY-ENG-002 v2.1` 替代：`engine_gate v2.1`（G4/G11）、`doc_gate v1.1` 补充文档覆盖、CI `--locked` | 2027-01-01 |
+| `plan/XY-PLAN-037_架构边界与文档门禁一致性修复方案_v1.0.md` | `docs/plan/` | 已按计划实施并归档（见 `XY-IMPL-105`、`XY-ADR-0023`）；归档正文不回写状态字段 | 2027-01-01 |
