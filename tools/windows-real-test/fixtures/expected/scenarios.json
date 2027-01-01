@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "wp": "WP1",
+  "wp": "WP2",
   "supported_scenarios": [
-    "startup"
-  ],
-  "pending_scenarios": [
+    "startup",
     "reader",
     "discover-shelf",
     "search-switch",
     "import-source-cover",
-    "webview2",
     "low-memory"
   ],
-  "note": "WP1 仅提供最小启动闭环；WP2/WP3 追加自测场景、夹具与截图基线。"
+  "skip_placeholders": [
+    "webview2"
+  ],
+  "pending_scenarios": [],
+  "note": "WP2 应用自测入口覆盖六个无窗口/窗口场景；webview2 本地页面夹具、search-switch 本地 HTTP 夹具与首结果/换源轮次耗时、外部冒烟与截图基线在 WP3/WP4 接入。"
 }

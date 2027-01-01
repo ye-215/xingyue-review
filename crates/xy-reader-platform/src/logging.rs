@@ -5,9 +5,10 @@ use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::thread::{self, JoinHandle};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const LOG_QUEUE_CAPACITY: usize = 1024;
 
@@ -82,6 +83,7 @@ struct LogState {
 
 pub struct BoundedLog {
     state: Arc<(Mutex<LogState>, Condvar)>,
+    pending: Arc<AtomicUsize>,
     handle: Option<JoinHandle<()>>,
 }
 
@@ -95,6 +97,8 @@ impl BoundedLog {
             Condvar::new(),
         ));
         let worker_state = state.clone();
+        let pending = Arc::new(AtomicUsize::new(0));
+        let worker_pending = pending.clone();
         let handle = thread::Builder::new()
             .name("xy-log".into())
             .spawn(move || loop {
@@ -122,12 +126,14 @@ impl BoundedLog {
                         if record.level >= min_level {
                             sink.write(&record);
                         }
+                        worker_pending.fetch_sub(1, Ordering::Release);
                     }
                     None => break,
                 }
             })?;
         Ok(Self {
             state,
+            pending,
             handle: Some(handle),
         })
     }
@@ -150,12 +156,14 @@ impl BoundedLog {
         if state.queue.len() >= LOG_QUEUE_CAPACITY {
             if let Some(index) = lowest_droppable(&state.queue) {
                 state.queue.remove(index);
+                self.pending.fetch_sub(1, Ordering::Release);
             } else {
                 // 只剩 warn/error 且队列已满：丢弃本条（多为低级别或重复告警），绝不阻塞调用方。
                 return;
             }
         }
         state.queue.push_back(record);
+        self.pending.fetch_add(1, Ordering::Release);
         drop(state);
         cvar.notify_one();
     }
@@ -163,6 +171,18 @@ impl BoundedLog {
     pub fn queue_len(&self) -> usize {
         let (lock, _) = &*self.state;
         lock.lock().map(|state| state.queue.len()).unwrap_or(0)
+    }
+
+    /// 等待已入队日志全部写入 sink（含 sink flush）或超时；用于自测/退出前的确定性落盘。
+    pub fn flush_wait(&self, timeout: Duration) -> bool {
+        let deadline = Instant::now() + timeout;
+        while self.pending.load(Ordering::Acquire) > 0 {
+            if Instant::now() >= deadline {
+                return false;
+            }
+            thread::sleep(Duration::from_millis(1));
+        }
+        true
     }
 }
 
@@ -210,9 +230,18 @@ pub fn warn(target: &str, message: impl AsRef<str>) {
     log(LogLevel::Warn, target, message);
 }
 
+/// 等待全局日志线程清空待写记录；未安装日志或已完成返回 true，超时返回 false。
+pub fn flush_global(timeout: Duration) -> bool {
+    match GLOBAL_LOG.get() {
+        Some(logger) => logger.flush_wait(timeout),
+        None => true,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::mpsc;
 
     struct MemorySink(Arc<Mutex<Vec<LogRecord>>>);
 
@@ -260,6 +289,56 @@ mod tests {
         let records = written.lock().expect("written");
         assert_eq!(records.len(), 1);
         assert_eq!(records[0].message, "kept");
+    }
+
+    #[test]
+    fn flush_wait_returns_after_queued_log_is_written() {
+        let written = Arc::new(Mutex::new(Vec::new()));
+        let logger = BoundedLog::start(LogLevel::Info, MemorySink(written.clone())).unwrap();
+        logger.log(LogLevel::Info, "test", "checkpoint");
+        assert!(logger.flush_wait(Duration::from_secs(1)));
+        assert_eq!(written.lock().expect("written").len(), 1);
+        drop(logger);
+    }
+
+    #[test]
+    fn flush_wait_times_out_while_sink_is_blocked() {
+        struct BlockingSink {
+            entered: mpsc::Sender<()>,
+            release: Arc<(Mutex<bool>, Condvar)>,
+        }
+        impl LogSink for BlockingSink {
+            fn write(&mut self, _record: &LogRecord) {
+                let _ = self.entered.send(());
+                let (lock, cvar) = &*self.release;
+                let mut released = lock.lock().expect("release");
+                while !*released {
+                    released = cvar.wait(released).expect("release wait");
+                }
+            }
+        }
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let release = Arc::new((Mutex::new(false), Condvar::new()));
+        let logger = BoundedLog::start(
+            LogLevel::Info,
+            BlockingSink {
+                entered: entered_tx,
+                release: release.clone(),
+            },
+        )
+        .unwrap();
+        logger.log(LogLevel::Info, "test", "blocked");
+        entered_rx
+            .recv_timeout(Duration::from_secs(1))
+            .expect("sink entered");
+        assert!(!logger.flush_wait(Duration::from_millis(20)));
+        {
+            let (lock, cvar) = &*release;
+            *lock.lock().expect("release") = true;
+            cvar.notify_all();
+        }
+        assert!(logger.flush_wait(Duration::from_secs(1)));
+        drop(logger);
     }
 
     #[test]

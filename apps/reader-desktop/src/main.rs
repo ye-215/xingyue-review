@@ -61,7 +61,10 @@ const SUB_KINDS: [SubscriptionKind; 4] = [
     SubscriptionKind::Comic,
 ];
 
-fn run() -> Result<(), String> {
+fn run(
+    self_test: Option<composition::self_test::SelfTestOptions>,
+) -> Result<(), String> {
+    let run_started = std::time::Instant::now();
     // 全局单实例 + 数据根解析 + 目录锁由组合根统一处理；guard 持有到进程退出。
     let Some(runtime) = composition::prepare_process()? else {
         crate::log_warn!("星阅已在运行，已切换到现有窗口");
@@ -124,6 +127,7 @@ fn run() -> Result<(), String> {
 
     let layout_class = LayoutClass::from_width(window_memory.width());
     let window = shell::create_window(layout_class, &window_memory)?;
+    let window_created_ms = run_started.elapsed().as_secs_f64() * 1000.0;
     let (font_event_tx, font_event_rx) = std::sync::mpsc::channel();
     let downloads = Arc::new(
         composition::downloads::DownloadCoordinator::new(composition::tier::low_memory_tier())
@@ -333,11 +337,49 @@ fn run() -> Result<(), String> {
     sync_reader_overlays(&state, &window);
     crate::bindings::shelf_covers::schedule_pending_covers(&state, &window);
 
+    // 显式 --self-test startup：窗口首帧就绪后写报告并退出；未传参数时保持正常行为。
+    let _self_test_timer = match &self_test {
+        Some(opts) if opts.scenario == "startup" => Some(
+            composition::self_test::schedule_window_startup_exit(
+                opts.clone(),
+                state.clone(),
+                &window,
+                run_started,
+                window_created_ms,
+            ),
+        ),
+        _ => None,
+    };
+
     window.run().map_err(|error| error.to_string())
 }
 
 fn main() {
-    if let Err(error) = run() {
+    let self_test = match composition::self_test::parse_args(std::env::args().skip(1)) {
+        Ok(composition::self_test::CliOutcome::Normal) => None,
+        Ok(composition::self_test::CliOutcome::SelfTest(opts)) => Some(opts),
+        Err(_) => std::process::exit(composition::self_test::EXIT_INVALID_ARGS),
+    };
+    if let Some(opts) = self_test {
+        if opts.scenario != "startup" {
+            let code = composition::self_test::run_headless(opts);
+            std::process::exit(code);
+        }
+        let opts_for_error = opts.clone();
+        if run(Some(opts)).is_err() {
+            composition::self_test::write_early_failure(&opts_for_error, "startup_failed");
+            composition::logging::flush();
+            std::process::exit(composition::self_test::EXIT_FAIL);
+        }
+        // 定时器回调正常会直接退出；若事件循环提前返回且报告未落盘，按失败处理。
+        if !opts_for_error.report_dir.join("report.json").is_file() {
+            composition::self_test::write_early_failure(&opts_for_error, "startup_exited_early");
+            composition::logging::flush();
+            std::process::exit(composition::self_test::EXIT_FAIL);
+        }
+        std::process::exit(composition::self_test::EXIT_PASS);
+    }
+    if let Err(error) = run(None) {
         crate::log_warn!("星阅阅读切片启动失败：{error}");
     }
 }

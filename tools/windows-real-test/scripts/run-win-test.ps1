@@ -1,6 +1,7 @@
 ﻿#Requires -Version 5.1
-# 星阅 Windows 真机测试（XY-PLAN-038 WP1 最小闭环）
-# 仅使用现有 XINGYUE_DATA_DIR 与 env 变量驱动应用；不引入 --self-test 参数。
+# 星阅 Windows 真机测试（XY-PLAN-038 WP2 应用自测入口）
+# 逐场景调用 xingyue-reader-desktop.exe --self-test，使用独立数据目录与报告子目录；
+# 脚本以 report.json 为主、logs/xingyue.log 检查点为辅，二者不一致按失败处理。
 
 [CmdletBinding()]
 param(
@@ -26,6 +27,10 @@ $script:StartedAt = Get-Date
 $script:RunId = $script:StartedAt.ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
 $script:Steps = New-Object System.Collections.ArrayList
 $script:Metrics = New-Object System.Collections.ArrayList
+$script:ScenarioResults = New-Object System.Collections.ArrayList
+$script:MetricSamples = @{}
+$script:MetricMeta = @{}
+$script:MetricOrder = New-Object System.Collections.ArrayList
 $script:ManualItems = @(
     '125%/150% DPI 视觉确认',
     '系统字体回退观感确认',
@@ -36,6 +41,7 @@ $script:FailureCategory = $null
 $script:ExitCode = 1
 $script:DoctorRan = $false
 $script:DataDir = $null
+$script:DoctorDataDir = $null
 $script:ReportDir = $null
 $script:TestRoot = $null
 $script:AppVersion = 'unknown'
@@ -43,7 +49,6 @@ $script:Commit = 'unknown'
 $script:Tag = 'unknown'
 $script:EffectiveScenario = $Scenario
 $script:RepeatCount = 1
-$script:PendingScenariosNote = ''
 $script:WindowsVersion = 'unknown'
 $script:Arch = 'unknown'
 $script:ScalePercent = 0
@@ -269,108 +274,7 @@ function Set-IsolatedEnvironment {
     )) {
         Remove-Item -Path ('Env:' + $name) -ErrorAction SilentlyContinue
     }
-}
-
-function Test-ProcessExited {
-    param($Process)
-    if ($null -eq $Process) {
-        return $true
-    }
-    try {
-        $Process.Refresh()
-        return [bool]$Process.HasExited
-    } catch {
-        return $true
-    }
-}
-
-function Assert-StartupLog {
-    param([string]$Prefix, [string]$DataPath)
-    $sw = [System.Diagnostics.Stopwatch]::StartNew()
-    $logPath = Join-Path $DataPath 'logs\xingyue.log'
-    if (-not (Test-Path -LiteralPath $logPath -PathType Leaf)) {
-        Stop-WithFailure -StepName ($Prefix + '_log') -Category 'log_missing' -Message '启动后未找到 logs/xingyue.log。' -DurationMs $sw.ElapsedMilliseconds
-    }
-    $text = Read-TextFile -Path $logPath
-    if ($text -match '星阅阅读切片启动失败|星阅已在运行') {
-        Stop-WithFailure -StepName ($Prefix + '_log') -Category 'startup_log_error' -Message '日志记录了启动失败或单实例冲突。' -DurationMs $sw.ElapsedMilliseconds
-    }
-    Add-Step -Name ($Prefix + '_log') -Result 'pass' -DurationMs $sw.ElapsedMilliseconds
-}
-
-function Invoke-StartupOnce {
-    param([string]$Prefix, [string]$DataPath)
-    Set-IsolatedEnvironment -DataPath $DataPath
-    $desktop = Join-Path $script:PackRoot 'xingyue-reader-desktop.exe'
-    $sw = [System.Diagnostics.Stopwatch]::StartNew()
-    $proc = $null
-    try {
-        $proc = Start-Process -FilePath $desktop -WorkingDirectory $script:PackRoot -PassThru
-    } catch {
-        Stop-WithFailure -StepName ($Prefix + '_process_start') -Category 'process_start_failed' -Message '无法启动桌面进程。' -DurationMs $sw.ElapsedMilliseconds
-    }
-
-    $ready = $false
-    $readyMs = 0
-    $deadline = (Get-Date).AddSeconds([Math]::Max(5, $TimeoutSeconds))
-    while ((Get-Date) -lt $deadline) {
-        Start-Sleep -Milliseconds 200
-        if (Test-ProcessExited -Process $proc) {
-            break
-        }
-        try {
-            $handle = $proc.MainWindowHandle
-        } catch {
-            $handle = [IntPtr]::Zero
-        }
-        if ($handle -ne [IntPtr]::Zero) {
-            $ready = $true
-            $readyMs = [long]$sw.ElapsedMilliseconds
-            break
-        }
-    }
-    if (-not $ready) {
-        $category = 'window_not_ready'
-        if (Test-ProcessExited -Process $proc) {
-            $category = 'process_exited_before_window'
-        } else {
-            try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { }
-        }
-        Stop-WithFailure -StepName ($Prefix + '_process_ready') -Category $category -Message '启动后未等待到主窗口。' -DurationMs $sw.ElapsedMilliseconds
-    }
-    Add-Step -Name ($Prefix + '_process_ready') -Result 'pass' -DurationMs $readyMs
-
-    $aliveSw = [System.Diagnostics.Stopwatch]::StartNew()
-    Start-Sleep -Milliseconds 1000
-    if (Test-ProcessExited -Process $proc) {
-        Stop-WithFailure -StepName ($Prefix + '_process_alive') -Category 'process_exited_after_window' -Message '主窗口出现后进程提前退出。' -DurationMs $aliveSw.ElapsedMilliseconds
-    }
-    Add-Step -Name ($Prefix + '_process_alive') -Result 'pass' -DurationMs $aliveSw.ElapsedMilliseconds
-
-    $closeSw = [System.Diagnostics.Stopwatch]::StartNew()
-    $requested = $false
-    try { $requested = [bool]$proc.CloseMainWindow() } catch { $requested = $false }
-    $closeDeadline = (Get-Date).AddSeconds([Math]::Max(5, [Math]::Min($TimeoutSeconds, 30)))
-    $closed = $false
-    while ((Get-Date) -lt $closeDeadline) {
-        Start-Sleep -Milliseconds 200
-        if (Test-ProcessExited -Process $proc) {
-            $closed = $true
-            break
-        }
-    }
-    if (-not $closed) {
-        try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { }
-        Stop-WithFailure -StepName ($Prefix + '_app_close') -Category 'close_timeout' -Message '关闭主窗口超时。' -DurationMs $closeSw.ElapsedMilliseconds
-    }
-    $exitCode = 0
-    try { $exitCode = [int]$proc.ExitCode } catch { $exitCode = 0 }
-    if ($exitCode -ne 0) {
-        Stop-WithFailure -StepName ($Prefix + '_app_close') -Category 'unexpected_exit_code' -Message ('进程退出码非零：' + $exitCode) -DurationMs $closeSw.ElapsedMilliseconds
-    }
-    Add-Step -Name ($Prefix + '_app_close') -Result 'pass' -DurationMs $closeSw.ElapsedMilliseconds -Note ('close_requested=' + $requested)
-    Assert-StartupLog -Prefix $Prefix -DataPath $DataPath
-    return $readyMs
+    $env:XINGYUE_TEST_WINDOWS_VERSION = $script:WindowsVersion
 }
 
 function Invoke-Doctor {
@@ -378,6 +282,10 @@ function Invoke-Doctor {
     $doctor = Join-Path $script:PackRoot 'xy-doctor.exe'
     if (-not (Test-Path -LiteralPath $doctor -PathType Leaf)) {
         Stop-WithFailure -StepName 'doctor' -Category 'doctor_missing' -Message '缺少 xy-doctor.exe。'
+    }
+    $doctorData = $script:DoctorDataDir
+    if ([string]::IsNullOrWhiteSpace($doctorData)) {
+        $doctorData = $script:DataDir
     }
     $doctorDir = Join-Path $script:ReportDir 'doctor'
     if (-not (Test-Path -LiteralPath $doctorDir)) {
@@ -391,7 +299,7 @@ function Invoke-Doctor {
         $output = @()
         $code = 1
         try {
-            $doctorArgs = @('--data-dir', $script:DataDir, '--output', $outPath, $command)
+            $doctorArgs = @('--data-dir', $doctorData, '--output', $outPath, $command)
             $output = & $doctor @doctorArgs 2>&1
             $code = [int]$LASTEXITCODE
         } catch {
@@ -423,19 +331,7 @@ function Invoke-Doctor {
     }
 }
 
-function Copy-LogArtifacts {
-    $logsDir = Join-Path $script:ReportDir 'logs'
-    if (-not (Test-Path -LiteralPath $logsDir)) {
-        New-Item -ItemType Directory -Path $logsDir -Force | Out-Null
-    }
-    $srcLog = Join-Path $script:DataDir 'logs\xingyue.log'
-    $dstLog = Join-Path $logsDir 'xingyue.log'
-    if (Test-Path -LiteralPath $srcLog -PathType Leaf) {
-        $text = Read-TextFile -Path $srcLog
-        Write-TextFile -Path $dstLog -Content (Protect-Text -Text $text)
-    } else {
-        Write-TextFile -Path $dstLog -Content "# log file not found`n"
-    }
+function Copy-VersionArtifact {
     $versionPath = Join-Path $script:PackRoot 'VERSION.txt'
     if (Test-Path -LiteralPath $versionPath -PathType Leaf) {
         $versionsDir = Join-Path $script:ReportDir 'versions'
@@ -445,6 +341,153 @@ function Copy-LogArtifacts {
         Write-TextFile -Path (Join-Path $versionsDir 'VERSION.txt') -Content (Read-TextFile -Path $versionPath)
     }
 }
+
+function Test-ReportLogConsistency {
+    param([string]$Name, [string]$DataPath, $AppReport)
+    $logPath = Join-Path $DataPath 'logs\xingyue.log'
+    if (-not (Test-Path -LiteralPath $logPath -PathType Leaf)) {
+        return 'log_missing'
+    }
+    $text = Read-TextFile -Path $logPath
+    $esc = [regex]::Escape($Name)
+    $result = [string]$AppReport.result
+    $pattern = '\[test\] scenario=' + $esc + ' step=scenario_end result=([a-z]+) duration_ms=\d+'
+    $match = [regex]::Match($text, $pattern)
+    if (-not $match.Success) {
+        return 'log_end_marker_missing'
+    }
+    if ($match.Groups[1].Value -ne $result) {
+        return 'report_log_result_mismatch'
+    }
+    foreach ($step in @($AppReport.steps)) {
+        $stepName = [regex]::Escape([string]$step.name)
+        $stepResult = [regex]::Escape([string]$step.result)
+        $p = '\[test\] scenario=' + $esc + ' step=' + $stepName + ' result=' + $stepResult + ' duration_ms=\d+'
+        if ($text -notmatch $p) {
+            return ('log_step_missing:' + [string]$step.name)
+        }
+    }
+    return $null
+}
+
+function Add-MetricSamples {
+    param($AppReport)
+    foreach ($metric in @($AppReport.metrics)) {
+        if ($null -eq $metric) { continue }
+        $name = [string]$metric.name
+        if ([string]::IsNullOrWhiteSpace($name)) { continue }
+        if (-not $script:MetricMeta.ContainsKey($name)) {
+            $script:MetricMeta[$name] = [ordered]@{
+                unit = [string]$metric.unit
+                note = [string]$metric.note
+            }
+            [void]$script:MetricOrder.Add($name)
+            $script:MetricSamples[$name] = New-Object System.Collections.ArrayList
+        }
+        $samples = @($metric.samples)
+        foreach ($sample in $samples) {
+            if ($null -ne $sample) {
+                [void]$script:MetricSamples[$name].Add([double]$sample)
+            }
+        }
+        if ($samples.Count -eq 0 -and [string]::IsNullOrWhiteSpace([string]$metric.note)) {
+            $script:MetricMeta[$name]['note'] = [string]$metric.note
+        }
+    }
+}
+
+function Copy-ScenarioArtifacts {
+    param([string]$Name, [string]$ReportPath, [string]$DataPath)
+    $target = Join-Path $script:ReportDir ('scenarios\' + $Name)
+    if (-not (Test-Path -LiteralPath $target)) {
+        New-Item -ItemType Directory -Path $target -Force | Out-Null
+    }
+    $reportFile = Join-Path $ReportPath 'report.json'
+    if (Test-Path -LiteralPath $reportFile -PathType Leaf) {
+        $text = Read-TextFile -Path $reportFile
+        Write-TextFile -Path (Join-Path $target 'report.json') -Content (Protect-Text -Text $text)
+    }
+    $logSource = Join-Path $DataPath 'logs\xingyue.log'
+    if (Test-Path -LiteralPath $logSource -PathType Leaf) {
+        $logTargetDir = Join-Path $target 'logs'
+        if (-not (Test-Path -LiteralPath $logTargetDir)) {
+            New-Item -ItemType Directory -Path $logTargetDir -Force | Out-Null
+        }
+        $logText = Read-TextFile -Path $logSource
+        Write-TextFile -Path (Join-Path $logTargetDir 'xingyue.log') -Content (Protect-Text -Text $logText)
+    }
+}
+
+function Invoke-SelfTestOnce {
+    param(
+        [string]$ScenarioName,
+        [string]$DataPath,
+        [string]$ReportPath,
+        [bool]$PerfMode
+    )
+    if (Test-Path -LiteralPath $ReportPath) {
+        Remove-Item -LiteralPath $ReportPath -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    if (-not (Test-Path -LiteralPath $DataPath)) {
+        New-Item -ItemType Directory -Path $DataPath -Force | Out-Null
+    }
+    if (-not (Test-Path -LiteralPath $ReportPath)) {
+        New-Item -ItemType Directory -Path $ReportPath -Force | Out-Null
+    }
+    Set-IsolatedEnvironment -DataPath $DataPath
+    $desktop = Join-Path $script:PackRoot 'xingyue-reader-desktop.exe'
+    $argText = '--self-test "' + $ScenarioName + '" --report-dir "' + $ReportPath + '" --data-dir "' + $DataPath + '"'
+    if ($PerfMode) {
+        $argText = $argText + ' --perf'
+    }
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $proc = $null
+    try {
+        $proc = Start-Process -FilePath $desktop -ArgumentList $argText -WorkingDirectory $script:PackRoot -PassThru
+    } catch {
+        return [ordered]@{ result = 'fail'; category = 'process_start_failed'; duration_ms = $sw.ElapsedMilliseconds; report = $null; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
+    }
+    $timeoutMs = [int]([Math]::Max(5, $TimeoutSeconds) * 1000)
+    $exited = $false
+    try {
+        $exited = [bool]$proc.WaitForExit($timeoutMs)
+    } catch {
+        $exited = $false
+    }
+    if (-not $exited) {
+        try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { }
+        return [ordered]@{ result = 'fail'; category = 'scenario_timeout'; duration_ms = $sw.ElapsedMilliseconds; report = $null; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
+    }
+    $exitCode = 1
+    try { $exitCode = [int]$proc.ExitCode } catch { $exitCode = 1 }
+    $reportFile = Join-Path $ReportPath 'report.json'
+    if (-not (Test-Path -LiteralPath $reportFile -PathType Leaf)) {
+        return [ordered]@{ result = 'fail'; category = 'report_missing'; duration_ms = $sw.ElapsedMilliseconds; report = $null; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
+    }
+    $appReport = $null
+    try {
+        $appReport = (Read-TextFile -Path $reportFile) | ConvertFrom-Json
+    } catch {
+        return [ordered]@{ result = 'fail'; category = 'report_invalid_json'; duration_ms = $sw.ElapsedMilliseconds; report = $null; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
+    }
+    $appResult = [string]$appReport.result
+    if ($appResult -ne 'pass' -and $appResult -ne 'fail' -and $appResult -ne 'skip') {
+        $appResult = 'fail'
+    }
+    if ($exitCode -ne 0 -and $appResult -eq 'pass') {
+        return [ordered]@{ result = 'fail'; category = 'exit_code_mismatch'; duration_ms = $sw.ElapsedMilliseconds; report = $appReport; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
+    }
+    if ($exitCode -eq 0 -and $appResult -eq 'fail') {
+        return [ordered]@{ result = 'fail'; category = 'exit_code_mismatch'; duration_ms = $sw.ElapsedMilliseconds; report = $appReport; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
+    }
+    $logIssue = Test-ReportLogConsistency -Name $ScenarioName -DataPath $DataPath -AppReport $appReport
+    if ($logIssue) {
+        return [ordered]@{ result = 'fail'; category = $logIssue; duration_ms = $sw.ElapsedMilliseconds; report = $appReport; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
+    }
+    return [ordered]@{ result = $appResult; category = $null; duration_ms = $sw.ElapsedMilliseconds; report = $appReport; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
+}
+
+$Script:AllDefaultScenarios = @('startup', 'reader', 'discover-shelf', 'search-switch', 'import-source-cover', 'webview2', 'low-memory')
 
 function Write-SystemInfo {
     $lines = @(
@@ -460,14 +503,14 @@ function Write-SystemInfo {
         ('webview2_runtime: ' + $script:WebView2Runtime),
         ('powershell: ' + $PSVersionTable.PSVersion.ToString()),
         'data_dir: <test-root>\data',
-        'note: WP1 minimal startup only; no self-test CLI arguments; isolated XINGYUE_DATA_DIR.'
+        'note: WP2 app self-test entry; each scenario uses an isolated data dir and report subdir.'
     )
     Write-TextFile -Path (Join-Path $script:ReportDir 'system.txt') -Content (($lines -join "`r`n") + "`r`n")
 }
 
 function Write-Summary {
     $lines = New-Object System.Collections.ArrayList
-    [void]$lines.Add('XingYue Windows real-machine test (WP1)')
+    [void]$lines.Add('XingYue Windows real-machine test (WP2)')
     [void]$lines.Add('result: ' + $script:Result.ToUpperInvariant())
     [void]$lines.Add('scenario: ' + $script:EffectiveScenario)
     [void]$lines.Add('requested_scenario: ' + $Scenario)
@@ -479,6 +522,12 @@ function Write-Summary {
     [void]$lines.Add('webview2_runtime: ' + $script:WebView2Runtime)
     $duration = [long]((Get-Date) - $script:StartedAt).TotalMilliseconds
     [void]$lines.Add('duration_ms: ' + $duration)
+    if ($script:ScenarioResults.Count -gt 0) {
+        [void]$lines.Add('scenarios:')
+        foreach ($entry in $script:ScenarioResults) {
+            [void]$lines.Add('  ' + [string]$entry['scenario'] + ': ' + [string]$entry['result'])
+        }
+    }
     [void]$lines.Add('steps:')
     foreach ($step in $script:Steps) {
         $errorText = ''
@@ -498,20 +547,16 @@ function Write-Summary {
     if ($script:FailureCategory) {
         [void]$lines.Add('failure_category: ' + $script:FailureCategory)
     }
-    if ($script:PendingScenariosNote) {
-        [void]$lines.Add('note: ' + $script:PendingScenariosNote)
-    }
     [void]$lines.Add('report: report.json')
     Write-TextFile -Path (Join-Path $script:ReportDir 'summary.txt') -Content (($lines -join "`r`n") + "`r`n")
 }
 
 function Write-ReportJson {
     $artifacts = New-Object System.Collections.ArrayList
+    [void]$artifacts.Add('report.json')
     foreach ($relative in @(
-        'report.json',
         'summary.txt',
         'system.txt',
-        'logs/xingyue.log',
         'versions/VERSION.txt',
         'doctor/env.txt',
         'doctor/schema.txt',
@@ -520,13 +565,27 @@ function Write-ReportJson {
         'doctor/sources.txt',
         'doctor/diagnostics.txt'
     )) {
-        if ($relative -eq 'report.json') {
-            [void]$artifacts.Add($relative)
-            continue
-        }
         $candidate = Join-Path $script:ReportDir ($relative -replace '/', '\')
         if (Test-Path -LiteralPath $candidate -PathType Leaf) {
             [void]$artifacts.Add($relative)
+        }
+    }
+    $scenarioSummaries = New-Object System.Collections.ArrayList
+    foreach ($entry in $script:ScenarioResults) {
+        $name = [string]$entry['scenario']
+        [void]$scenarioSummaries.Add([ordered]@{
+            scenario = $name
+            result = [string]$entry['result']
+            report = ('scenarios/' + $name + '/report.json')
+            note = [string]$entry['note']
+        })
+        $r = 'scenarios/' + $name + '/report.json'
+        if (Test-Path -LiteralPath (Join-Path $script:ReportDir ($r -replace '/', '\')) -PathType Leaf) {
+            [void]$artifacts.Add($r)
+        }
+        $l = 'scenarios/' + $name + '/logs/xingyue.log'
+        if (Test-Path -LiteralPath (Join-Path $script:ReportDir ($l -replace '/', '\')) -PathType Leaf) {
+            [void]$artifacts.Add($l)
         }
     }
     $duration = [long]((Get-Date) - $script:StartedAt).TotalMilliseconds
@@ -549,14 +608,12 @@ function Write-ReportJson {
         metrics = @($script:Metrics.ToArray())
         artifacts = @($artifacts.ToArray())
         manual_items = @($script:ManualItems)
+        scenarios = @($scenarioSummaries.ToArray())
     }
     if ($script:FailureCategory) {
         $report.Add('failure_category', $script:FailureCategory)
     }
-    if ($script:PendingScenariosNote) {
-        $report.Add('pending_scenarios_note', $script:PendingScenariosNote)
-    }
-    $json = $report | ConvertTo-Json -Depth 8
+    $json = $report | ConvertTo-Json -Depth 10
     Write-TextFile -Path (Join-Path $script:ReportDir 'report.json') -Content ($json + "`n")
 }
 
@@ -592,7 +649,6 @@ function Get-Percentile {
     return [Math]::Round([double]$sorted[$index], 1)
 }
 
-# 初始化隔离目录与运行环境快照
 $tempRoot = $env:TEMP
 if ([string]::IsNullOrWhiteSpace($tempRoot)) {
     $tempRoot = [System.IO.Path]::GetTempPath()
@@ -625,46 +681,162 @@ $script:WebView2Runtime = Get-WebView2RuntimeStatus
 
 $zipPath = $null
 try {
-    if ($Scenario -eq 'all') {
-        $script:EffectiveScenario = 'startup'
-        $script:PendingScenariosNote = 'WP1 测试包仅支持 startup；WP2/WP3 后追加 reader/discover-shelf/search-switch/import-source-cover/webview2/low-memory'
-    } elseif ($Scenario -eq 'startup') {
-        $script:EffectiveScenario = 'startup'
-    } else {
+    if ($Scenario -eq 'external-smoke' -or $Scenario -eq 'external-stress') {
         $script:FailureCategory = 'unsupported_scenario'
-        throw ('场景 ' + $Scenario + ' 在 WP1 最小测试包中尚未启用；请使用 -Scenario startup 或 -Scenario all。')
+        throw ('场景 ' + $Scenario + ' 尚未在本 WP2 测试包中启用。')
     }
+    $selectedScenarios = @()
+    if ($Scenario -eq 'all') {
+        $selectedScenarios = @($Script:AllDefaultScenarios)
+    } else {
+        $selectedScenarios = @($Scenario)
+    }
+    $sampleCount = 1
+    if ($Perf) {
+        $sampleCount = [Math]::Max(1, $Repeat)
+    }
+    $script:RepeatCount = $sampleCount
 
     Test-PackFiles
     Assert-NoExistingInstance
 
-    if ($Perf) {
-        $sampleCount = [Math]::Max(1, $Repeat)
-        $script:RepeatCount = $sampleCount
-        [void](Invoke-StartupOnce -Prefix 'warmup' -DataPath $script:DataDir)
-        $samples = New-Object System.Collections.ArrayList
-        for ($i = 1; $i -le $sampleCount; $i++) {
-            $sampleMs = Invoke-StartupOnce -Prefix ('sample_' + $i) -DataPath $script:DataDir
-            [void]$samples.Add([double]$sampleMs)
+    $allPassed = $true
+    $anyRun = $false
+    $blocked = $false
+    foreach ($name in $selectedScenarios) {
+        if ($blocked) {
+            Add-Step -Name ($name + '/blocked') -Result 'fail' -DurationMs 0 -ErrorCategory 'blocked_by_startup'
+            [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'fail'; note = 'blocked_by_startup' })
+            continue
         }
-        $sampleArray = @($samples.ToArray())
-        $metric = [ordered]@{
-            name = 'startup_to_window'
-            unit = 'ms'
-            samples = $sampleArray
-            p50 = (Get-Percentile -Values $sampleArray -Percentile 0.50)
-            p95 = (Get-Percentile -Values $sampleArray -Percentile 0.95)
-            note = 'WP1 startup_to_window; 1 warmup + N samples on same isolated data dir (warm starts)'
+        $dataPath = Join-Path (Join-Path $script:TestRoot 'data') $name
+        if ([string]::IsNullOrWhiteSpace($script:DoctorDataDir)) {
+            $script:DoctorDataDir = $dataPath
         }
-        [void]$script:Metrics.Add($metric)
-    } else {
-        $script:RepeatCount = 1
-        [void](Invoke-StartupOnce -Prefix 'startup' -DataPath $script:DataDir)
+        if ($name -eq 'webview2') {
+            # WP2 尚未实现 WebView2 本地页面夹具场景（WP3/WP4 接入）；明确记 skip，不伪造结果。
+            Add-Step -Name 'webview2/skipped' -Result 'skip' -DurationMs 0 -ErrorCategory 'webview2_not_implemented_wp3' -Note ('runtime=' + $script:WebView2Runtime)
+            [void]$script:ScenarioResults.Add([ordered]@{ scenario = 'webview2'; result = 'skip'; note = ('runtime=' + $script:WebView2Runtime + '; WP2 仅脚本占位，WP3 接入本地页面夹具') })
+            continue
+        }
+        $anyRun = $true
+        if ($Perf) {
+            $warmReport = Join-Path (Join-Path $script:TestRoot 'runs') ($name + '\warmup')
+            $warm = Invoke-SelfTestOnce -ScenarioName $name -DataPath $dataPath -ReportPath $warmReport -PerfMode $true
+            if ([string]$warm['result'] -ne 'pass') {
+                $category = [string]$warm['category']
+                if ([string]::IsNullOrWhiteSpace($category)) { $category = 'warmup_failed' }
+                Add-Step -Name ($name + '/warmup') -Result 'fail' -DurationMs ([long]$warm['duration_ms']) -ErrorCategory $category
+                [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'fail'; note = ('warmup ' + $category) })
+                $allPassed = $false
+                if ($name -eq 'startup') { $blocked = $true }
+                continue
+            }
+            $scenarioOk = $true
+            $lastReportPath = $warmReport
+            $lastDataPath = $dataPath
+            for ($i = 1; $i -le $sampleCount; $i++) {
+                $runReport = Join-Path (Join-Path $script:TestRoot 'runs') ($name + '\sample-' + $i.ToString('00'))
+                $outcome = Invoke-SelfTestOnce -ScenarioName $name -DataPath $dataPath -ReportPath $runReport -PerfMode $true
+                $lastReportPath = $runReport
+                $lastDataPath = $dataPath
+                $ok = ([string]$outcome['result'] -eq 'pass')
+                Add-Step -Name ($name + '/sample_' + $i) -Result ([string]$outcome['result']) -DurationMs ([long]$outcome['duration_ms']) -ErrorCategory $outcome['category']
+                if ($null -ne $outcome['report']) {
+                    Add-MetricSamples -AppReport $outcome['report']
+                }
+                if (-not $ok) {
+                    $scenarioOk = $false
+                    $allPassed = $false
+                }
+            }
+            if (-not $scenarioOk) {
+                [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'fail'; note = 'perf sample failed' })
+                if ($name -eq 'startup') { $blocked = $true }
+            } else {
+                [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'pass'; note = ('perf samples=' + $sampleCount) })
+            }
+            Copy-ScenarioArtifacts -Name $name -ReportPath $lastReportPath -DataPath $lastDataPath
+        } else {
+            $runReport = Join-Path (Join-Path $script:TestRoot 'runs') ($name + '\run')
+            $outcome = Invoke-SelfTestOnce -ScenarioName $name -DataPath $dataPath -ReportPath $runReport -PerfMode $false
+            $scenarioResult = [string]$outcome['result']
+            Add-Step -Name ($name + '/report') -Result $scenarioResult -DurationMs ([long]$outcome['duration_ms']) -ErrorCategory $outcome['category'] -Note ('exit_code=' + [string]$outcome['exit_code'])
+            $appReport = $outcome['report']
+            if ($null -ne $appReport) {
+                foreach ($step in @($appReport.steps)) {
+                    $stepName = $name + '/' + [string]$step.name
+                    $stepError = $step.error
+                    if ($null -eq $stepError -or [string]::IsNullOrWhiteSpace([string]$stepError)) { $stepError = $outcome['category'] }
+                    if ($scenarioResult -eq 'pass') {
+                        Add-Step -Name $stepName -Result ([string]$step.result) -DurationMs ([long]$step.duration_ms) -ErrorCategory $step.error
+                    } else {
+                        Add-Step -Name $stepName -Result ([string]$step.result) -DurationMs ([long]$step.duration_ms) -ErrorCategory $stepError
+                    }
+                }
+                Add-MetricSamples -AppReport $appReport
+            }
+            if ($scenarioResult -ne 'pass') {
+                $allPassed = $false
+                $scenarioNote = [string]$outcome['category']
+                if ([string]::IsNullOrWhiteSpace($scenarioNote)) { $scenarioNote = 'scenario_failed' }
+                [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = $scenarioResult; note = $scenarioNote })
+                if ($name -eq 'startup') { $blocked = $true }
+            } else {
+                [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'pass'; note = '' })
+            }
+            Copy-ScenarioArtifacts -Name $name -ReportPath $runReport -DataPath $dataPath
+            if ([string]::IsNullOrWhiteSpace($script:DoctorDataDir) -or $name -eq 'startup') {
+                $script:DoctorDataDir = $dataPath
+            }
+        }
     }
 
-    Invoke-Doctor
-    $script:Result = 'pass'
-    $script:ExitCode = 0
+    if ($Perf) {
+        foreach ($metricName in $script:MetricOrder) {
+            $values = @($script:MetricSamples[$metricName].ToArray() | ForEach-Object { [double]$_ })
+            $meta = $script:MetricMeta[$metricName]
+            if ($values.Length -gt 0) {
+                $entry = [ordered]@{
+                    name = $metricName
+                    unit = [string]$meta['unit']
+                    samples = $values
+                    p50 = (Get-Percentile -Values $values -Percentile 0.50)
+                    p95 = (Get-Percentile -Values $values -Percentile 0.95)
+                    note = [string]$meta['note']
+                }
+            } else {
+                $entry = [ordered]@{
+                    name = $metricName
+                    unit = [string]$meta['unit']
+                    samples = @()
+                    p50 = $null
+                    p95 = $null
+                    note = [string]$meta['note']
+                }
+            }
+            [void]$script:Metrics.Add($entry)
+        }
+    }
+
+    if ($anyRun) {
+        Invoke-Doctor
+    } else {
+        $script:DoctorRan = $false
+    }
+    if ($allPassed -and $anyRun) {
+        $script:Result = 'pass'
+        $script:ExitCode = 0
+    } elseif ($allPassed -and -not $anyRun) {
+        $script:Result = 'skip'
+        $script:ExitCode = 0
+    } else {
+        $script:Result = 'fail'
+        $script:ExitCode = 1
+        if (-not $script:FailureCategory) {
+            $script:FailureCategory = 'scenario_failed'
+        }
+    }
 } catch {
     $script:Result = 'fail'
     if (-not $script:FailureCategory) {
@@ -678,7 +850,7 @@ try {
     Add-Step -Name 'scenario' -Result 'fail' -DurationMs 0 -ErrorCategory $script:FailureCategory
     Write-Host ('[xingyue] FAIL: ' + (Protect-Text -Text $_.Exception.Message))
 } finally {
-    if (-not $script:DoctorRan) {
+    if (-not $script:DoctorRan -and $null -ne $script:DoctorDataDir -and (Test-Path -LiteralPath $script:DoctorDataDir)) {
         try {
             Invoke-Doctor
         } catch {
@@ -686,7 +858,7 @@ try {
         }
     }
     try {
-        Copy-LogArtifacts
+        Copy-VersionArtifact
         Write-SystemInfo
         Write-Summary
         Write-ReportJson
@@ -697,8 +869,9 @@ try {
     }
     if (-not $KeepData) {
         try {
-            if ($script:DataDir -and (Test-Path -LiteralPath $script:DataDir)) {
-                Remove-Item -LiteralPath $script:DataDir -Recurse -Force -ErrorAction SilentlyContinue
+            $dataRoot = Join-Path $script:TestRoot 'data'
+            if ($dataRoot -and (Test-Path -LiteralPath $dataRoot)) {
+                Remove-Item -LiteralPath $dataRoot -Recurse -Force -ErrorAction SilentlyContinue
             }
         } catch {
         }

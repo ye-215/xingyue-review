@@ -17,6 +17,7 @@ mod network_bootstrap;
 pub(crate) use network_bootstrap::apply_proxy_policy;
 mod seed;
 mod seed_subscription;
+pub(crate) mod self_test;
 pub(crate) mod source_import_input;
 mod startup;
 pub(crate) mod storage_location;

@@ -18,3 +18,8 @@ pub(crate) fn info(message: impl Into<String>) {
         message.into(),
     );
 }
+
+/// 自测/退出前等待日志线程把检查点写盘；超时返回 false（不阻塞超过 1 秒）。
+pub(crate) fn flush() -> bool {
+    xy_reader_platform::logging::flush_global(std::time::Duration::from_secs(1))
+}
