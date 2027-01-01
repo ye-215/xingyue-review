@@ -805,7 +805,7 @@ pub enum XyError {
 - **新增结构**：`ExploreBookRow { row-index: int, items: [ExploreBookItem] }`。`items` 为当前行按列序排列的书籍条目（最多 `books-columns` 个，末行可不足）；`ExploreBookItem` 字段与当前实现一致（`detail-key/cover-url/cover-image/name/author/source-name/book-type-label/latest-chapter/intro`），不新增/不改名字段。
 - **替换属性**：`ExploreUi.books: [ExploreBookItem]` **移除**；新增 `book-rows: [ExploreBookRow]`、`books-count: int`（当前书单总本数，替代 `books.length`）、`books-columns: int`（当前视图每行列数，≥1）、`grid-view: bool`（视图模式由 Binder 持有，替代 `DiscoverPage.grid-view` 局部状态）。
 - **回调**：新增 `toggle-books-view()`（替代 `DiscoverDetailPane.toggle-view` 内部翻转），由 Binder 翻转 `grid-view` 后按新列数重投影行模型；`select-source(string)` 继续把 `grid-view` 复位为 `false`（保持既有切源回列表行为）。`open-book(string)` 等其他回调不变。
-- **列数归属**：Binder 按窗口逻辑宽度与 `XY-DESIGN-005 §12.4` 已冻结断点/公式计算 `books-columns`（当前实现断点见 `DiscoverPanels.slint` 的 `grid-columns`/`list-columns`，迁移后由 Binder 作为唯一来源）；Slint 不再计算列数，只用 `books-columns` 与可用宽均分卡片/行宽并渲染当前行。窗口跨断点或切换网格/列表时 Binder 重算列数；列数变化才重建行模型。
+- **列数归属**：Binder 按窗口逻辑宽度与 `XY-DESIGN-005 §12.4` 断点计算 `books-columns`（唯一来源为 `apps/reader-desktop/src/bindings/row_grid.rs`；书架列表/卡片断点见 §10.3，发现网格/列表断点见 §12.4）；Slint 不再计算列数，只用 `books-columns` 与可用宽均分卡片/行宽并渲染当前行。窗口跨断点或切换网格/列表时 Binder 重算列数；列数变化才重建行模型。
 
 ### 书架（`ui/page_ui.slint` / `ui/pages/BookshelfPage.slint`）
 

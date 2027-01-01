@@ -8,7 +8,7 @@
 | 状态 | 现行目标规范；现有实现按切片逐步收敛（`XY-ADR-0020` Phase 0/1 已落引擎层，Phase 2 已落 App 会话与桌面搜索投影，Phase 3 已落换源两轮/补齐与共用许可池，Phase 4 已落书源批量校验/180s 共享预算/独立 host gate 2 与桌面校验 lane，Phase 5 已落 UI 池 4/2+128 双优先级、共享引擎 runtime、DB 只读池、JS/词典池、日志 1024、下载协调 2/1、sidecar 并发 2/1（未迁项如实留项），Phase 6 已落观测/合成压测与搜索按钮核心版/异步 HTTP 端口/JS Check 门（真实外网与真机未验，同步桥等未迁项保留）），未实现项不得写成已完成 |
 | 适用范围 | 新基线 `xy-reader-*`、`apps/reader-slice` 及后续平台壳 |
 | 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-004 v1.0`、`XY-ARCH-005 v1.2`、`XY-ARCH-007 v2.0`、`XY-ARCH-008 v1.0`、`XY-ARCH-009 v1.2`、`XY-ARCH-010 v1.2`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ADR-0020` |
-| 同步依据 | `XY-SPEC-003 v1.7`、`XY-SPEC-006 v1.0`、`XY-SPEC-007 v2.1`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-PLAN-015 v1.0（补充 12）`、`XY-ADR-0020`、`XY-PLAN-030` |
+| 同步依据 | `XY-SPEC-003 v2.3`、`XY-SPEC-006 v1.0`、`XY-SPEC-007 v2.1`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-PLAN-015 v1.0（补充 12）`、`XY-ADR-0020`、`XY-PLAN-030` |
 | 最近同步 | 2026-12-31 Phase 5 落线程/队列/DB/JS/日志/下载/sidecar 基线（`XY-IMPL-094`，`XY-SPEC-003 v2.1`）：§10 第 7 项同步已实现与未迁项；此前 Phase 4 落书源批量校验（`XY-IMPL-093`，`XY-SPEC-003 v2.0`）：§10 第 7 项同步校验调度/预算/并发/Check host gate 2/桌面校验 lane 与只读投影已实现，JS 门隔离/共享 runtime/压测冻结仍待后续；此前 Phase 1 落引擎会话（`XY-IMPL-090`）：§10 第 7 项更新现状差距（引擎会话/软截止/有界队列/原子计数/超时诊断/host gate 已实现；App 搜索 lane UI 投影、换源两轮/补齐、批量校验、共享 runtime/线程池/DB/JS/日志、压测冻结待后续 Phase） |
 
 ---

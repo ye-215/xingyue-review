@@ -27,7 +27,7 @@ pub(crate) fn clean_error_text(text: &str) -> String {
 mod bookshelf_projection;
 mod bookshelf_rows;
 mod shelf_info;
-pub(crate) use bookshelf_rows::set_shelf_rows;
+pub(crate) use bookshelf_rows::{set_shelf_rows, update_shelf_selection_rows};
 use shelf_info::{apply_shelf_info, clamp_group_name};
 
 /// 将 epoch 毫秒格式化为可读的本地日期时间（东八区，移动端/桌面默认展示口径）。
@@ -652,8 +652,11 @@ pub(crate) fn install_bookshelf_callbacks(
                 .host
                 .bookshelf_mut()
                 .toggle_select(&book_id);
-            let query = window.get_shelf_query().to_string();
-            refresh_shelf_view(&state, &window, &query);
+            if !update_shelf_selection_rows(&state, &window) {
+                let query = window.get_shelf_query().to_string();
+                refresh_shelf_view(&state, &window, &query);
+            }
+            sync_selection_view(&state, &window);
         });
     }
     {
@@ -664,8 +667,11 @@ pub(crate) fn install_bookshelf_callbacks(
                 return;
             };
             state.borrow_mut().host.bookshelf_mut().select_all();
-            let query = window.get_shelf_query().to_string();
-            refresh_shelf_view(&state, &window, &query);
+            if !update_shelf_selection_rows(&state, &window) {
+                let query = window.get_shelf_query().to_string();
+                refresh_shelf_view(&state, &window, &query);
+            }
+            sync_selection_view(&state, &window);
         });
     }
     {
@@ -676,8 +682,11 @@ pub(crate) fn install_bookshelf_callbacks(
                 return;
             };
             state.borrow_mut().host.bookshelf_mut().clear_selection();
-            let query = window.get_shelf_query().to_string();
-            refresh_shelf_view(&state, &window, &query);
+            if !update_shelf_selection_rows(&state, &window) {
+                let query = window.get_shelf_query().to_string();
+                refresh_shelf_view(&state, &window, &query);
+            }
+            sync_selection_view(&state, &window);
         });
     }
     {

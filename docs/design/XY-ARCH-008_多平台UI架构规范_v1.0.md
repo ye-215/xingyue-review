@@ -3,12 +3,12 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-ARCH-008 |
-| 版本 | v1.0（补充：XY-PLAN-016 Phase 6A 阅读设置子页，2026-12-26；M5-6 壳改名与 `xy-doctor` 同步，2026-12-27；补充：XY-PLAN-025 缓存子页/数据与存储子页无新 Route，2026-12-29；补充：XY-PLAN-026 窗口工作区能力、阅读背景与双页装饰边界，2026-12-29） |
-| 日期 | 2026-12-24（2026-12-29 缓存体系 UI 边界补充） |
+| 版本 | v1.0（补充：XY-PLAN-016 Phase 6A 阅读设置子页，2026-12-26；M5-6 壳改名与 `xy-doctor` 同步，2026-12-27；补充：XY-PLAN-025 缓存子页/数据与存储子页无新 Route，2026-12-29；补充：XY-PLAN-026 窗口工作区能力、阅读背景与双页装饰边界，2026-12-29；补充：发现书单/书架按行虚拟化与阅读页页眉页脚视觉减重边界，2027-01-01，并校正文档口径） |
+| 日期 | 2026-12-24（2026-12-29 缓存体系 UI 边界补充；2027-01-01 文档口径校正） |
 | 状态 | 现行；新基线 UI 架构依据 |
 | 适用范围 | 新基线 `apps/reader-desktop` 及后续 `apps/<platform>` UI 壳；不涉及旧 `apps/android`、旧 `xy-*` |
 | 上位依据 | `XY-ARCH-004 v1.0`（多平台分档）、`XY-ARCH-005 v1.2`（边界）、`XY-ARCH-007 v1.2`（目录）、`XY-DESIGN-003 v0.4`（MD3 界面）、`XY-DESIGN-004 v1.2`（主路径） |
-| 配套文档 | `XY-DESIGN-005 v1.0`（桌面自适应/W1）、`XY-DESIGN-006 v1.0`（纸墨阅读界面设计，阅读页视觉与交互依据）、`XY-SPEC-003 v1.4`（UI 契约）、`XY-SPEC-007 v2.1`（数据）、`XY-PLAN-006 v1.0`（切片/R-2） |
+| 配套文档 | `XY-DESIGN-005 v1.0`（桌面自适应/W1）、`XY-DESIGN-006 v1.0`（纸墨阅读界面设计，阅读页视觉与交互依据）、`XY-SPEC-003 v2.3`（UI 契约）、`XY-SPEC-007 v2.1`（数据）、`XY-PLAN-006 v1.0`（切片/R-2） |
 
 ---
 
@@ -380,7 +380,7 @@ apps/reader-desktop/
 
 > **Phase 6B 阅读浮层补充（2026-12-26，XY-PLAN-016 Phase 6B）**：在既有 `Reader`(1, `S4`) 页内新增/启用三个平台浮层：`Overlay::ReaderSearch`（新增，`dismiss_priority=1`，与 `ReaderCache`/`ReaderLog` 同层，共用通用模态层关闭顺序；阅读页底栏搜索图标打开底部搜索浮层）、`Overlay::ReaderCache`（沿用既有枚举，替换旧占位缓存弹窗为独立居中浮层组件）与 `Overlay::ReaderLog`（沿用既有枚举，新增居中日志浮层）；**不新增 Route/页面 ID/global**。浮层开关与 Esc/遮罩仍归平台 Shell 的 `OverlayStack`，`ReaderPage` 只发回调；新增组件 `ui/components/ReaderSearchSheet.slint`、`ReaderCacheSheet.slint`、`ReaderLogSheet.slint`，`ReaderPage.slint` 挂载并转发投影/回调；`ReaderUi` 新增搜索查询/结果/计数、缓存统计/当前章状态、日志条目/元信息等只读投影与开关/提交/跳转/清空回调（具体字段清单同步 `XY-SPEC-003 §2.13.4`）。会话内 `AppState` 记录搜索查询与结果、日志条目（不落库）；搜索首版仅对当前章真实正文做本地匹配并显式标注「当前仅检索当前章」，点击结果按 `ReaderOpenTarget::Anchor` 跳转当前书对应章/偏移；离线缓存使用 `MaintenanceFeature` 真实 `CacheOverview` 章节汇总与当前章 `cached` 状态，清理沿用 `PendingConfirm::ClearCache{kind: Some(CacheKind::Chapter)}` 二次确认，不伪造逐章明细或「缓存全部章节」；阅读日志记录本次会话真实加载/刷新/书签/缓存/换源/搜索操作，标明不持久化。详见 `XY-IMPL-051`。
 
-> **发现书单/书架列表按行虚拟化补充（2027-01-01，`XY-PLAN-035` P2 / `XY-PLAN-036`，`XY-SPEC-003 v2.3`）**：`Shelf` 页与 `Discover` 书单区的列表改为 Slint `ListView` 按行实例化可见项。`ExploreUi`/`ShelfUi` 的平铺 `books` 模型直接替换为行模型（`book-rows`/`shelf-book-rows`，行结构 `ExploreBookRow`/`ShelfBookRow`，行内 `items` 为当前行条目），并新增列数/总数投影与发现视图切换回调；**列数与分行计算归 Binder**（按窗口逻辑宽度、既有断点与 `grid-view`/`shelf-show-covers` 计算唯一来源），Slint 不再计算列数，只按行模型与列数渲染当前行，不承载业务状态。窗口跨断点或切换视图/列数变化时由 Binder 重算列数并按需重建行；内容/封面变化只 `set_row_data` 变化行，追加只 `push` 新行。行距通过行项内部留白保留（`ListView` 无 `spacing`），不改变 `XY-DESIGN-005 §10.3/§12.4` 的视觉参数；不改 Route/Overlay/页面 ID/新增 global/业务回调签名/schema。`app.slint` 保持 ≤760 行，拆出的组件放既有 `ui/components/` 且新文件 ≤400 行，不抬高 `ui_gate`/`engine_gate` 基线；契约详见 `XY-SPEC-003 v2.3 §2.13.4 补充`，实施见 `XY-IMPL-101`。
+> **发现书单/书架列表按行虚拟化补充（2027-01-01，`XY-PLAN-035` P2 / `XY-PLAN-036`，`XY-SPEC-003 v2.3`）**：`Shelf` 页与 `Discover` 书单区的列表改为 Slint `ListView` 按行实例化可见项。`ExploreUi`/`ShelfUi` 的平铺 `books` 模型直接替换为行模型（`book-rows`/`shelf-book-rows`，行结构 `ExploreBookRow`/`ShelfBookRow`，行内 `items` 为当前行条目），并新增列数/总数投影与发现视图切换回调；**列数与分行计算归 Binder**（按窗口逻辑宽度、既有断点与 `grid-view`/`shelf-show-covers` 计算唯一来源），Slint 不再计算列数，只按行模型与列数渲染当前行，不承载业务状态。窗口跨断点或切换视图/列数变化时由 Binder 重算列数并按需重建行；封面到达与选择状态变化只更新变化条目/行（`set_row_data`），追加只 `push` 新行；分组/筛选/删除/置顶排序等改变行结构时重建行模型。行距通过行项内部留白保留（`ListView` 无 `spacing`），不改变 `XY-DESIGN-005 §10.3/§12.4` 的视觉参数；不改 Route/Overlay/页面 ID/新增 global/业务回调签名/schema。`app.slint` 保持 ≤760 行，拆出的组件放既有 `ui/components/` 且新文件 ≤400 行，不抬高 `ui_gate`/`engine_gate` 基线；契约详见 `XY-SPEC-003 v2.3 §2.13.4 补充`，实施见 `XY-IMPL-101`。
 
 > **阅读页页眉页脚视觉减重补充（2027-01-01，`XY-DESIGN-005 §16` / `XY-PLAN-034 §12` / `XY-IMPL-102`）**：仅调整 `Reader` 页固定页眉/页脚视觉，不新增 Route/Overlay/global/回调签名/schema；`theme.slint` 新增 `reader-chrome-ink(theme)` 仅用于页眉书名，`ReaderPage.slint` 以局部派生色 `reader-chip.with-alpha(0.6)` 作按钮悬停底色，未在页面硬编码颜色/字号；`app.slint` 保持 760 行，门禁不抬高；详见 `XY-IMPL-102`。
 
@@ -418,6 +418,7 @@ apps/reader-desktop/
 | v1.0（补充） | 2026-12-29 | `XY-PLAN-025 v1.1` / `XY-ADR-0019` 缓存体系 UI 边界补充：① “阅读设置 → 缓存”仍是 `Reader` 页内既有 `Overlay::ReaderSettings` 的第 6 子页（`page=6`，不新增 Route/Overlay/global）；② “设置 → 数据与存储”是既有 Maintenance/设置分类内的子页，桌面沿用 P5 分类+内容双栏，窄屏作为独立子页并入返回栈，不新增主导航/Route/页面 ID；③ 离线缓存沿用 `Overlay::ReaderCache`，不新增 Overlay；Shell 只负责开关与命令转发，任务进度/队列/配额等业务状态归 App/Feature，Binder 提供只读投影；④ 新增投影与回调先写入 `XY-SPEC-003 §2.13.4`；⑤ 新组件拆出，`app.slint` 保持 ≤760 行，不得把业务状态塞入 Slint；⑥ Windows/Android 原型同步列入 Phase 6，原型不得冒充独立设计依据 |
 | v1.0（补充） | 2027-01-01 | 发现书单/书架列表按行虚拟化补充（`XY-PLAN-035` P2 / `XY-PLAN-036`）：§11.1 增补 `ExploreUi.book-rows`/`ShelfUi.shelf-book-rows` 行模型与列数/总数/发现视图切换投影由 Binder 计算、Slint `ListView` 只渲染可见行；平铺 `books` 直接替换；不改 Route/global/业务回调/schema；`app.slint ≤760`、组件新文件 ≤400 行、门禁基线不抬高；详见 `XY-SPEC-003 v2.3 §2.13.4 补充` |
 | v1.0（补充） | 2027-01-01 | 阅读页页眉页脚视觉减重（`XY-DESIGN-005 §16` / `XY-PLAN-034 §12` / `XY-IMPL-102`）：§11.1 登记 `theme.slint` 新增 `reader-chrome-ink(theme)` 仅用于页眉书名、`ReaderPage.slint` 局部派生 `reader-chip-soft`；固定页眉 `40px`/页脚 `32px`，无新 Route/Overlay/global/回调/属性契约；`app.slint 760`、`ui_gate`/`engine_gate` 通过，Linux 四主题实测通过（Windows 真机待验） |
+| v1.0（补充） | 2027-01-01 | 文档口径校正（`XY-IMPL-103`）：§11.1 虚拟化注记明确“选择状态变化更新变化条目、分组/筛选/删除/置顶排序等结构变化重建行模型”；配套文档 `XY-SPEC-003` 更新至 v2.3 |
 
 > **M5-6 同步（2026-12-27，`XY-IMPL-057`，`task/m5-6-8fe4252`）**：新基线唯一现行桌面 UI 壳为 `apps/reader-desktop`（M5-6 由旧切片壳改名；包名/二进制名 `xingyue-reader-desktop`），UI 49 文件哈希一致、`diff -r` 为空、`app.slint=741`、`ui_gate` 0/0。只读诊断命令是独立壳 `apps/xy-doctor`（根 workspace 成员，无 UI 页面、不改路由/浮层/AsyncTasks）；其命令为 `env`/`schema`/`migrations`/`cache`/`sources`/`diagnostics`，只读优先，不写业务库。`cfg(target_os)` 仅允许在 `xy-reader-platform`（桌面壳字体选择器已迁入 `xy-reader-platform::fonts`）。
 

@@ -7,8 +7,8 @@
 | 日期 | 2027-01-01 |
 | 状态 | P0-1/P0-2/P0-3 已实施（2027-01-01，`XY-IMPL-099`）；P1 已补（封面限额 4/2、后台解码与元数据落库、失败负缓存 TTL=300s、LRU/可见区优先、发现加载更多增量追加、发现既有缓存核验、慢投影日志埋点、书架封面行级刷新、无新依赖后台降采样最大边 720）；P2 搜索页结果列表已改 Slint `ListView`（`4c2a880`/`8923e79`）；2027-01-01 P2 发现书单/书架按行虚拟化已实施并 Linux GUI 实测通过（`XY-SPEC-003 v2.3`、`XY-IMPL-101`，提交 `ad80af3`/`c7b0ecb`，CI #127 与 linux-build `53113826795` 成功）；性能阈值实测未冻结；Linux GUI 已有虚拟化实测，Windows 真机待验 |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，提交 `93c906f`（`build-linux-018` 对应功能提交 `26f48a3`） |
-| 上位依据 | `XY-ARCH-005 v1.2`（主路径边界）、`XY-ARCH-008 v1.0 §5.2/§5.3`（Slint 只做属性/回调/纯展示、列表避免无意义全量重建）、`XY-ARCH-011 v1.2 §6`（UI 单次事件 ≤16ms、列表分页/增量、封面缓存与大小限制、先测再定阈值）、`XY-ARCH-010 v1.2`（搜索/发现数据链路）、`XY-DESIGN-005 v1.0`（桌面视觉与交互基线）、`XY-ENG-001 v1.1`/`XY-ENG-002 v1.1`（代码与门禁）、`XY-SPEC-003 v2.2（补充 1）`（UI 契约） |
-| 关联记录 | `XY-IMPL-089`（阅读页 UI 卡顿修复）、`XY-PLAN-030`/`XY-PLAN-032`（搜索会话与遗留收口）、`XY-PLAN-034`（页面改版整合方案，未实施）、`XY-ADR-0020`/`XY-ADR-0021` |
+| 上位依据 | `XY-ARCH-005 v1.2`（主路径边界）、`XY-ARCH-008 v1.0 §5.2/§5.3`（Slint 只做属性/回调/纯展示、列表避免无意义全量重建）、`XY-ARCH-011 v1.2 §6`（UI 单次事件 ≤16ms、列表分页/增量、封面缓存与大小限制、先测再定阈值）、`XY-ARCH-010 v1.2`（搜索/发现数据链路）、`XY-DESIGN-005 v1.0`（桌面视觉与交互基线）、`XY-ENG-001 v1.1`/`XY-ENG-002 v1.1`（代码与门禁）、`XY-SPEC-003 v2.3`（UI 契约，含 §2.13.4 行模型补充） |
+| 关联记录 | `XY-IMPL-089`（阅读页 UI 卡顿修复）、`XY-PLAN-030`/`XY-PLAN-032`（搜索会话与遗留收口）、`XY-PLAN-034`（页面改版整合方案，已实施，见 `XY-IMPL-100`）、`XY-ADR-0020`/`XY-ADR-0021` |
 | 范围 | 桌面端搜索页、发现页书单加载、共享封面加载链路（书架/发现/订阅/详情共用）与高频 UI 投影/刷新调度；不包含阅读页排版/滚动（已由 `XY-IMPL-089` 处理）、视觉改版（`XY-PLAN-034`）、数据库 schema 变更、新页面/新路由 |
 
 > 说明：本方案把用户反馈的“搜索、发现页加载书籍、UI 交互不够流畅”拆解为可核查的代码现状、分层解决方案、实施阶段与验收约束。性能数字均标注为“待实测冻结”，不宣称当前已达标。
@@ -78,7 +78,7 @@
 | `XY-ARCH-011 §1` | UI 池、DB 池、下载/JS 等线程基线固定，不在 Feature 建池 | 封面任务仍由 Host/Platform 注入的池/额度承载，不新建私有线程；只调整调度优先级与并发上限 |
 | `XY-ARCH-005`/`XY-ARCH-007` | 业务状态归 App/Feature，桌面只做 Binder/投影；新文件 ≤400 行、目录归位 | 增量投影状态（上次行签名/版本号/可见窗口）只作为平台表现层缓存，不复制业务状态机；如需拆文件放 `bindings/search/`、`bindings/explore/` 既有目录 |
 | `XY-ENG-002`/`ui_gate` | `app.slint ≤760` 行（当前 757）、单文件 ≤400 行、不抬门禁基线、不改公共路径/错误文案 | 本方案不增加 `app.slint` 行；新增/拆分桌面文件控制在 400 行内；不修改现有用户可见文案（除必要的加载骨架占位沿用现有文案） |
-| `XY-SPEC-003` | UI 契约字段/回调变更须先升版并归档旧版 | 本方案原则上不新增/改名 `SearchUi`/`ExploreUi` 字段与回调；若 P2 虚拟化需要新模型属性，先更新 `XY-SPEC-003` 补充并保留旧字段兼容 |
+| `XY-SPEC-003` | UI 契约字段/回调变更须先升版并归档旧版 | 本方案原则上不新增/改名 `SearchUi` 字段；P2 虚拟化经用户拍板直接替换 `ExploreUi.books`/`ShelfUi.books` 为行模型（不保留兼容期），契约已同步至 `XY-SPEC-003 v2.3 §2.13.4 补充` |
 | 数据/仓库卫生 | 不改 schema v11/迁移；不提交真实书源/封面语料；证据放 `docs/test/evidence/` | 封面缩略缓存归既有 `CacheKind::Image` 清理范围，不改 DB schema；测试用本地夹具 |
 
 **结论**：不冲突。仅“封面缩略图降采样”如必须引入新图像解码依赖，会触碰“不新增依赖/`Cargo.lock`”约束，列为 P1 待确认项；P0 可在不新增依赖前提下先完成后台解码迁移与投影增量更新。
@@ -201,7 +201,7 @@
 | P0-3 | 封面到达只刷对应行；解码/元数据落库移出 UI 线程 | `bindings/cover_surface.rs`、`bindings/shelf_covers.rs`、`bindings/cover_memory.rs`、`bindings/explore_cover.rs` | 中；需验证 Slint `Image` 跨线程可用性，若不可用走 RGBA 缓冲封装；不改缓存目录与 DB schema（元数据登记仍走既有 Host） |
 | P1-1 | 封面限额/可见区优先/负缓存；发现旧数据先行与分类书单缓存；加载更多增量 | 封面调度（`cover_surface.rs`/Host 任务额度接口）、`bindings/explore/spawn.rs`、`bindings/explore.rs`、`xy-reader-app` 的 Explore Feature 缓存边界（只读快照，不新增线程） | 中；不改业务语义，异常时回退为无缓存刷新 |
 | P1-2 | 缩略图缓存（若确认依赖路径可行） | 解码/缓存模块（可新增独立 `bindings/cover_decode.rs`）、`CacheKind::Image` 管理 | 依赖调整需单独确认；未确认前不实施 |
-| P2 | 搜索页（已实施）+ 发现书单/书架按行虚拟化（待实施）；性能埋点与回归证据 | `ui/pages/SearchPage.slint`、`ui/pages/BookshelfPage.slint`、`ui/components/DiscoverPanels.slint`、`ui/pages/DiscoverPage.slint`、`ui/explore_ui.slint`、`ui/page_ui.slint`；Binder：`bindings/explore/{book_models,models}.rs`、`bindings/bookshelf.rs`、`bindings/cover_surface.rs`、`shell/window.rs`（超 400 行拆分至既有目录）；契约 `XY-SPEC-003 v2.3 §2.13.4` | 高（触及 UI 契约与页面结构）；平铺 `books` 直接替换，需同步改 Binder 投影/封面行更新/窗口断点监听；保持 `app.slint ≤760`、组件 ≤400 行与 §10.3/§12.4 视觉参数，以 Linux 截图对比与 Windows 真机验收；出问题按提交回退 |
+| P2 | 搜索页（已实施）+ 发现书单/书架按行虚拟化（已实施，见 `XY-IMPL-101`）；性能埋点与回归证据 | `ui/pages/SearchPage.slint`、`ui/pages/BookshelfPage.slint`、`ui/components/DiscoverPanels.slint`、`ui/pages/DiscoverPage.slint`、`ui/explore_ui.slint`、`ui/page_ui.slint`；Binder：`bindings/explore/{book_models,models}.rs`、`bindings/bookshelf.rs`、`bindings/cover_surface.rs`、`shell/window.rs`（超 400 行拆分至既有目录）；契约 `XY-SPEC-003 v2.3 §2.13.4` | 高（触及 UI 契约与页面结构）；平铺 `books` 直接替换，需同步改 Binder 投影/封面行更新/窗口断点监听；保持 `app.slint ≤760`、组件 ≤400 行与 §10.3/§12.4 视觉参数，以 Linux 截图对比与 Windows 真机验收；出问题按提交回退 |
 
 **实施顺序建议**：P0-1 → P0-3 → P0-2（P0-1/P0-3 改造成本独立、收益立即可见；P0-2 需更完整 GUI 回归）→ P1-1 → P2；每阶段单独提交与 CI，不一次性混改。
 
@@ -254,11 +254,11 @@
 - **P2 搜索页虚拟化**：`SearchPage.slint` 结果列表改为 `ListView`（固定行高 78px，仅实例化可见行；行间距 2px→0 为已知视觉差异待 GUI 核对）。
 - **未实施/未验（截至搜索页虚拟化阶段）**：本地 `cargo check`（含 `--tests`）、`engine_gate` 0/0、`ui_gate` 757/0/0、新增 2 项投影辅助单测编译通过；GitHub CI #119（commit `b749b85`）、#120（commit `614833d`）、#121（commit `9ba3065`）与 #125（commit `8923e79`，含搜索页 `ListView` 虚拟化）均 success（#123/#124 因并行提交未格式化失败，已由 `8923e79` 修复）；性能实测、Linux GUI 与 Windows 真机待验，不得写成达标。详见 [`XY-IMPL-099`](../engineering/XY-IMPL-099_XY-PLAN-035搜索发现投影与封面链路P0实施记录_v1.0.md)。
 
-### P2 契约与文档修订记录（2027-01-01，本轮仅文档，未改代码）
+### P2 契约与文档修订记录（2027-01-01，历史记录：当时仅文档、未改代码）
 
 - 用户拍板：旧 `books` 模型**直接替换**为行模型（不保留兼容期/不双写）；Binder 按窗口逻辑宽度计算列数/行数并投影行模型，Slint 只用 `ListView` 渲染可见行；嵌套数组行形状 `{row-index, items:[...]}`；增量更新与现有 `ExploreProjectionCache` 对齐；性能优先。
 - 已改文档：`XY-SPEC-003` 升版 `v2.3`（新建文件、v2.2 归档保留）新增 §2.13.4 补充行模型与字段/回调契约；`XY-ARCH-008 §11.1` 增补虚拟化边界与变更记录；`XY-DESIGN-005` 新增 §10.4/§12.6 行布局与行距实现说明（视觉参数不变）并更新头部/变更记录；本计划 §4.3/§5.2/§6/§7/§8/§10 同步，`ShelfPanels.slint` 更正为 `ui/pages/BookshelfPage.slint`；`XY-PLAN-036` 更新为“决策已确认·文档修订完成”并追加修订记录；`00-项目文档总索引.md` 追加 v6.44。
-- 未做/待办：Slint/Rust 代码实施、门禁与 Linux GUI 实测、Windows 真机复验、`XY-IMPL-101` 实施记录；性能阈值仍待实测后冻结。
+- 当时未做/待办（后续均已完成）：Slint/Rust 代码实施、门禁与 Linux GUI 实测、Windows 真机复验、`XY-IMPL-101` 实施记录；其中代码实施与 Linux GUI 由 `XY-IMPL-101` 完成，性能阈值仍待实测后冻结。
 
 ### P2 发现书单/书架按行虚拟化实施记录（2027-01-01，`XY-IMPL-101`）
 

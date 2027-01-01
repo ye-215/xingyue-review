@@ -7,6 +7,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::*;
+use slint::Model;
 
 /// 当前书架列数：窗口逻辑宽度 + LayoutClass + 卡片/列表视图，与 Slint 视觉参数一致。
 pub(crate) fn current_shelf_columns(
@@ -40,4 +41,53 @@ pub(crate) fn set_shelf_rows(window: &ReaderSliceWindow, items: Vec<ShelfBookIte
     ui.set_shelf_book_columns(columns as i32);
     ui.set_shelf_book_count(count);
     ui.set_shelf_book_rows(slint::ModelRc::new(slint::VecModel::from(rows)));
+}
+
+/// 选择状态变化只更新行内变化条目的 `selected`，不重建外层行模型；
+/// 行模型不可下钻时返回 false，由调用方回退整表刷新。
+pub(crate) fn update_shelf_selection_rows(
+    state: &Rc<RefCell<AppState>>,
+    window: &ReaderSliceWindow,
+) -> bool {
+    let (selected, shelf_ids) = {
+        let borrowed = state.borrow();
+        (
+            borrowed.host.bookshelf().selected_book_ids().clone(),
+            borrowed.shelf_ids.clone(),
+        )
+    };
+    let ui = window.global::<ShelfUi>();
+    let model = ui.get_shelf_book_rows();
+    let Some(rows) = model
+        .as_any()
+        .downcast_ref::<slint::VecModel<ShelfBookRow>>()
+    else {
+        return false;
+    };
+    for row_index in 0..rows.row_count() {
+        let Some(row) = rows.row_data(row_index) else {
+            continue;
+        };
+        let Some(items) = row
+            .items
+            .as_any()
+            .downcast_ref::<slint::VecModel<ShelfBookItem>>()
+        else {
+            return false;
+        };
+        for item_index in 0..items.row_count() {
+            let Some(mut item) = items.row_data(item_index) else {
+                continue;
+            };
+            let selected_now = shelf_ids
+                .get(item.index.max(0) as usize)
+                .map(|book_id| selected.contains(book_id))
+                .unwrap_or(false);
+            if item.selected != selected_now {
+                item.selected = selected_now;
+                items.set_row_data(item_index, item);
+            }
+        }
+    }
+    true
 }
