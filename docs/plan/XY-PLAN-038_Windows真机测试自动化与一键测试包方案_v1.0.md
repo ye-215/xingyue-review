@@ -1,0 +1,316 @@
+# XY-PLAN-038：Windows 真机测试自动化与一键测试包方案 v1.0
+
+| 项目 | 内容 |
+|---|---|
+| 编号 | XY-PLAN-038 |
+| 版本 | v1.0 |
+| 日期 | 2027-01-01 |
+| 状态 | 待确认（本次仅建立计划文档并登记索引，未改代码、脚本、CI 或其他文档） |
+| 层级 | L3 执行方案（仅约束本任务，不替代现行规范；实施完成后按 `XY-DOC-000` 归档） |
+| 关联规范 | `XY-DOC-000 v1.0`、`XY-ENG-001 v2.1`、`XY-ENG-002 v2.1`、`XY-ARCH-007 v2.2`、`XY-ARCH-008 v1.2`、`XY-RUNBOOK-001 v0.2` |
+| 关联计划/记录 | `XY-PLAN-030/032/033/034/035/036`、`XY-IMPL-101/102/105` |
+| 基线 | 分支 `task/adr0020-search-session-20261231`，HEAD `c86a28b` |
+| 目的 | 把 Windows 真机验证从人工点击清单改为一键测试包 + 应用内测试入口 + 日志/诊断/截图自动收集，降低真机复验成本 |
+| 不包含 | 不改页面布局/视觉参数、Route/Overlay、`XY-SPEC-003` 公开契约、`app.slint` 路由映射、token 默认值、Cargo target 依赖；不新增 crate/外部测试框架；不把真实第三方书源登录、验证码、反爬纳入全自动 |
+
+---
+
+## 1. 背景与现状
+
+### 1.1 待验证的真机缺口
+
+按当前计划与实施记录，以下内容仍明确依赖 Windows 真机或真实图形环境：
+
+| 来源 | 待验证内容 |
+|---|---|
+| `XY-PLAN-030/032` | 搜索/换源/校验的 Xvfb 与 Windows 真机交互、低配档、真实外网与长窗口压测 |
+| `XY-PLAN-033` | WebView2/JS 页面执行链路、真实书源兼容性 |
+| `XY-PLAN-034` | 页面改版与阅读页页眉页脚在 Windows 的字体回退、缩放、窗口尺寸、滚动模式复验 |
+| `XY-PLAN-035/036` | 发现/书架虚拟化真机验收、性能阈值采集、`ListView` 行高/行距视觉差异核对 |
+| `XY-IMPL-105` | 本轮架构边界修复不改 UI；GUI/真机未作为本批验证内容 |
+
+这些验证目前以“人工启动程序、按页面点击、手工截图、人工抄日志”为主，流程长、结果难复核，且不同轮次容易遗漏。
+
+### 1.2 现有可复用能力（按当前代码核对）
+
+| 能力 | 当前实际情况 | 可复用点 |
+|---|---|---|
+| 日志 | `composition::logging::install` 安装全局 `logs/xingyue.log`，格式为 `<毫秒时间戳> [LEVEL] target: message`；`Info` 级别；有界队列 1024、专用日志线程、`FileLogSink` 每行 flush；无显式 flush/shutdown API | 真机脚本可以收集原始日志；需新增测试检查点标记与退出前确保落盘 |
+| 只读诊断 | `apps/xy-doctor` 支持 `env`、`schema`、`migrations`、`cache`、`sources`、`diagnostics` 六个命令；支持 `--data-dir DIR`、`--output FILE`；只读、默认仅 stdout；输出为文本，无 JSON 输出；当前未打进 Windows 产物 | 可由脚本调用并归档诊断文本；后续可作为测试包固定组件 |
+| 测试开关 | 已有 `XINGYUE_DATA_DIR`、`XINGYUE_LOW_MEMORY`、`XINGYUE_DESKTOP_SEED_SAMPLE`、`XINGYUE_DESKTOP_SEED_SOURCES_DEMO`、`XINGYUE_DESKTOP_SEED_SUBSCRIPTION_DEMO`；`XINGYUE_SLICE_DATA_DIR`/`XINGYUE_DESKTOP_DATA_DIR` 仅 debug 开发测试 | 脚本可隔离数据目录并预置示例数据；低配档可独立跑场景 |
+| Windows 产物 | `.github/workflows/windows-build.yml` 在 `workflow_dispatch` 或 `build-win-*` 标签构建；产物含 `xingyue-reader-desktop.exe`、`browser-assist/browser-assist.exe`、`WebView2Loader.dll`、`VERSION.txt`、`SHA256.txt`；artifact 与 `windows-build-latest` prerelease | 可直接扩展为测试包；无需重新引入打包体系 |
+| 进程/退出 | 单实例子进程保护当前为全局；关闭主窗口由 `shell::install_close_handler` 保存状态；release 为 `windows_subsystem = "windows"`，控制台不可见；`main()` 启动失败只写 `log_warn!`，进程仍以 0 退出；当前无命令行自测参数 | 脚本需检测并避免已有实例；不能仅靠退出码判断普通启动失败；自测模式需单独设计退出码与报告文件 |
+| 已有证据 | `docs/test/evidence/windows-real-machine-20261228`、`adr0020/phase*_verification.md` 等仍以人工记录为主；无固定截图基线与自动差异比较 | 新测试包统一输出目录与报告格式，历史证据不回写 |
+
+### 1.3 关键限制
+
+1. 真机测试要测的是 Windows 平台差异（字体回退、DPI、渲染、WebView2、文件路径/锁、单实例），跨平台逻辑继续由 CI 和单元测试覆盖。
+2. 不把屏幕坐标模拟点击作为主方案：窗口焦点、DPI、控件位置变化会使脚本脆弱。
+3. 测试必须使用独立 `XINGYUE_DATA_DIR`，不得读写用户默认 `%APPDATA%\XingYueReader` 数据。
+4. 日志和报告不得记录书源 URL、规则正文、cookie 等敏感内容；沿用 `xy-doctor` 的脱敏口径。
+5. 新增测试入口不得改变正常启动、UI 布局、Route/Overlay、Slint 公共属性或 `XY-SPEC-003` 契约。
+
+---
+
+## 2. 目标与原则
+
+### 2.1 目标
+
+- 测试人员只需解压测试包、双击一个脚本、等待结束、上传一个结果 zip。
+- 自动化覆盖可稳定判断的启动、数据、页面状态、缓存、搜索/换源、WebView2 本地页等场景。
+- 结果可复核：每个检查点有日志/JSON 结果，诊断输出、截图和版本信息一起归档。
+- 运行失败能明确区分产品失败、环境缺失（如 WebView2 未安装）、脚本失败和跳过项。
+- 不要求管理员权限、不依赖 Python、Node 或额外安装的测试框架。
+
+### 2.2 自动化边界
+
+| 层级 | 负责内容 | 运行位置 |
+|---|---|---|
+| L1 基础自动化 | 格式化、编译、单元测试、门禁、纯逻辑/存储/投影测试 | GitHub Actions / 本地 CI |
+| L2 真机一键自动化 | 启动/迁移、页面状态切换、核心交互、缓存/本地夹具、WebView2 本地页、低配档冒烟 | Windows 真机一键脚本 |
+| L3 少量人工 | 125%/150% DPI 视觉、系统字体回退观感、真实第三方站点登录/验证码/反爬、差异图人工确认 | Windows 真机按脚本提示确认 |
+
+---
+
+## 3. 测试包设计
+
+### 3.1 交付形态
+
+Windows 构建额外生成 `xingyue-windows-test-pack-<tag>.zip`（目录名默认 `xingyue-win-test-<版本>/`），包含：
+
+```text
+xingyue-win-test-<版本>/
+├── xingyue-reader-desktop.exe
+├── xy-doctor.exe
+├── browser-assist/
+│   ├── browser-assist.exe
+│   └── WebView2Loader.dll
+├── run-win-test.cmd
+├── scripts/
+│   └── run-win-test.ps1
+├── fixtures/
+│   ├── sources/             # 本地测试书源（固定 ID/URL 指向 127.0.0.1 夹具服务）
+│   ├── books/               # 小体积示例书/封面/字体夹具
+│   ├── webview2/            # 本地 HTML/JS 页面
+│   └── expected/            # 期望计数/版本/场景配置
+├── baseline/
+│   ├── manifest.json        # 截图尺寸、场景、阈值
+│   └── screenshots/         # 可选基线图；首次为空并标记待建立
+├── VERSION.txt
+├── SHA256.txt
+└── README.txt               # 一页操作说明与报告上传位置
+```
+
+测试包保留现有桌面/浏览器组件单文件产物不变；测试包作为新增 zip 上传到 Actions artifact 与 `windows-build-latest` prerelease。`xy-doctor.exe` 在 Windows 工作流中增加根 workspace release 构建并拷入测试包。
+
+### 3.2 脚本入口与默认行为
+
+- 根入口固定为 `run-win-test.cmd`，内部调用 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-win-test.ps1`；不要求用户修改系统执行策略。
+- 默认运行 `-Scenario all`，可选 `-Scenario startup|reader|discover-shelf|search-switch|import-source-cover|webview2|low-memory`、`-KeepData`、`-NoScreenshots`、`-TimeoutSeconds <N>`。
+- 默认在 `%TEMP%\xingyue-win-test-<时间戳>\` 下创建隔离数据目录和报告目录，不触碰默认数据目录。
+- 脚本启动前检查：
+  - 产物文件齐全、`SHA256.txt` 校验通过（可配置跳过）；
+  - 当前没有正在运行的 `xingyue-reader-desktop`（全局单实例，发现时提示先关闭，不擅自杀用户进程）；
+  - PowerShell 版本、Windows 版本、系统缩放、WebView2 Runtime 是否存在。
+- 脚本结束输出 PASS/FAIL/SKIP 摘要，并生成 `report-<版本>-<时间>.zip`。
+
+### 3.3 推荐测试场景
+
+| 场景 | 自动化动作 | 断言/收集 | 默认属性 |
+|---|---|---|---|
+| `startup` | 隔离数据目录启动、等待主窗口、正常关闭 | 进程持续存活、无启动失败日志、`xy-doctor schema/migrations/diagnostics` 可读、日志/报告落盘 | 必跑 |
+| `reader` | 打开内置示例书，执行翻页/滚动/主题/字号切换状态 | Host/Binder 状态与日志检查点、页眉页脚/布局状态、可选截图 | 必跑 |
+| `discover-shelf` | 使用 `XINGYUE_DESKTOP_SEED_SAMPLE=1` 或示例夹具执行发现→书单→加入书架、卡片/列表切换 | 书籍数量、行模型/列数、路由状态、无错误日志、可选截图 | 必跑 |
+| `search-switch` | 启动本地 HTTP 夹具服务，使用测试书源执行搜索/换源/暂停/继续/停止 | 会话状态计数、结果/失败分类、超时/取消路径、无敏感数据泄露 | 必跑（仅本地夹具） |
+| `import-source-cover` | 通过本地路径/本地 HTTP 导入测试书源与封面 | 导入结果、缓存文件/元数据、`xy-doctor cache/sources` 计数 | 必跑 |
+| `webview2` | 启动本地 HTML 页面，检查 browser-assist/WebView2 加载与 JS 结果回传 | sidecar 版本、页面结果标记、进程退出码；Runtime 缺失记 SKIP 并说明 | 可选（环境缺失不阻断） |
+| `low-memory` | 设置 `XINGYUE_LOW_MEMORY=1` 重跑启动/核心页面 | 低配档日志/报告字段、无崩溃、核心状态可用 | 必跑 |
+
+`all` 顺序执行上述场景；每个场景使用独立数据目录与独立报告子目录，失败后继续执行其余场景以一次性收集完整结果（`startup` 失败时可后续场景标记 `blocked`）。
+
+### 3.4 应用自测入口（仅测试开关）
+
+为减少点击，建议在桌面壳增加仅在显式参数下启用的入口：
+
+```text
+xingyue-reader-desktop.exe --self-test <scenario> --report-dir <dir> [--data-dir <dir>]
+```
+
+约定：
+
+- 未传 `--self-test` 时正常启动行为不变；不新增 Slint 公共属性、不改 Route/Overlay。
+- 参数解析和报告写入放在组合根/壳层测试驱动中；`bindings` 不直接做文件 I/O，遵守 `ARCH-BINDER-001`。
+- 自测驱动优先调用现有 Host/Feature/Binder 能力，不复制业务逻辑；页面切换使用现有 `navigate`/`sync_route_projection` 等入口，必要时只在 `shell` 增加 `pub(crate)` 测试驱动函数。
+- 自测模式下启动错误、场景失败、超时返回非 0 退出码；正常模式维持现有行为。
+- 每个场景输出 `report.json`，并写标准日志检查点；自测结束前必须显式等待/刷新日志队列或由报告写入保证结果落盘。
+
+### 3.5 日志与报告格式
+
+**日志检查点**（写入现有 `logs/xingyue.log`，保持单行、可 grep）：
+
+```text
+[test] scenario=startup step=process_ready result=pass duration_ms=...
+[test] scenario=reader step=turn_page result=fail error=...
+```
+
+约束：
+
+- 字段固定包含 `scenario`、`step`、`result`、`duration_ms`；失败可带 `error` 类别，不写敏感正文；
+- 场景开始/结束写明确标记，脚本以标记和 `report.json` 为准，不解析自然语言句子；
+- `report.json` 作为主结果，日志作为诊断补充；两者不一致时脚本标记失败并归档双方。
+
+**`report.json` 最小字段**：
+
+```json
+{
+  "schema_version": 1,
+  "run_id": "...",
+  "app_version": "...",
+  "commit": "...",
+  "scenario": "startup",
+  "windows_version": "...",
+  "arch": "x86_64",
+  "scale_percent": 100,
+  "webview2_runtime": "present|missing",
+  "started_at": "...",
+  "duration_ms": 0,
+  "result": "pass|fail|skip",
+  "steps": [
+    { "name": "...", "result": "pass|fail|skip", "duration_ms": 0, "error": null }
+  ],
+  "artifacts": ["logs/xingyue.log", "screenshots/xxx.png"],
+  "manual_items": []
+}
+```
+
+报告不得写入书源 URL、规则正文、代理凭据、cookie 或完整本地用户路径（可写相对数据目录名）。
+
+### 3.6 截图与基线（WP3 引入）
+
+- 固定截图窗口尺寸：默认宽屏（按现有窗口记忆逻辑）、`1050×660`、`720×520`；场景可配置额外尺寸。
+- 首次建立基线由人工确认后放入 `baseline/screenshots/`；后续像素差异超过 `baseline/manifest.json` 阈值时输出 diff 图与差异清单，交人工确认。
+- 无可执行图形桌面、窗口最小化或截图失败时，记录 `skip`/环境错误，不误报产品失败。
+- 高 DPI 125%/150% 作为人工确认项，列入脚本提示和 `manual_items`。
+
+### 3.7 本地夹具服务
+
+- 使用 PowerShell 内置 `System.Net.Sockets.TcpListener` 在 `127.0.0.1` 启动最小 HTTP 夹具服务，端口由系统分配并写入报告，不依赖 Python/Node、不要求管理员权限。
+- 夹具服务提供：测试书源 JSON、搜索/详情/目录/正文响应、封面图片、字体/许可证文件、WebView2 本地 HTML/JS 页面。
+- 真实外网书源验证不作为默认必跑项；需要时显式 `-Scenario external-smoke`，失败只记录分类和日志，不因站点失效阻断本地验收。
+
+---
+
+## 4. 工作包与实施顺序
+
+| 步骤 | 工作包 | 内容 | 完成标志 |
+|---|---|---|---|
+| 1 | WP0 文档 | 建立本计划并登记索引；明确测试包结构、场景、报告字段和文档更新边界 | 本计划落盘、`doc_gate` 通过 |
+| 2 | WP1 最小测试包与脚本 | Windows 工作流加入 `xy-doctor.exe` 与测试脚本/夹具打包；脚本用现有环境变量启动/关闭应用、收集日志、运行 `xy-doctor`、打 zip；不引入应用自测参数 | 干净 Windows 真机运行一次，生成完整报告 zip |
+| 3 | WP2 应用自测入口 | 增加 `--self-test`/`--report-dir` 测试入口、报告 JSON、检查点日志、失败退出码、单实例/数据目录保护；覆盖 startup/reader/discover-shelf/search-switch/import-source-cover/low-memory | 各场景可无人值守运行，重复两次结果稳定 |
+| 4 | WP3 夹具与截图 | PowerShell 本地 HTTP 夹具服务、WebView2 本地页面、截图与基线/差异清单；`webview2` 缺失时 SKIP | 本地夹具场景不依赖外网；截图差异可复核 |
+| 5 | WP4 收口 | Windows 真机跑 `-Scenario all` 并归档结果；补 `XY-IMPL-106`、更新 `XY-RUNBOOK-001`/`XY-ENG-002`（如改 CI）、总索引；计划归档登记 | 证据齐全、未验项如实登记、CI 通过 |
+
+执行顺序固定为 WP0 → WP1 → WP2 → WP3 → WP4；WP1 可先独立验证“下载测试包→双击脚本→上传 zip”流程，再进入 WP2。
+
+---
+
+## 5. CI 与产物改动边界
+
+1. `.github/workflows/windows-build.yml`：
+   - 增加 `cargo build -p xy-doctor --release --locked`；
+   - 将 `xy-doctor.exe`、`tools/windows-real-test/` 下脚本/夹具/说明、现有桌面与 browser-assist 产物组装为 `xingyue-windows-test-pack-<tag>.zip`；
+   - 上传新 artifact，并加入 `windows-build-latest` prerelease 资产（保留现有单文件资产）；
+   - 不在托管 Windows runner 上依赖交互式 GUI 执行完整场景，只构建产物与打包；可选执行纯脚本自检。
+2. 不新增 Rust crate、Cargo 依赖或 Python 运行时依赖；新增脚本/文档放在 `tools/windows-real-test/`，不改变 11 crate + 壳层依赖矩阵。
+3. 若 Windows 工作流步骤变化，先完成打包并在真机验证，再按 `XY-ENG-002` 同步 CI 规范说明。
+
+---
+
+## 6. 文档与验证计划
+
+### 6.1 本次 WP0 只改文档
+
+- 新增本计划 `docs/plan/XY-PLAN-038_Windows真机测试自动化与一键测试包方案_v1.0.md`；
+- 更新 `00-项目文档总索引.md`：加入本计划入口，并同步 `XY-IMPL-105` 的 CI 已通过事实；
+- 不修改 `XY-SPEC-003`、`XY-DESIGN-*`、`XY-ARCH-*`、`XY-ENG-001/002`、`XY-RUNBOOK-001`、历史实现记录或归档正文。
+
+### 6.2 实施阶段需同步的文档
+
+| 时点 | 文档 | 动作 |
+|---|---|---|
+| WP1/WP2/WP3 完成 | `docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.2.md` | 增加“Windows 真机一键测试”章节：测试包内容、运行命令、报告位置、失败处理、`xy-doctor`/日志说明 |
+| Windows 工作流改动完成 | `docs/engineering/XY-ENG-002_架构门禁与CI检查规范_v2.1.md` | 仅在 CI/打包职责变化时同步测试包构建/上传说明，不重复规则正文 |
+| 实现完成 | `docs/engineering/XY-IMPL-106_..._v1.0.md` | 记录 commit、脚本/代码改动、命令结果、证据路径、未验项 |
+| 全部完成 | `00-项目文档总索引.md`、`docs/archive/README.md` | 替换计划入口为 `XY-IMPL-106` 摘要；归档本计划并登记 |
+| 若自测入口改变公开契约 | `XY-SPEC-003` / `XY-ADR-0000` | 停止并先评估升版；默认方案不改变公开契约，不新增 ADR |
+
+### 6.3 验证命令
+
+**本次 WP0（仅文档）**：
+
+```bash
+python3 tools/doc_gate.py
+git diff --check
+```
+
+**实施阶段（按 WP 补齐）**：
+
+```bash
+cargo fmt --all -- --check
+cd apps/reader-desktop && cargo fmt -- --check && cargo check --tests --locked
+cargo test -p xy-reader-platform --locked
+cd apps/reader-desktop && cargo check --locked
+python3 tools/engine_gate.py
+python3 tools/ui_gate.py
+python3 tools/doc_gate.py
+```
+
+Windows 真机证据目录建议 `docs/test/evidence/windows-real-test-20270101/`（或实际测试日期），归档 `report-*.zip` 解压后的 `report.json`、`summary.txt`、日志采样、`xy-doctor` 输出和少量关键截图；不归档含个人路径/cookie 的原始文件。
+
+---
+
+## 7. 验收标准
+
+1. 全新目录解压测试包后，仅双击 `run-win-test.cmd` 即可完成默认场景并生成报告 zip；无需管理员权限、Python、Node 或修改系统设置。
+2. 测试过程不读写默认 `%APPDATA%\XingYueReader`；每个场景使用独立 `XINGYUE_DATA_DIR`，重复运行结果可比较。
+3. `report.json` 含场景结果、步骤、耗时、失败类别、版本/commit/OS/缩放/WebView2 状态；日志含固定 `[test]` 检查点；`xy-doctor` 输出一并归档。
+4. 至少覆盖 `startup`、`reader`、`discover-shelf`、`search-switch`、`import-source-cover`、`low-memory`；`webview2` 在 Runtime 缺失时明确 `skip`。
+5. 正常不传 `--self-test` 启动、UI 布局、Route/Overlay、回调签名和现有测试不受影响；`engine_gate`/`ui_gate`/`doc_gate` 无新增错误。
+6. 失败可定位到场景/步骤/错误类别；日志和报告不泄露书源 URL、规则正文、凭据或完整用户路径。
+7. 人工项仅保留高 DPI、字体观感、真实外网登录/验证码和差异截图确认，且在报告中列为 `manual_items`。
+
+---
+
+## 8. 风险与对策
+
+| 风险 | 对策 |
+|---|---|
+| 单实例保护导致测试启动被已有实例挡住 | 脚本先检测运行中的桌面进程并提示关闭；场景使用独立数据目录；不擅自结束非本次进程 |
+| 有界日志线程在快速退出时未写完检查点 | 自测模式写独立 `report.json` 并在退出前显式刷新/等待；脚本以 report 为主、日志为辅，发现不一致标失败 |
+| 普通启动失败当前返回 0 | 不依赖普通模式退出码；WP2 自测模式明确返回非 0，启动失败写报告 |
+| PowerShell 执行策略/杀软拦截 | 使用 `-ExecutionPolicy Bypass` 的 `cmd` 包装；不下载远程脚本；测试包附 SHA-256 与说明 |
+| WebView2 Runtime 未安装或 sidecar 启动失败 | `webview2` 场景标记 SKIP/环境分类，不阻断其他场景；日志保留确切错误 |
+| 截图受 DPI、窗口遮挡、主题影响 | 固定窗口尺寸与主题，记录缩放/主题到报告；差异图人工确认；无法截图时记 SKIP |
+| 本地夹具服务端口冲突或权限问题 | 使用 `TcpListener` 绑定 `127.0.0.1:0` 取临时端口并写入报告；无需管理员权限 |
+| 测试入口污染生产代码 | 仅显式 `--self-test` 启用；I/O 放 composition/测试报告模块，`bindings` 不直接读写文件，遵守 `ARCH-BINDER-001` |
+| 打包体积/构建时间增加 | 测试包只在 Windows 工作流额外构建 `xy-doctor` 并压缩脚本/夹具，不改变业务产物和依赖矩阵 |
+
+---
+
+## 9. 本计划默认决策与待确认项
+
+默认按以下方案推进，若无异议实施时直接采用：
+
+1. 测试包脚本使用 `.cmd` 包装 PowerShell，不依赖 Python/Node；本地 HTTP 夹具用 PowerShell `TcpListener`。
+2. 自测入口使用 `--self-test <scenario> --report-dir <dir>`，默认不改变正常启动；低配档通过 `XINGYUE_LOW_MEMORY=1` 设置。
+3. `xy-doctor.exe` 纳入 Windows 测试包；保留现有单文件产物和 release 资产。
+4. 截图基线先建目录与 manifest，不把未经确认的截图当基线；视觉差异只输出差异清单/人工确认。
+5. 本计划只新增 L3 计划和索引更新；实施完成后更新 runbook/实现记录，不新建 ADR/规范，除非测试入口引入公开契约变化。
+
+---
+
+## 10. 变更记录
+
+| 日期 | 说明 |
+|---|---|
+| 2027-01-01 | 新建 `XY-PLAN-038 v1.0`：基于当前日志、`xy-doctor`、环境变量、Windows 工作流和待验清单，规划一键测试包、应用自测入口、本地夹具、截图基线与文档收口；本次仅建立文档，未改代码/脚本/CI。 |
