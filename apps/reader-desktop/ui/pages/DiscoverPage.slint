@@ -1,6 +1,6 @@
 import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
-import { ExploreEntryItem, ExploreGroupItem, ExploreCategoryItem, ExploreBookItem } from "../explore_ui.slint";
+import { ExploreEntryItem, ExploreGroupItem, ExploreCategoryItem, ExploreBookRow } from "../explore_ui.slint";
 import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
 import { DiscoverSourcesPanel, DiscoverDetailPane } from "../components/DiscoverPanels.slint";
 import { ExploreBooksPage } from "ExploreBooksPage.slint";
@@ -93,7 +93,7 @@ export component DiscoverPage inherits Rectangle {
     in property <bool> books-mode: false;
     in-out property <string> search-query: "";
     in property <string> search-error: "";
-    in-out property <bool> grid-view: false;
+    in property <bool> grid-view: false;
     in property <[ExploreEntryItem]> entries;
     in property <[ExploreGroupItem]> groups;
     in property <string> entries-status: "idle";
@@ -109,7 +109,9 @@ export component DiscoverPage inherits Rectangle {
     in property <string> selected-categories-message: "";
     in property <string> books-title: "发现 / 书单";
     in property <string> books-source-name: "";
-    in property <[ExploreBookItem]> books;
+    in property <[ExploreBookRow]> book-rows;
+    in property <int> books-count: 0;
+    in property <int> books-columns: 1;
     in property <string> books-status: "idle";
     in property <string> books-message: "";
     in property <string> books-page-label: "";
@@ -141,6 +143,7 @@ export component DiscoverPage inherits Rectangle {
     callback save-source-edit();
     callback cancel-source-edit();
     callback toggle-edit-explore();
+    callback toggle-books-view();
 
     in-out property <bool> source-menu-open: false;
     // 窄屏 route 14 由 ExploreBooksPage 自己接管整页（含页头与内边距），不再叠加发现页头。
@@ -192,10 +195,7 @@ export component DiscoverPage inherits Rectangle {
                     retry-entries() => { root.retry-entries(); }
                     load-more-entries() => { root.load-more-entries(); }
                     toggle-source(id) => { root.toggle-source(id); }
-                    select-source(id) => {
-                        root.grid-view = false;
-                        root.select-source(id);
-                    }
+                    select-source(id) => { root.select-source(id); }
                     open-category(id, key) => { root.open-category(id, key); }
                     pin-source(id, pinned) => { root.pin-source(id, pinned); }
                     edit-source(id) => { root.edit-source(id); }
@@ -210,13 +210,15 @@ export component DiscoverPage inherits Rectangle {
                 selected-categories: root.selected-categories;
                 selected-categories-status: root.selected-categories-status;
                 selected-categories-message: root.selected-categories-message;
-                books: root.books;
+                book-rows: root.book-rows;
+                books-count: root.books-count;
+                books-columns: root.books-columns;
                 books-status: root.books-status;
                 books-message: root.books-message;
                 books-has-more: root.books-has-more;
                 books-loading-more: root.books-loading-more;
                 grid-view: root.grid-view;
-                toggle-view() => { root.grid-view = !root.grid-view; }
+                toggle-view() => { root.toggle-books-view(); }
                 open-category(id, key) => { root.open-category(id, key); }
                 retry-books() => { root.retry-books(); }
                 load-more() => { root.load-more(); }
@@ -252,7 +254,10 @@ export component DiscoverPage inherits Rectangle {
             embedded: false;
             books-title: root.books-title;
             books-source-name: root.books-source-name;
-            books: root.books;
+            book-rows: root.book-rows;
+            books-count: root.books-count;
+            books-columns: root.books-columns;
+            grid-view: root.grid-view;
             books-status: root.books-status;
             books-message: root.books-message;
             books-page-label: root.books-page-label;
@@ -263,6 +268,7 @@ export component DiscoverPage inherits Rectangle {
             retry-books() => { root.retry-books(); }
             load-more() => { root.load-more(); }
             open-book(key) => { root.open-book(key); }
+            toggle-books-view() => { root.toggle-books-view(); }
         }
     }
 

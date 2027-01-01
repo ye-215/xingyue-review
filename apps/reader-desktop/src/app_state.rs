@@ -120,7 +120,9 @@ pub struct ExploreProjectionCache {
     pub selected_categories_sig: Option<u64>,
     pub books_keys: Vec<String>,
     pub books_row_sigs: Vec<u64>,
-    pub books_model: Option<slint::ModelRc<crate::ExploreBookItem>>,
+    pub books_model: Option<slint::ModelRc<crate::ExploreBookRow>>,
+    /// 当前发现书单行模型使用的列数（Binder 计算；窗口跨断点或切换视图时变化才重分行）。
+    pub books_columns: i32,
 }
 
 impl ExploreProjectionCache {
@@ -134,6 +136,7 @@ impl ExploreProjectionCache {
             books_keys: Vec::new(),
             books_row_sigs: Vec::new(),
             books_model: None,
+            books_columns: 0,
         }
     }
 }
@@ -145,6 +148,8 @@ pub struct AppState {
     pub downloads: Arc<crate::composition::downloads::DownloadCoordinator>,
     pub generations: RequestGenerations,
     pub layout_class: LayoutClass,
+    /// 发现书单视图模式（false=列表，true=网格）；由 Binder 持有并通过回调切换，切源时复位为列表。
+    pub explore_grid_view: bool,
     pub import_busy: bool,
     pub source_import_busy: bool,
     pub source_import_status: String,

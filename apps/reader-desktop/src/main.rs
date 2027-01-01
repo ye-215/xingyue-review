@@ -177,6 +177,7 @@ fn run() -> Result<(), String> {
         switch_enrich_events,
         search_started_at: None,
         layout_class,
+        explore_grid_view: false,
         detail_key: None,
         detail_book_id: None,
         detail_from_home: false,
@@ -266,7 +267,20 @@ fn run() -> Result<(), String> {
         pending_confirm: None,
     }));
     let initial_books = shelf_items(&mut state.borrow_mut())?;
-    window.set_books(slint::ModelRc::new(slint::VecModel::from(initial_books)));
+    // 首次启动也按窗口宽度/布局/封面模式计算列数，写入书架行模型（XY-SPEC-003 v2.3）。
+    let (initial_width, initial_show_covers) = {
+        let borrowed = state.borrow();
+        (
+            crate::shell::logical_window_size(&window).0,
+            borrowed.host.appearance().show_covers(),
+        )
+    };
+    let initial_columns = crate::bindings::row_grid::shelf_columns(
+        initial_width,
+        layout_class.code(),
+        initial_show_covers,
+    );
+    crate::bindings::set_shelf_rows(&window, initial_books, initial_columns);
     if let Some(group_error) = refresh_groups_view(&state, &window) {
         window.set_shelf_error(group_error.into());
     }

@@ -51,9 +51,11 @@ pub(crate) fn install_window_observer(
                 return;
             }
             let (width, height) = logical_window_size(&window);
+            let mut size_changed = false;
             if (width - last_size.0).abs() > 0.5 || (height - last_size.1).abs() > 0.5 {
                 last_size = (width, height);
                 stable_ticks = 0;
+                size_changed = true;
             } else {
                 stable_ticks = stable_ticks.saturating_add(1);
             }
@@ -74,10 +76,16 @@ pub(crate) fn install_window_observer(
             }
 
             let layout_class = LayoutClass::from_width(width);
+            let mut layout_changed = false;
             if window.get_layout_class() != layout_class.code() {
                 window.set_layout_class(layout_class.code());
                 state.borrow_mut().layout_class = layout_class;
+                layout_changed = true;
                 crate::bindings::reconcile_route_for_layout(&state, &window);
+            }
+            // XY-SPEC-003 v2.3：宽度或布局档位变化时，如跨过列数断点则重投影虚拟化行模型。
+            if size_changed || layout_changed {
+                crate::bindings::refresh_virtual_rows_on_resize(&state, &window, width);
             }
 
             if stable_ticks < STABLE_TICKS_BEFORE_REFLOW {

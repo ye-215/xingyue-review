@@ -1,4 +1,4 @@
-import { LineEdit, ScrollView } from "std-widgets.slint";
+import { LineEdit, ListView, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PaperIcon } from "../components/PaperIcon.slint";
 import { PaperButton, PaperIconButton, PaperPill, PaperPanel } from "../components/PaperControls.slint";
@@ -17,6 +17,13 @@ export struct ShelfBookItem {
     pinned: bool,
     selected: bool,
 }
+
+/// 书架按行模型（XY-SPEC-003 v2.3 §2.13.4 补充）：row-index 为行号，items 为该行按列序的书籍条目。
+export struct ShelfBookRow {
+    row-index: int,
+    items: [ShelfBookItem],
+}
+
 
 export struct GroupItem {
     index: int,
@@ -400,7 +407,9 @@ component ShelfBookCard inherits Rectangle {
 }
 
 export component BookshelfPage inherits Rectangle {
-    in property <[ShelfBookItem]> books;
+    in property <[ShelfBookRow]> book-rows;
+    in property <int> book-count: 0;
+    in property <int> book-columns: 1;
     in property <bool> show-covers: true;
     in property <int> density: 0;
     in property <[GroupItem]> groups;
@@ -463,30 +472,10 @@ export component BookshelfPage inherits Rectangle {
     property <length> pad-top: root.layout-class >= 2 ? 8px : 6px;
     property <length> pad-bottom: root.layout-class >= 2 ? 44px : 36px;
     property <length> grid-content-width: root.width - root.pad-x * 2;
-    // XY-DESIGN-005 §10.3：目标卡宽 148px，列数=round((C+12)/160)，卡宽控制在 140–160px。
-    property <int> grid-columns: root.grid-content-width >= 1668px ? 11
-        : root.grid-content-width >= 1508px ? 10
-        : root.grid-content-width >= 1348px ? 9
-        : root.grid-content-width >= 1188px ? 8
-        : root.grid-content-width >= 1028px ? 7
-        : root.grid-content-width >= 868px ? 6
-        : root.grid-content-width >= 708px ? 5
-        : root.grid-content-width >= 548px ? 4
-        : root.grid-content-width >= 388px ? 3
-        : root.grid-content-width >= 228px ? 2 : 1;
+    // XY-SPEC-003 v2.3：列数由 Binder 按窗口逻辑宽度与断点计算后注入，Slint 只负责按列数均分可用宽度。
+    property <int> columns: Math.max(1, root.book-columns);
     property <length> grid-gap: 12px;
-    property <length> card-width: (root.grid-content-width - (root.grid-columns - 1) * root.grid-gap) / root.grid-columns;
-    // 列表多列：目标列宽 300px，列数=round((C+12)/312)，限制 2–6 列。
-    property <int> list-columns: root.grid-content-width >= 1638px ? 6
-        : root.grid-content-width >= 1338px ? 5
-        : root.grid-content-width >= 1038px ? 4
-        : root.grid-content-width >= 738px ? 3
-        : root.grid-content-width >= 438px ? 2 : 1;
-    property <length> list-item-width: Math.max(0px, (root.grid-content-width - (root.list-columns - 1) * 12px) / root.list-columns);
-    property <length> list-item-height: 68px + (Theme.font-scale > 1.0 ? 12px : 0px);
-    property <int> list-rows: Math.max(1, Math.ceil(root.books.length / root.list-columns));
-    property <length> list-height: root.list-rows * root.list-item-height + (root.list-rows - 1) * 8px;
-    property <string> subtitle-text: (root.active-group-label == "全部" ? "全部分组" : root.active-group-label) + " · 共 " + root.books.length + " 本";
+    property <string> subtitle-text: (root.active-group-label == "全部" ? "全部分组" : root.active-group-label) + " · 共 " + root.book-count + " 本";
 
     background: Theme.paper-bg;
 
@@ -573,7 +562,7 @@ export component BookshelfPage inherits Rectangle {
             }
         }
 
-        if root.books.length == 0 : PaperPanel {
+        if root.book-count == 0 : PaperPanel {
             vertical-stretch: 1;
             VerticalLayout {
                 alignment: center;
@@ -611,13 +600,21 @@ export component BookshelfPage inherits Rectangle {
             }
         }
 
-        if root.books.length > 0 : ScrollView {
+        // 书架列表按行虚拟化（XY-PLAN-035 P2）：ListView 仅实例化可见行，行项高=内容高+行距，
+        // 行内卡片/条目仍用 ShelfBookCard，视觉参数与 XY-DESIGN-005 §10.3 一致。
+        if root.book-count > 0 && root.show-covers : ListView {
             vertical-stretch: 1;
-            if root.show-covers : FlexboxLayout {
-                spacing: root.grid-gap;
-                flex-wrap: wrap;
-                for book in root.books : ShelfBookCard {
-                    width: root.card-width;
+            for row in root.book-rows : card-row := Rectangle {
+                property <length> col-width: Math.max(0px, (self.width - (root.columns - 1) * root.grid-gap) / root.columns);
+                property <length> card-grow: Theme.font-scale > 1.0 ? 18px : 0px;
+                property <length> content-height: Math.max(0px, (self.col-width - 16px) * 4 / 3) + 78px + self.card-grow;
+                height: self.content-height + root.grid-gap;
+                background: transparent;
+                for book[col] in row.items : ShelfBookCard {
+                    x: col * (card-row.col-width + root.grid-gap);
+                    y: 0px;
+                    width: card-row.col-width;
+                    height: card-row.content-height;
                     book-index: book.index;
                     title: book.title;
                     author: book.author;
@@ -661,14 +658,19 @@ export component BookshelfPage inherits Rectangle {
                     }
                 }
             }
-            if !root.show-covers : Rectangle {
-                height: root.list-height;
+        }
+        if root.book-count > 0 && !root.show-covers : ListView {
+            vertical-stretch: 1;
+            for row in root.book-rows : list-row := Rectangle {
+                property <length> col-width: Math.max(0px, (self.width - (root.columns - 1) * 12px) / root.columns);
+                property <length> item-height: 68px + (Theme.font-scale > 1.0 ? 12px : 0px);
+                height: self.item-height + 8px;
                 background: transparent;
-                for book[book-index] in root.books : ShelfBookCard {
-                    x: Math.mod(book-index, root.list-columns) * (root.list-item-width + 12px);
-                    y: Math.floor(book-index / root.list-columns) * (root.list-item-height + 8px);
-                    width: root.list-item-width;
-                    height: root.list-item-height;
+                for book[col] in row.items : ShelfBookCard {
+                    x: col * (list-row.col-width + 12px);
+                    y: 0px;
+                    width: list-row.col-width;
+                    height: list-row.item-height;
                     book-index: book.index;
                     title: book.title;
                     author: book.author;

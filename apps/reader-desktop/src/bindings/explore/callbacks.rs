@@ -341,4 +341,19 @@ pub(crate) fn install_explore_callbacks(state: &Rc<RefCell<AppState>>, window: &
                 ui.set_edit_explore(next);
             });
     }
+    {
+        let state = state.clone();
+        let ui_weak = window.as_weak();
+        // XY-SPEC-003 v2.3：视图模式由 Binder 持有；切换后按新列数重新分行投影。
+        window.global::<ExploreUi>().on_toggle_books_view(move || {
+            let Some(window) = ui_weak.upgrade() else {
+                return;
+            };
+            {
+                let mut borrowed = state.borrow_mut();
+                borrowed.explore_grid_view = !borrowed.explore_grid_view;
+            }
+            apply_explore_state(&state, &window);
+        });
+    }
 }

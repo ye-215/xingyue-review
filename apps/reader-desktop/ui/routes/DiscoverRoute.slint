@@ -31,7 +31,10 @@ export component DiscoverRoute inherits Rectangle {
         selected-categories-message: ExploreUi.selected-categories-message;
         books-title: ExploreUi.books-title;
         books-source-name: ExploreUi.books-source-name;
-        books: ExploreUi.books;
+        book-rows: ExploreUi.book-rows;
+        books-count: ExploreUi.books-count;
+        books-columns: ExploreUi.books-columns;
+        grid-view: ExploreUi.grid-view;
         books-status: ExploreUi.books-status;
         books-message: ExploreUi.books-message;
         books-page-label: ExploreUi.books-page-label;
@@ -62,5 +65,6 @@ export component DiscoverRoute inherits Rectangle {
         save-source-edit() => { ExploreUi.save-source-edit(); }
         cancel-source-edit() => { ExploreUi.cancel-source-edit(); }
         toggle-edit-explore() => { ExploreUi.toggle-edit-explore(); }
+        toggle-books-view() => { ExploreUi.toggle-books-view(); }
     }
 }

@@ -1,4 +1,4 @@
-import { ShelfBookItem, GroupItem, ShelfGroupChipItem, ShelfMoveOptionItem, ShelfSwitchCandidateItem } from "pages/BookshelfPage.slint";
+import { ShelfBookRow, ShelfBookItem, GroupItem, ShelfGroupChipItem, ShelfMoveOptionItem, ShelfSwitchCandidateItem } from "pages/BookshelfPage.slint";
 import { ManageGroupItem } from "pages/BookGroupsPage.slint";
 import { SearchResultItem } from "pages/SearchPage.slint";
 import { SourceItem } from "components/SourcePanels.slint";
@@ -21,7 +21,9 @@ import { ReaderLogItem } from "components/ReaderLogSheet.slint";
 import { ArticleStageBlock } from "pages/SubscriptionStagePage.slint";
 
 export global ShelfUi {
-    in-out property <[ShelfBookItem]> books;
+    in-out property <[ShelfBookRow]> shelf-book-rows;
+    in-out property <int> shelf-book-count: 0;
+    in-out property <int> shelf-book-columns: 1;
     in-out property <bool> shelf-show-covers: true;
     in-out property <int> shelf-density: 0;
     in-out property <string> shelf-error: "";

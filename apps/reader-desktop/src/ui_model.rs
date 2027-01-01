@@ -3,8 +3,6 @@ use slint::ComponentHandle;
 
 #[allow(dead_code)]
 pub trait WindowUiExt {
-    fn set_books(&self, value: slint::ModelRc<crate::ShelfBookItem>);
-    fn get_books(&self) -> slint::ModelRc<crate::ShelfBookItem>;
     fn set_shelf_error(&self, value: slint::SharedString);
     fn get_shelf_error(&self) -> slint::SharedString;
     fn set_shelf_focus_tick(&self, value: i32);
@@ -809,12 +807,6 @@ pub trait WindowUiExt {
     fn invoke_reader_dictionary_retry(&self);
 }
 impl WindowUiExt for crate::ReaderSliceWindow {
-    fn set_books(&self, value: slint::ModelRc<crate::ShelfBookItem>) {
-        self.global::<crate::ShelfUi>().set_books(value);
-    }
-    fn get_books(&self) -> slint::ModelRc<crate::ShelfBookItem> {
-        self.global::<crate::ShelfUi>().get_books()
-    }
     fn set_shelf_error(&self, value: slint::SharedString) {
         self.global::<crate::ShelfUi>().set_shelf_error(value);
     }

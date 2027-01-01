@@ -158,33 +158,49 @@ pub(crate) fn refresh_current_cover_surface(
     let route = state.borrow().routes.current();
     match route {
         Route::Shelf => {
-            // XY-PLAN-035 P1：书架封面到达只原位更新变化的行，不整体 set_books 重建模型。
-            // Slint Image 的相等判断按缓冲区指针/缓存键进行，未变化的占位或已加载图不会触发行更新。
+            // XY-SPEC-003 v2.3：书架改为行模型后，封面到达只原位更新对应行内条目的 cover-image，
+            // 不重建外层行模型；Slint Image 相等判断按缓冲区指针/缓存键进行，未变化的图不触发行更新。
             let mut borrowed = state.borrow_mut();
             let show_covers = borrowed.host.appearance().show_covers();
-            let model = window.get_books();
-            if let Some(vec) = model
+            let model = window.global::<ShelfUi>().get_shelf_book_rows();
+            let mut fallback = true;
+            if let Some(rows) = model
                 .as_any()
-                .downcast_ref::<slint::VecModel<ShelfBookItem>>()
+                .downcast_ref::<slint::VecModel<ShelfBookRow>>()
             {
-                for index in 0..vec.row_count() {
-                    let Some(mut row) = vec.row_data(index) else {
+                fallback = false;
+                for row_index in 0..rows.row_count() {
+                    let Some(row) = rows.row_data(row_index) else {
                         continue;
                     };
-                    let image = shelf_covers::cover_image(
-                        &mut borrowed,
-                        row.cover_url.as_str(),
-                        show_covers,
-                    );
-                    if image != row.cover_image {
-                        row.cover_image = image;
-                        vec.set_row_data(index, row);
+                    let Some(items) = row
+                        .items
+                        .as_any()
+                        .downcast_ref::<slint::VecModel<ShelfBookItem>>()
+                    else {
+                        fallback = true;
+                        break;
+                    };
+                    for item_index in 0..items.row_count() {
+                        let Some(mut item) = items.row_data(item_index) else {
+                            continue;
+                        };
+                        let image = shelf_covers::cover_image(
+                            &mut borrowed,
+                            item.cover_url.as_str(),
+                            show_covers,
+                        );
+                        if image != item.cover_image {
+                            item.cover_image = image;
+                            items.set_row_data(item_index, item);
+                        }
                     }
                 }
-            } else {
+            }
+            if fallback {
                 let query = window.get_shelf_query().to_string();
-                let items = shelf_items_with_query(&mut borrowed, &query).unwrap_or_default();
-                window.set_books(slint::ModelRc::new(slint::VecModel::from(items)));
+                drop(borrowed);
+                refresh_shelf_view(state, window, &query);
             }
         }
         Route::Discover | Route::ExploreBooks => {

@@ -35,6 +35,13 @@ export struct ExploreBookItem {
     intro: string,
 }
 
+/// 发现书单按行模型（XY-SPEC-003 v2.3 §2.13.4 补充）：每行最多 books-columns 本，末行可不足；
+/// 列数与分行由 Binder 计算，Slint 只按行渲染 ListView 可见项。
+export struct ExploreBookRow {
+    row-index: int,
+    items: [ExploreBookItem],
+}
+
 /// 发现页 UI 状态集：根壳只负责路由挂载，页面与 Binder 经此投影读写，避免继续膨胀 app.slint。
 export global ExploreUi {
     in-out property <int> layout-class: 0;
@@ -55,7 +62,10 @@ export global ExploreUi {
     in-out property <string> selected-category-title: "";
     in-out property <string> books-title: "发现 / 书单";
     in-out property <string> books-source-name: "";
-    in-out property <[ExploreBookItem]> books;
+    in-out property <[ExploreBookRow]> book-rows;
+    in-out property <int> books-count: 0;
+    in-out property <int> books-columns: 1;
+    in-out property <bool> grid-view: false;
     in-out property <string> books-status: "idle";
     in-out property <string> books-message: "";
     in-out property <string> books-page-label: "";
@@ -91,4 +101,5 @@ export global ExploreUi {
     callback save-source-edit();
     callback cancel-source-edit();
     callback toggle-edit-explore();
+    callback toggle-books-view();
 }

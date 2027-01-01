@@ -119,7 +119,8 @@ pub(super) fn begin_source_selection(
 ) {
     let (need_categories, cached_first) = {
         let mut borrowed = state.borrow_mut();
-        // 换源时作废旧书单加载结果。
+        // 换源时作废旧书单加载结果，并按契约把发现视图复位为列表（grid-view=false）。
+        borrowed.explore_grid_view = false;
         RequestGenerations::next(&mut borrowed.generations.explore_books);
         borrowed.host.explore_mut().begin_select_source(source_id)
     };

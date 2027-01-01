@@ -1,40 +1,35 @@
 // 窄屏（Compact/Medium）发现书单整页：保留 open-category → route 14 的独立书单路径。
 // 宽屏分类书单改由 DiscoverPage 右栏 DiscoverDetailPane 直接加载（XY-PLAN-016 Phase 3）。
 
-import { ScrollView } from "std-widgets.slint";
+import { ListView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PaperButton, PaperIconButton } from "../components/PaperControls.slint";
 import { ContentBookRow, ContentBookGridCard, ContentEmptyTip, ContentViewToggle } from "../components/ContentCards.slint";
-import { ExploreBookItem } from "../explore_ui.slint";
+import { ExploreBookRow } from "../explore_ui.slint";
 
 export component ExploreBooksPage inherits Rectangle {
     in property <bool> embedded: false;
     in property <string> books-title: "发现 / 书单";
     in property <string> books-source-name: "";
-    in property <[ExploreBookItem]> books;
+    in property <[ExploreBookRow]> book-rows;
+    in property <int> books-count: 0;
+    in property <int> books-columns: 1;
     in property <string> books-status: "idle";
     in property <string> books-message: "";
     in property <string> books-page-label: "";
     in property <bool> books-has-more: false;
     in property <bool> books-loading-more: false;
-    in-out property <bool> grid-view: false;
+    in property <bool> grid-view: false;
 
     callback close-explore-books();
+    callback toggle-books-view();
     callback refresh-books();
     callback retry-books();
     callback load-more();
     callback open-book(string);
 
     property <length> inner-width: Math.max(0px, root.width - 32px);
-    property <int> grid-columns: root.inner-width >= 852px ? 6
-        : root.inner-width >= 708px ? 5
-        : root.inner-width >= 564px ? 4
-        : root.inner-width >= 420px ? 3
-        : root.inner-width >= 276px ? 2 : 1;
-    property <length> grid-card-width: Math.max(0px, (root.inner-width - (root.grid-columns - 1) * 12px) / root.grid-columns);
-    property <length> grid-card-height: Math.max(0px, (root.grid-card-width - 16px) * 4 / 3) + 60px;
-    property <int> grid-rows: Math.max(1, Math.ceil(root.books.length / root.grid-columns));
-    property <length> grid-height: root.grid-rows * root.grid-card-height + (root.grid-rows - 1) * 12px;
+    property <int> columns: Math.max(1, root.books-columns);
 
     background: Theme.paper-bg;
 
@@ -98,7 +93,7 @@ export component ExploreBooksPage inherits Rectangle {
             Rectangle { horizontal-stretch: 1; background: transparent; }
             ContentViewToggle {
                 grid-view: root.grid-view;
-                toggled => { root.grid-view = !root.grid-view; }
+                toggled => { root.toggle-books-view(); }
             }
         }
 
@@ -123,12 +118,12 @@ export component ExploreBooksPage inherits Rectangle {
             }
         }
 
-        if root.books-status == "loading" && root.books.length == 0 : ContentEmptyTip {
+        if root.books-status == "loading" && root.books-count == 0 : ContentEmptyTip {
             vertical-stretch: 1;
             glyph: "…";
             title: "正在加载书单";
         }
-        if root.books-status == "error" && root.books.length == 0 : ContentEmptyTip {
+        if root.books-status == "error" && root.books-count == 0 : ContentEmptyTip {
             vertical-stretch: 1;
             glyph: "!";
             title: "加载书单失败";
@@ -136,57 +131,69 @@ export component ExploreBooksPage inherits Rectangle {
             retry-visible: true;
             retry() => { root.retry-books(); }
         }
-        if root.books-status == "empty" && root.books.length == 0 : ContentEmptyTip {
+        if root.books-status == "empty" && root.books-count == 0 : ContentEmptyTip {
             vertical-stretch: 1;
             glyph: "◎";
             title: "这个分类还没有书";
             description: "换一个分类试试，或稍后刷新书源。";
         }
 
-        if root.books.length > 0 : ScrollView {
+        // 整页书单按行虚拟化（XY-SPEC-003 v2.3）：列数/分行由 Binder 注入，ListView 仅实例化可见行。
+        if root.books-count > 0 && !root.grid-view : ListView {
             vertical-stretch: 1;
-            VerticalLayout {
-                spacing: 2px;
-                if !root.grid-view : VerticalLayout {
-                    spacing: 2px;
-                    for book[book-index] in root.books : ContentBookRow {
-                        cover-index: book-index;
-                        cover-url: book.cover-url;
-                        cover-image: book.cover-image;
-                        title: book.name;
-                        author: book.author;
-                        source-name: book.source-name;
-                        type-label: book.book-type-label;
-                        clicked => { root.open-book(book.detail-key); }
-                    }
+            for row in root.book-rows : list-row := Rectangle {
+                property <length> item-height: 64px + (Theme.font-scale > 1.0 ? 12px : 0px);
+                height: self.item-height + 8px;
+                background: transparent;
+                for book[col] in row.items : ContentBookRow {
+                    x: 0px;
+                    y: 0px;
+                    width: list-row.width;
+                    height: list-row.item-height;
+                    cover-index: row.row-index * root.columns + col;
+                    cover-url: book.cover-url;
+                    cover-image: book.cover-image;
+                    title: book.name;
+                    author: book.author;
+                    source-name: book.source-name;
+                    type-label: book.book-type-label;
+                    clicked => { root.open-book(book.detail-key); }
                 }
-                if root.grid-view : FlexboxLayout {
-                    height: root.grid-height;
-                    spacing: 12px;
-                    flex-wrap: wrap;
-                    for book[book-index] in root.books : ContentBookGridCard {
-                        width: root.grid-card-width;
-                        cover-index: book-index;
-                        cover-url: book.cover-url;
-                        cover-image: book.cover-image;
-                        title: book.name;
-                        author: book.author;
-                        type-label: book.book-type-label;
-                        clicked => { root.open-book(book.detail-key); }
-                    }
+            }
+        }
+        if root.books-count > 0 && root.grid-view : ListView {
+            vertical-stretch: 1;
+            for row in root.book-rows : grid-row := Rectangle {
+                property <length> card-width: Math.max(0px, (self.width - (root.columns - 1) * 12px) / root.columns);
+                property <length> card-grow: Theme.font-scale > 1.0 ? 18px : 0px;
+                property <length> card-height: Math.max(0px, (self.card-width - 16px) * 4 / 3) + 73px + self.card-grow;
+                height: self.card-height + 12px;
+                background: transparent;
+                for book[col] in row.items : ContentBookGridCard {
+                    x: col * (grid-row.card-width + 12px);
+                    y: 0px;
+                    width: grid-row.card-width;
+                    height: grid-row.card-height;
+                    cover-index: row.row-index * root.columns + col;
+                    cover-url: book.cover-url;
+                    cover-image: book.cover-image;
+                    title: book.name;
+                    author: book.author;
+                    type-label: book.book-type-label;
+                    clicked => { root.open-book(book.detail-key); }
                 }
-                if root.books-has-more : HorizontalLayout {
-                    height: 44px;
-                    alignment: center;
-                    PaperButton {
-                        label: root.books-loading-more ? "加载中…" : "加载更多";
-                        kind: 2;
-                        compact: true;
-                        button-width: 92px;
-                        enabled: !root.books-loading-more;
-                        clicked => { root.load-more(); }
-                    }
-                }
+            }
+        }
+        if root.books-count > 0 && root.books-has-more : HorizontalLayout {
+            height: 44px;
+            alignment: center;
+            PaperButton {
+                label: root.books-loading-more ? "加载中…" : "加载更多";
+                kind: 2;
+                compact: true;
+                button-width: 92px;
+                enabled: !root.books-loading-more;
+                clicked => { root.load-more(); }
             }
         }
     }

@@ -95,6 +95,11 @@ fn run_appearance_action(
         }
     };
     apply_appearance_to_window(state, window);
+    // XY-SPEC-003 v2.3：卡片/列表切换会改变书架列数，当前在书架页时重建行模型。
+    if state.borrow().routes.current() == Route::Shelf {
+        let query = window.global::<ShelfUi>().get_shelf_query().to_string();
+        refresh_shelf_view(state, window, &query);
+    }
     // GAP-076：跨页可见的全局轻量提示，不覆盖阅读浮层/书架/发现页专属错误槽。
     window.set_app_toast(toast.into());
 }

@@ -25,7 +25,9 @@ pub(crate) fn clean_error_text(text: &str) -> String {
 }
 
 mod bookshelf_projection;
+mod bookshelf_rows;
 mod shelf_info;
+pub(crate) use bookshelf_rows::set_shelf_rows;
 use shelf_info::{apply_shelf_info, clamp_group_name};
 
 /// 将 epoch 毫秒格式化为可读的本地日期时间（东八区，移动端/桌面默认展示口径）。
@@ -257,7 +259,9 @@ pub(crate) fn refresh_shelf_view(
     } else {
         error = clean_error_text(&error);
     }
-    window.set_books(slint::ModelRc::new(slint::VecModel::from(items)));
+    // XY-SPEC-003 v2.3：书架改为按行模型投影，列数由 Binder 计算；Slint 只渲染 ListView 可见行。
+    let columns = bookshelf_rows::current_shelf_columns(state, window);
+    bookshelf_rows::set_shelf_rows(window, items, columns);
     sync_selection_view(state, window);
     window.set_shelf_error(error.into());
     window.set_shelf_confirm_delete_index(-1);

@@ -169,8 +169,8 @@ export component ReaderSliceWindow inherits Window {
 
                     if root.current-route == 0 : BookshelfPage {
                         make-transfer() => { return ShelfUi.shelf-drag-transfer(); }
-                        books: ShelfUi.books; show-covers: ShelfUi.shelf-show-covers;
-                        density: ShelfUi.shelf-density; groups: ShelfUi.groups;
+                        book-rows: ShelfUi.shelf-book-rows; book-count: ShelfUi.shelf-book-count; book-columns: ShelfUi.shelf-book-columns;
+                        show-covers: ShelfUi.shelf-show-covers; density: ShelfUi.shelf-density; groups: ShelfUi.groups;
                         group-chips: ShelfUi.shelf-group-chips; active-group-label: ShelfUi.active-group-label;
                         active-group-code: ShelfUi.shelf-active-code; shelf-message: ShelfUi.shelf-message;
                         shelf-error: ShelfUi.shelf-error;
