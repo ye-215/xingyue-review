@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-IMPL-107 |
 | 日期 | 2027-01-02 |
-| 状态 | workflow 与文档已修改，本地 YAML/门禁校验通过；GitHub Actions 实跑待验 |
+| 状态 | 已实施并推送；GitHub Actions 首轮实跑全部成功；构建标签缓存命中与热缓存耗时待后续运行验证 |
 | 关联 | `XY-ENG-002 v2.3`、`XY-DOC-000 v1.0`、`XY-ENG-001 v2.1` |
 | 约束 | 只在 `.github/workflows/` 与配套现行文档/门禁路径内修改；不改业务代码、依赖、版本号、产物契约与门禁等级 |
 
@@ -69,7 +69,16 @@
 
 ### 3.1 GitHub Actions 实跑
 
-- 待推送后回填：`ci.yml` / `docs-ci.yml` 实跑结果与耗时；`linux-build.yml`、`windows-build.yml` 缓存路径待下一次标签构建验证（不主动打标签覆盖 rolling release 时在未验项保留）。
+提交 `02a27e8` 已推送 `github` 与 `origin`，触发并完成两轮运行（2027-01-01T17:40Z，北京时间 2027-01-02 01:40）：
+
+- `docs-ci` run `53174780170`（#1）：成功；job `doc-gate` 完成成功。
+- `ci` run `53174780172`（#146）：全部 4 个并行 job 成功，整体 17:40:20Z 创建、17:44:00Z 完成，约 3 分 40 秒：
+  - `fast-gates`：17:40:23Z–17:40:31Z，约 8 秒；
+  - `root-test`：17:40:26Z–17:42:54Z，约 2 分 28 秒；
+  - `desktop-test`：17:40:26Z–17:44:00Z，约 3 分 34 秒（本轮临界路径）；
+  - `heavy-smoke`：17:40:29Z–17:42:20Z，约 1 分 51 秒。
+- 三个 Rust job 均执行了工具链缓存恢复/保存、`rust-cache` 恢复/保存步骤且成功；因是优化后首轮，缓存命中率（首次通常未命中并写入）与热缓存耗时待下一次代码提交运行日志核实。
+- `linux-build.yml`、`windows-build.yml` 本轮未触发标签构建；其缓存恢复与 release 构建耗待下一次实际构建验证。
 
 ## 4. 证据路径
 
@@ -78,8 +87,8 @@
 
 ## 5. 未验项与风险
 
-- GitHub Actions 尚未实跑：`Swatinem/rust-cache@v2` 与 `actions/cache@v4` 的实际命中率、缓存体积、10GB 配额压力需看首轮与第二轮运行日志确认。
-- `linux-build.yml`/`windows-build.yml` 标签构建未在本轮触发，缓存/工具链恢复与 Windows 三个 workspace target 体积待下一次实际构建验证。
+- 已实跑首轮 `ci`/`docs-ci` 全部成功；`Swatinem/rust-cache@v2` 与 `actions/cache@v4` 的热缓存命中率、缓存体积、10GB 配额压力需看下一次运行日志确认。
+- `linux-build.yml`/`windows-build.yml` 标签构建未在本轮触发，缓存/工具链恢复与 Windows 三个 workspace target 体积待下一次实际构建验证（不主动打标签覆盖 rolling release）。
 - 并行拆分后总 runner 分钟数可能增加，但临界路径预计下降；如配额敏感可合并 job。
 - `fast-gates` 使用 `ubuntu-latest`，其 Python 3.12+ 自带 `tomllib`；若 `ubuntu-latest` 镜像变更需复核 `engine_gate.py` 兼容性。
 - 纯文档提交改由 `docs-ci.yml` 运行 `doc_gate.py`；如仓库配置分支保护，需按当前 `ci.yml` 四个 job 名称与 `docs-ci` 重新配置必需检查。
