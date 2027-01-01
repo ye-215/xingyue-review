@@ -259,6 +259,24 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 - 证据：`docs/test/evidence/windows-real-test-wp2-20270102/`（两份原始 report zip、`all/`、`perf/` 与 `README.md`）；
 - 结论：WP2 完成，进入 WP3；本结果不代表本地 HTTP 夹具搜索/换源、WebView2 本地页面、截图基线、`external-*` 外部冒烟/压力、真实第三方书源或性能阈值验收通过。
 
+### 10.7 WP3 本地夹具、WebView2 与外部场景（2027-01-02 代码/脚本已实施，待 Windows 真机复验）
+
+- **自动启停夹具**：`run-win-test.ps1` 在 `all`/`search-switch`/`import-source-cover`/`webview2` 时自动启动 `scripts/fixture-server.ps1`（PowerShell 内置 `TcpListener`，仅监听 `127.0.0.1` 随机端口），无需 Python/Node/管理员权限；端口记入 `report.json` 的 `fixture_port` 与 `report/fixture.txt`，结束时自动停止。
+- **WP3 场景行为**：
+  - `search-switch`：经本地夹具执行搜索、换源候选/确认、暂停/继续/停止；`-Perf` 时 `search_first_result`/`switch_round` 有真实样本（应用每次单样本，脚本汇总预热+采样）。
+  - `import-source-cover`：应用通过 HTTP GET 本地 `/cover.png` 并登记图片缓存，校验缓存概览。
+  - `webview2`：Runtime 缺失记 `skip: webview2_runtime_missing`；存在时加载本地 HTML 并断言 JS 回传 `XINGYUE_WEBVIEW2_OK`；本地页通过不等于真实站点全部兼容。
+  - 默认 `all` 仍为 `startup → reader → discover-shelf → search-switch → import-source-cover → webview2 → low-memory`；`external-smoke`/`external-stress` 不在 `all` 中。
+- **外部场景**（需用户自备本地 corpus；不打包、不提交真实书源）：
+  - 冒烟：`run-win-test.cmd -Scenario external-smoke -ExternalCorpusDir D:\my-corpus`（脚本至少给 120 秒超时；失败按类别记 skip 步骤，不阻断本地验收）。
+  - 压力：`run-win-test.cmd -Scenario external-stress -ExternalCorpusDir D:\my-corpus -DurationSeconds 30 -Concurrency 4`（持续 1..3600 秒、导入源上限 1..64；不自动宣称阈值达标）。
+  - `-ExternalCorpusDir` 缺失/目录不存在退出码 2；报告中 corpus 路径脱敏为 `<external-corpus>`。
+- **截图与基线**：
+  - 默认启用（`-NoScreenshots` 可关闭）；通过 `startup` 可见窗口采集 `shelf`/`discover`/`search` 页面壳候选图，输出 `report/screenshots/manifest.json`、`diff-list.json` 与 `candidates/`；无桌面/最小化/尺寸未达/截图失败均记 `skip`，不误报失败。
+  - 当前窗口最小尺寸 `720×520`，`520×480` 目标记 `skip: min_window_clamped`；`reader` 窗口驱动截图记 `skip: reader_window_driver_pending`；搜索页 ListView 78px 行高自动断言/专属结果截图尚未实现。
+  - `baseline/manifest.json` 当前 `state=pending`，差异清单只记 `baseline_pending`；人工确认候选图后放入 `baseline/screenshots/`，将 `state` 置 `active` 并登记截图文件与阈值（默认 `pixel_diff_ratio=0.01`、`channel_delta=24`），超阈值输出 `diffs/` 与 `skip: pixel_diff_exceeds_threshold`，交人工确认。
+- **验证边界**：WP3 代码/脚本已在 Linux 通过 `cargo check`，PowerShell 实际运行、夹具启停、WebView2 Runtime/真实外部站点、Windows 截图采集与基线比较均待 Windows 构建与真机复验；真机复验前不归档 WP3 证据、不冻结基线/阈值。
+
 ## 8. 变更记录
 
 | 日期 | 版本 | 变更 |
@@ -269,3 +287,4 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 | 2027-01-01 | v0.4 | 按 `XY-PLAN-038` 增加 §10 Windows 真机一键测试：测试包内容/获取方式、运行参数、报告位置与脱敏、故障处置与 WP1 真机基线；修正文件名与元数据版本一致为 v0.4 |
 | 2027-01-01 | v0.4（修订） | WP2 实施：更新 §10.2–§10.4 为逐场景自测入口、退出码 `0/1/2`、报告/日志检查点一致性校验与 `-Perf` 样本汇总；新增 §10.6 WP2 当前状态与真机复验步骤 |
 | 2027-01-02 | v0.4（修订） | WP2 真机复验完成：记录 `build-win-wp2-20270101c` 测试包、默认 `all` 与 `-Perf -Repeat 5` 结果、性能 P50/P95、证据路径与 WP3/WP4 未覆盖边界；§10.6 标题更新为“已完成”。 |
+| 2027-01-02 | v0.4（修订） | WP3 代码/脚本实施：新增 §10.7 本地 HTTP 夹具、`webview2`/`external-*` 参数、截图候选/基线比较说明与已知边界；待 Windows 构建与真机复验后归档结果。 |

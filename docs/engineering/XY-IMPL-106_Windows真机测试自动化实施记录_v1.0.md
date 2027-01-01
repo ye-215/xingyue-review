@@ -4,10 +4,10 @@
 |---|---|
 | 编号 | XY-IMPL-106 |
 | 日期 | 2027-01-02 |
-| 状态 | WP1、WP2 完成（WP2 已完成 Windows 构建与 Windows 10 真机 `all` / `-Perf -Repeat 5` 验证并归档证据）；WP3–WP4 未实施 |
+| 状态 | WP1、WP2 完成（WP2 已完成 Windows 构建与 Windows 10 真机 `all` / `-Perf -Repeat 5` 验证并归档证据）；WP3 代码/脚本已实施并通过本地编译检查，待 Windows 构建与真机复验；WP4 未实施 |
 | 关联 | `XY-PLAN-038 v1.0`、`XY-ENG-002 v2.2`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001 v0.4` |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，WP1 实施前 HEAD `cdb7caa`；WP2 实施前 HEAD `29e142d` |
-| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）、`34b71f7`（WP2 桌面源码格式修复）、`cfea679`（会话计数快照并发一致性修复）；文档提交 `d9757d9`、`60f27ad`、`99da9b1` 及本记录回写提交 |
+| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）、`34b71f7`（WP2 桌面源码格式修复）、`cfea679`（会话计数快照并发一致性修复）、`f1c4ae6`（WP3 本地夹具/WebView2/截图与外部场景）；文档提交 `d9757d9`、`60f27ad`、`99da9b1` 及本记录回写提交 |
 
 ## 1. 范围
 
@@ -213,3 +213,49 @@
 - 计划文档：`docs/plan/XY-PLAN-038_Windows真机测试自动化与一键测试包方案_v1.0.md`（§3.4 WP2 补充约定）；
 - 最新 Windows 构建：标签 `build-win-wp2-20270101c`，运行 `https://github.com/ye-215/xingyue-review/actions/runs/53162259829`（成功）；
 - WP2 真机证据：`docs/test/evidence/windows-real-test-wp2-20270102/`（默认运行 `report-0.1.0-20270102-004617.zip`、性能采样 `report-0.1.0-20270102-004720.zip` 及解压报告）。
+
+
+## 7. WP3 本地夹具、WebView2 本地页、截图候选与外部场景（2027-01-02）
+
+### 7.1 范围与实施提交
+
+按 `XY-PLAN-038 v1.0` 实施 **WP3** 的代码/脚本部分，实施提交 `f1c4ae6`（基线 `7b1089d`）：
+
+- 新增 PowerShell 本地 HTTP 夹具 `tools/windows-real-test/scripts/fixture-server.ps1`，仅监听 `127.0.0.1` 随机端口，提供测试书源、慢源、搜索/详情/目录/正文、封面、字体/许可证与 WebView2 本地页面；脚本自动启停并将端口写入报告 `fixture_port` 与 `report/fixture.txt`。
+- 新增夹具素材 `fixtures/sources/{fixture-source,fixture-pause-sources}.json`、`fixtures/books/cover.png`（68 字节 1×1 PNG）、`fixtures/fonts/{fixture-font.otf,OFL-NotoSansCJK.txt}`、`fixtures/webview2/index.html`，并更新夹具/基线/测试包 README 与 `fixtures/expected/scenarios.json`、`baseline/manifest.json`。
+- 桌面端新增 `apps/reader-desktop/src/composition/self_test/wp3.rs` 并扩展 `self_test.rs`：
+  - `search-switch`：无源收敛后导入本地单源、直连代理、采集 `search_first_result`；验证换源候选与确认并采集 `switch_round`；导入 33 个慢源（+1 正常源）验证暂停→继续（Completed 且结果非空）→停止（Stopped 且不可继续）。
+  - `import-source-cover`：导入夹具书源并通过 `NetClient`/`NetHttpFetcher` 实际 HTTP GET 本地 `/cover.png`，校验 PNG 魔数，写入缓存并登记/核对 `cache_overview` 的 Image 条目。
+  - `webview2`：Runtime 缺失记 `skip`（`webview2_runtime_missing`）；存在时校验 `browser-assist.exe --version`，经 sidecar 加载本地页并断言 JS 回传 `XINGYUE_WEBVIEW2_OK`，成功记录 `webview_js_roundtrip`。
+  - `external-smoke`/`external-stress`：仅显式 `-ExternalCorpusDir` 可用；递归扫描最多 64 个 JSON（深度 2、≤64MB），冒烟最多 3 源并跑搜索/详情/加书架/正文/真实站点 WebView2，站点失败记 `skip` 分类；压力按 `Concurrency` 限制导入源、默认 30s/最多 5000 轮/最多 500 条样本，另验证启动后停止的取消路径；不宣称阈值达标。
+- `ScenarioRun` 支持 `skip` 场景/步骤、`theme`/`font_scale` 与 `facts`；`startup` 通过 `XINGYUE_TEST_WINDOW_HOLD_MS`（默认 120ms，clamp 120..15000）控制可见窗口留存，供脚本采集截图候选。
+- `run-win-test.ps1` 接入夹具启停与预取、`webview2`/`external-*` 参数校验与运行、`skip` 不计失败（全 skip 整体 skip）、截图候选采集与基线差异比较（`screenshots/manifest.json`、`diff-list.json`、`candidates/`、`diffs/`）、报告新增 `fixture_port`/`external_parameters`/`screenshots` 字段与 artifacts。
+
+### 7.2 实施中发现的文档缺口与处理
+
+| 缺口/风险 | 处理 |
+|---|---|
+| 计划 §3.6“520 以下允许的最小窗口”与当前窗口最小尺寸 `720×520` 冲突 | 实测逻辑按 `720×520` 最小值夹取，`520×480` 目标记 `skip: min_window_clamped` 并记录实际尺寸，不伪造截图；与计划 §风险表一致 |
+| 计划 §3.3/§3.6 期望 `reader` 页截图，但现有非 `startup` 自测均 headless，`startup` 路由打开 Reader 需要预置 book_id，当前无测试驱动 | `reader` 截图记 `skip: reader_window_driver_pending`；截图仅通过 `startup` 可见窗口路由覆盖 `shelf`/`discover`/`search` 页面壳，已在计划 §3.4 WP3 约定与 README 边界说明 |
+| 计划 §3.3 要求搜索页 ListView 固定 78px 行高截图核对 | 当前仅能采集搜索页面壳候选图，78px 行高自动断言/专属结果填充截图未实现，已列为缺口待后续补充 |
+| 计划 §3.3/§3.9 `external-stress` 的“并发”语义未明确是并发会话还是并发源 | 当前 `Concurrency` 仅限制导入源数量，单轮搜索由引擎每 host 并发限制展开；未实现多客户端并发会话压测，已在计划 §3.4 如实说明，不宣称吞吐/无死锁阈值达标 |
+| `tools/windows-real-test/README.txt` 仍为 WP2 说明 | 已更新为 WP2/WP3，补充夹具、webview2、external-* 参数、截图与已知边界 |
+| 新增 `fixtures/` 文件需进入 Windows 测试包 | 现有 `windows-build.yml` 整体复制 `tools/windows-real-test/*`，脚本 `Test-PackFiles` 必检清单已加入夹具脚本与素材；本轮未改 CI，待后续 `build-win-*` 标签构建验证 |
+
+### 7.3 本地验证（2027-01-02，Linux 云主机）
+
+| 检查 | 结果 |
+|---|---|
+| `cargo fmt --manifest-path apps/reader-desktop/Cargo.toml` | 通过 |
+| `cargo check --manifest-path apps/reader-desktop/Cargo.toml --locked` | 通过（仅既有 8 条 warning，无新增） |
+| `cargo fmt --manifest-path apps/reader-desktop/Cargo.toml -- --check` | 通过 |
+| `cargo test -p xy-reader-platform --locked` | 通过（40 个 lib 单测 + 8 个字体集成测试） |
+| `cargo build --manifest-path apps/reader-desktop/Cargo.toml --locked` | 本地链接阶段被系统 SIGKILL（云主机内存限制，非编译错误）；桌面可执行与真机运行需经 Windows 构建/真机完成 |
+| PowerShell 语法/运行 | 云主机无 `pwsh`/`powershell`，仅完成 UTF-8 BOM、结构/括号/人工静态检查；`run-win-test.ps1`、`fixture-server.ps1` 的实际运行待 Windows 真机验证 |
+| 夹具素材 | JSON 可解析（单源 1 条、慢源 33 条）；封面 68 字节 PNG；WebView2 页面 `data-fixture="XINGYUE_WEBVIEW2_OK"` |
+
+### 7.4 未验项与后续
+
+- **未完成**：Windows 构建（新测试包含 `fixture-server.ps1`/夹具素材与 SHA256）、Windows 10/11 真机 `all`、`-Perf -Repeat 5`、`webview2`（Runtime `present` 真机）、`external-smoke`/`external-stress`（用户本地 corpus）、截图候选采集与基线人工确认、`XY-RUNBOOK-001` 真机结果与证据归档。
+- **实现缺口**：`reader` 窗口驱动截图、搜索页 ListView 78px 自动断言/专属截图、多客户端并发会话压测。
+- 以上真机复验通过前，不将 WP3 标记为完成，不归档 WP3 真机证据、不冻结截图基线或性能阈值。
