@@ -246,12 +246,18 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 - 证据：`docs/test/evidence/windows-real-test-20270101/`；
 - 覆盖边界：WP1 仅验证桌面能启动、隔离数据与 `xy-doctor` 诊断；不覆盖页面操作、搜索/换源/导入、性能阈值、真实书源与 WebView2 登录/验证码（归属 WP2–WP4）。
 
-### 10.6 WP2 应用自测入口（2027-01-01 实施，待真机复验）
+### 10.6 WP2 应用自测入口（2027-01-01 实施，2027-01-02 真机复验完成）
 
 - 代码/脚本提交：`74d3ab2`；桌面新增 `xingyue-reader-desktop.exe --self-test <scenario> --report-dir <dir> [--data-dir <dir>] [--perf]`，仅显式参数启用，不改变普通启动、UI 布局、Route/Overlay 与公开契约；
 - WP2 已实现场景：`startup`（真实窗口首帧就绪写报告退出）、`reader`（示例书打开/翻页/主题/字号/窗口尺寸/滚动模式）、`discover-shelf`（示例源发现与书架、520/宽屏列数断点）、`search-switch`（无在线书源搜索收敛与换源候选空态）、`import-source-cover`（书源 JSON 导入与本地封面缓存登记/概览）、`low-memory`（低配档冒烟）；`webview2` 为脚本跳过占位，本地 HTTP 夹具、截图基线与 `external-*` 留 WP3/WP4；
-- 本地验证：`cargo check --locked`（桌面）通过、根 workspace 与 `apps/reader-desktop` 的 `cargo fmt -- --check` 通过、`cargo test -p xy-reader-platform --locked` 通过（含日志刷盘新增测试）、`doc_gate`/`engine_gate`/`ui_gate` 无错误；CI 首轮因独立桌面 workspace 未格式化失败，提交 `34b71f7` 修复后 CI 运行 `53157856189` 通过；首个 WP2 Windows 构建（标签 `build-win-wp2-20270101`，运行 `53155782596`）编译与打包成功；云主机内存不足未本地链接桌面二进制，六个场景与脚本实际执行待 Windows 真机复验；
-- 真机复验步骤：等待新 `build-win-*` 标签构建完成，下载测试包后先运行 `-Scenario all`，再用 `-Scenario all -Perf -Repeat 5` 运行；将 report zip 回传归档，结果与偏差回写 `XY-IMPL-106` 与本手册。
+- 本地验证：`cargo check --locked`（桌面）通过、根 workspace 与 `apps/reader-desktop` 的 `cargo fmt -- --check` 通过、`cargo test -p xy-reader-platform --locked` 通过（含日志刷盘新增测试）、`doc_gate`/`engine_gate`/`ui_gate` 无错误；CI 首轮因独立桌面 workspace 未格式化失败，提交 `34b71f7` 修复后 CI 运行 `53157856189` 通过；计数快照并发修复后 CI 运行 `53162259692` 通过；
+- Windows 构建：标签 `build-win-wp2-20270101c`（提交 `ff7df9f`，运行 `53162259829`）成功；测试包 `xingyue-windows-test-pack-build-win-wp2-20270101c.zip` 外层 SHA-256 与包内 15 项校验通过；
+- 真机复验结果（Windows 10 家庭中文版 NT 10.0.19045.0，x86_64，缩放 100%，WebView2 Runtime present）：
+  - 默认 `-Scenario all`：`report-0.1.0-20270102-004617.zip`，`PASS`，耗时 3314 ms；`startup/reader/discover-shelf/search-switch/import-source-cover/low-memory` 全部 PASS，`webview2` 按 WP2 约定 `skip`；
+  - `-Scenario all -Perf -Repeat 5`：`report-0.1.0-20270102-004720.zip`，`PASS`，耗时 14277 ms；每个 WP2 场景 1 次预热 + 5 次采样全部 PASS；`startup_to_window` p50=250.9/p95=269.4 ms、`reader_page_turn` 0/0.1 ms、`reader_theme_apply` 5/6 ms、`discover_load` 0.2/0.2 ms、`shelf_projection` 0.1/0.1 ms；`search_first_result`/`switch_round` 按 WP2 设计记为 N/A，留 WP3 本地 HTTP 夹具；
+  - 报告/日志检查点一致性校验通过；`xy-doctor` 6 项只读诊断全部 PASS（schema v11、迁移 11/11、sources/cache=0，路径已脱敏）；
+- 证据：`docs/test/evidence/windows-real-test-wp2-20270102/`（两份原始 report zip、`all/`、`perf/` 与 `README.md`）；
+- 结论：WP2 完成，进入 WP3；本结果不代表本地 HTTP 夹具搜索/换源、WebView2 本地页面、截图基线、`external-*` 外部冒烟/压力、真实第三方书源或性能阈值验收通过。
 
 ## 8. 变更记录
 
@@ -262,3 +268,4 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 | 2026-12-27 | v0.3 | M5-6 补充：第 9 节新增新基线桌面壳 `apps/reader-desktop`（包名 `xingyue-reader-desktop`）构建/测试与 `apps/xy-doctor` 只读诊断命令、故障处置；第 1–7 节旧 Android Alpha 线保留为历史 |
 | 2027-01-01 | v0.4 | 按 `XY-PLAN-038` 增加 §10 Windows 真机一键测试：测试包内容/获取方式、运行参数、报告位置与脱敏、故障处置与 WP1 真机基线；修正文件名与元数据版本一致为 v0.4 |
 | 2027-01-01 | v0.4（修订） | WP2 实施：更新 §10.2–§10.4 为逐场景自测入口、退出码 `0/1/2`、报告/日志检查点一致性校验与 `-Perf` 样本汇总；新增 §10.6 WP2 当前状态与真机复验步骤 |
+| 2027-01-02 | v0.4（修订） | WP2 真机复验完成：记录 `build-win-wp2-20270101c` 测试包、默认 `all` 与 `-Perf -Repeat 5` 结果、性能 P50/P95、证据路径与 WP3/WP4 未覆盖边界；§10.6 标题更新为“已完成”。 |

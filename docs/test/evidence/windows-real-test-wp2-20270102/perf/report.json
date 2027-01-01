@@ -1,0 +1,425 @@
+{
+    "schema_version":  1,
+    "run_id":  "20270102-004720-a9e434e9",
+    "app_version":  "0.1.0",
+    "commit":  "ff7df9f8e759dd03a5d44dffc58ecd5395b675df",
+    "scenario":  "all",
+    "windows_version":  "Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)",
+    "arch":  "x86_64",
+    "scale_percent":  100,
+    "webview2_runtime":  "present",
+    "started_at":  "2027-01-02T00:47:20.0476129+08:00",
+    "duration_ms":  14305,
+    "result":  "pass",
+    "repeat":  5,
+    "performance":  true,
+    "steps":  [
+                  {
+                      "name":  "pack_files",
+                      "result":  "pass",
+                      "duration_ms":  3,
+                      "error":  null
+                  },
+                  {
+                      "name":  "pack_hash",
+                      "result":  "pass",
+                      "duration_ms":  146,
+                      "error":  null,
+                      "note":  "checked=15"
+                  },
+                  {
+                      "name":  "no_existing_instance",
+                      "result":  "pass",
+                      "duration_ms":  9,
+                      "error":  null
+                  },
+                  {
+                      "name":  "startup/sample_1",
+                      "result":  "pass",
+                      "duration_ms":  685,
+                      "error":  null
+                  },
+                  {
+                      "name":  "startup/sample_2",
+                      "result":  "pass",
+                      "duration_ms":  671,
+                      "error":  null
+                  },
+                  {
+                      "name":  "startup/sample_3",
+                      "result":  "pass",
+                      "duration_ms":  731,
+                      "error":  null
+                  },
+                  {
+                      "name":  "startup/sample_4",
+                      "result":  "pass",
+                      "duration_ms":  717,
+                      "error":  null
+                  },
+                  {
+                      "name":  "startup/sample_5",
+                      "result":  "pass",
+                      "duration_ms":  662,
+                      "error":  null
+                  },
+                  {
+                      "name":  "reader/sample_1",
+                      "result":  "pass",
+                      "duration_ms":  327,
+                      "error":  null
+                  },
+                  {
+                      "name":  "reader/sample_2",
+                      "result":  "pass",
+                      "duration_ms":  327,
+                      "error":  null
+                  },
+                  {
+                      "name":  "reader/sample_3",
+                      "result":  "pass",
+                      "duration_ms":  299,
+                      "error":  null
+                  },
+                  {
+                      "name":  "reader/sample_4",
+                      "result":  "pass",
+                      "duration_ms":  325,
+                      "error":  null
+                  },
+                  {
+                      "name":  "reader/sample_5",
+                      "result":  "pass",
+                      "duration_ms":  324,
+                      "error":  null
+                  },
+                  {
+                      "name":  "discover-shelf/sample_1",
+                      "result":  "pass",
+                      "duration_ms":  277,
+                      "error":  null
+                  },
+                  {
+                      "name":  "discover-shelf/sample_2",
+                      "result":  "pass",
+                      "duration_ms":  264,
+                      "error":  null
+                  },
+                  {
+                      "name":  "discover-shelf/sample_3",
+                      "result":  "pass",
+                      "duration_ms":  263,
+                      "error":  null
+                  },
+                  {
+                      "name":  "discover-shelf/sample_4",
+                      "result":  "pass",
+                      "duration_ms":  265,
+                      "error":  null
+                  },
+                  {
+                      "name":  "discover-shelf/sample_5",
+                      "result":  "pass",
+                      "duration_ms":  256,
+                      "error":  null
+                  },
+                  {
+                      "name":  "search-switch/sample_1",
+                      "result":  "pass",
+                      "duration_ms":  266,
+                      "error":  null
+                  },
+                  {
+                      "name":  "search-switch/sample_2",
+                      "result":  "pass",
+                      "duration_ms":  294,
+                      "error":  null
+                  },
+                  {
+                      "name":  "search-switch/sample_3",
+                      "result":  "pass",
+                      "duration_ms":  252,
+                      "error":  null
+                  },
+                  {
+                      "name":  "search-switch/sample_4",
+                      "result":  "pass",
+                      "duration_ms":  266,
+                      "error":  null
+                  },
+                  {
+                      "name":  "search-switch/sample_5",
+                      "result":  "pass",
+                      "duration_ms":  297,
+                      "error":  null
+                  },
+                  {
+                      "name":  "import-source-cover/sample_1",
+                      "result":  "pass",
+                      "duration_ms":  265,
+                      "error":  null
+                  },
+                  {
+                      "name":  "import-source-cover/sample_2",
+                      "result":  "pass",
+                      "duration_ms":  277,
+                      "error":  null
+                  },
+                  {
+                      "name":  "import-source-cover/sample_3",
+                      "result":  "pass",
+                      "duration_ms":  281,
+                      "error":  null
+                  },
+                  {
+                      "name":  "import-source-cover/sample_4",
+                      "result":  "pass",
+                      "duration_ms":  307,
+                      "error":  null
+                  },
+                  {
+                      "name":  "import-source-cover/sample_5",
+                      "result":  "pass",
+                      "duration_ms":  326,
+                      "error":  null
+                  },
+                  {
+                      "name":  "webview2/skipped",
+                      "result":  "skip",
+                      "duration_ms":  0,
+                      "error":  "webview2_not_implemented_wp3",
+                      "note":  "runtime=present"
+                  },
+                  {
+                      "name":  "low-memory/sample_1",
+                      "result":  "pass",
+                      "duration_ms":  262,
+                      "error":  null
+                  },
+                  {
+                      "name":  "low-memory/sample_2",
+                      "result":  "pass",
+                      "duration_ms":  293,
+                      "error":  null
+                  },
+                  {
+                      "name":  "low-memory/sample_3",
+                      "result":  "pass",
+                      "duration_ms":  261,
+                      "error":  null
+                  },
+                  {
+                      "name":  "low-memory/sample_4",
+                      "result":  "pass",
+                      "duration_ms":  311,
+                      "error":  null
+                  },
+                  {
+                      "name":  "low-memory/sample_5",
+                      "result":  "pass",
+                      "duration_ms":  289,
+                      "error":  null
+                  },
+                  {
+                      "name":  "doctor_env",
+                      "result":  "pass",
+                      "duration_ms":  16,
+                      "error":  null
+                  },
+                  {
+                      "name":  "doctor_schema",
+                      "result":  "pass",
+                      "duration_ms":  15,
+                      "error":  null
+                  },
+                  {
+                      "name":  "doctor_migrations",
+                      "result":  "pass",
+                      "duration_ms":  15,
+                      "error":  null
+                  },
+                  {
+                      "name":  "doctor_cache",
+                      "result":  "pass",
+                      "duration_ms":  13,
+                      "error":  null
+                  },
+                  {
+                      "name":  "doctor_sources",
+                      "result":  "pass",
+                      "duration_ms":  14,
+                      "error":  null
+                  },
+                  {
+                      "name":  "doctor_diagnostics",
+                      "result":  "pass",
+                      "duration_ms":  12,
+                      "error":  null
+                  }
+              ],
+    "metrics":  [
+                    {
+                        "name":  "startup_to_window",
+                        "unit":  "ms",
+                        "samples":  [
+                                        245.4695,
+                                        250.91190000000003,
+                                        269.3782,
+                                        268.4258,
+                                        247.926
+                                    ],
+                        "p50":  250.9,
+                        "p95":  269.4,
+                        "note":  "进程启动到 Slint 主窗口创建完成（单样本，脚本 -Perf 汇总）"
+                    },
+                    {
+                        "name":  "reader_page_turn",
+                        "unit":  "ms",
+                        "samples":  [
+                                        0.027,
+                                        0.025,
+                                        0.052,
+                                        0.051,
+                                        0.025
+                                    ],
+                        "p50":  0,
+                        "p95":  0.1,
+                        "note":  "单页翻页耗时（单样本）"
+                    },
+                    {
+                        "name":  "reader_theme_apply",
+                        "unit":  "ms",
+                        "samples":  [
+                                        3.318,
+                                        4.608,
+                                        5.869,
+                                        6.048,
+                                        4.96
+                                    ],
+                        "p50":  5,
+                        "p95":  6,
+                        "note":  "阅读主题应用并重排（单样本）"
+                    },
+                    {
+                        "name":  "discover_load",
+                        "unit":  "ms",
+                        "samples":  [
+                                        0.182,
+                                        0.172,
+                                        0.176,
+                                        0.17,
+                                        0.164
+                                    ],
+                        "p50":  0.2,
+                        "p95":  0.2,
+                        "note":  "发现页源列表加载（单样本）"
+                    },
+                    {
+                        "name":  "shelf_projection",
+                        "unit":  "ms",
+                        "samples":  [
+                                        0.122,
+                                        0.13,
+                                        0.113,
+                                        0.105,
+                                        0.132
+                                    ],
+                        "p50":  0.1,
+                        "p95":  0.1,
+                        "note":  "书架加载投影（单样本）"
+                    },
+                    {
+                        "name":  "search_first_result",
+                        "unit":  "ms",
+                        "samples":  [
+
+                                    ],
+                        "p50":  null,
+                        "p95":  null,
+                        "note":  "N/A：WP2 无本地 HTTP 夹具，真实首条结果耗时由 WP3 夹具场景采集"
+                    },
+                    {
+                        "name":  "switch_round",
+                        "unit":  "ms",
+                        "samples":  [
+
+                                    ],
+                        "p50":  null,
+                        "p95":  null,
+                        "note":  "N/A：WP2 无本地 HTTP 夹具，换源轮次由 WP3 夹具场景采集"
+                    }
+                ],
+    "artifacts":  [
+                      "report.json",
+                      "summary.txt",
+                      "system.txt",
+                      "versions/VERSION.txt",
+                      "doctor/env.txt",
+                      "doctor/schema.txt",
+                      "doctor/migrations.txt",
+                      "doctor/cache.txt",
+                      "doctor/sources.txt",
+                      "doctor/diagnostics.txt",
+                      "scenarios/startup/report.json",
+                      "scenarios/startup/logs/xingyue.log",
+                      "scenarios/reader/report.json",
+                      "scenarios/reader/logs/xingyue.log",
+                      "scenarios/discover-shelf/report.json",
+                      "scenarios/discover-shelf/logs/xingyue.log",
+                      "scenarios/search-switch/report.json",
+                      "scenarios/search-switch/logs/xingyue.log",
+                      "scenarios/import-source-cover/report.json",
+                      "scenarios/import-source-cover/logs/xingyue.log",
+                      "scenarios/low-memory/report.json",
+                      "scenarios/low-memory/logs/xingyue.log"
+                  ],
+    "manual_items":  [
+                         "125%/150% DPI 视觉确认",
+                         "系统字体回退观感确认",
+                         "差异截图人工确认（WP3 起）"
+                     ],
+    "scenarios":  [
+                      {
+                          "scenario":  "startup",
+                          "result":  "pass",
+                          "report":  "scenarios/startup/report.json",
+                          "note":  "perf samples=5"
+                      },
+                      {
+                          "scenario":  "reader",
+                          "result":  "pass",
+                          "report":  "scenarios/reader/report.json",
+                          "note":  "perf samples=5"
+                      },
+                      {
+                          "scenario":  "discover-shelf",
+                          "result":  "pass",
+                          "report":  "scenarios/discover-shelf/report.json",
+                          "note":  "perf samples=5"
+                      },
+                      {
+                          "scenario":  "search-switch",
+                          "result":  "pass",
+                          "report":  "scenarios/search-switch/report.json",
+                          "note":  "perf samples=5"
+                      },
+                      {
+                          "scenario":  "import-source-cover",
+                          "result":  "pass",
+                          "report":  "scenarios/import-source-cover/report.json",
+                          "note":  "perf samples=5"
+                      },
+                      {
+                          "scenario":  "webview2",
+                          "result":  "skip",
+                          "report":  "scenarios/webview2/report.json",
+                          "note":  "runtime=present; WP2 仅脚本占位，WP3 接入本地页面夹具"
+                      },
+                      {
+                          "scenario":  "low-memory",
+                          "result":  "pass",
+                          "report":  "scenarios/low-memory/report.json",
+                          "note":  "perf samples=5"
+                      }
+                  ]
+}

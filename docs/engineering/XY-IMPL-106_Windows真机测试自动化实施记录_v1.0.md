@@ -3,8 +3,8 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-IMPL-106 |
-| 日期 | 2027-01-01 |
-| 状态 | WP1 完成（Windows 构建与真机 startup 均通过）；WP2 代码/脚本已实施（本地编译、格式、平台层单测与门禁通过，待 Windows 构建与真机复验）；WP3–WP4 未实施 |
+| 日期 | 2027-01-02 |
+| 状态 | WP1、WP2 完成（WP2 已完成 Windows 构建与 Windows 10 真机 `all` / `-Perf -Repeat 5` 验证并归档证据）；WP3–WP4 未实施 |
 | 关联 | `XY-PLAN-038 v1.0`、`XY-ENG-002 v2.2`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001 v0.4` |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，WP1 实施前 HEAD `cdb7caa`；WP2 实施前 HEAD `29e142d` |
 | 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）、`34b71f7`（WP2 桌面源码格式修复）、`cfea679`（会话计数快照并发一致性修复）；文档提交 `d9757d9`、`60f27ad`、`99da9b1` 及本记录回写提交 |
@@ -175,7 +175,7 @@
 | `cd apps/reader-desktop && cargo fmt -- --check` | 首次**失败**（`self_test.rs`/`main.rs` 未按桌面 workspace 格式化）；执行 `cargo fmt` 后**通过**，修复提交 `34b71f7` |
 | GitHub `ci.yml` 运行 `53157856189`（提交 `34b71f7`） | **通过**（`fmt-test-gates` 全部通过；首次由提交 `99da9b1` 触发的运行 `141` 因上述桌面 workspace 格式检查失败） |
 | GitHub `ci.yml` 运行 `53159390231`（提交 `8b8c022`，仅文档变更） | **失败**：既有 `xy-reader-source` 合成 711 源测试 `synthetic_711_sources_keep_atomic_counts_when_result_queue_is_full` 偶发断言失败，定位为 `SessionCounters::snapshot` 逐字段读取与 worker 更新并发导致 `scanned` 与 `success/failed/timeout` 撕裂（非 WP2 引入） |
-| 计数快照并发修复（提交 `cfea679`） | `SessionCounters` 增加写入序号锁（写侧短锁串行、读侧序号重试），保证同一快照内 `scanned == success+failed+timeout` 与 `scanned+active+pending+cancelled == total_sources`；补充并发单测 `concurrent_snapshots_stay_consistent_while_counters_update`；本地 `xy-reader-source` 事件队列 6 项通过、`synthetic_scale` 目标测试连续 8 次通过；修复后的 CI 结果待 GitHub 运行确认 |
+| 计数快照并发修复（提交 `cfea679`） | `SessionCounters` 增加写入序号锁（写侧短锁串行、读侧序号重试），保证同一快照内 `scanned == success+failed+timeout` 与 `scanned+active+pending+cancelled == total_sources`；补充并发单测 `concurrent_snapshots_stay_consistent_while_counters_update`；本地 `xy-reader-source` 事件队列 6 项通过、`synthetic_scale` 目标测试连续 8 次通过；修复后 GitHub CI 运行 `53162259692`（提交 `ff7df9f`）**通过**；Windows 构建 `53162259829`（标签 `build-win-wp2-20270101c`）编译与打包成功，最终测试包已下载校验 |
 | `cargo test -p xy-reader-platform --locked` | **通过**：库单测 40 passed（含新增 `flush_wait_returns_after_queued_log_is_written`、`flush_wait_times_out_while_sink_is_blocked`）、集成测试 8 passed |
 | `python3 tools/doc_gate.py` | **通过**：`errors=0 warnings=0`（回写后复核） |
 | `python3 tools/engine_gate.py` | `errors=0 warnings=12`：新增 `composition/self_test.rs` 942 行超 800 行评审线告警，其余 11 项为既有告警 |
@@ -184,15 +184,24 @@
 | PowerShell 静态检查 | UTF-8 BOM、换行、括号配对、场景清单 JSON 解析通过；本机无 `pwsh`/`powershell`，**未实际执行脚本** |
 | `cargo build --locked`（桌面，Linux） | **未完成**：云主机内存不足（rustc 常驻约 3.4GB，可用内存降至个位数 MB）被中止；未在本地运行六个自测场景 |
 
-### 6.6 待 Windows 构建与真机复验项
+### 6.6 Windows 构建与真机复验结果（WP2 完成）
 
-以下均**未验证**，不得写成已通过：
+2027-01-02 完成 WP2 的 Windows 构建确认、测试包校验与 Windows 10 真机复验，WP2 完成标志满足。
 
-1. GitHub Windows 构建：标签 `build-win-wp2-20270101`（提交 `99da9b1`，运行 `53155782596`）已**成功**完成 WP2 代码编译与测试包打包（仅含格式化前源码，功能与 `34b71f7` 一致）；最终以格式化修复后的最新标签构建包为准，Windows 真机尚未运行；
-2. Windows 真机运行 `run-win-test.cmd` 默认 `-Scenario all`：六场景实际通过情况、`webview2` skip 占位、聚合报告与日志一致性校验；
-3. `-Scenario all -Perf -Repeat 5` 的样本与 P50/P95 产出；重复两次结果稳定性；
-4. 待重点核验的实现风险：`startup` 的 `shelf_projected` 依赖示例书加入后书架分组摘要非空；`reader` 翻页断言依赖 720×520 下示例书多页；早期启动失败报告无日志时脚本一致性校验的失败类别；PowerShell 5.1 对参数引号、`ConvertFrom-Json` 单一/多元素数组与 `[ordered]` 序列化的处理；无窗口场景 `open_host` 数据目录回退语义；
-5. 真机通过后需：归档 report zip、回写本记录 §6 验证结果、更新 `XY-RUNBOOK-001` §10.6 与计划状态，再进入 WP3。
+| 项 | 结果 |
+|---|---|
+| 最新 CI | `ci.yml` 运行 `53162259692`（提交 `ff7df9f`）成功；计数快照并发修复后 711 源测试通过 |
+| 最新 Windows 构建 | 标签 `build-win-wp2-20270101c`，提交 `ff7df9f8e759dd03a5d44dffc58ecd5395b675df`，运行 `53162259829` 成功 |
+| 测试包校验 | `xingyue-windows-test-pack-build-win-wp2-20270101c.zip`，大小 21,969,521 字节；外层 SHA-256 `1621655f59ae27795d48a402a9693f7dcc4f0250c7a33a0fccbc1315754a2a3f` 与发布清单一致；顶层目录 `xingyue-win-test-0.1.0/`；包内 15 项 SHA-256 全部通过；桌面 exe、`browser-assist.exe`、`WebView2Loader.dll` 与发布根清单一致 |
+| 真机环境 | Windows 10 家庭中文版（NT 10.0.19045.0），x86_64，缩放 100%，WebView2 Runtime `present` |
+| 默认全量运行 | `report-0.1.0-20270102-004617.zip`，`run_id=20270102-004617-8b95d16d`，`requested_scenario=all`，`performance=false`，`result=PASS`，summary 总耗时 3314 ms；`startup/reader/discover-shelf/search-switch/import-source-cover/low-memory` 均 PASS，`webview2` 按 WP2 约定 skip（`webview2_not_implemented_wp3`）；6 项 `xy-doctor` 只读诊断全部 PASS |
+| 性能采样运行 | `report-0.1.0-20270102-004720.zip`，`run_id=20270102-004720-a9e434e9`，`requested_scenario=all`，`performance=true`，`repeat=5`，`result=PASS`，summary 总耗时 14277 ms；6 个 WP2 场景各 1 次预热 + 5 次采样均 PASS，`webview2` 仍 skip |
+| 报告/日志一致性 | 两次运行均通过脚本逐场景校验：应用退出码与 result 匹配，`logs/xingyue.log` 的 `[test] scenario=... step=... result=... duration_ms=...` 与 `report.json` 的 scenario_end/步骤结果一致 |
+| 诊断数据 | `schema_version=11`、已应用迁移 11/11、待迁移 0、表 23；隔离数据目录 `sources=0`、`cache=0`；路径均已脱敏为 `<data-dir>` / `<test-pack>`；`read_only=true` |
+| 性能指标（perf，n=5） | `startup_to_window` p50=250.9/p95=269.4 ms；`reader_page_turn` p50=0/p95=0.1 ms；`reader_theme_apply` p50=5/p95=6 ms；`discover_load` p50=0.2/p95=0.2 ms；`shelf_projection` p50=0.1/p95=0.1 ms；`search_first_result` 与 `switch_round` 按 WP2 设计为空样本/N/A，留 WP3 本地 HTTP 夹具采集 |
+| 证据 | `docs/test/evidence/windows-real-test-wp2-20270102/`（两份原始 report zip、`all/` 与 `perf/` 解压报告、`README.md`） |
+
+**WP2 验证边界**：以上通过仅覆盖 WP2 定义的 6 个场景与 `webview2` skip 占位、`-Perf` 指标汇总、报告/日志一致性与 `xy-doctor` 诊断；不包含本地 HTTP 夹具搜索/换源、WebView2 本地页面、截图基线、`external-*` 外部冒烟/压力、真实第三方书源登录/验证码、性能阈值冻结，均按计划归属 WP3/WP4。
 
 ### 6.7 证据路径
 
@@ -201,4 +210,6 @@
 - 桌面接线与构建注入：`apps/reader-desktop/src/main.rs`、`composition/{mod,logging}.rs`、`build.rs`；
 - 平台日志刷盘：`crates/xy-reader-platform/src/logging.rs`；
 - 测试包脚本与说明：`tools/windows-real-test/scripts/run-win-test.ps1`、`README.txt`、`fixtures/expected/scenarios.json`；
-- 计划文档：`docs/plan/XY-PLAN-038_Windows真机测试自动化与一键测试包方案_v1.0.md`（§3.4 WP2 补充约定）。
+- 计划文档：`docs/plan/XY-PLAN-038_Windows真机测试自动化与一键测试包方案_v1.0.md`（§3.4 WP2 补充约定）；
+- 最新 Windows 构建：标签 `build-win-wp2-20270101c`，运行 `https://github.com/ye-215/xingyue-review/actions/runs/53162259829`（成功）；
+- WP2 真机证据：`docs/test/evidence/windows-real-test-wp2-20270102/`（默认运行 `report-0.1.0-20270102-004617.zip`、性能采样 `report-0.1.0-20270102-004720.zip` 及解压报告）。

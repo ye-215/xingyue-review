@@ -4,8 +4,8 @@
 |---|---|
 | 编号 | XY-PLAN-038 |
 | 版本 | v1.0 |
-| 日期 | 2027-01-01 |
-| 状态 | 实施中（2027-01-01 WP1 完成：测试包构建成功且 Windows 真机 startup 通过，证据已归档；WP2 应用自测入口与脚本已实施，已通过本地 `cargo check`/`cargo fmt`/`xy-reader-platform` 单测与门禁，待 Windows 构建与真机复验；WP3–WP4 未实施） |
+| 日期 | 2027-01-02 |
+| 状态 | 实施中（2027-01-01 WP1 完成；2027-01-02 WP2 完成：Windows 构建 `build-win-wp2-20270101c` 与 Windows 10 真机 `all`/`-Perf -Repeat 5` 均通过并归档证据；WP3–WP4 未实施） |
 | 层级 | L3 执行方案（仅约束本任务，不替代现行规范；实施完成后按 `XY-DOC-000` 归档） |
 | 关联规范 | `XY-DOC-000 v1.0`、`XY-ENG-001 v2.1`、`XY-ENG-002 v2.2`、`XY-ARCH-007 v2.2`、`XY-ARCH-008 v1.2`、`XY-RUNBOOK-001 v0.4` |
 | 关联计划/记录 | `XY-PLAN-030/032/033/034/035/036`、`XY-IMPL-101/102/105` |
@@ -151,7 +151,7 @@ xingyue-reader-desktop.exe --self-test <scenario> --report-dir <dir> [--data-dir
 - 命令行扩展可选 `--perf`：计划 §3.9 要求默认 `performance=false`、显式 `-Perf` 才采样，但 §3.4 原 CLI 未给应用传参入口；WP2 增加可选 `--perf`，仅由脚本 `-Perf` 传入，采样真实步骤耗时并写入 `metrics`。
 - 退出码固定：`0` 通过（含 `skip` 场景）；`1` 启动/场景失败、超时或报告写入失败；`2` 自测参数错误（未知场景、缺少 `--report-dir` 等）。`all` 由脚本逐场景调度，应用进程只接受单个场景；`webview2`、`external-*` 在 WP2 尚未实现时由脚本明确记 `skip`/`unsupported`，不伪造通过。
 - 平台字段来源：`commit` 由 `apps/reader-desktop/build.rs` 构建期注入（git 不可用时为 `unknown`）；`scale_percent` 取 `xy_reader_platform::primary_work_area().scale_factor`（无图形环境为 `null`）；`webview2_runtime` 取平台 `webview2_runtime_available()`（`present|missing`）；`windows_version` 由脚本经环境变量 `XINGYUE_TEST_WINDOWS_VERSION` 传入，缺失时为 `unknown`。
-- WP2 场景边界（避免与 WP3 夹具/截图矛盾；WP2 本地仅完成编译检查与平台层单测，六场景真机运行与 `-Perf` 采样结果以 Windows 真机复验为准）：`search-switch` 只验证无在线书源时搜索收敛与换源候选空态，`search_first_result`/`switch_round` 在 `-Perf` 下写 `null`/N/A 说明，真实本地 HTTP 夹具搜索/换源留 WP3；`discover-shelf` 用真实 Binder 列数函数校验 `520` 与宽屏断点，真实窗口缩放/截图留 WP3；`import-source-cover` 验证书源 JSON 导入与本地 1×1 PNG 封面缓存登记/概览，网络封面夹具留 WP3；`webview2` 由脚本占位 `skip`，本地页面夹具留 WP3。
+- WP2 场景边界（避免与 WP3 夹具/截图矛盾；WP2 本地仅完成编译检查与平台层单测，六场景真机运行与 `-Perf` 采样结果已由 2027-01-02 Windows 10 真机复验通过，见 `XY-IMPL-106 §6.6`）：`search-switch` 只验证无在线书源时搜索收敛与换源候选空态，`search_first_result`/`switch_round` 在 `-Perf` 下写 `null`/N/A 说明，真实本地 HTTP 夹具搜索/换源留 WP3；`discover-shelf` 用真实 Binder 列数函数校验 `520` 与宽屏断点，真实窗口缩放/截图留 WP3；`import-source-cover` 验证书源 JSON 导入与本地 1×1 PNG 封面缓存登记/概览，网络封面夹具留 WP3；`webview2` 由脚本占位 `skip`，本地页面夹具留 WP3。
 - 日志落盘：`xy-reader-platform::logging` 新增显式 `flush_global(timeout)`（有界队列计数等待），桌面 `composition::logging::flush()` 在自测报告写入前调用，最多等待 1 秒。
 
 ### 3.5 日志与报告格式
@@ -246,7 +246,7 @@ xingyue-reader-desktop.exe --self-test <scenario> --report-dir <dir> [--data-dir
 |---|---|---|---|
 | 1 | WP0 文档 | 建立本计划并登记索引；明确测试包结构、场景、报告字段和文档更新边界 | 本计划落盘、`doc_gate` 通过 |
 | 2 | WP1 最小测试包与脚本 | Windows 工作流加入 `xy-doctor.exe` 与测试脚本/夹具打包；脚本用现有环境变量启动/关闭应用、收集日志、运行 `xy-doctor`、打 zip；不引入应用自测参数 | 干净 Windows 真机运行一次，生成完整报告 zip |
-| 3 | WP2 应用自测入口（已实施，待真机复验） | 增加 `--self-test`/`--report-dir` 测试入口、报告 JSON、检查点日志、失败退出码、单实例/数据目录保护；加入 `metrics` 计时点；覆盖 startup/reader/discover-shelf/search-switch/import-source-cover/low-memory | 各场景可无人值守运行，重复两次结果稳定；`-Perf` 可产出样本与 P50/P95 |
+| 3 | WP2 应用自测入口（**已完成**，真机复验通过） | 增加 `--self-test`/`--report-dir` 测试入口、报告 JSON、检查点日志、失败退出码、单实例/数据目录保护；加入 `metrics` 计时点；覆盖 startup/reader/discover-shelf/search-switch/import-source-cover/low-memory | 各场景可无人值守运行，重复两次结果稳定；`-Perf` 可产出样本与 P50/P95（2027-01-02 已满足） |
 | 4 | WP3 夹具与截图 | PowerShell 本地 HTTP 夹具服务、WebView2 本地页面、截图与基线/差异清单、`external-smoke`/`external-stress` 参数与报告（可选）；`webview2` 缺失时 SKIP | 本地夹具场景不依赖外网；截图差异可复核；外部场景可用用户 corpus 显式运行 |
 | 5 | WP4 收口 | 触发最新 `build-win-*` 构建并记录 tag/commit/`VERSION.txt`/`SHA256.txt`；真机跑 `-Scenario all` 与 `-Perf`（有网络/corpus 时补 `external-*`）；按覆盖矩阵标注 closed/partial/manual/not-covered；补 `XY-IMPL-106`、更新 `XY-RUNBOOK-001`/`XY-ENG-002`（如改 CI）、总索引；计划归档登记 | 最新包与真机证据齐全、未验项/剩余归属如实登记、CI 通过 |
 
@@ -366,3 +366,4 @@ Windows 真机证据目录建议 `docs/test/evidence/windows-real-test-20270101/
 | 2027-01-01 | 补强 `XY-PLAN-038 v1.0`：新增 §3.8 剩余任务覆盖矩阵、§3.9 性能/压力指标与外部冒烟设计，补充具体界面验收项、`metrics` 报告字段、WP4 最新 Windows 构建步骤及 P6-04/P6-05/技术债范围边界；仍仅修改文档。 |
 | 2027-01-01 | 实施 WP1 并落盘：新增 `tools/windows-real-test/`（`run-win-test.cmd`、`scripts/run-win-test.ps1`、README、夹具与基线占位），Windows 工作流增加 `xy-doctor` release 构建、测试包 zip/SHA256/artifact/prerelease 资产；脚本仅支持 startup 最小闭环，未改应用代码；提交 `308a285`；随后修复测试包 zip 根目录与性能默认采样（`eeac9d3`），标签 `build-win-wp1-20270101b` 的 Windows 构建 `53147163862` 成功并生成测试包；用户完成 Windows 10 真机 `startup` 测试并回传报告（13/13 步骤 PASS，退出码 0），证据归档 `docs/test/evidence/windows-real-test-20270101/`；同步 `XY-RUNBOOK-001 v0.4` 与 `XY-ENG-002 v2.2`；WP1 完成。 |
 | 2027-01-01 | 实施 WP2 应用自测入口：桌面壳新增 `--self-test <scenario> --report-dir <dir> [--data-dir <dir>] [--perf]`（仅显式参数启用，不新增 Slint 属性/不改 Route/Overlay），组合根新增 `composition/self_test.rs`，覆盖 startup（真实窗口首帧就绪后写报告退出）、reader、discover-shelf、search-switch、import-source-cover、low-memory；报告 JSON 含计划最小字段，日志写固定 `[test]` 检查点并显式 flush；平台日志新增 `flush_global`，`build.rs` 注入 commit；Windows 脚本改为逐场景调用自测入口、独立数据目录与报告子目录、校验 report.json 与日志检查点一致性、`-Perf` 汇总样本与 P50/P95；原计划 CLI 无 `--perf`、退出码/平台字段来源、search-switch/discover-shelf/import-source-cover/webview2 与 WP3 夹具先后矛盾已在 §3.4 补充约定，`webview2` 在 WP2 脚本明确 `skip`。 |
+| 2027-01-02 | WP2 真机复验完成：最新 Windows 构建 `build-win-wp2-20270101c`（提交 `ff7df9f`，运行 `53162259829`）成功；测试包 `xingyue-windows-test-pack-build-win-wp2-20270101c.zip` 校验通过；Windows 10 真机默认 `all`（报告 `004617`）与 `-Perf -Repeat 5`（报告 `004720`）均 PASS；`startup/reader/discover-shelf/search-switch/import-source-cover/low-memory` 通过，`webview2` 按设计 skip，`search_first_result`/`switch_round` 按设计 N/A；证据归档 `docs/test/evidence/windows-real-test-wp2-20270102/`；回写 `XY-IMPL-106 §6.5–§6.7`、`XY-RUNBOOK-001 §10.6` 与总索引；WP2 完成，进入 WP3。 |

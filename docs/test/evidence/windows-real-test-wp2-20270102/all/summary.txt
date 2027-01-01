@@ -1,0 +1,69 @@
+XingYue Windows real-machine test (WP2)
+result: PASS
+scenario: all
+requested_scenario: all
+app_version: 0.1.0
+commit: ff7df9f8e759dd03a5d44dffc58ecd5395b675df
+windows_version: Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)
+arch: x86_64
+scale_percent: 100
+webview2_runtime: present
+duration_ms: 3314
+scenarios:
+  startup: pass
+  reader: pass
+  discover-shelf: pass
+  search-switch: pass
+  import-source-cover: pass
+  webview2: skip
+  low-memory: pass
+steps:
+  [PASS] pack_files (3 ms)
+  [PASS] pack_hash (147 ms)
+  [PASS] no_existing_instance (9 ms)
+  [PASS] startup/report (891 ms)
+  [PASS] startup/window_created (306 ms)
+  [PASS] startup/shelf_projected (0 ms)
+  [PASS] startup/settings_projected (0 ms)
+  [PASS] reader/report (360 ms)
+  [PASS] reader/host_open (229 ms)
+  [PASS] reader/reader_prepare (6 ms)
+  [PASS] reader/reader_open (10 ms)
+  [PASS] reader/reader_layout_ready (0 ms)
+  [PASS] reader/reader_page_turn (0 ms)
+  [PASS] reader/reader_theme_apply (3 ms)
+  [PASS] reader/reader_theme_restore (2 ms)
+  [PASS] reader/reader_font_scale (3 ms)
+  [PASS] reader/reader_resize (2 ms)
+  [PASS] reader/reader_scroll_mode (5 ms)
+  [PASS] discover-shelf/report (296 ms)
+  [PASS] discover-shelf/host_open (182 ms)
+  [PASS] discover-shelf/discover_load (0 ms)
+  [PASS] discover-shelf/discover_source_present (0 ms)
+  [PASS] discover-shelf/shelf_projection (3 ms)
+  [PASS] discover-shelf/shelf_columns_breakpoints (0 ms)
+  [PASS] discover-shelf/discover_columns_in_range (0 ms)
+  [PASS] search-switch/report (304 ms)
+  [PASS] search-switch/host_open (183 ms)
+  [PASS] search-switch/search_without_sources (0 ms)
+  [PASS] search-switch/switch_prepare (2 ms)
+  [PASS] search-switch/switch_candidates (0 ms)
+  [PASS] import-source-cover/report (318 ms)
+  [PASS] import-source-cover/host_open (200 ms)
+  [PASS] import-source-cover/source_import (2 ms)
+  [PASS] import-source-cover/source_state_ready (0 ms)
+  [PASS] import-source-cover/cover_cache_record (3 ms)
+  [SKIP] webview2/skipped (0 ms) error=webview2_not_implemented_wp3
+  [PASS] low-memory/report (314 ms)
+  [PASS] low-memory/host_open (187 ms)
+  [PASS] low-memory/low_memory_tier (0 ms)
+  [PASS] low-memory/low_memory_shelf (2 ms)
+  [PASS] low-memory/low_memory_reader (8 ms)
+  [PASS] low-memory/low_memory_search (0 ms)
+  [PASS] doctor_env (15 ms)
+  [PASS] doctor_schema (18 ms)
+  [PASS] doctor_migrations (12 ms)
+  [PASS] doctor_cache (13 ms)
+  [PASS] doctor_sources (16 ms)
+  [PASS] doctor_diagnostics (14 ms)
+report: report.json

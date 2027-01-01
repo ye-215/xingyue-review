@@ -1,0 +1,53 @@
+{
+  "app_version": "0.1.0",
+  "arch": "x86_64",
+  "artifacts": [
+    "report.json",
+    "logs/xingyue.log"
+  ],
+  "commit": "ff7df9f8e759",
+  "duration_ms": 545,
+  "manual_items": [],
+  "metrics": [
+    {
+      "name": "startup_to_window",
+      "note": "进程启动到 Slint 主窗口创建完成（单样本，脚本 -Perf 汇总）",
+      "p50": 247.92600000000002,
+      "p95": 247.92600000000002,
+      "samples": [
+        247.92600000000002
+      ],
+      "unit": "ms"
+    }
+  ],
+  "performance": true,
+  "repeat": 1,
+  "result": "pass",
+  "run_id": "20270102-004724-13504-startup",
+  "scale_percent": 125,
+  "scenario": "startup",
+  "schema_version": 1,
+  "started_at": "2027-01-02T00:47:24.979897700+08:00",
+  "steps": [
+    {
+      "duration_ms": 248,
+      "error": null,
+      "name": "window_created",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "shelf_projected",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "settings_projected",
+      "result": "pass"
+    }
+  ],
+  "webview2_runtime": "present",
+  "windows_version": "Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)"
+}

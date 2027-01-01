@@ -1,0 +1,81 @@
+{
+  "app_version": "0.1.0",
+  "arch": "x86_64",
+  "artifacts": [
+    "report.json",
+    "logs/xingyue.log"
+  ],
+  "commit": "ff7df9f8e759",
+  "duration_ms": 159,
+  "manual_items": [],
+  "metrics": [
+    {
+      "name": "discover_load",
+      "note": "发现页源列表加载（单样本）",
+      "p50": 0.164,
+      "p95": 0.164,
+      "samples": [
+        0.164
+      ],
+      "unit": "ms"
+    },
+    {
+      "name": "shelf_projection",
+      "note": "书架加载投影（单样本）",
+      "p50": 0.132,
+      "p95": 0.132,
+      "samples": [
+        0.132
+      ],
+      "unit": "ms"
+    }
+  ],
+  "performance": true,
+  "repeat": 1,
+  "result": "pass",
+  "run_id": "20270102-004728-2340-discover-shelf",
+  "scale_percent": 100,
+  "scenario": "discover-shelf",
+  "schema_version": 1,
+  "started_at": "2027-01-02T00:47:28.731592600+08:00",
+  "steps": [
+    {
+      "duration_ms": 155,
+      "error": null,
+      "name": "host_open",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "discover_load",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "discover_source_present",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "shelf_projection",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "shelf_columns_breakpoints",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "discover_columns_in_range",
+      "result": "pass"
+    }
+  ],
+  "webview2_runtime": "present",
+  "windows_version": "Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)"
+}

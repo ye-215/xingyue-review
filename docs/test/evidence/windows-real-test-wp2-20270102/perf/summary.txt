@@ -1,0 +1,69 @@
+XingYue Windows real-machine test (WP2)
+result: PASS
+scenario: all
+requested_scenario: all
+app_version: 0.1.0
+commit: ff7df9f8e759dd03a5d44dffc58ecd5395b675df
+windows_version: Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)
+arch: x86_64
+scale_percent: 100
+webview2_runtime: present
+duration_ms: 14277
+scenarios:
+  startup: pass
+  reader: pass
+  discover-shelf: pass
+  search-switch: pass
+  import-source-cover: pass
+  webview2: skip
+  low-memory: pass
+steps:
+  [PASS] pack_files (3 ms)
+  [PASS] pack_hash (146 ms)
+  [PASS] no_existing_instance (9 ms)
+  [PASS] startup/sample_1 (685 ms)
+  [PASS] startup/sample_2 (671 ms)
+  [PASS] startup/sample_3 (731 ms)
+  [PASS] startup/sample_4 (717 ms)
+  [PASS] startup/sample_5 (662 ms)
+  [PASS] reader/sample_1 (327 ms)
+  [PASS] reader/sample_2 (327 ms)
+  [PASS] reader/sample_3 (299 ms)
+  [PASS] reader/sample_4 (325 ms)
+  [PASS] reader/sample_5 (324 ms)
+  [PASS] discover-shelf/sample_1 (277 ms)
+  [PASS] discover-shelf/sample_2 (264 ms)
+  [PASS] discover-shelf/sample_3 (263 ms)
+  [PASS] discover-shelf/sample_4 (265 ms)
+  [PASS] discover-shelf/sample_5 (256 ms)
+  [PASS] search-switch/sample_1 (266 ms)
+  [PASS] search-switch/sample_2 (294 ms)
+  [PASS] search-switch/sample_3 (252 ms)
+  [PASS] search-switch/sample_4 (266 ms)
+  [PASS] search-switch/sample_5 (297 ms)
+  [PASS] import-source-cover/sample_1 (265 ms)
+  [PASS] import-source-cover/sample_2 (277 ms)
+  [PASS] import-source-cover/sample_3 (281 ms)
+  [PASS] import-source-cover/sample_4 (307 ms)
+  [PASS] import-source-cover/sample_5 (326 ms)
+  [SKIP] webview2/skipped (0 ms) error=webview2_not_implemented_wp3
+  [PASS] low-memory/sample_1 (262 ms)
+  [PASS] low-memory/sample_2 (293 ms)
+  [PASS] low-memory/sample_3 (261 ms)
+  [PASS] low-memory/sample_4 (311 ms)
+  [PASS] low-memory/sample_5 (289 ms)
+  [PASS] doctor_env (16 ms)
+  [PASS] doctor_schema (15 ms)
+  [PASS] doctor_migrations (15 ms)
+  [PASS] doctor_cache (13 ms)
+  [PASS] doctor_sources (14 ms)
+  [PASS] doctor_diagnostics (12 ms)
+metrics:
+  startup_to_window: p50=250.9 p95=269.4 n=5 unit=ms
+  reader_page_turn: p50=0 p95=0.1 n=5 unit=ms
+  reader_theme_apply: p50=5 p95=6 n=5 unit=ms
+  discover_load: p50=0.2 p95=0.2 n=5 unit=ms
+  shelf_projection: p50=0.1 p95=0.1 n=5 unit=ms
+  search_first_result: p50= p95= n=0 unit=ms
+  switch_round: p50= p95= n=0 unit=ms
+report: report.json
