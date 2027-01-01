@@ -5,9 +5,9 @@
 | 编号 | XY-PLAN-038 |
 | 版本 | v1.0 |
 | 日期 | 2027-01-01 |
-| 状态 | 实施中（2027-01-01 WP1 已落盘并通过 Windows 构建生成测试包；待 Windows 真机运行；WP2–WP4 未实施） |
+| 状态 | 实施中（2027-01-01 WP1 完成：测试包构建成功且 Windows 真机 startup 通过，证据已归档；WP2–WP4 未实施） |
 | 层级 | L3 执行方案（仅约束本任务，不替代现行规范；实施完成后按 `XY-DOC-000` 归档） |
-| 关联规范 | `XY-DOC-000 v1.0`、`XY-ENG-001 v2.1`、`XY-ENG-002 v2.1`、`XY-ARCH-007 v2.2`、`XY-ARCH-008 v1.2`、`XY-RUNBOOK-001 v0.2` |
+| 关联规范 | `XY-DOC-000 v1.0`、`XY-ENG-001 v2.1`、`XY-ENG-002 v2.2`、`XY-ARCH-007 v2.2`、`XY-ARCH-008 v1.2`、`XY-RUNBOOK-001 v0.4` |
 | 关联计划/记录 | `XY-PLAN-030/032/033/034/035/036`、`XY-IMPL-101/102/105` |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，HEAD `cdb7caa`（WP1 实施前） |
 | 目的 | 把 Windows 真机验证从人工点击清单改为一键测试包 + 应用内测试入口 + 日志/诊断/截图自动收集，降低真机复验成本 |
@@ -270,8 +270,8 @@ xingyue-reader-desktop.exe --self-test <scenario> --report-dir <dir> [--data-dir
 
 | 时点 | 文档 | 动作 |
 |---|---|---|
-| WP1/WP2/WP3 完成 | `docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.2.md` | 增加“Windows 真机一键测试”章节：测试包内容、运行命令、报告位置、失败处理、`xy-doctor`/日志/性能与外部场景说明 |
-| Windows 工作流改动完成 | `docs/engineering/XY-ENG-002_架构门禁与CI检查规范_v2.1.md` | 仅在 CI/打包职责变化时同步测试包构建/上传说明，不重复规则正文 |
+| WP1/WP2/WP3 完成 | `docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.4.md` | 增加“Windows 真机一键测试”章节：测试包内容、运行命令、报告位置、失败处理、`xy-doctor`/日志/性能与外部场景说明（WP1 已完成 §10 初版，WP2/WP3 后继续补全） |
+| Windows 工作流改动完成 | `docs/engineering/XY-ENG-002_架构门禁与CI检查规范_v2.2.md` | 已同步 §1.1 Windows 按需构建工作流与测试包构建/上传职责（2027-01-01） |
 | 实现完成 | `docs/engineering/XY-IMPL-106_..._v1.0.md` | 记录 commit、脚本/代码改动、命令结果、真机构建号/版本、证据路径、覆盖矩阵关闭状态与未验项 |
 | WP4 真机结果完成 | `XY-PLAN-030/032/033/034/035/036` | 依据证据关闭或保留各自未验项并更新计划状态；不改历史 `XY-IMPL-*` 正文 |
 | 全部完成 | `00-项目文档总索引.md`、`docs/archive/README.md` | 替换计划入口为 `XY-IMPL-106` 摘要；归档本计划并登记 |
@@ -356,4 +356,4 @@ Windows 真机证据目录建议 `docs/test/evidence/windows-real-test-20270101/
 |---|---|
 | 2027-01-01 | 新建 `XY-PLAN-038 v1.0`：基于当前日志、`xy-doctor`、环境变量、Windows 工作流和待验清单，规划一键测试包、应用自测入口、本地夹具、截图基线与文档收口；本次仅建立文档，未改代码/脚本/CI。 |
 | 2027-01-01 | 补强 `XY-PLAN-038 v1.0`：新增 §3.8 剩余任务覆盖矩阵、§3.9 性能/压力指标与外部冒烟设计，补充具体界面验收项、`metrics` 报告字段、WP4 最新 Windows 构建步骤及 P6-04/P6-05/技术债范围边界；仍仅修改文档。 |
-| 2027-01-01 | 实施 WP1 并落盘：新增 `tools/windows-real-test/`（`run-win-test.cmd`、`scripts/run-win-test.ps1`、README、夹具与基线占位），Windows 工作流增加 `xy-doctor` release 构建、测试包 zip/SHA256/artifact/prerelease 资产；脚本仅支持 startup 最小闭环，未改应用代码；提交 `308a285`；随后修复测试包 zip 根目录与性能默认采样（`eeac9d3`），标签 `build-win-wp1-20270101b` 的 Windows 构建 `53147163862` 成功并生成测试包；待 Windows 真机运行验证。 |
+| 2027-01-01 | 实施 WP1 并落盘：新增 `tools/windows-real-test/`（`run-win-test.cmd`、`scripts/run-win-test.ps1`、README、夹具与基线占位），Windows 工作流增加 `xy-doctor` release 构建、测试包 zip/SHA256/artifact/prerelease 资产；脚本仅支持 startup 最小闭环，未改应用代码；提交 `308a285`；随后修复测试包 zip 根目录与性能默认采样（`eeac9d3`），标签 `build-win-wp1-20270101b` 的 Windows 构建 `53147163862` 成功并生成测试包；用户完成 Windows 10 真机 `startup` 测试并回传报告（13/13 步骤 PASS，退出码 0），证据归档 `docs/test/evidence/windows-real-test-20270101/`；同步 `XY-RUNBOOK-001 v0.4` 与 `XY-ENG-002 v2.2`；WP1 完成。 |

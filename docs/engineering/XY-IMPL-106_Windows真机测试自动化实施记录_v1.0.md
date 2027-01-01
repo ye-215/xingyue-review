@@ -4,10 +4,10 @@
 |---|---|
 | 编号 | XY-IMPL-106 |
 | 日期 | 2027-01-01 |
-| 状态 | 进行中（WP1 已落盘并通过 Windows 构建生成测试包，待 Windows 真机运行；WP2–WP4 未实施） |
-| 关联 | `XY-PLAN-038 v1.0`、`XY-ENG-002 v2.1`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001` |
+| 状态 | WP1 完成（Windows 构建与真机 startup 均通过）；WP2–WP4 未实施 |
+| 关联 | `XY-PLAN-038 v1.0`、`XY-ENG-002 v2.2`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001 v0.4` |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，WP1 实施前 HEAD `cdb7caa` |
-| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）；文档提交 `d9757d9` |
+| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）；文档提交 `d9757d9`、`60f27ad` 及本记录回写提交 |
 
 ## 1. 范围
 
@@ -46,8 +46,8 @@
 
 ### 2.3 文档与待办
 
-- 更新 `XY-PLAN-038` 状态为“实施中（WP1 已落盘，待 Windows 真机验证）”、登记本次变更；更新 `00-项目文档总索引.md` 并登记本实施记录；
-- 按 `XY-PLAN-038 §5.3`，`XY-ENG-002` 的 Windows 测试包说明与 `XY-RUNBOOK-001` 的“Windows 真机一键测试”章节待 **WP1 真机验证通过后** 再同步，避免把未验证流程写成生效规范；届时补充真机构建号/版本与证据。
+- 更新 `XY-PLAN-038` 状态与变更记录；更新 `00-项目文档总索引.md` 并登记本实施记录；
+- WP1 真机验证通过后回写：`XY-RUNBOOK-001` 升为 v0.4 并新增 §10“Windows 真机一键测试”；`XY-ENG-002` 升为 v2.2 并新增 §1.1“Windows 按需构建工作流”；同步 `XY-DOC-000`、总览、索引与 `doc_gate.py` 的现行路径引用。
 
 ## 3. 验证
 
@@ -75,10 +75,27 @@
 | 重新运行 `53147163862`（标签 `build-win-wp1-20270101b`，提交 `eeac9d3`） | **成功**；生成 `xingyue-windows-test-pack-build-win-wp1-20270101b.zip`、`xingyue-windows-test-pack-windows` artifact 并更新 `windows-build-latest` prerelease |
 | 下载的测试包核对 | 大小约 21 MB；顶层目录 `xingyue-win-test-0.1.0/`，含桌面 exe、`xy-doctor.exe`、browser-assist 两文件、脚本、README、夹具与基线占位、`VERSION.txt`；`VERSION.txt` 记录版本 0.1.0、提交 `eeac9d3fb06482cf72727c63d9ae499cd2ddd8a4`、标签 `build-win-wp1-20270101b`；zip SHA-256 `afcce0c9c12854339629d563491810d4bd4961e3ca9d9d0d4b32888ebb25030d`（本地下载文件） |
 
-### 3.3 未执行的验证
+### 3.3 Windows 真机验证（WP1 完成）
 
-- **Windows PowerShell 实跑未执行**：Linux 环境无 `pwsh`；脚本已进入测试包，尚需在 Windows 真机运行一遍确认参数解析、主窗口等待/关闭、`xy-doctor` 调用、报告 zip 与路径脱敏；
-- **WP2–WP4 未实施/未验**：应用自测入口、全场景、本地夹具/WebView2、截图基线、真机全量验收与性能阈值均待后续工作包。
+用户上传真机报告 `report-0.1.0-20270101-220242.zip`，已解压核对并归档至 `docs/test/evidence/windows-real-test-20270101/`：
+
+| 项 | 结果 |
+|---|---|
+| 运行时间 | 2027-01-01 22:02:42 +08:00，`run_id=20270101-220242-deedc9a1` |
+| 环境 | Windows 10 家庭中文版（NT 10.0.19045.0），x86_64，缩放 100%，PowerShell 5.1.19041.7940，WebView2 Runtime 存在 |
+| 构建对应 | `app_version=0.1.0`，提交 `eeac9d3fb06482cf72727c63d9ae499cd2ddd8a4`，标签 `build-win-wp1-20270101b` |
+| 场景 | 默认 `requested_scenario=all`，WP1 实际执行 `startup`；`result=PASS`，总耗时约 2.55s |
+| 步骤 | 13/13 PASS：`pack_files`、`pack_hash`（checked=15）、`no_existing_instance`、`startup_process_ready`、`startup_process_alive`、`startup_app_close`（close_requested=True）、`startup_log`、`doctor_env/schema/migrations/cache/sources/diagnostics` |
+| 脱敏与诊断 | 所有 `doctor/*.txt` 的路径均已替换为 `<data-dir>` / `<test-pack>`；`schema_version=11`、已应用迁移 11/11、待迁移 0、表 23；`sources` 总数 0（新隔离数据目录，符合预期）；全部 `read_only=true` |
+| 日志 | `logs/xingyue.log` 存在且为 0 字节（无警告时应用未写日志）；启动失败/单实例冲突标记均不存在，`startup_log` 通过 |
+| 界面行为 | 星阅窗口短暂出现后自动关闭，为脚本完成“主窗口就绪 + 存活 1s + 正常关闭”检查后的预期行为；退出码 0 |
+
+本报告仅证明 WP1 最小启动链路、隔离数据、哈希校验、脱敏输出与 `xy-doctor` 只读诊断通过；不代表页面交互、搜索/换源/导入、WebView2 或性能验收通过。
+
+### 3.4 未执行的验证
+
+- **WP2–WP4 未实施/未验**：应用自测入口与全场景、本地 HTTP 夹具/WebView2 页面、截图基线、真机全量验收与性能阈值均待后续工作包；
+- **人工观察项待后续**：`report.json` 仍列 125%/150% DPI 视觉确认、系统字体回退观感确认与差异截图人工确认（WP3 起）。
 
 ## 4. 证据路径
 
@@ -87,12 +104,12 @@
 - 实施提交：`308a285`、`eeac9d3`；
 - Windows 构建运行：`https://github.com/ye-215/xingyue-review/actions/runs/53147163862`（成功）；prerelease 资产位于 `windows-build-latest`；
 - 下载的测试包：`/home/user/Doubao/chats/38461405970773506/xingyue-windows-test-pack-build-win-wp1-20270101b.zip`；
-- 真机证据目录：待 WP1 真机运行后归档到 `docs/test/evidence/windows-real-test-<日期>/`（`report.json`、`summary.txt`、脱敏日志、`xy-doctor` 输出、`VERSION.txt`/`SHA256.txt` 等），当前尚无真机证据。
+- 真机证据：`docs/test/evidence/windows-real-test-20270101/`（原始报告 zip、`report.json`、`summary.txt`、`system.txt`、`logs/xingyue.log`、`versions/VERSION.txt`、`doctor/*.txt`）。
 
 ## 5. 未验项与偏差
 
-1. **WP1 完成标志尚未全部满足**：已完成脚本/模板/工作流落盘、本地静态检查与 GitHub Windows 构建打包，但“干净 Windows 真机运行一次，生成完整报告 zip”未执行；本记录不宣称 WP1 已通过真机验证。
-2. **`XY-ENG-002` 与 `XY-RUNBOOK-001` 未同步**：按计划先完成打包并在真机验证后再回写；当前运行说明在测试包 `README.txt` 内。
-3. **WP1 场景范围**：脚本仅实现 `startup`；显式选择其他场景会以退出码 2 失败并记录 `unsupported_scenario`，不把未实现场景标为通过或静默跳过。
-4. **PowerShell 兼容性**：脚本按 Windows PowerShell 5.1 兼容语法编写（含 UTF-8 BOM、无 PS7 专属语法），仍以真机实测为准。
-5. **未改应用代码**：未引入 `--self-test`、未改 UI/Route/Overlay/公开契约或 Cargo 依赖；`xy-doctor` 仅增加打包与调用，不改变其只读行为。
+1. **WP1 完成**：Windows 构建与真机 `startup` 通过，满足计划“干净 Windows 真机运行一次，生成完整报告 zip”的完成标志；`XY-ENG-002 v2.2` 与 `XY-RUNBOOK-001 v0.4` 已同步。
+2. **WP1 场景范围**：脚本仅实现 `startup`；显式选择其他场景会以退出码 2 失败并记录 `unsupported_scenario`，不把未实现场景标为通过或静默跳过。
+3. **日志为空属正常现象**：本次 `logs/xingyue.log` 为 0 字节，说明启动过程无日志级别输出/警告；`startup_log` 的通过条件为文件存在且不含失败标记，后续 WP2 可增加更细启动检查点。
+4. **人工观察项**：125%/150% DPI 视觉、系统字体回退观感与差异截图人工确认尚未执行，按计划留待 WP3/WP4。
+5. **未改应用代码**：WP1 未引入 `--self-test`、未改 UI/Route/Overlay/公开契约或 Cargo 依赖；`xy-doctor` 仅增加打包与调用，不改变其只读行为。

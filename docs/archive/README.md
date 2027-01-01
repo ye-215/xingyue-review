@@ -97,3 +97,10 @@
 | `engineering/XY-ENG-001_代码与命名规范_v2.0.md` | `docs/engineering/` | 由 `XY-ENG-001 v2.1` 替代：澄清 `CODE-ERR-001` 生产源码/测试支撑边界、补分层要求与 `--locked` | 2027-01-01 |
 | `engineering/XY-ENG-002_架构门禁与CI检查规范_v2.0.md` | `docs/engineering/` | 由 `XY-ENG-002 v2.1` 替代：`engine_gate v2.1`（G4/G11）、`doc_gate v1.1` 补充文档覆盖、CI `--locked` | 2027-01-01 |
 | `plan/XY-PLAN-037_架构边界与文档门禁一致性修复方案_v1.0.md` | `docs/plan/` | 已按计划实施并归档（见 `XY-IMPL-105`、`XY-ADR-0023`）；归档正文不回写状态字段 | 2027-01-01 |
+
+## 2027-01-01 Windows 真机测试自动化 WP1 归档
+
+| 归档文件 | 原位置 | 替代/状态 | 归档日期 |
+|---|---|---|---|
+| `engineering/XY-ENG-002_架构门禁与CI检查规范_v2.1.md` | `docs/engineering/` | 由 `XY-ENG-002 v2.2` 替代：补充 Windows 按需构建工作流与测试包打包/上传职责 | 2027-01-01 |
+| `runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.3.md` | `docs/runbook/`（原文件路径误标 v0.2，元数据为 v0.3） | 由 `XY-RUNBOOK-001 v0.4` 替代：增加 Windows 真机一键测试章节，修正路径与元数据版本一致 | 2027-01-01 |

@@ -1,0 +1,27 @@
+XingYue Windows real-machine test (WP1)
+result: PASS
+scenario: startup
+requested_scenario: all
+app_version: 0.1.0
+commit: eeac9d3fb06482cf72727c63d9ae499cd2ddd8a4
+windows_version: Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)
+arch: x86_64
+scale_percent: 100
+webview2_runtime: present
+duration_ms: 2551
+steps:
+  [PASS] pack_files (3 ms)
+  [PASS] pack_hash (163 ms)
+  [PASS] no_existing_instance (11 ms)
+  [PASS] startup_process_ready (489 ms)
+  [PASS] startup_process_alive (997 ms)
+  [PASS] startup_app_close (206 ms)
+  [PASS] startup_log (5 ms)
+  [PASS] doctor_env (17 ms)
+  [PASS] doctor_schema (14 ms)
+  [PASS] doctor_migrations (21 ms)
+  [PASS] doctor_cache (16 ms)
+  [PASS] doctor_sources (13 ms)
+  [PASS] doctor_diagnostics (42 ms)
+note: WP1 测试包仅支持 startup；WP2/WP3 后追加 reader/discover-shelf/search-switch/import-source-cover/webview2/low-memory
+report: report.json

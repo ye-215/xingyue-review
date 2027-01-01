@@ -1,0 +1,251 @@
+# XY-RUNBOOK-001：星阅构建、发布与故障处置手册 v0.4
+
+| 项目 | 内容 |
+|---|---|
+| 编号 | XY-RUNBOOK-001 |
+| 版本 | v0.4（2027-01-01 补充：Windows 真机一键测试；v0.3 为 2026-12-27 新基线桌面壳与 `xy-doctor` 说明） |
+| 状态 | 评审中（随构建链演进更新） |
+| 日期 | 2027-01-01 |
+| 关联 | XY-PLAN-038 v1.0、XY-ENG-002 v2.2、XY-IMPL-106；XY-PLAN-005 v1.0；`apps/android/scripts/build-alpha.sh`；`apps/android/README.md`；XY-OVERVIEW-001 v2.0；`NOTICE` |
+
+## 1. 适用范围
+
+- Android（arm64-v8a，K40 / Android 12–13）Alpha/内测 APK：构建、签名、体积检查、归档、交付、回滚。
+- Windows 桌面壳构建、`xy-doctor` 与真机一键测试见 §9、§10（第 2–7 节保留 Android Alpha 历史构建线）。
+- 当前只使用 **Android debug 签名**（内测）；正式签名证书与发布渠道在 1.0 前完成（Phase 2）。
+
+## 2. 构建环境（Linux 开发机）
+
+| 组件 | 路径/版本 | 说明 |
+|---|---|---|
+| Rust | stable + `cargo-apk2` 1.6.0 | `~/.cargo/bin`；`rustup target add aarch64-linux-android` |
+| JDK | `/home/user/android-build/jdk/jdk-17.0.12+7` | 17 |
+| Android SDK | `/home/user/android-build/sdk` | build-tools 35/36（脚本取最高版本）、platforms |
+| NDK | r30：`$ANDROID_HOME/ndk/android-ndk-r30` | clang/llvm-ar 工具链 |
+| 调试签名 | `~/.android/debug.keystore` | 密码 `android`；`keytool` 可重建 |
+| 字体 | `assets/fonts/XingYueTestSans.otf` | 编译期内嵌（约 11MB，OFL，见 NOTICE） |
+
+> shell 默认可能找不到 cargo：所有命令先 `export PATH="$HOME/.cargo/bin:$PATH"`。
+> 依赖在本机 cargo 缓存中可离线构建；若需拉依赖，去掉 `CARGO_NET_OFFLINE`。
+
+## 3. Android Alpha 构建（标准步骤）
+
+```bash
+cd /home/user/Doubao/chats/38461405970773506
+bash apps/android/scripts/build-alpha.sh
+```
+
+脚本自动完成：设置 NDK/JDK/签名环境 → `cargo apk2 build --target aarch64-linux-android --lib --release` → 复制产物到 `dist/` → `apksigner verify` → 大小检查（≤25MiB，超出即失败）→ 生成 `.sha256` 与 `.info.txt`。
+
+| 项 | 规则 |
+|---|---|
+| 版本号来源 | `apps/android/Cargo.toml` 的 `package.version`（semver；当前 `0.1.0-alpha.3`，versionCode 由 cargo-apk2 自动生成） |
+| 产物 | `dist/星阅Alpha-v<版本>-arm64.apk`、同名 `.sha256`、同名 `.info.txt` |
+| 应用图标 | `apps/android/res/mipmap-*`（自适应图标 `mipmap-anydpi-v26/ic_launcher.xml` + 各密度前景/传统图标）；当前采用「墨底白书」候选（`assets/icons/xingyue-icon-ink-book.png` 导出），切换图标只需替换 `res/` 并重跑脚本 |
+| 清单校验 | `aapt2 dump badging` 检查 package/versionName/label/icon/launchable-activity/native-code |
+| 归档 | `dist/` 内文件随提交入库；历史版本不删除，另存新文件名 |
+
+### 3.1 手动等价命令（脚本不可用时）
+
+```bash
+cd apps/android
+export PATH="$HOME/.cargo/bin:$PATH"
+export JAVA_HOME=/home/user/android-build/jdk/jdk-17.0.12+7
+export ANDROID_HOME=/home/user/android-build/sdk
+export ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/android-ndk-r30
+TRIPLE=$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64
+export LIBCLANG_PATH=$TRIPLE/lib
+export CC_aarch64_linux_android=$TRIPLE/bin/aarch64-linux-android26-clang
+export AR_aarch64_linux_android=$TRIPLE/bin/llvm-ar
+export BINDGEN_EXTRA_CLANG_ARGS="--target=aarch64-linux-android26 --sysroot=$TRIPLE/sysroot -isystem $TRIPLE/lib/clang/21/include"
+export CARGO_APK_RELEASE_KEYSTORE=$HOME/.android/debug.keystore
+export CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android
+cargo apk2 build --target aarch64-linux-android --lib --release
+$ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs target/release/apk/xingyue_android.apk
+```
+
+## 4. 构建后验证与归档检查单
+
+- [ ] `cd apps/android && cargo test --lib` 全部通过（当前 **14**）；`cargo clippy --all-targets --no-deps -- -D warnings` 通过。
+- [ ] `cargo test --workspace`（根 workspace，不含 apps/android）全部通过（当前 **131**）。
+- [ ] `apksigner verify` 输出 `Verifies`，Signer #1 为 Android Debug（alpha 允许）。
+- [ ] `aapt2 dump badging`：`package: name='com.xingyue.reader'`、`versionName` 与 Cargo 版本一致、`application: label='星阅' icon='res/mipmap-anydpi-v26/ic_launcher.xml'`、`native-code: 'arm64-v8a'`。
+- [ ] 体积 ≤25MiB；`.sha256` 与 `.info.txt` 已生成并入库。
+- [ ] 真机验收项合并为一个 APK + 一份清单，由用户在 K40 一次回传（环境无 adb）。
+
+### 4.1 当前已知基线（2026-12-23，Alpha.3）
+
+| 项 | 值 |
+|---|---|
+| 文件 | `dist/星阅Alpha-v0.1.0-alpha.3-arm64.apk` |
+| 版本 | `0.1.0-alpha.3`（versionCode 16777472） |
+| 大小 | 21,833,114 字节 ≈ 20.82 MiB（体积上限 25MiB，余量约 4.18MiB） |
+| sha256 | `97d4aa97f0b81faca740c8e5b5c3ec5e7a598c13ac78e22e36fc481a52b6d9c7` |
+| 包/标签 | `com.xingyue.reader` / 星阅 / arm64-v8a / minSdk 26 / targetSdk 35 |
+| 签名 | Android Debug（内测） |
+| 清单 | `apps/android/PHASE1B-T22-DEVICE-CHECKLIST.md`（Alpha.3 11 项） |
+| 历史 | alpha.1（T20）、alpha.2（T22）、alpha.3（T22.1）均保留于 `dist/` 供回滚 |
+
+## 5. 安装与交付
+
+1. 将 `dist/星阅Alpha-v<版本>-arm64.apk` 与对应验收清单发给用户（`present_files`）；同发 `.sha256` 供核对。
+2. K40 安装：允许「安装未知来源应用」→ 打开 APK 覆盖安装；若签名不一致或解析失败，先卸载旧测试版再装（会清应用私有数据）。
+3. 首次启动：进入书架，应见内置示例书《星阅示例书》，桌面/启动器见「星阅」图标。
+4. 回传：按清单逐项打勾并附截图；未回传前状态只记 🟡，不宣称真机通过。
+
+## 6. 发布与回滚
+
+- **发布**：Alpha 仅内测，不走公开渠道；每个里程碑发布 1 个 APK + 1 份验收清单；每次发布 = 新版本号 + 新 `dist/` 文件（+ `.sha256`/`.info.txt`）+ git tag + 更新 `XY-PLAN-005` 与索引快照。
+- **回滚**：保留上一版 APK；若新 Alpha 阻断，通知退回上一版安装包并记录问题；因 alpha 使用 debug 签名，覆盖安装同签名即可降级（`adb install -r -d` 或手动卸载后安装）。
+- **数据**：回滚不自动清数据；若数据结构迁移不兼容，需按备份/恢复流程处理（1.0 前实现本地备份）。
+
+## 7. 故障处置
+
+| 症状 | 处置 |
+|---|---|
+| `cargo: command not found` | `export PATH="$HOME/.cargo/bin:$PATH"` |
+| 文档/测试数字不一致 | 以 `XY-PLAN-005` 为任务唯一源；测试数实跑后写，不继承旧记录 |
+| 找不到 NDK/clang/JDK | 检查第 2 节默认路径，或显式 export `JAVA_HOME/ANDROID_HOME/ANDROID_NDK_ROOT` |
+| 资源编译失败（aapt2） | 检查 `apps/android/res/` 下的 XML 与 PNG；确认 `Cargo.toml` 的 `resources = "res"` 与 `icon = "@mipmap/ic_launcher"` |
+| 签名失败/找不到 keystore | 确认 `~/.android/debug.keystore` 存在；`keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 10000 -dname "CN=Android Debug,O=Android,C=US"` |
+| APK 超 25MiB | 检查是否新增字体/资源；字体子集化或压缩资源；脚本会直接失败并报大小 |
+| 覆盖安装失败（签名冲突） | 卸载旧测试版后重装（会清私有数据） |
+| 启动白屏/闪退 | 取 `adb logcat`（有 adb 时）或用户描述；检查最近资源/清单改动；回退上一版 APK |
+| Slint 页面输入法不弹/返回键异常 | 对照 S1 修复与 `NavState` 规则；真机复测并记录机型/系统版本 |
+| 体积/性能异常 | 记录 `aapt2 dump badging` 与 `.info.txt`；用 release 构建，确认 `strip=true`/`opt-level="s"` |
+| 书源搜索无结果 | 确认已导入可用书源且启用；示例书源为占位 URL，不产生真实结果 |
+
+## 9. 新基线桌面壳与只读诊断（M5-6 补充，2026-12-27）
+
+> 说明：第 1–7 节是旧 Android Alpha 线（`apps/android`，历史保留）；1.0 新基线的桌面入口与诊断命令按本节执行。依据 `XY-IMPL-057`、`XY-ARCH-007 v2.1 §3/§4.2`、`XY-ENG-002 v2.0`。
+
+### 9.1 目录与包名
+
+| 项 | 值 |
+|---|---|
+| 桌面壳 | `apps/reader-desktop`（M5-6 由旧切片壳改名；独立 workspace；包名/二进制名 `xingyue-reader-desktop`） |
+| 只读诊断壳 | `apps/xy-doctor`（根 workspace 成员；包名/二进制名 `xy-doctor`） |
+| 新基线核心 | 11 个 `xy-reader-*` crate（`model/rule/js/net/source/store/text/local/render/platform/app`） |
+| 数据目录 | 优先级 `XINGYUE_DATA_DIR` > 平台指针（Windows `%APPDATA%\XingYueReader\storage.json`）> 默认目录；`XINGYUE_SLICE_DATA_DIR`/`XINGYUE_DESKTOP_DATA_DIR` 仅 debug 开发测试；数据库默认 `reader-desktop.db`，缓存目录 `cache/`，目录锁 `.xingyue.lock` |
+| schema | v11（无 `0012+` 迁移；`xy-doctor` 只读不迁移） |
+
+### 9.2 桌面壳构建与测试
+
+```bash
+export PATH="$HOME/.cargo/bin:$PATH"
+
+# 根 workspace（11 crate + apps/xy-doctor + spikes）
+cargo fmt --all -- --check
+cargo test --workspace
+
+# 桌面壳（独立 workspace）
+cd apps/reader-desktop
+cargo fmt -- --check
+cargo build
+cargo test
+
+# 门禁
+cd ../..
+python3 tools/ui_gate.py
+python3 tools/engine_gate.py
+python3 tools/doc_gate.py
+```
+
+当前门禁口径（2027-01-01，`XY-ENG-002 v2.0`）：`ui_gate v2.0` 以 `app.slint` 760 行、`errors=0` 通过，`warnings` 为 Slint 规模告警；`engine_gate v2.0` members=15、`errors=0`，`warnings` 为生产 Rust 规模告警；`doc_gate v1.0` 检查核心现行规范链接与规则编号。历史 M5-6 测试基线（根 403 passed、桌面 24 passed / 2 ignored、`xy-doctor` 7 passed）与当时 `ui_gate=741`/`engine_gate v1.6` 保留在对应实现记录中，不再作为当前门禁版本依据。
+
+### 9.3 `xy-doctor` 只读诊断命令
+
+```bash
+# 构建/测试
+cargo build -p xy-doctor
+cargo test -p xy-doctor
+
+# 查看帮助
+cargo run -p xy-doctor -- --help
+
+# 指定数据目录执行（未指定时同桌面壳只读解析：XINGYUE_DATA_DIR / 平台指针 / 默认目录，不建目录）
+cargo run -p xy-doctor -- --data-dir /path/to/data env
+cargo run -p xy-doctor -- --data-dir /path/to/data schema
+cargo run -p xy-doctor -- --data-dir /path/to/data migrations
+cargo run -p xy-doctor -- --data-dir /path/to/data cache
+cargo run -p xy-doctor -- --data-dir /path/to/data sources
+cargo run -p xy-doctor -- --data-dir /path/to/data diagnostics
+# 仅显式指定 --output 才写出报告文件（拒绝写回业务数据库文件）
+cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagnostics
+```
+
+| 命令 | 输出要点 | 只读约束 |
+|---|---|---|
+| `env` | 版本、OS/arch、数据目录/DB/cache 路径与存在性、文件/字节计数 | 不打开数据库、不创建目录 |
+| `schema` | `schema_version`、期望版本、是否最新、表清单、已应用/待迁移数量 | 只读连接（`SqliteReaderStore::open_read_only`） |
+| `migrations` | 已应用迁移 `0001`～`0011` 与待迁移列表 | 只读；不执行迁移 |
+| `cache` | 缓存条目/字节总计、按 6 类汇总、磁盘 blob 文件/字节 | 只读；不清理、不创建缓存目录 |
+| `sources` | 书源总数/启用/禁用/探索数、按类型汇总、id/name/type/分组数 | 只读；**不输出 URL 与规则正文** |
+| `diagnostics` | 环境+迁移+缓存+书源+`DiagnosticSnapshot` 计数聚合 | 只读；默认仅 stdout，`--output` 才写文件 |
+
+### 9.4 故障处置（新基线补充）
+
+| 症状 | 处置 |
+|---|---|
+| 桌面壳启动前想确认 DB 状态 | `xy-doctor schema` / `migrations`（数据库不存在时只报告 uninitialized，不会建库） |
+| 怀疑缓存占用异常 | `xy-doctor cache` 查看按类汇总与磁盘 blob；清理请在桌面壳内执行（doctor 只读） |
+| 书源数量/类型不符 | `xy-doctor sources` 查看清单（不泄露 URL）；导入/编辑走桌面壳 |
+| 需要汇总诊断 | `xy-doctor diagnostics`；仅显式 `--output` 写文件，不写业务库 |
+| `engine_gate.py` 失败 | 按 G1–G10 报错定位（成员/依赖矩阵/旧边/平台判断/行数棘轮/万能文件/壳包名）；不得靠放宽门禁或删断言通过 |
+| 根测试在 root 下 1 项失败 | `e_basic_maintenance::restore_succeeds_with_warning_when_cache_clear_fails` 为 `chmod 0o555` 权限前提；以非 root 用户运行同一测试二进制复验，不修改测试 |
+
+## 10. Windows 真机一键测试（XY-PLAN-038）
+
+### 10.1 测试包与获取方式
+
+- Windows 按需构建工作流 `.github/workflows/windows-build.yml`（`workflow_dispatch` 或 `build-win-*` / `v*` 标签触发）会构建 `xingyue-reader-desktop.exe`、`browser-assist` 与 `xy-doctor.exe`，并打包 `xingyue-windows-test-pack-<tag>.zip`；
+- 测试包解压后顶层目录为 `xingyue-win-test-<版本>/`，包含：
+  - `xingyue-reader-desktop.exe`、`xy-doctor.exe`、`browser-assist/{browser-assist.exe,WebView2Loader.dll}`；
+  - `run-win-test.cmd`、`scripts/run-win-test.ps1`、`README.txt`；
+  - `fixtures/`、`baseline/` 占位、`VERSION.txt`、`SHA256.txt`；
+- 获取位置：`windows-build-latest` prerelease 资产，或 Actions artifact `xingyue-windows-test-pack-windows`（保留 14 天）；下载后可用 `SHA256.txt` 校验，脚本默认也会校验包内文件哈希。
+
+### 10.2 运行方法
+
+1. 将 zip 完整解压到任意本地目录（不要只把脚本单独拷出）；
+2. 双击 `run-win-test.cmd`，无需管理员权限、Python 或 Node；脚本通过 Windows PowerShell 5.1+ 执行；
+3. 默认参数为 `-Scenario all`，**WP1 仅支持 `startup`**（`all` 当前等价于 `startup`）；其他场景会在 WP2/WP3 实现，当前选择会返回退出码 2；
+4. 脚本在 `%TEMP%\xingyue-win-test-<时间戳>\` 建立隔离运行目录，并以 `XINGYUE_DATA_DIR` 指向隔离的 `data/`，不读写默认用户数据目录；
+5. 脚本启动桌面、确认主窗口出现并存活后，会自动关闭窗口以结束本次检查；**界面短暂打开后自动关闭是预期行为**；
+6. 常用参数：`-Scenario startup`、`-TimeoutSeconds 120`、`-KeepData`、`-SkipHashCheck`、`-Perf`、`-Repeat 5`、`-NoScreenshots`；
+7. 退出码：`0` 通过，`1` 失败，`2` 不支持的场景或参数错误；默认结束后清理隔离数据目录（`-KeepData` 保留）。
+
+### 10.3 报告位置与内容
+
+- 控制台结尾会打印 `report zip:` 与 `run dir:`；
+- 报告 zip 位于 `%TEMP%\xingyue-win-test-<时间戳>\report-<版本>-<时间戳>.zip`，包含 `report.json`、`summary.txt`、`system.txt`、`logs/xingyue.log`、`versions/VERSION.txt` 与 `doctor/{env,schema,migrations,cache,sources,diagnostics}.txt`；
+- 脚本会把测试根目录、数据目录、测试包路径与用户目录脱敏为 `<test-root>`、`<data-dir>`、`<test-pack>` 等占位符；报告不包含书源 URL、规则正文或凭据；
+- 正常启动可能生成 0 字节 `xingyue.log`（无警告时应用不写日志）；`startup_log` 以日志文件存在且不含启动失败/单实例冲突标记为通过。
+
+### 10.4 故障处理
+
+| 症状 | 处置 |
+|---|---|
+| 提示文件哈希不匹配 | 重新下载完整 zip 或从 prerelease 重新获取；不要用 `-SkipHashCheck` 掩盖损坏 |
+| 提示已有星阅进程 | 先关闭已运行的星阅；脚本不会强制结束非本次启动的进程 |
+| 启动等待超时 | 可提高 `-TimeoutSeconds`（如 120）重试；失败时保留运行目录与 report zip 回传 |
+| 控制台闪退/看不到结果 | 从 cmd 或 PowerShell 手动运行 `run-win-test.cmd`；默认结束前会暂停，设置 `XINGYUE_NO_PAUSE=1` 可关闭暂停 |
+| 场景返回退出码 2 | WP1 仅支持 `startup`；`reader` / `discover-shelf` / `search-switch` / `import-source-cover` / `webview2` / `low-memory` 待 WP2/WP3 |
+| WebView2 Runtime 未安装 | 报告 `webview2_runtime: absent`；WP1 不依赖 WebView2，WebView2 场景在 WP3 启用前需安装 Runtime |
+
+### 10.5 当前基线（2027-01-01）
+
+- 构建标签 `build-win-wp1-20270101b`，提交 `eeac9d3`，测试包版本 `0.1.0`；
+- 真机：Windows 10 家庭中文版 19045（x86_64）、100% 缩放、PowerShell 5.1、WebView2 Runtime 存在；
+- 结果：`startup` PASS，13 个步骤全部通过（包文件/哈希、无旧实例、启动就绪/存活/正常关闭、启动日志、6 项 `xy-doctor` 只读诊断）；
+- 证据：`docs/test/evidence/windows-real-test-20270101/`；
+- 覆盖边界：WP1 仅验证桌面能启动、隔离数据与 `xy-doctor` 诊断；不覆盖页面操作、搜索/换源/导入、性能阈值、真实书源与 WebView2 登录/验证码（归属 WP2–WP4）。
+
+## 8. 变更记录
+
+| 日期 | 版本 | 变更 |
+|---|---|---|
+| 2026-12-23 | v0.1 | 初稿（T20）：Android Alpha 构建脚本/环境/清单/图标/验证/回滚/故障处置；记录 `0.1.0-alpha.1` 基线 |
+| 2026-12-23 | v0.2 | 重整回填：当前基线改 Alpha.3（20.82MiB/sha256 97d4aa97…）；测试数改根 131 / Android 14；发布节奏改为里程碑单 APK+单清单；关联切到 PLAN-005 v1.0 |
+| 2026-12-27 | v0.3 | M5-6 补充：第 9 节新增新基线桌面壳 `apps/reader-desktop`（包名 `xingyue-reader-desktop`）构建/测试与 `apps/xy-doctor` 只读诊断命令、故障处置；第 1–7 节旧 Android Alpha 线保留为历史 |
+| 2027-01-01 | v0.4 | 按 `XY-PLAN-038` 增加 §10 Windows 真机一键测试：测试包内容/获取方式、运行参数、报告位置与脱敏、故障处置与 WP1 真机基线；修正文件名与元数据版本一致为 v0.4 |

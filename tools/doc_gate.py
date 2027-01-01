@@ -24,7 +24,7 @@ ACTIVE_DOCS = (
     "docs/design/XY-ARCH-007_目录组织与模块划分规范_v2.2.md",
     "docs/design/XY-ARCH-008_多平台UI架构规范_v1.2.md",
     "docs/engineering/XY-ENG-001_代码与命名规范_v2.1.md",
-    "docs/engineering/XY-ENG-002_架构门禁与CI检查规范_v2.1.md",
+    "docs/engineering/XY-ENG-002_架构门禁与CI检查规范_v2.2.md",
     "docs/spec/XY-SPEC-003_内部接口契约_v2.3.md",
     "docs/design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md",
     "docs/design/XY-DESIGN-006_纸墨阅读界面设计规范_v1.0.md",

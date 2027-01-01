@@ -1,0 +1,9 @@
+db_path: <data-dir>\reader-desktop.db
+db_exists: true
+total: 0
+enabled: 0
+disabled: 0
+explore_enabled: 0
+by_type: none
+items: none
+note: 不输出书源 URL 与规则正文（诊断脱敏口径）

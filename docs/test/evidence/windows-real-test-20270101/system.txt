@@ -1,0 +1,13 @@
+run_id: 20270101-220242-deedc9a1
+scenario: startup
+requested_scenario: all
+app_version: 0.1.0
+commit: eeac9d3fb06482cf72727c63d9ae499cd2ddd8a4
+tag: build-win-wp1-20270101b
+windows_version: Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)
+arch: x86_64
+scale_percent: 100
+webview2_runtime: present
+powershell: 5.1.19041.7940
+data_dir: <test-root>\data
+note: WP1 minimal startup only; no self-test CLI arguments; isolated XINGYUE_DATA_DIR.
