@@ -1,0 +1,992 @@
+[
+  {
+    "bookSourceName": "星阅夹具慢源01",
+    "bookSourceUrl": "{{BASE_URL}}/pause/01",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=01",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源02",
+    "bookSourceUrl": "{{BASE_URL}}/pause/02",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=02",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源03",
+    "bookSourceUrl": "{{BASE_URL}}/pause/03",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=03",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源04",
+    "bookSourceUrl": "{{BASE_URL}}/pause/04",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=04",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源05",
+    "bookSourceUrl": "{{BASE_URL}}/pause/05",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=05",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源06",
+    "bookSourceUrl": "{{BASE_URL}}/pause/06",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=06",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源07",
+    "bookSourceUrl": "{{BASE_URL}}/pause/07",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=07",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源08",
+    "bookSourceUrl": "{{BASE_URL}}/pause/08",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=08",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源09",
+    "bookSourceUrl": "{{BASE_URL}}/pause/09",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=09",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源10",
+    "bookSourceUrl": "{{BASE_URL}}/pause/10",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=10",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源11",
+    "bookSourceUrl": "{{BASE_URL}}/pause/11",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=11",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源12",
+    "bookSourceUrl": "{{BASE_URL}}/pause/12",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=12",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源13",
+    "bookSourceUrl": "{{BASE_URL}}/pause/13",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=13",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源14",
+    "bookSourceUrl": "{{BASE_URL}}/pause/14",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=14",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源15",
+    "bookSourceUrl": "{{BASE_URL}}/pause/15",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=15",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源16",
+    "bookSourceUrl": "{{BASE_URL}}/pause/16",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=16",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源17",
+    "bookSourceUrl": "{{BASE_URL}}/pause/17",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=17",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源18",
+    "bookSourceUrl": "{{BASE_URL}}/pause/18",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=18",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源19",
+    "bookSourceUrl": "{{BASE_URL}}/pause/19",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=19",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源20",
+    "bookSourceUrl": "{{BASE_URL}}/pause/20",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=20",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源21",
+    "bookSourceUrl": "{{BASE_URL}}/pause/21",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=21",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源22",
+    "bookSourceUrl": "{{BASE_URL}}/pause/22",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=22",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源23",
+    "bookSourceUrl": "{{BASE_URL}}/pause/23",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=23",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源24",
+    "bookSourceUrl": "{{BASE_URL}}/pause/24",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=24",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源25",
+    "bookSourceUrl": "{{BASE_URL}}/pause/25",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=25",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源26",
+    "bookSourceUrl": "{{BASE_URL}}/pause/26",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=26",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源27",
+    "bookSourceUrl": "{{BASE_URL}}/pause/27",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=27",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源28",
+    "bookSourceUrl": "{{BASE_URL}}/pause/28",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=28",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源29",
+    "bookSourceUrl": "{{BASE_URL}}/pause/29",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=29",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源30",
+    "bookSourceUrl": "{{BASE_URL}}/pause/30",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=30",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源31",
+    "bookSourceUrl": "{{BASE_URL}}/pause/31",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=31",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源32",
+    "bookSourceUrl": "{{BASE_URL}}/pause/32",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=32",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  },
+  {
+    "bookSourceName": "星阅夹具慢源33",
+    "bookSourceUrl": "{{BASE_URL}}/pause/33",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/pause-search?q={{key}}&page={{page}}&source=33",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  }
+]

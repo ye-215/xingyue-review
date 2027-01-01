@@ -1,0 +1,32 @@
+[
+  {
+    "bookSourceName": "星阅夹具源",
+    "bookSourceUrl": "{{BASE_URL}}/fixture-source",
+    "enabled": true,
+    "enabledExplore": false,
+    "bookSourceType": 0,
+    "searchUrl": "{{BASE_URL}}/search?q={{key}}&page={{page}}",
+    "ruleSearch": {
+      "bookList": "class.book",
+      "name": "class.name@text",
+      "author": "class.author@text",
+      "bookUrl": "tag.a@href"
+    },
+    "ruleBookInfo": {
+      "name": "class.title@text",
+      "author": "class.author@text",
+      "intro": "class.intro@text",
+      "tocUrl": "class.toc@href",
+      "coverUrl": "class.cover@src"
+    },
+    "ruleToc": {
+      "chapterList": "class.chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href"
+    },
+    "ruleContent": {
+      "title": "class.ctitle@text",
+      "content": "class.content@html"
+    }
+  }
+]

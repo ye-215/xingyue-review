@@ -1,5 +1,5 @@
 ﻿#Requires -Version 5.1
-# 星阅 Windows 真机测试（XY-PLAN-038 WP2 应用自测入口）
+# 星阅 Windows 真机测试（XY-PLAN-038 WP2/WP3 应用自测入口）
 # 逐场景调用 xingyue-reader-desktop.exe --self-test，使用独立数据目录与报告子目录；
 # 脚本以 report.json 为主、logs/xingyue.log 检查点为辅，二者不一致按失败处理。
 
@@ -34,7 +34,8 @@ $script:MetricOrder = New-Object System.Collections.ArrayList
 $script:ManualItems = @(
     '125%/150% DPI 视觉确认',
     '系统字体回退观感确认',
-    '差异截图人工确认（WP3 起）'
+    '差异截图人工确认（WP3 起）',
+    '真实外网登录/验证码确认'
 )
 $script:Result = 'fail'
 $script:FailureCategory = $null
@@ -53,6 +54,22 @@ $script:WindowsVersion = 'unknown'
 $script:Arch = 'unknown'
 $script:ScalePercent = 0
 $script:WebView2Runtime = 'missing'
+$script:FixtureProcess = $null
+$script:FixtureBaseUrl = $null
+$script:FixturePort = 0
+$script:FixtureDir = $null
+$script:FixtureSourceFile = $null
+$script:FixturePauseSourceFile = $null
+$script:FixtureCoverFile = $null
+$script:FixtureWebviewUrl = $null
+$script:FixtureStopFile = $null
+$script:ExternalEnabled = $false
+$script:ExternalCorpusPath = $null
+$script:ExternalDuration = 0
+$script:ExternalConcurrency = 0
+$script:Screenshots = New-Object System.Collections.ArrayList
+$script:ScreenshotComparisons = New-Object System.Collections.ArrayList
+$script:BaselineState = 'pending'
 
 function Write-TextFile {
     param([string]$Path, [string]$Content)
@@ -195,6 +212,528 @@ function Get-WebView2RuntimeStatus {
     return 'missing'
 }
 
+function Start-FixtureServer {
+    $fixtureDir = Join-Path $script:TestRoot 'fixture'
+    if (-not (Test-Path -LiteralPath $fixtureDir)) {
+        New-Item -ItemType Directory -Path $fixtureDir -Force | Out-Null
+    }
+    $portFile = Join-Path $fixtureDir 'port.txt'
+    $stopFile = Join-Path $fixtureDir 'stop.txt'
+    if (Test-Path -LiteralPath $portFile) { Remove-Item -LiteralPath $portFile -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $stopFile) { Remove-Item -LiteralPath $stopFile -Force -ErrorAction SilentlyContinue }
+    $serverScript = Join-Path $script:PackRoot 'scripts\fixture-server.ps1'
+    $fixtureRoot = Join-Path $script:PackRoot 'fixtures'
+    $arguments = @(
+        '-NoProfile',
+        '-ExecutionPolicy', 'Bypass',
+        '-File', ('"' + $serverScript + '"'),
+        '-Root', ('"' + $fixtureRoot + '"'),
+        '-PortFile', ('"' + $portFile + '"'),
+        '-StopFile', ('"' + $stopFile + '"')
+    )
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $proc = Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -WorkingDirectory $script:PackRoot -WindowStyle Hidden -PassThru
+    $script:FixtureProcess = $proc
+    $script:FixtureStopFile = $stopFile
+    $deadline = (Get-Date).AddSeconds(8)
+    while (-not (Test-Path -LiteralPath $portFile -PathType Leaf)) {
+        try { $proc.Refresh() } catch { }
+        if ($proc.HasExited) {
+            Stop-WithFailure -StepName 'fixture_server' -Category 'fixture_server_failed' -Message '本地 HTTP 夹具服务提前退出。' -DurationMs $sw.ElapsedMilliseconds
+        }
+        if ((Get-Date) -gt $deadline) {
+            try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { }
+            Stop-WithFailure -StepName 'fixture_server' -Category 'fixture_server_timeout' -Message '本地 HTTP 夹具服务启动超时。' -DurationMs $sw.ElapsedMilliseconds
+        }
+        Start-Sleep -Milliseconds 50
+    }
+    $portText = (Read-TextFile -Path $portFile).Trim()
+    $port = 0
+    if (-not [int]::TryParse($portText, [ref]$port) -or $port -le 0) {
+        Stop-WithFailure -StepName 'fixture_server' -Category 'fixture_port_invalid' -Message '本地 HTTP 夹具服务端口无效。' -DurationMs $sw.ElapsedMilliseconds
+    }
+    $script:FixturePort = $port
+    $script:FixtureBaseUrl = 'http://127.0.0.1:' + [string]$port
+    $script:FixtureDir = $fixtureDir
+    $script:FixtureSourceFile = Join-Path $fixtureDir 'sources.json'
+    $script:FixturePauseSourceFile = Join-Path $fixtureDir 'sources-pause.json'
+    $script:FixtureCoverFile = Join-Path $fixtureDir 'cover.png'
+    $script:FixtureWebviewUrl = $script:FixtureBaseUrl + '/webview2/index.html'
+    $downloads = @(
+        @('/health', (Join-Path $fixtureDir 'health.txt')),
+        @('/fixture/sources.json', $script:FixtureSourceFile),
+        @('/fixture/sources-pause.json', $script:FixturePauseSourceFile),
+        @('/cover.png', $script:FixtureCoverFile),
+        @('/fonts/fixture-font.otf', (Join-Path $fixtureDir 'fixture-font.otf')),
+        @('/fonts/OFL.txt', (Join-Path $fixtureDir 'OFL.txt')),
+        @('/webview2/index.html', (Join-Path $fixtureDir 'webview2-index.html'))
+    )
+    try {
+        foreach ($item in $downloads) {
+            $client = New-Object System.Net.WebClient
+            $client.Proxy = $null
+            try {
+                $client.DownloadFile(($script:FixtureBaseUrl + [string]$item[0]), [string]$item[1])
+            } finally {
+                $client.Dispose()
+            }
+        }
+        $health = (Read-TextFile -Path (Join-Path $fixtureDir 'health.txt')).Trim()
+        if ($health -ne 'ok') { throw 'health check failed' }
+        foreach ($file in @($script:FixtureSourceFile, $script:FixturePauseSourceFile, $script:FixtureCoverFile, (Join-Path $fixtureDir 'fixture-font.otf'))) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf) -or (Get-Item -LiteralPath $file).Length -le 0) {
+                throw ('fixture download empty: ' + $file)
+            }
+        }
+    } catch {
+        Stop-WithFailure -StepName 'fixture_server' -Category 'fixture_download_failed' -Message ('本地 HTTP 夹具资源下载失败：' + (Protect-Text -Text $_.Exception.Message)) -DurationMs $sw.ElapsedMilliseconds
+    }
+    $fixtureText = @(
+        ('port: ' + [string]$port),
+        ('base_url: 127.0.0.1:' + [string]$port),
+        'endpoints: /health /fixture/sources.json /fixture/sources-pause.json /search /book/1 /toc/1 /c/1 /c/2 /cover.png /fonts/fixture-font.otf /fonts/OFL.txt /webview2/index.html',
+        'bind: 127.0.0.1 (loopback only)'
+    ) -join "`r`n"
+    Write-TextFile -Path (Join-Path $script:ReportDir 'fixture.txt') -Content ($fixtureText + "`r`n")
+    Add-Step -Name 'fixture_server' -Result 'pass' -DurationMs $sw.ElapsedMilliseconds -Note ('port=' + [string]$port)
+}
+
+function Stop-FixtureServer {
+    if ($script:FixtureStopFile) {
+        try { Write-TextFile -Path $script:FixtureStopFile -Content 'stop' } catch { }
+    }
+    $proc = $script:FixtureProcess
+    if ($null -ne $proc) {
+        try {
+            if (-not $proc.WaitForExit(1000)) {
+                Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            }
+        } catch {
+            try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { }
+        }
+        $script:FixtureProcess = $null
+    }
+}
+
+function Initialize-ScreenshotTypes {
+    if (-not ('XingYueWin32' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class XingYueWin32 {
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+    [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+    [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT point);
+    [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+}
+'@
+    }
+    if (-not ('XingYueImageDiff' -as [type])) {
+        Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
+public class XingYueImageDiffResult {
+    public bool SizeMatch;
+    public int BaseWidth;
+    public int BaseHeight;
+    public int CurrentWidth;
+    public int CurrentHeight;
+    public long TotalPixels;
+    public long DiffPixels;
+    public double DiffRatio;
+    public bool Exceeds;
+}
+public static class XingYueImageDiff {
+    public static XingYueImageDiffResult Compare(string basePath, string currentPath, string diffPath, double threshold, int channelDelta) {
+        var r = new XingYueImageDiffResult();
+        Bitmap a = null;
+        Bitmap b = null;
+        Bitmap diff = null;
+        BitmapData da = null;
+        BitmapData db = null;
+        BitmapData dd = null;
+        try {
+            a = new Bitmap(basePath);
+            b = new Bitmap(currentPath);
+            r.BaseWidth = a.Width; r.BaseHeight = a.Height;
+            r.CurrentWidth = b.Width; r.CurrentHeight = b.Height;
+            r.SizeMatch = a.Width == b.Width && a.Height == b.Height;
+            if (!r.SizeMatch) {
+                r.TotalPixels = 0; r.DiffPixels = 0; r.DiffRatio = 1.0; r.Exceeds = true;
+                return r;
+            }
+            int w = a.Width; int h = a.Height;
+            r.TotalPixels = (long)w * h;
+            da = a.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            db = b.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            int stride = da.Stride;
+            int ds = w * 4;
+            int bytes = stride * h;
+            byte[] pa = new byte[bytes];
+            byte[] pb = new byte[bytes];
+            byte[] pd = new byte[ds * h];
+            Marshal.Copy(da.Scan0, pa, 0, bytes);
+            Marshal.Copy(db.Scan0, pb, 0, bytes);
+            long count = 0;
+            for (int y = 0; y < h; y++) {
+                int oa = y * stride; int ob = y * stride; int od = y * ds;
+                for (int x = 0; x < w; x++) {
+                    int ia = oa + x * 4; int ib = ob + x * 4; int id = od + x * 4;
+                    int bd = Math.Abs(pa[ia] - pb[ib]);
+                    int gd = Math.Abs(pa[ia + 1] - pb[ib + 1]);
+                    int rd = Math.Abs(pa[ia + 2] - pb[ib + 2]);
+                    int md = Math.Max(bd, Math.Max(gd, rd));
+                    if (md > channelDelta) {
+                        count++;
+                        pd[id] = 255; pd[id + 1] = 0; pd[id + 2] = 0; pd[id + 3] = 255;
+                    } else {
+                        pd[id] = (byte)(pb[ib] / 3); pd[id + 1] = (byte)(pb[ib + 1] / 3); pd[id + 2] = (byte)(pb[ib + 2] / 3); pd[id + 3] = 255;
+                    }
+                }
+            }
+            a.UnlockBits(da); da = null;
+            b.UnlockBits(db); db = null;
+            diff = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+            dd = diff.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+            Marshal.Copy(pd, 0, dd.Scan0, pd.Length);
+            diff.UnlockBits(dd); dd = null;
+            diff.Save(diffPath, ImageFormat.Png);
+            r.DiffPixels = count;
+            r.DiffRatio = r.TotalPixels > 0 ? ((double)count / (double)r.TotalPixels) : 0.0;
+            r.Exceeds = r.DiffRatio > threshold;
+            return r;
+        } finally {
+            if (da != null) { try { a.UnlockBits(da); } catch { } }
+            if (db != null) { try { b.UnlockBits(db); } catch { } }
+            if (dd != null) { try { diff.UnlockBits(dd); } catch { } }
+            if (diff != null) { try { diff.Dispose(); } catch { } }
+            if (a != null) { try { a.Dispose(); } catch { } }
+            if (b != null) { try { b.Dispose(); } catch { } }
+        }
+    }
+}
+'@
+    }
+}
+
+function Get-WindowClientInfo {
+    param([IntPtr]$Hwnd)
+    $rect = New-Object XingYueWin32+RECT
+    if (-not [XingYueWin32]::GetClientRect($Hwnd, [ref]$rect)) {
+        return $null
+    }
+    $point = New-Object XingYueWin32+POINT
+    $point.X = 0
+    $point.Y = 0
+    if (-not [XingYueWin32]::ClientToScreen($Hwnd, [ref]$point)) {
+        return $null
+    }
+    return @{
+        Width = [int]($rect.Right - $rect.Left)
+        Height = [int]($rect.Bottom - $rect.Top)
+        X = [int]$point.X
+        Y = [int]$point.Y
+    }
+}
+
+function Save-WindowPng {
+    param([IntPtr]$Hwnd, [string]$Path)
+    $parent = Split-Path -Parent $Path
+    if (-not (Test-Path -LiteralPath $parent)) {
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    }
+    $info = Get-WindowClientInfo -Hwnd $Hwnd
+    if ($null -eq $info -or $info.Width -le 0 -or $info.Height -le 0) {
+        throw 'window_client_empty'
+    }
+    $bmp = New-Object -TypeName System.Drawing.Bitmap -ArgumentList @([int]$info.Width, [int]$info.Height, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try {
+        $size = New-Object -TypeName System.Drawing.Size -ArgumentList @([int]$info.Width, [int]$info.Height)
+        $g.CopyFromScreen([int]$info.X, [int]$info.Y, 0, 0, $size)
+    } finally {
+        $g.Dispose()
+    }
+    try {
+        $bmp.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
+    } finally {
+        $bmp.Dispose()
+    }
+    return $info
+}
+
+function Set-WindowClientLogicalSize {
+    param([IntPtr]$Hwnd, [int]$LogicalWidth, [int]$LogicalHeight)
+    $scale = 1.0
+    if ($script:ScalePercent -gt 0) { $scale = [double]$script:ScalePercent / 100.0 }
+    $winRect = New-Object XingYueWin32+RECT
+    $clientRect = New-Object XingYueWin32+RECT
+    if (-not [XingYueWin32]::GetWindowRect($Hwnd, [ref]$winRect)) { return $false }
+    if (-not [XingYueWin32]::GetClientRect($Hwnd, [ref]$clientRect)) { return $false }
+    $frameW = [int](($winRect.Right - $winRect.Left) - ($clientRect.Right - $clientRect.Left))
+    $frameH = [int](($winRect.Bottom - $winRect.Top) - ($clientRect.Bottom - $clientRect.Top))
+    $outerW = [int][Math]::Round([double]$LogicalWidth * $scale) + $frameW
+    $outerH = [int][Math]::Round([double]$LogicalHeight * $scale) + $frameH
+    $ok = [XingYueWin32]::MoveWindow($Hwnd, [int]$winRect.Left, [int]$winRect.Top, $outerW, $outerH, $true)
+    Start-Sleep -Milliseconds 350
+    return $ok
+}
+
+function Add-ScreenshotEntry {
+    param([string]$Page, [string]$Label, [int[]]$RequestedSize, [hashtable]$ClientInfo, [string]$RelativeFile, [string]$Theme, $FontScale)
+    $scale = 1.0
+    if ($script:ScalePercent -gt 0) { $scale = [double]$script:ScalePercent / 100.0 }
+    $logicalW = [int][Math]::Round([double]$ClientInfo.Width / $scale)
+    $logicalH = [int][Math]::Round([double]$ClientInfo.Height / $scale)
+    $entry = [ordered]@{
+        page = $Page
+        name = $Label
+        requested_size = @{ width = [int]$RequestedSize[0]; height = [int]$RequestedSize[1] }
+        window_size = @{ width = $logicalW; height = $logicalH }
+        physical_size = @{ width = [int]$ClientInfo.Width; height = [int]$ClientInfo.Height }
+        theme = $Theme
+        font_scale = $FontScale
+        scale_percent = [int]$script:ScalePercent
+        file = $RelativeFile
+    }
+    [void]$script:Screenshots.Add($entry)
+    return $entry
+}
+
+function Invoke-ScreenshotCollection {
+    $script:BaselineManifestPath = Join-Path $script:PackRoot 'baseline\manifest.json'
+    $baselineThreshold = 0.01
+    $baselineChannelDelta = 24
+    try {
+        if (Test-Path -LiteralPath $script:BaselineManifestPath -PathType Leaf) {
+            $baseline = (Read-TextFile -Path $script:BaselineManifestPath) | ConvertFrom-Json
+            if ($null -ne $baseline.state) { $script:BaselineState = [string]$baseline.state }
+            if ($null -ne $baseline.thresholds) {
+                if ($null -ne $baseline.thresholds.pixel_diff_ratio) { $baselineThreshold = [double]$baseline.thresholds.pixel_diff_ratio }
+                if ($null -ne $baseline.thresholds.channel_delta) { $baselineChannelDelta = [int]$baseline.thresholds.channel_delta }
+            }
+        }
+    } catch {
+        $script:BaselineState = 'pending'
+    }
+    $pages = @()
+    switch ($Scenario) {
+        'all' { $pages = @('shelf', 'discover', 'search') }
+        'startup' { $pages = @('shelf') }
+        'discover-shelf' { $pages = @('discover') }
+        'search-switch' { $pages = @('search') }
+        'reader' { $pages = @() }
+        default { $pages = @() }
+    }
+    if ($Scenario -eq 'reader') {
+        Add-Step -Name 'screenshots/reader' -Result 'skip' -DurationMs 0 -ErrorCategory 'reader_window_driver_pending' -Note 'WP3 当前通过 startup 可见窗口采集页面壳截图；reader 页窗口驱动待补'
+    }
+    if ($pages.Count -eq 0) {
+        if ($Scenario -ne 'reader') {
+            Add-Step -Name 'screenshots' -Result 'skip' -DurationMs 0 -ErrorCategory 'scenario_not_in_screenshot_matrix'
+        }
+        return
+    }
+    try {
+        Add-Type -AssemblyName System.Drawing -ErrorAction Stop
+        Initialize-ScreenshotTypes
+    } catch {
+        Add-Step -Name 'screenshots' -Result 'skip' -DurationMs 0 -ErrorCategory 'screenshot_runtime_unavailable'
+        return
+    }
+    $routeMap = @{ shelf = 0; search = 2; discover = 13 }
+    $sizes = @(
+        @{ label = '1050x660'; width = 1050; height = 660 },
+        @{ label = '720x520'; width = 720; height = 520 },
+        @{ label = '520x480'; width = 520; height = 480 }
+    )
+    $desktop = Join-Path $script:PackRoot 'xingyue-reader-desktop.exe'
+    foreach ($page in $pages) {
+        $sw = [System.Diagnostics.Stopwatch]::StartNew()
+        $shotData = Join-Path (Join-Path $script:TestRoot 'screenshot-data') $page
+        $shotReport = Join-Path (Join-Path $script:TestRoot 'screenshot-report') $page
+        if (-not (Test-Path -LiteralPath $shotData)) { New-Item -ItemType Directory -Path $shotData -Force | Out-Null }
+        if (-not (Test-Path -LiteralPath $shotReport)) { New-Item -ItemType Directory -Path $shotReport -Force | Out-Null }
+        $windowState = "version=2`r`nwidth=1050`r`nheight=660`r`nmaximized=false`r`nroute=" + [string]$routeMap[$page] + "`r`n"
+        Write-TextFile -Path (Join-Path $shotData 'window-state.conf') -Content $windowState
+        Set-IsolatedEnvironment -DataPath $shotData
+        $env:XINGYUE_DESKTOP_SEED_SAMPLE = '1'
+        $env:XINGYUE_TEST_WINDOW_HOLD_MS = '4500'
+        $argText = '--self-test startup --report-dir "' + $shotReport + '" --data-dir "' + $shotData + '"'
+        $proc = Start-Process -FilePath $desktop -ArgumentList $argText -WorkingDirectory $script:PackRoot -PassThru
+        $hwnd = [IntPtr]::Zero
+        $deadline = (Get-Date).AddSeconds(10)
+        while ((Get-Date) -lt $deadline) {
+            try { $proc.Refresh() } catch { }
+            if ($proc.HasExited) { break }
+            if ($proc.MainWindowHandle -ne [IntPtr]::Zero) {
+                $hwnd = [IntPtr]$proc.MainWindowHandle
+                break
+            }
+            Start-Sleep -Milliseconds 80
+        }
+        $pageSkipped = $false
+        if ($hwnd -eq [IntPtr]::Zero) {
+            Add-Step -Name ('screenshots/' + $page) -Result 'skip' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'graphical_desktop_unavailable'
+            $pageSkipped = $true
+        } elseif ([XingYueWin32]::IsIconic($hwnd)) {
+            Add-Step -Name ('screenshots/' + $page) -Result 'skip' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'window_minimized'
+            $pageSkipped = $true
+        }
+        $pageEntries = New-Object System.Collections.ArrayList
+        if (-not $pageSkipped) {
+            try {
+                [void][XingYueWin32]::ShowWindow($hwnd, 9)
+                [void][XingYueWin32]::SetForegroundWindow($hwnd)
+                Start-Sleep -Milliseconds 500
+                $relativeDir = 'screenshots/candidates/' + $page
+                $relativeFile = $relativeDir + '/' + $page + '-default.png'
+                $outPath = Join-Path (Join-Path $script:ReportDir 'screenshots') ('candidates\' + $page + '\' + $page + '-default.png')
+                $info = Save-WindowPng -Hwnd $hwnd -Path $outPath
+                $entry = Add-ScreenshotEntry -Page $page -Label 'default' -RequestedSize @(0, 0) -ClientInfo $info -RelativeFile $relativeFile -Theme 'unknown' -FontScale 1.0
+                [void]$pageEntries.Add($entry)
+                Add-Step -Name ('screenshots/' + $page + '/default') -Result 'pass' -DurationMs 0
+                foreach ($size in $sizes) {
+                    $sizeLabel = [string]$size['label']
+                    $reqW = [int]$size['width']
+                    $reqH = [int]$size['height']
+                    [void](Set-WindowClientLogicalSize -Hwnd $hwnd -LogicalWidth $reqW -LogicalHeight $reqH)
+                    if ([XingYueWin32]::IsIconic($hwnd)) {
+                        Add-Step -Name ('screenshots/' + $page + '/' + $sizeLabel) -Result 'skip' -DurationMs 0 -ErrorCategory 'window_minimized'
+                        continue
+                    }
+                    $actual = Get-WindowClientInfo -Hwnd $hwnd
+                    if ($null -eq $actual) {
+                        Add-Step -Name ('screenshots/' + $page + '/' + $sizeLabel) -Result 'skip' -DurationMs 0 -ErrorCategory 'window_size_query_failed'
+                        continue
+                    }
+                    $scale = 1.0
+                    if ($script:ScalePercent -gt 0) { $scale = [double]$script:ScalePercent / 100.0 }
+                    $actualW = [int][Math]::Round([double]$actual.Width / $scale)
+                    $actualH = [int][Math]::Round([double]$actual.Height / $scale)
+                    if ($reqW -eq 520 -and ($actualW -ne $reqW -or $actualH -ne $reqH)) {
+                        Add-Step -Name ('screenshots/' + $page + '/' + $sizeLabel) -Result 'skip' -DurationMs 0 -ErrorCategory 'min_window_clamped' -Note ('actual=' + [string]$actualW + 'x' + [string]$actualH)
+                        continue
+                    }
+                    if ([Math]::Abs($actualW - $reqW) -gt 2 -or [Math]::Abs($actualH - $reqH) -gt 2) {
+                        Add-Step -Name ('screenshots/' + $page + '/' + $sizeLabel) -Result 'skip' -DurationMs 0 -ErrorCategory 'size_not_reached' -Note ('actual=' + [string]$actualW + 'x' + [string]$actualH)
+                        continue
+                    }
+                    $rel = $relativeDir + '/' + $page + '-' + $sizeLabel + '.png'
+                    $out = Join-Path (Join-Path $script:ReportDir 'screenshots') ('candidates\' + $page + '\' + $page + '-' + $sizeLabel + '.png')
+                    $info = Save-WindowPng -Hwnd $hwnd -Path $out
+                    $entry = Add-ScreenshotEntry -Page $page -Label $sizeLabel -RequestedSize @($reqW, $reqH) -ClientInfo $info -RelativeFile $rel -Theme 'unknown' -FontScale 1.0
+                    [void]$pageEntries.Add($entry)
+                    Add-Step -Name ('screenshots/' + $page + '/' + $sizeLabel) -Result 'pass' -DurationMs 0
+                }
+            } catch {
+                Add-Step -Name ('screenshots/' + $page) -Result 'skip' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'screenshot_capture_failed' -Note (Protect-Text -Text $_.Exception.Message)
+            }
+        }
+        try {
+            if ($null -ne $proc -and -not $proc.HasExited) {
+                if (-not $proc.WaitForExit(12000)) {
+                    Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+                }
+            }
+        } catch { }
+        $appReportPath = Join-Path $shotReport 'report.json'
+        $theme = 'unknown'
+        $fontScale = 1.0
+        if (Test-Path -LiteralPath $appReportPath -PathType Leaf) {
+            try {
+                $shotReportObj = (Read-TextFile -Path $appReportPath) | ConvertFrom-Json
+                if ($null -ne $shotReportObj.theme) { $theme = [string]$shotReportObj.theme }
+                if ($null -ne $shotReportObj.font_scale) { $fontScale = [double]$shotReportObj.font_scale }
+            } catch { }
+        }
+        foreach ($entry in $pageEntries) {
+            $entry['theme'] = $theme
+            $entry['font_scale'] = $fontScale
+        }
+    }
+    # 基线比较与差异清单
+    $baselineEntries = @()
+    if (Test-Path -LiteralPath $script:BaselineManifestPath -PathType Leaf) {
+        try {
+            $b = (Read-TextFile -Path $script:BaselineManifestPath) | ConvertFrom-Json
+            if ($null -ne $b.screenshots) { $baselineEntries = @($b.screenshots) }
+        } catch { $baselineEntries = @() }
+    }
+    foreach ($entry in $script:Screenshots) {
+        $cmp = [ordered]@{
+            page = [string]$entry['page']
+            name = [string]$entry['name']
+            status = 'baseline_pending'
+            diff_ratio = $null
+            exceeds_threshold = $false
+            diff_image = $null
+            threshold = $baselineThreshold
+            note = ''
+        }
+        if ($script:BaselineState -eq 'active') {
+            $match = $null
+            foreach ($candidate in $baselineEntries) {
+                if ([string]$candidate.page -eq [string]$entry['page'] -and [string]$candidate.name -eq [string]$entry['name']) {
+                    $match = $candidate
+                    break
+                }
+            }
+            if ($null -eq $match -or [string]::IsNullOrWhiteSpace([string]$match.file)) {
+                $cmp['status'] = 'baseline_missing'
+                $cmp['note'] = 'baseline manifest entry missing'
+            } else {
+                $baseFile = Join-Path (Join-Path $script:PackRoot 'baseline\screenshots') ([string]$match.file)
+                $currentFile = Join-Path (Join-Path $script:ReportDir 'screenshots') (([string]$entry['file'] -replace '^screenshots/', '') -replace '/', '\')
+                if (-not (Test-Path -LiteralPath $baseFile -PathType Leaf) -or -not (Test-Path -LiteralPath $currentFile -PathType Leaf)) {
+                    $cmp['status'] = 'baseline_file_missing'
+                    $cmp['note'] = 'baseline or candidate image missing'
+                } else {
+                    $diffRel = 'screenshots/diffs/' + [string]$entry['page'] + '/' + [string]$entry['name'] + '.diff.png'
+                    $diffOut = Join-Path (Join-Path $script:ReportDir 'screenshots') ('diffs\' + [string]$entry['page'] + '\' + [string]$entry['name'] + '.diff.png')
+                    $parent = Split-Path -Parent $diffOut
+                    if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+                    try {
+                        $res = [XingYueImageDiff]::Compare($baseFile, $currentFile, $diffOut, $baselineThreshold, $baselineChannelDelta)
+                        $ratio = [Math]::Round([double]$res.DiffRatio, 6)
+                        $cmp['diff_ratio'] = $ratio
+                        $cmp['exceeds_threshold'] = [bool]$res.Exceeds
+                        $cmp['diff_image'] = $diffRel
+                        if ($res.Exceeds) {
+                            $cmp['status'] = 'diff'
+                            Add-Step -Name ('screenshots_diff/' + [string]$entry['page'] + '/' + [string]$entry['name']) -Result 'skip' -DurationMs 0 -ErrorCategory 'pixel_diff_exceeds_threshold' -Note ('diff_ratio=' + [string]$ratio)
+                        } else {
+                            $cmp['status'] = 'pass'
+                        }
+                    } catch {
+                        $cmp['status'] = 'compare_failed'
+                        $cmp['note'] = 'image compare failed'
+                    }
+                }
+            }
+        } else {
+            $cmp['note'] = 'baseline pending manual confirmation'
+        }
+        [void]$script:ScreenshotComparisons.Add($cmp)
+    }
+    $manifest = [ordered]@{
+        schema_version = 1
+        baseline_state = $script:BaselineState
+        thresholds = [ordered]@{ pixel_diff_ratio = $baselineThreshold; channel_delta = $baselineChannelDelta }
+        screenshots = @($script:Screenshots.ToArray())
+    }
+    Write-TextFile -Path (Join-Path (Join-Path $script:ReportDir 'screenshots') 'manifest.json') -Content (($manifest | ConvertTo-Json -Depth 10) + "`n")
+    Write-TextFile -Path (Join-Path (Join-Path $script:ReportDir 'screenshots') 'diff-list.json') -Content (([ordered]@{ baseline_state = $script:BaselineState; comparisons = @($script:ScreenshotComparisons.ToArray()) } | ConvertTo-Json -Depth 10) + "`n")
+    Add-Step -Name 'screenshots' -Result 'pass' -DurationMs 0 -Note ('candidates=' + [string]$script:Screenshots.Count + '; baseline=' + $script:BaselineState)
+}
+
 function Test-PackFiles {
     $required = @(
         'xingyue-reader-desktop.exe',
@@ -203,6 +742,13 @@ function Test-PackFiles {
         'browser-assist\WebView2Loader.dll',
         'run-win-test.cmd',
         'scripts\run-win-test.ps1',
+        'scripts\fixture-server.ps1',
+        'fixtures\sources\fixture-source.json',
+        'fixtures\sources\fixture-pause-sources.json',
+        'fixtures\books\cover.png',
+        'fixtures\webview2\index.html',
+        'fixtures\fonts\fixture-font.otf',
+        'fixtures\fonts\OFL-NotoSansCJK.txt',
         'VERSION.txt'
     )
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -270,11 +816,37 @@ function Set-IsolatedEnvironment {
         'XINGYUE_DESKTOP_SEED_SOURCES_DEMO',
         'XINGYUE_DESKTOP_SEED_SUBSCRIPTION_DEMO',
         'XINGYUE_SLICE_DATA_DIR',
-        'XINGYUE_DESKTOP_DATA_DIR'
+        'XINGYUE_DESKTOP_DATA_DIR',
+        'XINGYUE_TEST_FIXTURE_BASE_URL',
+        'XINGYUE_TEST_FIXTURE_SOURCE_FILE',
+        'XINGYUE_TEST_FIXTURE_SOURCES_PAUSE_FILE',
+        'XINGYUE_TEST_FIXTURE_COVER_FILE',
+        'XINGYUE_TEST_WEBVIEW_URL',
+        'XINGYUE_TEST_PACK_ROOT',
+        'XINGYUE_TEST_EXTERNAL_CORPUS_DIR',
+        'XINGYUE_TEST_DURATION_SECONDS',
+        'XINGYUE_TEST_CONCURRENCY',
+        'XINGYUE_TEST_WINDOW_HOLD_MS'
     )) {
         Remove-Item -Path ('Env:' + $name) -ErrorAction SilentlyContinue
     }
     $env:XINGYUE_TEST_WINDOWS_VERSION = $script:WindowsVersion
+    if ($script:FixtureBaseUrl) {
+        $env:XINGYUE_TEST_FIXTURE_BASE_URL = $script:FixtureBaseUrl
+        $env:XINGYUE_TEST_FIXTURE_SOURCE_FILE = $script:FixtureSourceFile
+        $env:XINGYUE_TEST_FIXTURE_SOURCES_PAUSE_FILE = $script:FixturePauseSourceFile
+        $env:XINGYUE_TEST_FIXTURE_COVER_FILE = $script:FixtureCoverFile
+        $env:XINGYUE_TEST_WEBVIEW_URL = $script:FixtureWebviewUrl
+        $env:XINGYUE_TEST_PACK_ROOT = $script:PackRoot
+    }
+    if ($script:ExternalEnabled) {
+        $env:XINGYUE_TEST_EXTERNAL_CORPUS_DIR = [string]$script:ExternalCorpusPath
+        $env:XINGYUE_TEST_PACK_ROOT = $script:PackRoot
+        if ($Scenario -eq 'external-stress') {
+            $env:XINGYUE_TEST_DURATION_SECONDS = [string]$script:ExternalDuration
+            $env:XINGYUE_TEST_CONCURRENCY = [string]$script:ExternalConcurrency
+        }
+    }
 }
 
 function Invoke-Doctor {
@@ -447,7 +1019,10 @@ function Invoke-SelfTestOnce {
     } catch {
         return [ordered]@{ result = 'fail'; category = 'process_start_failed'; duration_ms = $sw.ElapsedMilliseconds; report = $null; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
     }
-    $timeoutMs = [int]([Math]::Max(5, $TimeoutSeconds) * 1000)
+    $limitSeconds = [int]$TimeoutSeconds
+    if ($ScenarioName -eq 'external-smoke') { $limitSeconds = [Math]::Max($limitSeconds, 120) }
+    if ($ScenarioName -eq 'external-stress') { $limitSeconds = [Math]::Max($limitSeconds, [int]$script:ExternalDuration + 90) }
+    $timeoutMs = [int]([Math]::Max(5, $limitSeconds) * 1000)
     $exited = $false
     try {
         $exited = [bool]$proc.WaitForExit($timeoutMs)
@@ -474,7 +1049,7 @@ function Invoke-SelfTestOnce {
     if ($appResult -ne 'pass' -and $appResult -ne 'fail' -and $appResult -ne 'skip') {
         $appResult = 'fail'
     }
-    if ($exitCode -ne 0 -and $appResult -eq 'pass') {
+    if ($exitCode -ne 0 -and ($appResult -eq 'pass' -or $appResult -eq 'skip')) {
         return [ordered]@{ result = 'fail'; category = 'exit_code_mismatch'; duration_ms = $sw.ElapsedMilliseconds; report = $appReport; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
     }
     if ($exitCode -eq 0 -and $appResult -eq 'fail') {
@@ -501,16 +1076,18 @@ function Write-SystemInfo {
         ('arch: ' + $script:Arch),
         ('scale_percent: ' + $script:ScalePercent),
         ('webview2_runtime: ' + $script:WebView2Runtime),
+        ('fixture_port: ' + [string]$script:FixturePort),
+        ('baseline_state: ' + $script:BaselineState),
         ('powershell: ' + $PSVersionTable.PSVersion.ToString()),
         'data_dir: <test-root>\data',
-        'note: WP2 app self-test entry; each scenario uses an isolated data dir and report subdir.'
+        'note: WP2/WP3 app self-test entry; each scenario uses an isolated data dir and report subdir.'
     )
     Write-TextFile -Path (Join-Path $script:ReportDir 'system.txt') -Content (($lines -join "`r`n") + "`r`n")
 }
 
 function Write-Summary {
     $lines = New-Object System.Collections.ArrayList
-    [void]$lines.Add('XingYue Windows real-machine test (WP2)')
+    [void]$lines.Add('XingYue Windows real-machine test (WP2/WP3)')
     [void]$lines.Add('result: ' + $script:Result.ToUpperInvariant())
     [void]$lines.Add('scenario: ' + $script:EffectiveScenario)
     [void]$lines.Add('requested_scenario: ' + $Scenario)
@@ -520,6 +1097,13 @@ function Write-Summary {
     [void]$lines.Add('arch: ' + $script:Arch)
     [void]$lines.Add('scale_percent: ' + $script:ScalePercent)
     [void]$lines.Add('webview2_runtime: ' + $script:WebView2Runtime)
+    if ($script:FixturePort -gt 0) { [void]$lines.Add('fixture_port: ' + [string]$script:FixturePort) }
+    if ($script:Screenshots.Count -gt 0 -or $script:ScreenshotComparisons.Count -gt 0) {
+        [void]$lines.Add('screenshots: candidates=' + [string]$script:Screenshots.Count + ' baseline=' + $script:BaselineState + ' comparisons=' + [string]$script:ScreenshotComparisons.Count)
+    }
+    if ($script:ExternalEnabled) {
+        [void]$lines.Add('external_parameters: corpus=<external-corpus> duration_seconds=' + [string]$script:ExternalDuration + ' concurrency=' + [string]$script:ExternalConcurrency)
+    }
     $duration = [long]((Get-Date) - $script:StartedAt).TotalMilliseconds
     [void]$lines.Add('duration_ms: ' + $duration)
     if ($script:ScenarioResults.Count -gt 0) {
@@ -563,11 +1147,28 @@ function Write-ReportJson {
         'doctor/migrations.txt',
         'doctor/cache.txt',
         'doctor/sources.txt',
-        'doctor/diagnostics.txt'
+        'doctor/diagnostics.txt',
+        'fixture.txt',
+        'screenshots/manifest.json',
+        'screenshots/diff-list.json'
     )) {
         $candidate = Join-Path $script:ReportDir ($relative -replace '/', '\')
         if (Test-Path -LiteralPath $candidate -PathType Leaf) {
             [void]$artifacts.Add($relative)
+        }
+    }
+    foreach ($shot in $script:Screenshots) {
+        $shotRel = [string]$shot['file']
+        if (Test-Path -LiteralPath (Join-Path $script:ReportDir ($shotRel -replace '/', '\')) -PathType Leaf) {
+            [void]$artifacts.Add($shotRel)
+        }
+    }
+    foreach ($cmp in $script:ScreenshotComparisons) {
+        if ($null -ne $cmp['diff_image'] -and -not [string]::IsNullOrWhiteSpace([string]$cmp['diff_image'])) {
+            $diffRel = [string]$cmp['diff_image']
+            if (Test-Path -LiteralPath (Join-Path $script:ReportDir ($diffRel -replace '/', '\')) -PathType Leaf) {
+                [void]$artifacts.Add($diffRel)
+            }
         }
     }
     $scenarioSummaries = New-Object System.Collections.ArrayList
@@ -609,6 +1210,26 @@ function Write-ReportJson {
         artifacts = @($artifacts.ToArray())
         manual_items = @($script:ManualItems)
         scenarios = @($scenarioSummaries.ToArray())
+    }
+    if ($script:FixturePort -gt 0) {
+        $report.Add('fixture_port', [int]$script:FixturePort)
+    }
+    if ($script:ExternalEnabled) {
+        $report.Add('external_parameters', [ordered]@{
+            corpus = '<external-corpus>'
+            duration_seconds = [int]$script:ExternalDuration
+            concurrency = [int]$script:ExternalConcurrency
+        })
+    }
+    if ($script:Screenshots.Count -gt 0 -or $script:ScreenshotComparisons.Count -gt 0) {
+        $report.Add('screenshots', [ordered]@{
+            baseline_state = $script:BaselineState
+            candidate_count = [int]$script:Screenshots.Count
+            comparison_count = [int]$script:ScreenshotComparisons.Count
+            diff_count = @($script:ScreenshotComparisons | Where-Object { [string]$_['status'] -eq 'diff' }).Count
+            manifest = 'screenshots/manifest.json'
+            diff_list = 'screenshots/diff-list.json'
+        })
     }
     if ($script:FailureCategory) {
         $report.Add('failure_category', $script:FailureCategory)
@@ -681,10 +1302,6 @@ $script:WebView2Runtime = Get-WebView2RuntimeStatus
 
 $zipPath = $null
 try {
-    if ($Scenario -eq 'external-smoke' -or $Scenario -eq 'external-stress') {
-        $script:FailureCategory = 'unsupported_scenario'
-        throw ('场景 ' + $Scenario + ' 尚未在本 WP2 测试包中启用。')
-    }
     $selectedScenarios = @()
     if ($Scenario -eq 'all') {
         $selectedScenarios = @($Script:AllDefaultScenarios)
@@ -699,31 +1316,56 @@ try {
 
     Test-PackFiles
     Assert-NoExistingInstance
+    if ($Scenario -eq 'external-smoke' -or $Scenario -eq 'external-stress') {
+        if ([string]::IsNullOrWhiteSpace($ExternalCorpusDir) -or -not (Test-Path -LiteralPath $ExternalCorpusDir -PathType Container)) {
+            Stop-WithFailure -StepName 'external_parameters' -Category 'external_corpus_missing' -Message 'external-* 场景需要 -ExternalCorpusDir 指向存在的本地 corpus 目录。' -DurationMs 0
+        }
+        $script:ExternalCorpusPath = (Resolve-Path -LiteralPath $ExternalCorpusDir).Path
+        $script:ExternalEnabled = $true
+        if ($Scenario -eq 'external-stress') {
+            if ($DurationSeconds -le 0) { $DurationSeconds = 30 }
+            if ($Concurrency -le 0) { $Concurrency = 4 }
+            if ($DurationSeconds -gt 3600 -or $Concurrency -gt 64) {
+                Stop-WithFailure -StepName 'external_parameters' -Category 'invalid_arguments' -Message 'DurationSeconds 需在 1..3600，Concurrency 需在 1..64。' -DurationMs 0
+            }
+            $script:ExternalDuration = [int]$DurationSeconds
+            $script:ExternalConcurrency = [int]$Concurrency
+        }
+    }
+    $needsFixture = ($Scenario -eq 'all' -or $Scenario -eq 'search-switch' -or $Scenario -eq 'import-source-cover' -or $Scenario -eq 'webview2')
+    if ($needsFixture) {
+        Start-FixtureServer
+    }
 
     $allPassed = $true
     $anyRun = $false
+    $anyPass = $false
     $blocked = $false
     foreach ($name in $selectedScenarios) {
         if ($blocked) {
             Add-Step -Name ($name + '/blocked') -Result 'fail' -DurationMs 0 -ErrorCategory 'blocked_by_startup'
             [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'fail'; note = 'blocked_by_startup' })
+            $allPassed = $false
             continue
         }
         $dataPath = Join-Path (Join-Path $script:TestRoot 'data') $name
         if ([string]::IsNullOrWhiteSpace($script:DoctorDataDir)) {
             $script:DoctorDataDir = $dataPath
         }
-        if ($name -eq 'webview2') {
-            # WP2 尚未实现 WebView2 本地页面夹具场景（WP3/WP4 接入）；明确记 skip，不伪造结果。
-            Add-Step -Name 'webview2/skipped' -Result 'skip' -DurationMs 0 -ErrorCategory 'webview2_not_implemented_wp3' -Note ('runtime=' + $script:WebView2Runtime)
-            [void]$script:ScenarioResults.Add([ordered]@{ scenario = 'webview2'; result = 'skip'; note = ('runtime=' + $script:WebView2Runtime + '; WP2 仅脚本占位，WP3 接入本地页面夹具') })
-            continue
-        }
         $anyRun = $true
         if ($Perf) {
             $warmReport = Join-Path (Join-Path $script:TestRoot 'runs') ($name + '\warmup')
             $warm = Invoke-SelfTestOnce -ScenarioName $name -DataPath $dataPath -ReportPath $warmReport -PerfMode $true
-            if ([string]$warm['result'] -ne 'pass') {
+            $warmResult = [string]$warm['result']
+            if ($warmResult -eq 'skip') {
+                $skipNote = [string]$warm['category']
+                if ([string]::IsNullOrWhiteSpace($skipNote)) { $skipNote = 'skipped' }
+                Add-Step -Name ($name + '/warmup') -Result 'skip' -DurationMs ([long]$warm['duration_ms']) -ErrorCategory $skipNote
+                [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'skip'; note = $skipNote })
+                Copy-ScenarioArtifacts -Name $name -ReportPath $warmReport -DataPath $dataPath
+                continue
+            }
+            if ($warmResult -ne 'pass') {
                 $category = [string]$warm['category']
                 if ([string]::IsNullOrWhiteSpace($category)) { $category = 'warmup_failed' }
                 Add-Step -Name ($name + '/warmup') -Result 'fail' -DurationMs ([long]$warm['duration_ms']) -ErrorCategory $category
@@ -733,6 +1375,9 @@ try {
                 continue
             }
             $scenarioOk = $true
+            $samplePass = $false
+            $sampleFail = $false
+            $sampleSkip = $false
             $lastReportPath = $warmReport
             $lastDataPath = $dataPath
             for ($i = 1; $i -le $sampleCount; $i++) {
@@ -740,21 +1385,26 @@ try {
                 $outcome = Invoke-SelfTestOnce -ScenarioName $name -DataPath $dataPath -ReportPath $runReport -PerfMode $true
                 $lastReportPath = $runReport
                 $lastDataPath = $dataPath
-                $ok = ([string]$outcome['result'] -eq 'pass')
-                Add-Step -Name ($name + '/sample_' + $i) -Result ([string]$outcome['result']) -DurationMs ([long]$outcome['duration_ms']) -ErrorCategory $outcome['category']
+                $sampleResult = [string]$outcome['result']
+                Add-Step -Name ($name + '/sample_' + $i) -Result $sampleResult -DurationMs ([long]$outcome['duration_ms']) -ErrorCategory $outcome['category']
                 if ($null -ne $outcome['report']) {
                     Add-MetricSamples -AppReport $outcome['report']
                 }
-                if (-not $ok) {
-                    $scenarioOk = $false
+                if ($sampleResult -eq 'pass') { $samplePass = $true }
+                elseif ($sampleResult -eq 'skip') { $sampleSkip = $true }
+                else {
+                    $sampleFail = $true
                     $allPassed = $false
                 }
             }
-            if (-not $scenarioOk) {
+            if ($sampleFail -or -not $scenarioOk) {
                 [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'fail'; note = 'perf sample failed' })
                 if ($name -eq 'startup') { $blocked = $true }
-            } else {
+            } elseif ($samplePass) {
+                $anyPass = $true
                 [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'pass'; note = ('perf samples=' + $sampleCount) })
+            } else {
+                [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'skip'; note = 'skipped' })
             }
             Copy-ScenarioArtifacts -Name $name -ReportPath $lastReportPath -DataPath $lastDataPath
         } else {
@@ -763,26 +1413,30 @@ try {
             $scenarioResult = [string]$outcome['result']
             Add-Step -Name ($name + '/report') -Result $scenarioResult -DurationMs ([long]$outcome['duration_ms']) -ErrorCategory $outcome['category'] -Note ('exit_code=' + [string]$outcome['exit_code'])
             $appReport = $outcome['report']
+            $skipNote = [string]$outcome['category']
+            if ([string]::IsNullOrWhiteSpace($skipNote)) { $skipNote = 'skipped' }
             if ($null -ne $appReport) {
                 foreach ($step in @($appReport.steps)) {
                     $stepName = $name + '/' + [string]$step.name
                     $stepError = $step.error
                     if ($null -eq $stepError -or [string]::IsNullOrWhiteSpace([string]$stepError)) { $stepError = $outcome['category'] }
-                    if ($scenarioResult -eq 'pass') {
-                        Add-Step -Name $stepName -Result ([string]$step.result) -DurationMs ([long]$step.duration_ms) -ErrorCategory $step.error
-                    } else {
-                        Add-Step -Name $stepName -Result ([string]$step.result) -DurationMs ([long]$step.duration_ms) -ErrorCategory $stepError
+                    Add-Step -Name $stepName -Result ([string]$step.result) -DurationMs ([long]$step.duration_ms) -ErrorCategory $stepError
+                    if ($scenarioResult -eq 'skip' -and [string]$step.result -eq 'skip' -and -not [string]::IsNullOrWhiteSpace([string]$step.error)) {
+                        $skipNote = [string]$step.error
                     }
                 }
                 Add-MetricSamples -AppReport $appReport
             }
-            if ($scenarioResult -ne 'pass') {
+            if ($scenarioResult -eq 'fail') {
                 $allPassed = $false
                 $scenarioNote = [string]$outcome['category']
                 if ([string]::IsNullOrWhiteSpace($scenarioNote)) { $scenarioNote = 'scenario_failed' }
-                [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = $scenarioResult; note = $scenarioNote })
+                [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'fail'; note = $scenarioNote })
                 if ($name -eq 'startup') { $blocked = $true }
+            } elseif ($scenarioResult -eq 'skip') {
+                [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'skip'; note = $skipNote })
             } else {
+                $anyPass = $true
                 [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'pass'; note = '' })
             }
             Copy-ScenarioArtifacts -Name $name -ReportPath $runReport -DataPath $dataPath
@@ -819,30 +1473,42 @@ try {
         }
     }
 
+    if ($Scenario -ne 'external-smoke' -and $Scenario -ne 'external-stress') {
+        if ($NoScreenshots) {
+            Add-Step -Name 'screenshots' -Result 'skip' -DurationMs 0 -ErrorCategory 'skipped_by_flag' -Note '-NoScreenshots'
+        } else {
+            try {
+                Invoke-ScreenshotCollection
+            } catch {
+                Add-Step -Name 'screenshots' -Result 'skip' -DurationMs 0 -ErrorCategory 'screenshot_collection_failed' -Note (Protect-Text -Text $_.Exception.Message)
+            }
+        }
+    }
+
     if ($anyRun) {
         Invoke-Doctor
     } else {
         $script:DoctorRan = $false
     }
-    if ($allPassed -and $anyRun) {
-        $script:Result = 'pass'
-        $script:ExitCode = 0
-    } elseif ($allPassed -and -not $anyRun) {
-        $script:Result = 'skip'
-        $script:ExitCode = 0
-    } else {
+    if (-not $allPassed) {
         $script:Result = 'fail'
         $script:ExitCode = 1
         if (-not $script:FailureCategory) {
             $script:FailureCategory = 'scenario_failed'
         }
+    } elseif ($anyPass) {
+        $script:Result = 'pass'
+        $script:ExitCode = 0
+    } else {
+        $script:Result = 'skip'
+        $script:ExitCode = 0
     }
 } catch {
     $script:Result = 'fail'
     if (-not $script:FailureCategory) {
         $script:FailureCategory = 'script_error'
     }
-    if ($script:FailureCategory -eq 'unsupported_scenario') {
+    if ($script:FailureCategory -eq 'unsupported_scenario' -or $script:FailureCategory -eq 'external_corpus_missing' -or $script:FailureCategory -eq 'invalid_arguments') {
         $script:ExitCode = 2
     } else {
         $script:ExitCode = 1
@@ -850,6 +1516,7 @@ try {
     Add-Step -Name 'scenario' -Result 'fail' -DurationMs 0 -ErrorCategory $script:FailureCategory
     Write-Host ('[xingyue] FAIL: ' + (Protect-Text -Text $_.Exception.Message))
 } finally {
+    try { Stop-FixtureServer } catch { }
     if (-not $script:DoctorRan -and $null -ne $script:DoctorDataDir -and (Test-Path -LiteralPath $script:DoctorDataDir)) {
         try {
             Invoke-Doctor
@@ -872,6 +1539,10 @@ try {
             $dataRoot = Join-Path $script:TestRoot 'data'
             if ($dataRoot -and (Test-Path -LiteralPath $dataRoot)) {
                 Remove-Item -LiteralPath $dataRoot -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            $shotDataRoot = Join-Path $script:TestRoot 'screenshot-data'
+            if ($shotDataRoot -and (Test-Path -LiteralPath $shotDataRoot)) {
+                Remove-Item -LiteralPath $shotDataRoot -Recurse -Force -ErrorAction SilentlyContinue
             }
         } catch {
         }

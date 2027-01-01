@@ -9,24 +9,29 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use slint::ComponentHandle as _;
 use xy_reader_app::{
-    BookSourceStatus, BookshelfState, ExploreStatus, HostFixtureOptions, PageTurnMode,
-    ReaderSliceHost, ReaderStatus, ReadingTheme, SearchState,
+    BookshelfState, ExploreStatus, HostFixtureOptions, PageTurnMode, ReaderSliceHost, ReaderStatus,
+    ReadingTheme, SearchState,
 };
 
 use crate::app_state::AppState;
 use crate::fixtures::SampleSource;
 use crate::layout::LayoutClass;
 
-pub(crate) const SCENARIOS: [&str; 6] = [
+mod wp3;
+
+pub(crate) const SCENARIOS: [&str; 9] = [
     "startup",
     "reader",
     "discover-shelf",
     "search-switch",
     "import-source-cover",
+    "webview2",
     "low-memory",
+    "external-smoke",
+    "external-stress",
 ];
 
 pub(crate) const EXIT_PASS: i32 = 0;
@@ -148,17 +153,6 @@ fn metric_json(name: &str, unit: &str, samples: Vec<f64>, note: &str) -> Value {
     })
 }
 
-fn na_metric(name: &str, note: &str) -> Value {
-    json!({
-        "name": name,
-        "unit": "ms",
-        "samples": [],
-        "p50": null,
-        "p95": null,
-        "note": note,
-    })
-}
-
 fn platform_scale_percent() -> Value {
     match xy_reader_platform::primary_work_area() {
         Some(area) => json!((area.scale_factor * 100.0).round() as i64),
@@ -199,6 +193,10 @@ struct ScenarioRun {
     metrics: Vec<Value>,
     last_duration_ms: f64,
     failed: bool,
+    skipped: bool,
+    theme: Option<String>,
+    font_scale: Option<f64>,
+    facts: Map<String, Value>,
 }
 
 impl ScenarioRun {
@@ -215,6 +213,10 @@ impl ScenarioRun {
             metrics: Vec::new(),
             last_duration_ms: 0.0,
             failed: false,
+            skipped: false,
+            theme: None,
+            font_scale: None,
+            facts: Map::new(),
         }
     }
 
@@ -266,22 +268,46 @@ impl ScenarioRun {
             .push(metric_json(name, "ms", vec![sample], note));
     }
 
-    fn add_na_metric(&mut self, name: &str, note: &str) {
+    fn add_metric_sample(&mut self, name: &str, sample: f64, note: &str) {
         if self.perf {
-            self.metrics.push(na_metric(name, note));
+            self.metrics
+                .push(metric_json(name, "ms", vec![sample], note));
         }
+    }
+
+    fn step(&mut self, name: &str, result: &str, duration_ms: u64, error: Option<&str>) {
+        checkpoint(&self.scenario, name, result, duration_ms, error);
+        self.steps.push(json!({
+            "name": name,
+            "result": result,
+            "duration_ms": duration_ms,
+            "error": error,
+        }));
+        if result == "fail" {
+            self.failed = true;
+        }
+    }
+
+    fn skip_step(&mut self, name: &str, error: &str) {
+        self.step(name, "skip", 0, Some(error));
+    }
+
+    fn set_fact(&mut self, key: &str, value: Value) {
+        self.facts.insert(key.to_string(), value);
     }
 
     fn result(&self) -> &'static str {
         if self.failed {
             "fail"
+        } else if self.skipped {
+            "skip"
         } else {
             "pass"
         }
     }
 
     fn to_report(&self, run_id: &str) -> Value {
-        json!({
+        let mut report = json!({
             "schema_version": 1,
             "run_id": run_id,
             "app_version": env!("CARGO_PKG_VERSION"),
@@ -296,12 +322,36 @@ impl ScenarioRun {
             "result": self.result(),
             "repeat": 1,
             "performance": self.perf,
+            "theme": self.theme,
+            "font_scale": self.font_scale,
             "steps": self.steps,
             "metrics": self.metrics,
             "artifacts": ["report.json", "logs/xingyue.log"],
             "manual_items": [],
-        })
+        });
+        if let Some(obj) = report.as_object_mut() {
+            for (key, value) in &self.facts {
+                obj.insert(key.clone(), value.clone());
+            }
+        }
+        report
     }
+}
+
+fn theme_label(theme: ReadingTheme) -> &'static str {
+    match theme {
+        ReadingTheme::Paper => "paper",
+        ReadingTheme::EyeCare => "eyecare",
+        ReadingTheme::Bean => "bean",
+        ReadingTheme::Dark => "dark",
+    }
+}
+
+fn capture_ui_context(host: &ReaderSliceHost, run: &mut ScenarioRun) {
+    let current = host.settings().current().clone();
+    let default_font = xy_reader_model::reader::DEFAULT_FONT_SIZE_PX;
+    run.theme = Some(theme_label(current.reading_theme).to_string());
+    run.font_scale = Some((((current.font_size_px / default_font) * 100.0).round() / 100.0) as f64);
 }
 
 fn write_report(report_dir: &std::path::Path, report: &Value) -> Result<(), String> {
@@ -607,105 +657,6 @@ fn scenario_discover_shelf(
     Ok(())
 }
 
-fn scenario_search_switch(
-    host: &mut ReaderSliceHost,
-    run: &mut ScenarioRun,
-) -> Result<(), &'static str> {
-    run.check("search_without_sources", || {
-        let state = host.search_mut().search("星阅").clone();
-        match state {
-            SearchState::Empty | SearchState::Ready(_) => Ok(()),
-            SearchState::Error(_) => Err("search_failed"),
-            _ => Err("search_not_settled"),
-        }
-    })?;
-    run.add_na_metric(
-        "search_first_result",
-        "N/A：WP2 无本地 HTTP 夹具，真实首条结果耗时由 WP3 夹具场景采集",
-    );
-    let book_id = run.check("switch_prepare", || {
-        host.ensure_sample_book()
-            .map_err(|_| "sample_book_failed")?;
-        sample_book_id(host)
-    })?;
-    run.check("switch_candidates", || {
-        let state = host.shelf_book_switch_candidates(&book_id);
-        if state.error.is_some() {
-            return Err("switch_candidates_failed");
-        }
-        // 仅示例本地书源时允许候选为空（不得崩溃、不得伪造候选）。
-        Ok(())
-    })?;
-    run.add_na_metric(
-        "switch_round",
-        "N/A：WP2 无本地 HTTP 夹具，换源轮次由 WP3 夹具场景采集",
-    );
-    Ok(())
-}
-
-fn scenario_import_source_cover(
-    host: &mut ReaderSliceHost,
-    cache_dir: &std::path::Path,
-    run: &mut ScenarioRun,
-) -> Result<(), &'static str> {
-    run.check("source_import", || {
-        let json = r#"[{
-            "bookSourceName": "星阅自测源",
-            "bookSourceUrl": "https://selftest.invalid/source",
-            "enabled": true,
-            "enabledExplore": true,
-            "ruleSearch": {"bookList": "//a"},
-            "ruleContent": "//div"
-        }]"#;
-        let now = host.now_ms();
-        let summary = host
-            .sources_mut()
-            .import_json(json, now)
-            .map_err(|_| "source_import_failed")?;
-        if summary.imported_count + summary.updated_count == 0 || summary.failed_count > 0 {
-            return Err("source_import_empty");
-        }
-        if host.sources().items().is_empty() {
-            return Err("source_list_missing");
-        }
-        Ok(())
-    })?;
-    run.check("source_state_ready", || match host.sources().status() {
-        BookSourceStatus::Ready | BookSourceStatus::Idle => Ok(()),
-        _ => Err("source_state_not_ready"),
-    })?;
-    run.check("cover_cache_record", || {
-        let relative = "covers/selftest-cover.png";
-        let path = cache_dir.join(relative);
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|_| "cover_dir_failed")?;
-        }
-        // 最小 1x1 PNG（固定字节），不依赖网络与外部素材。
-        let bytes: [u8; 67] = [
-            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48,
-            0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00,
-            0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, 0x78,
-            0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
-            0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
-        ];
-        std::fs::write(&path, bytes).map_err(|_| "cover_write_failed")?;
-        host.record_image_cache("cover:selftest", relative, bytes.len() as u64)
-            .map_err(|_| "cover_record_failed")?;
-        let state = host.maintenance_mut().load();
-        let overview = state.cache_overview.ok_or("cache_overview_missing")?;
-        let has_image = overview
-            .by_kind
-            .iter()
-            .any(|row| row.kind == xy_reader_app::CacheKind::Image && row.entry_count >= 1);
-        if has_image {
-            Ok(())
-        } else {
-            Err("cover_cache_not_listed")
-        }
-    })?;
-    Ok(())
-}
-
 fn scenario_low_memory(
     host: &mut ReaderSliceHost,
     run: &mut ScenarioRun,
@@ -796,13 +747,17 @@ fn run_headless_scenario(
     let (host, _page_layout, _font_provider, _proxy_handle, _browser_assist, _image_assets) =
         opened;
     let mut host = host.with_app_version(env!("CARGO_PKG_VERSION"));
+    capture_ui_context(&host, run);
     match opts.scenario.as_str() {
         "startup" => scenario_startup_headless(&mut host, run),
         "reader" => scenario_reader(&mut host, run),
         "discover-shelf" => scenario_discover_shelf(&mut host, run),
-        "search-switch" => scenario_search_switch(&mut host, run),
-        "import-source-cover" => scenario_import_source_cover(&mut host, cache_dir, run),
+        "search-switch" => wp3::scenario_search_switch(&mut host, run),
+        "import-source-cover" => wp3::scenario_import_source_cover(&mut host, cache_dir, run),
+        "webview2" => wp3::scenario_webview2(run),
         "low-memory" => scenario_low_memory(&mut host, run),
+        "external-smoke" => wp3::scenario_external(&mut host, run, false),
+        "external-stress" => wp3::scenario_external(&mut host, run, true),
         _ => Err("unsupported_scenario"),
     }
 }
@@ -831,7 +786,7 @@ fn finish_and_write(opts: &SelfTestOptions, run: &ScenarioRun, extra_metric: Opt
     }
     match write_report(&opts.report_dir, &report) {
         Ok(()) => {
-            if result == "pass" {
+            if result == "pass" || result == "skip" {
                 EXIT_PASS
             } else {
                 EXIT_FAIL
@@ -884,9 +839,14 @@ pub(crate) fn schedule_window_startup_exit(
 ) -> slint::Timer {
     let timer = slint::Timer::default();
     let weak = window.as_weak();
+    let hold_ms = std::env::var("XINGYUE_TEST_WINDOW_HOLD_MS")
+        .ok()
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .unwrap_or(120)
+        .clamp(120, 15_000);
     timer.start(
         slint::TimerMode::SingleShot,
-        Duration::from_millis(120),
+        Duration::from_millis(hold_ms),
         move || {
             let Some(window) = weak.upgrade() else {
                 write_early_failure(&opts, "window_lost");
@@ -908,6 +868,10 @@ fn finish_window_startup(
     window_created_ms: f64,
 ) -> i32 {
     let mut run = ScenarioRun::with_start(opts, run_started);
+    {
+        let borrowed = state.borrow();
+        capture_ui_context(&borrowed.host, &mut run);
+    }
     checkpoint(&opts.scenario, "scenario_begin", "pass", 0, None);
     let created_ms = window_created_ms.round().max(0.0) as u64;
     if window_created_ms > 0.0 {

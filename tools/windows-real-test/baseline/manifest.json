@@ -2,5 +2,20 @@
   "schema_version": 1,
   "state": "pending",
   "note": "WP3 首次真机确认后写入截图基线与阈值；当前不把任何截图当作基线。",
+  "thresholds": {
+    "pixel_diff_ratio": 0.01,
+    "channel_delta": 24
+  },
+  "fixed_sizes": [
+    "default",
+    "1050x660",
+    "720x520",
+    "520x480_or_min_window"
+  ],
+  "pages": [
+    "shelf",
+    "discover",
+    "search"
+  ],
   "screenshots": []
 }
