@@ -1,0 +1,267 @@
+{
+  "gate": "ui_gate",
+  "version": "v2.0",
+  "app_slint_lines": 760,
+  "size_policy": {
+    "app_slint_warn_lines": 800,
+    "slint_warn_lines": 800,
+    "slint_review_lines": 1200
+  },
+  "slint_sizes": [
+    {
+      "path": "ui/pages/ReaderPage.slint",
+      "lines": 1604
+    },
+    {
+      "path": "ui/pages/BookshelfPage.slint",
+      "lines": 881
+    },
+    {
+      "path": "ui/components/DiscoverPanels.slint",
+      "lines": 797
+    },
+    {
+      "path": "ui/app.slint",
+      "lines": 760
+    },
+    {
+      "path": "ui/components/ReaderSettingsSheet.slint",
+      "lines": 702
+    },
+    {
+      "path": "ui/page_ui.slint",
+      "lines": 690
+    },
+    {
+      "path": "ui/components/SubscriptionPanels.slint",
+      "lines": 671
+    },
+    {
+      "path": "ui/pages/MaintenancePage.slint",
+      "lines": 594
+    },
+    {
+      "path": "ui/pages/HomePage.slint",
+      "lines": 578
+    },
+    {
+      "path": "ui/pages/SubscriptionStagePage.slint",
+      "lines": 562
+    },
+    {
+      "path": "ui/components/SourcePanels.slint",
+      "lines": 519
+    },
+    {
+      "path": "ui/pages/RulePage.slint",
+      "lines": 514
+    },
+    {
+      "path": "ui/components/ReaderLayoutSettings.slint",
+      "lines": 488
+    },
+    {
+      "path": "ui/components/ReaderFontSettings.slint",
+      "lines": 467
+    },
+    {
+      "path": "ui/components/ReaderSearchSheet.slint",
+      "lines": 395
+    },
+    {
+      "path": "ui/pages/SourcePage.slint",
+      "lines": 357
+    },
+    {
+      "path": "ui/components/ReaderSourceGroupSheet.slint",
+      "lines": 355
+    },
+    {
+      "path": "ui/pages/DiscoverPage.slint",
+      "lines": 332
+    },
+    {
+      "path": "ui/components/ReaderDictionarySheet.slint",
+      "lines": 323
+    },
+    {
+      "path": "ui/components/ReaderText.slint",
+      "lines": 299
+    },
+    {
+      "path": "ui/components/SourceRuleForm.slint",
+      "lines": 290
+    },
+    {
+      "path": "ui/components/ContentCards.slint",
+      "lines": 283
+    },
+    {
+      "path": "ui/components/ReaderCacheSheet.slint",
+      "lines": 271
+    },
+    {
+      "path": "ui/pages/SearchPage.slint",
+      "lines": 267
+    },
+    {
+      "path": "ui/pages/BookDetailPage.slint",
+      "lines": 263
+    },
+    {
+      "path": "ui/components/ReaderLogSheet.slint",
+      "lines": 262
+    },
+    {
+      "path": "ui/components/ReaderSourceOptionSheet.slint",
+      "lines": 247
+    },
+    {
+      "path": "ui/components/AppNavigation.slint",
+      "lines": 227
+    },
+    {
+      "path": "ui/pages/BookmarksPage.slint",
+      "lines": 203
+    },
+    {
+      "path": "ui/pages/ExploreBooksPage.slint",
+      "lines": 200
+    },
+    {
+      "path": "ui/pages/SubscriptionResourcePage.slint",
+      "lines": 198
+    },
+    {
+      "path": "ui/theme.slint",
+      "lines": 191
+    },
+    {
+      "path": "ui/pages/ImportPage.slint",
+      "lines": 186
+    },
+    {
+      "path": "ui/components/NetworkSettingsCard.slint",
+      "lines": 181
+    },
+    {
+      "path": "ui/components/ReaderScriptSettings.slint",
+      "lines": 180
+    },
+    {
+      "path": "ui/components/ReaderFontDetail.slint",
+      "lines": 168
+    },
+    {
+      "path": "ui/components/ReaderCacheSettings.slint",
+      "lines": 162
+    },
+    {
+      "path": "ui/components/SourceImportDialog.slint",
+      "lines": 159
+    },
+    {
+      "path": "ui/components/AppTopBar.slint",
+      "lines": 158
+    },
+    {
+      "path": "ui/components/PaperControls.slint",
+      "lines": 148
+    },
+    {
+      "path": "ui/components/ConfirmDialog.slint",
+      "lines": 143
+    },
+    {
+      "path": "ui/pages/BookGroupsPage.slint",
+      "lines": 122
+    },
+    {
+      "path": "ui/components/StorageSettingsPanel.slint",
+      "lines": 114
+    },
+    {
+      "path": "ui/explore_ui.slint",
+      "lines": 105
+    },
+    {
+      "path": "ui/pages/SubscriptionArticlesPage.slint",
+      "lines": 101
+    },
+    {
+      "path": "ui/routes/SubscriptionWorkspace.slint",
+      "lines": 96
+    },
+    {
+      "path": "ui/routes/SubscriptionRoutes.slint",
+      "lines": 84
+    },
+    {
+      "path": "ui/pages/SubscriptionReaderPage.slint",
+      "lines": 80
+    },
+    {
+      "path": "ui/pages/SubscriptionSourcesPage.slint",
+      "lines": 75
+    },
+    {
+      "path": "ui/routes/DiscoverRoute.slint",
+      "lines": 70
+    },
+    {
+      "path": "ui/components/SubscriptionAddDialog.slint",
+      "lines": 69
+    },
+    {
+      "path": "ui/components/PaperIcon.slint",
+      "lines": 65
+    },
+    {
+      "path": "ui/routes/SourceRoute.slint",
+      "lines": 63
+    },
+    {
+      "path": "ui/components/SearchSessionBar.slint",
+      "lines": 54
+    },
+    {
+      "path": "ui/components/CoverArt.slint",
+      "lines": 46
+    },
+    {
+      "path": "ui/components/EmptyPane.slint",
+      "lines": 42
+    },
+    {
+      "path": "ui/font_catalog.slint",
+      "lines": 26
+    },
+    {
+      "path": "ui/components/CacheKindRow.slint",
+      "lines": 9
+    }
+  ],
+  "size_warnings": [
+    {
+      "rule": "SIZE-UI-001",
+      "severity": "warn",
+      "path": "ui/pages/BookshelfPage.slint",
+      "lines": 881,
+      "message": "ui/pages/BookshelfPage.slint 行数 881 超过告警线 800"
+    },
+    {
+      "rule": "SIZE-UI-001",
+      "severity": "review",
+      "path": "ui/pages/ReaderPage.slint",
+      "lines": 1604,
+      "message": "ui/pages/ReaderPage.slint 行数 1604 超过评审线 1200，建议拆分评审"
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    "SIZE-UI-001 ui/pages/BookshelfPage.slint 行数 881 超过告警线 800",
+    "SIZE-UI-001 ui/pages/ReaderPage.slint 行数 1604 超过评审线 1200，建议拆分评审"
+  ],
+  "errors_count": 0,
+  "warnings_count": 2
+}

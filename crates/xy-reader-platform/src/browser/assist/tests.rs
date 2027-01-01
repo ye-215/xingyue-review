@@ -114,3 +114,8 @@ fn missing_component_and_non_http_scheme_are_rejected() {
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&root2);
 }
+
+#[test]
+fn webview2_runtime_support_matches_windows_target() {
+    assert_eq!(webview2_runtime_supported(), cfg!(windows));
+}

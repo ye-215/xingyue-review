@@ -63,6 +63,11 @@ pub fn component_binary(app_data_dir: &Path) -> PathBuf {
     app_data_dir.join(COMPONENT_DIR).join(name)
 }
 
+/// 当前平台是否支持 WebView2 运行时能力（仅 Windows）。
+pub fn webview2_runtime_supported() -> bool {
+    cfg!(windows)
+}
+
 /// Windows 检查 WebView2 Runtime 常见安装目录；非 Windows 无 WebView2（Android WebView 归后续壳）。
 pub fn webview2_runtime_available() -> bool {
     #[cfg(windows)]

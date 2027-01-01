@@ -3,16 +3,21 @@
 
 mod bootstrap;
 pub(crate) mod browser_assist;
+mod cover_decode;
+pub(crate) mod cover_jobs;
 mod dictionary_router;
 pub(crate) mod downloads;
 mod engine_adapters;
 mod font_provider;
+pub(crate) mod font_transport;
 mod image_assets;
 mod image_base64;
 pub(crate) mod logging;
 mod network_bootstrap;
+pub(crate) use network_bootstrap::apply_proxy_policy;
 mod seed;
 mod seed_subscription;
+pub(crate) mod source_import_input;
 mod startup;
 pub(crate) mod storage_location;
 pub(crate) mod tier;

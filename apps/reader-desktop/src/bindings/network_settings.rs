@@ -3,7 +3,6 @@
 
 use crate::*;
 use xy_reader_app::{NetworkSettingsState, ProxyMode};
-use xy_reader_net::ProxyPolicy;
 
 fn mode_index(mode: ProxyMode) -> i32 {
     match mode {
@@ -108,10 +107,7 @@ pub(crate) fn install_network_settings_callbacks(
                 match saved {
                     Ok(settings) => {
                         // 保存成功后下一请求立即使用新策略；共享句柄递增代次清空旧代理客户端缓存。
-                        state
-                            .borrow()
-                            .proxy
-                            .set(ProxyPolicy::from_settings(&settings));
+                        crate::composition::apply_proxy_policy(&state.borrow().proxy, &settings);
                         let snapshot = state.borrow().host.network_settings().state();
                         project_network_state(&state.borrow(), &window, &snapshot);
                     }

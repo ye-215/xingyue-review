@@ -1,7 +1,7 @@
 name: ci
 
 # 星阅桌面/引擎 CI：根 workspace、桌面独立 workspace、xy-doctor、UI/架构/文档门禁。
-# 门禁口径以 XY-ENG-002 v2.0 为准：硬约束阻断，规模告警不失败；文档变更同样触发检查。
+# 门禁口径以 XY-ENG-002 v2.1 为准：硬约束阻断，规模告警不失败；文档变更同样触发检查。
 # 最近运行结果以 GitHub Actions 页面与总索引为准，未跑不得写“已由 CI 验证”。
 
 on:
@@ -67,7 +67,7 @@ jobs:
           set +e
           cargo fmt --all -- --check > /tmp/root-fmt.log 2>&1
           fmt_status=$?
-          cargo test --workspace 2>&1 | tee /tmp/root-test.log
+          cargo test --workspace --locked 2>&1 | tee /tmp/root-test.log
           test_status=${PIPESTATUS[0]}
           set -e
           if [ "$fmt_status" -ne 0 ] || [ "$test_status" -ne 0 ]; then
@@ -85,9 +85,9 @@ jobs:
         run: |
           cd apps/reader-desktop
           cargo fmt -- --check
-          cargo build
+          cargo build --locked
           set +e
-          cargo test --no-fail-fast 2>&1 | tee /tmp/desktop-test.log
+          cargo test --locked --no-fail-fast 2>&1 | tee /tmp/desktop-test.log
           status=${PIPESTATUS[0]}
           set -e
           if [ "$status" -ne 0 ]; then
@@ -104,13 +104,13 @@ jobs:
       - name: xy-doctor fmt/build/test（根 workspace 成员 apps/xy-doctor）
         run: |
           cargo fmt -p xy-doctor -- --check
-          cargo build -p xy-doctor
-          cargo test -p xy-doctor
+          cargo build -p xy-doctor --locked
+          cargo test -p xy-doctor --locked
       - name: UI 边界门禁（W1-R2，apps/reader-desktop）
         run: python3 tools/ui_gate.py
-      - name: 引擎切片架构门禁（v2.0：11 crate + 2 壳 + 规模报告）
+      - name: 引擎切片架构门禁（v2.1：11 crate + 2 壳 + 规模报告 + G4/G11）
         run: python3 tools/engine_gate.py
-      - name: 文档门禁（v1.0：核心规范链接与规则编号）
+      - name: 文档门禁（v1.1：核心/补充规范链接与规则编号）
         run: python3 tools/doc_gate.py
       - name: 200 源夹具校验（仅本地持有 corpus 时执行；CI 无私有语料则跳过）
         run: |

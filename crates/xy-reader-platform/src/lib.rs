@@ -46,9 +46,9 @@ pub use local_date::DefaultLocalDateProvider;
 pub use paths::{
     check_data_dir_available, clear_data_root_pointer, default_data_dir, platform_config_dir,
     platform_pointer_path, resolve_data_root, resolve_data_root_read_only,
-    write_data_root_pointer_to, DataDirLock, DataRoot, DataRootSource, StoragePathError,
-    DATA_DIR_ENV, DATA_LOCK_FILE_NAME, DEV_DATA_DIR_ENV, LEGACY_DEV_DATA_DIR_ENV,
-    POINTER_FILE_NAME,
+    storage_location_change_supported, write_data_root_pointer_to, DataDirLock, DataRoot,
+    DataRootSource, StoragePathError, DATA_DIR_ENV, DATA_LOCK_FILE_NAME, DEV_DATA_DIR_ENV,
+    LEGACY_DEV_DATA_DIR_ENV, POINTER_FILE_NAME,
 };
 pub use single_instance::{acquire_single_instance, SingleInstance, SingleInstanceGuard};
 pub use system_theme::DesktopSystemThemeSource;

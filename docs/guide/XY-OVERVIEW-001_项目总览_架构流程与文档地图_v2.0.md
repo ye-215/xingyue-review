@@ -17,7 +17,7 @@
 - **根 workspace**：11 个 `xy-reader-*` crate（`model/rule/js/net/text/local/render/store/source/platform/app`）+ `apps/xy-doctor` + 3 个 `spikes/*`；
 - **桌面壳**：`apps/reader-desktop` 为独立 Cargo workspace，Slint 1.19.1 + winit + femtovg；`src/` 放 Shell/Binder/Composition，`ui/` 放根壳、主题、页面、组件与路由组件；
 - **可选 sidecar**：`apps/browser-assist` 仅在 Windows 提供 WebView2 浏览器辅助，独立 workspace，不属于根 members 或 `engine_gate` 壳层；
-- **依赖方向**：`model` 零内部依赖；其余 crate 依赖矩阵见 `XY-ARCH-007 v2.1`，由 `engine_gate` 检查；UI 只读 Binder 投影，业务与路由归属见 `XY-ARCH-008 v1.1`；
+- **依赖方向**：`model` 零内部依赖；其余 crate 依赖矩阵见 `XY-ARCH-007 v2.2`，由 `engine_gate` 检查；UI 只读 Binder 投影，业务与路由归属见 `XY-ARCH-008 v1.2`；
 - **旧引擎**：旧 `xy-*` crate 已于 M5-5 退场，任何旧目录/旧依赖回潮由 `engine_gate` 阻断。
 
 ## 3. 构建与验证
@@ -46,10 +46,10 @@
 |---|---|
 | 当前状态、活跃规范入口 | [`00-项目文档总索引.md`](../../00-项目文档总索引.md) |
 | 文档层级、规则编号、更新职责 | [`XY-DOC-000`](../engineering/XY-DOC-000_文档体系与维护规范_v1.0.md) |
-| 目录、crate、依赖矩阵 | [`XY-ARCH-007 v2.1`](../design/XY-ARCH-007_目录组织与模块划分规范_v2.1.md) |
-| UI 路由/浮层、Binder/Slint 边界 | [`XY-ARCH-008 v1.1`](../design/XY-ARCH-008_多平台UI架构规范_v1.1.md) |
-| Rust/Slint/SQL 代码与命名 | [`XY-ENG-001 v2.0`](../engineering/XY-ENG-001_代码与命名规范_v2.0.md) |
-| 门禁、CI、规则目录 | [`XY-ENG-002 v2.0`](../engineering/XY-ENG-002_架构门禁与CI检查规范_v2.0.md) |
+| 目录、crate、依赖矩阵 | [`XY-ARCH-007 v2.2`](../design/XY-ARCH-007_目录组织与模块划分规范_v2.2.md) |
+| UI 路由/浮层、Binder/Slint 边界 | [`XY-ARCH-008 v1.2`](../design/XY-ARCH-008_多平台UI架构规范_v1.2.md) |
+| Rust/Slint/SQL 代码与命名 | [`XY-ENG-001 v2.1`](../engineering/XY-ENG-001_代码与命名规范_v2.1.md) |
+| 门禁、CI、规则目录 | [`XY-ENG-002 v2.1`](../engineering/XY-ENG-002_架构门禁与CI检查规范_v2.1.md) |
 | 接口与 UI 契约 | [`XY-SPEC-003 v2.3`](../spec/XY-SPEC-003_内部接口契约_v2.3.md) |
 | 桌面/阅读视觉与参数 | [`XY-DESIGN-005`](../design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md)、[`XY-DESIGN-006`](../design/XY-DESIGN-006_纸墨阅读界面设计规范_v1.0.md) |
 | 决策历史 | [`XY-ADR-0000`](../adr/XY-ADR-0000_ADR模板与决策索引_v2.0.md) 与 `docs/adr/` |

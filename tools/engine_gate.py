@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""引擎切片架构门禁（v2.0 / XY-DOC-000 / XY-ENG-002 / XY-ARCH-007）。
+"""引擎切片架构门禁（v2.1 / XY-DOC-000 / XY-ENG-002 / XY-ARCH-007）。
 
-检查项（v2.0：11 个目标 `xy-reader-*` crate + 2 壳 `apps/reader-desktop` / `apps/xy-doctor`；CI 与本地同一脚本）：
+检查项（v2.1：11 个目标 `xy-reader-*` crate + 2 壳 `apps/reader-desktop` / `apps/xy-doctor`；CI 与本地同一脚本）：
   - 硬约束：members 白名单、依赖矩阵、平台隔离、旧 `xy-*` 归零、禁用万能文件/目录、壳层边界；
   - 规模告警：不再按行数成败；生产 Rust >600 行告警、>800 行评审，测试/示例 >800 行告警；
   G1 workspace.members 白名单：只允许 11 个目标 crate（`crates/xy-reader-*`）+ `apps/xy-doctor` + `spikes/*`；
@@ -12,13 +12,15 @@
      app → model（`test-support` 可选实现依赖仅限非默认 feature，默认构建不得启用）；
      任何成员不得依赖旧 `xy-*` 或非目标 `xy-reader-*`
   G3 内部开发依赖白名单（source dev 允许 xy-reader-js；app dev 允许自身 test-support）
-  G4 平台外无 `cfg(target_os)` / `cfg(not(target_os)`：仅 `xy-reader-platform` 允许；壳层与其余 10 个 crate 禁止
+  G4 平台源码条件（`cfg(target_os)` / `cfg!` / `#[cfg(windows)]` 等）：仅 `xy-reader-platform` 允许；
+     排除 `apps/browser-assist`（Windows sidecar）；Cargo `[target.'cfg(...)']` 依赖表不进入源码检查
   G6 禁止万能文件：utils.rs / helpers.rs / common.rs / misc.rs（含同名目录下的 .rs）
   G7 旧引擎/旧 `xy-*` 依赖边为 0（root 成员、apps/xy-doctor、apps/reader-desktop 均检查）
   G8 11 个目标 crate 与 `apps/xy-doctor` 必须在 members；11 个目标 crate 必须位于 `crates/<name>/`
   G9 旧 crate 已退场校验：`crates/` 下不存在旧 `xy-*` 目录；`apps/reader-slice` 旧目录不存在
   G10 壳层检查：`apps/reader-desktop`（包名 `xingyue-reader-desktop`）与 `apps/xy-doctor`（包名 `xy-doctor`）
      只能依赖目标 11 个 `xy-reader-*`，不得依赖旧 `xy-*`
+  G11 Binder I/O 边界：`apps/reader-desktop/src/bindings/**/*.rs` 生产文件不得直接引用网络/文件 I/O
   G5 为规模报告：不形成硬失败，输出 warnings / size_warnings / top_large_files。
 
 用法：
@@ -30,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -122,6 +125,40 @@ RUST_PRODUCTION_WARN_LINES = 600
 RUST_PRODUCTION_REVIEW_LINES = 800
 RUST_TEST_WARN_LINES = 800
 TOP_LARGE_FILES = 15
+PLATFORM_TOKENS = re.compile(r"\b(?:target_os\s*=|windows\b|macos\b|android\b|unix\b)")
+QUOTED_TEXT = re.compile(r'"[^"]*"|\'[^\']*\'')
+BINDER_IO_PATTERNS = (
+    "xy_reader_net",
+    "NetHttpFetcher",
+    "NetClient",
+    "std::fs",
+    "std::net",
+    "File::",
+    "OpenOptions",
+)
+
+
+def has_platform_cfg(text: str) -> bool:
+    """检测源码中的平台条件编译（支持 cfg!/cfg 与嵌套括号；忽略字符串字面量）。"""
+    for match in re.finditer(r"\bcfg!?\s*\(", text):
+        depth = 0
+        start = match.end() - 1
+        end = None
+        for index in range(start, len(text)):
+            ch = text[index]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    end = index
+                    break
+        if end is None:
+            continue
+        content = QUOTED_TEXT.sub("", text[start + 1 : end])
+        if PLATFORM_TOKENS.search(content):
+            return True
+    return False
 
 
 def is_test_or_example(rel_path: str) -> bool:
@@ -178,7 +215,7 @@ def is_legacy(name: str) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser(
-        description="引擎切片架构门禁（v2.0 / XY-DOC-000 / XY-ENG-002 / XY-ARCH-007）"
+        description="引擎切片架构门禁（v2.1 / XY-DOC-000 / XY-ENG-002 / XY-ARCH-007）"
     )
     ap.add_argument("--json", action="store_true", help="机器可读 JSON 输出")
     args = ap.parse_args()
@@ -356,8 +393,8 @@ def main() -> int:
             if BANNED_DIRS & {part.lower() for part in p.parts}:
                 errors.append(f"G6 {rel} 位于禁用万能目录（utils/helpers/common/misc）")
             text = p.read_text(encoding="utf-8")
-            if name != PLATFORM_CRATE and ("cfg(target_os" in text or "cfg(not(target_os" in text):
-                errors.append(f"G4 {rel} 含 cfg(target_os) 平台判断（只允许 {PLATFORM_CRATE}）")
+            if name != PLATFORM_CRATE and has_platform_cfg(text):
+                errors.append(f"G4 {rel} 含平台条件编译（只允许 {PLATFORM_CRATE}）")
         target_stats[name] = {"files": len(rs_files), "max_lines": max_lines}
 
     # G7: 根 members（含 apps/xy-doctor）不得依赖旧 crate
@@ -406,17 +443,34 @@ def main() -> int:
             if BANNED_DIRS & {part.lower() for part in p.parts}:
                 errors.append(f"G6 {rel} 位于禁用万能目录（utils/helpers/common/misc）")
             text = p.read_text(encoding="utf-8")
-            if "cfg(target_os" in text or "cfg(not(target_os" in text:
-                errors.append(f"G4 {rel} 含 cfg(target_os) 平台判断（只允许 {PLATFORM_CRATE}）")
+            if has_platform_cfg(text):
+                errors.append(f"G4 {rel} 含平台条件编译（只允许 {PLATFORM_CRATE} 或 browser-assist sidecar）")
         shell_stats[rel_path] = {"package": expected_name, "files": len(shell_rs), "max_lines": max_lines}
+
+    # G11: Binder 生产文件不得直接做网络/文件 I/O（ARCH-BINDER-001）
+    binder_dir = ROOT / "apps" / "reader-desktop" / "src" / "bindings"
+    binder_checked = 0
+    binder_errors = 0
+    if binder_dir.is_dir():
+        for p in sorted(binder_dir.rglob("*.rs")):
+            if "target" in p.parts or p.name.endswith("_tests.rs"):
+                continue
+            rel = p.relative_to(ROOT).as_posix()
+            binder_checked += 1
+            text = p.read_text(encoding="utf-8")
+            hits = [pattern for pattern in BINDER_IO_PATTERNS if pattern in text]
+            if hits:
+                binder_errors += 1
+                errors.append(f"G11 {rel} 直接网络/文件 I/O（ARCH-BINDER-001）：{hits}")
 
     large_files.sort(key=lambda item: (-int(item["lines"]), str(item["path"])))
     result = {
         "gate": "engine_gate",
-        "version": "v2.0",
+        "version": "v2.1",
         "target_crates": sorted(TARGET_CRATES),
         "engine_stats": target_stats,
         "shells": shell_stats,
+        "binder_io": {"checked_files": binder_checked, "errors_count": binder_errors},
         "members": len(members),
         "size_policy": {
             "production_warn_lines": RUST_PRODUCTION_WARN_LINES,
@@ -434,7 +488,7 @@ def main() -> int:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
         print(
-            f"[engine_gate] v2.0 members={len(members)} "
+            f"[engine_gate] v2.1 members={len(members)} "
             f"target_crates={len(target_stats)}/11 shells={sorted(shell_stats)}"
         )
         for w in warnings:

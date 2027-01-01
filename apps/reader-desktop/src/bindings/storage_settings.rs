@@ -36,7 +36,7 @@ fn lock_reason(state: &AppState) -> String {
     if state.storage_env_locked {
         return "数据位置由环境变量 XINGYUE_DATA_DIR 固定，应用内不可更改".to_string();
     }
-    if !cfg!(target_os = "windows") {
+    if !composition::storage_location::change_supported() {
         return "当前平台不支持在应用内更改数据位置".to_string();
     }
     if !composition::storage_location::pointer_available() {

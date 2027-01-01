@@ -1,5 +1,4 @@
 use super::*;
-use crate::bindings::font_tasks::fetch_and_install_builtin;
 use std::sync::mpsc;
 use std::sync::Arc;
 
@@ -13,14 +12,15 @@ fn live_download_builtin_font_through_net_transport() {
     let spec = provider
         .builtin_spec("builtin:source-han-serif-cn")
         .expect("official spec");
-    let (tx, _rx) = mpsc::channel();
+    let (_tx, _rx) = mpsc::channel::<FontEvent>();
     let gate = Arc::new(crate::composition::downloads::DownloadGate::new());
-    fetch_and_install_builtin(
+    let mut on_progress = |_done: u64, _total: u64| {};
+    crate::composition::font_transport::fetch_and_install_builtin(
         &provider,
         &spec,
-        &tx,
         xy_reader_net::ProxyHandle::default(),
         &gate,
+        &mut on_progress,
     )
     .expect("live font download and install");
     let entry = provider

@@ -111,6 +111,11 @@ pub fn platform_config_dir() -> Option<PathBuf> {
         .map(|home| PathBuf::from(home).join(".config").join("xingyue-reader"))
 }
 
+/// 当前平台是否支持在应用内更改数据位置（仅 Windows）。
+pub fn storage_location_change_supported() -> bool {
+    cfg!(target_os = "windows")
+}
+
 /// 平台数据目录指针文件路径；无法确定平台配置目录时返回 `None`。
 pub fn platform_pointer_path() -> Option<PathBuf> {
     platform_config_dir().map(|dir| dir.join(POINTER_FILE_NAME))

@@ -8,7 +8,8 @@ use slint::Model;
 use crate::navigation::Route;
 use crate::*;
 
-use super::shelf_covers::{prepare_cover_job, CoverEntry, CoverJobResult};
+use super::shelf_covers::{cover_version_key, CoverEntry};
+use crate::composition::cover_jobs::{prepare_cover_job, CoverJobResult};
 
 /// 封面后台并发上限（桌面 4 / 低配 2，与 UI 后台工作线程数一致），避免一屏 Pending 一次占满后台池。
 fn cover_concurrency_limit() -> usize {
@@ -98,8 +99,7 @@ fn finish_cover_probe(
         match result.decoded.map(slint::Image::from_rgba8) {
             Some(image) => {
                 if let Some(fingerprint) = result.fingerprint {
-                    let versioned =
-                        super::shelf_covers::cover_version_key(&result.key, fingerprint);
+                    let versioned = cover_version_key(&result.key, fingerprint);
                     {
                         let mut borrowed = state.borrow_mut();
                         borrowed.cover_cache.remove(&result.key);

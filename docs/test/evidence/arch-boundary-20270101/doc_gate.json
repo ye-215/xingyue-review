@@ -1,0 +1,13 @@
+{
+  "gate": "doc_gate",
+  "version": "v1.1",
+  "active_docs": 8,
+  "supplementary_docs": 9,
+  "checked_docs": 18,
+  "checked_links": 45,
+  "declared_rules": 18,
+  "errors": [],
+  "warnings": [],
+  "errors_count": 0,
+  "warnings_count": 0
+}

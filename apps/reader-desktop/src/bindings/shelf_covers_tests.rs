@@ -1,6 +1,7 @@
 //! 封面文件路径/指纹与缓存键辅助测试（从 shelf_covers.rs 拆出，守住单文件 400 行门禁）。
 
 use super::*;
+use crate::composition::cover_jobs::{looks_like_image, remote_cover_relative_path};
 
 #[test]
 fn remote_and_empty_urls_have_no_local_cover_path() {

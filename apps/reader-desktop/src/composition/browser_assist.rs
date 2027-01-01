@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use xy_reader_model::ports::ChallengePageSolver;
 use xy_reader_platform::browser::assist::{
-    component_status, install_component_bundle, uninstall_component,
+    component_status, install_component_bundle, uninstall_component, webview2_runtime_supported,
 };
 use xy_reader_platform::files::{pick_single_file, FileDialogFilter, FileDialogOptions};
 use xy_reader_platform::BrowserAssistControl;
@@ -28,7 +28,7 @@ pub(crate) fn status_text(app_data_dir: &Path) -> String {
     if !status.installed {
         return "组件未安装".into();
     }
-    if !cfg!(windows) {
+    if !webview2_runtime_supported() {
         return "已安装（当前系统不支持 WebView2）".into();
     }
     if !status.runtime_available {

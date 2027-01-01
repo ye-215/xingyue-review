@@ -17,6 +17,10 @@ pub(crate) fn pick_new_data_dir() -> Result<Option<PathBuf>, String> {
     pick_directory(&options).map_err(|error| error.user_message())
 }
 
+pub(crate) fn change_supported() -> bool {
+    xy_reader_platform::storage_location_change_supported()
+}
+
 pub(crate) fn pointer_available() -> bool {
     platform_pointer_path().is_some()
 }

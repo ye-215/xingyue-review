@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use xy_reader_app::Clock;
-use xy_reader_model::SettingsRepository;
+use xy_reader_model::{NetworkSettings, SettingsRepository};
 use xy_reader_net::{ProxyHandle, ProxyPolicy};
 use xy_reader_store::{DefaultSettingsRepository, ReaderSettingsStore};
 
@@ -26,4 +26,9 @@ pub(super) fn initial_browser_assist_enabled(
         .load_network_settings()
         .map(|settings| settings.browser_assist_enabled)
         .unwrap_or(false)
+}
+
+/// 保存网络设置后立即应用共享代理策略（Binder 只透传设置对象，不直接构造 ProxyPolicy）。
+pub(crate) fn apply_proxy_policy(proxy: &ProxyHandle, settings: &NetworkSettings) {
+    proxy.set(ProxyPolicy::from_settings(settings));
 }

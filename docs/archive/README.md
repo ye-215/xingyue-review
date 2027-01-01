@@ -87,3 +87,12 @@
 | `engineering/XY-ENG-001_代码与命名规范_v1.1.md` | `docs/engineering/` | 由 `XY-ENG-001 v2.0` 替代：移除 Kotlin/Java/Gradle，统一 Rust/Slint/SQL 规则与行数告警口径 | 2027-01-01 |
 | `engineering/XY-ENG-002_架构门禁与CI检查规范_v1.1.md` | `docs/engineering/` | 由 `XY-ENG-002 v2.0` 替代：门禁 v2.0、取消逐文件行数硬门禁、规则目录与 CI 映射 | 2027-01-01 |
 | `guide/XY-OVERVIEW-001_项目总览_架构流程与文档地图_v1.7.md` | `docs/guide/` | 由 `XY-OVERVIEW-001 v2.0` 替代：重写为简洁项目总览/文档地图，历史补充与旧阈值留在归档 | 2027-01-01 |
+
+## 2027-01-01 架构边界与文档门禁一致性归档
+
+| 归档文件 | 原位置 | 替代/状态 | 归档日期 |
+|---|---|---|---|
+| `design/XY-ARCH-007_目录组织与模块划分规范_v2.1.md` | `docs/design/` | 由 `XY-ARCH-007 v2.2` 替代：平台条件覆盖 `cfg!`/平台名称、`browser-assist`/Cargo target 例外、新增 `ARCH-BINDER-001` | 2027-01-01 |
+| `design/XY-ARCH-008_多平台UI架构规范_v1.1.md` | `docs/design/` | 由 `XY-ARCH-008 v1.2` 替代：修正桌面 4 项/窄屏 5 项与 72px 范围、根壳静态映射与 UI token 例外 | 2027-01-01 |
+| `engineering/XY-ENG-001_代码与命名规范_v2.0.md` | `docs/engineering/` | 由 `XY-ENG-001 v2.1` 替代：澄清 `CODE-ERR-001` 生产源码/测试支撑边界、补分层要求与 `--locked` | 2027-01-01 |
+| `engineering/XY-ENG-002_架构门禁与CI检查规范_v2.0.md` | `docs/engineering/` | 由 `XY-ENG-002 v2.1` 替代：`engine_gate v2.1`（G4/G11）、`doc_gate v1.1` 补充文档覆盖、CI `--locked` | 2027-01-01 |
