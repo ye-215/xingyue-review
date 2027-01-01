@@ -3,13 +3,13 @@
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-PLAN-036 |
-| 版本 | v1.0 |
-| 日期 | 2027-01-01 |
-| 状态 | 核对完成·待确认（仅核对与记录；**未修改**任何规范、计划正文或代码） |
-| 关联 | `XY-PLAN-035`（P2 剩余项）、`XY-SPEC-003 v2.2（补充 1）`、`XY-ARCH-008 v1.0`、`XY-ARCH-011 v1.2`、`XY-DESIGN-005 v1.0`、`XY-PLAN-034 v1.0`、`XY-IMPL-099`、`XY-IMPL-100` |
+| 版本 | v1.1（2027-01-01 文档修订执行后更新；文件名沿用 v1.0 不改名） |
+| 日期 | 2027-01-01（v1.0 核对；v1.1 决策确认与修订记录） |
+| 状态 | 决策已确认·文档修订完成（`XY-SPEC-003 v2.3`、`XY-ARCH-008`、`XY-DESIGN-005`、`XY-PLAN-035` 已改并记录；代码尚未修改） |
+| 关联 | `XY-PLAN-035`（P2 剩余项）、`XY-SPEC-003 v2.3`（旧 `v2.2（补充 1）` 归档）、`XY-ARCH-008 v1.0`、`XY-ARCH-011 v1.2`、`XY-DESIGN-005 v1.0`、`XY-PLAN-034 v1.0`、`XY-IMPL-099`、`XY-IMPL-100` |
 | 目的 | 实施“发现页书单网格/列表 + 书架卡片/列表”按行虚拟化前，逐份核对需要修改的文档、位置、原文、改法与目标，作为后续契约升版与实施记录的依据 |
 
-> 说明：本轮只做只读核查并登记结果；本清单不替代 `XY-SPEC-003` 契约正文。清单中“原文摘录”为 2027-01-01 工作区 `c865f9b` 之后的实际内容（节选），实施时以当日最新文件为准。
+> 说明：v1.0 为只读核查；v1.1 依据用户 2027-01-01 拍板完成规范/设计/计划文档修订登记（未改 Slint/Rust 代码）。本清单不替代 `XY-SPEC-003` 契约正文。清单中“原文摘录”为 2027-01-01 工作区 `c865f9b` 之后的实际内容（节选），实施时以当日最新文件为准。
 
 ---
 
@@ -19,7 +19,7 @@
 2. 要实现 Slint `ListView` 虚拟化，每个 `ListView` 项必须是一“行”（含当前列数本书）；因此需要 **行模型**。这会新增 Slint global 属性/结构，按 `XY-ARCH-008 §11` 与 `XY-SPEC-003` 约定属于 UI 契约变更：**先升版 `XY-SPEC-003` 并归档旧版，再改实现**。
 3. 视觉参数必须保持 `XY-DESIGN-005 §10.3/§12.4` 及 `XY-PLAN-034` 已实施基线不变：虚拟化只改变实例化数量与行模型形状，不改列数、行高、卡片尺寸、间距与交互回调。
 4. 涉及文档共 9 份：**改代码前必须修改 4 份**（`XY-SPEC-003`、`XY-ARCH-008`、`XY-DESIGN-005`、`XY-PLAN-035`）；**实施后必须新建/更新 3 份**（`XY-IMPL-101`、`00-项目文档总索引.md`，以及按需的测试/证据文档）；**按条件修改 2 份**（`XY-ARCH-011` 仅在实测冻结阈值时；`XY-PLAN-034` 仅在视觉/文件范围变化时）。
-5. 有 4 个契约决策点需要先拍板（见 §4）：列数计算归属、行模型形状、旧 `books` 模型保留策略、是否共用一套行模型生成逻辑；未拍板前不建议直接升版。
+5. 4 个契约决策点已拍板（见 §4）：列数计算归 Binder；行模型采用嵌套数组 `{row-index, items:[...]}`；旧 `books` **直接替换**（不保留兼容期/不双写）；行模型增量与 `ExploreProjectionCache` 对齐并抽出共用行分块逻辑，以性能更优为准。
 
 ---
 
@@ -49,6 +49,8 @@
 | 改哪里 | 标题与头部版本行改为 `v2.3`（或将 `v2.2（补充 2）` 作为新版本号，二选一并同步索引）；在 `§2.13.4` 之后新增 `§2.13.4 补充：发现书单与书架按行虚拟化模型（XY-PLAN-035 P2 / XY-IMPL-101）`；文末修订记录表追加一行 |
 | 怎么改 | ① 登记新增契约：`ExploreUi` 新增 `books-rows: [ExploreBookRow]`，`ExploreBookRow` 字段（`row-index: int`、`book-indices: [int]`、`items: [ExploreBookItem]` 或按 §4 决策等价结构）；`ShelfUi` 新增 `shelf-book-rows: [ShelfBookRow]`，`ShelfBookRow` 类似；写明行数、每行最多列数、列数由 Binder 按窗口宽度按 `§10.3/§12.4` 规则计算并投影；② 写明旧 `books` 字段保留/兼容期与移除条件（建议保留并继续投影，旧页面/其他 Binder 调用不破坏）；③ 写明行键稳定规则（发现按 `detail-key`、书架按 `book.id`/`ShelfBookItem.index`），封面到达只 `set_row_data` 变化行；④ 写明属性/结构数量变化前后的精确计数（以实施时 `explore_ui.slint`/`page_ui.slint` 实际统计为准）；⑤ 写明不改 Route/Overlay/global、不改 schema、不改回调签名；⑥ 同步归档旧版 `v2.2` 副本（按既有 `docs/spec/` 保留旧版本惯例，保留 v1.8/v2.2 文件不覆盖） |
 | 目的 | 让“行模型”成为正式 UI 契约，避免 Binder/Slint 私改字段导致契约与实现漂移；满足 `XY-ARCH-008 §5.2`“属性/模型只由 Rust 向下注入”与契约升版门禁 |
+
+> 执行口径（2027-01-01）：本节拟文中“旧 `books` 保留兼容期”的建议已被 §4 决策 3“直接替换”覆盖；最终契约采用 `book-rows`（发现）与 `shelf-book-rows`（书架），实际修改见 `XY-SPEC-003 v2.3 §2.13.4 补充` 与 §7。
 
 ### 3.2 `docs/design/XY-ARCH-008_多平台UI架构规范_v1.0.md`（必须·改代码前）
 
@@ -103,25 +105,41 @@
 
 ---
 
-## 4. 需先拍板的契约决策点（影响文档写法）
+## 4. 契约决策点（2027-01-01 用户已拍板）
 
-1. **列数计算归属**：`DiscoverPanels.slint` 现用 Slint 属性按 `books-width` 计算 `grid-columns/list-columns`；`BookshelfPage.slint` 同样在 Slint 计算 `grid-columns/list-columns`。若 Binder 投影行模型，需决定：(A) 推荐——窗口宽度由 Binder 读取并按现有断点公式计算列数/行数（Slint 只渲染行，符合 `XY-ARCH-008 §5.2`）；(B) Slint 算列数后回调 Binder 重建行模型（事件回环，不推荐）。选 A 时 `XY-SPEC-003` 需写明列数规则与 `books-width`/`shelf-content-width` 的取值口径。
-2. **行模型形状**：Slint 结构体支持嵌套数组（已有 `ExploreEntryItem.categories: [ExploreCategoryItem]` 先例），可采用 `ExploreBookRow { row-index: int, items: [ExploreBookItem] }`（行内保留完整 `ExploreBookItem`，封面/字段更新只替换该行）；或仅传 `book-indices: [int]` 由页面按索引回查原 `books`（少拷贝但索引/模型耦合更强）。需选定并写入 `XY-SPEC-003`。
-3. **旧 `books` 模型保留策略**：若保留 `ExploreUi.books`/`ShelfUi.books` 并新增 `*-rows`，Binder 需双写（内存/额外字符串克隆）或页面/其他消费方迁移后再删；需确认“新增行模型 + 旧模型保留一个版本兼容期”，还是“直接替换并迁移全部调用点”（破坏性变更，规格需写明废弃期）。
-4. **行模型生成与增量更新策略**：窗口宽度跨断点、加载更多、封面到达、CRUD 删除/筛选/分组切换时，行模型按“行签名 + 行键”增量 `set_row_data`/`push`/重建的规则需与既有 `ExploreProjectionCache`（`books_keys/books_row_sigs/books_model`）和书架 `refresh_shelf_view` 对齐；需确认是否抽出共用的行分块逻辑，避免两处各写一套。
+> 结论：**决策 3 直接替换；其余按建议；性能优先**。以下为最终口径，已写入 `XY-SPEC-003 v2.3 §2.13.4 补充` 与 `XY-DESIGN-005 §10.4/§12.6`。
 
----
+1. **列数计算归属（已确认 A）**：窗口逻辑宽度由 Binder 读取，按现有断点/公式计算列数并投影行模型；Slint 只按 `books-columns`/`shelf-book-columns` 均分宽高并用 `ListView` 渲染可见行，不在 Slint 计算列数，不回调触发重建。
+2. **行模型形状（已确认）**：采用嵌套数组 `ExploreBookRow { row-index: int, items: [ExploreBookItem] }`、`ShelfBookRow { row-index: int, items: [ShelfBookItem] }`，行内保留完整 item（含 `cover-image`）；不采用仅传 `book-indices` 的方案（避免回查/索引耦合）。
+3. **旧 `books` 模型保留策略（用户确认：直接替换）**：移除 `ExploreUi.books`/`ShelfUi.books`，不保留兼容期、不双写；全部调用点一次性迁移到 `ExploreUi.book-rows`/`ShelfUi.shelf-book-rows`；`books-count`/`shelf-book-count` 替代 `books.length`；发现 `grid-view`/`toggle-books-view()` 迁入 Binder。
+4. **行模型生成与增量更新（已确认按建议）**：抽出共用行分块/签名辅助逻辑（放既有 `bindings/explore/` 与 `bindings/bookshelf/` 相关模块，不新增目录）；行键发现取首项 `detail-key`、书架取书 id/`index` + 行内键列表；内容/封面变化只 `set_row_data` 变化行，追加只 `push` 新行，仅列数变化、切网格/列表、筛选/删除/加载更多等结构变化才重建；与 `ExploreProjectionCache`、`refresh_shelf_view`、封面行级刷新对齐；窗口宽度跨断点用逻辑宽度触发重算。
 
-## 5. 建议执行顺序
+## 5. 执行顺序与完成状态
 
-1. 确认 §4 四个决策点；
-2. 修订 `XY-SPEC-003`（新版本号 + 归档旧版）→ `XY-ARCH-008` 注记 → `XY-DESIGN-005 §10.4/§12.6` → `XY-PLAN-035` 状态/§4.3/§6/§8；
-3. 实施代码并按 400 行拆分，跑 `cargo fmt`、`engine_gate`、`ui_gate`、桌面 `cargo check --tests`，提交后触发 GitHub CI；再按需 `build-linux-*` 做 Xvfb GUI 截图；
-4. 新建 `XY-IMPL-101`、更新总索引 `v6.43`、归档 GUI 证据；未实测的 Windows 真机与性能阈值保持“未验”。
-
----
+| 步骤 | 内容 | 状态 |
+|---|---|---|
+| 1 | 确认 §4 四个决策点 | 已完成（2027-01-01 用户拍板） |
+| 2 | 修订 `XY-SPEC-003` 升版 v2.3（旧 v2.2 归档保留）→ `XY-ARCH-008 §11.1` 注记 → `XY-DESIGN-005 §10.4/§12.6` → `XY-PLAN-035` 状态/§4.3/§5.2/§6/§7/§8/§10 → 本清单更新 | 已完成（仅文档，未改 Slint/Rust） |
+| 3 | 实施代码（平铺 `books` 直接替换为行模型；Binder 投影/列数；Slint `ListView`；封面行级更新；跨断点重算），按 400 行拆分，跑 `cargo fmt`、`engine_gate`、`ui_gate`、桌面 `cargo check --tests`，提交后触发 GitHub CI；`build-linux-*` 做 Xvfb GUI 截图 | 待实施 |
+| 4 | 新建 `XY-IMPL-101`、更新总索引（文档修订记 v6.44，实施完成另记新版本）、归档 GUI 证据；Windows 真机与性能阈值未验则保持“未验” | 待实施（本轮索引先记 v6.44） |
 
 ## 6. 核对边界
 
 - 本清单为只读核对结果，未改动任何规范/计划文件、Slint 文件或 Rust 代码（仅新增本文件并登记索引）。
 - 行号与文件内容基于 2027-01-01 工作区；并行会话可能继续改动 `DiscoverPanels.slint`/`BookshelfPage.slint`/`XY-DESIGN-005`/`XY-PLAN-034`，实施前需再次核对最新行号与版本。
+
+---
+
+## 7. 本次文档修订记录（2027-01-01，仅文档）
+
+| 文档 | 修改内容 | 目的/依据 |
+|---|---|---|
+| `docs/spec/XY-SPEC-003_内部接口契约_v2.3.md`（新建，v2.2 归档保留） | 标题/头部版本日期升 v2.3；在 §2.14 前新增 `§2.13.4 补充：发现书单与书架按行虚拟化模型`：`ExploreBookRow`/`ShelfBookRow` 行结构、`ExploreUi.book-rows/books-count/books-columns/grid-view/toggle-books-view()`、`ShelfUi.shelf-book-rows/shelf-book-count/shelf-book-columns`、移除 `ExploreUi.books`/`ShelfUi.books`、列数归 Binder、行距留白、增量 `set_row_data`/`push`/重建规则、不改项；文末追加 v2.3 变更记录 | 使行模型成为正式 UI 契约，避免 Binder/Slint 私改字段；旧版不回溯修改 |
+| `docs/design/XY-ARCH-008_多平台UI架构规范_v1.0.md` | §11.1 增补“发现书单/书架列表按行虚拟化补充”注记；§13 修订表追加 2027-01-01 行 | 固定“窗口宽度→列数/分行”归 Binder、Slint 仅渲染可见行的边界；行数门禁不抬高 |
+| `docs/design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md` | 头部版本/日期/状态补记；新增 `§10.4 书架列表按行虚拟化`、`§12.6 发现书单按行虚拟化`（视觉参数不变，行项高=内容高+行距，列数由 Binder 计算，更新时机与验收）；§7 变更记录追加一行 | 把行模型与 §10.3/§12.4 视觉参数绑定，防止顺手改列数/行高/间距，并给截图对比明确基准 |
+| `docs/plan/XY-PLAN-035_搜索发现与桌面UI交互流畅度优化方案_v1.0.md` | 状态行追加 P2 契约与文档修订完成；重写 §4.3 为最终行模型方案；§5.2 封面验收口径改为 `book-rows` 行级、门禁 `app.slint ≤760`；§6 P2 文件行更正 `ShelfPanels.slint`→`ui/pages/BookshelfPage.slint` 并补 Binder 文件；§7 UI 契约条目更新为已升版 `XY-SPEC-003 v2.3`；§8 范围确认标记已确认、风险补窗口/模型时序；§10 追加“P2 契约与文档修订记录” | 总方案从“待升版契约”推进到“契约已升版、代码待实施”，修正文件名不一致 |
+| `docs/plan/XY-PLAN-036_发现书单与书架列表虚拟化文档修订核对清单_v1.0.md`（本文件） | v1.1：状态改“决策已确认·文档修订完成”；§1 结论 5 更新；§3.1 追加执行口径注（兼容期建议被直接替换覆盖）；§4 改为“已拍板”并写入 4 项最终结论；§5 改执行状态表；新增 §7 本修订记录 | 记录用户决策与本次改了哪些文档/改什么/目的，便于追溯与实施 |
+| `00-项目文档总索引.md` | 追加 v6.44 条目（`XY-SPEC-003 v2.3`、`XY-ARCH-008`/`XY-DESIGN-005`/`XY-PLAN-035`/`XY-PLAN-036` 修订） | 统一入口可检索 |
+
+- **未修改（按边界）**：`XY-PLAN-034`（虚拟化不改其 §3/§4/§5 视觉参数与文件范围）、`XY-ARCH-011`（无新实测阈值，继续“先测后冻结”）、`XY-ADR-0020/0021`、`XY-SPEC-006`、门禁脚本/阈值、原型、任何 Slint/Rust 代码与依赖。
+- **未验证/待办**：代码实施、`engine_gate`/`ui_gate`/`cargo check`、GitHub CI、Linux GUI 截图对比、Windows 真机、性能阈值实测冻结、`XY-IMPL-101`。
