@@ -5,7 +5,7 @@
 | 编号 | XY-PLAN-038 |
 | 版本 | v1.0 |
 | 日期 | 2027-01-01 |
-| 状态 | 实施中（2027-01-01 WP1 已落盘：测试包模板、startup 最小脚本与 Windows 工作流打包；待 Windows 真机验证；WP2–WP4 未实施） |
+| 状态 | 实施中（2027-01-01 WP1 已落盘并通过 Windows 构建生成测试包；待 Windows 真机运行；WP2–WP4 未实施） |
 | 层级 | L3 执行方案（仅约束本任务，不替代现行规范；实施完成后按 `XY-DOC-000` 归档） |
 | 关联规范 | `XY-DOC-000 v1.0`、`XY-ENG-001 v2.1`、`XY-ENG-002 v2.1`、`XY-ARCH-007 v2.2`、`XY-ARCH-008 v1.2`、`XY-RUNBOOK-001 v0.2` |
 | 关联计划/记录 | `XY-PLAN-030/032/033/034/035/036`、`XY-IMPL-101/102/105` |
@@ -356,4 +356,4 @@ Windows 真机证据目录建议 `docs/test/evidence/windows-real-test-20270101/
 |---|---|
 | 2027-01-01 | 新建 `XY-PLAN-038 v1.0`：基于当前日志、`xy-doctor`、环境变量、Windows 工作流和待验清单，规划一键测试包、应用自测入口、本地夹具、截图基线与文档收口；本次仅建立文档，未改代码/脚本/CI。 |
 | 2027-01-01 | 补强 `XY-PLAN-038 v1.0`：新增 §3.8 剩余任务覆盖矩阵、§3.9 性能/压力指标与外部冒烟设计，补充具体界面验收项、`metrics` 报告字段、WP4 最新 Windows 构建步骤及 P6-04/P6-05/技术债范围边界；仍仅修改文档。 |
-| 2027-01-01 | 实施 WP1 并落盘：新增 `tools/windows-real-test/`（`run-win-test.cmd`、`scripts/run-win-test.ps1`、README、夹具与基线占位），Windows 工作流增加 `xy-doctor` release 构建、测试包 zip/SHA256/artifact/prerelease 资产；脚本仅支持 startup 最小闭环，未改应用代码；提交 `308a285`，待 Windows 真机验证。 |
+| 2027-01-01 | 实施 WP1 并落盘：新增 `tools/windows-real-test/`（`run-win-test.cmd`、`scripts/run-win-test.ps1`、README、夹具与基线占位），Windows 工作流增加 `xy-doctor` release 构建、测试包 zip/SHA256/artifact/prerelease 资产；脚本仅支持 startup 最小闭环，未改应用代码；提交 `308a285`；随后修复测试包 zip 根目录与性能默认采样（`eeac9d3`），标签 `build-win-wp1-20270101b` 的 Windows 构建 `53147163862` 成功并生成测试包；待 Windows 真机运行验证。 |

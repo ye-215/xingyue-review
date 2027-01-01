@@ -4,10 +4,10 @@
 |---|---|
 | 编号 | XY-IMPL-106 |
 | 日期 | 2027-01-01 |
-| 状态 | 进行中（WP1 已落盘，待 Windows 真机验证；WP2–WP4 未实施） |
+| 状态 | 进行中（WP1 已落盘并通过 Windows 构建生成测试包，待 Windows 真机运行；WP2–WP4 未实施） |
 | 关联 | `XY-PLAN-038 v1.0`、`XY-ENG-002 v2.1`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001` |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，WP1 实施前 HEAD `cdb7caa` |
-| 实现提交 | `308a285`（`feat(tools): add Windows real-machine test pack skeleton`） |
+| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）；文档提交 `d9757d9` |
 
 ## 1. 范围
 
@@ -41,7 +41,7 @@
 - 新增 `Build Windows xy-doctor release`：`cargo build -p xy-doctor --release --locked`；
 - `Verify built versions` 增加 `xy-doctor --help` 版本解析并输出 `steps.verify.outputs.doctor`；
 - `VERSION.txt` 增加 `xy-doctor <版本>` 行；
-- 新增 `Prepare Windows real-machine test pack`：复制 `tools/windows-real-test/` 模板、桌面 exe、`xy-doctor.exe`、browser-assist 两文件与 `VERSION.txt`，生成包内相对路径 `SHA256.txt`，用 `ZipFile.CreateFromDirectory(..., includeBaseDirectory=true)` 生成 `xingyue-windows-test-pack-<tag>.zip`，校验 zip 顶层目录 `xingyue-win-test-<版本>/`，把 zip 哈希追加到 `dist-win/SHA256.txt`；
+- 新增 `Prepare Windows real-machine test pack`：复制 `tools/windows-real-test/` 模板、桌面 exe、`xy-doctor.exe`、browser-assist 两文件与 `VERSION.txt`，生成包内相对路径 `SHA256.txt`，用 `ZipFile.CreateFromDirectory($packFull, ..., includeBaseDirectory=true)` 生成 `xingyue-windows-test-pack-<tag>.zip`，校验 zip 顶层目录 `xingyue-win-test-<版本>/`，把 zip 哈希追加到 `dist-win/SHA256.txt`；
 - 新增 `Upload Windows real-machine test pack artifact`（`xingyue-windows-test-pack-windows`），并保留现有桌面/浏览器组件 artifact 与单文件产物；`windows-build-latest` prerelease 增加测试包 zip 资产并更新说明。
 
 ### 2.3 文档与待办
@@ -66,22 +66,32 @@
 | `python3 tools/doc_gate.py` | `errors=0`、`warnings=0`（文档回写后复核） |
 | `git diff --check` | 通过 |
 
-### 3.2 未执行的验证
+### 3.2 Windows 构建验证
 
-- **Windows PowerShell 实跑未执行**：Linux 环境无 `pwsh`；脚本需在 Windows 真机运行一遍确认参数解析、主窗口等待/关闭、`xy-doctor` 调用、报告 zip 与路径脱敏；
-- **Windows 工作流未触发实跑**：`windows-build.yml` 的 `xy-doctor` 构建、测试包打包、zip 顶层目录校验、artifact 与 prerelease 上传需推送后实际运行确认；
+| 项目 | 结果 |
+|---|---|
+| 首次运行 `53145476205`（标签 `build-win-wp1-20270101`，提交 `d9757d9`） | 失败：`Prepare Windows real-machine test pack` 步骤 exit code 1。原因为 zip 以 `stageRoot` 为源目录，顶层目录变成 `test-pack-stage/`，与 `xingyue-win-test-<版本>/` 校验不符 |
+| 修复提交 `eeac9d3` | zip 源目录改为 `$packFull`（并以 `includeBaseDirectory=true` 保留包根），同时将脚本 `-Repeat` 默认值修正为 5，符合计划 §3.9 |
+| 重新运行 `53147163862`（标签 `build-win-wp1-20270101b`，提交 `eeac9d3`） | **成功**；生成 `xingyue-windows-test-pack-build-win-wp1-20270101b.zip`、`xingyue-windows-test-pack-windows` artifact 并更新 `windows-build-latest` prerelease |
+| 下载的测试包核对 | 大小约 21 MB；顶层目录 `xingyue-win-test-0.1.0/`，含桌面 exe、`xy-doctor.exe`、browser-assist 两文件、脚本、README、夹具与基线占位、`VERSION.txt`；`VERSION.txt` 记录版本 0.1.0、提交 `eeac9d3fb06482cf72727c63d9ae499cd2ddd8a4`、标签 `build-win-wp1-20270101b`；zip SHA-256 `afcce0c9c12854339629d563491810d4bd4961e3ca9d9d0d4b32888ebb25030d`（本地下载文件） |
+
+### 3.3 未执行的验证
+
+- **Windows PowerShell 实跑未执行**：Linux 环境无 `pwsh`；脚本已进入测试包，尚需在 Windows 真机运行一遍确认参数解析、主窗口等待/关闭、`xy-doctor` 调用、报告 zip 与路径脱敏；
 - **WP2–WP4 未实施/未验**：应用自测入口、全场景、本地夹具/WebView2、截图基线、真机全量验收与性能阈值均待后续工作包。
 
 ## 4. 证据路径
 
 - 测试包模板与脚本：`tools/windows-real-test/`；
 - 工作流改动：`.github/workflows/windows-build.yml`；
-- 实施提交：`308a285`；
+- 实施提交：`308a285`、`eeac9d3`；
+- Windows 构建运行：`https://github.com/ye-215/xingyue-review/actions/runs/53147163862`（成功）；prerelease 资产位于 `windows-build-latest`；
+- 下载的测试包：`/home/user/Doubao/chats/38461405970773506/xingyue-windows-test-pack-build-win-wp1-20270101b.zip`；
 - 真机证据目录：待 WP1 真机运行后归档到 `docs/test/evidence/windows-real-test-<日期>/`（`report.json`、`summary.txt`、脱敏日志、`xy-doctor` 输出、`VERSION.txt`/`SHA256.txt` 等），当前尚无真机证据。
 
 ## 5. 未验项与偏差
 
-1. **WP1 完成标志尚未全部满足**：已完成脚本/模板/工作流落盘与本地静态检查，但“干净 Windows 真机运行一次，生成完整报告 zip”未执行；本记录不宣称 WP1 已通过真机验证。
+1. **WP1 完成标志尚未全部满足**：已完成脚本/模板/工作流落盘、本地静态检查与 GitHub Windows 构建打包，但“干净 Windows 真机运行一次，生成完整报告 zip”未执行；本记录不宣称 WP1 已通过真机验证。
 2. **`XY-ENG-002` 与 `XY-RUNBOOK-001` 未同步**：按计划先完成打包并在真机验证后再回写；当前运行说明在测试包 `README.txt` 内。
 3. **WP1 场景范围**：脚本仅实现 `startup`；显式选择其他场景会以退出码 2 失败并记录 `unsupported_scenario`，不把未实现场景标为通过或静默跳过。
 4. **PowerShell 兼容性**：脚本按 Windows PowerShell 5.1 兼容语法编写（含 UTF-8 BOM、无 PS7 专属语法），仍以真机实测为准。
