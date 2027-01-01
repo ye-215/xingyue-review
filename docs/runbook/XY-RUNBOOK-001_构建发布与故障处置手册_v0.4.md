@@ -250,7 +250,7 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 
 - 代码/脚本提交：`74d3ab2`；桌面新增 `xingyue-reader-desktop.exe --self-test <scenario> --report-dir <dir> [--data-dir <dir>] [--perf]`，仅显式参数启用，不改变普通启动、UI 布局、Route/Overlay 与公开契约；
 - WP2 已实现场景：`startup`（真实窗口首帧就绪写报告退出）、`reader`（示例书打开/翻页/主题/字号/窗口尺寸/滚动模式）、`discover-shelf`（示例源发现与书架、520/宽屏列数断点）、`search-switch`（无在线书源搜索收敛与换源候选空态）、`import-source-cover`（书源 JSON 导入与本地封面缓存登记/概览）、`low-memory`（低配档冒烟）；`webview2` 为脚本跳过占位，本地 HTTP 夹具、截图基线与 `external-*` 留 WP3/WP4；
-- 本地验证：`cargo check --locked`（桌面）通过、`cargo fmt --all -- --check` 通过、`cargo test -p xy-reader-platform --locked` 通过（含日志刷盘新增测试）、`doc_gate`/`engine_gate`/`ui_gate` 无错误；云主机内存不足未本地链接桌面二进制，六个场景与脚本实际执行待 Windows 构建后真机复验；
+- 本地验证：`cargo check --locked`（桌面）通过、根 workspace 与 `apps/reader-desktop` 的 `cargo fmt -- --check` 通过、`cargo test -p xy-reader-platform --locked` 通过（含日志刷盘新增测试）、`doc_gate`/`engine_gate`/`ui_gate` 无错误；CI 首轮因独立桌面 workspace 未格式化失败，提交 `34b71f7` 修复后 CI 运行 `53157856189` 通过；首个 WP2 Windows 构建（标签 `build-win-wp2-20270101`，运行 `53155782596`）编译与打包成功；云主机内存不足未本地链接桌面二进制，六个场景与脚本实际执行待 Windows 真机复验；
 - 真机复验步骤：等待新 `build-win-*` 标签构建完成，下载测试包后先运行 `-Scenario all`，再用 `-Scenario all -Perf -Repeat 5` 运行；将 report zip 回传归档，结果与偏差回写 `XY-IMPL-106` 与本手册。
 
 ## 8. 变更记录

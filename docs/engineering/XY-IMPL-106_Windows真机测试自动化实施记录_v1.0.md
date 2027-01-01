@@ -7,7 +7,7 @@
 | 状态 | WP1 完成（Windows 构建与真机 startup 均通过）；WP2 代码/脚本已实施（本地编译、格式、平台层单测与门禁通过，待 Windows 构建与真机复验）；WP3–WP4 未实施 |
 | 关联 | `XY-PLAN-038 v1.0`、`XY-ENG-002 v2.2`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001 v0.4` |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，WP1 实施前 HEAD `cdb7caa`；WP2 实施前 HEAD `29e142d` |
-| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）；文档提交 `d9757d9`、`60f27ad` 及本记录回写提交 |
+| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）、`34b71f7`（WP2 桌面源码格式修复）；文档提交 `d9757d9`、`60f27ad`、`99da9b1` 及本记录回写提交 |
 
 ## 1. 范围
 
@@ -171,7 +171,9 @@
 | 检查 | 结果 |
 |---|---|
 | `cd apps/reader-desktop && cargo check --locked` | **通过**（8 个既有 warning；日志计数修正后再次检查通过） |
-| `cargo fmt --all -- --check` | **通过** |
+| `cargo fmt --all -- --check`（根 workspace） | **通过**（注意：不覆盖独立桌面 workspace `apps/reader-desktop`） |
+| `cd apps/reader-desktop && cargo fmt -- --check` | 首次**失败**（`self_test.rs`/`main.rs` 未按桌面 workspace 格式化）；执行 `cargo fmt` 后**通过**，修复提交 `34b71f7` |
+| GitHub `ci.yml` 运行 `53157856189`（提交 `34b71f7`） | **通过**（`fmt-test-gates` 全部通过；首次由提交 `99da9b1` 触发的运行 `141` 因上述桌面 workspace 格式检查失败） |
 | `cargo test -p xy-reader-platform --locked` | **通过**：库单测 40 passed（含新增 `flush_wait_returns_after_queued_log_is_written`、`flush_wait_times_out_while_sink_is_blocked`）、集成测试 8 passed |
 | `python3 tools/doc_gate.py` | **通过**：`errors=0 warnings=0`（回写后复核） |
 | `python3 tools/engine_gate.py` | `errors=0 warnings=12`：新增 `composition/self_test.rs` 942 行超 800 行评审线告警，其余 11 项为既有告警 |
@@ -184,7 +186,7 @@
 
 以下均**未验证**，不得写成已通过：
 
-1. GitHub Windows 构建（新 `build-win-*` 标签）对 WP2 代码与测试包打包的编译/打包结果；
+1. GitHub Windows 构建：标签 `build-win-wp2-20270101`（提交 `99da9b1`，运行 `53155782596`）已**成功**完成 WP2 代码编译与测试包打包（仅含格式化前源码，功能与 `34b71f7` 一致）；最终以格式化修复后的最新标签构建包为准，Windows 真机尚未运行；
 2. Windows 真机运行 `run-win-test.cmd` 默认 `-Scenario all`：六场景实际通过情况、`webview2` skip 占位、聚合报告与日志一致性校验；
 3. `-Scenario all -Perf -Repeat 5` 的样本与 P50/P95 产出；重复两次结果稳定性；
 4. 待重点核验的实现风险：`startup` 的 `shelf_projected` 依赖示例书加入后书架分组摘要非空；`reader` 翻页断言依赖 720×520 下示例书多页；早期启动失败报告无日志时脚本一致性校验的失败类别；PowerShell 5.1 对参数引号、`ConvertFrom-Json` 单一/多元素数组与 `[ordered]` 序列化的处理；无窗口场景 `open_host` 数据目录回退语义；
