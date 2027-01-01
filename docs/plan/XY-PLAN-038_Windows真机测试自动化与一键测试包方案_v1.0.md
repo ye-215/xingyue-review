@@ -5,13 +5,13 @@
 | 编号 | XY-PLAN-038 |
 | 版本 | v1.0 |
 | 日期 | 2027-01-01 |
-| 状态 | 待确认（本次仅建立计划文档并登记索引，未改代码、脚本、CI 或其他文档） |
+| 状态 | 待确认（2027-01-01 补强：剩余任务覆盖矩阵、性能/压力指标、外部冒烟与具体界面验收项；尚未实施，未改代码/脚本/CI） |
 | 层级 | L3 执行方案（仅约束本任务，不替代现行规范；实施完成后按 `XY-DOC-000` 归档） |
 | 关联规范 | `XY-DOC-000 v1.0`、`XY-ENG-001 v2.1`、`XY-ENG-002 v2.1`、`XY-ARCH-007 v2.2`、`XY-ARCH-008 v1.2`、`XY-RUNBOOK-001 v0.2` |
 | 关联计划/记录 | `XY-PLAN-030/032/033/034/035/036`、`XY-IMPL-101/102/105` |
-| 基线 | 分支 `task/adr0020-search-session-20261231`，HEAD `c86a28b` |
+| 基线 | 分支 `task/adr0020-search-session-20261231`，HEAD `f9d4321`（本计划初版提交） |
 | 目的 | 把 Windows 真机验证从人工点击清单改为一键测试包 + 应用内测试入口 + 日志/诊断/截图自动收集，降低真机复验成本 |
-| 不包含 | 不改页面布局/视觉参数、Route/Overlay、`XY-SPEC-003` 公开契约、`app.slint` 路由映射、token 默认值、Cargo target 依赖；不新增 crate/外部测试框架；不把真实第三方书源登录、验证码、反爬纳入全自动 |
+| 不包含 | 不改页面布局/视觉参数、Route/Overlay、`XY-SPEC-003` 公开契约、`app.slint` 路由映射、token 默认值、Cargo target 依赖；不新增 crate/外部测试框架；不把真实第三方书源登录、验证码、反爬纳入全自动；不包含 P6-04 同步桥/DB/启动线程、P6-05 JS `java.ajax` Check gate、文件拆分/告警清理等独立工程任务（继续由原计划或后续批次跟踪） |
 
 ---
 
@@ -106,7 +106,7 @@ xingyue-win-test-<版本>/
 ### 3.2 脚本入口与默认行为
 
 - 根入口固定为 `run-win-test.cmd`，内部调用 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-win-test.ps1`；不要求用户修改系统执行策略。
-- 默认运行 `-Scenario all`，可选 `-Scenario startup|reader|discover-shelf|search-switch|import-source-cover|webview2|low-memory`、`-KeepData`、`-NoScreenshots`、`-TimeoutSeconds <N>`。
+- 默认运行 `-Scenario all`，可选 `-Scenario startup|reader|discover-shelf|search-switch|import-source-cover|webview2|low-memory|external-smoke|external-stress`、`-KeepData`、`-NoScreenshots`、`-TimeoutSeconds <N>`、`-Perf`、`-Repeat <N>`、`-ExternalCorpusDir <dir>`、`-DurationSeconds <N>`、`-Concurrency <N>`。`external-*` 不在默认 `all` 中，必须显式指定。
 - 默认在 `%TEMP%\xingyue-win-test-<时间戳>\` 下创建隔离数据目录和报告目录，不触碰默认数据目录。
 - 脚本启动前检查：
   - 产物文件齐全、`SHA256.txt` 校验通过（可配置跳过）；
@@ -119,14 +119,16 @@ xingyue-win-test-<版本>/
 | 场景 | 自动化动作 | 断言/收集 | 默认属性 |
 |---|---|---|---|
 | `startup` | 隔离数据目录启动、等待主窗口、正常关闭 | 进程持续存活、无启动失败日志、`xy-doctor schema/migrations/diagnostics` 可读、日志/报告落盘 | 必跑 |
-| `reader` | 打开内置示例书，执行翻页/滚动/主题/字号切换状态 | Host/Binder 状态与日志检查点、页眉页脚/布局状态、可选截图 | 必跑 |
-| `discover-shelf` | 使用 `XINGYUE_DESKTOP_SEED_SAMPLE=1` 或示例夹具执行发现→书单→加入书架、卡片/列表切换 | 书籍数量、行模型/列数、路由状态、无错误日志、可选截图 | 必跑 |
-| `search-switch` | 启动本地 HTTP 夹具服务，使用测试书源执行搜索/换源/暂停/继续/停止 | 会话状态计数、结果/失败分类、超时/取消路径、无敏感数据泄露 | 必跑（仅本地夹具） |
+| `reader` | 打开内置示例书，执行翻页/滚动/主题/字号切换；覆盖 `font-scale > 1.0`、`720×520`、滚动模式与隐藏页眉页脚后的恢复入口 | Host/Binder 状态与日志检查点、页眉页脚/布局状态；记录窗口尺寸/主题/font-scale 并保存可选截图 | 必跑 |
+| `discover-shelf` | 使用 `XINGYUE_DESKTOP_SEED_SAMPLE=1` 或示例夹具执行发现→书单→加入书架、卡片/列表切换；窗口宽度 `520` 以下（或当前允许的最小窗口）切换列数/视图 | 书籍数量、行模型/列数、路由状态、无错误日志；记录窗口尺寸并保存可选截图 | 必跑 |
+| `search-switch` | 启动本地 HTTP 夹具服务，使用测试书源执行搜索/换源/暂停/继续/停止；记录搜索首结果/换源轮次耗时（配合 `-Perf`）；截图核对搜索页 `ListView` 固定 78px 行高与行距变化 | 会话状态计数、结果/失败分类、超时/取消路径、无敏感数据泄露；记录 `metrics` | 必跑（仅本地夹具） |
 | `import-source-cover` | 通过本地路径/本地 HTTP 导入测试书源与封面 | 导入结果、缓存文件/元数据、`xy-doctor cache/sources` 计数 | 必跑 |
 | `webview2` | 启动本地 HTML 页面，检查 browser-assist/WebView2 加载与 JS 结果回传 | sidecar 版本、页面结果标记、进程退出码；Runtime 缺失记 SKIP 并说明 | 可选（环境缺失不阻断） |
-| `low-memory` | 设置 `XINGYUE_LOW_MEMORY=1` 重跑启动/核心页面 | 低配档日志/报告字段、无崩溃、核心状态可用 | 必跑 |
+| `low-memory` | 设置 `XINGYUE_LOW_MEMORY=1` 重跑启动/核心页面 | 低配档日志/报告字段、无崩溃、核心状态可用；仅冒烟，不替代长窗口压力测试 | 必跑 |
+| `external-smoke` | 使用 `-ExternalCorpusDir` 指定的本地真实书源 corpus（不打包进测试包）执行少量搜索/详情/正文/WebView2 真实站点冒烟 | 按失败类别记录结果与日志；不因站点/网络失败误判本地功能 | 可选（需自备 corpus 与网络） |
+| `external-stress` | 使用 `-ExternalCorpusDir`、`-DurationSeconds`、`-Concurrency` 执行低配/长窗口压测，采集会话计数、超时/取消、耗时样本与日志 | 产出可复核证据；不自动宣称阈值达标，阈值冻结由对应计划评审 | 可选（显式触发） |
 
-`all` 顺序执行上述场景；每个场景使用独立数据目录与独立报告子目录，失败后继续执行其余场景以一次性收集完整结果（`startup` 失败时可后续场景标记 `blocked`）。
+`all` 顺序执行上述除 `external-*` 外的默认场景（`webview2` 缺失记 `skip`）；每个场景使用独立数据目录与独立报告子目录，失败后继续执行其余场景以一次性收集完整结果（`startup` 失败时可后续场景标记 `blocked`）。
 
 ### 3.4 应用自测入口（仅测试开关）
 
@@ -175,8 +177,13 @@ xingyue-reader-desktop.exe --self-test <scenario> --report-dir <dir> [--data-dir
   "started_at": "...",
   "duration_ms": 0,
   "result": "pass|fail|skip",
+  "repeat": 1,
+  "performance": false,
   "steps": [
     { "name": "...", "result": "pass|fail|skip", "duration_ms": 0, "error": null }
+  ],
+  "metrics": [
+    { "name": "startup_to_window", "unit": "ms", "samples": [0], "p50": 0, "p95": 0, "note": "..." }
   ],
   "artifacts": ["logs/xingyue.log", "screenshots/xxx.png"],
   "manual_items": []
@@ -187,16 +194,41 @@ xingyue-reader-desktop.exe --self-test <scenario> --report-dir <dir> [--data-dir
 
 ### 3.6 截图与基线（WP3 引入）
 
-- 固定截图窗口尺寸：默认宽屏（按现有窗口记忆逻辑）、`1050×660`、`720×520`；场景可配置额外尺寸。
+- 固定截图窗口尺寸：默认宽屏（按现有窗口记忆逻辑）、`1050×660`、`720×520`、`520` 以下允许的最小窗口；场景可配置额外尺寸，截图记录 `window_size`、`theme`、`font_scale`。
 - 首次建立基线由人工确认后放入 `baseline/screenshots/`；后续像素差异超过 `baseline/manifest.json` 阈值时输出 diff 图与差异清单，交人工确认。
-- 无可执行图形桌面、窗口最小化或截图失败时，记录 `skip`/环境错误，不误报产品失败。
+- 无可执行图形桌面、窗口最小化、最小宽度限制无法达到目标尺寸或截图失败时，记录 `skip`/环境错误及原因，不误报产品失败。
 - 高 DPI 125%/150% 作为人工确认项，列入脚本提示和 `manual_items`。
 
 ### 3.7 本地夹具服务
 
 - 使用 PowerShell 内置 `System.Net.Sockets.TcpListener` 在 `127.0.0.1` 启动最小 HTTP 夹具服务，端口由系统分配并写入报告，不依赖 Python/Node、不要求管理员权限。
 - 夹具服务提供：测试书源 JSON、搜索/详情/目录/正文响应、封面图片、字体/许可证文件、WebView2 本地 HTML/JS 页面。
-- 真实外网书源验证不作为默认必跑项；需要时显式 `-Scenario external-smoke`，失败只记录分类和日志，不因站点失效阻断本地验收。
+- 真实外网书源验证不作为默认必跑项；`external-smoke`/`external-stress` 需显式指定 `-ExternalCorpusDir`，真实 corpus 仅使用用户本地目录，不提交仓库、不打进测试包。
+- `external-smoke` 只做少量真实站点链路冒烟，`external-stress` 按指定时长/并发采集长窗口和低配证据；两者失败只记录分类和日志，不因站点失效阻断本地验收。
+- WebView2 本地 HTML 只验证 sidecar/JS 桥；真实站点兼容性仍由 `external-smoke` 或人工项补证，不把本地页通过等同于真实书源全部兼容。
+
+### 3.8 剩余任务覆盖矩阵
+
+| 任务/来源 | 本计划覆盖方式 | 关闭方式与剩余归属 |
+|---|---|---|
+| `XY-PLAN-030/032` P6-03 真机交互 | `search-switch`、`low-memory`、日志/报告/截图 | 可关闭真机交互与本地夹具冒烟；真实外网体验由 `external-*` 或人工证据补充 |
+| `XY-PLAN-030/032` P6-02 真实外网/低配/长窗口 | `low-memory` 冒烟；`external-smoke`/`external-stress` 显式可选，使用用户本地 corpus | 产出证据但不自动宣称达标；阈值冻结仍由 `XY-PLAN-030/032` 评审 |
+| `XY-PLAN-030/032` P6-06 基准 P50/P95 | `-Perf -Repeat N` 采集场景/步骤耗时并计算 P50/P95 | 覆盖 UI/操作侧指标；引擎微基准仍由现有基准工具/原计划证据补齐 |
+| `XY-PLAN-032` P6-04 同步桥/DB/启动线程 | 不覆盖（代码/线程治理） | 继续由 `XY-PLAN-032` 跟踪 |
+| `XY-PLAN-032` P6-05 JS `java.ajax` Check gate | 不覆盖（功能/门禁实现） | 继续由 `XY-PLAN-032` 跟踪 |
+| `XY-PLAN-033` WebView2/真实书源 | `webview2` 本地 HTML/JS；真实站点用可选 `external-smoke` 或人工 | 本地桥可自动关闭；真实书源兼容性需外部/人工证据，不能由本地页替代 |
+| `XY-PLAN-034` 阅读页/页面改版 | `reader` 覆盖 `font-scale > 1.0`、`720×520`、滚动模式、隐藏页眉页脚恢复；截图基线 | 自动断言与截图可关闭可自动部分；高 DPI/字体观感为人工项 |
+| `XY-PLAN-035/036` 虚拟化、搜索行高、性能阈值 | `discover-shelf`/`search-switch` 覆盖 520 以下窗口与搜索 `ListView` 行高截图；`-Perf` 采集指标 | 可自动验收主要交互与截图；性能阈值需真机实测证据评审后冻结 |
+| 最新 Windows 包重建 | WP1/WP4 触发 `build-win-*`，记录 tag、commit、`VERSION.txt`、`SHA256.txt` | 可关闭打包交付；真机运行结果由 WP4 证据归档 |
+| 文件行数告警、UI 规模告警、编译警告 | 不覆盖 | 独立技术债，后续单独立项或维护批次处理 |
+
+### 3.9 性能与压力指标采集
+
+- 默认不采样性能（`performance=false`）；显式 `-Perf` 开启，`-Repeat N` 默认 `5`（1 次预热 + N 次采样，由脚本或自测运行器重复执行并汇总）；样本带场景、窗口尺寸、主题、font-scale、是否首启和系统缩放，避免跨环境直接比较。
+- 优先采集可复核指标：`startup_to_window`、`reader_page_turn`、`reader_theme_apply`、`discover_load`、`shelf_projection`、`search_first_result`、`switch_round`、`webview_js_roundtrip`；单位默认 ms，输出 `samples`、`p50`、`p95` 和 `note`。
+- 指标来源优先复用现有日志/投影耗时检查点，缺失埋点的项记 `null`/`N/A` 并在 `note` 说明，不伪造数字；`XY-PLAN-030/032` 的引擎压测和阈值冻结不由本计划替代。
+- `external-stress` 单独运行，参数包含 corpus 目录、持续时长、并发/窗口设置；断言无崩溃/死锁、计数一致、取消/超时路径生效并归档日志/报告；阈值达标结论留给对应计划评审。
+- 外部场景的报告不得包含书源 URL、规则正文或完整用户路径；只保留失败类别、计数、耗时与脱敏路径。
 
 ---
 
@@ -206,9 +238,9 @@ xingyue-reader-desktop.exe --self-test <scenario> --report-dir <dir> [--data-dir
 |---|---|---|---|
 | 1 | WP0 文档 | 建立本计划并登记索引；明确测试包结构、场景、报告字段和文档更新边界 | 本计划落盘、`doc_gate` 通过 |
 | 2 | WP1 最小测试包与脚本 | Windows 工作流加入 `xy-doctor.exe` 与测试脚本/夹具打包；脚本用现有环境变量启动/关闭应用、收集日志、运行 `xy-doctor`、打 zip；不引入应用自测参数 | 干净 Windows 真机运行一次，生成完整报告 zip |
-| 3 | WP2 应用自测入口 | 增加 `--self-test`/`--report-dir` 测试入口、报告 JSON、检查点日志、失败退出码、单实例/数据目录保护；覆盖 startup/reader/discover-shelf/search-switch/import-source-cover/low-memory | 各场景可无人值守运行，重复两次结果稳定 |
-| 4 | WP3 夹具与截图 | PowerShell 本地 HTTP 夹具服务、WebView2 本地页面、截图与基线/差异清单；`webview2` 缺失时 SKIP | 本地夹具场景不依赖外网；截图差异可复核 |
-| 5 | WP4 收口 | Windows 真机跑 `-Scenario all` 并归档结果；补 `XY-IMPL-106`、更新 `XY-RUNBOOK-001`/`XY-ENG-002`（如改 CI）、总索引；计划归档登记 | 证据齐全、未验项如实登记、CI 通过 |
+| 3 | WP2 应用自测入口 | 增加 `--self-test`/`--report-dir` 测试入口、报告 JSON、检查点日志、失败退出码、单实例/数据目录保护；加入 `metrics` 计时点；覆盖 startup/reader/discover-shelf/search-switch/import-source-cover/low-memory | 各场景可无人值守运行，重复两次结果稳定；`-Perf` 可产出样本与 P50/P95 |
+| 4 | WP3 夹具与截图 | PowerShell 本地 HTTP 夹具服务、WebView2 本地页面、截图与基线/差异清单、`external-smoke`/`external-stress` 参数与报告（可选）；`webview2` 缺失时 SKIP | 本地夹具场景不依赖外网；截图差异可复核；外部场景可用用户 corpus 显式运行 |
+| 5 | WP4 收口 | 触发最新 `build-win-*` 构建并记录 tag/commit/`VERSION.txt`/`SHA256.txt`；真机跑 `-Scenario all` 与 `-Perf`（有网络/corpus 时补 `external-*`）；按覆盖矩阵标注 closed/partial/manual/not-covered；补 `XY-IMPL-106`、更新 `XY-RUNBOOK-001`/`XY-ENG-002`（如改 CI）、总索引；计划归档登记 | 最新包与真机证据齐全、未验项/剩余归属如实登记、CI 通过 |
 
 执行顺序固定为 WP0 → WP1 → WP2 → WP3 → WP4；WP1 可先独立验证“下载测试包→双击脚本→上传 zip”流程，再进入 WP2。
 
@@ -230,7 +262,7 @@ xingyue-reader-desktop.exe --self-test <scenario> --report-dir <dir> [--data-dir
 
 ### 6.1 本次 WP0 只改文档
 
-- 新增本计划 `docs/plan/XY-PLAN-038_Windows真机测试自动化与一键测试包方案_v1.0.md`；
+- 新增并补强本计划 `docs/plan/XY-PLAN-038_Windows真机测试自动化与一键测试包方案_v1.0.md`（含覆盖矩阵、性能/压力指标、外部冒烟与具体界面验收项）；
 - 更新 `00-项目文档总索引.md`：加入本计划入口，并同步 `XY-IMPL-105` 的 CI 已通过事实；
 - 不修改 `XY-SPEC-003`、`XY-DESIGN-*`、`XY-ARCH-*`、`XY-ENG-001/002`、`XY-RUNBOOK-001`、历史实现记录或归档正文。
 
@@ -238,9 +270,10 @@ xingyue-reader-desktop.exe --self-test <scenario> --report-dir <dir> [--data-dir
 
 | 时点 | 文档 | 动作 |
 |---|---|---|
-| WP1/WP2/WP3 完成 | `docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.2.md` | 增加“Windows 真机一键测试”章节：测试包内容、运行命令、报告位置、失败处理、`xy-doctor`/日志说明 |
+| WP1/WP2/WP3 完成 | `docs/runbook/XY-RUNBOOK-001_构建发布与故障处置手册_v0.2.md` | 增加“Windows 真机一键测试”章节：测试包内容、运行命令、报告位置、失败处理、`xy-doctor`/日志/性能与外部场景说明 |
 | Windows 工作流改动完成 | `docs/engineering/XY-ENG-002_架构门禁与CI检查规范_v2.1.md` | 仅在 CI/打包职责变化时同步测试包构建/上传说明，不重复规则正文 |
-| 实现完成 | `docs/engineering/XY-IMPL-106_..._v1.0.md` | 记录 commit、脚本/代码改动、命令结果、证据路径、未验项 |
+| 实现完成 | `docs/engineering/XY-IMPL-106_..._v1.0.md` | 记录 commit、脚本/代码改动、命令结果、真机构建号/版本、证据路径、覆盖矩阵关闭状态与未验项 |
+| WP4 真机结果完成 | `XY-PLAN-030/032/033/034/035/036` | 依据证据关闭或保留各自未验项并更新计划状态；不改历史 `XY-IMPL-*` 正文 |
 | 全部完成 | `00-项目文档总索引.md`、`docs/archive/README.md` | 替换计划入口为 `XY-IMPL-106` 摘要；归档本计划并登记 |
 | 若自测入口改变公开契约 | `XY-SPEC-003` / `XY-ADR-0000` | 停止并先评估升版；默认方案不改变公开契约，不新增 ADR |
 
@@ -274,10 +307,12 @@ Windows 真机证据目录建议 `docs/test/evidence/windows-real-test-20270101/
 1. 全新目录解压测试包后，仅双击 `run-win-test.cmd` 即可完成默认场景并生成报告 zip；无需管理员权限、Python、Node 或修改系统设置。
 2. 测试过程不读写默认 `%APPDATA%\XingYueReader`；每个场景使用独立 `XINGYUE_DATA_DIR`，重复运行结果可比较。
 3. `report.json` 含场景结果、步骤、耗时、失败类别、版本/commit/OS/缩放/WebView2 状态；日志含固定 `[test]` 检查点；`xy-doctor` 输出一并归档。
-4. 至少覆盖 `startup`、`reader`、`discover-shelf`、`search-switch`、`import-source-cover`、`low-memory`；`webview2` 在 Runtime 缺失时明确 `skip`。
+4. 至少覆盖 `startup`、`reader`、`discover-shelf`、`search-switch`、`import-source-cover`、`low-memory`；`webview2` 在 Runtime 缺失时明确 `skip`；`external-smoke`/`external-stress` 不进入默认 `all`，显式运行时可生成脱敏报告。
 5. 正常不传 `--self-test` 启动、UI 布局、Route/Overlay、回调签名和现有测试不受影响；`engine_gate`/`ui_gate`/`doc_gate` 无新增错误。
 6. 失败可定位到场景/步骤/错误类别；日志和报告不泄露书源 URL、规则正文、凭据或完整用户路径。
 7. 人工项仅保留高 DPI、字体观感、真实外网登录/验证码和差异截图确认，且在报告中列为 `manual_items`。
+8. `-Perf` 能输出带样本数、P50/P95 的 `metrics`；缺失埋点标记 `null`/`N/A` 并说明，不伪造数字；不自行冻结性能阈值。
+9. WP4 按 §3.8 覆盖矩阵记录每项为 closed/partial/manual/not-covered，并明确 P6-04、P6-05 与技术债仍未由本计划关闭。
 
 ---
 
@@ -294,6 +329,9 @@ Windows 真机证据目录建议 `docs/test/evidence/windows-real-test-20270101/
 | 本地夹具服务端口冲突或权限问题 | 使用 `TcpListener` 绑定 `127.0.0.1:0` 取临时端口并写入报告；无需管理员权限 |
 | 测试入口污染生产代码 | 仅显式 `--self-test` 启用；I/O 放 composition/测试报告模块，`bindings` 不直接读写文件，遵守 `ARCH-BINDER-001` |
 | 打包体积/构建时间增加 | 测试包只在 Windows 工作流额外构建 `xy-doctor` 并压缩脚本/夹具，不改变业务产物和依赖矩阵 |
+| 性能样本受真机负载、首启缓存影响 | 预热 + 多次采样，报告记录样本数、窗口/主题/缩放/是否首启；不达标只记录证据，不宣称阈值达标 |
+| 外部站点/网络不稳定或含隐私数据 | `external-*` 不进入默认 `all`；使用用户自备 corpus，报告脱敏；站点失败按类别记录，不阻断本地验收 |
+| 最小窗口宽度限制导致 520 以下场景无法构造 | 记录实际限制和 `skip` 原因，不伪造截图；留待有该尺寸能力的真机/环境复验 |
 
 ---
 
@@ -306,6 +344,9 @@ Windows 真机证据目录建议 `docs/test/evidence/windows-real-test-20270101/
 3. `xy-doctor.exe` 纳入 Windows 测试包；保留现有单文件产物和 release 资产。
 4. 截图基线先建目录与 manifest，不把未经确认的截图当基线；视觉差异只输出差异清单/人工确认。
 5. 本计划只新增 L3 计划和索引更新；实施完成后更新 runbook/实现记录，不新建 ADR/规范，除非测试入口引入公开契约变化。
+6. 性能采集默认关闭，`-Perf` 开启；默认 1 次预热 + 5 次采样；缺失埋点标记 `N/A`，不伪造指标，不自行设定或冻结性能阈值。
+7. `external-smoke`/`external-stress` 不在默认 `all` 中，真实 corpus 由用户通过 `-ExternalCorpusDir` 指定，不提交仓库、不打进测试包。
+8. 本计划不关闭 P6-04、P6-05 与文件规模/警告技术债；WP4 按覆盖矩阵记录剩余归属。
 
 ---
 
@@ -314,3 +355,4 @@ Windows 真机证据目录建议 `docs/test/evidence/windows-real-test-20270101/
 | 日期 | 说明 |
 |---|---|
 | 2027-01-01 | 新建 `XY-PLAN-038 v1.0`：基于当前日志、`xy-doctor`、环境变量、Windows 工作流和待验清单，规划一键测试包、应用自测入口、本地夹具、截图基线与文档收口；本次仅建立文档，未改代码/脚本/CI。 |
+| 2027-01-01 | 补强 `XY-PLAN-038 v1.0`：新增 §3.8 剩余任务覆盖矩阵、§3.9 性能/压力指标与外部冒烟设计，补充具体界面验收项、`metrics` 报告字段、WP4 最新 Windows 构建步骤及 P6-04/P6-05/技术债范围边界；仍仅修改文档。 |
