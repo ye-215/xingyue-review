@@ -209,18 +209,21 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 
 1. 将 zip 完整解压到任意本地目录（不要只把脚本单独拷出）；
 2. 双击 `run-win-test.cmd`，无需管理员权限、Python 或 Node；脚本通过 Windows PowerShell 5.1+ 执行；
-3. 默认参数为 `-Scenario all`，**WP1 仅支持 `startup`**（`all` 当前等价于 `startup`）；其他场景会在 WP2/WP3 实现，当前选择会返回退出码 2；
-4. 脚本在 `%TEMP%\xingyue-win-test-<时间戳>\` 建立隔离运行目录，并以 `XINGYUE_DATA_DIR` 指向隔离的 `data/`，不读写默认用户数据目录；
-5. 脚本启动桌面、确认主窗口出现并存活后，会自动关闭窗口以结束本次检查；**界面短暂打开后自动关闭是预期行为**；
-6. 常用参数：`-Scenario startup`、`-TimeoutSeconds 120`、`-KeepData`、`-SkipHashCheck`、`-Perf`、`-Repeat 5`、`-NoScreenshots`；
-7. 退出码：`0` 通过，`1` 失败，`2` 不支持的场景或参数错误；默认结束后清理隔离数据目录（`-KeepData` 保留）。
+3. 默认参数为 `-Scenario all`：WP2 按 `startup → reader → discover-shelf → search-switch → import-source-cover → webview2 → low-memory` 顺序逐场景调用桌面内置自测入口；每个场景使用独立数据目录与独立报告子目录，失败后继续执行其余场景（`startup` 失败时后续场景标 `blocked`）；`webview2` 在 WP2 仅记 `skip` 占位，留给 WP3 接入本地页面夹具；
+4. 脚本在 `%TEMP%\xingyue-win-test-<时间戳>\` 建立隔离运行目录，并以 `--data-dir`/`XINGYUE_DATA_DIR` 指向隔离的 `data/<scenario>/`，不读写默认用户数据目录；
+5. `-Scenario startup` 会短暂显示主窗口，待首帧就绪并写完自测报告后自动退出；其余场景为无窗口自测，不显示界面；**窗口短暂出现后自动关闭是预期行为**；
+6. 常用参数：`-Scenario startup|reader|discover-shelf|search-switch|import-source-cover|webview2|low-memory|all`、`-TimeoutSeconds 120`、`-KeepData`、`-SkipHashCheck`、`-Perf`、`-Repeat 5`、`-NoScreenshots`；WP2 的 `search-switch` 只验证无在线书源时搜索收敛与换源候选空态，真实本地 HTTP 夹具搜索/换源与首结果/换源轮次耗时由 WP3 接入（`-Perf` 下对应指标为 `N/A`，不伪造）；
+7. 退出码：`0` 通过（含 `skip` 场景），`1` 场景/启动失败或报告写入失败，`2` 自测参数错误；脚本以应用 `report.json` 为主、`logs/xingyue.log` 中 `[test]` 检查点为辅，二者不一致按失败处理；默认结束后清理隔离数据目录（`-KeepData` 保留）。
 
 ### 10.3 报告位置与内容
 
 - 控制台结尾会打印 `report zip:` 与 `run dir:`；
-- 报告 zip 位于 `%TEMP%\xingyue-win-test-<时间戳>\report-<版本>-<时间戳>.zip`，包含 `report.json`、`summary.txt`、`system.txt`、`logs/xingyue.log`、`versions/VERSION.txt` 与 `doctor/{env,schema,migrations,cache,sources,diagnostics}.txt`；
+- 报告 zip 位于 `%TEMP%\xingyue-win-test-<时间戳>\report-<版本>-<时间戳>.zip`，包含聚合 `report.json`（顶层 `scenario` 为请求场景，新增 `scenarios` 列表）、`summary.txt`、`system.txt`、`logs/xingyue.log`、`versions/VERSION.txt`、`doctor/{env,schema,migrations,cache,sources,diagnostics}.txt`，以及各场景原始 `scenarios/<scenario>/report.json` 与 `scenarios/<scenario>/logs/xingyue.log`；
+- 应用自测报告字段固定为 `schema_version/run_id/app_version/commit/scenario/windows_version/arch/scale_percent/webview2_runtime/started_at/duration_ms/result/repeat/performance/steps/metrics/artifacts/manual_items`；`commit` 由构建期注入，`scale_percent` 取主屏缩放，`windows_version` 由脚本经 `XINGYUE_TEST_WINDOWS_VERSION` 传入，`webview2_runtime` 取平台检测结果；
+- 日志检查点格式固定为 `[test] scenario=<场景> step=<步骤> result=<pass|fail|skip> duration_ms=<毫秒>`，失败可带 `error=<类别>`；场景开始/结束分别写 `scenario_begin`/`scenario_end`；应用写报告前显式最多等待日志队列刷盘 1 秒；
 - 脚本会把测试根目录、数据目录、测试包路径与用户目录脱敏为 `<test-root>`、`<data-dir>`、`<test-pack>` 等占位符；报告不包含书源 URL、规则正文或凭据；
-- 正常启动可能生成 0 字节 `xingyue.log`（无警告时应用不写日志）；`startup_log` 以日志文件存在且不含启动失败/单实例冲突标记为通过。
+- `-Perf` 时每场景 1 次预热 + N 次采样（默认 `-Repeat 5`），聚合 `report.json` 的 `metrics` 给出每个指标的 `samples` 与 `p50`/`p95`；无埋点或 WP3 才接入的指标保留空样本与 `null`，并附 `note` 说明，不伪造数字、不宣称阈值达标；
+- WP1 的 `startup` 日志可能为 0 字节（无警告时应用不写日志）；WP2 起自测日志会写 `[test]` 检查点，脚本校验日志与 `report.json` 一致。
 
 ### 10.4 故障处理
 
@@ -230,8 +233,10 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 | 提示已有星阅进程 | 先关闭已运行的星阅；脚本不会强制结束非本次启动的进程 |
 | 启动等待超时 | 可提高 `-TimeoutSeconds`（如 120）重试；失败时保留运行目录与 report zip 回传 |
 | 控制台闪退/看不到结果 | 从 cmd 或 PowerShell 手动运行 `run-win-test.cmd`；默认结束前会暂停，设置 `XINGYUE_NO_PAUSE=1` 可关闭暂停 |
-| 场景返回退出码 2 | WP1 仅支持 `startup`；`reader` / `discover-shelf` / `search-switch` / `import-source-cover` / `webview2` / `low-memory` 待 WP2/WP3 |
-| WebView2 Runtime 未安装 | 报告 `webview2_runtime: absent`；WP1 不依赖 WebView2，WebView2 场景在 WP3 启用前需安装 Runtime |
+| 场景返回退出码 2 | 自测参数错误（未知场景、缺少 `--report-dir` 或脚本参数不合法）；核对 `-Scenario` 名称与报告目录 |
+| `report.json` 与日志检查点不一致 | 脚本按失败处理并保留双方；查看场景 `report.json` 的步骤与 `logs/xingyue.log` 缺少/多余检查点，必要时加 `-KeepData` 保留现场 |
+| `webview2` 场景结果为 `skip` | WP2 仅保留跳过占位（`webview2_not_implemented_wp3`），不影响整体结果；本地页面夹具与真实检查在 WP3 接入 |
+| WebView2 Runtime 未安装 | 报告 `webview2_runtime: missing`；WP2 默认场景不依赖 WebView2，WP3 `webview2` 场景前需安装 Runtime |
 
 ### 10.5 当前基线（2027-01-01）
 
@@ -241,6 +246,13 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 - 证据：`docs/test/evidence/windows-real-test-20270101/`；
 - 覆盖边界：WP1 仅验证桌面能启动、隔离数据与 `xy-doctor` 诊断；不覆盖页面操作、搜索/换源/导入、性能阈值、真实书源与 WebView2 登录/验证码（归属 WP2–WP4）。
 
+### 10.6 WP2 应用自测入口（2027-01-01 实施，待真机复验）
+
+- 代码/脚本提交：`74d3ab2`；桌面新增 `xingyue-reader-desktop.exe --self-test <scenario> --report-dir <dir> [--data-dir <dir>] [--perf]`，仅显式参数启用，不改变普通启动、UI 布局、Route/Overlay 与公开契约；
+- WP2 已实现场景：`startup`（真实窗口首帧就绪写报告退出）、`reader`（示例书打开/翻页/主题/字号/窗口尺寸/滚动模式）、`discover-shelf`（示例源发现与书架、520/宽屏列数断点）、`search-switch`（无在线书源搜索收敛与换源候选空态）、`import-source-cover`（书源 JSON 导入与本地封面缓存登记/概览）、`low-memory`（低配档冒烟）；`webview2` 为脚本跳过占位，本地 HTTP 夹具、截图基线与 `external-*` 留 WP3/WP4；
+- 本地验证：`cargo check --locked`（桌面）通过、`cargo fmt --all -- --check` 通过、`cargo test -p xy-reader-platform --locked` 通过（含日志刷盘新增测试）、`doc_gate`/`engine_gate`/`ui_gate` 无错误；云主机内存不足未本地链接桌面二进制，六个场景与脚本实际执行待 Windows 构建后真机复验；
+- 真机复验步骤：等待新 `build-win-*` 标签构建完成，下载测试包后先运行 `-Scenario all`，再用 `-Scenario all -Perf -Repeat 5` 运行；将 report zip 回传归档，结果与偏差回写 `XY-IMPL-106` 与本手册。
+
 ## 8. 变更记录
 
 | 日期 | 版本 | 变更 |
@@ -249,3 +261,4 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 | 2026-12-23 | v0.2 | 重整回填：当前基线改 Alpha.3（20.82MiB/sha256 97d4aa97…）；测试数改根 131 / Android 14；发布节奏改为里程碑单 APK+单清单；关联切到 PLAN-005 v1.0 |
 | 2026-12-27 | v0.3 | M5-6 补充：第 9 节新增新基线桌面壳 `apps/reader-desktop`（包名 `xingyue-reader-desktop`）构建/测试与 `apps/xy-doctor` 只读诊断命令、故障处置；第 1–7 节旧 Android Alpha 线保留为历史 |
 | 2027-01-01 | v0.4 | 按 `XY-PLAN-038` 增加 §10 Windows 真机一键测试：测试包内容/获取方式、运行参数、报告位置与脱敏、故障处置与 WP1 真机基线；修正文件名与元数据版本一致为 v0.4 |
+| 2027-01-01 | v0.4（修订） | WP2 实施：更新 §10.2–§10.4 为逐场景自测入口、退出码 `0/1/2`、报告/日志检查点一致性校验与 `-Perf` 样本汇总；新增 §10.6 WP2 当前状态与真机复验步骤 |

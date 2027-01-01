@@ -4,10 +4,10 @@
 |---|---|
 | 编号 | XY-IMPL-106 |
 | 日期 | 2027-01-01 |
-| 状态 | WP1 完成（Windows 构建与真机 startup 均通过）；WP2–WP4 未实施 |
+| 状态 | WP1 完成（Windows 构建与真机 startup 均通过）；WP2 代码/脚本已实施（本地编译、格式、平台层单测与门禁通过，待 Windows 构建与真机复验）；WP3–WP4 未实施 |
 | 关联 | `XY-PLAN-038 v1.0`、`XY-ENG-002 v2.2`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001 v0.4` |
-| 基线 | 分支 `task/adr0020-search-session-20261231`，WP1 实施前 HEAD `cdb7caa` |
-| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）；文档提交 `d9757d9`、`60f27ad` 及本记录回写提交 |
+| 基线 | 分支 `task/adr0020-search-session-20261231`，WP1 实施前 HEAD `cdb7caa`；WP2 实施前 HEAD `29e142d` |
+| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）；文档提交 `d9757d9`、`60f27ad` 及本记录回写提交 |
 
 ## 1. 范围
 
@@ -17,7 +17,7 @@
 - `.github/workflows/windows-build.yml` 增加 `xy-doctor` release 构建，并组装、校验、上传 `xingyue-windows-test-pack-<tag>.zip` artifact 与 prerelease 资产；
 - WP1 脚本仅通过现有 `XINGYUE_DATA_DIR` 等环境变量驱动应用，**不引入** `--self-test` 参数、不改应用代码、不改 UI/Route/Overlay/`XY-SPEC-003`、不改 Cargo 依赖。
 
-不包含（后续 WP）：WP2 应用自测入口与 `report.json` 检查点/全场景、WP3 本地 HTTP 夹具/WebView2 页面/截图基线与外部冒烟、WP4 最新 Windows 真机全量验收与计划归档；P6-04/P6-05、文件规模/编译警告等技术债仍按原计划跟踪。
+历史 WP1 范围如下；WP2 实施内容见 §6，后续 WP 仍为：WP2 之后剩余的 WP3 本地 HTTP 夹具/WebView2 页面/截图基线与外部冒烟、WP4 最新 Windows 真机全量验收与计划归档。WP1 当时不包含：WP3 本地 HTTP 夹具/WebView2 页面/截图基线与外部冒烟、WP4 最新 Windows 真机全量验收与计划归档；P6-04/P6-05、文件规模/编译警告等技术债仍按原计划跟踪。
 
 ## 2. 改动
 
@@ -113,3 +113,88 @@
 3. **日志为空属正常现象**：本次 `logs/xingyue.log` 为 0 字节，说明启动过程无日志级别输出/警告；`startup_log` 的通过条件为文件存在且不含失败标记，后续 WP2 可增加更细启动检查点。
 4. **人工观察项**：125%/150% DPI 视觉、系统字体回退观感与差异截图人工确认尚未执行，按计划留待 WP3/WP4。
 5. **未改应用代码**：WP1 未引入 `--self-test`、未改 UI/Route/Overlay/公开契约或 Cargo 依赖；`xy-doctor` 仅增加打包与调用，不改变其只读行为。
+
+
+## 6. WP2 应用自测入口与逐场景脚本（2027-01-01）
+
+### 6.1 范围与实施提交
+
+按 `XY-PLAN-038 v1.0` 实施 **WP2**，提交 `74d3ab2`（`feat(windows-test): implement WP2 self-test entry and scenario runner`），基线 `29e142d`：
+
+- 仅在显式 `--self-test <scenario> --report-dir <dir> [--data-dir <dir>] [--perf]` 下启用桌面自测，不传时普通启动、UI 布局、Route/Overlay、`XY-SPEC-003` 公开契约与 Cargo 依赖矩阵均不变；
+- 不新增 Slint 公共属性，`bindings` 不直接读写文件；自测 I/O 位于组合根/壳层测试驱动；
+- 覆盖 `startup`、`reader`、`discover-shelf`、`search-switch`、`import-source-cover`、`low-memory` 六个场景及 `report.json`/日志检查点/`metrics`；`webview2` 在脚本中明确 `skip` 占位，留给 WP3。
+
+### 6.2 应用侧改动
+
+- 新增 `apps/reader-desktop/src/composition/self_test.rs`：
+  - 参数解析：`--self-test <场景>`、`--report-dir <dir>`、可选 `--data-dir <dir>` 与 `--perf`；未知参数/未知场景/缺少报告目录返回参数错误；应用进程只接受单个场景，`all` 由脚本调度；
+  - 退出码：`0` 通过（含 `skip`），`1` 启动/场景失败、超时或报告写入失败，`2` 自测参数错误；
+  - `ScenarioRun` 统一记录步骤耗时、指标、场景开始/结束检查点与 `report.json`；报告字段含 `schema_version/run_id/app_version/commit/scenario/windows_version/arch/scale_percent/webview2_runtime/started_at/duration_ms/result/repeat/performance/steps/metrics/artifacts/manual_items`；不写书源 URL、规则正文、凭据或完整本地路径；
+  - 平台字段：`commit` 由 `build.rs` 注入，`scale_percent` 取主屏 `primary_work_area().scale_factor`，`webview2_runtime` 取平台检测结果，`windows_version` 由脚本经环境变量 `XINGYUE_TEST_WINDOWS_VERSION` 传入（缺失为 `unknown`）；
+  - 无窗口场景复用现有 `prepare_process`/日志安装/`open_with_viewport_and_fixture_options` 与 Host/Feature/Binder，单实例占用时写 `single_instance_active` 报告并返回 1；随后按场景执行并写报告；
+  - `startup` 走真实窗口路径：窗口创建后由 120ms Slint 单次 Timer 执行检查并写报告，再退出进程；启动失败写脱敏的早期失败报告并返回 1；
+  - 六场景实际内容：`startup` 窗口已创建/书架投影非空/设置投影就绪；`reader` 示例书打开、翻页、Dark/Paper 主题、字号 22px、640×480 调整、滚动模式；`discover-shelf` 示例源发现条目非空、加入示例书到书架、`shelf_columns`/`explore_columns` 在 520 与 1440 断点校验；`search-switch` 零在线书源搜索收敛为 `Empty/Ready`、换源候选空态且无错误；`import-source-cover` 导入固定测试书源 JSON 并登记本地 1×1 PNG 封面缓存到图片缓存概览；`low-memory` 设置 `XINGYUE_LOW_MEMORY=1` 后校验低配档、示例书、阅读与搜索状态；
+  - `--perf` 时按真实步骤耗时产出指标：`startup_to_window`、`reader_page_turn`、`reader_theme_apply`、`discover_load`、`shelf_projection`；WP3 才接入的 `search_first_result`/`switch_round` 写 N/A（`samples=[]`、`p50/p95=null` 并附 `note`）。
+- 修改 `apps/reader-desktop/src/composition/mod.rs`：注册 `self_test` 模块；
+- 修改 `apps/reader-desktop/src/main.rs`：增加自测参数解析与分流；普通模式保持原路径；`startup` 自测走窗口路径，其他场景走无窗口路径并退出对应码；保留 `windows_subsystem = "windows"`；
+- 修改 `apps/reader-desktop/build.rs`：Slint 编译后通过 `git rev-parse --short=12 HEAD` 注入 `XINGYUE_BUILD_COMMIT`，失败回退 `unknown`；
+- 修改 `crates/xy-reader-platform/src/logging.rs`：`BoundedLog` 增加 `pending` 计数（含队列满丢弃最低优先级时的计数修正）、`flush_wait(Duration)` 与 `flush_global(Duration)`；新增 2 个单元测试覆盖正常刷盘与阻塞超时；
+- 修改 `apps/reader-desktop/src/composition/logging.rs`：新增 `flush()` 包装（最多等 1 秒），自测报告写入前调用。
+
+### 6.3 脚本与说明改动
+
+- 重写 `tools/windows-real-test/scripts/run-win-test.ps1`（UTF-8 with BOM、LF、PowerShell 5.1 语法）：
+  - 保留 WP1 的包校验、无旧实例检查、脱敏、`xy-doctor` 调用、版本/摘要/zip 打包与 `-Perf`/`-Repeat` 参数；
+  - 逐场景调用桌面 `--self-test <scenario> --report-dir <dir> --data-dir <dir>`（`-Perf` 时追加 `--perf`）；每场景独立 `data/<scenario>/` 与报告目录；
+  - `all` 顺序：`startup → reader → discover-shelf → search-switch → import-source-cover → webview2 → low-memory`；`webview2` 记 `skip`（错误类别 `webview2_not_implemented_wp3`）；`startup` 失败后其余场景标 `blocked`，其他场景失败后继续执行；
+  - 以应用 `report.json` 为主，校验 `logs/xingyue.log` 中 `[test] scenario=... step=... result=... duration_ms=...` 与 `scenario_end` 一致性；不一致判失败并归档双方；校验应用退出码与结果匹配；
+  - 聚合报告增加 `scenarios` 列表与各场景产物；`-Perf` 每场景 1 次预热 + N 次采样并汇总每个指标样本与 P50/P95，无样本指标保留空样本与 `null`；
+  - `XINGYUE_TEST_WINDOWS_VERSION` 由脚本按系统版本传入；报告脱敏范围覆盖测试根目录、数据目录与测试包路径。
+- 更新 `tools/windows-real-test/README.txt` 与 `fixtures/expected/scenarios.json` 至 WP2 场景清单与跳过占位口径；
+- 计划文档补充 WP2 约定，见 §6.4；`.github/workflows/windows-build.yml` 本轮未改，现有打包步骤整体包含更新后的脚本/说明/夹具 JSON，测试包结构不变。
+
+### 6.4 实施中发现的文档缺口与处理
+
+| 发现 | 处理 |
+|---|---|
+| 计划 §3.9 要求默认 `performance=false`、仅 `-Perf` 采样，但 §3.4 CLI 无对应传参入口 | §3.4 补充可选 `--perf`，仅由脚本 `-Perf` 传入 |
+| 退出码与 `skip` 口径未定义 | §3.4 固定 `0` 通过（含 `skip`）、`1` 失败、`2` 参数错误；`webview2` 由脚本明确 `skip` 占位，不伪造通过 |
+| `commit`/`windows_version`/`scale_percent`/`webview2_runtime` 的来源与无图形环境取值未说明 | §3.4 明确构建期注入、主屏缩放、平台检测与环境变量传入；无图形环境缩放为 `null`、缺失版本为 `unknown` |
+| WP2 与 WP3 对 `search-switch`/`discover-shelf`/`import-source-cover`/`webview2` 的夹具与截图先后存在矛盾 | §3.4 明确 WP2 只做无在线书源搜索收敛/断点列数/本地 JSON 导入与封面缓存登记/`webview2` skip，本地 HTTP 夹具、真实窗口缩放截图与 WebView2 页面留 WP3；相关指标记 N/A |
+| 日志只有有界队列与文件 sink，无显式刷盘 API，自测快速退出可能丢检查点 | 平台层新增 `flush_global`/`flush_wait` 并补测试，自测写报告前最多等待 1 秒 |
+| 计划原文 WP2 核对日期误写为 `2026-01-01` | 更正为 `2027-01-01` |
+| WP1 记录中“WP1 未改应用代码”“仅支持 startup”已过时 | 保留 §1–§5 历史正文，新增本 §6 与运行手册 §10.6 说明 WP2 状态 |
+
+### 6.5 本地验证（2027-01-01，Linux 云主机）
+
+| 检查 | 结果 |
+|---|---|
+| `cd apps/reader-desktop && cargo check --locked` | **通过**（8 个既有 warning；日志计数修正后再次检查通过） |
+| `cargo fmt --all -- --check` | **通过** |
+| `cargo test -p xy-reader-platform --locked` | **通过**：库单测 40 passed（含新增 `flush_wait_returns_after_queued_log_is_written`、`flush_wait_times_out_while_sink_is_blocked`）、集成测试 8 passed |
+| `python3 tools/doc_gate.py` | **通过**：`errors=0 warnings=0`（回写后复核） |
+| `python3 tools/engine_gate.py` | `errors=0 warnings=12`：新增 `composition/self_test.rs` 942 行超 800 行评审线告警，其余 11 项为既有告警 |
+| `python3 tools/ui_gate.py` | `errors=0 warnings=2`（均为既有 Slint 规模告警，未改 UI） |
+| `git diff --check` | **通过**（脚本已统一为 UTF-8 BOM + LF，与 WP1 提交一致） |
+| PowerShell 静态检查 | UTF-8 BOM、换行、括号配对、场景清单 JSON 解析通过；本机无 `pwsh`/`powershell`，**未实际执行脚本** |
+| `cargo build --locked`（桌面，Linux） | **未完成**：云主机内存不足（rustc 常驻约 3.4GB，可用内存降至个位数 MB）被中止；未在本地运行六个自测场景 |
+
+### 6.6 待 Windows 构建与真机复验项
+
+以下均**未验证**，不得写成已通过：
+
+1. GitHub Windows 构建（新 `build-win-*` 标签）对 WP2 代码与测试包打包的编译/打包结果；
+2. Windows 真机运行 `run-win-test.cmd` 默认 `-Scenario all`：六场景实际通过情况、`webview2` skip 占位、聚合报告与日志一致性校验；
+3. `-Scenario all -Perf -Repeat 5` 的样本与 P50/P95 产出；重复两次结果稳定性；
+4. 待重点核验的实现风险：`startup` 的 `shelf_projected` 依赖示例书加入后书架分组摘要非空；`reader` 翻页断言依赖 720×520 下示例书多页；早期启动失败报告无日志时脚本一致性校验的失败类别；PowerShell 5.1 对参数引号、`ConvertFrom-Json` 单一/多元素数组与 `[ordered]` 序列化的处理；无窗口场景 `open_host` 数据目录回退语义；
+5. 真机通过后需：归档 report zip、回写本记录 §6 验证结果、更新 `XY-RUNBOOK-001` §10.6 与计划状态，再进入 WP3。
+
+### 6.7 证据路径
+
+- 代码/脚本提交：`74d3ab2`；
+- 应用自测驱动：`apps/reader-desktop/src/composition/self_test.rs`；
+- 桌面接线与构建注入：`apps/reader-desktop/src/main.rs`、`composition/{mod,logging}.rs`、`build.rs`；
+- 平台日志刷盘：`crates/xy-reader-platform/src/logging.rs`；
+- 测试包脚本与说明：`tools/windows-real-test/scripts/run-win-test.ps1`、`README.txt`、`fixtures/expected/scenarios.json`；
+- 计划文档：`docs/plan/XY-PLAN-038_Windows真机测试自动化与一键测试包方案_v1.0.md`（§3.4 WP2 补充约定）。
