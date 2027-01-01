@@ -11,7 +11,7 @@ param(
     [int]$TimeoutSeconds = 60,
     [switch]$SkipHashCheck,
     [switch]$Perf,
-    [int]$Repeat = 1,
+    [int]$Repeat = 5,
     [string]$ExternalCorpusDir = '',
     [int]$DurationSeconds = 0,
     [int]$Concurrency = 0
