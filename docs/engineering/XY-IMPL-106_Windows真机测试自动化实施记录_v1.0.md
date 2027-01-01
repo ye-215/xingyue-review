@@ -1,0 +1,88 @@
+# XY-IMPL-106：Windows 真机测试自动化实施记录 v1.0
+
+| 项目 | 内容 |
+|---|---|
+| 编号 | XY-IMPL-106 |
+| 日期 | 2027-01-01 |
+| 状态 | 进行中（WP1 已落盘，待 Windows 真机验证；WP2–WP4 未实施） |
+| 关联 | `XY-PLAN-038 v1.0`、`XY-ENG-002 v2.1`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001` |
+| 基线 | 分支 `task/adr0020-search-session-20261231`，WP1 实施前 HEAD `cdb7caa` |
+| 实现提交 | `308a285`（`feat(tools): add Windows real-machine test pack skeleton`） |
+
+## 1. 范围
+
+按 `XY-PLAN-038 v1.0` 仅实施 **WP1 最小测试包与脚本**：
+
+- `tools/windows-real-test/` 新增可随 Windows 构建打包的测试脚本、命令包装、操作说明、夹具结构占位和截图基线占位；
+- `.github/workflows/windows-build.yml` 增加 `xy-doctor` release 构建，并组装、校验、上传 `xingyue-windows-test-pack-<tag>.zip` artifact 与 prerelease 资产；
+- WP1 脚本仅通过现有 `XINGYUE_DATA_DIR` 等环境变量驱动应用，**不引入** `--self-test` 参数、不改应用代码、不改 UI/Route/Overlay/`XY-SPEC-003`、不改 Cargo 依赖。
+
+不包含（后续 WP）：WP2 应用自测入口与 `report.json` 检查点/全场景、WP3 本地 HTTP 夹具/WebView2 页面/截图基线与外部冒烟、WP4 最新 Windows 真机全量验收与计划归档；P6-04/P6-05、文件规模/编译警告等技术债仍按原计划跟踪。
+
+## 2. 改动
+
+### 2.1 测试包模板与 WP1 脚本
+
+- 新增 `tools/windows-real-test/run-win-test.cmd`：调用 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-win-test.ps1`，不要求修改系统执行策略；双击时默认暂停查看结果，可用 `XINGYUE_NO_PAUSE=1` 关闭。
+- 新增 `tools/windows-real-test/scripts/run-win-test.ps1`（UTF-8 with BOM，面向 Windows PowerShell 5.1+）：
+  - 参数包含 `-Scenario`、`-KeepData`、`-NoScreenshots`、`-TimeoutSeconds`、`-SkipHashCheck`、`-Perf`、`-Repeat`、`-ExternalCorpusDir`、`-DurationSeconds`、`-Concurrency`；WP1 仅启用 `startup`，`all` 当前等价 `startup`，其他场景明确失败并返回退出码 2；
+  - 使用 `%TEMP%\xingyue-win-test-<时间戳>` 隔离根目录，应用数据固定经 `XINGYUE_DATA_DIR` 指向 `data/`，不读写默认用户数据目录；默认结束后清理隔离数据，`-KeepData` 保留；
+  - 启动前检查测试包必需文件与 `SHA256.txt`（可 `-SkipHashCheck` 跳过）、检查无已运行 `xingyue-reader-desktop` 进程（不擅自结束用户进程）；
+  - 启动桌面进程、等待主窗口句柄、确认进程存活、尝试正常关闭并核对退出码；检查 `logs/xingyue.log` 存在且无启动失败/单实例冲突标记；
+  - 调用 `xy-doctor` 的 `env`、`schema`、`migrations`、`cache`、`sources`、`diagnostics`，输出归档前将测试根目录/测试包路径/用户目录替换为占位符；
+  - 生成 `report.json`（WP1 最小字段：版本/commit/场景/Windows/架构/缩放/WebView2 状态/步骤/指标/产物/人工项）、`summary.txt`、`system.txt`、脱敏日志与版本文件，并打包为 `report-<版本>-<时间>.zip`；
+  - `-Perf` 时执行 1 次预热 + N 次采样（默认 5），记录 `startup_to_window` 的 `samples`、`p50`、`p95`，不设定或宣称阈值达标。
+- 新增 `tools/windows-real-test/README.txt`（一页使用说明与 WP1 边界）、`fixtures/`（sources/books/webview2/expected 结构占位与场景清单）、`baseline/manifest.json` 和 `baseline/screenshots/README.txt`（标记截图基线待 WP3 建立）。
+
+### 2.2 Windows 构建与打包
+
+`.github/workflows/windows-build.yml`：
+
+- 新增 `Build Windows xy-doctor release`：`cargo build -p xy-doctor --release --locked`；
+- `Verify built versions` 增加 `xy-doctor --help` 版本解析并输出 `steps.verify.outputs.doctor`；
+- `VERSION.txt` 增加 `xy-doctor <版本>` 行；
+- 新增 `Prepare Windows real-machine test pack`：复制 `tools/windows-real-test/` 模板、桌面 exe、`xy-doctor.exe`、browser-assist 两文件与 `VERSION.txt`，生成包内相对路径 `SHA256.txt`，用 `ZipFile.CreateFromDirectory(..., includeBaseDirectory=true)` 生成 `xingyue-windows-test-pack-<tag>.zip`，校验 zip 顶层目录 `xingyue-win-test-<版本>/`，把 zip 哈希追加到 `dist-win/SHA256.txt`；
+- 新增 `Upload Windows real-machine test pack artifact`（`xingyue-windows-test-pack-windows`），并保留现有桌面/浏览器组件 artifact 与单文件产物；`windows-build-latest` prerelease 增加测试包 zip 资产并更新说明。
+
+### 2.3 文档与待办
+
+- 更新 `XY-PLAN-038` 状态为“实施中（WP1 已落盘，待 Windows 真机验证）”、登记本次变更；更新 `00-项目文档总索引.md` 并登记本实施记录；
+- 按 `XY-PLAN-038 §5.3`，`XY-ENG-002` 的 Windows 测试包说明与 `XY-RUNBOOK-001` 的“Windows 真机一键测试”章节待 **WP1 真机验证通过后** 再同步，避免把未验证流程写成生效规范；届时补充真机构建号/版本与证据。
+
+## 3. 验证
+
+### 3.1 本地静态与定向检查（2027-01-01，Linux）
+
+| 命令/检查 | 结果 |
+|---|---|
+| `python3` 解析 `.github/workflows/windows-build.yml` YAML 与 `tools/windows-real-test/**/*.json` | 通过；工作流 13 个 step，关键打包/上传步骤存在；夹具 JSON 可解析 |
+| PowerShell 脚本静态检查（UTF-8 BOM、括号配对） | 通过结构检查；本机无 `pwsh`/`powershell`，**未实际执行脚本** |
+| `cargo fmt --all -- --check` | 通过 |
+| `cargo check -p xy-doctor --locked` | 通过 |
+| `cargo test -p xy-doctor --locked` | 通过：7 passed |
+| `cargo test -p xy-reader-platform --locked` | 通过：单测 38 passed；字体集成测试 8 passed |
+| `python3 tools/engine_gate.py` | `errors=0`、`warnings=11`（均为既有规模告警） |
+| `python3 tools/ui_gate.py` | `errors=0`、`warnings=2`（均为既有 Slint 规模告警） |
+| `python3 tools/doc_gate.py` | `errors=0`、`warnings=0`（文档回写后复核） |
+| `git diff --check` | 通过 |
+
+### 3.2 未执行的验证
+
+- **Windows PowerShell 实跑未执行**：Linux 环境无 `pwsh`；脚本需在 Windows 真机运行一遍确认参数解析、主窗口等待/关闭、`xy-doctor` 调用、报告 zip 与路径脱敏；
+- **Windows 工作流未触发实跑**：`windows-build.yml` 的 `xy-doctor` 构建、测试包打包、zip 顶层目录校验、artifact 与 prerelease 上传需推送后实际运行确认；
+- **WP2–WP4 未实施/未验**：应用自测入口、全场景、本地夹具/WebView2、截图基线、真机全量验收与性能阈值均待后续工作包。
+
+## 4. 证据路径
+
+- 测试包模板与脚本：`tools/windows-real-test/`；
+- 工作流改动：`.github/workflows/windows-build.yml`；
+- 实施提交：`308a285`；
+- 真机证据目录：待 WP1 真机运行后归档到 `docs/test/evidence/windows-real-test-<日期>/`（`report.json`、`summary.txt`、脱敏日志、`xy-doctor` 输出、`VERSION.txt`/`SHA256.txt` 等），当前尚无真机证据。
+
+## 5. 未验项与偏差
+
+1. **WP1 完成标志尚未全部满足**：已完成脚本/模板/工作流落盘与本地静态检查，但“干净 Windows 真机运行一次，生成完整报告 zip”未执行；本记录不宣称 WP1 已通过真机验证。
+2. **`XY-ENG-002` 与 `XY-RUNBOOK-001` 未同步**：按计划先完成打包并在真机验证后再回写；当前运行说明在测试包 `README.txt` 内。
+3. **WP1 场景范围**：脚本仅实现 `startup`；显式选择其他场景会以退出码 2 失败并记录 `unsupported_scenario`，不把未实现场景标为通过或静默跳过。
+4. **PowerShell 兼容性**：脚本按 Windows PowerShell 5.1 兼容语法编写（含 UTF-8 BOM、无 PS7 专属语法），仍以真机实测为准。
+5. **未改应用代码**：未引入 `--self-test`、未改 UI/Route/Overlay/公开契约或 Cargo 依赖；`xy-doctor` 仅增加打包与调用，不改变其只读行为。
