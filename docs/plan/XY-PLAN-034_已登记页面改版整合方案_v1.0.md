@@ -241,3 +241,10 @@
   - 截图基线 `pending`（12 项 `baseline_pending`），需人工确认；高 DPI/字体观感与字体回退为人工项。
   - `discover-shelf` 仅自动验证 `shelf_columns`/`explore_columns` 断点与投影，未做可见窗口卡片/列表切换交互驱动。
   - 520×480 候选图实际采集通过但低于 `app.slint` 声明的 `min-width: 720px`，作为口径偏差待评审，不作为正式支持窗口尺寸证明。
+
+## 14. WP4 后 reader 自动化补验（2027-01-02，实施前方案）
+
+- **目标**：补齐 §13 保留的 `reader` 三项自动缺口：窗口驱动截图、`720×520`/`640×480` 显式视口重排断言、隐藏页眉页脚后的恢复入口断言；不改变正常启动与既有 headless `reader` 场景行为。
+- **做法**：仅给自测入口增加内部 `--window` 开关（`--self-test reader --window`），复用现有 `open_reading_async` 打开示例书并进入阅读页；窗口就绪后断言路由/阅读状态、显式切换视口并恢复原视口、调用现有 `toggle-reader-chrome` 回调两次分别断言隐藏与恢复状态；子报告写入 `screenshot-report/reader/report.json`，步骤以 `reader-ui/*` 汇总到顶层报告，候选图输出到 `screenshots/candidates/reader/`；截图脚本在 `all`/`reader` 场景的截图阶段以该开关采集 `reader` 候选图。
+- **边界**：不新增 Slint 公共属性、不改 Route/Overlay、不改正常启动语义；`--NoScreenshots` 时 reader 窗口断言不执行并在文档注明；`discover-shelf` 视图切换与搜索 78px 行高断言仍按 §13 保留待补，不在本次范围。
+- **验证与状态**：编译与测试按用户要求交由 GitHub Actions 执行（本地不继续编译）；通过后触发 `build-win-*` 构建并在真机复验；真机报告归档前不把 §13 的 `partial` 改成通过。

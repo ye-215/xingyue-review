@@ -19,6 +19,8 @@ use xy_reader_app::{
 use crate::app_state::AppState;
 use crate::fixtures::SampleSource;
 use crate::layout::LayoutClass;
+use crate::navigation::Route;
+use crate::ui_model::WindowUiExt;
 
 mod wp3;
 
@@ -44,6 +46,7 @@ pub(crate) struct SelfTestOptions {
     pub(crate) report_dir: std::path::PathBuf,
     pub(crate) data_dir: Option<std::path::PathBuf>,
     pub(crate) perf: bool,
+    pub(crate) window: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -69,6 +72,7 @@ pub(crate) fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<CliO
     let mut report_dir: Option<std::path::PathBuf> = None;
     let mut data_dir: Option<std::path::PathBuf> = None;
     let mut perf = false;
+    let mut window = false;
     let mut cursor = 0usize;
     while cursor < args.len() {
         let arg = args[cursor].as_str();
@@ -97,6 +101,10 @@ pub(crate) fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<CliO
                 perf = true;
                 cursor += 1;
             }
+            "--window" => {
+                window = true;
+                cursor += 1;
+            }
             other => return Err(format!("unknown self-test argument: {other}")),
         }
     }
@@ -106,6 +114,7 @@ pub(crate) fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<CliO
         report_dir,
         data_dir,
         perf,
+        window,
     }))
 }
 
@@ -939,4 +948,181 @@ fn finish_window_startup(
     let code = finish_and_write(opts, &run, metric);
     crate::composition::logging::flush();
     code
+}
+
+/// 窗口 reader 自测驱动（`--self-test reader --window`）：等待 UI 打开示例书进入阅读页，
+/// 断言路由/阅读状态、页眉页脚隐藏与恢复入口、720×520/640×480 视口重排；写报告后可按
+/// `XINGYUE_TEST_WINDOW_HOLD_MS` 保持窗口供截图脚本采集。
+pub(crate) fn schedule_window_reader_exit(
+    opts: SelfTestOptions,
+    state: Rc<RefCell<AppState>>,
+    window: &crate::ReaderSliceWindow,
+    run_started: Instant,
+    window_created_ms: f64,
+) -> slint::Timer {
+    let timer = slint::Timer::default();
+    let weak = window.as_weak();
+    let state_weak = Rc::downgrade(&state);
+    let poll_started = Instant::now();
+    let progress: Rc<RefCell<(bool, Option<Instant>)>> = Rc::new(RefCell::new((false, None)));
+    let progress_cb = progress.clone();
+    timer.start(
+        slint::TimerMode::Repeated,
+        Duration::from_millis(100),
+        move || {
+            let Some(window) = weak.upgrade() else {
+                write_early_failure(&opts, "window_lost");
+                crate::composition::logging::flush();
+                std::process::exit(EXIT_FAIL);
+            };
+            let (report_written, hold_deadline) = *progress_cb.borrow();
+            if report_written {
+                if let Some(deadline) = hold_deadline {
+                    if Instant::now() >= deadline {
+                        crate::composition::logging::flush();
+                        std::process::exit(EXIT_PASS);
+                    }
+                }
+                return;
+            }
+            let Some(state) = state_weak.upgrade() else {
+                write_early_failure(&opts, "window_lost");
+                crate::composition::logging::flush();
+                std::process::exit(EXIT_FAIL);
+            };
+            let ready = {
+                let borrowed = state.borrow();
+                borrowed.routes.current() == Route::Reader
+                    && *borrowed.host.reader().status() == ReaderStatus::Ready
+                    && borrowed.host.reader().page_count() > 0
+            };
+            let timed_out = poll_started.elapsed() > Duration::from_secs(8);
+            if !ready && !timed_out {
+                return;
+            }
+            let mut run = ScenarioRun::with_start(&opts, run_started);
+            {
+                let borrowed = state.borrow();
+                capture_ui_context(&borrowed.host, &mut run);
+            }
+            checkpoint(&opts.scenario, "scenario_begin", "pass", 0, None);
+            let created_ms = window_created_ms.round().max(0.0) as u64;
+            if window_created_ms > 0.0 {
+                checkpoint(&opts.scenario, "window_created", "pass", created_ms, None);
+                run.steps.push(json!({
+                    "name": "window_created",
+                    "result": "pass",
+                    "duration_ms": created_ms,
+                    "error": null,
+                }));
+            } else {
+                run.failed = true;
+                checkpoint(
+                    &opts.scenario,
+                    "window_created",
+                    "fail",
+                    0,
+                    Some("window_not_created"),
+                );
+                run.steps.push(json!({
+                    "name": "window_created",
+                    "result": "fail",
+                    "duration_ms": 0,
+                    "error": "window_not_created",
+                }));
+            }
+            if !ready {
+                let _ = run.check("reader_window_open", || -> Result<(), &'static str> {
+                    Err("reader_open_timeout")
+                });
+                let code = finish_and_write(&opts, &run, None);
+                crate::composition::logging::flush();
+                std::process::exit(code);
+            }
+            let saved_viewport = state.borrow().reader_layout_viewport;
+            let _ = run.check("reader_window_open", || {
+                let borrowed = state.borrow();
+                let reader = borrowed.host.reader();
+                if borrowed.routes.current() != Route::Reader
+                    || window.get_current_route() != Route::Reader.code()
+                {
+                    return Err("reader_route_not_active");
+                }
+                if *reader.status() != ReaderStatus::Ready
+                    || reader.content().is_none()
+                    || reader.layout().is_none()
+                    || reader.page_count() == 0
+                {
+                    return Err("reader_not_ready");
+                }
+                Ok(())
+            });
+            let _ = run.check("reader_chrome_restore", || {
+                if window.get_reader_chrome_visible() || state.borrow().reader_chrome_visible {
+                    return Err("chrome_initial_state_unexpected");
+                }
+                window.invoke_toggle_reader_chrome();
+                if !window.get_reader_chrome_visible() || !state.borrow().reader_chrome_visible {
+                    return Err("chrome_hide_failed");
+                }
+                window.invoke_toggle_reader_chrome();
+                if window.get_reader_chrome_visible() || state.borrow().reader_chrome_visible {
+                    return Err("chrome_restore_failed");
+                }
+                Ok(())
+            });
+            let _ = run.check("reader_viewport_720x520", || {
+                let mut borrowed = state.borrow_mut();
+                if !borrowed.host.update_reader_viewport(720.0, 520.0) {
+                    return Err("viewport_apply_failed");
+                }
+                let reader = borrowed.host.reader();
+                if reader.content().is_some()
+                    && reader.layout().is_some()
+                    && reader.page_count() > 0
+                {
+                    Ok(())
+                } else {
+                    Err("reader_layout_missing")
+                }
+            });
+            let _ = run.check("reader_viewport_640x480", || {
+                let mut borrowed = state.borrow_mut();
+                if !borrowed.host.update_reader_viewport(640.0, 480.0) {
+                    return Err("viewport_apply_failed");
+                }
+                let reader = borrowed.host.reader();
+                if reader.content().is_some()
+                    && reader.layout().is_some()
+                    && reader.page_count() > 0
+                {
+                    Ok(())
+                } else {
+                    Err("reader_layout_missing")
+                }
+            });
+            {
+                let mut borrowed = state.borrow_mut();
+                let _ = borrowed
+                    .host
+                    .update_reader_viewport(saved_viewport.0.max(1.0), saved_viewport.1.max(1.0));
+            }
+            let code = finish_and_write(&opts, &run, None);
+            crate::composition::logging::flush();
+            if code != EXIT_PASS {
+                std::process::exit(code);
+            }
+            let hold_ms = std::env::var("XINGYUE_TEST_WINDOW_HOLD_MS")
+                .ok()
+                .and_then(|value| value.trim().parse::<u64>().ok())
+                .unwrap_or(0)
+                .min(15_000);
+            if hold_ms == 0 {
+                std::process::exit(EXIT_PASS);
+            }
+            *progress_cb.borrow_mut() =
+                (true, Some(Instant::now() + Duration::from_millis(hold_ms)));
+        },
+    );
+    timer
 }

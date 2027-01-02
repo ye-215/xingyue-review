@@ -110,6 +110,10 @@ fn run(self_test: Option<composition::self_test::SelfTestOptions>) -> Result<(),
     host.update_reader_viewport(viewport_width, viewport_height);
     host.ensure_sample_book()
         .map_err(|error| format!("初始化示例书失败：{error}"))?;
+    let reader_test_book_id = match host.bookshelf_mut().load() {
+        xy_reader_app::BookshelfState::Ready(items) => items.first().map(|item| item.id.clone()),
+        _ => None,
+    };
     // CHAIN-02：远程封面下载共用一个网络适配器，实际请求在 AsyncTasks 后台线程执行。
     let cover_client = xy_reader_net::NetClient::new_with_proxy(
         xy_reader_net::NetConfig::source_compat(),
@@ -336,9 +340,37 @@ fn run(self_test: Option<composition::self_test::SelfTestOptions>) -> Result<(),
     crate::bindings::shelf_covers::schedule_pending_covers(&state, &window);
 
     // 显式 --self-test startup：窗口首帧就绪后写报告并退出；未传参数时保持正常行为。
+    // 显式 --self-test reader --window：通过现有阅读打开链路进入示例书并执行窗口断言。
+    let window_reader_selftest =
+        matches!(&self_test, Some(opts) if opts.scenario == "reader" && opts.window);
+    if window_reader_selftest {
+        let book_id = reader_test_book_id
+            .clone()
+            .ok_or_else(|| "初始化示例书失败：sample_book_missing".to_string())?;
+        bindings::open_reading_async(
+            &state,
+            &window,
+            bindings::ReaderOpenTarget::Resume(&book_id),
+            false,
+            move |result, _state, window| {
+                if let Err(error) = result {
+                    window.set_shelf_error(format!("打开书籍失败：{error}").into());
+                }
+            },
+        );
+    }
     let _self_test_timer = match &self_test {
         Some(opts) if opts.scenario == "startup" => {
             Some(composition::self_test::schedule_window_startup_exit(
+                opts.clone(),
+                state.clone(),
+                &window,
+                run_started,
+                window_created_ms,
+            ))
+        }
+        Some(opts) if opts.scenario == "reader" && opts.window => {
+            Some(composition::self_test::schedule_window_reader_exit(
                 opts.clone(),
                 state.clone(),
                 &window,
@@ -359,7 +391,7 @@ fn main() {
         Err(_) => std::process::exit(composition::self_test::EXIT_INVALID_ARGS),
     };
     if let Some(opts) = self_test {
-        if opts.scenario != "startup" {
+        if opts.scenario != "startup" && !(opts.scenario == "reader" && opts.window) {
             let code = composition::self_test::run_headless(opts);
             std::process::exit(code);
         }

@@ -22,6 +22,11 @@ WP3 起本包内置本地 HTTP 夹具（PowerShell 内置 TcpListener，仅监�
   主题与字号缩放；基线未人工确认时 status=baseline_pending，不把候选图当基线。
   -NoScreenshots 可关闭；无桌面/最小化/无法达到目标尺寸/截图失败只记 skip。
   当前窗口最小尺寸为 720x520，520x480 目标会按 min_window_clamped 记 skip。
+- reader 窗口补验：启用截图采集且场景为 all 或 reader 时，以内部参数
+  --self-test reader --window 打开示例书进入阅读页，采集 reader 候选图，并在报告中记录
+  reader-ui/window_created、reader_window_open、reader_chrome_restore（隐藏/恢复页眉页脚）、
+  reader_viewport_720x520、reader_viewport_640x480 与 process_exit 步骤；任一步失败则整体失败。
+  -NoScreenshots 时不执行该窗口补验（此时 reader 场景仍按原 headless 路径运行）。
 
 使用步骤
 --------
@@ -82,10 +87,9 @@ report.json 顶层包含 fixture_port、external_parameters（脱敏）、screen
 报告与日志不包含书源 URL、规则正文、凭据或完整用户目录；路径已替换为
 <test-root>/<data-dir>/<report-dir>/<test-pack> 等占位符。
 
-已知边界（WP3）
----------------
-- reader 页窗口驱动截图尚未实现：report 记录 screenshots/reader skip（reader_window_driver_pending）；
-  当前截图通过 startup 可见窗口打开 shelf/discover/search 页面壳采集。
+已知边界（WP3/WP4 后续）
+-----------------------
+- reader 窗口补验依赖截图采集阶段；使用 -NoScreenshots 时不会执行 reader 窗口断言与 reader 候选图采集。
 - 当前最小窗口 720x520，520x480 目标记 skip（min_window_clamped），不伪造截图。
 - 搜索页 ListView 固定 78px 行高的自动断言/专属截图尚未实现；搜索页截图仅覆盖页面壳。
 - 高 DPI 125%/150% 视觉、系统字体回退观感、差异截图人工确认与真实外网登录/验证码列在 manual_items。

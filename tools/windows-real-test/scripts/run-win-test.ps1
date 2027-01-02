@@ -70,6 +70,7 @@ $script:ExternalConcurrency = 0
 $script:Screenshots = New-Object System.Collections.ArrayList
 $script:ScreenshotComparisons = New-Object System.Collections.ArrayList
 $script:BaselineState = 'pending'
+$script:ReaderUiFailed = $false
 
 function Write-TextFile {
     param([string]$Path, [string]$Content)
@@ -581,20 +582,15 @@ function Invoke-ScreenshotCollection {
     }
     $pages = @()
     switch ($Scenario) {
-        'all' { $pages = @('shelf', 'discover', 'search') }
+        'all' { $pages = @('shelf', 'discover', 'search', 'reader') }
         'startup' { $pages = @('shelf') }
         'discover-shelf' { $pages = @('discover') }
         'search-switch' { $pages = @('search') }
-        'reader' { $pages = @() }
+        'reader' { $pages = @('reader') }
         default { $pages = @() }
     }
-    if ($Scenario -eq 'reader') {
-        Add-Step -Name 'screenshots/reader' -Result 'skip' -DurationMs 0 -ErrorCategory 'reader_window_driver_pending' -Note 'WP3 当前通过 startup 可见窗口采集页面壳截图；reader 页窗口驱动待补'
-    }
     if ($pages.Count -eq 0) {
-        if ($Scenario -ne 'reader') {
-            Add-Step -Name 'screenshots' -Result 'skip' -DurationMs 0 -ErrorCategory 'scenario_not_in_screenshot_matrix'
-        }
+        Add-Step -Name 'screenshots' -Result 'skip' -DurationMs 0 -ErrorCategory 'scenario_not_in_screenshot_matrix'
         return
     }
     try {
@@ -605,7 +601,7 @@ function Invoke-ScreenshotCollection {
         Add-Step -Name 'screenshots' -Result 'skip' -DurationMs 0 -ErrorCategory 'screenshot_runtime_unavailable'
         return
     }
-    $routeMap = @{ shelf = 0; search = 2; discover = 13 }
+    $routeMap = @{ shelf = 0; search = 2; discover = 13; reader = 0 }
     $sizes = @(
         @{ label = '1050x660'; width = 1050; height = 660 },
         @{ label = '720x520'; width = 720; height = 520 },
@@ -618,12 +614,17 @@ function Invoke-ScreenshotCollection {
         $shotReport = Join-Path (Join-Path $script:TestRoot 'screenshot-report') $page
         if (-not (Test-Path -LiteralPath $shotData)) { New-Item -ItemType Directory -Path $shotData -Force | Out-Null }
         if (-not (Test-Path -LiteralPath $shotReport)) { New-Item -ItemType Directory -Path $shotReport -Force | Out-Null }
+        $shotReportObj = $null
         $windowState = "version=2`r`nwidth=1050`r`nheight=660`r`nmaximized=false`r`nroute=" + [string]$routeMap[$page] + "`r`n"
         Write-TextFile -Path (Join-Path $shotData 'window-state.conf') -Content $windowState
         Set-IsolatedEnvironment -DataPath $shotData
         $env:XINGYUE_DESKTOP_SEED_SAMPLE = '1'
-        $env:XINGYUE_TEST_WINDOW_HOLD_MS = '4500'
-        $argText = '--self-test startup --report-dir "' + $shotReport + '" --data-dir "' + $shotData + '"'
+        $env:XINGYUE_TEST_WINDOW_HOLD_MS = '5000'
+        if ($page -eq 'reader') {
+            $argText = '--self-test reader --window --report-dir "' + $shotReport + '" --data-dir "' + $shotData + '"'
+        } else {
+            $argText = '--self-test startup --report-dir "' + $shotReport + '" --data-dir "' + $shotData + '"'
+        }
         $proc = Start-Process -FilePath $desktop -ArgumentList $argText -WorkingDirectory $script:PackRoot -PassThru
         $hwnd = [IntPtr]::Zero
         $deadline = (Get-Date).AddSeconds(10)
@@ -655,6 +656,38 @@ function Invoke-ScreenshotCollection {
             $pageSkipped = $true
         }
         $pageEntries = New-Object System.Collections.ArrayList
+        if (-not $pageSkipped -and $page -eq 'reader') {
+            $readerReportPath = Join-Path $shotReport 'report.json'
+            $readyDeadline = (Get-Date).AddSeconds(10)
+            while ((Get-Date) -lt $readyDeadline) {
+                if (Test-Path -LiteralPath $readerReportPath -PathType Leaf) { break }
+                try { $proc.Refresh(); if ($proc.HasExited) { break } } catch { }
+                Start-Sleep -Milliseconds 100
+            }
+            if (Test-Path -LiteralPath $readerReportPath -PathType Leaf) {
+                try { $shotReportObj = (Read-TextFile -Path $readerReportPath) | ConvertFrom-Json } catch { $shotReportObj = $null }
+            }
+            if ($null -eq $shotReportObj) {
+                Add-Step -Name 'reader-ui/report' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'reader_report_missing'
+                $script:ReaderUiFailed = $true
+                if (-not $script:FailureCategory) { $script:FailureCategory = 'reader_ui_failed' }
+                $pageSkipped = $true
+            } else {
+                foreach ($readerStep in @($shotReportObj.steps)) {
+                    if ($null -eq $readerStep) { continue }
+                    $readerStepName = [string]$readerStep.name
+                    $readerStepResult = [string]$readerStep.result
+                    $readerStepError = $null
+                    if ($null -ne $readerStep.error) { $readerStepError = [string]$readerStep.error }
+                    Add-Step -Name ('reader-ui/' + $readerStepName) -Result $readerStepResult -DurationMs ([long]$readerStep.duration_ms) -ErrorCategory $readerStepError
+                    if ($readerStepResult -eq 'fail') { $script:ReaderUiFailed = $true }
+                }
+                if ([string]$shotReportObj.result -ne 'pass') {
+                    $script:ReaderUiFailed = $true
+                    if (-not $script:FailureCategory) { $script:FailureCategory = 'reader_ui_failed' }
+                }
+            }
+        }
         if (-not $pageSkipped) {
             try {
                 [void][XingYueWin32]::ShowWindow($hwnd, 9)
@@ -712,6 +745,26 @@ function Invoke-ScreenshotCollection {
                 }
             }
         } catch { }
+        if ($page -eq 'reader') {
+            $readerExitCode = $null
+            try {
+                if ($null -ne $proc) {
+                    $proc.Refresh()
+                    if ($proc.HasExited) { $readerExitCode = [int]$proc.ExitCode }
+                }
+            } catch { }
+            if ($null -eq $readerExitCode) {
+                Add-Step -Name 'reader-ui/process_exit' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'reader_process_exit_unknown'
+                $script:ReaderUiFailed = $true
+                if (-not $script:FailureCategory) { $script:FailureCategory = 'reader_ui_failed' }
+            } elseif ($readerExitCode -ne 0) {
+                Add-Step -Name 'reader-ui/process_exit' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'reader_process_failed' -Note ('exit_code=' + [string]$readerExitCode)
+                $script:ReaderUiFailed = $true
+                if (-not $script:FailureCategory) { $script:FailureCategory = 'reader_ui_failed' }
+            } else {
+                Add-Step -Name 'reader-ui/process_exit' -Result 'pass' -DurationMs $sw.ElapsedMilliseconds
+            }
+        }
         $appReportPath = Join-Path $shotReport 'report.json'
         $theme = 'unknown'
         $fontScale = 1.0
@@ -1576,6 +1629,10 @@ try {
                 Invoke-ScreenshotCollection
             } catch {
                 Add-Step -Name 'screenshots' -Result 'skip' -DurationMs 0 -ErrorCategory 'screenshot_collection_failed' -Note (Protect-Text -Text $_.Exception.Message)
+            }
+            if ($script:ReaderUiFailed) {
+                $allPassed = $false
+                if (-not $script:FailureCategory) { $script:FailureCategory = 'reader_ui_failed' }
             }
         }
     }
