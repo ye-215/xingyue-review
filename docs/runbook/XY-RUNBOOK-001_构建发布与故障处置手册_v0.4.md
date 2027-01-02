@@ -259,7 +259,7 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 - 证据：`docs/test/evidence/windows-real-test-wp2-20270102/`（两份原始 report zip、`all/`、`perf/` 与 `README.md`）；
 - 结论：WP2 完成，进入 WP3；本结果不代表本地 HTTP 夹具搜索/换源、WebView2 本地页面、截图基线、`external-*` 外部冒烟/压力、真实第三方书源或性能阈值验收通过。
 
-### 10.7 WP3 本地夹具、WebView2 与外部场景（2027-01-02 默认链路与性能采样复验通过，未验项保留）
+### 10.7 WP3 本地夹具、WebView2 与外部场景（2027-01-02 默认链路与性能采样复验通过；WP4 已收口归档，未验项保留）
 
 - **自动启停夹具**：`run-win-test.ps1` 在 `all`/`search-switch`/`import-source-cover`/`webview2` 时自动启动 `scripts/fixture-server.ps1`（PowerShell 内置 `TcpListener`，仅监听 `127.0.0.1` 随机端口），无需 Python/Node/管理员权限；端口记入 `report.json` 的 `fixture_port` 与 `report/fixture.txt`，结束时自动停止。
 - **WP3 场景行为**：
@@ -283,6 +283,7 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
   - 证据：`docs/test/evidence/windows-real-test-wp3-20270102/`（原始 report zip、`all/` 解压报告与日志采样、截图候选/清单/差异清单、`README.md`）。
 - **性能采样失败修复与复验通过（2027-01-02）**：`build-win-wp3-20270102b` 上执行 `-Perf -Repeat 5` 回传 `report-0.1.0-20270102-145113.zip` 曾 `FAIL`（75597 ms）；`search-switch` 5 个样本报 `report_log_result_mismatch`，真实步骤为 `switch_candidates_empty`。根因为脚本预热/样本复用同一数据目录导致预热导入的 33 个慢源残留，且日志一致性匹配到预热的旧 `scenario_end`；修复见 `XY-IMPL-109`（预热/样本独立数据目录、按最后 `scenario_begin` 分段校验、仅通过样本计入指标、失败类别透出、`xy-doctor` 前恢复隔离环境），失败报告归档 `docs/test/evidence/windows-real-test-wp3-20270102/perf-failed-20270102-145113/`。修复后标签 `build-win-wp3-20270102c` 的 `windows-build #25` 成功，测试包 `xingyue-windows-test-pack-build-win-wp3-20270102c.zip`（SHA-256 `a446821c06a63b2588ceb1d58f09aa16a85a3b2e0d12b7b58bb75bd08562643a`）；Windows 10 真机执行 `run-win-test.cmd -Scenario all -Perf -Repeat 5` 回传 `report-0.1.0-20270102-152234.zip`，结果 `PASS`（64318 ms），7 个场景与全部 `sample_1..5` 通过，`search_first_result` p50=12.6/p95=21.8 ms、`switch_round` p50=44.7/p95=45.3 ms、`webview_js_roundtrip` p50=3049.2/p95=3063.1 ms，均各 5 个样本；`xy-doctor` 的 `want_dir_env` 为 `<data-dir>\startup\sample-05`，环境恢复修复已真机复验；证据归档 `docs/test/evidence/windows-real-test-wp3-20270102/perf-pass-20270102-152234/`。仅记录实测值，不宣称性能阈值达标。
 - **验证边界与未验项**：默认 `all`（`performance=false`）与 `-Perf -Repeat 5` 均已通过；性能阈值仍未冻结，不宣称达标；未运行 `external-smoke`/`external-stress`，`external-stress` 多客户端并发会话压测未实现（`Concurrency` 仅限制导入源数量）；截图仅覆盖 `shelf`/`discover`/`search` 页面壳，`reader` 截图、搜索页 `ListView` 78px 行高断言未实现；截图基线待人工确认；520×480 低于声明最小宽度 720 的口径偏差待评审。上述未验项均未清零，不将 WP3 表述为全部验收项完成，WP4 按覆盖矩阵收口。
+- **WP4 收口（2027-01-02）**：`XY-PLAN-038` WP4 以 `build-win-wp3-20270102c` 作为最新代码承载构建（`windows-build #25` 成功，tag/commit/`VERSION.txt`/`SHA256.txt`/外层 SHA-256 核对；其后提交仅文档/归档/门禁脚本，无应用/测试脚本/夹具改动，故未重复触发同二进制构建），按 §3.8 覆盖矩阵在 `XY-IMPL-106 §8` 逐项标注 `closed/partial/manual/not-covered`：P6-03 本地夹具/真机交互 `closed`；P6-02 真实外网/长窗口、P6-06 UI/操作侧指标、`XY-PLAN-033` 本地 WebView2 与真实书源兼容、`XY-PLAN-034` reader/页面、`XY-PLAN-035/036` 虚拟化/搜索行高/阈值均为 `partial`；P6-04/P6-05 与技术债 `not-covered`；最新包重建 `closed`。同时登记核对发现的文档/实现口径偏差：`reader_resize` 实际为 640×480（计划写 720×520）、隐藏页眉页脚恢复入口未自动断言、`discover-shelf` 未做可见窗口卡片/列表切换交互驱动、搜索 78px 行高断言与专属截图未实现、520×480 最小宽度偏差、性能报告仅保留最后样本场景日志；未验项均未改写为通过。计划已归档至 `docs/archive/plan/XY-PLAN-038_Windows真机测试自动化与一键测试包方案_v1.0.md`，索引入口改为 `XY-IMPL-106` 摘要，覆盖矩阵与未验归属见 `XY-IMPL-106 §8`。
 
 ## 8. 变更记录
 
@@ -298,3 +299,4 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 | 2027-01-02 | v0.4（修订） | WP3 真机默认链路复验完成：更新 §10.2–§10.4 为当前场景/报告/故障口径；§10.7 标题更新为“真机默认链路复验通过，未验项保留”，记录 `build-win-wp3-20270102b` 默认 `all` PASS（7 场景、WebView2、12 张 125% 截图候选、`xy-doctor`）、证据路径、未验项与 520×480 低于声明最小宽度 720 的口径偏差。 |
 | 2027-01-02 | v0.4（修订） | 记录 `-Perf -Repeat 5` 首次失败（`report-0.1.0-20270102-145113.zip`）及 `XY-IMPL-109` 脚本修复：§10.3 补充预热/样本独立数据目录与仅通过样本计指标；§10.7 更新性能采样失败归档、修复内容与待新 Windows 包复验边界。 |
 | 2027-01-02 | v0.4（修订） | 记录 `-Perf -Repeat 5` 修复后复验通过：`build-win-wp3-20270102c`（`windows-build #25`）测试包在 Windows 10 真机 `-Scenario all -Perf -Repeat 5` 得到 `PASS`（`report-0.1.0-20270102-152234.zip`，64318 ms），7 场景与全部样本通过，P50/P95 实测记录；更新 §10.7 标题、性能复验结果、`xy-doctor` 环境恢复确认与剩余未验项（`external-*`、基线人工确认、reader 截图、搜索 78px 行高、多客户端并发、520×480 偏差）；不宣称性能阈值达标。 |
+| 2027-01-02 | v0.4（修订） | WP4 收口归档：§10.7 标题补 WP4 已收口归档；新增 WP4 收口说明（最新代码承载构建 `build-win-wp3-20270102c`、§3.8 覆盖矩阵状态、未验项与文档/实现口径偏差、计划归档路径与索引入口）；未验项保持未通过，不宣称阈值达标。 |

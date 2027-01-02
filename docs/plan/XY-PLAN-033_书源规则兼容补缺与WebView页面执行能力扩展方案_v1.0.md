@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-PLAN-033 |
 | 日期 | 2026-12-31 |
-| 状态 | Part A 已实施并完成本地验证；Part B 文档闸门（`XY-ADR-0021`、`XY-COMPAT-001 v0.5 补充 3`、`XY-ARCH-010/013`、`XY-SPEC-003 v2.2 补充 1`、`XY-SPEC-005 v0.2 校订 3`）已完成，W1 核心代码/单测已落地（`XY-IMPL-098`），Windows 真机与 GitHub CI 待验 |
+| 状态 | Part A 已实施并完成本地验证；Part B 文档闸门（`XY-ADR-0021`、`XY-COMPAT-001 v0.5 补充 3`、`XY-ARCH-010/013`、`XY-SPEC-003 v2.2 补充 1`、`XY-SPEC-005 v0.2 校订 3`）已完成，W1 核心代码/单测已落地（`XY-IMPL-098`）；2027-01-02 WP4 核对：Windows 真机本地 WebView2 桥已通过（`XINGYUE_WEBVIEW2_OK`，见 `XY-IMPL-106 §7.5/§8`），真实站点/书源兼容性仍待 `external-smoke` 或人工证据，标 `partial` 保留 |
 | 基线 | `task/adr0020-search-session-20261231`，起点 `b4daa65`（`XY-TEST-005 §13` 3000 源规则支持度测试入档） |
 | 上位依据 | `XY-ADR-0008/0012/0013/0017`、`XY-ARCH-007/008/009/010/011/013`、`XY-SPEC-003 v2.2`、`XY-SPEC-005 v0.2（校订 2）`、`XY-COMPAT-001 v0.5`、`XY-ENG-001/002` |
 | 输入证据 | `XY-TEST-005 §13`、`docs/test/evidence/yckceo-3000-20261231/static_support_summary.txt`（源仓库前 3000 条书源静态编译 + Linux 运行时实测） |
@@ -179,3 +179,8 @@
 3. **平台**：WebView **仅支持 Windows**；Linux 及其他平台保持 `Unsupported`/`Unavailable`，不评估 Linux WebKitGTK。
 
 > 遗留待 `XY-ADR-0021` 冻结：MVP 核心宿主 API/`webJs` 的最小方法集合与返回语义、`getVerificationCode`/登录态是否纳入、页面脚本与页面加载资源上限。
+
+## 9. WP4 收口核对（2027-01-02，`XY-IMPL-106 §8`）
+
+- **`partial`**：Windows 10 真机 `webview2` 场景完成 `browser-assist 0.1.0` 版本校验与本地 HTML 加载，JS 回传 `XINGYUE_WEBVIEW2_OK`，本地 sidecar/JS 桥自动部分可关闭。
+- 真实第三方书源站点/规则兼容性未由本地页替代；`external-smoke` 需用户本地 corpus 与网络显式运行，当前未验，保留在本计划与覆盖矩阵 `partial` 项中。不以本地页通过宣称 W1 真机全部验收通过。

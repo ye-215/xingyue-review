@@ -60,3 +60,4 @@
 
 - `report-0.1.0-20270102-142647.zip`：默认链路原始报告；`perf-pass-20270102-152234/`：性能采样复验通过报告及解压证据（场景日志按 `.log.txt` 保存），经检查未含 `C:\Users`、AppData、cookie、token 或真实书源地址等敏感内容。
 - `all/`：默认运行原始 zip 的报告解压内容，包含聚合报告、场景报告、夹具信息、`xy-doctor` 输出、版本信息、截图候选与清单；因仓库 `.gitignore` 忽略 `*.log`，七个场景日志另以 `.log.txt` 采样形式保存在 `all/log-samples/`（原始 zip 内保留原始 `logs/xingyue.log`）。
+- **WP4 收口**：`build-win-wp3-20270102c` 作为最新代码承载构建；`XY-PLAN-038 §3.8` 覆盖矩阵逐项状态、未验项与文档/实现口径偏差见 `XY-IMPL-106 §8`；计划已归档至 `docs/archive/plan/`，不将未验项写成通过。

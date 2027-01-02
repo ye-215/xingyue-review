@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-PLAN-030 |
 | 日期 | 2026-12-31 |
-| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI run `52915562478` success）；Phase 3 已实现并 CI 通过（`XY-IMPL-092`，GitHub CI run `52925871737` success）；Phase 4 已实现并 CI 通过（`XY-IMPL-093`，GitHub CI run `52933010051` success）；Phase 5 缺口已实现并 CI 通过（`XY-IMPL-094`，GitHub CI run `52945292916` success）；Phase 6 观测/合成测试与压测已实施并 CI 通过（`XY-IMPL-095`，GitHub CI run `52949390501` success）；发现 P6-G1 阻塞池并发截断且真实外网/低配真机/GUI 未验，计划保持实施中 |
+| 状态 | 实施中·Phase 0 已完成（`XY-IMPL-087`）；Phase 1 已实现并 CI 通过（`XY-IMPL-090`，GitHub CI run `52907807257` success）；Phase 2 已实现（`XY-IMPL-091`，本地轻量验证通过，GitHub CI run `52915562478` success）；Phase 3 已实现并 CI 通过（`XY-IMPL-092`，GitHub CI run `52925871737` success）；Phase 4 已实现并 CI 通过（`XY-IMPL-093`，GitHub CI run `52933010051` success）；Phase 5 缺口已实现并 CI 通过（`XY-IMPL-094`，GitHub CI run `52945292916` success）；Phase 6 观测/合成测试与压测已实施并 CI 通过（`XY-IMPL-095`，GitHub CI run `52949390501` success）；发现 P6-G1 阻塞池并发截断且真实外网/低配真机/GUI 未验，计划保持实施中；**2027-01-02 WP4 核对**：P6-03 真机本地夹具交互与低配冒烟已由 Windows 10 真机证据关闭（见 `XY-IMPL-106 §8`），P6-02 真实外网/长窗口仍待 `external-*`/人工证据，P6-04/P6-05、引擎微基准与阈值冻结仍保留，计划保持实施中 |
 | 基线 | 分支 `task/remove-legacy-text-engine-20261230`，提交 `fb7aadc`（实现分支累计见 `XY-IMPL-087/090`） |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-010 v1.2`、`XY-ARCH-011 v1.2`、`XY-ARCH-008 v1.0`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ADR-0013`、`XY-SPEC-003 v2.1`、`XY-ENG-001 v1.1`、`XY-ENG-002 v1.1`、`XY-PLAN-013/014` |
 | 协同依据 | `XY-PLAN-029`（WIN-024 的 15s 流式现状）、`XY-RUNBOOK-002`（GitHub 构建按需触发）、`XY-IMPL-086`（当前 711 源背景） |
@@ -242,3 +242,5 @@
 **Phase 6 冻结结论（2026-12-31，`XY-IMPL-095`）**：结果队列容量冻结 **256**（合成 711 源两档首结果事件距 fetch 返回 11ms/10ms，均 ≤16ms，计数与聚合完整，256 保留上限更低）。其余项因未跑真实外网/低配真机/GUI 可用性保持候选：普通搜索软截止 120s、换源 60s/30s、校验 600s、候选补齐 8/30s、源数提示阈值 1000、低配单源 60s。另发现 P6-G1：同步 HTTP 阻塞池 `(cores*2).clamp(4,16)` 截断 24/12 并发档位（本机 2 核实测 peak=4），需修订 ADR-0020 §3.1 / ARCH-011 线程基线后修复；修复前计划保持实施中。
 
 > **2026-12-31 Phase 6 后续收口补充（`XY-IMPL-096`）**：按 `XY-PLAN-032 §4/§6` 实施搜索主按钮/状态行核心版、手动暂停链路、P6-01 异步 HTTP 端口（合成基准 24/12 峰值达标，P6-G1 合成口径关闭）与 P6-05 JS Check host gate 2；P6-02 真实外网/低配/长窗口、P6-03 Xvfb/Windows 真机、P6-04 同步桥/DB/启动维护线程、P6-06 基准 P50/P95 尚未收口；计划保持“实施中”。
+
+> **2027-01-02 WP4 收口核对（`XY-PLAN-038 §3.8`、`XY-IMPL-106 §8`）**：Windows 10 真机 `build-win-wp3-20270102c` 的默认 `all` 与 `-Perf -Repeat 5` 均已通过，`search-switch` 本地夹具搜索/换源/暂停继续停止与 `low-memory` 冒烟有真机证据；P6-03 按本地夹具/真机交互范围标 `closed`。P6-02 因未提供本地 corpus 未运行 `external-smoke`/`external-stress`，真实外网/长窗口与阈值冻结标 `partial` 保留；P6-04/P6-05 归 `XY-PLAN-032`，P6-06 仅完成 UI/操作侧 P50/P95 采样，引擎微基准仍待原基准工具/计划补齐。整体计划保持“实施中”，不宣称真实外网或阈值达标。

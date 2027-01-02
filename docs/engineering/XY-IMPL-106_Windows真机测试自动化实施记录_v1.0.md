@@ -4,8 +4,8 @@
 |---|---|
 | 编号 | XY-IMPL-106 |
 | 日期 | 2027-01-02 |
-| 状态 | WP1、WP2 完成；WP3 已完成 Windows 构建与 Windows 10 真机默认 `all`/WebView2/截图候选及 `-Perf -Repeat 5` 复验并归档证据（保留 `reader` 截图、搜索行高断言、`external-*` 未验、截图基线待人工确认及 520×480 口径偏差，见 §7.4–§7.6）；WP4 未实施 |
-| 关联 | `XY-PLAN-038 v1.0`、`XY-ENG-002 v2.2`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001 v0.4` |
+| 状态 | **WP1–WP4 已完成（2027-01-02 收口）**：WP1、WP2 完成；WP3 默认 `all`/WebView2/12 张截图候选与 `-Perf -Repeat 5` 已真机通过并归档；WP4 已按 `XY-PLAN-038 §3.8` 覆盖矩阵逐项标注状态（`closed`/`partial`/`manual`/`not-covered`，见 §8），计划已归档；P6-04、P6-05、真实外网 `external-*`、reader 截图/行高断言/多客户端并发与技术债如实保留，不由本计划关闭 |
+| 关联 | `XY-PLAN-038 v1.0`（WP4 收口后归档）、`XY-ENG-002 v2.2`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001 v0.4`、`XY-IMPL-108`、`XY-IMPL-109` |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，WP1 实施前 HEAD `cdb7caa`；WP2 实施前 HEAD `29e142d` |
 | 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）、`34b71f7`（WP2 桌面源码格式修复）、`cfea679`（会话计数快照并发一致性修复）、`f1c4ae6`（WP3 本地夹具/WebView2/截图与外部场景）、`361d81d`（WP3 截图窗口枚举与高 DPI 修复）、`1f7e2af`（Linux `ETXTBSY` 启动竞态修复）、`ef51e60`（WP3 性能采样数据隔离与日志匹配修复）、`6f37947`（`XY-IMPL-108` 记录）；文档提交 `d9757d9`、`60f27ad`、`99da9b1` 及本记录回写提交 |
 
@@ -295,4 +295,54 @@
 - 平台测试稳定性修复：`1f7e2af`，见 `XY-IMPL-108`；
 - WP3 性能修复提交：`ef51e60`；最新 Windows 构建：标签 `build-win-wp3-20270102c`，测试包 `xingyue-windows-test-pack-build-win-wp3-20270102c.zip`（SHA-256 `a446821c06a63b2588ceb1d58f09aa16a85a3b2e0d12b7b58bb75bd08562643a`）；
 - WP3 真机证据：`docs/test/evidence/windows-real-test-wp3-20270102/`（`report-0.1.0-20270102-142647.zip`、`all/report.json`、`all/screenshots/manifest.json`、`all/screenshots/diff-list.json`、`all/screenshots/candidates/`、`all/scenarios/`、`all/log-samples/`、`all/doctor/`、`perf-failed-20270102-145113/`、`perf-pass-20270102-152234/`、`README.md`）；性能采样失败修复与通过复验见 `XY-IMPL-109`；
-- 相关文档：`XY-PLAN-038 v1.0` §3.4/§4/§8/§10、`XY-RUNBOOK-001 v0.4` §10.7、总索引当前状态与计划/实现记录入口。
+- 相关文档：`XY-PLAN-038 v1.0` §3.4/§4/§8/§10（WP4 收口后归档至 `docs/archive/plan/XY-PLAN-038_Windows真机测试自动化与一键测试包方案_v1.0.md`）、`XY-RUNBOOK-001 v0.4` §10.7、总索引当前状态与计划/实现记录入口。
+
+## 8. WP4 收口与覆盖矩阵（2027-01-02）
+
+### 8.1 最新构建与真机证据确认
+
+| 项 | 结果 |
+|---|---|
+| 最新代码承载构建 | 标签 `build-win-wp3-20270102c`，提交 `ef51e6033aeec390e9857fab9ea4894f2b5d7b12`，`windows-build #25` 成功；测试包 `xingyue-windows-test-pack-build-win-wp3-20270102c.zip`，22,168,663 字节，外层 SHA-256 `a446821c06a63b2588ceb1d58f09aa16a85a3b2e0d12b7b58bb75bd08562643a`；包内 `VERSION.txt` 为 desktop/browser-assist/xy-doctor `0.1.0`、`commit ef51e60...`、`tag build-win-wp3-20270102c`，包内 `SHA256.txt` 23 项在校验步骤 `pack_hash` 通过 |
+| WP4 是否需要再次触发构建 | 核对 `ef51e60..1cf18d8` 仅包含文档、归档与 `tools/doc_gate.py` 改动，桌面/自测/脚本/夹具/Cargo 均未变化；因此 **以 `build-win-wp3-20270102c` 作为最新代码承载测试包**，不重复触发同二进制构建。若后续修改应用、测试脚本或夹具，必须重新触发 `build-win-*` 并重新真机复验 |
+| 真机环境 | Windows 10 家庭中文版（NT 10.0.19045.0），x86_64，缩放 125%，PowerShell 5.1.19041.7940，WebView2 Runtime `present` |
+| 默认全量证据 | `report-0.1.0-20270102-142647.zip`，`-Scenario all`，`PASS`，26233 ms；7 个场景与 12 张截图候选全部通过；证据 `docs/test/evidence/windows-real-test-wp3-20270102/all/` 与原始 zip |
+| 性能采样证据 | `report-0.1.0-20270102-152234.zip`，`-Scenario all -Perf -Repeat 5`，`PASS`，64318 ms；7 个场景及 `sample_1..5` 全部通过，8 项性能指标各 5 个样本；证据 `docs/test/evidence/windows-real-test-wp3-20270102/perf-pass-20270102-152234/` |
+| 外部场景 | 无用户提供的本地真实书源 corpus，`external-smoke`/`external-stress` 未运行；按计划为可选项，仅保留参数/脱敏/失败分类实现与未验状态，不写成通过 |
+| 证据隐私 | 归档报告与解压文件未含 `C:\Users`、AppData、cookie、token 或真实书源 URL/规则正文；无真实书源地址/规则正文/完整用户路径 |
+
+### 8.2 WP4 覆盖矩阵（状态：`closed` / `partial` / `manual` / `not-covered`）
+
+| 任务/来源 | 本计划覆盖方式与证据 | WP4 状态 | 剩余归属/说明 |
+|---|---|---|---|
+| `XY-PLAN-030/032` P6-03 真机交互 | Windows 10 真机 `search-switch`（夹具搜索、换源候选/确认、暂停/继续/停止）与 `low-memory`、`reader`、`discover-shelf` 场景通过；默认 `all` 与 `-Perf -Repeat 5` 两份报告均为 PASS，日志/报告/截图候选已归档 | `closed`（本地夹具/真机交互范围） | 真实外网站点体验仍由 `external-*` 或人工项补证；本计划不将其写成真实外网通过 |
+| `XY-PLAN-030/032` P6-02 真实外网/低配/长窗口 | `low-memory` 冒烟在真机通过；`external-smoke`/`external-stress` 未运行（无本地 corpus）；性能阈值未冻结 | `partial` | 保留 `XY-PLAN-030`/`XY-PLAN-032`；需用户本地 corpus 与网络显式运行 `external-*` 后补证，阈值仍由 030/032 评审冻结 |
+| `XY-PLAN-030/032` P6-06 基准 P50/P95 | `-Perf -Repeat 5` 产出 8 项 UI/操作侧指标各 5 个样本（P50/P95 见 §7.5）；引擎微基准不在本计划范围 | `partial` | UI/操作侧指标已采集；引擎微基准仍由原基准工具与 030/032 原有证据补齐，阈值不宣称达标 |
+| `XY-PLAN-032` P6-04 同步桥/DB/启动线程 | 本计划不覆盖（代码/线程治理） | `not-covered` | 继续由 `XY-PLAN-032` 跟踪 |
+| `XY-PLAN-032` P6-05 JS `java.ajax` Check gate | 本计划不覆盖（功能/门禁实现） | `not-covered` | 继续由 `XY-PLAN-032` 跟踪 |
+| `XY-PLAN-033` WebView2/真实书源 | `webview2` 真机加载本地 HTML，`browser-assist 0.1.0` 版本校验通过，JS 回传 `XINGYUE_WEBVIEW2_OK`；真实站点兼容性未运行 | `partial` | 本地 sidecar/JS 桥自动部分可关闭；真实书源规则/站点兼容性需 `external-smoke` 或人工证据补证，仍归 `XY-PLAN-033` |
+| `XY-PLAN-034` 阅读页/页面改版 | `reader` 真机步骤 `host_open/reader_prepare/reader_open/reader_layout_ready/reader_page_turn/reader_theme_apply/reader_theme_restore/reader_font_scale(22px)/reader_resize(640×480)/reader_scroll_mode` 全部通过；12 张候选图 high-DPI 125% 采集通过；截图基线 `pending`；`reader` 窗口截图 `skip: reader_window_driver_pending`；高 DPI/字体观感未人工确认 | `partial` | 自动断言与候选图可复核；需人工确认截图基线与高 DPI/字体观感；`reader` 窗口驱动截图、计划 §3.3/§3.8 的 `720×520` reader 测试口径及隐藏页眉页脚恢复入口自动断言未实现，保留在 `XY-PLAN-034` 后续项（不得写成已验） |
+| `XY-PLAN-035/036` 虚拟化、搜索行高、性能阈值 | `discover-shelf` 真机通过发现/书架投影及 `520`/宽屏列数断点，`shelf_projection`/`discover_load` 指标已采样；12 张截图候选通过（含 520×480）；搜索页 `ListView` 固定 78px 行高自动断言与专属结果截图未实现，`discover-shelf` 的卡片/列表切换未做可见窗口交互驱动；性能阈值未冻结 | `partial` | 保留 `XY-PLAN-035`/`XY-PLAN-036`；搜索 78px 断言/专属截图、可见窗口卡片/列表切换与 520×480 最小宽度口径偏差由后续任务补齐；性能阈值由 030/032 或相关计划评审冻结 |
+| 最新 Windows 包重建 | `build-win-wp3-20270102c` 标签、commit、包内 `VERSION.txt`/`SHA256.txt` 与外层 SHA-256 已核对；WP4 前无功能代码改写 | `closed` | 后续任何应用/脚本/夹具改动必须重新触发 Windows 构建并真机复验 |
+| 文件行数告警、UI 规模告警、编译警告 | 本计划不覆盖 | `not-covered` | 独立技术债，后续单独立项或维护批次处理 |
+
+### 8.3 人工项与未验归属
+
+- `manual`：截图基线人工确认（`baseline_state=pending`，12 项 `baseline_pending`）、高 DPI/字体观感、真实外网登录/验证码/站点兼容性确认；报告中均列为 `manual_items` 或边界说明，不自动写成通过。
+- `not-covered`：`P6-04`、`P6-05`、真实第三方书源规则兼容、多客户端并发会话压测、文件规模/UI 规模/编译警告技术债；分别保留在 `XY-PLAN-032`、`XY-PLAN-033`、`XY-PLAN-030/032` 与后续技术债批次。
+- **性能阈值**：只记录真机实测值，不冻结阈值、不宣称达标；阈值冻结仍由 `XY-PLAN-030/032` 评审。
+
+### 8.4 WP4 核对时发现并登记的文档/实现口径偏差
+
+1. **`reader` 场景口径**：原计划 §3.3/§3.8 写 `reader` 覆盖 `720×520` 与隐藏页眉页脚后的恢复入口；实际自测 `reader_resize` 使用 `640×480`，且未对页眉页脚隐藏后的恢复入口做自动断言（仅验证 Host 状态与步骤）。本记录按事实标为 `partial`，未修改既有代码，不把 720×520/恢复入口写成已自动通过。
+2. **`discover-shelf` 交互口径**：原计划 §3.3 写卡片/列表切换；实际自测验证 `shelf_columns`/`explore_columns` 断点和投影，截图覆盖页面壳，但未做可见窗口的卡片/列表切换交互断言；标为 `partial` 并保留后续补齐。
+3. **搜索页行高**：原计划 §3.3/§3.8 的 `ListView` 78px 行高自动断言与专属结果截图仍未实现；现有搜索页候选图仅页面壳，已在本记录与证据 README 保留未验。
+4. **520×480 最小宽度**：实际在 125% 下采集到 520×480 客户区，但低于 `app.slint` 声明的 `min-width: 720px`；作为口径偏差待评审，不将 520×480 当作正式支持窗口证明。
+5. **性能模式日志归档**：性能报告场景目录只保留最后一次样本（`sample-05`）的场景报告/日志，`sample_1..5` 结果通过聚合 `summary.txt` 和 `metrics.samples` 复核；已写入 `XY-IMPL-109` 与证据 README。
+
+### 8.5 WP4 文档与归档动作
+
+- 已归档计划：`docs/archive/plan/XY-PLAN-038_Windows真机测试自动化与一键测试包方案_v1.0.md`（原 `docs/plan/`，归档登记见 `docs/archive/README.md`）。
+- 已更新关联计划状态：`XY-PLAN-030`、`XY-PLAN-032`、`XY-PLAN-033`、`XY-PLAN-034`、`XY-PLAN-035`、`XY-PLAN-036`（仅按证据关闭/保留未验项，不改写历史实施记录正文）。
+- 已更新 `XY-RUNBOOK-001 §10.7`、证据 README 与 `00-项目文档总索引.md`；计划入口改为本实施记录摘要。
+- 本计划不关闭 P6-04、P6-05 与技术债；未验项不得由 WP4 收口自动改写为通过。

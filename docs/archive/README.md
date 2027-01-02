@@ -113,3 +113,9 @@
 |---|---|---|---|
 | `engineering/XY-ENG-002_架构门禁与CI检查规范_v2.2.md` | `docs/engineering/` | 由 `XY-ENG-002 v2.3` 替代：CI 并行 job、并发取消、工具链/Cargo/target 缓存、文档-only `docs-ci.yml`、Linux/Windows 构建缓存与去重 | 2027-01-02 |
 | `plan/XY-PLAN-040_视频播放与多格式媒体能力实施方案_v1.0.md` | `docs/plan/` | 由 `XY-PLAN-040 v1.1` 替代：按 `XY-ADR-0026` 修订进度语义、解析器归属、平台媒体联网边界与 UI 组件落位 | 2027-01-02 |
+
+## 2027-01-02 Windows 真机测试自动化 WP4 归档
+
+| 归档文件 | 原位置 | 替代/状态 | 归档日期 |
+|---|---|---|---|
+| `plan/XY-PLAN-038_Windows真机测试自动化与一键测试包方案_v1.0.md` | `docs/plan/` | 已按计划完成 WP1–WP4 并归档；覆盖矩阵、未验项与证据见 `XY-IMPL-106 §8`、`XY-IMPL-109`；归档正文不回写状态字段 | 2027-01-02 |

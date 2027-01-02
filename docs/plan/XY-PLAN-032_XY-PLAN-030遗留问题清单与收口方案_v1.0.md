@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-PLAN-032 |
 | 日期 | 2026-12-31（同日增补 §4 搜索按钮与状态交互方案及 §6 实施决策） |
-| 状态 | 实施中（2026-12-31 决策：立即实施 §4 核心版本、P6-01 采用方案 B 异步 HTTP、允许拆分 Slint 组件；其余项尽可能一次解决，未验项如实保留） |
+| 状态 | 实施中（2026-12-31 决策：立即实施 §4 核心版本、P6-01 采用方案 B 异步 HTTP、允许拆分 Slint 组件；其余项尽可能一次解决，未验项如实保留；**2027-01-02 WP4 核对**：P6-03 本地夹具/真机交互已由 Windows 真机证据关闭，P6-02 真实外网/长窗口/external-* 未跑，P6-04/P6-05 未覆盖，P6-06 仅 UI/操作侧指标已采集，引擎微基准与阈值冻结保留，计划保持实施中，见 `XY-IMPL-106 §8`） |
 | 基线 | `task/adr0020-search-session-20261231`，HEAD `b981181`（`XY-PLAN-032` 初版入档；CI #110 run `52949390501` success） |
 | 上位依据 | `XY-ADR-0020`、`XY-ARCH-007/008/009/010/011`、`XY-SPEC-003 v2.1`、`XY-ENG-001/002`、`XY-PLAN-030 §5/§7` |
 | 关联记录 | `XY-IMPL-087/090/091/092/093/094/095`、`docs/test/evidence/adr0020/phase6_verification.md`、`phase6_bench.json` |
@@ -159,3 +159,10 @@
 - **P6-05**：已实现 `JsRequestClass` 透传与 `EnginePorts.check_http`，桌面生产注入 Check host gate 2；专项双源同 host 峰值测试未补，待后续。
 - **P6-02/03/04/06**：P6-02 真实外网/低配/长窗口未跑；P6-03 Linux Xvfb GUI 初测已执行并修复两项缺陷（暂停令牌透传、读连接池写库；提交 `1350a56`，待重构建复测），Windows 真机未验；P6-04 同步桥/DB/启动维护线程登记为受控例外，未全部收口；P6-06 基准仅复跑既有结构，未扩 P50/P95 等指标。
 - `XY-SPEC-003` 升 v2.2 并归档 v2.1；`XY-PLAN-030` 在本清单上述未验项关闭前保持实施中。
+
+## 8. WP4 收口核对（2027-01-02，`XY-IMPL-106 §8`）
+
+- **P6-03（`closed`，本地夹具/真机交互范围）**：Windows 10 真机 `build-win-wp3-20270102c` 默认 `all` 与 `-Perf -Repeat 5` 均通过；`search-switch` 夹具搜索/换源/暂停继续停止、`low-memory`、`reader`、`discover-shelf` 场景及报告/日志/12 张截图候选齐全；真实外网站点体验不由此关闭。
+- **P6-02（`partial`）**：`low-memory` 冒烟通过，但 `external-smoke`/`external-stress` 未运行（无用户本地 corpus），真实外网/低配/长窗口与阈值冻结仍保留，计划保持实施中。
+- **P6-06（`partial`）**：`-Perf -Repeat 5` 产出 UI/操作侧 8 项指标各 5 个样本（`startup_to_window`、`reader_page_turn`、`reader_theme_apply`、`discover_load`、`shelf_projection`、`search_first_result`、`switch_round`、`webview_js_roundtrip`）；引擎微基准与阈值冻结仍由原基准工具/本计划保留。
+- **P6-04/P6-05（`not-covered`）**：不由 `XY-PLAN-038` 关闭，继续由本计划跟踪；技术债、真实书源兼容性与人工项分别保留原归属。
