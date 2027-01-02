@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Map, Value};
 use slint::ComponentHandle as _;
+use slint::Model as _;
 use xy_reader_app::{
     BookshelfState, ExploreStatus, HostFixtureOptions, PageTurnMode, ReaderSliceHost, ReaderStatus,
     ReadingTheme, SearchState,
@@ -21,6 +22,7 @@ use crate::fixtures::SampleSource;
 use crate::layout::LayoutClass;
 use crate::navigation::Route;
 use crate::ui_model::WindowUiExt;
+use crate::{ExploreUi, MaintenanceUi, ShelfUi};
 
 mod wp3;
 
@@ -389,7 +391,7 @@ pub(crate) fn write_early_failure(opts: &SelfTestOptions, category: &str) {
     let _ = write_report(&opts.report_dir, &value);
 }
 
-fn apply_self_test_env(opts: &SelfTestOptions) {
+pub(crate) fn apply_self_test_env(opts: &SelfTestOptions) {
     if let Some(data_dir) = &opts.data_dir {
         std::env::set_var(xy_reader_platform::DATA_DIR_ENV, data_dir);
     }
@@ -1122,6 +1124,408 @@ pub(crate) fn schedule_window_reader_exit(
             }
             *progress_cb.borrow_mut() =
                 (true, Some(Instant::now() + Duration::from_millis(hold_ms)));
+        },
+    );
+    timer
+}
+
+fn begin_window_discover_shelf_run(
+    opts: &SelfTestOptions,
+    state: &Rc<RefCell<AppState>>,
+    run_started: Instant,
+    window_created_ms: f64,
+) -> ScenarioRun {
+    let mut run = ScenarioRun::with_start(opts, run_started);
+    {
+        let borrowed = state.borrow();
+        capture_ui_context(&borrowed.host, &mut run);
+    }
+    checkpoint(&opts.scenario, "scenario_begin", "pass", 0, None);
+    if window_created_ms > 0.0 {
+        let created_ms = window_created_ms.round().max(0.0) as u64;
+        checkpoint(&opts.scenario, "window_created", "pass", created_ms, None);
+        run.steps.push(json!({
+            "name": "window_created",
+            "result": "pass",
+            "duration_ms": created_ms,
+            "error": null,
+        }));
+    } else {
+        run.failed = true;
+        checkpoint(
+            &opts.scenario,
+            "window_created",
+            "fail",
+            0,
+            Some("window_not_created"),
+        );
+        run.steps.push(json!({
+            "name": "window_created",
+            "result": "fail",
+            "duration_ms": 0,
+            "error": "window_not_created",
+        }));
+    }
+    run
+}
+
+fn finish_window_discover_shelf_run(
+    opts: &SelfTestOptions,
+    run: &ScenarioRun,
+    progress: &Rc<RefCell<(u8, Option<Instant>)>>,
+) {
+    let code = finish_and_write(opts, run, None);
+    crate::composition::logging::flush();
+    if code != EXIT_PASS {
+        std::process::exit(code);
+    }
+    let hold_ms = std::env::var("XINGYUE_TEST_WINDOW_HOLD_MS")
+        .ok()
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .unwrap_or(0)
+        .min(15_000);
+    if hold_ms == 0 {
+        std::process::exit(EXIT_PASS);
+    }
+    *progress.borrow_mut() = (2, Some(Instant::now() + Duration::from_millis(hold_ms)));
+}
+
+fn explore_rows_match(window: &crate::ReaderSliceWindow, count: i32, columns: i32) -> bool {
+    if count <= 0 || columns <= 0 {
+        return false;
+    }
+    let cols = columns as usize;
+    let expected_rows = ((count as usize) + cols - 1) / cols;
+    let rows = window.global::<ExploreUi>().get_book_rows();
+    if rows.row_count() != expected_rows {
+        return false;
+    }
+    let mut total = 0usize;
+    for row_index in 0..rows.row_count() {
+        let Some(row) = rows.row_data(row_index) else {
+            return false;
+        };
+        let len = row.items.row_count();
+        if len == 0 || len > cols {
+            return false;
+        }
+        if row_index + 1 < rows.row_count() && len != cols {
+            return false;
+        }
+        total += len;
+    }
+    total == count as usize
+}
+
+fn shelf_rows_match(window: &crate::ReaderSliceWindow, count: i32, columns: i32) -> bool {
+    if count <= 0 || columns <= 0 {
+        return false;
+    }
+    let cols = columns as usize;
+    let expected_rows = ((count as usize) + cols - 1) / cols;
+    let rows = window.global::<ShelfUi>().get_shelf_book_rows();
+    if rows.row_count() != expected_rows {
+        return false;
+    }
+    let mut total = 0usize;
+    for row_index in 0..rows.row_count() {
+        let Some(row) = rows.row_data(row_index) else {
+            return false;
+        };
+        let len = row.items.row_count();
+        if len == 0 || len > cols {
+            return false;
+        }
+        if row_index + 1 < rows.row_count() && len != cols {
+            return false;
+        }
+        total += len;
+    }
+    total == count as usize
+}
+
+fn expected_explore_columns(
+    state: &Rc<RefCell<AppState>>,
+    window: &crate::ReaderSliceWindow,
+    grid_view: bool,
+) -> i32 {
+    let (layout, width) = {
+        let borrowed = state.borrow();
+        (
+            borrowed.layout_class.code(),
+            crate::shell::logical_window_size(window).0,
+        )
+    };
+    crate::bindings::row_grid::explore_columns(width, layout, Route::Discover, grid_view)
+}
+
+fn expected_shelf_columns(
+    state: &Rc<RefCell<AppState>>,
+    window: &crate::ReaderSliceWindow,
+    show_covers: bool,
+) -> i32 {
+    let (layout, width) = {
+        let borrowed = state.borrow();
+        (
+            borrowed.layout_class.code(),
+            crate::shell::logical_window_size(window).0,
+        )
+    };
+    crate::bindings::row_grid::shelf_columns(width, layout, show_covers)
+}
+
+/// 窗口 discover-shelf 自测驱动（`--self-test discover-shelf --window`）：在可见窗口内通过
+/// 现有 ExploreUi 回调选源加载书单并切换发现书单卡片/列表，再返回书架通过既有外观回调
+/// 切换书架卡片/列表；断言路由、夹具书籍数量、视图状态、列数与行模型重分行。报告写出后
+/// 可按 `XINGYUE_TEST_WINDOW_HOLD_MS` 保持窗口。
+pub(crate) fn schedule_window_discover_shelf_exit(
+    opts: SelfTestOptions,
+    state: Rc<RefCell<AppState>>,
+    window: &crate::ReaderSliceWindow,
+    run_started: Instant,
+    window_created_ms: f64,
+) -> slint::Timer {
+    let timer = slint::Timer::default();
+    let weak = window.as_weak();
+    let state_weak = Rc::downgrade(&state);
+    let poll_started = Instant::now();
+    // 阶段：0 等待发现源入口就绪；1 已触发选源等待书单；2 报告已写，等待保持窗口结束。
+    let progress: Rc<RefCell<(u8, Option<Instant>)>> = Rc::new(RefCell::new((0, None)));
+    let progress_cb = progress.clone();
+    timer.start(
+        slint::TimerMode::Repeated,
+        Duration::from_millis(100),
+        move || {
+            let Some(window) = weak.upgrade() else {
+                write_early_failure(&opts, "window_lost");
+                crate::composition::logging::flush();
+                std::process::exit(EXIT_FAIL);
+            };
+            let (stage, hold_deadline) = {
+                let borrowed = progress_cb.borrow();
+                (borrowed.0, borrowed.1)
+            };
+            if stage == 2 {
+                if hold_deadline
+                    .map(|deadline| Instant::now() >= deadline)
+                    .unwrap_or(true)
+                {
+                    crate::composition::logging::flush();
+                    std::process::exit(EXIT_PASS);
+                }
+                return;
+            }
+            let Some(state) = state_weak.upgrade() else {
+                write_early_failure(&opts, "window_lost");
+                crate::composition::logging::flush();
+                std::process::exit(EXIT_FAIL);
+            };
+            if stage == 0 {
+                let ui = window.global::<ExploreUi>();
+                let entries = ui.get_entries();
+                let entries_ready =
+                    ui.get_entries_status().as_str() == "ready" && entries.row_count() > 0;
+                if !entries_ready {
+                    if poll_started.elapsed() > Duration::from_secs(8) {
+                        let mut run = begin_window_discover_shelf_run(
+                            &opts,
+                            &state,
+                            run_started,
+                            window_created_ms,
+                        );
+                        let _ = run.check("discover_fixture_ready", || {
+                            Err("discover_fixture_source_timeout")
+                        });
+                        finish_window_discover_shelf_run(&opts, &run, &progress_cb);
+                    }
+                    return;
+                }
+                let source_id = entries
+                    .row_data(0)
+                    .map(|item| item.source_id.to_string())
+                    .unwrap_or_default();
+                if source_id.is_empty() {
+                    let mut run = begin_window_discover_shelf_run(
+                        &opts,
+                        &state,
+                        run_started,
+                        window_created_ms,
+                    );
+                    let _ = run.check("discover_fixture_ready", || {
+                        Err("discover_fixture_source_missing")
+                    });
+                    finish_window_discover_shelf_run(&opts, &run, &progress_cb);
+                    return;
+                }
+                ui.invoke_select_source(source_id.into());
+                *progress_cb.borrow_mut() = (1, None);
+                return;
+            }
+            // 阶段 1：等待选源后的分类/书单异步加载完成。
+            let ui = window.global::<ExploreUi>();
+            let books_status = ui.get_books_status().to_string();
+            if books_status == "error" || poll_started.elapsed() > Duration::from_secs(8) {
+                let mut run =
+                    begin_window_discover_shelf_run(&opts, &state, run_started, window_created_ms);
+                let error = if books_status == "error" {
+                    "discover_books_load_failed"
+                } else {
+                    "discover_books_timeout"
+                };
+                let _ = run.check("discover_books_loaded", || Err(error));
+                finish_window_discover_shelf_run(&opts, &run, &progress_cb);
+                return;
+            }
+            if books_status != "ready" || ui.get_books_count() <= 0 {
+                return;
+            }
+            let mut run =
+                begin_window_discover_shelf_run(&opts, &state, run_started, window_created_ms);
+            let _ = run.check("discover_window_open", || {
+                let borrowed = state.borrow();
+                let ui = window.global::<ExploreUi>();
+                if borrowed.routes.current() != Route::Discover
+                    || window.get_current_route() != Route::Discover.code()
+                {
+                    return Err("discover_route_not_active");
+                }
+                if borrowed.host.explore().state().selected_source_id.is_none() {
+                    return Err("discover_source_not_selected");
+                }
+                if ui.get_entries().row_count() == 0 || ui.get_entries_status().as_str() != "ready"
+                {
+                    return Err("discover_fixture_not_ready");
+                }
+                if ui.get_books_status().as_str() != "ready" || ui.get_books_count() != 3 {
+                    return Err("discover_books_count_unexpected");
+                }
+                if !ui.get_entries_error().as_str().is_empty()
+                    || !ui.get_books_message().as_str().is_empty()
+                {
+                    return Err("discover_error_present");
+                }
+                Ok(())
+            });
+            let _ = run.check("discover_list_layout", || {
+                let ui = window.global::<ExploreUi>();
+                let grid = state.borrow().explore_grid_view;
+                let expected = expected_explore_columns(&state, &window, false);
+                if grid || ui.get_grid_view() {
+                    return Err("discover_list_view_not_active");
+                }
+                if ui.get_books_columns() != expected {
+                    return Err("discover_list_columns_mismatch");
+                }
+                if !explore_rows_match(&window, ui.get_books_count(), expected) {
+                    return Err("discover_list_rows_mismatch");
+                }
+                Ok(())
+            });
+            let _ = run.check("discover_toggle_grid", || {
+                let ui = window.global::<ExploreUi>();
+                ui.invoke_toggle_books_view();
+                let grid = state.borrow().explore_grid_view;
+                let expected = expected_explore_columns(&state, &window, true);
+                let list_expected = expected_explore_columns(&state, &window, false);
+                if !grid || !ui.get_grid_view() {
+                    return Err("discover_grid_view_not_active");
+                }
+                if ui.get_books_columns() != expected {
+                    return Err("discover_grid_columns_mismatch");
+                }
+                if expected <= list_expected {
+                    return Err("discover_grid_columns_not_changed");
+                }
+                if !explore_rows_match(&window, ui.get_books_count(), expected) {
+                    return Err("discover_grid_rows_mismatch");
+                }
+                Ok(())
+            });
+            let _ = run.check("discover_toggle_list", || {
+                let ui = window.global::<ExploreUi>();
+                ui.invoke_toggle_books_view();
+                let grid = state.borrow().explore_grid_view;
+                let expected = expected_explore_columns(&state, &window, false);
+                if grid || ui.get_grid_view() {
+                    return Err("discover_list_view_not_restored");
+                }
+                if ui.get_books_columns() != expected {
+                    return Err("discover_list_columns_not_restored");
+                }
+                if !explore_rows_match(&window, ui.get_books_count(), expected) {
+                    return Err("discover_list_rows_not_restored");
+                }
+                Ok(())
+            });
+            let _ = run.check("shelf_window_open", || {
+                window.global::<ExploreUi>().invoke_close_discover();
+                let borrowed = state.borrow();
+                if borrowed.routes.current() != Route::Shelf
+                    || window.get_current_route() != Route::Shelf.code()
+                {
+                    return Err("shelf_route_not_active");
+                }
+                let shelf = window.global::<ShelfUi>();
+                let count = shelf.get_shelf_book_count();
+                if count <= 0 {
+                    return Err("shelf_book_missing");
+                }
+                if !shelf.get_shelf_show_covers() {
+                    return Err("shelf_card_view_not_active");
+                }
+                let expected = expected_shelf_columns(&state, &window, true);
+                if shelf.get_shelf_book_columns() != expected {
+                    return Err("shelf_card_columns_mismatch");
+                }
+                if !shelf_rows_match(&window, count, expected) {
+                    return Err("shelf_card_rows_mismatch");
+                }
+                if !window.get_shelf_error().as_str().is_empty() {
+                    return Err("shelf_error_present");
+                }
+                Ok(())
+            });
+            let _ = run.check("shelf_toggle_list", || {
+                window
+                    .global::<MaintenanceUi>()
+                    .invoke_set_maintenance_appearance_show_covers(false);
+                let shelf = window.global::<ShelfUi>();
+                let show_covers = state.borrow().host.appearance().show_covers();
+                if show_covers || shelf.get_shelf_show_covers() {
+                    return Err("shelf_list_view_not_applied");
+                }
+                let expected_list = expected_shelf_columns(&state, &window, false);
+                let expected_cards = expected_shelf_columns(&state, &window, true);
+                if expected_list >= expected_cards {
+                    return Err("shelf_list_columns_not_changed");
+                }
+                if shelf.get_shelf_book_columns() != expected_list {
+                    return Err("shelf_list_columns_mismatch");
+                }
+                if !shelf_rows_match(&window, shelf.get_shelf_book_count(), expected_list) {
+                    return Err("shelf_list_rows_mismatch");
+                }
+                Ok(())
+            });
+            let _ = run.check("shelf_toggle_cards", || {
+                window
+                    .global::<MaintenanceUi>()
+                    .invoke_set_maintenance_appearance_show_covers(true);
+                let shelf = window.global::<ShelfUi>();
+                let show_covers = state.borrow().host.appearance().show_covers();
+                if !show_covers || !shelf.get_shelf_show_covers() {
+                    return Err("shelf_card_view_not_restored");
+                }
+                let expected_cards = expected_shelf_columns(&state, &window, true);
+                if shelf.get_shelf_book_columns() != expected_cards {
+                    return Err("shelf_card_columns_not_restored");
+                }
+                if !shelf_rows_match(&window, shelf.get_shelf_book_count(), expected_cards) {
+                    return Err("shelf_card_rows_not_restored");
+                }
+                Ok(())
+            });
+            finish_window_discover_shelf_run(&opts, &run, &progress_cb);
         },
     );
     timer

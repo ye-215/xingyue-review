@@ -71,6 +71,7 @@ $script:Screenshots = New-Object System.Collections.ArrayList
 $script:ScreenshotComparisons = New-Object System.Collections.ArrayList
 $script:BaselineState = 'pending'
 $script:ReaderUiFailed = $false
+$script:DiscoverShelfUiFailed = $false
 
 function Write-TextFile {
     param([string]$Path, [string]$Content)
@@ -564,6 +565,89 @@ function Add-ScreenshotEntry {
     return $entry
 }
 
+
+function Invoke-DiscoverShelfWindowTest {
+    param([string]$ShotDataRoot, [string]$ShotReportRoot)
+    $dsData = Join-Path $ShotDataRoot 'discover-shelf-ui'
+    $dsReport = Join-Path $ShotReportRoot 'discover-shelf-ui'
+    foreach ($dir in @($dsData, $dsReport)) {
+        if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    }
+    $windowState = "version=2`r`nwidth=1050`r`nheight=660`r`nmaximized=false`r`nroute=13`r`n"
+    Write-TextFile -Path (Join-Path $dsData 'window-state.conf') -Content $windowState
+    Set-IsolatedEnvironment -DataPath $dsData
+    $env:XINGYUE_DESKTOP_SEED_SAMPLE = '1'
+    $env:XINGYUE_TEST_WINDOW_HOLD_MS = '0'
+    $desktop = Join-Path $script:PackRoot 'xingyue-reader-desktop.exe'
+    $argText = '--self-test discover-shelf --window --report-dir "' + $dsReport + '" --data-dir "' + $dsData + '"'
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $proc = $null
+    try {
+        $proc = Start-Process -FilePath $desktop -ArgumentList $argText -WorkingDirectory $script:PackRoot -PassThru
+    } catch {
+        Add-Step -Name 'discover-shelf-ui/report' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'discover_shelf_window_start_failed'
+        $script:DiscoverShelfUiFailed = $true
+        if (-not $script:FailureCategory) { $script:FailureCategory = 'discover_shelf_ui_failed' }
+        return
+    }
+    $exited = $false
+    try { $exited = [bool]$proc.WaitForExit(20000) } catch { $exited = $false }
+    if (-not $exited) {
+        try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { }
+        Add-Step -Name 'discover-shelf-ui/report' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'discover_shelf_window_timeout'
+        $script:DiscoverShelfUiFailed = $true
+        if (-not $script:FailureCategory) { $script:FailureCategory = 'discover_shelf_ui_failed' }
+        return
+    }
+    $exitCode = $null
+    try {
+        $proc.Refresh()
+        if ($proc.HasExited) { $exitCode = [int]$proc.ExitCode }
+    } catch { }
+    $reportPath = Join-Path $dsReport 'report.json'
+    $reportObj = $null
+    if (Test-Path -LiteralPath $reportPath -PathType Leaf) {
+        for ($parseAttempt = 0; $parseAttempt -lt 10; $parseAttempt++) {
+            try {
+                $reportObj = (Read-TextFile -Path $reportPath) | ConvertFrom-Json
+                if ($null -ne $reportObj) { break }
+            } catch { $reportObj = $null }
+            Start-Sleep -Milliseconds 100
+        }
+    }
+    if ($null -eq $reportObj) {
+        Add-Step -Name 'discover-shelf-ui/report' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'discover_shelf_report_missing'
+        $script:DiscoverShelfUiFailed = $true
+        if (-not $script:FailureCategory) { $script:FailureCategory = 'discover_shelf_ui_failed' }
+    } else {
+        foreach ($dsStep in @($reportObj.steps)) {
+            if ($null -eq $dsStep) { continue }
+            $dsName = [string]$dsStep.name
+            $dsResult = [string]$dsStep.result
+            $dsError = $null
+            if ($null -ne $dsStep.error) { $dsError = [string]$dsStep.error }
+            Add-Step -Name ('discover-shelf-ui/' + $dsName) -Result $dsResult -DurationMs ([long]$dsStep.duration_ms) -ErrorCategory $dsError
+            if ($dsResult -eq 'fail') { $script:DiscoverShelfUiFailed = $true }
+        }
+        if ([string]$reportObj.result -ne 'pass') {
+            $script:DiscoverShelfUiFailed = $true
+            if (-not $script:FailureCategory) { $script:FailureCategory = 'discover_shelf_ui_failed' }
+        }
+    }
+    if ($null -eq $exitCode) {
+        Add-Step -Name 'discover-shelf-ui/process_exit' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'discover_shelf_process_exit_unknown'
+        $script:DiscoverShelfUiFailed = $true
+        if (-not $script:FailureCategory) { $script:FailureCategory = 'discover_shelf_ui_failed' }
+    } elseif ($exitCode -ne 0) {
+        Add-Step -Name 'discover-shelf-ui/process_exit' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'discover_shelf_process_failed' -Note ('exit_code=' + [string]$exitCode)
+        $script:DiscoverShelfUiFailed = $true
+        if (-not $script:FailureCategory) { $script:FailureCategory = 'discover_shelf_ui_failed' }
+    } else {
+        Add-Step -Name 'discover-shelf-ui/process_exit' -Result 'pass' -DurationMs $sw.ElapsedMilliseconds
+    }
+}
+
 function Invoke-ScreenshotCollection {
     $script:BaselineManifestPath = Join-Path $script:PackRoot 'baseline\manifest.json'
     $baselineThreshold = 0.01
@@ -616,6 +700,9 @@ function Invoke-ScreenshotCollection {
         if (-not (Test-Path -LiteralPath $shotReport)) { New-Item -ItemType Directory -Path $shotReport -Force | Out-Null }
         $shotReportObj = $null
         $windowState = "version=2`r`nwidth=1050`r`nheight=660`r`nmaximized=false`r`nroute=" + [string]$routeMap[$page] + "`r`n"
+        if ($page -eq 'discover') {
+            Invoke-DiscoverShelfWindowTest -ShotDataRoot (Join-Path $script:TestRoot 'screenshot-data') -ShotReportRoot (Join-Path $script:TestRoot 'screenshot-report')
+        }
         Write-TextFile -Path (Join-Path $shotData 'window-state.conf') -Content $windowState
         Set-IsolatedEnvironment -DataPath $shotData
         $env:XINGYUE_DESKTOP_SEED_SAMPLE = '1'
@@ -1639,6 +1726,10 @@ try {
             if ($script:ReaderUiFailed) {
                 $allPassed = $false
                 if (-not $script:FailureCategory) { $script:FailureCategory = 'reader_ui_failed' }
+            }
+            if ($script:DiscoverShelfUiFailed) {
+                $allPassed = $false
+                if (-not $script:FailureCategory) { $script:FailureCategory = 'discover_shelf_ui_failed' }
             }
         }
     }

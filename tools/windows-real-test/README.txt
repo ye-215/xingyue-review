@@ -29,6 +29,12 @@ WP3 起本包内置本地 HTTP 夹具（PowerShell 内置 TcpListener，仅监�
   reader-ui/window_created、reader_window_open、reader_chrome_restore（隐藏/恢复页眉页脚）、
   reader_viewport_720x520、reader_viewport_640x480 与 process_exit 步骤；任一步失败则整体失败。
   -NoScreenshots 时不执行该窗口补验（此时 reader 场景仍按原 headless 路径运行）。
+- discover-shelf 窗口补验：启用截图采集且场景为 all 或 discover-shelf 时，截图阶段先以内部参数
+  --self-test discover-shelf --window 在独立数据/报告目录运行可见窗口交互驱动：经既有 UI 回调选择
+  示例夹具源并加载 3 本书，验证发现页书单列表→卡片→列表与书架卡片→列表→卡片的视图状态、列数、
+  行模型重分行、书籍数量与路由；步骤以 discover-shelf-ui/*（含 process_exit）汇总到 report.json，
+  任一步失败则整体失败。该独立进程不改变 discover 页面基线候选截图的采集状态。
+  -NoScreenshots 时不执行该窗口补验（此时 discover-shelf 仍按原 headless 场景运行）。
 
 使用步骤
 --------
@@ -44,7 +50,7 @@ WP3 起本包内置本地 HTTP 夹具（PowerShell 内置 TcpListener，仅监�
      run-win-test.cmd -Scenario external-smoke -ExternalCorpusDir D:\my-corpus
      run-win-test.cmd -Scenario external-stress -ExternalCorpusDir D:\my-corpus -DurationSeconds 30 -Concurrency 4
 4. 将脚本最后打印的 report-<版本>-<时间>.zip 上传/回传即可。
-   startup 与截图采集会短暂显示主窗口并自动关闭；其余场景可不显示窗口，属正常现象。
+   startup 与截图采集（含 reader/discover-shelf 窗口补验）会短暂显示主窗口并自动关闭；其余场景可不显示窗口，属正常现象。
 
 默认位置与隔离
 --------------
@@ -92,6 +98,7 @@ report.json 顶层包含 fixture_port、external_parameters（脱敏）、screen
 已知边界（WP3/WP4 后续）
 -----------------------
 - reader 窗口补验依赖截图采集阶段；使用 -NoScreenshots 时不会执行 reader 窗口断言与 reader 候选图采集。
+- discover-shelf 窗口补验同样依赖截图采集阶段；使用 -NoScreenshots 时不会执行其可见窗口交互断言（仍执行 headless discover-shelf 场景）。
 - 520x480 低于声明的 min-width:720px，属已登记口径偏差；无法达到目标客户区时记 skip（min_window_clamped），不伪造截图。
 - 搜索页 ListView 固定 78px 行高的自动断言/专属截图尚未实现；搜索页截图仅覆盖页面壳。
 - 高 DPI 125%/150% 视觉、系统字体回退观感、超阈值差异图人工确认与真实外网登录/验证码列在 manual_items。

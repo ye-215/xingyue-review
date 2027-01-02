@@ -9,6 +9,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use slint::ComponentHandle as _;
+
 use xy_reader_app::HostFixtureOptions;
 use xy_reader_app::{
     AddBookmarkCommand, BookSourceEdit, LayoutSpec, PageTurnMode, ReaderSettings, ReadingError,
@@ -359,6 +361,12 @@ fn run(self_test: Option<composition::self_test::SelfTestOptions>) -> Result<(),
             },
         );
     }
+    let window_discover_shelf_selftest =
+        matches!(&self_test, Some(opts) if opts.scenario == "discover-shelf" && opts.window);
+    if window_discover_shelf_selftest {
+        // 可见窗口 discover-shelf 自测：先经既有 UI 回调进入发现页，由定时器驱动选源与视图切换。
+        window.global::<ExploreUi>().invoke_navigate_discover();
+    }
     let _self_test_timer = match &self_test {
         Some(opts) if opts.scenario == "startup" => {
             Some(composition::self_test::schedule_window_startup_exit(
@@ -371,6 +379,15 @@ fn run(self_test: Option<composition::self_test::SelfTestOptions>) -> Result<(),
         }
         Some(opts) if opts.scenario == "reader" && opts.window => {
             Some(composition::self_test::schedule_window_reader_exit(
+                opts.clone(),
+                state.clone(),
+                &window,
+                run_started,
+                window_created_ms,
+            ))
+        }
+        Some(opts) if opts.scenario == "discover-shelf" && opts.window => {
+            Some(composition::self_test::schedule_window_discover_shelf_exit(
                 opts.clone(),
                 state.clone(),
                 &window,
@@ -391,7 +408,13 @@ fn main() {
         Err(_) => std::process::exit(composition::self_test::EXIT_INVALID_ARGS),
     };
     if let Some(opts) = self_test {
-        if opts.scenario != "startup" && !(opts.scenario == "reader" && opts.window) {
+        let window_selftest =
+            opts.window && matches!(opts.scenario.as_str(), "reader" | "discover-shelf");
+        if window_selftest {
+            // 窗口自测需在 run() 装配 Host/读取种子开关前生效数据目录与夹具开关。
+            composition::self_test::apply_self_test_env(&opts);
+        }
+        if opts.scenario != "startup" && !window_selftest {
             let code = composition::self_test::run_headless(opts);
             std::process::exit(code);
         }
