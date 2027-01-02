@@ -1334,7 +1334,7 @@ pub(crate) fn schedule_window_discover_shelf_exit(
                             window_created_ms,
                         );
                         let _ = run.check("discover_fixture_ready", || {
-                            Err("discover_fixture_source_timeout")
+                            Err::<(), &'static str>("discover_fixture_source_timeout")
                         });
                         finish_window_discover_shelf_run(&opts, &run, &progress_cb);
                     }
@@ -1352,7 +1352,7 @@ pub(crate) fn schedule_window_discover_shelf_exit(
                         window_created_ms,
                     );
                     let _ = run.check("discover_fixture_ready", || {
-                        Err("discover_fixture_source_missing")
+                        Err::<(), &'static str>("discover_fixture_source_missing")
                     });
                     finish_window_discover_shelf_run(&opts, &run, &progress_cb);
                     return;
@@ -1372,7 +1372,7 @@ pub(crate) fn schedule_window_discover_shelf_exit(
                 } else {
                     "discover_books_timeout"
                 };
-                let _ = run.check("discover_books_loaded", || Err(error));
+                let _ = run.check("discover_books_loaded", || Err::<(), &'static str>(error));
                 finish_window_discover_shelf_run(&opts, &run, &progress_cb);
                 return;
             }
