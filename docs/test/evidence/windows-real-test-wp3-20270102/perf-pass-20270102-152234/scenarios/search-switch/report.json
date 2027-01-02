@@ -1,0 +1,132 @@
+{
+  "app_version": "0.1.0",
+  "arch": "x86_64",
+  "artifacts": [
+    "report.json",
+    "logs/xingyue.log"
+  ],
+  "commit": "ef51e6033aee",
+  "duration_ms": 1989,
+  "font_scale": 1.0,
+  "manual_items": [],
+  "metrics": [
+    {
+      "name": "search_first_result",
+      "note": "本地 HTTP 夹具单源首条结果到达耗时（单样本，脚本 -Perf 汇总）",
+      "p50": 21.85,
+      "p95": 21.85,
+      "samples": [
+        21.85
+      ],
+      "unit": "ms"
+    },
+    {
+      "name": "switch_round",
+      "note": "本地 HTTP 夹具换源候选轮次耗时（单样本，脚本 -Perf 汇总）",
+      "p50": 45.297,
+      "p95": 45.297,
+      "samples": [
+        45.297
+      ],
+      "unit": "ms"
+    }
+  ],
+  "performance": true,
+  "repeat": 1,
+  "result": "pass",
+  "run_id": "20270102-152258-4864-search-switch",
+  "scale_percent": 100,
+  "scenario": "search-switch",
+  "schema_version": 1,
+  "search_session_paused_phase": "paused",
+  "started_at": "2027-01-02T15:22:58.868654300+08:00",
+  "steps": [
+    {
+      "duration_ms": 193,
+      "error": null,
+      "name": "host_open",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_without_sources",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "fixture_source_import",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 21,
+      "error": null,
+      "name": "fixture_search",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 1,
+      "error": null,
+      "name": "switch_prepare",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 45,
+      "error": null,
+      "name": "switch_candidates",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 33,
+      "error": null,
+      "name": "switch_confirm",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_pause_sources_import",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_pause_request",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_paused",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_continue_prepare",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_continue_completed",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_continue_has_result",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_stop",
+      "result": "pass"
+    }
+  ],
+  "theme": "paper",
+  "webview2_runtime": "present",
+  "windows_version": "Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)"
+}

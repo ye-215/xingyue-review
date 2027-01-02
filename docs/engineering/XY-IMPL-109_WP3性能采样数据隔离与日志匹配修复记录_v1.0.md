@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-IMPL-109 |
 | 日期 | 2027-01-02 |
-| 状态 | 已修复脚本并完成新 Windows 测试包构建（`windows-build #25` 成功）；本地静态检查与文档门禁通过；**待真机复验 `-Perf -Repeat 5`** |
+| 状态 | 已修复脚本、完成新 Windows 测试包构建与 Windows 10 真机 `-Scenario all -Perf -Repeat 5` 复验；复验 `PASS`（`report-0.1.0-20270102-152234.zip`），`search-switch/sample_1..5` 全部通过，证据已归档；文档门禁通过 |
 | 关联 | `XY-PLAN-038 v1.0`、`XY-IMPL-106 v1.0`、`XY-RUNBOOK-001 v0.4`、`XY-DOC-000 v1.0` |
 | 约束 | 仅修复 Windows 真机测试脚本性能采样与日志/环境一致性；不改应用 Rust 代码、场景断言、公开契约、测试包结构或依赖 |
 
@@ -50,10 +50,13 @@
 | `python3 tools/doc_gate.py` | 通过（回写后复核） |
 | Linux 云主机实际执行 PowerShell | 未执行：环境无 `pwsh`/`powershell`，脚本行为待 Windows 真机复验 |
 | Windows 测试包构建 | `build-win-wp3-20270102c` 标签推送触发 `windows-build #25` 成功；测试包 `xingyue-windows-test-pack-build-win-wp3-20270102c.zip`（22,168,663 字节，SHA-256 `a446821c06a63b2588ceb1d58f09aa16a85a3b2e0d12b7b58bb75bd08562643a`），包内 `VERSION.txt` 记录 `commit ef51e6033aeec390e9857fab9ea4894f2b5d7b12` |
-| Windows 真机 `-Perf -Repeat 5` 复验 | **未验证**：已提供新测试包，待 Windows 真机运行；通过前不宣称性能采样通过或阈值达标 |
+| Windows 真机 `-Perf -Repeat 5` 复验 | **通过**：在 `build-win-wp3-20270102c` 测试包上执行 `-Scenario all -Perf -Repeat 5`，回传报告 `report-0.1.0-20270102-152234.zip`（`run_id=20270102-152234-55d9bf34`，312,416 字节，SHA-256 `1fc381f049509ea63972f5a5f356ec9d5e3148706e85ac3bb90fca170d925a31`），`result=PASS`、`duration_ms=64318`、`performance=true`、`repeat=5`；7 个场景及 `sample_1..5` 全部 `pass`，`search_first_result`/`switch_round`/`webview_js_roundtrip` 均产出 5 个有效样本；`xy-doctor` 的 `want_dir_env` 已指向 `<data-dir>\startup\sample-05`；证据归档 `docs/test/evidence/windows-real-test-wp3-20270102/perf-pass-20270102-152234/` |
+
+复验性能指标（n=5，单位 ms，仅记录实测值，不声明阈值达标）：`startup_to_window` p50=300.9/p95=341；`reader_page_turn` p50=0/p95=0（原始样本 0.023–0.028）；`reader_theme_apply` p50=3/p95=3.1；`discover_load` p50=0.4/p95=0.6；`shelf_projection` p50=2.2/p95=3.3；`search_first_result` p50=12.6/p95=21.8；`switch_round` p50=44.7/p95=45.3；`webview_js_roundtrip` p50=3049.2/p95=3063.1。12 张截图候选全部采集成功，`baseline_state=pending`（12 项 `baseline_pending`），基线仍待人工确认。
 
 ## 4. 未验项与后续
 
 - 本修复未改变应用 Rust 代码与场景逻辑，离线默认 `all`（`report-0.1.0-20270102-142647.zip`）结论仍有效；但 `-Perf -Repeat 5` 在新测试包通过前仍属未验项。
-- 已推送标签 `build-win-wp3-20270102c` 并完成 Windows 构建（`windows-build #25` 成功），新测试包已生成；需在 Windows 10/11 真机执行 `run-win-test.cmd -Scenario all -Perf -Repeat 5`；预期 `search-switch` 5 个样本均通过、产出 `search_first_result` 与 `switch_round` 样本、无 `report_log_result_mismatch`。
+- 经 `build-win-wp3-20270102c`（`windows-build #25` 成功）在 Windows 10 真机执行 `run-win-test.cmd -Scenario all -Perf -Repeat 5` 复验通过：`search-switch/sample_1..5` 全部 `pass`，未再出现 `report_log_result_mismatch`/`switch_candidates_empty`，并产出 `search_first_result` 与 `switch_round` 各 5 个样本；证据归档 `docs/test/evidence/windows-real-test-wp3-20270102/perf-pass-20270102-152234/`。
 - 既有未验项不变：截图基线待人工确认、`external-smoke`/`external-stress` 未跑、`reader` 窗口驱动截图与搜索页 ListView 78px 行高断言未实现、`external-stress` 多客户端并发压测未实现、520×480 低于声明最小宽度 720 的口径偏差待评审。
+- 报告归档边界：性能模式下各场景目录只保留最后一次样本（`sample-05`）的场景报告与日志；`sample_1..5` 的逐样本通过结果见聚合报告 `summary.txt` 的 `steps` 及 `report.json` 的 `metrics.samples`（每项 5 个样本）。

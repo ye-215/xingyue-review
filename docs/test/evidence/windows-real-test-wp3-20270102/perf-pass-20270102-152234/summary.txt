@@ -1,0 +1,90 @@
+XingYue Windows real-machine test (WP2/WP3)
+result: PASS
+scenario: all
+requested_scenario: all
+app_version: 0.1.0
+commit: ef51e6033aeec390e9857fab9ea4894f2b5d7b12
+windows_version: Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)
+arch: x86_64
+scale_percent: 125
+webview2_runtime: present
+fixture_port: 65079
+screenshots: candidates=12 baseline=pending comparisons=12
+duration_ms: 64275
+scenarios:
+  startup: pass
+  reader: pass
+  discover-shelf: pass
+  search-switch: pass
+  import-source-cover: pass
+  webview2: pass
+  low-memory: pass
+steps:
+  [PASS] pack_files (5 ms)
+  [PASS] pack_hash (164 ms)
+  [PASS] no_existing_instance (10 ms)
+  [PASS] fixture_server (1825 ms)
+  [PASS] startup/sample_1 (724 ms)
+  [PASS] startup/sample_2 (749 ms)
+  [PASS] startup/sample_3 (709 ms)
+  [PASS] startup/sample_4 (779 ms)
+  [PASS] startup/sample_5 (781 ms)
+  [PASS] reader/sample_1 (320 ms)
+  [PASS] reader/sample_2 (310 ms)
+  [PASS] reader/sample_3 (332 ms)
+  [PASS] reader/sample_4 (322 ms)
+  [PASS] reader/sample_5 (319 ms)
+  [PASS] discover-shelf/sample_1 (286 ms)
+  [PASS] discover-shelf/sample_2 (293 ms)
+  [PASS] discover-shelf/sample_3 (286 ms)
+  [PASS] discover-shelf/sample_4 (292 ms)
+  [PASS] discover-shelf/sample_5 (283 ms)
+  [PASS] search-switch/sample_1 (2162 ms)
+  [PASS] search-switch/sample_2 (2071 ms)
+  [PASS] search-switch/sample_3 (2064 ms)
+  [PASS] search-switch/sample_4 (2088 ms)
+  [PASS] search-switch/sample_5 (2144 ms)
+  [PASS] import-source-cover/sample_1 (354 ms)
+  [PASS] import-source-cover/sample_2 (339 ms)
+  [PASS] import-source-cover/sample_3 (350 ms)
+  [PASS] import-source-cover/sample_4 (322 ms)
+  [PASS] import-source-cover/sample_5 (338 ms)
+  [PASS] webview2/sample_1 (3431 ms)
+  [PASS] webview2/sample_2 (3426 ms)
+  [PASS] webview2/sample_3 (3442 ms)
+  [PASS] webview2/sample_4 (3464 ms)
+  [PASS] webview2/sample_5 (3452 ms)
+  [PASS] low-memory/sample_1 (299 ms)
+  [PASS] low-memory/sample_2 (285 ms)
+  [PASS] low-memory/sample_3 (301 ms)
+  [PASS] low-memory/sample_4 (310 ms)
+  [PASS] low-memory/sample_5 (296 ms)
+  [PASS] screenshots/shelf/default (0 ms)
+  [PASS] screenshots/shelf/1050x660 (0 ms)
+  [PASS] screenshots/shelf/720x520 (0 ms)
+  [PASS] screenshots/shelf/520x480 (0 ms)
+  [PASS] screenshots/discover/default (0 ms)
+  [PASS] screenshots/discover/1050x660 (0 ms)
+  [PASS] screenshots/discover/720x520 (0 ms)
+  [PASS] screenshots/discover/520x480 (0 ms)
+  [PASS] screenshots/search/default (0 ms)
+  [PASS] screenshots/search/1050x660 (0 ms)
+  [PASS] screenshots/search/720x520 (0 ms)
+  [PASS] screenshots/search/520x480 (0 ms)
+  [PASS] screenshots (0 ms)
+  [PASS] doctor_env (30 ms)
+  [PASS] doctor_schema (13 ms)
+  [PASS] doctor_migrations (12 ms)
+  [PASS] doctor_cache (14 ms)
+  [PASS] doctor_sources (13 ms)
+  [PASS] doctor_diagnostics (13 ms)
+metrics:
+  startup_to_window: p50=300.9 p95=341 n=5 unit=ms
+  reader_page_turn: p50=0 p95=0 n=5 unit=ms
+  reader_theme_apply: p50=3 p95=3.1 n=5 unit=ms
+  discover_load: p50=0.4 p95=0.6 n=5 unit=ms
+  shelf_projection: p50=2.2 p95=3.3 n=5 unit=ms
+  search_first_result: p50=12.6 p95=21.8 n=5 unit=ms
+  switch_round: p50=44.7 p95=45.3 n=5 unit=ms
+  webview_js_roundtrip: p50=3049.2 p95=3063.1 n=5 unit=ms
+report: report.json

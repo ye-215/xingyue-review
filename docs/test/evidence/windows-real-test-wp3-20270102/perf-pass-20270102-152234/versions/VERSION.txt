@@ -1,0 +1,5 @@
+xingyue-reader-desktop 0.1.0
+browser-assist 0.1.0
+xy-doctor 0.1.0
+commit ef51e6033aeec390e9857fab9ea4894f2b5d7b12
+tag build-win-wp3-20270102c

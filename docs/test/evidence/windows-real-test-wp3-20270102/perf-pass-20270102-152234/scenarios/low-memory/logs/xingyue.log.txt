@@ -1,0 +1,7 @@
+1798874603375 [INFO] reader-desktop: [test] scenario=low-memory step=scenario_begin result=pass duration_ms=0
+1798874603556 [INFO] reader-desktop: [test] scenario=low-memory step=host_open result=pass duration_ms=181
+1798874603556 [INFO] reader-desktop: [test] scenario=low-memory step=low_memory_tier result=pass duration_ms=0
+1798874603558 [INFO] reader-desktop: [test] scenario=low-memory step=low_memory_shelf result=pass duration_ms=2
+1798874603567 [INFO] reader-desktop: [test] scenario=low-memory step=low_memory_reader result=pass duration_ms=9
+1798874603567 [INFO] reader-desktop: [test] scenario=low-memory step=low_memory_search result=pass duration_ms=0
+1798874603571 [INFO] reader-desktop: [test] scenario=low-memory step=scenario_end result=pass duration_ms=196

@@ -1,0 +1,9 @@
+db_path: <data-dir>\startup\sample-05\reader-desktop.db
+db_exists: true
+schema_version: 11
+latest_expected: 11
+up_to_date: true
+applied_migrations: 11
+pending_migrations: 0
+tables_count: 23
+tables: app_settings, book_group_members, book_groups, book_series, book_source_group_members, book_source_groups, book_sources, bookmarks, books, cache_entries, chapters, content_cache_entries, dict_rules, local_book_files, read_progress, reading_book_totals, reading_daily_stats, reading_sessions, replace_rules, schema_migrations, subscription_articles, subscription_sources, txt_toc_rules

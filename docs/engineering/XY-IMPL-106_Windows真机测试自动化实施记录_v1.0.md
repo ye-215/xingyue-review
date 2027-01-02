@@ -4,10 +4,10 @@
 |---|---|
 | 编号 | XY-IMPL-106 |
 | 日期 | 2027-01-02 |
-| 状态 | WP1、WP2 完成；WP3 已完成 Windows 构建与 Windows 10 真机默认 `all`/WebView2/截图候选复验并归档证据（保留 `reader` 截图、搜索行高断言、`external-*` 未验、截图基线待人工确认及 520×480 口径偏差，见 §7.4–§7.6）；WP4 未实施 |
+| 状态 | WP1、WP2 完成；WP3 已完成 Windows 构建与 Windows 10 真机默认 `all`/WebView2/截图候选及 `-Perf -Repeat 5` 复验并归档证据（保留 `reader` 截图、搜索行高断言、`external-*` 未验、截图基线待人工确认及 520×480 口径偏差，见 §7.4–§7.6）；WP4 未实施 |
 | 关联 | `XY-PLAN-038 v1.0`、`XY-ENG-002 v2.2`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001 v0.4` |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，WP1 实施前 HEAD `cdb7caa`；WP2 实施前 HEAD `29e142d` |
-| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）、`34b71f7`（WP2 桌面源码格式修复）、`cfea679`（会话计数快照并发一致性修复）、`f1c4ae6`（WP3 本地夹具/WebView2/截图与外部场景）、`361d81d`（WP3 截图窗口枚举与高 DPI 修复）、`1f7e2af`（Linux `ETXTBSY` 启动竞态修复）、`6f37947`（`XY-IMPL-108` 记录）；文档提交 `d9757d9`、`60f27ad`、`99da9b1` 及本记录回写提交 |
+| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）、`34b71f7`（WP2 桌面源码格式修复）、`cfea679`（会话计数快照并发一致性修复）、`f1c4ae6`（WP3 本地夹具/WebView2/截图与外部场景）、`361d81d`（WP3 截图窗口枚举与高 DPI 修复）、`1f7e2af`（Linux `ETXTBSY` 启动竞态修复）、`ef51e60`（WP3 性能采样数据隔离与日志匹配修复）、`6f37947`（`XY-IMPL-108` 记录）；文档提交 `d9757d9`、`60f27ad`、`99da9b1` 及本记录回写提交 |
 
 ## 1. 范围
 
@@ -258,16 +258,16 @@
 
 以下为 2027-01-02 真机默认链路复验后仍保留的边界，WP4 需按 `XY-PLAN-038 §3.8` 覆盖矩阵逐项标注 `closed/partial/manual/not-covered`，不自动关闭：
 
-- **未运行/未通过场景与采样**：`-Perf -Repeat 5` 曾于 2027-01-02 在同测试包回传 `report-0.1.0-20270102-145113.zip`，因脚本预热/样本复用同一数据目录及日志匹配取旧运行而失败（`search-switch` 样本报 `report_log_result_mismatch`，真实步骤为 `switch_candidates_empty`），修复见 `XY-IMPL-109`；修复后仍待新 Windows 测试包真机复验，当前无有效性能样本，`search_first_result`、`switch_round`、`webview_js_roundtrip` 不宣称通过或达标；`external-smoke`/`external-stress` 尚未真机运行（需用户本地 corpus）；不宣称性能阈值达标。
+- **性能采样复验已通过**：`-Perf -Repeat 5` 曾于 `build-win-wp3-20270102b` 上因脚本预热/样本复用数据目录及日志匹配旧运行失败（`report-0.1.0-20270102-145113.zip`，见 `XY-IMPL-109`）；修复后在 `build-win-wp3-20270102c` 上复验 `report-0.1.0-20270102-152234.zip` 为 `PASS`，7 个场景与 `search-switch/sample_1..5` 全部通过，`search_first_result`/`switch_round`/`webview_js_roundtrip` 均产出 5 个样本；阈值仍未冻结，不宣称达标；`external-smoke`/`external-stress` 尚未真机运行（需用户本地 corpus）。
 - **实现缺口**：`reader` 窗口驱动截图未实现；搜索页 `ListView` 78px 行高自动断言与专属结果截图未实现；`external-stress` 仍为单客户端按源数限制并发、未实现多客户端并发会话压测。
 - **截图基线**：12 张候选图已采集，`baseline_state=pending`，12 项比较均为 `baseline_pending`；需人工确认后放入 `baseline/screenshots/` 并启用 `state=active`，本次不冻结基线或阈值。
 - **文档/实现口径偏差（520×480）**：原计划与运行手册按窗口最小宽度 `720×520` 预期 `520×480` 记 `skip: min_window_clamped`；本次在 125% 下由脚本 `MoveWindow` 实际采集到 `520×480` 客户区（三页均 `pass`，650×600 物理像素），但该尺寸低于 `app.slint` 声明的 `min-width: 720px`。需评审：保留为窄屏布局覆盖，或让脚本按最小宽度限制跳过并更新文档。未评审前不将 520×480 截图作为正式支持窗口尺寸的证明。
-- **测试脚本环境清理观察**：报告 `doctor/env.txt` 的 `want_dir_env` 仍为 `<test-root>\screenshot-data\search`，说明截图循环设置的 `XINGYUE_DATA_DIR` 未在 `xy-doctor` 前恢复；本次 `xy-doctor` 使用显式 `--data-dir`，诊断数据仍指向 `<data-dir>\startup`，不影响本次通过结论，但建议 WP4 前在脚本中恢复环境变量，避免后续诊断/场景间状态泄漏。
+- **测试脚本环境清理已复验**：`build-win-wp3-20270102b` 的 `doctor/env.txt` 中 `want_dir_env` 曾残留 `<test-root>\screenshot-data\search`；`XY-IMPL-109` 已修复 `Invoke-Doctor` 前恢复隔离环境，`build-win-wp3-20270102c` 复验报告的 `want_dir_env` 为 `<data-dir>\startup\sample-05`，与显式 `--data-dir` 一致。
 - **不覆盖范围**：真实第三方书源、登录/验证码、真实外网长窗口压测、`P6-04`、`P6-05`、文件规模与编译警告技术债仍按原计划跟踪。
 
-### 7.5 Windows 构建与真机复验结果（WP3 默认链路通过）
+### 7.5 Windows 构建与真机复验结果（WP3 默认链路与性能采样通过）
 
-2027-01-02 完成 WP3 的 Windows 构建确认、截图修复包校验与 Windows 10 真机复验；默认 `all`、本地 HTTP 夹具、WebView2 本地页和 12 张截图候选均通过，证据已归档。
+2027-01-02 完成 WP3 的 Windows 构建确认、截图修复包校验与 Windows 10 真机复验；默认 `all`、本地 HTTP 夹具、WebView2 本地页、12 张截图候选及 `-Perf -Repeat 5` 性能采样均通过，证据已归档。
 
 | 项 | 结果 |
 |---|---|
@@ -282,13 +282,17 @@
 | 诊断数据 | `xy-doctor` 六项只读诊断全部 `pass`：schema v11、迁移 11/11、待迁移 0、表 23、`read_only=true`；路径脱敏为 `<data-dir>`/`<test-pack>`/`<test-root>` |
 | 隐私检查 | 原始报告 zip 及解压文件未含 `C:\Users`、AppData、cookie、token 或真实书源 URL/规则正文 |
 | 证据 | `docs/test/evidence/windows-real-test-wp3-20270102/`（原始 report zip、`all/` 解压报告与日志采样、截图候选/清单/差异清单、`README.md`） |
+| 性能修复构建 | 标签 `build-win-wp3-20270102c`（提交 `ef51e6033aeec390e9857fab9ea4894f2b5d7b12`），`windows-build #25` 成功；测试包 `xingyue-windows-test-pack-build-win-wp3-20270102c.zip`（22,168,663 字节，SHA-256 `a446821c06a63b2588ceb1d58f09aa16a85a3b2e0d12b7b58bb75bd08562643a`） |
+| 性能采样真机复验 | `report-0.1.0-20270102-152234.zip`（`run_id=20270102-152234-55d9bf34`，SHA-256 `1fc381f049509ea63972f5a5f356ec9d5e3148706e85ac3bb90fca170d925a31`），`-Scenario all -Perf -Repeat 5`，`result=PASS`，耗时 64318 ms；`startup/reader/discover-shelf/search-switch/import-source-cover/webview2/low-memory` 及全部 `sample_1..5` 通过，无 `report_log_result_mismatch`/`switch_candidates_empty` |
+| 性能指标（perf，n=5） | `startup_to_window` p50=300.9/p95=341 ms；`reader_page_turn` p50=0/p95=0 ms（原始 0.023–0.028 ms）；`reader_theme_apply` p50=3/p95=3.1 ms；`discover_load` p50=0.4/p95=0.6 ms；`shelf_projection` p50=2.2/p95=3.3 ms；`search_first_result` p50=12.6/p95=21.8 ms；`switch_round` p50=44.7/p95=45.3 ms；`webview_js_roundtrip` p50=3049.2/p95=3063.1 ms；仅记录实测，不宣称阈值达标 |
+| 性能复验诊断与截图 | `doctor/env.txt` 的 `want_dir_env` 为 `<data-dir>\startup\sample-05`（环境变量恢复修复生效）；12 张截图候选全部成功后 `baseline_state=pending`，12 项比较仍为 `baseline_pending`；证据归档 `docs/test/evidence/windows-real-test-wp3-20270102/perf-pass-20270102-152234/` |
 
-**WP3 验证边界**：本次通过覆盖本地 HTTP 夹具搜索/换源/暂停继续停止、封面 HTTP 缓存、WebView2 本地页、高 DPI 125% 下截图候选与 `xy-doctor` 诊断；不代表 `-Perf -Repeat 5`、`external-smoke`/`external-stress`、截图基线比对、`reader` 截图、搜索页 ListView 78px 行高断言、多客户端并发压测或真实第三方书源/登录验证码已通过。已知缺口与偏差见 §7.4，均未清零，不将 WP3 表述为所有验收项全部完成。
+**WP3 验证边界**：本次通过覆盖本地 HTTP 夹具搜索/换源/暂停继续停止、封面 HTTP 缓存、WebView2 本地页、高 DPI 125% 下截图候选、`-Perf -Repeat 5` 性能采样与 `xy-doctor` 诊断；不代表 `external-smoke`/`external-stress`、截图基线比对、`reader` 截图、搜索页 ListView 78px 行高断言、多客户端并发压测或真实第三方书源/登录验证码已通过，亦不声明性能阈值达标。已知缺口与偏差见 §7.4，均未清零，不将 WP3 表述为所有验收项全部完成。
 
 ### 7.6 证据路径与回写
 
 - WP3 代码/脚本提交：`f1c4ae6`（夹具/WebView2/截图与外部场景）、`361d81d`（截图窗口枚举、DPI 感知与每窗口缩放记录修复）；
 - 平台测试稳定性修复：`1f7e2af`，见 `XY-IMPL-108`；
-- 最新 Windows 构建：标签 `build-win-wp3-20270102b`，测试包 `xingyue-windows-test-pack-build-win-wp3-20270102b.zip`（SHA-256 `ac8ca1e58a33b0f3ab9cc7b15f9e8160252c9dd43e09b0d47c08a5e6538b74a1`）；
-- WP3 真机证据：`docs/test/evidence/windows-real-test-wp3-20270102/`（`report-0.1.0-20270102-142647.zip`、`all/report.json`、`all/screenshots/manifest.json`、`all/screenshots/diff-list.json`、`all/screenshots/candidates/`、`all/scenarios/`、`all/log-samples/`、`all/doctor/`、`perf-failed-20270102-145113/`、`README.md`）；性能采样失败与脚本修复见 `XY-IMPL-109`；
+- WP3 性能修复提交：`ef51e60`；最新 Windows 构建：标签 `build-win-wp3-20270102c`，测试包 `xingyue-windows-test-pack-build-win-wp3-20270102c.zip`（SHA-256 `a446821c06a63b2588ceb1d58f09aa16a85a3b2e0d12b7b58bb75bd08562643a`）；
+- WP3 真机证据：`docs/test/evidence/windows-real-test-wp3-20270102/`（`report-0.1.0-20270102-142647.zip`、`all/report.json`、`all/screenshots/manifest.json`、`all/screenshots/diff-list.json`、`all/screenshots/candidates/`、`all/scenarios/`、`all/log-samples/`、`all/doctor/`、`perf-failed-20270102-145113/`、`perf-pass-20270102-152234/`、`README.md`）；性能采样失败修复与通过复验见 `XY-IMPL-109`；
 - 相关文档：`XY-PLAN-038 v1.0` §3.4/§4/§8/§10、`XY-RUNBOOK-001 v0.4` §10.7、总索引当前状态与计划/实现记录入口。

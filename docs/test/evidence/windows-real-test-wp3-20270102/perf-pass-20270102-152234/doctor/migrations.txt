@@ -1,0 +1,16 @@
+db_path: <data-dir>\startup\sample-05\reader-desktop.db
+latest_expected: 11
+applied_count: 11
+applied:
+  0001 reader_slice_baseline
+  0002 create_app_settings
+  0003 create_source_management
+  0004 create_book_groups
+  0005 create_subscriptions
+  0006 create_reading_stats
+  0007 create_bookmarks
+  0008 create_rules
+  0009 create_local_books
+  0010 create_cache_entries
+  0011 normalize_book_groups
+pending: none
