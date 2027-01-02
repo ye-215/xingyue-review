@@ -276,4 +276,8 @@
   - 截图脚本在 `all`/`search-switch` 的截图阶段、原页面候选采集完成后运行该独立窗口进程；待报告写出且结果为 `pass` 时对可见窗口采集 `screenshots/candidates/search-results/search-results-default.png` 一张专属候选图（新增候选页面 `search-results`，因不在冻结基线清单内，对比清单记为 `baseline_missing`，不伪造基线、不改动 16 张 active 基线）。原 `search` 页面仍按 `--self-test startup` 采页面壳 4 张候选并与冻结基线比较。
   - 脚本新增 `search-results-ui/*` 步骤聚合与 `search_results_ui_failed` 失败分类；`-NoScreenshots` 时不执行该窗口补验，并在说明文档注明。
 - **验证与回写**：本地仅执行 `cargo fmt --check`、`doc_gate`/`ui_gate`/`engine_gate` 与 Python/PowerShell 语法/清单核对，不本地编译；编译与测试交由 GitHub Actions；成功后以 `build-win-*` 标签构建新测试包并交付 Windows 真机复跑默认 `all`，归档报告与专属候选截图到 `docs/test/evidence/`，新增实施记录 `XY-IMPL-113`，同步本计划 §13/§17、`XY-PLAN-035` 状态、总索引与测试包 README；真机结果未返回前状态保持待验证，不写成通过。
-- **边界**：不改正常启动和既有 headless 场景；不改搜索会话状态机/过滤逻辑/回调语义；不修改既有 16 张基线图与 `baseline/manifest.json` 的冻结条目；高 DPI/字体人工确认、520×480 口径、`external-*` 与性能阈值冻结仍按 §13 保留。
+- **边界**：不改正常启动和既有 headless 场景；不改搜索会话状态机/过滤逻辑/回调语义；高 DPI/字体人工确认、520×480 口径、`external-*` 与性能阈值冻结仍按 §13 保留。原则上不修改既有 16 张基线图。
+- **验证中发现并处理的问题（2027-01-02）**：
+  - 首轮真机 `all`（`report-0.1.0-20270102-185950.zip`）中搜索补验 `search-results-ui/*` 5 项与专属截图均 `pass`；但 `reader/720x520` 基线比较 `diff_ratio=0.178381`（记为 skip，报告整体仍 PASS）。复核候选图发现其字号/页数（5 段/1-4 页）与相邻 520×480（5 段/1-4 页）和 1050×660（7 段/1-3 页）正常缩放关系吻合，而冻结基线 `reader/720x520.png` 反而比 520×480 更小（7 段/1-3 页），实为旧脚本在窗口尺寸切换后立即截图，捕获了上一尺寸未重绘的拉伸帧。
+  - 在截图脚本每次 `SetWindowClientLogicalSize` 后补 500ms 等待重绘再截图（不改比较算法、阈值与应用 UI）；复核 `report-0.1.0-20270102-192737.zip` 仍复现同一 `diff_ratio=0.178381`，确认冻结的 `reader/720x520` 基线本身来自瞬态帧而非应用功能回归。
+  - 按“不直接无记录覆盖基线”口径，在 `baseline/manifest.json` 与 `baseline/screenshots/README.txt` 登记该 1 张基线缺陷及来源，以补等待后的真机候选更正 `reader/reader-720x520.png`；其余 15 张基线不变。需以更正后的测试包在 Windows 真机再次 `all` 复验 `16/16 pass` 后才在前述记录中写关闭。

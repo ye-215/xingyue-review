@@ -6,3 +6,6 @@ Windows 10 真机默认 all 报告 report-0.1.0-20270102-165727.zip（shelf/disc
 - 脚本启用基线比较，按 thresholds.pixel_diff_ratio=0.01、channel_delta=24 判断；
   超过阈值的候选图仍输出差异图与 diff-list，并记为 skip 步骤与人工确认项。
 - 后续如界面有意改版，先更新候选图并重新登记 manifest，不要直接覆盖基线后宣称通过。
+2027-01-02 基线更正：reader/reader-720x520.png 原冻结图截取自尺寸切换未完成重绘的旧尺寸拉伸帧
+（字号与页数与相邻尺寸单调性矛盾）。截图脚本已补 500ms 重绘等待，并以
+report-0.1.0-20270102-192737.zip 的 reader-720x520 候选图更正该 1 张基线；其余 15 张基线未改。
