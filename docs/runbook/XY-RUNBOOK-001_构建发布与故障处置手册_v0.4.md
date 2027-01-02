@@ -209,17 +209,17 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 
 1. 将 zip 完整解压到任意本地目录（不要只把脚本单独拷出）；
 2. 双击 `run-win-test.cmd`，无需管理员权限、Python 或 Node；脚本通过 Windows PowerShell 5.1+ 执行；
-3. 默认参数为 `-Scenario all`：WP2 按 `startup → reader → discover-shelf → search-switch → import-source-cover → webview2 → low-memory` 顺序逐场景调用桌面内置自测入口；每个场景使用独立数据目录与独立报告子目录，失败后继续执行其余场景（`startup` 失败时后续场景标 `blocked`）；`webview2` 在 WP2 仅记 `skip` 占位，留给 WP3 接入本地页面夹具；
+3. 默认参数为 `-Scenario all`：按 `startup → reader → discover-shelf → search-switch → import-source-cover → webview2 → low-memory` 顺序逐场景调用桌面内置自测入口；每个场景使用独立数据目录与独立报告子目录，失败后继续执行其余场景（`startup` 失败时后续场景标 `blocked`）；`webview2` 在 WP3 起加载本地页面夹具，Runtime 缺失时记 `skip: webview2_runtime_missing`（WP2 旧包仍为 `skip` 占位）；
 4. 脚本在 `%TEMP%\xingyue-win-test-<时间戳>\` 建立隔离运行目录，并以 `--data-dir`/`XINGYUE_DATA_DIR` 指向隔离的 `data/<scenario>/`，不读写默认用户数据目录；
-5. `-Scenario startup` 会短暂显示主窗口，待首帧就绪并写完自测报告后自动退出；其余场景为无窗口自测，不显示界面；**窗口短暂出现后自动关闭是预期行为**；
-6. 常用参数：`-Scenario startup|reader|discover-shelf|search-switch|import-source-cover|webview2|low-memory|all`、`-TimeoutSeconds 120`、`-KeepData`、`-SkipHashCheck`、`-Perf`、`-Repeat 5`、`-NoScreenshots`；WP2 的 `search-switch` 只验证无在线书源时搜索收敛与换源候选空态，真实本地 HTTP 夹具搜索/换源与首结果/换源轮次耗时由 WP3 接入（`-Perf` 下对应指标为 `N/A`，不伪造）；
+5. `-Scenario startup` 会短暂显示主窗口，待首帧就绪并写完自测报告后自动退出；WP3 截图采集会按页面短暂打开可见窗口采集候选图后自动关闭，均属预期行为；**窗口短暂出现后自动关闭是预期行为**；
+6. 常用参数：`-Scenario startup|reader|discover-shelf|search-switch|import-source-cover|webview2|low-memory|external-smoke|external-stress|all`、`-ExternalCorpusDir <dir>`、`-DurationSeconds <N>`、`-Concurrency <N>`、`-TimeoutSeconds 120`、`-KeepData`、`-SkipHashCheck`、`-Perf`、`-Repeat 5`、`-NoScreenshots`；WP3 起 `search-switch` 使用本地 HTTP 夹具搜索/换源并采集耗时，`import-source-cover` 走本地 HTTP 封面，`-Perf` 下对应指标产出样本；`external-*` 仅在显式传入 `-ExternalCorpusDir` 时运行，不进入默认 `all`；
 7. 退出码：`0` 通过（含 `skip` 场景），`1` 场景/启动失败或报告写入失败，`2` 自测参数错误；脚本以应用 `report.json` 为主、`logs/xingyue.log` 中 `[test]` 检查点为辅，二者不一致按失败处理；默认结束后清理隔离数据目录（`-KeepData` 保留）。
 
 ### 10.3 报告位置与内容
 
 - 控制台结尾会打印 `report zip:` 与 `run dir:`；
-- 报告 zip 位于 `%TEMP%\xingyue-win-test-<时间戳>\report-<版本>-<时间戳>.zip`，包含聚合 `report.json`（顶层 `scenario` 为请求场景，新增 `scenarios` 列表）、`summary.txt`、`system.txt`、`logs/xingyue.log`、`versions/VERSION.txt`、`doctor/{env,schema,migrations,cache,sources,diagnostics}.txt`，以及各场景原始 `scenarios/<scenario>/report.json` 与 `scenarios/<scenario>/logs/xingyue.log`；
-- 应用自测报告字段固定为 `schema_version/run_id/app_version/commit/scenario/windows_version/arch/scale_percent/webview2_runtime/started_at/duration_ms/result/repeat/performance/steps/metrics/artifacts/manual_items`；`commit` 由构建期注入，`scale_percent` 取主屏缩放，`windows_version` 由脚本经 `XINGYUE_TEST_WINDOWS_VERSION` 传入，`webview2_runtime` 取平台检测结果；
+- 报告 zip 位于 `%TEMP%\xingyue-win-test-<时间戳>\report-<版本>-<时间戳>.zip`，包含聚合 `report.json`（顶层 `scenario` 为请求场景，新增 `scenarios` 列表）、`summary.txt`、`system.txt`、`logs/xingyue.log`、`versions/VERSION.txt`、`fixture.txt`（WP3 本地夹具启用时）、`doctor/{env,schema,migrations,cache,sources,diagnostics}.txt`、`screenshots/{manifest.json,diff-list.json,candidates/}`（WP3 截图启用时），以及各场景原始 `scenarios/<scenario>/report.json` 与 `scenarios/<scenario>/logs/xingyue.log`；
+- 应用自测报告字段固定为 `schema_version/run_id/app_version/commit/scenario/windows_version/arch/scale_percent/webview2_runtime/started_at/duration_ms/result/repeat/performance/steps/metrics/artifacts/manual_items`，WP3 顶层另含 `fixture_port`、`external_parameters`、`screenshots`；`commit` 由构建期注入，`scale_percent` 取主屏缩放，`windows_version` 由脚本经 `XINGYUE_TEST_WINDOWS_VERSION` 传入，`webview2_runtime` 取平台检测结果；
 - 日志检查点格式固定为 `[test] scenario=<场景> step=<步骤> result=<pass|fail|skip> duration_ms=<毫秒>`，失败可带 `error=<类别>`；场景开始/结束分别写 `scenario_begin`/`scenario_end`；应用写报告前显式最多等待日志队列刷盘 1 秒；
 - 脚本会把测试根目录、数据目录、测试包路径与用户目录脱敏为 `<test-root>`、`<data-dir>`、`<test-pack>` 等占位符；报告不包含书源 URL、规则正文或凭据；
 - `-Perf` 时每场景 1 次预热 + N 次采样（默认 `-Repeat 5`），聚合 `report.json` 的 `metrics` 给出每个指标的 `samples` 与 `p50`/`p95`；无埋点或 WP3 才接入的指标保留空样本与 `null`，并附 `note` 说明，不伪造数字、不宣称阈值达标；
@@ -235,8 +235,8 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 | 控制台闪退/看不到结果 | 从 cmd 或 PowerShell 手动运行 `run-win-test.cmd`；默认结束前会暂停，设置 `XINGYUE_NO_PAUSE=1` 可关闭暂停 |
 | 场景返回退出码 2 | 自测参数错误（未知场景、缺少 `--report-dir` 或脚本参数不合法）；核对 `-Scenario` 名称与报告目录 |
 | `report.json` 与日志检查点不一致 | 脚本按失败处理并保留双方；查看场景 `report.json` 的步骤与 `logs/xingyue.log` 缺少/多余检查点，必要时加 `-KeepData` 保留现场 |
-| `webview2` 场景结果为 `skip` | WP2 仅保留跳过占位（`webview2_not_implemented_wp3`），不影响整体结果；本地页面夹具与真实检查在 WP3 接入 |
-| WebView2 Runtime 未安装 | 报告 `webview2_runtime: missing`；WP2 默认场景不依赖 WebView2，WP3 `webview2` 场景前需安装 Runtime |
+| `webview2` 场景结果为 `skip` | WP3 包 Runtime 缺失时记 `webview2_runtime_missing`，不影响整体结果；WP2 旧包为 `webview2_not_implemented_wp3` 占位；本地页面加载/JS 断言失败需查 `scenarios/webview2` 日志与退出码 |
+| WebView2 Runtime 未安装 | 报告 `webview2_runtime: missing`；本地其他场景不依赖 WebView2，WP3 `webview2` 场景会记 skip，需安装 Runtime 后复验本地页 |
 
 ### 10.5 当前基线（2027-01-01）
 
@@ -259,7 +259,7 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 - 证据：`docs/test/evidence/windows-real-test-wp2-20270102/`（两份原始 report zip、`all/`、`perf/` 与 `README.md`）；
 - 结论：WP2 完成，进入 WP3；本结果不代表本地 HTTP 夹具搜索/换源、WebView2 本地页面、截图基线、`external-*` 外部冒烟/压力、真实第三方书源或性能阈值验收通过。
 
-### 10.7 WP3 本地夹具、WebView2 与外部场景（2027-01-02 代码/脚本已实施，待 Windows 真机复验）
+### 10.7 WP3 本地夹具、WebView2 与外部场景（2027-01-02 真机默认链路复验通过，未验项保留）
 
 - **自动启停夹具**：`run-win-test.ps1` 在 `all`/`search-switch`/`import-source-cover`/`webview2` 时自动启动 `scripts/fixture-server.ps1`（PowerShell 内置 `TcpListener`，仅监听 `127.0.0.1` 随机端口），无需 Python/Node/管理员权限；端口记入 `report.json` 的 `fixture_port` 与 `report/fixture.txt`，结束时自动停止。
 - **WP3 场景行为**：
@@ -273,9 +273,15 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
   - `-ExternalCorpusDir` 缺失/目录不存在退出码 2；报告中 corpus 路径脱敏为 `<external-corpus>`。
 - **截图与基线**：
   - 默认启用（`-NoScreenshots` 可关闭）；通过 `startup` 可见窗口采集 `shelf`/`discover`/`search` 页面壳候选图，输出 `report/screenshots/manifest.json`、`diff-list.json` 与 `candidates/`；无桌面/最小化/尺寸未达/截图失败均记 `skip`，不误报失败。
-  - 当前窗口最小尺寸 `720×520`，`520×480` 目标记 `skip: min_window_clamped`；`reader` 窗口驱动截图记 `skip: reader_window_driver_pending`；搜索页 ListView 78px 行高自动断言/专属结果截图尚未实现。
-  - `baseline/manifest.json` 当前 `state=pending`，差异清单只记 `baseline_pending`；人工确认候选图后放入 `baseline/screenshots/`，将 `state` 置 `active` 并登记截图文件与阈值（默认 `pixel_diff_ratio=0.01`、`channel_delta=24`），超阈值输出 `diffs/` 与 `skip: pixel_diff_exceeds_threshold`，交人工确认。
-- **验证边界**：WP3 代码/脚本已在 Linux 通过 `cargo check`，PowerShell 实际运行、夹具启停、WebView2 Runtime/真实外部站点、Windows 截图采集与基线比较均待 Windows 构建与真机复验；真机复验前不归档 WP3 证据、不冻结基线/阈值。
+  - 2027-01-02 真机（缩放 125%）在修复 DPI 感知后，`shelf`/`discover`/`search` × `default`/`1050×660`/`720×520`/`520×480` 共 12 张候选全部 `pass`，全部记录 `scale_percent=125`；其中 `520×480` 经 `MoveWindow` 实际采到 520×480 客户区（650×600 物理像素），未触发原“`min_window_clamped`”分支，但该尺寸低于 `app.slint` 声明的 `min-width: 720px`，列为文档/实现口径偏差待评审；`reader` 窗口驱动截图仍记 `reader_window_driver_pending`（未实现）；搜索页 ListView 78px 行高自动断言/专属结果截图尚未实现。
+  - `baseline/manifest.json` 当前 `state=pending`，12 项差异比较均为 `baseline_pending`（`diff_ratio=null`，阈值 `0.01`），未生成差异图；人工确认候选图后放入 `baseline/screenshots/`，将 `state` 置 `active` 并登记截图文件与阈值（默认 `pixel_diff_ratio=0.01`、`channel_delta=24`），超阈值输出 `diffs/` 与 `skip: pixel_diff_exceeds_threshold`，交人工确认。本次未冻结基线或阈值。
+- **WP3 真机复验结果（2027-01-02）**：
+  - Windows 构建：标签 `build-win-wp3-20270102b`，提交 `361d81db87f48f3991d1b392f6f672eef20f43cb`，`windows-build #24` 成功；测试包 `xingyue-windows-test-pack-build-win-wp3-20270102b.zip`（22,168,433 字节），SHA-256 `ac8ca1e58a33b0f3ab9cc7b15f9e8160252c9dd43e09b0d47c08a5e6538b74a1`，包内 23 项哈希通过。
+  - 真机环境：Windows 10 家庭中文版（NT 10.0.19045.0），x86_64，缩放 125%，PowerShell 5.1.19041.7940，WebView2 Runtime `present`。
+  - 默认 `-Scenario all`：`report-0.1.0-20270102-142647.zip`，`run_id=20270102-142647-df44fe46`，`result=PASS`，耗时 26233 ms；`startup/reader/discover-shelf/search-switch/import-source-cover/webview2/low-memory` 7 个场景全部 `pass`，顶层 77 个步骤全部 `pass`；`fixture_port=63052`；`webview2` sidecar 版本校验 106 ms、本地页执行 3051 ms 返回 `XINGYUE_WEBVIEW2_OK`；`xy-doctor` 六项只读诊断全部 `pass`（schema v11、迁移 11/11、表 23，路径脱敏）。
+  - 截图：12 张候选全部 `pass`；`baseline_state=pending`，`candidate_count=12`、`comparison_count=12`、`diff_count=0`，差异清单 12 项均为 `baseline_pending`。
+  - 证据：`docs/test/evidence/windows-real-test-wp3-20270102/`（原始 report zip、`all/` 解压报告与日志采样、截图候选/清单/差异清单、`README.md`）。
+- **验证边界与未验项**：本次只运行默认 `all`（`performance=false`），未运行 `-Perf -Repeat 5`，`search_first_result`/`switch_round`/`webview_js_roundtrip` 暂无性能样本；未运行 `external-smoke`/`external-stress`，`external-stress` 多客户端并发会话压测未实现（`Concurrency` 仅限制导入源数量）；截图仅覆盖 `shelf`/`discover`/`search` 页面壳，`reader` 截图、搜索页 `ListView` 78px 行高断言未实现；截图基线待人工确认；520×480 低于声明最小宽度 720 的口径偏差待评审；另观察到 `doctor/env.txt` 的 `want_dir_env` 仍指向截图目录，建议 WP4 前在脚本中恢复 `XINGYUE_DATA_DIR`（本次 doctor 使用显式 `--data-dir`，未影响诊断结果）。上述未验项均未清零，不将 WP3 表述为全部验收项完成，WP4 按覆盖矩阵收口。
 
 ## 8. 变更记录
 
@@ -288,3 +294,4 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 | 2027-01-01 | v0.4（修订） | WP2 实施：更新 §10.2–§10.4 为逐场景自测入口、退出码 `0/1/2`、报告/日志检查点一致性校验与 `-Perf` 样本汇总；新增 §10.6 WP2 当前状态与真机复验步骤 |
 | 2027-01-02 | v0.4（修订） | WP2 真机复验完成：记录 `build-win-wp2-20270101c` 测试包、默认 `all` 与 `-Perf -Repeat 5` 结果、性能 P50/P95、证据路径与 WP3/WP4 未覆盖边界；§10.6 标题更新为“已完成”。 |
 | 2027-01-02 | v0.4（修订） | WP3 代码/脚本实施：新增 §10.7 本地 HTTP 夹具、`webview2`/`external-*` 参数、截图候选/基线比较说明与已知边界；待 Windows 构建与真机复验后归档结果。 |
+| 2027-01-02 | v0.4（修订） | WP3 真机默认链路复验完成：更新 §10.2–§10.4 为当前场景/报告/故障口径；§10.7 标题更新为“真机默认链路复验通过，未验项保留”，记录 `build-win-wp3-20270102b` 默认 `all` PASS（7 场景、WebView2、12 张 125% 截图候选、`xy-doctor`）、证据路径、未验项与 520×480 低于声明最小宽度 720 的口径偏差。 |

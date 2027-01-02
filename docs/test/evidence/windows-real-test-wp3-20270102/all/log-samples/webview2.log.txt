@@ -1,0 +1,5 @@
+1798871215009 [INFO] reader-desktop: [test] scenario=webview2 step=scenario_begin result=pass duration_ms=0
+1798871215197 [INFO] reader-desktop: [test] scenario=webview2 step=host_open result=pass duration_ms=187
+1798871215303 [INFO] reader-desktop: [test] scenario=webview2 step=webview2_sidecar_version result=pass duration_ms=106
+1798871218355 [INFO] reader-desktop: [test] scenario=webview2 step=webview2_page result=pass duration_ms=3051
+1798871218361 [INFO] reader-desktop: [test] scenario=webview2 step=scenario_end result=pass duration_ms=3351

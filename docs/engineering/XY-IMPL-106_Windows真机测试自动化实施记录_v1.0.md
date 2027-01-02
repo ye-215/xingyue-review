@@ -4,10 +4,10 @@
 |---|---|
 | 编号 | XY-IMPL-106 |
 | 日期 | 2027-01-02 |
-| 状态 | WP1、WP2 完成（WP2 已完成 Windows 构建与 Windows 10 真机 `all` / `-Perf -Repeat 5` 验证并归档证据）；WP3 代码/脚本已实施并通过本地编译检查，待 Windows 构建与真机复验；WP4 未实施 |
+| 状态 | WP1、WP2 完成；WP3 已完成 Windows 构建与 Windows 10 真机默认 `all`/WebView2/截图候选复验并归档证据（保留 `reader` 截图、搜索行高断言、`external-*` 未验、截图基线待人工确认及 520×480 口径偏差，见 §7.4–§7.6）；WP4 未实施 |
 | 关联 | `XY-PLAN-038 v1.0`、`XY-ENG-002 v2.2`、`XY-ENG-001 v2.1`、`XY-RUNBOOK-001 v0.4` |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，WP1 实施前 HEAD `cdb7caa`；WP2 实施前 HEAD `29e142d` |
-| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）、`34b71f7`（WP2 桌面源码格式修复）、`cfea679`（会话计数快照并发一致性修复）、`f1c4ae6`（WP3 本地夹具/WebView2/截图与外部场景）；文档提交 `d9757d9`、`60f27ad`、`99da9b1` 及本记录回写提交 |
+| 实现提交 | `308a285`（WP1 测试包骨架）、`eeac9d3`（测试包根目录与性能默认采样修复）、`74d3ab2`（WP2 应用自测入口与脚本）、`34b71f7`（WP2 桌面源码格式修复）、`cfea679`（会话计数快照并发一致性修复）、`f1c4ae6`（WP3 本地夹具/WebView2/截图与外部场景）、`361d81d`（WP3 截图窗口枚举与高 DPI 修复）、`1f7e2af`（Linux `ETXTBSY` 启动竞态修复）、`6f37947`（`XY-IMPL-108` 记录）；文档提交 `d9757d9`、`60f27ad`、`99da9b1` 及本记录回写提交 |
 
 ## 1. 范围
 
@@ -235,7 +235,7 @@
 
 | 缺口/风险 | 处理 |
 |---|---|
-| 计划 §3.6“520 以下允许的最小窗口”与当前窗口最小尺寸 `720×520` 冲突 | 实测逻辑按 `720×520` 最小值夹取，`520×480` 目标记 `skip: min_window_clamped` 并记录实际尺寸，不伪造截图；与计划 §风险表一致 |
+| 计划 §3.6“520 以下允许的最小窗口”与当前窗口最小尺寸 `720×520` 冲突 | 初次实现按 `720×520` 最小值夹取，`520×480` 目标记 `skip: min_window_clamped` 并记录实际尺寸，不伪造截图；`361d81d` 修复 DPI 感知/窗口枚举后，2027-01-02 真机在 125% 下经 `MoveWindow` 实际采集到 `520×480` 客户区（650×600 物理像素），未触发 clamp；该尺寸低于 `app.slint` 的 `min-width: 720px`，已在 §7.4 与计划风险表登记为口径偏差待评审，不据此关闭最小窗口限制风险 |
 | 计划 §3.3/§3.6 期望 `reader` 页截图，但现有非 `startup` 自测均 headless，`startup` 路由打开 Reader 需要预置 book_id，当前无测试驱动 | `reader` 截图记 `skip: reader_window_driver_pending`；截图仅通过 `startup` 可见窗口路由覆盖 `shelf`/`discover`/`search` 页面壳，已在计划 §3.4 WP3 约定与 README 边界说明 |
 | 计划 §3.3 要求搜索页 ListView 固定 78px 行高截图核对 | 当前仅能采集搜索页面壳候选图，78px 行高自动断言/专属结果填充截图未实现，已列为缺口待后续补充 |
 | 计划 §3.3/§3.9 `external-stress` 的“并发”语义未明确是并发会话还是并发源 | 当前 `Concurrency` 仅限制导入源数量，单轮搜索由引擎每 host 并发限制展开；未实现多客户端并发会话压测，已在计划 §3.4 如实说明，不宣称吞吐/无死锁阈值达标 |
@@ -254,8 +254,41 @@
 | PowerShell 语法/运行 | 云主机无 `pwsh`/`powershell`，仅完成 UTF-8 BOM、结构/括号/人工静态检查；`run-win-test.ps1`、`fixture-server.ps1` 的实际运行待 Windows 真机验证 |
 | 夹具素材 | JSON 可解析（单源 1 条、慢源 33 条）；封面 68 字节 PNG；WebView2 页面 `data-fixture="XINGYUE_WEBVIEW2_OK"` |
 
-### 7.4 未验项与后续
+### 7.4 未验项、偏差与后续
 
-- **未完成**：Windows 构建（新测试包含 `fixture-server.ps1`/夹具素材与 SHA256）、Windows 10/11 真机 `all`、`-Perf -Repeat 5`、`webview2`（Runtime `present` 真机）、`external-smoke`/`external-stress`（用户本地 corpus）、截图候选采集与基线人工确认、`XY-RUNBOOK-001` 真机结果与证据归档。
-- **实现缺口**：`reader` 窗口驱动截图、搜索页 ListView 78px 自动断言/专属截图、多客户端并发会话压测。
-- 以上真机复验通过前，不将 WP3 标记为完成，不归档 WP3 真机证据、不冻结截图基线或性能阈值。
+以下为 2027-01-02 真机默认链路复验后仍保留的边界，WP4 需按 `XY-PLAN-038 §3.8` 覆盖矩阵逐项标注 `closed/partial/manual/not-covered`，不自动关闭：
+
+- **未运行场景/采样**：`-Perf -Repeat 5` 尚未在 WP3 新版测试包上运行，`search_first_result`、`switch_round`、`webview_js_roundtrip` 暂无性能样本；`external-smoke`/`external-stress` 尚未真机运行（需用户本地 corpus）；不宣称性能阈值达标。
+- **实现缺口**：`reader` 窗口驱动截图未实现；搜索页 `ListView` 78px 行高自动断言与专属结果截图未实现；`external-stress` 仍为单客户端按源数限制并发、未实现多客户端并发会话压测。
+- **截图基线**：12 张候选图已采集，`baseline_state=pending`，12 项比较均为 `baseline_pending`；需人工确认后放入 `baseline/screenshots/` 并启用 `state=active`，本次不冻结基线或阈值。
+- **文档/实现口径偏差（520×480）**：原计划与运行手册按窗口最小宽度 `720×520` 预期 `520×480` 记 `skip: min_window_clamped`；本次在 125% 下由脚本 `MoveWindow` 实际采集到 `520×480` 客户区（三页均 `pass`，650×600 物理像素），但该尺寸低于 `app.slint` 声明的 `min-width: 720px`。需评审：保留为窄屏布局覆盖，或让脚本按最小宽度限制跳过并更新文档。未评审前不将 520×480 截图作为正式支持窗口尺寸的证明。
+- **测试脚本环境清理观察**：报告 `doctor/env.txt` 的 `want_dir_env` 仍为 `<test-root>\screenshot-data\search`，说明截图循环设置的 `XINGYUE_DATA_DIR` 未在 `xy-doctor` 前恢复；本次 `xy-doctor` 使用显式 `--data-dir`，诊断数据仍指向 `<data-dir>\startup`，不影响本次通过结论，但建议 WP4 前在脚本中恢复环境变量，避免后续诊断/场景间状态泄漏。
+- **不覆盖范围**：真实第三方书源、登录/验证码、真实外网长窗口压测、`P6-04`、`P6-05`、文件规模与编译警告技术债仍按原计划跟踪。
+
+### 7.5 Windows 构建与真机复验结果（WP3 默认链路通过）
+
+2027-01-02 完成 WP3 的 Windows 构建确认、截图修复包校验与 Windows 10 真机复验；默认 `all`、本地 HTTP 夹具、WebView2 本地页和 12 张截图候选均通过，证据已归档。
+
+| 项 | 结果 |
+|---|---|
+| CI / 文档 CI | 截图修复提交 `361d81d` 触发 `ci #147` 因 `browser::web_page::tests::invalid_output_is_protocol_error` 的 Linux `ETXTBSY` 瞬态失败；提交 `1f7e2af` 做 `ExecutableFileBusy` 有限重试后 `ci #148` 四个 job 全部成功（详见 `XY-IMPL-108`）；提交 `6f37947` 后 `docs-ci #4` 成功 |
+| Windows 构建 | 标签 `build-win-wp3-20270102b`，提交 `361d81db87f48f3991d1b392f6f672eef20f43cb`，`windows-build #24` 成功 |
+| 测试包校验 | `xingyue-windows-test-pack-build-win-wp3-20270102b.zip`，大小 22,168,433 字节；外层 SHA-256 `ac8ca1e58a33b0f3ab9cc7b15f9e8160252c9dd43e09b0d47c08a5e6538b74a1` 与发布清单一致；包内 `VERSION.txt` 为桌面/browser-assist/xy-doctor `0.1.0`、`tag build-win-wp3-20270102b`、提交 `361d81d...`；包内 23 项 SHA-256 通过 |
+| 真机环境 | Windows 10 家庭中文版（NT 10.0.19045.0），x86_64，缩放 125%，PowerShell 5.1.19041.7940，WebView2 Runtime `present` |
+| 默认全量运行 | `report-0.1.0-20270102-142647.zip`，`run_id=20270102-142647-df44fe46`，`requested_scenario=all`，`performance=false`，`result=PASS`，耗时 26233 ms；顶层 77 个步骤全部 `pass` |
+| 场景结果 | `startup/reader/discover-shelf/search-switch/import-source-cover/webview2/low-memory` 7 个场景全部 `pass`；`fixture_port=63052`；`reader` 打开/翻页/主题/字号/窗口尺寸/滚动模式通过；`discover-shelf` 发现/书架投影/列数断点通过 |
+| 本地夹具与 WebView2 | `search-switch` 完成夹具搜索（18 ms）、换源候选（40 ms）/确认（30 ms）、暂停/继续/停止；`import-source-cover` 实际 HTTP 抓取封面（40 ms，68 字节 PNG）并登记缓存；`webview2` sidecar 版本 `browser-assist 0.1.0`（106 ms），本地页执行返回 `XINGYUE_WEBVIEW2_OK`（3051 ms） |
+| 截图候选 | `screenshots`：`baseline_state=pending`，`candidate_count=12`，`comparison_count=12`，`diff_count=0`；`shelf/discover/search` × `default/1050×660/720×520/520×480` 全部 `pass`；全部记录 `scale_percent=125`、`theme=paper`、`font_scale=1`；默认/1050×660 物理 1313/1312×825、720×520 为 900×650、520×480 为 650×600；差异清单 12 项均为 `baseline_pending`（`diff_ratio=null`、阈值 `0.01`），未生成差异图 |
+| 诊断数据 | `xy-doctor` 六项只读诊断全部 `pass`：schema v11、迁移 11/11、待迁移 0、表 23、`read_only=true`；路径脱敏为 `<data-dir>`/`<test-pack>`/`<test-root>` |
+| 隐私检查 | 原始报告 zip 及解压文件未含 `C:\Users`、AppData、cookie、token 或真实书源 URL/规则正文 |
+| 证据 | `docs/test/evidence/windows-real-test-wp3-20270102/`（原始 report zip、`all/` 解压报告与日志采样、截图候选/清单/差异清单、`README.md`） |
+
+**WP3 验证边界**：本次通过覆盖本地 HTTP 夹具搜索/换源/暂停继续停止、封面 HTTP 缓存、WebView2 本地页、高 DPI 125% 下截图候选与 `xy-doctor` 诊断；不代表 `-Perf -Repeat 5`、`external-smoke`/`external-stress`、截图基线比对、`reader` 截图、搜索页 ListView 78px 行高断言、多客户端并发压测或真实第三方书源/登录验证码已通过。已知缺口与偏差见 §7.4，均未清零，不将 WP3 表述为所有验收项全部完成。
+
+### 7.6 证据路径与回写
+
+- WP3 代码/脚本提交：`f1c4ae6`（夹具/WebView2/截图与外部场景）、`361d81d`（截图窗口枚举、DPI 感知与每窗口缩放记录修复）；
+- 平台测试稳定性修复：`1f7e2af`，见 `XY-IMPL-108`；
+- 最新 Windows 构建：标签 `build-win-wp3-20270102b`，测试包 `xingyue-windows-test-pack-build-win-wp3-20270102b.zip`（SHA-256 `ac8ca1e58a33b0f3ab9cc7b15f9e8160252c9dd43e09b0d47c08a5e6538b74a1`）；
+- WP3 真机证据：`docs/test/evidence/windows-real-test-wp3-20270102/`（`report-0.1.0-20270102-142647.zip`、`all/report.json`、`all/screenshots/manifest.json`、`all/screenshots/diff-list.json`、`all/screenshots/candidates/`、`all/scenarios/`、`all/log-samples/`、`all/doctor/`、`README.md`）；
+- 相关文档：`XY-PLAN-038 v1.0` §3.4/§4/§8/§10、`XY-RUNBOOK-001 v0.4` §10.7、总索引当前状态与计划/实现记录入口。
