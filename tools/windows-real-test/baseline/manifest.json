@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "state": "pending",
-  "note": "WP3 首次真机确认后写入截图基线与阈值；当前不把任何截图当作基线。",
+  "state": "active",
+  "note": "2027-01-02 基于 build-win-wp4-reader-20270102a 的 Windows 10 真机默认 all 报告（report-0.1.0-20270102-165727.zip）16 张候选截图复核确认并冻结为基线；阈值暂沿用 WP3 占位值。",
   "thresholds": {
     "pixel_diff_ratio": 0.01,
     "channel_delta": 24
@@ -15,7 +15,89 @@
   "pages": [
     "shelf",
     "discover",
-    "search"
+    "search",
+    "reader"
   ],
-  "screenshots": []
+  "screenshots": [
+    {
+      "page": "shelf",
+      "name": "default",
+      "file": "shelf/shelf-default.png"
+    },
+    {
+      "page": "shelf",
+      "name": "1050x660",
+      "file": "shelf/shelf-1050x660.png"
+    },
+    {
+      "page": "shelf",
+      "name": "720x520",
+      "file": "shelf/shelf-720x520.png"
+    },
+    {
+      "page": "shelf",
+      "name": "520x480",
+      "file": "shelf/shelf-520x480.png"
+    },
+    {
+      "page": "discover",
+      "name": "default",
+      "file": "discover/discover-default.png"
+    },
+    {
+      "page": "discover",
+      "name": "1050x660",
+      "file": "discover/discover-1050x660.png"
+    },
+    {
+      "page": "discover",
+      "name": "720x520",
+      "file": "discover/discover-720x520.png"
+    },
+    {
+      "page": "discover",
+      "name": "520x480",
+      "file": "discover/discover-520x480.png"
+    },
+    {
+      "page": "search",
+      "name": "default",
+      "file": "search/search-default.png"
+    },
+    {
+      "page": "search",
+      "name": "1050x660",
+      "file": "search/search-1050x660.png"
+    },
+    {
+      "page": "search",
+      "name": "720x520",
+      "file": "search/search-720x520.png"
+    },
+    {
+      "page": "search",
+      "name": "520x480",
+      "file": "search/search-520x480.png"
+    },
+    {
+      "page": "reader",
+      "name": "default",
+      "file": "reader/reader-default.png"
+    },
+    {
+      "page": "reader",
+      "name": "1050x660",
+      "file": "reader/reader-1050x660.png"
+    },
+    {
+      "page": "reader",
+      "name": "720x520",
+      "file": "reader/reader-720x520.png"
+    },
+    {
+      "page": "reader",
+      "name": "520x480",
+      "file": "reader/reader-520x480.png"
+    }
+  ]
 }

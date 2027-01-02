@@ -1,4 +1,4 @@
-星阅 Windows 真机测试包（XY-PLAN-038 WP2/WP3）
+星阅 Windows 真机测试包（XY-PLAN-038 WP2–WP4）
 ================================================
 
 适用：Windows 10/11 x64；不需要管理员权限、Python 或 Node。
@@ -19,9 +19,11 @@ WP3 起本包内置本地 HTTP 夹具（PowerShell 内置 TcpListener，仅监�
   真实 corpus 不打进本包、不提交仓库，报告中的 corpus 路径脱敏为 <external-corpus>。
   失败只按类别记录为 skip 步骤，不因站点/网络失败阻断本地验收，也不宣称阈值达标。
 - 截图：默认在本地可执行图形桌面采集窗口截图候选（report/screenshots/），记录窗口尺寸、
-  主题与字号缩放；基线未人工确认时 status=baseline_pending，不把候选图当基线。
+  主题与字号缩放；包内已冻结 16 张基线图（shelf/discover/search/reader × 4 尺寸，state=active），
+  按 baseline/manifest.json 的 pixel_diff_ratio=0.01、channel_delta=24 自动比较并输出 diff-list。
   -NoScreenshots 可关闭；无桌面/最小化/无法达到目标尺寸/截图失败只记 skip。
-  当前窗口最小尺寸为 720x520，520x480 目标会按 min_window_clamped 记 skip。
+  520x480 低于声明的 min-width:720px；125% DPI 感知下实测可采到 520x480 客户区，
+  无法达到目标尺寸时记 min_window_clamped skip，不伪造截图（口径偏差待评审）。
 - reader 窗口补验：启用截图采集且场景为 all 或 reader 时，以内部参数
   --self-test reader --window 打开示例书进入阅读页，采集 reader 候选图，并在报告中记录
   reader-ui/window_created、reader_window_open、reader_chrome_restore（隐藏/恢复页眉页脚）、
@@ -52,7 +54,7 @@ WP3 起本包内置本地 HTTP 夹具（PowerShell 内置 TcpListener，仅监�
 - 报告目录：%TEMP%\xingyue-win-test-<时间戳>\report\
   场景原始报告：report\scenarios\<scenario>\report.json 与 logs\xingyue.log
   夹具信息：report\fixture.txt；截图：report\screenshots\manifest.json、diff-list.json、
-  candidates\<page>\*.png 与差异图 diffs\<page>\*.diff.png（仅启用基线比较时）
+  candidates\<page>\*.png 与差异图 diffs\<page>\*.diff.png（基线比较已启用）
 - 结果压缩包：%TEMP%\xingyue-win-test-<时间戳>\report-<版本>-<时间>.zip
 - 默认测试完成后删除隔离 data 与 screenshot-data 目录；加 -KeepData 可保留数据现场。
 
@@ -90,9 +92,9 @@ report.json 顶层包含 fixture_port、external_parameters（脱敏）、screen
 已知边界（WP3/WP4 后续）
 -----------------------
 - reader 窗口补验依赖截图采集阶段；使用 -NoScreenshots 时不会执行 reader 窗口断言与 reader 候选图采集。
-- 当前最小窗口 720x520，520x480 目标记 skip（min_window_clamped），不伪造截图。
+- 520x480 低于声明的 min-width:720px，属已登记口径偏差；无法达到目标客户区时记 skip（min_window_clamped），不伪造截图。
 - 搜索页 ListView 固定 78px 行高的自动断言/专属截图尚未实现；搜索页截图仅覆盖页面壳。
-- 高 DPI 125%/150% 视觉、系统字体回退观感、差异截图人工确认与真实外网登录/验证码列在 manual_items。
+- 高 DPI 125%/150% 视觉、系统字体回退观感、超阈值差异图人工确认与真实外网登录/验证码列在 manual_items。
 
 故障排查
 --------

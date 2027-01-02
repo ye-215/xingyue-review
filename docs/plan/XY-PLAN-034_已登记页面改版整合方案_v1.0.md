@@ -5,7 +5,7 @@
 | 编号 | XY-PLAN-034 |
 | 版本 | v1.0（2027-01-01 增补：书架三行紧凑卡片与多列列表参数确认；发现页书单三行卡片与多列列表参数确认；发现页左栏纯名称书源列表确认；订阅页左右栏对齐新版发现页参数初稿确认；发现页书源行收紧为 `38px` 且不同步订阅页，见 §3/§4/§5/§9）；2027-01-01 登记阅读页页眉页脚视觉减重待修复项（§12，待确认·未实施）；2027-01-01 实施 §12（Linux 构建与四主题实测通过，Windows 真机待验，见 `XY-IMPL-102`） |
 | 日期 | 2027-01-01 |
-| 状态 | **已实施 · Linux 构建与实测通过；2027-01-02 Windows 真机自动部分 `partial`（`reader` 窗口/视口/隐藏恢复补验已真机通过，见 `XY-IMPL-110`；其余保留项仍待补）**（2027-01-01：P0 壳层、P1 发现、P2 订阅、P3 书架、P4 阅读已落地，见 `XY-IMPL-100`；提交 `030567c`、`6f076a5`；Linux GUI 实测发现并修复订阅空状态无“添加订阅”入口与阅读页脚进度条不显示两处问题；另登记阅读页页眉页脚视觉减重待修复项，见 §12；2027-01-01 已按用户要求实施并经 Linux 构建与实测通过（提交 `671cb24`，`XY-IMPL-102`）。2027-01-02 Windows 10 真机默认 `all`/`-Perf -Repeat 5` 通过 reader 场景（翻页/主题/字号 22px/640×480/滚动模式）与 discover-shelf，12 张截图候选通过；WP4 后 reader 窗口驱动截图、`720×520`/`640×480` 显式视口与隐藏页眉页脚恢复状态断言已补齐并真机 `PASS`（`report-0.1.0-20270102-165727.zip`，证据 `docs/test/evidence/windows-real-test-wp4-reader-20270102/`，`XY-IMPL-110`）；高 DPI/字体人工确认、截图基线与 discover-shelf/搜索等保留项仍见 `XY-IMPL-106 §8` 与 §13） |
+| 状态 | **已实施 · Linux 构建与实测通过；2027-01-02 Windows 真机自动部分 `partial`（`reader` 窗口/视口/隐藏恢复补验已真机通过，见 `XY-IMPL-110`；其余保留项仍待补）**（2027-01-01：P0 壳层、P1 发现、P2 订阅、P3 书架、P4 阅读已落地，见 `XY-IMPL-100`；提交 `030567c`、`6f076a5`；Linux GUI 实测发现并修复订阅空状态无“添加订阅”入口与阅读页脚进度条不显示两处问题；另登记阅读页页眉页脚视觉减重待修复项，见 §12；2027-01-01 已按用户要求实施并经 Linux 构建与实测通过（提交 `671cb24`，`XY-IMPL-102`）。2027-01-02 Windows 10 真机默认 `all`/`-Perf -Repeat 5` 通过 reader 场景（翻页/主题/字号 22px/640×480/滚动模式）与 discover-shelf，12 张截图候选通过；WP4 后 reader 窗口驱动截图、`720×520`/`640×480` 显式视口与隐藏页眉页脚恢复状态断言已补齐并真机 `PASS`（`report-0.1.0-20270102-165727.zip`，证据 `docs/test/evidence/windows-real-test-wp4-reader-20270102/`，`XY-IMPL-110`）；高 DPI/字体人工确认、discover-shelf/搜索、520×480 口径与 `external-*` 等保留项仍见 `XY-IMPL-106 §8` 与 §13；截图基线已冻结为 16 张 active（§15、`XY-IMPL-111`，真机比对待复验）） |
 | 聚合来源 | [`XY-DESIGN-005 §10`](../design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md) 书架卡片建议；[`§11`](../design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md) 发现页书单尺寸建议；[`§12`](../design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md) 发现页试样参数；[`§13`](../design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md) 订阅页试样参数；[`§14`](../design/XY-DESIGN-005_桌面自适应界面设计_v1.0.md) 阅读页页眉页脚建议 |
 | 上位规范 | `XY-ARCH-008`、`XY-DESIGN-004`、`XY-DESIGN-005`、`XY-DESIGN-006`、`XY-ARCH-005/007/009` |
 | 范围边界 | 覆盖 `XY-DESIGN-005 §10～§14` 已登记的页面视觉与交互改版（已按 `XY-IMPL-100` 落地，阅读页局部的后续视觉减重按 `XY-IMPL-102` 落地）；不包含 `XY-DESIGN-006` 缓存/双页补充、Windows 真机问题修复、搜索页/书源管理等其它已登记项；**本方案不修改业务模型、数据库 schema、路由与依赖** |
@@ -242,7 +242,7 @@
   - `discover-shelf` 仅自动验证 `shelf_columns`/`explore_columns` 断点与投影，未做可见窗口卡片/列表切换交互驱动。
   - 520×480 候选图实际采集通过但低于 `app.slint` 声明的 `min-width: 720px`，作为口径偏差待评审，不作为正式支持窗口尺寸证明。
 
-> **2027-01-02 后续进展**：`reader` 窗口驱动截图、`720×520`/`640×480` 显式视口与隐藏/恢复页眉页脚状态三项缺口已按 §14 实施，并在 `build-win-wp4-reader-20270102a` 的 Windows 10 真机默认 `all` 复验通过（`report-0.1.0-20270102-165727.zip`，`reader-ui/*` 全通过，`reader` 4 张候选通过；证据 `docs/test/evidence/windows-real-test-wp4-reader-20270102/`，见 `XY-IMPL-110`）。本节其余保留项（截图基线 `pending`、高 DPI/字体人工确认、`discover-shelf` 切换、搜索 78px 行高断言与专属截图、520×480 最小宽度口径偏差）仍有效，不改写为全部通过。
+> **2027-01-02 后续进展**：`reader` 窗口驱动截图、`720×520`/`640×480` 显式视口与隐藏/恢复页眉页脚状态三项缺口已按 §14 实施，并在 `build-win-wp4-reader-20270102a` 的 Windows 10 真机默认 `all` 复验通过（`report-0.1.0-20270102-165727.zip`，`reader-ui/*` 全通过，`reader` 4 张候选通过；证据 `docs/test/evidence/windows-real-test-wp4-reader-20270102/`，见 `XY-IMPL-110`）。截图基线随后已按用户指令冻结为 `active`（4 页面 × 4 尺寸共 16 张，见 §15 与 `XY-IMPL-111`）；本节其余保留项（高 DPI/字体人工确认、`discover-shelf` 切换、搜索 78px 行高断言与专属截图、520×480 最小宽度口径偏差）仍有效，不改写为全部通过。
 
 ## 14. WP4 后 reader 自动化补验（2027-01-02，实施前方案）
 
@@ -250,3 +250,10 @@
 - **做法**：仅给自测入口增加内部 `--window` 开关（`--self-test reader --window`），复用现有 `open_reading_async` 打开示例书并进入阅读页；窗口就绪后断言路由/阅读状态、显式切换视口并恢复原视口、调用现有 `toggle-reader-chrome` 回调两次分别断言隐藏与恢复状态；子报告写入 `screenshot-report/reader/report.json`，步骤以 `reader-ui/*` 汇总到顶层报告，候选图输出到 `screenshots/candidates/reader/`；截图脚本在 `all`/`reader` 场景的截图阶段以该开关采集 `reader` 候选图。
 - **边界**：不新增 Slint 公共属性、不改 Route/Overlay、不改正常启动语义；`--NoScreenshots` 时 reader 窗口断言不执行并在文档注明；`discover-shelf` 视图切换与搜索 78px 行高断言仍按 §13 保留待补，不在本次范围。
 - **验证与状态**：编译与测试按用户要求交由 GitHub Actions 执行（本地不继续编译）；`ci #151/#152` 通过，`build-win-wp4-reader-20270102a`（commit `252aeb0`，`windows-build #26`）成功并产出测试包；Windows 10 真机默认 `all` 复验 `PASS`（`report-0.1.0-20270102-165727.zip`，`reader-ui/*` 全通过、16 张候选含 `reader` 4 张；证据 `docs/test/evidence/windows-real-test-wp4-reader-20270102/`，见 `XY-IMPL-110`）。§13 的 `reader` 三项缺口已关闭，其余保留项仍按原口径保留。
+
+## 15. 截图基线冻结（2027-01-02，`XY-IMPL-111`）
+
+- **来源**：`build-win-wp4-reader-20270102a` 的 Windows 10 真机默认 `all` 报告 `report-0.1.0-20270102-165727.zip` 中 `shelf/discover/search/reader` × `default/1050x660/720x520/520x480` 共 16 张候选截图。
+- **落盘**：基线图复制到测试包模板 `tools/windows-real-test/baseline/screenshots/<page>/<page>-<size>.png`；`baseline/manifest.json` 补齐 `reader` 页面与 16 条 `screenshots[].file`，`state=active`；阈值仍为 `pixel_diff_ratio=0.01`、`channel_delta=24`，不改比较脚本逻辑。
+- **验证状态**：本地清单/文件一致性与门禁通过；新测试包经 GitHub Actions 构建后，需 Windows 真机默认 `all` 复验确认 16 项基线比较均为 `pass`（在此之前不写成真机通过）。
+- **保留**：高 DPI 125%/150% 与字体回退观感、`discover-shelf` 切换、搜索 78px 行高断言与专属截图、520×480 口径、`external-*`、性能阈值冻结仍保留。
