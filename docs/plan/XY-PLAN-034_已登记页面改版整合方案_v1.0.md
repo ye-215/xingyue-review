@@ -266,18 +266,35 @@
 - **验证与状态**：编译与测试按用户要求交由 GitHub Actions 执行（本地仅执行 `cargo fmt --check` 与文档/UI/引擎门禁）；`ci #155`（commit `ea058fe`，run `53280879298`）与 `windows-build #28`（tag `build-win-wp4-discover-shelf-20270102a`，run `53281283851`）成功并产出测试包（SHA-256 `a2868c0efa6da19f1335aab4d2503068f5547690fb20bcd14cfe21b78566c435`）；Windows 10 真机默认 `all` 复验 `PASS`（`report-0.1.0-20270102-181641.zip`，`run_id=20270102-181641-da1e3562`，96/96 步骤 `pass`，`discover-shelf-ui/*` 9 项全通过，16/16 基线比较 `pass`、`diff_count=0`；证据 `docs/test/evidence/windows-real-test-wp4-discover-shelf-20270102/`）。`discover-shelf` 缺口关闭；其余保留项按 §13 原口径保留。
 
 
-## 17. WP4 后搜索页 ListView 行高断言与专属结果截图（2027-01-02，实施前方案）
+## 17. WP4 后搜索页 ListView 行高断言与专属结果截图（2027-01-02，已实施并真机复验通过）
 
 - **目标**：补齐 §13 保留的搜索页缺口：在可见窗口中用本地 HTTP 夹具书源执行真实搜索，自动断言结果列表固定行高 `78px` 与结果投影，并采集带真实搜索结果的专属候选截图；同时保持现有 `search` 页面壳 4 张基线候选及 16 张冻结基线的采集与比较不回归。
 - **依据**：`XY-PLAN-035 §P2`（搜索页结果列表改 Slint `ListView`，固定行高 `78px`，仅实例化可见行）、`apps/reader-desktop/ui/pages/SearchPage.slint` 结果项 `height: 78px`；现有 Windows 真机报告仅覆盖 `search` 页面壳，无搜索结果专属候选图。
 - **做法**：
-  - 在 `ui/theme.slint` 增加只读布局 token `search-result-row-height: 78`（`<int>`，页面按 `* 1px` 使用），`SearchPage.slint` 的 `ListView` 结果项高度改为绑定该 token，保持视觉不变；不新增 `SearchUi` 公共属性、不改 Binder/业务状态机/路由。
+  - 在 `ui/theme.slint` 增加只读布局 token `out property <length> search-result-row-height: 78px;`（`app.slint` 增加 `export { Theme }` 供 Rust 读取），`SearchPage.slint` 的 `ListView` 结果项高度改为绑定该 token，保持视觉不变；不新增 `SearchUi` 公共属性、不改 Binder/业务状态机/路由。
   - 复用内部 `--window` 开关，新增窗口自测场景 `--self-test search-results --window`（仅内部参数，不加入脚本 `-Scenario` 公开枚举）：隔离数据目录预置 1050×660、route=2 窗口状态，导入测试包内本地 HTTP 夹具源并设置直连，经既有 `SearchUi` 查询/`run-search` 回调搜索“星阅”，等待异步搜索收敛后自动断言：搜索路由与查询词、`search_state` 为 `ready/partial`、结果模型非空且首条为夹具结果“星阅示例书”、运行时读取 `Theme.search-result-row-height == 78`；子报告写入 `screenshot-report/search-results/report.json`，步骤以 `search-results-ui/*` 汇总。
   - 截图脚本在 `all`/`search-switch` 的截图阶段、原页面候选采集完成后运行该独立窗口进程；待报告写出且结果为 `pass` 时对可见窗口采集 `screenshots/candidates/search-results/search-results-default.png` 一张专属候选图（新增候选页面 `search-results`，因不在冻结基线清单内，对比清单记为 `baseline_missing`，不伪造基线、不改动 16 张 active 基线）。原 `search` 页面仍按 `--self-test startup` 采页面壳 4 张候选并与冻结基线比较。
   - 脚本新增 `search-results-ui/*` 步骤聚合与 `search_results_ui_failed` 失败分类；`-NoScreenshots` 时不执行该窗口补验，并在说明文档注明。
 - **验证与回写**：本地仅执行 `cargo fmt --check`、`doc_gate`/`ui_gate`/`engine_gate` 与 Python/PowerShell 语法/清单核对，不本地编译；编译与测试交由 GitHub Actions；成功后以 `build-win-*` 标签构建新测试包并交付 Windows 真机复跑默认 `all`，归档报告与专属候选截图到 `docs/test/evidence/`，新增实施记录 `XY-IMPL-113`，同步本计划 §13/§17、`XY-PLAN-035` 状态、总索引与测试包 README；真机结果未返回前状态保持待验证，不写成通过。
-- **边界**：不改正常启动和既有 headless 场景；不改搜索会话状态机/过滤逻辑/回调语义；高 DPI/字体人工确认、520×480 口径、`external-*` 与性能阈值冻结仍按 §13 保留。原则上不修改既有 16 张基线图。
+- **边界**：不改正常启动和既有 headless 场景；不改搜索会话状态机/过滤逻辑/回调语义；高 DPI/字体人工确认、520×480 口径、`external-*` 与性能阈值冻结仍按 §13 保留。除下述按记录登记并更正的 `reader/720x520` 1 张缺陷基线外，其余 15 张基线与比较阈值不变。
 - **验证中发现并处理的问题（2027-01-02）**：
   - 首轮真机 `all`（`report-0.1.0-20270102-185950.zip`）中搜索补验 `search-results-ui/*` 5 项与专属截图均 `pass`；但 `reader/720x520` 基线比较 `diff_ratio=0.178381`（记为 skip，报告整体仍 PASS）。复核候选图发现其字号/页数（5 段/1-4 页）与相邻 520×480（5 段/1-4 页）和 1050×660（7 段/1-3 页）正常缩放关系吻合，而冻结基线 `reader/720x520.png` 反而比 520×480 更小（7 段/1-3 页），实为旧脚本在窗口尺寸切换后立即截图，捕获了上一尺寸未重绘的拉伸帧。
   - 在截图脚本每次 `SetWindowClientLogicalSize` 后补 500ms 等待重绘再截图（不改比较算法、阈值与应用 UI）；复核 `report-0.1.0-20270102-192737.zip` 仍复现同一 `diff_ratio=0.178381`，确认冻结的 `reader/720x520` 基线本身来自瞬态帧而非应用功能回归。
-  - 按“不直接无记录覆盖基线”口径，在 `baseline/manifest.json` 与 `baseline/screenshots/README.txt` 登记该 1 张基线缺陷及来源，以补等待后的真机候选更正 `reader/reader-720x520.png`；其余 15 张基线不变。需以更正后的测试包在 Windows 真机再次 `all` 复验 `16/16 pass` 后才在前述记录中写关闭。
+  - 按“不直接无记录覆盖基线”口径，在 `baseline/manifest.json` 与 `baseline/screenshots/README.txt` 登记该 1 张基线缺陷及来源，以补等待后的真机候选更正 `reader/reader-720x520.png`（SHA-256 `1317edb903325c38bda7ec625a57a41325d9f0113caa3ef5e7216a4c1a676fba`）；其余 15 张基线不变。
+- **最终验证结果（已关闭）**：
+  - 提交 `7b8ada9` 后 `ci #159`（run `53291170247`）通过；`build-win-wp4-search-results-20270102c`（`windows-build #31`，run `53291609368`）成功产出测试包（23,131,815 字节，SHA-256 `dc2326c670b3d601a5efd81f34eaaa03684bdc5a18c32296a10ab497b571d55b`）；其中 `3cf6012` 后 `ci #156` 曾因桌面壳独立 workspace `cargo fmt -- --check` 失败，已由 `308ebbc` 修复，`cc2c8f8` 后 `ci #158` 通过。
+  - Windows 10 真机默认 `all` 报告 `report-0.1.0-20270102-195635.zip`（1,691,255 字节，SHA-256 `7b1a50818ee2213792cb9a69cbf2ddcd0484051b72314d7b7fa0020b12eeff18`，`run_id=20270102-195635-055e7bea`）为 `PASS`：40,984 ms，103/103 步骤 `pass`（无 `skip`），7 场景全部通过，`pack_hash` 39 项通过，`fixture_port=57689`；`search-results-ui/*` 7 项全部 `pass`（含 `search_result_row_height`、`search_result_present`、`screenshots/search-results/default`、`process_exit`）。
+  - 专属候选图 `screenshots/candidates/search-results/search-results-default.png` 生成（SHA-256 `9f1890a230d3944bf23b47ec87ce8b5fcf87f55a34b8f2212eb9d920766d2721`），可见搜索词、1 条结果与“星阅示例书 / 星阅 / 星阅夹具源 · text”；原 `search` 页面壳 4 张候选仍由 `--self-test startup` 采集并全部 `pass`。
+  - 截图比较 17 项：16/16 冻结基线 `pass`、`diff_count=0`（`search/1050x660`、`search/520x480` 有 20 像素微差，`diff_ratio` 分别为 `1.8e-05`/`5.1e-05`，均在阈值内）；`search-results/default` 为预期 `baseline_missing`；更正后的 `reader/720x520` 候选与基线逐字节一致、`diff_ratio=0`。
+  - 证据归档 `docs/test/evidence/windows-real-test-wp4-search-results-20270102/`，实施记录见 `XY-IMPL-113`。搜索页缺口关闭；高 DPI/字体人工确认、520×480 口径、`external-*`、性能阈值冻结与多客户端并发压测仍保留，不写成全部通过。
+
+## 18. 520×480 最小窗口口径评审（2027-01-02，评审与实施前方案）
+
+- **问题**：`apps/reader-desktop/ui/app.slint` 声明 `preferred-width: 1050px`、`preferred-height: 660px`、`min-width: 720px`、`min-height: 520px`；Windows 10 125% 真机下截图脚本通过 `MoveWindow` 实际采集到 `520×480` 客户区（650×600 物理像素），四页面候选均 `pass`，但该尺寸同时低于声明的正式最小宽度 `720px` 与最小高度 `520px`。归档计划原口径要求无法达到时记 `skip: min_window_clamped`，由此形成“脚本能采到 520×480 与正式最小窗口声明不一致”的口径偏差。
+- **核查结论**：现有 `520×480` 四页基线图（`shelf`/`discover`/`search`/`reader`）布局完整（导航、标题、内容与页脚无裁切/溢出），作为窄屏防回归样本有保留价值；但 `app.slint` 的正式最小窗口约束未被移除，正常窗口缩放仍受 `720×520` 约束，不能用 `MoveWindow` 强制采到的 520×480 画面宣称正式支持更小窗口。
+- **评审采用方案（保持实现不变）**：
+  - 正式支持的最小窗口保持 **`720×520`**（`app.slint` 的 `min-width: 720px` / `min-height: 520px`），不修改应用窗口约束与 UI 布局；
+  - `520×480` 保留为 **强制窄屏布局回归覆盖（forced-narrow regression coverage）**，仅用于防止窄屏断点/布局退化，不计入正式支持窗口尺寸；既有 4 张 `520×480` 基线及 16 张 active 基线继续保留，不删基线、不改阈值；
+  - 截图脚本保持现有行为与 `skip: min_window_clamped` 兜底：仅当程序化调整实际达到 520×480 时采集，否则 skip 并记录实际尺寸，不伪造截图；本次不修改 `.ps1` 逻辑、不新增字段/页面/场景，仅同步测试包 README、`baseline/manifest.json` 说明与 `baseline/screenshots/README.txt` 口径，明确“正式最小 720×520 / 520×480 仅回归覆盖”。
+- **验证与回写**：本地仅跑 `doc_gate`/`ui_gate`/`engine_gate`、格式检查与 `git diff --check`，不本地编译；文档与测试包说明改动提交后跑 GitHub `ci`，再以 `build-win-*` 标签构建新测试包并交付 Windows 真机默认 `all` 复验（确认 16/16 基线仍 `pass`、`diff_count=0`、测试包哈希与脚本行为不变）；真机报告返回后归档证据、新增 `XY-IMPL-114`，并回写本节、§13、`XY-PLAN-035`、运行手册与总索引。真机结果未返回前保持待验证，不写成已关闭。
+- **保留边界**：高 DPI/字体人工确认、`external-*` 未运行、性能阈值冻结、多客户端并发压测仍按 §13 保留，不在本次评审关闭范围。

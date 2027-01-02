@@ -22,8 +22,9 @@ WP3 起本包内置本地 HTTP 夹具（PowerShell 内置 TcpListener，仅监�
   主题与字号缩放；包内已冻结 16 张基线图（shelf/discover/search/reader × 4 尺寸，state=active），
   按 baseline/manifest.json 的 pixel_diff_ratio=0.01、channel_delta=24 自动比较并输出 diff-list。
   -NoScreenshots 可关闭；无桌面/最小化/无法达到目标尺寸/截图失败只记 skip。
-  520x480 低于声明的 min-width:720px；125% DPI 感知下实测可采到 520x480 客户区，
-  无法达到目标尺寸时记 min_window_clamped skip，不伪造截图（口径偏差待评审）。
+  正式支持的最小窗口为 720×520（app.slint min-width:720px、min-height:520px）；
+  520x480 低于声明的最小宽高，仅保留为强制窄屏布局回归覆盖，不作为正式支持窗口证明；
+  125% DPI 感知下实测可采到 520x480 客户区，无法达到目标尺寸时记 min_window_clamped skip，不伪造截图。
 - reader 窗口补验：启用截图采集且场景为 all 或 reader 时，以内部参数
   --self-test reader --window 打开示例书进入阅读页，采集 reader 候选图，并在报告中记录
   reader-ui/window_created、reader_window_open、reader_chrome_restore（隐藏/恢复页眉页脚）、
@@ -109,7 +110,7 @@ report.json 顶层包含 fixture_port、external_parameters（脱敏）、screen
 - reader 窗口补验依赖截图采集阶段；使用 -NoScreenshots 时不会执行 reader 窗口断言与 reader 候选图采集。
 - discover-shelf 窗口补验同样依赖截图采集阶段；使用 -NoScreenshots 时不会执行其可见窗口交互断言（仍执行 headless discover-shelf 场景）。
 - 搜索页结果窗口补验（search-results-ui/* 与专属候选图）同样依赖截图采集阶段；使用 -NoScreenshots 时不执行，search 页面壳基线候选仍按原方式采集。
-- 520x480 低于声明的 min-width:720px，属已登记口径偏差；无法达到目标客户区时记 skip（min_window_clamped），不伪造截图。
+- 520x480 口径评审结论：正式支持的最小窗口保持 720×520（app.slint min-width:720px、min-height:520px）；520x480 仅作强制窄屏布局回归覆盖，不作为正式支持窗口证明；无法达到目标客户区时记 skip（min_window_clamped），不伪造截图。
 - 高 DPI 125%/150% 视觉、系统字体回退观感、超阈值差异图人工确认与真实外网登录/验证码列在 manual_items。
 
 故障排查
