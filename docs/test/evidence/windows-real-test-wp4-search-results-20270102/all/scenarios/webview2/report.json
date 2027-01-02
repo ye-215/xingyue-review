@@ -1,0 +1,46 @@
+{
+  "app_version": "0.1.0",
+  "arch": "x86_64",
+  "artifacts": [
+    "report.json",
+    "logs/xingyue.log"
+  ],
+  "commit": "7b8ada9bd50b",
+  "duration_ms": 3357,
+  "font_scale": 1.0,
+  "manual_items": [],
+  "metrics": [],
+  "performance": false,
+  "repeat": 1,
+  "result": "pass",
+  "run_id": "20270102-195645-6800-webview2",
+  "scale_percent": 100,
+  "scenario": "webview2",
+  "schema_version": 1,
+  "sidecar_version": "browser-assist 0.1.0",
+  "started_at": "2027-01-02T19:56:45.563784400+08:00",
+  "steps": [
+    {
+      "duration_ms": 191,
+      "error": null,
+      "name": "host_open",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 111,
+      "error": null,
+      "name": "webview2_sidecar_version",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 3050,
+      "error": null,
+      "name": "webview2_page",
+      "result": "pass"
+    }
+  ],
+  "theme": "paper",
+  "webview2_runtime": "present",
+  "webview2_script_result": "XINGYUE_WEBVIEW2_OK",
+  "windows_version": "Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)"
+}

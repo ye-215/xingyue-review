@@ -1,0 +1,5 @@
+1798890998846 [INFO] reader-desktop: [test] scenario=startup step=scenario_begin result=pass duration_ms=0
+1798890998846 [INFO] reader-desktop: [test] scenario=startup step=window_created result=pass duration_ms=349
+1798890998846 [INFO] reader-desktop: [test] scenario=startup step=shelf_projected result=pass duration_ms=0
+1798890998846 [INFO] reader-desktop: [test] scenario=startup step=settings_projected result=pass duration_ms=0
+1798890998847 [INFO] reader-desktop: [test] scenario=startup step=scenario_end result=pass duration_ms=1179

@@ -1,0 +1,15 @@
+run_id: 20270102-195635-055e7bea
+scenario: all
+requested_scenario: all
+app_version: 0.1.0
+commit: 7b8ada9bd50b530effb6af0ba85d472cca01473e
+tag: build-win-wp4-search-results-20270102c
+windows_version: Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)
+arch: x86_64
+scale_percent: 125
+webview2_runtime: present
+fixture_port: 57689
+baseline_state: active
+powershell: 5.1.19041.7940
+data_dir: <test-root>\data
+note: WP2/WP3 app self-test entry; each scenario uses an isolated data dir and report subdir.
