@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-IMPL-109 |
 | 日期 | 2027-01-02 |
-| 状态 | 已修复脚本；本地静态检查与文档门禁通过；**待新 Windows 测试包真机复验 `-Perf -Repeat 5`** |
+| 状态 | 已修复脚本并完成新 Windows 测试包构建（`windows-build #25` 成功）；本地静态检查与文档门禁通过；**待真机复验 `-Perf -Repeat 5`** |
 | 关联 | `XY-PLAN-038 v1.0`、`XY-IMPL-106 v1.0`、`XY-RUNBOOK-001 v0.4`、`XY-DOC-000 v1.0` |
 | 约束 | 仅修复 Windows 真机测试脚本性能采样与日志/环境一致性；不改应用 Rust 代码、场景断言、公开契约、测试包结构或依赖 |
 
@@ -49,10 +49,11 @@
 | `git diff --check` | 通过 |
 | `python3 tools/doc_gate.py` | 通过（回写后复核） |
 | Linux 云主机实际执行 PowerShell | 未执行：环境无 `pwsh`/`powershell`，脚本行为待 Windows 真机复验 |
-| Windows 构建与 `-Perf -Repeat 5` 真机复验 | **未验证**：需重新构建 `build-win-*` 测试包后真机运行，通过前不宣称性能采样通过或阈值达标 |
+| Windows 测试包构建 | `build-win-wp3-20270102c` 标签推送触发 `windows-build #25` 成功；测试包 `xingyue-windows-test-pack-build-win-wp3-20270102c.zip`（22,168,663 字节，SHA-256 `a446821c06a63b2588ceb1d58f09aa16a85a3b2e0d12b7b58bb75bd08562643a`），包内 `VERSION.txt` 记录 `commit ef51e6033aeec390e9857fab9ea4894f2b5d7b12` |
+| Windows 真机 `-Perf -Repeat 5` 复验 | **未验证**：已提供新测试包，待 Windows 真机运行；通过前不宣称性能采样通过或阈值达标 |
 
 ## 4. 未验项与后续
 
 - 本修复未改变应用 Rust 代码与场景逻辑，离线默认 `all`（`report-0.1.0-20270102-142647.zip`）结论仍有效；但 `-Perf -Repeat 5` 在新测试包通过前仍属未验项。
-- 需重新触发 Windows 构建（建议标签 `build-win-wp3-20270102c`）并在 Windows 10/11 真机执行 `run-win-test.cmd -Scenario all -Perf -Repeat 5`；预期 `search-switch` 5 个样本均通过、产出 `search_first_result` 与 `switch_round` 样本、无 `report_log_result_mismatch`。
+- 已推送标签 `build-win-wp3-20270102c` 并完成 Windows 构建（`windows-build #25` 成功），新测试包已生成；需在 Windows 10/11 真机执行 `run-win-test.cmd -Scenario all -Perf -Repeat 5`；预期 `search-switch` 5 个样本均通过、产出 `search_first_result` 与 `switch_round` 样本、无 `report_log_result_mismatch`。
 - 既有未验项不变：截图基线待人工确认、`external-smoke`/`external-stress` 未跑、`reader` 窗口驱动截图与搜索页 ListView 78px 行高断言未实现、`external-stress` 多客户端并发压测未实现、520×480 低于声明最小宽度 720 的口径偏差待评审。
