@@ -665,7 +665,13 @@ function Invoke-ScreenshotCollection {
                 Start-Sleep -Milliseconds 100
             }
             if (Test-Path -LiteralPath $readerReportPath -PathType Leaf) {
-                try { $shotReportObj = (Read-TextFile -Path $readerReportPath) | ConvertFrom-Json } catch { $shotReportObj = $null }
+                for ($readerParseAttempt = 0; $readerParseAttempt -lt 10; $readerParseAttempt++) {
+                    try {
+                        $shotReportObj = (Read-TextFile -Path $readerReportPath) | ConvertFrom-Json
+                        if ($null -ne $shotReportObj) { break }
+                    } catch { $shotReportObj = $null }
+                    Start-Sleep -Milliseconds 100
+                }
             }
             if ($null -eq $shotReportObj) {
                 Add-Step -Name 'reader-ui/report' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'reader_report_missing'
