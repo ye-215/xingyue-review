@@ -1,8 +1,8 @@
 //! WebView 页面执行 sidecar 适配（XY-ADR-0021）：与挑战求解共用同一组件二进制，但协议字段/错误语义独立。
 
 use std::io::{Read, Write};
-use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -11,6 +11,38 @@ use xy_reader_model::ports::{WebPageError, WebPageRequest, WebPageResponse};
 use xy_reader_model::SourceCancel;
 
 use super::assist::{SidecarInput, SidecarOutput, MAX_STDOUT_BYTES, MAX_TIMEOUT_MS};
+
+/// 启动 sidecar；Linux 多线程下刚写完的可执行文件可能短暂返回 ETXTBSY（ExecutableFileBusy），
+/// 做有限重试，避免偶发启动失败。
+fn spawn_sidecar(binary: &Path) -> Result<Child, WebPageError> {
+    const MAX_ATTEMPTS: usize = 5;
+    const RETRY_DELAY: Duration = Duration::from_millis(10);
+
+    for attempt in 0..MAX_ATTEMPTS {
+        let spawned = Command::new(binary)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn();
+        match spawned {
+            Ok(child) => return Ok(child),
+            Err(err)
+                if attempt + 1 < MAX_ATTEMPTS
+                    && err.kind() == std::io::ErrorKind::ExecutableFileBusy =>
+            {
+                thread::sleep(RETRY_DELAY);
+            }
+            Err(_) => {
+                return Err(WebPageError::Unavailable(
+                    "browser_assist_start_failed".into(),
+                ))
+            }
+        }
+    }
+    Err(WebPageError::Unavailable(
+        "browser_assist_start_failed".into(),
+    ))
+}
 
 /// 页面执行单次 sidecar 调用（不持有持久进程；超时/取消立即 kill 回收）。
 pub struct SidecarPageExecutor {
@@ -46,12 +78,7 @@ impl SidecarPageExecutor {
             ));
         }
         let wait_ms = request.wait_ms.clamp(500, MAX_TIMEOUT_MS);
-        let mut child = Command::new(&self.binary)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|_| WebPageError::Unavailable("browser_assist_start_failed".into()))?;
+        let mut child = spawn_sidecar(&self.binary)?;
         let payload = serde_json::to_vec(&SidecarInput {
             url: &request.url,
             wait_ms,
