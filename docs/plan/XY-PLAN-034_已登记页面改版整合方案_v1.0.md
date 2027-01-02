@@ -264,3 +264,16 @@
 - **做法**：复用内部 `--window` 开关，新增 `--self-test discover-shelf --window` 窗口驱动：在隔离数据目录预置 1050×660、route=13 的窗口状态并用 `XINGYUE_DESKTOP_SEED_SAMPLE=1` 写入示例夹具源；通过现有 `ExploreUi` 回调 `navigate-discover`、`select-source`、`toggle-books-view`、`close-discover` 驱动发现页，等待异步分类/书单加载完成后断言 3 本夹具书、列表→网格→列表的 `grid-view`/`books-columns`/`book-rows` 投影，以及通过 `MaintenanceUi.set-maintenance-appearance-show-covers` 回调驱动书架卡片→列表→卡片，断言 `shelf-show-covers`/`shelf-book-columns`/`shelf-book-rows`/路由；子报告写入 `screenshot-report/discover-shelf-ui/report.json`，步骤以 `discover-shelf-ui/*` 汇总到顶层报告。截图脚本在 `all`/`discover-shelf` 的截图阶段先运行该独立窗口进程（独立数据与报告目录，不干扰 `discover` 页面基线候选截图），再执行原 `discover` 页面截图采集。
 - **边界**：不新增 Slint 公共属性、不改 Route/Overlay/业务状态机、不新增依赖与数据库 schema；直接调用现有 UI 回调，不为测试复制业务逻辑；`-NoScreenshots` 时不执行该窗口补验（此时 `discover-shelf` 仍走原 headless 场景并输出原步骤）；仅验证自动化投影与交互驱动，不包含视觉观感人工确认；高 DPI/字体观感、搜索 78px 行高断言与专属截图、520×480 口径、`external-*`、性能阈值冻结仍按 §13 保留。
 - **验证与状态**：编译与测试按用户要求交由 GitHub Actions 执行（本地仅执行 `cargo fmt --check` 与文档/UI/引擎门禁）；`ci #155`（commit `ea058fe`，run `53280879298`）与 `windows-build #28`（tag `build-win-wp4-discover-shelf-20270102a`，run `53281283851`）成功并产出测试包（SHA-256 `a2868c0efa6da19f1335aab4d2503068f5547690fb20bcd14cfe21b78566c435`）；Windows 10 真机默认 `all` 复验 `PASS`（`report-0.1.0-20270102-181641.zip`，`run_id=20270102-181641-da1e3562`，96/96 步骤 `pass`，`discover-shelf-ui/*` 9 项全通过，16/16 基线比较 `pass`、`diff_count=0`；证据 `docs/test/evidence/windows-real-test-wp4-discover-shelf-20270102/`）。`discover-shelf` 缺口关闭；其余保留项按 §13 原口径保留。
+
+
+## 17. WP4 后搜索页 ListView 行高断言与专属结果截图（2027-01-02，实施前方案）
+
+- **目标**：补齐 §13 保留的搜索页缺口：在可见窗口中用本地 HTTP 夹具书源执行真实搜索，自动断言结果列表固定行高 `78px` 与结果投影，并采集带真实搜索结果的专属候选截图；同时保持现有 `search` 页面壳 4 张基线候选及 16 张冻结基线的采集与比较不回归。
+- **依据**：`XY-PLAN-035 §P2`（搜索页结果列表改 Slint `ListView`，固定行高 `78px`，仅实例化可见行）、`apps/reader-desktop/ui/pages/SearchPage.slint` 结果项 `height: 78px`；现有 Windows 真机报告仅覆盖 `search` 页面壳，无搜索结果专属候选图。
+- **做法**：
+  - 在 `ui/theme.slint` 增加只读布局 token `search-result-row-height: 78`（`<int>`，页面按 `* 1px` 使用），`SearchPage.slint` 的 `ListView` 结果项高度改为绑定该 token，保持视觉不变；不新增 `SearchUi` 公共属性、不改 Binder/业务状态机/路由。
+  - 复用内部 `--window` 开关，新增窗口自测场景 `--self-test search-results --window`（仅内部参数，不加入脚本 `-Scenario` 公开枚举）：隔离数据目录预置 1050×660、route=2 窗口状态，导入测试包内本地 HTTP 夹具源并设置直连，经既有 `SearchUi` 查询/`run-search` 回调搜索“星阅”，等待异步搜索收敛后自动断言：搜索路由与查询词、`search_state` 为 `ready/partial`、结果模型非空且首条为夹具结果“星阅示例书”、运行时读取 `Theme.search-result-row-height == 78`；子报告写入 `screenshot-report/search-results/report.json`，步骤以 `search-results-ui/*` 汇总。
+  - 截图脚本在 `all`/`search-switch` 的截图阶段、原页面候选采集完成后运行该独立窗口进程；待报告写出且结果为 `pass` 时对可见窗口采集 `screenshots/candidates/search-results/search-results-default.png` 一张专属候选图（新增候选页面 `search-results`，因不在冻结基线清单内，对比清单记为 `baseline_missing`，不伪造基线、不改动 16 张 active 基线）。原 `search` 页面仍按 `--self-test startup` 采页面壳 4 张候选并与冻结基线比较。
+  - 脚本新增 `search-results-ui/*` 步骤聚合与 `search_results_ui_failed` 失败分类；`-NoScreenshots` 时不执行该窗口补验，并在说明文档注明。
+- **验证与回写**：本地仅执行 `cargo fmt --check`、`doc_gate`/`ui_gate`/`engine_gate` 与 Python/PowerShell 语法/清单核对，不本地编译；编译与测试交由 GitHub Actions；成功后以 `build-win-*` 标签构建新测试包并交付 Windows 真机复跑默认 `all`，归档报告与专属候选截图到 `docs/test/evidence/`，新增实施记录 `XY-IMPL-113`，同步本计划 §13/§17、`XY-PLAN-035` 状态、总索引与测试包 README；真机结果未返回前状态保持待验证，不写成通过。
+- **边界**：不改正常启动和既有 headless 场景；不改搜索会话状态机/过滤逻辑/回调语义；不修改既有 16 张基线图与 `baseline/manifest.json` 的冻结条目；高 DPI/字体人工确认、520×480 口径、`external-*` 与性能阈值冻结仍按 §13 保留。

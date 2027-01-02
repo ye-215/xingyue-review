@@ -72,6 +72,7 @@ $script:ScreenshotComparisons = New-Object System.Collections.ArrayList
 $script:BaselineState = 'pending'
 $script:ReaderUiFailed = $false
 $script:DiscoverShelfUiFailed = $false
+$script:SearchResultsUiFailed = $false
 
 function Write-TextFile {
     param([string]$Path, [string]$Content)
@@ -648,6 +649,138 @@ function Invoke-DiscoverShelfWindowTest {
     }
 }
 
+function Invoke-SearchResultsWindowTest {
+    param([string]$ShotDataRoot, [string]$ShotReportRoot)
+    $srData = Join-Path $ShotDataRoot 'search-results'
+    $srReport = Join-Path $ShotReportRoot 'search-results'
+    foreach ($dir in @($srData, $srReport)) {
+        if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    }
+    $windowState = "version=2`r`nwidth=1050`r`nheight=660`r`nmaximized=false`r`nroute=2`r`n"
+    Write-TextFile -Path (Join-Path $srData 'window-state.conf') -Content $windowState
+    Set-IsolatedEnvironment -DataPath $srData
+    $env:XINGYUE_TEST_WINDOW_HOLD_MS = '5000'
+    $desktop = Join-Path $script:PackRoot 'xingyue-reader-desktop.exe'
+    $argText = '--self-test search-results --window --report-dir "' + $srReport + '" --data-dir "' + $srData + '"'
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $proc = $null
+    try {
+        $proc = Start-Process -FilePath $desktop -ArgumentList $argText -WorkingDirectory $script:PackRoot -PassThru
+    } catch {
+        Add-Step -Name 'search-results-ui/report' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'search_results_window_start_failed'
+        $script:SearchResultsUiFailed = $true
+        if (-not $script:FailureCategory) { $script:FailureCategory = 'search_results_ui_failed' }
+        return
+    }
+    $reportPath = Join-Path $srReport 'report.json'
+    $reportReady = $false
+    $reportDeadline = (Get-Date).AddSeconds(20)
+    while ((Get-Date) -lt $reportDeadline) {
+        if (Test-Path -LiteralPath $reportPath -PathType Leaf) { $reportReady = $true; break }
+        try { $proc.Refresh(); if ($proc.HasExited) { break } } catch { }
+        Start-Sleep -Milliseconds 100
+    }
+    $reportObj = $null
+    if ($reportReady) {
+        for ($parseAttempt = 0; $parseAttempt -lt 10; $parseAttempt++) {
+            try {
+                $reportObj = (Read-TextFile -Path $reportPath) | ConvertFrom-Json
+                if ($null -ne $reportObj) { break }
+            } catch { $reportObj = $null }
+            Start-Sleep -Milliseconds 100
+        }
+    }
+    if ($null -eq $reportObj) {
+        $category = if ($reportReady) { 'search_results_report_invalid' } else { 'search_results_report_missing' }
+        Add-Step -Name 'search-results-ui/report' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory $category
+        $script:SearchResultsUiFailed = $true
+        if (-not $script:FailureCategory) { $script:FailureCategory = 'search_results_ui_failed' }
+    } else {
+        foreach ($srStep in @($reportObj.steps)) {
+            if ($null -eq $srStep) { continue }
+            $srName = [string]$srStep.name
+            $srResult = [string]$srStep.result
+            $srError = $null
+            if ($null -ne $srStep.error) { $srError = [string]$srStep.error }
+            Add-Step -Name ('search-results-ui/' + $srName) -Result $srResult -DurationMs ([long]$srStep.duration_ms) -ErrorCategory $srError
+            if ($srResult -eq 'fail') { $script:SearchResultsUiFailed = $true }
+        }
+        if ([string]$reportObj.result -ne 'pass') {
+            $script:SearchResultsUiFailed = $true
+            if (-not $script:FailureCategory) { $script:FailureCategory = 'search_results_ui_failed' }
+        }
+        if (-not $script:SearchResultsUiFailed) {
+            $hwnd = [IntPtr]::Zero
+            $findDeadline = (Get-Date).AddSeconds(5)
+            while ((Get-Date) -lt $findDeadline) {
+                try {
+                    $proc.Refresh()
+                    if ($proc.HasExited) { break }
+                    $candidate = [XingYueWin32]::FindVisibleWindow([int]$proc.Id)
+                    if ($candidate -eq [IntPtr]::Zero) {
+                        $mainHandle = [IntPtr]$proc.MainWindowHandle
+                        if ($mainHandle -ne [IntPtr]::Zero) { $candidate = $mainHandle }
+                    }
+                    if ($candidate -ne [IntPtr]::Zero) {
+                        $candidateInfo = Get-WindowClientInfo -Hwnd $candidate
+                        if ($null -ne $candidateInfo -and $candidateInfo.Width -gt 0 -and $candidateInfo.Height -gt 0) {
+                            $hwnd = $candidate
+                            break
+                        }
+                    }
+                } catch { }
+                Start-Sleep -Milliseconds 80
+            }
+            if ($hwnd -ne [IntPtr]::Zero -and -not [XingYueWin32]::IsIconic($hwnd)) {
+                try {
+                    [void][XingYueWin32]::ShowWindow($hwnd, 9)
+                    [void][XingYueWin32]::SetForegroundWindow($hwnd)
+                    Start-Sleep -Milliseconds 500
+                    $windowScalePercent = Get-WindowScalePercent -Hwnd $hwnd
+                    $relativeDir = 'screenshots/candidates/search-results'
+                    $relativeFile = $relativeDir + '/search-results-default.png'
+                    $outPath = Join-Path (Join-Path $script:ReportDir 'screenshots') ('candidates\search-results\search-results-default.png')
+                    $info = Save-WindowPng -Hwnd $hwnd -Path $outPath
+                    $entry = Add-ScreenshotEntry -Page 'search-results' -Label 'default' -RequestedSize @(0, 0) -ClientInfo $info -RelativeFile $relativeFile -Theme 'unknown' -FontScale 1.0 -ScalePercent $windowScalePercent
+                    Add-Step -Name 'screenshots/search-results/default' -Result 'pass' -DurationMs $sw.ElapsedMilliseconds
+                } catch {
+                    Add-Step -Name 'screenshots/search-results/default' -Result 'skip' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'screenshot_capture_failed' -Note (Protect-Text -Text $_.Exception.Message)
+                }
+            } else {
+                Add-Step -Name 'screenshots/search-results/default' -Result 'skip' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'graphical_desktop_unavailable'
+            }
+        } else {
+            Add-Step -Name 'screenshots/search-results/default' -Result 'skip' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'search_results_ui_failed'
+        }
+    }
+    try {
+        if ($null -ne $proc -and -not $proc.HasExited) {
+            if (-not $proc.WaitForExit(12000)) {
+                Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            }
+        }
+    } catch { }
+    $srExitCode = $null
+    try {
+        if ($null -ne $proc) {
+            $proc.Refresh()
+            if ($proc.HasExited) { $srExitCode = [int]$proc.ExitCode }
+        }
+    } catch { }
+    if ($null -eq $srExitCode) {
+        Add-Step -Name 'search-results-ui/process_exit' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'search_results_process_exit_unknown'
+        $script:SearchResultsUiFailed = $true
+        if (-not $script:FailureCategory) { $script:FailureCategory = 'search_results_ui_failed' }
+    } elseif ($srExitCode -ne 0) {
+        Add-Step -Name 'search-results-ui/process_exit' -Result 'fail' -DurationMs $sw.ElapsedMilliseconds -ErrorCategory 'search_results_process_failed' -Note ('exit_code=' + [string]$srExitCode)
+        $script:SearchResultsUiFailed = $true
+        if (-not $script:FailureCategory) { $script:FailureCategory = 'search_results_ui_failed' }
+    } else {
+        Add-Step -Name 'search-results-ui/process_exit' -Result 'pass' -DurationMs $sw.ElapsedMilliseconds
+    }
+}
+
 function Invoke-ScreenshotCollection {
     $script:BaselineManifestPath = Join-Path $script:PackRoot 'baseline\manifest.json'
     $baselineThreshold = 0.01
@@ -872,6 +1005,9 @@ function Invoke-ScreenshotCollection {
             $entry['theme'] = $theme
             $entry['font_scale'] = $fontScale
         }
+    }
+    if ($Scenario -eq 'all' -or $Scenario -eq 'search-switch') {
+        Invoke-SearchResultsWindowTest -ShotDataRoot (Join-Path $script:TestRoot 'screenshot-data') -ShotReportRoot (Join-Path $script:TestRoot 'screenshot-report')
     }
     # 基线比较与差异清单
     $baselineEntries = @()
@@ -1730,6 +1866,10 @@ try {
             if ($script:DiscoverShelfUiFailed) {
                 $allPassed = $false
                 if (-not $script:FailureCategory) { $script:FailureCategory = 'discover_shelf_ui_failed' }
+            }
+            if ($script:SearchResultsUiFailed) {
+                $allPassed = $false
+                if (-not $script:FailureCategory) { $script:FailureCategory = 'search_results_ui_failed' }
             }
         }
     }

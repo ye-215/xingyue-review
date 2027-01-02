@@ -22,14 +22,15 @@ use crate::fixtures::SampleSource;
 use crate::layout::LayoutClass;
 use crate::navigation::Route;
 use crate::ui_model::WindowUiExt;
-use crate::{ExploreUi, MaintenanceUi, ShelfUi};
+use crate::{ExploreUi, MaintenanceUi, SearchUi, ShelfUi, Theme};
 
 mod wp3;
 
-pub(crate) const SCENARIOS: [&str; 9] = [
+pub(crate) const SCENARIOS: [&str; 10] = [
     "startup",
     "reader",
     "discover-shelf",
+    "search-results",
     "search-switch",
     "import-source-cover",
     "webview2",
@@ -1526,6 +1527,184 @@ pub(crate) fn schedule_window_discover_shelf_exit(
                 Ok(())
             });
             finish_window_discover_shelf_run(&opts, &run, &progress_cb);
+        },
+    );
+    timer
+}
+
+/// 窗口 search-results 自测驱动（`--self-test search-results --window`，仅内部验收入口）：
+/// 在可见搜索页导入本地 HTTP 夹具书源并经既有 SearchUi 回调搜索“星阅”，等待结果投影收敛
+/// 后断言搜索路由/状态/首条夹具结果与 Theme 搜索行高 token（78），写报告后可按
+/// `XINGYUE_TEST_WINDOW_HOLD_MS` 保持窗口供专属结果截图采集。
+pub(crate) fn schedule_window_search_results_exit(
+    opts: SelfTestOptions,
+    state: Rc<RefCell<AppState>>,
+    window: &crate::ReaderSliceWindow,
+    run_started: Instant,
+    window_created_ms: f64,
+) -> slint::Timer {
+    let timer = slint::Timer::default();
+    let weak = window.as_weak();
+    let state_weak = Rc::downgrade(&state);
+    let poll_started = Instant::now();
+    // 阶段：0 导入夹具并发起搜索；1 等待结果收敛并断言；2 报告已写，保持窗口。
+    let progress: Rc<RefCell<(u8, Option<Instant>)>> = Rc::new(RefCell::new((0, None)));
+    let progress_cb = progress.clone();
+    timer.start(
+        slint::TimerMode::Repeated,
+        Duration::from_millis(100),
+        move || {
+            let Some(window) = weak.upgrade() else {
+                write_early_failure(&opts, "window_lost");
+                crate::composition::logging::flush();
+                std::process::exit(EXIT_FAIL);
+            };
+            let (stage, hold_deadline) = {
+                let borrowed = progress_cb.borrow();
+                (borrowed.0, borrowed.1)
+            };
+            if stage == 2 {
+                if hold_deadline
+                    .map(|deadline| Instant::now() >= deadline)
+                    .unwrap_or(true)
+                {
+                    crate::composition::logging::flush();
+                    std::process::exit(EXIT_PASS);
+                }
+                return;
+            }
+            let Some(state) = state_weak.upgrade() else {
+                write_early_failure(&opts, "window_lost");
+                crate::composition::logging::flush();
+                std::process::exit(EXIT_FAIL);
+            };
+            if stage == 0 {
+                let mut run =
+                    begin_window_discover_shelf_run(&opts, &state, run_started, window_created_ms);
+                let fixture_ready = run.check("search_fixture_import", || -> Result<(), &'static str> {
+                    if state.borrow().routes.current() != Route::Search
+                        || window.get_current_route() != Route::Search.code()
+                    {
+                        return Err("search_route_not_active");
+                    }
+                    let source_file = std::env::var("XINGYUE_TEST_FIXTURE_SOURCE_FILE")
+                        .ok()
+                        .map(|value| value.trim().to_string())
+                        .filter(|value| !value.is_empty())
+                        .ok_or("fixture_source_missing")?;
+                    let json = std::fs::read_to_string(&source_file)
+                        .map_err(|_| "fixture_source_read_failed")?;
+                    let saved = state
+                        .borrow_mut()
+                        .host
+                        .network_settings_mut()
+                        .save(xy_reader_app::ProxyMode::Direct, None)
+                        .map_err(|_| "fixture_proxy_failed")?;
+                    crate::composition::apply_proxy_policy(&state.borrow().proxy, &saved);
+                    let import = {
+                        let mut borrowed = state.borrow_mut();
+                        let now = borrowed.host.now_ms();
+                        borrowed
+                            .host
+                            .sources_mut()
+                            .import_json(&json, now)
+                            .map_err(|_| "fixture_source_import_failed")?
+                    };
+                    if import.imported_count + import.updated_count == 0
+                        || import.failed_count > 0
+                    {
+                        return Err("fixture_source_import_empty");
+                    }
+                    Ok(())
+                });
+                if fixture_ready.is_err() {
+                    finish_window_discover_shelf_run(&opts, &run, &progress_cb);
+                    return;
+                }
+                window.global::<SearchUi>().set_search_query("星阅".into());
+                window.invoke_run_search();
+                *progress_cb.borrow_mut() = (1, None);
+                return;
+            }
+            // 阶段 1：等待异步搜索收敛并断言结果列表与行高 token。
+            let ui = window.global::<SearchUi>();
+            let state_label = ui.get_search_state().to_string();
+            let results = ui.get_search_results();
+            let count = results.row_count();
+            let terminal = matches!(state_label.as_str(), "ready" | "partial" | "empty" | "error");
+            if terminal && count > 0 {
+                let mut run =
+                    begin_window_discover_shelf_run(&opts, &state, run_started, window_created_ms);
+                let _ = run.check("search_window_open", || {
+                    let borrowed = state.borrow();
+                    if borrowed.routes.current() != Route::Search
+                        || window.get_current_route() != Route::Search.code()
+                    {
+                        return Err("search_route_not_active");
+                    }
+                    if ui.get_search_query().as_str() != "星阅" {
+                        return Err("search_query_mismatch");
+                    }
+                    Ok(())
+                });
+                let _ = run.check("search_results_ready", || {
+                    let ui = window.global::<SearchUi>();
+                    let state = ui.get_search_state().to_string();
+                    let message = ui.get_search_message().to_string();
+                    if state != "ready" && state != "partial" {
+                        return Err("search_state_not_ready");
+                    }
+                    if ui.get_search_results().row_count() <= 0 {
+                        return Err("search_results_empty");
+                    }
+                    if message.trim().is_empty() {
+                        return Err("search_message_empty");
+                    }
+                    Ok(())
+                });
+                let _ = run.check("search_result_row_height", || {
+                    let row_height = window.global::<Theme>().get_search_result_row_height();
+                    if (row_height - 78.0).abs() > f32::EPSILON {
+                        return Err("search_result_row_height_mismatch");
+                    }
+                    Ok(())
+                });
+                let _ = run.check("search_result_present", || {
+                    let ui = window.global::<SearchUi>();
+                    let results = ui.get_search_results();
+                    let Some(first) = results.row_data(0) else {
+                        return Err("search_result_missing");
+                    };
+                    if first.title.as_str() != "星阅示例书" {
+                        return Err("search_result_title_mismatch");
+                    }
+                    if first.author.as_str().is_empty() || first.subtitle.as_str().is_empty() {
+                        return Err("search_result_meta_missing");
+                    }
+                    Ok(())
+                });
+                finish_window_discover_shelf_run(&opts, &run, &progress_cb);
+                return;
+            }
+            if terminal || poll_started.elapsed() > Duration::from_secs(15) {
+                let mut run =
+                    begin_window_discover_shelf_run(&opts, &state, run_started, window_created_ms);
+                let error = if terminal {
+                    if state_label == "empty" {
+                        "search_empty"
+                    } else if state_label == "error" {
+                        "search_failed"
+                    } else {
+                        "search_no_results"
+                    }
+                } else {
+                    "search_results_timeout"
+                };
+                let _ = run.check("search_results_ready", || {
+                    Err::<(), &'static str>(error)
+                });
+                finish_window_discover_shelf_run(&opts, &run, &progress_cb);
+            }
         },
     );
     timer

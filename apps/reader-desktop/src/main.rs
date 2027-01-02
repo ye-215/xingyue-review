@@ -395,6 +395,15 @@ fn run(self_test: Option<composition::self_test::SelfTestOptions>) -> Result<(),
                 window_created_ms,
             ))
         }
+        Some(opts) if opts.scenario == "search-results" && opts.window => {
+            Some(composition::self_test::schedule_window_search_results_exit(
+                opts.clone(),
+                state.clone(),
+                &window,
+                run_started,
+                window_created_ms,
+            ))
+        }
         _ => None,
     };
 
@@ -408,8 +417,11 @@ fn main() {
         Err(_) => std::process::exit(composition::self_test::EXIT_INVALID_ARGS),
     };
     if let Some(opts) = self_test {
-        let window_selftest =
-            opts.window && matches!(opts.scenario.as_str(), "reader" | "discover-shelf");
+        let window_selftest = opts.window
+            && matches!(
+                opts.scenario.as_str(),
+                "reader" | "discover-shelf" | "search-results"
+            );
         if window_selftest {
             // 窗口自测需在 run() 装配 Host/读取种子开关前生效数据目录与夹具开关。
             composition::self_test::apply_self_test_env(&opts);

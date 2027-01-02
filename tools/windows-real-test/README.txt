@@ -35,6 +35,15 @@ WP3 起本包内置本地 HTTP 夹具（PowerShell 内置 TcpListener，仅监�
   行模型重分行、书籍数量与路由；步骤以 discover-shelf-ui/*（含 process_exit）汇总到 report.json，
   任一步失败则整体失败。该独立进程不改变 discover 页面基线候选截图的采集状态。
   -NoScreenshots 时不执行该窗口补验（此时 discover-shelf 仍按原 headless 场景运行）。
+- 搜索页结果窗口补验：启用截图采集且场景为 all 或 search-switch 时，截图阶段在原页面候选之后
+  以内部参数 --self-test search-results --window 在独立数据/报告目录运行可见窗口：导入本地 HTTP
+  夹具书源并经既有 SearchUi 回调搜索“星阅”，等待结果收敛后断言搜索路由/查询词、结果状态与首条
+  夹具结果，并读取运行时 Theme.search-result-row-height（78px）校验 ListView 固定行高；步骤以
+  search-results-ui/*（含 process_exit）汇总到 report.json，任一步失败则整体失败。通过后采集一张
+  带真实搜索结果的专属候选图 screenshots/candidates/search-results/search-results-default.png；
+  该新页面不在冻结基线清单内，diff-list 记为 baseline_missing，不修改既有 16 张 active 基线，
+  原 search 页面壳 4 张候选仍按原方式采集并比较。
+  -NoScreenshots 时不执行搜索窗口补验，也不采集搜索结果专属候选图。
 
 使用步骤
 --------
@@ -50,7 +59,7 @@ WP3 起本包内置本地 HTTP 夹具（PowerShell 内置 TcpListener，仅监�
      run-win-test.cmd -Scenario external-smoke -ExternalCorpusDir D:\my-corpus
      run-win-test.cmd -Scenario external-stress -ExternalCorpusDir D:\my-corpus -DurationSeconds 30 -Concurrency 4
 4. 将脚本最后打印的 report-<版本>-<时间>.zip 上传/回传即可。
-   startup 与截图采集（含 reader/discover-shelf 窗口补验）会短暂显示主窗口并自动关闭；其余场景可不显示窗口，属正常现象。
+   startup 与截图采集（含 reader/discover-shelf/search-results 窗口补验）会短暂显示主窗口并自动关闭；其余场景可不显示窗口，属正常现象。
 
 默认位置与隔离
 --------------
@@ -99,8 +108,8 @@ report.json 顶层包含 fixture_port、external_parameters（脱敏）、screen
 -----------------------
 - reader 窗口补验依赖截图采集阶段；使用 -NoScreenshots 时不会执行 reader 窗口断言与 reader 候选图采集。
 - discover-shelf 窗口补验同样依赖截图采集阶段；使用 -NoScreenshots 时不会执行其可见窗口交互断言（仍执行 headless discover-shelf 场景）。
+- 搜索页结果窗口补验（search-results-ui/* 与专属候选图）同样依赖截图采集阶段；使用 -NoScreenshots 时不执行，search 页面壳基线候选仍按原方式采集。
 - 520x480 低于声明的 min-width:720px，属已登记口径偏差；无法达到目标客户区时记 skip（min_window_clamped），不伪造截图。
-- 搜索页 ListView 固定 78px 行高的自动断言/专属截图尚未实现；搜索页截图仅覆盖页面壳。
 - 高 DPI 125%/150% 视觉、系统字体回退观感、超阈值差异图人工确认与真实外网登录/验证码列在 manual_items。
 
 故障排查

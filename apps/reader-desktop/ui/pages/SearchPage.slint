@@ -163,11 +163,11 @@ export component SearchPage inherits Rectangle {
         if root.results.length > 0 : PaperPanel {
             vertical-stretch: 1;
             clip: true;
-            // XY-PLAN-035 P2：结果列表改用 ListView，仅实例化可见行；行高固定 78px，视觉与回调不变。
+            // XY-PLAN-035 P2 / XY-PLAN-034 §17：ListView 仅实例化可见行；行高固定 78px，绑定 Theme token 供窗口自测断言。
             ListView {
                 x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
                 for item in root.results : Rectangle {
-                    height: 78px;
+                    height: Theme.search-result-row-height;
                     border-radius: 14px;
                     background: row-ta.has-hover ? Theme.surface-soft : transparent;
                     accessible-role: button;
