@@ -1581,42 +1581,43 @@ pub(crate) fn schedule_window_search_results_exit(
             if stage == 0 {
                 let mut run =
                     begin_window_discover_shelf_run(&opts, &state, run_started, window_created_ms);
-                let fixture_ready = run.check("search_fixture_import", || -> Result<(), &'static str> {
-                    if state.borrow().routes.current() != Route::Search
-                        || window.get_current_route() != Route::Search.code()
-                    {
-                        return Err("search_route_not_active");
-                    }
-                    let source_file = std::env::var("XINGYUE_TEST_FIXTURE_SOURCE_FILE")
-                        .ok()
-                        .map(|value| value.trim().to_string())
-                        .filter(|value| !value.is_empty())
-                        .ok_or("fixture_source_missing")?;
-                    let json = std::fs::read_to_string(&source_file)
-                        .map_err(|_| "fixture_source_read_failed")?;
-                    let saved = state
-                        .borrow_mut()
-                        .host
-                        .network_settings_mut()
-                        .save(xy_reader_app::ProxyMode::Direct, None)
-                        .map_err(|_| "fixture_proxy_failed")?;
-                    crate::composition::apply_proxy_policy(&state.borrow().proxy, &saved);
-                    let import = {
-                        let mut borrowed = state.borrow_mut();
-                        let now = borrowed.host.now_ms();
-                        borrowed
+                let fixture_ready =
+                    run.check("search_fixture_import", || -> Result<(), &'static str> {
+                        if state.borrow().routes.current() != Route::Search
+                            || window.get_current_route() != Route::Search.code()
+                        {
+                            return Err("search_route_not_active");
+                        }
+                        let source_file = std::env::var("XINGYUE_TEST_FIXTURE_SOURCE_FILE")
+                            .ok()
+                            .map(|value| value.trim().to_string())
+                            .filter(|value| !value.is_empty())
+                            .ok_or("fixture_source_missing")?;
+                        let json = std::fs::read_to_string(&source_file)
+                            .map_err(|_| "fixture_source_read_failed")?;
+                        let saved = state
+                            .borrow_mut()
                             .host
-                            .sources_mut()
-                            .import_json(&json, now)
-                            .map_err(|_| "fixture_source_import_failed")?
-                    };
-                    if import.imported_count + import.updated_count == 0
-                        || import.failed_count > 0
-                    {
-                        return Err("fixture_source_import_empty");
-                    }
-                    Ok(())
-                });
+                            .network_settings_mut()
+                            .save(xy_reader_app::ProxyMode::Direct, None)
+                            .map_err(|_| "fixture_proxy_failed")?;
+                        crate::composition::apply_proxy_policy(&state.borrow().proxy, &saved);
+                        let import = {
+                            let mut borrowed = state.borrow_mut();
+                            let now = borrowed.host.now_ms();
+                            borrowed
+                                .host
+                                .sources_mut()
+                                .import_json(&json, now)
+                                .map_err(|_| "fixture_source_import_failed")?
+                        };
+                        if import.imported_count + import.updated_count == 0
+                            || import.failed_count > 0
+                        {
+                            return Err("fixture_source_import_empty");
+                        }
+                        Ok(())
+                    });
                 if fixture_ready.is_err() {
                     finish_window_discover_shelf_run(&opts, &run, &progress_cb);
                     return;
@@ -1631,7 +1632,10 @@ pub(crate) fn schedule_window_search_results_exit(
             let state_label = ui.get_search_state().to_string();
             let results = ui.get_search_results();
             let count = results.row_count();
-            let terminal = matches!(state_label.as_str(), "ready" | "partial" | "empty" | "error");
+            let terminal = matches!(
+                state_label.as_str(),
+                "ready" | "partial" | "empty" | "error"
+            );
             if terminal && count > 0 {
                 let mut run =
                     begin_window_discover_shelf_run(&opts, &state, run_started, window_created_ms);
@@ -1700,9 +1704,7 @@ pub(crate) fn schedule_window_search_results_exit(
                 } else {
                     "search_results_timeout"
                 };
-                let _ = run.check("search_results_ready", || {
-                    Err::<(), &'static str>(error)
-                });
+                let _ = run.check("search_results_ready", || Err::<(), &'static str>(error));
                 finish_window_discover_shelf_run(&opts, &run, &progress_cb);
             }
         },
