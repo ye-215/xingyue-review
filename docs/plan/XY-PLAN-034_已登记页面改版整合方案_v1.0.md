@@ -247,4 +247,4 @@
 - **目标**：补齐 §13 保留的 `reader` 三项自动缺口：窗口驱动截图、`720×520`/`640×480` 显式视口重排断言、隐藏页眉页脚后的恢复入口断言；不改变正常启动与既有 headless `reader` 场景行为。
 - **做法**：仅给自测入口增加内部 `--window` 开关（`--self-test reader --window`），复用现有 `open_reading_async` 打开示例书并进入阅读页；窗口就绪后断言路由/阅读状态、显式切换视口并恢复原视口、调用现有 `toggle-reader-chrome` 回调两次分别断言隐藏与恢复状态；子报告写入 `screenshot-report/reader/report.json`，步骤以 `reader-ui/*` 汇总到顶层报告，候选图输出到 `screenshots/candidates/reader/`；截图脚本在 `all`/`reader` 场景的截图阶段以该开关采集 `reader` 候选图。
 - **边界**：不新增 Slint 公共属性、不改 Route/Overlay、不改正常启动语义；`--NoScreenshots` 时 reader 窗口断言不执行并在文档注明；`discover-shelf` 视图切换与搜索 78px 行高断言仍按 §13 保留待补，不在本次范围。
-- **验证与状态**：编译与测试按用户要求交由 GitHub Actions 执行（本地不继续编译）；通过后触发 `build-win-*` 构建并在真机复验；真机报告归档前不把 §13 的 `partial` 改成通过。
+- **验证与状态**：编译与测试按用户要求交由 GitHub Actions 执行（本地不继续编译）；`ci #151/#152` 通过，`build-win-wp4-reader-20270102a`（commit `252aeb0`，`windows-build #26`）成功并已产出测试包（见 `XY-IMPL-110`）；**Windows 真机复验尚未回传，真机报告归档前不把 §13 的 `partial` 改成通过**。
