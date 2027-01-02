@@ -934,6 +934,8 @@ function Invoke-ScreenshotCollection {
                     $reqW = [int]$size['width']
                     $reqH = [int]$size['height']
                     [void](Set-WindowClientLogicalSize -Hwnd $hwnd -LogicalWidth $reqW -LogicalHeight $reqH -ScalePercent $windowScalePercent)
+                    # 尺寸切换后等待窗口收到 WM_SIZE 并完成重排/重绘，避免截到上一尺寸拉伸帧。
+                    Start-Sleep -Milliseconds 500
                     if ([XingYueWin32]::IsIconic($hwnd)) {
                         Add-Step -Name ('screenshots/' + $page + '/' + $sizeLabel) -Result 'skip' -DurationMs 0 -ErrorCategory 'window_minimized'
                         continue
