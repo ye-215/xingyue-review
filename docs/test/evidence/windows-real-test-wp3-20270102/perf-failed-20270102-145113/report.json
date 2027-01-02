@@ -1,0 +1,570 @@
+{
+    "schema_version":  1,
+    "run_id":  "20270102-145113-04a43f87",
+    "app_version":  "0.1.0",
+    "commit":  "361d81db87f48f3991d1b392f6f672eef20f43cb",
+    "scenario":  "all",
+    "windows_version":  "Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)",
+    "arch":  "x86_64",
+    "scale_percent":  125,
+    "webview2_runtime":  "present",
+    "started_at":  "2027-01-02T14:51:13.0399346+08:00",
+    "duration_ms":  75645,
+    "result":  "fail",
+    "repeat":  5,
+    "performance":  true,
+    "steps":  [
+                  {
+                      "name":  "pack_files",
+                      "result":  "pass",
+                      "duration_ms":  5,
+                      "error":  null
+                  },
+                  {
+                      "name":  "pack_hash",
+                      "result":  "pass",
+                      "duration_ms":  160,
+                      "error":  null,
+                      "note":  "checked=23"
+                  },
+                  {
+                      "name":  "no_existing_instance",
+                      "result":  "pass",
+                      "duration_ms":  9,
+                      "error":  null
+                  },
+                  {
+                      "name":  "fixture_server",
+                      "result":  "pass",
+                      "duration_ms":  1712,
+                      "error":  null,
+                      "note":  "port=63650"
+                  },
+                  {
+                      "name":  "startup/sample_1",
+                      "result":  "pass",
+                      "duration_ms":  679,
+                      "error":  null
+                  },
+                  {
+                      "name":  "startup/sample_2",
+                      "result":  "pass",
+                      "duration_ms":  665,
+                      "error":  null
+                  },
+                  {
+                      "name":  "startup/sample_3",
+                      "result":  "pass",
+                      "duration_ms":  670,
+                      "error":  null
+                  },
+                  {
+                      "name":  "startup/sample_4",
+                      "result":  "pass",
+                      "duration_ms":  696,
+                      "error":  null
+                  },
+                  {
+                      "name":  "startup/sample_5",
+                      "result":  "pass",
+                      "duration_ms":  655,
+                      "error":  null
+                  },
+                  {
+                      "name":  "reader/sample_1",
+                      "result":  "pass",
+                      "duration_ms":  294,
+                      "error":  null
+                  },
+                  {
+                      "name":  "reader/sample_2",
+                      "result":  "pass",
+                      "duration_ms":  326,
+                      "error":  null
+                  },
+                  {
+                      "name":  "reader/sample_3",
+                      "result":  "pass",
+                      "duration_ms":  307,
+                      "error":  null
+                  },
+                  {
+                      "name":  "reader/sample_4",
+                      "result":  "pass",
+                      "duration_ms":  326,
+                      "error":  null
+                  },
+                  {
+                      "name":  "reader/sample_5",
+                      "result":  "pass",
+                      "duration_ms":  295,
+                      "error":  null
+                  },
+                  {
+                      "name":  "discover-shelf/sample_1",
+                      "result":  "pass",
+                      "duration_ms":  264,
+                      "error":  null
+                  },
+                  {
+                      "name":  "discover-shelf/sample_2",
+                      "result":  "pass",
+                      "duration_ms":  259,
+                      "error":  null
+                  },
+                  {
+                      "name":  "discover-shelf/sample_3",
+                      "result":  "pass",
+                      "duration_ms":  265,
+                      "error":  null
+                  },
+                  {
+                      "name":  "discover-shelf/sample_4",
+                      "result":  "pass",
+                      "duration_ms":  267,
+                      "error":  null
+                  },
+                  {
+                      "name":  "discover-shelf/sample_5",
+                      "result":  "pass",
+                      "duration_ms":  259,
+                      "error":  null
+                  },
+                  {
+                      "name":  "search-switch/sample_1",
+                      "result":  "fail",
+                      "duration_ms":  4569,
+                      "error":  "report_log_result_mismatch"
+                  },
+                  {
+                      "name":  "search-switch/sample_2",
+                      "result":  "fail",
+                      "duration_ms":  4670,
+                      "error":  "report_log_result_mismatch"
+                  },
+                  {
+                      "name":  "search-switch/sample_3",
+                      "result":  "fail",
+                      "duration_ms":  4587,
+                      "error":  "report_log_result_mismatch"
+                  },
+                  {
+                      "name":  "search-switch/sample_4",
+                      "result":  "fail",
+                      "duration_ms":  4620,
+                      "error":  "report_log_result_mismatch"
+                  },
+                  {
+                      "name":  "search-switch/sample_5",
+                      "result":  "fail",
+                      "duration_ms":  4610,
+                      "error":  "report_log_result_mismatch"
+                  },
+                  {
+                      "name":  "import-source-cover/sample_1",
+                      "result":  "pass",
+                      "duration_ms":  321,
+                      "error":  null
+                  },
+                  {
+                      "name":  "import-source-cover/sample_2",
+                      "result":  "pass",
+                      "duration_ms":  328,
+                      "error":  null
+                  },
+                  {
+                      "name":  "import-source-cover/sample_3",
+                      "result":  "pass",
+                      "duration_ms":  328,
+                      "error":  null
+                  },
+                  {
+                      "name":  "import-source-cover/sample_4",
+                      "result":  "pass",
+                      "duration_ms":  336,
+                      "error":  null
+                  },
+                  {
+                      "name":  "import-source-cover/sample_5",
+                      "result":  "pass",
+                      "duration_ms":  343,
+                      "error":  null
+                  },
+                  {
+                      "name":  "webview2/sample_1",
+                      "result":  "pass",
+                      "duration_ms":  3465,
+                      "error":  null
+                  },
+                  {
+                      "name":  "webview2/sample_2",
+                      "result":  "pass",
+                      "duration_ms":  3445,
+                      "error":  null
+                  },
+                  {
+                      "name":  "webview2/sample_3",
+                      "result":  "pass",
+                      "duration_ms":  3448,
+                      "error":  null
+                  },
+                  {
+                      "name":  "webview2/sample_4",
+                      "result":  "pass",
+                      "duration_ms":  3475,
+                      "error":  null
+                  },
+                  {
+                      "name":  "webview2/sample_5",
+                      "result":  "pass",
+                      "duration_ms":  3452,
+                      "error":  null
+                  },
+                  {
+                      "name":  "low-memory/sample_1",
+                      "result":  "pass",
+                      "duration_ms":  305,
+                      "error":  null
+                  },
+                  {
+                      "name":  "low-memory/sample_2",
+                      "result":  "pass",
+                      "duration_ms":  314,
+                      "error":  null
+                  },
+                  {
+                      "name":  "low-memory/sample_3",
+                      "result":  "pass",
+                      "duration_ms":  273,
+                      "error":  null
+                  },
+                  {
+                      "name":  "low-memory/sample_4",
+                      "result":  "pass",
+                      "duration_ms":  293,
+                      "error":  null
+                  },
+                  {
+                      "name":  "low-memory/sample_5",
+                      "result":  "pass",
+                      "duration_ms":  295,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots/shelf/default",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots/shelf/1050x660",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots/shelf/720x520",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots/shelf/520x480",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots/discover/default",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots/discover/1050x660",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots/discover/720x520",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots/discover/520x480",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots/search/default",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots/search/1050x660",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots/search/720x520",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots/search/520x480",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null
+                  },
+                  {
+                      "name":  "screenshots",
+                      "result":  "pass",
+                      "duration_ms":  0,
+                      "error":  null,
+                      "note":  "candidates=12; baseline=pending"
+                  },
+                  {
+                      "name":  "doctor_env",
+                      "result":  "pass",
+                      "duration_ms":  27,
+                      "error":  null
+                  },
+                  {
+                      "name":  "doctor_schema",
+                      "result":  "pass",
+                      "duration_ms":  13,
+                      "error":  null
+                  },
+                  {
+                      "name":  "doctor_migrations",
+                      "result":  "pass",
+                      "duration_ms":  13,
+                      "error":  null
+                  },
+                  {
+                      "name":  "doctor_cache",
+                      "result":  "pass",
+                      "duration_ms":  14,
+                      "error":  null
+                  },
+                  {
+                      "name":  "doctor_sources",
+                      "result":  "pass",
+                      "duration_ms":  13,
+                      "error":  null
+                  },
+                  {
+                      "name":  "doctor_diagnostics",
+                      "result":  "pass",
+                      "duration_ms":  16,
+                      "error":  null
+                  }
+              ],
+    "metrics":  [
+                    {
+                        "name":  "startup_to_window",
+                        "unit":  "ms",
+                        "samples":  [
+                                        250.6957,
+                                        266.6357,
+                                        254.1151,
+                                        256.6705,
+                                        251.971
+                                    ],
+                        "p50":  254.1,
+                        "p95":  266.6,
+                        "note":  "进程启动到 Slint 主窗口创建完成（单样本，脚本 -Perf 汇总）"
+                    },
+                    {
+                        "name":  "reader_page_turn",
+                        "unit":  "ms",
+                        "samples":  [
+                                        0.025,
+                                        0.027,
+                                        0.026,
+                                        0.026,
+                                        0.025
+                                    ],
+                        "p50":  0,
+                        "p95":  0,
+                        "note":  "单页翻页耗时（单样本）"
+                    },
+                    {
+                        "name":  "reader_theme_apply",
+                        "unit":  "ms",
+                        "samples":  [
+                                        3.967,
+                                        3.141,
+                                        3.125,
+                                        5.029,
+                                        3.259
+                                    ],
+                        "p50":  3.3,
+                        "p95":  5,
+                        "note":  "阅读主题应用并重排（单样本）"
+                    },
+                    {
+                        "name":  "discover_load",
+                        "unit":  "ms",
+                        "samples":  [
+                                        0.162,
+                                        0.188,
+                                        0.17,
+                                        0.349,
+                                        0.177
+                                    ],
+                        "p50":  0.2,
+                        "p95":  0.3,
+                        "note":  "发现页源列表加载（单样本）"
+                    },
+                    {
+                        "name":  "shelf_projection",
+                        "unit":  "ms",
+                        "samples":  [
+                                        0.128,
+                                        0.126,
+                                        0.128,
+                                        0.274,
+                                        0.119
+                                    ],
+                        "p50":  0.1,
+                        "p95":  0.3,
+                        "note":  "书架加载投影（单样本）"
+                    },
+                    {
+                        "name":  "search_first_result",
+                        "unit":  "ms",
+                        "samples":  [
+                                        195.809,
+                                        199.932,
+                                        195.586,
+                                        202.082,
+                                        198.158
+                                    ],
+                        "p50":  198.2,
+                        "p95":  202.1,
+                        "note":  "本地 HTTP 夹具单源首条结果到达耗时（单样本，脚本 -Perf 汇总）"
+                    },
+                    {
+                        "name":  "webview_js_roundtrip",
+                        "unit":  "ms",
+                        "samples":  [
+                                        3097.708,
+                                        3082.299,
+                                        3084.485,
+                                        3105.967,
+                                        3079.179
+                                    ],
+                        "p50":  3084.5,
+                        "p95":  3106,
+                        "note":  "WebView2 本地页加载与 JS 回传（单样本，脚本 -Perf 汇总）"
+                    }
+                ],
+    "artifacts":  [
+                      "report.json",
+                      "summary.txt",
+                      "system.txt",
+                      "versions/VERSION.txt",
+                      "doctor/env.txt",
+                      "doctor/schema.txt",
+                      "doctor/migrations.txt",
+                      "doctor/cache.txt",
+                      "doctor/sources.txt",
+                      "doctor/diagnostics.txt",
+                      "fixture.txt",
+                      "screenshots/manifest.json",
+                      "screenshots/diff-list.json",
+                      "screenshots/candidates/shelf/shelf-default.png",
+                      "screenshots/candidates/shelf/shelf-1050x660.png",
+                      "screenshots/candidates/shelf/shelf-720x520.png",
+                      "screenshots/candidates/shelf/shelf-520x480.png",
+                      "screenshots/candidates/discover/discover-default.png",
+                      "screenshots/candidates/discover/discover-1050x660.png",
+                      "screenshots/candidates/discover/discover-720x520.png",
+                      "screenshots/candidates/discover/discover-520x480.png",
+                      "screenshots/candidates/search/search-default.png",
+                      "screenshots/candidates/search/search-1050x660.png",
+                      "screenshots/candidates/search/search-720x520.png",
+                      "screenshots/candidates/search/search-520x480.png",
+                      "scenarios/startup/report.json",
+                      "scenarios/startup/logs/xingyue.log",
+                      "scenarios/reader/report.json",
+                      "scenarios/reader/logs/xingyue.log",
+                      "scenarios/discover-shelf/report.json",
+                      "scenarios/discover-shelf/logs/xingyue.log",
+                      "scenarios/search-switch/report.json",
+                      "scenarios/search-switch/logs/xingyue.log",
+                      "scenarios/import-source-cover/report.json",
+                      "scenarios/import-source-cover/logs/xingyue.log",
+                      "scenarios/webview2/report.json",
+                      "scenarios/webview2/logs/xingyue.log",
+                      "scenarios/low-memory/report.json",
+                      "scenarios/low-memory/logs/xingyue.log"
+                  ],
+    "manual_items":  [
+                         "125%/150% DPI 视觉确认",
+                         "系统字体回退观感确认",
+                         "差异截图人工确认（WP3 起）",
+                         "真实外网登录/验证码确认"
+                     ],
+    "scenarios":  [
+                      {
+                          "scenario":  "startup",
+                          "result":  "pass",
+                          "report":  "scenarios/startup/report.json",
+                          "note":  "perf samples=5"
+                      },
+                      {
+                          "scenario":  "reader",
+                          "result":  "pass",
+                          "report":  "scenarios/reader/report.json",
+                          "note":  "perf samples=5"
+                      },
+                      {
+                          "scenario":  "discover-shelf",
+                          "result":  "pass",
+                          "report":  "scenarios/discover-shelf/report.json",
+                          "note":  "perf samples=5"
+                      },
+                      {
+                          "scenario":  "search-switch",
+                          "result":  "fail",
+                          "report":  "scenarios/search-switch/report.json",
+                          "note":  "perf sample failed"
+                      },
+                      {
+                          "scenario":  "import-source-cover",
+                          "result":  "pass",
+                          "report":  "scenarios/import-source-cover/report.json",
+                          "note":  "perf samples=5"
+                      },
+                      {
+                          "scenario":  "webview2",
+                          "result":  "pass",
+                          "report":  "scenarios/webview2/report.json",
+                          "note":  "perf samples=5"
+                      },
+                      {
+                          "scenario":  "low-memory",
+                          "result":  "pass",
+                          "report":  "scenarios/low-memory/report.json",
+                          "note":  "perf samples=5"
+                      }
+                  ],
+    "fixture_port":  63650,
+    "screenshots":  {
+                        "baseline_state":  "pending",
+                        "candidate_count":  12,
+                        "comparison_count":  12,
+                        "diff_count":  0,
+                        "manifest":  "screenshots/manifest.json",
+                        "diff_list":  "screenshots/diff-list.json"
+                    },
+    "failure_category":  "scenario_failed"
+}

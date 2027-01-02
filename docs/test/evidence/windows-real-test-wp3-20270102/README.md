@@ -46,6 +46,15 @@
 - 文档偏差：原计划/运行手册按窗口最小宽度 `720×520` 预期 `520×480` 记 `skip: min_window_clamped`；本次在 125% 缩放下经脚本 `MoveWindow` 实际采集到 `520×480` 客户区（650×600 物理像素，3 个页面均 `pass`），界面正常渲染。该尺寸低于 `app.slint` 声明的最小宽度 `720`，需后续评审是否保留为窄屏覆盖或由脚本按最小宽度限制跳过。
 - 本证据不包含真实第三方书源、登录/验证码、真实外网冒烟与长窗口压力测试；不关闭 `P6-04`、`P6-05` 或文件规模/警告技术债。
 
+## 后续性能采样失败报告（2027-01-02，修复前）
+
+`perf-failed-20270102-145113/` 归档用户在同一测试包上执行 `-Perf -Repeat 5` 的失败报告：
+
+- 原始 zip：`report-0.1.0-20270102-145113.zip`（SHA-256 `9b37ac4ac2623720667667c5d51dc5cadc431442591cd81b1927b33bf36a8be4`）。
+- 结果：`FAIL`（`performance=true`、`repeat=5`、`duration_ms=75597`）；`startup/reader/discover-shelf/import-source-cover/webview2/low-memory` 通过，`search-switch` 5 个样本均记 `report_log_result_mismatch`；12 张截图候选仍全部采集成功。
+- 真实根因（`XY-IMPL-109`）：性能模式预热/采样复用同一数据目录，预热阶段导入的 33 个暂停源残留到后续 5 个样本，造成后续样本 `switch_candidates_empty`；同时日志一致性检查只匹配累计日志中第一个 `scenario_end`（预热 pass），将真实失败误报为 `report_log_result_mismatch`。
+- 修复情况：`run-win-test.ps1` 已改为预热/各样本使用独立数据目录（`warmup`、`sample-01..05`）、日志一致性只检查最后一次 `scenario_begin` 起的分段、仅通过样本计入指标、失败时透出应用失败步骤类别，并在 `xy-doctor` 前恢复隔离环境；本地仅做静态检查，**待新 Windows 测试包真机复验 `-Perf -Repeat 5`**，本目录保留修复前失败证据。
+
 ## 归档说明
 
 - `report-0.1.0-20270102-142647.zip`：用户回传原始报告；经检查未含 `C:\Users`、AppData、cookie、token 或真实书源地址等敏感内容。

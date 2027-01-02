@@ -933,6 +933,7 @@ function Invoke-Doctor {
     if ([string]::IsNullOrWhiteSpace($doctorData)) {
         $doctorData = $script:DataDir
     }
+    Set-IsolatedEnvironment -DataPath $doctorData
     $doctorDir = Join-Path $script:ReportDir 'doctor'
     if (-not (Test-Path -LiteralPath $doctorDir)) {
         New-Item -ItemType Directory -Path $doctorDir -Force | Out-Null
@@ -997,8 +998,14 @@ function Test-ReportLogConsistency {
     $text = Read-TextFile -Path $logPath
     $esc = [regex]::Escape($Name)
     $result = [string]$AppReport.result
+    $beginPattern = '\[test\] scenario=' + $esc + ' step=scenario_begin result=pass duration_ms=\d+'
+    $beginMatches = [regex]::Matches($text, $beginPattern)
+    $segment = $text
+    if ($beginMatches.Count -gt 0) {
+        $segment = $text.Substring($beginMatches[$beginMatches.Count - 1].Index)
+    }
     $pattern = '\[test\] scenario=' + $esc + ' step=scenario_end result=([a-z]+) duration_ms=\d+'
-    $match = [regex]::Match($text, $pattern)
+    $match = [regex]::Match($segment, $pattern)
     if (-not $match.Success) {
         return 'log_end_marker_missing'
     }
@@ -1009,7 +1016,7 @@ function Test-ReportLogConsistency {
         $stepName = [regex]::Escape([string]$step.name)
         $stepResult = [regex]::Escape([string]$step.result)
         $p = '\[test\] scenario=' + $esc + ' step=' + $stepName + ' result=' + $stepResult + ' duration_ms=\d+'
-        if ($text -notmatch $p) {
+        if ($segment -notmatch $p) {
             return ('log_step_missing:' + [string]$step.name)
         }
     }
@@ -1133,7 +1140,17 @@ function Invoke-SelfTestOnce {
     if ($logIssue) {
         return [ordered]@{ result = 'fail'; category = $logIssue; duration_ms = $sw.ElapsedMilliseconds; report = $appReport; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
     }
-    return [ordered]@{ result = $appResult; category = $null; duration_ms = $sw.ElapsedMilliseconds; report = $appReport; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
+    $category = $null
+    if ($appResult -eq 'fail') {
+        foreach ($step in @($appReport.steps)) {
+            if ([string]$step.result -eq 'fail' -and -not [string]::IsNullOrWhiteSpace([string]$step.error)) {
+                $category = [string]$step.error
+                break
+            }
+        }
+        if ([string]::IsNullOrWhiteSpace([string]$category)) { $category = 'scenario_failed' }
+    }
+    return [ordered]@{ result = $appResult; category = $category; duration_ms = $sw.ElapsedMilliseconds; report = $appReport; report_path = $ReportPath; data_path = $DataPath; exit_code = $exitCode }
 }
 
 $Script:AllDefaultScenarios = @('startup', 'reader', 'discover-shelf', 'search-switch', 'import-source-cover', 'webview2', 'low-memory')
@@ -1423,20 +1440,19 @@ try {
             continue
         }
         $dataPath = Join-Path (Join-Path $script:TestRoot 'data') $name
-        if ([string]::IsNullOrWhiteSpace($script:DoctorDataDir)) {
-            $script:DoctorDataDir = $dataPath
-        }
         $anyRun = $true
         if ($Perf) {
+            $warmDataPath = Join-Path $dataPath 'warmup'
             $warmReport = Join-Path (Join-Path $script:TestRoot 'runs') ($name + '\warmup')
-            $warm = Invoke-SelfTestOnce -ScenarioName $name -DataPath $dataPath -ReportPath $warmReport -PerfMode $true
+            $warm = Invoke-SelfTestOnce -ScenarioName $name -DataPath $warmDataPath -ReportPath $warmReport -PerfMode $true
             $warmResult = [string]$warm['result']
             if ($warmResult -eq 'skip') {
                 $skipNote = [string]$warm['category']
                 if ([string]::IsNullOrWhiteSpace($skipNote)) { $skipNote = 'skipped' }
                 Add-Step -Name ($name + '/warmup') -Result 'skip' -DurationMs ([long]$warm['duration_ms']) -ErrorCategory $skipNote
                 [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'skip'; note = $skipNote })
-                Copy-ScenarioArtifacts -Name $name -ReportPath $warmReport -DataPath $dataPath
+                Copy-ScenarioArtifacts -Name $name -ReportPath $warmReport -DataPath $warmDataPath
+                if ([string]::IsNullOrWhiteSpace($script:DoctorDataDir)) { $script:DoctorDataDir = $warmDataPath }
                 continue
             }
             if ($warmResult -ne 'pass') {
@@ -1444,6 +1460,7 @@ try {
                 if ([string]::IsNullOrWhiteSpace($category)) { $category = 'warmup_failed' }
                 Add-Step -Name ($name + '/warmup') -Result 'fail' -DurationMs ([long]$warm['duration_ms']) -ErrorCategory $category
                 [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'fail'; note = ('warmup ' + $category) })
+                if ([string]::IsNullOrWhiteSpace($script:DoctorDataDir)) { $script:DoctorDataDir = $warmDataPath }
                 $allPassed = $false
                 if ($name -eq 'startup') { $blocked = $true }
                 continue
@@ -1453,15 +1470,16 @@ try {
             $sampleFail = $false
             $sampleSkip = $false
             $lastReportPath = $warmReport
-            $lastDataPath = $dataPath
+            $lastDataPath = $warmDataPath
             for ($i = 1; $i -le $sampleCount; $i++) {
+                $sampleDataPath = Join-Path $dataPath ('sample-' + $i.ToString('00'))
                 $runReport = Join-Path (Join-Path $script:TestRoot 'runs') ($name + '\sample-' + $i.ToString('00'))
-                $outcome = Invoke-SelfTestOnce -ScenarioName $name -DataPath $dataPath -ReportPath $runReport -PerfMode $true
+                $outcome = Invoke-SelfTestOnce -ScenarioName $name -DataPath $sampleDataPath -ReportPath $runReport -PerfMode $true
                 $lastReportPath = $runReport
-                $lastDataPath = $dataPath
+                $lastDataPath = $sampleDataPath
                 $sampleResult = [string]$outcome['result']
                 Add-Step -Name ($name + '/sample_' + $i) -Result $sampleResult -DurationMs ([long]$outcome['duration_ms']) -ErrorCategory $outcome['category']
-                if ($null -ne $outcome['report']) {
+                if ($sampleResult -eq 'pass' -and $null -ne $outcome['report']) {
                     Add-MetricSamples -AppReport $outcome['report']
                 }
                 if ($sampleResult -eq 'pass') { $samplePass = $true }
@@ -1481,6 +1499,9 @@ try {
                 [void]$script:ScenarioResults.Add([ordered]@{ scenario = $name; result = 'skip'; note = 'skipped' })
             }
             Copy-ScenarioArtifacts -Name $name -ReportPath $lastReportPath -DataPath $lastDataPath
+            if ([string]::IsNullOrWhiteSpace($script:DoctorDataDir) -or $name -eq 'startup') {
+                $script:DoctorDataDir = $lastDataPath
+            }
         } else {
             $runReport = Join-Path (Join-Path $script:TestRoot 'runs') ($name + '\run')
             $outcome = Invoke-SelfTestOnce -ScenarioName $name -DataPath $dataPath -ReportPath $runReport -PerfMode $false

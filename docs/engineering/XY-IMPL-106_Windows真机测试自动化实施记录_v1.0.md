@@ -258,7 +258,7 @@
 
 以下为 2027-01-02 真机默认链路复验后仍保留的边界，WP4 需按 `XY-PLAN-038 §3.8` 覆盖矩阵逐项标注 `closed/partial/manual/not-covered`，不自动关闭：
 
-- **未运行场景/采样**：`-Perf -Repeat 5` 尚未在 WP3 新版测试包上运行，`search_first_result`、`switch_round`、`webview_js_roundtrip` 暂无性能样本；`external-smoke`/`external-stress` 尚未真机运行（需用户本地 corpus）；不宣称性能阈值达标。
+- **未运行/未通过场景与采样**：`-Perf -Repeat 5` 曾于 2027-01-02 在同测试包回传 `report-0.1.0-20270102-145113.zip`，因脚本预热/样本复用同一数据目录及日志匹配取旧运行而失败（`search-switch` 样本报 `report_log_result_mismatch`，真实步骤为 `switch_candidates_empty`），修复见 `XY-IMPL-109`；修复后仍待新 Windows 测试包真机复验，当前无有效性能样本，`search_first_result`、`switch_round`、`webview_js_roundtrip` 不宣称通过或达标；`external-smoke`/`external-stress` 尚未真机运行（需用户本地 corpus）；不宣称性能阈值达标。
 - **实现缺口**：`reader` 窗口驱动截图未实现；搜索页 `ListView` 78px 行高自动断言与专属结果截图未实现；`external-stress` 仍为单客户端按源数限制并发、未实现多客户端并发会话压测。
 - **截图基线**：12 张候选图已采集，`baseline_state=pending`，12 项比较均为 `baseline_pending`；需人工确认后放入 `baseline/screenshots/` 并启用 `state=active`，本次不冻结基线或阈值。
 - **文档/实现口径偏差（520×480）**：原计划与运行手册按窗口最小宽度 `720×520` 预期 `520×480` 记 `skip: min_window_clamped`；本次在 125% 下由脚本 `MoveWindow` 实际采集到 `520×480` 客户区（三页均 `pass`，650×600 物理像素），但该尺寸低于 `app.slint` 声明的 `min-width: 720px`。需评审：保留为窄屏布局覆盖，或让脚本按最小宽度限制跳过并更新文档。未评审前不将 520×480 截图作为正式支持窗口尺寸的证明。
@@ -290,5 +290,5 @@
 - WP3 代码/脚本提交：`f1c4ae6`（夹具/WebView2/截图与外部场景）、`361d81d`（截图窗口枚举、DPI 感知与每窗口缩放记录修复）；
 - 平台测试稳定性修复：`1f7e2af`，见 `XY-IMPL-108`；
 - 最新 Windows 构建：标签 `build-win-wp3-20270102b`，测试包 `xingyue-windows-test-pack-build-win-wp3-20270102b.zip`（SHA-256 `ac8ca1e58a33b0f3ab9cc7b15f9e8160252c9dd43e09b0d47c08a5e6538b74a1`）；
-- WP3 真机证据：`docs/test/evidence/windows-real-test-wp3-20270102/`（`report-0.1.0-20270102-142647.zip`、`all/report.json`、`all/screenshots/manifest.json`、`all/screenshots/diff-list.json`、`all/screenshots/candidates/`、`all/scenarios/`、`all/log-samples/`、`all/doctor/`、`README.md`）；
+- WP3 真机证据：`docs/test/evidence/windows-real-test-wp3-20270102/`（`report-0.1.0-20270102-142647.zip`、`all/report.json`、`all/screenshots/manifest.json`、`all/screenshots/diff-list.json`、`all/screenshots/candidates/`、`all/scenarios/`、`all/log-samples/`、`all/doctor/`、`perf-failed-20270102-145113/`、`README.md`）；性能采样失败与脚本修复见 `XY-IMPL-109`；
 - 相关文档：`XY-PLAN-038 v1.0` §3.4/§4/§8/§10、`XY-RUNBOOK-001 v0.4` §10.7、总索引当前状态与计划/实现记录入口。

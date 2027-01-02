@@ -1,0 +1,15 @@
+run_id: 20270102-145113-04a43f87
+scenario: all
+requested_scenario: all
+app_version: 0.1.0
+commit: 361d81db87f48f3991d1b392f6f672eef20f43cb
+tag: build-win-wp3-20270102b
+windows_version: Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)
+arch: x86_64
+scale_percent: 125
+webview2_runtime: present
+fixture_port: 63650
+baseline_state: pending
+powershell: 5.1.19041.7940
+data_dir: <test-root>\data
+note: WP2/WP3 app self-test entry; each scenario uses an isolated data dir and report subdir.

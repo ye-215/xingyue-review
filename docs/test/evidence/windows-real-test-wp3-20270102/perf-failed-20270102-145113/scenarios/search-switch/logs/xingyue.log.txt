@@ -1,0 +1,56 @@
+1798872683333 [INFO] reader-desktop: [test] scenario=search-switch step=scenario_begin result=pass duration_ms=0
+1798872683554 [INFO] reader-desktop: [test] scenario=search-switch step=host_open result=pass duration_ms=221
+1798872683555 [INFO] reader-desktop: [test] scenario=search-switch step=search_without_sources result=pass duration_ms=0
+1798872683557 [INFO] reader-desktop: [test] scenario=search-switch step=fixture_source_import result=pass duration_ms=0
+1798872683569 [INFO] reader-desktop: [test] scenario=search-switch step=fixture_search result=pass duration_ms=12
+1798872683571 [INFO] reader-desktop: [test] scenario=search-switch step=switch_prepare result=pass duration_ms=1
+1798872683612 [INFO] reader-desktop: [test] scenario=search-switch step=switch_candidates result=pass duration_ms=40
+1798872683647 [INFO] reader-desktop: [test] scenario=search-switch step=switch_confirm result=pass duration_ms=34
+1798872683676 [INFO] reader-desktop: [test] scenario=search-switch step=search_pause_sources_import result=pass duration_ms=0
+1798872683717 [INFO] reader-desktop: [test] scenario=search-switch step=search_pause_request result=pass duration_ms=0
+1798872684264 [INFO] reader-desktop: [test] scenario=search-switch step=search_paused result=pass duration_ms=0
+1798872684265 [INFO] reader-desktop: [test] scenario=search-switch step=search_continue_prepare result=pass duration_ms=0
+1798872685292 [INFO] reader-desktop: [test] scenario=search-switch step=search_continue_completed result=pass duration_ms=0
+1798872685292 [INFO] reader-desktop: [test] scenario=search-switch step=search_continue_has_result result=pass duration_ms=0
+1798872685333 [INFO] reader-desktop: [test] scenario=search-switch step=search_stop result=pass duration_ms=0
+1798872685338 [INFO] reader-desktop: [test] scenario=search-switch step=scenario_end result=pass duration_ms=2004
+1798872685445 [INFO] reader-desktop: [test] scenario=search-switch step=scenario_begin result=pass duration_ms=0
+1798872685599 [INFO] reader-desktop: [test] scenario=search-switch step=host_open result=pass duration_ms=153
+1798872687046 [INFO] reader-desktop: [test] scenario=search-switch step=search_without_sources result=pass duration_ms=1447
+1798872687054 [INFO] reader-desktop: [test] scenario=search-switch step=fixture_source_import result=pass duration_ms=0
+1798872688459 [INFO] reader-desktop: [test] scenario=search-switch step=fixture_search result=pass duration_ms=1405
+1798872688459 [INFO] reader-desktop: [test] scenario=search-switch step=switch_prepare result=pass duration_ms=0
+1798872689918 [INFO] reader-desktop: [test] scenario=search-switch step=switch_candidates result=fail duration_ms=1459 error=switch_candidates_empty
+1798872689924 [INFO] reader-desktop: [test] scenario=search-switch step=scenario_end result=fail duration_ms=4478
+1798872690023 [INFO] reader-desktop: [test] scenario=search-switch step=scenario_begin result=pass duration_ms=0
+1798872690209 [INFO] reader-desktop: [test] scenario=search-switch step=host_open result=pass duration_ms=186
+1798872691670 [INFO] reader-desktop: [test] scenario=search-switch step=search_without_sources result=pass duration_ms=1460
+1798872691701 [INFO] reader-desktop: [test] scenario=search-switch step=fixture_source_import result=pass duration_ms=0
+1798872693154 [INFO] reader-desktop: [test] scenario=search-switch step=fixture_search result=pass duration_ms=1453
+1798872693154 [INFO] reader-desktop: [test] scenario=search-switch step=switch_prepare result=pass duration_ms=0
+1798872694597 [INFO] reader-desktop: [test] scenario=search-switch step=switch_candidates result=fail duration_ms=1442 error=switch_candidates_empty
+1798872694601 [INFO] reader-desktop: [test] scenario=search-switch step=scenario_end result=fail duration_ms=4577
+1798872694724 [INFO] reader-desktop: [test] scenario=search-switch step=scenario_begin result=pass duration_ms=0
+1798872694886 [INFO] reader-desktop: [test] scenario=search-switch step=host_open result=pass duration_ms=162
+1798872696340 [INFO] reader-desktop: [test] scenario=search-switch step=search_without_sources result=pass duration_ms=1453
+1798872696345 [INFO] reader-desktop: [test] scenario=search-switch step=fixture_source_import result=pass duration_ms=0
+1798872697757 [INFO] reader-desktop: [test] scenario=search-switch step=fixture_search result=pass duration_ms=1412
+1798872697758 [INFO] reader-desktop: [test] scenario=search-switch step=switch_prepare result=pass duration_ms=0
+1798872699201 [INFO] reader-desktop: [test] scenario=search-switch step=switch_candidates result=fail duration_ms=1443 error=switch_candidates_empty
+1798872699207 [INFO] reader-desktop: [test] scenario=search-switch step=scenario_end result=fail duration_ms=4483
+1798872699315 [INFO] reader-desktop: [test] scenario=search-switch step=scenario_begin result=pass duration_ms=0
+1798872699470 [INFO] reader-desktop: [test] scenario=search-switch step=host_open result=pass duration_ms=155
+1798872700915 [INFO] reader-desktop: [test] scenario=search-switch step=search_without_sources result=pass duration_ms=1444
+1798872700946 [INFO] reader-desktop: [test] scenario=search-switch step=fixture_source_import result=pass duration_ms=0
+1798872702362 [INFO] reader-desktop: [test] scenario=search-switch step=fixture_search result=pass duration_ms=1415
+1798872702362 [INFO] reader-desktop: [test] scenario=search-switch step=switch_prepare result=pass duration_ms=0
+1798872703839 [INFO] reader-desktop: [test] scenario=search-switch step=switch_candidates result=fail duration_ms=1476 error=switch_candidates_empty
+1798872703845 [INFO] reader-desktop: [test] scenario=search-switch step=scenario_end result=fail duration_ms=4529
+1798872703942 [INFO] reader-desktop: [test] scenario=search-switch step=scenario_begin result=pass duration_ms=0
+1798872704107 [INFO] reader-desktop: [test] scenario=search-switch step=host_open result=pass duration_ms=165
+1798872705567 [INFO] reader-desktop: [test] scenario=search-switch step=search_without_sources result=pass duration_ms=1459
+1798872705599 [INFO] reader-desktop: [test] scenario=search-switch step=fixture_source_import result=pass duration_ms=0
+1798872707007 [INFO] reader-desktop: [test] scenario=search-switch step=fixture_search result=pass duration_ms=1407
+1798872707007 [INFO] reader-desktop: [test] scenario=search-switch step=switch_prepare result=pass duration_ms=0
+1798872708458 [INFO] reader-desktop: [test] scenario=search-switch step=switch_candidates result=fail duration_ms=1451 error=switch_candidates_empty
+1798872708464 [INFO] reader-desktop: [test] scenario=search-switch step=scenario_end result=fail duration_ms=4521

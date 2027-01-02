@@ -222,7 +222,7 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 - 应用自测报告字段固定为 `schema_version/run_id/app_version/commit/scenario/windows_version/arch/scale_percent/webview2_runtime/started_at/duration_ms/result/repeat/performance/steps/metrics/artifacts/manual_items`，WP3 顶层另含 `fixture_port`、`external_parameters`、`screenshots`；`commit` 由构建期注入，`scale_percent` 取主屏缩放，`windows_version` 由脚本经 `XINGYUE_TEST_WINDOWS_VERSION` 传入，`webview2_runtime` 取平台检测结果；
 - 日志检查点格式固定为 `[test] scenario=<场景> step=<步骤> result=<pass|fail|skip> duration_ms=<毫秒>`，失败可带 `error=<类别>`；场景开始/结束分别写 `scenario_begin`/`scenario_end`；应用写报告前显式最多等待日志队列刷盘 1 秒；
 - 脚本会把测试根目录、数据目录、测试包路径与用户目录脱敏为 `<test-root>`、`<data-dir>`、`<test-pack>` 等占位符；报告不包含书源 URL、规则正文或凭据；
-- `-Perf` 时每场景 1 次预热 + N 次采样（默认 `-Repeat 5`），聚合 `report.json` 的 `metrics` 给出每个指标的 `samples` 与 `p50`/`p95`；无埋点或 WP3 才接入的指标保留空样本与 `null`，并附 `note` 说明，不伪造数字、不宣称阈值达标；
+- `-Perf` 时每场景 1 次预热 + N 次采样（默认 `-Repeat 5`），聚合 `report.json` 的 `metrics` 给出每个指标的 `samples` 与 `p50`/`p95`；`XY-IMPL-109` 起预热与各样本分别使用独立数据目录 `data/<scenario>/warmup`、`data/<scenario>/sample-NN`，日志一致性只检查当前运行分段，且仅通过样本计入指标；无埋点或 WP3 才接入的指标保留空样本与 `null`，并附 `note` 说明，不伪造数字、不宣称阈值达标；
 - WP1 的 `startup` 日志可能为 0 字节（无警告时应用不写日志）；WP2 起自测日志会写 `[test]` 检查点，脚本校验日志与 `report.json` 一致。
 
 ### 10.4 故障处理
@@ -281,7 +281,8 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
   - 默认 `-Scenario all`：`report-0.1.0-20270102-142647.zip`，`run_id=20270102-142647-df44fe46`，`result=PASS`，耗时 26233 ms；`startup/reader/discover-shelf/search-switch/import-source-cover/webview2/low-memory` 7 个场景全部 `pass`，顶层 77 个步骤全部 `pass`；`fixture_port=63052`；`webview2` sidecar 版本校验 106 ms、本地页执行 3051 ms 返回 `XINGYUE_WEBVIEW2_OK`；`xy-doctor` 六项只读诊断全部 `pass`（schema v11、迁移 11/11、表 23，路径脱敏）。
   - 截图：12 张候选全部 `pass`；`baseline_state=pending`，`candidate_count=12`、`comparison_count=12`、`diff_count=0`，差异清单 12 项均为 `baseline_pending`。
   - 证据：`docs/test/evidence/windows-real-test-wp3-20270102/`（原始 report zip、`all/` 解压报告与日志采样、截图候选/清单/差异清单、`README.md`）。
-- **验证边界与未验项**：本次只运行默认 `all`（`performance=false`），未运行 `-Perf -Repeat 5`，`search_first_result`/`switch_round`/`webview_js_roundtrip` 暂无性能样本；未运行 `external-smoke`/`external-stress`，`external-stress` 多客户端并发会话压测未实现（`Concurrency` 仅限制导入源数量）；截图仅覆盖 `shelf`/`discover`/`search` 页面壳，`reader` 截图、搜索页 `ListView` 78px 行高断言未实现；截图基线待人工确认；520×480 低于声明最小宽度 720 的口径偏差待评审；另观察到 `doctor/env.txt` 的 `want_dir_env` 仍指向截图目录，建议 WP4 前在脚本中恢复 `XINGYUE_DATA_DIR`（本次 doctor 使用显式 `--data-dir`，未影响诊断结果）。上述未验项均未清零，不将 WP3 表述为全部验收项完成，WP4 按覆盖矩阵收口。
+- **性能采样后续失败与脚本修复（2027-01-02）**：同测试包执行 `-Perf -Repeat 5` 回传 `report-0.1.0-20270102-145113.zip`，结果 `FAIL`（耗时 75597 ms）；`search-switch` 5 个样本报 `report_log_result_mismatch`，真实步骤为 `switch_candidates_empty`。根因为脚本预热/样本复用同一数据目录导致预热导入的 33 个慢源残留，且日志一致性匹配到预热的旧 `scenario_end`；修复见 `XY-IMPL-109`（预热/样本独立数据目录、按最后 `scenario_begin` 分段校验、仅通过样本计入指标、失败类别透出、`xy-doctor` 前恢复隔离环境），失败报告归档 `docs/test/evidence/windows-real-test-wp3-20270102/perf-failed-20270102-145113/`。修复后**仍待新 Windows 测试包真机复验 `-Perf -Repeat 5`**，不宣称性能采样通过或阈值达标。
+- **验证边界与未验项**：默认 `all`（`performance=false`）已通过，但 `-Perf -Repeat 5` 修复后待新包复验，当前无有效性能样本，`search_first_result`/`switch_round`/`webview_js_roundtrip` 不宣称通过或达标；未运行 `external-smoke`/`external-stress`，`external-stress` 多客户端并发会话压测未实现（`Concurrency` 仅限制导入源数量）；截图仅覆盖 `shelf`/`discover`/`search` 页面壳，`reader` 截图、搜索页 `ListView` 78px 行高断言未实现；截图基线待人工确认；520×480 低于声明最小宽度 720 的口径偏差待评审；`doctor/env.txt` 的 `want_dir_env` 指向截图目录的问题已在 `XY-IMPL-109` 中修复待真机确认。上述未验项均未清零，不将 WP3 表述为全部验收项完成，WP4 按覆盖矩阵收口。
 
 ## 8. 变更记录
 
@@ -295,3 +296,4 @@ cargo run -p xy-doctor -- --data-dir /path/to/data --output /tmp/diag.txt diagno
 | 2027-01-02 | v0.4（修订） | WP2 真机复验完成：记录 `build-win-wp2-20270101c` 测试包、默认 `all` 与 `-Perf -Repeat 5` 结果、性能 P50/P95、证据路径与 WP3/WP4 未覆盖边界；§10.6 标题更新为“已完成”。 |
 | 2027-01-02 | v0.4（修订） | WP3 代码/脚本实施：新增 §10.7 本地 HTTP 夹具、`webview2`/`external-*` 参数、截图候选/基线比较说明与已知边界；待 Windows 构建与真机复验后归档结果。 |
 | 2027-01-02 | v0.4（修订） | WP3 真机默认链路复验完成：更新 §10.2–§10.4 为当前场景/报告/故障口径；§10.7 标题更新为“真机默认链路复验通过，未验项保留”，记录 `build-win-wp3-20270102b` 默认 `all` PASS（7 场景、WebView2、12 张 125% 截图候选、`xy-doctor`）、证据路径、未验项与 520×480 低于声明最小宽度 720 的口径偏差。 |
+| 2027-01-02 | v0.4（修订） | 记录 `-Perf -Repeat 5` 首次失败（`report-0.1.0-20270102-145113.zip`）及 `XY-IMPL-109` 脚本修复：§10.3 补充预热/样本独立数据目录与仅通过样本计指标；§10.7 更新性能采样失败归档、修复内容与待新 Windows 包复验边界。 |
