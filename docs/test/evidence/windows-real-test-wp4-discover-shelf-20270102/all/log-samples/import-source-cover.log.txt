@@ -1,0 +1,8 @@
+1798885007743 [INFO] reader-desktop: [test] scenario=import-source-cover step=scenario_begin result=pass duration_ms=0
+1798885007930 [INFO] reader-desktop: [test] scenario=import-source-cover step=host_open result=pass duration_ms=186
+1798885007932 [INFO] reader-desktop: [test] scenario=import-source-cover step=source_import result=pass duration_ms=0
+1798885007932 [INFO] reader-desktop: [test] scenario=import-source-cover step=source_state_ready result=pass duration_ms=0
+1798885007963 [INFO] reader-desktop: [test] scenario=import-source-cover step=cover_http_fetch result=pass duration_ms=30
+1798885007963 [INFO] reader-desktop: [test] scenario=import-source-cover step=cover_fixture_valid result=pass duration_ms=0
+1798885007965 [INFO] reader-desktop: [test] scenario=import-source-cover step=cover_cache_record result=pass duration_ms=2
+1798885007969 [INFO] reader-desktop: [test] scenario=import-source-cover step=scenario_end result=pass duration_ms=225

@@ -1,0 +1,15 @@
+run_id: 20270102-181641-da1e3562
+scenario: all
+requested_scenario: all
+app_version: 0.1.0
+commit: ea058fe8846f2c9d01722bae04c0ca1f665a23d6
+tag: build-win-wp4-discover-shelf-20270102a
+windows_version: Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)
+arch: x86_64
+scale_percent: 125
+webview2_runtime: present
+fixture_port: 52681
+baseline_state: active
+powershell: 5.1.19041.7940
+data_dir: <test-root>\data
+note: WP2/WP3 app self-test entry; each scenario uses an isolated data dir and report subdir.

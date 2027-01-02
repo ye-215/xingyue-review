@@ -1,0 +1,5 @@
+xingyue-reader-desktop 0.1.0
+browser-assist 0.1.0
+xy-doctor 0.1.0
+commit ea058fe8846f2c9d01722bae04c0ca1f665a23d6
+tag build-win-wp4-discover-shelf-20270102a

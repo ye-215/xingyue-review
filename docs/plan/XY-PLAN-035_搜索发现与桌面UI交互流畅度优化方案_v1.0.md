@@ -5,7 +5,7 @@
 | 编号 | XY-PLAN-035 |
 | 版本 | v1.0 |
 | 日期 | 2027-01-01 |
-| 状态 | P0-1/P0-2/P0-3 已实施（2027-01-01，`XY-IMPL-099`）；P1 已补（封面限额 4/2、后台解码与元数据落库、失败负缓存 TTL=300s、LRU/可见区优先、发现加载更多增量追加、发现既有缓存核验、慢投影日志埋点、书架封面行级刷新、无新依赖后台降采样最大边 720）；P2 搜索页结果列表已改 Slint `ListView`（`4c2a880`/`8923e79`）；2027-01-01 P2 发现书单/书架按行虚拟化已实施并 Linux GUI 实测通过（`XY-SPEC-003 v2.3`、`XY-IMPL-101`，提交 `ad80af3`/`c7b0ecb`，CI #127 与 linux-build `53113826795` 成功）；性能阈值实测未冻结；Linux GUI 已有虚拟化实测；**2027-01-02 WP4 核对**：Windows 10 真机 `discover-shelf`/`search-switch`/`low-memory` 与 `-Perf -Repeat 5` 通过（`XY-IMPL-106 §8`），但搜索页 ListView 78px 行高自动断言/专属结果截图、可见窗口卡片/列表切换、520×480 最小宽度口径偏差与性能阈值冻结仍保留，标 `partial` |
+| 状态 | P0-1/P0-2/P0-3 已实施（2027-01-01，`XY-IMPL-099`）；P1 已补（封面限额 4/2、后台解码与元数据落库、失败负缓存 TTL=300s、LRU/可见区优先、发现加载更多增量追加、发现既有缓存核验、慢投影日志埋点、书架封面行级刷新、无新依赖后台降采样最大边 720）；P2 搜索页结果列表已改 Slint `ListView`（`4c2a880`/`8923e79`）；2027-01-01 P2 发现书单/书架按行虚拟化已实施并 Linux GUI 实测通过（`XY-SPEC-003 v2.3`、`XY-IMPL-101`，提交 `ad80af3`/`c7b0ecb`，CI #127 与 linux-build `53113826795` 成功）；性能阈值实测未冻结；Linux GUI 已有虚拟化实测；**2027-01-02 WP4 核对**：Windows 10 真机 `discover-shelf`/`search-switch`/`low-memory` 与 `-Perf -Repeat 5` 通过（`XY-IMPL-106 §8`）；`discover-shelf` 可见窗口卡片/列表切换交互补验已实施并经 `build-win-wp4-discover-shelf-20270102a` Windows 10 真机默认 `all` 复验通过（`report-0.1.0-20270102-181641.zip`，`discover-shelf-ui/*` 9 项全通过，证据 `docs/test/evidence/windows-real-test-wp4-discover-shelf-20270102/`，`XY-IMPL-112`）；搜索页 ListView 78px 行高自动断言/专属结果截图、520×480 最小宽度口径偏差与性能阈值冻结仍保留，标 `partial` |
 | 基线 | 分支 `task/adr0020-search-session-20261231`，提交 `93c906f`（`build-linux-018` 对应功能提交 `26f48a3`） |
 | 上位依据 | `XY-ARCH-005 v1.2`（主路径边界）、`XY-ARCH-008 v1.0 §5.2/§5.3`（Slint 只做属性/回调/纯展示、列表避免无意义全量重建）、`XY-ARCH-011 v1.2 §6`（UI 单次事件 ≤16ms、列表分页/增量、封面缓存与大小限制、先测再定阈值）、`XY-ARCH-010 v1.2`（搜索/发现数据链路）、`XY-DESIGN-005 v1.0`（桌面视觉与交互基线）、`XY-ENG-001 v1.1`/`XY-ENG-002 v1.1`（代码与门禁）、`XY-SPEC-003 v2.3`（UI 契约，含 §2.13.4 行模型补充） |
 | 关联记录 | `XY-IMPL-089`（阅读页 UI 卡顿修复）、`XY-PLAN-030`/`XY-PLAN-032`（搜索会话与遗留收口）、`XY-PLAN-034`（页面改版整合方案，已实施，见 `XY-IMPL-100`）、`XY-ADR-0020`/`XY-ADR-0021` |
@@ -272,3 +272,5 @@
 
 - **`partial`**：Windows 10 真机 `build-win-wp3-20270102c` 的 `all` 与 `-Perf -Repeat 5` 通过，采集 `discover_load` p50=0.4/p95=0.6 ms、`shelf_projection` p50=2.2/p95=3.3 ms、`search_first_result` p50=12.6/p95=21.8 ms、`switch_round` p50=44.7/p95=45.3 ms（n=5，ms）；`discover-shelf` 验证列数断点与投影，12 张候选图含 520×480 全部采集成功。
 - 未验/缺口：搜索页 `ListView` 固定 78px 行高自动断言与专属结果截图未实现（现有搜索页候选图仅页面壳）；`discover-shelf` 未做可见窗口卡片/列表切换交互驱动；520×480 低于 `app.slint` 声明的 `min-width: 720px` 为口径偏差待评审；性能阈值未冻结，不宣称达标；真实外网书源与 `520` 以下窗口 GUI 仍按本计划保留。
+
+> **2027-01-02 后续进展**：`discover-shelf` 可见窗口卡片/列表切换交互驱动已按 `XY-PLAN-034 §16` 实施并经 `build-win-wp4-discover-shelf-20270102a` Windows 10 真机默认 `all` 复验通过（`report-0.1.0-20270102-181641.zip`，`discover-shelf-ui/*` 9 项全通过，16/16 基线比较 `pass`、`diff_count=0`；证据 `docs/test/evidence/windows-real-test-wp4-discover-shelf-20270102/`，见 `XY-IMPL-112`）。本项缺口关闭；搜索页 78px 行高断言与专属结果截图、520×480 口径、性能阈值冻结、真实外网书源与 `520` 以下窗口 GUI 仍按原口径保留。

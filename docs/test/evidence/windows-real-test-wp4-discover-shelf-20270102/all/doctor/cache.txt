@@ -1,0 +1,16 @@
+db_path: <data-dir>\startup\reader-desktop.db
+db_exists: true
+cache_dir: <data-dir>\startup\cache
+cache_dir_exists: true
+total_entries: 0
+total_bytes: 0
+by_kind:
+  章节: entries=0 bytes=0
+  图片: entries=0 bytes=0
+  音频: entries=0 bytes=0
+  视频: entries=0 bytes=0
+  文章: entries=0 bytes=0
+  其他: entries=0 bytes=0
+blob_files_on_disk: 0
+blob_bytes_on_disk: 0
+read_only: true（未清理、未写入任何缓存或数据库）
