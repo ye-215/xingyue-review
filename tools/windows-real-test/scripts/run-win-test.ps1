@@ -182,6 +182,13 @@ function Get-Architecture {
 
 function Get-ScalePercent {
     try {
+        $metrics = Get-ItemProperty -Path 'HKCU:\Control Panel\Desktop\WindowMetrics' -Name 'AppliedDPI' -ErrorAction SilentlyContinue
+        if ($null -ne $metrics -and $null -ne $metrics.AppliedDPI -and [int]$metrics.AppliedDPI -gt 0) {
+            return [int][Math]::Round(([double][int]$metrics.AppliedDPI / 96.0) * 100.0)
+        }
+    } catch {
+    }
+    try {
         Add-Type -AssemblyName System.Drawing -ErrorAction Stop
         $graphics = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
         $dpi = $graphics.DpiX
@@ -323,13 +330,42 @@ using System.Runtime.InteropServices;
 public static class XingYueWin32 {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+    public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT point);
     [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+    [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr hWnd);
+    public static IntPtr FindVisibleWindow(int processId) {
+        IntPtr best = IntPtr.Zero;
+        long bestArea = 0;
+        EnumWindows(delegate(IntPtr hWnd, IntPtr lParam) {
+            uint pid;
+            GetWindowThreadProcessId(hWnd, out pid);
+            if (pid != (uint)processId) return true;
+            if (!IsWindowVisible(hWnd)) return true;
+            RECT client;
+            if (!GetClientRect(hWnd, out client)) return true;
+            int width = client.Right - client.Left;
+            int height = client.Bottom - client.Top;
+            if (width <= 0 || height <= 0) return true;
+            long area = (long)width * (long)height;
+            if (area > bestArea) {
+                bestArea = area;
+                best = hWnd;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return best;
+    }
 }
 '@
     }
@@ -450,8 +486,11 @@ function Save-WindowPng {
         New-Item -ItemType Directory -Path $parent -Force | Out-Null
     }
     $info = Get-WindowClientInfo -Hwnd $Hwnd
-    if ($null -eq $info -or $info.Width -le 0 -or $info.Height -le 0) {
-        throw 'window_client_empty'
+    if ($null -eq $info) {
+        throw 'window_client_query_failed'
+    }
+    if ($info.Width -le 0 -or $info.Height -le 0) {
+        throw ('window_client_empty:' + [string]$info.Width + 'x' + [string]$info.Height)
     }
     $bmp = New-Object -TypeName System.Drawing.Bitmap -ArgumentList @([int]$info.Width, [int]$info.Height, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -469,10 +508,25 @@ function Save-WindowPng {
     return $info
 }
 
+function Get-WindowScalePercent {
+    param([IntPtr]$Hwnd)
+    try {
+        $dpi = [XingYueWin32]::GetDpiForWindow($Hwnd)
+        if ($dpi -gt 0) {
+            return [int][Math]::Round(([double]$dpi / 96.0) * 100.0)
+        }
+    } catch {
+    }
+    if ($script:ScalePercent -gt 0) { return [int]$script:ScalePercent }
+    return 100
+}
+
 function Set-WindowClientLogicalSize {
-    param([IntPtr]$Hwnd, [int]$LogicalWidth, [int]$LogicalHeight)
+    param([IntPtr]$Hwnd, [int]$LogicalWidth, [int]$LogicalHeight, [int]$ScalePercent = 0)
     $scale = 1.0
-    if ($script:ScalePercent -gt 0) { $scale = [double]$script:ScalePercent / 100.0 }
+    $effectiveScalePercent = [int]$script:ScalePercent
+    if ($ScalePercent -gt 0) { $effectiveScalePercent = $ScalePercent }
+    if ($effectiveScalePercent -gt 0) { $scale = [double]$effectiveScalePercent / 100.0 }
     $winRect = New-Object XingYueWin32+RECT
     $clientRect = New-Object XingYueWin32+RECT
     if (-not [XingYueWin32]::GetWindowRect($Hwnd, [ref]$winRect)) { return $false }
@@ -487,9 +541,11 @@ function Set-WindowClientLogicalSize {
 }
 
 function Add-ScreenshotEntry {
-    param([string]$Page, [string]$Label, [int[]]$RequestedSize, [hashtable]$ClientInfo, [string]$RelativeFile, [string]$Theme, $FontScale)
+    param([string]$Page, [string]$Label, [int[]]$RequestedSize, [hashtable]$ClientInfo, [string]$RelativeFile, [string]$Theme, $FontScale, [int]$ScalePercent = 0)
     $scale = 1.0
-    if ($script:ScalePercent -gt 0) { $scale = [double]$script:ScalePercent / 100.0 }
+    $effectiveScalePercent = [int]$script:ScalePercent
+    if ($ScalePercent -gt 0) { $effectiveScalePercent = $ScalePercent }
+    if ($effectiveScalePercent -gt 0) { $scale = [double]$effectiveScalePercent / 100.0 }
     $logicalW = [int][Math]::Round([double]$ClientInfo.Width / $scale)
     $logicalH = [int][Math]::Round([double]$ClientInfo.Height / $scale)
     $entry = [ordered]@{
@@ -500,7 +556,7 @@ function Add-ScreenshotEntry {
         physical_size = @{ width = [int]$ClientInfo.Width; height = [int]$ClientInfo.Height }
         theme = $Theme
         font_scale = $FontScale
-        scale_percent = [int]$script:ScalePercent
+        scale_percent = [int]$effectiveScalePercent
         file = $RelativeFile
     }
     [void]$script:Screenshots.Add($entry)
@@ -544,6 +600,7 @@ function Invoke-ScreenshotCollection {
     try {
         Add-Type -AssemblyName System.Drawing -ErrorAction Stop
         Initialize-ScreenshotTypes
+        try { [void][XingYueWin32]::SetProcessDPIAware() } catch { }
     } catch {
         Add-Step -Name 'screenshots' -Result 'skip' -DurationMs 0 -ErrorCategory 'screenshot_runtime_unavailable'
         return
@@ -573,10 +630,20 @@ function Invoke-ScreenshotCollection {
         while ((Get-Date) -lt $deadline) {
             try { $proc.Refresh() } catch { }
             if ($proc.HasExited) { break }
-            if ($proc.MainWindowHandle -ne [IntPtr]::Zero) {
-                $hwnd = [IntPtr]$proc.MainWindowHandle
-                break
-            }
+            try {
+                $candidate = [XingYueWin32]::FindVisibleWindow([int]$proc.Id)
+                if ($candidate -eq [IntPtr]::Zero) {
+                    $mainHandle = [IntPtr]$proc.MainWindowHandle
+                    if ($mainHandle -ne [IntPtr]::Zero) { $candidate = $mainHandle }
+                }
+                if ($candidate -ne [IntPtr]::Zero) {
+                    $candidateInfo = Get-WindowClientInfo -Hwnd $candidate
+                    if ($null -ne $candidateInfo -and $candidateInfo.Width -gt 0 -and $candidateInfo.Height -gt 0) {
+                        $hwnd = $candidate
+                        break
+                    }
+                }
+            } catch { }
             Start-Sleep -Milliseconds 80
         }
         $pageSkipped = $false
@@ -593,18 +660,21 @@ function Invoke-ScreenshotCollection {
                 [void][XingYueWin32]::ShowWindow($hwnd, 9)
                 [void][XingYueWin32]::SetForegroundWindow($hwnd)
                 Start-Sleep -Milliseconds 500
+                $windowScalePercent = Get-WindowScalePercent -Hwnd $hwnd
+                $windowScale = 1.0
+                if ($windowScalePercent -gt 0) { $windowScale = [double]$windowScalePercent / 100.0 }
                 $relativeDir = 'screenshots/candidates/' + $page
                 $relativeFile = $relativeDir + '/' + $page + '-default.png'
                 $outPath = Join-Path (Join-Path $script:ReportDir 'screenshots') ('candidates\' + $page + '\' + $page + '-default.png')
                 $info = Save-WindowPng -Hwnd $hwnd -Path $outPath
-                $entry = Add-ScreenshotEntry -Page $page -Label 'default' -RequestedSize @(0, 0) -ClientInfo $info -RelativeFile $relativeFile -Theme 'unknown' -FontScale 1.0
+                $entry = Add-ScreenshotEntry -Page $page -Label 'default' -RequestedSize @(0, 0) -ClientInfo $info -RelativeFile $relativeFile -Theme 'unknown' -FontScale 1.0 -ScalePercent $windowScalePercent
                 [void]$pageEntries.Add($entry)
                 Add-Step -Name ('screenshots/' + $page + '/default') -Result 'pass' -DurationMs 0
                 foreach ($size in $sizes) {
                     $sizeLabel = [string]$size['label']
                     $reqW = [int]$size['width']
                     $reqH = [int]$size['height']
-                    [void](Set-WindowClientLogicalSize -Hwnd $hwnd -LogicalWidth $reqW -LogicalHeight $reqH)
+                    [void](Set-WindowClientLogicalSize -Hwnd $hwnd -LogicalWidth $reqW -LogicalHeight $reqH -ScalePercent $windowScalePercent)
                     if ([XingYueWin32]::IsIconic($hwnd)) {
                         Add-Step -Name ('screenshots/' + $page + '/' + $sizeLabel) -Result 'skip' -DurationMs 0 -ErrorCategory 'window_minimized'
                         continue
@@ -614,10 +684,8 @@ function Invoke-ScreenshotCollection {
                         Add-Step -Name ('screenshots/' + $page + '/' + $sizeLabel) -Result 'skip' -DurationMs 0 -ErrorCategory 'window_size_query_failed'
                         continue
                     }
-                    $scale = 1.0
-                    if ($script:ScalePercent -gt 0) { $scale = [double]$script:ScalePercent / 100.0 }
-                    $actualW = [int][Math]::Round([double]$actual.Width / $scale)
-                    $actualH = [int][Math]::Round([double]$actual.Height / $scale)
+                    $actualW = [int][Math]::Round([double]$actual.Width / $windowScale)
+                    $actualH = [int][Math]::Round([double]$actual.Height / $windowScale)
                     if ($reqW -eq 520 -and ($actualW -ne $reqW -or $actualH -ne $reqH)) {
                         Add-Step -Name ('screenshots/' + $page + '/' + $sizeLabel) -Result 'skip' -DurationMs 0 -ErrorCategory 'min_window_clamped' -Note ('actual=' + [string]$actualW + 'x' + [string]$actualH)
                         continue
@@ -629,7 +697,7 @@ function Invoke-ScreenshotCollection {
                     $rel = $relativeDir + '/' + $page + '-' + $sizeLabel + '.png'
                     $out = Join-Path (Join-Path $script:ReportDir 'screenshots') ('candidates\' + $page + '\' + $page + '-' + $sizeLabel + '.png')
                     $info = Save-WindowPng -Hwnd $hwnd -Path $out
-                    $entry = Add-ScreenshotEntry -Page $page -Label $sizeLabel -RequestedSize @($reqW, $reqH) -ClientInfo $info -RelativeFile $rel -Theme 'unknown' -FontScale 1.0
+                    $entry = Add-ScreenshotEntry -Page $page -Label $sizeLabel -RequestedSize @($reqW, $reqH) -ClientInfo $info -RelativeFile $rel -Theme 'unknown' -FontScale 1.0 -ScalePercent $windowScalePercent
                     [void]$pageEntries.Add($entry)
                     Add-Step -Name ('screenshots/' + $page + '/' + $sizeLabel) -Result 'pass' -DurationMs 0
                 }
@@ -731,7 +799,13 @@ function Invoke-ScreenshotCollection {
     }
     Write-TextFile -Path (Join-Path (Join-Path $script:ReportDir 'screenshots') 'manifest.json') -Content (($manifest | ConvertTo-Json -Depth 10) + "`n")
     Write-TextFile -Path (Join-Path (Join-Path $script:ReportDir 'screenshots') 'diff-list.json') -Content (([ordered]@{ baseline_state = $script:BaselineState; comparisons = @($script:ScreenshotComparisons.ToArray()) } | ConvertTo-Json -Depth 10) + "`n")
-    Add-Step -Name 'screenshots' -Result 'pass' -DurationMs 0 -Note ('candidates=' + [string]$script:Screenshots.Count + '; baseline=' + $script:BaselineState)
+    $shotStepResult = 'pass'
+    $shotStepError = $null
+    if ($script:Screenshots.Count -eq 0) {
+        $shotStepResult = 'skip'
+        $shotStepError = 'no_screenshots_captured'
+    }
+    Add-Step -Name 'screenshots' -Result $shotStepResult -DurationMs 0 -ErrorCategory $shotStepError -Note ('candidates=' + [string]$script:Screenshots.Count + '; baseline=' + $script:BaselineState)
 }
 
 function Test-PackFiles {
@@ -1221,7 +1295,7 @@ function Write-ReportJson {
             concurrency = [int]$script:ExternalConcurrency
         })
     }
-    if ($script:Screenshots.Count -gt 0 -or $script:ScreenshotComparisons.Count -gt 0) {
+    if ($Scenario -ne 'external-smoke' -and $Scenario -ne 'external-stress') {
         $report.Add('screenshots', [ordered]@{
             baseline_state = $script:BaselineState
             candidate_count = [int]$script:Screenshots.Count
