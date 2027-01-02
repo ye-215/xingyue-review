@@ -39,7 +39,7 @@ SUPPLEMENTARY_DOCS = (
     "docs/spec/XY-SPEC-002_排版引擎规格书_v0.3.md",
     "docs/spec/XY-SPEC-005_XY-IR规则引擎规格书_v0.2.md",
     "docs/spec/XY-SPEC-006_数据库设计_v1.0.md",
-    "docs/spec/XY-SPEC-007_主路径数据基础设计_v2.1.md",
+    "docs/spec/XY-SPEC-007_主路径数据基础设计_v2.2.md",
     "docs/compat/XY-COMPAT-001_Legado兼容性契约_v0.5.md",
     "docs/adr/XY-ADR-0000_ADR模板与决策索引_v2.0.md",
 )

@@ -528,7 +528,7 @@ MD3 `searchBooks` 是搜索结果缓存，不是用户权威数据：
 | `fetched_at` | INTEGER | NOT NULL | |
 | `group_name` | TEXT | | 条目分组 |
 | `variable_json` | TEXT | | 变量 |
-| `read_progress` | INTEGER | NOT NULL DEFAULT 0 | 条目内进度 |
+| `read_progress` | INTEGER | NOT NULL DEFAULT 0 | 条目内进度：0–100 百分比（所有 `content_type` 统一；精确媒体位置见 `media_progress`） |
 | `is_read` | INTEGER | NOT NULL DEFAULT 0 CHECK(0/1) | |
 | `updated_at` | INTEGER | NOT NULL | |
 
@@ -548,7 +548,7 @@ MD3 `rssReadRecords` 的清洁版本，保留独立阅读历史，不因文章�
 | `link` | TEXT | |
 | `content_type` | TEXT | |
 | `read_at` | INTEGER | NOT NULL |
-| `read_progress` | INTEGER | NOT NULL DEFAULT 0 |
+| `read_progress` | INTEGER | NOT NULL DEFAULT 0 | 0–100 百分比，与条目进度同语义 |
 | `pub_date` | TEXT | |
 
 主键 `(device_id, source_id, article_key)`；索引 `idx_feed_read_records_read_at (read_at DESC)`。
@@ -572,6 +572,22 @@ MD3 `rssReadRecords` 的清洁版本，保留独立阅读历史，不因文章�
 | `variable_json` | TEXT | |
 
 唯一：`uq_feed_stars_source_article (source_id, article_key)`。
+
+#### `media_progress`
+
+媒体播放精确进度；与 `subscription_articles.read_progress` 百分比分语义（`XY-ADR-0026` / `XY-SPEC-007 v2.2`）。
+
+| 列 | 类型 | 约束 |
+|---|---|---|
+| `article_id` | TEXT | PK；REFERENCES `subscription_articles(id)` ON DELETE CASCADE |
+| `position_ms` | INTEGER | NOT NULL DEFAULT 0，CHECK `>= 0` |
+| `duration_ms` | INTEGER | NOT NULL DEFAULT 0，CHECK `>= 0` |
+| `updated_at` | INTEGER | NOT NULL |
+
+- 规划由 `0012_create_media_progress.sql` 在媒体播放实施阶段新增（当前 schema 仍 v11；实施后 v12）；
+- 保存时同事务更新 `media_progress` 与 `subscription_articles.read_progress`（百分比）/`is_read`；
+- 纳入用户备份，不保存 Cookie/Authorization/临时签名参数；
+- 精确的字段与测试约束以 `XY-SPEC-007 v2.2` 为准。
 
 ---
 
@@ -1035,3 +1051,4 @@ CREATE INDEX idx_bookmarks_book_chapter ON bookmarks (book_id, chapter_index);
 | v1.0（M5-0） | 2026-12-25 | M5 基线冻结（`concurrent_rate` 类型收口）：`book_sources` 保留 `INTEGER`/`Option<i64>`/`int_field` 现状，`subscriptions` 保留 `TEXT`；逻辑稿 `TEXT` 仅为目标记录；1.0 全程 schema v11、无 `0012+` 迁移，若未来统一类型另立 ADR/计划；证据 `docs/test/evidence/engine-slice/e6-m5/m5_baseline_snapshot_20261225.md` |
 | v1.0（M5-3） | 2026-12-26 | 存储层收口现状登记（`XY-IMPL-039`，`618605f`）：迁移目录/`SqliteReaderStore`/备份/诊断迁至 `xy-reader-store`，原 `xy-reader-platform` 数据库实现退出；迁移 `0001`～`0011` 字节不变，schema 仍 v11、无 `0012+`；无表/列/约束变更 |
 | v1.0（补充） | 2026-12-29 | `XY-PLAN-025 v1.1` / `XY-ADR-0019` 缓存与设置补充（待实施，不改 schema v11）：§2.5 `app_settings` 登记 `"cache.settings"`（`version=1`，配额 512/256–4096、预取 3/0–5 与 1/0–5、阈值 70/50–95、自动缓存默认开启/仅 Wi-Fi 默认关闭；Phase 1 已落地，见 `XY-IMPL-067`）；§2.6 `content_cache_entries` 补章节 v3 键、单层持久化、原子写/完整性自愈、80% 水位 LRU、当前书保护、删书按 `book_id` 清理、旧键幂等清理；`books.source_key` 复用既有迁移 `0001`，不新增表/列/迁移 |
+| v1.0（补充） | 2027-01-02 | 按 `XY-ADR-0026` / `XY-SPEC-007 v2.2` 登记媒体进度口径：§2.4 `subscription_articles.read_progress`/`feed_read_records.read_progress` 明确为 0–100 百分比；新增 `media_progress` 表（规划迁移 `0012_create_media_progress`，当前 schema 仍 v11、实施后 v12），精确毫秒位置与百分比同事务更新；纳入备份；未改代码/schema |

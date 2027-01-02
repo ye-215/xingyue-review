@@ -1,16 +1,16 @@
-# XY-ARCH-010：源与规则执行架构 v1.2
+# XY-ARCH-010：源与规则执行架构 v1.3
 > **现行约束说明（2027-01-01）**：本文后续历史补充中的 `≤400` 行、`≤760` 行硬阈值、“不新增 Route/Overlay/global”等表述属于当时阶段记录，不再作为当前约束；现行规则以 `XY-ARCH-007 v2.1`、`XY-ARCH-008 v1.1`、`XY-ENG-002 v2.0` 与 `XY-DOC-000` 为准。
 
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-ARCH-010 |
-| 版本 | v1.2（补充：搜索/换源/书源校验超时、并发、软截止与即时上前端模型，2026-12-31；同日补充 Phase 1 引擎现状；2027-01-01 补充 `XY-ADR-0021` WebView 页面执行架构口径） |
+| 版本 | v1.3（文件名沿用 v1.2 以保持既有链接稳定；2027-01-02 按 `XY-ADR-0026` 补充媒体解析归属与平台播放边界；此前补充：搜索/换源/书源校验超时、并发、软截止与即时上前端模型，2026-12-31；Phase 1 引擎现状；2027-01-01 补充 `XY-ADR-0021` WebView 页面执行架构口径） |
 | 日期 | 2026-12-25（2026-12-29 补充缓存归属；2026-12-31 补充搜索调度模型与 Phase 1 现状） |
 | 状态 | 现行目标架构；新基线按切片接入，未接部分标 🟡/⬜；`XY-ADR-0020` 调度模型 Phase 0/1 已落引擎层、Phase 2 已落 App 会话与桌面搜索投影，Phase 3 已落换源两轮/deferred、候选择优补齐与共用许可池，Phase 4 已落书源批量/单源真实校验、180s 共享预算、Check host gate 2 与桌面校验 lane/只读投影，Phase 5 已落共享引擎 runtime/SQLite 只读池/JS 与词典池/有界日志/下载协调/sidecar 并发基线（未迁同步桥线程与启动维护线程如实留项），Phase 6 已落观测/合成压测/异步 HTTP 端口/JS Check 门/搜索按钮核心版（真实外网与真机未验，受控例外保留） |
 | 适用范围 | 新基线 `xy-reader-*` 的源、发现、搜索、换源、书源校验、详情、目录、正文、替换/目录/词典规则、订阅抓取；旧 `xy-source/xy-rule/xy-js/xy-net` 作为迁移来源 |
 | 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-007 v2.0`、`XY-ARCH-009 v1.0`、`XY-ARCH-011 v1.2`、`XY-ADR-0012`、`XY-ADR-0013`、`XY-ADR-0015`、`XY-ADR-0020`、`XY-ADR-0021`、`XY-ARCH-005 v1.2`、`XY-ARCH-004 v1.0` |
-| 同步依据 | `XY-COMPAT-001 v0.5（补充 1）`、`XY-SPEC-003 v1.8`、`XY-SPEC-005 v0.2（校订 1）`、`XY-SPEC-007 v2.1`、`XY-ADR-0008`（加注）、`XY-PLAN-006 v1.1`、`XY-PLAN-008 v1.0`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-ADR-0020`、`XY-PLAN-030` |
+| 同步依据 | `XY-COMPAT-001 v0.5（补充 1）`、`XY-SPEC-003 v2.3`、`XY-SPEC-005 v0.2（校订 1）`、`XY-SPEC-007 v2.2`、`XY-ADR-0008`（加注）、`XY-PLAN-006 v1.1`、`XY-PLAN-008 v1.0`、`XY-PLAN-013 v1.0（补充 4）`、`XY-PLAN-014 v1.0（补充 2）`、`XY-ADR-0020`、`XY-ADR-0026`、`XY-PLAN-030`、`XY-PLAN-040` |
 | 最近同步 | 2026-12-31 Phase 5 落线程池/DB/日志/下载/sidecar 基线（`XY-IMPL-094`，`XY-SPEC-003 v2.1`）：§10 同步共享 runtime/只读连接池/JS 池/日志/下载协调/sidecar 门禁已实现与未迁项说明；此前 Phase 4 落书源批量校验（`XY-IMPL-093`，`XY-SPEC-003 v2.0`）：§10 现状同步校验阶段/调度/预算/并发/门禁/lane 已实现，共享 runtime 与 JS 门隔离等仍待 Phase 5；此前 Phase 1 落引擎会话（`XY-IMPL-090`）：§10 更新现状差距（引擎会话/软截止/有界队列/超时诊断/host gate 已实现；App/传输 UI/换源两轮/补齐/校验并发与共享 runtime 待后续 Phase）；目标参数与待压测项不得写成达标 |
 
 ---
@@ -369,6 +369,7 @@ JS 规则/脚本是不可信输入，必须按沙箱边界执行：
 | 2026-12-31 | v1.2 | 按 `XY-ADR-0020` 补充搜索/换源/书源校验模型：§3.2 重写搜索目标流程（并发分档、单源 60s、取消 15s 硬总超时、120s 软截止、即时上前端、原子计数）；新增 §3.2.1 换源两轮/补齐与 §3.2.2 书源校验；§5.2/§5.3 补场景级重试、分轮进度与暂停/停止可见性；§6 重写并发/取消/背压（搜索 lane、共享 runtime、host gate、结果队列与计数分离、DB 读写连接）；§8/§10 补验收与现状差距；v1.1 移入归档区 |
 | 2026-12-31 | v1.2（补充） | `XY-PLAN-030` Phase 1 现状同步（`XY-IMPL-090`，`XY-SPEC-003 v1.8`）：§10 改为 Phase 0/1 已落引擎会话/软截止/有界队列/超时诊断/host gate，Phase 2～6 未实施；同步依据升级到 `XY-SPEC-003 v1.8`，不改变目标态条文 |
 | 2026-12-31 | v1.2（补充） | `XY-PLAN-030` Phase 6 现状同步（`XY-IMPL-095`）：§10 记录诊断脱敏兜底、711 源合成测试/基准、队列 256 合成冻结、P6-G1 阻塞池并发截断与未验项；规范条文不变 |
+| 2027-01-02 | v1.3 | 按 `XY-ADR-0026` 补充 §12 媒体解析归属与平台播放边界；同步 `XY-SPEC-007 v2.2` 与 `XY-PLAN-040 v1.1`；不改变现有源/规则执行语义 |
 
 ### XY-ARCH-010 §10 Phase 6 收口现状补充（2026-12-31，`XY-IMPL-096`）
 
@@ -385,3 +386,11 @@ JS 规则/脚本是不可信输入，必须按沙箱边界执行：
 - **JS 宿主**：`xy-reader-js::EnginePorts` 增加可选 `web_page` 端口；`java.webView(html,url,js)`、`webViewGetSource`、`webViewGetOverrideUrl`、`startBrowser`/`startBrowserAwait` 走该端口，`getWebViewUA` 在有端口时返回页面 UA 或默认 UA，`getVerificationCode` 保持显式 `Unsupported`；无端口（Linux/未注入）返回 `webview_unavailable`。
 - **错误与观测**：`Unsupported`/`Unavailable`→`SourceErrorKind::Unsupported`（不静默回退 HTTP）；`Timeout`→`SourceErrorKind::Timeout` 且 `timeout_stage=webview`；`Cancelled`→`Cancelled`；`TooLarge`/`Protocol`/`Failed`→不伪造成功并给明确摘要；不记录页面正文/Cookie。
 - **状态**：本补充为架构口径；实现与 Windows 真机验收状态以 `XY-IMPL-098` 与 `XY-TEST-005` 后续记录为准，真机未验前不得写达标。
+
+### XY-ARCH-010 §12 媒体解析与平台播放边界补充（2027-01-02，`XY-ADR-0026`）
+
+- **媒体解析分工**：`xy-reader-model` 定义 `MediaResolvePort`/`MediaDescriptor`/`MediaVariant`/`MediaSubtitle` 等纯模型与端口；`xy-reader-net` 负责 RSS/Atom/RDF 解析、`enclosure`/Media RSS 映射、底层 HTTP 与 `HttpFetcher` 实现；`xy-reader-rule`/`xy-reader-js` 负责 `ruleContent`/规则脚本执行；`xy-reader-source` 如需承载 `MediaResolver` 编排，只通过 `xy-reader-model` 端口（如 `HttpFetcher`）与 `xy-reader-rule` 工作，**不得直接依赖 `xy-reader-net`**。
+- **组合根职责**：桌面 `composition` 只负责注入网络/规则/源实现并装配 `ReaderAppParts`，不在壳层编写媒体解析业务规则；Feature 不直接调用 `xy-reader-net`/`xy-reader-rule` 实现或播放器 SDK。
+- **平台播放岛**：媒体播放/下载/转码归平台岛；`xy-reader-platform::media` 封装 libmpv/FFmpeg，`MediaPlaybackPort` 不携带平台/UI 类型。播放内核自身发起的 HTTP(S) 传输仅限媒体会话，不是通用网络能力、不替代 `xy-reader-net`，其边界与安全约束见 `XY-ARCH-009 §5.1`。
+- **数据与进度**：订阅条目 `read_progress` 保持 0–100 百分比；视频/媒体精确位置存 `media_progress`（`position_ms`/`duration_ms`，媒体播放实施阶段随 `0012_create_media_progress` 新增），详见 `XY-SPEC-007 v2.2` 与 `XY-ADR-0026`；当前代码与 schema 未实施。
+- **状态**：本补充为架构口径，不改变 `XY-ARCH-009` 中媒体播放能力为 ⬜ 的现状；实现与 Linux/Windows 实机验收前不得标 ✅。

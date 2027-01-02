@@ -1,10 +1,10 @@
-# XY-ARCH-009：平台能力矩阵与适配边界 v1.4
+# XY-ARCH-009：平台能力矩阵与适配边界 v1.5
 
 | 项目 | 内容 |
 |---|---|
 | 编号 | XY-ARCH-009 |
-| 版本 | v1.4（文件名沿用 v1.0 以保持既有链接稳定；2026-12-29 增补文件端口/代理矩阵、缓存后台/数据目录/SAF 能力） |
-| 日期 | 2026-12-29（增补文件端口/代理矩阵、缓存体系平台能力） |
+| 版本 | v1.5（文件名沿用 v1.0 以保持既有链接稳定；2027-01-02 按 `XY-ADR-0026` 补充媒体播放内核联网边界；2026-12-29 增补文件端口/代理矩阵、缓存后台/数据目录/SAF 能力） |
+| 日期 | 2026-12-29（增补文件端口/代理矩阵、缓存体系平台能力；2027-01-02 增补媒体播放边界） |
 | 状态 | 现行；平台能力声明、适配边界与降级依据（M5-6 壳改名/`xy-doctor`/门禁 v1.6 后现状；`XY-PLAN-025 v1.1` 新增能力均未验证，保持 ⬜/🟡） |
 | 适用范围 | 新基线 `crates/xy-reader-*`、`apps/reader-desktop` 及后续 `apps/<platform>`；旧 `apps/android`、旧 `xy-*` 仅作迁移来源 |
 | 上位依据 | `XY-ARCH-003 v1.1`、`XY-ARCH-004 v1.0` §10.5、`XY-ARCH-005 v1.2`、`XY-ARCH-007 v2.0`、`XY-ARCH-008 v1.0` |
@@ -59,7 +59,7 @@
 | 网络 HTTP/编码/重试 | 🟡 新引擎最终路径：`xy-reader-net`（`NetClient`/`NetHttpFetcher` 异步核心 + 同步端口适配；`roxmltree`+`chrono` 订阅解析）、`xy-reader-rule`/`xy-reader-js`/`xy-reader-source` 已由壳层组合根装配；`xy-reader-rule::RealDictionaryExecutor` 经 `NetHttpFetcher`+`JsPool` 执行词典规则，`xy-reader-net::feed::RealFeedFetch` 抓取 RSS/Atom/RDF；本地回环词典与 RSS/Atom/错误语义测试通过（`XY-IMPL-039`）；M5-1 真实外网 R-1 已通过并支撑 G0-A Go；UI 在线路径已异步化（`XY-IMPL-031/032`）；**自签证书、M5-7 全量 R-1 复跑、Windows/Android 未验证** | ⬜ | ⬜ | — | `xy-reader-net`/`xy-reader-rule`/`xy-reader-js`/`xy-reader-source` 实现端口；壳层组合根注入 | 真实外网失败/超时/取消映射结构化 `SourceFailure`（`Network`/`Timeout`/`Cancelled` 等）与 `ReadingError::SourceFailed`，UI 仅展示 `user_message`/友好文案、不展示 snippet；`platform` 不再承载网络/HTTP；离线功能保持可用 |
 | 书源规则与 JS 引擎 | 🟡 生产组合根只装配 Native：`xy-reader-source` 调度与五段管线 + `xy-reader-rule` XY-IR 执行 + `xy-reader-js` 线程池（`JsPool`，每任务隔离、超时/内存上限）+ `xy-reader-net` 网络；旧 `LegacySourceDiscovery`/`LegacyChapterSource` 已移出 platform，仅留在 `xy-reader-app/test-support` 回退对照（M5-5 删除）；词典真实执行器 `xy-reader-rule::RealDictionaryExecutor`（URL `{{key}}/{{q}}/{q}`、`@js:` 显示规则、固定可读错误不泄露 snippet），`fixture://dict` 仍走夹具；M5-1 真实外网 R-1 已通过并支撑 G0-A Go，UI 在线路径已异步化；**真实外网站点脚本完整覆盖/词典完整方言/HTTPS/自签证书/跨平台 Runtime 未验证** | ⬜ | ⬜ | — | `xy-reader-source`/`xy-reader-rule`/`xy-reader-js` + 壳层组合根 | JS 异常/超时/取消返回结构化失败且不泄漏 snippet/规则/请求；无真实源时夹具行为保持；词典显示规则失败压成可读短句、不伪造释义；`platform` 不再含 `source_bridge/` |
 | 订阅抓取（RSS/Atom/媒体） | 🟡 `xy-reader-net::feed::RealFeedFetch`（M5-3 自 platform `source_bridge` 迁入新网络层）使用 `NetHttpFetcher::fetch_net` + 新解析器 `RSS 2.0/Atom 1.0/RDF/OPML`，20s/8MB/2 attempts/Accept 头；Host `CompositeFeedFetch` 对 `fixture://` 走夹具、其余走真实（失败不回落）；`feed_fetch` 本地回环测试覆盖成功解析/相对链接/标题兜底/Image→Article、4xx 不重试、坏 XML 安全错误、非 http(s) 拒绝；UI 在线路径已异步化（`XY-IMPL-031`）；**真实外网/HTTPS/自签证书与 Windows/Android 未验证；`enclosure`/`media:*` 未映射（`cover_url`/`media_url=None`）** | ⬜ | ⬜ | — | `xy-reader-net` 实现 `FeedFetchPort` + 壳层组合根 | 真实抓取失败映射 `SourceFailed` 并保留旧条目/已读/进度，界面显示友好更新状态、不回落夹具；媒体扩展未映射前媒体条目仅展示文字说明，播放降级为占位/外部打开 |
-| 媒体播放/TTS/朗读 | ⬜ | ⬜ | ⬜ | — | 平台岛 | 能力缺失时不显示播放按钮；保留内容模型与阅读进度 |
+| 媒体播放/TTS/朗读 | ⬜ | ⬜ | ⬜ | — | 平台岛 | 能力缺失时不显示播放按钮；保留内容模型与阅读进度。规划口径见 `XY-ADR-0025`/`XY-ADR-0026` 与 §5.1：libmpv/FFmpeg 仅作平台媒体适配，内核自身 HTTP(S) 传输仅限播放会话，不替代 `xy-reader-net`；实现与实机验证前保持 ⬜ |
 | 后台任务/通知/下载 | 🟡 `xy-reader-platform::background` 已实现自动/手动缓存平台路由与通知权限降级策略，`xy-reader-app::ChapterCacheService` 提供进程内工作池（默认 2 线程）、手动批次/暂停取消恢复/失败重试；桌面 UI 尚未接 Host 门面、退出回收未真机验证 | 🟡 共享工作池代码路径，待 Windows 真机验证；窗口前后台/关闭接线未做 | ⬜ 未接 Android 实际 ForegroundService/通知渠道/权限请求；`background.rs` 仅策略契约（`XY-IMPL-069`，实际服务归 `XY-PLAN-010`） | — | Platform 策略 + App 服务 + Shell | 无系统后台能力时前台执行并提示；关闭即停止，不承诺离线抓取；`lifecycle.rs` 提供前后台/停止与 `AppScope` 取消驱动。`XY-PLAN-025 v1.1` 口径：自动预取仅应用前台活跃（后台暂停、回前台恢复，不引入 WorkManager 常驻）；Android 手动批量缓存使用前台服务+持续通知（进度/暂停/取消），通知权限被拒降级仅前台；进程被杀保留已缓存章节、不恢复队列；Windows 用进程内工作池、退出停未完成任务并保留已缓存正文。共享层已实现策略/队列，Android 系统能力仍未实现，不得标 ✅ |
 | 应用内安全存储（登录态 Token/凭据） | ⬜ | ⬜ | ⬜ | — | Platform | 未实现前不存敏感凭证；P2 登录态能力不得开放。**按源会话 CookieJar**（`enabledCookieJar`，新引擎内存 `CookieStore`，含挑战 clearance）1.0 仅存内存、不落盘、不入备份/诊断（`XY-ARCH-010 v1.1 §7`、`XY-ARCH-011 v1.1 §8`）；登录态凭证仍归 P-01 安全存储、1.0 不开放 |
 | 系统分享/外部浏览器/剪贴板 | ⬜ | ⬜ | ⬜ | — | Platform / Shell | 缺失时隐藏入口或复制文本提示 |
@@ -231,6 +231,14 @@ pub enum CapabilitySupport {
 
 ---
 
+## 5.1 媒体播放边界补充（2027-01-02，`XY-ADR-0026`）
+
+1. **定位**：媒体播放属于平台岛；首期桌面候选引擎为 `libmpv + FFmpeg`，适配放在 `xy-reader-platform::media`，以 `XY-PLAN-040` Phase 0 Spike 为前置条件；能力矩阵在实现与 Linux/Windows 实机验证前保持 ⬜。
+2. **内核传输例外**：libmpv/FFmpeg 为拉取媒体主清单、分片、密钥而发起的 HTTP(S) 请求属于**播放内核自身传输**，仅限 `xy-reader-platform::media` 的播放会话使用；它不是平台层通用网络/HTTP 能力，不得对外提供通用 HTTP 客户端接口，不得替代 `xy-reader-net`，也不得让 App/Feature 直接访问播放器网络栈。
+3. **会话隔离**：请求头、Cookie、代理只按播放会话受限传递；Cookie 临时文件权限收紧，并在退出/切换会话时清理；不落库、不进备份、不进日志；不同源会话互不串头；不关闭 TLS 校验。HTTPS 代理限制按 Phase 0 实测结论处理，未通过前不得宣称全局代理可用。
+4. **端口边界**：`MediaPlaybackPort` 由 `xy-reader-model` 定义，不携带 HWND/Slint/OpenGL 类型；原生渲染面挂载由平台扩展与桌面 composition 在内部完成；平台层不承载播放 Feature 状态、路由或业务编排。
+5. **依赖边界**：`xy-reader-platform` 不因媒体适配新增通用网络职责；`xy-reader-app` 默认仍只依赖 `xy-reader-model`；平台 `cfg` 继续只允许出现在 `xy-reader-platform`（`ARCH-PLAT-001`）。
+
 ## 6. 非目标
 
 - 不要求所有平台功能完全等价；
@@ -261,3 +269,4 @@ pub enum CapabilitySupport {
 | 2026-12-29 | v1.4 | `XY-PLAN-025 v1.1` / `XY-ADR-0019` 缓存体系平台能力补充：后台任务/通知行补自动预取仅前台、Android 手动批量前台服务+通知及权限拒绝降级、进程被杀不恢复队列、Windows 工作池；新增「数据目录选择/指针/目录锁/单实例」「Android SAF/持久 URI/本地 TXT 降级」两行（均保持 ⬜ 待实施/验证）；§4.1/§4.2 补 Windows 指针/单实例/锁与 Android 前置条件；未验证能力不得标 ✅；同时将浏览器挑战回注/WebView 行从旧“仅占位/不引入 WebView”口径同步为 Wave 5D 可选 sidecar 已实现、真机待复核现状（`XY-IMPL-064/065`、`XY-ADR-0017`、`XY-ARCH-013`） |
 | 2026-12-29 | v1.4（补充） | `XY-IMPL-067` / `XY-PLAN-025` Phase 1：数据目录/指针/`.xingyue.lock`/单实例/`cache.settings` 桌面核心落地，行状态由 ⬜ 规划改为 🟡 桌面已实现（待 Windows 真机）；Android 保持 ⬜ |
 | 2026-12-29 | v1.4（补充 2） | `XY-IMPL-069` / `XY-PLAN-025` Phase 3：后台任务/通知行更新为共享策略与进程内工作池已实现（Linux 🟡、Windows 🟡 待真机、Android ⬜ 未接实际前台服务/通知）；新增 `background` 路由函数与通知拒绝降级策略登记；UI 未接、真机未验证边界保留 |
+| 2027-01-02 | v1.5 | 按 `XY-ADR-0026` 补充 §5.1 媒体播放边界：libmpv/FFmpeg 播放内核传输仅限平台媒体会话、非通用网络能力、会话级请求头/Cookie/代理与端口/依赖边界；媒体播放能力状态仍保持 ⬜，待实现与实机验证 |
