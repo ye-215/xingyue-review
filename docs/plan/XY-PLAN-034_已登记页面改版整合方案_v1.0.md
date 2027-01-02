@@ -255,5 +255,5 @@
 
 - **来源**：`build-win-wp4-reader-20270102a` 的 Windows 10 真机默认 `all` 报告 `report-0.1.0-20270102-165727.zip` 中 `shelf/discover/search/reader` × `default/1050x660/720x520/520x480` 共 16 张候选截图。
 - **落盘**：基线图复制到测试包模板 `tools/windows-real-test/baseline/screenshots/<page>/<page>-<size>.png`；`baseline/manifest.json` 补齐 `reader` 页面与 16 条 `screenshots[].file`，`state=active`；阈值仍为 `pixel_diff_ratio=0.01`、`channel_delta=24`，不改比较脚本逻辑。
-- **验证状态**：本地清单/文件一致性与门禁通过；新测试包经 GitHub Actions 构建后，需 Windows 真机默认 `all` 复验确认 16 项基线比较均为 `pass`（在此之前不写成真机通过）。
+- **验证状态**：本地清单/文件一致性与门禁通过；`ci #153` 与 `windows-build #27`（tag `build-win-wp4-baseline-20270102a`，commit `1bceb43`）成功，测试包 `xingyue-windows-test-pack-build-win-wp4-baseline-20270102a.zip` 已确认包含 16 张 active 基线；需 Windows 真机默认 `all` 复验确认 16 项基线比较均为 `pass`（在此之前不写成真机通过）。
 - **保留**：高 DPI 125%/150% 与字体回退观感、`discover-shelf` 切换、搜索 78px 行高断言与专属截图、520×480 口径、`external-*`、性能阈值冻结仍保留。

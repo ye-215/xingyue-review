@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-IMPL-111 |
 | 日期 | 2027-01-02 |
-| 状态 | 基线清单与 16 张截图已落盘并置 `state=active`；本地清单/路径/哈希与门禁校验通过；GitHub Actions 验证与新测试包编译记录待回填；Windows 真机基线比对待复验 |
+| 状态 | 基线清单与 16 张截图已落盘并置 `state=active`；本地清单/路径/哈希与门禁校验通过；`ci #153` 与 `windows-build #27` 成功并产出含基线的新测试包；Windows 真机基线比较待复验 |
 | 关联 | `XY-PLAN-034 §13/§15`、`XY-IMPL-110`、`XY-IMPL-106 §7.4/§8`、`XY-PLAN-038`（已归档） |
 | 约束 | 仅冻结基线清单与截图、启用既有比较逻辑；不改脚本比较算法、不改阈值、不改应用代码与 UI |
 
@@ -48,8 +48,9 @@
 | 本地门禁 `python3 tools/ui_gate.py` | 通过（`errors=0 warnings=2`，均为既有规模告警） |
 | 本地门禁 `python3 tools/engine_gate.py` | 通过（`errors=0 warnings=13`，均为既有规模告警） |
 | `git diff --check` | 通过 |
-| GitHub Actions `ci` | 待提交后回填 |
-| GitHub Actions `windows-build`（含新基线的新测试包） | 待打标签后回填 |
+| GitHub Actions `ci #153`（commit `1bceb43`，run `53276076136`） | 成功（2m35s） |
+| GitHub Actions `windows-build #27`（tag `build-win-wp4-baseline-20270102a`，commit `1bceb43`，run `53276093957`） | 成功（11m59s） |
+| 新测试包 | `xingyue-windows-test-pack-build-win-wp4-baseline-20270102a.zip`，23,108,639 字节，SHA-256 `e148bf22b6773a27b39b9828fdb0854445c87fe009ffdee5b89c1898f74b8297`；包内 `VERSION.txt` 记录 commit `1bceb430a5df6d6ef360f97c7d93d6b7521c9215`、tag `build-win-wp4-baseline-20270102a`；包内 `baseline/manifest.json` 为 `state=active`、16 条 `screenshots`、`pages` 含 `reader`，16 张基线 PNG 均在包内 |
 | Windows 真机基线比对 | **未运行**：需用含新基线的新测试包在 Windows 真机再跑一次默认 `all`，确认 `baseline_state=active`、16 项比较均为 `pass` 且无 `diff`；在此之前不宣称基线比较真机通过 |
 
 ## 4. 文档缺口与口径反馈
