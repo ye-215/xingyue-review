@@ -1,0 +1,111 @@
+{
+  "app_version": "0.1.0",
+  "arch": "x86_64",
+  "artifacts": [
+    "report.json",
+    "logs/xingyue.log"
+  ],
+  "commit": "1bceb430a5df",
+  "duration_ms": 1985,
+  "font_scale": 1.0,
+  "manual_items": [],
+  "metrics": [],
+  "performance": false,
+  "repeat": 1,
+  "result": "pass",
+  "run_id": "20270102-172637-11228-search-switch",
+  "scale_percent": 100,
+  "scenario": "search-switch",
+  "schema_version": 1,
+  "search_session_paused_phase": "paused",
+  "started_at": "2027-01-02T17:26:37.270945300+08:00",
+  "steps": [
+    {
+      "duration_ms": 181,
+      "error": null,
+      "name": "host_open",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_without_sources",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "fixture_source_import",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 22,
+      "error": null,
+      "name": "fixture_search",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 2,
+      "error": null,
+      "name": "switch_prepare",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 53,
+      "error": null,
+      "name": "switch_candidates",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 33,
+      "error": null,
+      "name": "switch_confirm",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_pause_sources_import",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_pause_request",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_paused",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_continue_prepare",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_continue_completed",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_continue_has_result",
+      "result": "pass"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "name": "search_stop",
+      "result": "pass"
+    }
+  ],
+  "theme": "paper",
+  "webview2_runtime": "present",
+  "windows_version": "Microsoft Windows 10 家庭中文版 (Microsoft Windows NT 10.0.19045.0)"
+}

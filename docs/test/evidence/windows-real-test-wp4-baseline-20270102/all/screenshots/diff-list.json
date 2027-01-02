@@ -1,0 +1,165 @@
+{
+    "baseline_state":  "active",
+    "comparisons":  [
+                        {
+                            "page":  "shelf",
+                            "name":  "default",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/shelf/default.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "shelf",
+                            "name":  "1050x660",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/shelf/1050x660.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "shelf",
+                            "name":  "720x520",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/shelf/720x520.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "shelf",
+                            "name":  "520x480",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/shelf/520x480.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "discover",
+                            "name":  "default",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/discover/default.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "discover",
+                            "name":  "1050x660",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/discover/1050x660.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "discover",
+                            "name":  "720x520",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/discover/720x520.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "discover",
+                            "name":  "520x480",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/discover/520x480.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "search",
+                            "name":  "default",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/search/default.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "search",
+                            "name":  "1050x660",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/search/1050x660.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "search",
+                            "name":  "720x520",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/search/720x520.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "search",
+                            "name":  "520x480",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/search/520x480.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "reader",
+                            "name":  "default",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/reader/default.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "reader",
+                            "name":  "1050x660",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/reader/1050x660.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "reader",
+                            "name":  "720x520",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/reader/720x520.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        },
+                        {
+                            "page":  "reader",
+                            "name":  "520x480",
+                            "status":  "pass",
+                            "diff_ratio":  0,
+                            "exceeds_threshold":  false,
+                            "diff_image":  "screenshots/diffs/reader/520x480.diff.png",
+                            "threshold":  0.01,
+                            "note":  ""
+                        }
+                    ]
+}

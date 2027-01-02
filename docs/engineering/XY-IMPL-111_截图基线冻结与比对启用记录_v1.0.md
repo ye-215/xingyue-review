@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-IMPL-111 |
 | 日期 | 2027-01-02 |
-| 状态 | 基线清单与 16 张截图已落盘并置 `state=active`；本地清单/路径/哈希与门禁校验通过；`ci #153` 与 `windows-build #27` 成功并产出含基线的新测试包；Windows 真机基线比较待复验 |
+| 状态 | **已完成**：基线清单与 16 张截图已落盘并置 `state=active`；本地清单/路径/哈希与门禁校验通过；`ci #153` 与 `windows-build #27` 成功并产出含基线的新测试包；Windows 10 真机默认 `all` 复验 `PASS`（`report-0.1.0-20270102-172630.zip`），16 项基线比较全部 `pass`、`diff_ratio=0`、`diff_count=0`，证据归档至 `docs/test/evidence/windows-real-test-wp4-baseline-20270102/` |
 | 关联 | `XY-PLAN-034 §13/§15`、`XY-IMPL-110`、`XY-IMPL-106 §7.4/§8`、`XY-PLAN-038`（已归档） |
 | 约束 | 仅冻结基线清单与截图、启用既有比较逻辑；不改脚本比较算法、不改阈值、不改应用代码与 UI |
 
@@ -51,7 +51,7 @@
 | GitHub Actions `ci #153`（commit `1bceb43`，run `53276076136`） | 成功（2m35s） |
 | GitHub Actions `windows-build #27`（tag `build-win-wp4-baseline-20270102a`，commit `1bceb43`，run `53276093957`） | 成功（11m59s） |
 | 新测试包 | `xingyue-windows-test-pack-build-win-wp4-baseline-20270102a.zip`，23,108,639 字节，SHA-256 `e148bf22b6773a27b39b9828fdb0854445c87fe009ffdee5b89c1898f74b8297`；包内 `VERSION.txt` 记录 commit `1bceb430a5df6d6ef360f97c7d93d6b7521c9215`、tag `build-win-wp4-baseline-20270102a`；包内 `baseline/manifest.json` 为 `state=active`、16 条 `screenshots`、`pages` 含 `reader`，16 张基线 PNG 均在包内 |
-| Windows 真机基线比对 | **未运行**：需用含新基线的新测试包在 Windows 真机再跑一次默认 `all`，确认 `baseline_state=active`、16 项比较均为 `pass` 且无 `diff`；在此之前不宣称基线比较真机通过 |
+| Windows 真机默认 `all`（`build-win-wp4-baseline-20270102a`，`report-0.1.0-20270102-172630.zip`，`run_id=20270102-172630-c8dbaadf`，报告 zip SHA-256 `d9393d9cb0a005a5f6339ea51bba14565a4e437a650733cf4491d0d362163dc6`） | `PASS`（34,086 ms；7 个场景全部通过；`pack_hash` 39 项通过；`fixture_port=52041`）；`baseline_state=active`，16 张候选/16 项比较全部 `pass`、`diff_ratio=0`、`diff_count=0`；16 张候选与包内基线逐字节 SHA-256 相同；`reader-ui/*` 与全部截图步骤 `pass`；证据 `docs/test/evidence/windows-real-test-wp4-baseline-20270102/` |
 
 ## 4. 文档缺口与口径反馈
 
@@ -62,5 +62,5 @@
 
 ## 5. 未验项与保留边界
 
-- 本次未改比较脚本，因此未在本地重新执行 PowerShell 比较；`state=active` 路径需由新测试包在 Windows 真机默认 `all` 复验确认。
-- 高 DPI 125%/150% 与字体回退观感仍为人工项；`discover-shelf` 切换、搜索 78px 行高断言与专属截图、520×480 口径、`external-*`、性能阈值冻结继续保留，不写成通过。
+- 本次未改比较脚本，本地未执行 PowerShell 比较；`state=active` 路径已由新测试包在 Windows 真机默认 `all` 复验确认（16 项全 `pass`、`diff_count=0`），证据见 `docs/test/evidence/windows-real-test-wp4-baseline-20270102/`。
+- 截图基线冻结项关闭；高 DPI 125%/150% 与字体回退观感仍为人工项，`discover-shelf` 切换、搜索 78px 行高断言与专属截图、520×480 口径、`external-*`、性能阈值冻结继续保留，不写成通过。
