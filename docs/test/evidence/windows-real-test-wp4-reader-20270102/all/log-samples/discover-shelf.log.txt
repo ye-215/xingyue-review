@@ -1,0 +1,8 @@
+1798880252154 [INFO] reader-desktop: [test] scenario=discover-shelf step=scenario_begin result=pass duration_ms=0
+1798880252336 [INFO] reader-desktop: [test] scenario=discover-shelf step=host_open result=pass duration_ms=182
+1798880252336 [INFO] reader-desktop: [test] scenario=discover-shelf step=discover_load result=pass duration_ms=0
+1798880252337 [INFO] reader-desktop: [test] scenario=discover-shelf step=discover_source_present result=pass duration_ms=0
+1798880252339 [INFO] reader-desktop: [test] scenario=discover-shelf step=shelf_projection result=pass duration_ms=2
+1798880252339 [INFO] reader-desktop: [test] scenario=discover-shelf step=shelf_columns_breakpoints result=pass duration_ms=0
+1798880252339 [INFO] reader-desktop: [test] scenario=discover-shelf step=discover_columns_in_range result=pass duration_ms=0
+1798880252342 [INFO] reader-desktop: [test] scenario=discover-shelf step=scenario_end result=pass duration_ms=188

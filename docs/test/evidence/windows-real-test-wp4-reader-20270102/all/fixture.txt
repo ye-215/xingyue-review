@@ -1,0 +1,4 @@
+port: 51490
+base_url: 127.0.0.1:51490
+endpoints: /health /fixture/sources.json /fixture/sources-pause.json /search /book/1 /toc/1 /c/1 /c/2 /cover.png /fonts/fixture-font.otf /fonts/OFL.txt /webview2/index.html
+bind: 127.0.0.1 (loopback only)

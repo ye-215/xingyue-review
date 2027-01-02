@@ -4,7 +4,7 @@
 |---|---|
 | 编号 | XY-IMPL-110 |
 | 日期 | 2027-01-02 |
-| 状态 | 代码、截图脚本、测试包已落盘并通过 GitHub Actions CI 与 Windows 构建；**Windows 真机复验待执行，`XY-PLAN-034 §13` 仍为 `partial`**；文档门禁通过 |
+| 状态 | 代码、截图脚本、测试包已落盘并通过 GitHub Actions CI 与 Windows 构建；Windows 10 真机默认 `all` 复验 `PASS`（`report-0.1.0-20270102-165727.zip`），`reader-ui/*` 与 16 张截图候选通过，证据已归档至 `docs/test/evidence/windows-real-test-wp4-reader-20270102/`；文档门禁通过 |
 | 关联 | `XY-PLAN-034 §13/§14`、`XY-IMPL-106 §8`、`XY-PLAN-038`（已归档）、`XY-DOC-000 v1.0` |
 | 约束 | 仅补 `reader` 窗口自动化缺口；不改正常启动语义、不新增 Slint 公共属性、不改 Route/Overlay、不改依赖与数据库 schema |
 
@@ -58,9 +58,9 @@
 | GitHub Actions `ci #152`（commit `252aeb0`，run `53272714422`） | 成功（6m58s；含截图脚本解析重试改动后的全量 CI） |
 | GitHub Actions `windows-build #26`（tag `build-win-wp4-reader-20270102a`，commit `252aeb0`，run `53272726243`） | 成功（19m10s） |
 | 新测试包 | `xingyue-windows-test-pack-build-win-wp4-reader-20270102a.zip`，22,178,152 字节，外层 SHA-256 `5e271a4dbef2fab42712dac4d576fad5a2f4483853017168e759329ab77afa26`；包内 `VERSION.txt` 为 desktop/browser-assist/xy-doctor `0.1.0`、`commit 252aeb0df06268fe983c9c1ced29ec90747da954`、`tag build-win-wp4-reader-20270102a`；包内 `SHA256.txt` 23 项，抽查包含 `--self-test reader --window`、解析重试与新版 README |
-| Windows 真机 `all` / `reader` 复验 | **未执行**（已交付测试包待用户回传报告），不写成通过 |
+| Windows 真机默认 `all`（`build-win-wp4-reader-20270102a`，`report-0.1.0-20270102-165727.zip`，`run_id=20270102-165727-f9c46d68`，报告 zip SHA-256 `3913352732b1b8f0fb6de3188de11f0471259dd33357c5627ec664a599655118`） | `PASS`（33,470 ms，7 场景全部通过）；`reader-ui/window_created`(280ms)、`reader_window_open`、`reader_chrome_restore`、`reader_viewport_720x520`、`reader_viewport_640x480`、`process_exit`(退出码 0) 全部通过；`screenshots/reader` 4 张候选全部采集成功；总候选 16 张，`baseline_state=pending`；证据 `docs/test/evidence/windows-real-test-wp4-reader-20270102/` |
 
-本机未执行 Xvfb 实跑与本地 `cargo build`（按用户要求编译相关统一放 GitHub Actions）；`reader` 窗口自测在真实 Windows 机器上的报告、截图候选与退出码仍待真机报告确认。
+本机未执行 Xvfb 实跑与本地 `cargo build`（按用户要求编译相关统一放 GitHub Actions）；Windows 真机运行已完成，聚合报告、`reader-ui/*` 步骤、`reader` 4 张候选截图（含人工复核 `reader-1050x660.png` 确为阅读页）与场景日志已归档至 `docs/test/evidence/windows-real-test-wp4-reader-20270102/`。
 
 ## 4. 文档缺口与口径反馈
 
@@ -72,7 +72,7 @@
 
 ## 5. 未验项与保留边界
 
-- 本次测试包在 Windows 真机的实际执行结果与证据归档（`reader-ui/*` 步骤、reader 候选图、`report-*.zip`）尚未回传，`XY-PLAN-034 §13` 保持 `partial`。
+- 本次测试包已在 Windows 10 真机完成默认 `all` 运行并 `PASS`；`XY-PLAN-034 §13` 中 `reader` 窗口驱动截图、`720×520`/`640×480` 显式视口与隐藏/恢复页眉页脚状态三项缺口已由本节实现与真机证据关闭，其余保留项（基线、高 DPI/字体、520×480 口径、discover-shelf 切换、搜索 78px、external-*、性能阈值）仍为未验/待评审，`XY-PLAN-034` 整体状态不写成全部通过。
 - `520×480` 仍低于 `app.slint` 声明的 `min-width: 720px`，按 `min_window_clamped` 跳过，不视为正式支持尺寸。
 - 截图基线仍为 `pending`（人工确认）；高 DPI 125%/150%、系统字体回退观感、真实外网登录/验证码为人工项。
 - `discover-shelf` 可见窗口卡片/列表切换、搜索页 78px 行高自动断言与专属结果截图、`external-smoke`/`external-stress`（需用户本地 corpus）继续保留在 `XY-PLAN-034/035/036` 与原计划中；性能阈值未冻结。

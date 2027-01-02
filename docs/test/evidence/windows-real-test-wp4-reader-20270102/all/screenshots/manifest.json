@@ -1,0 +1,330 @@
+{
+    "schema_version":  1,
+    "baseline_state":  "pending",
+    "thresholds":  {
+                       "pixel_diff_ratio":  0.01,
+                       "channel_delta":  24
+                   },
+    "screenshots":  [
+                        {
+                            "page":  "shelf",
+                            "name":  "default",
+                            "requested_size":  {
+                                                   "height":  0,
+                                                   "width":  0
+                                               },
+                            "window_size":  {
+                                                "height":  660,
+                                                "width":  1050
+                                            },
+                            "physical_size":  {
+                                                  "height":  825,
+                                                  "width":  1313
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/shelf/shelf-default.png"
+                        },
+                        {
+                            "page":  "shelf",
+                            "name":  "1050x660",
+                            "requested_size":  {
+                                                   "height":  660,
+                                                   "width":  1050
+                                               },
+                            "window_size":  {
+                                                "height":  660,
+                                                "width":  1050
+                                            },
+                            "physical_size":  {
+                                                  "height":  825,
+                                                  "width":  1312
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/shelf/shelf-1050x660.png"
+                        },
+                        {
+                            "page":  "shelf",
+                            "name":  "720x520",
+                            "requested_size":  {
+                                                   "height":  520,
+                                                   "width":  720
+                                               },
+                            "window_size":  {
+                                                "height":  520,
+                                                "width":  720
+                                            },
+                            "physical_size":  {
+                                                  "height":  650,
+                                                  "width":  900
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/shelf/shelf-720x520.png"
+                        },
+                        {
+                            "page":  "shelf",
+                            "name":  "520x480",
+                            "requested_size":  {
+                                                   "height":  480,
+                                                   "width":  520
+                                               },
+                            "window_size":  {
+                                                "height":  480,
+                                                "width":  520
+                                            },
+                            "physical_size":  {
+                                                  "height":  600,
+                                                  "width":  650
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/shelf/shelf-520x480.png"
+                        },
+                        {
+                            "page":  "discover",
+                            "name":  "default",
+                            "requested_size":  {
+                                                   "height":  0,
+                                                   "width":  0
+                                               },
+                            "window_size":  {
+                                                "height":  660,
+                                                "width":  1050
+                                            },
+                            "physical_size":  {
+                                                  "height":  825,
+                                                  "width":  1313
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/discover/discover-default.png"
+                        },
+                        {
+                            "page":  "discover",
+                            "name":  "1050x660",
+                            "requested_size":  {
+                                                   "height":  660,
+                                                   "width":  1050
+                                               },
+                            "window_size":  {
+                                                "height":  660,
+                                                "width":  1050
+                                            },
+                            "physical_size":  {
+                                                  "height":  825,
+                                                  "width":  1312
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/discover/discover-1050x660.png"
+                        },
+                        {
+                            "page":  "discover",
+                            "name":  "720x520",
+                            "requested_size":  {
+                                                   "height":  520,
+                                                   "width":  720
+                                               },
+                            "window_size":  {
+                                                "height":  520,
+                                                "width":  720
+                                            },
+                            "physical_size":  {
+                                                  "height":  650,
+                                                  "width":  900
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/discover/discover-720x520.png"
+                        },
+                        {
+                            "page":  "discover",
+                            "name":  "520x480",
+                            "requested_size":  {
+                                                   "height":  480,
+                                                   "width":  520
+                                               },
+                            "window_size":  {
+                                                "height":  480,
+                                                "width":  520
+                                            },
+                            "physical_size":  {
+                                                  "height":  600,
+                                                  "width":  650
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/discover/discover-520x480.png"
+                        },
+                        {
+                            "page":  "search",
+                            "name":  "default",
+                            "requested_size":  {
+                                                   "height":  0,
+                                                   "width":  0
+                                               },
+                            "window_size":  {
+                                                "height":  660,
+                                                "width":  1050
+                                            },
+                            "physical_size":  {
+                                                  "height":  825,
+                                                  "width":  1313
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/search/search-default.png"
+                        },
+                        {
+                            "page":  "search",
+                            "name":  "1050x660",
+                            "requested_size":  {
+                                                   "height":  660,
+                                                   "width":  1050
+                                               },
+                            "window_size":  {
+                                                "height":  660,
+                                                "width":  1050
+                                            },
+                            "physical_size":  {
+                                                  "height":  825,
+                                                  "width":  1312
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/search/search-1050x660.png"
+                        },
+                        {
+                            "page":  "search",
+                            "name":  "720x520",
+                            "requested_size":  {
+                                                   "height":  520,
+                                                   "width":  720
+                                               },
+                            "window_size":  {
+                                                "height":  520,
+                                                "width":  720
+                                            },
+                            "physical_size":  {
+                                                  "height":  650,
+                                                  "width":  900
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/search/search-720x520.png"
+                        },
+                        {
+                            "page":  "search",
+                            "name":  "520x480",
+                            "requested_size":  {
+                                                   "height":  480,
+                                                   "width":  520
+                                               },
+                            "window_size":  {
+                                                "height":  480,
+                                                "width":  520
+                                            },
+                            "physical_size":  {
+                                                  "height":  600,
+                                                  "width":  650
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/search/search-520x480.png"
+                        },
+                        {
+                            "page":  "reader",
+                            "name":  "default",
+                            "requested_size":  {
+                                                   "height":  0,
+                                                   "width":  0
+                                               },
+                            "window_size":  {
+                                                "height":  660,
+                                                "width":  1050
+                                            },
+                            "physical_size":  {
+                                                  "height":  825,
+                                                  "width":  1313
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/reader/reader-default.png"
+                        },
+                        {
+                            "page":  "reader",
+                            "name":  "1050x660",
+                            "requested_size":  {
+                                                   "height":  660,
+                                                   "width":  1050
+                                               },
+                            "window_size":  {
+                                                "height":  660,
+                                                "width":  1050
+                                            },
+                            "physical_size":  {
+                                                  "height":  825,
+                                                  "width":  1312
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/reader/reader-1050x660.png"
+                        },
+                        {
+                            "page":  "reader",
+                            "name":  "720x520",
+                            "requested_size":  {
+                                                   "height":  520,
+                                                   "width":  720
+                                               },
+                            "window_size":  {
+                                                "height":  520,
+                                                "width":  720
+                                            },
+                            "physical_size":  {
+                                                  "height":  650,
+                                                  "width":  900
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/reader/reader-720x520.png"
+                        },
+                        {
+                            "page":  "reader",
+                            "name":  "520x480",
+                            "requested_size":  {
+                                                   "height":  480,
+                                                   "width":  520
+                                               },
+                            "window_size":  {
+                                                "height":  480,
+                                                "width":  520
+                                            },
+                            "physical_size":  {
+                                                  "height":  600,
+                                                  "width":  650
+                                              },
+                            "theme":  "paper",
+                            "font_scale":  1,
+                            "scale_percent":  125,
+                            "file":  "screenshots/candidates/reader/reader-520x480.png"
+                        }
+                    ]
+}

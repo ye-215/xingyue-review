@@ -1,0 +1,165 @@
+{
+    "baseline_state":  "pending",
+    "comparisons":  [
+                        {
+                            "page":  "shelf",
+                            "name":  "default",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "shelf",
+                            "name":  "1050x660",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "shelf",
+                            "name":  "720x520",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "shelf",
+                            "name":  "520x480",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "discover",
+                            "name":  "default",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "discover",
+                            "name":  "1050x660",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "discover",
+                            "name":  "720x520",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "discover",
+                            "name":  "520x480",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "search",
+                            "name":  "default",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "search",
+                            "name":  "1050x660",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "search",
+                            "name":  "720x520",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "search",
+                            "name":  "520x480",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "reader",
+                            "name":  "default",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "reader",
+                            "name":  "1050x660",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "reader",
+                            "name":  "720x520",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        },
+                        {
+                            "page":  "reader",
+                            "name":  "520x480",
+                            "status":  "baseline_pending",
+                            "diff_ratio":  null,
+                            "exceeds_threshold":  false,
+                            "diff_image":  null,
+                            "threshold":  0.01,
+                            "note":  "baseline pending manual confirmation"
+                        }
+                    ]
+}

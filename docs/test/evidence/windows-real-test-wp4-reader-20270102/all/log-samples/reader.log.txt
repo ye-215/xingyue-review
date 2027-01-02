@@ -1,0 +1,12 @@
+1798880251812 [INFO] reader-desktop: [test] scenario=reader step=scenario_begin result=pass duration_ms=0
+1798880251997 [INFO] reader-desktop: [test] scenario=reader step=host_open result=pass duration_ms=185
+1798880251999 [INFO] reader-desktop: [test] scenario=reader step=reader_prepare result=pass duration_ms=1
+1798880252009 [INFO] reader-desktop: [test] scenario=reader step=reader_open result=pass duration_ms=10
+1798880252010 [INFO] reader-desktop: [test] scenario=reader step=reader_layout_ready result=pass duration_ms=0
+1798880252010 [INFO] reader-desktop: [test] scenario=reader step=reader_page_turn result=pass duration_ms=0
+1798880252013 [INFO] reader-desktop: [test] scenario=reader step=reader_theme_apply result=pass duration_ms=2
+1798880252016 [INFO] reader-desktop: [test] scenario=reader step=reader_theme_restore result=pass duration_ms=2
+1798880252018 [INFO] reader-desktop: [test] scenario=reader step=reader_font_scale result=pass duration_ms=3
+1798880252020 [INFO] reader-desktop: [test] scenario=reader step=reader_resize result=pass duration_ms=2
+1798880252024 [INFO] reader-desktop: [test] scenario=reader step=reader_scroll_mode result=pass duration_ms=2
+1798880252028 [INFO] reader-desktop: [test] scenario=reader step=scenario_end result=pass duration_ms=216
